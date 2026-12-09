@@ -54,17 +54,6 @@
               "children": [
                 {
                   "type": "element",
-                  "tagName": "section-number",
-                  "properties": {},
-                  "children": [
-                    {
-                      "type": "text",
-                      "value": "1"
-                    }
-                  ]
-                },
-                {
-                  "type": "element",
                   "tagName": "section-title",
                   "properties": {},
                   "children": [
@@ -178,17 +167,6 @@
                   "children": [
                     {
                       "type": "element",
-                      "tagName": "section-number",
-                      "properties": {},
-                      "children": [
-                        {
-                          "type": "text",
-                          "value": "1.1"
-                        }
-                      ]
-                    },
-                    {
-                      "type": "element",
                       "tagName": "sub-section-title",
                       "properties": {},
                       "children": [
@@ -274,17 +252,6 @@
                 "id": "sec:methods"
               },
               "children": [
-                {
-                  "type": "element",
-                  "tagName": "section-number",
-                  "properties": {},
-                  "children": [
-                    {
-                      "type": "text",
-                      "value": "2"
-                    }
-                  ]
-                },
                 {
                   "type": "element",
                   "tagName": "section-title",

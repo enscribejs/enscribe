@@ -546,8 +546,14 @@ dotted number** — `1` / `1.1` / `2` for articles, chapter-prefixed
 (`3.1` / `3.1.2`) for books. **All book-part headings are numbered**:
 body chapters get an arabic number, book-back appendices an alphabetic
 letter (`A`, `B`), each prefixing the sections within it (`A.1`). The
-number is stamped on the section / book-part node and its title element
-(`section-title` / `book-part-title`), and written onto the element's
+number is stamped on the element's **title node** (`section-title` /
+`sub-section-title` / `sub-sub-section-title` / `book-part-title`) and on
+no other node. The title is the node that displays the number, and
+`schemaDispatch` prints one for whichever node carries the stamp, so a
+stamp on the section / book-part node itself would print a second copy
+outside the title. Every reader of the number takes it from the title
+node: the HTML emission, the JATS `<label>`, and the book scaffold's rail
+and contents entries. The number is also written onto the element's
 registry `entry.number` — book-parts are **registered here** (they have
 no numbering-visitor entry) so cross-refs resolve. Emission is one
 mechanism: the number is real DOM content, a

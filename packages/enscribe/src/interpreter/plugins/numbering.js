@@ -544,11 +544,14 @@ export function fillNumbering(file) {
 //
 // The number is a dotted hierarchical string ("3.1.2") — the CANONICAL number.
 // Body sections: top component is the section index (articles) or the chapter
-// index (books, so "3.1" = chapter 3 §1). It is stamped on the section node (for
-// the JATS <sec><label>) AND its title child (for the HTML span via schemaDispatch),
-// and written onto the section's registry entry (so cross-refs render it via the
-// existing computeRefText — one registry, one source of truth). Presentation
-// (separators, "Chapter N" framing) is the theme's job.
+// index (books, so "3.1" = chapter 3 §1). It is stamped on the element's TITLE
+// node and on no other node (#497): the title is the node that displays it, and
+// schemaDispatch prints a <section-number> for whichever node carries the stamp.
+// Every reader of the number (the HTML render, the JATS <label>, the book
+// scaffold's rail entries) reads it there. It is also written onto the section's
+// registry entry (so cross-refs render it via the existing computeRefText — one
+// registry, one source of truth). Presentation (separators, "Chapter N" framing)
+// is the theme's job.
 
 const SECTION_TAG_SET = new Set(SECTION_TAGNAMES);
 
@@ -574,10 +577,11 @@ function nodeText(node) {
 
 /**
  * The heading element of a section / book-part: the `${tagname}-title` child — a DIRECT child for a
- * section, or (book-parts) one inside the synthesized `<meta>`. Single source of truth for both
- * stampSection (which writes the number onto it) and the cross-ref title fallback below.
+ * section, or (book-parts) one inside the synthesized `<meta>`. Single source of truth for
+ * stampSection (which writes the number onto it), the cross-ref title fallback below, and the
+ * readers that take a container's number off its title (exported for book-scaffold.js; #497).
  */
-function findTitleNode(node) {
+export function findTitleNode(node) {
   const titleTag = `${node.tagname}-title`;
   const kids = structuralChildren(node);
   let title = kids.find((c) => isEnscribeTag(c, titleTag));
@@ -628,23 +632,14 @@ function resolveNumberDepth(config) {
 }
 
 /**
- * Stamp a section's computed number on the node (for JATS), on its title child
- * (for HTML schemaDispatch), and on its registry entry (for cross-refs).
+ * Stamp a section's / book-part's computed number on its title node (the one node
+ * that displays it — see the block comment above) and on its registry entry (for
+ * cross-refs). The container node itself is NOT stamped (#497): schemaDispatch
+ * prints the number for any node that carries the stamp, so a stamp on the
+ * container would print a second copy outside its title.
  */
 function stampSection(node, num, registry) {
-  node.computedSectionNumber = num;
-  // The heading element is `${tagname}-title` — section-title / sub-section-title
-  // / sub-sub-section-title (a direct child of the section), and (Layer 2)
-  // book-part-title for a numbered chapter or appendix (which lives inside the
-  // book-part's synthesized <meta>, not as a direct child). The guarded
-  // schemaDispatch span renders the number there.
-  const titleTag = `${node.tagname}-title`;
-  const kids = structuralChildren(node);
-  let title = kids.find((c) => isEnscribeTag(c, titleTag));
-  if (!title) {
-    const meta = kids.find((c) => isEnscribeTag(c, 'meta'));
-    if (meta) title = structuralChildren(meta).find((c) => isEnscribeTag(c, titleTag));
-  }
+  const title = findTitleNode(node);
   if (title) title.computedSectionNumber = num;
   if (node.id) {
     let entry = registry.findByLabel(node.id);

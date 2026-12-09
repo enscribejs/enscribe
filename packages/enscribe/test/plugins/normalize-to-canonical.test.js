@@ -281,16 +281,18 @@ export function run() {
   // GFM table normalization (Option A, NORM-tables slice)
   // ══════════════════════════════════════════════════════════════════════════
 
-  // Helper: parse source with remark-gfm and find the top-level `table` node.
+  // Helper: parse source with remark-gfm and find the top-level `table` node. The chain has
+  // remarkEnscribe, as every chain in the product has: its from-markdown extension keeps the
+  // table's source rows on the node (#478), and the gate refuses a table without them.
   function parseGfmTable(source) {
-    const tree = unified().use(remarkParse).use(remarkGfm).parse(source);
+    const tree = unified().use(remarkParse).use(remarkEnscribe).use(remarkGfm).parse(source);
     return tree.children.find(n => n.type === 'table') ?? null;
   }
 
   // Helper: parse source with remark-gfm, run the normalization pass,
   // and return the normalized enscribeTag node.
   function parseGfmAndNormalize(source) {
-    const tree = unified().use(remarkParse).use(remarkGfm).parse(source);
+    const tree = unified().use(remarkParse).use(remarkEnscribe).use(remarkGfm).parse(source);
     // Pass a fake VFile so file.message() is observable.
     const file = { messages: [], message(msg) { this.messages.push(msg); } };
     enscribeNormalizeMarkdown()(tree, file);
@@ -303,10 +305,11 @@ export function run() {
   // ── gfmTableToParsedCellsTag: carry-tag unit tests (#280) ─────────────────
   //
   // The GFM table is normalized to a canonical <table md> that CARRIES its parsed cells
-  // as `_parsedCells` (no serialize-to-pipe-string + re-parse). Plain cells stay `{ text }`
-  // (byte-identical to the old path); markup-bearing cells carry `{ inline }`.
+  // as `_parsedCells` (no serialize-to-pipe-string + re-parse) and its source rows as
+  // `content` (#478). Plain cells stay `{ text }` (byte-identical to the old path);
+  // markup-bearing cells carry `{ inline }`.
 
-  // --- simple plain-text table → carrier tag with {text} cells, empty content ---
+  // --- simple plain-text table → carrier tag with {text} cells, its rows as content ---
   {
     const tableNode = parseGfmTable('| A | B |\n| - | - |\n| 1 | 2 |');
     assert.ok(tableNode, 'table node found');
@@ -314,7 +317,8 @@ export function run() {
     assert.equal(tag.type, 'enscribeTag', 'returns an enscribeTag');
     assert.equal(tag.tagname, 'table', 'tagname is table');
     assert.deepEqual(tag.positional, ['md'], "positional is ['md']");
-    assert.equal(tag.content, '', 'carrier content is empty (handler reads _parsedCells)');
+    assert.equal(tag.content, '\n| A | B |\n| - | - |\n| 1 | 2 |\n',
+      'content is the source rows, as <table md>…</table> holds them (what lift writes back)');
     assert.ok(tag._parsedCells, '_parsedCells stamped');
     assert.deepEqual(tag._parsedCells.headers, ['A', 'B'], 'headers carried as plain text');
     assert.deepEqual(tag._parsedCells.rows, [[{ text: '1' }, { text: '2' }]],
@@ -387,6 +391,31 @@ export function run() {
     console.log('PASS: normalize-markdown: gfmTableToParsedCellsTag: header-only table');
   }
 
+  // --- a table that reaches the gate without its source rows is refused (#478) ---
+  {
+    // A chain that reads pipe tables (remark-gfm) without remarkEnscribe keeps no rows. Such a
+    // node has nothing for the serializer to write, so the gate throws instead of carrying ''.
+    const tree = unified().use(remarkParse).use(remarkGfm).parse('| A | B |\n| - | - |\n| 1 | 2 |');
+    const tableNode = tree.children.find(n => n.type === 'table');
+    assert.equal(tableNode.source, undefined, 'no source rows without the Enscribe extension');
+    assert.throws(() => gfmTableToParsedCellsTag(tableNode, null), /without its source rows/,
+      'the gate refuses a pipe table that has no source rows');
+    console.log('PASS: normalize-markdown: gfmTableToParsedCellsTag: a table without source rows is refused');
+  }
+
+  // --- the source rows are the table's own text, whatever holds the table ---
+  {
+    const rows = '| A | B |\n| - | - |\n| *c* | d |';
+    const inBlockquote = unified().use(remarkParse).use(remarkEnscribe).use(remarkGfm)
+      .parse(rows.split('\n').map((r) => `> ${r}`).join('\n'));
+    const inList = unified().use(remarkParse).use(remarkEnscribe).use(remarkGfm)
+      .parse(`- ${rows.split('\n').join('\n  ')}`);
+    const find = (n) => (n.type === 'table' ? n : (n.children ?? []).map(find).find(Boolean));
+    assert.equal(find(inBlockquote).source, rows, 'block quote prefixes are not part of the rows');
+    assert.equal(find(inList).source, rows, 'list indentation is not part of the rows');
+    console.log('PASS: normalize-markdown: a pipe table keeps its own source rows inside a block quote and a list item');
+  }
+
   // ── Normalization pass: table entry ──────────────────────────────────────
 
   // --- bare pipe table normalizes to enscribeTag ---
@@ -414,9 +443,9 @@ export function run() {
     assert.equal(node.selfClosing, false, 'selfClosing');
     assert.equal(node.contentHandler, 'table', 'contentHandler');
     assert.ok(typeof node.content === 'string', 'content is a string');
-    // #280: the carrier holds its cells in `_parsedCells`, so `content` is empty — the table
-    // handler prefers `_parsedCells` and never reads the carrier content string.
-    assert.equal(node.content, '', 'carrier content is empty');
+    // #280: the node carries its cells in `_parsedCells` (what the handler renders).
+    // #478: and its source rows as `content` (what the serializer writes back).
+    assert.equal(node.content, '\n| X | Y |\n| - | - |\n| a | b |\n', 'content is the source rows');
     assert.ok(node._parsedCells, '_parsedCells carried');
     assert.deepEqual(node._parsedCells.headers, ['X', 'Y'], 'headers carried');
     assert.deepEqual(node._parsedCells.rows, [[{ text: 'a' }, { text: 'b' }]], 'body cells carried as {text}');

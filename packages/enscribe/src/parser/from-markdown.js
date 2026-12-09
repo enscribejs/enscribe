@@ -51,6 +51,7 @@ export function enscribeFromMarkdown() {
     enter: {
       enscribeTag: enterEnscribeTag,
       enscribeLongFormTag: enterEnscribeLongFormTag,
+      tableHead: enterPipeTableHead,
     },
     exit: {
       enscribeTag: exitEnscribeTag,
@@ -64,6 +65,34 @@ export function enscribeFromMarkdown() {
       // node.content includes the newlines, not just the line text.
       lineEnding: exitLineEnding,
     },
+  }
+}
+
+// ─── A pipe table keeps its source rows (#478) ─────────────────────────────
+
+/**
+ * Keep a Markdown pipe table's source text on its mdast `table` node, as `source`.
+ *
+ * remark-gfm reads the table's rows into cells but does not keep the rows themselves. The
+ * canonical node of a pipe table holds them: they are the content of `<table md>`, and what
+ * `enscribe lift` writes back (the gate copies `source` there — normalize-to-canonical.js).
+ * It is the same thing remark-math does for math, whose node keeps its TeX as `value`.
+ *
+ * The text cannot be recovered later. The document source is not in reach of the gate on
+ * every path, and a table inside a tag's content is positioned in that content, not in the
+ * document. Here it is one `sliceSerialize` of the table's own token, which also leaves out
+ * the block quote or list prefix of each line.
+ *
+ * `tableHead` is a token type of remark-gfm's table construct that its own from-markdown
+ * extension does not handle, so this handler is never replaced, whichever of the two
+ * extensions is registered first. It fires once per table, right after remark-gfm has opened
+ * the table: the open token and the open node are both that table.
+ */
+function enterPipeTableHead() {
+  const [tableToken] = this.tokenStack[this.tokenStack.length - 1] ?? []
+  const table = this.stack[this.stack.length - 1]
+  if (tableToken?.type === 'table' && table?.type === 'table') {
+    table.source = this.sliceSerialize(tableToken)
   }
 }
 

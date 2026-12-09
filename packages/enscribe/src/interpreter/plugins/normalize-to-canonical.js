@@ -207,13 +207,20 @@ if (_tableHandler !== 'table') {
   );
 }
 
-// ─── GFM table → canonical <table md> carrying parsed cells (#280) ────────────
+// ─── Markdown pipe table → the canonical <table md> node (#280, #478) ─────────
 //
-// A remark-gfm pipe table is normalized to a canonical <table md> that CARRIES its
-// already-parsed cells as `_parsedCells` (the same model data-format tables use), instead
-// of serializing the cells back to a pipe-string and re-parsing them (the old "Option A"
-// round-trip, which flattened inline markup — #280). Body-cell inline markup (emphasis,
-// inline code, math, refs/cites) is preserved; plain-text cells stay byte-identical.
+// A remark-gfm pipe table is normalized to the canonical <table md> node, which holds the
+// table twice:
+//   content       the pipe rows as the author typed them ('\n' + rows + '\n', what the long
+//                 form <table md>…</table> holds). The serializer behind `enscribe lift` /
+//                 `lower` writes it back; nothing after the gate parses it again.
+//   _parsedCells  the cells as remark-gfm read them (the same carrier the data-format opt-in
+//                 uses). The shared walkers, the HTML handler and the JATS emitter read it.
+// The cells are carried, not serialized back to a pipe-string and re-parsed (#280: that
+// flattened inline markup). The rows are the table's own source text, which the Enscribe
+// from-markdown extension keeps on the mdast node as `source` (parser/from-markdown.js), the
+// way remark-math keeps `value`. Without them the node had nothing for the serializer to
+// write, and `lift` erased every bare table (#478).
 //
 // Residual limitations (named, not silent):
 //   - Header cells render as plain text in both render channels (the `_parsedCells.headers`
@@ -280,11 +287,11 @@ function extractCellText(nodes, result) {
 }
 
 /**
- * Normalize a remark-gfm `table` mdast node to a canonical `<table md>` enscribeTag that
- * CARRIES its already-parsed cells as `_parsedCells` — the same carry model the data-format
- * (`csv`/`tsv`/…) opt-in uses (table-cell-parse.js). The table handler prefers `_parsedCells`
- * when present, so the carrier's content string is never read (we pass `''`); the cells render
- * straight from the parsed mdast, with no serialize-to-pipe-string + re-parse round-trip (#280).
+ * Normalize a remark-gfm `table` mdast node to the canonical `<table md>` enscribeTag: its
+ * source rows as `content`, and its already-parsed cells as `_parsedCells` — the same carry
+ * model the data-format (`csv`/`tsv`/…) opt-in uses (table-cell-parse.js). The table handler
+ * renders from `_parsedCells`, straight from the parsed mdast, with no serialize-to-pipe-string
+ * + re-parse round-trip (#280); the content is there for the serializer (#478).
  *
  * Cell classification (per body cell): `extractCellText` decides plain vs markup-bearing.
  *   - plain   → `{ text }`     (byte-identical to the old parseMd path: that path round-tripped
@@ -297,13 +304,24 @@ function extractCellText(nodes, result) {
  * channels); a header carrying markup is flattened AND warned about. Alignment is not carried
  * (the old path dropped it too — output-neutral).
  *
- * @param {object} node - remark-gfm table node
+ * @param {object} node - remark-gfm table node, carrying its source rows as `node.source`
  * @param {object} file - unified VFile (may be a plain object with .message)
  * @returns {object} - a canonical `<table md>` enscribeTag with `_parsedCells` stamped
  */
 export function gfmTableToParsedCellsTag(node, file) {
+  if (typeof node.source !== 'string') {
+    // The rows are kept by the Enscribe from-markdown extension. A table without them was
+    // parsed by a chain that reads pipe tables (remark-gfm) but lacks that extension
+    // (remarkEnscribe). Its node would have nothing for the serializer to write — the
+    // defect #478 removed — so it is refused here, loudly, and never carried as ''.
+    throw new Error(
+      'normalize-to-canonical: a pipe table reached the gate without its source rows. ' +
+      'The parser chain must include remarkEnscribe, whose from-markdown extension keeps ' +
+      'them (parser/from-markdown.js, enterPipeTableHead).',
+    );
+  }
   const rows = node.children ?? [];
-  const tag = makeOpaqueTag('table', '', {
+  const tag = makeOpaqueTag('table', `\n${node.source}\n`, {
     contentHandler: _tableHandler,
     positional: ['md'],
   });

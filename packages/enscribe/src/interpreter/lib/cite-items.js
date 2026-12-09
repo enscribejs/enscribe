@@ -33,13 +33,14 @@ export const LOCATOR_TERMS = new Map([
 export const LOCATOR_KWARGS = new Set(['page', 'chapter', 'section', 'figure', 'note', 'volume', 'paragraph']);
 
 // A locator VALUE, read from the front of the text: a list of words, separated by a comma or
-// by a space. A word is numbers joined by range/segment punctuation, and it is whole — it ends
-// at a space, at a comma, or at the item's end (`12a` is not a number, so a list stops before
-// it). A number is digits, or a roman numeral: a well-formed one, not any word spelled with
-// its seven letters (`did`, `mild`).
+// by a space. A word is numbers joined into a dotted path (`3.4.1`), a volume and page
+// (`3:22`) or a range (`33-35`, `33–35`, `33--35`), and it is whole — it ends at a space, at
+// a comma, or at the item's end (`12a` is not a number, so a list stops before it). A number
+// is digits, or a roman numeral: a well-formed one, not any word spelled with its seven
+// letters (`did`, `mild`).
 const ROMAN = '(?=[ivxlcdm])m*(?:c[md]|d?c{0,3})(?:x[cl]|l?x{0,3})(?:i[xv]|v?i{0,3})';
 const NUMBER = `(?:[0-9]+|${ROMAN})`;
-const WORD = `${NUMBER}(?:[.:–—-]${NUMBER})*`;
+const WORD = `${NUMBER}(?:(?:--|[.:–-])${NUMBER})*`;
 const VALUE = new RegExp(`^${WORD}(?:(?:,\\s*|\\s+)${WORD})*(?![^\\s,])`, 'i');
 
 // Generic-attribute tokens to skip: kwargs (quoted or bare values), #id, .class, +/-bools.
@@ -96,7 +97,9 @@ function readLocator(rest) {
   if (!value) return NO_LOCATOR; // a term with no value is not a locator
   return {
     label: label ?? 'page',
-    locator: value[0].replace(/,\s*/g, ', '), // in a value a comma is written ", "; a space stays
+    // In a value a comma is written ", " and a space stays; "--" is the en dash. The style
+    // engine makes an en dash of a hyphen only between whole numbers, so it is handed one.
+    locator: value[0].replace(/,\s*/g, ', ').replace(/--/g, '–'),
     length: comma[0].length + termLength + value[0].length,
   };
 }

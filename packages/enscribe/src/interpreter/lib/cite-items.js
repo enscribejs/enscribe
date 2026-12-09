@@ -31,8 +31,9 @@ export const LOCATOR_TERMS = new Map([
   ['para', 'paragraph'], ['para.', 'paragraph'], ['paras.', 'paragraph'], ['paragraph', 'paragraph'], ['paragraphs', 'paragraph'], ['¶', 'paragraph'], ['¶¶', 'paragraph'],
 ]);
 
-// The kwarg long form's locator names (cite.md: page= / chapter= / … set the locator).
-export const LOCATOR_KWARGS = new Set(['page', 'chapter', 'section', 'figure', 'note', 'volume', 'paragraph']);
+// The kwarg long form's locator names (cite.md: page= / chapter= / … set the locator): the
+// labels of the vocabulary, one kwarg for each. Derived, so the two cannot disagree.
+export const LOCATOR_KWARGS = new Set(LOCATOR_TERMS.values());
 
 // A locator VALUE, read from the front of the text: a list of words, separated by a comma or
 // by a space. A word is numbers joined into a dotted path (`3.4.1`), a volume and page
@@ -153,10 +154,15 @@ export function parseCiteInterior(rawArgs) {
 // inverses.
 
 // The term each locator label is written with: the first dotted term LOCATOR_TERMS lists
-// for it (`page` → `p.`, `section` → `sec.`). Derived, so the two cannot disagree.
+// for it (`page` → `p.`, `section` → `sec.`). Derived, so the two cannot disagree. Every label
+// must have one; that is checked here, at load, so that no label the reader or a kwarg can
+// give an item is one the writer cannot write.
 const TERM_FOR_LABEL = new Map();
 for (const [term, label] of LOCATOR_TERMS) {
   if (term.endsWith('.') && !TERM_FOR_LABEL.has(label)) TERM_FOR_LABEL.set(label, term);
+}
+for (const label of LOCATOR_KWARGS) {
+  if (!TERM_FOR_LABEL.has(label)) throw new Error(`cite-items: the locator label "${label}" has no dotted term in LOCATOR_TERMS to be written with`);
 }
 
 /**
@@ -164,8 +170,9 @@ for (const [term, label] of LOCATOR_TERMS) {
  * `prefix @key, term locator` and then the suffix as it stands, items joined by `; `.
  *
  * An item's `label` must be one the reader yields — a value of LOCATOR_TERMS. No other
- * label has a term to be written with. (The CLI's serializer calls this with keys only;
- * the locator, prefix and suffix paths are exercised by the inverse test alone.)
+ * label has a term to be written with, and the writer refuses one: it throws, naming the
+ * label. (The CLI's serializer calls this with keys only; the locator, prefix and suffix
+ * paths are exercised by the inverse test alone.)
  *
  * @param {Array<{key: string, prefix?: string, locator?: string, label?: string, suffix?: string}>} items
  * @returns {string}
@@ -173,7 +180,11 @@ for (const [term, label] of LOCATOR_TERMS) {
 export function writeCiteInterior(items) {
   return items.map(({ key, prefix = '', locator = '', label = '', suffix = '' }) => {
     let item = (prefix ? prefix + ' ' : '') + '@' + key;
-    if (locator) item += `, ${TERM_FOR_LABEL.get(label)} ${locator}`;
+    if (locator) {
+      const term = TERM_FOR_LABEL.get(label);
+      if (term === undefined) throw new Error(`writeCiteInterior: no locator term for the label "${label}"`);
+      item += `, ${term} ${locator}`;
+    }
     // The suffix is written as it was read: it carries its own comma or leading space.
     return item + suffix;
   }).join('; ');

@@ -18,15 +18,17 @@
 // comma or leading space (`, p. 24`, ` and passim`), as in Pandoc (#492). Nothing downstream
 // adds punctuation to it or takes any away.
 
-// Locator vocabulary v1 (cite.md's table): recognized term → CSL label.
+// Locator vocabulary v1 (cite.md's table): recognized term → CSL label. For each label these
+// are the terms Pandoc reads (long and abbreviated, singular and plural, and the two symbols),
+// with the undotted abbreviations and `ch.` besides. The test binds this map to the table.
 export const LOCATOR_TERMS = new Map([
   ['p', 'page'], ['p.', 'page'], ['pp', 'page'], ['pp.', 'page'], ['page', 'page'], ['pages', 'page'],
-  ['ch', 'chapter'], ['ch.', 'chapter'], ['chap', 'chapter'], ['chap.', 'chapter'], ['chapter', 'chapter'], ['chapters', 'chapter'],
-  ['sec', 'section'], ['sec.', 'section'], ['section', 'section'], ['sections', 'section'], ['§', 'section'],
-  ['fig', 'figure'], ['fig.', 'figure'], ['figure', 'figure'], ['figures', 'figure'],
-  ['n', 'note'], ['n.', 'note'], ['note', 'note'], ['notes', 'note'],
-  ['vol', 'volume'], ['vol.', 'volume'], ['volume', 'volume'], ['volumes', 'volume'],
-  ['para', 'paragraph'], ['para.', 'paragraph'], ['paragraph', 'paragraph'], ['¶', 'paragraph'],
+  ['ch', 'chapter'], ['ch.', 'chapter'], ['chap', 'chapter'], ['chap.', 'chapter'], ['chaps.', 'chapter'], ['chapter', 'chapter'], ['chapters', 'chapter'],
+  ['sec', 'section'], ['sec.', 'section'], ['secs.', 'section'], ['section', 'section'], ['sections', 'section'], ['§', 'section'], ['§§', 'section'],
+  ['fig', 'figure'], ['fig.', 'figure'], ['figs.', 'figure'], ['figure', 'figure'], ['figures', 'figure'],
+  ['n', 'note'], ['n.', 'note'], ['nn.', 'note'], ['note', 'note'], ['notes', 'note'],
+  ['vol', 'volume'], ['vol.', 'volume'], ['vols.', 'volume'], ['volume', 'volume'], ['volumes', 'volume'],
+  ['para', 'paragraph'], ['para.', 'paragraph'], ['paras.', 'paragraph'], ['paragraph', 'paragraph'], ['paragraphs', 'paragraph'], ['¶', 'paragraph'], ['¶¶', 'paragraph'],
 ]);
 
 // The kwarg long form's locator names (cite.md: page= / chapter= / … set the locator).

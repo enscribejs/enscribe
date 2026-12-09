@@ -219,7 +219,8 @@ no locator follows, the comma is the first character of the suffix. Everything a
 locator is the suffix exactly as typed, with its own comma or leading space:
 `@k, sec. 3.4.1, p. 24` has the suffix `, p. 24`; `@k, p. 42 and passim` has the suffix
 ` and passim`; `@k, Theorem 2.2` has no locator, and its suffix is `, Theorem 2.2`. Enscribe
-adds no punctuation to a suffix and takes none away.
+adds no punctuation to a suffix and takes none away. (A run of whitespace anywhere in an
+item counts as one space.)
 
 **The list.** A value is every word that follows the term, separated by a comma or a space:
 `pp. 85, 110, 120-125` is one value. It ends at the first thing that is not a word, and
@@ -268,7 +269,7 @@ made from the value it is handed.
 | volume | `vol.` `vols.` `vol` `volume` `volumes` |
 | paragraph | `para.` `paras.` `para` `paragraph` `paragraphs` `¶` `¶¶` |
 
-These are the terms Pandoc reads for the seven labels — the long and the abbreviated form,
+These are the terms Pandoc reads for these labels — the long and the abbreviated form,
 singular and plural, and the two symbols — together with the undotted abbreviations and
 `ch.`. A term is a whole word, matched without regard to case, and a space follows it. The
 singular and the plural read alike: both give the same label, and the style engine chooses

@@ -138,10 +138,10 @@ function familyMembers(fam) {
 // ── helpers that enforce the generation rules ────────────────────────────────
 
 // Rule 4: the ONLY table emitter — always a header row + separator, no special cases.
-// A `|` inside a cell is written `\|`: in a pipe-table row every unescaped pipe is a column
-// boundary, inside a code span too. (A caller that has already escaped its pipes is left alone.)
+// A `|` inside a cell is written `\|` HERE, once, for every caller: in a pipe-table row every
+// unescaped pipe is a column boundary, inside a code span too.
 function mdTable(headers, rows) {
-  const line = (cells) => '| ' + cells.map((c) => String(c ?? '').replace(/\n/g, ' ').replace(/(?<!\\)\|/g, '\\|').trim()).join(' | ') + ' |';
+  const line = (cells) => '| ' + cells.map((c) => String(c ?? '').replace(/\n/g, ' ').replace(/\|/g, '\\|').trim()).join(' | ') + ' |';
   return [line(headers), '|' + headers.map(() => '---').join('|') + '|', ...rows.map(line)].join('\n') + '\n';
 }
 
@@ -337,8 +337,8 @@ function guideSection(name) {
 // note so the option count reconciles. The ref-prefix-* wildcard rides its declared family. Generated,
 // so check-docs-fresh guards it against drift from the source.
 function buildConfigOptionsEmd() {
-  const cell = (s) => esc(String(s ?? '—')).replace(/\|/g, '\\|');   // esc <> for prose; \| so a value keeps its pipes in the table
-  const valuesOf = (e) => e.type === 'boolean' ? 'true \\| false' : (e.values ? cell(e.values) : '—');
+  const cell = (s) => esc(String(s ?? '—'));   // esc <> for prose (mdTable escapes a value's pipes)
+  const valuesOf = (e) => e.type === 'boolean' ? 'true | false' : (e.values ? cell(e.values) : '—');
   const rowOf = (e, name = e.key) => [code(name), valuesOf(e), cell(e.default), e.scope, cell(e.description)];
 
   const live = CONFIG_OPTIONS_DOC.filter((e) => !e.reserved);

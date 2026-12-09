@@ -72,7 +72,7 @@ enscribe_attributes:
         parser. An unresolved/wrong-kind @id is a visible asset-error (never a
         silently-empty table). `src` takes a data format. A Markdown table's rows
         are written in the document, so `<table md src=…>` and a `<dataset>` of
-        Markdown rows render the table-error marker with a warning; to keep
+        Markdown rows are flagged in the document and warned about; to keep
         Markdown rows in a file, use `<include src=…>`.
     type:
       maps_to: data-table-type

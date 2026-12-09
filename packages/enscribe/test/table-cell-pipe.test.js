@@ -96,15 +96,10 @@ export async function run() {
   // argument of the tag: invisible for <b>, visible for a link (`href="\"`).
   {
     const { liftToCanonicalMdast } = await import('../src/interpreter/index.js');
+    const { discover } = await import('../src/core/walkers/discover.js');   // the shared walk: it reaches table cells
     const tagsNamed = (tree, name) => {
       const out = [];
-      (function walk(n) {
-        if (!n || typeof n !== 'object') return;
-        if (Array.isArray(n)) return n.forEach(walk);
-        if (n.type === 'enscribeTag' && n.tagname === name) out.push(n);
-        walk(n.children); if (Array.isArray(n.content)) walk(n.content);
-        for (const row of n._parsedCells?.rows ?? []) for (const cell of row) walk(cell.inline);
-      })(tree);
+      discover(tree, new Map([[name, (node) => out.push(node)]]));
       return out;
     };
     for (const [spelling, write] of Object.entries(SPELLINGS)) {

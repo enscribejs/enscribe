@@ -355,16 +355,13 @@ function resolveTableSrc(node, assets, file) {
 
   if (entry.content != null) {
     // A <dataset> holds DATA. Markdown rows are document content, not data, and are not
-    // loaded (#478): the table stays a Markdown table that names a `src=`, which the table
-    // handler renders as its error marker (channel 1). When the table itself named the
-    // format the gate has already warned; when the word comes from the dataset, only this
-    // stage knows, so the warning (channel 2) is raised here.
-    const tableNamesFormat = node.positional != null && node.positional.length > 0;
-    if (isMarkdownTableFormat(tableNamesFormat ? node.positional[0] : entry.format)) {
-      if (!tableNamesFormat) {
-        node.positional = [entry.format];
-        file?.message?.(`asset-load: <table src="@${id}"> — the <dataset> holds Markdown rows: ${MARKDOWN_TABLE_SRC}.`, node, 'table:markdown-src');
-      }
+    // loaded into a table (#478). A dataset that declares them is refused the way this
+    // function refuses every other unusable reference: the visible flag (channel 1) and the
+    // warning (channel 2). (A table that names the Markdown format itself was flagged at the
+    // gate; this is the case only this stage can see, where the word comes from the dataset.)
+    if ((node.positional == null || node.positional.length === 0) && isMarkdownTableFormat(entry.format)) {
+      assetError(node, ref, `<dataset> "${id}" holds Markdown rows — ${MARKDOWN_TABLE_SRC}`);
+      file?.message?.(`asset-load: <table src="@${id}"> — the <dataset> holds Markdown rows: ${MARKDOWN_TABLE_SRC}.`, node, 'table:markdown-src');
       return;
     }
     // Hand the dataset's opaque bytes to the table as inline content, and supply the

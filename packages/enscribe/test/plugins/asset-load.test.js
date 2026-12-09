@@ -568,8 +568,7 @@ export function run() {
   }
 
   // 30. #478 — a <dataset> of MARKDOWN rows is not loaded into a table. Markdown rows are document
-  //     content, not data: the table stays a Markdown table that names a src= (the table handler
-  //     renders that as its error marker), and this stage raises the warning.
+  //     content, not data: refused like every other unusable reference — a visible flag + a warning.
   {
     const file = makeFile();
     const tableNode = makeTag('table', null, { kwargs: { src: '@d' }, positional: [] });
@@ -577,12 +576,13 @@ export function run() {
     const tree = { type: 'root', children: [makeTag('data', [dataset('d', [{ type: 'text', value: rows }], { positional: ['md'] })]), tableNode] };
     buildAssetIndex(tree, file);
     enscribeAssetResolution()(tree, file);
-    assert.equal(tableNode.tagname, 'table', '#478: the node is still the table');
-    assert.deepEqual(tableNode.positional, ['md'], '#478: it carries the dataset\'s format word');
-    assert.equal(tableNode.kwargs.src, '@d', '#478: the src= is left on it (the handler flags a Markdown table with a src=)');
+    // Channel 1: the table node became a visible __asset-error.
+    assert.equal(tableNode.tagname, '__asset-error', '#478: the table becomes a visible __asset-error');
+    assert.match(tableNode.kwargs.message, /holds Markdown rows.*<include src=…>/, '#478: the flag names <include src=…>');
     assert.equal(tableNode.content, null, '#478: the rows are NOT delivered as content');
+    // Channel 2: the warning.
     assert.ok(file._warnings.some((w) => /the <dataset> holds Markdown rows.*<include src=…>/.test(w)),
       '#478: a warning names <include src=…> (second channel)');
-    console.log('PASS: #478 — a <dataset> of Markdown rows is not loaded into a table: marker (handler) + warning, naming <include src=…>');
+    console.log('PASS: #478 — a <dataset> of Markdown rows is not loaded into a table: flag + warning, naming <include src=…>');
   }
 }

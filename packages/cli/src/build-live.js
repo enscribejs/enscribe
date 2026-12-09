@@ -394,7 +394,8 @@ function embedExternalAssets(source, tree, masterDir, warn) {
             // A Markdown table does not take a `src=` (#478): `render` shows the table-error marker for
             // `<table md src=…>`. Inlining the file here would turn it into a working table in this one
             // build, so it is left exactly as written and renders the same marker.
-            if (isMarkdownTableFormat(n.positional?.[0])) continue;
+            // (Any positional: this is the bare parse, where a bare boolean can still precede the format word.)
+            if ((n.positional ?? []).some(isMarkdownTableFormat)) continue;
             // A table needs INLINE data (the handler reads node.content). Rewrite the self-closing
             // external table to long-form inline: drop the src attribute, turn `/>` into `>bytes</table>`.
             if (!n.selfClosing && !/\/>\s*$/.test(span)) {

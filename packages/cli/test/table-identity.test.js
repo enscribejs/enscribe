@@ -26,6 +26,7 @@
 import assert from 'node:assert';
 import { VFile } from 'vfile';
 import { liftToCanonicalMdast, buildEnscribePipeline } from '@enscribejs/enscribe';
+import { discover } from '@enscribejs/enscribe/core/walkers/discover';
 import { serializeCanonical, SERIALIZER_TARGETS } from '../src/serialize-canonical.js';
 import { enscribeToJats } from '../src/jats-export/index.js';
 
@@ -127,12 +128,7 @@ function dropKey(value, key) {
 /** The table node as the gate leaves it, without the fields that record its spelling. */
 function nodeAfterGate(source) {
   const found = [];
-  (function find(nodes) {
-    for (const n of nodes ?? []) {
-      if (n?.type === 'enscribeTag' && n.tagname === 'table') found.push(n);
-      else { find(n?.children); if (Array.isArray(n?.content)) find(n.content); }
-    }
-  })(liftToCanonicalMdast(source).children);
+  discover(liftToCanonicalMdast(source), new Map([['table', (node) => found.push(node)]]));
   if (found.length !== 1) return { tables: found.length };
   const { form, rawArgs, position, ...what } = found[0];
   return dropKey(what, 'position');

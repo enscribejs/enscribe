@@ -545,8 +545,23 @@ export function run() {
     assert.deepEqual(node._parsedCells.rows, [[{ text: '1' }, { text: '2' }]], 'the table is read');
     assert.equal(node._parsedCells.flags.length, 1, 'one flag');
     assert.match(node._parsedCells.flags[0], /content beside the rows is not rendered/, 'the flag says what happened');
+    assert.ok(!/["']|---/.test(node._parsedCells.flags[0]), 'the flag has no character smart typography would change');
     assert.deepEqual(messages.map((m) => m.ruleId), ['table:content-beside-rows'], 'one warning, table:content-beside-rows');
     console.log('PASS: normalize-to-canonical: content beside a <table md>\'s rows is flagged and warned about (table:content-beside-rows)');
+  }
+
+  // --- -headers on a tagged Markdown table: the first row is a body row (read where the cells are) ---
+  {
+    const parser = () => unified().use(remarkParse).use(remarkEnscribe).use(remarkGfm);
+    const tree = parser().parse('<table md -headers>\n| *a* | b |\n|---|---|\n| 1 | 2 |\n</table>');
+    const messages = [];
+    enscribeNormalizeMarkdown({ processor: parser() })(tree, { message(reason, node, ruleId) { messages.push(ruleId); } });
+    const node = tree.children.find((n) => n.type === 'enscribeTag');
+    assert.equal(node._parsedCells.headers, null, '-headers: no header row');
+    assert.equal(node._parsedCells.rows.length, 2, '-headers: the first row is a body row');
+    assert.ok(node._parsedCells.rows[0][0].inline, '-headers: and its cells read markup like any body cell');
+    assert.deepEqual(messages, [], '-headers: no header-markup warning (there is no header)');
+    console.log('PASS: normalize-to-canonical: -headers on a <table md> makes the first row a body row');
   }
 
   // --- src= on a Markdown table: warned at the gate, and the node is left without cells ---
@@ -556,11 +571,14 @@ export function run() {
     const messages = [];
     enscribeNormalizeMarkdown({ processor: parser() })(tree, { message(reason, node, ruleId) { messages.push({ reason, ruleId }); } });
     const node = tree.children.find((n) => n.type === 'enscribeTag') ?? tree.children[0].children.find((n) => n.type === 'enscribeTag');
-    assert.equal(node._parsedCells, undefined, 'no cells: the handler renders the table-error marker');
-    assert.equal(messages.length, 1, 'exactly one warning');
+    assert.deepEqual(node._parsedCells.rows, [], 'no rows: a Markdown table\'s rows are not loaded');
+    assert.equal(node._parsedCells.flags.length, 1, 'one flag in the document (channel 1)');
+    assert.match(node._parsedCells.flags[0], /<include src=…>/, 'the flag names <include src=…>');
+    assert.equal(messages.length, 1, 'exactly one warning (channel 2)');
     assert.equal(messages[0].ruleId, 'table:markdown-src', 'rule id table:markdown-src');
     assert.match(messages[0].reason, /<include src=…>/, 'the warning names <include src=…>');
-    console.log('PASS: normalize-to-canonical: src= on a Markdown table is warned about (table:markdown-src)');
+    assert.equal(node.kwargs.src, 'rows.md', 'the src= stays on the node (lift writes the tag back as typed)');
+    console.log('PASS: normalize-to-canonical: src= on a Markdown table is flagged and warned about (table:markdown-src)');
   }
 
   // --- a tagged Markdown table whose content holds no table: warned, no cells ---
@@ -570,9 +588,11 @@ export function run() {
     const messages = [];
     enscribeNormalizeMarkdown({ processor: parser() })(tree, { message(reason, node, ruleId) { messages.push({ reason, ruleId }); } });
     const node = tree.children.find((n) => n.type === 'enscribeTag');
-    assert.equal(node._parsedCells, undefined, 'no cells: the handler renders the table-error marker');
+    assert.deepEqual(node._parsedCells.rows, [], 'no rows');
+    assert.deepEqual(node._parsedCells.flags, ['no Markdown table found — a Markdown table needs a header row and, under it, a delimiter row of dashes'],
+      'one flag in the document, in words smart typography leaves alone');
     assert.deepEqual(messages.map((m) => m.ruleId), ['table:no-markdown-table'], 'one warning, table:no-markdown-table');
-    console.log('PASS: normalize-to-canonical: a <table md> with no table in it is warned about (table:no-markdown-table)');
+    console.log('PASS: normalize-to-canonical: a <table md> with no table in it is flagged and warned about (table:no-markdown-table)');
   }
 
   // ── Footnote harmlessness ─────────────────────────────────────────────────

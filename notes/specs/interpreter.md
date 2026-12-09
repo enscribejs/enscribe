@@ -319,15 +319,26 @@ does not depend on the spelling:
 - `-headers` is honoured where the cells are stamped: the first row becomes a
   body row.
 
-Diagnostics, each on both channels (a marker in the table and a located
+A tagged Markdown table always leaves the gate with `_parsedCells`. When its
+rows could not be read, the cells are empty and a flag says why, so no later
+stage has to know that a table is a Markdown table, or guess why it has no
+cells. The flags ride beside the cells (`_parsedCells.flags`, present only when
+there is one); the HTML handler renders each as one more row, across the table,
+in the shared error-marker look (`<td class="enscribe-table-error" role="alert">`).
+
+Diagnostics, each on both channels (a flag in the document and a located
 `file.message`):
 
 | Condition | In the document | Rule id |
 |---|---|---|
-| A row's cell count differs from the header row's (an unescaped pipe is the usual cause) | the table renders; a flag row names the row | `table:row-cell-count` |
+| A row's cell count differs from the header row's (an unescaped pipe is the usual cause). Every cell is still rendered: the library drops none | the table renders; a flag row names the row | `table:row-cell-count` |
 | The tagged content holds something beside the one table (a prose paragraph, a second table, a `<caption>` child) | the table renders; a flag row says what was not rendered | `table:content-beside-rows` |
-| The library reads no table from the tagged content (no delimiter row, empty content) | the table-error marker | `table:no-markdown-table` |
-| `src=` on a Markdown table, or a `<dataset>` of Markdown rows | the table-error marker, naming `<include src=…>` | `table:markdown-src` |
+| The library reads no table from the tagged content (no delimiter row, empty content) | a table with no rows of its own and a flag row | `table:no-markdown-table` |
+| `src=` on a Markdown table | a table with no rows of its own and a flag row naming `<include src=…>` | `table:markdown-src` |
+| A `<dataset>` of Markdown rows pulled by `<table src="@id">` (the format word arrives with the dataset, after the gate) | asset resolution's own flag (`__asset-error`), naming `<include src=…>` | `table:markdown-src` |
+
+The flag texts hold no character smart typography would change (no `---`, no
+straight quotes): they are rendered as text.
 
 **Identity is stated for the long form.** `<table md>…</table>` and the bare
 table give the same `content`, the same `_parsedCells`, the same attributes,
@@ -1502,9 +1513,9 @@ accept-set.
    `csv` and `tsv` share one RFC-4180-aware parser (quoted fields may contain
    the delimiter and doubled `""` quotes), parameterized by delimiter (`,` for
    csv, a tab for tsv); they do not parse differently. There is no `md`
-   parser here: a Markdown table that reaches this handler without
-   `_parsedCells` (its content held no table, or it names a `src=`) renders
-   the table-error marker. (#283 once made this handler's own row splitter
+   parser here and no Markdown branch: a Markdown table always arrives carrying
+   `_parsedCells` (§3.1.5), and the handler renders what a node carries before
+   it looks at the format. (#283 once made this handler's own row splitter
    skip a tag's pipe; with one reader that rule is gone, and a tag's pipe in a
    cell is escaped or the tag is written in its long form, §3.1.5.)
 4. `hasHeaders` determined by `readBoolKwarg(node, 'headers', null, null, true)`

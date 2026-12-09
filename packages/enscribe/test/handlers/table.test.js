@@ -257,31 +257,22 @@ export function run() {
     console.log('PASS: table handler: a flag on a Markdown table renders as a flag row (the table still renders)');
   }
 
-  // A Markdown table that carries no cells is never parsed here and never silently empty:
-  // the table-error marker.
+  // A Markdown table the gate could not read (its content held no table; it names a src=)
+  // still arrives carrying cells: no rows, and a flag that says why. The handler has no
+  // Markdown branch — it renders what it is handed, and it never reads the src file.
   {
-    const node = makeNode({
-      positional: ['md'],
-      content: '| left | right |\n|:-----|------:|\n| x    | y     |',
-    });
-    const hast = tableHandler(STATE, node, VOCAB);
-    assert.deepEqual(hast.properties.className, ['table-parse-error'], 'the table-error marker');
-    const message = hast.children[0].children[0].children[0].children[0].value;
-    assert.match(message, /\?\?table-error: no Markdown table found/, 'the marker says no Markdown table was read');
-    console.log('PASS: table handler: a Markdown table without cells renders the table-error marker (no md parser in the handler)');
-  }
-
-  // A Markdown table does not take a src=: its rows are written in the document. The marker
-  // says so and names <include src=…>. The file is never read.
-  {
+    const why = 'no Markdown table found — a Markdown table needs a header row and, under it, a delimiter row of dashes';
     const node = makeNode({ positional: ['md'], kwargs: { src: 'rows.md' }, content: null });
+    node._parsedCells = { headers: null, rows: [], flags: [why] };
     const hast = tableHandler(STATE, node, VOCAB, { assetsDir: '/nonexistent' });
-    assert.deepEqual(hast.properties.className, ['table-parse-error'], 'the table-error marker');
-    const message = hast.children[0].children[0].children[0].children[0].value;
-    assert.match(message, /rows are written in the document/, 'the marker says where a Markdown table\'s rows go');
-    assert.match(message, /<include src=…>/, 'the marker names <include src=…>');
-    assert.ok(!/cannot read file/.test(message), 'the file is not read');
-    console.log('PASS: table handler: a Markdown table with src= renders the table-error marker naming <include src=…>');
+    assert.equal(hast.tagName, 'table', 'still a table');
+    const tbody = hast.children.find((c) => c.tagName === 'tbody');
+    assert.equal(tbody.children.length, 1, 'no rows of its own: one flag row');
+    const flag = tbody.children[0].children[0];
+    assert.deepEqual(flag.properties.className, ['enscribe-table-error'], 'the flag cell');
+    assert.equal(flag.children[0].value, `⚠ ${why}`, 'the flag says why there are no cells');
+    assert.ok(!JSON.stringify(hast).includes('cannot read file'), 'the src file is not read');
+    console.log('PASS: table handler: a Markdown table the gate could not read renders its flag (no rows; the handler has no md branch)');
   }
 
   // ─── Raw HTML pass-through (no format) ───────────────────────────────────

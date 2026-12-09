@@ -9,6 +9,10 @@
 // downstream plugin. See DESIGN.md §"Lift and lower" and §"The single
 // gate" for the three-level / two-mechanism / single-gate architecture.
 //
+// One rule parses: the tagged Markdown table's (`<table md>`), which reads the tag's rows with
+// the document's inner parser, handed to the gate as its `processor` option. Every other rule
+// rewrites nodes the two parsers already produced.
+//
 // Pipeline position: between remarkRecursiveContent (step 1) and
 // enscribeConfigDiscovery (step 2). Earliest position where both parsers
 // (the enscribe Peggy parser AND the remark markdown lexer, including
@@ -73,9 +77,7 @@ import {
 import { createShorthandRegistry } from '../lib/shorthand-expansions.js';
 import { FLOW_TAGNAMES } from '../lib/content-model.js';
 import { hostAcceptsLanguage, HOST_ACCEPT_SETS } from '../lib/host-accept-sets.js';
-import {
-  isMarkdownTableFormat, MARKDOWN_TABLE_FORMAT, NO_MARKDOWN_TABLE, MARKDOWN_TABLE_SRC,
-} from '../handlers/table.js';
+import { isMarkdownTableFormat, MARKDOWN_TABLE_FORMAT, MARKDOWN_TABLE_SRC } from '../handlers/table.js';
 import { readBoolKwarg } from '../lib/bool-kwarg.js';
 import remarkRecursiveContent from '../../parser/recursive-content.js';
 import { SECTION_TAGNAMES } from '../lib/section-kinds.js';
@@ -448,11 +450,17 @@ export function gfmTableToParsedCellsTag(node, file, run) {
  * (for well-formed rows: one remark-gfm `table`, exactly as a bare table arrives at the gate).
  *
  * The parser is the document's own inner parser — the processor `remarkRecursiveContent`
- * re-parses every tag's content with — handed to the gate as its `processor` option. Nothing
- * is built here: a parser chain of the gate's own would be one more to keep in step. The tags
- * inside the cells get their content parsed by `remarkRecursiveContent` itself, as a bare
- * table's did at step 1. The gate is NOT run on the result (it is not re-entrant: it keeps
- * per-run state); `markdownTableCells` normalizes the cells with the in-module sub-walk.
+ * re-parses every tag's content with — handed to the gate as its `processor` option. No
+ * parser chain is assembled here: one of the gate's own would be one more to keep in step.
+ * The tags inside the cells get their content parsed by `remarkRecursiveContent` itself (the
+ * gate holds an instance of that plugin on the handed-in parser), as a bare table's did at
+ * step 1. The gate is NOT run on the result (it is not re-entrant: it keeps per-run state);
+ * `markdownTableCells` normalizes the cells with the in-module sub-walk.
+ *
+ * Known limits of reading here and not at parse. Passes that run before the gate reach a
+ * bare table's cells (they are nodes from parse on) and not these: a child-relative `src`
+ * in a cell is rebased for the bare spelling only (#476). And the parser handed in always
+ * reads the Markdown register, so in a strict-mode document these cells read Markdown.
  */
 function readMarkdownRows(rows, run) {
   if (!run?.processor) {
@@ -467,46 +475,54 @@ function readMarkdownRows(rows, run) {
   return tree.children ?? [];
 }
 
-// The flag for content beside the rows of a tagged table (readMarkdownTableTag).
+// The in-document flags of a tagged table whose rows could not be read as one table. Plain
+// words only: a flag is rendered as text, and smart typography would turn `---` or straight
+// quotes into something the author cannot type.
+const NO_MARKDOWN_TABLE =
+  'no Markdown table found — a Markdown table needs a header row and, under it, a delimiter row of dashes';
 const CONTENT_BESIDE_ROWS =
-  'content beside the rows is not rendered — a <table md> holds one Markdown table (a caption goes in caption="…")';
+  'content beside the rows is not rendered — a <table md> holds one Markdown table (write its caption in the caption attribute)';
 
 /**
  * The tagged spelling: `<table md>…</table>` (or the one-tag form). The node already holds
  * its rows as `content`; give it its cells, read by the same library and through the same
  * function as the bare table's. `-headers` is honoured here, where the cells are read.
  *
+ * A tagged Markdown table ALWAYS leaves here with `_parsedCells`. When its rows could not be
+ * read (it names a `src=`; its content holds no table), the cells are empty and a flag says
+ * why — so nothing after the gate has to work out that a table is a Markdown table, or guess
+ * why it has no cells: the handler and the JATS emitter render what the node carries.
+ *
  * A node gets one terminal rule, and every `<table>` used to get the frameable kwarg lift.
  * That lift still runs, last (for string content it changes nothing).
  */
 function readMarkdownTableTag(node, file, run) {
-  if (node.kwargs?.src != null) {
-    // `src=` takes a data format. A Markdown table's rows are document content, written in
-    // the document; they are not loaded from a file or a store. The node is left without
-    // cells, so the handler renders the table-error marker (channel 1); this is channel 2.
-    file?.message?.(`<table ${MARKDOWN_TABLE_FORMAT} src="${node.kwargs.src}">: ${MARKDOWN_TABLE_SRC}.`, node, 'table:markdown-src');
-    return liftFrameableKwargs(node, file);
-  }
-  if (typeof node.content === 'string') {
-    const blocks = readMarkdownRows(node.content, run);
-    const table = blocks.find((block) => block.type === 'table');
-    if (table) {
-      const hasHeaders = readBoolKwarg(node, 'headers', null, null, true);
-      node._parsedCells = markdownTableCells(table, file, run, { hasHeaders, at: node });
-      if (blocks.length > 1) {
-        // The tag holds one Markdown table. Anything beside it (a prose paragraph, a second
-        // table, a <caption> child) is not rendered — and never silently: flagged in the
-        // table (channel 1) and warned about (channel 2).
-        (node._parsedCells.flags ??= []).push(CONTENT_BESIDE_ROWS);
-        file?.message?.(`<table ${MARKDOWN_TABLE_FORMAT}>: ${CONTENT_BESIDE_ROWS}.`, node, 'table:content-beside-rows');
-      }
-    }
-  }
-  if (!node._parsedCells) {
-    // No cells: the handler renders the table-error marker (channel 1). This is channel 2.
-    file?.message?.(`<table ${MARKDOWN_TABLE_FORMAT}>: ${NO_MARKDOWN_TABLE}.`, node, 'table:no-markdown-table');
-  }
+  node._parsedCells = taggedMarkdownTableCells(node, file, run);
   return liftFrameableKwargs(node, file);
+}
+
+function taggedMarkdownTableCells(node, file, run) {
+  // Both channels for a table that cannot be read: the flag (in the document) and the warning.
+  const unread = (flag, ruleId) => {
+    file?.message?.(`<table ${MARKDOWN_TABLE_FORMAT}>: ${flag}.`, node, ruleId);
+    return { headers: null, rows: [], flags: [flag] };
+  };
+
+  // `src=` takes a data format. A Markdown table's rows are document content, written in the
+  // document; they are not loaded from a file or a store.
+  if (node.kwargs?.src != null) return unread(MARKDOWN_TABLE_SRC, 'table:markdown-src');
+
+  const blocks = typeof node.content === 'string' ? readMarkdownRows(node.content, run) : [];
+  const table = blocks.find((block) => block.type === 'table');
+  if (!table) return unread(NO_MARKDOWN_TABLE, 'table:no-markdown-table');
+
+  const hasHeaders = readBoolKwarg(node, 'headers', null, null, true);
+  const cells = markdownTableCells(table, file, run, { hasHeaders, at: node });
+  if (blocks.length === 1) return cells;
+  // The tag holds one Markdown table. Anything beside it (a prose paragraph, a second table,
+  // a <caption> child) is not rendered — and never silently: flagged and warned about.
+  file?.message?.(`<table ${MARKDOWN_TABLE_FORMAT}>: ${CONTENT_BESIDE_ROWS}.`, node, 'table:content-beside-rows');
+  return { ...cells, flags: [...(cells.flags ?? []), CONTENT_BESIDE_ROWS] };
 }
 
 // ─── Per-construct mapping ────────────────────────────────────────────────────
@@ -1298,7 +1314,7 @@ const FORMAT_WORD_HOSTS = ['table', 'diagram', 'library'];
 //   - diagram (handlers/diagram.js): node.positional[0]
 //   - library (plugins/library-load.js): node.positional[0] ?? node.kwargs.format
 // Returns null when no format word is present (the host uses its default —
-// e.g. a bare `<table | … >` markdown pipe table). If a handler's format
+// e.g. a `<table>` with no format word, the raw-HTML escape hatch). If a handler's format
 // accessor ever changes, update this in lockstep.
 function hostFormatWord(node) {
   const positional = node.positional?.[0];

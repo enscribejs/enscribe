@@ -4,11 +4,12 @@
 //   1. node.positional[0] is the format word: a data format (csv, tsv, json, yaml),
 //      which this handler parses, or `md`, Markdown pipe rows, which the gate has
 //      already read (the handler renders the `_parsedCells` it finds on the node).
-//   2. node.content is the raw data string (never recursively-parsed because
-//      `LANGUAGES` maps 'table' to 'table', not 'default').
-//   3. node.kwargs.src is an optional path to an external file; when present,
-//      the file is read and its text used as the data source instead of content.
-//   4. Parsed data is rendered to a hast <table> element.
+//   2. For a data format, node.content is the raw data string (the parser leaves a
+//      table's content opaque: `LANGUAGES` maps 'table' to 'table', not 'default').
+//   3. For a data format, node.kwargs.src is an optional path to an external file;
+//      when present, the file is read and its text used instead of content. (A
+//      Markdown table takes no src=: the gate flags one that names it.)
+//   4. Parsed data — or the cells a table carries — is rendered to a hast <table>.
 //
 // Numbering: node.computedNumber and node.registryType are set by the
 // numbering plugin (runs before this handler). When computedNumber is not null,
@@ -518,13 +519,10 @@ function buildHtmlTableBodyHast(state, node, grid) {
   return children;
 }
 
-// What the table-error marker says for a Markdown table that carries no cells. The warning
-// on the message stream says the same (the gate raises it, or asset resolution for a dataset:
-// they have the file).
-export const NO_MARKDOWN_TABLE =
-  'no Markdown table found — a Markdown table needs a header row and a delimiter row (| --- |)';
 // A Markdown table's rows are written in the document. They are document content, not data,
 // so they are not loaded: `src=` (a file, or a stored <dataset>) takes a data format (#478).
+// This is what the document and the message stream say when one names a `src=` anyway (the
+// gate says it for `<table md src=…>`; asset resolution says it for a dataset of Markdown rows).
 export const MARKDOWN_TABLE_SRC =
   `a Markdown table's rows are written in the document — src= takes a data format (${DATA_TABLE_FORMATS.join(', ')}); ` +
   'to keep Markdown rows in a file, use <include src=…>';
@@ -596,7 +594,9 @@ export function tableHandler(state, node, _vocab, options) {
   // Carried cells. Either the gate read a Markdown table's rows (#280, #478), or the
   // table-cell-parse plugin parsed a data table's opted-in cells (#21) — in both
   // cases before the resolution passes, so refs/cites in cells could resolve in the
-  // mdast phase. Render straight from the carried structure. Literal-cell data tables
+  // mdast phase. Render straight from the carried structure. A Markdown table ALWAYS
+  // arrives this way (one the gate could not read carries no rows and a flag that says
+  // why), so nothing below this branch concerns Markdown rows. Literal-cell data tables
   // are never stamped, so they fall through to the parse path below unchanged.
   if (node._parsedCells) {
     return renderFrameable({
@@ -609,14 +609,6 @@ export function tableHandler(state, node, _vocab, options) {
       computedNumber: node.computedNumber ?? null,
       scope: node._scope ?? null,
     });
-  }
-
-  // A Markdown table renders from the cells the gate carried (the branch above). One
-  // that reaches this point carries none: the Markdown library read no table from its
-  // content, or it names a `src=`, which a Markdown table does not take. Never a silent
-  // empty table — the visible marker (the warning was raised where the file is in reach).
-  if (isMarkdownTableFormat(format)) {
-    return makeErrorTable(node.kwargs?.src != null ? MARKDOWN_TABLE_SRC : NO_MARKDOWN_TABLE, id);
   }
 
   // Load content: src= takes precedence over inline pipe content.

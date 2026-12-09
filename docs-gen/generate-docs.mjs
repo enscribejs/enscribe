@@ -138,8 +138,10 @@ function familyMembers(fam) {
 // ── helpers that enforce the generation rules ────────────────────────────────
 
 // Rule 4: the ONLY table emitter — always a header row + separator, no special cases.
+// A `|` inside a cell is written `\|`: in a pipe-table row every unescaped pipe is a column
+// boundary, inside a code span too. (A caller that has already escaped its pipes is left alone.)
 function mdTable(headers, rows) {
-  const line = (cells) => '| ' + cells.map((c) => String(c ?? '').replace(/\n/g, ' ').trim()).join(' | ') + ' |';
+  const line = (cells) => '| ' + cells.map((c) => String(c ?? '').replace(/\n/g, ' ').replace(/(?<!\\)\|/g, '\\|').trim()).join(' | ') + ' |';
   return [line(headers), '|' + headers.map(() => '---').join('|') + '|', ...rows.map(line)].join('\n') + '\n';
 }
 

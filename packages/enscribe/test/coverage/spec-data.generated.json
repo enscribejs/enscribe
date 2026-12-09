@@ -251,7 +251,7 @@
       "id": "RQ-FRM-S3",
       "area": "RQ-FRM",
       "kind": "S",
-      "asserts": "`table` renders `border-collapse`, full content width; `th`/`td` are bordered; `th` is header-styled (subtle background, sans, uppercase, accent colour); `thead th` carries a heavier bottom border."
+      "asserts": "`table` renders `border-collapse`, full content width; `th`/`td` are bordered; `th` is header-styled (subtle background, sans, accent colour); `thead th` carries a heavier bottom border."
     },
     {
       "id": "RQ-FRM-S4",

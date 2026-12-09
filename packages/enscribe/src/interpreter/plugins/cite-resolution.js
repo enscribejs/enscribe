@@ -215,12 +215,13 @@ export function enscribeCiteResolution() {
         // #409: an item with locator/prefix/suffix flows through citation-js as a full
         // citeproc citation item — the CSL style renders labels, punctuation, and order
         // (Phase 0: 0.7.22 supports this natively). Bare-key parenthetical cites keep the
-        // plain key-array call, byte-identical to the pre-#409/#418 render.
+        // plain key-array call, byte-identical to the pre-#409/#418 render. The suffix is passed
+        // as the reader returned it: it carries its own comma or leading space (#492).
         const itemProps = (it, extra = {}) => ({
           id: it.key,
           ...(it.locator ? { locator: it.locator, label: it.label || 'page' } : {}),
           ...(it.prefix ? { prefix: it.prefix.endsWith(' ') ? it.prefix : it.prefix + ' ' } : {}),
-          ...(it.suffix ? { suffix: it.suffix.startsWith(' ') ? it.suffix : ' ' + it.suffix } : {}),
+          ...(it.suffix ? { suffix: it.suffix } : {}),
           ...extra,
         });
         const fmt = (entry) => cite.format('citation', { entry, template: style, format: 'html', lang: 'en-US' });

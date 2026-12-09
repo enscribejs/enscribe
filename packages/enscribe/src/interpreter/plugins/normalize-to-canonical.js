@@ -73,7 +73,9 @@ import {
 import { createShorthandRegistry } from '../lib/shorthand-expansions.js';
 import { FLOW_TAGNAMES } from '../lib/content-model.js';
 import { hostAcceptsLanguage, HOST_ACCEPT_SETS } from '../lib/host-accept-sets.js';
-import { isMarkdownTableFormat, MARKDOWN_TABLE_FORMAT, NO_MARKDOWN_TABLE } from '../handlers/table.js';
+import {
+  isMarkdownTableFormat, MARKDOWN_TABLE_FORMAT, NO_MARKDOWN_TABLE, MARKDOWN_TABLE_SRC,
+} from '../handlers/table.js';
 import { readBoolKwarg } from '../lib/bool-kwarg.js';
 import remarkRecursiveContent from '../../parser/recursive-content.js';
 import { SECTION_TAGNAMES } from '../lib/section-kinds.js';
@@ -435,6 +437,13 @@ function readMarkdownRows(rows, run) {
  * That lift still runs, last (for string content it changes nothing).
  */
 function readMarkdownTableTag(node, file, run) {
+  if (node.kwargs?.src != null) {
+    // `src=` takes a data format. A Markdown table's rows are document content, written in
+    // the document; they are not loaded from a file or a store. The node is left without
+    // cells, so the handler renders the table-error marker (channel 1); this is channel 2.
+    file?.message?.(`<table ${MARKDOWN_TABLE_FORMAT} src="${node.kwargs.src}">: ${MARKDOWN_TABLE_SRC}.`, node, 'table:markdown-src');
+    return liftFrameableKwargs(node, file);
+  }
   if (typeof node.content === 'string') {
     const table = readMarkdownRows(node.content, run).find((block) => block.type === 'table');
     if (table) {

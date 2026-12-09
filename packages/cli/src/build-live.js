@@ -21,7 +21,7 @@
 import { readFileSync, writeFileSync, mkdirSync, copyFileSync, existsSync } from 'node:fs';
 import { dirname, basename, join, resolve, extname } from 'node:path';
 import { createRequire } from 'node:module';
-import { buildEnscribePipeline, isMasterSrcEntry, collectIncludeSrcs, emitLiveShell, emitSingleFileShell, extractDocumentTitle, getInlineDisplayHead, SINGLE_FILE_ASSETS } from '@enscribejs/enscribe';
+import { buildEnscribePipeline, isMasterSrcEntry, collectIncludeSrcs, emitLiveShell, emitSingleFileShell, extractDocumentTitle, getInlineDisplayHead, SINGLE_FILE_ASSETS, isMarkdownTableFormat } from '@enscribejs/enscribe';
 import { ENSCRIBE_NAV_MODEL } from '@enscribejs/enscribe/core/file-data-keys';
 import { classifyDocType } from '@enscribejs/enscribe/interpreter/lib/classify-doc-type';
 import { CliError } from './lib/cli-error.js';
@@ -391,6 +391,10 @@ function embedExternalAssets(source, tree, masterDir, warn) {
         const abs = resolve(masterDir, src);
         try {
           if (tag === 'table') {
+            // A Markdown table does not take a `src=` (#478): `render` shows the table-error marker for
+            // `<table md src=…>`. Inlining the file here would turn it into a working table in this one
+            // build, so it is left exactly as written and renders the same marker.
+            if (isMarkdownTableFormat(n.positional?.[0])) continue;
             // A table needs INLINE data (the handler reads node.content). Rewrite the self-closing
             // external table to long-form inline: drop the src attribute, turn `/>` into `>bytes</table>`.
             if (!n.selfClosing && !/\/>\s*$/.test(span)) {

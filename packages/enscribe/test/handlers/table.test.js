@@ -250,6 +250,19 @@ export function run() {
     console.log('PASS: table handler: a Markdown table without cells renders the table-error marker (no md parser in the handler)');
   }
 
+  // A Markdown table does not take a src=: its rows are written in the document. The marker
+  // says so and names <include src=…>. The file is never read.
+  {
+    const node = makeNode({ positional: ['md'], kwargs: { src: 'rows.md' }, content: null });
+    const hast = tableHandler(STATE, node, VOCAB, { assetsDir: '/nonexistent' });
+    assert.deepEqual(hast.properties.className, ['table-parse-error'], 'the table-error marker');
+    const message = hast.children[0].children[0].children[0].children[0].value;
+    assert.match(message, /rows are written in the document/, 'the marker says where a Markdown table\'s rows go');
+    assert.match(message, /<include src=…>/, 'the marker names <include src=…>');
+    assert.ok(!/cannot read file/.test(message), 'the file is not read');
+    console.log('PASS: table handler: a Markdown table with src= renders the table-error marker naming <include src=…>');
+  }
+
   // ─── Raw HTML pass-through (no format) ───────────────────────────────────
 
   {

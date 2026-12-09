@@ -560,10 +560,29 @@ export function run() {
     enscribeAssetResolution()(tree, file);  // resolve the table src → should flag the missing format
     // Channel 1: the table node became a visible __asset-error naming the miss.
     assert.equal(tableNode.tagname, '__asset-error', 'L3: the no-format table becomes a visible __asset-error (not raw HTML)');
-    assert.match(tableNode.kwargs.message, /neither names a format \(csv\/tsv\/json\/yaml\/md\)/, 'L3: the flag names the missing format');
+    assert.match(tableNode.kwargs.message, /neither names a format \(csv\/tsv\/json\/yaml\)/, 'L3: the flag names the missing format (the DATA formats: a dataset holds data)');
     // Channel 2: the CLI/console warning.
     assert.ok(file._warnings.some((w) => /neither the table nor the <dataset> names a format/.test(w)),
       'L3: a warning names the missing format (second channel)');
     console.log('PASS: #413 L3 — a dataset→table with no format on either side flags the miss (both channels), never silent raw-HTML');
+  }
+
+  // 30. #478 — a <dataset> of MARKDOWN rows is not loaded into a table. Markdown rows are document
+  //     content, not data: the table stays a Markdown table that names a src= (the table handler
+  //     renders that as its error marker), and this stage raises the warning.
+  {
+    const file = makeFile();
+    const tableNode = makeTag('table', null, { kwargs: { src: '@d' }, positional: [] });
+    const rows = '| a | b |\n|---|---|\n| 1 | 2 |';
+    const tree = { type: 'root', children: [makeTag('data', [dataset('d', [{ type: 'text', value: rows }], { positional: ['md'] })]), tableNode] };
+    buildAssetIndex(tree, file);
+    enscribeAssetResolution()(tree, file);
+    assert.equal(tableNode.tagname, 'table', '#478: the node is still the table');
+    assert.deepEqual(tableNode.positional, ['md'], '#478: it carries the dataset\'s format word');
+    assert.equal(tableNode.kwargs.src, '@d', '#478: the src= is left on it (the handler flags a Markdown table with a src=)');
+    assert.equal(tableNode.content, null, '#478: the rows are NOT delivered as content');
+    assert.ok(file._warnings.some((w) => /the <dataset> holds Markdown rows.*<include src=…>/.test(w)),
+      '#478: a warning names <include src=…> (second channel)');
+    console.log('PASS: #478 — a <dataset> of Markdown rows is not loaded into a table: marker (handler) + warning, naming <include src=…>');
   }
 }

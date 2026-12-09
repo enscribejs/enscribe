@@ -363,6 +363,23 @@ export function run_tests() {
       assert.ok(tabHtml.includes('#B-1') && !/<h1/.test(tabHtml), 'external table: a # in a cell is literal text (opaque), not a heading');
       assert.strictEqual(tab.editable, true, 'embedding an external table source does not flip editability');
 
+      // (2b) A Markdown table does not take a src= (#478): it is NOT embedded. The single file keeps the
+      //      tag as written and renders the same table-error marker `render` shows — the two builds agree.
+      writeFileSync(join(dir, 'rows.md'), '| item | code |\n|---|---|\n| bolt | B-1 |\n');
+      const mdPath = join(dir, 'ext-md-table.emd');
+      const mdSrc = '<meta type=article>\n<title | T</title>\n</meta>\n\n<section | S>\n\n<table md src="rows.md" />';
+      writeFileSync(mdPath, mdSrc);
+      const md = buildSingleFile({ master: mdPath, warn: () => {} });
+      assert.strictEqual(md.embeddedAssets, 0, 'Markdown table with src=: nothing is embedded');
+      const marker = /\?\?table-error: a Markdown table.s rows are written in the document/;
+      const mdSingle = renderEmbedded(md.html);
+      assert.match(mdSingle, marker, 'Markdown table with src=: the single file renders the table-error marker');
+      assert.ok(!/<td>bolt<\/td>/.test(mdSingle), 'Markdown table with src=: the file\'s rows are not turned into a table');
+      const mdProc = buildEnscribePipeline({ assetsDir: dir });
+      const mdFile = { data: {} };
+      const mdRender = String(mdProc.stringify(mdProc.runSync(mdProc.parse(mdSrc), mdFile), mdFile));
+      assert.match(mdRender, marker, 'Markdown table with src=: a plain render shows the same marker (render ≡ single-file)');
+
       // (3) REGRESSION — an EMBEDDED asset + a <dataset> already travel (nothing external to embed).
       const embPath = join(dir, 'emb.emd');
       writeFileSync(embPath, [

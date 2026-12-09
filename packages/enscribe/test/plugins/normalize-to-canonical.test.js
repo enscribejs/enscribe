@@ -509,6 +509,32 @@ export function run() {
     console.log('PASS: normalize-to-canonical: a gate built without a parser refuses a <table md>');
   }
 
+  // --- src= on a Markdown table: warned at the gate, and the node is left without cells ---
+  {
+    const parser = () => unified().use(remarkParse).use(remarkEnscribe).use(remarkGfm);
+    const tree = parser().parse('<table md src="rows.md" />');
+    const messages = [];
+    enscribeNormalizeMarkdown({ processor: parser() })(tree, { message(reason, node, ruleId) { messages.push({ reason, ruleId }); } });
+    const node = tree.children.find((n) => n.type === 'enscribeTag') ?? tree.children[0].children.find((n) => n.type === 'enscribeTag');
+    assert.equal(node._parsedCells, undefined, 'no cells: the handler renders the table-error marker');
+    assert.equal(messages.length, 1, 'exactly one warning');
+    assert.equal(messages[0].ruleId, 'table:markdown-src', 'rule id table:markdown-src');
+    assert.match(messages[0].reason, /<include src=…>/, 'the warning names <include src=…>');
+    console.log('PASS: normalize-to-canonical: src= on a Markdown table is warned about (table:markdown-src)');
+  }
+
+  // --- a tagged Markdown table whose content holds no table: warned, no cells ---
+  {
+    const parser = () => unified().use(remarkParse).use(remarkEnscribe).use(remarkGfm);
+    const tree = parser().parse('<table md>\n| A | B |\n| 1 | 2 |\n</table>');   // no delimiter row
+    const messages = [];
+    enscribeNormalizeMarkdown({ processor: parser() })(tree, { message(reason, node, ruleId) { messages.push({ reason, ruleId }); } });
+    const node = tree.children.find((n) => n.type === 'enscribeTag');
+    assert.equal(node._parsedCells, undefined, 'no cells: the handler renders the table-error marker');
+    assert.deepEqual(messages.map((m) => m.ruleId), ['table:no-markdown-table'], 'one warning, table:no-markdown-table');
+    console.log('PASS: normalize-to-canonical: a <table md> with no table in it is warned about (table:no-markdown-table)');
+  }
+
   // ── Footnote harmlessness ─────────────────────────────────────────────────
   //
   // remark-gfm enables GFM footnotes ([^1] / [^1]: ...) in addition to

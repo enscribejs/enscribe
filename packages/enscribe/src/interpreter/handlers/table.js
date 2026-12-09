@@ -567,10 +567,16 @@ function buildHtmlTableBodyHast(state, node, grid) {
   return children;
 }
 
-// What the table-error marker says for a Markdown table that carries no cells. The gate's
-// warning (plugins/normalize-to-canonical.js) says the same on the message stream.
+// What the table-error marker says for a Markdown table that carries no cells. The warning
+// on the message stream says the same (the gate raises it, or asset resolution for a dataset:
+// they have the file).
 export const NO_MARKDOWN_TABLE =
   'no Markdown table found — a Markdown table needs a header row and a delimiter row (| --- |)';
+// A Markdown table's rows are written in the document. They are document content, not data,
+// so they are not loaded: `src=` (a file, or a stored <dataset>) takes a data format (#478).
+export const MARKDOWN_TABLE_SRC =
+  `a Markdown table's rows are written in the document — src= takes a data format (${DATA_TABLE_FORMATS.join(', ')}); ` +
+  'to keep Markdown rows in a file, use <include src=…>';
 
 // ─── Main handler ─────────────────────────────────────────────────────────────
 
@@ -656,10 +662,10 @@ export function tableHandler(state, node, _vocab, options) {
 
   // A Markdown table renders from the cells the gate carried (the branch above). One
   // that reaches this point carries none: the Markdown library read no table from its
-  // content. Never a silent empty table — the visible marker (the gate raised the
-  // warning, where it has the file).
+  // content, or it names a `src=`, which a Markdown table does not take. Never a silent
+  // empty table — the visible marker (the warning was raised where the file is in reach).
   if (isMarkdownTableFormat(format)) {
-    return makeErrorTable(NO_MARKDOWN_TABLE, id);
+    return makeErrorTable(node.kwargs?.src != null ? MARKDOWN_TABLE_SRC : NO_MARKDOWN_TABLE, id);
   }
 
   // Load content: src= takes precedence over inline pipe content.

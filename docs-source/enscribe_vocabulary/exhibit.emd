@@ -413,7 +413,7 @@ or attributes is needed.*
 
 | attribute | kind | values / default | notes |
 |---|---|---|---|
-| `format` | format-word | `csv` `tsv` `json` `yaml` `md` | Format of inline pipe content. |
+| `format` | format-word | `csv` `tsv` `json` `yaml` `md` | The format word names the language the rows are written in. |
 | `parse-columns` | kwarg |  | #21: |
 | `caption` | kwarg |  | Short-form caption as a kwarg string. |
 | `src` | kwarg |  | Where the table's data comes from. |

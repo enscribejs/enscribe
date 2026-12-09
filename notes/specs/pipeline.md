@@ -129,8 +129,10 @@ bare `$x$` / `$$x$$` math and bare GFM pipe tables anywhere in the source —
 both at the top level and inside named-tag content. The resulting
 `inlineMath` / `math` / `table` nodes are then rewritten to canonical
 `enscribeTag` nodes by `enscribeNormalizeToCanonical` (Stage 3's first
-plugin), so the rest of the pipeline only sees one node type. See AUD-20 in
-`notes/archive/audit-findings-2026-05.md` for the Option-A normalization decision.
+plugin), so the rest of the pipeline only sees one node type. (For a pipe
+table the Enscribe from-markdown extension also keeps the table's source rows
+on the mdast node, because the canonical `<table md>` node holds them as its
+content; see §4.0.)
 
 ---
 
@@ -307,14 +309,16 @@ The delegated-parser group's mapping:
 |----------------|------|-------------|
 | `inlineMath`   | `remark-math` | `enscribeTag { tagname: '$',  isOpaqueContent: true,  contentHandler: 'math' }` |
 | `math`         | `remark-math` | `enscribeTag { tagname: '$$', isOpaqueContent: true,  contentHandler: 'math-display' }` |
-| `table`        | `remark-gfm`  | `enscribeTag { tagname: 'table', positional: ['md'], isOpaqueContent: true, contentHandler: 'table' }` |
+| `table`        | `remark-gfm`  | `enscribeTag { tagname: 'table', positional: ['md'], isOpaqueContent: true, contentHandler: 'table', content: <the pipe rows>, _parsedCells: <the cells> }` |
 
-For GFM tables, the structured `tableRow`/`tableCell` subtree is serialized
-back to a GFM pipe-table string by `gfmTableToPipeString()` so the canonical
-node is byte-identical (modulo whitespace) to what an authored `<table md |
-...>` tag would carry. Inline markup inside cells (emphasis, links, inline
-math) flattens to plain text and produces a `file.message()` warning —
-authors who need rich cell content should write `<table md | ...>` directly.
+A Markdown table is one node in two spellings. The bare table and
+`<table md>…</table>` both leave the gate holding the pipe rows as `content`
+(what the serializer writes back) and the cells in `_parsedCells`, read once by
+`remark-gfm` (what the walkers, the HTML handler and the JATS emitter read).
+The bare table's rows come from the parser (the from-markdown extension keeps
+them on the mdast node); the tagged table's cells come from the gate handing
+its content to the same parser, which is the gate's `processor` option. Full
+detail, the pipe rule and the diagnostics: `interpreter.md` §3.1.5.
 
 **Dependencies:** `remarkRecursiveContent` (both outer and inner parses must
 have completed).
@@ -322,8 +326,7 @@ have completed).
 **Must precede:** every structural plugin (Phase 1 onwards) — they all
 assume one node type.
 
-**Cross-reference:** AUD-20 in `notes/archive/audit-findings-2026-05.md` for the
-Option-A decision; `packages/enscribe/src/interpreter/plugins/normalize-to-canonical.js`
+**Cross-reference:** `packages/enscribe/src/interpreter/plugins/normalize-to-canonical.js`
 for the implementation; `notes/specs/interpreter.md` §3.1.5 for the
 interpreter-level view.
 
@@ -513,7 +516,8 @@ authored citation never silently renders empty).
 
 **Source:** `packages/enscribe/src/interpreter/plugins/table-cell-parse.js`
 
-**What it does:** Opt-in parsing of DATA-format table cells (`<table csv|…>`) as
+**What it does:** Opt-in parsing of DATA-format table cells (`<table csv|tsv|json|yaml>`; a
+Markdown table is not one, its cells were read at the gate) as
 Enscribe inline markup — `+parse-text` / `-parse-text` / `parse-columns="…"`, or a
 doc-wide `<config parse-data-tables=true>` (per-table wins). Parsed cells are
 stamped on `node._parsedCells`; a no-op otherwise (byte-identical). Runs here —

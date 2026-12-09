@@ -49,7 +49,9 @@ Define `a ≡ b` iff `lift(a) == lift(b)` byte-for-byte. `lift` is the canonical
 
 - **Never lost:** semantic content, element identity / IDs, cross-references, meaning-bearing attribute values, content order.
 - **May be normalized:** whitespace (per the policy below), choice among equivalent idioms, attribute ordering, omitted or defaulted attributes.
-- **Verbatim-exempt (byte-preserved):** any node whose textual content is literal and significant — its exact characters must survive unchanged. Instances: code blocks, `pre`, math source, echoed raw / unknown-tag source, and diagnostic display (e.g. parse-error spans). Defined by this property, not a fixed list, so new literal-text node kinds are covered without amending the spec. Excluded from whitespace normalization *and* from any display transform (e.g. smart typography).
+- **Verbatim-exempt (byte-preserved):** any node whose textual content is literal and significant — its exact characters must survive unchanged. Instances: code blocks, `pre`, math source, the rows of a Markdown table (see below), echoed raw / unknown-tag source, and diagnostic display (e.g. parse-error spans). Defined by this property, not a fixed list, so new literal-text node kinds are covered without amending the spec. Excluded from whitespace normalization *and* from any display transform (e.g. smart typography).
+
+**A Markdown table's rows are its source text.** The canonical node of a pipe table, bare or `<table md>…</table>`, holds its rows as its content, as a math node holds its TeX, so `lift` and `lower` write `<table md>` with the rows as typed and do not rewrite the cells into another register. (Rewriting the cells needs a writer the Markdown reader reads back; that is the Markdown writer of #479.)
 
 ## Idiom precedence (the lower policies)
 

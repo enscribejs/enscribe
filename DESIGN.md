@@ -335,7 +335,8 @@ The gate's job at a glance:
 | Bare markdown link (`[text](url)`) | **literal text** — `[text](url)` is no longer an authoring idiom; the `<a>` tag (`<a URL \| text>`) is the only link form. An *autolinked* bare URL or email (remark-gfm) still lifts to `<a>`, since its text is its target. |
 | Bare markdown image (`![alt](url)`) | **literal text** — no longer an idiom; images are `<fig>` / `<figure>`. |
 | Bare `$x$` or `$$x$$` math | `inline-math` — both inline forms (including a single-line `$$…$$`) lift to **inline** math per remark-math. **Display** math comes from a block `$$…$$` (the fences on their own lines) → `display-math`, or from the canonical `<$$ \| … $$>` tag. |
-| GFM pipe table | a canonical `<table md>` enscribeTag |
+| GFM pipe table | the canonical `<table md>` enscribeTag: the pipe rows as its content, the cells as the Markdown library read them |
+| Tagged `<table md>…</table>` | the same node: the gate hands its rows to the same Markdown library and carries the cells the same way |
 
 **A new authored form is a new rule at the gate — never a new sniff in a downstream plugin.** This rule is the architecture's payoff: one shape downstream means one set of behaviors, no per-form forking, and a new authored convention has an obvious and structurally enforced place to live.
 

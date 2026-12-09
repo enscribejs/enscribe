@@ -368,7 +368,7 @@ Current registry contents (all are DSLs):
 | `cases`          | `"cases"`              | Piecewise function (LaTeX-like)                  |
 | `align`          | `"align"`              | Aligned equations (LaTeX-like)                   |
 | `eqnarray`       | `"eqnarray"`           | Equation array (LaTeX-like)                      |
-| `table`          | `"table"`              | Table (data string in CSV/TSV/JSON/YAML/MD)      |
+| `table`          | `"table"`              | Table (a data string in CSV/TSV/JSON/YAML, or Markdown pipe rows) |
 | `library`        | `"library"`            | BibTeX/CSL-JSON source (citation-js)             |
 | `svg`            | `"svg"`                | Inline SVG — first-class frameable element; opaque XML source (passthrough) |
 

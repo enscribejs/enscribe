@@ -37,6 +37,8 @@ The construct determines which type applies:
 | DSL-tag content (`<csv>...</csv>`, `<math>...</math>`, etc.) | Opaque | No escape processing |
 | Attribute section of named tag (before `\|`) | Prose-like | Escape rules apply (see "Escapes in attributes" below) |
 
+**The pipe form of a DSL tag is named-tag content.** The "DSL-tag content" row above is the long form (`<csv>…</csv>`, `<table md>…</table>`): that content reaches the embedded language exactly as typed. The one-tag form of the same tag (`<csv | …>`, `<table md | …>`) is the "named-tag content (after `|`)" row: the grammar applies this document's escape rules to it *before* the embedded language sees it, and the tag ends at the first `>`. So in `<table md | …>` a row's `\|` is consumed by the tag (the table then sees a bare `|`, a column boundary); a literal pipe in a cell is `\\|` there. Write the long form when the content should reach the embedded language as typed (`shorthand-syntax.md`, "Opaque content with a bare `>` must use the long form").
+
 The rule is: if a region is parsed as prose by enscribe, escape rules apply. If a region is preserved verbatim for an embedded language, escape rules do not apply — the embedded language has its own conventions.
 
 **Prose outside named-tag constructs** is handled entirely by remark (CommonMark). Enscribe adds no special escape processing there — remark already handles `\<`, `\>`, `\|`, `\*`, `\\`, and all other CommonMark escapes. The escape rules described in this document apply to regions that the Peggy grammar processes: named-tag content and hash sigil-tag content.

@@ -1,10 +1,13 @@
 // Data-table cell parsing (#21).
 //
 // Table cells can carry Enscribe inline markup, but data-format tables
-// (<table csv|tsv|json|yaml|md | …>) hold *data*, so the safe default is
+// (<table csv|tsv|json|yaml | …>) hold *data*, so the safe default is
 // LITERAL cells. This plugin implements the opt-in that overrides that default,
 // keyed by table kind:
-//   - markdown / pipe tables already inline-parse via remark-gfm (untouched).
+//   - a Markdown table is NOT a data format. Bare or tagged (<table md>), its rows
+//     are read by the Markdown library and its cells always parse; the gate does
+//     that (normalize-to-canonical.js), and this plugin never sees one. The parse
+//     flags below are accepted on <table md> and change nothing.
 //   - data-format tables are literal UNLESS the author opts in:
 //       +parse-text                 parse all cells
 //       -parse-text                 force all literal (overrides a global default)

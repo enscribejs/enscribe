@@ -6550,7 +6550,7 @@ const _table = Object.freeze({
             "yaml",
             "md",
           ],
-          "notes": "Format of inline pipe content. When absent, content is treated as\nraw HTML pass-through (escape-hatch form). Required for all\ndata-driven forms.\n",
+          "notes": "The format word names the language the rows are written in. `md` is a\nMarkdown pipe table: `<table md>…</table>` is the tagged spelling of the\nbare pipe table, and the two are one node. `csv`, `tsv`, `json` and\n`yaml` are data formats. When absent, content is treated as raw HTML\npass-through (escape-hatch form).\n",
         },
       ],
       "booleans": {
@@ -6567,7 +6567,7 @@ const _table = Object.freeze({
         "parse-text": {
           "handled_by": "plugin",
           "default": false,
-          "notes": "#21: whether ALL cells of a DATA-format table parse as Enscribe inline\nmarkup. Default false (data-format cells are literal — the safe baseline).\n+parse-text parses every cell; -parse-text forces literal, overriding a\ndocument-wide <config parse-data-tables=true> default. Markdown/pipe\ntables always parse and ignore this. Resolved by the table-cell-parse\nplugin (precedence: this attribute > config default > literal baseline).\n",
+          "notes": "#21: whether ALL cells of a DATA-format table parse as Enscribe inline\nmarkup. Default false (data-format cells are literal — the safe baseline).\n+parse-text parses every cell; -parse-text forces literal, overriding a\ndocument-wide <config parse-data-tables=true> default. A Markdown table\n(a bare pipe table, or <table md>) always parses its cells and ignores\nthis, +parse-text and -parse-text alike. Resolved by the table-cell-parse\nplugin (precedence: this attribute > config default > literal baseline).\n",
         },
       },
       "kwargs": {
@@ -6578,7 +6578,7 @@ const _table = Object.freeze({
           "notes": "Short-form caption as a kwarg string. Renders as <caption> inside\nthe table element. When numbered, a \"Table N.\" label span is\nprepended. Long-form caption (<caption | ...> nested tag) is deferred.\n",
         },
         "src": {
-          "notes": "Where the table's data comes from. Either a path to an external data\nfile (relative to the document's assets directory, configurable via the\nassetsDir interpreter option; read at interpretation time), OR an @id\nreference (#313 slice 2) that pulls a stored <dataset> declared in\n<data> — e.g. <table src=\"@sales\"> renders the <dataset #sales csv>…</dataset>\nas a grid (the dataset's format hint applies when the table names no\nformat word). The opaque bytes go straight from the store to the table\nparser. An unresolved/wrong-kind @id is a visible asset-error (never a\nsilently-empty table).\n",
+          "notes": "Where the table's data comes from. Either a path to an external data\nfile (relative to the document's assets directory, configurable via the\nassetsDir interpreter option; read at interpretation time), OR an @id\nreference (#313 slice 2) that pulls a stored <dataset> declared in\n<data> — e.g. <table src=\"@sales\"> renders the <dataset #sales csv>…</dataset>\nas a grid (the dataset's format hint applies when the table names no\nformat word). The opaque bytes go straight from the store to the table\nparser. An unresolved/wrong-kind @id is a visible asset-error (never a\nsilently-empty table). `src` takes a data format. A Markdown table's rows\nare written in the document, so `<table md src=…>` and a `<dataset>` of\nMarkdown rows render the table-error marker with a warning; to keep\nMarkdown rows in a file, use `<include src=…>`.\n",
         },
         "type": {
           "maps_to": {
@@ -6597,7 +6597,7 @@ const _table = Object.freeze({
       },
     },
     "content": {
-      "notes": "When a format positional is present (csv, tsv, json, yaml, md), pipe\ncontent is an opaque data string parsed by the corresponding parser.\nWhen no format is present, content is treated as raw HTML (escape-hatch).\nThe long-form structural path (<table>...<tr>...</table>) is handled by\nthe same handler with recursive cell content; this path is partially\nimplemented and may produce basic results.\nThe JATS importer reuses this no-format path for complex (colspan / rowspan /\nmulti-row-header) tables it can't express as a flat enscribe table (#106): it\nkeeps the grid as an HTML layout but stamps `_htmlTable` with each cell's\nconverted, resolvable inline (formula → math, xref → ref/cite, fn → note), so\nthe handler renders the grid with resolved cells rather than the raw passthrough.\n",
+      "notes": "When the format is a data format (csv, tsv, json, yaml), the content is an\nopaque data string parsed by that format's parser. When the format is `md`,\nthe content is Markdown pipe rows, read by the same Markdown library that\nreads a bare pipe table: after normalization the bare table and\n`<table md>…</table>` are one node, holding the rows as its content and\nthe cells as that library read them.\nWhen no format is present, content is treated as raw HTML (escape-hatch).\nThe long-form structural path (<table>...<tr>...</table>) is handled by\nthe same handler with recursive cell content; this path is partially\nimplemented and may produce basic results.\nThe JATS importer reuses this no-format path for complex (colspan / rowspan /\nmulti-row-header) tables it can't express as a flat enscribe table (#106): it\nkeeps the grid as an HTML layout but stamps `_htmlTable` with each cell's\nconverted, resolvable inline (formula → math, xref → ref/cite, fn → note), so\nthe handler renders the grid with resolved cells rather than the raw passthrough.\n",
     },
     "jats_counterpart": {
       "element": "table-wrap",

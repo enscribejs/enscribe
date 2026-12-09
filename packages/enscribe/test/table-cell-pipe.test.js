@@ -69,5 +69,36 @@ export async function run() {
   }
   console.log('PASS: #283 — the bare table and <table md> read a tag in a cell the same way');
 
+  // ── the escaped spelling is a CLEAN node: the backslash is the table's, not the tag's ──────────
+  // `<b \| x>` in a cell is the tag `<b | x>`. Before #478 the grammar read the backslash as an
+  // argument of the tag: invisible for <b>, visible for a link (`href="\"`).
+  {
+    const { liftToCanonicalMdast } = await import('../src/interpreter/index.js');
+    const tagsNamed = (tree, name) => {
+      const out = [];
+      (function walk(n) {
+        if (!n || typeof n !== 'object') return;
+        if (Array.isArray(n)) return n.forEach(walk);
+        if (n.type === 'enscribeTag' && n.tagname === name) out.push(n);
+        walk(n.children); if (Array.isArray(n.content)) walk(n.content);
+        for (const row of n._parsedCells?.rows ?? []) for (const cell of row) walk(cell.inline);
+      })(tree);
+      return out;
+    };
+    for (const [spelling, write] of Object.entries(SPELLINGS)) {
+      const source = write('| <b \\| bold> | see <a https://example.com \\| the site> |\n| <code>a \\| b</code> | `c\\|d` |');
+      const [bold] = tagsNamed(liftToCanonicalMdast(source), 'b');
+      assert.deepStrictEqual(bold.positional, [], `${spelling}: <b \\| bold> has no stray argument`);
+      const out = R(source);
+      assert.ok(out.includes('<a href="https://example.com">the site</a>'), `${spelling}: a link with an escaped pipe keeps its URL`);
+      assert.ok(!out.includes('href="\\"'), `${spelling}: no backslash is read as the link target`);
+      assert.ok(out.includes('<code>a | b</code>'), `${spelling}: the long form's content is un-escaped too`);
+      assert.ok(out.includes('<code>c|d</code>'), `${spelling}: a code span's \\| is a pipe (the Markdown library's own rule, the precedent)`);
+    }
+    // Outside a table nothing changes: a backslash-pipe in a tag is the tag's own escape.
+    assert.ok(R('A <b | x \\| y> here.').includes('<b>x | y</b>'), 'outside a table, \\| in tag content is still a literal pipe');
+    console.log('PASS: #478 — a tag with an escaped pipe in a cell is a clean node, in both spellings (the table\'s backslash is removed)');
+  }
+
   console.log('All table-cell tag-pipe (#283) checks passed.');
 }

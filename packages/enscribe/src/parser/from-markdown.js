@@ -96,6 +96,30 @@ function enterPipeTableHead() {
   }
 }
 
+// ─── A tag inside a table cell: the table's escaped pipes (#478) ───────────
+
+/**
+ * The source of an Enscribe tag, with the escapes that belong to the TABLE removed when the
+ * tag sits in a Markdown table cell.
+ *
+ * In a table row every `|` is a column boundary unless it is written `\|`. So a tag that
+ * carries its own pipe is written `<b \| x>` in a cell. That backslash is the table's syntax,
+ * not the tag's: once the row has been cut into cells it has done its job, and the tag is
+ * `<b | x>`. Left in, the grammar reads it as an argument of the tag (`<a URL \| text>`
+ * rendered `href="\"`), and the tag in a cell is not the node it is anywhere else.
+ *
+ * The precedent is the Markdown library's own treatment of a code span in a cell:
+ * mdast-util-gfm-table's `exitCodeText` runs `value.replace(/\\([\\|])/g, …)` when
+ * `this.data.inTable`, turning `\|` into `|` and leaving `\\` alone. This is the same
+ * expression under the same flag, applied to a tag's source before the grammar reads it.
+ * (The flag is set by that library for the span of a table; it is unset outside one, so a
+ * tag in prose is untouched.)
+ */
+function tableCellSource(context, source) {
+  if (!context.data.inTable) return source
+  return source.replace(/\\([\\|])/g, (escaped, char) => (char === '|' ? char : escaped))
+}
+
 // ─── Short-form (sigil + named + shortcut) ─────────────────────────────────
 
 function enterEnscribeTag(token) {
@@ -113,7 +137,9 @@ function exitEnscribeTag(token) {
   // returns "" for lines after the first. The outer token span is always
   // correct: micromark tracks start/end offsets as absolute positions in the
   // input buffer, and sliceSerialize reads directly from that buffer.
-  const source = this.sliceSerialize(token)
+  const raw = this.sliceSerialize(token)
+  // What the tag's grammar reads. In a table cell that is `raw` without the table's escapes.
+  const source = tableCellSource(this, raw)
 
   // Inline TeX shortcut: ^{...} → sup, _{...} → sub.
   // Source starts with ^ or _ (not <). Handled directly without Peggy — no
@@ -167,9 +193,10 @@ function exitEnscribeTag(token) {
     }
   } catch (err) {
     // Malformed construct: the micromark finder accepted the boundaries but
-    // the grammar rejected the interior. Preserve source for diagnostics.
+    // the grammar rejected the interior. Preserve source for diagnostics — as the
+    // author typed it (`raw`), so the error shows, and writes back, their characters.
     node.type = 'enscribeTagError'
-    node.source = source
+    node.source = raw
     node.error = err.message
   }
   this.exit(token)
@@ -283,7 +310,8 @@ function enterEnscribeLongFormTag(token) {
 function exitEnscribeLongFormOpen(token) {
   const node = this.stack[this.stack.length - 1]
   node._inOpener = false
-  const openSource = this.sliceSerialize(token)
+  const rawOpen = this.sliceSerialize(token)
+  const openSource = tableCellSource(this, rawOpen)
   try {
     // The opening tag `<tagname attrs>` is a valid short-form named tag.
     // Parse it with Peggy to extract tagname and all attribute fields.
@@ -304,7 +332,7 @@ function exitEnscribeLongFormOpen(token) {
     node.isOpaqueContent = node.contentHandler !== 'default'
   } catch (err) {
     node.type = 'enscribeTagError'
-    node.source = openSource
+    node.source = rawOpen
     node.error = err.message
   }
 }
@@ -316,7 +344,7 @@ function exitEnscribeLongFormContent(token) {
   // entered by notClose() just before EOF — sliceSerialize would crash on the
   // null chunk at that position.
   if (node.type === 'enscribeTag' && token.start.offset < token.end.offset) {
-    node.content += this.sliceSerialize(token)
+    node.content += tableCellSource(this, this.sliceSerialize(token))
   }
 }
 

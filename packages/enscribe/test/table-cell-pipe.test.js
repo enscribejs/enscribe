@@ -8,7 +8,7 @@
 //   - or with its pipe escaped:  x<note \| cell footnote>
 // and an unescaped `x<note | cell footnote>` is split into two cells, in both spellings alike.
 //
-// History. #283 made the tagged form's own row splitter (`splitMdRow`) skip a pipe inside a tag, so
+// History. #283 made the tagged form's own, hand-written row splitter skip a pipe inside a tag, so
 // the unescaped form worked there and nowhere else. That splitter is gone (one syntax, one reader).
 // A tag's pipe that needs no escape in a cell is tokenizer work, and one reader means both
 // spellings will gain it together: issue #482.

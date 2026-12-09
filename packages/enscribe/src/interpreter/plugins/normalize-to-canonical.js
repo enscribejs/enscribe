@@ -241,9 +241,9 @@ if (_tableHandler !== 'table') {
 // Residual limitations (named, not silent):
 //   - Header cells render as plain text in both render channels (the `_parsedCells.headers`
 //     model is text-only), so header markup is still flattened — and warned about.
-//   - Column alignment (`node.align`) is not carried; the old `parseMd` path already dropped
-//     it, so this is output-neutral, not a regression. Carrying it is a separate, output-adding
-//     follow-up.
+//   - Column alignment (`node.align`) is not rendered or carried as a field. (The delimiter
+//     row itself is in `content`, so `lift` keeps it.) Rendering it is a separate,
+//     output-adding follow-up.
 //
 // `extractCellText` (below) is kept: it flattens a cell's inline mdast to plain text, reused
 // for header cells and to classify a body cell as plain (`{ text }`) vs markup-bearing (`{ inline }`).
@@ -307,15 +307,14 @@ function extractCellText(nodes, result) {
  * place a pipe table's rows become `_parsedCells`, for both spellings.
  *
  * Cell classification (per body cell): `extractCellText` decides plain vs markup-bearing.
- *   - plain   → `{ text }`     (byte-identical to the old parseMd path: that path round-tripped
- *                               the same text through `\|` escape/unescape to the same string)
+ *   - plain   → `{ text }`     (the cell's text, rendered as a text node with no position:
+ *                               byte-identical in the hast snapshots to a string cell)
  *   - markup  → `{ inline }`   (the cell's inline children, normalized in place to canonical
  *                               inline mdast by the in-module gate — so refs/cites/math then
  *                               resolve in the mdast phase via the `_parsedCells`-descending walkers)
  *
  * Header cells stay plain text (the `_parsedCells.headers` model is text-only in both render
- * channels); a header carrying markup is flattened AND warned about. Alignment is not carried
- * (the old path dropped it too — output-neutral).
+ * channels); a header carrying markup is flattened AND warned about. Alignment is not carried.
  *
  * @param {object} table - remark-gfm table node
  * @param {object} file - unified VFile (may be a plain object with .message)

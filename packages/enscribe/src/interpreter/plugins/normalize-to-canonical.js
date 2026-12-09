@@ -325,11 +325,17 @@ function extractCellText(nodes, result) {
  *   the first row is a body row like the others, and there is no header row
  * @param {object} [options.at] - the node a warning is located at (default: `table`). A table
  *   read from a tag's content is positioned in that content, so the tag itself is passed.
- * @returns {{ headers: string[]|null, rows: Array<Array<{text: string}|{inline: object[]}>> }}
+ * @returns {{ headers: string[]|null, rows: Array<Array<{text: string}|{inline: object[]}>>, flags?: string[] }}
+ *   `flags` (present only when there is one) are the table's in-document diagnostics: the
+ *   handler renders each as a flag row. See rowCellCountFlags.
  */
 function markdownTableCells(table, file, run, { hasHeaders = true, at = table } = {}) {
   const rows = table.children ?? [];
   if (rows.length === 0) return { headers: null, rows: [] };
+  // A table read from a tag's content is positioned in that content, so its warnings are
+  // located at the tag; a bare table's rows have their own place in the document.
+  const flags = rowCellCountFlags(rows, file, { hasHeaders, locate: (row) => (at === table ? row : at) });
+  const withFlags = (cells) => (flags.length > 0 ? { ...cells, flags } : cells);
 
   // A body cell: plain cells stay `{ text }`; markup-bearing cells normalize their inline
   // children in place and carry them as `{ inline }`.
@@ -346,7 +352,7 @@ function markdownTableCells(table, file, run, { hasHeaders = true, at = table } 
   };
   const bodyRow = (row) => (row.children ?? []).map(bodyCell);
 
-  if (!hasHeaders) return { headers: null, rows: rows.map(bodyRow) };
+  if (!hasHeaders) return withFlags({ headers: null, rows: rows.map(bodyRow) });
 
   // Header row (always the first row of a GFM table) → plain text. Warn on any header markup,
   // so the one residual flatten is named, not silent.
@@ -368,7 +374,41 @@ function markdownTableCells(table, file, run, { hasHeaders = true, at = table } 
     );
   }
 
-  return { headers, rows: rows.slice(1).map(bodyRow) };
+  return withFlags({ headers, rows: rows.slice(1).map(bodyRow) });
+}
+
+/**
+ * A row must not lose its place in silence (#478; the warning #283 asked for).
+ *
+ * The header row sets the columns. remark-gfm keeps EVERY cell of a row that has more cells
+ * than that (none is dropped), and adds none to a row that has fewer. So no text is lost —
+ * but the row's cells sit under the wrong columns, and the usual cause is an unescaped `|`
+ * in a cell: a tag's own pipe (`<b | x>`), a pipe in a code span. This is a rule about a
+ * table's rows, not a test for tags: any row whose cell count differs from the header row's
+ * is flagged in the table (the returned messages; the handler renders each as a flag row)
+ * and warned about on the message stream. Both channels, from the one place a pipe table's
+ * rows become cells, so both spellings get it alike.
+ *
+ * @returns {string[]} one in-document flag per such row
+ */
+function rowCellCountFlags(rows, file, { hasHeaders, locate }) {
+  const columns = (rows[0].children ?? []).length;
+  const first = hasHeaders ? 'the header row' : 'the first row';
+  const flags = [];
+  rows.forEach((row, index) => {
+    const count = (row.children ?? []).length;
+    if (index === 0 || count === columns) return;
+    const which = hasHeaders ? `body row ${index}` : `row ${index + 1}`;
+    const what = `${which} has ${count} ${count === 1 ? 'cell' : 'cells'}; ${first} has ${columns}`;
+    flags.push(`${what} — an unescaped | in a cell is a column boundary`);
+    file?.message?.(
+      `Markdown table: ${what}. In a table row every | is a column boundary unless it is escaped (\\|); ` +
+      'in a cell, write a tag that carries a pipe as <b>x</b> or <b \\| x>.',
+      locate(row),
+      'table:row-cell-count',
+    );
+  });
+  return flags;
 }
 
 /**
@@ -428,6 +468,10 @@ function readMarkdownRows(rows, run) {
   return tree.children ?? [];
 }
 
+// The flag for content beside the rows of a tagged table (readMarkdownTableTag).
+const CONTENT_BESIDE_ROWS =
+  'content beside the rows is not rendered — a <table md> holds one Markdown table (a caption goes in caption="…")';
+
 /**
  * The tagged spelling: `<table md>…</table>` (or the one-tag form). The node already holds
  * its rows as `content`; give it its cells, read by the same library and through the same
@@ -445,10 +489,18 @@ function readMarkdownTableTag(node, file, run) {
     return liftFrameableKwargs(node, file);
   }
   if (typeof node.content === 'string') {
-    const table = readMarkdownRows(node.content, run).find((block) => block.type === 'table');
+    const blocks = readMarkdownRows(node.content, run);
+    const table = blocks.find((block) => block.type === 'table');
     if (table) {
       const hasHeaders = readBoolKwarg(node, 'headers', null, null, true);
       node._parsedCells = markdownTableCells(table, file, run, { hasHeaders, at: node });
+      if (blocks.length > 1) {
+        // The tag holds one Markdown table. Anything beside it (a prose paragraph, a second
+        // table, a <caption> child) is not rendered — and never silently: flagged in the
+        // table (channel 1) and warned about (channel 2).
+        (node._parsedCells.flags ??= []).push(CONTENT_BESIDE_ROWS);
+        file?.message?.(`<table ${MARKDOWN_TABLE_FORMAT}>: ${CONTENT_BESIDE_ROWS}.`, node, 'table:content-beside-rows');
+      }
     }
   }
   if (!node._parsedCells) {

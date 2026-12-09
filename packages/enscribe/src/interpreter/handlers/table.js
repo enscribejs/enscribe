@@ -498,20 +498,44 @@ function makeParsedCell(state, node, cell) {
 function buildTableBodyFromParsedCells(state, node, parsedCells) {
   const children = [];
   if (parsedCells.headers) children.push(makeThead(parsedCells.headers));
-  if (parsedCells.rows.length > 0) {
+  const flags = parsedCells.flags ?? [];
+  if (parsedCells.rows.length > 0 || flags.length > 0) {
+    const columns = Math.max(parsedCells.headers?.length ?? 0, ...parsedCells.rows.map((row) => row.length), 1);
     children.push({
       type: 'element',
       tagName: 'tbody',
       properties: {},
-      children: parsedCells.rows.map((row) => ({
-        type: 'element',
-        tagName: 'tr',
-        properties: {},
-        children: row.map((cell) => makeParsedCell(state, node, cell)),
-      })),
+      children: [
+        ...parsedCells.rows.map((row) => ({
+          type: 'element',
+          tagName: 'tr',
+          properties: {},
+          children: row.map((cell) => makeParsedCell(state, node, cell)),
+        })),
+        ...flags.map((message) => makeFlagRow(message, columns)),
+      ],
     });
   }
   return children;
+}
+
+// A flag row: the in-document half of a diagnostic on a table that still renders (the other
+// half is the warning on the message stream, raised where the cells were read). The table's
+// own rows are untouched; the flag is one more row, across the table, at its end. It wears
+// the shared error-marker look (default.css: `[role="alert"][class*="enscribe-"][class*="-error"]`),
+// so it adds no CSS rule.
+function makeFlagRow(message, columns) {
+  return {
+    type: 'element',
+    tagName: 'tr',
+    properties: {},
+    children: [{
+      type: 'element',
+      tagName: 'td',
+      properties: { className: ['enscribe-table-error'], role: 'alert', ...(columns > 1 ? { colSpan: columns } : {}) },
+      children: [makeTextNode(`⚠ ${message}`)],
+    }],
+  };
 }
 
 // ─── #106: complex (HTML-layout) table rendering ────────────────────────────

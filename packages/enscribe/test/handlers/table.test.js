@@ -236,6 +236,27 @@ export function run() {
     console.log('PASS: table handler: a Markdown table renders from the cells it carries');
   }
 
+  // A diagnostic on a table that still renders arrives as a flag beside the cells; the handler
+  // renders it as one more row, across the table, in the shared error-marker look.
+  {
+    const node = makeNode({ positional: ['md'], content: '\n| A | B |\n|---|---|\n| 1 | 2 | 3 |\n' });
+    node._parsedCells = {
+      headers: ['A', 'B'],
+      rows: [[{ text: '1' }, { text: '2' }, { text: '3' }]],
+      flags: ['body row 1 has 3 cells; the header row has 2 — an unescaped | in a cell is a column boundary'],
+    };
+    const hast = tableHandler(STATE, node, VOCAB);
+    const tbody = hast.children[1];
+    assert.equal(tbody.children.length, 2, 'the table\'s row, then the flag row');
+    assert.equal(tbody.children[0].children.length, 3, 'the ragged row keeps all three cells');
+    const flag = tbody.children[1].children[0];
+    assert.deepEqual(flag.properties.className, ['enscribe-table-error'], 'flag cell class');
+    assert.equal(flag.properties.role, 'alert', 'flag cell role');
+    assert.equal(flag.properties.colSpan, 3, 'the flag spans the widest row');
+    assert.match(flag.children[0].value, /^⚠ body row 1 has 3 cells/, 'the flag says what is wrong');
+    console.log('PASS: table handler: a flag on a Markdown table renders as a flag row (the table still renders)');
+  }
+
   // A Markdown table that carries no cells is never parsed here and never silently empty:
   // the table-error marker.
   {

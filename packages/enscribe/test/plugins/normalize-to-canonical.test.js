@@ -509,6 +509,46 @@ export function run() {
     console.log('PASS: normalize-to-canonical: a gate built without a parser refuses a <table md>');
   }
 
+  // --- a row whose cell count differs from the header row's: flagged + warned, both spellings alike ---
+  {
+    const parser = () => unified().use(remarkParse).use(remarkEnscribe).use(remarkGfm);
+    const rows = '| A | B |\n|---|---|\n| 1 | 2 |\n| x | <b | y> |\n| lone |';
+    const through = (source) => {
+      const tree = parser().parse(source);
+      const messages = [];
+      enscribeNormalizeMarkdown({ processor: parser() })(tree, { message(reason, node, ruleId) { messages.push({ reason, ruleId }); } });
+      return { node: tree.children.find((n) => n.type === 'enscribeTag'), messages };
+    };
+    const bare = through(rows);
+    const tagged = through(`<table md>\n${rows}\n</table>`);
+    assert.deepEqual(bare.node._parsedCells.flags, [
+      'body row 2 has 3 cells; the header row has 2 — an unescaped | in a cell is a column boundary',
+      'body row 3 has 1 cell; the header row has 2 — an unescaped | in a cell is a column boundary',
+    ], 'one flag per row that does not fit the header; the row that fits is not flagged');
+    assert.deepEqual(tagged.node._parsedCells.flags, bare.node._parsedCells.flags, 'the tagged spelling carries the same flags');
+    assert.equal(bare.node._parsedCells.rows[1].length, 3, 'the row keeps every cell (nothing is dropped)');
+    for (const { messages } of [bare, tagged]) {
+      assert.deepEqual(messages.map((m) => m.ruleId), ['table:row-cell-count', 'table:row-cell-count'], 'one warning per flagged row');
+    }
+    const clean = through('| A | B |\n|---|---|\n| 1 | 2 |');
+    assert.ok(!('flags' in clean.node._parsedCells), 'a table whose rows fit carries no flags key');
+    console.log('PASS: normalize-to-canonical: a row whose cell count differs from the header\'s is flagged and warned about (table:row-cell-count)');
+  }
+
+  // --- content beside the rows of a tagged table: the table is read; the rest is flagged + warned ---
+  {
+    const parser = () => unified().use(remarkParse).use(remarkEnscribe).use(remarkGfm);
+    const tree = parser().parse('<table md>\n<caption | A caption child>\n| A | B |\n|---|---|\n| 1 | 2 |\n</table>');
+    const messages = [];
+    enscribeNormalizeMarkdown({ processor: parser() })(tree, { message(reason, node, ruleId) { messages.push({ reason, ruleId }); } });
+    const node = tree.children.find((n) => n.type === 'enscribeTag');
+    assert.deepEqual(node._parsedCells.rows, [[{ text: '1' }, { text: '2' }]], 'the table is read');
+    assert.equal(node._parsedCells.flags.length, 1, 'one flag');
+    assert.match(node._parsedCells.flags[0], /content beside the rows is not rendered/, 'the flag says what happened');
+    assert.deepEqual(messages.map((m) => m.ruleId), ['table:content-beside-rows'], 'one warning, table:content-beside-rows');
+    console.log('PASS: normalize-to-canonical: content beside a <table md>\'s rows is flagged and warned about (table:content-beside-rows)');
+  }
+
   // --- src= on a Markdown table: warned at the gate, and the node is left without cells ---
   {
     const parser = () => unified().use(remarkParse).use(remarkEnscribe).use(remarkGfm);

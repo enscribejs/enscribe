@@ -6613,6 +6613,11 @@ const _table = Object.freeze({
         "notes": "Plain markdown table syntax (via remark-gfm). The most common\nauthoring path for simple tables. No explicit enscribe tags needed.\n",
       },
       {
+        "source": "<table #prices md caption=\"Prices\">\n| Name | Price |\n|------|-------|\n| foo  | *1*   |\n| bar  | `2`   |\n</table>\n",
+        "ehtml": "<table id=\"prices\"><caption><table-label>Table 1.</table-label> Prices</caption><thead><tr><th>Name</th><th>Price</th></tr></thead><tbody><tr><td>foo</td><td><i>1</i></td></tr><tr><td>bar</td><td><code>2</code></td></tr></tbody></table>",
+        "notes": "A Markdown table that needs an id or a caption: the same pipe rows inside\n`<table md>…</table>`. It is the same node as the bare table above, so the\ncells read inline markup the same way. Write the long form shown here.\n",
+      },
+      {
         "source": "<csv | name,price\nfoo,1\nbar,2\n>\n",
         "ehtml": "<table><caption><table-label>Table 1.</table-label></caption><thead><tr><th>name</th><th>price</th></tr></thead><tbody><tr><td>foo</td><td>1</td></tr><tr><td>bar</td><td>2</td></tr></tbody></table>",
         "notes": "The `<csv>` shorthand lowers to `<table csv>` (the standalone `<csv>` /\n`<tsv>` tags were retired to these gate shorthands) and renders today —\nthe table above is its output, parsed from the CSV source by the table\nhandler's csv engine. `<csv | ... >` and the qualifying form\n`<table csv | ... >` converge to the same parsed table; only the authoring\nshorthand differs. JSON data uses the qualifying `<table json | ... >` form\n— there is no standalone `<json>` shorthand. See the `<csv>` vocabulary\nentry for engine attributes (header control, alignment, etc.).\n",

@@ -115,6 +115,18 @@ shorthand_examples:
       Plain markdown table syntax (via remark-gfm). The most common
       authoring path for simple tables. No explicit enscribe tags needed.
   - source: |
+      <table #prices md caption="Prices">
+      | Name | Price |
+      |------|-------|
+      | foo  | *1*   |
+      | bar  | `2`   |
+      </table>
+    ehtml: '<table id="prices"><caption><table-label>Table 1.</table-label> Prices</caption><thead><tr><th>Name</th><th>Price</th></tr></thead><tbody><tr><td>foo</td><td><i>1</i></td></tr><tr><td>bar</td><td><code>2</code></td></tr></tbody></table>'
+    notes: |
+      A Markdown table that needs an id or a caption: the same pipe rows inside
+      `<table md>…</table>`. It is the same node as the bare table above, so the
+      cells read inline markup the same way. Write the long form shown here.
+  - source: |
       <csv | name,price
       foo,1
       bar,2

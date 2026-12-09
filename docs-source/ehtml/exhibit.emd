@@ -366,13 +366,35 @@ Produced by: canonical `<table>`.
 authoring path for simple tables. No explicit enscribe tags needed.*
 
 <code-block #code:eh-table-2>
+<table #prices md caption="Prices">
+| Name | Price |
+|------|-------|
+| foo  | *1*   |
+| bar  | `2`   |
+</table>
+</code-block>
+
+<minipage #mp:eh-table-2>
+<table #prices md caption="Prices">
+| Name | Price |
+|------|-------|
+| foo  | *1*   |
+| bar  | `2`   |
+</table>
+</minipage>
+
+*A Markdown table that needs an id or a caption: the same pipe rows inside
+`&lt;table md&gt;…&lt;/table&gt;`. It is the same node as the bare table above, so the
+cells read inline markup the same way. Write the long form shown here.*
+
+<code-block #code:eh-table-3>
 <csv | name,price
 foo,1
 bar,2
 >
 </code-block>
 
-<minipage #mp:eh-table-2>
+<minipage #mp:eh-table-3>
 <csv | name,price
 foo,1
 bar,2
@@ -388,7 +410,7 @@ shorthand differs. JSON data uses the qualifying `&lt;table json | ... &gt;` for
 — there is no standalone `&lt;json&gt;` shorthand. See the `&lt;csv&gt;` vocabulary
 entry for engine attributes (header control, alignment, etc.).*
 
-<code-block #code:eh-table-3>
+<code-block #code:eh-table-4>
 <table #revenue type=results>
   <caption | Quarterly revenue>
   <tr><th>Quarter</th><th>Revenue</th></tr>
@@ -397,7 +419,7 @@ entry for engine attributes (header control, alignment, etc.).*
 </table>
 </code-block>
 
-<minipage #mp:eh-table-3>
+<minipage #mp:eh-table-4>
 <table #revenue type=results>
   <caption | Quarterly revenue>
   <tr><th>Quarter</th><th>Revenue</th></tr>

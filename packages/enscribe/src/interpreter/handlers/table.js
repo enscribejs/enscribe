@@ -1,7 +1,9 @@
 // Table handler — renders <table format | data> tags.
 //
 // Dispatch order:
-//   1. node.positional[0] determines the input format (csv, tsv, json, yaml, md).
+//   1. node.positional[0] is the format word: a data format (csv, tsv, json, yaml),
+//      which this handler parses, or `md`, Markdown pipe rows, which the gate has
+//      already read (the handler renders the `_parsedCells` it finds on the node).
 //   2. node.content is the raw data string (never recursively-parsed because
 //      `LANGUAGES` maps 'table' to 'table', not 'default').
 //   3. node.kwargs.src is an optional path to an external file; when present,
@@ -418,32 +420,60 @@ function makeErrorTable(errorMsg, id) {
   };
 }
 
-// ─── Format dispatch table = the host's accept-set ─────────────────────────────
+// ─── The format map = the host's accept-set ────────────────────────────────────
 //
 // The `table` host's accepted formats (the format words the leading positional
-// may name) are exactly the keys of this parser map. Lifted to module scope (it
-// was a per-call local) so `TABLE_FORMATS` derives from it — the table handler
-// is the single source of truth for its accept-set (DESIGN.md §"The two axes:
-// host and language"; format-words.md §"The accept-set lives in the host"). The
+// may name) are exactly the keys of this map — the table handler is the single
+// source of truth for its accept-set (DESIGN.md §"The two axes: host and
+// language"; format-words.md §"The accept-set lives in the host"). The
 // host-accept-set lookup (interpreter/lib/host-accept-sets.js) consults
-// `TABLE_FORMATS`; this slice does not change how the handler dispatches.
-const TABLE_PARSERS = { csv: parseCsv, tsv: parseTsv, json: parseJson, yaml: parseYaml, md: parseMd };
+// `TABLE_FORMATS`.
+//
+// Each entry says which KIND of rows its format word names (table.md: cell
+// reading is "keyed to the table's kind"):
+//   data      The content is data. `parse` turns it into string cells, which are
+//             literal unless the author opts in (plugins/table-cell-parse.js).
+//   markdown  The content is Markdown pipe rows. They have one reader, the
+//             Markdown library: the gate hands them to it and carries the cells
+//             on the node (plugins/normalize-to-canonical.js). So this handler
+//             has no parser for them; it renders the cells it is handed.
+
+/** The format word of Markdown pipe rows: what a bare pipe table is, and what `<table md>` names. */
+export const MARKDOWN_TABLE_FORMAT = 'md';
+
+const TABLE_LANGUAGES = {
+  csv: { rows: 'data', parse: parseCsv },
+  tsv: { rows: 'data', parse: parseTsv },
+  json: { rows: 'data', parse: parseJson },
+  yaml: { rows: 'data', parse: parseYaml },
+  [MARKDOWN_TABLE_FORMAT]: { rows: 'markdown' },
+};
 
 /** The `table` host's accept-set: the format words its content may declare. */
-export const TABLE_FORMATS = Object.freeze(Object.keys(TABLE_PARSERS));
+export const TABLE_FORMATS = Object.freeze(Object.keys(TABLE_LANGUAGES));
+
+/** The data formats: the ones this handler parses, and the cell-parse opt-in applies to. */
+export const DATA_TABLE_FORMATS = Object.freeze(
+  TABLE_FORMATS.filter((format) => TABLE_LANGUAGES[format].rows === 'data'),
+);
+
+/** Does this format word name Markdown pipe rows? (An absent or unknown word does not.) */
+export function isMarkdownTableFormat(format) {
+  return TABLE_LANGUAGES[format]?.rows === 'markdown';
+}
 
 /**
  * Parse data-table text in a given format into {headers, rows} of string cells.
  * The single dispatch over the format → parser map, shared so the table-cell-parse
  * plugin (#21) parses identically to this handler. Throws on an unknown format.
  *
- * @param {string} format - a TABLE_FORMATS member
+ * @param {string} format - a DATA_TABLE_FORMATS member
  * @param {string} rawData
  * @param {{hasHeaders: boolean}} opts
  * @returns {{ headers: string[]|null, rows: any[][] }}
  */
 export function parseTableData(format, rawData, { hasHeaders }) {
-  const parserFn = TABLE_PARSERS[format];
+  const parserFn = TABLE_LANGUAGES[format]?.parse;
   if (!parserFn) throw new Error(`unknown format "${format}"`);
   return parserFn(rawData, { hasHeaders });
 }
@@ -537,6 +567,11 @@ function buildHtmlTableBodyHast(state, node, grid) {
   return children;
 }
 
+// What the table-error marker says for a Markdown table that carries no cells. The gate's
+// warning (plugins/normalize-to-canonical.js) says the same on the message stream.
+export const NO_MARKDOWN_TABLE =
+  'no Markdown table found — a Markdown table needs a header row and a delimiter row (| --- |)';
+
 // ─── Main handler ─────────────────────────────────────────────────────────────
 
 /**
@@ -601,10 +636,11 @@ export function tableHandler(state, node, _vocab, options) {
     };
   }
 
-  // #21: opted-in cells. The table-cell-parse plugin parsed the data and the
-  // opted-in cells already (so refs/cites in cells could resolve in the mdast
-  // phase); render straight from the stamped structure. Literal-cell tables are
-  // never stamped, so they fall through to the parse path below unchanged.
+  // Carried cells. Either the gate read a Markdown table's rows (#280, #478), or the
+  // table-cell-parse plugin parsed a data table's opted-in cells (#21) — in both
+  // cases before the resolution passes, so refs/cites in cells could resolve in the
+  // mdast phase. Render straight from the carried structure. Literal-cell data tables
+  // are never stamped, so they fall through to the parse path below unchanged.
   if (node._parsedCells) {
     return renderFrameable({
       kind: 'table',
@@ -616,6 +652,14 @@ export function tableHandler(state, node, _vocab, options) {
       computedNumber: node.computedNumber ?? null,
       scope: node._scope ?? null,
     });
+  }
+
+  // A Markdown table renders from the cells the gate carried (the branch above). One
+  // that reaches this point carries none: the Markdown library read no table from its
+  // content. Never a silent empty table — the visible marker (the gate raised the
+  // warning, where it has the file).
+  if (isMarkdownTableFormat(format)) {
+    return makeErrorTable(NO_MARKDOWN_TABLE, id);
   }
 
   // Load content: src= takes precedence over inline pipe content.
@@ -651,9 +695,9 @@ export function tableHandler(state, node, _vocab, options) {
     rawData = typeof node.content === 'string' ? node.content : '';
   }
 
-  // Parse data according to format (TABLE_PARSERS is the module-scope dispatch
-  // table; its keys are the host's accept-set, exported as TABLE_FORMATS).
-  const parserFn = TABLE_PARSERS[format];
+  // Parse data according to format (TABLE_LANGUAGES is the module-scope format
+  // map; its keys are the host's accept-set, exported as TABLE_FORMATS).
+  const parserFn = TABLE_LANGUAGES[format]?.parse;
   if (!parserFn) {
     return makeErrorTable(`unknown format "${format}"`, id);
   }

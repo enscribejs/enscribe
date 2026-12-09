@@ -452,36 +452,36 @@ export function run() {
     console.log('PASS: normalize-markdown: all required fields on normalized table node');
   }
 
-  // --- field-for-field identity with authored <table md | ...> ---
+  // --- identity with the authored <table md>…</table> (#478) ---
   //
-  // The normalization principle: a bare pipe table through remark-gfm
-  // + normalization pass must produce a node with the same structure-level
-  // fields as an authored <table md | ...> tag.
+  // The normalization principle (idioms.md): after the gate the bare idiom and its tagged
+  // form are the identical node. For a pipe table that is the node's whole payload — its
+  // rows (`content`) and its cells (`_parsedCells`) — and every attribute.
   //
-  // `content` and `_parsedCells` are intentionally NOT compared (and now differ by design):
-  // the normalized carrier holds its cells in `_parsedCells` with empty content (#280), while
-  // the authored tag holds an unparsed pipe-string in `content`. The structure-level fields
-  // below are what must match.
+  // `form` is NOT compared: it records how the node was spelled ('long' for the tag written
+  // out, 'short' for the node the gate builds from a bare table), as it does for every idiom.
+  // The corpus-wide version of this check, with eHTML, JATS and lift output, is
+  // packages/cli/test/table-identity.test.js.
   {
-    // Authored node: parse <table md | ...> via @enscribejs/enscribe/parser.
-    const authoredTree = unified().use(remarkParse).use(remarkEnscribe).parse(
-      '<table md | | X | Y |\n| - | - |\n| a | b |\n>',
-    );
-    function findTag(nodes) {
-      for (const n of nodes) {
-        if (n.type === 'enscribeTag') return n;
-        if (n.children) { const r = findTag(n.children); if (r) return r; }
-      }
-      return null;
-    }
-    const authored = findTag(authoredTree.children);
-    assert.ok(authored, 'authored table node found');
+    const rows = '| X | Y |\n| - | - |\n| *a* | b |';
+    const parser = () => unified().use(remarkParse).use(remarkEnscribe).use(remarkGfm);
+    const throughGate = (source) => {
+      const tree = parser().parse(source);
+      // The gate reads a tagged table's rows with the parser it is handed.
+      enscribeNormalizeMarkdown({ processor: parser() })(tree, { message() {} });
+      return tree.children.find((n) => n.type === 'enscribeTag') ?? null;
+    };
+    const stripPositions = (v) => (Array.isArray(v) ? v.map(stripPositions)
+      : v && typeof v === 'object'
+        ? Object.fromEntries(Object.entries(v).filter(([k]) => k !== 'position').map(([k, x]) => [k, stripPositions(x)]))
+        : v);
 
-    const { node: normalized } = parseGfmAndNormalize('| X | Y |\n| - | - |\n| a | b |');
+    const authored = throughGate(`<table md>\n${rows}\n</table>`);
+    const normalized = throughGate(rows);
+    assert.ok(authored, 'authored table node found');
     assert.ok(normalized, 'normalized node found');
 
     assert.equal(normalized.type,            authored.type,            'type matches');
-    assert.equal(normalized.form,            authored.form,            'form matches');
     assert.equal(normalized.tagname,         authored.tagname,         'tagname matches');
     assert.equal(normalized.isOpaqueContent, authored.isOpaqueContent, 'isOpaqueContent matches');
     assert.equal(normalized.selfClosing,     authored.selfClosing,     'selfClosing matches');
@@ -492,7 +492,21 @@ export function run() {
     assert.deepEqual(normalized.kwargs,      authored.kwargs,          'kwargs matches');
     assert.deepEqual(normalized.classes,     authored.classes,         'classes matches');
     assert.deepEqual(normalized.atRefs,      authored.atRefs,          'atRefs matches');
-    console.log('PASS: normalize-markdown: normalized table node matches authored <table md | ...> field-for-field');
+    assert.equal(normalized.content,         authored.content,         'content (the rows) matches');
+    assert.equal(normalized.content,         `\n${rows}\n`,            'content is the rows as typed');
+    assert.deepEqual(stripPositions(normalized._parsedCells), stripPositions(authored._parsedCells),
+      '_parsedCells (the cells) match');
+    assert.ok(normalized._parsedCells.rows[0][0].inline, 'the markup cell is read in both spellings');
+    console.log('PASS: normalize-markdown: the bare pipe table and <table md>…</table> are the identical node (rows, cells, attributes)');
+  }
+
+  // --- a gate that was given no parser refuses a tagged Markdown table (#478) ---
+  {
+    const tree = unified().use(remarkParse).use(remarkEnscribe).use(remarkGfm)
+      .parse('<table md>\n| X | Y |\n| - | - |\n| a | b |\n</table>');
+    assert.throws(() => enscribeNormalizeMarkdown()(tree, { message() {} }), /was given no parser/,
+      'a <table md> needs the gate\'s { processor } option');
+    console.log('PASS: normalize-to-canonical: a gate built without a parser refuses a <table md>');
   }
 
   // ── Footnote harmlessness ─────────────────────────────────────────────────

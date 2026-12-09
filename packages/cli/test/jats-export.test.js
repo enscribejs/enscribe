@@ -870,6 +870,44 @@ function validateWithXmllint(fixtureName, jatsXml) {
   validateWithXmllint('doc55', jats);
 }
 
+// ─── Integration: doc-74 a Markdown table in two spellings → JATS (#478) ─────
+
+{
+  // ONE fixture, in the enscribe package (its HTML golden lives there); the JATS golden is here.
+  const src = readFileSync(
+    join(FIXTURES_DIR, '..', '..', '..', 'enscribe', 'test', 'fixtures', 'document-74-markdown-table-two-spellings.emd'),
+    'utf8',
+  );
+  const proc = buildEnscribePipeline({ assetsDir: FIXTURES_DIR });
+  const jats = enscribeToJats(proc.runSync(proc.parse(src)));
+
+  const snapshotPath = join(FIXTURES_DIR, 'document-74-markdown-table-two-spellings.xml');
+  if (UPDATE_SNAPSHOTS || !existsSync(snapshotPath)) {
+    writeFileSync(snapshotPath, jats, 'utf8');
+    console.log('  (wrote snapshot: document-74-markdown-table-two-spellings.xml)');
+  } else {
+    check('integration doc74: JATS snapshot matches', jats === readFileSync(snapshotPath, 'utf8'));
+  }
+
+  // The bare table and <table md>…</table> export the same inner <table>: one reader read
+  // both, and the emitter is handed the same cells. (Before #478 the tagged one exported as
+  // `<!-- unsupported table format for JATS export: md -->` in an empty, DTD-invalid <table>.)
+  const inner = (jats.match(/<table>[\s\S]*?<\/table>/g) ?? [])
+    // the two tables' footnotes are fn 1 and fn 2; nothing else may differ
+    .map((t) => t.replace(/note(ref)?-\d+/g, 'note$1-N').replace(/>\d+<\/xref>/g, '>N</xref>'));
+  check('doc74: four tables exported', inner.length === 4);
+  check('doc74: the tagged table exports the same <table> as the bare one', inner[1] === inner[0]);
+  check('doc74: no "unsupported table format" placeholder', !jats.includes('unsupported table format'));
+  check('doc74: a tagged cell\'s emphasis → <italic>/<bold>',
+    (jats.match(/<td><italic>stressed<\/italic> and <bold>strong<\/bold><\/td>/g) ?? []).length === 2);
+  check('doc74: a tagged cell\'s math → <inline-formula>',
+    (jats.match(/<td><inline-formula><tex-math><!\[CDATA\[E = mc\^2\]\]><\/tex-math><\/inline-formula><\/td>/g) ?? []).length === 2);
+  check('doc74: the parse flags change nothing in JATS',
+    (jats.match(/<td><italic>italic<\/italic><\/td>/g) ?? []).length === 4);
+
+  validateWithXmllint('doc74', jats);
+}
+
 // ─── Integration: doc-56 import → re-export, cell content survives + DTD-valid (#105) ─
 
 {

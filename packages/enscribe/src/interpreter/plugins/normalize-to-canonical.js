@@ -73,6 +73,9 @@ import {
 import { createShorthandRegistry } from '../lib/shorthand-expansions.js';
 import { FLOW_TAGNAMES } from '../lib/content-model.js';
 import { hostAcceptsLanguage, HOST_ACCEPT_SETS } from '../lib/host-accept-sets.js';
+import { isMarkdownTableFormat, MARKDOWN_TABLE_FORMAT, NO_MARKDOWN_TABLE } from '../handlers/table.js';
+import { readBoolKwarg } from '../lib/bool-kwarg.js';
+import remarkRecursiveContent from '../../parser/recursive-content.js';
 import { SECTION_TAGNAMES } from '../lib/section-kinds.js';
 import { tagnamesInCategory } from '../lib/vocab-categories.js';
 import { VOCABULARY } from '@enscribejs/ehtml';
@@ -209,8 +212,9 @@ if (_tableHandler !== 'table') {
 
 // ─── Markdown pipe table → the canonical <table md> node (#280, #478) ─────────
 //
-// A remark-gfm pipe table is normalized to the canonical <table md> node, which holds the
-// table twice:
+// A Markdown pipe table is ONE node in two spellings: bare, or inside <table md>…</table>
+// (which adds an id, a caption, a class). Both leave the gate as the canonical <table md>
+// node, which holds the table twice:
 //   content       the pipe rows as the author typed them ('\n' + rows + '\n', what the long
 //                 form <table md>…</table> holds). The serializer behind `enscribe lift` /
 //                 `lower` writes it back; nothing after the gate parses it again.
@@ -221,6 +225,16 @@ if (_tableHandler !== 'table') {
 // from-markdown extension keeps on the mdast node as `source` (parser/from-markdown.js), the
 // way remark-math keeps `value`. Without them the node had nothing for the serializer to
 // write, and `lift` erased every bare table (#478).
+//
+// Each spelling arrives with one half and is given the other, by the one reader of pipe rows,
+// the Markdown library (remark-gfm):
+//   bare    has its cells (remark-gfm read them at parse) and is given its rows
+//           (gfmTableToParsedCellsTag);
+//   tagged  has its rows (its content) and is given its cells: the gate hands the rows to the
+//           same library (readMarkdownRows) and reads the cells off the result with the same
+//           function the bare table uses (markdownTableCells).
+// So what a row means does not depend on the spelling. In particular every `|` in a row is a
+// column boundary unless escaped, a tag's own pipe included (interpreter.md §3.1.5).
 //
 // Residual limitations (named, not silent):
 //   - Header cells render as plain text in both render channels (the `_parsedCells.headers`
@@ -287,11 +301,8 @@ function extractCellText(nodes, result) {
 }
 
 /**
- * Normalize a remark-gfm `table` mdast node to the canonical `<table md>` enscribeTag: its
- * source rows as `content`, and its already-parsed cells as `_parsedCells` — the same carry
- * model the data-format (`csv`/`tsv`/…) opt-in uses (table-cell-parse.js). The table handler
- * renders from `_parsedCells`, straight from the parsed mdast, with no serialize-to-pipe-string
- * + re-parse round-trip (#280); the content is there for the serializer (#478).
+ * The cells of a Markdown table, read off the `table` node remark-gfm produced — the ONE
+ * place a pipe table's rows become `_parsedCells`, for both spellings.
  *
  * Cell classification (per body cell): `extractCellText` decides plain vs markup-bearing.
  *   - plain   → `{ text }`     (byte-identical to the old parseMd path: that path round-tripped
@@ -304,31 +315,36 @@ function extractCellText(nodes, result) {
  * channels); a header carrying markup is flattened AND warned about. Alignment is not carried
  * (the old path dropped it too — output-neutral).
  *
- * @param {object} node - remark-gfm table node, carrying its source rows as `node.source`
+ * @param {object} table - remark-gfm table node
  * @param {object} file - unified VFile (may be a plain object with .message)
- * @returns {object} - a canonical `<table md>` enscribeTag with `_parsedCells` stamped
+ * @param {object} run - the gate run (its parser), threaded to the cell sub-walk
+ * @param {object} [options]
+ * @param {boolean} [options.hasHeaders=true] - false (`-headers`, a tagged-only attribute):
+ *   the first row is a body row like the others, and there is no header row
+ * @param {object} [options.at] - the node a warning is located at (default: `table`). A table
+ *   read from a tag's content is positioned in that content, so the tag itself is passed.
+ * @returns {{ headers: string[]|null, rows: Array<Array<{text: string}|{inline: object[]}>> }}
  */
-export function gfmTableToParsedCellsTag(node, file) {
-  if (typeof node.source !== 'string') {
-    // The rows are kept by the Enscribe from-markdown extension. A table without them was
-    // parsed by a chain that reads pipe tables (remark-gfm) but lacks that extension
-    // (remarkEnscribe). Its node would have nothing for the serializer to write — the
-    // defect #478 removed — so it is refused here, loudly, and never carried as ''.
-    throw new Error(
-      'normalize-to-canonical: a pipe table reached the gate without its source rows. ' +
-      'The parser chain must include remarkEnscribe, whose from-markdown extension keeps ' +
-      'them (parser/from-markdown.js, enterPipeTableHead).',
-    );
-  }
-  const rows = node.children ?? [];
-  const tag = makeOpaqueTag('table', `\n${node.source}\n`, {
-    contentHandler: _tableHandler,
-    positional: ['md'],
-  });
-  if (rows.length === 0) {
-    tag._parsedCells = { headers: null, rows: [] };
-    return tag;
-  }
+function markdownTableCells(table, file, run, { hasHeaders = true, at = table } = {}) {
+  const rows = table.children ?? [];
+  if (rows.length === 0) return { headers: null, rows: [] };
+
+  // A body cell: plain cells stay `{ text }`; markup-bearing cells normalize their inline
+  // children in place and carry them as `{ inline }`.
+  const bodyCell = (cell) => {
+    const r = { text: '', hasMarkup: false };
+    extractCellText(cell.children ?? [], r);
+    if (!r.hasMarkup) return { text: r.text };
+    const children = cell.children ?? [];
+    // Same merged pair as the main walk (wave-1): pre-merge, the standalone promotion
+    // walk reached these cell interiors through the raw mdast table's children BEFORE
+    // this lift ran; with promotion riding the rule walk, the sub-walk must carry it.
+    walkNormalize(children, needsGateVisit, (n) => promoteThenNormalize(n, file, run));
+    return { inline: children };
+  };
+  const bodyRow = (row) => (row.children ?? []).map(bodyCell);
+
+  if (!hasHeaders) return { headers: null, rows: rows.map(bodyRow) };
 
   // Header row (always the first row of a GFM table) → plain text. Warn on any header markup,
   // so the one residual flatten is named, not silent.
@@ -340,34 +356,97 @@ export function gfmTableToParsedCellsTag(node, file) {
     return r.text;
   });
 
-  // Body rows → carry each cell's parsed nodes. Plain cells stay `{ text }`; markup-bearing
-  // cells normalize their inline children in place and carry them as `{ inline }`.
-  const bodyRows = rows.slice(1).map((row) =>
-    (row.children ?? []).map((cell) => {
-      const r = { text: '', hasMarkup: false };
-      extractCellText(cell.children ?? [], r);
-      if (!r.hasMarkup) return { text: r.text };
-      const children = cell.children ?? [];
-      // Same merged pair as the main walk (wave-1): pre-merge, the standalone promotion
-      // walk reached these cell interiors through the raw mdast table's children BEFORE
-      // this lift ran; with promotion riding the rule walk, the sub-walk must carry it.
-      walkNormalize(children, needsGateVisit, (n) => promoteThenNormalize(n, file));
-      return { inline: children };
-    }),
-  );
-
   if (headerMarkup && file && typeof file.message === 'function') {
     file.message(
       'GFM table HEADER cell contains inline markup (emphasis, links, math, etc.) — ' +
       'header cells render as plain text, so the markup is flattened. ' +
       'Move it into a body cell to preserve it.',
-      node,
+      at,
       'enscribe:normalize-markdown:table-header-markup-loss',
     );
   }
 
-  tag._parsedCells = { headers, rows: bodyRows };
+  return { headers, rows: rows.slice(1).map(bodyRow) };
+}
+
+/**
+ * The bare spelling. Normalize a remark-gfm `table` mdast node to the canonical `<table md>`
+ * enscribeTag: its source rows as `content`, and its already-parsed cells as `_parsedCells`
+ * — the same carry model the data-format (`csv`/`tsv`/…) opt-in uses (table-cell-parse.js).
+ * The table handler renders from `_parsedCells`, straight from the parsed mdast, with no
+ * serialize-to-pipe-string + re-parse round-trip (#280); the content is there for the
+ * serializer (#478).
+ *
+ * @param {object} node - remark-gfm table node, carrying its source rows as `node.source`
+ * @param {object} file - unified VFile (may be a plain object with .message)
+ * @param {object} [run] - the gate run, threaded to the cell sub-walk
+ * @returns {object} - a canonical `<table md>` enscribeTag with `_parsedCells` stamped
+ */
+export function gfmTableToParsedCellsTag(node, file, run) {
+  if (typeof node.source !== 'string') {
+    // The rows are kept by the Enscribe from-markdown extension. A table without them was
+    // parsed by a chain that reads pipe tables (remark-gfm) but lacks that extension
+    // (remarkEnscribe). Its node would have nothing for the serializer to write — the
+    // defect #478 removed — so it is refused here, loudly, and never carried as ''.
+    throw new Error(
+      'normalize-to-canonical: a pipe table reached the gate without its source rows. ' +
+      'The parser chain must include remarkEnscribe, whose from-markdown extension keeps ' +
+      'them (parser/from-markdown.js, enterPipeTableHead).',
+    );
+  }
+  const tag = makeOpaqueTag('table', `\n${node.source}\n`, {
+    contentHandler: _tableHandler,
+    positional: [MARKDOWN_TABLE_FORMAT],
+  });
+  tag._parsedCells = markdownTableCells(node, file, run);
   return tag;
+}
+
+/**
+ * Read a string of Markdown pipe rows with the Markdown library, into the blocks it finds
+ * (for well-formed rows: one remark-gfm `table`, exactly as a bare table arrives at the gate).
+ *
+ * The parser is the document's own inner parser — the processor `remarkRecursiveContent`
+ * re-parses every tag's content with — handed to the gate as its `processor` option. Nothing
+ * is built here: a parser chain of the gate's own would be one more to keep in step. The tags
+ * inside the cells get their content parsed by `remarkRecursiveContent` itself, as a bare
+ * table's did at step 1. The gate is NOT run on the result (it is not re-entrant: it keeps
+ * per-run state); `markdownTableCells` normalizes the cells with the in-module sub-walk.
+ */
+function readMarkdownRows(rows, run) {
+  if (!run?.processor) {
+    throw new Error(
+      'normalize-to-canonical: a <table md> reached the gate, and the gate was given no parser ' +
+      'to read its rows with. Pass the document\'s inner parser: ' +
+      '.use(enscribeNormalizeToCanonical, { processor }).',
+    );
+  }
+  const tree = run.processor.parse(rows);
+  run.parseTagContent(tree);
+  return tree.children ?? [];
+}
+
+/**
+ * The tagged spelling: `<table md>…</table>` (or the one-tag form). The node already holds
+ * its rows as `content`; give it its cells, read by the same library and through the same
+ * function as the bare table's. `-headers` is honoured here, where the cells are read.
+ *
+ * A node gets one terminal rule, and every `<table>` used to get the frameable kwarg lift.
+ * That lift still runs, last (for string content it changes nothing).
+ */
+function readMarkdownTableTag(node, file, run) {
+  if (typeof node.content === 'string') {
+    const table = readMarkdownRows(node.content, run).find((block) => block.type === 'table');
+    if (table) {
+      const hasHeaders = readBoolKwarg(node, 'headers', null, null, true);
+      node._parsedCells = markdownTableCells(table, file, run, { hasHeaders, at: node });
+    }
+  }
+  if (!node._parsedCells) {
+    // No cells: the handler renders the table-error marker (channel 1). This is channel 2.
+    file?.message?.(`<table ${MARKDOWN_TABLE_FORMAT}>: ${NO_MARKDOWN_TABLE}.`, node, 'table:no-markdown-table');
+  }
+  return liftFrameableKwargs(node, file);
 }
 
 // ─── Per-construct mapping ────────────────────────────────────────────────────
@@ -913,7 +992,7 @@ const NORMALIZATIONS = [
   // is text-only), which is warned about.
   {
     predicate: (node) => node.type === 'table',
-    normalize: (node, file) => gfmTableToParsedCellsTag(node, file),
+    normalize: (node, file, run) => gfmTableToParsedCellsTag(node, file, run),
   },
 
   // ─── Group A: sigil tagname rewrite (the tagname↔sigil cipher, lift) ───
@@ -1050,6 +1129,16 @@ const NORMALIZATIONS = [
   // 3c design, frameable handlers consume the child-tag <caption> as
   // canonical; the pipe-as-caption fallback applies only when no
   // <caption> child exists. See lib/frameable.js for the precedence.
+  //
+  // The tagged spelling of a Markdown table, `<table md>…</table>` (#478): the same node as
+  // the bare pipe table above, reached from the other side — it has its rows and is given its
+  // cells (readMarkdownTableTag). Keyed on the table host's format word, through the host's
+  // own format map. It sits AHEAD of the frameable entry because a node gets one terminal
+  // rule; it ends by running that lift itself.
+  {
+    predicate: (node) => isEnscribeTag(node, 'table') && isMarkdownTableFormat(hostFormatWord(node)),
+    normalize: (node, file, run) => readMarkdownTableTag(node, file, run),
+  },
   {
     predicate: (node) => isEnscribeTag(node) && isFrameableLiftable(node.tagname),
     normalize: (node, file) => liftFrameableKwargs(node, file),
@@ -1103,8 +1192,9 @@ function isNormalizable(node) {
 const MAX_ALIAS_HOPS = 8;
 
 // Dispatch to the matching entry's normalize function.
-// `file` is threaded through from the plugin transformer for warning emission.
-function normalizeNode(node, file) {
+// `file` is threaded through from the plugin transformer for warning emission, and `run`
+// (what this plugin instance was given: the parser a tagged Markdown table is read with).
+function normalizeNode(node, file, run) {
   // #412: engine-internal nodes (tagname '__…') are plugin/importer PRODUCTS, not
   // authored tags — the JATS/pandoc importers inject loss-point placeholders
   // (__import-error) BEFORE the gate runs. They pass through untouched: no authored
@@ -1114,7 +1204,7 @@ function normalizeNode(node, file) {
   for (let hop = 0; hop < MAX_ALIAS_HOPS; hop++) {
     const entry = NORMALIZATIONS.find((e) => e.predicate(current));
     if (!entry) return current;        // no rule applies → already canonical (e.g. a plain <section>)
-    current = entry.normalize(current, file);
+    current = entry.normalize(current, file, run);
     if (!entry.alias) return current;  // terminal normalization → done (runs exactly once)
     // else: a tagname substitution — loop to re-dispatch on the new canonical name
   }
@@ -1288,12 +1378,26 @@ function needsGateVisit(node) {
 /** Merged per-node process: promote first (pre-alias, rule 1 above), then dispatch.
  *  A promotion-only node returns itself — walkNormalize's identity-splice path, whose
  *  descent is identical to the non-match branch. */
-function promoteThenNormalize(node, file) {
+function promoteThenNormalize(node, file, run) {
   if (isEnscribeTag(node)) promoteNodeBareBooleans(node);
-  return isNormalizable(node) ? normalizeNode(node, file) : node;
+  return isNormalizable(node) ? normalizeNode(node, file, run) : node;
 }
 
-export function enscribeNormalizeToCanonical() {
+/**
+ * @param {object} [options]
+ * @param {import('unified').Processor} [options.processor] The document's inner parser: the
+ *   processor `remarkRecursiveContent` re-parses tag content with (with the Markdown register
+ *   on). The gate reads a tagged Markdown table's rows with it (#478). Every assembly of the
+ *   pipeline passes it; a gate built without it throws when it meets a `<table md>`.
+ */
+export function enscribeNormalizeToCanonical(options = {}) {
+  const processor = options.processor ?? null;
+  // What the rules are handed besides the node and the file. `parseTagContent` is
+  // remarkRecursiveContent itself, on the same parser and with the document's content model.
+  const run = {
+    processor,
+    parseTagContent: processor ? remarkRecursiveContent({ processor, flowTagnames: FLOW_TAGNAMES }) : null,
+  };
   return function normalizeToCanonical(tree, file) {
     // Phase 4 slice 4a (2026-05-29): set per-document book-context flag
     // before the walk so the book-part shorthand expansion predicate
@@ -1302,7 +1406,7 @@ export function enscribeNormalizeToCanonical() {
     _bookContextFlag.isBook = isBookDocType(file?.data?.[ENSCRIBE_DOC_TYPE] ?? 'article');
     try {
       // #219 + the rule walk, ONE traversal (see the merge header above).
-      walkNormalize(tree.children ?? [], needsGateVisit, (node) => promoteThenNormalize(node, file));
+      walkNormalize(tree.children ?? [], needsGateVisit, (node) => promoteThenNormalize(node, file, run));
       // #85: validate host format words against their accept-sets. Runs AFTER
       // canonicalization so gate shorthands (e.g. `<csv>` → `<table csv>`) have
       // already injected their format positional. Observe-only — `discover`

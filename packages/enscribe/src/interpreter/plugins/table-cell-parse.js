@@ -39,12 +39,14 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { discover } from '../../core/walkers/discover.js';
 import { readBoolKwarg } from '../lib/bool-kwarg.js';
-import { parseTableData, TABLE_FORMATS } from '../handlers/table.js';
+import { parseTableData, DATA_TABLE_FORMATS } from '../handlers/table.js';
 import { parseInlineCellToMdast } from '../lib/parse-inline.js';
 import { stampHtmlTable } from './html-table-cells.js';
 import { ENSCRIBE_CONFIG, ENSCRIBE_LOADED_SOURCES } from '../../core/file-data-keys.js';
 
-const TABLE_FORMAT_SET = new Set(TABLE_FORMATS);
+// The formats this opt-in applies to: the table host's DATA formats, taken from its one
+// format map. A Markdown table is not among them (its cells were read at the gate).
+const DATA_FORMAT_SET = new Set(DATA_TABLE_FORMATS);
 
 /** Doc-wide default for whether data-format tables parse their cells. */
 const GLOBAL_CONFIG_KEY = 'parse-data-tables';
@@ -91,7 +93,7 @@ function stampTable(node, config, assetsDir, loaded) {
   const format = node.positional?.[0] ?? null;
   // Only data-format tables. The no-format raw-HTML escape-hatch and any
   // out-of-accept-set token are left to the handler untouched.
-  if (!format || !TABLE_FORMAT_SET.has(format)) return;
+  if (!format || !DATA_FORMAT_SET.has(format)) return;
 
   // Resolve the opt-in directive. `parse-text` (the +/- all-cells flag) goes
   // through readBoolKwarg so per-table +/- beats the global config beats the

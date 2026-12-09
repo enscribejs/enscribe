@@ -1229,9 +1229,13 @@ function emitTableWrapJats(node, indent) {
  *   - `<table>` (no format) — escape-hatch raw HTML; emit as comment
  *     placeholder (raw HTML in JATS isn't portable across consumers)
  *
- * Unsupported formats (json / yaml / md) — out of scope for slice 5c;
+ * Unsupported formats (json / yaml) — out of scope for slice 5c;
  * emit comment placeholder. Those formats are less common in
  * publishing pipelines; CSV/TSV is the 80% case for tabular data.
+ *
+ * A Markdown table (bare, or `<table md>`) is not parsed here at all: the gate read
+ * its rows and carries the cells (#478), so it exports through `_parsedCells` below,
+ * the same way in both spellings.
  */
 function emitTableInner(node, indent) {
   const pad = ' '.repeat(indent);
@@ -1242,7 +1246,8 @@ function emitTableInner(node, indent) {
   // from the stamped structure so a parsed column parses in JATS as well as HTML:
   // literal cells stay escaped text, parsed cells emit inline JATS (<xref>,
   // <ext-link>, <inline-formula>, …) via the shared emitInlines. Works for every
-  // format the plugin parsed (incl. json/yaml), not just csv/tsv.
+  // format the plugin parsed (incl. json/yaml), not just csv/tsv. A Markdown table
+  // always arrives here with its cells: the gate carried them (#280, #478).
   if (node._parsedCells) {
     return emitParsedCellsTable(node._parsedCells, indent);
   }
@@ -1268,7 +1273,8 @@ function emitTableInner(node, indent) {
   const parsers = { csv: parseCsv, tsv: parseTsv };
   const parserFn = parsers[format];
   if (!parserFn) {
-    // json / yaml / md not yet handled in JATS path; emit placeholder.
+    // json / yaml not yet handled in JATS path; emit placeholder. (So is a Markdown
+    // table that carries no cells: one whose content held no table, or that named a src=.)
     return `${pad}<table>\n${pad}  <!-- unsupported table format for JATS export: ${escapeXmlText(format)} -->\n${pad}</table>\n`;
   }
 

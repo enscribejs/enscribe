@@ -211,32 +211,43 @@ export function run() {
     console.log('PASS: table handler: YAML sequence of sequences');
   }
 
-  // ─── MD ──────────────────────────────────────────────────────────────────────
+  // ─── MD ──────────────────────────────────────────────────────────────────
+  //
+  // `md` is Markdown pipe rows, not a data format (#478). The handler has no parser for
+  // them: the gate reads the rows with the Markdown library and carries the cells on the
+  // node, and the handler renders what it is handed.
 
+  // A Markdown table carrying its cells renders them.
   {
     const node = makeNode({
       positional: ['md'],
-      content: '| col1 | col2 |\n|------|------|\n| A    | B    |\n| C    | D    |',
+      content: '\n| col1 | col2 |\n|------|------|\n| A    | B    |\n| C    | D    |\n',
     });
+    node._parsedCells = {
+      headers: ['col1', 'col2'],
+      rows: [[{ text: 'A' }, { text: 'B' }], [{ text: 'C' }, { text: 'D' }]],
+    };
     const hast = tableHandler(STATE, node, VOCAB);
     const [thead, tbody] = hast.children;
     assert.equal(thead.children[0].children[0].children[0].value, 'col1');
     assert.equal(thead.children[0].children[1].children[0].value, 'col2');
     assert.equal(tbody.children.length, 2);
     assert.equal(tbody.children[1].children[0].children[0].value, 'C');
-    console.log('PASS: table handler: MD pipe table');
+    console.log('PASS: table handler: a Markdown table renders from the cells it carries');
   }
 
-  // MD with alignment separators (colons)
+  // A Markdown table that carries no cells is never parsed here and never silently empty:
+  // the table-error marker.
   {
     const node = makeNode({
       positional: ['md'],
       content: '| left | right |\n|:-----|------:|\n| x    | y     |',
     });
     const hast = tableHandler(STATE, node, VOCAB);
-    assert.equal(hast.children[0].tagName, 'thead');
-    assert.equal(hast.children[1].children[0].children[0].children[0].value, 'x');
-    console.log('PASS: table handler: MD pipe table with colon alignment markers');
+    assert.deepEqual(hast.properties.className, ['table-parse-error'], 'the table-error marker');
+    const message = hast.children[0].children[0].children[0].children[0].value;
+    assert.match(message, /\?\?table-error: no Markdown table found/, 'the marker says no Markdown table was read');
+    console.log('PASS: table handler: a Markdown table without cells renders the table-error marker (no md parser in the handler)');
   }
 
   // ─── Raw HTML pass-through (no format) ───────────────────────────────────

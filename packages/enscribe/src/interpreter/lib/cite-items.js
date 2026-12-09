@@ -32,12 +32,15 @@ export const LOCATOR_TERMS = new Map([
 // The kwarg long form's locator names (cite.md: page= / chapter= / … set the locator).
 export const LOCATOR_KWARGS = new Set(['page', 'chapter', 'section', 'figure', 'note', 'volume', 'paragraph']);
 
-// A locator VALUE, read from the front of the text: words separated by spaces. A word is
-// digits/roman numerals joined by range/segment punctuation, and it is whole — it ends at a
-// space, at a comma, or at the item's end.
-const NUMBER = '[0-9ivxlcdm]+';
+// A locator VALUE, read from the front of the text: a list of words, separated by a comma or
+// by a space. A word is numbers joined by range/segment punctuation, and it is whole — it ends
+// at a space, at a comma, or at the item's end (`12a` is not a number, so a list stops before
+// it). A number is digits, or a roman numeral: a well-formed one, not any word spelled with
+// its seven letters (`did`, `mild`).
+const ROMAN = '(?=[ivxlcdm])m*(?:c[md]|d?c{0,3})(?:x[cl]|l?x{0,3})(?:i[xv]|v?i{0,3})';
+const NUMBER = `(?:[0-9]+|${ROMAN})`;
 const WORD = `${NUMBER}(?:[.:–—-]${NUMBER})*`;
-const VALUE = new RegExp(`^${WORD}(?:\\s+${WORD})*(?![^\\s,])`, 'i');
+const VALUE = new RegExp(`^${WORD}(?:(?:,\\s*|\\s+)${WORD})*(?![^\\s,])`, 'i');
 
 // Generic-attribute tokens to skip: kwargs (quoted or bare values), #id, .class, +/-bools.
 const ATTR_TOKEN = /(^|\s)(?:[A-Za-z][\w-]*=(?:"[^"]*"|'[^']*'|[^\s,;]+)|[#.][^\s,;]+|[+-][A-Za-z][\w-]*)(?=\s|$|[,;])/g;
@@ -93,7 +96,7 @@ function readLocator(rest) {
   if (!value) return NO_LOCATOR; // a term with no value is not a locator
   return {
     label: label ?? 'page',
-    locator: value[0].split(' ').join(', '),
+    locator: value[0].replace(/,\s*/g, ', '), // in a value a comma is written ", "; a space stays
     length: comma[0].length + termLength + value[0].length,
   };
 }
@@ -165,8 +168,7 @@ for (const [term, label] of LOCATOR_TERMS) {
 export function writeCiteInterior(items) {
   return items.map(({ key, prefix = '', locator = '', label = '', suffix = '' }) => {
     let item = (prefix ? prefix + ' ' : '') + '@' + key;
-    // A locator's values were joined with ", " by the reader; it takes them back apart on spaces.
-    if (locator) item += `, ${TERM_FOR_LABEL.get(label)} ${locator.split(', ').join(' ')}`;
+    if (locator) item += `, ${TERM_FOR_LABEL.get(label)} ${locator}`;
     // The suffix is written as it was read: it carries its own comma or leading space.
     return item + suffix;
   }).join('; ');

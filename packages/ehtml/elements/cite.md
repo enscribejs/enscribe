@@ -29,10 +29,10 @@ enscribe_attributes:
     page:
       handled_by: handler
       notes: |
-        Page number or range — the kwarg long form of the locator (#409),
-        the escape hatch for values the inline grammar cannot express
-        (page="iv, vi-xi"). E.g., <cite @goodall2024 page=42>. Single-key
-        cites only; see cite.md §"The citation item grammar".
+        Page number or range — the kwarg long form of the locator (#409).
+        The locator is given by name and handed to the style as written.
+        E.g., <cite @goodall2024 page=42>. Single-key cites only; see
+        cite.md §"The citation item grammar".
     chapter:
       handled_by: handler
       notes: |
@@ -49,7 +49,9 @@ enscribe_attributes:
     suffix:
       handled_by: handler
       notes: |
-        Text to appear after the citation.
+        Text to appear after the citation. It is set off by a space,
+        unless it begins with a space or with one of , ; : . ! ? — then
+        it is taken as typed (suffix=", emphasis added").
     style:
       maps_to: data-citation-style
       values: [parenthetical, narrative, suppress-author]
@@ -135,6 +137,13 @@ shorthand_examples:
     notes: |
       A form composes with a #409 locator: the page rides the
       parenthetical part of the narrative composite.
+  - source: 'The point recurs <cite @goodall2024, pp. 85, 110, 120--125>.'
+    ehtml: '<p>The point recurs <cite class="cite" data-keys="goodall2024">(Goodall, 2024, pp. 85, 110, 120–125)</cite>.</p>'
+    notes: |
+      A locator value may be a list, and may hold ranges (#492 — Pandoc's
+      reading): every number after the term belongs to the locator, and
+      `--` is read as an en dash. Text after the value is the suffix,
+      printed as typed.
 # <cite> is resolved by the cite-resolution plugin into an internal marker node
 # (__cite-marker / __cite-error, dispatched via INTERNAL_REGISTRY) — it is NOT
 # dispatched through HANDLER_REGISTRY, so it declares no handler_module. Its
@@ -190,44 +199,80 @@ the key marker:
 
 ```
 cite-interior = item (';' item)*          ; also: ',' before '@' starts a new item
-item          = [prefix] '@' key [',' locator-part]
-locator-part  = locator-term locator-value [suffix]   ; recognized locator
-              | number [suffix]                        ; bare number ⇒ page
-              | suffix                                 ; no locator, prose suffix
+item          = [prefix] '@' key [',' locator] [suffix]
+locator       = term value                ; a recognized term, then its value
+              | value                     ; no term: a value that starts with a digit ⇒ page
+value         = word ((',' | ' ') word)*  ; a list: every word that follows
+word          = number (joiner number)*   ; 42   3.4.1   3:22   33-35   iv
+joiner        = '.' | ':' | '-' | '–' | '--'      ; '--' is read as '–'
+number        = digits | roman numeral
 prefix        = prose (no '@')            ; e.g. "see", "cf."
-suffix        = prose to the item's end   ; e.g. "and passim"
+suffix        = everything after the locator, as typed, to the item's end
 ```
+
+Where this grammar reads the comma, a list of numbers, or a range, it reads them as Pandoc
+does (#492). Three rules:
+
+**The comma.** The comma after the key introduces the locator. If a locator follows, the
+comma is used up: the style prints its own separator between the year and the locator. If
+no locator follows, the comma is the first character of the suffix. Everything after the
+locator is the suffix exactly as typed, with its own comma or leading space:
+`@k, sec. 3.4.1, p. 24` has the suffix `, p. 24`; `@k, p. 42 and passim` has the suffix
+` and passim`; `@k, Theorem 2.2` has no locator, and its suffix is `, Theorem 2.2`. Enscribe
+adds no punctuation to a suffix and takes none away.
+
+**The list.** A value is every word that follows the term, separated by a comma or a space:
+`pp. 85, 110, 120-125` is one value. It ends at the first thing that is not a word, and
+what is left is the suffix (`pp. 33-35, 38-39 and passim`). A word is whole: it ends at a
+space, at a comma, or at the item's end, so `12a` is not a number and a list stops before
+it. A roman numeral is a well-formed one (`iv`, `xii`), not any word spelled with those
+letters (`did`, `mild`). In the value a comma is written `, ` and a space stays a space.
+
+**The range.** `-`, `–` and `--` join two numbers into a range. `--` is read as `–`, the
+en dash.
+
+A number that follows a locator therefore belongs to it: `<cite @k, p. 4, 12 more>` is
+pages 4 and 12, with the suffix ` more`. To end a value sooner, give the fields by name in
+the kwarg long form below — the role Pandoc's `{…}` plays:
+`<cite @k page=4 suffix=", 12 more">`.
 
 Worked forms (with the document's citation style rendering the result):
 
 ```
 <cite @smith2023, p. 42>                     →  (Smith, 2023, p. 42)
-<cite @smith2023, p. 42; @jones2024, ch. 3>  →  (Jones, 2024, chap. 3; Smith, 2023, p. 42)
+<cite @smith2023, p. 42; @jones2024, ch. 3>  →  (Jones, 2024, Chapter 3; Smith, 2023, p. 42)
 <cite see @smith2023, pp. 33-35>             →  (see Smith, 2023, pp. 33–35)
 <cite @smith2023, p. 42 and passim>          →  (Smith, 2023, p. 42 and passim)
 <cite @smith2023, 42>                        →  (Smith, 2023, p. 42)   (bare number ⇒ page)
+<cite @smith2023, pp. 85, 110>               →  (Smith, 2023, pp. 85, 110)   (a list)
+<cite @smith2023, pp. 1--3>                  →  (Smith, 2023, pp. 1–3)   (a range)
+<cite @smith2023, sec. 3.4.1, p. 24>         →  (Smith, 2023, sec. 3.4.1, p. 24)   (the suffix keeps its comma)
+<cite @smith2023, Theorem 2.2>               →  (Smith, 2023, Theorem 2.2)   (no locator: all of it is suffix)
 ```
 
 Each item's `{prefix, key, locator, label, suffix}` flows through the CSL renderer
 (citation-js) as a citeproc citation item, so the style — not enscribe — renders locator
-labels, punctuation, and ordering.
+labels, punctuation, and ordering. The suffix is handed over as it was read, with its own
+leading comma or space. The label's number (`p.` or `pp.`) is the style engine's choice,
+made from the value it is handed.
 
 **Locator vocabulary (v1)** — the recognized locator terms and the CSL label each maps to:
 
 | CSL label | Recognized terms |
 |---|---|
 | page | `p.` `pp.` `p` `pp` `page` `pages` (and a bare number) |
-| chapter | `ch.` `chap.` `ch` `chapter` `chapters` |
-| section | `sec.` `sec` `section` `sections` `§` |
-| figure | `fig.` `fig` `figure` `figures` |
-| note | `n.` `n` `note` `notes` |
-| volume | `vol.` `vol` `volume` `volumes` |
-| paragraph | `para.` `para` `paragraph` `¶` |
+| chapter | `ch.` `chap.` `chaps.` `ch` `chap` `chapter` `chapters` |
+| section | `sec.` `secs.` `sec` `section` `sections` `§` `§§` |
+| figure | `fig.` `figs.` `fig` `figure` `figures` |
+| note | `n.` `nn.` `n` `note` `notes` |
+| volume | `vol.` `vols.` `vol` `volume` `volumes` |
+| paragraph | `para.` `paras.` `para` `paragraph` `paragraphs` `¶` `¶¶` |
 
-The locator value is the maximal following run of page-like tokens (digits, ranges,
-roman numerals, colons); anything after it is the suffix. A value the run heuristic
-cannot express (e.g. `iv, vi-xi` — a comma inside the value) uses the kwarg long form
-below, the same escape-hatch role as Pandoc's `{…}`.
+These are the terms Pandoc reads for the seven labels — the long and the abbreviated form,
+singular and plural, and the two symbols — together with the undotted abbreviations and
+`ch.`. A term is a whole word, matched without regard to case, and a space follows it. The
+singular and the plural read alike: both give the same label, and the style engine chooses
+which to print.
 
 **The disambiguation rule (precise).** An interior with no `@` anywhere is a plain
 key list, exactly as before (`<cite a, b>` = keys `a`,`b`). With `@` present: `;`
@@ -239,17 +284,26 @@ begins only after the item's single `@`-key's comma. An item containing more tha
 `??cite: …??` marker carrying the raw item text (always-renders; the other items in
 the same `<cite>` still resolve), so ambiguity is flagged, never guessed.
 
-**The kwarg long form** (the explicit escape hatch — kept per #409, now wired):
+Generic attributes (`style=…`, `page=…`, `#id`, `.class`, `+flag`) are read as attributes
+wherever they stand in the interior, and are no part of any item. A comma that only
+separates one from the item before it (`<cite @k, page=42>`) goes with it.
+
+**The kwarg long form** (the same fields, given by name — kept per #409, now wired):
 
 ```
 <cite @goodall2024 page=42>
 <cite @goodall2024 page="iv, vi-xi">
 <cite @goodall2024 chapter=3>
 <cite @goodall2024 prefix="see also" suffix="and passim">
+<cite @goodall2024 page=4 suffix=", 12 more">
 ```
 
 `page=` / `chapter=` / `section=` / `figure=` / `note=` / `volume=` / `paragraph=`
-set the locator (label = the kwarg name); `prefix=` / `suffix=` set the item prose.
+set the locator (label = the kwarg name; there is one such kwarg for each label in the
+table above); `prefix=` / `suffix=` set the item prose. A kwarg locator is handed to the
+style as written. A kwarg suffix is typed bare, so it is set off from the citation by a
+space (`suffix="and passim"`); one that begins with a space or with `,` `;` `:` `.` `!`
+`?` is taken as typed (`suffix=", 12 more"`).
 The kwarg form addresses a SINGLE-key cite; on a multi-key cite a locator/prefix/suffix
 kwarg is ambiguous and renders the visible marker instead of guessing an owner.
 When the inline grammar and a kwarg both carry a locator, the citation renders with

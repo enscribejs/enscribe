@@ -257,12 +257,25 @@ As <cite style=narrative @goodall2024, p. 42> notes, context matters.
 *A form composes with a #409 locator: the page rides the
 parenthetical part of the narrative composite.*
 
+<code #code:sh-cite-8>
+The point recurs <cite @goodall2024, pp. 85, 110, 120--125>.
+</code>
+
+<minipage #mp:sh-cite-8>
+The point recurs <cite @goodall2024, pp. 85, 110, 120--125>.
+</minipage>
+
+*A locator value may be a list, and may hold ranges (#492 — Pandoc's
+reading): every number after the term belongs to the locator, and
+`--` is read as an en dash. Text after the value is the suffix,
+printed as typed.*
+
 <sub-section | Arguments>
 
 | attribute | kind | values / default | notes |
 |---|---|---|---|
 | `keys` | kwarg |  | One or more citation keys, supplied as positional arguments. |
-| `page` | kwarg |  | Page number or range — the kwarg long form of the locator (#409), the escape hatch for values the inline grammar cannot express (page="iv, vi-xi"). |
+| `page` | kwarg |  | Page number or range — the kwarg long form of the locator (#409). |
 | `chapter` | kwarg |  | Chapter reference within the cited work. |
 | `section` | kwarg |  | Section reference within the cited work. |
 | `prefix` | kwarg |  | Text to appear before the citation. |

@@ -356,6 +356,15 @@ function serializeTag(node, block, where = PROSE, beside = ON_ITS_OWN_LINE) {
   // long form, where the parser reads that form raw and no line of the content closes it.
   if (typeof node.content === 'string') {
     if (Object.hasOwn(TAGNAME_TO_SIGIL, tag)) {
+      // Inline math whose content is already trimmed, non-empty and holds no `$` is written
+      // in the markdown idiom `$…$` rather than the sigil form `<$…$>` (#500): both read
+      // back as this node, and the idiom is the shorter form. Two guards keep it a fixed
+      // point (law 3): the idiom's delimiters strip surrounding whitespace on re-parse, so
+      // `<$ a $>` keeps the sigil form, and a `$` in the source would close the idiom early.
+      if (TARGET === 'markdown' && tag === 'inline-math' && node.content !== ''
+          && node.content === node.content.trim() && !node.content.includes('$')) {
+        return `$${node.content}$`;
+      }
       if (node.content.includes(`${TAGNAME_TO_SIGIL[tag]}>`) && longFormHolds(tag, node.content)) return rawLongForm(node);
       // Raw content is not scanned, so a `|` in it is a bare one: it needs the separator
       // written ahead of it, or it would be read as the separator itself.

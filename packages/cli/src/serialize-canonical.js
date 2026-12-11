@@ -1,10 +1,8 @@
 // The Enscribe serializer: a lift tree (liftToCanonicalMdast) back to source, in one of
 // three registers.
 //
-//   enscribe lift              → target 'canonical'  (named tags)
-//   enscribe lower             → target 'shorthand'  (sigils where a tag has one)
-//   enscribe lower --markdown  → target 'markdown'   (markdown idioms where one exists)
-//   the importers' --emd       → target 'canonical'
+// Which command writes which register is the command line's own table (COMMAND_TARGETS,
+// cli.js). The registers themselves are described at TARGET, below.
 //
 // THE CONTRACT is the register round-trip law (notes/specs/lift-lower-round-trip.md):
 // rendering the output gives the same eHTML as rendering the source; the output is a

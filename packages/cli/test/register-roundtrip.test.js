@@ -35,18 +35,17 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { liftToCanonicalMdast, buildEnscribePipeline, hasMasterSrcEntries } from '@enscribejs/enscribe';
 import { serializeCanonical, SERIALIZER_TARGETS } from '../src/serialize-canonical.js';
 import { renderArticleDocument } from '../src/render-document.js';
+import { COMMAND_TARGETS as TARGETS } from '../src/cli.js';
 import { CLASSES, KNOWN_FAILURES } from './register-roundtrip.known-failures.js';
 
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 
 const CORPUS_ROOTS = ['packages/enscribe/test/fixtures', 'packages/cli/test/fixtures', 'docs-source', 'examples'];
 
-/**
- * The CLI commands, by the name the registry uses, and the serializer target each one runs.
- * run_tests checks this names every target the serializer has, so a target added there
- * cannot go unguarded.
- */
-export const TARGETS = { 'lift': 'canonical', 'lower': 'shorthand', 'lower --markdown': 'markdown' };
+// The CLI commands, by the name the registry uses, and the serializer target each one runs:
+// the command line's own table (COMMAND_TARGETS in ../src/cli.js), the one its commands read.
+// run_tests checks it names every target the serializer has, so a target added there cannot
+// go unguarded.
 
 /** How a result says the serializer or the renderer threw (see brokenLaws' caller). */
 const THREW = 'threw';
@@ -130,7 +129,7 @@ export function run_tests() {
   const skipped = records.filter((r) => r.skipped);
 
   assert.deepStrictEqual(Object.values(TARGETS), [...SERIALIZER_TARGETS],
-    'the guard runs every serializer target: a target added to the serializer needs a command in TARGETS');
+    'the guard runs every serializer target: a target added to the serializer needs a command in COMMAND_TARGETS (cli.js)');
 
   const unregistered = []; // breaks the law, not in the registry
   const stale = [];        // in the registry, but the law now holds

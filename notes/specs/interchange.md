@@ -189,15 +189,19 @@ names itself after `\@ifnextchar` makes Pandoc's macro expansion grow until memo
 runs out. So every run of Pandoc is bounded twice:
 
 - **time**, default 120 seconds. At the limit Node ends Pandoc with `SIGKILL`, and
-  returns only once it has exited.
+  returns only once it has exited. Node ends the process it started and no other:
+  if the `pandoc` on PATH is a wrapper that starts Pandoc as its child, the time
+  limit ends the wrapper and Pandoc reads on, under its memory limit.
 - **memory**, default `2g` of Pandoc's heap, given to Pandoc's own runtime
-  (`+RTS -M`), so it holds wherever Pandoc runs. Pandoc's process holds somewhat
+  (`+RTS -M`), so it holds wherever Pandoc runs, a wrapper included. Pandoc's process holds somewhat
   more than its heap limit when it stops (about 1.4 times); `2g` keeps that well
   inside an ordinary laptop's memory, and far above what real documents use.
 
 An author changes either for one run: `enscribe import --pandoc-time <seconds>
 --pandoc-memory <size>` (a size as Pandoc's runtime writes it: `512m`, `4g`). They
-are flags, not `<config>` keys: they govern the run, not the document.
+are flags, not `<config>` keys: they govern the run, not the document. The call
+itself refuses a limit that is not of these forms (whole seconds above zero; a size),
+before Pandoc starts: Node reads a timeout of 0 as none.
 
 The memory limit is always on Pandoc's command line, never in its `GHCRTS`
 environment variable. A Pandoc built without runtime options refuses `+RTS -M` and
@@ -212,7 +216,8 @@ name that starts with `-` is never read as an option.
 **What Pandoc says.** Pandoc's warnings are read from its stderr and go through the
 diagnostics seam on the run's file, in Pandoc's words (`pandoc-import:pandoc-warning`,
 with no position: Pandoc's text holds it, and it may name an included file). They are
-counted in the end-of-run summary. Nothing Pandoc says goes straight to the terminal.
+printed with the run's other messages and, when the run completes, counted in the
+end-of-run summary. Nothing Pandoc says goes straight to the terminal.
 
 **The two failures an author meets** are each one line, printed after the warnings
 Pandoc gave before it stopped:

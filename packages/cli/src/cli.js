@@ -33,7 +33,7 @@ import { buildStaticWebsite } from './static-website.js';
 import { enscribeToJats } from './jats-export/index.js';
 import { importJats } from './jats-import/index.js';
 import { serializeCanonical } from './serialize-canonical.js';
-import { detectFormat, runPandoc, findBibtex, convertPandoc, PANDOC_LIMITS } from './pandoc-import.js';
+import { detectFormat, runPandoc, findBibtex, convertPandoc, PANDOC_LIMITS, LIMIT_FORMS } from './pandoc-import.js';
 
 const require = createRequire(import.meta.url);
 const PKG = require('../package.json');
@@ -360,13 +360,13 @@ function parseCommandArgs(args) {
       // #538: the limits of the call to Pandoc (interchange.md, "The call to Pandoc"), for one run.
       const v = a.startsWith('--pandoc-time=') ? a.slice('--pandoc-time='.length) : args[++i];
       if (v == null) throw new CliError('--pandoc-time needs a number of seconds');
-      if (!/^[1-9]\d*$/.test(v)) throw new CliError(`--pandoc-time takes a whole number of seconds (got ${v})`);
+      if (!LIMIT_FORMS.seconds.test(v)) throw new CliError(`--pandoc-time takes a whole number of seconds (got ${v})`);
       opts.pandocTime = Number(v);
     } else if (a === '--pandoc-memory' || a.startsWith('--pandoc-memory=')) {
-      // A size as Pandoc's runtime reads it (+RTS -M<size>): a whole number and k, m or g.
+      // A size as Pandoc's runtime reads it (+RTS -M<size>): the form the one call accepts.
       const v = a.startsWith('--pandoc-memory=') ? a.slice('--pandoc-memory='.length) : args[++i];
       if (v == null) throw new CliError('--pandoc-memory needs a size (e.g. 512m, 4g)');
-      if (!/^[1-9]\d*[kmgKMG]$/.test(v)) throw new CliError(`--pandoc-memory takes a size such as 512m or 4g (got ${v})`);
+      if (!LIMIT_FORMS.memory.test(v)) throw new CliError(`--pandoc-memory takes a size such as 512m or 4g (got ${v})`);
       opts.pandocMemory = v;
     } else if (a.startsWith('-')) throw new CliError(`unknown option: ${a}`);
     else if (opts.input == null) opts.input = a;

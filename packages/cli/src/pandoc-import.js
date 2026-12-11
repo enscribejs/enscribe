@@ -41,6 +41,13 @@ const EXT_TO_FORMAT = {
  */
 export const PANDOC_LIMITS = Object.freeze({ seconds: 120, memory: '2g' });
 
+/**
+ * What each limit may be: a whole number of seconds above zero, and a size as Pandoc's runtime reads
+ * it (a whole number and k, m or g). The one place below refuses anything else, and the CLI reads its
+ * flags with the same forms.
+ */
+export const LIMIT_FORMS = Object.freeze({ seconds: /^[1-9]\d*$/, memory: /^[1-9]\d*[kKmMgG]$/ });
+
 /** Pandoc's tree of a long document is large; Node's own default for captured output is 1 MB. */
 const MAX_OUTPUT = 256 * 1024 * 1024;
 
@@ -58,6 +65,11 @@ const EXIT_HEAP_EXHAUSTED = 251;
  * Pandoc says reaches the terminal except through the caller.
  */
 function startPandoc(args, { cwd, limits }) {
+  // A limit that is not one of its forms could leave Pandoc unbounded (Node reads a timeout of 0 as
+  // none), so it is refused here, before Pandoc starts.
+  if (!LIMIT_FORMS.seconds.test(String(limits?.seconds)) || !LIMIT_FORMS.memory.test(String(limits?.memory))) {
+    throw new TypeError(`Pandoc's limits must be whole seconds above zero and a size such as 2g (got ${JSON.stringify(limits)})`);
+  }
   return spawnSync('pandoc', ['+RTS', `-M${limits.memory}`, '-RTS', ...args], {
     cwd,
     encoding: 'utf8',
@@ -82,23 +94,24 @@ const MESSAGE_LINE = /^\[([A-Z]+)\] (.*)$/;
 /**
  * Pandoc's stderr, read: its messages, and (when the run failed) its error on one line. Pandoc prints
  * its error last, with no level in brackets, so on a failed run every other line is the error. Under a
- * parser error Pandoc copies the source line and points at the column with a caret; its first line
- * already names the line and column, so those two are left out. On a run that succeeded, a line with
- * no level continues the message above it.
+ * parser error Pandoc copies the source line (which may be blank) and points at the column with a
+ * caret; its first line already names the line and column, so those two are left out. On a run that
+ * succeeded, a line with no level continues the message above it.
  */
 function readStderr(stderr, failed) {
   const messages = [];
   const error = [];
   for (const line of String(stderr ?? '').split(/\r?\n/)) {
-    if (line.trim() === '') continue;
     const m = MESSAGE_LINE.exec(line);
     if (m) messages.push({ level: m[1], text: m[2] });
     else if (failed) error.push(line.trim());
+    else if (line.trim() === '') continue;
     else if (messages.length > 0) messages[messages.length - 1].text += ` ${line.trim()}`;
     else messages.push({ level: 'WARNING', text: line.trim() });
   }
-  const caret = error.length >= 2 && /^\^$/.test(error[error.length - 1]);
-  return { messages, error: (caret ? error.slice(0, -2) : error).join(' ').replace(/\.$/, '') };
+  while (error.length > 0 && error[error.length - 1] === '') error.pop();
+  if (error.length >= 2 && error[error.length - 1] === '^') error.splice(-2);
+  return { messages, error: error.filter((line) => line !== '').join(' ').replace(/\.$/, '') };
 }
 
 /** Why a failed run stopped, in Pandoc's words when it gave any. */

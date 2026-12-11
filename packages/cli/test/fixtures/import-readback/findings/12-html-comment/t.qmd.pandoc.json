@@ -1,0 +1,40 @@
+{
+ "pandoc": "3.6.3",
+ "from": "markdown",
+ "source-sha256": "bf153fa5a0feac4153dd9cd96f79901d7da62ab4a7aabe878785d3ce54c73713",
+ "tree": {
+  "pandoc-api-version": [
+   1,
+   23,
+   1
+  ],
+  "meta": {},
+  "blocks": [
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "Before."
+     }
+    ]
+   },
+   {
+    "t": "RawBlock",
+    "c": [
+     "html",
+     "<!-- a note to self -->"
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "After."
+     }
+    ]
+   }
+  ]
+ }
+}

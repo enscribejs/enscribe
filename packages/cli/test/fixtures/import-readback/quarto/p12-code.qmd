@@ -1,0 +1,57 @@
+---
+title: "Code"
+engine: markdown
+---
+
+# Code
+
+An executable Python cell with options:
+
+```{python}
+#| label: fig-polar
+#| echo: false
+#| fig-cap: "A line plot on a polar axis"
+import numpy as np
+print(np.pi)
+```
+
+An R cell with header options:
+
+```{r, echo = FALSE}
+summary(cars)
+```
+
+A static block:
+
+```python
+x = 1
+```
+
+A static block with attributes:
+
+```{.python filename="run.py" code-line-numbers="true"}
+y = 2
+```
+
+A displayed-only cell:
+
+```{{python}}
+z = 3
+```
+
+A diagram cell:
+
+```{mermaid}
+%%| label: fig-flow
+%%| fig-cap: "A flow."
+flowchart LR
+  A --> B
+```
+
+Inline code `{python} 1 + 1` and `r 2 + 2` and plain `code` and attributed `code`{.python}.
+
+Indented code:
+
+    indented = True
+
+See @fig-polar and @fig-flow.

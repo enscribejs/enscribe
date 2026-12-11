@@ -1,0 +1,909 @@
+{
+ "pandoc": "3.6.3",
+ "from": "markdown",
+ "source-sha256": "a8677881e489c59d715dc09ab755913d073dc35bc26967803a4c36d9d2c782b4",
+ "tree": {
+  "pandoc-api-version": [
+   1,
+   23,
+   1
+  ],
+  "meta": {
+   "bibliography": {
+    "t": "MetaInlines",
+    "c": [
+     {
+      "t": "Str",
+      "c": "references.bib"
+     }
+    ]
+   },
+   "title": {
+    "t": "MetaInlines",
+    "c": [
+     {
+      "t": "Str",
+      "c": "Refs"
+     }
+    ]
+   }
+  },
+  "blocks": [
+   {
+    "t": "Header",
+    "c": [
+     1,
+     [
+      "sec-intro",
+      [],
+      []
+     ],
+     [
+      {
+       "t": "Str",
+       "c": "Intro"
+      }
+     ]
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "Plain"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Cite",
+      "c": [
+       [
+        {
+         "citationId": "fig-one",
+         "citationPrefix": [],
+         "citationSuffix": [],
+         "citationMode": {
+          "t": "AuthorInText"
+         },
+         "citationNoteNum": 1,
+         "citationHash": 0
+        }
+       ],
+       [
+        {
+         "t": "Str",
+         "c": "@fig-one"
+        }
+       ]
+      ]
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "and"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Cite",
+      "c": [
+       [
+        {
+         "citationId": "tbl-one",
+         "citationPrefix": [],
+         "citationSuffix": [],
+         "citationMode": {
+          "t": "AuthorInText"
+         },
+         "citationNoteNum": 2,
+         "citationHash": 0
+        }
+       ],
+       [
+        {
+         "t": "Str",
+         "c": "@tbl-one"
+        }
+       ]
+      ]
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "and"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Cite",
+      "c": [
+       [
+        {
+         "citationId": "eq-one",
+         "citationPrefix": [],
+         "citationSuffix": [],
+         "citationMode": {
+          "t": "AuthorInText"
+         },
+         "citationNoteNum": 3,
+         "citationHash": 0
+        }
+       ],
+       [
+        {
+         "t": "Str",
+         "c": "@eq-one"
+        }
+       ]
+      ]
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "and"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Cite",
+      "c": [
+       [
+        {
+         "citationId": "sec-intro",
+         "citationPrefix": [],
+         "citationSuffix": [],
+         "citationMode": {
+          "t": "AuthorInText"
+         },
+         "citationNoteNum": 4,
+         "citationHash": 0
+        }
+       ],
+       [
+        {
+         "t": "Str",
+         "c": "@sec-intro"
+        }
+       ]
+      ]
+     },
+     {
+      "t": "Str",
+      "c": "."
+     },
+     {
+      "t": "SoftBreak"
+     },
+     {
+      "t": "Str",
+      "c": "Bracketed"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Cite",
+      "c": [
+       [
+        {
+         "citationId": "fig-one",
+         "citationPrefix": [],
+         "citationSuffix": [],
+         "citationMode": {
+          "t": "NormalCitation"
+         },
+         "citationNoteNum": 5,
+         "citationHash": 0
+        }
+       ],
+       [
+        {
+         "t": "Str",
+         "c": "[@fig-one]"
+        }
+       ]
+      ]
+     },
+     {
+      "t": "Str",
+      "c": "."
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "No"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "prefix"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Cite",
+      "c": [
+       [
+        {
+         "citationId": "fig-one",
+         "citationPrefix": [],
+         "citationSuffix": [],
+         "citationMode": {
+          "t": "SuppressAuthor"
+         },
+         "citationNoteNum": 6,
+         "citationHash": 0
+        }
+       ],
+       [
+        {
+         "t": "Str",
+         "c": "[-@fig-one]"
+        }
+       ]
+      ]
+     },
+     {
+      "t": "Str",
+      "c": "."
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "Custom"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "prefix"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Cite",
+      "c": [
+       [
+        {
+         "citationId": "fig-one",
+         "citationPrefix": [
+          {
+           "t": "Str",
+           "c": "Fig."
+          }
+         ],
+         "citationSuffix": [],
+         "citationMode": {
+          "t": "NormalCitation"
+         },
+         "citationNoteNum": 7,
+         "citationHash": 0
+        }
+       ],
+       [
+        {
+         "t": "Str",
+         "c": "[Fig."
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "@fig-one]"
+        }
+       ]
+      ]
+     },
+     {
+      "t": "Str",
+      "c": "."
+     },
+     {
+      "t": "SoftBreak"
+     },
+     {
+      "t": "Str",
+      "c": "Capitalised"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Cite",
+      "c": [
+       [
+        {
+         "citationId": "Fig-one",
+         "citationPrefix": [],
+         "citationSuffix": [],
+         "citationMode": {
+          "t": "AuthorInText"
+         },
+         "citationNoteNum": 8,
+         "citationHash": 0
+        }
+       ],
+       [
+        {
+         "t": "Str",
+         "c": "@Fig-one"
+        }
+       ]
+      ]
+     },
+     {
+      "t": "Str",
+      "c": "."
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "Grouped"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Cite",
+      "c": [
+       [
+        {
+         "citationId": "fig-one",
+         "citationPrefix": [],
+         "citationSuffix": [],
+         "citationMode": {
+          "t": "NormalCitation"
+         },
+         "citationNoteNum": 9,
+         "citationHash": 0
+        },
+        {
+         "citationId": "tbl-one",
+         "citationPrefix": [],
+         "citationSuffix": [],
+         "citationMode": {
+          "t": "NormalCitation"
+         },
+         "citationNoteNum": 9,
+         "citationHash": 0
+        }
+       ],
+       [
+        {
+         "t": "Str",
+         "c": "[@fig-one;"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "@tbl-one]"
+        }
+       ]
+      ]
+     },
+     {
+      "t": "Str",
+      "c": "."
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "Mixed"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Cite",
+      "c": [
+       [
+        {
+         "citationId": "fig-one",
+         "citationPrefix": [],
+         "citationSuffix": [],
+         "citationMode": {
+          "t": "NormalCitation"
+         },
+         "citationNoteNum": 10,
+         "citationHash": 0
+        },
+        {
+         "citationId": "knuth1984",
+         "citationPrefix": [],
+         "citationSuffix": [],
+         "citationMode": {
+          "t": "NormalCitation"
+         },
+         "citationNoteNum": 10,
+         "citationHash": 0
+        }
+       ],
+       [
+        {
+         "t": "Str",
+         "c": "[@fig-one;"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "@knuth1984]"
+        }
+       ]
+      ]
+     },
+     {
+      "t": "Str",
+      "c": "."
+     },
+     {
+      "t": "SoftBreak"
+     },
+     {
+      "t": "Str",
+      "c": "Unresolved"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Cite",
+      "c": [
+       [
+        {
+         "citationId": "fig-missing",
+         "citationPrefix": [],
+         "citationSuffix": [],
+         "citationMode": {
+          "t": "AuthorInText"
+         },
+         "citationNoteNum": 11,
+         "citationHash": 0
+        }
+       ],
+       [
+        {
+         "t": "Str",
+         "c": "@fig-missing"
+        }
+       ]
+      ]
+     },
+     {
+      "t": "Str",
+      "c": "."
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "A"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "citation"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Cite",
+      "c": [
+       [
+        {
+         "citationId": "knuth1984",
+         "citationPrefix": [],
+         "citationSuffix": [],
+         "citationMode": {
+          "t": "AuthorInText"
+         },
+         "citationNoteNum": 12,
+         "citationHash": 0
+        }
+       ],
+       [
+        {
+         "t": "Str",
+         "c": "@knuth1984"
+        }
+       ]
+      ]
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "for"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "contrast."
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "Theorem"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Cite",
+      "c": [
+       [
+        {
+         "citationId": "thm-main",
+         "citationPrefix": [],
+         "citationSuffix": [],
+         "citationMode": {
+          "t": "AuthorInText"
+         },
+         "citationNoteNum": 13,
+         "citationHash": 0
+        }
+       ],
+       [
+        {
+         "t": "Str",
+         "c": "@thm-main"
+        }
+       ]
+      ]
+     },
+     {
+      "t": "Str",
+      "c": "."
+     }
+    ]
+   },
+   {
+    "t": "Figure",
+    "c": [
+     [
+      "fig-one",
+      [],
+      []
+     ],
+     [
+      null,
+      [
+       {
+        "t": "Plain",
+        "c": [
+         {
+          "t": "Str",
+          "c": "A"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "caption"
+         }
+        ]
+       }
+      ]
+     ],
+     [
+      {
+       "t": "Plain",
+       "c": [
+        {
+         "t": "Image",
+         "c": [
+          [
+           "",
+           [],
+           []
+          ],
+          [
+           {
+            "t": "Str",
+            "c": "A"
+           },
+           {
+            "t": "Space"
+           },
+           {
+            "t": "Str",
+            "c": "caption"
+           }
+          ],
+          [
+           "fig.png",
+           ""
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    ]
+   },
+   {
+    "t": "Table",
+    "c": [
+     [
+      "",
+      [],
+      []
+     ],
+     [
+      null,
+      [
+       {
+        "t": "Plain",
+        "c": [
+         {
+          "t": "Str",
+          "c": "A"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "table"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "{#tbl-one}"
+         }
+        ]
+       }
+      ]
+     ],
+     [
+      [
+       {
+        "t": "AlignDefault"
+       },
+       {
+        "t": "ColWidthDefault"
+       }
+      ],
+      [
+       {
+        "t": "AlignDefault"
+       },
+       {
+        "t": "ColWidthDefault"
+       }
+      ]
+     ],
+     [
+      [
+       "",
+       [],
+       []
+      ],
+      [
+       [
+        [
+         "",
+         [],
+         []
+        ],
+        [
+         [
+          [
+           "",
+           [],
+           []
+          ],
+          {
+           "t": "AlignDefault"
+          },
+          1,
+          1,
+          [
+           {
+            "t": "Plain",
+            "c": [
+             {
+              "t": "Str",
+              "c": "A"
+             }
+            ]
+           }
+          ]
+         ],
+         [
+          [
+           "",
+           [],
+           []
+          ],
+          {
+           "t": "AlignDefault"
+          },
+          1,
+          1,
+          [
+           {
+            "t": "Plain",
+            "c": [
+             {
+              "t": "Str",
+              "c": "B"
+             }
+            ]
+           }
+          ]
+         ]
+        ]
+       ]
+      ]
+     ],
+     [
+      [
+       [
+        "",
+        [],
+        []
+       ],
+       0,
+       [],
+       [
+        [
+         [
+          "",
+          [],
+          []
+         ],
+         [
+          [
+           [
+            "",
+            [],
+            []
+           ],
+           {
+            "t": "AlignDefault"
+           },
+           1,
+           1,
+           [
+            {
+             "t": "Plain",
+             "c": [
+              {
+               "t": "Str",
+               "c": "1"
+              }
+             ]
+            }
+           ]
+          ],
+          [
+           [
+            "",
+            [],
+            []
+           ],
+           {
+            "t": "AlignDefault"
+           },
+           1,
+           1,
+           [
+            {
+             "t": "Plain",
+             "c": [
+              {
+               "t": "Str",
+               "c": "2"
+              }
+             ]
+            }
+           ]
+          ]
+         ]
+        ]
+       ]
+      ]
+     ],
+     [
+      [
+       "",
+       [],
+       []
+      ],
+      []
+     ]
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Math",
+      "c": [
+       {
+        "t": "DisplayMath"
+       },
+       "\na = b\n"
+      ]
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "{#eq-one}"
+     }
+    ]
+   },
+   {
+    "t": "Div",
+    "c": [
+     [
+      "thm-main",
+      [],
+      []
+     ],
+     [
+      {
+       "t": "Para",
+       "c": [
+        {
+         "t": "Str",
+         "c": "A"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "theorem."
+        }
+       ]
+      }
+     ]
+    ]
+   }
+  ]
+ }
+}

@@ -1,0 +1,49 @@
+{
+ "pandoc": "3.6.3",
+ "from": "markdown",
+ "source-sha256": "3943bd36e0090e66c07128c023a209d82872e6c63e54f236d92b8b7fb0a304c1",
+ "tree": {
+  "pandoc-api-version": [
+   1,
+   23,
+   1
+  ],
+  "meta": {},
+  "blocks": [
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "Before."
+     }
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Code",
+      "c": [
+       [
+        "",
+        [],
+        []
+       ],
+       "{python} #| label: fig-polar #| echo: false import numpy as np print(np.pi)"
+      ]
+     }
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "After."
+     }
+    ]
+   }
+  ]
+ }
+}

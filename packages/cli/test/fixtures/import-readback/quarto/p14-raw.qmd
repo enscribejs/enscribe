@@ -1,0 +1,30 @@
+---
+title: "Raw content"
+---
+
+# Raw
+
+```{=html}
+<div class="custom">Raw <b>HTML</b> block.</div>
+```
+
+```{=latex}
+\newpage
+```
+
+Raw inline `<span class="x">html</span>`{=html} and `\LaTeX`{=latex}.
+
+A bare TeX command \newpage in text, and a block:
+
+\appendix
+
+<div class="plain">
+A plain HTML block with *markdown* inside.
+</div>
+
+A comment <!-- hidden inline comment --> in text.
+
+<!-- A block comment
+over two lines -->
+
+After.

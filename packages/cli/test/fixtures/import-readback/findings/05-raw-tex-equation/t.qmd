@@ -1,0 +1,7 @@
+Before.
+
+\begin{equation}
+q = r
+\end{equation}
+
+After.

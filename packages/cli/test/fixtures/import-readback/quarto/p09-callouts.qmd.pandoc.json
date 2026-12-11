@@ -1,0 +1,456 @@
+{
+ "pandoc": "3.6.3",
+ "from": "markdown",
+ "source-sha256": "b872c52640b949278df1152476ca927ee96e96cabb1ccab8fbd95c2100a7071d",
+ "tree": {
+  "pandoc-api-version": [
+   1,
+   23,
+   1
+  ],
+  "meta": {
+   "title": {
+    "t": "MetaInlines",
+    "c": [
+     {
+      "t": "Str",
+      "c": "Callouts"
+     }
+    ]
+   }
+  },
+  "blocks": [
+   {
+    "t": "Header",
+    "c": [
+     1,
+     [
+      "callouts",
+      [],
+      []
+     ],
+     [
+      {
+       "t": "Str",
+       "c": "Callouts"
+      }
+     ]
+    ]
+   },
+   {
+    "t": "Div",
+    "c": [
+     [
+      "",
+      [
+       "callout-note"
+      ],
+      []
+     ],
+     [
+      {
+       "t": "Para",
+       "c": [
+        {
+         "t": "Str",
+         "c": "A"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "plain"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "note."
+        }
+       ]
+      }
+     ]
+    ]
+   },
+   {
+    "t": "Div",
+    "c": [
+     [
+      "",
+      [
+       "callout-warning"
+      ],
+      [
+       [
+        "title",
+        "Heads up"
+       ]
+      ]
+     ],
+     [
+      {
+       "t": "Para",
+       "c": [
+        {
+         "t": "Str",
+         "c": "A"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "warning"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "with"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "a"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "title"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "attribute."
+        }
+       ]
+      }
+     ]
+    ]
+   },
+   {
+    "t": "Div",
+    "c": [
+     [
+      "",
+      [
+       "callout-tip"
+      ],
+      [
+       [
+        "collapse",
+        "true"
+       ]
+      ]
+     ],
+     [
+      {
+       "t": "Header",
+       "c": [
+        2,
+        [
+         "tip-heading",
+         [],
+         []
+        ],
+        [
+         {
+          "t": "Str",
+          "c": "Tip"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "heading"
+         }
+        ]
+       ]
+      },
+      {
+       "t": "Para",
+       "c": [
+        {
+         "t": "Str",
+         "c": "A"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "collapsed"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "tip"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "whose"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "title"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "is"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "a"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "heading."
+        }
+       ]
+      }
+     ]
+    ]
+   },
+   {
+    "t": "Div",
+    "c": [
+     [
+      "",
+      [
+       "callout-important"
+      ],
+      [
+       [
+        "appearance",
+        "simple"
+       ],
+       [
+        "icon",
+        "false"
+       ]
+      ]
+     ],
+     [
+      {
+       "t": "Para",
+       "c": [
+        {
+         "t": "Str",
+         "c": "Important,"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "simple,"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "no"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "icon."
+        }
+       ]
+      }
+     ]
+    ]
+   },
+   {
+    "t": "Div",
+    "c": [
+     [
+      "",
+      [
+       "callout-caution"
+      ],
+      []
+     ],
+     [
+      {
+       "t": "Para",
+       "c": [
+        {
+         "t": "Str",
+         "c": "Caution"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "with"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "two"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "paragraphs."
+        }
+       ]
+      },
+      {
+       "t": "Para",
+       "c": [
+        {
+         "t": "Str",
+         "c": "Second"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "paragraph."
+        }
+       ]
+      }
+     ]
+    ]
+   },
+   {
+    "t": "Div",
+    "c": [
+     [
+      "nte-ref",
+      [
+       "callout-note"
+      ],
+      []
+     ],
+     [
+      {
+       "t": "Header",
+       "c": [
+        2,
+        [
+         "a-referenceable-note",
+         [],
+         []
+        ],
+        [
+         {
+          "t": "Str",
+          "c": "A"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "referenceable"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "note"
+         }
+        ]
+       ]
+      },
+      {
+       "t": "Para",
+       "c": [
+        {
+         "t": "Str",
+         "c": "Body."
+        }
+       ]
+      }
+     ]
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "See"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Cite",
+      "c": [
+       [
+        {
+         "citationId": "nte-ref",
+         "citationPrefix": [],
+         "citationSuffix": [],
+         "citationMode": {
+          "t": "AuthorInText"
+         },
+         "citationNoteNum": 1,
+         "citationHash": 0
+        }
+       ],
+       [
+        {
+         "t": "Str",
+         "c": "@nte-ref"
+        }
+       ]
+      ]
+     },
+     {
+      "t": "Str",
+      "c": "."
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "After."
+     }
+    ]
+   }
+  ]
+ }
+}

@@ -1,0 +1,7 @@
+---
+bibliography: references.bib
+---
+
+# Intro {#sec-intro}
+
+See @sec-intro.

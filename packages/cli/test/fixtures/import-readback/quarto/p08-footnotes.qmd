@@ -1,0 +1,13 @@
+---
+title: "Footnotes"
+---
+
+# Footnotes
+
+A reference.[^1] A long one.[^long] Inline.^[An inline note with *emphasis* and $x$.]
+
+[^1]: The first note.
+
+[^long]: First paragraph of a long note.
+
+    Second paragraph of the long note.

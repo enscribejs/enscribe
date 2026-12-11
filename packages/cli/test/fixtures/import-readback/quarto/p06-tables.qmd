@@ -1,0 +1,50 @@
+---
+title: "Tables"
+---
+
+# Tables
+
+| Left | Center | Right |
+|:-----|:------:|------:|
+| *em* | **b**  | $x^2$ |
+| `c`  | [l](https://example.org) | 3 |
+
+: Caption after, with *emphasis* and $y$ {#tbl-after}
+
+: Caption before {#tbl-before}
+
+| $z_1$ | **Bold head** |
+|-------|---------------|
+| 1     | 2             |
+
+Left | Right
+-----|------
+a    | b
+
+: No outer pipes, no id
+
+| A | B |
+|---|---|
+| 1 | 2 |
+
+: Widths {tbl-colwidths="[75,25]"}
+
++---------+--------------------+
+| Fruit   | Advantages         |
++=========+====================+
+| Bananas | - built-in wrapper |
+|         | - bright color     |
++---------+--------------------+
+
+: A grid table {#tbl-grid}
+
+::: {#tbl-div}
+
+| C | D |
+|---|---|
+| 3 | 4 |
+
+A table div caption.
+:::
+
+See @tbl-after, @tbl-before, @tbl-grid and @tbl-div.

@@ -1,0 +1,1113 @@
+{
+ "pandoc": "3.6.3",
+ "from": "markdown",
+ "source-sha256": "ddf4eb22457dcb8b31ed2d4451b7c62f73157979a3cf30c8fd4f105b47ec5637",
+ "tree": {
+  "pandoc-api-version": [
+   1,
+   23,
+   1
+  ],
+  "meta": {
+   "bibliography": {
+    "t": "MetaInlines",
+    "c": [
+     {
+      "t": "Str",
+      "c": "references.bib"
+     }
+    ]
+   },
+   "nocite": {
+    "t": "MetaBlocks",
+    "c": [
+     {
+      "t": "Para",
+      "c": [
+       {
+        "t": "Cite",
+        "c": [
+         [
+          {
+           "citationId": "wickham2015",
+           "citationPrefix": [],
+           "citationSuffix": [],
+           "citationMode": {
+            "t": "AuthorInText"
+           },
+           "citationNoteNum": 1,
+           "citationHash": 0
+          }
+         ],
+         [
+          {
+           "t": "Str",
+           "c": "@wickham2015"
+          }
+         ]
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "title": {
+    "t": "MetaInlines",
+    "c": [
+     {
+      "t": "Str",
+      "c": "Citations"
+     }
+    ]
+   }
+  },
+  "blocks": [
+   {
+    "t": "Header",
+    "c": [
+     1,
+     [
+      "citations",
+      [],
+      []
+     ],
+     [
+      {
+       "t": "Str",
+       "c": "Citations"
+      }
+     ]
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "Plain"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Cite",
+      "c": [
+       [
+        {
+         "citationId": "knuth1984",
+         "citationPrefix": [],
+         "citationSuffix": [],
+         "citationMode": {
+          "t": "NormalCitation"
+         },
+         "citationNoteNum": 2,
+         "citationHash": 0
+        }
+       ],
+       [
+        {
+         "t": "Str",
+         "c": "[@knuth1984]"
+        }
+       ]
+      ]
+     },
+     {
+      "t": "Str",
+      "c": "."
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "Two"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Cite",
+      "c": [
+       [
+        {
+         "citationId": "knuth1984",
+         "citationPrefix": [],
+         "citationSuffix": [],
+         "citationMode": {
+          "t": "NormalCitation"
+         },
+         "citationNoteNum": 3,
+         "citationHash": 0
+        },
+        {
+         "citationId": "wickham2015",
+         "citationPrefix": [],
+         "citationSuffix": [],
+         "citationMode": {
+          "t": "NormalCitation"
+         },
+         "citationNoteNum": 3,
+         "citationHash": 0
+        }
+       ],
+       [
+        {
+         "t": "Str",
+         "c": "[@knuth1984;"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "@wickham2015]"
+        }
+       ]
+      ]
+     },
+     {
+      "t": "Str",
+      "c": "."
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "Locator"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Cite",
+      "c": [
+       [
+        {
+         "citationId": "knuth1984",
+         "citationPrefix": [],
+         "citationSuffix": [
+          {
+           "t": "Str",
+           "c": ","
+          },
+          {
+           "t": "Space"
+          },
+          {
+           "t": "Str",
+           "c": "p. 43"
+          }
+         ],
+         "citationMode": {
+          "t": "NormalCitation"
+         },
+         "citationNoteNum": 4,
+         "citationHash": 0
+        }
+       ],
+       [
+        {
+         "t": "Str",
+         "c": "[@knuth1984,"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "p."
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "43]"
+        }
+       ]
+      ]
+     },
+     {
+      "t": "Str",
+      "c": "."
+     },
+     {
+      "t": "SoftBreak"
+     },
+     {
+      "t": "Str",
+      "c": "Prefix"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "and"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "locators"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Cite",
+      "c": [
+       [
+        {
+         "citationId": "knuth1984",
+         "citationPrefix": [
+          {
+           "t": "Str",
+           "c": "see"
+          }
+         ],
+         "citationSuffix": [
+          {
+           "t": "Str",
+           "c": ","
+          },
+          {
+           "t": "Space"
+          },
+          {
+           "t": "Str",
+           "c": "pp. 33-35"
+          }
+         ],
+         "citationMode": {
+          "t": "NormalCitation"
+         },
+         "citationNoteNum": 5,
+         "citationHash": 0
+        },
+        {
+         "citationId": "wickham2015",
+         "citationPrefix": [
+          {
+           "t": "Str",
+           "c": "also"
+          }
+         ],
+         "citationSuffix": [
+          {
+           "t": "Str",
+           "c": ","
+          },
+          {
+           "t": "Space"
+          },
+          {
+           "t": "Str",
+           "c": "chap. 1"
+          }
+         ],
+         "citationMode": {
+          "t": "NormalCitation"
+         },
+         "citationNoteNum": 5,
+         "citationHash": 0
+        }
+       ],
+       [
+        {
+         "t": "Str",
+         "c": "[see"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "@knuth1984,"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "pp."
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "33-35;"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "also"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "@wickham2015,"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "chap."
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "1]"
+        }
+       ]
+      ]
+     },
+     {
+      "t": "Str",
+      "c": "."
+     },
+     {
+      "t": "SoftBreak"
+     },
+     {
+      "t": "Str",
+      "c": "Suffix"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "text"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Cite",
+      "c": [
+       [
+        {
+         "citationId": "knuth1984",
+         "citationPrefix": [],
+         "citationSuffix": [
+          {
+           "t": "Str",
+           "c": ","
+          },
+          {
+           "t": "Space"
+          },
+          {
+           "t": "Str",
+           "c": "pp. 33-35,"
+          },
+          {
+           "t": "Space"
+          },
+          {
+           "t": "Str",
+           "c": "38-39"
+          },
+          {
+           "t": "Space"
+          },
+          {
+           "t": "Str",
+           "c": "and"
+          },
+          {
+           "t": "Space"
+          },
+          {
+           "t": "Emph",
+           "c": [
+            {
+             "t": "Str",
+             "c": "passim"
+            }
+           ]
+          }
+         ],
+         "citationMode": {
+          "t": "NormalCitation"
+         },
+         "citationNoteNum": 6,
+         "citationHash": 0
+        }
+       ],
+       [
+        {
+         "t": "Str",
+         "c": "[@knuth1984,"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "pp."
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "33-35,"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "38-39"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "and"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "*passim*]"
+        }
+       ]
+      ]
+     },
+     {
+      "t": "Str",
+      "c": "."
+     },
+     {
+      "t": "SoftBreak"
+     },
+     {
+      "t": "Str",
+      "c": "Suppress"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "author"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Cite",
+      "c": [
+       [
+        {
+         "citationId": "knuth1984",
+         "citationPrefix": [],
+         "citationSuffix": [],
+         "citationMode": {
+          "t": "SuppressAuthor"
+         },
+         "citationNoteNum": 7,
+         "citationHash": 0
+        }
+       ],
+       [
+        {
+         "t": "Str",
+         "c": "[-@knuth1984]"
+        }
+       ]
+      ]
+     },
+     {
+      "t": "Str",
+      "c": "."
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "Suppress"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "with"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "locator"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Cite",
+      "c": [
+       [
+        {
+         "citationId": "knuth1984",
+         "citationPrefix": [],
+         "citationSuffix": [
+          {
+           "t": "Str",
+           "c": ","
+          },
+          {
+           "t": "Space"
+          },
+          {
+           "t": "Str",
+           "c": "p. 134"
+          }
+         ],
+         "citationMode": {
+          "t": "SuppressAuthor"
+         },
+         "citationNoteNum": 8,
+         "citationHash": 0
+        }
+       ],
+       [
+        {
+         "t": "Str",
+         "c": "[-@knuth1984,"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "p."
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "134]"
+        }
+       ]
+      ]
+     },
+     {
+      "t": "Str",
+      "c": "."
+     },
+     {
+      "t": "SoftBreak"
+     },
+     {
+      "t": "Str",
+      "c": "Narrative"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Cite",
+      "c": [
+       [
+        {
+         "citationId": "knuth1984",
+         "citationPrefix": [],
+         "citationSuffix": [],
+         "citationMode": {
+          "t": "AuthorInText"
+         },
+         "citationNoteNum": 9,
+         "citationHash": 0
+        }
+       ],
+       [
+        {
+         "t": "Str",
+         "c": "@knuth1984"
+        }
+       ]
+      ]
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "says."
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "Narrative"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "with"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "locator"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Cite",
+      "c": [
+       [
+        {
+         "citationId": "knuth1984",
+         "citationPrefix": [],
+         "citationSuffix": [
+          {
+           "t": "Str",
+           "c": "p. 33"
+          }
+         ],
+         "citationMode": {
+          "t": "AuthorInText"
+         },
+         "citationNoteNum": 10,
+         "citationHash": 0
+        }
+       ],
+       [
+        {
+         "t": "Str",
+         "c": "@knuth1984"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "[p."
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "33]"
+        }
+       ]
+      ]
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "says."
+     },
+     {
+      "t": "SoftBreak"
+     },
+     {
+      "t": "Str",
+      "c": "Page"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "list"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Cite",
+      "c": [
+       [
+        {
+         "citationId": "knuth1984",
+         "citationPrefix": [],
+         "citationSuffix": [
+          {
+           "t": "Str",
+           "c": ","
+          },
+          {
+           "t": "Space"
+          },
+          {
+           "t": "Str",
+           "c": "pp. 85,"
+          },
+          {
+           "t": "Space"
+          },
+          {
+           "t": "Str",
+           "c": "110"
+          }
+         ],
+         "citationMode": {
+          "t": "NormalCitation"
+         },
+         "citationNoteNum": 11,
+         "citationHash": 0
+        }
+       ],
+       [
+        {
+         "t": "Str",
+         "c": "[@knuth1984,"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "pp."
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "85,"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "110]"
+        }
+       ]
+      ]
+     },
+     {
+      "t": "Str",
+      "c": "."
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "Range"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Cite",
+      "c": [
+       [
+        {
+         "citationId": "knuth1984",
+         "citationPrefix": [],
+         "citationSuffix": [
+          {
+           "t": "Str",
+           "c": ","
+          },
+          {
+           "t": "Space"
+          },
+          {
+           "t": "Str",
+           "c": "pp. 1–3"
+          }
+         ],
+         "citationMode": {
+          "t": "NormalCitation"
+         },
+         "citationNoteNum": 12,
+         "citationHash": 0
+        }
+       ],
+       [
+        {
+         "t": "Str",
+         "c": "[@knuth1984,"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "pp."
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "1--3]"
+        }
+       ]
+      ]
+     },
+     {
+      "t": "Str",
+      "c": "."
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "No"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "comma"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Cite",
+      "c": [
+       [
+        {
+         "citationId": "knuth1984",
+         "citationPrefix": [],
+         "citationSuffix": [
+          {
+           "t": "Space"
+          },
+          {
+           "t": "Str",
+           "c": "p. 7"
+          }
+         ],
+         "citationMode": {
+          "t": "NormalCitation"
+         },
+         "citationNoteNum": 13,
+         "citationHash": 0
+        }
+       ],
+       [
+        {
+         "t": "Str",
+         "c": "[@knuth1984"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "p."
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "7]"
+        }
+       ]
+      ]
+     },
+     {
+      "t": "Str",
+      "c": "."
+     },
+     {
+      "t": "SoftBreak"
+     },
+     {
+      "t": "Str",
+      "c": "Curly"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "key"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Cite",
+      "c": [
+       [
+        {
+         "citationId": "knuth1984",
+         "citationPrefix": [],
+         "citationSuffix": [],
+         "citationMode": {
+          "t": "NormalCitation"
+         },
+         "citationNoteNum": 14,
+         "citationHash": 0
+        }
+       ],
+       [
+        {
+         "t": "Str",
+         "c": "[@{knuth1984}]"
+        }
+       ]
+      ]
+     },
+     {
+      "t": "Str",
+      "c": "."
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "Missing"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "key"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Cite",
+      "c": [
+       [
+        {
+         "citationId": "nobody2000",
+         "citationPrefix": [],
+         "citationSuffix": [],
+         "citationMode": {
+          "t": "NormalCitation"
+         },
+         "citationNoteNum": 15,
+         "citationHash": 0
+        }
+       ],
+       [
+        {
+         "t": "Str",
+         "c": "[@nobody2000]"
+        }
+       ]
+      ]
+     },
+     {
+      "t": "Str",
+      "c": "."
+     }
+    ]
+   },
+   {
+    "t": "Header",
+    "c": [
+     1,
+     [
+      "references",
+      [
+       "unnumbered"
+      ],
+      []
+     ],
+     [
+      {
+       "t": "Str",
+       "c": "References"
+      }
+     ]
+    ]
+   },
+   {
+    "t": "Div",
+    "c": [
+     [
+      "refs",
+      [],
+      []
+     ],
+     []
+    ]
+   },
+   {
+    "t": "Header",
+    "c": [
+     1,
+     [
+      "after-the-references",
+      [],
+      []
+     ],
+     [
+      {
+       "t": "Str",
+       "c": "After"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "the"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "references"
+      }
+     ]
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "Text"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "after."
+     }
+    ]
+   }
+  ]
+ }
+}

@@ -1,0 +1,45 @@
+---
+title: "A *Title* with $x^2$"
+subtitle: "A subtitle"
+author:
+  - name: Mara Quill
+    orcid: 0000-0002-1825-0097
+    email: mara@example.org
+    corresponding: true
+    affiliation:
+      - name: Example University
+        department: Primatology
+  - name: Josiah Carberry
+date: 2026-03-01
+date-format: long
+abstract: |
+  First paragraph of the abstract with $a<b$.
+
+  Second paragraph.
+keywords: [alpha, bravo]
+lang: en
+number-sections: true
+number-depth: 2
+toc: true
+toc-depth: 2
+toc-title: "Contents"
+bibliography: references.bib
+csl: nature.csl
+link-citations: true
+reference-location: margin
+crossref:
+  fig-title: Fig
+  eq-prefix: Eq.
+format:
+  html:
+    theme: flatly
+    toc-location: left
+  pdf:
+    documentclass: article
+execute:
+  echo: false
+---
+
+# Intro
+
+Body text citing @knuth1984.

@@ -1,0 +1,124 @@
+{
+ "pandoc": "3.6.3",
+ "from": "markdown",
+ "source-sha256": "e8dca583f8e616048d92a74d862b47fd63d6957fa129289856f4b5ce1562295e",
+ "tree": {
+  "pandoc-api-version": [
+   1,
+   23,
+   1
+  ],
+  "meta": {},
+  "blocks": [
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "A"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "claim."
+     },
+     {
+      "t": "Note",
+      "c": [
+       {
+        "t": "Para",
+        "c": [
+         {
+          "t": "Str",
+          "c": "First"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "paragraph"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "of"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "the"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "note."
+         }
+        ]
+       },
+       {
+        "t": "Para",
+        "c": [
+         {
+          "t": "Str",
+          "c": "Second"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "paragraph"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "of"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "the"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "note."
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "More"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "text."
+     }
+    ]
+   }
+  ]
+ }
+}

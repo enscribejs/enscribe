@@ -21,6 +21,8 @@ import { VFile } from 'vfile';
 import { buildEnscribePipeline } from '@enscribejs/enscribe';
 import { run } from '../src/cli.js';
 import { createDiagnostics, diagnosticsScript, messageKind } from '../src/diagnostics.js';
+import { importJats } from '../src/jats-import/index.js';
+import { serializeCanonical } from '../src/serialize-canonical.js';
 import { findChromium, detectDriver, openBrowser } from './delivery-browser.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -292,6 +294,33 @@ export async function run_tests() {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  }
+
+  // ── CLI: the importers' --emd — the same writer, the same file (#489) ────────────────
+  // Their report now follows the write, so a serializer event would land on the file that
+  // already holds the importer's own messages. No importer input yields a serializer event
+  // today (each builds only node types the serializer has a case for), so what can be shown
+  // from the command line is that the importer's messages still arrive and the bytes are
+  // the serializer's. That all four commands go through ONE writer is the source guard below.
+  {
+    const PNAS = join(FIXTURES, 'pnas_sample.xml');
+    const { code, out, err } = invoke(['import-jats', '--emd', PNAS]);
+    assert.equal(code, 0, 'import-jats --emd exits 0');
+    assert.equal(out, serializeCanonical(importJats(readFileSync(PNAS, 'utf8'), { onDropped: () => {} })),
+      'import-jats --emd: standard output is the serializer\'s bytes');
+    assert.ok(err.includes('jats-import: dropped') && err.includes('× jats-import:dropped'),
+      `import-jats --emd: the importer's dropped-element messages reach channels 1+2: ${err}`);
+    const quiet = invoke(['import-jats', '--emd', '--quiet', PNAS]);
+    assert.equal(quiet.err, '', 'import-jats --emd --quiet: nothing on the terminal');
+    assert.equal(quiet.out, out, 'import-jats --emd --quiet: standard output is the same bytes');
+
+    // SOURCE GUARD (the no-stack.test.js pattern): cli.js calls the serializer in one place —
+    // the writer that turns its events into messages. A second call site would write source
+    // that can report nothing.
+    const cliSource = readFileSync(join(__dirname, '..', 'src', 'cli.js'), 'utf8');
+    assert.equal((cliSource.match(/serializeCanonical\(/g) || []).length, 1,
+      'cli.js: one call to serializeCanonical( — every command that writes source goes through the one writer');
+    console.log('PASS: diagnostics — import-jats --emd: the importer\'s messages still arrive; one writer for every source-writing command');
   }
 
   // ── Tier 2 (opportunistic): the recap script in a REAL browser console ───────

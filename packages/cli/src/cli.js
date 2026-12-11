@@ -501,16 +501,18 @@ async function fetchSourceText(url) {
 }
 
 /**
- * Write a tree as Enscribe source, in the register `target` (the serializer's default when
- * omitted), with what the serializer has to report put on `file` as messages.
+ * Write a tree as Enscribe source — the ONE writer behind `lift`, `lower` and the importers'
+ * `--emd` — in the register `target` (the serializer's default when omitted). What the
+ * serializer has to report is put on `file` as messages, and `file` then goes to the
+ * diagnostics seam: after the write, so no caller can report a file the serializer has not
+ * finished with (delivery-modes.md §Diagnostics, "Commands that write source"; #489).
  *
  * The serializer hands each event out as a fact, through a callback; the file, the wording
  * and the rule id are this module's — the importers' onDropped pattern (#402/#412), so the
- * serializer knows no channel. The caller gives `file` to the diagnostics seam AFTER this
- * returns (delivery-modes.md §Diagnostics, "Commands that write source"; #489).
+ * serializer knows no channel.
  */
-function writeSource(tree, file, target) {
-  return serializeCanonical(tree, {
+function writeSource(tree, file, diag, target) {
+  const source = serializeCanonical(tree, {
     target,
     onNoSourceForm: (node) => file.message(
       `no source form for a "${node.type}" node: a marker was written in its place, and the node's text is not in the output`,
@@ -521,6 +523,8 @@ function writeSource(tree, file, target) {
       `strict-mode=${strictMode}: this document does not read the "${asked}" register, so the output is written in the "${written}" register (a shorter form would be literal text here)`,
       undefined, 'serializer:register-not-read'),
   });
+  diag?.report(file);
+  return source;
 }
 
 function doLift(opts, diag) {
@@ -528,11 +532,9 @@ function doLift(opts, diag) {
   // lift runs only parse + recursive-content + the normalize-to-canonical gate
   // (the structural plugins are intentionally NOT run — see liftToCanonicalMdast),
   // then serializes the canonical tree back to source.
-  // #489: one file for the run, made before the work; the seam gets it after the write.
+  // #489: one file for the run, made before the work.
   const file = new VFile({ path: opts.input });
-  const source = writeSource(liftToCanonicalMdast(src), file);
-  diag?.report(file);
-  return source;
+  return writeSource(liftToCanonicalMdast(src), file, diag);
 }
 
 function doLower(opts, diag) {
@@ -541,9 +543,7 @@ function doLower(opts, diag) {
   // markdown with --markdown).
   const target = opts.markdown ? 'markdown' : 'shorthand';
   const file = new VFile({ path: opts.input });
-  const source = writeSource(liftToCanonicalMdast(src), file, target);
-  diag?.report(file);
-  return source;
+  return writeSource(liftToCanonicalMdast(src), file, diag, target);
 }
 
 function doImportJats(opts, diag) {
@@ -557,7 +557,7 @@ function doImportJats(opts, diag) {
       onDropped: (name, line) =>
         file.message(`jats-import: dropped ${name}`, line != null ? { line, column: 1 } : undefined, 'jats-import:dropped'),
     });
-    if (opts.emd) { diag?.report(file); return serializeCanonical(tree); }
+    if (opts.emd) return writeSource(tree, file, diag);
     // HTML: run the imported mdast tree through the interpreter transforms
     // (.runSync) and the HTML compiler (.stringify), self-contained by default.
     const embedResources = opts.embed ?? true;
@@ -595,7 +595,7 @@ function doImport(opts, diag) {
       bibtex,
       onDropped: (name) => file.message(`pandoc-import: dropped ${name}`, undefined, 'pandoc-import:dropped'),
     });
-    if (opts.emd) { diag?.report(file); return serializeCanonical(tree); }
+    if (opts.emd) return writeSource(tree, file, diag);
     const embedResources = opts.embed ?? true;
     const proc = buildEnscribePipeline({ embedResources, dslMode: standaloneDslMode(opts, embedResources) });
     // #414: same standalone-by-default + --fragment/--css/--title surface as render

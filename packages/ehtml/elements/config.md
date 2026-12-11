@@ -24,7 +24,8 @@ enscribe_attributes:
         - citation-style          (live; consumed by cite-resolution)
         - number-equations, number-figures, … one key per numbered kind
                                   (live; consumed by numbering; each takes true | false | labeled —
-                                  labeled numbers only an element that carries an id; a flag on the
+                                  labeled numbers only an element that carries an id, and the
+                                  standard spelling labelled is read as labeled; a flag on the
                                   element itself still wins; see notes/specs/interpreter.md §3.7)
         - number-sections         (live; consumed by numbering; default off for articles, on for books)
         - number-depth            (live; consumed by numbering; deepest heading level that receives a number, #218; default all levels; INDEPENDENT of toc-depth)

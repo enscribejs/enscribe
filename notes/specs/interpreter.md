@@ -975,7 +975,12 @@ defines, today `labeled`, and `numbering.js` asserts this at load in both
 directions. `readBoolKwarg` reads a config word only when its caller passes what
 the word means for the node (`configWords`). The meaning, "this node has an id",
 is stated once, in `numbering.js` (`numberingConfigWords`), and `bool-kwarg.js`
-does not know it.
+does not know it. The same declaration carries the word's standard spelling
+`labelled`, as a spelling of `labeled` and not a second value: config discovery,
+where config enters the system (§3.2), reads it as `labeled`, so the settings
+map, the numbering visitor, the warning, the docs page and the gear see only
+`labeled`, while the author's source keeps the spelling written (`lift` and
+`lower` write it back as it was).
 
 **An invalid value** (`<config number-equations=label />`) gets one
 `config:invalid-value` warning at config discovery (§3.2): `expected true or

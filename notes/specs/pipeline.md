@@ -662,7 +662,7 @@ If citations were not loaded (no `<library>`, or every source failed), every `<c
 is replaced with `__cite-error` carrying its authored keys (#395 always-renders) —
 never a no-op pass-through to an empty element.
 
-**Citation keys:** Extracted from `node.atRefs` (canonical: `<cite @Smith2020>` or `<cite @Smith2020 @Jones2019>`), `node.positional` (bracketed form: `<cite [@Smith2020, @Jones2019]>`, `@` stripped per item), `node.content` as string (pipe form), or parsed content text (defensive path).
+**Citation items:** Read from `node.rawArgs`, the arguments region kept verbatim, under the citation item grammar of `cite.md` (`<cite @Smith2020>`, `<cite @Smith2020, @Jones2019>`, `<cite see @Smith2020, pp. 33-35; @Jones2019, ch. 1>`). A node with no `rawArgs` (a synthesized tree) gives its keys through `node.atRefs`, `node.positional` (bracketed form: `<cite [@Smith2020, @Jones2019]>`, `@` stripped per item), `node.content` as string (pipe form), or parsed content text (defensive path).
 
 **Mixed case:** When some keys are found and some missing, the replacement is
 `[__cite-marker, __cite-error]` — both nodes appear inline in the output.

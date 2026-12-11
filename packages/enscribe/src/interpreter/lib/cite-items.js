@@ -13,30 +13,51 @@
 // Output items carry citeproc citation-item fields {key, prefix, locator, label, suffix}
 // — resolved by cite-resolution flowing them straight into citation-js (Phase 0 verified:
 // 0.7.22 renders locator/label/prefix/suffix natively through the CSL template).
+//
+// The suffix is everything the locator did not read, exactly as typed: it carries its own
+// comma or leading space (`, p. 24`, ` and passim`), as in Pandoc (#492). Nothing downstream
+// adds punctuation to it or takes any away.
 
-// Locator vocabulary v1 (cite.md's table): recognized term → CSL label.
+// Locator vocabulary v1 (cite.md's table): recognized term → CSL label. For each label these
+// are the terms Pandoc reads (long and abbreviated, singular and plural, and the two symbols),
+// with the undotted abbreviations and `ch.` besides. The test binds this map to the table.
 export const LOCATOR_TERMS = new Map([
   ['p', 'page'], ['p.', 'page'], ['pp', 'page'], ['pp.', 'page'], ['page', 'page'], ['pages', 'page'],
-  ['ch', 'chapter'], ['ch.', 'chapter'], ['chap', 'chapter'], ['chap.', 'chapter'], ['chapter', 'chapter'], ['chapters', 'chapter'],
-  ['sec', 'section'], ['sec.', 'section'], ['section', 'section'], ['sections', 'section'], ['§', 'section'],
-  ['fig', 'figure'], ['fig.', 'figure'], ['figure', 'figure'], ['figures', 'figure'],
-  ['n', 'note'], ['n.', 'note'], ['note', 'note'], ['notes', 'note'],
-  ['vol', 'volume'], ['vol.', 'volume'], ['volume', 'volume'], ['volumes', 'volume'],
-  ['para', 'paragraph'], ['para.', 'paragraph'], ['paragraph', 'paragraph'], ['¶', 'paragraph'],
+  ['ch', 'chapter'], ['ch.', 'chapter'], ['chap', 'chapter'], ['chap.', 'chapter'], ['chaps.', 'chapter'], ['chapter', 'chapter'], ['chapters', 'chapter'],
+  ['sec', 'section'], ['sec.', 'section'], ['secs.', 'section'], ['section', 'section'], ['sections', 'section'], ['§', 'section'], ['§§', 'section'],
+  ['fig', 'figure'], ['fig.', 'figure'], ['figs.', 'figure'], ['figure', 'figure'], ['figures', 'figure'],
+  ['n', 'note'], ['n.', 'note'], ['nn.', 'note'], ['note', 'note'], ['notes', 'note'],
+  ['vol', 'volume'], ['vol.', 'volume'], ['vols.', 'volume'], ['volume', 'volume'], ['volumes', 'volume'],
+  ['para', 'paragraph'], ['para.', 'paragraph'], ['paras.', 'paragraph'], ['paragraph', 'paragraph'], ['paragraphs', 'paragraph'], ['¶', 'paragraph'], ['¶¶', 'paragraph'],
 ]);
 
-// The kwarg long form's locator names (cite.md: page= / chapter= / … set the locator).
-export const LOCATOR_KWARGS = new Set(['page', 'chapter', 'section', 'figure', 'note', 'volume', 'paragraph']);
+// The kwarg long form's locator names (cite.md: page= / chapter= / … set the locator): the
+// labels of the vocabulary, one kwarg for each. Derived, so the two cannot disagree.
+export const LOCATOR_KWARGS = new Set(LOCATOR_TERMS.values());
 
-// A locator VALUE token: digits/roman numerals with range/segment punctuation.
-const VALUE_TOKEN = /^[0-9ivxlcdm]+(?:[.:–—-][0-9ivxlcdm]+)*[,;]?$/i;
+// A locator VALUE, read from the front of the text: a list of words, separated by a comma or
+// by a space. A word is numbers joined into a dotted path (`3.4.1`), a volume and page
+// (`3:22`) or a range (`33-35`, `33–35`, `33--35`), and it is whole — it ends at a space, at
+// a comma, or at the item's end (`12a` is not a number, so a list stops before it). A number
+// is digits, or a roman numeral: a well-formed one, not any word spelled with its seven
+// letters (`did`, `mild`).
+const ROMAN = '(?=[ivxlcdm])m*(?:c[md]|d?c{0,3})(?:x[cl]|l?x{0,3})(?:i[xv]|v?i{0,3})';
+const NUMBER = `(?:[0-9]+|${ROMAN})`;
+const WORD = `${NUMBER}(?:(?:--|[.:–-])${NUMBER})*`;
+const VALUE = new RegExp(`^${WORD}(?:(?:,\\s*|\\s+)${WORD})*(?![^\\s,])`, 'i');
 
 // Generic-attribute tokens to skip: kwargs (quoted or bare values), #id, .class, +/-bools.
 const ATTR_TOKEN = /(^|\s)(?:[A-Za-z][\w-]*=(?:"[^"]*"|'[^']*'|[^\s,;]+)|[#.][^\s,;]+|[+-][A-Za-z][\w-]*)(?=\s|$|[,;])/g;
 
-/** Strip generic-attribute tokens from the raw args region, keeping citation prose. */
+/** Strip generic-attribute tokens from the raw args region, keeping citation prose. A comma
+ *  left with nothing after it only separated an attribute that is now gone
+ *  (`<cite @k, page=42>`), so it goes too. A run of whitespace is one space. */
 function citationProse(rawArgs) {
-  return String(rawArgs ?? '').replace(ATTR_TOKEN, '$1');
+  return String(rawArgs ?? '')
+    .replace(ATTR_TOKEN, '$1')
+    .replace(/,(?=\s*(?:[,;]|$))/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 
 /** Split the citation prose into item strings: `;` always separates; `,` separates when
@@ -54,6 +75,38 @@ function splitItems(prose) {
   return items.map((s) => s.trim()).filter((s) => s !== '');
 }
 
+const NO_LOCATOR = { label: '', locator: '', length: 0 };
+
+/**
+ * Read the locator at the front of `rest`, the text that follows an item's key.
+ *
+ * The locator part begins only at the key's comma. Then comes a recognized term and its
+ * value, or a bare value that starts with a digit (Pandoc's rule: a bare number is a page).
+ *
+ * @param {string} rest
+ * @returns {{label: string, locator: string, length: number}} `length` is how much of `rest`
+ *   the locator took, the key's comma included. It is 0 when there is no locator: then all of
+ *   `rest` is suffix, comma and all.
+ */
+function readLocator(rest) {
+  const comma = /^\s*,\s*/.exec(rest);
+  if (!comma) return NO_LOCATOR;
+  const after = rest.slice(comma[0].length);
+  const term = /^(\S+)\s+/.exec(after);
+  const label = term ? LOCATOR_TERMS.get(term[1].toLowerCase()) : undefined;
+  if (label === undefined && !/^\d/.test(after)) return NO_LOCATOR;
+  const termLength = label === undefined ? 0 : term[0].length;
+  const value = VALUE.exec(after.slice(termLength));
+  if (!value) return NO_LOCATOR; // a term with no value is not a locator
+  return {
+    label: label ?? 'page',
+    // In a value a comma is written ", " and a space stays; "--" is the en dash. The style
+    // engine makes an en dash of a hyphen only between whole numbers, so it is handed one.
+    locator: value[0].replace(/,\s*/g, ', ').replace(/--/g, '–'),
+    length: comma[0].length + termLength + value[0].length,
+  };
+}
+
 /** Parse one item: `prefix @key, locator suffix`. Returns an item or {malformed: raw}. */
 function parseItem(raw) {
   const keyMatches = [...raw.matchAll(/@([^\s,;@]+)/g)];
@@ -61,40 +114,11 @@ function parseItem(raw) {
   const m = keyMatches[0];
   const key = m[1];
   const prefix = raw.slice(0, m.index).trim();
-  let rest = raw.slice(m.index + m[0].length).trim();
-
-  let locator = '';
-  let label = '';
-  let suffix = '';
-  if (rest.startsWith(',')) {
-    rest = rest.slice(1).trim();
-    const tokens = rest.split(/\s+/).filter(Boolean);
-    const term = tokens[0]?.toLowerCase() ?? '';
-    let valueStart = -1;
-    if (LOCATOR_TERMS.has(term)) {
-      label = LOCATOR_TERMS.get(term);
-      valueStart = 1;
-    } else if (tokens[0] && VALUE_TOKEN.test(tokens[0]) && /^\d/.test(tokens[0])) {
-      label = 'page'; // Pandoc's rule: a bare number is a page
-      valueStart = 0;
-    }
-    if (valueStart >= 0) {
-      const valueTokens = [];
-      let i = valueStart;
-      for (; i < tokens.length && VALUE_TOKEN.test(tokens[i]); i++) {
-        valueTokens.push(tokens[i].replace(/[,;]+$/, ''));
-        if (/[,;]$/.test(tokens[i])) { i++; break; } // value ends at trailing punctuation
-      }
-      locator = valueTokens.join(', ');
-      suffix = tokens.slice(i).join(' ');
-      if (!locator) { label = ''; suffix = rest; } // term with no value → all suffix
-    } else {
-      suffix = rest; // no recognized locator: the whole part is a prose suffix
-    }
-  } else if (rest !== '') {
-    suffix = rest; // trailing prose without a comma reads as a suffix
-  }
-  return { key, prefix, locator, label, suffix };
+  // What follows the key. The locator reads what it can from the front; the suffix is all
+  // that is left, exactly as typed.
+  const rest = raw.slice(m.index + m[0].length);
+  const { label, locator, length } = readLocator(rest);
+  return { key, prefix, locator, label, suffix: rest.slice(length) };
 }
 
 /**
@@ -107,7 +131,7 @@ function parseItem(raw) {
  *   pre-#409 behavior. items — the Pandoc grammar parse.
  */
 export function parseCiteInterior(rawArgs) {
-  const prose = citationProse(rawArgs).trim();
+  const prose = citationProse(rawArgs);
   if (!prose.includes('@')) {
     const keys = prose.split(/[\s,;]+/).filter(Boolean);
     return { kind: 'legacy', keys };
@@ -130,19 +154,25 @@ export function parseCiteInterior(rawArgs) {
 // inverses.
 
 // The term each locator label is written with: the first dotted term LOCATOR_TERMS lists
-// for it (`page` → `p.`, `section` → `sec.`). Derived, so the two cannot disagree.
+// for it (`page` → `p.`, `section` → `sec.`). Derived, so the two cannot disagree. Every label
+// must have one; that is checked here, at load, so that no label the reader or a kwarg can
+// give an item is one the writer cannot write.
 const TERM_FOR_LABEL = new Map();
 for (const [term, label] of LOCATOR_TERMS) {
   if (term.endsWith('.') && !TERM_FOR_LABEL.has(label)) TERM_FOR_LABEL.set(label, term);
 }
+for (const label of LOCATOR_KWARGS) {
+  if (!TERM_FOR_LABEL.has(label)) throw new Error(`cite-items: the locator label "${label}" has no dotted term in LOCATOR_TERMS to be written with`);
+}
 
 /**
  * Citation items → the interior prose that `parseCiteInterior` reads back as those items:
- * `prefix @key, term locator, suffix`, items joined by `; `.
+ * `prefix @key, term locator` and then the suffix as it stands, items joined by `; `.
  *
  * An item's `label` must be one the reader yields — a value of LOCATOR_TERMS. No other
- * label has a term to be written with. (The CLI's serializer calls this with keys only;
- * the locator, prefix and suffix paths are exercised by the inverse test alone.)
+ * label has a term to be written with, and the writer refuses one: it throws, naming the
+ * label. (The CLI's serializer calls this with keys only; the locator, prefix and suffix
+ * paths are exercised by the inverse test alone.)
  *
  * @param {Array<{key: string, prefix?: string, locator?: string, label?: string, suffix?: string}>} items
  * @returns {string}
@@ -150,13 +180,13 @@ for (const [term, label] of LOCATOR_TERMS) {
 export function writeCiteInterior(items) {
   return items.map(({ key, prefix = '', locator = '', label = '', suffix = '' }) => {
     let item = (prefix ? prefix + ' ' : '') + '@' + key;
-    // A locator's values were joined with ", " by the reader; it takes them back apart on spaces.
-    if (locator) item += `, ${TERM_FOR_LABEL.get(label)} ${locator.split(', ').join(' ')}`;
-    // After a locator the comma ends the value, so a suffix that starts with a number is not
-    // read into it. With no locator the suffix follows the key directly: prose after a key
-    // with no comma is always a suffix, whatever it starts with.
-    if (suffix) item += (locator ? ', ' : ' ') + suffix;
-    return item;
+    if (locator) {
+      const term = TERM_FOR_LABEL.get(label);
+      if (term === undefined) throw new Error(`writeCiteInterior: no locator term for the label "${label}"`);
+      item += `, ${term} ${locator}`;
+    }
+    // The suffix is written as it was read: it carries its own comma or leading space.
+    return item + suffix;
   }).join('; ');
 }
 
@@ -180,6 +210,11 @@ export function citeArgsSource(node, writeGenericAttributes) {
   const items = keys.length > 0 ? ' ' + writeCiteInterior(keys.map((key) => ({ key }))) : '';
   return items + writeGenericAttributes({ ...node, atRefs: [] });
 }
+
+// A kwarg suffix is typed bare (`suffix="and passim"`), while an item's suffix carries its own
+// lead. So a bare one is given the space. One that already begins with a space, or with a mark
+// that closes up to the word before it, is taken as typed (`suffix=", 12 more"`).
+const kwargSuffix = (typed) => (/^[\s,;:.!?]/.test(typed) ? typed : ' ' + typed);
 
 /**
  * Merge the kwarg long form (page= / …, prefix=, suffix=) into parsed items, per the
@@ -219,7 +254,7 @@ export function mergeKwargLocators(items, kwargs = {}) {
   }
   if (suffix != null) {
     if (item.suffix) { conflicts.push('both inline prose and the suffix= kwarg carry a suffix'); return { items, conflicts }; }
-    item.suffix = String(suffix);
+    item.suffix = kwargSuffix(String(suffix));
   }
   return { items: [item], conflicts: [] };
 }

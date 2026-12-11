@@ -110,6 +110,7 @@ import { run as runCaretFootnoteSigil } from './caret-footnote-sigil.test.js';
 import { run as runRoutingInvariant } from './routing-invariant.test.js';
 import { run as runBrowserLiveSwap } from './browser-live-swap.test.js';
 import { run as runValidityHtml } from './validity-html.test.js';
+import { run as runSectionNumberPlacement } from './section-number-placement.test.js';
 
 const suites = [
   ['plugins/doc-type',             runDocType],
@@ -219,6 +220,7 @@ const suites = [
   ['walk-budget',                  runWalkBudget],
   ['browser-live-swap',            runBrowserLiveSwap],
   ['validity-html',                runValidityHtml],
+  ['section-number-placement',     runSectionNumberPlacement],
 ];
 
 let failed = 0;

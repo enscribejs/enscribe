@@ -519,7 +519,7 @@ styling), and the external DSLs (§9, which share the figure counter).
   as caption, not body).
 - **`RQ-FRM-S3`** — `table` renders `border-collapse`, full content width;
   `th`/`td` are bordered; `th` is header-styled (subtle background, sans,
-  uppercase, accent colour); `thead th` carries a heavier bottom border.
+  accent colour); `thead th` carries a heavier bottom border.
 - **`RQ-FRM-S4`** — the `frameable-border` class renders a visible outline box
   around the frameable (a `border` on `.frameable-border`), setting the bordered
   callout off from the body text around it.

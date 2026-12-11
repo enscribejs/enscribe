@@ -1751,11 +1751,12 @@ function emitSection(secNode, indent) {
   const rest = content.filter(c => !isEnscribeTag(c, titleTag));
 
   let out = `${pad}<sec${id}${secType}${attrs}>\n`;
-  // #57: a numbered section carries a build-time dotted number on the node; emit
-  // it as <label> before <title> (JATS <sec> content model: sec-meta?, label?,
+  // #57: a numbered section carries a build-time dotted number on its title node
+  // (the stamp's one home, #497 — the same node the book-part readers above use);
+  // emit it as <label> before <title> (JATS <sec> content model: sec-meta?, label?,
   // title?, ...). Guarded by the stamp → unnumbered sections are byte-identical.
-  if (secNode.computedSectionNumber != null) {
-    out += `${pad}  <label>${escapeXmlText(String(secNode.computedSectionNumber))}</label>\n`;
+  if (titleNode && titleNode.computedSectionNumber != null) {
+    out += `${pad}  <label>${escapeXmlText(String(titleNode.computedSectionNumber))}</label>\n`;
   }
   if (titleNode) {
     out += `${pad}  <title>${emitInlines(titleNode.content)}</title>\n`;

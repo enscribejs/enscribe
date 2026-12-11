@@ -623,8 +623,14 @@ dotted number** — `1` / `1.1` / `2` for articles, chapter-prefixed
 (`3.1` / `3.1.2`) for books. **All book-part headings are numbered**:
 body chapters get an arabic number, book-back appendices an alphabetic
 letter (`A`, `B`), each prefixing the sections within it (`A.1`). The
-number is stamped on the section / book-part node and its title element
-(`section-title` / `book-part-title`), and written onto the element's
+number is stamped on the element's **title node** (`section-title` /
+`sub-section-title` / `sub-sub-section-title` / `book-part-title`) and on
+no other node. The title is the node that displays the number, and
+`schemaDispatch` prints one for whichever node carries the stamp, so a
+stamp on the section / book-part node itself would print a second copy
+outside the title. Every reader of the number takes it from the title
+node: the HTML emission, the JATS `<label>`, and the book scaffold's rail
+and contents entries. The number is also written onto the element's
 registry `entry.number` — book-parts are **registered here** (they have
 no numbering-visitor entry) so cross-refs resolve. Emission is one
 mechanism: the number is real DOM content, a
@@ -1037,9 +1043,21 @@ is not set (no library was loaded, or every source failed), every `<cite>` still
 renders a visible `__cite-error` with its authored keys — never a silent empty
 element (#395 always-renders).
 
-**Key extraction (tries four sources in order):**
+**Reading the interior.** A parsed `<cite>` carries its arguments region verbatim
+(`node.rawArgs`), and the resolver reads it under the citation item grammar
+(`packages/ehtml/elements/cite.md`, "The citation item grammar"; the reader is
+`lib/cite-items.js`): items of the form `prefix @key, locator suffix`, separated by `;`,
+or by a `,` that stands before an `@`-key — `<cite @Smith2020>`,
+`<cite @Smith2020, @Jones2019>`, `<cite see @Smith2020, pp. 33-35; @Jones2019, ch. 1>`.
+Two `@`-keys with no separator between them (`<cite @Smith2020 @Jones2019>`) are one
+malformed item: it renders a visible `__cite-error` that carries the item's text. An
+interior with no `@` in it is a plain key list. The kwarg long form (`page=` …,
+`prefix=`, `suffix=`) is merged onto a single-item cite by the same module.
 
-1. `node.atRefs` — canonical: `<cite @Smith2020>` (single key) or `<cite @Smith2020 @Jones2019>` (multiple space-separated atrefs). `@` is stripped by the grammar; `atRefs` contains bare keys.
+**Key extraction for a node with no `rawArgs`** (a synthesized tree, such as an
+importer's; tries four sources in order):
+
+1. `node.atRefs` — the keys of the `@key` arguments. `@` is stripped by the grammar; `atRefs` contains bare keys.
 2. `node.positional` — bracketed form: `<cite [@Smith2020, @Jones2019]>`. Each item is a string with `@` preserved; the resolver strips `@` from each item.
 3. `node.content` as a string — pipe form: `<cite | Smith2020,Jones2019>`.
 4. `node.content` as a parsed array — text extracted recursively. In practice
@@ -1052,8 +1070,11 @@ element (#395 always-renders).
 - All keys missing → one `__cite-error` with `kwargs.keys`.
 - Mixed → `[__cite-marker, __cite-error]` (both visible in output).
 
-Citation-js `format('citation', ...)` is called with `entry: foundKeys`,
-`template: style`, `format: 'html'`, `lang: 'en-US'`.
+Citation-js `format('citation', ...)` is called with `template: style`,
+`format: 'html'`, `lang: 'en-US'`, and as `entry` the found keys — or, when an item
+carries a locator, a prefix or a suffix, one citeproc citation item per key
+(`{id, locator, label, prefix, suffix}`). The suffix is passed as the reader returned
+it, with its own leading comma or space; nothing is added to it here.
 
 **Citation order tracking:** First-cited order is recorded in `citations.order`
 as keys are resolved. This list drives bibliography assembly.

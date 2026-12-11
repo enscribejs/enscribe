@@ -1844,7 +1844,7 @@ const _cite = Object.freeze({
         },
         "page": {
           "handled_by": "handler",
-          "notes": "Page number or range — the kwarg long form of the locator (#409),\nthe escape hatch for values the inline grammar cannot express\n(page=\"iv, vi-xi\"). E.g., <cite @goodall2024 page=42>. Single-key\ncites only; see cite.md §\"The citation item grammar\".\n",
+          "notes": "Page number or range — the kwarg long form of the locator (#409).\nThe locator is given by name and handed to the style as written.\nE.g., <cite @goodall2024 page=42>. Single-key cites only; see\ncite.md §\"The citation item grammar\".\n",
         },
         "chapter": {
           "handled_by": "handler",
@@ -1860,7 +1860,7 @@ const _cite = Object.freeze({
         },
         "suffix": {
           "handled_by": "handler",
-          "notes": "Text to appear after the citation.\n",
+          "notes": "Text to appear after the citation. It is set off by a space,\nunless it begins with a space or with one of , ; : . ! ? — then\nit is taken as typed (suffix=\", emphasis added\").\n",
         },
         "style": {
           "maps_to": {
@@ -1927,6 +1927,11 @@ const _cite = Object.freeze({
         "source": "As <cite style=narrative @goodall2024, p. 42> notes, context matters.",
         "ehtml": "<p>As <cite class=\"cite\" data-keys=\"goodall2024\" data-citation-style=\"narrative\">Goodall (2024, p. 42)</cite> notes, context matters.</p>",
         "notes": "A form composes with a #409 locator: the page rides the\nparenthetical part of the narrative composite.\n",
+      },
+      {
+        "source": "The point recurs <cite @goodall2024, pp. 85, 110, 120--125>.",
+        "ehtml": "<p>The point recurs <cite class=\"cite\" data-keys=\"goodall2024\">(Goodall, 2024, pp. 85, 110, 120–125)</cite>.</p>",
+        "notes": "A locator value may be a list, and may hold ranges (#492 — Pandoc's\nreading): every number after the term belongs to the locator, and\n`--` is read as an en dash. Text after the value is the suffix,\nprinted as typed.\n",
       },
     ],
     "interpreter_strategy": "schema",

@@ -693,31 +693,42 @@ these nodes use `.content`.
 
 **Source:** `packages/enscribe/src/interpreter/plugins/library-load.js`
 
-**Purpose:** Parse BibTeX or CSL-JSON citation data from `<data>/<library>`
+**Purpose:** Parse BibTeX, CSL-JSON or RIS citation data from `<data>/<library>`
 nodes, and store a citation-js `Cite` instance in `file.data.enscribeCitations`.
-In `enscribeInterpreter`, `buildCitationIndex` is called directly via an anonymous
-plugin wrapper (`enscribeCitationIndex`) at step 5 — not through
-`this.use(enscribeLibraryLoad)`. The exported `enscribeLibraryLoad` plugin wrapper
-is kept for external callers and the test suite.
+In `enscribeInterpreter`, `buildCitationIndex` is called directly at step 5 by the
+anonymous `enscribeDataIndexes` plugin, which also runs `buildAssetIndex` from the same
+`<data>` harvest — not through `this.use(enscribeLibraryLoad)`. The exported
+`enscribeLibraryLoad` plugin wrapper is kept for external callers and the test suite.
 
 **Input structure:** `<data>` nodes, deep-collected wherever they sit in the
 tree — at root level in an article, nested inside `<book-body>` in a book.
-Each `<data>` may contain one or more `<library>` nodes.
+Each `<data>` may contain one or more `<library>` nodes. A `<library>` anywhere
+else (body level, inside `<config>`/`<meta>`) is not loaded and is flagged
+(`library.md` §Placement).
 
 **Content sources (checked in order):**
 
-1. `kwargs.src` is set → read an external file at `resolve(assetsDir, src)`.
-   The `assetsDir` option must be provided to `enscribeInterpreter`; if it
-   is null, a `file.message()` warning is emitted and the library is skipped.
-2. `node.content` is a non-whitespace string → use it as inline BibTeX or
-   CSL-JSON.
+1. `kwargs.src` is set → the node's own body is ignored, and:
+   - if the async pre-load pass supplied this `src` on
+     `file.data.enscribeLoadedSources` (the browser's `renderAsync`, the CLI render
+     command), its `{ content }` is used, and its `{ error }` is flagged;
+   - otherwise a URL (`scheme://…`) is flagged as needing an async render;
+   - otherwise the path is read synchronously at `resolve(assetsDir ?? '.', src)`,
+     and a read error is flagged.
+2. `node.content` is a non-whitespace string → use it as the inline payload.
 3. Neither → `file.message()` warning, skip.
 
 **Format selection:** The payload language is named by the leading format word —
 the positional `<library bibtex | …>` (the canonical format-word form) or the
-legacy `format=` kwarg. A named, known format is passed to citation-js as a
-`forceType`; when the format word is omitted, citation-js auto-detects (the
-default). This is the storage-host form of the format-word convention
+legacy `format=` kwarg.
+- `bibtex` and `ris` are passed to citation-js as a `forceType` (`@bibtex/text`,
+  `@ris/file`).
+- `csl-json`, `other` and an omitted word leave the type to citation-js's
+  auto-detect.
+- `endnote-xml` is accepted but has no citation-js parser: the library is flagged and
+  not loaded.
+
+This is the storage-host form of the format-word convention
 (`notes/specs/format-words.md`).
 
 **Storage host, not a structured element (#24 reframe):** `<library>` (and the
@@ -730,7 +741,8 @@ open #24 question. See `DESIGN.md` §"The two axes: host and language".
 
 **Merging:** Multiple `<library>` nodes are parsed into separate `Cite`
 instances, then their `.data` arrays are concatenated and a new merged `Cite`
-instance is built from the combined CSL-JSON.
+instance is built from the combined CSL-JSON. A citation key defined more than once
+is last-wins, with a visible flag per collided key.
 
 **Output:** `file.data.enscribeCitations`:
 
@@ -742,9 +754,10 @@ instance is built from the combined CSL-JSON.
 }
 ```
 
-**No-library case:** If no `<data>` nodes exist anywhere in the tree, the
-plugin returns immediately. `file.data.enscribeCitations` is not set.
-Downstream citation plugins check for its presence before proceeding.
+**No-library case:** The plugin does not return early: the misplacement check
+runs whether or not any `<data>` exists. When no `<library>` inside a `<data>`
+block parses, `file.data.enscribeCitations` is not set. Downstream citation plugins
+check for its presence before proceeding.
 
 ---
 

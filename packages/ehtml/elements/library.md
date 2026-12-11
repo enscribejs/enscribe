@@ -270,17 +270,18 @@ If two entries register under the same id (e.g., both have key `goodall2024`), t
 
 ## Supported formats
 
-The format kwarg can take various values, each requiring a corresponding parser:
+The format word (or the `format=` kwarg) names the parser. Every parser is citation-js's:
 
-| Format value | Parser status |
-|--------------|---------------|
-| `bibtex` | Required for v1 (universal in academic publishing). |
-| `csl-json` | Required for v1 (modern standard, used by Zotero and Pandoc). |
-| `ris` | Future; useful but less essential. |
-| `endnote-xml` | Future; some users export this from EndNote. |
-| `other` | For custom or rare formats; requires a custom parser implementation. |
+| Format value | Parser |
+|--------------|--------|
+| `bibtex` | citation-js's BibTeX reader (forced as `@bibtex/text`). |
+| `csl-json` | citation-js's CSL-JSON reader, found by auto-detect (the word forces no type). |
+| `ris` | citation-js's RIS reader (`@ris/file`); RIS does not auto-detect, so the word is what selects it. |
+| `endnote-xml` | Accepted, but citation-js has no parser for it: the library is not loaded, and the page and the build warnings say so. |
+| `other` | No forced parser: citation-js auto-detects the payload. |
+| *(omitted)* | citation-js auto-detects the payload (reliable for BibTeX and CSL-JSON). |
 
-Adding new formats means writing new parsers, not changing the vocabulary. The format kwarg is open-ended; the resolver dispatches based on the value.
+The accepted words are this closed set. Any other word is warned at the gate (`host:unaccepted-format`), and the payload then falls to auto-detect. A new format joins by wiring a citation-js parser for it and adding its word to the set.
 
 ## Content
 
@@ -290,9 +291,9 @@ The content is processed by the format-specific parser. Parsing failures are rep
 
 ## Attributes
 
-`format` is required. Identifies the parser to use.
+`format` is optional: the leading format word (`<library bibtex | …>`) or the `format=` kwarg names the parser, and when both are omitted citation-js auto-detects the payload. `src` names an external source (see the frontmatter). `id` and `class` identify the element.
 
-The element is a data block, so it doesn't have most of the attributes other elements have (no styling kwargs, no positional args). Just `id` and `class` for identification.
+The element is a data block, so it has none of the styling kwargs other elements have.
 
 ## JATS mapping
 

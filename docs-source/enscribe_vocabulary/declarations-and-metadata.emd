@@ -312,6 +312,20 @@ produces no body output (it renders as an empty &lt;config&gt;).*
 (citation-style, number-sections, number-figures, number-tables,
 number-equations, show-source, parse-data-tables, ref-prefix-*).*
 
+<code #code:sh-config-3>
+<config number-equations=labeled number-figures=labeled />
+</code>
+
+<minipage #mp:sh-config-3>
+<config number-equations=labeled number-figures=labeled />
+</minipage>
+
+*Number only what carries an id. An equation or figure written with an
+id (`&lt;$$ #eqn:x | … $$&gt;`) is numbered; one with no id is not. A flag on
+the element still wins: `+numbered` numbers an element with no id, and
+`-numbered` leaves a labelled one unnumbered. Every numbering key takes
+`labeled`.*
+
 <sub-section | Arguments>
 
 | attribute | kind | values / default | notes |

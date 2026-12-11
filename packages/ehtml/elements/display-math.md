@@ -20,8 +20,9 @@ enscribe_attributes:
         sequence. Use +numbered (default) to number, -numbered to suppress.
         Can also be written as numbered=true / numbered=false.
         When suppressed, the equation renders without a number and is not
-        added to the numbered counter. The config key number-equations=false
-        suppresses all equations unless overridden per-element with +numbered.
+        added to the numbered counter. The flag on the equation wins over the
+        document's number-equations setting (true, false or labeled); see
+        "Equation numbering" below.
 content:
   notes: |
     The pipe content is LaTeX math source. It is passed directly to KaTeX
@@ -82,7 +83,9 @@ is LaTeX math source rendered by KaTeX in display mode.
 <$$ \sum_{i=1}^{n} x_i = X $$>
 ```
 
-The `$$` sigil is the short form. No long form exists for display math.
+The `$$` sigil is the short form. The long form is `<math>` … `</math>`, an
+alias that the gate rewrites to `<display-math>` (see `shorthand_expansions`
+above).
 
 ## Rendered output
 
@@ -94,16 +97,36 @@ The element wraps KaTeX's display-mode HTML in a `<display-math>` container:
 
 ## Id and cross-references
 
-A `<display-math>` element may carry an id for cross-reference targets
-(e.g., `<$$ id=eq:pythagorean ... $$>`). Cross-reference resolution
-(`<ref>`) is a future slice; the id attribute passes through now.
+A `<display-math>` element may carry an id, written `#…`:
+
+```
+<$$ #eqn:pythagorean | a^2 + b^2 = c^2 $$>
+```
+
+`<ref @eqn:pythagorean>` then refers to it and reads "equation 1". If the
+equation is unnumbered, the reference reads the label's tail ("pythagorean").
 
 ## Equation numbering
 
-Display equations are numbered in document order. The `+numbered` boolean
-kwarg controls per-equation numbering (default true); `-numbered` suppresses
-the number. The document-level config key `number-equations=false` suppresses
-all equations. A per-element `+numbered` override takes priority over config.
+Display equations are numbered in document order. The document's
+`number-equations` setting says which equations get a number:
+
+| `<config number-equations=…>` | Which display equations are numbered |
+|---|---|
+| `true`, the bare flag, or no setting (the default) | every one |
+| `false` | none |
+| `labeled` | only an equation that carries an id |
+
+The flag on the equation itself wins over the setting, in both directions:
+`+numbered` numbers it and `-numbered` leaves it unnumbered, whatever the
+document says. So under `labeled`, `<$$ +numbered | … $$>` is numbered although
+it has no id, and `<$$ #eqn:x -numbered | … $$>` is not although it has one.
+
+The setting covers display math however it is written (`<$$ … $$>`, `<math>`)
+and the math environments that share the equation counter (`align`, `cases`,
+`matrix`, `eqnarray`). The settings of the other numbered kinds
+(`number-figures`, `number-tables`, …) take the same three values. The full
+rule is in `notes/specs/interpreter.md` §3.7.
 
 The numbering plugin sets `node.computedNumber` on
 each display-math node before the hast conversion step. The math handler then

@@ -612,8 +612,8 @@ merge; on the unscoped branch note and element visitors interleave in document
 order — immaterial, since each registry type numbers in its own insertion
 order, which is document order under either shape).
 
-**Numbering decision priority:** `+numbered`/`-numbered` booleans → `numbered=true/false`
-kwargs → document config (`number-equations`, etc.) → default `true`.
+**Numbering decision:** specified once, in `interpreter.md` §3.7 (the tag's own
+flag wins over the document's `number-*` setting).
 
 ---
 
@@ -899,17 +899,15 @@ These are processed by `enscribeConfigDiscovery` and stored in
 | key | type | consumed by | effect |
 |-----|------|-------------|--------|
 | `citation-style` | CSL style name | `buildCitationIndex` | Citation format (default: `chicago-author-date`) |
-| `number-equations` | `'false'` | `enscribeNumbering` | Suppress equation numbering |
-| `number-figures` | `'false'` | `enscribeNumbering` | Suppress figure numbering |
-| `number-tables` | `'false'` | `enscribeNumbering` | Suppress table numbering |
-| `number-boxes` | `'false'` | `enscribeNumbering` | Suppress numbered-`<aside>` ("Box N") numbering |
+| `number-equations`, `number-figures`, … (one per numbered kind) | `'true'` \| `'false'` \| `'labeled'` | `enscribeNumbering` | Which elements of that kind are numbered (`interpreter.md` §3.7) |
 | `bibliography-heading` | string | `enscribeBibliography` | Override the bibliography heading text (default: `References`) |
 | `ref-prefix-eqn` | string | `enscribeRefResolution` | Override "equation" word in ref labels |
 | `ref-prefix-fig` | string | `enscribeRefResolution` | Override "figure" word in ref labels |
 | *(other `ref-prefix-*` keys)* | string | `enscribeRefResolution` | Override any prefix word |
 
-Boolean-like config values are strings. The string `'false'` suppresses
-numbering; any other value (including absent) enables it.
+Config values are strings; a bare boolean flag (`<config toc />`) is stored as
+`'true'`. How the `number-*` values are read, `labeled` included, is specified in
+`interpreter.md` §3.7.
 
 ---
 

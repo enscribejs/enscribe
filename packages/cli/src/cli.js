@@ -500,20 +500,45 @@ async function fetchSourceText(url) {
   return res.text();
 }
 
-function doLift(opts) {
+/**
+ * Write a tree as Enscribe source, in the register `target` (the serializer's default when
+ * omitted), with what the serializer has to report put on `file` as messages.
+ *
+ * The serializer hands each event out as a fact, through a callback; the file, the wording
+ * and the rule id are this module's — the importers' onDropped pattern (#402/#412), so the
+ * serializer knows no channel. The caller gives `file` to the diagnostics seam AFTER this
+ * returns (delivery-modes.md §Diagnostics, "Commands that write source"; #489).
+ */
+function writeSource(tree, file, target) {
+  return serializeCanonical(tree, {
+    target,
+    onNoSourceForm: (node) => file.message(
+      `no source form for a "${node.type}" node: a marker was written in its place, and the node's text is not in the output`,
+      node.position, 'serializer:no-source-form'),
+  });
+}
+
+function doLift(opts, diag) {
   const src = readInput(opts.input);
   // lift runs only parse + recursive-content + the normalize-to-canonical gate
   // (the structural plugins are intentionally NOT run — see liftToCanonicalMdast),
   // then serializes the canonical tree back to source.
-  return withQuiet(opts.quiet, () => serializeCanonical(liftToCanonicalMdast(src)));
+  // #489: one file for the run, made before the work; the seam gets it after the write.
+  const file = new VFile({ path: opts.input });
+  const source = writeSource(liftToCanonicalMdast(src), file);
+  diag?.report(file);
+  return source;
 }
 
-function doLower(opts) {
+function doLower(opts, diag) {
   const src = readInput(opts.input);
   // Same lift tree; serialize toward a shorter register (shorthand by default,
   // markdown with --markdown).
   const target = opts.markdown ? 'markdown' : 'shorthand';
-  return withQuiet(opts.quiet, () => serializeCanonical(liftToCanonicalMdast(src), { target }));
+  const file = new VFile({ path: opts.input });
+  const source = writeSource(liftToCanonicalMdast(src), file, target);
+  diag?.report(file);
+  return source;
 }
 
 function doImportJats(opts, diag) {
@@ -957,13 +982,17 @@ export function run(argv, io = {}) {
       case 'lift': {
         const opts = parseCommandArgs(rest);
         if (opts.help) { out.write(LIFT_HELP); return 0; }
-        emit(doLift(opts), opts, out);
+        const diag = createDiagnostics({ quiet: opts.quiet, err });
+        emit(doLift(opts, diag), opts, out);
+        diag.summary();
         return 0;
       }
       case 'lower': {
         const opts = parseCommandArgs(rest);
         if (opts.help) { out.write(LOWER_HELP); return 0; }
-        emit(doLower(opts), opts, out);
+        const diag = createDiagnostics({ quiet: opts.quiet, err });
+        emit(doLower(opts, diag), opts, out);
+        diag.summary();
         return 0;
       }
       case 'import-jats': {

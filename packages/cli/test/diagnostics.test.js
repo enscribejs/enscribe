@@ -39,6 +39,30 @@ function invoke(argv) {
   return { code, out: out.text, err: err.text };
 }
 
+// The commands that rewrite a document's source (#489), as argv.
+const REWRITE_COMMANDS = [['lift'], ['lower'], ['lower', '--markdown']];
+
+/**
+ * Run a rewrite command on `path` four ways — plain, with --quiet, and to an -o file with and
+ * without --quiet — and hold --quiet to its contract: it empties the terminal and changes
+ * nothing that is written. Returns the plain run.
+ */
+function runBothWays(argv, path, dir) {
+  const name = argv.join(' ');
+  const plain = invoke([...argv, path]);
+  const quiet = invoke([...argv, '--quiet', path]);
+  assert.equal(plain.code, 0, `${name}: a run with a warning still exits 0`);
+  assert.equal(quiet.code, 0, `${name} --quiet: exits 0`);
+  assert.equal(quiet.err, '', `${name} --quiet: nothing on the terminal`);
+  assert.equal(quiet.out, plain.out, `${name} --quiet: standard output is the same bytes`);
+  const toFile = join(dir, 'plain.out.emd'), toFileQuiet = join(dir, 'quiet.out.emd');
+  invoke([...argv, path, '-o', toFile]);
+  invoke([...argv, '--quiet', path, '-o', toFileQuiet]);
+  assert.equal(readFileSync(toFile, 'utf8'), plain.out, `${name}: the -o file holds what standard output would`);
+  assert.equal(readFileSync(toFileQuiet, 'utf8'), plain.out, `${name} --quiet: the -o file is the same bytes`);
+  return plain;
+}
+
 export async function run_tests() {
   // ── unit: messageKind ────────────────────────────────────────────────────────
   {
@@ -202,6 +226,36 @@ export async function run_tests() {
       assert.ok(pages.length >= 1 && readFileSync(join(outDir, pages[0]), 'utf8').includes('split-by=none renders the whole book'),
         '#465: the late warning also rides the in-page recap script (channel 3)');
       console.log('PASS: diagnostics (#465) — a late book-nav producer (split-by) now reaches all three channels');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
+
+  // ── CLI: lift / lower — the commands that write source report through the seam (#489) ──
+  // The serializer hands out two events as facts; cli.js puts each on the run's file as a
+  // message (delivery-modes.md §Diagnostics, "Commands that write source"). No page is
+  // emitted, so channels 1 + 2 are the whole of it. What is written — to standard output or
+  // to -o — is the serializer's bytes, the same with and without --quiet.
+  //
+  // Event 1 — a node type the serializer has no case for. A reference-style link is one.
+  {
+    const dir = mkdtempSync(join(tmpdir(), 'enscribe-rewrite-'));
+    try {
+      const linkref = join(dir, 'linkref.emd');
+      writeFileSync(linkref, 'Alpha [bravo][lbl] charlie.\n\n[lbl]: https://example.com\n', 'utf8');
+      const WRITTEN = 'Alpha ??serializer: no source form for a "linkReference" node?? charlie.\n\n[lbl]: https://example.com\n';
+      for (const argv of REWRITE_COMMANDS) {
+        const name = argv.join(' ');
+        const { out, err } = runBothWays(argv, linkref, dir);
+        assert.equal(out, WRITTEN, `${name}: standard output is what the serializer writes, marker included`);
+        assert.ok(err.includes('linkref.emd'), `${name}: channel 1 names the file: ${err}`);
+        assert.ok(err.includes('no source form for a "linkReference" node'), `${name}: channel 1 names the node type: ${err}`);
+        assert.ok(err.includes('1:7-1:19'), `${name}: channel 1 carries the node's own position (its line): ${err}`);
+        assert.ok(err.includes('diagnostics summary — 1 message in 1 file') && err.includes('1 × serializer:no-source-form'),
+          `${name}: channel 2 counts the one message under its rule: ${err}`);
+        assert.equal(invoke([...argv, CLEAN]).err, '', `${name}: a run with nothing to report is silent`);
+      }
+      console.log('PASS: diagnostics — lift / lower: a node with no source form reaches channels 1+2; --quiet changes the terminal only');
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

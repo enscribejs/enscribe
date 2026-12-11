@@ -10,7 +10,7 @@ import { TAGNAME_TO_SIGIL } from '@enscribejs/enscribe/core/tagname-sigil-map';
 import { parseCiteInterior } from '@enscribejs/enscribe/interpreter/lib/cite-items';
 import { makeTag } from '@enscribejs/enscribe/core/tag';
 // The targets are the serializer's own list: a target added there is tested here.
-import { serializeCanonical, SERIALIZER_TARGETS as TARGETS } from '../src/serialize-canonical.js';
+import { serializeCanonical, inlineToCanonicalSource, SERIALIZER_TARGETS as TARGETS } from '../src/serialize-canonical.js';
 
 /** Every node of a tree, in document order — through `children` and parsed tag `content`. */
 function* nodesOf(node) {
@@ -241,6 +241,49 @@ function unknownNodeTypesLeaveAMarker() {
   }
 }
 
+// What the serializer has to report, it hands to its caller as a fact, through an optional
+// callback (#489; delivery-modes.md §Diagnostics, "Commands that write source"). It builds
+// no message, and a listener changes nothing that is written.
+//
+// onNoSourceForm(node): once for each marker, with the node itself (so with its position).
+function theMarkerIsHandedToTheCaller() {
+  const inline = { type: 'inventedInline', value: 'x', position: { start: { line: 1, column: 7 }, end: { line: 1, column: 8 } } };
+  const block = { type: 'inventedBlock', children: [{ type: 'paragraph', children: [{ type: 'text', value: 'Charlie.' }] }] };
+  const tree = {
+    type: 'root',
+    children: [{ type: 'paragraph', children: [{ type: 'text', value: 'Alpha ' }, inline, { type: 'text', value: ' bravo.' }] }, block],
+  };
+  for (const target of TARGETS) {
+    const seen = [];
+    const written = serializeCanonical(tree, { target, onNoSourceForm: (node) => seen.push(node) });
+    assert.equal(written, serializeCanonical(tree, { target }), `a listener changes nothing that is written (target ${target})`);
+    assert.equal(seen.length, written.match(/\?\?serializer: no source form/g).length, `one call for each marker written (target ${target})`);
+    assert.ok(seen[0] === inline && seen[1] === block, `each call is given the node itself, in document order (target ${target})`);
+  }
+}
+
+// A listener belongs to one call. It is gone when that call ends — also when the call
+// throws — so a later write can never report to an earlier call's listener. (The listener is
+// held for the length of the call the way the target is; inlineToCanonicalSource, which the
+// JATS importer calls outside any serializeCanonical call, has none.)
+function aListenerDoesNotOutliveItsCall() {
+  const unknown = { type: 'inventedInline', value: 'x' };
+  const tree = { type: 'root', children: [{ type: 'paragraph', children: [unknown] }] };
+  let calls = 0;
+  serializeCanonical(tree, { onNoSourceForm: () => { calls++; } });
+  assert.equal(calls, 1, 'the listener hears its own call');
+  inlineToCanonicalSource([unknown]);
+  serializeCanonical(tree);
+  assert.equal(calls, 1, 'a later write with no listener reports to no one');
+
+  let throwing = 0;
+  assert.throws(() => serializeCanonical(tree, { onNoSourceForm: () => { throwing++; throw new Error('listener failed'); } }), /listener failed/,
+    'a throw inside the call comes out of it');
+  inlineToCanonicalSource([unknown]);
+  serializeCanonical(tree);
+  assert.equal(throwing, 1, 'a call that threw leaves no listener behind');
+}
+
 // Tag content that holds a block is written in the long form — the one form that holds
 // blocks — whatever else it holds. (No parser output mixes bare text with a block; a tree
 // built by hand, or by an importer, can.)
@@ -417,6 +460,10 @@ export function run_tests() {
   console.log(`PASS: raw content holding a | survives in every raw-content sigil (${sigils} sigils)`);
   unknownNodeTypesLeaveAMarker();
   console.log('PASS: a node type with no case leaves a visible marker (never dropped, never guessed at)');
+  theMarkerIsHandedToTheCaller();
+  console.log('PASS: each marker is handed to the caller with its node, and the same bytes are written');
+  aListenerDoesNotOutliveItsCall();
+  console.log('PASS: a listener is gone when its call ends, also when the call throws');
   contentHoldingABlockTakesTheLongForm();
   console.log('PASS: tag content that holds a block is written in the long form');
   errorNodesKeepTheirSource();

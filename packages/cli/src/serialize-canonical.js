@@ -41,6 +41,12 @@
 //      fenced code block and a thematic break (`---`).
 // Lists are written as the canonical `<list>` / `<li>` construct (notes/specs/lists.md);
 // the 'markdown' target uses the `- item` / `1. item` idiom where it can hold the list.
+//
+// WHAT IT HAS TO REPORT it hands to its caller as a fact, through an optional callback on
+// its options (notes/specs/delivery-modes.md §Diagnostics, "Commands that write source"):
+//   - onNoSourceForm(node): a marker was written where `node` stood (noSourceForm).
+// It builds no message and knows no file and no channel. The caller owns those: the
+// importers' onDropped pattern, and the command line's one writer (writeSource, cli.js).
 
 // Section tagnames derive from the interpreter's single source (#224), so the serializer
 // can never disagree with the parser/interpreter on the section ladder.
@@ -69,15 +75,28 @@ const BLOCK_CONTAINER_TAGS = new Set(['data', 'config', 'meta', 'bibliography'])
 //                 else shorthand/canonical (Enscribe-only elements stay).
 let TARGET = 'canonical';
 
+// The caller's listener for a node with no source form, held for the length of one
+// serializeCanonical call the way TARGET is, and gone when the call ends — also when it
+// throws. Outside a call there is none, so a later write (inlineToCanonicalSource, the next
+// call) can never report to an earlier call's listener.
+let ON_NO_SOURCE_FORM;
+
 /**
  * Serialize a tree (Root) to Enscribe source.
  * @param {import('mdast').Root} tree
- * @param {{ target?: 'canonical'|'shorthand'|'markdown' }} [opts]
+ * @param {{ target?: 'canonical'|'shorthand'|'markdown',
+ *           onNoSourceForm?: (node: object) => void }} [opts]
+ *   onNoSourceForm: called once for each node written as a marker, with the node.
  */
-export function serializeCanonical(tree, { target = 'canonical' } = {}) {
+export function serializeCanonical(tree, { target = 'canonical', onNoSourceForm } = {}) {
   TARGET = shortestRegisterRead(target, detectStrictMode(tree));
-  const body = serializeBlocks(tree.children ?? []);
-  return body.replace(/\n+$/, '') + '\n';
+  ON_NO_SOURCE_FORM = onNoSourceForm;
+  try {
+    const body = serializeBlocks(tree.children ?? []);
+    return body.replace(/\n+$/, '') + '\n';
+  } finally {
+    ON_NO_SOURCE_FORM = undefined;
+  }
 }
 
 // The targets, from the canonical register down to the shortest — the one list of them
@@ -154,10 +173,12 @@ function errorSource(node) {
  * A node type this serializer has no case for. It is never dropped and never guessed at
  * (principles.md, always-renders: nothing vanishes without a trace): a visible marker is
  * written where the node stood, so the gap shows in the document and breaks the
- * round-trip guard. No warning is written from here — lift and lower have no diagnostics
- * seam, and a message that bypasses the seam is the #463 bug.
+ * round-trip guard. The node is handed to the caller's listener, which makes the message
+ * (always both channels). Nothing is printed from here: a message that bypasses the
+ * diagnostics seam is the #463 bug.
  */
 function noSourceForm(node) {
+  ON_NO_SOURCE_FORM?.(node);
   return `??serializer: no source form for a "${node.type}" node??`;
 }
 

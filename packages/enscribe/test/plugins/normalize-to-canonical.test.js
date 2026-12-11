@@ -560,7 +560,7 @@ export function run() {
     assert.equal(node._parsedCells.headers, null, '-headers: no header row');
     assert.equal(node._parsedCells.rows.length, 2, '-headers: the first row is a body row');
     assert.ok(node._parsedCells.rows[0][0].inline, '-headers: and its cells read markup like any body cell');
-    assert.deepEqual(messages, [], '-headers: no header-markup warning (there is no header)');
+    assert.deepEqual(messages, [], '-headers: no warning');
     console.log('PASS: normalize-to-canonical: -headers on a <table md> makes the first row a body row');
   }
 

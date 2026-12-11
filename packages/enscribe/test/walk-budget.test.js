@@ -53,7 +53,7 @@ const DOC = [
   '- alpha',
   '- beta',
   '',
-  '| h1 | h2 |',   // one markup-bearing body cell below, so the gate's cell sub-walk is pinned too
+  '| h1 | h2 |',   // one markup-bearing cell below, so the gate's cell sub-walk is pinned too
   '| -- | -- |',
   '| *a* | b |',
 ].join('\n');
@@ -64,7 +64,8 @@ const DOC = [
 //                        table-stamp walk (#21/#105 + #108); the gate's host-format
 //                        validation walk.
 //   walkNormalize (2):   the gate's merged promote+rule walk; ONE cell sub-walk — the
-//                        GFM table lift re-normalizes its markup-bearing body cells.
+//                        GFM table lift re-normalizes each cell that holds markup, in
+//                        the header row as in a body row (DOC has one such cell).
 //   walkReplace (3):     ref-resolution; cite-resolution (walks even with zero cites —
 //                        a known candidate if it ever gains a gate); note-placement's
 //                        marker splice.

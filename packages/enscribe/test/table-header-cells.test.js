@@ -158,12 +158,12 @@ export async function run() {
   // ── a footnote in a header cell is collected, and numbered before one in the body ──────────
   for (const [spelling, write] of Object.entries(SPELLINGS)) {
     const html = R(write('| H<note>in the header</note> |\n|---|\n| b<note>in the body</note> |'));
-    assert.match(inner(html, 'th') ?? '', /noteref|data-note-id|enscribe-note/, `${spelling}: the header cell holds a footnote marker`);
-    const header = html.lastIndexOf('in the header');
-    const body = html.lastIndexOf('in the body');
-    assert.ok(header > -1 && body > -1, `${spelling}: both footnotes are collected`);
-    assert.ok(header < body, `${spelling}: the header's footnote comes first (document order)`);
-    assert.ok(!/in the header<\/th>/.test(html), `${spelling}: the footnote text is not left in the header cell`);
+    const marker = (cell) => (cell.match(/<sup id="noteref-(\d+)" data-note-id="note-\1"><a href="#note-\1">\1<\/a><\/sup>/) ?? [])[1];
+    const numberOf = (text) => (html.match(new RegExp(`<li id="note-(\\d+)"><sup>\\1</sup><p>${text}</p>`)) ?? [])[1];
+    assert.equal(marker(inner(html, 'th') ?? ''), '1', `${spelling}: the header cell holds footnote marker 1`);
+    assert.equal(marker(inner(html, 'td') ?? ''), '2', `${spelling}: the body cell holds footnote marker 2`);
+    assert.equal(numberOf('in the header'), '1', `${spelling}: the header's footnote is collected as note 1`);
+    assert.equal(numberOf('in the body'), '2', `${spelling}: the body's footnote is collected as note 2`);
   }
   console.log('PASS: header cells — a footnote in a header cell is collected and numbered in document order');
 

@@ -1311,6 +1311,17 @@ function emitTableInner(node, indent) {
 }
 
 /**
+ * The content of a carried table cell, in either carrier (`_parsedCells`, `_htmlTable`):
+ * a parsed cell (`{ inline }`) emits inline JATS via the shared `emitInlines`; a literal
+ * cell (`{ text }`) is escaped text.
+ */
+function cellContentXml(cell) {
+  return Array.isArray(cell?.inline)
+    ? emitInlines(cell.inline)
+    : escapeXmlText(String(cell?.text ?? ''));
+}
+
+/**
  * #21, #478: emit the inner `<table>` from the cells the table carries
  * (`_parsedCells`: the gate's, for a Markdown table; the table-cell-parse plugin's,
  * for a data table that opted in). A cell is the same thing in the header row and
@@ -1322,14 +1333,11 @@ function emitTableInner(node, indent) {
  */
 function emitParsedCellsTable(parsedCells, indent) {
   const pad = ' '.repeat(indent);
-  const cellXml = (cell) => (Array.isArray(cell?.inline)
-    ? emitInlines(cell.inline)
-    : escapeXmlText(String(cell?.text ?? '')));
   let out = `${pad}<table>\n`;
   if (parsedCells.headers) {
     out += `${pad}  <thead>\n${pad}    <tr>\n`;
     for (const cell of parsedCells.headers) {
-      out += `${pad}      <th>${cellXml(cell)}</th>\n`;
+      out += `${pad}      <th>${cellContentXml(cell)}</th>\n`;
     }
     out += `${pad}    </tr>\n${pad}  </thead>\n`;
   }
@@ -1338,7 +1346,7 @@ function emitParsedCellsTable(parsedCells, indent) {
     for (const row of parsedCells.rows) {
       out += `${pad}    <tr>\n`;
       for (const cell of row) {
-        out += `${pad}      <td>${cellXml(cell)}</td>\n`;
+        out += `${pad}      <td>${cellContentXml(cell)}</td>\n`;
       }
       out += `${pad}    </tr>\n`;
     }
@@ -1365,10 +1373,7 @@ function emitHtmlTableGrid(grid, indent) {
     if (cell.colspan) attrs += ` colspan="${escapeXmlAttr(String(cell.colspan))}"`;
     if (cell.rowspan) attrs += ` rowspan="${escapeXmlAttr(String(cell.rowspan))}"`;
     if (cell.align) attrs += ` align="${escapeXmlAttr(String(cell.align))}"`;
-    const content = Array.isArray(cell.inline)
-      ? emitInlines(cell.inline)
-      : escapeXmlText(String(cell?.text ?? ''));
-    return `${pad}      <${tag}${attrs}>${content}</${tag}>\n`;
+    return `${pad}      <${tag}${attrs}>${cellContentXml(cell)}</${tag}>\n`;
   };
 
   let out = `${pad}<table>\n`;

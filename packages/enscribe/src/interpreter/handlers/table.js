@@ -545,9 +545,9 @@ export const MARKDOWN_TABLE_SRC =
  * Table handler. Called by the interpret-plugin dispatcher when
  * interpreter_strategy === 'handler' and handler_module === './handlers/table.js'.
  *
- * @param {object} _state    - mdast-util-to-hast state (unused — data formats
- *                             produce structured output directly without child
- *                             mdast conversion)
+ * @param {object} state     - mdast-util-to-hast state. Used to convert the inline
+ *                             nodes of a carried cell (`_parsedCells`, `_htmlTable`);
+ *                             a literal data table builds its output without it
  * @param {object} node      - enscribeTag with tagname 'table'
  * @param {object} _vocab    - vocabulary entry (unused — handler builds the
  *                             full element directly)

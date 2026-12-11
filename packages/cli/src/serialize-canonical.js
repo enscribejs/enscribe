@@ -68,18 +68,30 @@ const SECTION_TAGS = new Set(SECTION_TAGNAMES);
 // Apparatus containers serialized as multi-line long form holding block children.
 const BLOCK_CONTAINER_TAGS = new Set(['data', 'config', 'meta', 'bibliography']);
 
-// Output register, set per-call (synchronous; no concurrency):
+// THE STATE OF ONE CALL (synchronous; no concurrency). Both are set when a call starts and
+// put back when it ends — also when it throws (withCallState) — so each call has its own,
+// and a listener may call back into this module without touching the write in flight.
+//
+// Output register:
 //   'canonical' — named tags (the `lift` default).
 //   'shorthand' — section sigils (`<# T #>`) where they exist; else canonical.
 //   'markdown'  — markdown heading / bold / italic / strike / list where they exist;
 //                 else shorthand/canonical (Enscribe-only elements stay).
 let TARGET = 'canonical';
 
-// The caller's listener for a node with no source form, held for the length of one
-// serializeCanonical call the way TARGET is, and gone when the call ends — also when it
-// throws. Outside a call there is none, so a later write (inlineToCanonicalSource, the next
-// call) can never report to an earlier call's listener.
+// The caller's listener for a node with no source form. Outside a call there is none.
 let ON_NO_SOURCE_FORM;
+
+/** Run `write` with this call's target and listener; the caller's own come back afterwards. */
+function withCallState(target, onNoSourceForm, write) {
+  const callers = [TARGET, ON_NO_SOURCE_FORM];
+  [TARGET, ON_NO_SOURCE_FORM] = [target, onNoSourceForm];
+  try {
+    return write();
+  } finally {
+    [TARGET, ON_NO_SOURCE_FORM] = callers;
+  }
+}
 
 /**
  * Serialize a tree (Root) to Enscribe source.
@@ -88,20 +100,16 @@ let ON_NO_SOURCE_FORM;
  *           onNoSourceForm?: (node: object) => void,
  *           onRegisterNotRead?: (swap: { asked: string, written: string, strictMode: string }) => void }} [opts]
  *   onNoSourceForm: called once for each node written as a marker, with the node.
- *   onRegisterNotRead: called once, before anything is written, when the target written is
- *   not the one asked for.
+ *   onRegisterNotRead: called once, when the target written is not the one asked for.
  */
 export function serializeCanonical(tree, { target = 'canonical', onNoSourceForm, onRegisterNotRead } = {}) {
   const strictMode = detectStrictMode(tree);
-  TARGET = shortestRegisterRead(target, strictMode);
-  if (TARGET !== target) onRegisterNotRead?.({ asked: target, written: TARGET, strictMode });
-  ON_NO_SOURCE_FORM = onNoSourceForm;
-  try {
+  const written = shortestRegisterRead(target, strictMode);
+  if (written !== target) onRegisterNotRead?.({ asked: target, written, strictMode });
+  return withCallState(written, onNoSourceForm, () => {
     const body = serializeBlocks(tree.children ?? []);
     return body.replace(/\n+$/, '') + '\n';
-  } finally {
-    ON_NO_SOURCE_FORM = undefined;
-  }
+  });
 }
 
 // The targets, from the canonical register down to the shortest — the one list of them
@@ -189,7 +197,8 @@ function noSourceForm(node) {
 
 /**
  * Serialize an inline node sequence to canonical Enscribe source, independent of
- * any in-flight `serializeCanonical` target. Used by the JATS importer (#105) to
+ * any in-flight `serializeCanonical` call: its own target, and no listener (a marker
+ * written here is reported to no one — #526). Used by the JATS importer (#105) to
  * turn converted table-cell content (math / cite / note / formatting nodes) into
  * the inline source it embeds in a `<table csv parse-columns=…>` cell, which #21's
  * cell-parse plugin then re-parses to the same nodes on both render channels.
@@ -198,13 +207,7 @@ function noSourceForm(node) {
  * @returns {string} canonical Enscribe inline source
  */
 export function inlineToCanonicalSource(nodes) {
-  const prev = TARGET;
-  TARGET = 'canonical';
-  try {
-    return serializeInline(nodes);
-  } finally {
-    TARGET = prev;
-  }
+  return withCallState('canonical', undefined, () => serializeInline(nodes));
 }
 
 /** Serialize an inline node sequence (paragraph children, pipe content). */

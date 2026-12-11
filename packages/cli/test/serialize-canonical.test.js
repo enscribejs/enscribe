@@ -246,19 +246,43 @@ function unknownNodeTypesLeaveAMarker() {
 // no message, and a listener changes nothing that is written.
 //
 // onNoSourceForm(node): once for each marker, with the node itself (so with its position).
+// Checked with a node the serializer has no case for in each kind of place it writes: a
+// paragraph, the root, a tag's pipe content and its long-form content, a section title, a
+// list item, a blockquote, and a tag that has a markdown idiom.
 function theMarkerIsHandedToTheCaller() {
-  const inline = { type: 'inventedInline', value: 'x', position: { start: { line: 1, column: 7 }, end: { line: 1, column: 8 } } };
-  const block = { type: 'inventedBlock', children: [{ type: 'paragraph', children: [{ type: 'text', value: 'Charlie.' }] }] };
+  const text = (value) => ({ type: 'text', value });
+  const paragraph = (...children) => ({ type: 'paragraph', children });
+  const placed = { // in document order
+    inParagraph: { type: 'inventedInParagraph', position: { start: { line: 1, column: 7 }, end: { line: 1, column: 8 } } },
+    atRoot: { type: 'inventedAtRoot', children: [paragraph(text('Charlie.'))] },
+    inPipeContent: { type: 'inventedInPipeContent' },
+    inLongForm: { type: 'inventedInLongForm' },
+    inSectionTitle: { type: 'inventedInSectionTitle' },
+    inListItem: { type: 'inventedInListItem' },
+    inBlockquote: { type: 'inventedInBlockquote' },
+    inIdiom: { type: 'inventedInIdiom' },
+  };
   const tree = {
     type: 'root',
-    children: [{ type: 'paragraph', children: [{ type: 'text', value: 'Alpha ' }, inline, { type: 'text', value: ' bravo.' }] }, block],
+    children: [
+      paragraph(text('Alpha '), placed.inParagraph, text(' bravo.')),
+      placed.atRoot,
+      paragraph(text('See '), makeTag('span', [placed.inPipeContent]), text('.')),
+      makeTag('aside', [paragraph(text('One.')), placed.inLongForm, paragraph(text('Two.'))]),
+      makeTag('section', [paragraph(text('Title '), placed.inSectionTitle)]),
+      { type: 'list', ordered: false, children: [{ type: 'listItem', children: [paragraph(text('item '), placed.inListItem)] }] },
+      { type: 'blockquote', children: [paragraph(text('quoted '), placed.inBlockquote)] },
+      paragraph(makeTag('b', [text('bold '), placed.inIdiom])),
+    ],
   };
+  const expected = Object.values(placed);
   for (const target of TARGETS) {
     const seen = [];
     const written = serializeCanonical(tree, { target, onNoSourceForm: (node) => seen.push(node) });
     assert.equal(written, serializeCanonical(tree, { target }), `a listener changes nothing that is written (target ${target})`);
+    for (const node of expected) assert.ok(written.includes(`"${node.type}"`), `a marker is written for the ${node.type} node — the premise (target ${target}): ${JSON.stringify(written)}`);
     assert.equal(seen.length, written.match(/\?\?serializer: no source form/g).length, `one call for each marker written (target ${target})`);
-    assert.ok(seen[0] === inline && seen[1] === block, `each call is given the node itself, in document order (target ${target})`);
+    assert.ok(seen.length === expected.length && seen.every((node, i) => node === expected[i]), `each call is given the node itself, in document order (target ${target})`);
   }
 }
 
@@ -299,6 +323,40 @@ function aListenerDoesNotOutliveItsCall() {
   inlineToCanonicalSource([unknown]);
   serializeCanonical(tree);
   assert.equal(throwing, 1, 'a call that threw leaves no listener behind');
+}
+
+// A listener may call back into the serializer — to write the lost node's children as source,
+// say. Each call has its own target and its own listener, so the write in flight is not
+// touched, and a nested write's markers are not reported to the outer listener.
+function aListenerMayCallBackIntoTheSerializer() {
+  const inner = { type: 'inventedInner' };
+  const first = { type: 'inventedFirst', children: [{ type: 'text', value: 'kept ' }, inner] };
+  const second = { type: 'inventedSecond' };
+  const paragraph = (...children) => ({ type: 'paragraph', children });
+  const tree = {
+    type: 'root',
+    children: [paragraph(first), makeTag('section', [paragraph({ type: 'text', value: 'After' })]), paragraph(second)],
+  };
+  for (const target of TARGETS) {
+    const plain = serializeCanonical(tree, { target });
+
+    // The listener writes a node's children with inlineToCanonicalSource.
+    const heard = [], quoted = [];
+    const whileQuoting = serializeCanonical(tree, { target, onNoSourceForm: (node) => { heard.push(node); quoted.push(inlineToCanonicalSource(node.children ?? [])); } });
+    assert.equal(whileQuoting, plain, `a listener that writes inline source changes nothing in the write in flight (target ${target})`);
+    assert.ok(heard.length === 2 && heard[0] === first && heard[1] === second, `…and hears its own call's markers only, not the nested write's (target ${target}): heard ${heard.map((node) => node.type)}`);
+    assert.ok(quoted[0].startsWith('kept ') && quoted[0].includes('"inventedInner"'), `the nested write did write a marker of its own — the premise (target ${target}): ${JSON.stringify(quoted[0])}`);
+
+    // The listener runs a whole call of its own, in another target, with its own listener.
+    const heardOuter = [], heardNested = [];
+    const whileNesting = serializeCanonical(tree, { target, onNoSourceForm: (node) => {
+      heardOuter.push(node);
+      serializeCanonical({ type: 'root', children: [paragraph(inner)] }, { target: 'canonical', onNoSourceForm: (nested) => heardNested.push(nested) });
+    } });
+    assert.equal(whileNesting, plain, `a nested call leaves the outer call its target (target ${target}): ${JSON.stringify(whileNesting)}`);
+    assert.ok(heardOuter.length === 2 && heardOuter[0] === first && heardOuter[1] === second, `…and its listener (target ${target}): ${heardOuter.map((node) => node.type)}`);
+    assert.ok(heardNested.length === 2 && heardNested.every((node) => node === inner), `the nested calls hear their own markers (target ${target})`);
+  }
 }
 
 // Tag content that holds a block is written in the long form — the one form that holds
@@ -478,9 +536,11 @@ export function run_tests() {
   unknownNodeTypesLeaveAMarker();
   console.log('PASS: a node type with no case leaves a visible marker (never dropped, never guessed at)');
   theMarkerIsHandedToTheCaller();
-  console.log('PASS: each marker is handed to the caller with its node, and the same bytes are written');
+  console.log('PASS: each marker is handed to the caller with its node, wherever the node stands, and the same bytes are written');
   aListenerDoesNotOutliveItsCall();
   console.log('PASS: a listener is gone when its call ends, also when the call throws');
+  aListenerMayCallBackIntoTheSerializer();
+  console.log('PASS: a listener may call back into the serializer: the write in flight keeps its target and its listener (3 targets)');
   theRegisterSwapIsHandedToTheCaller();
   console.log('PASS: a register the document does not read is handed to the caller with what was written (3 strict modes × 3 targets)');
   contentHoldingABlockTakesTheLongForm();

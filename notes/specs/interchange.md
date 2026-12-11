@@ -217,7 +217,12 @@ name that starts with `-` is never read as an option.
 diagnostics seam on the run's file, in Pandoc's words (`pandoc-import:pandoc-warning`,
 with no position: Pandoc's text holds it, and it may name an included file). They are
 printed with the run's other messages and, when the run completes, counted in the
-end-of-run summary. Nothing Pandoc says goes straight to the terminal.
+end-of-run summary. Nothing Pandoc says goes straight to the terminal. The same message
+said again is one message with a count, in the order of its first appearance (`… (N
+times)`), and the summary counts it once: a looping input can repeat one warning without
+end. When a limit stopped Pandoc mid-write, a last line with no line ending is cut, and
+is dropped. Open edge: nothing bounds the number of *different* messages, since no input
+is known that floods with differing texts.
 
 **The two failures an author meets** are each one line, printed after the warnings
 Pandoc gave before it stopped:

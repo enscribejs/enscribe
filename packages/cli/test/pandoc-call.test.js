@@ -14,7 +14,9 @@
 //                 Pandoc's error points at a blank line);
 //   folder        `\input{sections/intro}` resolves against the input's folder, not this process's;
 //   warning       Pandoc's warning about a missing include is in the run's report and its summary.
-//   warning, then stopped   a warning Pandoc gave before it stopped is reported, then the one line.
+//   warning, then stopped   a warning Pandoc gave before it stopped is reported, then the one line;
+//   repeated      a warning Pandoc repeats without end is one message with a count, and the run ends
+//                 at its limit (or Pandoc's own report of the loop) with the one line.
 //
 // Each case drives `enscribe import` in process (run(), as cli.test.js does). The inputs are under
 // test/pandoc-call/, not test/fixtures/: the import guard asks every importable file under
@@ -202,6 +204,24 @@ export function run_tests() {
     assert.equal(line.length, 1, `one enscribe line:\n${r.err}`);
     assert.ok(line[0].startsWith(stoppedPrefix(input)) && line[0].endsWith(STOPPED_TAIL), `it is Pandoc's stop:\n${line[0]}`);
     assert.ok(warning < r.err.indexOf(line[0]), `the warning comes first:\n${r.err}`);
+  });
+
+  check('a warning Pandoc repeats without end is one message with a count', true, () => {
+    const input = join(INPUTS, 'endless-include.tex');
+    const r = invoke(['import', input, '--emd', '--pandoc-time', '2', '--pandoc-memory', '256m']);
+    const head = `${r.lines.length} lines on stderr, the first:\n${r.lines.slice(0, 6).join('\n')}`;
+    assert.equal(r.code, 1, `exits 1 (got ${r.code}); ${head}`);
+    const said = r.lines.filter((l) => l.includes('Could not load include file'));
+    assert.equal(said.length, 1, `one message, the cut last line dropped; ${head}`);
+    const count = /nowhere-to-be-found\.tex .*\((\d[\d,]*) times\)/.exec(said[0]);
+    assert.ok(count && Number(count[1].replace(/,/g, '')) > 1, `with a count above one: ${said[0]}`);
+    const end = r.lines.filter((l) => l.startsWith('enscribe: '));
+    assert.equal(end.length, 1, `then one line; ${head}`);
+    const how = end[0] === timeLine(input, '2') ? 'the limit' : 'Pandoc reporting the loop';
+    if (how !== 'the limit') {
+      assert.ok(end[0].startsWith(stoppedPrefix(input)) && /loop/i.test(end[0].slice(stoppedPrefix(input).length)), `the time limit's line, or Pandoc's own report of the loop: ${end[0]}`);
+    }
+    return `Pandoc ${version}: ${how}, ${count[1]} times`;
   });
 
   for (const name of passed) console.log(`PASS: pandoc-call — ${name}`);

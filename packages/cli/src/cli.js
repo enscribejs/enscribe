@@ -33,7 +33,7 @@ import { buildStaticWebsite } from './static-website.js';
 import { enscribeToJats } from './jats-export/index.js';
 import { importJats } from './jats-import/index.js';
 import { serializeCanonical } from './serialize-canonical.js';
-import { detectFormat, runPandoc, findBibtex, convertPandoc, PANDOC_LIMITS, LIMIT_FORMS } from './pandoc-import.js';
+import { detectFormat, runPandoc, findBibtex, convertPandoc, pandocSaid, PANDOC_LIMITS, LIMIT_FORMS } from './pandoc-import.js';
 
 const require = createRequire(import.meta.url);
 const PKG = require('../package.json');
@@ -619,7 +619,7 @@ function doImport(opts, diag) {
   try {
     ast = runPandoc(opts.input, detectFormat(opts.input, opts.from), {
       limits,
-      onMessage: ({ text }) => file.message(`pandoc-import: Pandoc: ${text}`, undefined, 'pandoc-import:pandoc-warning'),
+      onMessage: (said) => file.message(`pandoc-import: Pandoc: ${pandocSaid(said)}`, undefined, 'pandoc-import:pandoc-warning'),
     });
   } catch (e) {
     // What Pandoc said before it stopped is reported first, as writeSource reports its file when

@@ -97,18 +97,38 @@ const MESSAGE_LINE = /^\[([A-Z]+)\] (.*)$/;
  * parser error Pandoc copies the source line (which may be blank) and points at the column with a
  * caret; its first line already names the line and column, so those two are left out. On a run that
  * succeeded, a line with no level continues the message above it.
+ *
+ * A message is `{ level, text, count }`: the same message said again is one message with a count, in
+ * the order of its first appearance, because a looping input can repeat one warning without end. A run
+ * that ended at a limit was killed mid-write, so a last line with no line ending is cut; it is dropped.
+ * (Open edge: nothing bounds the number of *different* messages. No input is known that floods with
+ * differing texts.)
  */
-function readStderr(stderr, failed) {
+function readStderr(stderr, end) {
+  const text = String(stderr ?? '');
+  const lines = text.split(/\r?\n/);
+  if (end?.ending === 'limit' && !text.endsWith('\n')) lines.pop();
   const messages = [];
+  const seen = new Map();
+  let said = null; // the message being read: its continuation lines may follow
+  const keep = () => {
+    if (!said) return;
+    const key = `${said.level} ${said.text}`;
+    const known = seen.get(key);
+    if (known) known.count += 1;
+    else { said.count = 1; seen.set(key, said); messages.push(said); }
+    said = null;
+  };
   const error = [];
-  for (const line of String(stderr ?? '').split(/\r?\n/)) {
+  for (const line of lines) {
     const m = MESSAGE_LINE.exec(line);
-    if (m) messages.push({ level: m[1], text: m[2] });
-    else if (failed) error.push(line.trim());
+    if (m) { keep(); said = { level: m[1], text: m[2] }; }
+    else if (end) error.push(line.trim());
     else if (line.trim() === '') continue;
-    else if (messages.length > 0) messages[messages.length - 1].text += ` ${line.trim()}`;
-    else messages.push({ level: 'WARNING', text: line.trim() });
+    else if (said) said.text += ` ${line.trim()}`;
+    else said = { level: 'WARNING', text: line.trim() };
   }
+  keep();
   while (error.length > 0 && error[error.length - 1] === '') error.pop();
   if (error.length >= 2 && error[error.length - 1] === '^') error.splice(-2);
   return { messages, error: error.filter((line) => line !== '').join(' ').replace(/\.$/, '') };
@@ -141,8 +161,13 @@ function readFailure(input, end, reason, limits) {
   return `Pandoc could not read ${input}: ${reason}. Change the source there, or try a newer Pandoc.`;
 }
 
+/** A message of Pandoc's as an author reads it: its text once, and how many times when more than once. */
+export function pandocSaid({ text, count }) {
+  return count > 1 ? `${text} (${count.toLocaleString('en-US')} times)` : text;
+}
+
 // A caller with no sink for Pandoc's messages (make-pandoc-trees.mjs) still sees them.
-const messagesToConsole = ({ level, text }) => console.warn(`[pandoc-import] Pandoc ${level.toLowerCase()}: ${text}`);
+const messagesToConsole = (message) => console.warn(`[pandoc-import] Pandoc ${message.level.toLowerCase()}: ${pandocSaid(message)}`);
 
 /**
  * The version of the Pandoc on PATH (`3.6.3`), or null when there is none. Read through the one
@@ -152,7 +177,7 @@ export function pandocVersion(limits = PANDOC_LIMITS) {
   const run = startPandoc(['--version'], { limits });
   if (run.error?.code === 'ENOENT') return null;
   const end = endingOf(run);
-  if (end) throw new PandocError(`Pandoc did not report its version: ${reasonOf(run, readStderr(run.stderr, true).error)}`, end);
+  if (end) throw new PandocError(`Pandoc did not report its version: ${reasonOf(run, readStderr(run.stderr, end).error)}`, end);
   return run.stdout.split('\n')[0].split(' ')[1];
 }
 
@@ -191,8 +216,8 @@ export function detectFormat(inputPath, override) {
  *
  * Pandoc runs in the input's folder, as LaTeX does, so `\input`, `\include` and a local `.sty`
  * resolve as the author's LaTeX resolves them; the file is named after `--`, so a name that starts
- * with `-` is never read as an option. Each message Pandoc gives goes to `onMessage({ level, text })`,
- * however the run ends.
+ * with `-` is never read as an option. Each message Pandoc gives goes to `onMessage({ level, text,
+ * count })` (`pandocSaid` words it), however the run ends.
  *
  * Throws PandocMissingError when there is no Pandoc (known from this run's own failure to start), and
  * PandocError when Pandoc stopped (`ending: 'stopped'`) or reached a limit (`ending: 'limit'`).
@@ -201,7 +226,7 @@ export function runPandoc(inputPath, fromFormat, { limits = PANDOC_LIMITS, onMes
   const run = startPandoc(['-f', fromFormat, '-t', 'json', '--', basename(inputPath)], { cwd: dirname(resolve(inputPath)), limits });
   if (run.error?.code === 'ENOENT') throw new PandocMissingError();
   const end = endingOf(run);
-  const { messages, error } = readStderr(run.stderr, end !== null);
+  const { messages, error } = readStderr(run.stderr, end);
   for (const message of messages) onMessage(message);
   if (end) throw new PandocError(readFailure(inputPath, end, reasonOf(run, error), limits), end);
   return JSON.parse(run.stdout);

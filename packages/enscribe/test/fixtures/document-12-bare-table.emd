@@ -35,11 +35,11 @@ resolves like any other (the carried cell mdast is reached by the resolution pas
 | Inline math | $E = mc^2$                  |
 | Reference   | see <ref @sec:markup-cells> |
 
-Header markup, by contrast, is flattened (the headers model is text-only):
+A header cell is an ordinary cell, so header markup is kept as well (#478):
 
-| *Header markup is dropped* | Plain header |
-| -------------------------- | ------------ |
-| body                       | cells        |
+| *Header markup is kept* | Plain header |
+| ----------------------- | ------------ |
+| body                    | cells        |
 
 <section | Table inside named-tag content>
 

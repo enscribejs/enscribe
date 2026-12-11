@@ -6,7 +6,9 @@
 // handler and the JATS emitter build a `<th>` the way they build a `<td>`.
 //
 // Two producers stamp the carrier:
-//   - the gate, for a Markdown table (bare, or `<table md>…</table>`);
+//   - the gate, for a Markdown table (bare, or `<table md>…</table>`). It reads a header cell
+//     with the function that reads a body cell, so a header cell holds whatever a body cell
+//     can: emphasis, code, math, a tag, a link, a cross-reference, a footnote;
 //   - table-cell-parse, for a data-format table that opted its cells into markup. Its header
 //     cells are always `{ text }` (the column names): a data table's header cells read no
 //     markup, which is issue #516.
@@ -24,7 +26,9 @@ const tables = (tree) => {
 };
 const gateTable = (source) => tables(liftToCanonicalMdast(source))[0];
 // The rendered page with the whitespace between its tags removed (the output is indented).
-const R = (source) => String(buildEnscribePipeline({}).processSync(source)).replace(/>\s+</g, '><');
+const process = (source) => buildEnscribePipeline({}).processSync(source);
+const R = (source) => String(process(source)).replace(/>\s+</g, '><');
+const inner = (html, tag) => (html.match(new RegExp(`<${tag}>([\\s\\S]*?)</${tag}>`)) ?? [])[1];
 
 const ROWS = '| A | B |\n|---|---|\n| 1 | 2 |';
 const SPELLINGS = {
@@ -98,4 +102,76 @@ export async function run() {
     }
   }
   console.log('PASS: header cells — a literal header cell renders as it did (csv +parse-text, and a Markdown table in both spellings)');
+
+  // ── a Markdown table's header cell is an ordinary cell: it reads what a body cell reads ────
+  //
+  // Each construct is written once in the header row and once in a body row of the same
+  // table. The `<th>` must hold exactly what the `<td>` holds.
+  const CONSTRUCTS = {
+    'emphasis':                 '*stressed*',
+    'strong':                   '**strong**',
+    'inline code':              '`f(x)`',
+    'inline math':              '$Z_{I,1}$',
+    'a link':                   '<a https://example.org/ \\| text>',
+    'a tag, long form':         '<b>bold</b>',
+    'a tag, escaped pipe':      '<b \\| bold>',
+    'a cross-reference':        'see <ref @sec:here>',
+    'markup beside plain text': 'plain *and* stressed',
+  };
+  for (const [spelling, write] of Object.entries(SPELLINGS)) {
+    for (const [name, construct] of Object.entries(CONSTRUCTS)) {
+      const file = process(`<section #sec:here | Here>\n\n${write(`| ${construct} |\n|---|\n| ${construct} |`)}`);
+      const html = String(file).replace(/>\s+</g, '><');
+      const th = inner(html, 'th');
+      assert.ok(th && /<[a-z]/.test(th), `${spelling}, ${name}: the header cell holds markup, not flattened text (got ${JSON.stringify(th)})`);
+      assert.equal(th, inner(html, 'td'), `${spelling}, ${name}: the header cell renders what the same source renders in a body cell`);
+      assert.deepEqual(file.messages.map((m) => String(m.reason)), [], `${spelling}, ${name}: no warning`);
+    }
+  }
+  console.log(`PASS: header cells — a Markdown header cell renders what a body cell renders (${Object.keys(CONSTRUCTS).length} constructs × 2 spellings), with no warning`);
+
+  // A form that is not an idiom shows its source in a header cell as it does in a body cell
+  // (`[text](url)` is not an Enscribe link: idioms.md). The flatten used to cut it to `text`.
+  for (const [spelling, write] of Object.entries(SPELLINGS)) {
+    const link = '[text](https://example.org/)';
+    const html = R(write(`| ${link} |\n|---|\n| ${link} |`));
+    assert.equal(inner(html, 'th'), link, `${spelling}: a Markdown link in a header cell shows its source`);
+    assert.equal(inner(html, 'th'), inner(html, 'td'), `${spelling}: as it does in a body cell`);
+  }
+  console.log('PASS: header cells — a Markdown link (not an idiom) reads the same in a header cell as in a body cell');
+
+  // ── the carrier: a header cell that holds markup is { inline }; a plain one stays { text } ──
+  for (const [spelling, write] of Object.entries(SPELLINGS)) {
+    const { headers } = gateTable(write('| *a* | b |\n|---|---|\n| 1 | 2 |'))._parsedCells;
+    assert.ok(Array.isArray(headers[0].inline) && headers[0].inline.length > 0, `${spelling}: a header cell with markup carries its inline nodes`);
+    assert.deepEqual(headers[1], { text: 'b' }, `${spelling}: a plain header cell is a { text } cell`);
+  }
+  console.log('PASS: header cells — the gate carries a marked-up header cell as { inline }, a plain one as { text }');
+
+  // ── a header cell that is only a tag is not empty (it rendered an empty <th>) ──────────────
+  for (const [spelling, write] of Object.entries(SPELLINGS)) {
+    const html = R(write('| <b>H</b> | <i \\| J> |\n|---|---|\n| 1 | 2 |'));
+    assert.match(html, /<thead><tr><th><b>H<\/b><\/th><th><i>J<\/i><\/th><\/tr><\/thead>/, `${spelling}: a header cell that is a tag renders the tag`);
+  }
+  console.log('PASS: header cells — a header cell that is a tag renders it, in both spellings');
+
+  // ── a footnote in a header cell is collected, and numbered before one in the body ──────────
+  for (const [spelling, write] of Object.entries(SPELLINGS)) {
+    const html = R(write('| H<note>in the header</note> |\n|---|\n| b<note>in the body</note> |'));
+    assert.match(inner(html, 'th') ?? '', /noteref|data-note-id|enscribe-note/, `${spelling}: the header cell holds a footnote marker`);
+    const header = html.lastIndexOf('in the header');
+    const body = html.lastIndexOf('in the body');
+    assert.ok(header > -1 && body > -1, `${spelling}: both footnotes are collected`);
+    assert.ok(header < body, `${spelling}: the header's footnote comes first (document order)`);
+    assert.ok(!/in the header<\/th>/.test(html), `${spelling}: the footnote text is not left in the header cell`);
+  }
+  console.log('PASS: header cells — a footnote in a header cell is collected and numbered in document order');
+
+  // ── -headers: there is no header row, so the first row's cells are body cells ──────────────
+  {
+    const html = R('<table md -headers>\n| *a* | b |\n|---|---|\n| 1 | 2 |\n</table>\n');
+    assert.ok(!html.includes('<thead>'), '-headers: no <thead>');
+    assert.match(html, /<tbody><tr><td><i>a<\/i><\/td><td>b<\/td><\/tr><tr><td>1<\/td><td>2<\/td><\/tr><\/tbody>/, '-headers: the first row is a body row');
+  }
+  console.log('PASS: header cells — -headers on a <table md> still makes the first row a body row');
 }

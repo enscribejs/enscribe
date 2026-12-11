@@ -455,10 +455,9 @@ export function run() {
     // A cross-reference in a cell resolves (the carried cell mdast is reached by the ref pass).
     assert.ok(html.includes('<a href="#sec:markup-cells" class="ref">Inline markup in cells</a>'),
       'doc12: cross-reference inside a body cell resolves');
-    // Header markup is the one residual flatten (the headers model is text-only): the
-    // `*…*` emphasis renders as plain header text, not an <i>.
-    assert.ok(html.includes('<th>Header markup is dropped</th>'), 'doc12: header markup flattened to text');
-    assert.ok(!/<th><i>/.test(html), 'doc12: no markup element survives in a header cell');
+    // #478: a header cell is an ordinary cell, so its markup is kept like a body cell's.
+    assert.ok(html.includes('<th><i>Header markup is kept</i></th>'), 'doc12: header-cell emphasis preserved');
+    assert.ok(html.includes('<th>Plain header</th>'), 'doc12: a plain header cell is plain text');
 
     snapshotHast('document-12', hast);
     console.log('PASS: integration doc12 (bare pipe table normalization — both surfaces)');

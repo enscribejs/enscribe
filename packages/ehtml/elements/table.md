@@ -194,7 +194,7 @@ Simple, readable in source, handles most tables in academic writing. The pipe-an
 </table>
 ```
 
-The rows read exactly as they do bare: the same Markdown library reads them, and after normalization the two spellings are one node. So the cells read inline markup, the header row and the delimiter row are required, and `enscribe lift` writes a bare table in this form. Write the long form shown here. The one-tag form `<table md | …>` reads the same rows the same way *except* where the tag's own rules reach them first: the tag ends at the first `>` in a cell, and the tag's escapes apply before the table's (a literal pipe in a cell is `\\|` there, not `\|`). This is the boundary of the short form for every tag whose content is not prose (see `notes/specs/shorthand-syntax.md`, "Opaque content with a bare `>` must use the long form").
+The rows read exactly as they do bare: the same Markdown library reads them, and after normalization the two spellings are one node. So the cells read inline markup (header cells too), the header row and the delimiter row are required, and `enscribe lift` writes a bare table in this form. Write the long form shown here. The one-tag form `<table md | …>` reads the same rows the same way *except* where the tag's own rules reach them first: the tag ends at the first `>` in a cell, and the tag's escapes apply before the table's (a literal pipe in a cell is `\\|` there, not `\|`). This is the boundary of the short form for every tag whose content is not prose (see `notes/specs/shorthand-syntax.md`, "Opaque content with a bare `>` must use the long form").
 
 **CSV (or TSV).** The `<csv>` / `<tsv>` shorthands lower to `<table csv>` / `<table tsv>` and render today:
 
@@ -297,7 +297,9 @@ with explicit opt-in to override:
 
 - **Markdown tables** — a bare pipe table (`| a | b |`) or the same rows in
   `<table md>…</table>` — cells **always parse** as inline markup, in both
-  spellings. `+parse-text`, `-parse-text`, `parse-columns` and the
+  spellings. A header cell is an ordinary cell and parses the same way, so a
+  column heading can hold emphasis, code or math (`| $Z_{I,1}$ |`).
+  `+parse-text`, `-parse-text`, `parse-columns` and the
   document-wide default below are accepted on `<table md>` and change nothing.
 - **Data-format tables** (`<table csv>`, `<table json>`, …) — cells are
   **literal by default**, because data-format tables usually hold data that

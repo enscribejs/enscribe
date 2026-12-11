@@ -64,6 +64,8 @@ export const SAMPLES = {
   // Headers.
   'header markup of every kind': '| *h* | **b** `c` $m$ <b>t</b> |\n|---|---|\n| 1 | 2 |',
   'header cells that are tags':  '| <b>H</b> | <i \\| J> |\n|---|---|\n| 1 | 2 |',
+  'header ref and cite':         '| see <ref @tab:t> | <cite @k1 @k2> |\n|---|---|\n| 1 | 2 |',
+  'a note in a header cell':     '| H<note>in the header</note> | J |\n|---|---|\n| b<note>in the body</note> | c |',
   // Characters the one-tag form's own rules reach first (see PIPE_FORM_DIFFERS).
   'a sup and a sub shortcut':    H + '| x^{2} | H_{2}O |',
   'a greater-than in a cell':    H + '| a > b | c |',

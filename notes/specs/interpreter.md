@@ -317,7 +317,7 @@ does not depend on the spelling:
   reads it, as `mdast-util-gfm-table` does for a code span, so the escaped
   spelling is the same node as the tag written outside a table.
 - A tagged table must be a GFM table: a header row and a delimiter row.
-- Cells always read inline markup. `+parse-text`, `-parse-text`,
+- Cells always read inline markup, header cells included. `+parse-text`, `-parse-text`,
   `parse-columns` and `<config parse-data-tables>` are accepted on
   `<table md>` and change nothing: §3.5.5 never sees a Markdown table.
 - `-headers` is honoured where the cells are stamped: the first row becomes a
@@ -356,10 +356,14 @@ before the table reads the row (`shorthand-syntax.md`, "Opaque content with a
 bare `>` must use the long form"; `escape-rules-spec.md`). The serializer
 writes the long form.
 
-A Markdown table's header cells are still flattened to text (they are carried
-as `{ text }` cells), with the
-`enscribe:normalize-markdown:table-header-markup-loss` warning, in both
-spellings alike; column alignment is not carried.
+**A header cell is an ordinary cell.** The gate reads the header row with the
+function that reads a body row, so a header cell holds whatever a body cell
+can (emphasis, code, math, a tag, a link, a cross-reference, a footnote) and is
+carried on the same test: `{ text }` when it holds only text, `{ inline }` when
+it holds markup. Nothing is flattened and there is no warning. A footnote in a
+header cell is numbered before one in the body, the order of the document.
+Column alignment is not carried
+([#514](https://github.com/enscribejs/enscribe/issues/514)).
 
 **Drift guards at module load:** The normalize module asserts at load time
 that `getContentHandler('$')`, `getContentHandler('$$')`, and

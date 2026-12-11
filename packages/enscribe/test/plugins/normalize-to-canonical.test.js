@@ -355,19 +355,19 @@ export function run() {
     console.log('PASS: normalize-markdown: gfmTableToParsedCellsTag: body markup carried as {inline}, no warning');
   }
 
-  // --- header-cell markup → flattened to text + warning (the one residual loss) ---
+  // --- header-cell markup → { inline } carried like a body cell's, no warning (#478) ---
   {
     const tableNode = parseGfmTable('| **Bold** | Normal |\n| - | - |\n| 1 | 2 |');
     assert.ok(tableNode, 'table node found');
     const messages = [];
     const fakeFile = { message(msg) { messages.push(msg); } };
     const tag = gfmTableToParsedCellsTag(tableNode, fakeFile);
-    assert.deepEqual(tag._parsedCells.headers, [{ text: 'Bold' }, { text: 'Normal' }], 'header markup flattened to text');
-    assert.equal(messages.length, 1, 'exactly one warning for header markup loss');
-    assert.ok(/header-markup-loss/.test(String(messages[0].ruleId ?? messages[0].source ?? '')) ||
-      /HEADER cell contains inline markup/.test(String(messages[0].reason ?? messages[0])),
-      'warning names the header markup loss');
-    console.log('PASS: normalize-markdown: gfmTableToParsedCellsTag: header markup flattened + warned');
+    const [boldCell, plainCell] = tag._parsedCells.headers;
+    assert.ok(Array.isArray(boldCell.inline) && boldCell.inline.length > 0, 'a header cell with markup carries { inline }');
+    assert.ok(!('text' in boldCell), 'a marked-up header cell is not a { text } cell');
+    assert.deepEqual(plainCell, { text: 'Normal' }, 'a plain header cell stays { text }');
+    assert.equal(messages.length, 0, 'NO warning — header markup is kept, as body markup is');
+    console.log('PASS: normalize-markdown: gfmTableToParsedCellsTag: header markup carried as {inline}, no warning');
   }
 
   // --- single-column table → carrier with single-cell rows ---

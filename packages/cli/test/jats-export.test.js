@@ -908,6 +908,32 @@ function validateWithXmllint(fixtureName, jatsXml) {
   validateWithXmllint('doc74', jats);
 }
 
+// ─── A Markdown table's header cells → JATS (#478) ───────────────────────────
+
+{
+  // A header cell is an ordinary cell: the emitter writes a <th> the way it writes a <td>,
+  // so header markup exports as inline JATS, in both spellings alike. (It was flattened to
+  // text; a header cell that was only a tag exported as an empty <th>.)
+  const head = ['<meta type=article>', '  <title | Header cells>', '  <author | Test Author>', '</meta>', ''];
+  const rows = ['| *stressed* | $Z_{I,1}$ | <b>bold</b> | Plain |', '|---|---|---|---|', '| 1 | 2 | 3 | 4 |'];
+  const exported = (lines) => {
+    const proc = buildEnscribePipeline({ assetsDir: FIXTURES_DIR });
+    return enscribeToJats(proc.runSync(proc.parse([...head, ...lines, ''].join('\n'))));
+  };
+  const bare = exported(rows);
+  const tagged = exported(['<table md>', ...rows, '</table>']);
+  const table = (xml) => (xml.match(/<table>[\s\S]*?<\/table>/) ?? [null])[0];
+
+  check('header cells: emphasis → <th><italic>', bare.includes('<th><italic>stressed</italic></th>'));
+  check('header cells: math → <th><inline-formula>',
+    bare.includes('<th><inline-formula><tex-math><![CDATA[Z_{I,1}]]></tex-math></inline-formula></th>'));
+  check('header cells: a tag → <th><bold>', bare.includes('<th><bold>bold</bold></th>'));
+  check('header cells: a plain header cell is escaped text', bare.includes('<th>Plain</th>'));
+  check('header cells: the tagged table exports the same <table> as the bare one',
+    table(bare) !== null && table(tagged) === table(bare));
+  validateWithXmllint('header-cells', bare);
+}
+
 // ─── Integration: doc-56 import → re-export, cell content survives + DTD-valid (#105) ─
 
 {

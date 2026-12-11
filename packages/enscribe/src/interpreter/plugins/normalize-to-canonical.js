@@ -240,84 +240,42 @@ if (_tableHandler !== 'table') {
 // So what a row means does not depend on the spelling. In particular every `|` in a row is a
 // column boundary unless escaped, a tag's own pipe included (interpreter.md §3.1.5).
 //
-// Residual limitations (named, not silent):
-//   - Header cells are cells like any other (`_parsedCells.headers` is a row of them), but
-//     this reader still flattens a header cell to a `{ text }` cell — and warns about it.
+// Residual limitation (named, not silent):
 //   - Column alignment (`node.align`) is not rendered or carried as a field. (The delimiter
 //     row itself is in `content`, so `lift` keeps it.) Rendering it is a separate,
-//     output-adding follow-up.
-//
-// `extractCellText` (below) is kept: it flattens a cell's inline mdast to plain text, reused
-// for header cells and to classify a body cell as plain (`{ text }`) vs markup-bearing (`{ inline }`).
+//     output-adding follow-up (#514).
 
 /**
- * Extract plain text from inline mdast children of a tableCell.
- * Returns { text: string, hasMarkup: boolean }.
+ * The text of a table cell that holds only text, or `null` for a cell that holds markup.
  *
- * Handled inline types:
- *   text, inlineCode, inlineMath → .value (plain text)
- *   emphasis, strong, delete, link → recurse into .children
- *   image → .alt
- *   enscribeTag ($ / $$, normalized before table? No — the walk visits
- *     table first in DFS; cell children may still be inlineMath here) → .value
- *     treated as markup; warn and use .value if available.
- *   Anything else → mark as markup, skip.
+ * This is the one test that decides how a cell is carried. A cell of plain text is carried
+ * as `{ text }` (rendered as a text node with no position: byte-identical in the hast
+ * snapshots to a data table's string cell). Any other cell (emphasis, code, math, a link, an
+ * image, a tag) is carried as `{ inline }`, its nodes kept.
  *
- * Note: the normalization walk (walkNormalize) visits nodes in pre-order DFS.
- * A bare `table` at the top level is found before any `inlineMath` nodes that
- * may exist inside it. The entire `table` subtree is replaced at once, so the
- * cell children are raw remark-gfm nodes (inlineMath, not yet enscribeTag).
+ * @param {object[]} children - a tableCell's inline mdast children
+ * @returns {string|null}
  */
-function extractCellText(nodes, result) {
-  for (const node of nodes) {
-    switch (node.type) {
-      case 'text':
-        result.text += node.value ?? '';
-        break;
-      case 'inlineCode':
-        result.text += node.value ?? '';
-        result.hasMarkup = true;   // code markup lost (backticks dropped)
-        break;
-      case 'inlineMath':
-        result.text += node.value ?? '';
-        result.hasMarkup = true;   // LaTeX markup lost
-        break;
-      case 'emphasis':
-      case 'strong':
-      case 'delete':
-        result.hasMarkup = true;
-        if (node.children) extractCellText(node.children, result);
-        break;
-      case 'link':
-        result.hasMarkup = true;
-        if (node.children) extractCellText(node.children, result);
-        break;
-      case 'image':
-        result.text += node.alt ?? '';
-        result.hasMarkup = true;
-        break;
-      default:
-        // Unknown inline type — skip content, mark as markup lost.
-        result.hasMarkup = true;
-        break;
-    }
+function plainCellText(children) {
+  let text = '';
+  for (const child of children) {
+    if (child.type !== 'text') return null;
+    text += child.value ?? '';
   }
+  return text;
 }
 
 /**
  * The cells of a Markdown table, read off the `table` node remark-gfm produced — the ONE
  * place a pipe table's rows become `_parsedCells`, for both spellings.
  *
- * Cell classification (per body cell): `extractCellText` decides plain vs markup-bearing.
- *   - plain   → `{ text }`     (the cell's text, rendered as a text node with no position:
- *                               byte-identical in the hast snapshots to a string cell)
+ * Every cell is read the same way, in the header row as in a body row (`plainCellText`
+ * decides):
+ *   - plain   → `{ text }`     (the cell's text)
  *   - markup  → `{ inline }`   (the cell's inline children, normalized in place to canonical
  *                               inline mdast by the in-module gate — so refs/cites/math then
  *                               resolve in the mdast phase via the `_parsedCells`-descending walkers)
- *
- * The header row is a row of cells too, but every header cell is still flattened to a
- * `{ text }` cell; a header carrying markup is flattened AND warned about. Alignment is not
- * carried.
+ * So a header cell holds whatever a body cell can. Alignment is not carried.
  *
  * @param {object} table - remark-gfm table node
  * @param {object} file - unified VFile (may be a plain object with .message)
@@ -332,51 +290,32 @@ function extractCellText(nodes, result) {
  *   handler renders each as a flag row. See rowCellCountFlags.
  */
 function markdownTableCells(table, file, run, { hasHeaders = true, at = table } = {}) {
-  const rows = table.children ?? [];
-  if (rows.length === 0) return { headers: null, rows: [] };
+  const tableRows = table.children ?? [];
+  if (tableRows.length === 0) return { headers: null, rows: [] };
   // A table read from a tag's content is positioned in that content, so its warnings are
   // located at the tag; a bare table's rows have their own place in the document.
-  const flags = rowCellCountFlags(rows, file, { hasHeaders, locate: (row) => (at === table ? row : at) });
-  const withFlags = (cells) => (flags.length > 0 ? { ...cells, flags } : cells);
+  const flags = rowCellCountFlags(tableRows, file, { hasHeaders, locate: (row) => (at === table ? row : at) });
 
-  // A body cell: plain cells stay `{ text }`; markup-bearing cells normalize their inline
-  // children in place and carry them as `{ inline }`.
-  const bodyCell = (cell) => {
-    const r = { text: '', hasMarkup: false };
-    extractCellText(cell.children ?? [], r);
-    if (!r.hasMarkup) return { text: r.text };
+  // A plain cell stays `{ text }`; a cell that holds markup normalizes its inline children
+  // in place and carries them as `{ inline }`.
+  const readCell = (cell) => {
     const children = cell.children ?? [];
+    const text = plainCellText(children);
+    if (text !== null) return { text };
     // Same merged pair as the main walk (wave-1): pre-merge, the standalone promotion
     // walk reached these cell interiors through the raw mdast table's children BEFORE
     // this lift ran; with promotion riding the rule walk, the sub-walk must carry it.
     walkNormalize(children, needsGateVisit, (n) => promoteThenNormalize(n, file, run));
     return { inline: children };
   };
-  const bodyRow = (row) => (row.children ?? []).map(bodyCell);
-
-  if (!hasHeaders) return withFlags({ headers: null, rows: rows.map(bodyRow) });
-
-  // Header row (always the first row of a GFM table) → `{ text }` cells. Warn on any header
-  // markup, so the one residual flatten is named, not silent.
-  let headerMarkup = false;
-  const headers = (rows[0].children ?? []).map((cell) => {
-    const r = { text: '', hasMarkup: false };
-    extractCellText(cell.children ?? [], r);
-    if (r.hasMarkup) headerMarkup = true;
-    return { text: r.text };
-  });
-
-  if (headerMarkup && file && typeof file.message === 'function') {
-    file.message(
-      'GFM table HEADER cell contains inline markup (emphasis, links, math, etc.) — ' +
-      'header cells render as plain text, so the markup is flattened. ' +
-      'Move it into a body cell to preserve it.',
-      at,
-      'enscribe:normalize-markdown:table-header-markup-loss',
-    );
-  }
-
-  return withFlags({ headers, rows: rows.slice(1).map(bodyRow) });
+  // Rows in the order of the document: the header row (always the first row of a GFM
+  // table), then the body rows.
+  const cells = tableRows.map((row) => (row.children ?? []).map(readCell));
+  // `-headers`: the table has no header row, so its first row is a body row.
+  const carried = hasHeaders
+    ? { headers: cells[0], rows: cells.slice(1) }
+    : { headers: null, rows: cells };
+  return flags.length > 0 ? { ...carried, flags } : carried;
 }
 
 /**
@@ -1065,8 +1004,7 @@ const NORMALIZATIONS = [
   //
   // This supersedes the original AUD-20 "Option A" (serialize → pipe-string → re-parse),
   // which flattened inline markup in cells (#280). Carrying the parsed cells preserves
-  // body-cell markup; the only residual flatten is header-cell markup (the headers model
-  // is text-only), which is warned about.
+  // the markup of every cell, header cells included (#478).
   {
     predicate: (node) => node.type === 'table',
     normalize: (node, file, run) => gfmTableToParsedCellsTag(node, file, run),

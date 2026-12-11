@@ -35,17 +35,15 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { liftToCanonicalMdast, buildEnscribePipeline, hasMasterSrcEntries } from '@enscribejs/enscribe';
 import { serializeCanonical, SERIALIZER_TARGETS } from '../src/serialize-canonical.js';
 import { renderArticleDocument } from '../src/render-document.js';
+// The CLI commands, by the name the registry uses, and the serializer target each one runs:
+// the command line's own table, the one its commands read. run_tests checks that it names
+// every target the serializer has, so a target added there cannot go unguarded.
 import { COMMAND_TARGETS as TARGETS } from '../src/cli.js';
 import { CLASSES, KNOWN_FAILURES } from './register-roundtrip.known-failures.js';
 
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 
 const CORPUS_ROOTS = ['packages/enscribe/test/fixtures', 'packages/cli/test/fixtures', 'docs-source', 'examples'];
-
-// The CLI commands, by the name the registry uses, and the serializer target each one runs:
-// the command line's own table (COMMAND_TARGETS in ../src/cli.js), the one its commands read.
-// run_tests checks it names every target the serializer has, so a target added there cannot
-// go unguarded.
 
 /** How a result says the serializer or the renderer threw (see brokenLaws' caller). */
 const THREW = 'threw';

@@ -19,7 +19,7 @@ import { writeFileSync, mkdtempSync, rmSync, readFileSync, mkdirSync, readdirSyn
 import { tmpdir } from 'node:os';
 import { VFile } from 'vfile';
 import { buildEnscribePipeline } from '@enscribejs/enscribe';
-import { run } from '../src/cli.js';
+import { run, COMMAND_TARGETS } from '../src/cli.js';
 import { createDiagnostics, diagnosticsScript, messageKind } from '../src/diagnostics.js';
 import { importJats } from '../src/jats-import/index.js';
 import { serializeCanonical } from '../src/serialize-canonical.js';
@@ -41,8 +41,9 @@ function invoke(argv) {
   return { code, out: out.text, err: err.text };
 }
 
-// The commands that rewrite a document's source (#489), as argv.
-const REWRITE_COMMANDS = [['lift'], ['lower'], ['lower', '--markdown']];
+// The commands that rewrite a document's source (#489), as argv: the command line's own
+// table, so a command added there is run here.
+const REWRITE_COMMANDS = Object.keys(COMMAND_TARGETS).map((typed) => typed.split(' '));
 
 /**
  * Run a rewrite command on `path` four ways — plain, with --quiet, and to an -o file with and
@@ -57,9 +58,11 @@ function runBothWays(argv, path, dir) {
   assert.equal(quiet.code, 0, `${name} --quiet: exits 0`);
   assert.equal(quiet.err, '', `${name} --quiet: nothing on the terminal`);
   assert.equal(quiet.out, plain.out, `${name} --quiet: standard output is the same bytes`);
-  const toFile = join(dir, 'plain.out.emd'), toFileQuiet = join(dir, 'quiet.out.emd');
-  invoke([...argv, path, '-o', toFile]);
-  invoke([...argv, '--quiet', path, '-o', toFileQuiet]);
+  // Two files of this run's own: a file left by another run must not stand in for a failed write.
+  const stem = join(dir, `${argv.join('')}.${basename(path)}`);
+  const toFile = `${stem}.plain.out`, toFileQuiet = `${stem}.quiet.out`;
+  assert.equal(invoke([...argv, path, '-o', toFile]).code, 0, `${name} -o: exits 0`);
+  assert.equal(invoke([...argv, '--quiet', path, '-o', toFileQuiet]).code, 0, `${name} --quiet -o: exits 0`);
   assert.equal(readFileSync(toFile, 'utf8'), plain.out, `${name}: the -o file holds what standard output would`);
   assert.equal(readFileSync(toFileQuiet, 'utf8'), plain.out, `${name} --quiet: the -o file is the same bytes`);
   return plain;
@@ -250,7 +253,8 @@ export async function run_tests() {
         const name = argv.join(' ');
         const { out, err } = runBothWays(argv, linkref, dir);
         assert.equal(out, WRITTEN, `${name}: standard output is what the serializer writes, marker included`);
-        assert.ok(err.includes('linkref.emd'), `${name}: channel 1 names the file: ${err}`);
+        const named = err.indexOf('linkref.emd');
+        assert.ok(named !== -1 && named < err.indexOf('no source form'), `${name}: channel 1 names the file, ahead of its messages: ${err}`);
         assert.ok(err.includes('no source form for a "linkReference" node'), `${name}: channel 1 names the node type: ${err}`);
         assert.ok(err.includes('1:7-1:19'), `${name}: channel 1 carries the node's own position (its line): ${err}`);
         assert.ok(err.includes('diagnostics summary — 1 message in 1 file') && err.includes('1 × serializer:no-source-form'),

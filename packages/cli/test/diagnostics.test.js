@@ -14,7 +14,7 @@
 
 import assert from 'node:assert';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { dirname, join } from 'node:path';
+import { dirname, join, basename } from 'node:path';
 import { writeFileSync, mkdtempSync, rmSync, readFileSync, mkdirSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { VFile } from 'vfile';
@@ -256,6 +256,39 @@ export async function run_tests() {
         assert.equal(invoke([...argv, CLEAN]).err, '', `${name}: a run with nothing to report is silent`);
       }
       console.log('PASS: diagnostics — lift / lower: a node with no source form reaches channels 1+2; --quiet changes the terminal only');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
+
+  // Event 2 — the document's strict mode does not read the register that was asked for.
+  {
+    const dir = mkdtempSync(join(tmpdir(), 'enscribe-rewrite-'));
+    try {
+      const strictDoc = (mode) => {
+        const path = join(dir, `strict-${mode}.emd`);
+        writeFileSync(path, `<config strict-mode=${mode} />\n\n<section | Title>\n\nSome <b | bold> text.\n`, 'utf8');
+        return path;
+      };
+      const canonical = strictDoc('canonical'), sigil = strictDoc('sigil');
+      const swaps = [ // [command, document, the facts the message names, the command that writes the same bytes]
+        [['lower', '--markdown'], canonical, 'strict-mode=canonical: this document does not read the "markdown" register, so the output is written in the "canonical" register', ['lift']],
+        [['lower'], canonical, 'strict-mode=canonical: this document does not read the "shorthand" register, so the output is written in the "canonical" register', ['lift']],
+        [['lower', '--markdown'], sigil, 'strict-mode=sigil: this document does not read the "markdown" register, so the output is written in the "shorthand" register', ['lower']],
+      ];
+      for (const [argv, path, text, sameAs] of swaps) {
+        const name = `${argv.join(' ')} on ${basename(path)}`;
+        const { out, err } = runBothWays(argv, path, dir);
+        assert.equal(out, invoke([...sameAs, '--quiet', path]).out, `${name}: writes what '${sameAs.join(' ')}' writes`);
+        assert.ok(err.includes(text), `${name}: channel 1 says which register was not read and which was written: ${err}`);
+        assert.ok(err.includes('diagnostics summary — 1 message in 1 file') && err.includes('1 × serializer:register-not-read'),
+          `${name}: channel 2 counts the one message under its rule: ${err}`);
+      }
+      // Nothing to say ⇒ nothing said: the register asked for is one the document reads.
+      for (const [argv, path] of [[['lift'], canonical], [['lift'], sigil], [['lower'], sigil]]) {
+        assert.equal(invoke([...argv, path]).err, '', `${argv.join(' ')} on ${basename(path)}: the register asked for is read, so the run is silent`);
+      }
+      console.log('PASS: diagnostics — lower: a register the document does not read is reported with what was written in its place');
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

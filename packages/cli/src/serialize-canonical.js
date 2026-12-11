@@ -45,6 +45,8 @@
 // WHAT IT HAS TO REPORT it hands to its caller as a fact, through an optional callback on
 // its options (notes/specs/delivery-modes.md §Diagnostics, "Commands that write source"):
 //   - onNoSourceForm(node): a marker was written where `node` stood (noSourceForm).
+//   - onRegisterNotRead({ asked, written, strictMode }): the document's strict mode does not
+//     read the target that was asked for, so a longer one is written (shortestRegisterRead).
 // It builds no message and knows no file and no channel. The caller owns those: the
 // importers' onDropped pattern, and the command line's one writer (writeSource, cli.js).
 
@@ -85,11 +87,16 @@ let ON_NO_SOURCE_FORM;
  * Serialize a tree (Root) to Enscribe source.
  * @param {import('mdast').Root} tree
  * @param {{ target?: 'canonical'|'shorthand'|'markdown',
- *           onNoSourceForm?: (node: object) => void }} [opts]
+ *           onNoSourceForm?: (node: object) => void,
+ *           onRegisterNotRead?: (swap: { asked: string, written: string, strictMode: string }) => void }} [opts]
  *   onNoSourceForm: called once for each node written as a marker, with the node.
+ *   onRegisterNotRead: called once, before anything is written, when the target written is
+ *   not the one asked for.
  */
-export function serializeCanonical(tree, { target = 'canonical', onNoSourceForm } = {}) {
-  TARGET = shortestRegisterRead(target, detectStrictMode(tree));
+export function serializeCanonical(tree, { target = 'canonical', onNoSourceForm, onRegisterNotRead } = {}) {
+  const strictMode = detectStrictMode(tree);
+  TARGET = shortestRegisterRead(target, strictMode);
+  if (TARGET !== target) onRegisterNotRead?.({ asked: target, written: TARGET, strictMode });
   ON_NO_SOURCE_FORM = onNoSourceForm;
   try {
     const body = serializeBlocks(tree.children ?? []);

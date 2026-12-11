@@ -515,6 +515,11 @@ function writeSource(tree, file, target) {
     onNoSourceForm: (node) => file.message(
       `no source form for a "${node.type}" node: a marker was written in its place, and the node's text is not in the output`,
       node.position, 'serializer:no-source-form'),
+    // No position: the serializer knows the document's strict mode, not the <config> node
+    // that set it. The message names the file and the mode.
+    onRegisterNotRead: ({ asked, written, strictMode }) => file.message(
+      `strict-mode=${strictMode}: this document does not read the "${asked}" register, so the output is written in the "${written}" register (a shorter form would be literal text here)`,
+      undefined, 'serializer:register-not-read'),
   });
 }
 

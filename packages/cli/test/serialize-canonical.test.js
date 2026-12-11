@@ -262,6 +262,23 @@ function theMarkerIsHandedToTheCaller() {
   }
 }
 
+// onRegisterNotRead({ asked, written, strictMode }): once, when the document's strict mode
+// does not read the target that was asked for, and a longer one is written in its place.
+function theRegisterSwapIsHandedToTheCaller() {
+  // Strict mode → the target asked for → what is written in its place. Absent: no swap.
+  const SWAPS = { off: {}, sigil: { markdown: 'shorthand' }, canonical: { shorthand: 'canonical', markdown: 'canonical' } };
+  for (const [strictMode, swaps] of Object.entries(SWAPS)) {
+    for (const target of TARGETS) {
+      const source = `<config strict-mode=${strictMode} />\n\n<section | A title>\n\nSome <b | bold> text.\n`;
+      const seen = [];
+      const written = serializeCanonical(liftToCanonicalMdast(source), { target, onRegisterNotRead: (event) => seen.push(event) });
+      assert.equal(written, serializeCanonical(liftToCanonicalMdast(source), { target }), `a listener changes nothing that is written (strict-mode=${strictMode}, target ${target})`);
+      assert.deepStrictEqual(seen, swaps[target] ? [{ asked: target, written: swaps[target], strictMode }] : [],
+        `strict-mode=${strictMode}, target ${target}: ${swaps[target] ? 'the swap is handed out once, with its facts' : 'no swap, so no call'}`);
+    }
+  }
+}
+
 // A listener belongs to one call. It is gone when that call ends — also when the call
 // throws — so a later write can never report to an earlier call's listener. (The listener is
 // held for the length of the call the way the target is; inlineToCanonicalSource, which the
@@ -464,6 +481,8 @@ export function run_tests() {
   console.log('PASS: each marker is handed to the caller with its node, and the same bytes are written');
   aListenerDoesNotOutliveItsCall();
   console.log('PASS: a listener is gone when its call ends, also when the call throws');
+  theRegisterSwapIsHandedToTheCaller();
+  console.log('PASS: a register the document does not read is handed to the caller with what was written (3 strict modes × 3 targets)');
   contentHoldingABlockTakesTheLongForm();
   console.log('PASS: tag content that holds a block is written in the long form');
   errorNodesKeepTheirSource();

@@ -1,0 +1,7 @@
+\makeatletter
+\def\zag#1{\@ifnextchar\bgroup{P{#1}}{\@ifnextchar\zag{Q{#1}}{R}}}
+\def\@munch\halt{\@ifnextchar\zag{\halt S}{T}}
+\makeatother
+\begin{document}
+y
+\end{document}

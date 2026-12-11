@@ -17,23 +17,17 @@
 // The guard reads the trees through the helpers exported here, so what a stored tree is, and
 // how one is made, is stated once.
 import { createHash } from 'node:crypto';
-import { execFileSync } from 'node:child_process';
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { runPandoc, detectFormat } from '../src/pandoc-import.js';
+import { runPandoc, detectFormat, pandocVersion } from '../src/pandoc-import.js';
+
+// The version of the Pandoc on this machine (`3.6.3`), or null when there is none: read by the
+// importer's one call to Pandoc (#538), and passed on to the guard.
+export { pandocVersion };
 
 export const TREE_SUFFIX = '.pandoc.json';
 export const FIXTURES_DIR = join(dirname(fileURLToPath(import.meta.url)), 'fixtures');
-
-/** The version of the Pandoc on this machine (`3.6.3`), or null when there is none. */
-export function pandocVersion() {
-  try {
-    return execFileSync('pandoc', ['--version'], { encoding: 'utf8' }).split('\n')[0].split(' ')[1];
-  } catch {
-    return null;
-  }
-}
 
 export function sourceSha256(source) {
   return createHash('sha256').update(readFileSync(source)).digest('hex');

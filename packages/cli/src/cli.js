@@ -33,7 +33,7 @@ import { buildStaticWebsite } from './static-website.js';
 import { enscribeToJats } from './jats-export/index.js';
 import { importJats } from './jats-import/index.js';
 import { serializeCanonical } from './serialize-canonical.js';
-import { detectFormat, runPandoc, findBibtex, convertPandoc, PandocMissingError } from './pandoc-import.js';
+import { detectFormat, runPandoc, findBibtex, convertPandoc, PANDOC_LIMITS } from './pandoc-import.js';
 
 const require = createRequire(import.meta.url);
 const PKG = require('../package.json');
@@ -139,9 +139,9 @@ Options:
   --embed              Self-contained HTML (default; ignored with --emd)
   --no-embed           Link assets externally
   --pandoc-time <seconds>
-                       Stop Pandoc after this many seconds (default 120)
+                       Stop Pandoc after this many seconds (default ${PANDOC_LIMITS.seconds})
   --pandoc-memory <size>
-                       Pandoc's memory limit, e.g. 512m or 4g (default 2g)
+                       Pandoc's memory limit, e.g. 512m or 4g (default ${PANDOC_LIMITS.memory})
   --quiet              Suppress warnings (Pandoc's own, and unmapped pandoc nodes)
   -h, --help           Show this help
 
@@ -356,6 +356,18 @@ function parseCommandArgs(args) {
       if (opts.from == null) throw new CliError('--from needs a format (e.g. latex, markdown, docx)');
     } else if (a.startsWith('--from=')) {
       opts.from = a.slice('--from='.length);
+    } else if (a === '--pandoc-time' || a.startsWith('--pandoc-time=')) {
+      // #538: the limits of the call to Pandoc (interchange.md, "The call to Pandoc"), for one run.
+      const v = a.startsWith('--pandoc-time=') ? a.slice('--pandoc-time='.length) : args[++i];
+      if (v == null) throw new CliError('--pandoc-time needs a number of seconds');
+      if (!/^[1-9]\d*$/.test(v)) throw new CliError(`--pandoc-time takes a whole number of seconds (got ${v})`);
+      opts.pandocTime = Number(v);
+    } else if (a === '--pandoc-memory' || a.startsWith('--pandoc-memory=')) {
+      // A size as Pandoc's runtime reads it (+RTS -M<size>): a whole number and k, m or g.
+      const v = a.startsWith('--pandoc-memory=') ? a.slice('--pandoc-memory='.length) : args[++i];
+      if (v == null) throw new CliError('--pandoc-memory needs a size (e.g. 512m, 4g)');
+      if (!/^[1-9]\d*[kmgKMG]$/.test(v)) throw new CliError(`--pandoc-memory takes a size such as 512m or 4g (got ${v})`);
+      opts.pandocMemory = v;
     } else if (a.startsWith('-')) throw new CliError(`unknown option: ${a}`);
     else if (opts.input == null) opts.input = a;
     else throw new CliError(`unexpected argument: ${a}`);
@@ -596,12 +608,14 @@ function doImportJats(opts, diag) {
 function doImport(opts, diag) {
   if (!opts.input) throw new CliError('no input file given (a .tex / .qmd / .docx / … to import)');
   if (!existsSync(opts.input)) throw new CliError(`input file not found: ${opts.input}`);
+  // #538: the limits of the call to Pandoc for this run (the flags, else the defaults).
+  const limits = { seconds: opts.pandocTime ?? PANDOC_LIMITS.seconds, memory: opts.pandocMemory ?? PANDOC_LIMITS.memory };
   let ast;
   try {
-    ast = runPandoc(opts.input, detectFormat(opts.input, opts.from));
+    ast = runPandoc(opts.input, detectFormat(opts.input, opts.from), { limits });
   } catch (e) {
-    // pandoc-missing, unknown-format, or a pandoc run error → a clean CLI message.
-    throw new CliError(e instanceof PandocMissingError ? e.message : `pandoc import failed: ${e.message}`);
+    // No Pandoc, a format it cannot tell, Pandoc stopped, or a limit: each error is its own one line.
+    throw new CliError(e.message);
   }
   // #402/#412: the vfile exists before bibliography resolution and conversion — an
   // explicitly named bibliography that cannot be read, and every unmapped pandoc node,

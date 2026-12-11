@@ -1,7 +1,8 @@
 // Pandoc bridge for `enscribe import` (LaTeX / Quarto / DOCX / …).
 //
-// Enscribe shells out to pandoc to read the input into pandoc's JSON AST
-// (`pandoc <in> -f <fmt> -t json`), then `convertPandoc` maps that AST to an
+// Enscribe shells out to pandoc to read the input into pandoc's JSON AST, through the
+// one call below (`runPandoc`: in the input's folder, under a time and a memory limit,
+// #538), then `convertPandoc` maps that AST to an
 // Enscribe mdast tree — the same shape the `jats-import` module produces, ready
 // for the interpreter pipeline (→ HTML) or the canonical serializer (→ .emd).
 //
@@ -14,7 +15,7 @@
 // \label/\ref cross-references structurally, so those arrive as plain links or
 // text (a documented limitation), not Enscribe `<ref>`s.
 
-import { execFileSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { dirname, join, extname, basename, resolve, isAbsolute } from 'node:path';
 import { makeTag, makeOpaqueTag } from '@enscribejs/enscribe/core/tag';
@@ -33,10 +34,118 @@ const EXT_TO_FORMAT = {
   '.ipynb': 'ipynb', '.typ': 'typst', '.rtf': 'rtf',
 };
 
-/** True when pandoc is callable on PATH. */
+/**
+ * The limits every run of Pandoc is under, unless the caller gives others (`enscribe import
+ * --pandoc-time <seconds> --pandoc-memory <size>`). The memory is Pandoc's heap, in the form
+ * Pandoc's runtime reads (`+RTS -M2g`); its process holds about 1.4 times that when it stops.
+ */
+export const PANDOC_LIMITS = Object.freeze({ seconds: 120, memory: '2g' });
+
+/** Pandoc's tree of a long document is large; Node's own default for captured output is 1 MB. */
+const MAX_OUTPUT = 256 * 1024 * 1024;
+
+/** The status GHC's runtime exits with when Pandoc's heap reaches its limit (`+RTS -M`). */
+const EXIT_HEAP_EXHAUSTED = 251;
+
+/**
+ * THE one place in the repository that starts Pandoc (#538; interchange.md, "The call to Pandoc").
+ * Every run is bounded twice:
+ *   - memory: the limit goes to Pandoc's own runtime on its command line. Never through GHCRTS: a
+ *     Pandoc built without runtime options ignores GHCRTS with a warning and reads on with no limit,
+ *     but refuses `+RTS -M` and stops, so on the command line the call fails closed;
+ *   - time: Node ends Pandoc with SIGKILL at the limit, and returns only once it has exited.
+ * stdin is closed, so Pandoc never waits on a terminal. stdout and stderr are captured: nothing
+ * Pandoc says reaches the terminal except through the caller.
+ */
+function startPandoc(args, { cwd, limits }) {
+  return spawnSync('pandoc', ['+RTS', `-M${limits.memory}`, '-RTS', ...args], {
+    cwd,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+    timeout: limits.seconds * 1000,
+    killSignal: 'SIGKILL',
+    maxBuffer: MAX_OUTPUT,
+  });
+}
+
+/** How a run that did not succeed ended (`{ ending, limit? }`), or null when it succeeded. */
+function endingOf(run) {
+  if (run.error?.code === 'ETIMEDOUT') return { ending: 'limit', limit: 'time' };
+  if (run.status === EXIT_HEAP_EXHAUSTED) return { ending: 'limit', limit: 'memory' };
+  if (run.error || run.status !== 0) return { ending: 'stopped' };
+  return null;
+}
+
+// Pandoc prints each of its messages as one stderr line, `[WARNING] <text>` (the level in brackets).
+const MESSAGE_LINE = /^\[([A-Z]+)\] (.*)$/;
+
+/**
+ * Pandoc's stderr, read: its messages, and (when the run failed) its error on one line. Pandoc prints
+ * its error last, with no level in brackets, so on a failed run every other line is the error. Under a
+ * parser error Pandoc copies the source line and points at the column with a caret; its first line
+ * already names the line and column, so those two are left out. On a run that succeeded, a line with
+ * no level continues the message above it.
+ */
+function readStderr(stderr, failed) {
+  const messages = [];
+  const error = [];
+  for (const line of String(stderr ?? '').split(/\r?\n/)) {
+    if (line.trim() === '') continue;
+    const m = MESSAGE_LINE.exec(line);
+    if (m) messages.push({ level: m[1], text: m[2] });
+    else if (failed) error.push(line.trim());
+    else if (messages.length > 0) messages[messages.length - 1].text += ` ${line.trim()}`;
+    else messages.push({ level: 'WARNING', text: line.trim() });
+  }
+  const caret = error.length >= 2 && /^\^$/.test(error[error.length - 1]);
+  return { messages, error: (caret ? error.slice(0, -2) : error).join(' ').replace(/\.$/, '') };
+}
+
+/** Why a failed run stopped, in Pandoc's words when it gave any. */
+function reasonOf(run, error) {
+  return error || run.error?.code || (run.signal ? `it was ended by ${run.signal}` : `exit status ${run.status}`);
+}
+
+/**
+ * Pandoc stopped, or did not finish. `ending` is 'stopped' or 'limit'; `limit` is 'time' or
+ * 'memory'. The message is the one line `enscribe import` prints (interchange.md states it).
+ */
+export class PandocError extends Error {
+  constructor(message, { ending, limit }) {
+    super(message);
+    this.name = 'PandocError';
+    this.ending = ending;
+    if (limit) this.limit = limit;
+  }
+}
+
+const LIMIT_ADVICE = 'Pandoc reads some inputs without end; in LaTeX, a macro that names itself after \\@ifnextchar is one. Simplify such a definition, or raise the limit.';
+
+/** The one line for a read that did not succeed. */
+function readFailure(input, end, reason, limits) {
+  if (end.limit === 'memory') return `Pandoc did not finish reading ${input}: it reached its memory limit (--pandoc-memory ${limits.memory}) and was stopped. ${LIMIT_ADVICE}`;
+  if (end.limit === 'time') return `Pandoc did not finish reading ${input}: it ran for its time limit (--pandoc-time ${limits.seconds}) and was stopped. ${LIMIT_ADVICE}`;
+  return `Pandoc could not read ${input}: ${reason}. Change the source there, or try a newer Pandoc.`;
+}
+
+// A caller with no sink for Pandoc's messages (make-pandoc-trees.mjs) still sees them.
+const messagesToConsole = ({ level, text }) => console.warn(`[pandoc-import] Pandoc ${level.toLowerCase()}: ${text}`);
+
+/**
+ * The version of the Pandoc on PATH (`3.6.3`), or null when there is none. Read through the one
+ * place, under the same limits, so a check on the version has nothing else to call.
+ */
+export function pandocVersion(limits = PANDOC_LIMITS) {
+  const run = startPandoc(['--version'], { limits });
+  if (run.error?.code === 'ENOENT') return null;
+  const end = endingOf(run);
+  if (end) throw new PandocError(`Pandoc did not report its version: ${reasonOf(run, readStderr(run.stderr, true).error)}`, end);
+  return run.stdout.split('\n')[0].split(' ')[1];
+}
+
+/** True when Pandoc is on PATH. */
 export function hasPandoc() {
-  try { execFileSync('pandoc', ['--version'], { stdio: 'ignore' }); return true; }
-  catch { return false; }
+  return pandocVersion() !== null;
 }
 
 export class PandocMissingError extends Error {
@@ -64,14 +173,25 @@ export function detectFormat(inputPath, override) {
   return fmt;
 }
 
-/** Run pandoc and return the parsed JSON AST. Throws PandocMissingError if absent. */
-export function runPandoc(inputPath, fromFormat) {
-  if (!hasPandoc()) throw new PandocMissingError();
-  const out = execFileSync('pandoc', [inputPath, '-f', fromFormat, '-t', 'json'], {
-    encoding: 'utf8',
-    maxBuffer: 256 * 1024 * 1024,
-  });
-  return JSON.parse(out);
+/**
+ * Read `inputPath` with Pandoc's reader `fromFormat`, and return Pandoc's tree (its JSON AST).
+ *
+ * Pandoc runs in the input's folder, as LaTeX does, so `\input`, `\include` and a local `.sty`
+ * resolve as the author's LaTeX resolves them; the file is named after `--`, so a name that starts
+ * with `-` is never read as an option. Each message Pandoc gives goes to `onMessage({ level, text })`,
+ * however the run ends.
+ *
+ * Throws PandocMissingError when there is no Pandoc (known from this run's own failure to start), and
+ * PandocError when Pandoc stopped (`ending: 'stopped'`) or reached a limit (`ending: 'limit'`).
+ */
+export function runPandoc(inputPath, fromFormat, { limits = PANDOC_LIMITS, onMessage = messagesToConsole } = {}) {
+  const run = startPandoc(['-f', fromFormat, '-t', 'json', '--', basename(inputPath)], { cwd: dirname(resolve(inputPath)), limits });
+  if (run.error?.code === 'ENOENT') throw new PandocMissingError();
+  const end = endingOf(run);
+  const { messages, error } = readStderr(run.stderr, end !== null);
+  for (const message of messages) onMessage(message);
+  if (end) throw new PandocError(readFailure(inputPath, end, reasonOf(run, error), limits), end);
+  return JSON.parse(run.stdout);
 }
 
 /**

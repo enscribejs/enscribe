@@ -1,0 +1,157 @@
+// The call to Pandoc (#538): notes/specs/interchange.md, "The call to Pandoc".
+//
+// One function in src/pandoc-import.js starts Pandoc, always under a time and a memory limit, in
+// the input's folder, and Pandoc's warnings reach the run's report. These cases hold that:
+//
+//   one place     no other line in the repository starts Pandoc, and that one passes the memory
+//                 limit on Pandoc's command line (needs no Pandoc);
+//   flags         --pandoc-time and --pandoc-memory refuse a bad value with one line (needs no Pandoc);
+//   memory        a looping input under small limits ends inside them with one line: the memory
+//                 limit on a Pandoc that hits it, Pandoc's own report on one that catches the loop;
+//   time          an input that loops slowly ends at the time limit, with one line;
+//   unreadable    a document Pandoc cannot read: one line, Pandoc's reason in it once;
+//   folder        `\input{sections/intro}` resolves against the input's folder, not this process's;
+//
+// Each case drives `enscribe import` in process (run(), as cli.test.js does). The inputs are under
+// test/pandoc-call/, not test/fixtures/: the import guard asks every importable file under
+// fixtures/ for a stored Pandoc tree, and a looping input cannot have one.
+//
+// Every case runs, and the failures are reported together, so a red run shows each case's state.
+// With no Pandoc on PATH the cases that need it are skipped, and one line says how many.
+import assert from 'node:assert';
+import { fileURLToPath } from 'node:url';
+import { dirname, join, relative, sep } from 'node:path';
+import { readdirSync, readFileSync } from 'node:fs';
+import { run } from '../src/cli.js';
+import * as pandocImport from '../src/pandoc-import.js';
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const INPUTS = join(__dirname, 'pandoc-call');
+const REPO_ROOT = join(__dirname, '..', '..', '..');
+
+function sink() {
+  return { text: '', write(s) { this.text += s; return true; } };
+}
+
+/** `enscribe <argv>` in process: exit code, stdout, stderr's non-empty lines, seconds taken. */
+function invoke(argv) {
+  const out = sink(), err = sink();
+  const t0 = Date.now();
+  const code = run(argv, { stdout: out, stderr: err });
+  return { code, out: out.text, err: err.text, lines: err.text.split('\n').filter((l) => l.trim() !== ''), secs: (Date.now() - t0) / 1000 };
+}
+
+// The two failures' lines, as interchange.md states them.
+const LIMIT_TAIL = 'and was stopped. Pandoc reads some inputs without end; in LaTeX, a macro that names itself after \\@ifnextchar is one. Simplify such a definition, or raise the limit.';
+const memoryLine = (input, size) => `enscribe: Pandoc did not finish reading ${input}: it reached its memory limit (--pandoc-memory ${size}) ${LIMIT_TAIL}`;
+const timeLine = (input, seconds) => `enscribe: Pandoc did not finish reading ${input}: it ran for its time limit (--pandoc-time ${seconds}) ${LIMIT_TAIL}`;
+const STOPPED_TAIL = '. Change the source there, or try a newer Pandoc.';
+const stoppedPrefix = (input) => `enscribe: Pandoc could not read ${input}: `;
+
+/** One line, and it is a limit's line or Pandoc's own report of the loop. Returns which. */
+function endedInsideLimits(r, input, limitLine) {
+  assert.equal(r.code, 1, `exits 1 (got ${r.code}); stderr:\n${r.err}`);
+  assert.equal(r.out, '', 'writes nothing to stdout');
+  assert.equal(r.lines.length, 1, `exactly one line on stderr (got ${r.lines.length}):\n${r.err}`);
+  const [line] = r.lines;
+  if (line === limitLine) return 'the limit';
+  assert.ok(line.startsWith(stoppedPrefix(input)) && line.endsWith(STOPPED_TAIL) && /loop/i.test(line),
+    `the line is the limit's, or Pandoc reporting the loop itself; got:\n${line}`);
+  return 'Pandoc reporting the loop';
+}
+
+// Not searched: dependencies, git and editor folders, the notes' archived bundles, and build output.
+const NOT_SOURCE = new Set(['node_modules', 'notes', 'site', 'dist']);
+
+/** Every JavaScript source file under `dir`, except bundles and the folders above. */
+function sourceFiles(dir) {
+  const out = [];
+  for (const e of readdirSync(dir, { withFileTypes: true })) {
+    if (NOT_SOURCE.has(e.name) || e.name.startsWith('.')) continue;
+    const p = join(dir, e.name);
+    if (e.isDirectory()) out.push(...sourceFiles(p));
+    else if (/\.(c|m)?js$/.test(e.name) && !e.name.endsWith('.global.js')) out.push(p);
+  }
+  return out;
+}
+
+export function run_tests() {
+  const version = pandocImport.pandocVersion?.() ?? (pandocImport.hasPandoc() ? 'unknown version' : null);
+  const failures = [];
+  const passed = [];
+  let skipped = 0;
+  const check = (name, needsPandoc, body) => {
+    if (needsPandoc && !version) { skipped++; return; }
+    try {
+      const note = body();
+      passed.push(note ? `${name} (${note})` : name);
+    } catch (e) {
+      failures.push(`${name}: ${e?.message ?? e}`);
+    }
+  };
+
+  check('one place starts Pandoc, with the memory limit on its command line', false, () => {
+    const starts = [];
+    for (const file of sourceFiles(REPO_ROOT)) {
+      const src = readFileSync(file, 'utf8');
+      for (const m of src.matchAll(/\b(?:spawnSync|spawn|execFileSync|execFile|execSync|exec)\(\s*(['"`])pandoc\b[^\n]*/g)) {
+        starts.push({ file: relative(REPO_ROOT, file).split(sep).join('/'), call: m[0] });
+      }
+    }
+    assert.equal(starts.length, 1, `exactly one line starts Pandoc; found ${starts.length}:\n${starts.map((s) => `  ${s.file}: ${s.call}`).join('\n')}`);
+    assert.equal(starts[0].file, 'packages/cli/src/pandoc-import.js', `the one start is in pandoc-import.js (got ${starts[0].file})`);
+    assert.match(starts[0].call, /\[\s*'\+RTS',\s*`-M\$\{/, `the one start passes +RTS -M<memory> first: ${starts[0].call}`);
+  });
+
+  check('a bad limit is refused with one line', false, () => {
+    const time = invoke(['import', join(INPUTS, 'unreadable.tex'), '--pandoc-time', '2x']);
+    assert.equal(time.code, 1);
+    assert.deepEqual(time.lines, ['enscribe: --pandoc-time takes a whole number of seconds (got 2x)']);
+    const memory = invoke(['import', join(INPUTS, 'unreadable.tex'), '--pandoc-memory', '4GB']);
+    assert.equal(memory.code, 1);
+    assert.deepEqual(memory.lines, ['enscribe: --pandoc-memory takes a size such as 512m or 4g (got 4GB)']);
+    const none = invoke(['import', join(INPUTS, 'unreadable.tex'), '--pandoc-time']);
+    assert.deepEqual(none.lines, ['enscribe: --pandoc-time needs a number of seconds']);
+  });
+
+  check('a looping input ends inside its memory limit, with one line', true, () => {
+    const input = join(INPUTS, 'loop-memory.tex');
+    const r = invoke(['import', input, '--emd', '--pandoc-memory', '64m', '--pandoc-time', '20']);
+    const how = endedInsideLimits(r, input, memoryLine(input, '64m'));
+    assert.ok(r.secs < 20, `ends before the time limit (took ${r.secs} s)`);
+    return `Pandoc ${version}: ${how}, ${r.secs.toFixed(1)} s`;
+  });
+
+  check('an input that loops slowly ends at its time limit, with one line', true, () => {
+    const input = join(INPUTS, 'loop-time.tex');
+    const r = invoke(['import', input, '--emd', '--pandoc-time', '2', '--pandoc-memory', '256m']);
+    const how = endedInsideLimits(r, input, timeLine(input, '2'));
+    assert.ok(r.secs < 10, `ends soon after the 2 s limit (took ${r.secs} s)`);
+    return `Pandoc ${version}: ${how}, ${r.secs.toFixed(1)} s`;
+  });
+
+  check('a document Pandoc cannot read: one line, its reason once', true, () => {
+    const input = join(INPUTS, 'unreadable.tex');
+    const r = invoke(['import', input, '--emd']);
+    assert.equal(r.code, 1, `exits 1 (got ${r.code})`);
+    assert.equal(r.lines.length, 1, `exactly one line on stderr (got ${r.lines.length}):\n${r.err}`);
+    const [line] = r.lines;
+    assert.ok(line.startsWith(stoppedPrefix(input)), `names the input: ${line}`);
+    assert.ok(line.endsWith(STOPPED_TAIL), `says what the author can do: ${line}`);
+    assert.match(line, /\(line 3, column \d+\)/, `carries Pandoc's line and column: ${line}`);
+    assert.ok(!line.includes('^') && !line.includes('Command failed'), `no caret, no Node wrapper: ${line}`);
+  });
+
+  check('\\input resolves against the input\'s folder', true, () => {
+    const input = join(INPUTS, 'include', 'main.tex');
+    assert.notEqual(process.cwd(), dirname(input), 'this test runs from another folder than the input\'s');
+    const r = invoke(['import', input, '--emd']);
+    assert.equal(r.code, 0, `exits 0; stderr:\n${r.err}`);
+    assert.equal(r.err, '', `nothing on stderr:\n${r.err}`);
+    assert.ok(r.out.includes('Opening') && r.out.includes('A line of opening text.'), `the included section is in the output:\n${r.out}`);
+  });
+
+  for (const name of passed) console.log(`PASS: pandoc-call — ${name}`);
+  if (skipped) console.log(`SKIP: pandoc-call — ${skipped} cases skipped (no Pandoc on PATH)`);
+  assert.equal(failures.length, 0, `pandoc-call: ${failures.length} case(s) failed:\n${failures.map((f) => `  - ${f}`).join('\n')}`);
+}

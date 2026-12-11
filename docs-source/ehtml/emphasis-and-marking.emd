@@ -4,7 +4,7 @@ Marks the author places on their own words — emphasis and the small typographi
 
 <sub-section | Specification>
 
-`category` `inline-formatting` · eHTML `<abbr>` · JATS `<abbrev>` · `content` `prose` → `<children>`
+`category` `inline-formatting` · eHTML `<abbr>` · JATS its words only (degrades) · `content` `prose` → `<children>`
 
 | attribute | kind | values / default | notes |
 |---|---|---|---|
@@ -40,7 +40,7 @@ has already been introduced earlier in the document.*
 
 <sub-section | Specification>
 
-`category` `inline-formatting` · eHTML `<b>` · JATS `<bold>` · `content` `prose` → `<children>`
+`category` `inline-formatting` · eHTML `<b>` · JATS `bold` (maps) · `content` `prose` → `<children>`
 
 | attribute | kind | values / default | notes |
 |---|---|---|---|
@@ -70,7 +70,7 @@ Use <b type=product-name | Acrobat> to read the file.
 
 <sub-section | Specification>
 
-`category` `inline-formatting` · eHTML `<em>` · JATS `<italic>` · `content` `prose` → `<children>`
+`category` `inline-formatting` · eHTML `<em>` · JATS `italic` (maps) · `content` `prose` → `<children>`
 
 *No kwargs or boolean flags.*
 
@@ -112,7 +112,7 @@ tag. &lt;em&gt; is reached only by the explicit form.*
 
 <sub-section | Specification>
 
-`category` `inline-formatting` · eHTML `<i>` · JATS `<italic>` · `content` `prose` → `<children>`
+`category` `inline-formatting` · eHTML `<i>` · JATS `italic` (maps) · `content` `prose` → `<children>`
 
 | attribute | kind | values / default | notes |
 |---|---|---|---|
@@ -150,7 +150,7 @@ The technical term <i type=technical | mitochondria> refers to organelles.
 
 <sub-section | Specification>
 
-`category` `inline-formatting` · eHTML `<kbd>` · JATS `<(no direct JATS counterpart; HTML-native)>` · `content` `prose` → `<children>`
+`category` `inline-formatting` · eHTML `<kbd>` · JATS its words only (degrades) · `content` `prose` → `<children>`
 
 *No kwargs or boolean flags.*
 
@@ -186,7 +186,7 @@ individual keys, both monospace.*
 
 <sub-section | Specification>
 
-`category` `inline-formatting` · eHTML `<output>` · JATS `<(no direct JATS counterpart; HTML-native)>` · `content` `prose` → `<children>`
+`category` `inline-formatting` · eHTML `<output>` · JATS its words only (degrades) · `content` `prose` → `<children>`
 
 *No kwargs or boolean flags.*
 
@@ -211,7 +211,7 @@ display artifact); &lt;output&gt; is the result of a computation
 
 <sub-section | Specification>
 
-`category` `inline-formatting` · eHTML `<s>` · JATS `<strike>` · `content` `prose` → `<children>`
+`category` `inline-formatting` · eHTML `<s>` · JATS `strike` (maps) · `content` `prose` → `<children>`
 
 | attribute | kind | values / default | notes |
 |---|---|---|---|
@@ -244,7 +244,7 @@ The claim <s type=retracted | was unsupported> has been corrected.
 
 <sub-section | Specification>
 
-`category` `inline-formatting` · eHTML `<samp>` · JATS `<(no direct JATS counterpart; HTML-native)>` · `content` `prose` → `<children>`
+`category` `inline-formatting` · eHTML `<samp>` · JATS its words only (degrades) · `content` `prose` → `<children>`
 
 *No kwargs or boolean flags.*
 
@@ -280,7 +280,7 @@ technical writing.*
 
 <sub-section | Specification>
 
-`category` `inline-formatting` · eHTML `<strong>` · JATS `<bold>` · `content` `prose` → `<children>`
+`category` `inline-formatting` · eHTML `<strong>` · JATS `bold` (maps) · `content` `prose` → `<children>`
 
 *No kwargs or boolean flags.*
 
@@ -320,7 +320,7 @@ visual tag. &lt;strong&gt; is reached only by the explicit form.*
 
 <sub-section | Specification>
 
-`category` `inline-formatting` · eHTML `<sub>` · JATS `<sub>` · `content` `prose` → `<children>`
+`category` `inline-formatting` · eHTML `<sub>` · JATS `sub` (maps) · `content` `prose` → `<children>`
 
 *No kwargs or boolean flags.*
 
@@ -348,7 +348,7 @@ The vector x<sub | i> represents the i-th component.
 
 <sub-section | Specification>
 
-`category` `inline-formatting` · eHTML `<sup>` · JATS `<sup>` · `content` `prose` → `<children>`
+`category` `inline-formatting` · eHTML `<sup>` · JATS `sup` (maps) · `content` `prose` → `<children>`
 
 *No kwargs or boolean flags.*
 
@@ -384,7 +384,7 @@ The isotope <sup | 12>C is abundant.
 
 <sub-section | Specification>
 
-`category` `inline-formatting` · eHTML `<term>` · JATS `<named-content>` · `content` `prose` → `<children>`
+`category` `inline-formatting` · eHTML `<term>` · JATS its words only (degrades) · `content` `prose` → `<children>`
 
 *No kwargs or boolean flags.*
 
@@ -421,7 +421,7 @@ prose, without re-asserting the introduction.*
 
 <sub-section | Specification>
 
-`category` `inline-formatting` · eHTML `<u>` · JATS `<underline>` · `content` `prose` → `<children>`
+`category` `inline-formatting` · eHTML `<u>` · JATS `underline` (maps) · `content` `prose` → `<children>`
 
 | attribute | kind | values / default | notes |
 |---|---|---|---|
@@ -451,7 +451,7 @@ The Chinese name <u type=proper-name | 王明> appears here.
 
 <sub-section | Specification>
 
-`category` `inline-formatting` · eHTML `<var>` · JATS `<(no direct JATS counterpart; HTML-native)>` · `content` `prose` → `<children>`
+`category` `inline-formatting` · eHTML `<var>` · JATS its words only (degrades) · `content` `prose` → `<children>`
 
 *No kwargs or boolean flags.*
 

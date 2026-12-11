@@ -25,6 +25,9 @@
 // which drifted — audit D1/D2): `**`→<b>, `*`/`_`→<i>, `~~`→<s>.
 
 import { VOCABULARY } from '@enscribejs/ehtml';
+// The disposition tables (#491, notes/specs/interchange.md): the "What translates" page and the
+// JATS line of each eHTML element are generated from them, so neither can say more than the table.
+import { INTERCHANGE } from '@enscribejs/ehtml/interchange';
 // The <config> options reference is generated FROM the config-doc source (like the element pages
 // generate from the vocabulary) — so it can't drift. config-options-doc.js is held in lockstep with
 // CONFIG_KWARGS by config-options-doc.test.js; this consumes it and check-docs-fresh guards the page.
@@ -274,11 +277,97 @@ function shorthandSection(name) {
   return out;
 }
 
+// ── the disposition tables (#491) ─────────────────────────────────────────────
+
+const DISPOSITION_WORDS = { maps: 'maps', choice: 'maps with a choice', degrades: 'degrades', none: 'does not translate' };
+const LIMIT_WORDS = { format: (t) => `a limit of ${t.name}`, reader: () => 'a limit of the outside reader', language: () => 'a limit of Enscribe' };
+const isMainRow = (r) => !r.variant && r.selectors.from.classes.length === 0 && r.selectors.from.attrs.length === 0;
+
+/** An element's JATS target, from its main export row of the JATS table. */
+function jatsTarget(name) {
+  const r = (INTERCHANGE.jats?.export ?? []).find((x) => x.selectors.from.name === name && isMainRow(x));
+  if (!r) return '*(no row in the JATS table)*';
+  if (r.disposition === 'none') return '*(does not translate)*';
+  return `${r.to === 'text' ? 'its words only' : code(r.to)} (${DISPOSITION_WORDS[r.disposition]})`;
+}
+
+// "What translates" (notes/specs/documentation.md): every row of every table, both directions,
+// generated so that it cannot say more than the table, which the guard holds to the converters.
+// The legend promises no warning: no converter prints from the table yet (#496, #513).
+const IMPORT_REGIONS = [
+  ['Front matter', ['journal', 'pre', 'title', 'meta']],
+  ['Body', ['body']],
+  ['Back matter', ['back', 'floats']],
+  ['Whole documents', ['whole']],
+];
+function buildInterchangeEmd() {
+  // Messages, variants and option descriptions are written for the page: every tag name in them is in
+  // a code span, so they pass through as written (the docs-clean guard fails a stray tag).
+  const cell = (s) => String(s ?? '');
+  const sel = (s) => (s === 'text' ? 'its words only' : code(s));
+  const lost = (t, r) => [r.message, r.limit ? `(${LIMIT_WORDS[r.limit](t)})` : ''].filter(Boolean).join(' ');
+  const caseOf = (r) => [r.variant, r.vocabulary ? `no vocabulary file: ${r.vocabulary}` : ''].filter(Boolean).join('; ');
+  const backOf = (r) => (r['round-trip'] === undefined ? ''
+    : r['round-trip'] === 'none' ? 'nothing (does not translate)'
+      : `${sel(r.back)} (${DISPOSITION_WORDS[r['round-trip']]})`);
+
+  let out = '<meta type=article slug=interchange>\n<title | What translates>\n';
+  out += '<subtitle | Every construct, format by format: what it becomes, and what is lost>\n';
+  out += '<author | Generated from the disposition tables (docs-gen/generate-docs.mjs)>\n</meta>\n\n';
+  out += '<config toc toc-location=right number-tables=false />\n\n';
+  out += 'Import and export do not aim at complete fidelity. They aim at a practical level of function, and an honest list of what does not translate. This page is that list. It is generated from the disposition tables, one per format, and every row of them is run through its converter by a test that fails when the row is not true.\n\n';
+  out += mdTable(['Disposition', 'What it means'], [
+    ['maps', 'One construct here, one there.'],
+    ['maps with a choice', 'Several targets are reasonable. The row names the one Enscribe writes today.'],
+    ['degrades', 'It comes through in a weaker form. "What is lost" says how.'],
+    ['does not translate', 'It is left out.'],
+  ]) + '\n';
+  out += 'A construct is named the way the tables name it: an element, then a test of its attributes or classes in brackets. `note[position=margin]` is a `<note>` whose `position` is `margin`; `Div.callout-note` is a node with the class `callout-note`. "After a round trip" is what comes back when the export is imported again: it **maps** only when the same construct comes back and the two documents render the same.\n\n';
+
+  for (const [format, t] of Object.entries(INTERCHANGE)) {
+    out += `<section | ${t.name}>\n\n`;
+    if (t.export?.length) {
+      out += `<sub-section | From Enscribe to ${format.toUpperCase()}>\n\n`;
+      const famOf = (r) => VOCABULARY[r.selectors.from.name]?.semantic_family ?? null;
+      const groups = [...FAMILY_ORDER.map(([fam, title]) => [title, t.export.filter((r) => famOf(r) === fam)]),
+        ['Constructs with no vocabulary file', t.export.filter((r) => famOf(r) === null)]];
+      for (const [title, rows] of groups) {
+        if (!rows.length) continue;
+        out += `**${title}**\n\n`;
+        out += mdTable(['Enscribe', 'Case', format.toUpperCase(), 'Disposition', 'What is lost', 'After a round trip'],
+          rows.map((r) => [sel(r.from), cell(caseOf(r)), r.to ? sel(r.to) : '—', DISPOSITION_WORDS[r.disposition], cell(lost(t, r)), backOf(r)])) + '\n';
+      }
+    }
+    if (t.import?.length) {
+      out += `<sub-section | From ${format.toUpperCase()} to Enscribe>\n\n`;
+      for (const [title, frames] of IMPORT_REGIONS) {
+        const rows = t.import.filter((r) => frames.includes(r.frame));
+        if (!rows.length) continue;
+        out += `**${title}**\n\n`;
+        out += mdTable([format.toUpperCase(), 'Case', 'Enscribe', 'Disposition', 'What is lost', 'Reported'],
+          rows.map((r) => [sel(r.from), cell(r.variant), r.to ? sel(r.to) : '—', DISPOSITION_WORDS[r.disposition], cell(lost(t, r)),
+            r.disposition === 'none' ? (r.report === 'summary' ? 'once per run, in one line' : 'where it stood') : ''])) + '\n';
+      }
+      out += '"Reported" is how the table says a loss is to be reported. The converters do not print from the table yet.\n\n';
+    }
+    const choices = Object.entries(t.choices ?? {});
+    if (choices.length) {
+      const rowsOf = (key) => [...(t.export ?? []), ...(t.import ?? [])].filter((r) => r.choice === key).map((r) => code(r.from)).filter((v, i, a) => a.indexOf(v) === i).join(', ');
+      out += `<sub-section | Choices>\n\n`;
+      out += `Where several targets are reasonable, the table names a choice. Each is shown here as what Enscribe writes today.\n\n`;
+      out += mdTable(['Choice', 'What Enscribe writes', 'For'], choices.map(([key, c]) => [code(key), cell(c.options[c.default]), rowsOf(key)])) + '\n';
+      out += `**Other targets, which cannot be selected yet**\n\n`;
+      out += mdTable(['Choice', 'Other target'], choices.flatMap(([key, c]) =>
+        Object.entries(c.options).filter(([v]) => v !== c.default).map(([, d]) => [code(key), cell(d)]))) + '\n';
+    }
+  }
+  return out;
+}
+
 // eHTML vocabulary section: one-line Specification + Examples.
 function ehtmlSection(name) {
   const el = VOCABULARY[name];
-  const jats = el.jats_counterpart?.element;
-  const jatsStr = jats && jats !== 'no direct equivalent' ? code('<' + jats + '>') : '*(no direct JATS counterpart)*';
+  const jatsStr = jatsTarget(name);
   let out = `<section #eh-${name} | ${code('<' + name + '>')}>\n\n`;
   out += `<sub-section | Specification>\n\n`;
   out += `${code('category')} ${code(el.category ?? '—')} · eHTML ${code('<' + (el.html_output?.element ?? name) + '>')} · JATS ${jatsStr} · ${code('content')} ${code(contentWord(el))} → ${code('<' + (el.content?.becomes ?? 'children') + '>')}\n\n`;
@@ -557,6 +646,8 @@ const surfaces = [
 ];
 
 let pageCount = 0, elementCount = 0;
+// "What translates" (#491): one generated page, its own surface.
+writeFile(join(DOCS, 'interchange'), 'index.emd', buildInterchangeEmd());
 for (const s of surfaces) {
   const splits = FAMILY_SPLITS[s.slug] ?? {};
   // The surface's EFFECTIVE chapter list: FAMILY_ORDER with any split family expanded into its
@@ -598,4 +689,4 @@ for (const s of surfaces) {
   pageCount++; // index
 }
 
-console.log(`[docs-gen] generated ${pageCount} pages across ${surfaces.length} surfaces; ${canonicalNames.length} canonical elements (${elementCount / surfaces.length} per surface), 2 aliases (quote→blockquote, figure→fig).`);
+console.log(`[docs-gen] generated ${pageCount} pages across ${surfaces.length} surfaces, and the What translates page; ${canonicalNames.length} canonical elements (${elementCount / surfaces.length} per surface), 2 aliases (quote→blockquote, figure→fig).`);

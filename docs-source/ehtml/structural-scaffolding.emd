@@ -4,7 +4,7 @@ The document’s skeleton — containers, regions, sections, the website page-se
 
 <sub-section | Specification>
 
-`category` `document-containers` · eHTML `<article>` · JATS `<article>` · `content` `empty` → `<children>`
+`category` `document-containers` · eHTML `<article>` · JATS `article` (maps) · `content` `empty` → `<children>`
 
 | attribute | kind | values / default | notes |
 |---|---|---|---|
@@ -98,7 +98,7 @@ article. &lt;article-front&gt; is omitted because there's no metadata.*
 
 <sub-section | Specification>
 
-`category` `structural-regions` · eHTML `<article-back>` · JATS *(no direct JATS counterpart)* · `content` `structured` → `<children>`
+`category` `structural-regions` · eHTML `<article-back>` · JATS `back` (maps) · `content` `structured` → `<children>`
 
 *No kwargs or boolean flags.*
 
@@ -108,7 +108,7 @@ Produced by: canonical `<article-back>`.
 
 <sub-section | Specification>
 
-`category` `structural-regions` · eHTML `<article-body>` · JATS *(no direct JATS counterpart)* · `content` `structured` → `<children>`
+`category` `structural-regions` · eHTML `<article-body>` · JATS `body` (maps) · `content` `structured` → `<children>`
 
 *No kwargs or boolean flags.*
 
@@ -118,7 +118,7 @@ Produced by: canonical `<article-body>`.
 
 <sub-section | Specification>
 
-`category` `structural-regions` · eHTML `<article-front>` · JATS *(no direct JATS counterpart)* · `content` `structured` → `<children>`
+`category` `structural-regions` · eHTML `<article-front>` · JATS `front` (maps) · `content` `structured` → `<children>`
 
 *No kwargs or boolean flags.*
 
@@ -128,7 +128,7 @@ Produced by: canonical `<article-front>`.
 
 <sub-section | Specification>
 
-`category` `document-containers` · eHTML `<book>` · JATS `<book>` · `content` `empty` → `<children>`
+`category` `document-containers` · eHTML `<book>` · JATS `book` (maps) · `content` `empty` → `<children>`
 
 | attribute | kind | values / default | notes |
 |---|---|---|---|
@@ -185,7 +185,7 @@ Content.
 
 <sub-section | Specification>
 
-`category` `structural-regions` · eHTML `<book-back>` · JATS *(no direct JATS counterpart)* · `content` `structured` → `<children>`
+`category` `structural-regions` · eHTML `<book-back>` · JATS `book-back` (maps) · `content` `structured` → `<children>`
 
 *No kwargs or boolean flags.*
 
@@ -195,7 +195,7 @@ Produced by: canonical `<book-back>`.
 
 <sub-section | Specification>
 
-`category` `structural-regions` · eHTML `<book-body>` · JATS *(no direct JATS counterpart)* · `content` `structured` → `<children>`
+`category` `structural-regions` · eHTML `<book-body>` · JATS `book-body` (maps) · `content` `structured` → `<children>`
 
 *No kwargs or boolean flags.*
 
@@ -205,7 +205,7 @@ Produced by: canonical `<book-body>`.
 
 <sub-section | Specification>
 
-`category` `structural-regions` · eHTML `<book-front>` · JATS *(no direct JATS counterpart)* · `content` `structured` → `<children>`
+`category` `structural-regions` · eHTML `<book-front>` · JATS `front-matter` (maps) · `content` `structured` → `<children>`
 
 *No kwargs or boolean flags.*
 
@@ -215,7 +215,7 @@ Produced by: canonical `<book-front>`.
 
 <sub-section | Specification>
 
-`category` `document-containers` · eHTML `<book-part>` · JATS `<book-part>` · `content` `empty` → `<children>`
+`category` `document-containers` · eHTML `<book-part>` · JATS `book-part[book-part-type=chapter]` (maps) · `content` `empty` → `<children>`
 
 | attribute | kind | values / default | notes |
 |---|---|---|---|
@@ -267,7 +267,7 @@ in book-body, and the appendix in book-back based on book-part-type.*
 
 <sub-section | Specification>
 
-`category` `block-prose` · eHTML `<hr>` · JATS `<hr>` · `content` `empty` → `<children>`
+`category` `block-prose` · eHTML `<hr>` · JATS *(does not translate)* · `content` `empty` → `<children>`
 
 | attribute | kind | values / default | notes |
 |---|---|---|---|
@@ -313,7 +313,7 @@ Produced by: canonical `<hr>`.
 
 <sub-section | Specification>
 
-`category` `navigation` · eHTML `<item>` · JATS *(no direct JATS counterpart)* · `content` `empty` → `<children>`
+`category` `navigation` · eHTML `<item>` · JATS *(does not translate)* · `content` `empty` → `<children>`
 
 | attribute | kind | values / default | notes |
 |---|---|---|---|
@@ -325,7 +325,7 @@ Produced by: canonical `<item>`.
 
 <sub-section | Specification>
 
-`category` `navigation` · eHTML `<nav>` · JATS *(no direct JATS counterpart)* · `content` `empty` → `<children>`
+`category` `navigation` · eHTML `<nav>` · JATS *(does not translate)* · `content` `empty` → `<children>`
 
 *No kwargs or boolean flags.*
 
@@ -335,7 +335,7 @@ Produced by: canonical `<nav>`.
 
 <sub-section | Specification>
 
-`category` `navigation` · eHTML `<nav-group>` · JATS *(no direct JATS counterpart)* · `content` `empty` → `<children>`
+`category` `navigation` · eHTML `<nav-group>` · JATS *(does not translate)* · `content` `empty` → `<children>`
 
 | attribute | kind | values / default | notes |
 |---|---|---|---|
@@ -347,7 +347,7 @@ Produced by: canonical `<nav-group>`.
 
 <sub-section | Specification>
 
-`category` `sections` · eHTML `<section>` · JATS `<sec>` · `content` `empty` → `<children>`
+`category` `sections` · eHTML `<section>` · JATS `sec` (maps) · `content` `empty` → `<children>`
 
 | attribute | kind | values / default | notes |
 |---|---|---|---|
@@ -408,7 +408,7 @@ Sub-section content.
 
 <sub-section | Specification>
 
-`category` `sections` · eHTML `<sub-section>` · JATS `<sec>` · `content` `empty` → `<children>`
+`category` `sections` · eHTML `<sub-section>` · JATS `sec` (maps) · `content` `empty` → `<children>`
 
 | attribute | kind | values / default | notes |
 |---|---|---|---|
@@ -459,7 +459,7 @@ Sub-section content.
 
 <sub-section | Specification>
 
-`category` `sections` · eHTML `<sub-sub-section>` · JATS `<sec>` · `content` `empty` → `<children>`
+`category` `sections` · eHTML `<sub-sub-section>` · JATS `sec` (maps) · `content` `empty` → `<children>`
 
 | attribute | kind | values / default | notes |
 |---|---|---|---|

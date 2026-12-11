@@ -1,0 +1,466 @@
+<meta type=article slug=interchange>
+<title | What translates>
+<subtitle | Every construct, format by format: what it becomes, and what is lost>
+<author | Generated from the disposition tables (docs-gen/generate-docs.mjs)>
+</meta>
+
+<config toc toc-location=right number-tables=false />
+
+Import and export do not aim at complete fidelity. They aim at a practical level of function, and an honest list of what does not translate. This page is that list. It is generated from the disposition tables, one per format, and every row of them is run through its converter by a test that fails when the row is not true.
+
+| Disposition | What it means |
+|---|---|
+| maps | One construct here, one there. |
+| maps with a choice | Several targets are reasonable. The row names the one Enscribe writes today. |
+| degrades | It comes through in a weaker form. "What is lost" says how. |
+| does not translate | It is left out. |
+
+A construct is named the way the tables name it: an element, then a test of its attributes or classes in brackets. `note[position=margin]` is a `<note>` whose `position` is `margin`; `Div.callout-note` is a node with the class `callout-note`. "After a round trip" is what comes back when the export is imported again: it **maps** only when the same construct comes back and the two documents render the same.
+
+<section | JATS 1.3 (articles) and BITS 2.0 (books)>
+
+<sub-section | From Enscribe to JATS>
+
+**Primary prose**
+
+| Enscribe | Case | JATS | Disposition | What is lost | After a round trip |
+|---|---|---|---|---|---|
+| `p` |  | `p` | maps |  | `p` (maps) |
+| `p.lead[id]` |  | `p` | degrades | The id and the class of a paragraph are not written. | `p` (degrades) |
+
+**Emphasis & marking**
+
+| Enscribe | Case | JATS | Disposition | What is lost | After a round trip |
+|---|---|---|---|---|---|
+| `abbr` |  | its words only | degrades | `<abbr>` and its expansion (`title`) are not written; its words are kept. | its words only (degrades) |
+| `b` |  | `bold` | maps |  | `b` (maps) |
+| `b` | written as the Markdown idiom `**…**` | `bold` | maps |  | `b` (maps) |
+| `b[type=keyword]` |  | `bold` | degrades | The `type` of `<b>` is not written. | `b` (degrades) |
+| `em` |  | `italic` | maps |  | `i` (degrades) |
+| `i` |  | `italic` | maps |  | `i` (maps) |
+| `i` | written as the Markdown idiom `*…*` | `italic` | maps |  | `i` (maps) |
+| `i[type=taxonomic]` |  | `italic` | degrades | The `type` of `<i>` is not written. | `i` (degrades) |
+| `kbd` |  | its words only | degrades | `<kbd>` is not written; its words are kept. | its words only (degrades) |
+| `output` |  | its words only | degrades | `<output>` is not written; its words are kept. | its words only (degrades) |
+| `s` |  | `strike` | maps |  | `s` (maps) |
+| `s` | written as the Markdown idiom `~~…~~` | `strike` | maps |  | `s` (maps) |
+| `samp` |  | its words only | degrades | `<samp>` is not written; its words are kept. | its words only (degrades) |
+| `strong` |  | `bold` | maps |  | `b` (degrades) |
+| `sub` |  | `sub` | maps |  | `sub` (maps) |
+| `sup` |  | `sup` | maps |  | `sup` (maps) |
+| `term` |  | its words only | degrades | `<term>` is not written; its words are kept. | its words only (degrades) |
+| `u` |  | `underline` | maps |  | `u` (maps) |
+| `u[type=misspelling]` |  | `underline` | degrades | The `type` of `<u>` is not written. | `u` (degrades) |
+| `var` |  | its words only | degrades | `<var>` is not written; its words are kept. | its words only (degrades) |
+
+**Aside**
+
+| Enscribe | Case | JATS | Disposition | What is lost | After a round trip |
+|---|---|---|---|---|---|
+| `aside` |  | `boxed-text[content-type=aside]` | maps |  | `aside` (maps) |
+| `aside[type=note]` |  | `boxed-text[content-type=note]` | maps |  | `aside[type=note]` (maps) |
+| `aside.important[type=warning]` |  | `boxed-text[content-type=warning]` | degrades | The class of an `<aside>` is not written. | `aside[type=warning]` (degrades) |
+| `aside` | with `title=` (lifted to a `<title>` child) | `boxed-text` | maps |  | `aside` (degrades) |
+| `aside` | with `caption=` (lifted to a `<caption>` child) | `boxed-text` | degrades | The caption of an `<aside>` is written as a last paragraph of the box. | `aside` (degrades) |
+| `aside[numbered=true]` |  | `boxed-text[id]` | degrades | A reference to a numbered `<aside>` is written with no `ref-type`, and the box's caption as a last paragraph. | `aside` (degrades) |
+| `aside` | two paragraphs | `boxed-text` | maps |  | `aside` (maps) |
+| `details` |  | `p` | degrades | `<details>` is written as one paragraph, its summary and its body run together. | `p` (degrades) |
+| `details[open=true]` |  | `p` | degrades | `<details>` is written as one paragraph, its summary and its body run together. | `p` (degrades) |
+| `summary` |  | its words only | degrades | `<summary>` is not written; its words begin the paragraph that `<details>` becomes. | its words only (degrades) |
+| `note` |  | `fn` | maps |  | `note` (maps) |
+| `note[placement=foot]` |  | `fn` | maps |  | `note` (degrades) |
+| `note[position=margin]` |  | `boxed-text[content-type=marginnote]` | maps with a choice |  | `note[position=margin]` (maps) |
+| `note` | written as the sigil `<^ … >` | `fn` | maps |  | `note` (maps) |
+| `note` | two notes | `fn` | maps |  | `note` (maps) |
+| `note` | holding inline formatting and math | `fn` | maps |  | `note` (maps) |
+| `note-list` |  | `fn-group` | maps |  | `note-list` (maps) |
+| `endnotes` |  | `fn-group` | maps |  | nothing (does not translate) |
+
+**Quotation & sourcing**
+
+| Enscribe | Case | JATS | Disposition | What is lost | After a round trip |
+|---|---|---|---|---|---|
+| `a` |  | `ext-link` | maps |  | `a` (maps) |
+| `a[href^=#]` |  | `xref` | maps |  | its words only (degrades) |
+| `a` | a URL with no text | `ext-link` | maps |  | `a` (maps) |
+| `q` |  | its words only | degrades | `<q>` is not written, and no quotation marks are added; its words are kept. | its words only (degrades) |
+| `doi` |  | `article-id` | maps |  | nothing (does not translate) |
+| `blockquote` |  | `disp-quote` | maps |  | `blockquote` (maps) |
+| `blockquote` | two paragraphs, in the long form | `disp-quote` | maps |  | `blockquote` (maps) |
+| `blockquote[type=epigraph]` |  | `disp-quote` | degrades | The `type` of a block quotation is not written: an epigraph is written as `<disp-quote>`, not as `<epigraph>`. | `blockquote` (degrades) |
+| `blockquote` | written as a Markdown `>` quotation | — | does not translate | A block quotation written with `>` is not written; its words are lost. | nothing (does not translate) |
+| `quote` |  | `p` | degrades | The alias `<quote>` is written as a paragraph, not as a quotation. | `p` (degrades) |
+| `quote[cite]` |  | `p` | degrades | The alias `<quote>` is written as one paragraph, its paragraphs run together; its `cite` is not written. | `p` (degrades) |
+| `cite` |  | `xref[ref-type=bibr]` | degrades | A citation is written as an `<xref ref-type="bibr">` holding its bare key; the formatted citation is not written. | `cite` (degrades) |
+| `cite` | a bare key (the legacy form) | `xref[ref-type=bibr]` | degrades | A citation is written as an `<xref ref-type="bibr">` holding its bare key; the formatted citation is not written. | `cite` (degrades) |
+| `cite` | two keys | `xref[ref-type=bibr]` | degrades | A citation is written as an `<xref ref-type="bibr">` holding its bare key; the formatted citation is not written. Two keys are two `<xref>`. | `cite` (degrades) |
+| `cite` | with a locator | `xref[ref-type=bibr]` | degrades | A citation is written as an `<xref ref-type="bibr">` holding its bare key; the formatted citation is not written. Its locator is not written. | `cite` (degrades) |
+| `cite` | with a prefix and a page range | `xref[ref-type=bibr]` | degrades | A citation is written as an `<xref ref-type="bibr">` holding its bare key; the formatted citation is not written. Its prefix and locator are not written. | `cite` (degrades) |
+| `cite[style=narrative]` |  | `xref[ref-type=bibr]` | degrades | A citation is written as an `<xref ref-type="bibr">` holding its bare key; the formatted citation is not written. Its `style` is not written. | `cite` (degrades) |
+| `cite[style=suppress-author]` |  | `xref[ref-type=bibr]` | degrades | A citation is written as an `<xref ref-type="bibr">` holding its bare key; the formatted citation is not written. Its `style` is not written. | `cite` (degrades) |
+| `cite` | a key that is not in the library | `italic[specific-use=cite-error]` | degrades | A citation that does not resolve is written as its error marker, in italics. | its words only (degrades) |
+| `bibliography` |  | `ref-list` | maps with a choice |  | `bibliography` (degrades) |
+| `bibliography` | no marker: generated at the end | `ref-list` | maps with a choice |  | `bibliography` (degrades) |
+| `bib-entry` |  | `ref` | maps with a choice |  | `library` (degrades) |
+| `ref` |  | `xref[ref-type=fig]` | maps |  | `ref` (maps) |
+| `ref` | to a section | `xref[ref-type=sec]` | maps |  | `ref` (maps) |
+| `ref` | to a table whose id has the `tab:` prefix | `xref[ref-type=table]` | maps |  | `ref` (maps) |
+| `ref` | to a table whose id has another prefix | `xref` | degrades | A reference to a table whose id does not start with `tab:` is written with no `ref-type`. | its words only (degrades) |
+| `ref` | to a remark (`rem:`) | `xref` | degrades | A reference to a remark is written with no `ref-type`. | its words only (degrades) |
+| `ref` | to a numbered aside (`box:`) | `xref` | degrades | A reference to a numbered aside is written with no `ref-type`. | its words only (degrades) |
+| `ref` | to a code block (`code:`) | `xref[ref-type=fig]` | degrades | A reference to a code block points at nothing: the code block is written as a paragraph with no id. | `ref` (degrades) |
+| `ref` | to a note (`note:`) | `xref[ref-type=fn]` | maps |  | `note` (degrades) |
+| `ref` | to an id that does not exist | `italic[specific-use=ref-error]` | degrades | A reference that does not resolve is written as its error marker, in italics. | its words only (degrades) |
+
+**Exhibit**
+
+| Enscribe | Case | JATS | Disposition | What is lost | After a round trip |
+|---|---|---|---|---|---|
+| `minipage` |  | `p` | degrades | A `<minipage>` is written as a paragraph. | `p` (degrades) |
+| `minipage` | holding two figures, with a caption | `p` | degrades | A `<minipage>` is written as a paragraph holding the source text of its figures; the figures are lost. | `p` (degrades) |
+| `frame` |  | `fig` | maps |  | nothing (does not translate) |
+| `frame[type=note]` |  | `fig` | degrades | The `type` of a `<frame>` is not written; the frame is written as a `<fig>` whose caption is its title. | nothing (does not translate) |
+| `fig` |  | `fig` | maps |  | `fig` (maps) |
+| `figure` |  | `fig` | maps |  | `fig` (maps) |
+| `fig[alt]` |  | `fig[id]` | degrades | The alt text of a figure is not written. | `fig` (degrades) |
+| `fig` | with a title and a caption | `fig` | maps |  | `fig` (degrades) |
+| `fig[numbered=false]` |  | `fig` | degrades | `-numbered` is not written: nothing in the output says that the figure is unnumbered. | `fig` (degrades) |
+| `fig` | with no caption | `fig` | maps |  | `fig` (maps) |
+| `fig[type=table]` |  | `fig` | maps |  | nothing (does not translate) |
+| `caption` |  | `caption` | maps |  | `fig` (degrades) |
+| `svg` |  | `graphic` | maps with a choice |  | `fig` (degrades) |
+| `svg[numbered=false]` |  | `graphic` | maps with a choice |  | `fig` (degrades) |
+| `diagram` |  | `fig[specific-use=enscribe-dsl-mermaid]` | maps with a choice |  | `diagram` (maps) |
+| `diagram[engine=abc]` |  | `fig[specific-use=enscribe-dsl-abc]` | maps with a choice |  | `diagram` (maps) |
+| `table` |  | `table-wrap` | maps |  | `table` (degrades) |
+| `table[format=md]` | a Markdown pipe table | `table-wrap` | maps |  | `table` (maps) |
+| `table[format=md]` | written as `<table md>` | `table-wrap` | maps |  | `table` (maps) |
+| `table[format=csv]` |  | `table-wrap[id]` | maps |  | `table` (degrades) |
+| `table[format=csv]` | written as the `<csv \| …>` shorthand | `table-wrap` | maps |  | `table` (maps) |
+| `table[format=tsv]` |  | `table-wrap` | maps |  | `table` (maps) |
+| `table[format=csv][parse-text=true]` |  | `table-wrap` | maps |  | `table` (maps) |
+| `table[numbered=false]` |  | `table-wrap` | degrades | `-numbered` is not written: nothing in the output says that the table is unnumbered. | `table` (degrades) |
+
+**Formal statements**
+
+| Enscribe | Case | JATS | Disposition | What is lost | After a round trip |
+|---|---|---|---|---|---|
+| `dl` |  | `def-list` | maps |  | `dl` (maps) |
+| `dl` | a term with two definitions, one of them two paragraphs | `def-list` | degrades | The second definition of a term is not written. | `dl` (degrades) |
+| `dt` |  | `term` | maps |  | `dt` (maps) |
+| `dd` |  | `def` | maps |  | `dd` (maps) |
+| `glossary` |  | `def-list` | maps |  | `dl` (degrades) |
+| `glossary-entry` |  | `def-item` | degrades | The id of a glossary entry is not written. | `dt` (degrades) |
+| `theorem` |  | `statement[content-type=theorem]` | maps |  | `theorem` (maps) |
+| `lemma` |  | `statement[content-type=lemma]` | maps |  | `lemma` (maps) |
+| `corollary` |  | `statement[content-type=corollary]` | maps |  | `corollary` (maps) |
+| `proposition` |  | `statement[content-type=proposition]` | maps |  | `proposition` (maps) |
+| `definition` |  | `statement[content-type=definition]` | maps |  | `definition` (maps) |
+| `example` |  | `statement[content-type=example]` | maps |  | `example` (maps) |
+| `remark` |  | `statement[content-type=remark]` | maps |  | `remark` (maps) |
+| `proof` |  | `statement[content-type=proof]` | maps |  | `proof` (maps) |
+| `theorem[name]` |  | `statement` | maps |  | `theorem[name]` (maps) |
+| `proof[name]` |  | `statement` | maps |  | `proof[name]` (maps) |
+| `theorem[id]` |  | `statement[id]` | maps |  | `theorem[id]` (maps) |
+| `theorem[numbered=false]` |  | `statement` | degrades | `-numbered` is not written: nothing in the output says that the theorem is unnumbered. | `theorem` (degrades) |
+
+**Notation**
+
+| Enscribe | Case | JATS | Disposition | What is lost | After a round trip |
+|---|---|---|---|---|---|
+| `inline-code` |  | `monospace` | maps |  | `inline-code` (maps) |
+| `inline-code` | the sigil, with a space inside each edge | `monospace` | maps |  | `inline-code` (degrades) |
+| `code` |  | `monospace` | maps |  | `inline-code` (degrades) |
+| `code-block` |  | `p` | degrades | A code block is written as a paragraph: its language is not written, and its lines run together. | `p` (degrades) |
+| `code-block` | written as the sigil, with a language | `p` | degrades | A code block is written as a paragraph: its language is not written, and its lines run together. | `p` (degrades) |
+| `code-block` | with an id and a caption | `p` | degrades | A code block is written as a paragraph: its id, caption and language are not written. | `p` (degrades) |
+| `code-block` | written as a Markdown fence | — | does not translate | A code block written as a Markdown fence is not written; its code is lost. | nothing (does not translate) |
+| `inline-math` |  | `inline-formula` | maps with a choice |  | `inline-math` (maps) |
+| `inline-math` | written as Markdown `$…$` | `inline-formula` | maps with a choice |  | `inline-math` (maps) |
+| `display-math` |  | `disp-formula` | maps with a choice |  | `display-math` (maps) |
+| `display-math` | with an id and a reference | `disp-formula[id]` | maps with a choice |  | `display-math[id]` (maps) |
+| `display-math[numbered=false]` |  | `disp-formula` | degrades | `-numbered` is not written: nothing in the output says that the equation is unnumbered, so it comes back numbered and every later number moves. | `display-math` (degrades) |
+| `math` |  | `disp-formula` | maps with a choice |  | `display-math` (maps) |
+| `align` |  | `disp-formula` | maps with a choice |  | `display-math` (degrades) |
+| `cases` |  | `disp-formula` | maps with a choice |  | `display-math` (degrades) |
+| `eqnarray` |  | `disp-formula` | maps with a choice |  | `display-math` (degrades) |
+| `matrix` |  | `disp-formula` | maps with a choice |  | `display-math` (degrades) |
+
+**Stores**
+
+| Enscribe | Case | JATS | Disposition | What is lost | After a round trip |
+|---|---|---|---|---|---|
+| `library` |  | — | does not translate | A library entry that is not cited is not written. | nothing (does not translate) |
+| `data` |  | — | does not translate | `<data>` is not written. | nothing (does not translate) |
+| `dataset` |  | `table` | degrades | A dataset is not written as such; the table that shows it is written with its rows. | `table` (degrades) |
+
+**Declarations & metadata**
+
+| Enscribe | Case | JATS | Disposition | What is lost | After a round trip |
+|---|---|---|---|---|---|
+| `title` |  | `article-title` | maps |  | `title` (maps) |
+| `title` | holding inline formatting | `article-title` | maps |  | `title` (maps) |
+| `article-title` |  | `article-title` | maps |  | `article-title` (maps) |
+| `subtitle` |  | `subtitle` | maps |  | `subtitle` (maps) |
+| `article-subtitle` |  | `subtitle` | maps |  | `article-subtitle` (maps) |
+| `author` |  | `contrib[contrib-type=author]` | maps with a choice |  | `author` (maps) |
+| `author` | with a `<name>` child | `contrib[contrib-type=author]` | maps with a choice |  | `author` (degrades) |
+| `author[corresponding=true]` |  | `contrib[contrib-type=author]` | degrades | `+corresponding` is not written. | `author` (degrades) |
+| `author` | two authors | `contrib[contrib-type=author]` | maps |  | `author` (maps) |
+| `name` |  | `string-name` | maps with a choice |  | `author` (degrades) |
+| `affiliation` |  | `aff` | maps with a choice |  | `affiliation` (maps) |
+| `email` |  | `email` | maps |  | `email` (maps) |
+| `orcid` |  | `contrib-id[contrib-id-type=orcid]` | maps |  | `orcid` (maps) |
+| `editor` |  | `contrib[contrib-type=editor]` | maps |  | `editor` (maps) |
+| `date` |  | `pub-date` | maps |  | `date` (maps) |
+| `date[type=submission]` |  | `pub-date` | degrades | The `type` of a date is not written: a submission date is written as the publication date. | `date` (degrades) |
+| `publication-date` |  | `pub-date` | maps |  | `date` (degrades) |
+| `keywords` |  | `kwd-group` | maps |  | nothing (does not translate) |
+| `keywords` | written as a `keywords=` kwarg on `<meta>` | `kwd-group` | maps |  | nothing (does not translate) |
+| `lang` |  | — | does not translate | The language is not written: the exporter writes it under a tag whose name is a sentence, so the file is not XML. | nothing (does not translate) |
+| `license` |  | `license` | degrades | The `href` of a licence is not written, and its text is not in a `<license-p>`. | nothing (does not translate) |
+| `subject` |  | `subject` | maps |  | nothing (does not translate) |
+| `version` |  | — | does not translate | The version is not written: the exporter writes it under a tag whose name is a sentence, so the file is not XML. | nothing (does not translate) |
+| `abstract` |  | `abstract` | maps |  | `abstract` (maps) |
+| `abstract` | written outside `<meta>` | `p` | degrades | An `<abstract>` outside `<meta>` is written as a paragraph of the body. | `p` (degrades) |
+| `abstract[type=structured]` |  | `p` | degrades | A structured abstract outside `<meta>` is written as one paragraph of the body, its paragraphs run together. | `p` (degrades) |
+| `meta` |  | `article-meta` | maps |  | `meta` (maps) |
+| `config` |  | — | does not translate | `<config>` is not written. Its settings act on the output (a numbered section gets a `<label>`), and are not kept. | nothing (does not translate) |
+| `book-title` |  | `book-title` | maps |  | nothing (does not translate) |
+| `book-subtitle` |  | `subtitle` | maps |  | nothing (does not translate) |
+| `book-part-title` |  | `title` | maps |  | nothing (does not translate) |
+| `book-part-subtitle` |  | `subtitle` | maps |  | nothing (does not translate) |
+| `section-title` |  | `title` | maps |  | `section-title` (maps) |
+| `section-title` | holding inline formatting and math | `title` | maps |  | `section-title` (maps) |
+| `section-subtitle` |  | `p` | degrades | A section's subtitle is written as a paragraph at the top of the section. | `p` (degrades) |
+| `sub-section-title` |  | `title` | maps |  | `sub-section-title` (maps) |
+| `sub-section-subtitle` |  | `p` | degrades | A section's subtitle is written as a paragraph at the top of the section. | `p` (degrades) |
+| `sub-sub-section-title` |  | `title` | maps |  | `sub-sub-section-title` (maps) |
+| `sub-sub-section-subtitle` |  | `p` | degrades | A section's subtitle is written as a paragraph at the top of the section. | `p` (degrades) |
+
+**Structural scaffolding**
+
+| Enscribe | Case | JATS | Disposition | What is lost | After a round trip |
+|---|---|---|---|---|---|
+| `article` |  | `article` | maps |  | `article` (maps) |
+| `article` | written as `<article \| Title>` | `article` | maps |  | `article` (degrades) |
+| `article` | with no `<title>` | `article-title` | maps with a choice |  | `article` (degrades) |
+| `article-front` |  | `front` | maps |  | `article-front` (maps) |
+| `article-body` |  | `body` | maps |  | `article-body` (maps) |
+| `article-back` |  | `back` | maps |  | `article-back` (maps) |
+| `book` |  | `book` | maps |  | nothing (does not translate) |
+| `book-front` |  | `front-matter` | maps |  | nothing (does not translate) |
+| `book-body` |  | `book-body` | maps |  | nothing (does not translate) |
+| `book-back` |  | `book-back` | maps |  | nothing (does not translate) |
+| `book-part` |  | `book-part[book-part-type=chapter]` | maps |  | nothing (does not translate) |
+| `book-part` | a part holding chapters | `book-part[book-part-type=part]` | maps |  | nothing (does not translate) |
+| `book-part` | an appendix of a book | `book-part[book-part-type=appendix]` | maps |  | nothing (does not translate) |
+| `book-part` | a preface | `preface` | maps |  | nothing (does not translate) |
+| `book-part` | a foreword | `foreword` | maps |  | nothing (does not translate) |
+| `book-part` | a dedication | `dedication` | maps |  | nothing (does not translate) |
+| `book-part` | an appendix of an article, with a reference to it | `app` | maps |  | `section` (degrades) |
+| `nav` |  | — | does not translate | A website has no JATS form: its export is refused. (a limit of JATS 1.3 (articles) and BITS 2.0 (books)) | nothing (does not translate) |
+| `nav-group` |  | — | does not translate | A website has no JATS form: its export is refused. (a limit of JATS 1.3 (articles) and BITS 2.0 (books)) | nothing (does not translate) |
+| `item` |  | — | does not translate | A website has no JATS form: its export is refused. (a limit of JATS 1.3 (articles) and BITS 2.0 (books)) | nothing (does not translate) |
+| `section` |  | `sec` | maps |  | `section` (maps) |
+| `section[id]` |  | `sec[id]` | maps |  | `section[id]` (maps) |
+| `section[numbered=false]` |  | `sec` | degrades | `-numbered` is not written: nothing in the output says that the section is unnumbered. | `section` (degrades) |
+| `section` | written as a Markdown `#` heading | `sec` | maps |  | `section` (maps) |
+| `sub-section` |  | `sec` | maps |  | `sub-section` (maps) |
+| `sub-sub-section` |  | `sec` | maps |  | `sub-sub-section` (maps) |
+| `hr` |  | — | does not translate | A thematic break is not written. | nothing (does not translate) |
+| `hr[type=scene-break]` |  | — | does not translate | A thematic break is not written. | nothing (does not translate) |
+| `hr` | written as Markdown `---` | — | does not translate | A thematic break is not written. | nothing (does not translate) |
+
+**Constructs with no vocabulary file**
+
+| Enscribe | Case | JATS | Disposition | What is lost | After a round trip |
+|---|---|---|---|---|---|
+| `list` | no vocabulary file: #484: `<list>` and `<li>` get a vocabulary page | `list[list-type=bullet]` | maps |  | `list` (maps) |
+| `list` | written as Markdown `-` bullets; no vocabulary file: #484: `<list>` and `<li>` get a vocabulary page | `list[list-type=bullet]` | maps |  | `list` (maps) |
+| `list[ordered=true]` | no vocabulary file: #484: `<list>` and `<li>` get a vocabulary page | `list[list-type=order]` | maps |  | `list[ordered=true]` (maps) |
+| `list[ordered=true]` | starting at 3; no vocabulary file: #484: `<list>` and `<li>` get a vocabulary page | `list[list-type=order]` | degrades | The start number of a list is not written. | `list` (degrades) |
+| `list` | with `marker=square`; no vocabulary file: #484: `<list>` and `<li>` get a vocabulary page | `list[list-type=bullet]` | degrades | The marker of a list is not written. | `list` (degrades) |
+| `list[ordered=true]` | reversed; no vocabulary file: #484: `<list>` and `<li>` get a vocabulary page | `list[list-type=order]` | degrades | `reversed` is not written: the list counts up. | `list` (degrades) |
+| `list` | holding a list; no vocabulary file: #484: `<list>` and `<li>` get a vocabulary page | `list` | maps |  | `list` (maps) |
+| `list` | a task list; no vocabulary file: #484: `<list>` and `<li>` get a vocabulary page | `list[list-type=bullet]` | degrades | The boxes of a task list are not written. | `list` (degrades) |
+| `list` | an item holding two paragraphs; no vocabulary file: #484: `<list>` and `<li>` get a vocabulary page | `list-item` | maps |  | `list` (maps) |
+| `br` | no vocabulary file: #481: a hard break has no vocabulary file; `<br />` becomes one | — | does not translate | A hard line break is not written: the two lines are joined. | nothing (does not translate) |
+| `span` | no vocabulary file: not an element: a tag the vocabulary does not hold (`<span>` left it in #334) | its words only | degrades | A tag the vocabulary does not hold is written as its words. | its words only (degrades) |
+| `comment` | no vocabulary file: not an element: an HTML comment, kept in the source and hidden on render | — | does not translate | A comment is not written. | nothing (does not translate) |
+
+<sub-section | From JATS to Enscribe>
+
+**Front matter**
+
+| JATS | Case | Enscribe | Disposition | What is lost | Reported |
+|---|---|---|---|---|---|
+| `title-group` |  | `title` | maps |  |  |
+| `alt-title` |  | — | does not translate | An alternate title is not imported. | where it stood |
+| `trans-title-group` |  | — | does not translate | A translated title is not imported. | once per run, in one line |
+| `contrib` |  | `author` | maps |  |  |
+| `contrib` | holding a `<string-name>` | `author` | maps |  |  |
+| `contrib` | holding a `<collab>` | `author` | degrades | A group author is imported as an `<author>`, with nothing that says it is a group. |  |
+| `contrib[contrib-type=editor]` |  | `editor` | maps |  |  |
+| `contrib[contrib-type=translator]` |  | `author` | degrades | A contributor who is not an author or an editor is imported as an author; the role is lost. |  |
+| `contrib[corresp=yes]` |  | `author` | degrades | `corresp="yes"` is not read: the author is not marked as the corresponding author. |  |
+| `contrib-id` |  | `orcid` | maps |  |  |
+| `email` | inside a `<contrib>` | `email` | maps |  |  |
+| `aff` |  | `affiliation` | maps |  |  |
+| `aff` | at article-meta level, linked by `<xref ref-type="aff">` | — | does not translate | A linked affiliation is not imported. | where it stood |
+| `bio` |  | — | does not translate | A biography is not imported. | once per run, in one line |
+| `author-notes` |  | `section` | degrades | Author notes are imported as a section at the end of the body, with no link from a note to its author. |  |
+| `pub-date` |  | `date` | maps |  |  |
+| `pub-date` | a second `<pub-date>` | — | does not translate | Only the first `<pub-date>` is imported. | where it stood |
+| `pub-date` | holding a `<string-date>` | `date` | maps |  |  |
+| `history` |  | — | does not translate | The history dates (received, accepted) are not imported. | once per run, in one line |
+| `abstract` |  | `abstract` | maps |  |  |
+| `abstract` | holding `<sec>`s | `abstract` | maps |  |  |
+| `abstract[abstract-type=summary]` |  | — | does not translate | A second abstract is not imported. | where it stood |
+| `trans-abstract` |  | — | does not translate | A translated abstract is not imported. | once per run, in one line |
+| `kwd-group` |  | `p` | degrades | Keywords are imported as a paragraph of the body, not as `<keywords>`. |  |
+| `kwd-group` | two groups, one with a title | `p` | degrades | Two keyword groups are imported as one paragraph; a group's title is not imported. |  |
+| `funding-group` |  | `section` | degrades | A funding statement is imported as a section at the end of the body. |  |
+| `funding-group` | holding an `<award-group>` | `section` | degrades | An award is imported as a section whose text runs the funder and the award number together. |  |
+| `journal-meta` |  | — | does not translate | The journal's metadata (id, title, ISSN, publisher) is not imported. | once per run, in one line |
+| `article-id` |  | — | does not translate | The DOI is not imported. | where it stood |
+| `article-version` |  | — | does not translate | The article's version is not imported. | once per run, in one line |
+| `article-categories` |  | — | does not translate | The subject categories are not imported. | once per run, in one line |
+| `volume` |  | — | does not translate | The volume, issue and page numbers are not imported. | once per run, in one line |
+| `elocation-id` |  | — | does not translate | The electronic location is not imported. | once per run, in one line |
+| `isbn` |  | — | does not translate | The ISBN is not imported. | once per run, in one line |
+| `supplementary-material` |  | — | does not translate | Supplementary material named in the metadata is not imported. | once per run, in one line |
+| `permissions` |  | — | does not translate | The copyright statement and the licence are not imported. | where it stood |
+| `self-uri` |  | — | does not translate | The link to the article itself is not imported. | once per run, in one line |
+| `related-article` |  | — | does not translate | The link to a related article is not imported. | once per run, in one line |
+| `conference` |  | — | does not translate | The conference is not imported. | once per run, in one line |
+| `counts` |  | — | does not translate | The counts (pages, figures) are not imported. | once per run, in one line |
+| `custom-meta-group` |  | — | does not translate | Custom metadata is not imported. | once per run, in one line |
+
+**Body**
+
+| JATS | Case | Enscribe | Disposition | What is lost | Reported |
+|---|---|---|---|---|---|
+| `p` |  | `p` | maps |  |  |
+| `p[id]` |  | `p` | degrades | The id of a paragraph is not imported. |  |
+| `sec` |  | `section` | maps |  |  |
+| `sec[sec-type]` |  | `section` | degrades | The `sec-type` and the printed label of a section are not imported. |  |
+| `sec` | nested four deep | `sub-sub-section` | degrades | A fourth level of section is imported as a sibling of the third. |  |
+| `sec` | with no `<title>` | `section` | degrades | A section with no title is imported as a section with an empty title. |  |
+| `list` |  | `list` | maps |  |  |
+| `list[list-type=bullet]` |  | `list` | maps |  |  |
+| `list[list-type=order]` |  | `list[ordered=true]` | maps |  |  |
+| `list[list-type=alpha-lower]` |  | `list` | degrades | A lettered list is imported as a bullet list. |  |
+| `list[list-type=simple]` |  | `list` | degrades | A list's title and its item labels are not imported; it is imported as a bullet list. |  |
+| `disp-quote` |  | `blockquote` | maps |  |  |
+| `disp-quote` | with an `<attrib>` | `blockquote` | degrades | The attribution of a quotation is not imported; a marker stands in its place. |  |
+| `disp-formula` |  | `display-math` | maps |  |  |
+| `disp-formula` | with MathML only | `display-math` | maps |  |  |
+| `disp-formula` | with `<alternatives>` (TeX and MathML) | `display-math` | maps |  |  |
+| `disp-formula` | holding only a `<graphic>` | — | does not translate | An equation given only as an image is not imported; `(math)` stands in its place. | where it stood |
+| `inline-formula` |  | `inline-math` | maps |  |  |
+| `fig` |  | `fig` | degrades | The alt text of a figure is not imported, and its caption's title and text are joined. |  |
+| `fig` | with no `<graphic>` | `fig` | degrades | A figure with no `<graphic>` is imported with its caption and no body. |  |
+| `fig[specific-use=enscribe-dsl-mermaid]` |  | `diagram` | maps |  |  |
+| `fig-group` |  | `fig` | degrades | A figure group is unwrapped: its caption becomes a paragraph, and the group and its id are not imported. |  |
+| `table-wrap` |  | `table` | maps |  |  |
+| `table-wrap` | with `colspan` and `rowspan` | `table` | maps |  |  |
+| `table-wrap` | with a `<table-wrap-foot>` | `table` | degrades | A table's footnote is not imported. |  |
+| `table-wrap` | holding a graphic and no `<table>` | — | does not translate | A table given only as an image is not imported; a marker stands in its place. | where it stood |
+| `statement` |  | `theorem` | degrades | A statement of no known kind is imported as a `<theorem>`. |  |
+| `statement[content-type=theorem]` |  | `theorem` | maps |  |  |
+| `statement[content-type=conjecture]` |  | `theorem` | degrades | A statement of a kind Enscribe has no element for is imported as a `<theorem>`. |  |
+| `def-list` |  | `dl` | maps |  |  |
+| `boxed-text` |  | `aside` | maps |  |  |
+| `boxed-text[content-type=warning]` |  | `aside[type=warning]` | degrades | The title of a box is not imported. |  |
+| `boxed-text[content-type=marginnote]` |  | `note[position=margin]` | maps |  |  |
+| `preformat` |  | `code-block` | maps |  |  |
+| `code` |  | — | does not translate | `<code>` is not imported; a marker stands in its place. | where it stood |
+| `verse-group` |  | — | does not translate | A block the importer does not know is not imported; a marker stands in its place. | where it stood |
+| `supplementary-material` | in the body | — | does not translate | Supplementary material in the body is not imported. | where it stood |
+| `bold` |  | `b` | maps |  |  |
+| `italic` |  | `i` | maps |  |  |
+| `underline` |  | `u` | maps |  |  |
+| `strike` |  | `s` | maps |  |  |
+| `sup` |  | `sup` | maps |  |  |
+| `sub` |  | `sub` | maps |  |  |
+| `monospace` |  | `inline-code` | maps |  |  |
+| `sc` |  | its words only | degrades | Small capitals are not imported; the words are kept. |  |
+| `named-content` |  | its words only | degrades | `<named-content>` and its `content-type` are not imported; the words are kept. |  |
+| `abbrev` |  | its words only | degrades | The expansion of an abbreviation is not imported; the words are kept. |  |
+| `ext-link` |  | `a` | maps |  |  |
+| `uri` |  | `a` | maps |  |  |
+| `email` |  | `a` | maps |  |  |
+| `break` |  | — | does not translate | A line break is not imported: the text on either side is joined with no space. | where it stood |
+| `inline-graphic` |  | — | does not translate | An inline image is not imported. | where it stood |
+| `xref` |  | its words only | degrades | A cross-reference with no `ref-type` is not imported as a reference; its words are kept. |  |
+| `xref[ref-type=bibr]` | two ids in one `rid` | `cite` | maps |  |  |
+| `xref[ref-type=fig]` |  | `ref` | maps |  |  |
+| `xref[ref-type=table]` |  | `ref` | maps |  |  |
+| `xref[ref-type=sec]` |  | `ref` | maps |  |  |
+| `xref[ref-type=disp-formula]` |  | `ref` | maps |  |  |
+| `xref[ref-type=statement]` |  | `ref` | maps |  |  |
+| `xref[ref-type=app]` |  | its words only | degrades | A reference to an appendix is not imported as a reference; its words are kept. |  |
+| `xref[ref-type=supplementary-material]` |  | its words only | degrades | A reference to supplementary material is not imported as a reference; its words are kept. |  |
+
+**Back matter**
+
+| JATS | Case | Enscribe | Disposition | What is lost | Reported |
+|---|---|---|---|---|---|
+| `ref-list` |  | `bibliography` | maps |  |  |
+| `ref` |  | `library` | maps |  |  |
+| `ref` | holding a `<mixed-citation>` | `library` | degrades | The author of a `<mixed-citation>`, which is untagged text, is not imported. |  |
+| `ref` | holding a note, not a citation | — | does not translate | A reference that holds a note, not a citation, is not imported. | where it stood |
+| `fn` | that no `<xref>` points at | — | does not translate | A footnote that no marker points at is not imported (#119). | where it stood |
+| `ack` |  | `section` | degrades | Acknowledgments are imported as an ordinary section. |  |
+| `app` |  | `section` | degrades | An appendix is imported as an ordinary section, without its id. |  |
+| `glossary` |  | `section` | degrades | A glossary is imported as an ordinary section holding a definition list. |  |
+| `notes` |  | `section` | degrades | A `<notes>` block is imported as an ordinary section; its `notes-type` is not imported. |  |
+| `sec` | in `<back>` | `section` | maps |  |  |
+| `bio` | in `<back>` | — | does not translate | A biography is not imported. | once per run, in one line |
+| `sig-block` |  | — | does not translate | An element of the back matter that the importer does not know is not imported. | where it stood |
+| `floats-group` |  | `fig` | maps |  |  |
+
+**Whole documents**
+
+| JATS | Case | Enscribe | Disposition | What is lost | Reported |
+|---|---|---|---|---|---|
+| `xref[ref-type=bibr]` |  | `cite` | maps |  |  |
+| `xref[ref-type=fn]` |  | `note` | maps |  |  |
+| `fn` |  | `note` | maps |  |  |
+| `book` |  | — | does not translate | A book (BITS) is not imported: `import-jats` refuses it. | where it stood |
+
+"Reported" is how the table says a loss is to be reported. The converters do not print from the table yet.
+
+<sub-section | Choices>
+
+Where several targets are reasonable, the table names a choice. Each is shown here as what Enscribe writes today.
+
+| Choice | What Enscribe writes | For |
+|---|---|---|
+| `untitled` | the word "Untitled" as the article title, since JATS requires one | `article` |
+| `author-name` | the name whole, in `<string-name>` | `author`, `name` |
+| `affiliation` | `<aff>` inside the author's `<contrib>` | `affiliation` |
+| `math` | TeX, in `<tex-math>` | `inline-math`, `display-math`, `math`, `align`, `cases`, `eqnarray`, `matrix` |
+| `margin-notes` | an inline `<boxed-text content-type="marginnote">` where the note stands | `note[position=margin]` |
+| `bibliography` | the entries the document cites | `bibliography` |
+| `citation-form` | a structured `<element-citation>` | `bib-entry` |
+| `svg` | a `<graphic>` whose `xlink:href` is the SVG as a base64 data URI | `svg`, `svg[numbered=false]` |
+| `diagram` | the diagram's source, in `<preformat>`, in a `<fig>` marked with its engine | `diagram`, `diagram[engine=abc]` |
+
+**Other targets, which cannot be selected yet**
+
+| Choice | Other target |
+|---|---|
+| `untitled` | refuse the export, and say that the document has no title |
+| `untitled` | the words of the first heading as the title |
+| `author-name` | the name split into `<surname>` and `<given-names>`, in `<name>` |
+| `affiliation` | `<aff id>` beside the contributors, linked from each `<contrib>` by `<xref ref-type="aff">` |
+| `math` | MathML |
+| `math` | TeX and MathML, in `<alternatives>` |
+| `margin-notes` | an ordinary footnote: `<fn>` in the back, and an `<xref ref-type="fn">` where the note stands |
+| `bibliography` | every entry of the library, as the HTML render lists them |
+| `citation-form` | a `<mixed-citation>` holding the formatted reference |
+| `svg` | a `<graphic>` pointing at an SVG file written beside the XML |
+| `diagram` | a rendered picture, in `<graphic>` |
+| `diagram` | the picture and the source |

@@ -1,0 +1,50 @@
+---
+title: "Equations"
+---
+
+# Equations
+
+Labelled, the documented form:
+
+$$
+a = b
+$$ {#eq-one}
+
+Unlabelled:
+
+$$
+c = d
+$$
+
+Label with no space:
+
+$$
+e = f
+$${#eq-two}
+
+One line $$g = h$$ {#eq-three} in running text.
+
+Opens after text: $$
+i = j,
+$$
+
+where $j$ is given. Then inside a paragraph
+$$
+k = l
+$$
+with text after, and see @eq-one, @eq-two, @eq-three.
+
+An environment:
+
+$$
+\begin{aligned}
+m &= n \\
+o &= p
+\end{aligned}
+$$ {#eq-four}
+
+Raw LaTeX environment:
+
+\begin{equation}
+q = r
+\end{equation}

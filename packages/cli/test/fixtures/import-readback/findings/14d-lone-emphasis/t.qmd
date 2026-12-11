@@ -1,0 +1,5 @@
+Before.
+
+*A whole paragraph in emphasis.*
+
+After.

@@ -1,0 +1,10 @@
+Before.
+
+```{python}
+#| label: fig-polar
+#| echo: false
+import numpy as np
+print(np.pi)
+```
+
+After.

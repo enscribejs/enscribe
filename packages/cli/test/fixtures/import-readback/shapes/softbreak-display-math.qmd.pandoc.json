@@ -1,0 +1,43 @@
+{
+ "pandoc": "3.6.3",
+ "from": "markdown",
+ "source-sha256": "142026c9172f5c27b51b546bc442764980968d65bd22df77aa29aefdf67ce8df",
+ "tree": {
+  "pandoc-api-version": [
+   1,
+   23,
+   1
+  ],
+  "meta": {},
+  "blocks": [
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "An"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "equation:"
+     },
+     {
+      "t": "SoftBreak"
+     },
+     {
+      "t": "Math",
+      "c": [
+       {
+        "t": "DisplayMath"
+       },
+       "E = mc^2"
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

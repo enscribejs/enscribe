@@ -1,0 +1,51 @@
+---
+title: "Markdown basics"
+---
+
+# Basics
+
+*italics*, **bold**, ***bold italics***, superscript^2^, subscript~2~, ~~strike~~, `verbatim`.
+
+"Double quoted" and 'single quoted' text -- an en dash --- an em dash... an ellipsis.
+
+A hard break with a backslash\
+next line. A hard break with two spaces
+next line.
+
+<https://quarto.org> and [Quarto](https://quarto.org) and [with attrs](https://quarto.org){.external target="_blank"}
+and a reference [link][ref] and a bare https://example.org URL.
+
+[ref]: https://example.org/ref
+
+* unordered
+  + nested
+* second
+
+1. ordered
+2. second
+
+    Continuation paragraph of the second item.
+
+(@) Example list item
+(@) Second example
+
+- [ ] Task open
+- [x] Task done
+
+term
+: definition one
+: definition two
+
+| Line block
+|   keeps spaces
+
+> A block quote
+> with two lines.
+>
+> - and a list
+
+Escapes: \*not emphasis\*, \$5 and \$6, a\ non-breaking space, 100\% and \@handle.
+
+---
+
+Final paragraph with a money amount $5 and $6 unescaped.

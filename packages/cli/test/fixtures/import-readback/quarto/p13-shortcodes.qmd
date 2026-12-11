@@ -1,0 +1,22 @@
+---
+title: "Shortcodes"
+version: 1.2
+---
+
+# Shortcodes
+
+Before. {{< pagebreak >}}
+
+{{< include _part.qmd >}}
+
+The title is {{< meta title >}} and the version is {{< var version >}}.
+
+Press {{< kbd Ctrl-C >}}. Environment {{< env HOME >}}.
+
+{{< video https://example.org/video.mp4 >}}
+
+Escaped: {{{< meta title >}}}.
+
+```{shortcodes=false}
+{{< meta title >}}
+```

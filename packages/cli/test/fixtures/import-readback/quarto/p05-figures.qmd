@@ -1,0 +1,31 @@
+---
+title: "Figures"
+---
+
+# Figures
+
+![Plain caption, no attributes](fig.png)
+
+![With attributes](fig.png){#fig-attr fig-alt="Alt text here." width=50% fig-align="left"}
+
+![](fig.png){fig-alt="No caption, alt only."}
+
+::: {#fig-div}
+
+![](fig.png)
+
+A caption written as the last paragraph of the div.
+:::
+
+::: {#fig-pair layout-ncol=2}
+
+![First](a.png){#fig-first}
+
+![Second](b.png){#fig-second}
+
+Two sub-figures.
+:::
+
+Inline image ![inline](fig.png) in a sentence. Linked: [![Linked](fig.png)](https://example.org)
+
+See @fig-attr, @fig-div, @fig-pair and @fig-second.

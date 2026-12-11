@@ -1,0 +1,146 @@
+{
+ "pandoc": "3.6.3",
+ "from": "markdown",
+ "source-sha256": "54ebfa6eed6ef6ece7eb04cd152b52053e76dbad4e83a00ee3ffe583ffea7812",
+ "tree": {
+  "pandoc-api-version": [
+   1,
+   23,
+   1
+  ],
+  "meta": {},
+  "blocks": [
+   {
+    "t": "Header",
+    "c": [
+     2,
+     [
+      "sec-part",
+      [],
+      []
+     ],
+     [
+      {
+       "t": "Str",
+       "c": "Included"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "part"
+      }
+     ]
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "Text"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "from"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "the"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "included"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "file,"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "with"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Math",
+      "c": [
+       {
+        "t": "InlineMath"
+       },
+       "x"
+      ]
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "and"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "a"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "citation-like"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Cite",
+      "c": [
+       [
+        {
+         "citationId": "sec-part",
+         "citationPrefix": [],
+         "citationSuffix": [],
+         "citationMode": {
+          "t": "AuthorInText"
+         },
+         "citationNoteNum": 1,
+         "citationHash": 0
+        }
+       ],
+       [
+        {
+         "t": "Str",
+         "c": "@sec-part"
+        }
+       ]
+      ]
+     },
+     {
+      "t": "Str",
+      "c": "."
+     }
+    ]
+   }
+  ]
+ }
+}

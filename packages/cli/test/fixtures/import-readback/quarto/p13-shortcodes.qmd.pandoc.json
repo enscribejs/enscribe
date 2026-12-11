@@ -1,0 +1,373 @@
+{
+ "pandoc": "3.6.3",
+ "from": "markdown",
+ "source-sha256": "50e3a9b2bd4af901f6440f7c7d010a2c14780f102c2e57ccd47423b5cacdb7cb",
+ "tree": {
+  "pandoc-api-version": [
+   1,
+   23,
+   1
+  ],
+  "meta": {
+   "title": {
+    "t": "MetaInlines",
+    "c": [
+     {
+      "t": "Str",
+      "c": "Shortcodes"
+     }
+    ]
+   },
+   "version": {
+    "t": "MetaInlines",
+    "c": [
+     {
+      "t": "Str",
+      "c": "1.2"
+     }
+    ]
+   }
+  },
+  "blocks": [
+   {
+    "t": "Header",
+    "c": [
+     1,
+     [
+      "shortcodes",
+      [],
+      []
+     ],
+     [
+      {
+       "t": "Str",
+       "c": "Shortcodes"
+      }
+     ]
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "Before."
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "{{<"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "pagebreak"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": ">}}"
+     }
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "{{<"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "include"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "_part.qmd"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": ">}}"
+     }
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "The"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "title"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "is"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "{{<"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "meta"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "title"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": ">}}"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "and"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "the"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "version"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "is"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "{{<"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "var"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "version"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": ">}}."
+     }
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "Press"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "{{<"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "kbd"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "Ctrl-C"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": ">}}."
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "Environment"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "{{<"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "env"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "HOME"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": ">}}."
+     }
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "{{<"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "video"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "https://example.org/video.mp4"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": ">}}"
+     }
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "Escaped:"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "{{{<"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "meta"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "title"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": ">}}}."
+     }
+    ]
+   },
+   {
+    "t": "CodeBlock",
+    "c": [
+     [
+      "",
+      [],
+      [
+       [
+        "shortcodes",
+        "false"
+       ]
+      ]
+     ],
+     "{{< meta title >}}"
+    ]
+   }
+  ]
+ }
+}

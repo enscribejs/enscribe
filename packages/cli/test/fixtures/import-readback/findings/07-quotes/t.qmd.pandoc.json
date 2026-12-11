@@ -1,0 +1,55 @@
+{
+ "pandoc": "3.6.3",
+ "from": "markdown",
+ "source-sha256": "8bb556e59937e5721efe95c890965ae7509d2fbbd22d7b2cf7580342c96877a9",
+ "tree": {
+  "pandoc-api-version": [
+   1,
+   23,
+   1
+  ],
+  "meta": {},
+  "blocks": [
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "A"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Quoted",
+      "c": [
+       {
+        "t": "DoubleQuote"
+       },
+       [
+        {
+         "t": "Str",
+         "c": "quoted"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "phrase"
+        }
+       ]
+      ]
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "here."
+     }
+    ]
+   }
+  ]
+ }
+}

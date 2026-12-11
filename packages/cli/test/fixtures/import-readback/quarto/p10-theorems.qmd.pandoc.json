@@ -1,0 +1,466 @@
+{
+ "pandoc": "3.6.3",
+ "from": "markdown",
+ "source-sha256": "dc331f832a4446f31ca95242102be1f2ba817a16d46d427713fe3e0778cd881b",
+ "tree": {
+  "pandoc-api-version": [
+   1,
+   23,
+   1
+  ],
+  "meta": {
+   "title": {
+    "t": "MetaInlines",
+    "c": [
+     {
+      "t": "Str",
+      "c": "Theorems"
+     }
+    ]
+   }
+  },
+  "blocks": [
+   {
+    "t": "Header",
+    "c": [
+     1,
+     [
+      "result",
+      [],
+      []
+     ],
+     [
+      {
+       "t": "Str",
+       "c": "Result"
+      }
+     ]
+    ]
+   },
+   {
+    "t": "Div",
+    "c": [
+     [
+      "thm-main",
+      [],
+      []
+     ],
+     [
+      {
+       "t": "Header",
+       "c": [
+        2,
+        [
+         "main-theorem",
+         [],
+         []
+        ],
+        [
+         {
+          "t": "Str",
+          "c": "Main"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "theorem"
+         }
+        ]
+       ]
+      },
+      {
+       "t": "Para",
+       "c": [
+        {
+         "t": "Str",
+         "c": "For"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "every"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Math",
+         "c": [
+          {
+           "t": "InlineMath"
+          },
+          "y"
+         ]
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "we"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "have"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Math",
+         "c": [
+          {
+           "t": "InlineMath"
+          },
+          "y = y"
+         ]
+        },
+        {
+         "t": "Str",
+         "c": "."
+        }
+       ]
+      },
+      {
+       "t": "Para",
+       "c": [
+        {
+         "t": "Math",
+         "c": [
+          {
+           "t": "DisplayMath"
+          },
+          "\ny = y\n"
+         ]
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "{#eq-inside}"
+        }
+       ]
+      }
+     ]
+    ]
+   },
+   {
+    "t": "Div",
+    "c": [
+     [
+      "lem-helper",
+      [],
+      [
+       [
+        "name",
+        "Helper"
+       ]
+      ]
+     ],
+     [
+      {
+       "t": "Para",
+       "c": [
+        {
+         "t": "Str",
+         "c": "A"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "lemma"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "with"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "a"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "name"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "attribute."
+        }
+       ]
+      }
+     ]
+    ]
+   },
+   {
+    "t": "Div",
+    "c": [
+     [
+      "",
+      [
+       "proof"
+      ],
+      []
+     ],
+     [
+      {
+       "t": "Para",
+       "c": [
+        {
+         "t": "Str",
+         "c": "By"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "inspection."
+        }
+       ]
+      }
+     ]
+    ]
+   },
+   {
+    "t": "Div",
+    "c": [
+     [
+      "def-thing",
+      [],
+      []
+     ],
+     [
+      {
+       "t": "Para",
+       "c": [
+        {
+         "t": "Str",
+         "c": "A"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "definition."
+        }
+       ]
+      }
+     ]
+    ]
+   },
+   {
+    "t": "Div",
+    "c": [
+     [
+      "exm-case",
+      [],
+      []
+     ],
+     [
+      {
+       "t": "Para",
+       "c": [
+        {
+         "t": "Str",
+         "c": "An"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "example."
+        }
+       ]
+      }
+     ]
+    ]
+   },
+   {
+    "t": "Div",
+    "c": [
+     [
+      "",
+      [
+       "remark"
+      ],
+      []
+     ],
+     [
+      {
+       "t": "Para",
+       "c": [
+        {
+         "t": "Str",
+         "c": "A"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "remark."
+        }
+       ]
+      }
+     ]
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "See"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Cite",
+      "c": [
+       [
+        {
+         "citationId": "thm-main",
+         "citationPrefix": [],
+         "citationSuffix": [],
+         "citationMode": {
+          "t": "AuthorInText"
+         },
+         "citationNoteNum": 1,
+         "citationHash": 0
+        }
+       ],
+       [
+        {
+         "t": "Str",
+         "c": "@thm-main"
+        }
+       ]
+      ]
+     },
+     {
+      "t": "Str",
+      "c": ","
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Cite",
+      "c": [
+       [
+        {
+         "citationId": "lem-helper",
+         "citationPrefix": [],
+         "citationSuffix": [],
+         "citationMode": {
+          "t": "AuthorInText"
+         },
+         "citationNoteNum": 2,
+         "citationHash": 0
+        }
+       ],
+       [
+        {
+         "t": "Str",
+         "c": "@lem-helper"
+        }
+       ]
+      ]
+     },
+     {
+      "t": "Str",
+      "c": ","
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Cite",
+      "c": [
+       [
+        {
+         "citationId": "def-thing",
+         "citationPrefix": [],
+         "citationSuffix": [],
+         "citationMode": {
+          "t": "AuthorInText"
+         },
+         "citationNoteNum": 3,
+         "citationHash": 0
+        }
+       ],
+       [
+        {
+         "t": "Str",
+         "c": "@def-thing"
+        }
+       ]
+      ]
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "and"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Cite",
+      "c": [
+       [
+        {
+         "citationId": "eq-inside",
+         "citationPrefix": [],
+         "citationSuffix": [],
+         "citationMode": {
+          "t": "AuthorInText"
+         },
+         "citationNoteNum": 4,
+         "citationHash": 0
+        }
+       ],
+       [
+        {
+         "t": "Str",
+         "c": "@eq-inside"
+        }
+       ]
+      ]
+     },
+     {
+      "t": "Str",
+      "c": "."
+     }
+    ]
+   }
+  ]
+ }
+}

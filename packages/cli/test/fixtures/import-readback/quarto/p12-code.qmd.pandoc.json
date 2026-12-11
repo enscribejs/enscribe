@@ -1,0 +1,556 @@
+{
+ "pandoc": "3.6.3",
+ "from": "markdown",
+ "source-sha256": "2a726b748c903bb87d613492fb5282c5e7fbd31efdab7848b4d40d2526f3ee44",
+ "tree": {
+  "pandoc-api-version": [
+   1,
+   23,
+   1
+  ],
+  "meta": {
+   "engine": {
+    "t": "MetaInlines",
+    "c": [
+     {
+      "t": "Str",
+      "c": "markdown"
+     }
+    ]
+   },
+   "title": {
+    "t": "MetaInlines",
+    "c": [
+     {
+      "t": "Str",
+      "c": "Code"
+     }
+    ]
+   }
+  },
+  "blocks": [
+   {
+    "t": "Header",
+    "c": [
+     1,
+     [
+      "code",
+      [],
+      []
+     ],
+     [
+      {
+       "t": "Str",
+       "c": "Code"
+      }
+     ]
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "An"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "executable"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "Python"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "cell"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "with"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "options:"
+     }
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Code",
+      "c": [
+       [
+        "",
+        [],
+        []
+       ],
+       "{python} #| label: fig-polar #| echo: false #| fig-cap: \"A line plot on a polar axis\" import numpy as np print(np.pi)"
+      ]
+     }
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "An"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "R"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "cell"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "with"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "header"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "options:"
+     }
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Code",
+      "c": [
+       [
+        "",
+        [],
+        []
+       ],
+       "{r, echo = FALSE} summary(cars)"
+      ]
+     }
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "A"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "static"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "block:"
+     }
+    ]
+   },
+   {
+    "t": "CodeBlock",
+    "c": [
+     [
+      "",
+      [
+       "python"
+      ],
+      []
+     ],
+     "x = 1"
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "A"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "static"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "block"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "with"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "attributes:"
+     }
+    ]
+   },
+   {
+    "t": "CodeBlock",
+    "c": [
+     [
+      "",
+      [
+       "python"
+      ],
+      [
+       [
+        "filename",
+        "run.py"
+       ],
+       [
+        "code-line-numbers",
+        "true"
+       ]
+      ]
+     ],
+     "y = 2"
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "A"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "displayed-only"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "cell:"
+     }
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Code",
+      "c": [
+       [
+        "",
+        [],
+        []
+       ],
+       "{{python}} z = 3"
+      ]
+     }
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "A"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "diagram"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "cell:"
+     }
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Code",
+      "c": [
+       [
+        "",
+        [],
+        []
+       ],
+       "{mermaid} %%| label: fig-flow %%| fig-cap: \"A flow.\" flowchart LR   A --> B"
+      ]
+     }
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "Inline"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "code"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Code",
+      "c": [
+       [
+        "",
+        [],
+        []
+       ],
+       "{python} 1 + 1"
+      ]
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "and"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Code",
+      "c": [
+       [
+        "",
+        [],
+        []
+       ],
+       "r 2 + 2"
+      ]
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "and"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "plain"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Code",
+      "c": [
+       [
+        "",
+        [],
+        []
+       ],
+       "code"
+      ]
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "and"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "attributed"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Code",
+      "c": [
+       [
+        "",
+        [
+         "python"
+        ],
+        []
+       ],
+       "code"
+      ]
+     },
+     {
+      "t": "Str",
+      "c": "."
+     }
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "Indented"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "code:"
+     }
+    ]
+   },
+   {
+    "t": "CodeBlock",
+    "c": [
+     [
+      "",
+      [],
+      []
+     ],
+     "indented = True"
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "See"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Cite",
+      "c": [
+       [
+        {
+         "citationId": "fig-polar",
+         "citationPrefix": [],
+         "citationSuffix": [],
+         "citationMode": {
+          "t": "AuthorInText"
+         },
+         "citationNoteNum": 1,
+         "citationHash": 0
+        }
+       ],
+       [
+        {
+         "t": "Str",
+         "c": "@fig-polar"
+        }
+       ]
+      ]
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "and"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Cite",
+      "c": [
+       [
+        {
+         "citationId": "fig-flow",
+         "citationPrefix": [],
+         "citationSuffix": [],
+         "citationMode": {
+          "t": "AuthorInText"
+         },
+         "citationNoteNum": 2,
+         "citationHash": 0
+        }
+       ],
+       [
+        {
+         "t": "Str",
+         "c": "@fig-flow"
+        }
+       ]
+      ]
+     },
+     {
+      "t": "Str",
+      "c": "."
+     }
+    ]
+   }
+  ]
+ }
+}

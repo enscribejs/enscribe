@@ -1,0 +1,283 @@
+{
+ "pandoc": "3.6.3",
+ "from": "latex",
+ "source-sha256": "e5cffa3a81addcee5602e1f3e67a4c39aecaefc96780d0b491e6ecf3b06aaeb4",
+ "tree": {
+  "pandoc-api-version": [
+   1,
+   23,
+   1
+  ],
+  "meta": {
+   "author": {
+    "t": "MetaList",
+    "c": [
+     {
+      "t": "MetaInlines",
+      "c": [
+       {
+        "t": "Str",
+        "c": "The"
+       },
+       {
+        "t": "Space"
+       },
+       {
+        "t": "Str",
+        "c": "Enscribe"
+       },
+       {
+        "t": "Space"
+       },
+       {
+        "t": "Str",
+        "c": "Project"
+       }
+      ]
+     }
+    ]
+   },
+   "title": {
+    "t": "MetaInlines",
+    "c": [
+     {
+      "t": "Str",
+      "c": "A"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "Tiny"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "LaTeX"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "Paper"
+     }
+    ]
+   }
+  },
+  "blocks": [
+   {
+    "t": "Header",
+    "c": [
+     1,
+     [
+      "introduction",
+      [],
+      []
+     ],
+     [
+      {
+       "t": "Str",
+       "c": "Introduction"
+      }
+     ]
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "This"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "paragraph"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "has"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Strong",
+      "c": [
+       {
+        "t": "Str",
+        "c": "bold"
+       }
+      ]
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "and"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Emph",
+      "c": [
+       {
+        "t": "Str",
+        "c": "italic"
+       }
+      ]
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "text,"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "plus"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "inline"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "math"
+     },
+     {
+      "t": "SoftBreak"
+     },
+     {
+      "t": "Math",
+      "c": [
+       {
+        "t": "InlineMath"
+       },
+       "x^2 + 1"
+      ]
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "and"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "a"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "display"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "equation:"
+     },
+     {
+      "t": "SoftBreak"
+     },
+     {
+      "t": "Math",
+      "c": [
+       {
+        "t": "DisplayMath"
+       },
+       "E = mc^2"
+      ]
+     }
+    ]
+   },
+   {
+    "t": "Header",
+    "c": [
+     1,
+     [
+      "methods",
+      [],
+      []
+     ],
+     [
+      {
+       "t": "Str",
+       "c": "Methods"
+      }
+     ]
+    ]
+   },
+   {
+    "t": "BulletList",
+    "c": [
+     [
+      {
+       "t": "Para",
+       "c": [
+        {
+         "t": "Str",
+         "c": "First"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "point."
+        }
+       ]
+      }
+     ],
+     [
+      {
+       "t": "Para",
+       "c": [
+        {
+         "t": "Str",
+         "c": "Second"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "point."
+        }
+       ]
+      }
+     ]
+    ]
+   }
+  ]
+ }
+}

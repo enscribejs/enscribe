@@ -1,0 +1,89 @@
+{
+ "pandoc": "3.6.3",
+ "from": "markdown",
+ "source-sha256": "02596c1fa1b834af04fed6893d7eaf578894718be994e25a1e3956d9860de912",
+ "tree": {
+  "pandoc-api-version": [
+   1,
+   23,
+   1
+  ],
+  "meta": {},
+  "blocks": [
+   {
+    "t": "Figure",
+    "c": [
+     [
+      "fig-one",
+      [],
+      []
+     ],
+     [
+      null,
+      [
+       {
+        "t": "Plain",
+        "c": [
+         {
+          "t": "Str",
+          "c": "A"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "caption"
+         }
+        ]
+       }
+      ]
+     ],
+     [
+      {
+       "t": "Plain",
+       "c": [
+        {
+         "t": "Image",
+         "c": [
+          [
+           "",
+           [],
+           [
+            [
+             "fig-alt",
+             "Alt text"
+            ],
+            [
+             "width",
+             "50%"
+            ]
+           ]
+          ],
+          [
+           {
+            "t": "Str",
+            "c": "A"
+           },
+           {
+            "t": "Space"
+           },
+           {
+            "t": "Str",
+            "c": "caption"
+           }
+          ],
+          [
+           "fig.png",
+           ""
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    ]
+   }
+  ]
+ }
+}

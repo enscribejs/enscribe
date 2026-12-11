@@ -1,0 +1,37 @@
+---
+title: "Callouts"
+---
+
+# Callouts
+
+::: {.callout-note}
+A plain note.
+:::
+
+::: {.callout-warning title="Heads up"}
+A warning with a title attribute.
+:::
+
+::: {.callout-tip collapse="true"}
+## Tip heading
+
+A collapsed tip whose title is a heading.
+:::
+
+::: {.callout-important appearance="simple" icon=false}
+Important, simple, no icon.
+:::
+
+::: {.callout-caution}
+Caution with two paragraphs.
+
+Second paragraph.
+:::
+
+::: {#nte-ref .callout-note}
+## A referenceable note
+
+Body.
+:::
+
+See @nte-ref. After.

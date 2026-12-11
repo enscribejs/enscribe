@@ -1,0 +1,81 @@
+{
+ "pandoc": "3.6.3",
+ "from": "markdown",
+ "source-sha256": "8fb3416f52345a30739ab5b1c3a1c083c919969f9e87fcc4223ede7989802245",
+ "tree": {
+  "pandoc-api-version": [
+   1,
+   23,
+   1
+  ],
+  "meta": {
+   "bibliography": {
+    "t": "MetaInlines",
+    "c": [
+     {
+      "t": "Str",
+      "c": "references.bib"
+     }
+    ]
+   }
+  },
+  "blocks": [
+   {
+    "t": "Header",
+    "c": [
+     1,
+     [
+      "sec-intro",
+      [],
+      []
+     ],
+     [
+      {
+       "t": "Str",
+       "c": "Intro"
+      }
+     ]
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "See"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Cite",
+      "c": [
+       [
+        {
+         "citationId": "sec-intro",
+         "citationPrefix": [],
+         "citationSuffix": [],
+         "citationMode": {
+          "t": "AuthorInText"
+         },
+         "citationNoteNum": 1,
+         "citationHash": 0
+        }
+       ],
+       [
+        {
+         "t": "Str",
+         "c": "@sec-intro"
+        }
+       ]
+      ]
+     },
+     {
+      "t": "Str",
+      "c": "."
+     }
+    ]
+   }
+  ]
+ }
+}

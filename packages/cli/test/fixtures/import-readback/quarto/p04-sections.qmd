@@ -1,0 +1,32 @@
+---
+title: "Sections"
+number-sections: true
+---
+
+# Labelled {#sec-labelled}
+
+Text.
+
+## Unnumbered sub {.unnumbered}
+
+Text.
+
+## Unlisted and unnumbered {.unnumbered .unlisted}
+
+Text.
+
+### Three {#sec-three .myclass key="val"}
+
+#### Four
+
+##### Five
+
+Setext heading
+==============
+
+Text right before a heading
+# Not a heading in pandoc (no blank line)
+
+## Acknowledgments {.appendix}
+
+Thanks. See @sec-labelled and [the third](#sec-three) and [implicit](#four).

@@ -1,0 +1,2 @@
+An equation:
+$$E = mc^2$$

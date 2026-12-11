@@ -67,6 +67,38 @@ In prose, runs of spaces, tabs, and newlines collapse to a single space, and blo
 
 The laws hold regardless of strict mode. Strict mode adds a stronger requirement on top: that a document already be in a chosen register's normal form — `== lift(parse(it))` or `== lower(parse(it))` — and reject non-normalized input rather than silently normalizing it. This spec does not define strict mode, only how it composes with the round trip.
 
+## Imported trees: the read-back law
+
+`enscribe import` and `enscribe import-jats` each have two paths. With `--emd`, the importer's tree is written as Enscribe source by the serializer, and that source is later read by the parser. Without `--emd`, the same tree is rendered straight to HTML. The two paths must give the same document.
+
+**The read-back law.** For an imported tree `t`:
+
+```
+render(t)  ===  render(parse(serialize(t)))
+```
+
+byte for byte. It is the register round-trip law above, applied to a tree an importer built instead of one the parser built.
+
+- `t` is the tree the importer returns, before any transform runs on it.
+- `serialize` is the canonical serializer, which is what `--emd` writes.
+- `render(t)` is the import's HTML path: the interpreter run over `t`. `render(parse(…))` is what `enscribe render` does with the written `.emd`. The two get the same options, and each gives the eHTML fragment. As above, the oracle is rendered eHTML, compared with no normalization.
+
+Two checks go with it, as with the register laws:
+
+- **Fixed point.** `serialize(parse(serialize(t))) == serialize(t)`. The `.emd` an import writes is canonical source, so `lift` leaves it as it is (law 2).
+- **No new error node.** Reading the `.emd` adds no parse error or tag error that `t` did not already hold.
+
+**What it promises.** Writing an import as `.emd` and rendering it gives the document the direct import gives.
+
+**What it does not promise.**
+
+- That the import is right. A loss inside the importer happens before `t` exists, so it is in both outputs, and this law cannot see it. Such losses need checks of their own.
+- The page around the eHTML (its title, its stylesheet, embedded resources). That is packaging, as for the render-parity claim.
+- The author's source text back (law 5).
+- That another version of Pandoc reads a source the same way. The guard pins the tree Pandoc printed for each source, so it tests Enscribe's code, not Pandoc's.
+
+The guard is `packages/cli/test/import-readback.test.js`. It shares the comparison and the registry rules with the register guard.
+
 ## Scope
 
-This covers the `.emd` authoring registers only. The JATS axis (`import-jats` / `export-jats`) is a separate round trip with its own, lossier contract and is out of scope here. (#141 is the live law-1 lossiness bug — re-parsing dense serialized output blows up; #6's named modes, merged-cell table IDs and dense math, are fixed; #66 is the pipeline-spec re-sync; none is this document.)
+This covers the `.emd` authoring registers, including the source an importer writes in them (the read-back law above). The JATS axis (`import-jats` / `export-jats`) is a separate round trip with its own, lossier contract and is out of scope here. That round trip compares a document with its JATS; the read-back law compares an importer's two outputs with each other, and applies to `import-jats` as it does to `import`. (#141 is the live law-1 lossiness bug — re-parsing dense serialized output blows up; #6's named modes, merged-cell table IDs and dense math, are fixed; #66 is the pipeline-spec re-sync; none is this document.)

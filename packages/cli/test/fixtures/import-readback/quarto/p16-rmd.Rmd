@@ -1,0 +1,44 @@
+---
+title: "An R Markdown document"
+author: "An Author"
+date: "`r Sys.Date()`"
+output:
+  bookdown::html_document2:
+    toc: true
+    number_sections: true
+bibliography: references.bib
+---
+
+# Intro {#intro}
+
+See Figure \@ref(fig:cars), Table \@ref(tab:tbl), Equation \@ref(eq:binom), Section \@ref(intro)
+and Theorem \@ref(thm:pyth). A citation [@knuth1984]. Inline `r 1 + 1`.
+
+```{r cars, echo=FALSE, fig.cap="A plot of cars."}
+plot(cars)
+```
+
+```{r tbl, echo=FALSE}
+knitr::kable(head(cars), caption = "A table of cars.")
+```
+
+\begin{equation}
+  f(k) = \binom{n}{k} p^k (1-p)^{n-k}
+  (\#eq:binom)
+\end{equation}
+
+::: {.theorem #pyth name="Pythagorean theorem"}
+For a right triangle, $a^2 + b^2 = c^2$.
+:::
+
+(ref:foo) A text reference with **bold**.
+
+```{r foo, fig.cap='(ref:foo)'}
+plot(1)
+```
+
+# (APPENDIX) Appendix {-}
+
+# Extra {#extra}
+
+Appendix text.

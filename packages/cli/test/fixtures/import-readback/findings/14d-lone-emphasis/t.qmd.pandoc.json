@@ -1,0 +1,75 @@
+{
+ "pandoc": "3.6.3",
+ "from": "markdown",
+ "source-sha256": "b9d783834a3eb6dda956143cf1330654d627741258b1af579dfcb7ca5c9252f6",
+ "tree": {
+  "pandoc-api-version": [
+   1,
+   23,
+   1
+  ],
+  "meta": {},
+  "blocks": [
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "Before."
+     }
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Emph",
+      "c": [
+       {
+        "t": "Str",
+        "c": "A"
+       },
+       {
+        "t": "Space"
+       },
+       {
+        "t": "Str",
+        "c": "whole"
+       },
+       {
+        "t": "Space"
+       },
+       {
+        "t": "Str",
+        "c": "paragraph"
+       },
+       {
+        "t": "Space"
+       },
+       {
+        "t": "Str",
+        "c": "in"
+       },
+       {
+        "t": "Space"
+       },
+       {
+        "t": "Str",
+        "c": "emphasis."
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "After."
+     }
+    ]
+   }
+  ]
+ }
+}

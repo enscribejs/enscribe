@@ -1,0 +1,27 @@
+---
+title: "Refs"
+bibliography: references.bib
+---
+
+# Intro {#sec-intro}
+
+Plain @fig-one and @tbl-one and @eq-one and @sec-intro.
+Bracketed [@fig-one]. No prefix [-@fig-one]. Custom prefix [Fig. @fig-one].
+Capitalised @Fig-one. Grouped [@fig-one; @tbl-one]. Mixed [@fig-one; @knuth1984].
+Unresolved @fig-missing. A citation @knuth1984 for contrast. Theorem @thm-main.
+
+![A caption](fig.png){#fig-one}
+
+| A | B |
+|---|---|
+| 1 | 2 |
+
+: A table {#tbl-one}
+
+$$
+a = b
+$$ {#eq-one}
+
+::: {#thm-main}
+A theorem.
+:::

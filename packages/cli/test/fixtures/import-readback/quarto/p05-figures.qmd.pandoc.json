@@ -1,0 +1,715 @@
+{
+ "pandoc": "3.6.3",
+ "from": "markdown",
+ "source-sha256": "c40f3fd23d6a88fd8009af784e2ca76be7b44d93c970bd107a8292540981dbd6",
+ "tree": {
+  "pandoc-api-version": [
+   1,
+   23,
+   1
+  ],
+  "meta": {
+   "title": {
+    "t": "MetaInlines",
+    "c": [
+     {
+      "t": "Str",
+      "c": "Figures"
+     }
+    ]
+   }
+  },
+  "blocks": [
+   {
+    "t": "Header",
+    "c": [
+     1,
+     [
+      "figures",
+      [],
+      []
+     ],
+     [
+      {
+       "t": "Str",
+       "c": "Figures"
+      }
+     ]
+    ]
+   },
+   {
+    "t": "Figure",
+    "c": [
+     [
+      "",
+      [],
+      []
+     ],
+     [
+      null,
+      [
+       {
+        "t": "Plain",
+        "c": [
+         {
+          "t": "Str",
+          "c": "Plain"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "caption,"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "no"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "attributes"
+         }
+        ]
+       }
+      ]
+     ],
+     [
+      {
+       "t": "Plain",
+       "c": [
+        {
+         "t": "Image",
+         "c": [
+          [
+           "",
+           [],
+           []
+          ],
+          [
+           {
+            "t": "Str",
+            "c": "Plain"
+           },
+           {
+            "t": "Space"
+           },
+           {
+            "t": "Str",
+            "c": "caption,"
+           },
+           {
+            "t": "Space"
+           },
+           {
+            "t": "Str",
+            "c": "no"
+           },
+           {
+            "t": "Space"
+           },
+           {
+            "t": "Str",
+            "c": "attributes"
+           }
+          ],
+          [
+           "fig.png",
+           ""
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    ]
+   },
+   {
+    "t": "Figure",
+    "c": [
+     [
+      "fig-attr",
+      [],
+      []
+     ],
+     [
+      null,
+      [
+       {
+        "t": "Plain",
+        "c": [
+         {
+          "t": "Str",
+          "c": "With"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "attributes"
+         }
+        ]
+       }
+      ]
+     ],
+     [
+      {
+       "t": "Plain",
+       "c": [
+        {
+         "t": "Image",
+         "c": [
+          [
+           "",
+           [],
+           [
+            [
+             "fig-alt",
+             "Alt text here."
+            ],
+            [
+             "width",
+             "50%"
+            ],
+            [
+             "fig-align",
+             "left"
+            ]
+           ]
+          ],
+          [
+           {
+            "t": "Str",
+            "c": "With"
+           },
+           {
+            "t": "Space"
+           },
+           {
+            "t": "Str",
+            "c": "attributes"
+           }
+          ],
+          [
+           "fig.png",
+           ""
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Image",
+      "c": [
+       [
+        "",
+        [],
+        [
+         [
+          "fig-alt",
+          "No caption, alt only."
+         ]
+        ]
+       ],
+       [],
+       [
+        "fig.png",
+        ""
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "t": "Div",
+    "c": [
+     [
+      "fig-div",
+      [],
+      []
+     ],
+     [
+      {
+       "t": "Para",
+       "c": [
+        {
+         "t": "Image",
+         "c": [
+          [
+           "",
+           [],
+           []
+          ],
+          [],
+          [
+           "fig.png",
+           ""
+          ]
+         ]
+        }
+       ]
+      },
+      {
+       "t": "Para",
+       "c": [
+        {
+         "t": "Str",
+         "c": "A"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "caption"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "written"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "as"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "the"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "last"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "paragraph"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "of"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "the"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "div."
+        }
+       ]
+      }
+     ]
+    ]
+   },
+   {
+    "t": "Div",
+    "c": [
+     [
+      "fig-pair",
+      [],
+      [
+       [
+        "layout-ncol",
+        "2"
+       ]
+      ]
+     ],
+     [
+      {
+       "t": "Figure",
+       "c": [
+        [
+         "fig-first",
+         [],
+         []
+        ],
+        [
+         null,
+         [
+          {
+           "t": "Plain",
+           "c": [
+            {
+             "t": "Str",
+             "c": "First"
+            }
+           ]
+          }
+         ]
+        ],
+        [
+         {
+          "t": "Plain",
+          "c": [
+           {
+            "t": "Image",
+            "c": [
+             [
+              "",
+              [],
+              []
+             ],
+             [
+              {
+               "t": "Str",
+               "c": "First"
+              }
+             ],
+             [
+              "a.png",
+              ""
+             ]
+            ]
+           }
+          ]
+         }
+        ]
+       ]
+      },
+      {
+       "t": "Figure",
+       "c": [
+        [
+         "fig-second",
+         [],
+         []
+        ],
+        [
+         null,
+         [
+          {
+           "t": "Plain",
+           "c": [
+            {
+             "t": "Str",
+             "c": "Second"
+            }
+           ]
+          }
+         ]
+        ],
+        [
+         {
+          "t": "Plain",
+          "c": [
+           {
+            "t": "Image",
+            "c": [
+             [
+              "",
+              [],
+              []
+             ],
+             [
+              {
+               "t": "Str",
+               "c": "Second"
+              }
+             ],
+             [
+              "b.png",
+              ""
+             ]
+            ]
+           }
+          ]
+         }
+        ]
+       ]
+      },
+      {
+       "t": "Para",
+       "c": [
+        {
+         "t": "Str",
+         "c": "Two"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "sub-figures."
+        }
+       ]
+      }
+     ]
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "Inline"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "image"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Image",
+      "c": [
+       [
+        "",
+        [],
+        []
+       ],
+       [
+        {
+         "t": "Str",
+         "c": "inline"
+        }
+       ],
+       [
+        "fig.png",
+        ""
+       ]
+      ]
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "in"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "a"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "sentence."
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "Linked:"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Link",
+      "c": [
+       [
+        "",
+        [],
+        []
+       ],
+       [
+        {
+         "t": "Image",
+         "c": [
+          [
+           "",
+           [],
+           []
+          ],
+          [
+           {
+            "t": "Str",
+            "c": "Linked"
+           }
+          ],
+          [
+           "fig.png",
+           ""
+          ]
+         ]
+        }
+       ],
+       [
+        "https://example.org",
+        ""
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "See"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Cite",
+      "c": [
+       [
+        {
+         "citationId": "fig-attr",
+         "citationPrefix": [],
+         "citationSuffix": [],
+         "citationMode": {
+          "t": "AuthorInText"
+         },
+         "citationNoteNum": 1,
+         "citationHash": 0
+        }
+       ],
+       [
+        {
+         "t": "Str",
+         "c": "@fig-attr"
+        }
+       ]
+      ]
+     },
+     {
+      "t": "Str",
+      "c": ","
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Cite",
+      "c": [
+       [
+        {
+         "citationId": "fig-div",
+         "citationPrefix": [],
+         "citationSuffix": [],
+         "citationMode": {
+          "t": "AuthorInText"
+         },
+         "citationNoteNum": 2,
+         "citationHash": 0
+        }
+       ],
+       [
+        {
+         "t": "Str",
+         "c": "@fig-div"
+        }
+       ]
+      ]
+     },
+     {
+      "t": "Str",
+      "c": ","
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Cite",
+      "c": [
+       [
+        {
+         "citationId": "fig-pair",
+         "citationPrefix": [],
+         "citationSuffix": [],
+         "citationMode": {
+          "t": "AuthorInText"
+         },
+         "citationNoteNum": 3,
+         "citationHash": 0
+        }
+       ],
+       [
+        {
+         "t": "Str",
+         "c": "@fig-pair"
+        }
+       ]
+      ]
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "and"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Cite",
+      "c": [
+       [
+        {
+         "citationId": "fig-second",
+         "citationPrefix": [],
+         "citationSuffix": [],
+         "citationMode": {
+          "t": "AuthorInText"
+         },
+         "citationNoteNum": 4,
+         "citationHash": 0
+        }
+       ],
+       [
+        {
+         "t": "Str",
+         "c": "@fig-second"
+        }
+       ]
+      ]
+     },
+     {
+      "t": "Str",
+      "c": "."
+     }
+    ]
+   }
+  ]
+ }
+}

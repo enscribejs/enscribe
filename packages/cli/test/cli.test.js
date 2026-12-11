@@ -288,6 +288,9 @@ export function run_tests() {
     assert.equal(md.code, 0);
     assert.ok(/^# Results$/m.test(md.out), 'lower --markdown → markdown heading for the no-id section');
     assert.ok(md.out.includes('**bold**') && md.out.includes('*italic*'), 'lower --markdown → markdown bold/italic');
+    // #500: inline math with no attributes and already-trimmed source is the same node in
+    // both registers, so the markdown idiom is written instead of the sigil form.
+    assert.ok(md.out.includes('inline math $E = mc^2$'), 'lower --markdown → the inline-math idiom');
     // An id-bearing section cannot be a markdown heading (lossy), so it stays a sigil.
     assert.ok(md.out.includes('<# #sec:intro | Introduction #>'), 'lower --markdown keeps the id-bearing section as a sigil');
     console.log('PASS: lower → shorthand / markdown');

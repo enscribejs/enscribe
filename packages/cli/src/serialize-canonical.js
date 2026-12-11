@@ -215,6 +215,15 @@ function serializeTag(node, block) {
     if (tag === 'b') return `**${inner()}**`;
     if (tag === 'i') return `*${inner()}*`;
     if (tag === 's') return `~~${inner()}~~`;
+    // Inline math (#500): `$x$` and `<$x$>` are the same node after the gate, so the
+    // markdown idiom round-trips it (law 6). Two guards keep it a fixed point (law 3): the
+    // idiom's delimiters strip surrounding whitespace on re-parse, so content that is not
+    // already trimmed keeps the sigil form; and math source holding a `$` would close the
+    // idiom early.
+    if (tag === 'inline-math' && typeof node.content === 'string' && node.content !== ''
+        && node.content === node.content.trim() && !node.content.includes('$')) {
+      return `$${node.content}$`;
+    }
   }
 
   // Raw-text content. The node itself says so — its content is a string, not parsed

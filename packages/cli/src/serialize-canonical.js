@@ -73,7 +73,7 @@ const BLOCK_CONTAINER_TAGS = new Set(['data', 'config', 'meta', 'bibliography'])
 // and a listener may call back into this module without touching the write in flight.
 //
 // Output register:
-//   'canonical' — named tags (the `lift` default).
+//   'canonical' — named tags (the default).
 //   'shorthand' — section sigils (`<# T #>`) where they exist; else canonical.
 //   'markdown'  — markdown heading / bold / italic / strike / list where they exist;
 //                 else shorthand/canonical (Enscribe-only elements stay).
@@ -233,7 +233,7 @@ function serializeInline(nodes) {
 function serializeTag(node, block) {
   const tag = node.tagname;
 
-  // `lower --markdown`: the inline elements that have a markdown idiom — exactly the tags
+  // The 'markdown' target: the inline elements that have a markdown idiom — exactly the tags
   // the gate reads each idiom as (`**x**` → <b>, `*x*` → <i>, `~~x~~` → <s>), so the idiom
   // reads back as the tag it was written for. Only the plain (attribute-free) cases
   // reduce; an id/class/kwarg has no markdown home, so those fall through to the
@@ -395,7 +395,7 @@ function listConstruct(node) {
   return `<list${written}>\n${items}\n</list>`;
 }
 
-/** Bare markdown list (`- item` / `N. item`) — the `lower --markdown` register. */
+/** Bare markdown list (`- item` / `N. item`) — the 'markdown' target. */
 function serializeMarkdownList(node) {
   const ordered = node.ordered === true;
   let start = ordered ? (node.start ?? 1) : 0;

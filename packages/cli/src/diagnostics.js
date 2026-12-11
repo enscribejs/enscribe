@@ -20,6 +20,9 @@
 //      Ariel's #412 principle). Zero messages ⇒ zero bytes (no empty script blocks).
 //      --fragment output carries no script (the shell furniture belongs to the host page).
 //
+// The commands that write source, not a page (lift, lower, the importers' --emd), use channels
+// 1 + 2 only: there is no page to carry channel 3 (delivery-modes.md §Diagnostics, #489).
+//
 // Quiet semantics (two "quiet" notions, two scopes — spec: delivery-modes.md §Diagnostics):
 //   - `<config quiet>` (per-document) clears file.messages IN-pipeline
 //     (enscribeQuietSuppression), so all three channels are naturally silent for that

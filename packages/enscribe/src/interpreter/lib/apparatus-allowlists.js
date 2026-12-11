@@ -44,8 +44,9 @@ import { tagnamesInCategory } from './vocab-categories.js';
 // #401: each entry may also carry its VALUE spec (`accepts`), so key-allowlisting and
 // value-validation share ONE source — the F11 lesson again (a parallel value table would
 // drift exactly like the old CONFIG_BOOLEAN_KWARGS Set did). A `boolean()` key implicitly
-// accepts true/false (bare `<config X>` → 'true' per #219); a `valued()` key accepts
-// anything unless it names a spec:
+// accepts true/false (bare `<config X>` → 'true' per #219), and may admit WORDS besides
+// (`{ enum: [...] }` — #499: the numbering keys' `labeled`; it stays a boolean, so its bare
+// form keeps meaning true); a `valued()` key accepts anything unless it names a spec:
 //   { enum: [...] }               — one of the listed words
 //   { int: { min } }              — an integer ≥ min
 //   { enum: [...], int: { min } } — either form (toc-expand: a count, or 'all')
@@ -55,15 +56,21 @@ import { tagnamesInCategory } from './vocab-categories.js';
 // as the map is built, so a bad value warns ONCE, at the authored position, through the
 // #402 diagnostics seam — and the reader's default still applies (warned-default, never
 // silent-default: Ariel's #401 decision).
-const boolean = (status = 'live') => ({ status, type: 'boolean' });
+const boolean = (status = 'live', accepts = null) => ({ status, type: 'boolean', accepts });
+
+// #499: the word every key on the numbering ladder admits besides true/false — `labeled`,
+// "number only an element that carries an id". Declared once, here; numbering.js asserts at
+// load that each of its CONFIG_KEY keys admits it, and says what it means for a node (the
+// node has an id) — this table only says the value is accepted.
+const NUMBERING = Object.freeze({ enum: Object.freeze(['labeled']) });
 const valued = (status = 'live', accepts = null) => ({ status, type: 'valued', accepts });
 
 export const CONFIG_KWARGS = new Map([
   // Live (consumed by current plugins).
   ['citation-style',          valued()],    // library-load.js:253 (builds the styled index; default chicago-author-date)
-  ['number-equations',        boolean()],   // numbering.js
-  ['number-figures',          boolean()],   // numbering.js
-  ['number-tables',           boolean()],   // numbering.js
+  ['number-equations',        boolean('live', NUMBERING)],   // numbering.js
+  ['number-figures',          boolean('live', NUMBERING)],   // numbering.js
+  ['number-tables',           boolean('live', NUMBERING)],   // numbering.js
   ['number-sections',         boolean()],   // numbering.js (#57; default off articles / on books)
   ['number-depth',            valued('live', { int: { min: 0 } })],    // numbering.js (#218; deepest heading level numbered; default all levels; INDEPENDENT of toc-depth)
 
@@ -77,14 +84,14 @@ export const CONFIG_KWARGS = new Map([
   ['toc-location',            valued('live', { enum: ['body', 'left', 'right'] })],    // body | left | right (default body)
   ['toc-expand',              valued('live', { int: { min: 0 }, enum: ['all'] })],    // sidebar levels expanded initially (default 1)
   // Phase 3 slice 3a (2026-05-28): the three new theorem-family counter
-  // suppressions. Same pattern as number-equations/figures/tables —
-  // setting any of these to false in a <config> block suppresses the
-  // entire counter for the document.
-  ['number-theorems',         boolean()],   // numbering.js (theorem/lemma/corollary/proposition)
-  ['number-definitions',      boolean()],   // numbering.js (<definition>)
-  ['number-examples',         boolean()],   // numbering.js (<example>)
-  ['number-boxes',            boolean()],   // numbering.js (numbered <aside> — the 'box' counter, #31)
-  ['number-minipages',        boolean()],   // numbering.js (<minipage> own counter, #115/#455 — read at numbering.js MINIPAGE_KEY; was consumed but undeclared, so the gate stripped it and the suppression never fired)
+  // settings. Same pattern as number-equations/figures/tables — false
+  // suppresses the counter for the document; labeled (#499) numbers only
+  // the elements that carry an id.
+  ['number-theorems',         boolean('live', NUMBERING)],   // numbering.js (theorem/lemma/corollary/proposition)
+  ['number-definitions',      boolean('live', NUMBERING)],   // numbering.js (<definition>)
+  ['number-examples',         boolean('live', NUMBERING)],   // numbering.js (<example>)
+  ['number-boxes',            boolean('live', NUMBERING)],   // numbering.js (numbered <aside> — the 'box' counter, #31)
+  ['number-minipages',        boolean('live', NUMBERING)],   // numbering.js (<minipage> own counter, #115/#455 — read through numbering.js CONFIG_KEY; was consumed but undeclared, so the gate stripped it and the suppression never fired)
 
   // Phase 4 slice 4a (2026-05-29): two scope knobs for book documents.
   // Articles default to none/section; books default to chapter/chapter.
@@ -225,9 +232,22 @@ export function isBooleanConfigKwarg(key) {
 // only — never an in-document flag (Ariel's #401/#403 clarification: this family is
 // presentation config, not content).
 
+/**
+ * The words a BOOLEAN <config> key admits besides true/false (#499: the numbering keys'
+ * `labeled`) — [] for any other key. Derived from the one Map, so the docs page, the settings
+ * gear and numbering.js's load-time check all read the same declaration.
+ */
+export function booleanConfigWords(key) {
+  const entry = CONFIG_KWARGS.get(key);
+  return entry?.type === 'boolean' ? [...(entry.accepts?.enum ?? [])] : [];
+}
+
 /** Human wording of a spec's accepted values, for the warning text. */
 function describeAccepted(entry) {
-  if (entry.type === 'boolean') return 'true or false (or the bare flag form)';
+  if (entry.type === 'boolean') {
+    const words = entry.accepts?.enum ?? [];
+    return 'true or false (or the bare flag form)' + (words.length ? `, or ${words.join(', ')}` : '');
+  }
   const parts = [];
   if (entry.accepts?.enum) parts.push(entry.accepts.enum.join(', '));
   if (entry.accepts?.int) parts.push(`an integer ≥ ${entry.accepts.int.min}`);
@@ -254,7 +274,8 @@ export function validateConfigValue(key, value) {
   const entry = CONFIG_KWARGS.get(key);
   if (!entry) return null; // unknown / ref-prefix-* wildcard: not this check's job
   if (entry.type === 'boolean') {
-    const ok = value === true || value === false || value === 'true' || value === 'false';
+    const ok = value === true || value === false || value === 'true' || value === 'false'
+      || (entry.accepts?.enum?.includes(value) ?? false);
     return ok ? null : `config: ${key}="${value}" is not a recognized value — expected ${describeAccepted(entry)}; the default applies`;
   }
   if (!entry.accepts) return null; // free-valued (citation-style, toc-title, …)

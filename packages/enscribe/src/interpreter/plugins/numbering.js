@@ -45,6 +45,7 @@ import { isEnscribeTag } from '../lib/ast-helpers.js';
 import { SECTION_TAGNAMES } from '../lib/section-kinds.js';
 import { isBodyBookPart } from '../lib/book-regions.js';
 import { resolveConfigEnum } from '../lib/config-helpers.js';
+import { booleanConfigWords } from '../lib/apparatus-allowlists.js';
 import { buildNoteRegistration } from './notes.js';
 
 // Maps the canonical post-gate tagname to the registry type used for display
@@ -59,7 +60,7 @@ import { buildNoteRegistration } from './notes.js';
 // share one counter (amsthm "plain" style); math envs (matrix/cases/align/
 // eqnarray) all map to 'equation' so they share the equation counter with
 // display-math (and with the long-form <math> tag, semantically equivalent).
-const NUMBERED_TAGNAMES = new Map([
+export const NUMBERED_TAGNAMES = new Map([
   // Math (Phase 3 slice 3a, 2026-05-28): five env tags + <math> long-form
   // join the existing display-math entry, all on the shared 'equation'
   // counter. Each env tag's handler-side equation-number rendering is
@@ -163,8 +164,10 @@ const NUMBERED_DEFAULT_FALSE = new Set(
   ),
 );
 
-// Maps registry type to the document-level config key that can suppress numbering.
-const CONFIG_KEY = {
+// Maps registry type to its document-level setting (true | false | labeled — #499). Exported
+// (with NUMBERED_TAGNAMES) so the tests over the numbering keys iterate this table rather than
+// a list typed again.
+export const CONFIG_KEY = Object.freeze({
   equation: 'number-equations',
   figure: 'number-figures',
   table: 'number-tables',
@@ -173,7 +176,17 @@ const CONFIG_KEY = {
   example: 'number-examples',
   box: 'number-boxes',
   minipage: 'number-minipages',  // #115: <minipage> own counter suppress key
-};
+});
+
+// #499: every key on the numbering ladder admits `labeled` (number only what carries an id).
+// The word is declared on each key's CONFIG_KWARGS entry (apparatus-allowlists.js); this
+// load-time check keeps the two tables in step, so the visitor needs no per-key check at run
+// time. A key added here without the word fails at load, not silently at render.
+for (const key of Object.values(CONFIG_KEY)) {
+  if (!booleanConfigWords(key).includes('labeled')) {
+    throw new Error(`numbering.js: the numbering key '${key}' does not admit 'labeled' in CONFIG_KWARGS (apparatus-allowlists.js)`);
+  }
+}
 
 // SECTION_TAGNAMES (the three section depths, registered for cross-reference
 // lookup — AUD-09) is the single source of truth in lib/section-kinds.js.

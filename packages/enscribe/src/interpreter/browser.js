@@ -59,7 +59,7 @@ import {
   injectWebsiteNavStyles, buildWebsiteTopBar, buildWebsiteSidebar, composeWebsiteShell,
   setActivePage, bindWebsiteNavDismiss, buildShellActions, SHELL_ACTIONS_CSS,
 } from './assets/website-nav-asset.js';
-import { bindSettingsPanel, gearControlSpecs } from './assets/settings-panel.js';
+import { bindSettingsPanel, gearControlSpecs, booleanRowValue } from './assets/settings-panel.js';
 import { KNOWN_THEMES, getThemeCss } from './assets/theme-css.js';
 import { editConfigKwarg } from './lib/config-source-edit.js';
 import { isEnscribeTag } from '../core/tag.js';
@@ -282,6 +282,7 @@ function wireDocumentTier({ proc, getSource, setSource, stampRoot = true, readMo
   const cfg = readMasterConfig(proc, getSource());
   // #445: one generic wire per gear control, from the SAME spec list the markup generated from. Read-back
   // reflects the source truthfully: a bare/boolean form coerces exactly as readConfigBool does (`!== 'false'`),
+  // except a word the key's declaration admits, which shows as itself (#499: `labeled` — booleanRowValue),
   // and a pinned value OUTSIDE the offered set (e.g. toc-depth=9) gets a one-off option rather than the
   // select silently showing "Default" over a real pin — see-what-you-set holds in both directions. Writes:
   // the '' Default sentinel removes the kwarg; any other pick writes the value (editConfigKwarg,
@@ -293,7 +294,7 @@ function wireDocumentTier({ proc, getSource, setSource, stampRoot = true, readMo
     const raw = has ? String(cfg.get(spec.key)) : null;
     let value;
     if (!has) value = spec.gear.noUnset ? (sel.options[0]?.value ?? '') : '';
-    else if (spec.type === 'boolean') value = raw !== 'false' ? 'true' : 'false';
+    else if (spec.type === 'boolean') value = booleanRowValue(spec.key, raw);
     else value = raw;
     if (value !== '' && !Array.prototype.some.call(sel.options, (o) => o.value === value)) {
       const extra = document.createElement('option');

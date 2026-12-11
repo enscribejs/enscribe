@@ -28,7 +28,7 @@ import { VOCABULARY } from '@enscribejs/ehtml';
 // The <config> options reference is generated FROM the config-doc source (like the element pages
 // generate from the vocabulary) — so it can't drift. config-options-doc.js is held in lockstep with
 // CONFIG_KWARGS by config-options-doc.test.js; this consumes it and check-docs-fresh guards the page.
-import { CONFIG_OPTIONS_DOC, CONFIG_FAMILIES, CONFIG_WILDCARD_DOC } from '@enscribejs/enscribe/interpreter/lib/config-options-doc';
+import { CONFIG_OPTIONS_DOC, CONFIG_FAMILIES, CONFIG_WILDCARD_DOC, booleanValuesOf } from '@enscribejs/enscribe/interpreter/lib/config-options-doc';
 import { writeFileSync, mkdirSync, rmSync, existsSync } from 'node:fs';
 import { join, dirname, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -338,7 +338,8 @@ function guideSection(name) {
 // so check-docs-fresh guards it against drift from the source.
 function buildConfigOptionsEmd() {
   const cell = (s) => esc(String(s ?? '—'));   // esc <> for prose (mdTable escapes a value's pipes)
-  const valuesOf = (e) => e.type === 'boolean' ? 'true | false' : (e.values ? cell(e.values) : '—');
+  // A boolean's values come from its declaration: true, false, and any word it admits (#499: labeled).
+  const valuesOf = (e) => e.type === 'boolean' ? booleanValuesOf(e.key).join(' | ') : (e.values ? cell(e.values) : '—');
   const rowOf = (e, name = e.key) => [code(name), valuesOf(e), cell(e.default), e.scope, cell(e.description)];
 
   const live = CONFIG_OPTIONS_DOC.filter((e) => !e.reserved);

@@ -1,13 +1,19 @@
 // Tests for the disposition tables (#491; notes/specs/interchange.md, "The disposition tables").
 //
-// THE COMPILE CHECKS, each provoked. A small valid set of files (an invented format with both
-// lists, and a pair joined by `extends`) compiles with no error; then one change at a time makes
-// it false, and the check the spec numbers must name the row. The checks of `extends` are
-// provoked here only: no real file uses `extends` yet.
+// Two parts:
+//   1. THE COMPILE CHECKS, each provoked. A small valid set of files (an invented format with
+//      both lists, and a pair joined by `extends`) compiles with no error; then one change at a
+//      time makes it false, and the check the spec numbers must name the row. The checks of
+//      `extends` are provoked here only: no real file uses `extends` yet.
+//   2. THE REAL TABLES: the compiled module the generator wrote (src/interchange.js) holds the
+//      JATS table with both lists, and the vocabulary's `jats_counterpart` field agrees with the
+//      main export rows, or the element is on the list of known differences.
 //
 // This file is run from the end of data.test.js: the package's test script runs that file, and
 // this slice may change the package manifest only for its export line.
 
+import { VOCABULARY } from '../src/index.js';
+import { INTERCHANGE } from '../src/interchange.js';
 import { compileInterchange, parseSelector } from '../build/interchange.js';
 
 let pass = 0;
@@ -204,6 +210,61 @@ provoke('`extends` naming a file that itself extends', 12, (f) => { f.base.exten
     try { parseSelector(bad); } catch { threw = true; }
     check(`the selector parser refuses ${JSON.stringify(bad)}`, threw);
   }
+}
+
+// ── 2. The real tables ──────────────────────────────────────────────────────
+
+check('the compiled module holds the JATS table', Boolean(INTERCHANGE.jats));
+check('the JATS table has an export list and an import list',
+  (INTERCHANGE.jats?.export?.length ?? 0) > 0 && (INTERCHANGE.jats?.import?.length ?? 0) > 0);
+check('the compiled module is frozen, rows included',
+  Object.isFrozen(INTERCHANGE) && Object.isFrozen(INTERCHANGE.jats?.export?.[0] ?? {}));
+
+// The vocabulary's `jats_counterpart` against the JATS table (#491, Q4).
+//
+// LIFESPAN: this check, and the list below, are deleted with the `jats_counterpart` field, in the
+// slice where the JATS exporter reads its targets from the table (#496).
+//
+// The field and the table state the same fact. Until the field goes, each element's main export
+// row must have the `to` element the field names, unless the element is listed here: the
+// differences found on 2026-12-11 (the dispositions-table design note, L5). The list only shrinks:
+// an element listed here that now agrees fails, so the entry is deleted.
+const COUNTERPART_DIFFERS = {
+  // The field names a JATS element the exporter does not write.
+  abbr: 'abbrev', 'code-block': 'code', frame: 'boxed-text', glossary: 'glossary', hr: 'hr',
+  minipage: 'boxed-text', q: 'inline-quote', term: 'named-content',
+  // The field is a sentence, not an element name.
+  config: 'no direct equivalent', data: 'no direct equivalent', dataset: 'no direct equivalent',
+  details: '(no direct JATS counterpart; HTML-native)', diagram: '(no direct JATS counterpart; …)',
+  kbd: '(no direct JATS counterpart; HTML-native)', lang: '(no direct element; …)',
+  library: 'no direct equivalent (…)', meta: 'article-meta, book-meta, or book-part-meta',
+  output: '(no direct JATS counterpart; HTML-native)', samp: '(no direct JATS counterpart; HTML-native)',
+  summary: '(no direct JATS counterpart; HTML-native)', var: '(no direct JATS counterpart; HTML-native)',
+  version: '(no direct standard element; …)',
+};
+{
+  const mainTo = new Map();
+  for (const r of INTERCHANGE.jats?.export ?? []) {
+    const sel = r.selectors.from;
+    if (!r.variant && sel.classes.length === 0 && sel.attrs.length === 0) mainTo.set(sel.name, r.selectors.to?.name ?? null);
+  }
+  const disagree = [];
+  const nowAgree = [];
+  const seen = new Set();
+  for (const [name, spec] of Object.entries(VOCABULARY)) {
+    if (seen.has(spec)) continue; // an alias shares its target's spec and its field
+    seen.add(spec);
+    const field = spec.jats_counterpart?.element;
+    if (!field) continue;
+    const fieldName = field.split(/\s/)[0];
+    const agrees = mainTo.get(name) === fieldName;
+    if (name in COUNTERPART_DIFFERS) { if (agrees) nowAgree.push(name); }
+    else if (!agrees) disagree.push(`${name}: the field says ${fieldName}, the main export row says ${mainTo.get(name) ?? 'nothing'}`);
+  }
+  check('jats_counterpart agrees with the main export row of every element not on the list', disagree.length === 0, disagree.join('; '));
+  check('every element on the list still disagrees (the list only shrinks)', nowAgree.length === 0, `now agree: ${nowAgree.join(', ')}`);
+  check(`the list names ${Object.keys(COUNTERPART_DIFFERS).length} elements, each of which has the field`,
+    Object.keys(COUNTERPART_DIFFERS).every((n) => VOCABULARY[n]?.jats_counterpart?.element));
 }
 
 console.log(`\n${pass}/${pass + fail} interchange tests passed`);

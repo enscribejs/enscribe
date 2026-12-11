@@ -178,16 +178,26 @@ export const CONFIG_KEY = Object.freeze({
   definition: 'number-definitions',
   example: 'number-examples',
   box: 'number-boxes',
-  minipage: 'number-minipages',  // #115: <minipage> own counter suppress key
+  minipage: 'number-minipages',  // #115: <minipage> own counter setting
 });
 
-// #499: every key on the numbering ladder admits `labeled` (number only what carries an id).
-// The word is declared on each key's CONFIG_KWARGS entry (apparatus-allowlists.js); this
-// load-time check keeps the two tables in step, so the visitor needs no per-key check at run
-// time. A key added here without the word fails at load, not silently at render.
+// #499: what each config word a numbering key admits (beyond true/false) means for a node — the
+// one place the meaning is stated. `labeled`: the node carries an id when numbering runs (any id:
+// an authored #id, an importer's, or an asset id adopted by <fig src=@id>, since asset resolution
+// runs before numbering). The visitor passes this to readBoolKwarg, which knows no meanings.
+function numberingConfigWords(node) {
+  return { labeled: Boolean(node.id) };
+}
+
+// The words are DECLARED on each key's CONFIG_KWARGS entry (apparatus-allowlists.js). This
+// load-time check holds both directions: a CONFIG_KEY key that lacks a word defined above, and a
+// word declared for a key that is not defined above, both fail at load rather than silently at
+// render (a declared word with no meaning here would pass config discovery, then read as `true`).
+const NUMBERING_CONFIG_WORDS = Object.keys(numberingConfigWords({}));
 for (const key of Object.values(CONFIG_KEY)) {
-  if (!booleanConfigWords(key).includes('labeled')) {
-    throw new Error(`numbering.js: the numbering key '${key}' does not admit 'labeled' in CONFIG_KWARGS (apparatus-allowlists.js)`);
+  const words = booleanConfigWords(key);
+  if (words.length !== NUMBERING_CONFIG_WORDS.length || NUMBERING_CONFIG_WORDS.some((w) => !words.includes(w))) {
+    throw new Error(`numbering.js: the numbering key '${key}' admits [${words.join(', ')}] in CONFIG_KWARGS (apparatus-allowlists.js); the numbering visitor defines [${NUMBERING_CONFIG_WORDS.join(', ')}]`);
   }
 }
 
@@ -279,11 +289,10 @@ export function enscribeNumbering() {
         // sibling fixtures' counts.
         const isDefaultFalse = NUMBERED_DEFAULT_FALSE.has(tagname);
         const defaultNumbered = !isDefaultFalse;
-        // #499: `labeled` — the one config word every CONFIG_KEY key admits (asserted at load)
-        // — means "this node carries an id". Any id: an authored #id, an importer's, or an
-        // asset id adopted by <fig src=@id> (asset resolution runs before numbering).
+        // #499: the config words every CONFIG_KEY key admits (asserted at load), with their
+        // meaning for this node — `labeled`: the node carries an id.
         const numbered = readBoolKwarg(
-          node, 'numbered', config, configKey, defaultNumbered, { labeled: Boolean(node.id) },
+          node, 'numbered', config, configKey, defaultNumbered, numberingConfigWords(node),
         );
         if (isDefaultFalse && !numbered && !node.id) {
           return;

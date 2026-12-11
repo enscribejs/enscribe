@@ -108,25 +108,13 @@ equation is unnumbered, the reference reads the label's tail ("pythagorean").
 
 ## Equation numbering
 
-Display equations are numbered in document order. The document's
-`number-equations` setting says which equations get a number:
-
-| `<config number-equations=…>` | Which display equations are numbered |
-|---|---|
-| `true`, the bare flag, or no setting (the default) | every one |
-| `false` | none |
-| `labeled` | only an equation that carries an id |
-
-The flag on the equation itself wins over the setting, in both directions:
-`+numbered` numbers it and `-numbered` leaves it unnumbered, whatever the
-document says. So under `labeled`, `<$$ +numbered | … $$>` is numbered although
-it has no id, and `<$$ #eqn:x -numbered | … $$>` is not although it has one.
-
-The setting covers display math however it is written (`<$$ … $$>`, `<math>`)
-and the math environments that share the equation counter (`align`, `cases`,
-`matrix`, `eqnarray`). The settings of the other numbered kinds
-(`number-figures`, `number-tables`, …) take the same three values. The full
-rule is in `notes/specs/interpreter.md` §3.7.
+Display equations are numbered in document order. `+numbered` / `-numbered` on
+an equation decides for that equation. Otherwise the document's
+`number-equations` setting decides: `true` (the default) numbers every equation,
+`false` none, and `labeled` only an equation that carries an id. The setting
+also covers the math environments that share the equation counter (`align`,
+`cases`, `matrix`, `eqnarray`). The rule is specified in
+`notes/specs/interpreter.md` §3.7.
 
 The numbering plugin sets `node.computedNumber` on
 each display-math node before the hast conversion step. The math handler then

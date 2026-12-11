@@ -2115,7 +2115,7 @@ const _config = Object.freeze({
       {
         "source": "<config number-equations=labeled number-figures=labeled />",
         "ehtml": "<config></config>",
-        "notes": "Number only what carries an id. An equation or figure written with an\nid (`<$$ #eqn:x | … $$>`) is numbered; one with no id is not. A flag on\nthe element still wins: `+numbered` numbers an element with no id, and\n`-numbered` leaves a labelled one unnumbered. Every numbering key takes\n`labeled`.\n",
+        "notes": "Number only what carries an id: an equation or figure written with an\nid (`<$$ #eqn:x | … $$>`) is numbered, one with no id is not. Every\nnumbering key takes `labeled`; the rule is in notes/specs/interpreter.md §3.7.\n",
       },
     ],
     "interpreter_strategy": "schema",

@@ -100,7 +100,32 @@ export function run() {
       'false + `+numbered`: numbered');
     assert.equal(numbersOf(processHtml('<config number-equations=true />\n\n<$$ #eqn:x -numbered | a = b $$>\n')).length, 0,
       'true + `-numbered`: not numbered');
+    // Step 2 of the ladder — the kwarg form numbered=true / numbered=false — wins over `labeled`
+    // too (both steps 1 and 2 come before the config step), on a default-on and a default-off kind.
+    const kwTrue = processHtml('<config number-equations=labeled />\n\n<$$ numbered=true | a = b $$>\n');
+    assert.equal(numbersOf(kwTrue).length, 1, 'labeled + numbered=true on an equation with no id: numbered');
+    const kwFalse = processHtml('<config number-equations=labeled />\n\n<$$ #eqn:x numbered=false | a = b $$>\n');
+    assert.equal(numbersOf(kwFalse).length, 0, 'labeled + numbered=false on a labelled equation: not numbered');
+    const boxKw = processHtml('<config number-boxes=labeled />\n\n<aside numbered=true | One.>\n\n<aside #box:z numbered=false | Two.>\n');
+    assert.deepEqual(boxKw.match(/<box-label>[^<]*/g) ?? [], ['<box-label>Box 1.'],
+      'labeled + numbered=true numbers a box with no id; numbered=false leaves a labelled box unnumbered');
     console.log('PASS: config: the tag\'s own flag wins over number-equations=labeled, in both directions (L3)');
+  }
+
+  // --- an asset id adopted by <fig src=@id> counts as a label (asset resolution runs first) ---
+  {
+    const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+    const html = processHtml([
+      '<config number-figures=labeled />', '',
+      '<data>', `   <fig #fig:scatter png>${png}</fig>`, '</data>', '',
+      '<fig src="@fig:scatter" | A placed asset: it answers to fig:scatter.>', '',
+      '<fig src=chart.png | A figure with no id.>', '',
+      'See <ref @fig:scatter>.',
+    ].join('\n'));
+    assert.deepEqual(html.match(/<figure-label>[^<]*/g) ?? [], ['<figure-label>Figure 1.'],
+      'labeled: the placed asset figure is numbered (it adopted the asset id); the figure with no id is not');
+    assert.equal(refTo(html, 'fig:scatter'), 'figure 1', '<ref @fig:scatter> reads "figure 1"');
+    console.log('PASS: config: an asset id adopted by <fig src=@id> counts as a label under number-figures=labeled');
   }
 
   // --- off, on, bare and absent: numbers exactly as before #499 ---

@@ -880,8 +880,9 @@ nodes) and mdast `.children` arrays.
 
 **Source:** `packages/enscribe/src/interpreter/plugins/numbering.js`
 
-**Purpose:** Register `$$` (display-math), `figure`, and `table` nodes with
-the registry; register `section`, `sub-section`, and `sub-sub-section` nodes
+**Purpose:** Register the numbered kinds (`NUMBERED_TAGNAMES`: display math and
+the math environments, figures, tables, the theorem family, boxes, minipages, …)
+with the registry; register `section`, `sub-section`, and `sub-sub-section` nodes
 for cross-reference lookup; and register code-block sigil nodes (tagname
 `` ``` ``) for cross-reference lookup. Stores `{ node, entry }` pairs for
 numbered elements in `file.data.enscribeNumberingPending`. Display numbers
@@ -941,7 +942,8 @@ answers decides:
    - `false`: not numbered;
    - `labeled`: numbered when the element is labelled (below), not numbered otherwise.
 4. The kind's default: the vocabulary's `numbered.default` (on for most kinds; off
-   for `<aside>`, the "Box N" kind).
+   for `<aside>`, the "Box N" kind, and for `<remark>` and `<proof>`, which have no
+   setting, so only steps 1, 2 and 4 apply to them).
 
 **Local still wins.** The tag's own flag or kwarg (steps 1 and 2) wins over the
 document's setting (step 3), in both directions. Under `labeled`, `+numbered`
@@ -968,10 +970,12 @@ its own entries (`equation-3`) are never written onto the node and do not count.
 (`lib/apparatus-allowlists.js`) as a `boolean()` that also admits the word
 `labeled`: one value spec that takes two forms, the shape `toc-expand` has. It
 stays a boolean, so the bare form `<config number-boxes />` keeps meaning `true`.
-Every key in `CONFIG_KEY` admits `labeled`, and `numbering.js` asserts this at
-load. `readBoolKwarg` reads a config word only when its caller passes what the
-word means for the node (`configWords`). The word's meaning, "this node has an
-id", is stated in the visitor, and `bool-kwarg.js` does not know it.
+Every key in `CONFIG_KEY` admits exactly the words whose meaning `numbering.js`
+defines, today `labeled`, and `numbering.js` asserts this at load in both
+directions. `readBoolKwarg` reads a config word only when its caller passes what
+the word means for the node (`configWords`). The meaning, "this node has an id",
+is stated once, in `numbering.js` (`numberingConfigWords`), and `bool-kwarg.js`
+does not know it.
 
 **An invalid value** (`<config number-equations=label />`) gets one
 `config:invalid-value` warning at config discovery (§3.2): `expected true or
@@ -983,16 +987,19 @@ as `true` and numbers every box, contrary to the warning: #529.
 
 **Two limits.** Both are open work, and the setting does not change them:
 
-- A `<minipage>`'s body is numbered in its sealed sub-run, which does not see
-  the document's `<config>` (see `minipage.md`). No `number-*` setting, `labeled`
-  included, reaches a float or an equation inside a box. The box's own number is
-  decided in the outer run, so `number-minipages` does apply to it (#530).
+- A `<minipage>`'s body is numbered in its own sealed sub-run (`minipage.md`),
+  which does not see the document's `<config>`. So no document `number-*`
+  setting, `labeled` included, reaches anything numbered inside a box: a float,
+  an equation, or a box nested in it, whose own number is decided in its parent
+  box's sub-run. A `<config>` written inside the box does apply there. A
+  top-level box's own number is decided in the document's run, so the
+  document's `number-minipages` applies to it (#530).
 - In a scoped book (chapter-prefixed numbers), an element inside a table cell is
   not registered at all (#475), so no setting reaches it.
 
 **Side effects per numbered element node:**
 
-- `node.registryType = 'equation' | 'figure' | 'table'` (set immediately)
+- `node.registryType` = the kind's registry type (`equation`, `figure`, … — set immediately)
 - `file.data.enscribeNumberingPending.push({ node, entry })` (deferred;
   `node.computedNumber` is set by `enscribeApplyNumbers` in step 8)
 

@@ -320,11 +320,9 @@ number-equations, show-source, parse-data-tables, ref-prefix-*).*
 <config number-equations=labeled number-figures=labeled />
 </minipage>
 
-*Number only what carries an id. An equation or figure written with an
-id (`&lt;$$ #eqn:x | … $$&gt;`) is numbered; one with no id is not. A flag on
-the element still wins: `+numbered` numbers an element with no id, and
-`-numbered` leaves a labelled one unnumbered. Every numbering key takes
-`labeled`.*
+*Number only what carries an id: an equation or figure written with an
+id (`&lt;$$ #eqn:x | … $$&gt;`) is numbered, one with no id is not. Every
+numbering key takes `labeled`; the rule is in notes/specs/interpreter.md §3.7.*
 
 <sub-section | Arguments>
 

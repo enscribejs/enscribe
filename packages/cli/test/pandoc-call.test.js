@@ -11,6 +11,8 @@
 //   time          an input that loops slowly ends at the time limit, with one line;
 //   unreadable    a document Pandoc cannot read: one line, Pandoc's reason in it once;
 //   folder        `\input{sections/intro}` resolves against the input's folder, not this process's;
+//   warning       Pandoc's warning about a missing include is in the run's report and its summary.
+//   warning, then stopped   a warning Pandoc gave before it stopped is reported, then the one line.
 //
 // Each case drives `enscribe import` in process (run(), as cli.test.js does). The inputs are under
 // test/pandoc-call/, not test/fixtures/: the import guard asks every importable file under
@@ -149,6 +151,29 @@ export function run_tests() {
     assert.equal(r.code, 0, `exits 0; stderr:\n${r.err}`);
     assert.equal(r.err, '', `nothing on stderr:\n${r.err}`);
     assert.ok(r.out.includes('Opening') && r.out.includes('A line of opening text.'), `the included section is in the output:\n${r.out}`);
+  });
+
+  check('Pandoc\'s warning is in the run\'s report and its summary', true, () => {
+    const input = join(INPUTS, 'warning', 'main.tex');
+    const r = invoke(['import', input, '--emd']);
+    assert.equal(r.code, 0, `exits 0; stderr:\n${r.err}`);
+    assert.ok(r.out.includes('Before the part.') && r.out.includes('After the part.'), 'the rest of the document is written');
+    assert.ok(!r.err.includes('[WARNING]'), `Pandoc's raw stderr does not reach the terminal:\n${r.err}`);
+    assert.equal(r.err.split('Could not load include file missing-part.tex').length - 1, 1, `the warning is reported once:\n${r.err}`);
+    assert.match(r.err, /pandoc-warning\s+pandoc-import/, `under its rule id, as the reporter prints it:\n${r.err}`);
+    assert.match(r.err, /1 × pandoc-import:pandoc-warning/, `and counted in the summary:\n${r.err}`);
+  });
+
+  check('a warning Pandoc gave before it stopped is reported, then the one line', true, () => {
+    const input = join(INPUTS, 'warning', 'stopped-after.tex');
+    const r = invoke(['import', input, '--emd']);
+    assert.equal(r.code, 1, `exits 1 (got ${r.code}); stderr:\n${r.err}`);
+    const warning = r.err.indexOf('Could not load include file absent-part.tex');
+    const line = r.lines.filter((l) => l.startsWith('enscribe: '));
+    assert.ok(warning >= 0 && /pandoc-warning\s+pandoc-import/.test(r.err), `the warning is reported, under its rule id:\n${r.err}`);
+    assert.equal(line.length, 1, `one enscribe line:\n${r.err}`);
+    assert.ok(line[0].startsWith(stoppedPrefix(input)) && line[0].endsWith(STOPPED_TAIL), `it is Pandoc's stop:\n${line[0]}`);
+    assert.ok(warning < r.err.indexOf(line[0]), `the warning comes first:\n${r.err}`);
   });
 
   for (const name of passed) console.log(`PASS: pandoc-call — ${name}`);

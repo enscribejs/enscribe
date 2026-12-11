@@ -608,20 +608,26 @@ function doImportJats(opts, diag) {
 function doImport(opts, diag) {
   if (!opts.input) throw new CliError('no input file given (a .tex / .qmd / .docx / … to import)');
   if (!existsSync(opts.input)) throw new CliError(`input file not found: ${opts.input}`);
+  // #402/#412/#538: the vfile exists before Pandoc runs — what Pandoc says, an explicitly
+  // named bibliography that cannot be read, and every unmapped pandoc node land on the
+  // stream (pandoc's AST carries no positions; Pandoc's own words, and the node kind, are
+  // the provenance the model allows).
+  const file = new VFile({ path: opts.input });
   // #538: the limits of the call to Pandoc for this run (the flags, else the defaults).
   const limits = { seconds: opts.pandocTime ?? PANDOC_LIMITS.seconds, memory: opts.pandocMemory ?? PANDOC_LIMITS.memory };
   let ast;
   try {
-    ast = runPandoc(opts.input, detectFormat(opts.input, opts.from), { limits });
+    ast = runPandoc(opts.input, detectFormat(opts.input, opts.from), {
+      limits,
+      onMessage: ({ text }) => file.message(`pandoc-import: Pandoc: ${text}`, undefined, 'pandoc-import:pandoc-warning'),
+    });
   } catch (e) {
-    // No Pandoc, a format it cannot tell, Pandoc stopped, or a limit: each error is its own one line.
+    // What Pandoc said before it stopped is reported first, as writeSource reports its file when
+    // the write throws (#489); then the one line: no Pandoc, a format it cannot tell, Pandoc
+    // stopped, or a limit.
+    diag?.report(file);
     throw new CliError(e.message);
   }
-  // #402/#412: the vfile exists before bibliography resolution and conversion — an
-  // explicitly named bibliography that cannot be read, and every unmapped pandoc node,
-  // land on the stream (pandoc's AST carries no positions; the node kind is the
-  // provenance the model allows).
-  const file = new VFile({ path: opts.input });
   const bibtex = findBibtex(opts.input, ast.meta, (miss) => file.message(`pandoc-import: ${miss}`, undefined, 'pandoc-import:bibliography'));
   return withQuiet(opts.quiet, () => {
     const tree = convertPandoc(ast, {

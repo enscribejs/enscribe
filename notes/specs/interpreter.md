@@ -965,9 +965,21 @@ is not set (no library was loaded, or every source failed), every `<cite>` still
 renders a visible `__cite-error` with its authored keys — never a silent empty
 element (#395 always-renders).
 
-**Key extraction (tries four sources in order):**
+**Reading the interior.** A parsed `<cite>` carries its arguments region verbatim
+(`node.rawArgs`), and the resolver reads it under the citation item grammar
+(`packages/ehtml/elements/cite.md`, "The citation item grammar"; the reader is
+`lib/cite-items.js`): items of the form `prefix @key, locator suffix`, separated by `;`,
+or by a `,` that stands before an `@`-key — `<cite @Smith2020>`,
+`<cite @Smith2020, @Jones2019>`, `<cite see @Smith2020, pp. 33-35; @Jones2019, ch. 1>`.
+Two `@`-keys with no separator between them (`<cite @Smith2020 @Jones2019>`) are one
+malformed item: it renders a visible `__cite-error` that carries the item's text. An
+interior with no `@` in it is a plain key list. The kwarg long form (`page=` …,
+`prefix=`, `suffix=`) is merged onto a single-item cite by the same module.
 
-1. `node.atRefs` — canonical: `<cite @Smith2020>` (single key) or `<cite @Smith2020 @Jones2019>` (multiple space-separated atrefs). `@` is stripped by the grammar; `atRefs` contains bare keys.
+**Key extraction for a node with no `rawArgs`** (a synthesized tree, such as an
+importer's; tries four sources in order):
+
+1. `node.atRefs` — the keys of the `@key` arguments. `@` is stripped by the grammar; `atRefs` contains bare keys.
 2. `node.positional` — bracketed form: `<cite [@Smith2020, @Jones2019]>`. Each item is a string with `@` preserved; the resolver strips `@` from each item.
 3. `node.content` as a string — pipe form: `<cite | Smith2020,Jones2019>`.
 4. `node.content` as a parsed array — text extracted recursively. In practice
@@ -980,8 +992,11 @@ element (#395 always-renders).
 - All keys missing → one `__cite-error` with `kwargs.keys`.
 - Mixed → `[__cite-marker, __cite-error]` (both visible in output).
 
-Citation-js `format('citation', ...)` is called with `entry: foundKeys`,
-`template: style`, `format: 'html'`, `lang: 'en-US'`.
+Citation-js `format('citation', ...)` is called with `template: style`,
+`format: 'html'`, `lang: 'en-US'`, and as `entry` the found keys — or, when an item
+carries a locator, a prefix or a suffix, one citeproc citation item per key
+(`{id, locator, label, prefix, suffix}`). The suffix is passed as the reader returned
+it, with its own leading comma or space; nothing is added to it here.
 
 **Citation order tracking:** First-cited order is recorded in `citations.order`
 as keys are resolved. This list drives bibliography assembly.

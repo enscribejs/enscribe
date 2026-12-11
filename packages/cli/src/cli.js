@@ -120,6 +120,11 @@ from the document's title, the default stylesheet inlined — pipe it to a file
 and open it, nothing else needed. With --emd it is canonical Enscribe source
 instead. Requires pandoc on PATH (https://pandoc.org/installing.html).
 
+Pandoc runs in the input's folder, so \\input and \\include resolve as LaTeX
+resolves them, and it runs under a time and a memory limit: some inputs make
+Pandoc read without end. What Pandoc warns about is reported with the run's
+other messages.
+
 Usage:
   enscribe import <input> [options]
 
@@ -133,7 +138,11 @@ Options:
   -o, --output <file>  Write to <file> (default: stdout)
   --embed              Self-contained HTML (default; ignored with --emd)
   --no-embed           Link assets externally
-  --quiet              Suppress warnings (unmapped pandoc nodes)
+  --pandoc-time <seconds>
+                       Stop Pandoc after this many seconds (default 120)
+  --pandoc-memory <size>
+                       Pandoc's memory limit, e.g. 512m or 4g (default 2g)
+  --quiet              Suppress warnings (Pandoc's own, and unmapped pandoc nodes)
   -h, --help           Show this help
 
 Format is detected from the extension (.tex .qmd .md .docx .rst .adoc .org …).

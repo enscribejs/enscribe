@@ -111,6 +111,7 @@ Legend: `[x]` works and is tested · `[ ]` planned, not started.
 - [x] JATS import — a real published article demonstration (NLM JATS sample, on the docs site)
 - [x] JATS export — `<a>` → `<ext-link>` (external links) and `<xref>` (internal `#id` cross-references)
 - [x] JATS export — inline `<svg>` → a self-contained `<graphic>` (the SVG embedded losslessly as a base64 data URI; DTD-valid)
+- [x] The JATS disposition table ([#491](https://github.com/enscribejs/enscribe/issues/491)) — what each construct becomes in JATS and what comes back, in both directions, as data (`packages/ehtml/interchange/jats.yaml`, `notes/specs/interchange.md`): checked when compiled, held to `export-jats` and `import-jats` by a test that runs every row, and published as the generated page "What translates". The converters do not read it yet (#496, #513)
 - [x] JATS export — external file assets packaged ([#313](https://github.com/enscribejs/enscribe/issues/313)): `enscribe export-jats --package -o <dir>` writes a portable package — `<name>.xml` + `assets/` with every external `<fig src="path">` copied in and its `<graphic xlink:href>` rewritten to `assets/<name>` (the JATS article-package convention). Inline SVG / embedded base64 / DSL `<preformat>` stay inline (already self-contained); `data:`/`http(s)` srcs are left untouched. Lone-file / stdout export is unchanged — external refs emit as-authored (dangling) with a warning. DTD-valid
 
 ## Documentation — the docs site (authored in `docs-source/`, built into `site/`)

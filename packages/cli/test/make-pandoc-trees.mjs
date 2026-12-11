@@ -54,15 +54,20 @@ export function treeText(record) {
   return JSON.stringify(record, null, 1) + '\n';
 }
 
-/** Every stored tree under `dir`: the paths of the `.pandoc.json` files, sorted. */
-export function storedTrees(dir = FIXTURES_DIR) {
+/** Every file under `dir` whose name `keep` accepts: the paths, sorted. */
+export function filesUnder(dir, keep) {
   const out = [];
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const abs = join(dir, entry.name);
-    if (entry.isDirectory()) out.push(...storedTrees(abs));
-    else if (entry.name.endsWith(TREE_SUFFIX)) out.push(abs);
+    if (entry.isDirectory()) out.push(...filesUnder(abs, keep));
+    else if (keep(entry.name)) out.push(abs);
   }
   return out.sort();
+}
+
+/** Every stored tree under `dir`: the paths of the `.pandoc.json` files, sorted. */
+export function storedTrees(dir = FIXTURES_DIR) {
+  return filesUnder(dir, (name) => name.endsWith(TREE_SUFFIX));
 }
 
 function main(args) {

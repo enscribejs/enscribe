@@ -19,7 +19,8 @@
 //
 // A STORED TREE IS CHECKED before the law runs:
 //   - always, that its source is the one it was made from (by hash), so a source edited
-//     without remaking its tree fails, also where there is no Pandoc;
+//     without remaking its tree fails, also where there is no Pandoc; and that it was read
+//     with the reader `enscribe import` picks for that source, where import can tell it;
 //   - when this machine has the Pandoc version that made it, that Pandoc gives the same tree
 //     now, so a change to how the importer calls Pandoc fails;
 //   - with another version, or none, one line says the trees were not compared, and the
@@ -28,12 +29,12 @@
 import assert from 'node:assert';
 import { fileURLToPath } from 'node:url';
 import { dirname, extname, join, relative, sep } from 'node:path';
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { SaxesParser } from 'saxes';
 import { convertPandoc, detectFormat, findBibtex } from '../src/pandoc-import.js';
 import { importJats } from '../src/jats-import/index.js';
 import { THREW, renderTree, brokenLaws, judgeRegistry } from './round-trip-law.js';
-import { FIXTURES_DIR, TREE_SUFFIX, storedTrees, sourceSha256, pandocVersion, makeTree, treeText } from './make-pandoc-trees.mjs';
+import { FIXTURES_DIR, TREE_SUFFIX, filesUnder, storedTrees, sourceSha256, pandocVersion, makeTree, treeText } from './make-pandoc-trees.mjs';
 import { CLASSES as REGISTER_CLASSES } from './register-roundtrip.known-failures.js';
 import { CLASSES as READBACK_CLASSES, KNOWN_FAILURES } from './import-readback.known-failures.js';
 
@@ -50,17 +51,11 @@ const docName = (path) => relative(REPO_ROOT, path).split(sep).join('/');
 // one, an importer prints them to the console. Where they go does not change the tree.
 const onDropped = () => {};
 
-function filesUnder(dir, keep) {
-  const out = [];
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    const abs = join(dir, entry.name);
-    if (entry.isDirectory()) out.push(...filesUnder(abs, keep));
-    else if (keep(entry.name)) out.push(abs);
-  }
-  return out.sort();
-}
-
-/** A file `enscribe import` reads: one whose format the importer can tell from its name. */
+/**
+ * A file `enscribe import` reads: one whose format the importer can tell from its name.
+ * Until detectFormat knows `.Rmd` (#187, slice 7), a new `.Rmd` fixture with no stored tree
+ * is not noticed: it joins the corpus only when its tree is made (with --from markdown).
+ */
 function isPandocSource(name) {
   try { detectFormat(name); return true; } catch { return false; }
 }
@@ -84,6 +79,7 @@ function checkStoredTrees(trees) {
     const stored = JSON.parse(text);
     if (!existsSync(source)) problems.push(`${docName(treePath)}: its source is gone (delete the tree, or put the source back)`);
     else if (sourceSha256(source) !== stored['source-sha256']) problems.push(`${docName(source)}: the source changed after its tree was made`);
+    else if (isPandocSource(source) && detectFormat(source) !== stored.from) problems.push(`${docName(source)}: its tree was read with -f ${stored.from}, and import reads it with -f ${detectFormat(source)}`);
     else if (stored.pandoc !== here) notCompared[stored.pandoc] = (notCompared[stored.pandoc] ?? 0) + 1;
     else if (treeText(makeTree(source, stored.from)) !== text) problems.push(`${docName(source)}: Pandoc ${here} gives another tree now`);
   }
@@ -104,8 +100,7 @@ function readBack(path, command, importTree) {
   // The written source is rendered as the `.emd` beside the input, with the input's folder for
   // its assets: what `enscribe render` does with the file the import writes.
   const emdPath = path.slice(0, -extname(path).length) + '.emd';
-  // An importer, serializer or renderer that THROWS breaks the law too. It is recorded, so the
-  // run goes on and reports every input; judgeRegistry then fails on it unconditionally.
+  // A throw is recorded as the input's result, so the run goes on and reports every input.
   try {
     const tree = importTree();
     return { doc: docName(path), results: { [command]: brokenLaws(tree, emdPath, undefined, renderTree(tree, emdPath)) } };

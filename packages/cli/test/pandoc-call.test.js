@@ -13,6 +13,7 @@
 //   unreadable    a document Pandoc cannot read: one line, Pandoc's reason in it once (also when
 //                 Pandoc's error points at a blank line);
 //   folder        `\input{sections/intro}` resolves against the input's folder, not this process's;
+//   reader        a custom reader named by a relative path is read from the caller's folder;
 //   warning       Pandoc's warning about a missing include is in the run's report and its summary.
 //   warning, then stopped   a warning Pandoc gave before it stopped is reported, then the one line;
 //   repeated      a warning Pandoc repeats without end is one message with a count, and the run ends
@@ -26,8 +27,8 @@
 // With no Pandoc on PATH the cases that need it are skipped, and one line says how many.
 import assert from 'node:assert';
 import { fileURLToPath } from 'node:url';
-import { dirname, join, relative, sep } from 'node:path';
-import { readdirSync, readFileSync } from 'node:fs';
+import { dirname, isAbsolute, join, relative, sep } from 'node:path';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { run } from '../src/cli.js';
 import * as pandocImport from '../src/pandoc-import.js';
 
@@ -181,6 +182,15 @@ export function run_tests() {
     assert.equal(r.code, 0, `exits 0; stderr:\n${r.err}`);
     assert.equal(r.err, '', `nothing on stderr:\n${r.err}`);
     assert.ok(r.out.includes('Opening') && r.out.includes('A line of opening text.'), `the included section is in the output:\n${r.out}`);
+  });
+
+  check('a custom reader named by a relative path is read from the caller\'s folder', true, () => {
+    const reader = relative(process.cwd(), join(INPUTS, 'reader', 'lines-reader.lua'));
+    const input = join(INPUTS, 'reader', 'text', 'two-lines.txt');
+    assert.ok(!isAbsolute(reader) && !existsSync(join(dirname(input), reader)), `the reader's path means nothing from the input's folder: ${reader}`);
+    const r = invoke(['import', input, '--emd', '--from', reader]);
+    assert.equal(r.code, 0, `exits 0; stderr:\n${r.err}`);
+    assert.ok(r.out.includes('first line') && r.out.includes('second line'), `the reader read the input:\n${r.out}`);
   });
 
   check('Pandoc\'s warning is in the run\'s report and its summary', true, () => {

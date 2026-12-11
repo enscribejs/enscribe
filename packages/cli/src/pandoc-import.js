@@ -211,19 +211,36 @@ export function detectFormat(inputPath, override) {
   return fmt;
 }
 
+// Pandoc's rule for a custom reader: a reader whose name, before any `+ext` / `-ext` modifiers, ends
+// in `.lua` is the path of a Lua script, looked for from Pandoc's working folder, then in the
+// `custom/` folder of Pandoc's data folder.
+const CUSTOM_READER = /^(.+\.lua)((?:[+-][A-Za-z0-9_]+)*)$/;
+
+/**
+ * The reader as the caller meant it. Pandoc runs in the input's folder, so a custom reader's relative
+ * path that is found from the caller's folder is given to Pandoc whole; one not found there is passed
+ * as given, so that Pandoc's own lookup in its data folder still applies.
+ */
+function readerFromCaller(fromFormat) {
+  const m = CUSTOM_READER.exec(fromFormat);
+  if (!m || isAbsolute(m[1]) || !existsSync(m[1])) return fromFormat;
+  return resolve(m[1]) + m[2];
+}
+
 /**
  * Read `inputPath` with Pandoc's reader `fromFormat`, and return Pandoc's tree (its JSON AST).
  *
  * Pandoc runs in the input's folder, as LaTeX does, so `\input`, `\include` and a local `.sty`
  * resolve as the author's LaTeX resolves them; the file is named after `--`, so a name that starts
- * with `-` is never read as an option. Each message Pandoc gives goes to `onMessage({ level, text,
+ * with `-` is never read as an option. A path the caller gives keeps the caller's meaning: the input's,
+ * and a custom reader's (readerFromCaller). Each message Pandoc gives goes to `onMessage({ level, text,
  * count })` (`pandocSaid` words it), however the run ends.
  *
  * Throws PandocMissingError when there is no Pandoc (known from this run's own failure to start), and
  * PandocError when Pandoc stopped (`ending: 'stopped'`) or reached a limit (`ending: 'limit'`).
  */
 export function runPandoc(inputPath, fromFormat, { limits = PANDOC_LIMITS, onMessage = messagesToConsole } = {}) {
-  const run = startPandoc(['-f', fromFormat, '-t', 'json', '--', basename(inputPath)], { cwd: dirname(resolve(inputPath)), limits });
+  const run = startPandoc(['-f', readerFromCaller(fromFormat), '-t', 'json', '--', basename(inputPath)], { cwd: dirname(resolve(inputPath)), limits });
   if (run.error?.code === 'ENOENT') throw new PandocMissingError();
   const end = endingOf(run);
   const { messages, error } = readStderr(run.stderr, end);

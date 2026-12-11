@@ -211,7 +211,12 @@ command line the call fails closed.
 **The folder.** Pandoc runs in the input's folder, as LaTeX does, so `\input`,
 `\include`, `\lstinputlisting` and a local `.sty` resolve as the author's LaTeX
 resolves them, wherever the command is typed. The file is named after `--`, so a
-name that starts with `-` is never read as an option.
+name that starts with `-` is never read as an option. The rule: **a path the caller
+gives is read from the caller's folder; a path inside the document is read from the
+input's folder.** The caller gives two: the input's own path, and a custom reader's
+(by Pandoc's rule, a reader whose name, before any `+ext` / `-ext`, ends in `.lua`).
+A custom reader found from the caller's folder is given to Pandoc whole; one not found
+there is passed as given, so Pandoc's own lookup in its data folder still applies.
 
 **What Pandoc says.** Pandoc's warnings are read from its stderr and go through the
 diagnostics seam on the run's file, in Pandoc's words (`pandoc-import:pandoc-warning`,

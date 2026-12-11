@@ -502,29 +502,33 @@ async function fetchSourceText(url) {
 
 /**
  * Write a tree as Enscribe source — the ONE writer behind `lift`, `lower` and the importers'
- * `--emd` — in the register `target` (the serializer's default when omitted). What the
- * serializer has to report is put on `file` as messages, and `file` then goes to the
- * diagnostics seam: after the write, so no caller can report a file the serializer has not
- * finished with (delivery-modes.md §Diagnostics, "Commands that write source"; #489).
+ * `--emd` — in the register `target`. The importers give none: they write the canonical
+ * register, the serializer's default. What the serializer has to report is put on `file` as
+ * messages, and `file` then goes to the diagnostics seam: after the write, so no caller can
+ * report a file the serializer has not finished with, and also when the write throws, so
+ * what is on the file by then is not lost (delivery-modes.md §Diagnostics, "Commands that
+ * write source"; #489).
  *
  * The serializer hands each event out as a fact, through a callback; the file, the wording
  * and the rule id are this module's — the importers' onDropped pattern (#402/#412), so the
  * serializer knows no channel.
  */
 function writeSource(tree, file, diag, target) {
-  const source = serializeCanonical(tree, {
-    target,
-    onNoSourceForm: (node) => file.message(
-      `no source form for a "${node.type}" node: a marker was written in its place, and the node's text is not in the output`,
-      node.position, 'serializer:no-source-form'),
-    // No position: the serializer knows the document's strict mode, not the <config> node
-    // that set it. The message names the file and the mode.
-    onRegisterNotRead: ({ asked, written, strictMode }) => file.message(
-      `strict-mode=${strictMode}: this document does not read the "${asked}" register, so the output is written in the "${written}" register (a shorter form would be literal text here)`,
-      undefined, 'serializer:register-not-read'),
-  });
-  diag?.report(file);
-  return source;
+  try {
+    return serializeCanonical(tree, {
+      target,
+      onNoSourceForm: (node) => file.message(
+        `no source form for a "${node.type}" node: a marker was written in its place, and the node's text is not in the output`,
+        node.position, 'serializer:no-source-form'),
+      // No position: the serializer knows the document's strict mode, not the <config> node
+      // that set it. The message names the file and the mode.
+      onRegisterNotRead: ({ asked, written, strictMode }) => file.message(
+        `strict-mode=${strictMode}: this document does not read the "${asked}" register, so the output is written in the "${written}" register (a shorter form would be literal text here)`,
+        undefined, 'serializer:register-not-read'),
+    });
+  } finally {
+    diag?.report(file);
+  }
 }
 
 /**

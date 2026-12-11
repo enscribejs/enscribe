@@ -50,6 +50,8 @@ import { tagnamesInCategory } from './vocab-categories.js';
 //   { enum: [...] }               — one of the listed words
 //   { int: { min } }              — an integer ≥ min
 //   { enum: [...], int: { min } } — either form (toc-expand: a count, or 'all')
+//   { …, spellings: { s: word } }  — a standard spelling `s` of an enum word, read as that word
+//                                   (#499; resolved by canonicalConfigValue, not a second value)
 // A key with no spec (citation-style — the CSL style registry is unbounded;
 // bibliography-heading, toc-title — free text; the reserved keys) is not value-checked.
 // Validation itself is validateConfigValue below; the config-discovery plugin calls it
@@ -62,7 +64,15 @@ const boolean = (status = 'live', accepts = null) => ({ status, type: 'boolean',
 // "number only an element that carries an id". Declared once, here; numbering.js asserts at
 // load that each of its CONFIG_KEY keys admits it, and says what it means for a node (the
 // node has an id) — this table only says the value is accepted.
-const NUMBERING = Object.freeze({ enum: Object.freeze(['labeled']) });
+// `spellings` (#499, Ariel's ruling on Q1, 2026-12-11: "Accept standard spellings"): a standard
+// spelling of an admitted word, declared beside the word it spells. It is NOT a second value:
+// config discovery reads it as its word where config enters the system (canonicalConfigValue),
+// so the settings map, every reader, the warning, the docs values column and the gear see only
+// the word. Removing a spelling is deleting its entry here, and its tests.
+const NUMBERING = Object.freeze({
+  enum: Object.freeze(['labeled']),
+  spellings: Object.freeze({ labelled: 'labeled' }),
+});
 const valued = (status = 'live', accepts = null) => ({ status, type: 'valued', accepts });
 
 export const CONFIG_KWARGS = new Map([
@@ -198,6 +208,38 @@ export const CONFIG_KWARGS = new Map([
   // #133 settled that external library sources are the body element `<library
   // src=…>`, NEVER a <config> kwarg — so the reserved placeholder is superseded.
 ]);
+
+// A declared spelling must spell a word its own spec admits — a spelling of nothing would read a
+// value into the map that no reader accepts. Checked at load.
+for (const [key, entry] of CONFIG_KWARGS) {
+  for (const [spelling, word] of Object.entries(entry.accepts?.spellings ?? {})) {
+    if (!entry.accepts?.enum?.includes(word)) {
+      throw new Error(`apparatus-allowlists: '${key}' declares the spelling '${spelling}' of '${word}', which its spec does not admit`);
+    }
+  }
+}
+
+/**
+ * #499: the value config discovery stores for a key — a declared standard spelling of one of the
+ * key's words is read as that word; any other value is returned as written. The one place a
+ * spelling is resolved (config-discovery.js calls it as each kwarg enters the map).
+ */
+export function canonicalConfigValue(key, value) {
+  const spellings = CONFIG_KWARGS.get(key)?.accepts?.spellings;
+  return typeof value === 'string' && spellings && Object.hasOwn(spellings, value) ? spellings[value] : value;
+}
+
+/**
+ * #499: every declared standard spelling, once each, as [spelling, word] pairs — for the docs
+ * page's one note (a spelling is in no values cell, because it is not a second value).
+ */
+export function configValueSpellings() {
+  const pairs = new Map();
+  for (const entry of CONFIG_KWARGS.values()) {
+    for (const [spelling, word] of Object.entries(entry.accepts?.spellings ?? {})) pairs.set(spelling, word);
+  }
+  return [...pairs];
+}
 
 /**
  * Wildcard <config> kwarg prefixes — `ref-prefix-eqn`, `ref-prefix-fig`,

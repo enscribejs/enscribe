@@ -173,6 +173,28 @@ export function run() {
       `config: ${k}="labeled" is not a recognized value — expected true or false (or the bare flag form); the default applies`),
     'a boolean key outside the numbering ladder does not admit `labeled`');
     console.log(`PASS: config-discovery (#499) — the ${numberingKeys.length} numbering keys admit \`labeled\`; other booleans do not`);
+
+    // ── #499, Ariel's ruling on Q1 (2026-12-11): "Accept standard spellings." ──
+    // `labelled` is declared as a spelling of `labeled`, beside it. Config discovery — where config
+    // enters the system — reads it as `labeled`, with no diagnostic, so nothing after it sees a
+    // second word. A misspelling still warns, and the warning names the one word.
+    for (const key of numberingKeys) {
+      const spelt = runOn({ [key]: 'labelled' });
+      assert.deepEqual(spelt.messages, [], `${key}=labelled: no diagnostic`);
+      assert.equal(spelt.config.get(key), 'labeled', `${key}=labelled is read as labeled`);
+      const typo = runOn({ [key]: 'labled' });
+      assert.deepEqual(typo.messages.map((m) => m.reason), [
+        `config: ${key}="labled" is not a recognized value — expected true or false (or the bare flag form), or labeled; the default applies`,
+      ], `${key}=labled (a misspelling) warns once and names labeled`);
+    }
+    // The spelling belongs to the declaration that carries it: a key that does not admit
+    // `labeled` warns on `labelled` like any other word, and keeps the value as written.
+    const tocSpelt = runOn({ toc: 'labelled' });
+    assert.deepEqual(tocSpelt.messages.map((m) => m.reason), [
+      'config: toc="labelled" is not a recognized value — expected true or false (or the bare flag form); the default applies',
+    ], 'toc=labelled: not a spelling of anything toc accepts — warned');
+    assert.equal(tocSpelt.config.get('toc'), 'labelled', 'toc=labelled stays as written');
+    console.log(`PASS: config-discovery (#499) — \`labelled\` is read as \`labeled\` on the ${numberingKeys.length} numbering keys, silently; \`labled\` warns`);
   }
 
   // ── #401 guard: the theme spec cannot drift from the shipped themes ──────────

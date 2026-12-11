@@ -85,6 +85,17 @@ export function run() {
     console.log('PASS: config: number-equations=labeled numbers only the labelled equation (#499 §3)');
   }
 
+  // --- the standard spelling `labelled` does what `labeled` does, with no diagnostic (ruling on Q1) ---
+  {
+    const file = new VFile({ value: issueDoc('<config number-equations=labelled />'), path: 'labelled.emd' });
+    const html = String(buildEnscribePipeline({ embedResources: false }).processSync(file));
+    assert.deepEqual(numbersOf(html), ['<equation-number>(1)</equation-number>'],
+      'number-equations=labelled: only the labelled equation is numbered, and it is (1)');
+    assert.equal(refTo(html, 'eqn:x'), 'equation 1', '<ref @eqn:x> reads "equation 1"');
+    assert.deepEqual(file.messages.map((m) => m.reason), [], '`labelled` is read silently: no diagnostic of any kind');
+    console.log('PASS: config: number-equations=labelled is read as labeled, silently (#499, "Accept standard spellings")');
+  }
+
   // --- local still wins, both directions (L3) ---
   {
     const plus = processHtml('<config number-equations=labeled />\n\n<$$ +numbered | a = b $$>\n\n<$$ #eqn:x | c = d $$>\n');

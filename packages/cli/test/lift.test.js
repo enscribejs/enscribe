@@ -13,6 +13,7 @@ import { dirname, join } from 'node:path';
 import { readFileSync, existsSync } from 'node:fs';
 import { liftToCanonicalMdast } from '@enscribejs/enscribe';
 import { serializeCanonical } from '../src/serialize-canonical.js';
+import { COMMAND_TARGETS } from '../src/cli.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 // The interpreter fixture corpus now lives in the consolidated `enscribe`
@@ -157,6 +158,22 @@ export function run_tests() {
     if (!existsSync(p)) { console.log(`SKIP: ${f} (not found)`); continue; }
     checkRoundTrip(f, readFileSync(p, 'utf8'));
     console.log(`PASS: round-trip — ${f}`);
+  }
+
+  // #499 (Ariel's ruling on Q1, "Accept standard spellings"): `labelled` is read as `labeled` where
+  // config enters the system, and nowhere else. The author's source is not rewritten: lift, lower
+  // and lower --markdown each write the spelling the author wrote. (The register guard holds the
+  // same file's round trip; this pins the spelling, which the render alone cannot show.)
+  {
+    const p = join(__dirname, 'fixtures', 'register-roundtrip', 'number-labelled.emd');
+    const src = readFileSync(p, 'utf8');
+    for (const [command, target] of Object.entries(COMMAND_TARGETS)) {
+      const out = serializeCanonical(liftToCanonicalMdast(src), { target });
+      const configLine = out.split('\n').find((l) => l.includes('<config')) ?? '';
+      assert.ok(/\bnumber-equations=labelled\b/.test(configLine) && /\bnumber-figures=labelled\b/.test(configLine),
+        `${command}: the <config> line keeps the spelling labelled — got: ${configLine}`);
+    }
+    console.log('PASS: lift / lower / lower --markdown keep the author\'s spelling labelled (#499)');
   }
 
   console.log('All lift round-trip tests passed.');

@@ -32,7 +32,11 @@
 
 import { KNOWN_THEMES } from '../assets/theme-css.js';
 import { KNOWN_CITATION_STYLES } from './citation-styles.js';
-import { booleanConfigWords } from './apparatus-allowlists.js';
+import { booleanConfigWords, configValueSpellings } from './apparatus-allowlists.js';
+
+/** #499: the declared standard spellings, [spelling, word] pairs — the docs page's one note reads
+ *  them here (docs-gen imports only this module), so the note is generated, never typed. */
+export { configValueSpellings };
 
 /**
  * The values a BOOLEAN key accepts, in display order: true, false, then any word its

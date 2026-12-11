@@ -290,7 +290,7 @@ export async function run() {
       '<title | Labeled Article>',
       '</meta>',
       '',
-      '<config number-equations=labeled number-boxes=labeled number-tables=false />',
+      '<config number-equations=labeled number-boxes=labeled number-tables=false number-definitions=labelled />',
       '',
       '<section | Body>',
       '',
@@ -305,6 +305,8 @@ export async function run() {
       assert.equal(sel('number-boxes').value, 'labeled', 'read-back: a default-off key set to labeled shows labeled');
       assert.equal(sel('number-tables').value, 'false', 'read-back: a pinned false still shows Off');
       assert.equal(sel('number-figures').value, '', 'read-back: an unpinned numbering key still shows Default');
+      assert.equal(sel('number-definitions').value, 'labeled',
+        'read-back: the standard spelling labelled shows as labeled (the settings map holds the one word)');
       const numberingKeys = Object.values(numberingModule.CONFIG_KEY ?? {});
       assert.ok(numberingKeys.length > 0, 'numbering.js exports CONFIG_KEY');
       for (const key of numberingKeys) {

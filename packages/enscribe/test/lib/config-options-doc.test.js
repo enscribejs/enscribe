@@ -13,6 +13,7 @@ import * as numberingModule from '../../src/interpreter/plugins/numbering.js';
 import {
   CONFIG_OPTIONS_DOC, CONFIG_WILDCARD_DOC, CONFIG_FAMILIES,
 } from '../../src/interpreter/lib/config-options-doc.js';
+import * as configOptionsDoc from '../../src/interpreter/lib/config-options-doc.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -110,6 +111,20 @@ export function run() {
     }
     for (const key of numberingKeys) {
       assert.equal(cellOf(key), 'true \\| false \\| labeled', `config-options page: '${key}' lists labeled`);
+    }
+    // #499, the ruling on Q1 ("Accept standard spellings"): a declared spelling is not a second
+    // value, so it is in no values cell; the page says ONCE that it is read, in a note generated
+    // from the declarations (configValueSpellings) — never typed.
+    const spellings = configOptionsDoc.configValueSpellings?.() ?? [];
+    assert.ok(spellings.some(([spelling, word]) => spelling === 'labelled' && word === 'labeled'),
+      'config-options-doc exposes the declared spellings, labelled → labeled among them');
+    const notes = page.split('\n').filter((l) => /standard spelling/i.test(l));
+    assert.equal(notes.length, 1, 'the page says once that standard spellings are read');
+    for (const [spelling, word] of spellings) {
+      assert.ok(notes[0].includes(`\`${spelling}\``) && notes[0].includes(`\`${word}\``),
+        `the spelling note names \`${spelling}\` and the value it is read as, \`${word}\``);
+      assert.ok(!page.split('\n').some((l) => l.startsWith('| ') && l.includes(spelling)),
+        `\`${spelling}\` is in no table row (a spelling is not a second value)`);
     }
   }
 

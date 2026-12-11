@@ -1311,20 +1311,25 @@ function emitTableInner(node, indent) {
 }
 
 /**
- * #21: emit the inner `<table>` from the table-cell-parse plugin's
- * `_parsedCells` stamp. Header cells and literal body cells are escaped text
- * (byte-identical to the literal path's `<td>${escapeXmlText(cell)}</td>`); parsed
- * body cells (`{ inline }`) emit inline JATS via the shared `emitInlines`, so a
- * link is an `<ext-link>`, a resolved cross-ref an `<xref>`, inline math an
- * `<inline-formula>`, etc. — the same semantic content the HTML channel renders.
+ * #21, #478: emit the inner `<table>` from the cells the table carries
+ * (`_parsedCells`: the gate's, for a Markdown table; the table-cell-parse plugin's,
+ * for a data table that opted in). A cell is the same thing in the header row and
+ * in a body row. A literal cell (`{ text }`) is escaped text (byte-identical to the
+ * literal path's `<td>${escapeXmlText(cell)}</td>`); a parsed cell (`{ inline }`)
+ * emits inline JATS via the shared `emitInlines`, so a link is an `<ext-link>`, a
+ * resolved cross-ref an `<xref>`, inline math an `<inline-formula>`, etc. — the
+ * same semantic content the HTML channel renders.
  */
 function emitParsedCellsTable(parsedCells, indent) {
   const pad = ' '.repeat(indent);
+  const cellXml = (cell) => (Array.isArray(cell?.inline)
+    ? emitInlines(cell.inline)
+    : escapeXmlText(String(cell?.text ?? '')));
   let out = `${pad}<table>\n`;
   if (parsedCells.headers) {
     out += `${pad}  <thead>\n${pad}    <tr>\n`;
     for (const cell of parsedCells.headers) {
-      out += `${pad}      <th>${escapeXmlText(String(cell))}</th>\n`;
+      out += `${pad}      <th>${cellXml(cell)}</th>\n`;
     }
     out += `${pad}    </tr>\n${pad}  </thead>\n`;
   }
@@ -1333,10 +1338,7 @@ function emitParsedCellsTable(parsedCells, indent) {
     for (const row of parsedCells.rows) {
       out += `${pad}    <tr>\n`;
       for (const cell of row) {
-        const content = Array.isArray(cell?.inline)
-          ? emitInlines(cell.inline)
-          : escapeXmlText(String(cell?.text ?? ''));
-        out += `${pad}      <td>${content}</td>\n`;
+        out += `${pad}      <td>${cellXml(cell)}</td>\n`;
       }
       out += `${pad}    </tr>\n`;
     }

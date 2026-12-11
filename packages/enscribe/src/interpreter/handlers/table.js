@@ -408,24 +408,41 @@ export function parseTableData(format, rawData, { hasHeaders }) {
 
 // ─── #21: parsed-cell rendering ────────────────────────────────────────────
 //
-// When the table-cell-parse plugin has opted cells into Enscribe inline markup,
-// it stamps `node._parsedCells = { headers, rows }`, where each body cell is
-// either a literal `{ text }` or a parsed `{ inline: <canonical inline mdast> }`
-// (already resolved — refs/cites resolved by the resolution plugins, which the
-// shared walkers route through the stamped cell arrays). The header row stays
-// literal (column names). This builder renders that structure; the literal path
+// A table that carries its cells (`node._parsedCells = { headers, rows }`): a Markdown
+// table, whose rows the gate read (#478), or a data table whose cells the
+// table-cell-parse plugin opted into Enscribe inline markup (#21). Every cell, in the
+// header row as in a body row, is either a literal `{ text }` or a parsed
+// `{ inline: <canonical inline mdast> }` (already resolved — refs/cites resolved by the
+// resolution plugins, which the shared walkers route through the carried cell arrays).
+// This builder renders that structure, a `<th>` the way a `<td>`; the literal path
 // (buildTableBodyHast) is untouched, so non-opted tables are byte-identical.
 
-function makeParsedCell(state, node, cell) {
+function makeParsedCell(state, node, cell, tagName) {
   const children = Array.isArray(cell?.inline)
     ? convertChildren(state, node, cell.inline)
     : [makeTextNode(cell?.text ?? '')];
-  return { type: 'element', tagName: 'td', properties: {}, children };
+  return { type: 'element', tagName, properties: {}, children };
+}
+
+function makeParsedRow(state, node, cells, tagName) {
+  return {
+    type: 'element',
+    tagName: 'tr',
+    properties: {},
+    children: cells.map((cell) => makeParsedCell(state, node, cell, tagName)),
+  };
 }
 
 function buildTableBodyFromParsedCells(state, node, parsedCells) {
   const children = [];
-  if (parsedCells.headers) children.push(makeThead(parsedCells.headers));
+  if (parsedCells.headers) {
+    children.push({
+      type: 'element',
+      tagName: 'thead',
+      properties: {},
+      children: [makeParsedRow(state, node, parsedCells.headers, 'th')],
+    });
+  }
   const flags = parsedCells.flags ?? [];
   if (parsedCells.rows.length > 0 || flags.length > 0) {
     const columns = Math.max(parsedCells.headers?.length ?? 0, ...parsedCells.rows.map((row) => row.length), 1);
@@ -434,12 +451,7 @@ function buildTableBodyFromParsedCells(state, node, parsedCells) {
       tagName: 'tbody',
       properties: {},
       children: [
-        ...parsedCells.rows.map((row) => ({
-          type: 'element',
-          tagName: 'tr',
-          properties: {},
-          children: row.map((cell) => makeParsedCell(state, node, cell)),
-        })),
+        ...parsedCells.rows.map((row) => makeParsedRow(state, node, row, 'td')),
         ...flags.map((message) => makeFlagRow(message, columns)),
       ],
     });

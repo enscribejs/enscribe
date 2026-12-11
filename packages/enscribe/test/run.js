@@ -97,6 +97,7 @@ import { run as runConfigNumbering } from './config-numbering.test.js';
 import { run as runBareBooleans } from './bare-booleans.test.js';
 import { run as runVoidElements } from './void-elements.test.js';
 import { run as runTableCellPipe } from './table-cell-pipe.test.js';
+import { run as runTableHeaderCells } from './table-header-cells.test.js';
 import { run as runFormatNeutrality } from './format-neutrality.test.js';
 import { run as runShellAssets } from './shell-assets.test.js';
 import { run as runEmitShell } from './emit-shell.test.js';
@@ -210,6 +211,7 @@ const suites = [
   ['bare-booleans',                runBareBooleans],
   ['void-elements',                runVoidElements],
   ['table-cell-pipe',              runTableCellPipe],
+  ['table-header-cells',           runTableHeaderCells],
   ['format-neutrality',            runFormatNeutrality],
   ['shell-assets',                 runShellAssets],
   ['emit-shell',                   runEmitShell],

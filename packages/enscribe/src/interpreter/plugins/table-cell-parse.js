@@ -124,21 +124,25 @@ function stampTable(node, config, assetsDir, loaded) {
   try { parsed = parseTableData(format, rawData, { hasHeaders }); }
   catch { return; }                         // parse error → handler emits the error table
 
-  const headers = parsed.headers;
+  const columnNames = parsed.headers;
   const columnParses = (c) => {
     if (parseAll) return true;
-    if (parseCols && headers && parseCols.includes(headers[c])) return true;
+    if (parseCols && columnNames && parseCols.includes(columnNames[c])) return true;
     return false;
   };
 
-  // Body cells: parsed columns → canonical inline mdast (resolved later by the
-  // resolution plugins via the walkers); other columns → literal text. Headers
-  // (column names) stay literal.
+  // A cell is `{ inline }` (read as markup) or `{ text }` (literal), in the header row
+  // as in a body row. Body cells: parsed columns → canonical inline mdast (resolved
+  // later by the resolution plugins via the walkers); other columns → literal text.
+  // Header cells (the column names) are always literal: the opt-in does not reach
+  // them (#516).
+  const literal = (cell) => ({ text: String(cell) });
+  const headers = columnNames ? columnNames.map(literal) : null;
   const rows = parsed.rows.map((row) =>
     row.map((cell, c) =>
       columnParses(c)
         ? { inline: parseInlineCellToMdast(String(cell)) }
-        : { text: String(cell) },
+        : literal(cell),
     ),
   );
 

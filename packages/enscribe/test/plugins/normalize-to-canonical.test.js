@@ -320,7 +320,7 @@ export function run() {
     assert.equal(tag.content, '\n| A | B |\n| - | - |\n| 1 | 2 |\n',
       'content is the source rows, as <table md>…</table> holds them (what lift writes back)');
     assert.ok(tag._parsedCells, '_parsedCells stamped');
-    assert.deepEqual(tag._parsedCells.headers, ['A', 'B'], 'headers carried as plain text');
+    assert.deepEqual(tag._parsedCells.headers, [{ text: 'A' }, { text: 'B' }], 'the header row is a row of cells');
     assert.deepEqual(tag._parsedCells.rows, [[{ text: '1' }, { text: '2' }]],
       'plain body cells carried as { text } (byte-identical guarantee)');
     console.log('PASS: normalize-markdown: gfmTableToParsedCellsTag: plain table → {text} cells');
@@ -334,7 +334,7 @@ export function run() {
     const tableNode = parseGfmTable('| A\\|B | C |\n| - | - |\n| D | E |');
     assert.ok(tableNode, 'table node found');
     const tag = gfmTableToParsedCellsTag(tableNode, null);
-    assert.deepEqual(tag._parsedCells.headers, ['A|B', 'C'], 'literal pipe in header is unescaped text');
+    assert.deepEqual(tag._parsedCells.headers, [{ text: 'A|B' }, { text: 'C' }], 'literal pipe in header is unescaped text');
     assert.deepEqual(tag._parsedCells.rows, [[{ text: 'D' }, { text: 'E' }]], 'body cells plain');
     console.log('PASS: normalize-markdown: gfmTableToParsedCellsTag: literal pipe is unescaped text');
   }
@@ -362,7 +362,7 @@ export function run() {
     const messages = [];
     const fakeFile = { message(msg) { messages.push(msg); } };
     const tag = gfmTableToParsedCellsTag(tableNode, fakeFile);
-    assert.deepEqual(tag._parsedCells.headers, ['Bold', 'Normal'], 'header markup flattened to text');
+    assert.deepEqual(tag._parsedCells.headers, [{ text: 'Bold' }, { text: 'Normal' }], 'header markup flattened to text');
     assert.equal(messages.length, 1, 'exactly one warning for header markup loss');
     assert.ok(/header-markup-loss/.test(String(messages[0].ruleId ?? messages[0].source ?? '')) ||
       /HEADER cell contains inline markup/.test(String(messages[0].reason ?? messages[0])),
@@ -375,7 +375,7 @@ export function run() {
     const tableNode = parseGfmTable('| Single |\n| - |\n| Row1 |\n| Row2 |');
     assert.ok(tableNode, 'table node found');
     const tag = gfmTableToParsedCellsTag(tableNode, null);
-    assert.deepEqual(tag._parsedCells.headers, ['Single'], 'single header');
+    assert.deepEqual(tag._parsedCells.headers, [{ text: 'Single' }], 'single header');
     assert.deepEqual(tag._parsedCells.rows, [[{ text: 'Row1' }], [{ text: 'Row2' }]], 'two single-cell rows');
     console.log('PASS: normalize-markdown: gfmTableToParsedCellsTag: single-column table');
   }
@@ -386,7 +386,7 @@ export function run() {
     const tableNode = parseGfmTable('| H1 | H2 |\n| - | - |');
     assert.ok(tableNode, 'table node found');
     const tag = gfmTableToParsedCellsTag(tableNode, null);
-    assert.deepEqual(tag._parsedCells.headers, ['H1', 'H2'], 'headers carried');
+    assert.deepEqual(tag._parsedCells.headers, [{ text: 'H1' }, { text: 'H2' }], 'headers carried');
     assert.deepEqual(tag._parsedCells.rows, [], 'no body rows');
     console.log('PASS: normalize-markdown: gfmTableToParsedCellsTag: header-only table');
   }
@@ -447,7 +447,7 @@ export function run() {
     // #478: and its source rows as `content` (what the serializer writes back).
     assert.equal(node.content, '\n| X | Y |\n| - | - |\n| a | b |\n', 'content is the source rows');
     assert.ok(node._parsedCells, '_parsedCells carried');
-    assert.deepEqual(node._parsedCells.headers, ['X', 'Y'], 'headers carried');
+    assert.deepEqual(node._parsedCells.headers, [{ text: 'X' }, { text: 'Y' }], 'headers carried');
     assert.deepEqual(node._parsedCells.rows, [[{ text: 'a' }, { text: 'b' }]], 'body cells carried as {text}');
     console.log('PASS: normalize-markdown: all required fields on normalized table node');
   }

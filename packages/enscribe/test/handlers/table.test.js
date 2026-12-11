@@ -224,7 +224,7 @@ export function run() {
       content: '\n| col1 | col2 |\n|------|------|\n| A    | B    |\n| C    | D    |\n',
     });
     node._parsedCells = {
-      headers: ['col1', 'col2'],
+      headers: [{ text: 'col1' }, { text: 'col2' }],
       rows: [[{ text: 'A' }, { text: 'B' }], [{ text: 'C' }, { text: 'D' }]],
     };
     const hast = tableHandler(STATE, node, VOCAB);
@@ -241,7 +241,7 @@ export function run() {
   {
     const node = makeNode({ positional: ['md'], content: '\n| A | B |\n|---|---|\n| 1 | 2 | 3 |\n' });
     node._parsedCells = {
-      headers: ['A', 'B'],
+      headers: [{ text: 'A' }, { text: 'B' }],
       rows: [[{ text: '1' }, { text: '2' }, { text: '3' }]],
       flags: ['body row 1 has 3 cells; the header row has 2 — an unescaped | in a cell is a column boundary'],
     };

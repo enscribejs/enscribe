@@ -285,7 +285,11 @@ enscribeTag { tagname: 'table', positional: ['md'], isOpaqueContent: true, conte
 - `_parsedCells` is the cells, read **once** by the Markdown library
   (`remark-gfm`). It is the carrier the data-format opt-in already uses
   (§3.5.5): the shared walkers descend it, and the HTML handler and the JATS
-  emitter render from it.
+  emitter render from it. `headers` is the header row (`null` when the table
+  has none) and `rows` the body rows. Both are rows of cells of one shape,
+  `{ text }` or `{ inline }`, so the walkers reach a header cell as they reach
+  a body cell (header row first, the order of the document), and a `<th>` is
+  built the way a `<td>` is.
 
 How each spelling gets there:
 
@@ -352,7 +356,8 @@ before the table reads the row (`shorthand-syntax.md`, "Opaque content with a
 bare `>` must use the long form"; `escape-rules-spec.md`). The serializer
 writes the long form.
 
-Header cells are still flattened to text, with the
+A Markdown table's header cells are still flattened to text (they are carried
+as `{ text }` cells), with the
 `enscribe:normalize-markdown:table-header-markup-loss` warning, in both
 spellings alike; column alignment is not carried.
 
@@ -780,8 +785,12 @@ literal); a parse / read error leaves the table to the handler (which emits the
 error table). Both render channels — the HTML table handler and the JATS table
 emitter — read `_parsedCells`, so a parsed column parses in both.
 
-**Output:** `node._parsedCells = { headers, rows }`, each cell `{ inline: Node[] }`
-(parsed) or `{ text: string }` (literal); header cells stay literal.
+**Output:** `node._parsedCells = { headers, rows }`. `headers` is the header row
+(`null` when there is none) and `rows` the body rows; every cell in either is
+`{ inline: Node[] }` (parsed) or `{ text: string }` (literal). A data table's
+header cells are always `{ text }`: `+parse-text` and `parse-columns` do not
+reach them ([#516](https://github.com/enscribejs/enscribe/issues/516)), and
+`parse-columns` names a column by its header text.
 
 ---
 

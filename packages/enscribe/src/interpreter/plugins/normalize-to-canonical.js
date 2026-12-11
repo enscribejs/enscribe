@@ -241,8 +241,8 @@ if (_tableHandler !== 'table') {
 // column boundary unless escaped, a tag's own pipe included (interpreter.md §3.1.5).
 //
 // Residual limitations (named, not silent):
-//   - Header cells render as plain text in both render channels (the `_parsedCells.headers`
-//     model is text-only), so header markup is still flattened — and warned about.
+//   - Header cells are cells like any other (`_parsedCells.headers` is a row of them), but
+//     this reader still flattens a header cell to a `{ text }` cell — and warns about it.
 //   - Column alignment (`node.align`) is not rendered or carried as a field. (The delimiter
 //     row itself is in `content`, so `lift` keeps it.) Rendering it is a separate,
 //     output-adding follow-up.
@@ -315,8 +315,9 @@ function extractCellText(nodes, result) {
  *                               inline mdast by the in-module gate — so refs/cites/math then
  *                               resolve in the mdast phase via the `_parsedCells`-descending walkers)
  *
- * Header cells stay plain text (the `_parsedCells.headers` model is text-only in both render
- * channels); a header carrying markup is flattened AND warned about. Alignment is not carried.
+ * The header row is a row of cells too, but every header cell is still flattened to a
+ * `{ text }` cell; a header carrying markup is flattened AND warned about. Alignment is not
+ * carried.
  *
  * @param {object} table - remark-gfm table node
  * @param {object} file - unified VFile (may be a plain object with .message)
@@ -326,7 +327,7 @@ function extractCellText(nodes, result) {
  *   the first row is a body row like the others, and there is no header row
  * @param {object} [options.at] - the node a warning is located at (default: `table`). A table
  *   read from a tag's content is positioned in that content, so the tag itself is passed.
- * @returns {{ headers: string[]|null, rows: Array<Array<{text: string}|{inline: object[]}>>, flags?: string[] }}
+ * @returns {{ headers: Array<{text: string}|{inline: object[]}>|null, rows: Array<Array<{text: string}|{inline: object[]}>>, flags?: string[] }}
  *   `flags` (present only when there is one) are the table's in-document diagnostics: the
  *   handler renders each as a flag row. See rowCellCountFlags.
  */
@@ -355,14 +356,14 @@ function markdownTableCells(table, file, run, { hasHeaders = true, at = table } 
 
   if (!hasHeaders) return withFlags({ headers: null, rows: rows.map(bodyRow) });
 
-  // Header row (always the first row of a GFM table) → plain text. Warn on any header markup,
-  // so the one residual flatten is named, not silent.
+  // Header row (always the first row of a GFM table) → `{ text }` cells. Warn on any header
+  // markup, so the one residual flatten is named, not silent.
   let headerMarkup = false;
   const headers = (rows[0].children ?? []).map((cell) => {
     const r = { text: '', hasMarkup: false };
     extractCellText(cell.children ?? [], r);
     if (r.hasMarkup) headerMarkup = true;
-    return r.text;
+    return { text: r.text };
   });
 
   if (headerMarkup && file && typeof file.message === 'function') {

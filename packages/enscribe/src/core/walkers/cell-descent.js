@@ -1,8 +1,9 @@
 // Shared table-cell descent for the tree walkers (#170).
 //
-// A data-format table's content is an opaque string (the walkers skip opaque
-// content), but two passes stamp per-cell inline node arrays onto the table
-// node: `_parsedCells` (#21, table-cell-parse — `rows[][].inline`) and
+// A table's content is an opaque string (the walkers skip opaque content), but
+// two carriers hold per-cell inline node arrays on the table node:
+// `_parsedCells` (the gate, for a Markdown table, #478; table-cell-parse, for a
+// data table that opted in, #21 — `headers[].inline` and `rows[][].inline`) and
 // `_htmlTable` (#106, the JATS importer — `rows[].cells[].inline`). Both
 // discover.js and walk-replace.js must descend those inline arrays so cell
 // content (refs / cites / notes / math) is seen / rewritten like body content;
@@ -19,7 +20,11 @@
  */
 export function descendCellArrays(node, recurse) {
   if (node._parsedCells && Array.isArray(node._parsedCells.rows)) {
-    for (const row of node._parsedCells.rows) {
+    // The header row is a row of cells like the others and comes first in the
+    // document, so it is descended first (a note in a header cell is numbered
+    // before one in the body).
+    const { headers, rows } = node._parsedCells;
+    for (const row of Array.isArray(headers) ? [headers, ...rows] : rows) {
       for (const cell of row) {
         if (cell && Array.isArray(cell.inline)) recurse(cell.inline);
       }

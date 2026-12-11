@@ -1,0 +1,3 @@
+| A | B |
+|---|---|
+| [a link](https://example.org) | plain |

@@ -1,0 +1,7 @@
+Before.
+
+$$
+c = d
+$$
+
+After.

@@ -1,0 +1,66 @@
+{
+ "pandoc": "3.6.3",
+ "from": "markdown",
+ "source-sha256": "908bdb4c32e42400f9081ed40823382aa440ab7400a6758d4224eb5b7a9e57ed",
+ "tree": {
+  "pandoc-api-version": [
+   1,
+   23,
+   1
+  ],
+  "meta": {},
+  "blocks": [
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "Stars:"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "*not"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "emphasis*."
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "Money:"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "$5"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "and"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "$6."
+     }
+    ]
+   }
+  ]
+ }
+}

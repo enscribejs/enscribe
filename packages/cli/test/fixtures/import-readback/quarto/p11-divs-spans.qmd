@@ -1,0 +1,47 @@
+---
+title: "Divs and spans"
+---
+
+# Divs and spans
+
+::: {.border #special key="val"}
+A generic div with a class, an id and a key.
+:::
+
+::::: {.outer}
+::: {.inner}
+Nested div.
+:::
+Outer text.
+:::::
+
+::: {.column-margin}
+Margin content.
+:::
+
+::: {.content-visible when-format="html"}
+Only in HTML.
+:::
+
+::: {.content-hidden when-format="html"}
+Hidden in HTML.
+:::
+
+::: {.hidden}
+$$
+\def\RR{{\bf R}}
+$$
+:::
+
+::: {.panel-tabset}
+## Tab A
+
+Content A.
+
+## Tab B
+
+Content B.
+:::
+
+A [small caps]{.smallcaps} span, an [underlined]{.underline} span, a [marked]{.mark} span,
+a [generic]{.myclass #sp key="v"} span, and an [aside in the margin]{.aside}.

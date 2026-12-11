@@ -1,0 +1,92 @@
+{
+ "pandoc": "3.6.3",
+ "from": "markdown",
+ "source-sha256": "cf311fe451c3b37201d656f2bc55cb08c1b82d313c4428a5259d2637d586262c",
+ "tree": {
+  "pandoc-api-version": [
+   1,
+   23,
+   1
+  ],
+  "meta": {
+   "author": {
+    "t": "MetaList",
+    "c": [
+     {
+      "t": "MetaMap",
+      "c": {
+       "affiliation": {
+        "t": "MetaInlines",
+        "c": [
+         {
+          "t": "Str",
+          "c": "Analytical"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "Engines"
+         }
+        ]
+       },
+       "name": {
+        "t": "MetaInlines",
+        "c": [
+         {
+          "t": "Str",
+          "c": "Ada"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "Lovelace"
+         }
+        ]
+       },
+       "orcid": {
+        "t": "MetaInlines",
+        "c": [
+         {
+          "t": "Str",
+          "c": "0000-0002-1825-0097"
+         }
+        ]
+       }
+      }
+     }
+    ]
+   },
+   "title": {
+    "t": "MetaInlines",
+    "c": [
+     {
+      "t": "Str",
+      "c": "A"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "Title"
+     }
+    ]
+   }
+  },
+  "blocks": [
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "Text."
+     }
+    ]
+   }
+  ]
+ }
+}

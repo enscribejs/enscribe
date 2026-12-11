@@ -1,0 +1,25 @@
+---
+title: "Citations"
+bibliography: references.bib
+nocite: |
+  @wickham2015
+---
+
+# Citations
+
+Plain [@knuth1984]. Two [@knuth1984; @wickham2015]. Locator [@knuth1984, p. 43].
+Prefix and locators [see @knuth1984, pp. 33-35; also @wickham2015, chap. 1].
+Suffix text [@knuth1984, pp. 33-35, 38-39 and *passim*].
+Suppress author [-@knuth1984]. Suppress with locator [-@knuth1984, p. 134].
+Narrative @knuth1984 says. Narrative with locator @knuth1984 [p. 33] says.
+Page list [@knuth1984, pp. 85, 110]. Range [@knuth1984, pp. 1--3]. No comma [@knuth1984 p. 7].
+Curly key [@{knuth1984}]. Missing key [@nobody2000].
+
+# References {.unnumbered}
+
+::: {#refs}
+:::
+
+# After the references
+
+Text after.

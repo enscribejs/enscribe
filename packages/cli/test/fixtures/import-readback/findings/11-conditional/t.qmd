@@ -1,0 +1,7 @@
+::: {.content-visible when-format="html"}
+Only in HTML.
+:::
+
+::: {.content-hidden when-format="html"}
+Never in HTML.
+:::

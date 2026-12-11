@@ -1,0 +1,61 @@
+{
+ "pandoc": "3.6.3",
+ "from": "markdown",
+ "source-sha256": "f7b15e1bb2105f9164856215fda43e0340df3b1d8ecfb9b0f86cc0cacdadd897",
+ "tree": {
+  "pandoc-api-version": [
+   1,
+   23,
+   1
+  ],
+  "meta": {},
+  "blocks": [
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "Before."
+     }
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Math",
+      "c": [
+       {
+        "t": "DisplayMath"
+       },
+       "\na = b\n"
+      ]
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "{#eq-one}"
+     }
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "After"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "one."
+     }
+    ]
+   }
+  ]
+ }
+}

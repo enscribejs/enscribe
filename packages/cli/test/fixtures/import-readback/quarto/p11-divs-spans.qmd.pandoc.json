@@ -1,0 +1,660 @@
+{
+ "pandoc": "3.6.3",
+ "from": "markdown",
+ "source-sha256": "9af42ecd5196657cc71c5f02c27257a0e4f6fd2bbc4234b028dde5254c2ba18c",
+ "tree": {
+  "pandoc-api-version": [
+   1,
+   23,
+   1
+  ],
+  "meta": {
+   "title": {
+    "t": "MetaInlines",
+    "c": [
+     {
+      "t": "Str",
+      "c": "Divs"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "and"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "spans"
+     }
+    ]
+   }
+  },
+  "blocks": [
+   {
+    "t": "Header",
+    "c": [
+     1,
+     [
+      "divs-and-spans",
+      [],
+      []
+     ],
+     [
+      {
+       "t": "Str",
+       "c": "Divs"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "and"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "spans"
+      }
+     ]
+    ]
+   },
+   {
+    "t": "Div",
+    "c": [
+     [
+      "special",
+      [
+       "border"
+      ],
+      [
+       [
+        "key",
+        "val"
+       ]
+      ]
+     ],
+     [
+      {
+       "t": "Para",
+       "c": [
+        {
+         "t": "Str",
+         "c": "A"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "generic"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "div"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "with"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "a"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "class,"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "an"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "id"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "and"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "a"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "key."
+        }
+       ]
+      }
+     ]
+    ]
+   },
+   {
+    "t": "Div",
+    "c": [
+     [
+      "",
+      [
+       "outer"
+      ],
+      []
+     ],
+     [
+      {
+       "t": "Div",
+       "c": [
+        [
+         "",
+         [
+          "inner"
+         ],
+         []
+        ],
+        [
+         {
+          "t": "Para",
+          "c": [
+           {
+            "t": "Str",
+            "c": "Nested"
+           },
+           {
+            "t": "Space"
+           },
+           {
+            "t": "Str",
+            "c": "div."
+           }
+          ]
+         }
+        ]
+       ]
+      },
+      {
+       "t": "Para",
+       "c": [
+        {
+         "t": "Str",
+         "c": "Outer"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "text."
+        }
+       ]
+      }
+     ]
+    ]
+   },
+   {
+    "t": "Div",
+    "c": [
+     [
+      "",
+      [
+       "column-margin"
+      ],
+      []
+     ],
+     [
+      {
+       "t": "Para",
+       "c": [
+        {
+         "t": "Str",
+         "c": "Margin"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "content."
+        }
+       ]
+      }
+     ]
+    ]
+   },
+   {
+    "t": "Div",
+    "c": [
+     [
+      "",
+      [
+       "content-visible"
+      ],
+      [
+       [
+        "when-format",
+        "html"
+       ]
+      ]
+     ],
+     [
+      {
+       "t": "Para",
+       "c": [
+        {
+         "t": "Str",
+         "c": "Only"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "in"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "HTML."
+        }
+       ]
+      }
+     ]
+    ]
+   },
+   {
+    "t": "Div",
+    "c": [
+     [
+      "",
+      [
+       "content-hidden"
+      ],
+      [
+       [
+        "when-format",
+        "html"
+       ]
+      ]
+     ],
+     [
+      {
+       "t": "Para",
+       "c": [
+        {
+         "t": "Str",
+         "c": "Hidden"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "in"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "HTML."
+        }
+       ]
+      }
+     ]
+    ]
+   },
+   {
+    "t": "Div",
+    "c": [
+     [
+      "",
+      [
+       "hidden"
+      ],
+      []
+     ],
+     [
+      {
+       "t": "Para",
+       "c": [
+        {
+         "t": "Math",
+         "c": [
+          {
+           "t": "DisplayMath"
+          },
+          "\n\\def\\RR{{\\bf R}}\n"
+         ]
+        }
+       ]
+      }
+     ]
+    ]
+   },
+   {
+    "t": "Div",
+    "c": [
+     [
+      "",
+      [
+       "panel-tabset"
+      ],
+      []
+     ],
+     [
+      {
+       "t": "Header",
+       "c": [
+        2,
+        [
+         "tab-a",
+         [],
+         []
+        ],
+        [
+         {
+          "t": "Str",
+          "c": "Tab"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "A"
+         }
+        ]
+       ]
+      },
+      {
+       "t": "Para",
+       "c": [
+        {
+         "t": "Str",
+         "c": "Content"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "A."
+        }
+       ]
+      },
+      {
+       "t": "Header",
+       "c": [
+        2,
+        [
+         "tab-b",
+         [],
+         []
+        ],
+        [
+         {
+          "t": "Str",
+          "c": "Tab"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "B"
+         }
+        ]
+       ]
+      },
+      {
+       "t": "Para",
+       "c": [
+        {
+         "t": "Str",
+         "c": "Content"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "B."
+        }
+       ]
+      }
+     ]
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "A"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "SmallCaps",
+      "c": [
+       {
+        "t": "Str",
+        "c": "small"
+       },
+       {
+        "t": "Space"
+       },
+       {
+        "t": "Str",
+        "c": "caps"
+       }
+      ]
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "span,"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "an"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Underline",
+      "c": [
+       {
+        "t": "Str",
+        "c": "underlined"
+       }
+      ]
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "span,"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "a"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Span",
+      "c": [
+       [
+        "",
+        [
+         "mark"
+        ],
+        []
+       ],
+       [
+        {
+         "t": "Str",
+         "c": "marked"
+        }
+       ]
+      ]
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "span,"
+     },
+     {
+      "t": "SoftBreak"
+     },
+     {
+      "t": "Str",
+      "c": "a"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Span",
+      "c": [
+       [
+        "sp",
+        [
+         "myclass"
+        ],
+        [
+         [
+          "key",
+          "v"
+         ]
+        ]
+       ],
+       [
+        {
+         "t": "Str",
+         "c": "generic"
+        }
+       ]
+      ]
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "span,"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "and"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "an"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Span",
+      "c": [
+       [
+        "",
+        [
+         "aside"
+        ],
+        []
+       ],
+       [
+        {
+         "t": "Str",
+         "c": "aside"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "in"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "the"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "margin"
+        }
+       ]
+      ]
+     },
+     {
+      "t": "Str",
+      "c": "."
+     }
+    ]
+   }
+  ]
+ }
+}

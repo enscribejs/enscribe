@@ -1,0 +1,37 @@
+---
+title: "Theorems"
+---
+
+# Result
+
+::: {#thm-main}
+## Main theorem
+
+For every $y$ we have $y = y$.
+
+$$
+y = y
+$$ {#eq-inside}
+:::
+
+::: {#lem-helper name="Helper"}
+A lemma with a name attribute.
+:::
+
+::: {.proof}
+By inspection.
+:::
+
+::: {#def-thing}
+A definition.
+:::
+
+::: {#exm-case}
+An example.
+:::
+
+::: {.remark}
+A remark.
+:::
+
+See @thm-main, @lem-helper, @def-thing and @eq-inside.

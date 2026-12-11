@@ -1,0 +1,45 @@
+{
+ "pandoc": "3.6.3",
+ "from": "markdown",
+ "source-sha256": "0978a3ec0e5d50eff4cc42ee1fe5952122874aa5a6de234175e475c042bedb0e",
+ "tree": {
+  "pandoc-api-version": [
+   1,
+   23,
+   1
+  ],
+  "meta": {},
+  "blocks": [
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "A"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "bare"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "https://example.org"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "URL."
+     }
+    ]
+   }
+  ]
+ }
+}

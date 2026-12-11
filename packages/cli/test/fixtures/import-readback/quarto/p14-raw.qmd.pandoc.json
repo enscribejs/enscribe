@@ -1,0 +1,315 @@
+{
+ "pandoc": "3.6.3",
+ "from": "markdown",
+ "source-sha256": "41690a7efcf26df48f7c3b658500cda68217def07157966c44fe6cdd232c9529",
+ "tree": {
+  "pandoc-api-version": [
+   1,
+   23,
+   1
+  ],
+  "meta": {
+   "title": {
+    "t": "MetaInlines",
+    "c": [
+     {
+      "t": "Str",
+      "c": "Raw"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "content"
+     }
+    ]
+   }
+  },
+  "blocks": [
+   {
+    "t": "Header",
+    "c": [
+     1,
+     [
+      "raw",
+      [],
+      []
+     ],
+     [
+      {
+       "t": "Str",
+       "c": "Raw"
+      }
+     ]
+    ]
+   },
+   {
+    "t": "RawBlock",
+    "c": [
+     "html",
+     "<div class=\"custom\">Raw <b>HTML</b> block.</div>"
+    ]
+   },
+   {
+    "t": "RawBlock",
+    "c": [
+     "latex",
+     "\\newpage"
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "Raw"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "inline"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "RawInline",
+      "c": [
+       "html",
+       "<span class=\"x\">html</span>"
+      ]
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "and"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "RawInline",
+      "c": [
+       "latex",
+       "\\LaTeX"
+      ]
+     },
+     {
+      "t": "Str",
+      "c": "."
+     }
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "A"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "bare"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "TeX"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "command"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "RawInline",
+      "c": [
+       "tex",
+       "\\newpage "
+      ]
+     },
+     {
+      "t": "Str",
+      "c": "in"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "text,"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "and"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "a"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "block:"
+     }
+    ]
+   },
+   {
+    "t": "RawBlock",
+    "c": [
+     "tex",
+     "\\appendix"
+    ]
+   },
+   {
+    "t": "Div",
+    "c": [
+     [
+      "",
+      [
+       "plain"
+      ],
+      []
+     ],
+     [
+      {
+       "t": "Para",
+       "c": [
+        {
+         "t": "Str",
+         "c": "A"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "plain"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "HTML"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "block"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "with"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Emph",
+         "c": [
+          {
+           "t": "Str",
+           "c": "markdown"
+          }
+         ]
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "inside."
+        }
+       ]
+      }
+     ]
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "A"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "comment"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "RawInline",
+      "c": [
+       "html",
+       "<!-- hidden inline comment -->"
+      ]
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "in"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "text."
+     }
+    ]
+   },
+   {
+    "t": "RawBlock",
+    "c": [
+     "html",
+     "<!-- A block comment\nover two lines -->"
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "After."
+     }
+    ]
+   }
+  ]
+ }
+}

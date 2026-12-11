@@ -1,0 +1,447 @@
+{
+ "pandoc": "3.6.3",
+ "from": "markdown",
+ "source-sha256": "5d2c71bf6925d7f71acf0ffa0fa3372d1e0b653061ca0d98de4e8a804738dccd",
+ "tree": {
+  "pandoc-api-version": [
+   1,
+   23,
+   1
+  ],
+  "meta": {
+   "number-sections": {
+    "t": "MetaBool",
+    "c": true
+   },
+   "title": {
+    "t": "MetaInlines",
+    "c": [
+     {
+      "t": "Str",
+      "c": "Sections"
+     }
+    ]
+   }
+  },
+  "blocks": [
+   {
+    "t": "Header",
+    "c": [
+     1,
+     [
+      "sec-labelled",
+      [],
+      []
+     ],
+     [
+      {
+       "t": "Str",
+       "c": "Labelled"
+      }
+     ]
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "Text."
+     }
+    ]
+   },
+   {
+    "t": "Header",
+    "c": [
+     2,
+     [
+      "unnumbered-sub",
+      [
+       "unnumbered"
+      ],
+      []
+     ],
+     [
+      {
+       "t": "Str",
+       "c": "Unnumbered"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "sub"
+      }
+     ]
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "Text."
+     }
+    ]
+   },
+   {
+    "t": "Header",
+    "c": [
+     2,
+     [
+      "unlisted-and-unnumbered",
+      [
+       "unnumbered",
+       "unlisted"
+      ],
+      []
+     ],
+     [
+      {
+       "t": "Str",
+       "c": "Unlisted"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "and"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "unnumbered"
+      }
+     ]
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "Text."
+     }
+    ]
+   },
+   {
+    "t": "Header",
+    "c": [
+     3,
+     [
+      "sec-three",
+      [
+       "myclass"
+      ],
+      [
+       [
+        "key",
+        "val"
+       ]
+      ]
+     ],
+     [
+      {
+       "t": "Str",
+       "c": "Three"
+      }
+     ]
+    ]
+   },
+   {
+    "t": "Header",
+    "c": [
+     4,
+     [
+      "four",
+      [],
+      []
+     ],
+     [
+      {
+       "t": "Str",
+       "c": "Four"
+      }
+     ]
+    ]
+   },
+   {
+    "t": "Header",
+    "c": [
+     5,
+     [
+      "five",
+      [],
+      []
+     ],
+     [
+      {
+       "t": "Str",
+       "c": "Five"
+      }
+     ]
+    ]
+   },
+   {
+    "t": "Header",
+    "c": [
+     1,
+     [
+      "setext-heading",
+      [],
+      []
+     ],
+     [
+      {
+       "t": "Str",
+       "c": "Setext"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "heading"
+      }
+     ]
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "Text"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "right"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "before"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "a"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "heading"
+     },
+     {
+      "t": "SoftBreak"
+     },
+     {
+      "t": "Str",
+      "c": "#"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "Not"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "a"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "heading"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "in"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "pandoc"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "(no"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "blank"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "line)"
+     }
+    ]
+   },
+   {
+    "t": "Header",
+    "c": [
+     2,
+     [
+      "acknowledgments",
+      [
+       "appendix"
+      ],
+      []
+     ],
+     [
+      {
+       "t": "Str",
+       "c": "Acknowledgments"
+      }
+     ]
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "Thanks."
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "See"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Cite",
+      "c": [
+       [
+        {
+         "citationId": "sec-labelled",
+         "citationPrefix": [],
+         "citationSuffix": [],
+         "citationMode": {
+          "t": "AuthorInText"
+         },
+         "citationNoteNum": 1,
+         "citationHash": 0
+        }
+       ],
+       [
+        {
+         "t": "Str",
+         "c": "@sec-labelled"
+        }
+       ]
+      ]
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "and"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Link",
+      "c": [
+       [
+        "",
+        [],
+        []
+       ],
+       [
+        {
+         "t": "Str",
+         "c": "the"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "third"
+        }
+       ],
+       [
+        "#sec-three",
+        ""
+       ]
+      ]
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "and"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Link",
+      "c": [
+       [
+        "",
+        [],
+        []
+       ],
+       [
+        {
+         "t": "Str",
+         "c": "implicit"
+        }
+       ],
+       [
+        "#four",
+        ""
+       ]
+      ]
+     },
+     {
+      "t": "Str",
+      "c": "."
+     }
+    ]
+   }
+  ]
+ }
+}

@@ -1,0 +1,99 @@
+{
+ "pandoc": "3.6.3",
+ "from": "markdown",
+ "source-sha256": "70850e9171cf3600efc2acd8b124a36fd3902f7698f86acdb1f38d29c88e5898",
+ "tree": {
+  "pandoc-api-version": [
+   1,
+   23,
+   1
+  ],
+  "meta": {},
+  "blocks": [
+   {
+    "t": "Div",
+    "c": [
+     [
+      "",
+      [
+       "content-visible"
+      ],
+      [
+       [
+        "when-format",
+        "html"
+       ]
+      ]
+     ],
+     [
+      {
+       "t": "Para",
+       "c": [
+        {
+         "t": "Str",
+         "c": "Only"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "in"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "HTML."
+        }
+       ]
+      }
+     ]
+    ]
+   },
+   {
+    "t": "Div",
+    "c": [
+     [
+      "",
+      [
+       "content-hidden"
+      ],
+      [
+       [
+        "when-format",
+        "html"
+       ]
+      ]
+     ],
+     [
+      {
+       "t": "Para",
+       "c": [
+        {
+         "t": "Str",
+         "c": "Never"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "in"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "HTML."
+        }
+       ]
+      }
+     ]
+    ]
+   }
+  ]
+ }
+}

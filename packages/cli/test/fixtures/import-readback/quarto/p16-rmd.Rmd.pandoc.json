@@ -1,0 +1,514 @@
+{
+ "pandoc": "3.6.3",
+ "from": "markdown",
+ "source-sha256": "e16b3ac23315485ac3745f99b5dfccf3d1475b1dcbba4a291001ff39a35f46bb",
+ "tree": {
+  "pandoc-api-version": [
+   1,
+   23,
+   1
+  ],
+  "meta": {
+   "author": {
+    "t": "MetaInlines",
+    "c": [
+     {
+      "t": "Str",
+      "c": "An"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "Author"
+     }
+    ]
+   },
+   "bibliography": {
+    "t": "MetaInlines",
+    "c": [
+     {
+      "t": "Str",
+      "c": "references.bib"
+     }
+    ]
+   },
+   "date": {
+    "t": "MetaInlines",
+    "c": [
+     {
+      "t": "Code",
+      "c": [
+       [
+        "",
+        [],
+        []
+       ],
+       "r Sys.Date()"
+      ]
+     }
+    ]
+   },
+   "output": {
+    "t": "MetaMap",
+    "c": {
+     "bookdown::html_document2": {
+      "t": "MetaMap",
+      "c": {
+       "number_sections": {
+        "t": "MetaBool",
+        "c": true
+       },
+       "toc": {
+        "t": "MetaBool",
+        "c": true
+       }
+      }
+     }
+    }
+   },
+   "title": {
+    "t": "MetaInlines",
+    "c": [
+     {
+      "t": "Str",
+      "c": "An"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "R"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "Markdown"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "document"
+     }
+    ]
+   }
+  },
+  "blocks": [
+   {
+    "t": "Header",
+    "c": [
+     1,
+     [
+      "intro",
+      [],
+      []
+     ],
+     [
+      {
+       "t": "Str",
+       "c": "Intro"
+      }
+     ]
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "See"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "Figure"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "@ref(fig:cars),"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "Table"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "@ref(tab:tbl),"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "Equation"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "@ref(eq:binom),"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "Section"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "@ref(intro)"
+     },
+     {
+      "t": "SoftBreak"
+     },
+     {
+      "t": "Str",
+      "c": "and"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "Theorem"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "@ref(thm:pyth)."
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "A"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "citation"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Cite",
+      "c": [
+       [
+        {
+         "citationId": "knuth1984",
+         "citationPrefix": [],
+         "citationSuffix": [],
+         "citationMode": {
+          "t": "NormalCitation"
+         },
+         "citationNoteNum": 1,
+         "citationHash": 0
+        }
+       ],
+       [
+        {
+         "t": "Str",
+         "c": "[@knuth1984]"
+        }
+       ]
+      ]
+     },
+     {
+      "t": "Str",
+      "c": "."
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "Inline"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Code",
+      "c": [
+       [
+        "",
+        [],
+        []
+       ],
+       "r 1 + 1"
+      ]
+     },
+     {
+      "t": "Str",
+      "c": "."
+     }
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Code",
+      "c": [
+       [
+        "",
+        [],
+        []
+       ],
+       "{r cars, echo=FALSE, fig.cap=\"A plot of cars.\"} plot(cars)"
+      ]
+     }
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Code",
+      "c": [
+       [
+        "",
+        [],
+        []
+       ],
+       "{r tbl, echo=FALSE} knitr::kable(head(cars), caption = \"A table of cars.\")"
+      ]
+     }
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "RawInline",
+      "c": [
+       "tex",
+       "\\begin{equation}\n  f(k) = \\binom{n}{k} p^k (1-p)^{n-k}\n  (\\#eq:binom)\n\\end{equation}"
+      ]
+     }
+    ]
+   },
+   {
+    "t": "Div",
+    "c": [
+     [
+      "pyth",
+      [
+       "theorem"
+      ],
+      [
+       [
+        "name",
+        "Pythagorean theorem"
+       ]
+      ]
+     ],
+     [
+      {
+       "t": "Para",
+       "c": [
+        {
+         "t": "Str",
+         "c": "For"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "a"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "right"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "triangle,"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Math",
+         "c": [
+          {
+           "t": "InlineMath"
+          },
+          "a^2 + b^2 = c^2"
+         ]
+        },
+        {
+         "t": "Str",
+         "c": "."
+        }
+       ]
+      }
+     ]
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "(ref:foo)"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "A"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "text"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "reference"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "with"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Strong",
+      "c": [
+       {
+        "t": "Str",
+        "c": "bold"
+       }
+      ]
+     },
+     {
+      "t": "Str",
+      "c": "."
+     }
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Code",
+      "c": [
+       [
+        "",
+        [],
+        []
+       ],
+       "{r foo, fig.cap='(ref:foo)'} plot(1)"
+      ]
+     }
+    ]
+   },
+   {
+    "t": "Header",
+    "c": [
+     1,
+     [
+      "appendix-appendix",
+      [
+       "unnumbered"
+      ],
+      []
+     ],
+     [
+      {
+       "t": "Str",
+       "c": "(APPENDIX)"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "Appendix"
+      }
+     ]
+    ]
+   },
+   {
+    "t": "Header",
+    "c": [
+     1,
+     [
+      "extra",
+      [],
+      []
+     ],
+     [
+      {
+       "t": "Str",
+       "c": "Extra"
+      }
+     ]
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "Appendix"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "text."
+     }
+    ]
+   }
+  ]
+ }
+}

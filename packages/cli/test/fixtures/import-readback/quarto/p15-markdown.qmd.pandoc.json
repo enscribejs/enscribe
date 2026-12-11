@@ -1,0 +1,1167 @@
+{
+ "pandoc": "3.6.3",
+ "from": "markdown",
+ "source-sha256": "f79839ce52178faea56a7432745904ae816f3111d77c636611ee39f7cdd335e3",
+ "tree": {
+  "pandoc-api-version": [
+   1,
+   23,
+   1
+  ],
+  "meta": {
+   "title": {
+    "t": "MetaInlines",
+    "c": [
+     {
+      "t": "Str",
+      "c": "Markdown"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "basics"
+     }
+    ]
+   }
+  },
+  "blocks": [
+   {
+    "t": "Header",
+    "c": [
+     1,
+     [
+      "basics",
+      [],
+      []
+     ],
+     [
+      {
+       "t": "Str",
+       "c": "Basics"
+      }
+     ]
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Emph",
+      "c": [
+       {
+        "t": "Str",
+        "c": "italics"
+       }
+      ]
+     },
+     {
+      "t": "Str",
+      "c": ","
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Strong",
+      "c": [
+       {
+        "t": "Str",
+        "c": "bold"
+       }
+      ]
+     },
+     {
+      "t": "Str",
+      "c": ","
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Strong",
+      "c": [
+       {
+        "t": "Emph",
+        "c": [
+         {
+          "t": "Str",
+          "c": "bold"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "italics"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "t": "Str",
+      "c": ","
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "superscript"
+     },
+     {
+      "t": "Superscript",
+      "c": [
+       {
+        "t": "Str",
+        "c": "2"
+       }
+      ]
+     },
+     {
+      "t": "Str",
+      "c": ","
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "subscript"
+     },
+     {
+      "t": "Subscript",
+      "c": [
+       {
+        "t": "Str",
+        "c": "2"
+       }
+      ]
+     },
+     {
+      "t": "Str",
+      "c": ","
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Strikeout",
+      "c": [
+       {
+        "t": "Str",
+        "c": "strike"
+       }
+      ]
+     },
+     {
+      "t": "Str",
+      "c": ","
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Code",
+      "c": [
+       [
+        "",
+        [],
+        []
+       ],
+       "verbatim"
+      ]
+     },
+     {
+      "t": "Str",
+      "c": "."
+     }
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Quoted",
+      "c": [
+       {
+        "t": "DoubleQuote"
+       },
+       [
+        {
+         "t": "Str",
+         "c": "Double"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "quoted"
+        }
+       ]
+      ]
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "and"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Quoted",
+      "c": [
+       {
+        "t": "SingleQuote"
+       },
+       [
+        {
+         "t": "Str",
+         "c": "single"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "quoted"
+        }
+       ]
+      ]
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "text"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "–"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "an"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "en"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "dash"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "—"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "an"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "em"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "dash…"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "an"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "ellipsis."
+     }
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "A"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "hard"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "break"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "with"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "a"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "backslash"
+     },
+     {
+      "t": "LineBreak"
+     },
+     {
+      "t": "Str",
+      "c": "next"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "line."
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "A"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "hard"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "break"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "with"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "two"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "spaces"
+     },
+     {
+      "t": "SoftBreak"
+     },
+     {
+      "t": "Str",
+      "c": "next"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "line."
+     }
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Link",
+      "c": [
+       [
+        "",
+        [
+         "uri"
+        ],
+        []
+       ],
+       [
+        {
+         "t": "Str",
+         "c": "https://quarto.org"
+        }
+       ],
+       [
+        "https://quarto.org",
+        ""
+       ]
+      ]
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "and"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Link",
+      "c": [
+       [
+        "",
+        [],
+        []
+       ],
+       [
+        {
+         "t": "Str",
+         "c": "Quarto"
+        }
+       ],
+       [
+        "https://quarto.org",
+        ""
+       ]
+      ]
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "and"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Link",
+      "c": [
+       [
+        "",
+        [
+         "external"
+        ],
+        [
+         [
+          "target",
+          "_blank"
+         ]
+        ]
+       ],
+       [
+        {
+         "t": "Str",
+         "c": "with"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "attrs"
+        }
+       ],
+       [
+        "https://quarto.org",
+        ""
+       ]
+      ]
+     },
+     {
+      "t": "SoftBreak"
+     },
+     {
+      "t": "Str",
+      "c": "and"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "a"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "reference"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Link",
+      "c": [
+       [
+        "",
+        [],
+        []
+       ],
+       [
+        {
+         "t": "Str",
+         "c": "link"
+        }
+       ],
+       [
+        "https://example.org/ref",
+        ""
+       ]
+      ]
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "and"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "a"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "bare"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "https://example.org"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "URL."
+     }
+    ]
+   },
+   {
+    "t": "BulletList",
+    "c": [
+     [
+      {
+       "t": "Plain",
+       "c": [
+        {
+         "t": "Str",
+         "c": "unordered"
+        }
+       ]
+      },
+      {
+       "t": "BulletList",
+       "c": [
+        [
+         {
+          "t": "Plain",
+          "c": [
+           {
+            "t": "Str",
+            "c": "nested"
+           }
+          ]
+         }
+        ]
+       ]
+      }
+     ],
+     [
+      {
+       "t": "Plain",
+       "c": [
+        {
+         "t": "Str",
+         "c": "second"
+        }
+       ]
+      }
+     ]
+    ]
+   },
+   {
+    "t": "OrderedList",
+    "c": [
+     [
+      1,
+      {
+       "t": "Decimal"
+      },
+      {
+       "t": "Period"
+      }
+     ],
+     [
+      [
+       {
+        "t": "Para",
+        "c": [
+         {
+          "t": "Str",
+          "c": "ordered"
+         }
+        ]
+       }
+      ],
+      [
+       {
+        "t": "Para",
+        "c": [
+         {
+          "t": "Str",
+          "c": "second"
+         }
+        ]
+       },
+       {
+        "t": "Para",
+        "c": [
+         {
+          "t": "Str",
+          "c": "Continuation"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "paragraph"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "of"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "the"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "second"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "item."
+         }
+        ]
+       }
+      ]
+     ]
+    ]
+   },
+   {
+    "t": "OrderedList",
+    "c": [
+     [
+      1,
+      {
+       "t": "Example"
+      },
+      {
+       "t": "TwoParens"
+      }
+     ],
+     [
+      [
+       {
+        "t": "Plain",
+        "c": [
+         {
+          "t": "Str",
+          "c": "Example"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "list"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "item"
+         }
+        ]
+       }
+      ],
+      [
+       {
+        "t": "Plain",
+        "c": [
+         {
+          "t": "Str",
+          "c": "Second"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "example"
+         }
+        ]
+       }
+      ]
+     ]
+    ]
+   },
+   {
+    "t": "BulletList",
+    "c": [
+     [
+      {
+       "t": "Plain",
+       "c": [
+        {
+         "t": "Str",
+         "c": "☐"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "Task"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "open"
+        }
+       ]
+      }
+     ],
+     [
+      {
+       "t": "Plain",
+       "c": [
+        {
+         "t": "Str",
+         "c": "☒"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "Task"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "done"
+        }
+       ]
+      }
+     ]
+    ]
+   },
+   {
+    "t": "DefinitionList",
+    "c": [
+     [
+      [
+       {
+        "t": "Str",
+        "c": "term"
+       }
+      ],
+      [
+       [
+        {
+         "t": "Plain",
+         "c": [
+          {
+           "t": "Str",
+           "c": "definition"
+          },
+          {
+           "t": "Space"
+          },
+          {
+           "t": "Str",
+           "c": "one"
+          }
+         ]
+        }
+       ],
+       [
+        {
+         "t": "Plain",
+         "c": [
+          {
+           "t": "Str",
+           "c": "definition"
+          },
+          {
+           "t": "Space"
+          },
+          {
+           "t": "Str",
+           "c": "two"
+          }
+         ]
+        }
+       ]
+      ]
+     ]
+    ]
+   },
+   {
+    "t": "LineBlock",
+    "c": [
+     [
+      {
+       "t": "Str",
+       "c": "Line"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "block"
+      }
+     ],
+     [
+      {
+       "t": "Str",
+       "c": "  keeps"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "spaces"
+      }
+     ]
+    ]
+   },
+   {
+    "t": "BlockQuote",
+    "c": [
+     {
+      "t": "Para",
+      "c": [
+       {
+        "t": "Str",
+        "c": "A"
+       },
+       {
+        "t": "Space"
+       },
+       {
+        "t": "Str",
+        "c": "block"
+       },
+       {
+        "t": "Space"
+       },
+       {
+        "t": "Str",
+        "c": "quote"
+       },
+       {
+        "t": "SoftBreak"
+       },
+       {
+        "t": "Str",
+        "c": "with"
+       },
+       {
+        "t": "Space"
+       },
+       {
+        "t": "Str",
+        "c": "two"
+       },
+       {
+        "t": "Space"
+       },
+       {
+        "t": "Str",
+        "c": "lines."
+       }
+      ]
+     },
+     {
+      "t": "BulletList",
+      "c": [
+       [
+        {
+         "t": "Plain",
+         "c": [
+          {
+           "t": "Str",
+           "c": "and"
+          },
+          {
+           "t": "Space"
+          },
+          {
+           "t": "Str",
+           "c": "a"
+          },
+          {
+           "t": "Space"
+          },
+          {
+           "t": "Str",
+           "c": "list"
+          }
+         ]
+        }
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "Escapes:"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "*not"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "emphasis*,"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "$5"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "and"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "$6,"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "a non-breaking"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "space,"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "100%"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "and"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "@handle."
+     }
+    ]
+   },
+   {
+    "t": "HorizontalRule"
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "Final"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "paragraph"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "with"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "a"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "money"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "amount"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "$5"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "and"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "$6"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "unescaped."
+     }
+    ]
+   }
+  ]
+ }
+}

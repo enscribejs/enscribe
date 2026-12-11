@@ -1,0 +1,9 @@
+---
+title: "A Title"
+author:
+  - name: Ada Lovelace
+    orcid: 0000-0002-1825-0097
+    affiliation: Analytical Engines
+---
+
+Text.

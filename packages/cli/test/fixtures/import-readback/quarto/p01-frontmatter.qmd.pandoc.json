@@ -1,0 +1,517 @@
+{
+ "pandoc": "3.6.3",
+ "from": "markdown",
+ "source-sha256": "fafc5abdf76c8f0ff9c9c6d5977a4eeecfcb491340ed73f6e27f839b14d0be2a",
+ "tree": {
+  "pandoc-api-version": [
+   1,
+   23,
+   1
+  ],
+  "meta": {
+   "abstract": {
+    "t": "MetaBlocks",
+    "c": [
+     {
+      "t": "Para",
+      "c": [
+       {
+        "t": "Str",
+        "c": "First"
+       },
+       {
+        "t": "Space"
+       },
+       {
+        "t": "Str",
+        "c": "paragraph"
+       },
+       {
+        "t": "Space"
+       },
+       {
+        "t": "Str",
+        "c": "of"
+       },
+       {
+        "t": "Space"
+       },
+       {
+        "t": "Str",
+        "c": "the"
+       },
+       {
+        "t": "Space"
+       },
+       {
+        "t": "Str",
+        "c": "abstract"
+       },
+       {
+        "t": "Space"
+       },
+       {
+        "t": "Str",
+        "c": "with"
+       },
+       {
+        "t": "Space"
+       },
+       {
+        "t": "Math",
+        "c": [
+         {
+          "t": "InlineMath"
+         },
+         "a<b"
+        ]
+       },
+       {
+        "t": "Str",
+        "c": "."
+       }
+      ]
+     },
+     {
+      "t": "Para",
+      "c": [
+       {
+        "t": "Str",
+        "c": "Second"
+       },
+       {
+        "t": "Space"
+       },
+       {
+        "t": "Str",
+        "c": "paragraph."
+       }
+      ]
+     }
+    ]
+   },
+   "author": {
+    "t": "MetaList",
+    "c": [
+     {
+      "t": "MetaMap",
+      "c": {
+       "affiliation": {
+        "t": "MetaList",
+        "c": [
+         {
+          "t": "MetaMap",
+          "c": {
+           "department": {
+            "t": "MetaInlines",
+            "c": [
+             {
+              "t": "Str",
+              "c": "Primatology"
+             }
+            ]
+           },
+           "name": {
+            "t": "MetaInlines",
+            "c": [
+             {
+              "t": "Str",
+              "c": "Example"
+             },
+             {
+              "t": "Space"
+             },
+             {
+              "t": "Str",
+              "c": "University"
+             }
+            ]
+           }
+          }
+         }
+        ]
+       },
+       "corresponding": {
+        "t": "MetaBool",
+        "c": true
+       },
+       "email": {
+        "t": "MetaInlines",
+        "c": [
+         {
+          "t": "Str",
+          "c": "mara@example.org"
+         }
+        ]
+       },
+       "name": {
+        "t": "MetaInlines",
+        "c": [
+         {
+          "t": "Str",
+          "c": "Mara"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "Quill"
+         }
+        ]
+       },
+       "orcid": {
+        "t": "MetaInlines",
+        "c": [
+         {
+          "t": "Str",
+          "c": "0000-0002-1825-0097"
+         }
+        ]
+       }
+      }
+     },
+     {
+      "t": "MetaMap",
+      "c": {
+       "name": {
+        "t": "MetaInlines",
+        "c": [
+         {
+          "t": "Str",
+          "c": "Josiah"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "Carberry"
+         }
+        ]
+       }
+      }
+     }
+    ]
+   },
+   "bibliography": {
+    "t": "MetaInlines",
+    "c": [
+     {
+      "t": "Str",
+      "c": "references.bib"
+     }
+    ]
+   },
+   "crossref": {
+    "t": "MetaMap",
+    "c": {
+     "eq-prefix": {
+      "t": "MetaInlines",
+      "c": [
+       {
+        "t": "Str",
+        "c": "Eq."
+       }
+      ]
+     },
+     "fig-title": {
+      "t": "MetaInlines",
+      "c": [
+       {
+        "t": "Str",
+        "c": "Fig"
+       }
+      ]
+     }
+    }
+   },
+   "csl": {
+    "t": "MetaInlines",
+    "c": [
+     {
+      "t": "Str",
+      "c": "nature.csl"
+     }
+    ]
+   },
+   "date": {
+    "t": "MetaInlines",
+    "c": [
+     {
+      "t": "Str",
+      "c": "2026-03-01"
+     }
+    ]
+   },
+   "date-format": {
+    "t": "MetaInlines",
+    "c": [
+     {
+      "t": "Str",
+      "c": "long"
+     }
+    ]
+   },
+   "execute": {
+    "t": "MetaMap",
+    "c": {
+     "echo": {
+      "t": "MetaBool",
+      "c": false
+     }
+    }
+   },
+   "format": {
+    "t": "MetaMap",
+    "c": {
+     "html": {
+      "t": "MetaMap",
+      "c": {
+       "theme": {
+        "t": "MetaInlines",
+        "c": [
+         {
+          "t": "Str",
+          "c": "flatly"
+         }
+        ]
+       },
+       "toc-location": {
+        "t": "MetaInlines",
+        "c": [
+         {
+          "t": "Str",
+          "c": "left"
+         }
+        ]
+       }
+      }
+     },
+     "pdf": {
+      "t": "MetaMap",
+      "c": {
+       "documentclass": {
+        "t": "MetaInlines",
+        "c": [
+         {
+          "t": "Str",
+          "c": "article"
+         }
+        ]
+       }
+      }
+     }
+    }
+   },
+   "keywords": {
+    "t": "MetaList",
+    "c": [
+     {
+      "t": "MetaInlines",
+      "c": [
+       {
+        "t": "Str",
+        "c": "alpha"
+       }
+      ]
+     },
+     {
+      "t": "MetaInlines",
+      "c": [
+       {
+        "t": "Str",
+        "c": "bravo"
+       }
+      ]
+     }
+    ]
+   },
+   "lang": {
+    "t": "MetaInlines",
+    "c": [
+     {
+      "t": "Str",
+      "c": "en"
+     }
+    ]
+   },
+   "link-citations": {
+    "t": "MetaBool",
+    "c": true
+   },
+   "number-depth": {
+    "t": "MetaInlines",
+    "c": [
+     {
+      "t": "Str",
+      "c": "2"
+     }
+    ]
+   },
+   "number-sections": {
+    "t": "MetaBool",
+    "c": true
+   },
+   "reference-location": {
+    "t": "MetaInlines",
+    "c": [
+     {
+      "t": "Str",
+      "c": "margin"
+     }
+    ]
+   },
+   "subtitle": {
+    "t": "MetaInlines",
+    "c": [
+     {
+      "t": "Str",
+      "c": "A"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "subtitle"
+     }
+    ]
+   },
+   "title": {
+    "t": "MetaInlines",
+    "c": [
+     {
+      "t": "Str",
+      "c": "A"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Emph",
+      "c": [
+       {
+        "t": "Str",
+        "c": "Title"
+       }
+      ]
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "with"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Math",
+      "c": [
+       {
+        "t": "InlineMath"
+       },
+       "x^2"
+      ]
+     }
+    ]
+   },
+   "toc": {
+    "t": "MetaBool",
+    "c": true
+   },
+   "toc-depth": {
+    "t": "MetaInlines",
+    "c": [
+     {
+      "t": "Str",
+      "c": "2"
+     }
+    ]
+   },
+   "toc-title": {
+    "t": "MetaInlines",
+    "c": [
+     {
+      "t": "Str",
+      "c": "Contents"
+     }
+    ]
+   }
+  },
+  "blocks": [
+   {
+    "t": "Header",
+    "c": [
+     1,
+     [
+      "intro",
+      [],
+      []
+     ],
+     [
+      {
+       "t": "Str",
+       "c": "Intro"
+      }
+     ]
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "Body"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "text"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "citing"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Cite",
+      "c": [
+       [
+        {
+         "citationId": "knuth1984",
+         "citationPrefix": [],
+         "citationSuffix": [],
+         "citationMode": {
+          "t": "AuthorInText"
+         },
+         "citationNoteNum": 1,
+         "citationHash": 0
+        }
+       ],
+       [
+        {
+         "t": "Str",
+         "c": "@knuth1984"
+        }
+       ]
+      ]
+     },
+     {
+      "t": "Str",
+      "c": "."
+     }
+    ]
+   }
+  ]
+ }
+}

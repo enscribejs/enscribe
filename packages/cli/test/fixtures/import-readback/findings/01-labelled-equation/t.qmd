@@ -1,0 +1,7 @@
+Before.
+
+$$
+a = b
+$$ {#eq-one}
+
+After one.

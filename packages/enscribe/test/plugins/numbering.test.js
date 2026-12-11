@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { enscribeNumbering, fillNumbering } from '../../src/interpreter/plugins/numbering.js';
+import * as numberingModule from '../../src/interpreter/plugins/numbering.js';
+import { VOCABULARY } from '@enscribejs/ehtml';
 import { enscribeRefResolution } from '../../src/interpreter/plugins/ref-resolution.js';
 import { ensureRegistry } from '../../src/core/registry.js';
 import { makeTag } from '../../src/core/tag.js';
@@ -441,5 +443,66 @@ export function run() {
     assert.equal(resolved.kwargs.text, 'snippet',
       'unnumbered code-block ref uses label-tail as text');
     console.log('PASS: numbering/ref-resolution: <ref @code:snippet> resolves (PG-6 end-to-end)');
+  }
+
+  // ── #499: `labeled` on every key of the numbering ladder, driven by CONFIG_KEY ──────
+  // For each registry type, one tagname that numbers on it (the first in NUMBERED_TAGNAMES),
+  // and four elements: labelled, unlabelled, unlabelled +numbered, labelled -numbered. Under
+  // `<kind-key>=labeled` the first and third are numbered (1, 2) and the others are not —
+  // the same for a kind whose default is on and one whose default is off. The only
+  // difference by default: an unlabelled, unnumbered element of a default-off kind is not
+  // registered at all (nothing could refer to it), as before #499.
+  {
+    const { CONFIG_KEY, NUMBERED_TAGNAMES } = numberingModule;
+    assert.ok(CONFIG_KEY && NUMBERED_TAGNAMES, 'numbering.js exports CONFIG_KEY and NUMBERED_TAGNAMES');
+    const entries = Object.entries(CONFIG_KEY);
+    assert.ok(entries.length > 0, 'CONFIG_KEY is not empty');
+    const kindsSeen = { on: 0, off: 0 };
+    for (const [registryType, key] of entries) {
+      const tagname = [...NUMBERED_TAGNAMES].find(([, type]) => type === registryType)?.[0];
+      assert.ok(tagname, `${key}: some tagname numbers on registry type '${registryType}'`);
+      const defaultOff = VOCABULARY[tagname]?.enscribe_attributes?.booleans?.numbered?.default === false;
+      kindsSeen[defaultOff ? 'off' : 'on'] += 1;
+      const el = (id, booleans = {}) => ({
+        type: 'enscribeTag', tagname, id, classes: [], kwargs: {}, booleans,
+        content: [], isOpaqueContent: false, positional: [],
+      });
+      const labelled = el('k:a');
+      const unlabelled = el(null);
+      const plus = el(null, { numbered: true });
+      const minus = el('k:d', { numbered: false });
+      const tree = makeArticleTree(labelled, unlabelled, plus, minus);
+      const file = { data: { enscribeConfig: new Map([[key, 'labeled']]) } };
+      enscribeNumbering()(tree, file);
+      ensureRegistry(file).numberRegistry();
+      fillNumbering(file);
+
+      assert.equal(labelled.computedNumber, 1, `${key}=labeled: a <${tagname}> with an id is numbered`);
+      assert.equal(unlabelled.computedNumber ?? null, null, `${key}=labeled: a <${tagname}> with no id is not numbered`);
+      assert.equal(plus.computedNumber, 2, `${key}=labeled: +numbered wins — an unlabelled <${tagname}> is numbered`);
+      assert.equal(minus.computedNumber ?? null, null, `${key}=labeled: -numbered wins — a labelled <${tagname}> is not numbered`);
+      assert.equal(Boolean(unlabelled.registryType), !defaultOff,
+        `${key}=labeled: an unlabelled <${tagname}> is ${defaultOff ? 'not registered (default off)' : 'registered, unnumbered (default on)'}`);
+    }
+    assert.ok(kindsSeen.on > 0 && kindsSeen.off > 0, 'the keys cover a kind whose default is on and one whose default is off');
+    console.log(`PASS: numbering (#499): every CONFIG_KEY key takes \`labeled\` (${entries.length} keys; default on and off)`);
+  }
+
+  // ── #499: `labeled` reads `node.id` as it stands when numbering runs — any id ──────────
+  // Not only a colon label: a plain id counts (an importer's or an adopted asset id is a
+  // plain id on the node by then). The ids the registry mints for its own entries are not
+  // written onto the node, so they never make an element "labelled".
+  {
+    const plain = makeDisplayMath('energy');
+    const none = makeDisplayMath();
+    const tree = makeArticleTree(none, plain);
+    const file = { data: { enscribeConfig: new Map([['number-equations', 'labeled']]) } };
+    enscribeNumbering()(tree, file);
+    ensureRegistry(file).numberRegistry();
+    fillNumbering(file);
+    assert.equal(plain.computedNumber, 1, 'a plain (non-colon) id counts as a label');
+    assert.equal(none.computedNumber ?? null, null, 'no id: not numbered');
+    assert.equal(none.id ?? null, null, 'numbering writes no id onto the node');
+    console.log('PASS: numbering (#499): any id is a label; the registry\'s own ids are not');
   }
 }

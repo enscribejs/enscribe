@@ -498,6 +498,37 @@ export function run() {
     console.log('PASS: integration doc74 (a Markdown table in two spellings — one node, one reader)');
   }
 
+  // ── Document 75: number only what is labelled (#499) ──────────────────────
+  // <config number-*=labeled /> on five kinds. Each kind appears once with an id and once
+  // without; one unlabelled equation is marked +numbered and one labelled figure -numbered
+  // (the flag on the tag wins, in both directions). The box kind is off by default, so
+  // `labeled` turns numbering ON for the box with an id. JATS: packages/cli/test/jats-export.test.js.
+  {
+    const src = readFileSync(join(FIXTURES_DIR, 'document-75-number-labeled.emd'), 'utf8');
+    const { html, hast } = runPipeline(src);
+    const all = (re) => html.match(re) ?? [];
+
+    assert.deepEqual(all(/<equation-number>[^<]*<\/equation-number>/g),
+      ['<equation-number>(1)</equation-number>', '<equation-number>(2)</equation-number>'],
+      'doc75: two equations are numbered — the labelled one (1) and the +numbered one (2); the unlabelled one is not');
+    assert.ok(/id="eqn:energy"[^]*?<equation-number>\(1\)/.test(html), 'doc75: the labelled equation is (1)');
+    for (const [label, kind] of [['Figure', 'figure'], ['Table', 'table'], ['Theorem', 'theorem'], ['Box', 'box']]) {
+      assert.deepEqual(all(new RegExp(`<${kind}-label>${label} \\d+\\.`, 'g')), [`<${kind}-label>${label} 1.`],
+        `doc75: exactly one ${kind} is numbered`);
+    }
+    // Which one is numbered: a <ref> reads its target's number, so "figure 1" on fig:chart
+    // says the numbered figure is the labelled one (and "sketch" says -numbered won).
+    for (const [id, text] of [
+      ['eqn:energy', 'equation 1'], ['fig:chart', 'figure 1'], ['fig:sketch', 'sketch'],
+      ['tab:data', 'table 1'], ['thm:main', 'theorem 1'], ['box:key', 'box 1'],
+    ]) {
+      assert.ok(html.includes(`<a href="#${id}" class="ref">${text}</a>`), `doc75: <ref @${id}> reads "${text}"`);
+    }
+
+    snapshotHast('document-75', hast);
+    console.log('PASS: integration doc75 (number-*=labeled — only what carries an id is numbered; the tag\'s flag wins)');
+  }
+
   // ── Document 13: Code-block cross-references (G4, PG-6) ──────────────────
   // Exercises code-block sigil nodes with colon-ids:
   //   - <``` python #code:hello | ... ```> registers in the label index

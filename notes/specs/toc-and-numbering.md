@@ -29,7 +29,8 @@ default, and the chapter rail already orders a book without numbers. (Quarto agr
 default; LaTeX numbers automatically. Enscribe sides with the opt-in baseline.) When a heading is
 unnumbered, a cross-reference to it shows the heading's **title** ("see *Methods*") rather than a number,
 and a book's separate-pages chapter URLs are number-free regardless (so they are stable across the
-toggle). Float numbering (figures, tables, equations) is independent and stays on.
+toggle). Float numbering (figures, tables, equations) is independent and stays on by default; its
+settings, including `labeled` (number only what carries an id), are in `interpreter.md` §3.7.
 
 ## Table of contents
 

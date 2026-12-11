@@ -13,6 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { JSDOM } from 'jsdom';
 import { mountLiveShell } from '../src/interpreter/browser.js';
+import * as numberingModule from '../src/interpreter/plugins/numbering.js';
 
 // A small, image-free single-file article: a labeled display equation + a `<ref>` to it, so the
 // edit loop can prove that a structural edit (inserting a PRIOR labeled equation) renumbers the
@@ -269,6 +270,56 @@ export async function run() {
       assert.ok(/\bnumber-figures=false\b/.test(s.lastValue) && /\btheme=tufte\b/.test(s.lastValue),
         'the pre-existing pins are untouched by the write');
       console.log('PASS: #445 — standalone corner: the document tier initializes from the pinned <config> and rewrites it');
+    } finally { restoreDom(orig); }
+  }
+
+  // ── #499: a numbering key set to `labeled` reads back as `labeled`, and can be picked ────────
+  // Before #499 a boolean row read any pinned value back as On or Off, so a document set to
+  // number-equations=labeled would show "On" — and the gear could not write `labeled` at all.
+  {
+    const { orig } = installDom();
+    const s = { lastValue: null };
+    const factory = async () => ({
+      mount(el, { value, onChange }) {
+        s.lastValue = value;
+        return { destroy() {}, setValue(v) { s.lastValue = v; onChange(v); } };
+      },
+    });
+    SERVED['article-labeled.emd'] = [
+      '<meta type=article>',
+      '<title | Labeled Article>',
+      '</meta>',
+      '',
+      '<config number-equations=labeled number-boxes=labeled number-tables=false number-definitions=labelled />',
+      '',
+      '<section | Body>',
+      '',
+      'Text.',
+    ].join('\n');
+    try {
+      await mountLiveShell('#root', 'article-labeled.emd', { editorFactory: factory, edit: true, editDebounceMs: 0 });
+      const docTier = global.document.getElementById('enscribe-shell-actions-floating')
+        .querySelector('.enscribe-settings-tier--doc');
+      const sel = (key) => docTier.querySelector(`select[data-doc="${key}"]`);
+      assert.equal(sel('number-equations').value, 'labeled', 'read-back: number-equations=labeled shows labeled, not On');
+      assert.equal(sel('number-boxes').value, 'labeled', 'read-back: a default-off key set to labeled shows labeled');
+      assert.equal(sel('number-tables').value, 'false', 'read-back: a pinned false still shows Off');
+      assert.equal(sel('number-figures').value, '', 'read-back: an unpinned numbering key still shows Default');
+      assert.equal(sel('number-definitions').value, 'labeled',
+        'read-back: the standard spelling labelled shows as labeled (the settings map holds the one word)');
+      const numberingKeys = Object.values(numberingModule.CONFIG_KEY ?? {});
+      assert.ok(numberingKeys.length > 0, 'numbering.js exports CONFIG_KEY');
+      for (const key of numberingKeys) {
+        assert.ok([...sel(key).options].some((o) => o.value === 'labeled'), `the '${key}' row offers labeled`);
+      }
+      sel('number-figures').value = 'labeled';
+      sel('number-figures').dispatchEvent(new global.window.Event('change'));
+      assert.ok(/<config[^>]*\bnumber-figures=labeled\b/.test(s.lastValue), 'picking labeled writes number-figures=labeled');
+      sel('number-equations').value = 'true';
+      sel('number-equations').dispatchEvent(new global.window.Event('change'));
+      assert.ok(/\bnumber-equations=true\b/.test(s.lastValue) && /\bnumber-boxes=labeled\b/.test(s.lastValue),
+        'picking On replaces labeled with true; the other pins are untouched');
+      console.log('PASS: #499 — the gear reads a labeled pin back as labeled, offers it on every numbering row, and writes it');
     } finally { restoreDom(orig); }
   }
 

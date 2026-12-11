@@ -1,0 +1,17 @@
+<config number-equations=labelled number-figures=labelled />
+
+The setting is written with the standard spelling labelled. An equation with an id is numbered:
+
+<$$ #eqn:a | a = b $$>
+
+and an equation with no id is not:
+
+<$$ c = d $$>
+
+A figure with an id is numbered, and one with no id is not.
+
+<fig #fig:a src=chart.png | A figure with an id.>
+
+<fig src=chart.png | A figure with no id.>
+
+See <ref @eqn:a> and <ref @fig:a>.

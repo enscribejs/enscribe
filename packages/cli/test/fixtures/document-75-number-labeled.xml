@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE article PUBLIC "-//NLM//DTD JATS (Z39.96) Journal Archiving and Interchange DTD v1.3 20210610//EN" "https://jats.nlm.nih.gov/archiving/1.3/JATS-archivearticle1-3.dtd">
+<article article-type="research-article" xml:lang="en" dtd-version="1.3">
+  <front>
+    <article-meta>
+      <title-group>
+        <article-title>Number only what is labelled (#499)</article-title>
+      </title-group>
+    </article-meta>
+  </front>
+  <body>
+    <sec>
+      <title>Equations</title>
+      <p>An equation with an id is numbered.</p>
+      <disp-formula id="eqn:energy">
+        <label>(1)</label>
+        <tex-math><![CDATA[E = mc^2]]></tex-math>
+      </disp-formula>
+      <p>An equation with no id is not numbered.</p>
+      <disp-formula>
+        <tex-math><![CDATA[a^2 + b^2 = c^2]]></tex-math>
+      </disp-formula>
+      <p>The flag on the tag wins over the document's setting. This equation has no id, and <monospace>+numbered</monospace> numbers it.</p>
+      <disp-formula>
+        <label>(2)</label>
+        <tex-math><![CDATA[F = ma]]></tex-math>
+      </disp-formula>
+    </sec>
+    <sec>
+      <title>Figures</title>
+      <fig id="fig:chart">
+        <label>1</label>
+        <caption>
+          <p>A figure with an id is numbered.</p>
+        </caption>
+        <graphic xlink:href="chart.png"/>
+      </fig>
+      <fig>
+        <caption>
+          <p>A figure with no id is not numbered.</p>
+        </caption>
+        <graphic xlink:href="chart.png"/>
+      </fig>
+      <p>The flag on the tag wins the other way too. This figure has an id, and <monospace>-numbered</monospace> leaves it unnumbered.</p>
+      <fig id="fig:sketch">
+        <caption>
+          <p>A figure with an id, marked -numbered.</p>
+        </caption>
+        <graphic xlink:href="chart.png"/>
+      </fig>
+    </sec>
+    <sec>
+      <title>Tables</title>
+      <table-wrap id="tab:data">
+        <label>1</label>
+        <caption>
+          <p>A table with an id is numbered.</p>
+        </caption>
+        <table>
+          <thead>
+            <tr>
+              <th>x</th>
+              <th>y</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>1</td>
+              <td>2</td>
+            </tr>
+          </tbody>
+        </table>
+      </table-wrap>
+      <table-wrap>
+        <caption>
+          <p>A table with no id is not numbered.</p>
+        </caption>
+        <table>
+          <thead>
+            <tr>
+              <th>x</th>
+              <th>y</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>3</td>
+              <td>4</td>
+            </tr>
+          </tbody>
+        </table>
+      </table-wrap>
+    </sec>
+    <sec>
+      <title>Theorems</title>
+      <statement content-type="theorem" id="thm:main">
+        <label>Theorem 1.</label>
+        <p>A theorem with an id is numbered.</p>
+      </statement>
+      <statement content-type="theorem">
+        <p>A theorem with no id is not numbered.</p>
+      </statement>
+    </sec>
+    <sec>
+      <title>Boxes</title>
+      <p>A box is unnumbered by default. Under <monospace>labeled</monospace>, a box with an id is numbered and a box without one is not.</p>
+      <boxed-text content-type="aside" id="box:key">
+        <label>Box 1.</label>
+        <caption><title>A labelled box</title></caption>
+        <p>This box has an id.</p>
+      </boxed-text>
+      <boxed-text content-type="aside">
+        <caption><title>An unlabelled box</title></caption>
+        <p>This box has no id.</p>
+      </boxed-text>
+    </sec>
+    <sec>
+      <title>References</title>
+      <p>The energy equation is <xref ref-type="disp-formula" rid="eqn:energy">equation 1</xref>. The chart is <xref ref-type="fig" rid="fig:chart">figure 1</xref>, and the unnumbered sketch is <xref ref-type="fig" rid="fig:sketch">sketch</xref>. The data are in <xref ref-type="table" rid="tab:data">table 1</xref>. The main result is <xref ref-type="statement" rid="thm:main">theorem 1</xref>, and the key point is in <xref rid="box:key">box 1</xref>.</p>
+    </sec>
+  </body>
+  <back>
+  </back>
+</article>

@@ -22,9 +22,11 @@ enscribe_attributes:
       form (the settled register for flat config; #134). The current
       allowlist (enforced interpreter-side):
         - citation-style          (live; consumed by cite-resolution)
-        - number-equations        (live; consumed by numbering)
-        - number-figures          (live; consumed by numbering)
-        - number-tables           (live; consumed by numbering)
+        - number-equations, number-figures, … one key per numbered kind
+                                  (live; consumed by numbering; each takes true | false | labeled —
+                                  labeled numbers only an element that carries an id, and the
+                                  standard spelling labelled is read as labeled; a flag on the
+                                  element itself still wins; see notes/specs/interpreter.md §3.7)
         - number-sections         (live; consumed by numbering; default off for articles, on for books)
         - number-depth            (live; consumed by numbering; deepest heading level that receives a number, #218; default all levels; INDEPENDENT of toc-depth)
         - toc                     (live; consumed by the contents-listing stage; the config-driven contents listing, default off, #218 — see notes/specs/toc-and-numbering.md)
@@ -90,6 +92,12 @@ shorthand_examples:
       More operational options, all from the live kwarg allowlist
       (citation-style, number-sections, number-figures, number-tables,
       number-equations, show-source, parse-data-tables, ref-prefix-*).
+  - source: '<config number-equations=labeled number-figures=labeled />'
+    ehtml: '<config></config>'
+    notes: |
+      Number only what carries an id: an equation or figure written with an
+      id (`<$$ #eqn:x | … $$>`) is numbered, one with no id is not. Every
+      numbering key takes `labeled`; the rule is in notes/specs/interpreter.md §3.7.
 interpreter_strategy: schema
 related_plugins:
   - name: enscribeConfigDiscovery

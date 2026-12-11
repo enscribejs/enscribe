@@ -908,6 +908,44 @@ function validateWithXmllint(fixtureName, jatsXml) {
   validateWithXmllint('doc74', jats);
 }
 
+// ─── Integration: doc-75 number only what is labelled → JATS (#499) ──────────
+
+{
+  // ONE fixture, in the enscribe package (its HTML golden lives there); the JATS golden is here.
+  const src = readFileSync(
+    join(FIXTURES_DIR, '..', '..', '..', 'enscribe', 'test', 'fixtures', 'document-75-number-labeled.emd'),
+    'utf8',
+  );
+  const proc = buildEnscribePipeline({ assetsDir: FIXTURES_DIR });
+  const jats = enscribeToJats(proc.runSync(proc.parse(src)));
+
+  const snapshotPath = join(FIXTURES_DIR, 'document-75-number-labeled.xml');
+  if (UPDATE_SNAPSHOTS || !existsSync(snapshotPath)) {
+    writeFileSync(snapshotPath, jats, 'utf8');
+    console.log('  (wrote snapshot: document-75-number-labeled.xml)');
+  } else {
+    check('integration doc75: JATS snapshot matches', jats === readFileSync(snapshotPath, 'utf8'));
+  }
+
+  // The exporter writes <label> exactly when the element was numbered, so the labels show
+  // the one decision: the labelled element of each kind, plus the +numbered equation.
+  const labelsOf = (open, close) => (jats.match(new RegExp(`<${open}[\\s\\S]*?</${close}>`, 'g')) ?? [])
+    .map((el) => (el.match(/^<[^>]*>\s*<label>([^<]*)<\/label>/) ?? [])[1] ?? null);
+  check('doc75: equations — (1) on the labelled one, none on the unlabelled one, (2) on the +numbered one',
+    JSON.stringify(labelsOf('disp-formula', 'disp-formula')) === JSON.stringify(['(1)', null, '(2)']));
+  check('doc75: figures — a label on the labelled one only; -numbered wins on fig:sketch',
+    JSON.stringify(labelsOf('fig[ >]', 'fig')) === JSON.stringify(['1', null, null]));
+  check('doc75: tables — a label on the labelled one only',
+    JSON.stringify(labelsOf('table-wrap', 'table-wrap')) === JSON.stringify(['1', null]));
+  check('doc75: theorems — "Theorem 1." on the labelled one only',
+    (jats.match(/<label>Theorem \d+\.<\/label>/g) ?? []).join() === '<label>Theorem 1.</label>');
+  check('doc75: boxes — "Box 1." on the labelled one only (the kind is off by default)',
+    (jats.match(/<label>Box \d+\.<\/label>/g) ?? []).join() === '<label>Box 1.</label>');
+  check('doc75: an unnumbered labelled figure keeps its id', jats.includes('<fig id="fig:sketch">'));
+
+  validateWithXmllint('doc75', jats);
+}
+
 // ─── A Markdown table's header cells → JATS (#478) ───────────────────────────
 
 {

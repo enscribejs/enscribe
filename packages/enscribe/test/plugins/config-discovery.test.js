@@ -4,6 +4,7 @@ import { readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { enscribeConfigDiscovery } from '../../src/interpreter/plugins/config-discovery.js';
+import * as numberingModule from '../../src/interpreter/plugins/numbering.js';
 
 export function run() {
   // --- no config nodes → empty registry ---
@@ -147,6 +148,53 @@ export function run() {
     });
     assert.equal(good.messages.length, 0, 'acceptable values warn nothing');
     console.log('PASS: config-discovery (#401) — bad values warn with key/value/accepted; good values silent');
+
+    // ── #499: every key on the numbering ladder admits `labeled` (driven by CONFIG_KEY) ──
+    // The keys stay booleans (true / false / the bare form are still accepted); `labeled` is
+    // the one word their declaration admits. A near miss warns with the full accepted set.
+    const numberingKeys = Object.values(numberingModule.CONFIG_KEY ?? {});
+    assert.ok(numberingKeys.length > 0, 'numbering.js exports CONFIG_KEY (the keys of the numbering ladder)');
+    for (const key of numberingKeys) {
+      assert.equal(CONFIG_KWARGS.get(key)?.type, 'boolean', `${key} stays a boolean key (the bare form keeps meaning true)`);
+      const ok = runOn({ [key]: 'labeled' });
+      assert.deepEqual(ok.messages, [], `${key}=labeled is a recognized value`);
+      assert.equal(ok.config.get(key), 'labeled', `${key}=labeled lands in the map as written`);
+      assert.deepEqual([...runOn({ [key]: 'true' }).messages, ...runOn({ [key]: 'false' }).messages], [],
+        `${key}: true and false are still recognized`);
+      const near = runOn({ [key]: 'label' });
+      assert.deepEqual(near.messages.map((m) => m.reason), [
+        `config: ${key}="label" is not a recognized value — expected true or false (or the bare flag form), or labeled; the default applies`,
+      ], `${key}=label warns once, naming labeled among the accepted values`);
+    }
+    // The word belongs to the numbering keys' declaration, not to every boolean.
+    const others = ['toc', 'show-source', 'number-sections'].filter((k) => !numberingKeys.includes(k));
+    const other = runOn(Object.fromEntries(others.map((k) => [k, 'labeled'])));
+    assert.deepEqual(other.messages.map((m) => m.reason), others.map((k) =>
+      `config: ${k}="labeled" is not a recognized value — expected true or false (or the bare flag form); the default applies`),
+    'a boolean key outside the numbering ladder does not admit `labeled`');
+    console.log(`PASS: config-discovery (#499) — the ${numberingKeys.length} numbering keys admit \`labeled\`; other booleans do not`);
+
+    // ── #499, Ariel's ruling on Q1 (2026-12-11): "Accept standard spellings." ──
+    // `labelled` is declared as a spelling of `labeled`, beside it. Config discovery — where config
+    // enters the system — reads it as `labeled`, with no diagnostic, so nothing after it sees a
+    // second word. A misspelling still warns, and the warning names the one word.
+    for (const key of numberingKeys) {
+      const spelt = runOn({ [key]: 'labelled' });
+      assert.deepEqual(spelt.messages, [], `${key}=labelled: no diagnostic`);
+      assert.equal(spelt.config.get(key), 'labeled', `${key}=labelled is read as labeled`);
+      const typo = runOn({ [key]: 'labled' });
+      assert.deepEqual(typo.messages.map((m) => m.reason), [
+        `config: ${key}="labled" is not a recognized value — expected true or false (or the bare flag form), or labeled; the default applies`,
+      ], `${key}=labled (a misspelling) warns once and names labeled`);
+    }
+    // The spelling belongs to the declaration that carries it: a key that does not admit
+    // `labeled` warns on `labelled` like any other word, and keeps the value as written.
+    const tocSpelt = runOn({ toc: 'labelled' });
+    assert.deepEqual(tocSpelt.messages.map((m) => m.reason), [
+      'config: toc="labelled" is not a recognized value — expected true or false (or the bare flag form); the default applies',
+    ], 'toc=labelled: not a spelling of anything toc accepts — warned');
+    assert.equal(tocSpelt.config.get('toc'), 'labelled', 'toc=labelled stays as written');
+    console.log(`PASS: config-discovery (#499) — \`labelled\` is read as \`labeled\` on the ${numberingKeys.length} numbering keys, silently; \`labled\` warns`);
   }
 
   // ── #401 guard: the theme spec cannot drift from the shipped themes ──────────

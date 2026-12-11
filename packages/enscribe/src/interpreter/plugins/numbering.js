@@ -22,11 +22,14 @@
 //     - numbered: false — sections become findable by label, not sequentially
 //       numbered through the registry
 //
-// The numbering decision for numbered elements follows this priority order:
+// The numbering decision for numbered elements is ONE call (readBoolKwarg, in the visitor
+// below), in this priority order — specified in notes/specs/interpreter.md §3.7:
 //   1. +numbered / -numbered boolean kwarg on the tag itself
 //   2. numbered=true / numbered=false string kwarg on the tag
-//   3. Document-level config: number-equations / number-figures / number-tables
-//   4. Default: numbered (true)
+//   3. Document-level config, the kind's CONFIG_KEY key: true | false | labeled (#499 —
+//      numbered iff the node carries an id when numbering runs)
+//   4. Default: the vocab's numbered.default (true for most kinds)
+// "Local still wins": 1 and 2 beat 3 in both directions.
 //
 // The shared discover() walk checks !node.isOpaqueContent before recursing into
 // .content arrays, so numbered elements inside opaque-content nodes (e.g. a
@@ -45,6 +48,7 @@ import { isEnscribeTag } from '../lib/ast-helpers.js';
 import { SECTION_TAGNAMES } from '../lib/section-kinds.js';
 import { isBodyBookPart } from '../lib/book-regions.js';
 import { resolveConfigEnum } from '../lib/config-helpers.js';
+import { booleanConfigWords } from '../lib/apparatus-allowlists.js';
 import { buildNoteRegistration } from './notes.js';
 
 // Maps the canonical post-gate tagname to the registry type used for display
@@ -59,7 +63,7 @@ import { buildNoteRegistration } from './notes.js';
 // share one counter (amsthm "plain" style); math envs (matrix/cases/align/
 // eqnarray) all map to 'equation' so they share the equation counter with
 // display-math (and with the long-form <math> tag, semantically equivalent).
-const NUMBERED_TAGNAMES = new Map([
+export const NUMBERED_TAGNAMES = new Map([
   // Math (Phase 3 slice 3a, 2026-05-28): five env tags + <math> long-form
   // join the existing display-math entry, all on the shared 'equation'
   // counter. Each env tag's handler-side equation-number rendering is
@@ -163,8 +167,10 @@ const NUMBERED_DEFAULT_FALSE = new Set(
   ),
 );
 
-// Maps registry type to the document-level config key that can suppress numbering.
-const CONFIG_KEY = {
+// Maps registry type to its document-level setting (true | false | labeled — #499). Exported
+// (with NUMBERED_TAGNAMES) so the tests over the numbering keys iterate this table rather than
+// a list typed again.
+export const CONFIG_KEY = Object.freeze({
   equation: 'number-equations',
   figure: 'number-figures',
   table: 'number-tables',
@@ -172,8 +178,28 @@ const CONFIG_KEY = {
   definition: 'number-definitions',
   example: 'number-examples',
   box: 'number-boxes',
-  minipage: 'number-minipages',  // #115: <minipage> own counter suppress key
-};
+  minipage: 'number-minipages',  // #115: <minipage> own counter setting
+});
+
+// #499: what each config word a numbering key admits (beyond true/false) means for a node — the
+// one place the meaning is stated. `labeled`: the node carries an id when numbering runs (any id:
+// an authored #id, an importer's, or an asset id adopted by <fig src=@id>, since asset resolution
+// runs before numbering). The visitor passes this to readBoolKwarg, which knows no meanings.
+function numberingConfigWords(node) {
+  return { labeled: Boolean(node.id) };
+}
+
+// The words are DECLARED on each key's CONFIG_KWARGS entry (apparatus-allowlists.js). This
+// load-time check holds both directions: a CONFIG_KEY key that lacks a word defined above, and a
+// word declared for a key that is not defined above, both fail at load rather than silently at
+// render (a declared word with no meaning here would pass config discovery, then read as `true`).
+const NUMBERING_CONFIG_WORDS = Object.keys(numberingConfigWords({}));
+for (const key of Object.values(CONFIG_KEY)) {
+  const words = booleanConfigWords(key);
+  if (words.length !== NUMBERING_CONFIG_WORDS.length || NUMBERING_CONFIG_WORDS.some((w) => !words.includes(w))) {
+    throw new Error(`numbering.js: the numbering key '${key}' admits [${words.join(', ')}] in CONFIG_KWARGS (apparatus-allowlists.js); the numbering visitor defines [${NUMBERING_CONFIG_WORDS.join(', ')}]`);
+  }
+}
 
 // SECTION_TAGNAMES (the three section depths, registered for cross-reference
 // lookup — AUD-09) is the single source of truth in lib/section-kinds.js.
@@ -263,8 +289,10 @@ export function enscribeNumbering() {
         // sibling fixtures' counts.
         const isDefaultFalse = NUMBERED_DEFAULT_FALSE.has(tagname);
         const defaultNumbered = !isDefaultFalse;
+        // #499: the config words every CONFIG_KEY key admits (asserted at load), with their
+        // meaning for this node — `labeled`: the node carries an id.
         const numbered = readBoolKwarg(
-          node, 'numbered', config, configKey, defaultNumbered,
+          node, 'numbered', config, configKey, defaultNumbered, numberingConfigWords(node),
         );
         if (isDefaultFalse && !numbered && !node.id) {
           return;

@@ -15,7 +15,9 @@
 //
 // `gear` (#445): the settings-gear document tier renders a control for every entry carrying this
 // field — the gear derives from THIS source (no parallel hand-kept control list). Shape:
-//   gear: { label }                       — a boolean key: a Default / On / Off select
+//   gear: { label }                       — a boolean key: a Default / On / Off select, plus any
+//                                           word its declaration admits (#499: `labeled`) — the
+//                                           values come from booleanValuesOf, never a list here
 //   gear: { label, options: [...] }       — a valued key: a Default + options select
 //   optionLabels: { value: 'Label' }      — display-label overrides (value shown verbatim otherwise)
 //   noUnset: true                         — no Default sentinel (theme-variant: 'auto' is its neutral
@@ -30,6 +32,21 @@
 
 import { KNOWN_THEMES } from '../assets/theme-css.js';
 import { KNOWN_CITATION_STYLES } from './citation-styles.js';
+import { booleanConfigWords, configValueSpellings } from './apparatus-allowlists.js';
+
+/** #499: the declared standard spellings, [spelling, word] pairs — the docs page's one note reads
+ *  them here (docs-gen imports only this module), so the note is generated, never typed. */
+export { configValueSpellings };
+
+/**
+ * The values a BOOLEAN key accepts, in display order: true, false, then any word its
+ * CONFIG_KWARGS declaration admits (#499: the numbering keys' `labeled`). The one source for
+ * the docs page's values column (docs-gen) and the settings gear's options, so neither types a
+ * key name or a word.
+ */
+export function booleanValuesOf(key) {
+  return ['true', 'false', ...booleanConfigWords(key)];
+}
 
 /** Family display order for the grid. */
 export const CONFIG_FAMILIES = [
@@ -50,28 +67,28 @@ export const CONFIG_OPTIONS_DOC = [
   // ── Numbering ────────────────────────────────────────────────────────────────
   { key: 'number-equations', family: 'Numbering', type: 'boolean', values: null, default: 'on', scope: 'all',
     gear: { label: 'Equations' },
-    description: 'Number display equations document-wide. Set false to suppress the equation counter.' },
+    description: 'Number display equations document-wide. Set false to suppress the equation counter; set labeled to number only an equation that carries an id.' },
   { key: 'number-figures', family: 'Numbering', type: 'boolean', values: null, default: 'on', scope: 'all',
     gear: { label: 'Figures' },
-    description: 'Number figures. Set false to suppress the figure counter.' },
+    description: 'Number figures. Set false to suppress the figure counter; set labeled to number only a figure that carries an id.' },
   { key: 'number-tables', family: 'Numbering', type: 'boolean', values: null, default: 'on', scope: 'all',
     gear: { label: 'Tables' },
-    description: 'Number tables. Set false to suppress the table counter.' },
+    description: 'Number tables. Set false to suppress the table counter; set labeled to number only a table that carries an id.' },
   { key: 'number-theorems', family: 'Numbering', type: 'boolean', values: null, default: 'on', scope: 'all',
     gear: { label: 'Theorems' },
-    description: 'Number the theorem family — theorem / lemma / corollary / proposition share one counter.' },
+    description: 'Number the theorem family — theorem / lemma / corollary / proposition share one counter. Set labeled to number only those that carry an id.' },
   { key: 'number-definitions', family: 'Numbering', type: 'boolean', values: null, default: 'on', scope: 'all',
     gear: { label: 'Definitions' },
-    description: 'Number definitions.' },
+    description: 'Number definitions. Set labeled to number only a definition that carries an id.' },
   { key: 'number-examples', family: 'Numbering', type: 'boolean', values: null, default: 'on', scope: 'all',
     gear: { label: 'Examples' },
-    description: 'Number examples.' },
+    description: 'Number examples. Set labeled to number only an example that carries an id.' },
   { key: 'number-boxes', family: 'Numbering', type: 'boolean', values: null, default: 'off', scope: 'all',
     gear: { label: 'Boxes' },
-    description: 'Number boxes (numbered <aside>). Boxes are UNnumbered by default — opt a box in with +numbered.' },
+    description: 'Number boxes (numbered <aside>). Boxes are UNnumbered by default — opt a box in with +numbered, or set labeled to number every box that carries an id.' },
   { key: 'number-minipages', family: 'Numbering', type: 'boolean', values: null, default: 'on', scope: 'all',
     gear: { label: 'Minipages' },
-    description: 'Number minipages (the framed <minipage> box carries its own "Minipage N" counter). On by default — set false to suppress the counter document-wide.' },
+    description: 'Number minipages (the framed <minipage> box carries its own "Minipage N" counter). On by default — set false to suppress the counter document-wide, or labeled to number only a minipage that carries an id.' },
   { key: 'number-sections', family: 'Numbering', type: 'boolean', values: null, default: 'off', scope: 'all',
     gear: { label: 'Sections' },
     description: 'Hierarchical heading numbering (1, 1.1, 1.1.1). Off by default for ALL document types (#246/core) — opt in with <config number-sections>. A <ref> to an unnumbered heading shows its title.' },

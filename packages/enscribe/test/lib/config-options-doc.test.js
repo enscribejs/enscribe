@@ -4,10 +4,18 @@
 // would ship a wrong or incomplete grid. This test fails on any of those.
 
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { CONFIG_KWARGS } from '../../src/interpreter/lib/apparatus-allowlists.js';
+import { buildSettingsPanel } from '../../src/interpreter/assets/settings-panel.js';
+import * as numberingModule from '../../src/interpreter/plugins/numbering.js';
 import {
   CONFIG_OPTIONS_DOC, CONFIG_WILDCARD_DOC, CONFIG_FAMILIES,
 } from '../../src/interpreter/lib/config-options-doc.js';
+import * as configOptionsDoc from '../../src/interpreter/lib/config-options-doc.js';
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
 
 export function run() {
   const docByKey = new Map(CONFIG_OPTIONS_DOC.map((e) => [e.key, e]));
@@ -81,4 +89,59 @@ export function run() {
   );
 
   console.log(`PASS: config-options-doc — ${CONFIG_OPTIONS_DOC.length} options in lockstep with CONFIG_KWARGS + the ref-prefix-* pattern`);
+
+  // ── #499: a boolean key's accepted words reach the docs page and the gear from its declaration ──
+  // A boolean key accepts true, false, and any word its CONFIG_KWARGS entry admits (the
+  // numbering keys' `labeled`). Both surfaces derive that list from the declaration — no key
+  // name and no word is typed into the generator or the panel — so the expected values below
+  // are derived the same way, plus one check per numbering key (driven by CONFIG_KEY) that the
+  // word is actually there.
+  const numberingKeys = Object.values(numberingModule.CONFIG_KEY ?? {});
+  assert.ok(numberingKeys.length > 0, 'numbering.js exports CONFIG_KEY');
+  const acceptedOf = (key) => ['true', 'false', ...(CONFIG_KWARGS.get(key).accepts?.enum ?? [])];
+  const booleanDocs = CONFIG_OPTIONS_DOC.filter((e) => e.type === 'boolean' && !e.reserved);
+
+  // The generated config-options page (committed; docs:check keeps it equal to the generator's output).
+  {
+    const page = readFileSync(join(__dirname, '../../../../docs-source/authoring_guide/config-options.emd'), 'utf8');
+    const cellOf = (key) => (page.match(new RegExp(`^\\| \`${key}\` \\| ([^|]*(?:\\\\\\|[^|]*)*) \\|`, 'm')) ?? [])[1];
+    for (const e of booleanDocs) {
+      assert.equal(cellOf(e.key), acceptedOf(e.key).join(' \\| '),
+        `config-options page: the values cell of '${e.key}' lists what its declaration accepts`);
+    }
+    for (const key of numberingKeys) {
+      assert.equal(cellOf(key), 'true \\| false \\| labeled', `config-options page: '${key}' lists labeled`);
+    }
+    // #499, the ruling on Q1 ("Accept standard spellings"): a declared spelling is not a second
+    // value, so it is in no values cell; the page says ONCE that it is read, in a note generated
+    // from the declarations (configValueSpellings) — never typed.
+    const spellings = configOptionsDoc.configValueSpellings?.() ?? [];
+    assert.ok(spellings.some(([spelling, word]) => spelling === 'labelled' && word === 'labeled'),
+      'config-options-doc exposes the declared spellings, labelled → labeled among them');
+    const notes = page.split('\n').filter((l) => /standard spelling/i.test(l));
+    assert.equal(notes.length, 1, 'the page says once that standard spellings are read');
+    for (const [spelling, word] of spellings) {
+      assert.ok(notes[0].includes(`\`${spelling}\``) && notes[0].includes(`\`${word}\``),
+        `the spelling note names \`${spelling}\` and the value it is read as, \`${word}\``);
+      assert.ok(!page.split('\n').some((l) => l.startsWith('| ') && l.includes(spelling)),
+        `\`${spelling}\` is in no table row (a spelling is not a second value)`);
+    }
+  }
+
+  // The settings gear's document tier: a boolean row offers Default, then every accepted value.
+  {
+    const panel = buildSettingsPanel({ document: true });
+    const optionsOf = (key) => {
+      const sel = (panel.match(new RegExp(`<select[^>]*data-doc="${key}"[^>]*>([\\s\\S]*?)</select>`)) ?? [])[1];
+      return sel == null ? null : [...sel.matchAll(/<option value="([^"]*)"/g)].map((m) => m[1]);
+    };
+    for (const e of booleanDocs.filter((d) => d.gear)) {
+      assert.deepEqual(optionsOf(e.key), ['', ...acceptedOf(e.key)],
+        `gear: the '${e.key}' row offers Default plus what its declaration accepts`);
+    }
+    for (const key of numberingKeys) {
+      assert.ok(optionsOf(key)?.includes('labeled'), `gear: the '${key}' row offers labeled`);
+    }
+  }
+  console.log(`PASS: config-options-doc (#499) — a boolean key's accepted words reach the docs page and the gear (${numberingKeys.length} numbering keys offer labeled)`);
 }

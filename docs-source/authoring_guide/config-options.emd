@@ -6,14 +6,14 @@ The complete set of document-level `<config>` settings, grouped by concern — t
 
 | Option | Values | Default | Scope | Description |
 |---|---|---|---|---|
-| `number-equations` | true \| false | on | all | Number display equations document-wide. Set false to suppress the equation counter. |
-| `number-figures` | true \| false | on | all | Number figures. Set false to suppress the figure counter. |
-| `number-tables` | true \| false | on | all | Number tables. Set false to suppress the table counter. |
-| `number-theorems` | true \| false | on | all | Number the theorem family — theorem / lemma / corollary / proposition share one counter. |
-| `number-definitions` | true \| false | on | all | Number definitions. |
-| `number-examples` | true \| false | on | all | Number examples. |
-| `number-boxes` | true \| false | off | all | Number boxes (numbered &lt;aside&gt;). Boxes are UNnumbered by default — opt a box in with +numbered. |
-| `number-minipages` | true \| false | on | all | Number minipages (the framed &lt;minipage&gt; box carries its own "Minipage N" counter). On by default — set false to suppress the counter document-wide. |
+| `number-equations` | true \| false \| labeled | on | all | Number display equations document-wide. Set false to suppress the equation counter; set labeled to number only an equation that carries an id. |
+| `number-figures` | true \| false \| labeled | on | all | Number figures. Set false to suppress the figure counter; set labeled to number only a figure that carries an id. |
+| `number-tables` | true \| false \| labeled | on | all | Number tables. Set false to suppress the table counter; set labeled to number only a table that carries an id. |
+| `number-theorems` | true \| false \| labeled | on | all | Number the theorem family — theorem / lemma / corollary / proposition share one counter. Set labeled to number only those that carry an id. |
+| `number-definitions` | true \| false \| labeled | on | all | Number definitions. Set labeled to number only a definition that carries an id. |
+| `number-examples` | true \| false \| labeled | on | all | Number examples. Set labeled to number only an example that carries an id. |
+| `number-boxes` | true \| false \| labeled | off | all | Number boxes (numbered &lt;aside&gt;). Boxes are UNnumbered by default — opt a box in with +numbered, or set labeled to number every box that carries an id. |
+| `number-minipages` | true \| false \| labeled | on | all | Number minipages (the framed &lt;minipage&gt; box carries its own "Minipage N" counter). On by default — set false to suppress the counter document-wide, or labeled to number only a minipage that carries an id. |
 | `number-sections` | true \| false | off | all | Hierarchical heading numbering (1, 1.1, 1.1.1). Off by default for ALL document types (#246/core) — opt in with &lt;config number-sections&gt;. A &lt;ref&gt; to an unnumbered heading shows its title. |
 | `number-depth` | a non-negative integer (heading level) | all levels | all | Deepest heading level that receives a number. Independent of toc-depth — a heading can be numbered but not listed, or vice versa. |
 | `counter-reset-scope` | none \| chapter \| section | none in articles, chapter in books | all | Where float / equation / theorem counters reset. none = global; chapter = at each &lt;book-part&gt;; section = also at each outermost &lt;section&gt;. |
@@ -82,5 +82,7 @@ The complete set of document-level `<config>` settings, grouped by concern — t
 | `parse-data-tables` | true \| false | off | all | Document-wide default for whether DATA-format table cells (&lt;table csv\|json\|…&gt;) parse as Enscribe inline markup. Per-table attributes override it. |
 | `strict-mode` | off \| sigil \| canonical | off | all | The strictness register switch. off = all registers interpret; sigil = the markdown register is off; canonical = markdown AND sigils are off (only canonical tags). |
 | `quiet` | true \| false | off | all | Suppress THIS document’s authoring warnings (raw-HTML passthrough, mis-placed apparatus, …) from build/console output. Page-scoped — a quiet page hushes while other pages still warn. Gates emission only; rendering and the inline error markers are unchanged. The supported way to quiet teaching/demo pages that deliberately show warnings-worthy markup. |
+
+*Standard spellings are also read: `labelled` is read as `labeled`.*
 
 *Reserved — accepted by the config gate but with no consumer yet (no effect): `bibliography-position`, `display-style`. Listed here only so the option count reconciles.*

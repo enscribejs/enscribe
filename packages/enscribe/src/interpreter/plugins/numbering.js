@@ -22,11 +22,14 @@
 //     - numbered: false — sections become findable by label, not sequentially
 //       numbered through the registry
 //
-// The numbering decision for numbered elements follows this priority order:
+// The numbering decision for numbered elements is ONE call (readBoolKwarg, in the visitor
+// below), in this priority order — specified in notes/specs/interpreter.md §3.7:
 //   1. +numbered / -numbered boolean kwarg on the tag itself
 //   2. numbered=true / numbered=false string kwarg on the tag
-//   3. Document-level config: number-equations / number-figures / number-tables
-//   4. Default: numbered (true)
+//   3. Document-level config, the kind's CONFIG_KEY key: true | false | labeled (#499 —
+//      numbered iff the node carries an id when numbering runs)
+//   4. Default: the vocab's numbered.default (true for most kinds)
+// "Local still wins": 1 and 2 beat 3 in both directions.
 //
 // The shared discover() walk checks !node.isOpaqueContent before recursing into
 // .content arrays, so numbered elements inside opaque-content nodes (e.g. a
@@ -276,8 +279,11 @@ export function enscribeNumbering() {
         // sibling fixtures' counts.
         const isDefaultFalse = NUMBERED_DEFAULT_FALSE.has(tagname);
         const defaultNumbered = !isDefaultFalse;
+        // #499: `labeled` — the one config word every CONFIG_KEY key admits (asserted at load)
+        // — means "this node carries an id". Any id: an authored #id, an importer's, or an
+        // asset id adopted by <fig src=@id> (asset resolution runs before numbering).
         const numbered = readBoolKwarg(
-          node, 'numbered', config, configKey, defaultNumbered,
+          node, 'numbered', config, configKey, defaultNumbered, { labeled: Boolean(node.id) },
         );
         if (isDefaultFalse && !numbered && !node.id) {
           return;

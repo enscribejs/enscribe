@@ -1,0 +1,60 @@
+<meta type=article title="Number only what is labelled (#499)">
+</meta>
+
+<config number-equations=labeled number-figures=labeled number-tables=labeled number-theorems=labeled number-boxes=labeled />
+
+<section | Equations>
+
+An equation with an id is numbered.
+
+<$$ #eqn:energy | E = mc^2 $$>
+
+An equation with no id is not numbered.
+
+<$$ a^2 + b^2 = c^2 $$>
+
+The flag on the tag wins over the document's setting. This equation has no id, and `+numbered` numbers it.
+
+<$$ +numbered | F = ma $$>
+
+<section | Figures>
+
+<fig #fig:chart src=chart.png | A figure with an id is numbered.>
+
+<fig src=chart.png | A figure with no id is not numbered.>
+
+The flag on the tag wins the other way too. This figure has an id, and `-numbered` leaves it unnumbered.
+
+<fig #fig:sketch -numbered src=chart.png | A figure with an id, marked -numbered.>
+
+<section | Tables>
+
+<table #tab:data md caption="A table with an id is numbered.">
+| x | y |
+|---|---|
+| 1 | 2 |
+</table>
+
+<table md caption="A table with no id is not numbered.">
+| x | y |
+|---|---|
+| 3 | 4 |
+</table>
+
+<section | Theorems>
+
+<theorem #thm:main | A theorem with an id is numbered.>
+
+<theorem | A theorem with no id is not numbered.>
+
+<section | Boxes>
+
+A box is unnumbered by default. Under `labeled`, a box with an id is numbered and a box without one is not.
+
+<aside #box:key title="A labelled box" | This box has an id.>
+
+<aside title="An unlabelled box" | This box has no id.>
+
+<section | References>
+
+The energy equation is <ref @eqn:energy>. The chart is <ref @fig:chart>, and the unnumbered sketch is <ref @fig:sketch>. The data are in <ref @tab:data>. The main result is <ref @thm:main>, and the key point is in <ref @box:key>.

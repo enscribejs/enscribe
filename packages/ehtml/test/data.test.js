@@ -182,3 +182,8 @@ check('<article> declares title_extraction: true', art?.title_extraction === tru
 
 console.log(`\n${pass}/${pass + fail} data-module tests passed`);
 if (fail > 0) process.exit(1);
+
+// The generator's second module, the disposition tables (#491), has its own tests. They run from
+// here because the package's test script runs this file, and the dispositions-table slice may
+// change the package manifest only for its export line. Move them to the script when it next changes.
+await import('./interchange.test.js');

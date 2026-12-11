@@ -27,7 +27,10 @@
   "engines": {
     "node": ">=18"
   },
-  "exports": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js",
+    "./interchange": "./src/interchange.js"
+  },
   "files": [
     "src",
     "elements",

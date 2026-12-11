@@ -293,6 +293,21 @@ export function run_tests() {
     console.log('PASS: lower → shorthand / markdown');
   }
 
+  // ── lift / lower — one dispatch, the command line's own table (#489, F24) ──────────────
+  {
+    // --markdown has a row for `lower` alone. `lift` accepts the flag and ignores it, as it always has.
+    const lifted = invoke(['lift', FIXTURE]);
+    const liftedWithFlag = invoke(['lift', '--markdown', FIXTURE]);
+    assert.equal(liftedWithFlag.code, 0, 'lift --markdown exits 0');
+    assert.equal(liftedWithFlag.out, lifted.out, 'lift --markdown writes what lift writes');
+    assert.notEqual(invoke(['lower', '--markdown', FIXTURE]).out, lifted.out, 'the fixture is written differently in markdown — the premise');
+    // Each command shows its own help.
+    const liftHelp = invoke(['lift', '--help']), lowerHelp = invoke(['lower', '--help']);
+    assert.ok(liftHelp.code === 0 && liftHelp.out.startsWith('enscribe lift —'), 'lift --help is the help for lift');
+    assert.ok(lowerHelp.code === 0 && lowerHelp.out.startsWith('enscribe lower —'), 'lower --help is the help for lower');
+    console.log('PASS: lift ignores --markdown; lift and lower each show their own help');
+  }
+
   // ── import-jats → HTML and --emd ────────────────────────────────────────────
   {
     const html = invoke(['import-jats', JATS_FIXTURE]);

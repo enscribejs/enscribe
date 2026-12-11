@@ -500,20 +500,60 @@ async function fetchSourceText(url) {
   return res.text();
 }
 
-function doLift(opts) {
-  const src = readInput(opts.input);
-  // lift runs only parse + recursive-content + the normalize-to-canonical gate
-  // (the structural plugins are intentionally NOT run — see liftToCanonicalMdast),
-  // then serializes the canonical tree back to source.
-  return withQuiet(opts.quiet, () => serializeCanonical(liftToCanonicalMdast(src)));
+/**
+ * Write a tree as Enscribe source — the ONE writer behind `lift`, `lower` and the importers'
+ * `--emd` — in the register `target`. The importers give none: they write the canonical
+ * register, the serializer's default. What the serializer has to report is put on `file` as
+ * messages, and `file` then goes to the diagnostics seam: after the write, so no caller can
+ * report a file the serializer has not finished with, and also when the write throws, so
+ * what is on the file by then is not lost (delivery-modes.md §Diagnostics, "Commands that
+ * write source"; #489).
+ *
+ * The serializer hands each event out as a fact, through a callback; the file, the wording
+ * and the rule id are this module's — the importers' onDropped pattern (#402/#412), so the
+ * serializer knows no channel.
+ */
+function writeSource(tree, file, diag, target) {
+  try {
+    return serializeCanonical(tree, {
+      target,
+      onNoSourceForm: (node) => file.message(
+        `no source form for a "${node.type}" node: a marker was written in its place, and the node's text is not in the output`,
+        node.position, 'serializer:no-source-form'),
+      // No position: the serializer knows the document's strict mode, not the <config> node
+      // that set it. The message names the file and the mode.
+      onRegisterNotRead: ({ asked, written, strictMode }) => file.message(
+        `strict-mode=${strictMode}: this document does not read the "${asked}" register, so the output is written in the "${written}" register (a shorter form would be literal text here)`,
+        undefined, 'serializer:register-not-read'),
+    });
+  } finally {
+    diag?.report(file);
+  }
 }
 
-function doLower(opts) {
+/**
+ * The commands that rewrite a document's source, as an author types them, and the serializer
+ * target each one writes. THE one statement of that map (#489, finding F24): doRewrite reads
+ * it, and the register round-trip guard (test/register-roundtrip.test.js) runs its law over
+ * it and checks that it names every target the serializer has.
+ */
+export const COMMAND_TARGETS = Object.freeze({
+  'lift': 'canonical',
+  'lower': 'shorthand',
+  'lower --markdown': 'markdown',
+});
+
+/** `enscribe lift` and `enscribe lower`: one command, in the register its row names. */
+function doRewrite(command, opts, diag) {
   const src = readInput(opts.input);
-  // Same lift tree; serialize toward a shorter register (shorthand by default,
-  // markdown with --markdown).
-  const target = opts.markdown ? 'markdown' : 'shorthand';
-  return withQuiet(opts.quiet, () => serializeCanonical(liftToCanonicalMdast(src), { target }));
+  // --markdown has a row for `lower` alone; a command with no such row ignores the flag.
+  const target = COMMAND_TARGETS[opts.markdown ? `${command} --markdown` : command] ?? COMMAND_TARGETS[command];
+  // #489: one file for the run, made before the work.
+  const file = new VFile({ path: opts.input });
+  // Only parse + recursive-content + the normalize-to-canonical gate run (the structural
+  // plugins are intentionally NOT run — see liftToCanonicalMdast); the tree is then
+  // serialized back to source.
+  return writeSource(liftToCanonicalMdast(src), file, diag, target);
 }
 
 function doImportJats(opts, diag) {
@@ -527,7 +567,7 @@ function doImportJats(opts, diag) {
       onDropped: (name, line) =>
         file.message(`jats-import: dropped ${name}`, line != null ? { line, column: 1 } : undefined, 'jats-import:dropped'),
     });
-    if (opts.emd) { diag?.report(file); return serializeCanonical(tree); }
+    if (opts.emd) return writeSource(tree, file, diag);
     // HTML: run the imported mdast tree through the interpreter transforms
     // (.runSync) and the HTML compiler (.stringify), self-contained by default.
     const embedResources = opts.embed ?? true;
@@ -565,7 +605,7 @@ function doImport(opts, diag) {
       bibtex,
       onDropped: (name) => file.message(`pandoc-import: dropped ${name}`, undefined, 'pandoc-import:dropped'),
     });
-    if (opts.emd) { diag?.report(file); return serializeCanonical(tree); }
+    if (opts.emd) return writeSource(tree, file, diag);
     const embedResources = opts.embed ?? true;
     const proc = buildEnscribePipeline({ embedResources, dslMode: standaloneDslMode(opts, embedResources) });
     // #414: same standalone-by-default + --fragment/--css/--title surface as render
@@ -954,16 +994,13 @@ export function run(argv, io = {}) {
         emit(doExportJats(opts), opts, out);
         return 0;
       }
-      case 'lift': {
-        const opts = parseCommandArgs(rest);
-        if (opts.help) { out.write(LIFT_HELP); return 0; }
-        emit(doLift(opts), opts, out);
-        return 0;
-      }
+      case 'lift':
       case 'lower': {
         const opts = parseCommandArgs(rest);
-        if (opts.help) { out.write(LOWER_HELP); return 0; }
-        emit(doLower(opts), opts, out);
+        if (opts.help) { out.write(command === 'lift' ? LIFT_HELP : LOWER_HELP); return 0; }
+        const diag = createDiagnostics({ quiet: opts.quiet, err });
+        emit(doRewrite(command, opts, diag), opts, out);
+        diag.summary();
         return 0;
       }
       case 'import-jats': {

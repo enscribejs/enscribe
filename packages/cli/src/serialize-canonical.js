@@ -1,10 +1,8 @@
 // The Enscribe serializer: a lift tree (liftToCanonicalMdast) back to source, in one of
 // three registers.
 //
-//   enscribe lift              → target 'canonical'  (named tags)
-//   enscribe lower             → target 'shorthand'  (sigils where a tag has one)
-//   enscribe lower --markdown  → target 'markdown'   (markdown idioms where one exists)
-//   the importers' --emd       → target 'canonical'
+// Which command writes which register is the command line's own table (COMMAND_TARGETS,
+// cli.js). The registers themselves are described at TARGET, below.
 //
 // THE CONTRACT is the register round-trip law (notes/specs/lift-lower-round-trip.md):
 // rendering the output gives the same eHTML as rendering the source; the output is a
@@ -41,6 +39,14 @@
 //      fenced code block and a thematic break (`---`).
 // Lists are written as the canonical `<list>` / `<li>` construct (notes/specs/lists.md);
 // the 'markdown' target uses the `- item` / `1. item` idiom where it can hold the list.
+//
+// WHAT IT HAS TO REPORT it hands to its caller as a fact, through an optional callback on
+// its options (notes/specs/delivery-modes.md §Diagnostics, "Commands that write source"):
+//   - onNoSourceForm(node): a marker was written where `node` stood (noSourceForm).
+//   - onRegisterNotRead({ asked, written, strictMode }): the document's strict mode does not
+//     read the target that was asked for, so a longer one is written (shortestRegisterRead).
+// It builds no message and knows no file and no channel. The caller owns those: the
+// importers' onDropped pattern, and the command line's one writer (writeSource, cli.js).
 
 // Section tagnames derive from the interpreter's single source (#224), so the serializer
 // can never disagree with the parser/interpreter on the section ladder.
@@ -62,22 +68,48 @@ const SECTION_TAGS = new Set(SECTION_TAGNAMES);
 // Apparatus containers serialized as multi-line long form holding block children.
 const BLOCK_CONTAINER_TAGS = new Set(['data', 'config', 'meta', 'bibliography']);
 
-// Output register, set per-call (synchronous; no concurrency):
-//   'canonical' — named tags (the `lift` default).
+// THE STATE OF ONE CALL (synchronous; no concurrency). Both are set when a call starts and
+// put back when it ends — also when it throws (withCallState) — so each call has its own,
+// and a listener may call back into this module without touching the write in flight.
+//
+// Output register:
+//   'canonical' — named tags (the default).
 //   'shorthand' — section sigils (`<# T #>`) where they exist; else canonical.
 //   'markdown'  — markdown heading / bold / italic / strike / list where they exist;
 //                 else shorthand/canonical (Enscribe-only elements stay).
 let TARGET = 'canonical';
 
+// The caller's listener for a node with no source form. Outside a call there is none.
+let ON_NO_SOURCE_FORM;
+
+/** Run `write` with this call's target and listener; the caller's own come back afterwards. */
+function withCallState(target, onNoSourceForm, write) {
+  const callers = [TARGET, ON_NO_SOURCE_FORM];
+  [TARGET, ON_NO_SOURCE_FORM] = [target, onNoSourceForm];
+  try {
+    return write();
+  } finally {
+    [TARGET, ON_NO_SOURCE_FORM] = callers;
+  }
+}
+
 /**
  * Serialize a tree (Root) to Enscribe source.
  * @param {import('mdast').Root} tree
- * @param {{ target?: 'canonical'|'shorthand'|'markdown' }} [opts]
+ * @param {{ target?: 'canonical'|'shorthand'|'markdown',
+ *           onNoSourceForm?: (node: object) => void,
+ *           onRegisterNotRead?: (swap: { asked: string, written: string, strictMode: string }) => void }} [opts]
+ *   onNoSourceForm: called once for each node written as a marker, with the node.
+ *   onRegisterNotRead: called once, when the target written is not the one asked for.
  */
-export function serializeCanonical(tree, { target = 'canonical' } = {}) {
-  TARGET = shortestRegisterRead(target, detectStrictMode(tree));
-  const body = serializeBlocks(tree.children ?? []);
-  return body.replace(/\n+$/, '') + '\n';
+export function serializeCanonical(tree, { target = 'canonical', onNoSourceForm, onRegisterNotRead } = {}) {
+  const strictMode = detectStrictMode(tree);
+  const written = shortestRegisterRead(target, strictMode);
+  if (written !== target) onRegisterNotRead?.({ asked: target, written, strictMode });
+  return withCallState(written, onNoSourceForm, () => {
+    const body = serializeBlocks(tree.children ?? []);
+    return body.replace(/\n+$/, '') + '\n';
+  });
 }
 
 // The targets, from the canonical register down to the shortest — the one list of them
@@ -154,16 +186,19 @@ function errorSource(node) {
  * A node type this serializer has no case for. It is never dropped and never guessed at
  * (principles.md, always-renders: nothing vanishes without a trace): a visible marker is
  * written where the node stood, so the gap shows in the document and breaks the
- * round-trip guard. No warning is written from here — lift and lower have no diagnostics
- * seam, and a message that bypasses the seam is the #463 bug.
+ * round-trip guard. The node is handed to the caller's listener, which makes the message
+ * (always both channels). Nothing is printed from here: a message that bypasses the
+ * diagnostics seam is the #463 bug.
  */
 function noSourceForm(node) {
+  ON_NO_SOURCE_FORM?.(node);
   return `??serializer: no source form for a "${node.type}" node??`;
 }
 
 /**
  * Serialize an inline node sequence to canonical Enscribe source, independent of
- * any in-flight `serializeCanonical` target. Used by the JATS importer (#105) to
+ * any in-flight `serializeCanonical` call: its own target, and no listener (a marker
+ * written here is reported to no one — #526). Used by the JATS importer (#105) to
  * turn converted table-cell content (math / cite / note / formatting nodes) into
  * the inline source it embeds in a `<table csv parse-columns=…>` cell, which #21's
  * cell-parse plugin then re-parses to the same nodes on both render channels.
@@ -172,13 +207,7 @@ function noSourceForm(node) {
  * @returns {string} canonical Enscribe inline source
  */
 export function inlineToCanonicalSource(nodes) {
-  const prev = TARGET;
-  TARGET = 'canonical';
-  try {
-    return serializeInline(nodes);
-  } finally {
-    TARGET = prev;
-  }
+  return withCallState('canonical', undefined, () => serializeInline(nodes));
 }
 
 /** Serialize an inline node sequence (paragraph children, pipe content). */
@@ -204,7 +233,7 @@ function serializeInline(nodes) {
 function serializeTag(node, block) {
   const tag = node.tagname;
 
-  // `lower --markdown`: the inline elements that have a markdown idiom — exactly the tags
+  // The 'markdown' target: the inline elements that have a markdown idiom — exactly the tags
   // the gate reads each idiom as (`**x**` → <b>, `*x*` → <i>, `~~x~~` → <s>), so the idiom
   // reads back as the tag it was written for. Only the plain (attribute-free) cases
   // reduce; an id/class/kwarg has no markdown home, so those fall through to the
@@ -366,7 +395,7 @@ function listConstruct(node) {
   return `<list${written}>\n${items}\n</list>`;
 }
 
-/** Bare markdown list (`- item` / `N. item`) — the `lower --markdown` register. */
+/** Bare markdown list (`- item` / `N. item`) — the 'markdown' target. */
 function serializeMarkdownList(node) {
   const ordered = node.ordered === true;
   let start = ordered ? (node.start ?? 1) : 0;

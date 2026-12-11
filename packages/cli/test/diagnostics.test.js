@@ -14,13 +14,15 @@
 
 import assert from 'node:assert';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { dirname, join } from 'node:path';
+import { dirname, join, basename } from 'node:path';
 import { writeFileSync, mkdtempSync, rmSync, readFileSync, mkdirSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { VFile } from 'vfile';
 import { buildEnscribePipeline } from '@enscribejs/enscribe';
-import { run } from '../src/cli.js';
+import { run, COMMAND_TARGETS } from '../src/cli.js';
 import { createDiagnostics, diagnosticsScript, messageKind } from '../src/diagnostics.js';
+import { importJats } from '../src/jats-import/index.js';
+import { serializeCanonical } from '../src/serialize-canonical.js';
 import { findChromium, detectDriver, openBrowser } from './delivery-browser.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -37,6 +39,33 @@ function invoke(argv) {
   const out = sink(), err = sink();
   const code = run(argv, { stdout: out, stderr: err });
   return { code, out: out.text, err: err.text };
+}
+
+// The commands that rewrite a document's source (#489), as argv: the command line's own
+// table, so a command added there is run here.
+const REWRITE_COMMANDS = Object.keys(COMMAND_TARGETS).map((typed) => typed.split(' '));
+
+/**
+ * Run a rewrite command on `path` four ways — plain, with --quiet, and to an -o file with and
+ * without --quiet — and hold --quiet to its contract: it empties the terminal and changes
+ * nothing that is written. Returns the plain run.
+ */
+function runBothWays(argv, path, dir) {
+  const name = argv.join(' ');
+  const plain = invoke([...argv, path]);
+  const quiet = invoke([...argv, '--quiet', path]);
+  assert.equal(plain.code, 0, `${name}: a run with a warning still exits 0`);
+  assert.equal(quiet.code, 0, `${name} --quiet: exits 0`);
+  assert.equal(quiet.err, '', `${name} --quiet: nothing on the terminal`);
+  assert.equal(quiet.out, plain.out, `${name} --quiet: standard output is the same bytes`);
+  // Two files of this run's own: a file left by another run must not stand in for a failed write.
+  const stem = join(dir, `${argv.join('')}.${basename(path)}`);
+  const toFile = `${stem}.plain.out`, toFileQuiet = `${stem}.quiet.out`;
+  assert.equal(invoke([...argv, path, '-o', toFile]).code, 0, `${name} -o: exits 0`);
+  assert.equal(invoke([...argv, '--quiet', path, '-o', toFileQuiet]).code, 0, `${name} --quiet -o: exits 0`);
+  assert.equal(readFileSync(toFile, 'utf8'), plain.out, `${name}: the -o file holds what standard output would`);
+  assert.equal(readFileSync(toFileQuiet, 'utf8'), plain.out, `${name} --quiet: the -o file is the same bytes`);
+  return plain;
 }
 
 export async function run_tests() {
@@ -205,6 +234,97 @@ export async function run_tests() {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  }
+
+  // ── CLI: lift / lower — the commands that write source report through the seam (#489) ──
+  // The serializer hands out two events as facts; cli.js puts each on the run's file as a
+  // message (delivery-modes.md §Diagnostics, "Commands that write source"). No page is
+  // emitted, so channels 1 + 2 are the whole of it. What is written — to standard output or
+  // to -o — is the serializer's bytes, the same with and without --quiet.
+  //
+  // Event 1 — a node type the serializer has no case for. A reference-style link is one.
+  {
+    const dir = mkdtempSync(join(tmpdir(), 'enscribe-rewrite-'));
+    try {
+      const linkref = join(dir, 'linkref.emd');
+      writeFileSync(linkref, 'Alpha [bravo][lbl] charlie.\n\n[lbl]: https://example.com\n', 'utf8');
+      const WRITTEN = 'Alpha ??serializer: no source form for a "linkReference" node?? charlie.\n\n[lbl]: https://example.com\n';
+      for (const argv of REWRITE_COMMANDS) {
+        const name = argv.join(' ');
+        const { out, err } = runBothWays(argv, linkref, dir);
+        assert.equal(out, WRITTEN, `${name}: standard output is what the serializer writes, marker included`);
+        const named = err.indexOf('linkref.emd');
+        assert.ok(named !== -1 && named < err.indexOf('no source form'), `${name}: channel 1 names the file, ahead of its messages: ${err}`);
+        assert.ok(err.includes('no source form for a "linkReference" node'), `${name}: channel 1 names the node type: ${err}`);
+        assert.ok(err.includes('1:7-1:19'), `${name}: channel 1 carries the node's own position (its line): ${err}`);
+        assert.ok(err.includes('diagnostics summary — 1 message in 1 file') && err.includes('1 × serializer:no-source-form'),
+          `${name}: channel 2 counts the one message under its rule: ${err}`);
+        assert.equal(invoke([...argv, CLEAN]).err, '', `${name}: a run with nothing to report is silent`);
+      }
+      console.log('PASS: diagnostics — lift / lower: a node with no source form reaches channels 1+2; --quiet changes the terminal only');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
+
+  // Event 2 — the document's strict mode does not read the register that was asked for.
+  {
+    const dir = mkdtempSync(join(tmpdir(), 'enscribe-rewrite-'));
+    try {
+      const strictDoc = (mode) => {
+        const path = join(dir, `strict-${mode}.emd`);
+        writeFileSync(path, `<config strict-mode=${mode} />\n\n<section | Title>\n\nSome <b | bold> text.\n`, 'utf8');
+        return path;
+      };
+      const canonical = strictDoc('canonical'), sigil = strictDoc('sigil');
+      const swaps = [ // [command, document, the facts the message names, the command that writes the same bytes]
+        [['lower', '--markdown'], canonical, 'strict-mode=canonical: this document does not read the "markdown" register, so the output is written in the "canonical" register', ['lift']],
+        [['lower'], canonical, 'strict-mode=canonical: this document does not read the "shorthand" register, so the output is written in the "canonical" register', ['lift']],
+        [['lower', '--markdown'], sigil, 'strict-mode=sigil: this document does not read the "markdown" register, so the output is written in the "shorthand" register', ['lower']],
+      ];
+      for (const [argv, path, text, sameAs] of swaps) {
+        const name = `${argv.join(' ')} on ${basename(path)}`;
+        const { out, err } = runBothWays(argv, path, dir);
+        assert.equal(out, invoke([...sameAs, '--quiet', path]).out, `${name}: writes what '${sameAs.join(' ')}' writes`);
+        assert.ok(err.includes(text), `${name}: channel 1 says which register was not read and which was written: ${err}`);
+        assert.ok(err.includes('diagnostics summary — 1 message in 1 file') && err.includes('1 × serializer:register-not-read'),
+          `${name}: channel 2 counts the one message under its rule: ${err}`);
+      }
+      // Nothing to say ⇒ nothing said: the register asked for is one the document reads.
+      for (const [argv, path] of [[['lift'], canonical], [['lift'], sigil], [['lower'], sigil]]) {
+        assert.equal(invoke([...argv, path]).err, '', `${argv.join(' ')} on ${basename(path)}: the register asked for is read, so the run is silent`);
+      }
+      console.log('PASS: diagnostics — lower: a register the document does not read is reported with what was written in its place');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
+
+  // ── CLI: the importers' --emd — the same writer, the same file (#489) ────────────────
+  // Their report now follows the write, so a serializer event would land on the file that
+  // already holds the importer's own messages. No importer input yields a serializer event
+  // today (each builds only node types the serializer has a case for), so what can be shown
+  // from the command line is that the importer's messages still arrive and the bytes are
+  // the serializer's. That all four commands go through ONE writer is the source guard below.
+  {
+    const PNAS = join(FIXTURES, 'pnas_sample.xml');
+    const { code, out, err } = invoke(['import-jats', '--emd', PNAS]);
+    assert.equal(code, 0, 'import-jats --emd exits 0');
+    assert.equal(out, serializeCanonical(importJats(readFileSync(PNAS, 'utf8'), { onDropped: () => {} })),
+      'import-jats --emd: standard output is the serializer\'s bytes');
+    assert.ok(err.includes('jats-import: dropped') && err.includes('× jats-import:dropped'),
+      `import-jats --emd: the importer's dropped-element messages reach channels 1+2: ${err}`);
+    const quiet = invoke(['import-jats', '--emd', '--quiet', PNAS]);
+    assert.equal(quiet.err, '', 'import-jats --emd --quiet: nothing on the terminal');
+    assert.equal(quiet.out, out, 'import-jats --emd --quiet: standard output is the same bytes');
+
+    // SOURCE GUARD (the no-stack.test.js pattern): cli.js calls the serializer in one place —
+    // the writer that turns its events into messages. A second call site would write source
+    // that can report nothing.
+    const cliSource = readFileSync(join(__dirname, '..', 'src', 'cli.js'), 'utf8');
+    assert.equal((cliSource.match(/serializeCanonical\(/g) || []).length, 1,
+      'cli.js: one call to serializeCanonical( — every command that writes source goes through the one writer');
+    console.log('PASS: diagnostics — import-jats --emd: the importer\'s messages still arrive; one writer for every source-writing command');
   }
 
   // ── Tier 2 (opportunistic): the recap script in a REAL browser console ───────

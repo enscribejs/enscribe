@@ -32,7 +32,9 @@ export const CLASSES = {
 // KNOWN_FAILURES: input → command → the classes that block it.
 export const KNOWN_FAILURES = {
   'packages/cli/test/fixtures/import-readback/findings/01-labelled-equation/t.qmd': { 'import --emd': ['R10'] },
-  'packages/cli/test/fixtures/import-readback/findings/02-code-cell/t.qmd': { 'import --emd': ['R1'] },
+  // S12 is behind R1: seen with the gate run over the importer's tree in a prototype (each code
+  // cell, written as inline code on its own line, then renders without its <p>).
+  'packages/cli/test/fixtures/import-readback/findings/02-code-cell/t.qmd': { 'import --emd': ['R1', 'S12'] },
   'packages/cli/test/fixtures/import-readback/findings/05-raw-tex-equation/t.qmd': { 'import --emd': ['R4'] },
   'packages/cli/test/fixtures/import-readback/findings/12-html-comment/t.qmd': { 'import --emd': ['R2'] },
   'packages/cli/test/fixtures/import-readback/findings/14a-escapes/t.qmd': { 'import --emd': ['S15'] },
@@ -47,7 +49,9 @@ export const KNOWN_FAILURES = {
   // R3 is behind R10: seen with the equation labels taken out.
   'packages/cli/test/fixtures/import-readback/quarto/p10-theorems.qmd': { 'import --emd': ['R10', 'R3'] },
   'packages/cli/test/fixtures/import-readback/quarto/p11-divs-spans.qmd': { 'import --emd': ['R3'] },
-  'packages/cli/test/fixtures/import-readback/quarto/p12-code.qmd': { 'import --emd': ['R1'] },
+  // S12 is behind R1: seen with the gate run over the importer's tree in a prototype (each code
+  // cell, written as inline code on its own line, then renders without its <p>).
+  'packages/cli/test/fixtures/import-readback/quarto/p12-code.qmd': { 'import --emd': ['R1', 'S12'] },
   'packages/cli/test/fixtures/import-readback/quarto/p13-shortcodes.qmd': { 'import --emd': ['R13'] },
   'packages/cli/test/fixtures/import-readback/quarto/p14-raw.qmd': { 'import --emd': ['R2'] },
   'packages/cli/test/fixtures/import-readback/quarto/p15-markdown.qmd': { 'import --emd': ['R1', 'R5', 'R13', 'S14', 'S15', 'U2', 'U5'] },

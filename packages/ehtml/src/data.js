@@ -6615,12 +6615,12 @@ const _table = Object.freeze({
       {
         "source": "| Name | Price |\n|------|-------|\n| foo  | 1     |\n| bar  | 2     |\n",
         "ehtml": "<table><caption><table-label>Table 1.</table-label></caption><thead><tr><th>Name</th><th>Price</th></tr></thead><tbody><tr><td>foo</td><td>1</td></tr><tr><td>bar</td><td>2</td></tr></tbody></table>",
-        "notes": "Plain markdown table syntax (via remark-gfm). The most common\nauthoring path for simple tables. No explicit enscribe tags needed.\n",
+        "notes": "Plain markdown table syntax (via remark-gfm). The most common\nauthoring path for simple tables. No explicit enscribe tags needed.\nEvery cell reads inline markup, and a header cell is a cell like any\nother: a column heading can hold emphasis, code or math.\n",
       },
       {
         "source": "<table #prices md caption=\"Prices\">\n| Name | Price |\n|------|-------|\n| foo  | *1*   |\n| bar  | `2`   |\n</table>\n",
         "ehtml": "<table id=\"prices\"><caption><table-label>Table 1.</table-label> Prices</caption><thead><tr><th>Name</th><th>Price</th></tr></thead><tbody><tr><td>foo</td><td><i>1</i></td></tr><tr><td>bar</td><td><code>2</code></td></tr></tbody></table>",
-        "notes": "A Markdown table that needs an id or a caption: the same pipe rows inside\n`<table md>…</table>`. It is the same node as the bare table above, so the\ncells read inline markup the same way. Write the long form shown here.\n",
+        "notes": "A Markdown table that needs an id or a caption: the same pipe rows inside\n`<table md>…</table>`. It is the same node as the bare table above, so the\ncells, header cells included, read inline markup the same way. Write the\nlong form shown here.\n",
       },
       {
         "source": "<csv | name,price\nfoo,1\nbar,2\n>\n",

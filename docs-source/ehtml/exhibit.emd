@@ -363,7 +363,9 @@ Produced by: canonical `<table>`.
 </minipage>
 
 *Plain markdown table syntax (via remark-gfm). The most common
-authoring path for simple tables. No explicit enscribe tags needed.*
+authoring path for simple tables. No explicit enscribe tags needed.
+Every cell reads inline markup, and a header cell is a cell like any
+other: a column heading can hold emphasis, code or math.*
 
 <code-block #code:eh-table-2>
 <table #prices md caption="Prices">
@@ -385,7 +387,8 @@ authoring path for simple tables. No explicit enscribe tags needed.*
 
 *A Markdown table that needs an id or a caption: the same pipe rows inside
 `&lt;table md&gt;…&lt;/table&gt;`. It is the same node as the bare table above, so the
-cells read inline markup the same way. Write the long form shown here.*
+cells, header cells included, read inline markup the same way. Write the
+long form shown here.*
 
 <code-block #code:eh-table-3>
 <csv | name,price

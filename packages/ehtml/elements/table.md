@@ -114,6 +114,8 @@ shorthand_examples:
     notes: |
       Plain markdown table syntax (via remark-gfm). The most common
       authoring path for simple tables. No explicit enscribe tags needed.
+      Every cell reads inline markup, and a header cell is a cell like any
+      other: a column heading can hold emphasis, code or math.
   - source: |
       <table #prices md caption="Prices">
       | Name | Price |
@@ -125,7 +127,8 @@ shorthand_examples:
     notes: |
       A Markdown table that needs an id or a caption: the same pipe rows inside
       `<table md>…</table>`. It is the same node as the bare table above, so the
-      cells read inline markup the same way. Write the long form shown here.
+      cells, header cells included, read inline markup the same way. Write the
+      long form shown here.
   - source: |
       <csv | name,price
       foo,1

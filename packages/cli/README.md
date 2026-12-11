@@ -140,8 +140,11 @@ enscribe import report.docx -o report.html  # DOCX
 enscribe import notes.rst --from rst        # override format detection
 ```
 
-Enscribe shells out to pandoc (`pandoc <in> -t json`) and converts pandoc's AST
-to Enscribe — sections, inline formatting, math, figures, tables (CSV for simple,
+Enscribe runs pandoc on the input, in the input's folder (so `\input` and
+`\include` resolve as LaTeX resolves them) and under a time and a memory limit
+(`--pandoc-time <seconds>`, default 120; `--pandoc-memory <size>`, default `2g`),
+because some inputs make pandoc read without end. It converts pandoc's AST to
+Enscribe — sections, inline formatting, math, figures, tables (CSV for simple,
 raw HTML for spanning), lists, and footnotes. **Requires pandoc on `PATH`**; if
 it's missing you get a pointer to <https://pandoc.org/installing.html>. The
 format is detected from the extension (`.tex .qmd .md .docx .rst .adoc .org …`),

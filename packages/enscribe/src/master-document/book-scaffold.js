@@ -27,6 +27,7 @@
 // the wrapper in each consumer.
 
 import { isEnscribeTag } from '../interpreter/lib/ast-helpers.js';
+import { findTitleNode } from '../interpreter/plugins/numbering.js';
 import { slugify, uniqueId, readTocConfig } from '../interpreter/lib/toc.js';
 import { isSectionTagname } from '../interpreter/lib/section-kinds.js';
 import { BOOK_REGIONS } from '../interpreter/lib/book-regions.js';
@@ -62,12 +63,17 @@ export function titleTextOf(node) {
   return cleanText(nodeText(node));
 }
 
+/** A section's / book-part's number, or '' when it has none. The numbering pass stamps the
+ *  number on the TITLE node and nowhere else (numbering.js stampSection, #497), so it is read
+ *  there — the same node the render and the JATS exporter read. */
+const numberOf = (node) => findTitleNode(node)?.computedSectionNumber ?? '';
+
 /** Sub-sections (and deeper) directly under a book-part, for the on-this-page rail. */
 function collectSections(node) {
   const out = [];
   for (const c of (Array.isArray(node.content) ? node.content : [])) {
     if (isEnscribeTag(c) && isSectionTagname(c.tagname)) {
-      out.push({ node: c, number: c.computedSectionNumber ?? '', clean: titleTextOf(c), id: null, children: collectSections(c) });
+      out.push({ node: c, number: numberOf(c), clean: titleTextOf(c), id: null, children: collectSections(c) });
     }
   }
   return out;
@@ -106,7 +112,7 @@ export function collectBookParts(bookEl) {
       parts.push({
         node: child,
         region: regionKey,
-        number: child.computedSectionNumber ?? '',
+        number: numberOf(child),
         clean: titleTextOf(child),
         id: null,
         stem: null,

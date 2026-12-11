@@ -302,17 +302,6 @@
               "children": [
                 {
                   "type": "element",
-                  "tagName": "section-number",
-                  "properties": {},
-                  "children": [
-                    {
-                      "type": "text",
-                      "value": "1"
-                    }
-                  ]
-                },
-                {
-                  "type": "element",
                   "tagName": "meta",
                   "properties": {},
                   "children": [
@@ -1116,17 +1105,6 @@
               "children": [
                 {
                   "type": "element",
-                  "tagName": "section-number",
-                  "properties": {},
-                  "children": [
-                    {
-                      "type": "text",
-                      "value": "2"
-                    }
-                  ]
-                },
-                {
-                  "type": "element",
                   "tagName": "meta",
                   "properties": {},
                   "children": [
@@ -1739,17 +1717,6 @@
                 "book-part-type": "appendix"
               },
               "children": [
-                {
-                  "type": "element",
-                  "tagName": "section-number",
-                  "properties": {},
-                  "children": [
-                    {
-                      "type": "text",
-                      "value": "A"
-                    }
-                  ]
-                },
                 {
                   "type": "element",
                   "tagName": "meta",

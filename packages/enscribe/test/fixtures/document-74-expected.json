@@ -1,0 +1,2149 @@
+{
+  "type": "root",
+  "children": [
+    {
+      "type": "element",
+      "tagName": "article",
+      "properties": {},
+      "children": [
+        {
+          "type": "element",
+          "tagName": "article-front",
+          "properties": {},
+          "children": [
+            {
+              "type": "element",
+              "tagName": "meta",
+              "properties": {
+                "data-document-type": "article"
+              },
+              "children": [
+                {
+                  "type": "element",
+                  "tagName": "article-title",
+                  "properties": {},
+                  "children": [
+                    {
+                      "type": "element",
+                      "tagName": "h1",
+                      "properties": {},
+                      "children": [
+                        {
+                          "type": "text",
+                          "value": "A Markdown table in two spellings",
+                          "position": {
+                            "start": {
+                              "line": 1,
+                              "column": 2,
+                              "offset": 1
+                            },
+                            "end": {
+                              "line": 1,
+                              "column": 35,
+                              "offset": 34
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "element",
+                  "tagName": "author",
+                  "properties": {},
+                  "children": [
+                    {
+                      "type": "text",
+                      "value": "Test Author",
+                      "position": {
+                        "start": {
+                          "line": 1,
+                          "column": 2,
+                          "offset": 1
+                        },
+                        "end": {
+                          "line": 1,
+                          "column": 13,
+                          "offset": 12
+                        }
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tagName": "article-body",
+          "properties": {},
+          "children": [
+            {
+              "type": "element",
+              "tagName": "section",
+              "properties": {
+                "id": "sec:two-spellings"
+              },
+              "children": [
+                {
+                  "type": "element",
+                  "tagName": "section-title",
+                  "properties": {},
+                  "children": [
+                    {
+                      "type": "element",
+                      "tagName": "h2",
+                      "properties": {},
+                      "children": [
+                        {
+                          "type": "text",
+                          "value": "The same rows, bare and tagged",
+                          "position": {
+                            "start": {
+                              "line": 1,
+                              "column": 2,
+                              "offset": 1
+                            },
+                            "end": {
+                              "line": 1,
+                              "column": 32,
+                              "offset": 31
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "element",
+                  "tagName": "p",
+                  "properties": {},
+                  "children": [
+                    {
+                      "type": "text",
+                      "value": "A Markdown pipe table is one node, however it is written. The rows below are written twice:\nbare, and inside the tag, which adds an id and a caption. The Markdown library reads both, so\nevery cell reads the same way in both tables.",
+                      "position": {
+                        "start": {
+                          "line": 8,
+                          "column": 1,
+                          "offset": 163
+                        },
+                        "end": {
+                          "line": 10,
+                          "column": 46,
+                          "offset": 394
+                        }
+                      }
+                    }
+                  ],
+                  "position": {
+                    "start": {
+                      "line": 8,
+                      "column": 1,
+                      "offset": 163
+                    },
+                    "end": {
+                      "line": 10,
+                      "column": 46,
+                      "offset": 394
+                    }
+                  }
+                },
+                {
+                  "type": "element",
+                  "tagName": "table",
+                  "properties": {},
+                  "children": [
+                    {
+                      "type": "element",
+                      "tagName": "caption",
+                      "properties": {},
+                      "children": [
+                        {
+                          "type": "element",
+                          "tagName": "table-label",
+                          "properties": {},
+                          "children": [
+                            {
+                              "type": "text",
+                              "value": "Table 1."
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "value": " "
+                        }
+                      ]
+                    },
+                    {
+                      "type": "element",
+                      "tagName": "thead",
+                      "properties": {},
+                      "children": [
+                        {
+                          "type": "element",
+                          "tagName": "tr",
+                          "properties": {},
+                          "children": [
+                            {
+                              "type": "element",
+                              "tagName": "th",
+                              "properties": {},
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "value": "Construct"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "element",
+                              "tagName": "th",
+                              "properties": {},
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "value": "Example"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "element",
+                      "tagName": "tbody",
+                      "properties": {},
+                      "children": [
+                        {
+                          "type": "element",
+                          "tagName": "tr",
+                          "properties": {},
+                          "children": [
+                            {
+                              "type": "element",
+                              "tagName": "td",
+                              "properties": {},
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "value": "Emphasis"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "element",
+                              "tagName": "td",
+                              "properties": {},
+                              "children": [
+                                {
+                                  "type": "element",
+                                  "tagName": "i",
+                                  "properties": {},
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "value": "stressed",
+                                      "position": {
+                                        "start": {
+                                          "line": 14,
+                                          "column": 26,
+                                          "offset": 551
+                                        },
+                                        "end": {
+                                          "line": 14,
+                                          "column": 34,
+                                          "offset": 559
+                                        }
+                                      }
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "text",
+                                  "value": " and ",
+                                  "position": {
+                                    "start": {
+                                      "line": 14,
+                                      "column": 35,
+                                      "offset": 560
+                                    },
+                                    "end": {
+                                      "line": 14,
+                                      "column": 40,
+                                      "offset": 565
+                                    }
+                                  }
+                                },
+                                {
+                                  "type": "element",
+                                  "tagName": "b",
+                                  "properties": {},
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "value": "strong",
+                                      "position": {
+                                        "start": {
+                                          "line": 14,
+                                          "column": 42,
+                                          "offset": 567
+                                        },
+                                        "end": {
+                                          "line": 14,
+                                          "column": 48,
+                                          "offset": 573
+                                        }
+                                      }
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "element",
+                          "tagName": "tr",
+                          "properties": {},
+                          "children": [
+                            {
+                              "type": "element",
+                              "tagName": "td",
+                              "properties": {},
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "value": "Inline code"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "element",
+                              "tagName": "td",
+                              "properties": {},
+                              "children": [
+                                {
+                                  "type": "element",
+                                  "tagName": "code",
+                                  "properties": {},
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "value": "f(x)"
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "element",
+                          "tagName": "tr",
+                          "properties": {},
+                          "children": [
+                            {
+                              "type": "element",
+                              "tagName": "td",
+                              "properties": {},
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "value": "Inline math"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "element",
+                              "tagName": "td",
+                              "properties": {},
+                              "children": [
+                                {
+                                  "type": "element",
+                                  "tagName": "inline-math",
+                                  "properties": {},
+                                  "children": [
+                                    {
+                                      "type": "element",
+                                      "tagName": "span",
+                                      "properties": {
+                                        "className": [
+                                          "katex"
+                                        ]
+                                      },
+                                      "children": [
+                                        {
+                                          "type": "element",
+                                          "tagName": "span",
+                                          "properties": {
+                                            "className": [
+                                              "katex-html"
+                                            ],
+                                            "ariaHidden": "true"
+                                          },
+                                          "children": [
+                                            {
+                                              "type": "element",
+                                              "tagName": "span",
+                                              "properties": {
+                                                "className": [
+                                                  "base"
+                                                ]
+                                              },
+                                              "children": [
+                                                {
+                                                  "type": "element",
+                                                  "tagName": "span",
+                                                  "properties": {
+                                                    "className": [
+                                                      "strut"
+                                                    ],
+                                                    "style": "height:0.6833em;"
+                                                  },
+                                                  "children": []
+                                                },
+                                                {
+                                                  "type": "element",
+                                                  "tagName": "span",
+                                                  "properties": {
+                                                    "className": [
+                                                      "mord",
+                                                      "mathnormal"
+                                                    ],
+                                                    "style": "margin-right:0.0576em;"
+                                                  },
+                                                  "children": [
+                                                    {
+                                                      "type": "text",
+                                                      "value": "E"
+                                                    }
+                                                  ]
+                                                },
+                                                {
+                                                  "type": "element",
+                                                  "tagName": "span",
+                                                  "properties": {
+                                                    "className": [
+                                                      "mspace"
+                                                    ],
+                                                    "style": "margin-right:0.2778em;"
+                                                  },
+                                                  "children": []
+                                                },
+                                                {
+                                                  "type": "element",
+                                                  "tagName": "span",
+                                                  "properties": {
+                                                    "className": [
+                                                      "mrel"
+                                                    ]
+                                                  },
+                                                  "children": [
+                                                    {
+                                                      "type": "text",
+                                                      "value": "="
+                                                    }
+                                                  ]
+                                                },
+                                                {
+                                                  "type": "element",
+                                                  "tagName": "span",
+                                                  "properties": {
+                                                    "className": [
+                                                      "mspace"
+                                                    ],
+                                                    "style": "margin-right:0.2778em;"
+                                                  },
+                                                  "children": []
+                                                }
+                                              ]
+                                            },
+                                            {
+                                              "type": "element",
+                                              "tagName": "span",
+                                              "properties": {
+                                                "className": [
+                                                  "base"
+                                                ]
+                                              },
+                                              "children": [
+                                                {
+                                                  "type": "element",
+                                                  "tagName": "span",
+                                                  "properties": {
+                                                    "className": [
+                                                      "strut"
+                                                    ],
+                                                    "style": "height:0.8141em;"
+                                                  },
+                                                  "children": []
+                                                },
+                                                {
+                                                  "type": "element",
+                                                  "tagName": "span",
+                                                  "properties": {
+                                                    "className": [
+                                                      "mord",
+                                                      "mathnormal"
+                                                    ]
+                                                  },
+                                                  "children": [
+                                                    {
+                                                      "type": "text",
+                                                      "value": "m"
+                                                    }
+                                                  ]
+                                                },
+                                                {
+                                                  "type": "element",
+                                                  "tagName": "span",
+                                                  "properties": {
+                                                    "className": [
+                                                      "mord"
+                                                    ]
+                                                  },
+                                                  "children": [
+                                                    {
+                                                      "type": "element",
+                                                      "tagName": "span",
+                                                      "properties": {
+                                                        "className": [
+                                                          "mord",
+                                                          "mathnormal"
+                                                        ]
+                                                      },
+                                                      "children": [
+                                                        {
+                                                          "type": "text",
+                                                          "value": "c"
+                                                        }
+                                                      ]
+                                                    },
+                                                    {
+                                                      "type": "element",
+                                                      "tagName": "span",
+                                                      "properties": {
+                                                        "className": [
+                                                          "msupsub"
+                                                        ]
+                                                      },
+                                                      "children": [
+                                                        {
+                                                          "type": "element",
+                                                          "tagName": "span",
+                                                          "properties": {
+                                                            "className": [
+                                                              "vlist-t"
+                                                            ]
+                                                          },
+                                                          "children": [
+                                                            {
+                                                              "type": "element",
+                                                              "tagName": "span",
+                                                              "properties": {
+                                                                "className": [
+                                                                  "vlist-r"
+                                                                ]
+                                                              },
+                                                              "children": [
+                                                                {
+                                                                  "type": "element",
+                                                                  "tagName": "span",
+                                                                  "properties": {
+                                                                    "className": [
+                                                                      "vlist"
+                                                                    ],
+                                                                    "style": "height:0.8141em;"
+                                                                  },
+                                                                  "children": [
+                                                                    {
+                                                                      "type": "element",
+                                                                      "tagName": "span",
+                                                                      "properties": {
+                                                                        "style": "top:-3.063em;margin-right:0.05em;"
+                                                                      },
+                                                                      "children": [
+                                                                        {
+                                                                          "type": "element",
+                                                                          "tagName": "span",
+                                                                          "properties": {
+                                                                            "className": [
+                                                                              "pstrut"
+                                                                            ],
+                                                                            "style": "height:2.7em;"
+                                                                          },
+                                                                          "children": []
+                                                                        },
+                                                                        {
+                                                                          "type": "element",
+                                                                          "tagName": "span",
+                                                                          "properties": {
+                                                                            "className": [
+                                                                              "sizing",
+                                                                              "reset-size6",
+                                                                              "size3",
+                                                                              "mtight"
+                                                                            ]
+                                                                          },
+                                                                          "children": [
+                                                                            {
+                                                                              "type": "element",
+                                                                              "tagName": "span",
+                                                                              "properties": {
+                                                                                "className": [
+                                                                                  "mord",
+                                                                                  "mtight"
+                                                                                ]
+                                                                              },
+                                                                              "children": [
+                                                                                {
+                                                                                  "type": "text",
+                                                                                  "value": "2"
+                                                                                }
+                                                                              ]
+                                                                            }
+                                                                          ]
+                                                                        }
+                                                                      ]
+                                                                    }
+                                                                  ]
+                                                                }
+                                                              ]
+                                                            }
+                                                          ]
+                                                        }
+                                                      ]
+                                                    }
+                                                  ]
+                                                }
+                                              ]
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "element",
+                          "tagName": "tr",
+                          "properties": {},
+                          "children": [
+                            {
+                              "type": "element",
+                              "tagName": "td",
+                              "properties": {},
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "value": "Reference"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "element",
+                              "tagName": "td",
+                              "properties": {},
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "value": "see ",
+                                  "position": {
+                                    "start": {
+                                      "line": 17,
+                                      "column": 25,
+                                      "offset": 745
+                                    },
+                                    "end": {
+                                      "line": 17,
+                                      "column": 29,
+                                      "offset": 749
+                                    }
+                                  }
+                                },
+                                {
+                                  "type": "element",
+                                  "tagName": "a",
+                                  "properties": {
+                                    "href": "#sec:two-spellings",
+                                    "className": [
+                                      "ref"
+                                    ]
+                                  },
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "value": "The same rows, bare and tagged"
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "element",
+                          "tagName": "tr",
+                          "properties": {},
+                          "children": [
+                            {
+                              "type": "element",
+                              "tagName": "td",
+                              "properties": {},
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "value": "A tag, long form"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "element",
+                              "tagName": "td",
+                              "properties": {},
+                              "children": [
+                                {
+                                  "type": "element",
+                                  "tagName": "b",
+                                  "properties": {},
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "value": "bold",
+                                      "position": {
+                                        "start": {
+                                          "line": 1,
+                                          "column": 1,
+                                          "offset": 0
+                                        },
+                                        "end": {
+                                          "line": 1,
+                                          "column": 5,
+                                          "offset": 4
+                                        }
+                                      }
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "element",
+                          "tagName": "tr",
+                          "properties": {},
+                          "children": [
+                            {
+                              "type": "element",
+                              "tagName": "td",
+                              "properties": {},
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "value": "A tag, escaped pipe"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "element",
+                              "tagName": "td",
+                              "properties": {},
+                              "children": [
+                                {
+                                  "type": "element",
+                                  "tagName": "i",
+                                  "properties": {},
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "value": "italic",
+                                      "position": {
+                                        "start": {
+                                          "line": 1,
+                                          "column": 2,
+                                          "offset": 1
+                                        },
+                                        "end": {
+                                          "line": 1,
+                                          "column": 8,
+                                          "offset": 7
+                                        }
+                                      }
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "element",
+                          "tagName": "tr",
+                          "properties": {},
+                          "children": [
+                            {
+                              "type": "element",
+                              "tagName": "td",
+                              "properties": {},
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "value": "A literal pipe"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "element",
+                              "tagName": "td",
+                              "properties": {},
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "value": "a | b"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "element",
+                          "tagName": "tr",
+                          "properties": {},
+                          "children": [
+                            {
+                              "type": "element",
+                              "tagName": "td",
+                              "properties": {},
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "value": "A footnote"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "element",
+                              "tagName": "td",
+                              "properties": {},
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "value": "text",
+                                  "position": {
+                                    "start": {
+                                      "line": 21,
+                                      "column": 25,
+                                      "offset": 1005
+                                    },
+                                    "end": {
+                                      "line": 21,
+                                      "column": 29,
+                                      "offset": 1009
+                                    }
+                                  }
+                                },
+                                {
+                                  "type": "element",
+                                  "tagName": "sup",
+                                  "properties": {
+                                    "id": "noteref-1",
+                                    "dataNoteId": "note-1"
+                                  },
+                                  "children": [
+                                    {
+                                      "type": "element",
+                                      "tagName": "a",
+                                      "properties": {
+                                        "href": "#note-1"
+                                      },
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "value": "1"
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "element",
+                  "tagName": "table",
+                  "properties": {
+                    "id": "tab:tagged"
+                  },
+                  "children": [
+                    {
+                      "type": "element",
+                      "tagName": "caption",
+                      "properties": {},
+                      "children": [
+                        {
+                          "type": "element",
+                          "tagName": "table-label",
+                          "properties": {},
+                          "children": [
+                            {
+                              "type": "text",
+                              "value": "Table 2."
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "value": " "
+                        },
+                        {
+                          "type": "text",
+                          "value": "The same rows, tagged"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "element",
+                      "tagName": "thead",
+                      "properties": {},
+                      "children": [
+                        {
+                          "type": "element",
+                          "tagName": "tr",
+                          "properties": {},
+                          "children": [
+                            {
+                              "type": "element",
+                              "tagName": "th",
+                              "properties": {},
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "value": "Construct"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "element",
+                              "tagName": "th",
+                              "properties": {},
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "value": "Example"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "element",
+                      "tagName": "tbody",
+                      "properties": {},
+                      "children": [
+                        {
+                          "type": "element",
+                          "tagName": "tr",
+                          "properties": {},
+                          "children": [
+                            {
+                              "type": "element",
+                              "tagName": "td",
+                              "properties": {},
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "value": "Emphasis"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "element",
+                              "tagName": "td",
+                              "properties": {},
+                              "children": [
+                                {
+                                  "type": "element",
+                                  "tagName": "i",
+                                  "properties": {},
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "value": "stressed",
+                                      "position": {
+                                        "start": {
+                                          "line": 4,
+                                          "column": 26,
+                                          "offset": 156
+                                        },
+                                        "end": {
+                                          "line": 4,
+                                          "column": 34,
+                                          "offset": 164
+                                        }
+                                      }
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "text",
+                                  "value": " and ",
+                                  "position": {
+                                    "start": {
+                                      "line": 4,
+                                      "column": 35,
+                                      "offset": 165
+                                    },
+                                    "end": {
+                                      "line": 4,
+                                      "column": 40,
+                                      "offset": 170
+                                    }
+                                  }
+                                },
+                                {
+                                  "type": "element",
+                                  "tagName": "b",
+                                  "properties": {},
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "value": "strong",
+                                      "position": {
+                                        "start": {
+                                          "line": 4,
+                                          "column": 42,
+                                          "offset": 172
+                                        },
+                                        "end": {
+                                          "line": 4,
+                                          "column": 48,
+                                          "offset": 178
+                                        }
+                                      }
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "element",
+                          "tagName": "tr",
+                          "properties": {},
+                          "children": [
+                            {
+                              "type": "element",
+                              "tagName": "td",
+                              "properties": {},
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "value": "Inline code"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "element",
+                              "tagName": "td",
+                              "properties": {},
+                              "children": [
+                                {
+                                  "type": "element",
+                                  "tagName": "code",
+                                  "properties": {},
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "value": "f(x)"
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "element",
+                          "tagName": "tr",
+                          "properties": {},
+                          "children": [
+                            {
+                              "type": "element",
+                              "tagName": "td",
+                              "properties": {},
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "value": "Inline math"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "element",
+                              "tagName": "td",
+                              "properties": {},
+                              "children": [
+                                {
+                                  "type": "element",
+                                  "tagName": "inline-math",
+                                  "properties": {},
+                                  "children": [
+                                    {
+                                      "type": "element",
+                                      "tagName": "span",
+                                      "properties": {
+                                        "className": [
+                                          "katex"
+                                        ]
+                                      },
+                                      "children": [
+                                        {
+                                          "type": "element",
+                                          "tagName": "span",
+                                          "properties": {
+                                            "className": [
+                                              "katex-html"
+                                            ],
+                                            "ariaHidden": "true"
+                                          },
+                                          "children": [
+                                            {
+                                              "type": "element",
+                                              "tagName": "span",
+                                              "properties": {
+                                                "className": [
+                                                  "base"
+                                                ]
+                                              },
+                                              "children": [
+                                                {
+                                                  "type": "element",
+                                                  "tagName": "span",
+                                                  "properties": {
+                                                    "className": [
+                                                      "strut"
+                                                    ],
+                                                    "style": "height:0.6833em;"
+                                                  },
+                                                  "children": []
+                                                },
+                                                {
+                                                  "type": "element",
+                                                  "tagName": "span",
+                                                  "properties": {
+                                                    "className": [
+                                                      "mord",
+                                                      "mathnormal"
+                                                    ],
+                                                    "style": "margin-right:0.0576em;"
+                                                  },
+                                                  "children": [
+                                                    {
+                                                      "type": "text",
+                                                      "value": "E"
+                                                    }
+                                                  ]
+                                                },
+                                                {
+                                                  "type": "element",
+                                                  "tagName": "span",
+                                                  "properties": {
+                                                    "className": [
+                                                      "mspace"
+                                                    ],
+                                                    "style": "margin-right:0.2778em;"
+                                                  },
+                                                  "children": []
+                                                },
+                                                {
+                                                  "type": "element",
+                                                  "tagName": "span",
+                                                  "properties": {
+                                                    "className": [
+                                                      "mrel"
+                                                    ]
+                                                  },
+                                                  "children": [
+                                                    {
+                                                      "type": "text",
+                                                      "value": "="
+                                                    }
+                                                  ]
+                                                },
+                                                {
+                                                  "type": "element",
+                                                  "tagName": "span",
+                                                  "properties": {
+                                                    "className": [
+                                                      "mspace"
+                                                    ],
+                                                    "style": "margin-right:0.2778em;"
+                                                  },
+                                                  "children": []
+                                                }
+                                              ]
+                                            },
+                                            {
+                                              "type": "element",
+                                              "tagName": "span",
+                                              "properties": {
+                                                "className": [
+                                                  "base"
+                                                ]
+                                              },
+                                              "children": [
+                                                {
+                                                  "type": "element",
+                                                  "tagName": "span",
+                                                  "properties": {
+                                                    "className": [
+                                                      "strut"
+                                                    ],
+                                                    "style": "height:0.8141em;"
+                                                  },
+                                                  "children": []
+                                                },
+                                                {
+                                                  "type": "element",
+                                                  "tagName": "span",
+                                                  "properties": {
+                                                    "className": [
+                                                      "mord",
+                                                      "mathnormal"
+                                                    ]
+                                                  },
+                                                  "children": [
+                                                    {
+                                                      "type": "text",
+                                                      "value": "m"
+                                                    }
+                                                  ]
+                                                },
+                                                {
+                                                  "type": "element",
+                                                  "tagName": "span",
+                                                  "properties": {
+                                                    "className": [
+                                                      "mord"
+                                                    ]
+                                                  },
+                                                  "children": [
+                                                    {
+                                                      "type": "element",
+                                                      "tagName": "span",
+                                                      "properties": {
+                                                        "className": [
+                                                          "mord",
+                                                          "mathnormal"
+                                                        ]
+                                                      },
+                                                      "children": [
+                                                        {
+                                                          "type": "text",
+                                                          "value": "c"
+                                                        }
+                                                      ]
+                                                    },
+                                                    {
+                                                      "type": "element",
+                                                      "tagName": "span",
+                                                      "properties": {
+                                                        "className": [
+                                                          "msupsub"
+                                                        ]
+                                                      },
+                                                      "children": [
+                                                        {
+                                                          "type": "element",
+                                                          "tagName": "span",
+                                                          "properties": {
+                                                            "className": [
+                                                              "vlist-t"
+                                                            ]
+                                                          },
+                                                          "children": [
+                                                            {
+                                                              "type": "element",
+                                                              "tagName": "span",
+                                                              "properties": {
+                                                                "className": [
+                                                                  "vlist-r"
+                                                                ]
+                                                              },
+                                                              "children": [
+                                                                {
+                                                                  "type": "element",
+                                                                  "tagName": "span",
+                                                                  "properties": {
+                                                                    "className": [
+                                                                      "vlist"
+                                                                    ],
+                                                                    "style": "height:0.8141em;"
+                                                                  },
+                                                                  "children": [
+                                                                    {
+                                                                      "type": "element",
+                                                                      "tagName": "span",
+                                                                      "properties": {
+                                                                        "style": "top:-3.063em;margin-right:0.05em;"
+                                                                      },
+                                                                      "children": [
+                                                                        {
+                                                                          "type": "element",
+                                                                          "tagName": "span",
+                                                                          "properties": {
+                                                                            "className": [
+                                                                              "pstrut"
+                                                                            ],
+                                                                            "style": "height:2.7em;"
+                                                                          },
+                                                                          "children": []
+                                                                        },
+                                                                        {
+                                                                          "type": "element",
+                                                                          "tagName": "span",
+                                                                          "properties": {
+                                                                            "className": [
+                                                                              "sizing",
+                                                                              "reset-size6",
+                                                                              "size3",
+                                                                              "mtight"
+                                                                            ]
+                                                                          },
+                                                                          "children": [
+                                                                            {
+                                                                              "type": "element",
+                                                                              "tagName": "span",
+                                                                              "properties": {
+                                                                                "className": [
+                                                                                  "mord",
+                                                                                  "mtight"
+                                                                                ]
+                                                                              },
+                                                                              "children": [
+                                                                                {
+                                                                                  "type": "text",
+                                                                                  "value": "2"
+                                                                                }
+                                                                              ]
+                                                                            }
+                                                                          ]
+                                                                        }
+                                                                      ]
+                                                                    }
+                                                                  ]
+                                                                }
+                                                              ]
+                                                            }
+                                                          ]
+                                                        }
+                                                      ]
+                                                    }
+                                                  ]
+                                                }
+                                              ]
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "element",
+                          "tagName": "tr",
+                          "properties": {},
+                          "children": [
+                            {
+                              "type": "element",
+                              "tagName": "td",
+                              "properties": {},
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "value": "Reference"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "element",
+                              "tagName": "td",
+                              "properties": {},
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "value": "see ",
+                                  "position": {
+                                    "start": {
+                                      "line": 7,
+                                      "column": 25,
+                                      "offset": 350
+                                    },
+                                    "end": {
+                                      "line": 7,
+                                      "column": 29,
+                                      "offset": 354
+                                    }
+                                  }
+                                },
+                                {
+                                  "type": "element",
+                                  "tagName": "a",
+                                  "properties": {
+                                    "href": "#sec:two-spellings",
+                                    "className": [
+                                      "ref"
+                                    ]
+                                  },
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "value": "The same rows, bare and tagged"
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "element",
+                          "tagName": "tr",
+                          "properties": {},
+                          "children": [
+                            {
+                              "type": "element",
+                              "tagName": "td",
+                              "properties": {},
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "value": "A tag, long form"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "element",
+                              "tagName": "td",
+                              "properties": {},
+                              "children": [
+                                {
+                                  "type": "element",
+                                  "tagName": "b",
+                                  "properties": {},
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "value": "bold",
+                                      "position": {
+                                        "start": {
+                                          "line": 1,
+                                          "column": 1,
+                                          "offset": 0
+                                        },
+                                        "end": {
+                                          "line": 1,
+                                          "column": 5,
+                                          "offset": 4
+                                        }
+                                      }
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "element",
+                          "tagName": "tr",
+                          "properties": {},
+                          "children": [
+                            {
+                              "type": "element",
+                              "tagName": "td",
+                              "properties": {},
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "value": "A tag, escaped pipe"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "element",
+                              "tagName": "td",
+                              "properties": {},
+                              "children": [
+                                {
+                                  "type": "element",
+                                  "tagName": "i",
+                                  "properties": {},
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "value": "italic",
+                                      "position": {
+                                        "start": {
+                                          "line": 1,
+                                          "column": 2,
+                                          "offset": 1
+                                        },
+                                        "end": {
+                                          "line": 1,
+                                          "column": 8,
+                                          "offset": 7
+                                        }
+                                      }
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "element",
+                          "tagName": "tr",
+                          "properties": {},
+                          "children": [
+                            {
+                              "type": "element",
+                              "tagName": "td",
+                              "properties": {},
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "value": "A literal pipe"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "element",
+                              "tagName": "td",
+                              "properties": {},
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "value": "a | b"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "element",
+                          "tagName": "tr",
+                          "properties": {},
+                          "children": [
+                            {
+                              "type": "element",
+                              "tagName": "td",
+                              "properties": {},
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "value": "A footnote"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "element",
+                              "tagName": "td",
+                              "properties": {},
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "value": "text",
+                                  "position": {
+                                    "start": {
+                                      "line": 11,
+                                      "column": 25,
+                                      "offset": 610
+                                    },
+                                    "end": {
+                                      "line": 11,
+                                      "column": 29,
+                                      "offset": 614
+                                    }
+                                  }
+                                },
+                                {
+                                  "type": "element",
+                                  "tagName": "sup",
+                                  "properties": {
+                                    "id": "noteref-2",
+                                    "dataNoteId": "note-2"
+                                  },
+                                  "children": [
+                                    {
+                                      "type": "element",
+                                      "tagName": "a",
+                                      "properties": {
+                                        "href": "#note-2"
+                                      },
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "value": "2"
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "element",
+              "tagName": "section",
+              "properties": {},
+              "children": [
+                {
+                  "type": "element",
+                  "tagName": "section-title",
+                  "properties": {},
+                  "children": [
+                    {
+                      "type": "element",
+                      "tagName": "h2",
+                      "properties": {},
+                      "children": [
+                        {
+                          "type": "text",
+                          "value": "The parse flags change nothing",
+                          "position": {
+                            "start": {
+                              "line": 1,
+                              "column": 2,
+                              "offset": 1
+                            },
+                            "end": {
+                              "line": 1,
+                              "column": 32,
+                              "offset": 31
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "element",
+                  "tagName": "p",
+                  "properties": {},
+                  "children": [
+                    {
+                      "type": "text",
+                      "value": "A Markdown table always reads its cells. The flags that opt a data table in or out are accepted\non the tag and have no effect:",
+                      "position": {
+                        "start": {
+                          "line": 38,
+                          "column": 1,
+                          "offset": 1806
+                        },
+                        "end": {
+                          "line": 39,
+                          "column": 31,
+                          "offset": 1932
+                        }
+                      }
+                    }
+                  ],
+                  "position": {
+                    "start": {
+                      "line": 38,
+                      "column": 1,
+                      "offset": 1806
+                    },
+                    "end": {
+                      "line": 39,
+                      "column": 31,
+                      "offset": 1932
+                    }
+                  }
+                },
+                {
+                  "type": "element",
+                  "tagName": "table",
+                  "properties": {},
+                  "children": [
+                    {
+                      "type": "element",
+                      "tagName": "caption",
+                      "properties": {},
+                      "children": [
+                        {
+                          "type": "element",
+                          "tagName": "table-label",
+                          "properties": {},
+                          "children": [
+                            {
+                              "type": "text",
+                              "value": "Table 3."
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "value": " "
+                        },
+                        {
+                          "type": "text",
+                          "value": "With -parse-text"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "element",
+                      "tagName": "thead",
+                      "properties": {},
+                      "children": [
+                        {
+                          "type": "element",
+                          "tagName": "tr",
+                          "properties": {},
+                          "children": [
+                            {
+                              "type": "element",
+                              "tagName": "th",
+                              "properties": {},
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "value": "Flag"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "element",
+                              "tagName": "th",
+                              "properties": {},
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "value": "Cell"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "element",
+                      "tagName": "tbody",
+                      "properties": {},
+                      "children": [
+                        {
+                          "type": "element",
+                          "tagName": "tr",
+                          "properties": {},
+                          "children": [
+                            {
+                              "type": "element",
+                              "tagName": "td",
+                              "properties": {},
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "value": "-parse-text"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "element",
+                              "tagName": "td",
+                              "properties": {},
+                              "children": [
+                                {
+                                  "type": "element",
+                                  "tagName": "i",
+                                  "properties": {},
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "value": "italic",
+                                      "position": {
+                                        "start": {
+                                          "line": 4,
+                                          "column": 18,
+                                          "offset": 72
+                                        },
+                                        "end": {
+                                          "line": 4,
+                                          "column": 24,
+                                          "offset": 78
+                                        }
+                                      }
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "element",
+                  "tagName": "table",
+                  "properties": {},
+                  "children": [
+                    {
+                      "type": "element",
+                      "tagName": "caption",
+                      "properties": {},
+                      "children": [
+                        {
+                          "type": "element",
+                          "tagName": "table-label",
+                          "properties": {},
+                          "children": [
+                            {
+                              "type": "text",
+                              "value": "Table 4."
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "value": " "
+                        },
+                        {
+                          "type": "text",
+                          "value": "With +parse-text"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "element",
+                      "tagName": "thead",
+                      "properties": {},
+                      "children": [
+                        {
+                          "type": "element",
+                          "tagName": "tr",
+                          "properties": {},
+                          "children": [
+                            {
+                              "type": "element",
+                              "tagName": "th",
+                              "properties": {},
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "value": "Flag"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "element",
+                              "tagName": "th",
+                              "properties": {},
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "value": "Cell"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "element",
+                      "tagName": "tbody",
+                      "properties": {},
+                      "children": [
+                        {
+                          "type": "element",
+                          "tagName": "tr",
+                          "properties": {},
+                          "children": [
+                            {
+                              "type": "element",
+                              "tagName": "td",
+                              "properties": {},
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "value": "+parse-text"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "element",
+                              "tagName": "td",
+                              "properties": {},
+                              "children": [
+                                {
+                                  "type": "element",
+                                  "tagName": "i",
+                                  "properties": {},
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "value": "italic",
+                                      "position": {
+                                        "start": {
+                                          "line": 4,
+                                          "column": 18,
+                                          "offset": 72
+                                        },
+                                        "end": {
+                                          "line": 4,
+                                          "column": 24,
+                                          "offset": 78
+                                        }
+                                      }
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tagName": "article-back",
+          "properties": {},
+          "children": [
+            {
+              "type": "element",
+              "tagName": "note-list",
+              "properties": {
+                "className": [
+                  "endnotes"
+                ]
+              },
+              "children": [
+                {
+                  "type": "element",
+                  "tagName": "ol",
+                  "properties": {},
+                  "children": [
+                    {
+                      "type": "element",
+                      "tagName": "li",
+                      "properties": {
+                        "id": "note-1"
+                      },
+                      "children": [
+                        {
+                          "type": "element",
+                          "tagName": "sup",
+                          "properties": {},
+                          "children": [
+                            {
+                              "type": "text",
+                              "value": "1"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "value": " "
+                        },
+                        {
+                          "type": "element",
+                          "tagName": "p",
+                          "properties": {},
+                          "children": [
+                            {
+                              "type": "text",
+                              "value": "A footnote in a cell.",
+                              "position": {
+                                "start": {
+                                  "line": 1,
+                                  "column": 1,
+                                  "offset": 0
+                                },
+                                "end": {
+                                  "line": 1,
+                                  "column": 22,
+                                  "offset": 21
+                                }
+                              }
+                            }
+                          ],
+                          "position": {
+                            "start": {
+                              "line": 1,
+                              "column": 1,
+                              "offset": 0
+                            },
+                            "end": {
+                              "line": 1,
+                              "column": 22,
+                              "offset": 21
+                            }
+                          }
+                        },
+                        {
+                          "type": "text",
+                          "value": " "
+                        },
+                        {
+                          "type": "element",
+                          "tagName": "a",
+                          "properties": {
+                            "href": "#noteref-1",
+                            "className": [
+                              "note-backref"
+                            ],
+                            "ariaLabel": "back to text"
+                          },
+                          "children": [
+                            {
+                              "type": "text",
+                              "value": "↩"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "element",
+                      "tagName": "li",
+                      "properties": {
+                        "id": "note-2"
+                      },
+                      "children": [
+                        {
+                          "type": "element",
+                          "tagName": "sup",
+                          "properties": {},
+                          "children": [
+                            {
+                              "type": "text",
+                              "value": "2"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "value": " "
+                        },
+                        {
+                          "type": "element",
+                          "tagName": "p",
+                          "properties": {},
+                          "children": [
+                            {
+                              "type": "text",
+                              "value": "A footnote in a cell.",
+                              "position": {
+                                "start": {
+                                  "line": 1,
+                                  "column": 1,
+                                  "offset": 0
+                                },
+                                "end": {
+                                  "line": 1,
+                                  "column": 22,
+                                  "offset": 21
+                                }
+                              }
+                            }
+                          ],
+                          "position": {
+                            "start": {
+                              "line": 1,
+                              "column": 1,
+                              "offset": 0
+                            },
+                            "end": {
+                              "line": 1,
+                              "column": 22,
+                              "offset": 21
+                            }
+                          }
+                        },
+                        {
+                          "type": "text",
+                          "value": " "
+                        },
+                        {
+                          "type": "element",
+                          "tagName": "a",
+                          "properties": {
+                            "href": "#noteref-2",
+                            "className": [
+                              "note-backref"
+                            ],
+                            "ariaLabel": "back to text"
+                          },
+                          "children": [
+                            {
+                              "type": "text",
+                              "value": "↩"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "position": {
+    "start": {
+      "line": 1,
+      "column": 1,
+      "offset": 0
+    },
+    "end": {
+      "line": 52,
+      "column": 1,
+      "offset": 2215
+    }
+  }
+}

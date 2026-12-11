@@ -267,18 +267,103 @@ mechanism and why `<data>` is excluded.
 |----------------|------|-------------|
 | `inlineMath`   | `remark-math` | `enscribeTag { tagname: '$',  isOpaqueContent: true, contentHandler: 'math' }` |
 | `math`         | `remark-math` | `enscribeTag { tagname: '$$', isOpaqueContent: true, contentHandler: 'math-display' }` |
-| `table`        | `remark-gfm`  | `enscribeTag { tagname: 'table', positional: ['md'], isOpaqueContent: true, contentHandler: 'table' }` |
+| `table`        | `remark-gfm`  | `enscribeTag { tagname: 'table', positional: ['md'], isOpaqueContent: true, contentHandler: 'table', content: <the pipe rows>, _parsedCells: <the cells> }` |
 
-**GFM table serialization:** Tables produced by `remark-gfm` are structured
-mdast subtrees (`tableRow` → `tableCell` → inline children). The
-normalization pass serializes them back to a GFM pipe-table string via
-`gfmTableToPipeString()` and stores that string in the canonical node's
-opaque `content` field, so the table handler's existing `parseMd` path
-re-parses it the same way it would for an authored `<table md | ...>` tag.
-Cells containing inline markup (emphasis, links, inline math) flatten to
-plain text and a `file.message()` warning is emitted; cells with plain text
-only are lossless. Authors who need rich-content cells should write
-`<table md | ...>` directly.
+**Markdown tables: one node, two spellings (#478).** A Markdown pipe table is
+written bare, or inside `<table md>…</table>` when it needs an id, a caption
+or a class. After the gate the two are the same node:
+
+```
+enscribeTag { tagname: 'table', positional: ['md'], isOpaqueContent: true, contentHandler: 'table',
+              content:      '\n' + the pipe rows + '\n',
+              _parsedCells: { headers, rows } }
+```
+
+- `content` is the rows as the author typed them. It is what the serializer
+  behind `enscribe lift` / `lower` writes back (`<table md>` + rows +
+  `</table>`); nothing after the gate parses it again.
+- `_parsedCells` is the cells, read **once** by the Markdown library
+  (`remark-gfm`). It is the carrier the data-format opt-in already uses
+  (§3.5.5): the shared walkers descend it, and the HTML handler and the JATS
+  emitter render from it. `headers` is the header row (`null` when the table
+  has none) and `rows` the body rows. Both are rows of cells of one shape,
+  `{ text }` or `{ inline }`, so the shared walkers (`discover`, `walkReplace`)
+  reach a header cell as they reach a body cell (header row first, the order
+  of the document), and a `<th>` is built the way a `<td>` is.
+
+How each spelling gets there:
+
+- **Bare.** `remark-gfm` read the cells at parse. It does not keep the table's
+  text, so the Enscribe from-markdown extension keeps it on the mdast `table`
+  node as `source` (`parser/from-markdown.js`), the way `remark-math` keeps
+  `value`. The gate's rule copies it into `content`. A `table` node that
+  reaches the gate without `source` came from a parser chain that reads pipe
+  tables without the Enscribe extension; the gate throws.
+- **Tagged.** The gate hands the content string to the document's inner parser
+  (the `processor` that `remarkRecursiveContent` re-parses tag content with; the
+  gate takes it as its `processor` option, and it always reads the Markdown
+  register), lets `remarkRecursiveContent` parse the content of any tags in
+  the cells, and stamps the cells through the same function as the bare
+  table's. The gate does not run itself again on the cells: it normalizes them
+  with its own in-module walk.
+
+So pipe rows have **one reader**, the Markdown library, and what a row means
+does not depend on the spelling:
+
+- In a row every `|` is a column boundary unless it is escaped (`\|`). That
+  includes a tag's own pipe: in a cell a tag is written `<b>x</b>`, as its
+  idiom (`**x**`), or with the pipe escaped (`<b \| x>`). The from-markdown
+  extension un-escapes a tag's source inside a table cell before the grammar
+  reads it, as `mdast-util-gfm-table` does for a code span, so the escaped
+  spelling is the same node as the tag written outside a table.
+- A tagged table must be a GFM table: a header row and a delimiter row.
+- Cells always read inline markup, header cells included. `+parse-text`, `-parse-text`,
+  `parse-columns` and `<config parse-data-tables>` are accepted on
+  `<table md>` and change nothing: §3.5.5 never sees a Markdown table.
+- `-headers` is honoured where the cells are stamped: the first row becomes a
+  body row.
+
+A tagged Markdown table always leaves the gate with `_parsedCells`. When its
+rows could not be read, the cells are empty and a flag says why, so no later
+stage has to know that a table is a Markdown table, or guess why it has no
+cells. The flags ride beside the cells (`_parsedCells.flags`, present only when
+there is one); the HTML handler renders each as one more row, across the table,
+in the shared error-marker look (`<td class="enscribe-table-error" role="alert">`).
+
+Diagnostics, each on both channels (a flag in the document and a located
+`file.message`):
+
+| Condition | In the document | Rule id |
+|---|---|---|
+| A row's cell count differs from the header row's (an unescaped pipe is the usual cause). Every cell is still rendered: the library drops none | the table renders; a flag row names the row | `table:row-cell-count` |
+| The tagged content holds something beside the one table (a prose paragraph, a second table, a `<caption>` child) | the table renders; a flag row says what was not rendered | `table:content-beside-rows` |
+| The library reads no table from the tagged content (no delimiter row, empty content) | a table with no rows of its own and a flag row | `table:no-markdown-table` |
+| `src=` on a Markdown table | a table with no rows of its own and a flag row naming `<include src=…>` | `table:markdown-src` |
+| A `<dataset>` of Markdown rows pulled by `<table src="@id">` (the format word arrives with the dataset, after the gate) | asset resolution's own flag (`__asset-error`), naming `<include src=…>` | `table:markdown-src` |
+
+The flag texts hold no character smart typography would change (no `---`, no
+straight quotes): they are rendered as text.
+
+**Identity is stated for the long form.** `<table md>…</table>` and the bare
+table give the same `content`, the same `_parsedCells`, the same attributes,
+the same eHTML, the same JATS and the same lift output. `form`, `rawArgs` and
+`position` record how the node was spelled and are not part of the comparison,
+as for every other idiom (`*x*` and `<i>x</i>` differ in the same three
+fields). The one-tag form `<table md | …>` is equal on every row the tag layer
+leaves alone. Its content is tag pipe content, so the tag's own rules reach
+the rows first: the tag ends at the first `>`, and its escapes are consumed
+before the table reads the row (`shorthand-syntax.md`, "Opaque content with a
+bare `>` must use the long form"; `escape-rules-spec.md`). The serializer
+writes the long form.
+
+**A header cell is an ordinary cell.** The gate reads the header row with the
+function that reads a body row, so a header cell holds whatever a body cell
+can (emphasis, code, math, a tag, a link, a cross-reference, a footnote) and is
+carried on the same test: `{ text }` when it holds only text, `{ inline }` when
+it holds markup. Nothing is flattened and there is no warning. A footnote in a
+header cell is numbered before one in the body, the order of the document.
+Column alignment is not carried
+([#514](https://github.com/enscribejs/enscribe/issues/514)).
 
 **Drift guards at module load:** The normalize module asserts at load time
 that `getContentHandler('$')`, `getContentHandler('$$')`, and
@@ -294,13 +379,14 @@ and before `enscribeConfigDiscovery` (no structural plugin ever sees an
 
 **Tree walk:** Uses `walkNormalize()` from `core/walkers/walk-normalize.js` — a
 pre-order DFS that replaces matching nodes in place (the whole `table`
-subtree is replaced before its inline children are visited, so cell
-contents are read directly off the original `remark-gfm` nodes during
-serialization).
+subtree is replaced before its inline children are visited, so the table rule
+normalizes the cells it carries itself, with a sub-walk of the same walker).
 
-**Cross-reference:** AUD-20 in `notes/archive/audit-findings-2026-05.md` for
-the Option-A decision rationale (closure recorded in `STATUS.md`
-Milestones); `notes/specs/pipeline.md` §4.0 for the pipeline-level view.
+**Cross-reference:** `notes/specs/pipeline.md` §4.0 for the pipeline-level
+view; `packages/ehtml/elements/table.md` for the author-facing statement.
+(AUD-20 in `notes/archive/audit-findings-2026-05.md` records the first design,
+a re-serialized pipe string, which #280 replaced with carried cells and #478
+completed with the source rows.)
 
 ---
 
@@ -669,17 +755,19 @@ Downstream citation plugins check for its presence before proceeding.
 **Source:** `packages/enscribe/src/interpreter/plugins/table-cell-parse.js`
 **Step:** 5.5 — after `buildCitationIndex`, before `enscribeNotes`.
 
-**What it does:** A data-format table (`<table csv|tsv|json|yaml|md | …>`) holds
+**What it does:** A data-format table (`<table csv|tsv|json|yaml | …>`) holds
 *data*, so its cells are **literal by default**. This plugin is the opt-in that
 parses selected cells as Enscribe inline markup, stamping the parsed inline mdast
 on `node._parsedCells` (#21 / #105). It is a no-op for any table without an
-opt-in, so non-opted documents are byte-identical. (Markdown / GFM pipe tables
-already inline-parse via `remark-gfm` and are untouched; the no-format raw-HTML
-escape-hatch table is §3.5.6's job.)
+opt-in, so non-opted documents are byte-identical. A Markdown table, bare or
+`<table md>`, is not a data format: the gate read its cells with the Markdown
+library (§3.1.5), and this plugin's set of formats is the data formats only, so
+it never sees one. (The no-format raw-HTML escape-hatch table is §3.5.6's job.)
 
 **Opt-in surface** (precedence: per-table attribute > global config > literal
 baseline):
-- `+parse-text` — parse every cell.
+- `+parse-text` — parse every cell. (Header cells are not reached yet: see the
+  limitation under **Output**.)
 - `-parse-text` — force every cell literal (overrides a global default).
 - `parse-columns="a, b"` — parse only the named columns (matched by header name).
 - `<config parse-data-tables=true>` — a doc-wide default; a per-table flag wins.
@@ -702,8 +790,15 @@ literal); a parse / read error leaves the table to the handler (which emits the
 error table). Both render channels — the HTML table handler and the JATS table
 emitter — read `_parsedCells`, so a parsed column parses in both.
 
-**Output:** `node._parsedCells = { headers, rows }`, each cell `{ inline: Node[] }`
-(parsed) or `{ text: string }` (literal); header cells stay literal.
+**Output:** `node._parsedCells = { headers, rows }`. `headers` is the header row
+(`null` when there is none) and `rows` the body rows; every cell in either is
+`{ inline: Node[] }` (parsed) or `{ text: string }` (literal).
+
+**Limitation:** the opt-in reaches body cells only. A data table's header cells
+are always `{ text }`, under `+parse-text` too, so markup in a data table's
+header shows as its source
+([#516](https://github.com/enscribejs/enscribe/issues/516)). `parse-columns`
+names a column by its header text.
 
 ---
 
@@ -1438,10 +1533,14 @@ mdast; optional kwargs `src`, `alt`, `align`, `width`, `type`.
 
 **Source:** `packages/enscribe/src/interpreter/handlers/table.js`
 
-**Input:** `enscribeTag` with `tagname: 'table'`; opaque content (raw data
-string); `positional[0]` = format word.
+**Input:** `enscribeTag` with `tagname: 'table'`; opaque content (a data
+string, or Markdown pipe rows); `positional[0]` = format word.
 
-**Supported formats:** `csv`, `tsv`, `json`, `yaml`, `md` (GFM pipe table).
+**Supported formats:** the data formats `csv`, `tsv`, `json`, `yaml`, which this
+handler parses; and `md`, Markdown pipe rows, which it does not parse: the gate
+read them (§3.1.5) and the handler renders the `_parsedCells` it finds. The
+handler's one format map names each format's kind; its keys are the host's
+accept-set.
 
 **Process:**
 1. If no format word: raw HTML pass-through
@@ -1451,14 +1550,12 @@ string); `positional[0]` = format word.
 3. Parse the data with the format-specific parser. Returns `{ headers, rows }`.
    `csv` and `tsv` share one RFC-4180-aware parser (quoted fields may contain
    the delimiter and doubled `""` quotes), parameterized by delimiter (`,` for
-   csv, a tab for tsv); they do not parse differently. The `md` parser splits a
-   row into cells on the column-separator `|`, but a `|` that is escaped (`\|`)
-   OR that sits INSIDE an enscribe tag span (`<note | footnote>`, `<i | em>`,
-   `<# title #>`) is NOT a separator (#283): an enscribe tag carries its own pipe,
-   so a pipe-form tag survives in an opted-in (`+parse-text`) cell without the
-   author hand-escaping it. Tag spans are tracked row-locally (`<` followed by a
-   tag-name char or sigil opens, the matching `>` closes); a bare `<` that is not
-   a tag (`a < b`) does not open a span, so a real column `|` still splits.
+   csv, a tab for tsv); they do not parse differently. There is no `md`
+   parser here and no Markdown branch: a Markdown table always arrives carrying
+   `_parsedCells` (§3.1.5), and the handler renders what a node carries before
+   it looks at the format. (#283 once made this handler's own row splitter
+   skip a tag's pipe; with one reader that rule is gone, and a tag's pipe in a
+   cell is escaped or the tag is written in its long form, §3.1.5.)
 4. `hasHeaders` determined by `readBoolKwarg(node, 'headers', null, null, true)`
    (default: first row is headers).
 5. Build `<table>` with optional `<caption>` (from `kwargs.caption` and/or
@@ -1957,7 +2054,7 @@ packages/enscribe/src/interpreter/
   handlers/
     math.js                     mathHandler (KaTeX rendering)
     figure.js                   figureHandler
-    table.js                    tableHandler (CSV/TSV/JSON/YAML/MD)
+    table.js                    tableHandler (CSV/TSV/JSON/YAML data; Markdown rows arrive already read)
     diagram.js                  diagramHandler (delegates to the engine by positional[0])
     svg.js                      svgHandler
     frame.js                    frameHandler

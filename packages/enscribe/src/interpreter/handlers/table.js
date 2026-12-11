@@ -1,12 +1,15 @@
 // Table handler — renders <table format | data> tags.
 //
 // Dispatch order:
-//   1. node.positional[0] determines the input format (csv, tsv, json, yaml, md).
-//   2. node.content is the raw data string (never recursively-parsed because
-//      `LANGUAGES` maps 'table' to 'table', not 'default').
-//   3. node.kwargs.src is an optional path to an external file; when present,
-//      the file is read and its text used as the data source instead of content.
-//   4. Parsed data is rendered to a hast <table> element.
+//   1. node.positional[0] is the format word: a data format (csv, tsv, json, yaml),
+//      which this handler parses, or `md`, Markdown pipe rows, which the gate has
+//      already read (the handler renders the `_parsedCells` it finds on the node).
+//   2. For a data format, node.content is the raw data string (the parser leaves a
+//      table's content opaque: `LANGUAGES` maps 'table' to 'table', not 'default').
+//   3. For a data format, node.kwargs.src is an optional path to an external file;
+//      when present, the file is read and its text used instead of content. (A
+//      Markdown table takes no src=: the gate flags one that names it.)
+//   4. Parsed data — or the cells a table carries — is rendered to a hast <table>.
 //
 // Numbering: node.computedNumber and node.registryType are set by the
 // numbering plugin (runs before this handler). When computedNumber is not null,
@@ -153,79 +156,6 @@ function parseYaml(text, { hasHeaders }) {
     return splitHeadersRows(allRows, hasHeaders);
   }
   throw new Error('YAML table data must be a sequence of mappings or sequence of sequences');
-}
-
-/**
- * Parse a Markdown pipe table into {headers, rows}.
- * Supports standard GFM pipe syntax:
- *   | h1 | h2 |
- *   |----|----|
- *   | r1 | r2 |
- * The separator row (|---|---| or |:---|---:|) is detected and skipped.
- * Cells are trimmed.
- *
- * @param {string} text
- * @param {object} opts
- * @returns {{ headers: string[]|null, rows: string[][] }}
- */
-function parseMd(text, { hasHeaders }) {
-  const lines = text
-    .trim()
-    .split('\n')
-    .map(l => l.trim())
-    .filter(l => l.startsWith('|') && l !== '');
-
-  // Filter out separator lines (cells consist only of dashes and colons)
-  const isSeparatorLine = l =>
-    l
-      .split('|')
-      .filter(cell => cell.trim() !== '')
-      .every(cell => /^:?-+:?$/.test(cell.trim()));
-
-  const dataLines = lines.filter(l => !isSeparatorLine(l));
-
-  const allRows = dataLines.map(line => {
-    // Remove leading and trailing `|`, then split into cells on the column-
-    // separator `|`. GFM pipe tables use `\|` for a literal pipe in a cell.
-    const inner = line.replace(/^\|/, '').replace(/(?<!\\)\|$/, '');
-    return splitMdRow(inner);
-  });
-
-  return splitHeadersRows(allRows, hasHeaders);
-}
-
-/**
- * Split a Markdown table row's inner text into trimmed cells on the column-
- * separator `|`. A `|` is a separator UNLESS it is escaped (`\|` → a literal
- * pipe) OR it sits INSIDE an enscribe tag span (#283): an enscribe tag carries
- * its own pipe (`<note | footnote>`, `<i | em>`, `<# title #>`), and that pipe
- * must NOT be eaten as a column boundary — otherwise a `+parse-text` cell with a
- * pipe-form tag is split mid-tag and the tag is lost (escaped to `&#x3C;note`).
- * Authors no longer have to hand-escape the pipe of a tag inside a cell.
- *
- * Tag nesting is tracked locally: `<` opens a tag span when it begins a tag (it
- * is followed by a tag-name char or a sigil), and the matching `>` closes it; a
- * `|` only separates cells at depth 0. This is a row-local heuristic, not a full
- * parse — a bare `<` that is NOT a tag (`a < b`) is followed by whitespace, so it
- * does not open a span and the column pipe still splits.
- *
- * @param {string} inner - the row text with leading/trailing `|` already removed
- * @returns {string[]} trimmed cell strings (with `\|` unescaped to `|`)
- */
-function splitMdRow(inner) {
-  const cells = [];
-  let cur = '';
-  let depth = 0;
-  for (let i = 0; i < inner.length; i++) {
-    const ch = inner[i];
-    if (ch === '\\' && inner[i + 1] === '|') { cur += '|'; i++; continue; } // \| → literal pipe
-    if (ch === '<' && /[A-Za-z#$`/]/.test(inner[i + 1] ?? '')) { depth++; cur += ch; continue; } // tag opens
-    if (ch === '>' && depth > 0) { depth--; cur += ch; continue; }          // tag closes
-    if (ch === '|' && depth === 0) { cells.push(cur.trim()); cur = ''; continue; } // column separator
-    cur += ch;
-  }
-  cells.push(cur.trim());
-  return cells;
 }
 
 // ─── CSV helpers ─────────────────────────────────────────────────────────────
@@ -418,70 +348,134 @@ function makeErrorTable(errorMsg, id) {
   };
 }
 
-// ─── Format dispatch table = the host's accept-set ─────────────────────────────
+// ─── The format map = the host's accept-set ────────────────────────────────────
 //
 // The `table` host's accepted formats (the format words the leading positional
-// may name) are exactly the keys of this parser map. Lifted to module scope (it
-// was a per-call local) so `TABLE_FORMATS` derives from it — the table handler
-// is the single source of truth for its accept-set (DESIGN.md §"The two axes:
-// host and language"; format-words.md §"The accept-set lives in the host"). The
+// may name) are exactly the keys of this map — the table handler is the single
+// source of truth for its accept-set (DESIGN.md §"The two axes: host and
+// language"; format-words.md §"The accept-set lives in the host"). The
 // host-accept-set lookup (interpreter/lib/host-accept-sets.js) consults
-// `TABLE_FORMATS`; this slice does not change how the handler dispatches.
-const TABLE_PARSERS = { csv: parseCsv, tsv: parseTsv, json: parseJson, yaml: parseYaml, md: parseMd };
+// `TABLE_FORMATS`.
+//
+// Each entry says which KIND of rows its format word names (table.md: cell
+// reading is "keyed to the table's kind"):
+//   data      The content is data. `parse` turns it into string cells, which are
+//             literal unless the author opts in (plugins/table-cell-parse.js).
+//   markdown  The content is Markdown pipe rows. They have one reader, the
+//             Markdown library: the gate hands them to it and carries the cells
+//             on the node (plugins/normalize-to-canonical.js). So this handler
+//             has no parser for them; it renders the cells it is handed.
+
+/** The format word of Markdown pipe rows: what a bare pipe table is, and what `<table md>` names. */
+export const MARKDOWN_TABLE_FORMAT = 'md';
+
+const TABLE_LANGUAGES = {
+  csv: { rows: 'data', parse: parseCsv },
+  tsv: { rows: 'data', parse: parseTsv },
+  json: { rows: 'data', parse: parseJson },
+  yaml: { rows: 'data', parse: parseYaml },
+  [MARKDOWN_TABLE_FORMAT]: { rows: 'markdown' },
+};
 
 /** The `table` host's accept-set: the format words its content may declare. */
-export const TABLE_FORMATS = Object.freeze(Object.keys(TABLE_PARSERS));
+export const TABLE_FORMATS = Object.freeze(Object.keys(TABLE_LANGUAGES));
+
+/** The data formats: the ones this handler parses, and the cell-parse opt-in applies to. */
+export const DATA_TABLE_FORMATS = Object.freeze(
+  TABLE_FORMATS.filter((format) => TABLE_LANGUAGES[format].rows === 'data'),
+);
+
+/** Does this format word name Markdown pipe rows? (An absent or unknown word does not.) */
+export function isMarkdownTableFormat(format) {
+  return TABLE_LANGUAGES[format]?.rows === 'markdown';
+}
 
 /**
  * Parse data-table text in a given format into {headers, rows} of string cells.
  * The single dispatch over the format → parser map, shared so the table-cell-parse
  * plugin (#21) parses identically to this handler. Throws on an unknown format.
  *
- * @param {string} format - a TABLE_FORMATS member
+ * @param {string} format - a DATA_TABLE_FORMATS member
  * @param {string} rawData
  * @param {{hasHeaders: boolean}} opts
  * @returns {{ headers: string[]|null, rows: any[][] }}
  */
 export function parseTableData(format, rawData, { hasHeaders }) {
-  const parserFn = TABLE_PARSERS[format];
+  const parserFn = TABLE_LANGUAGES[format]?.parse;
   if (!parserFn) throw new Error(`unknown format "${format}"`);
   return parserFn(rawData, { hasHeaders });
 }
 
 // ─── #21: parsed-cell rendering ────────────────────────────────────────────
 //
-// When the table-cell-parse plugin has opted cells into Enscribe inline markup,
-// it stamps `node._parsedCells = { headers, rows }`, where each body cell is
-// either a literal `{ text }` or a parsed `{ inline: <canonical inline mdast> }`
-// (already resolved — refs/cites resolved by the resolution plugins, which the
-// shared walkers route through the stamped cell arrays). The header row stays
-// literal (column names). This builder renders that structure; the literal path
+// A table that carries its cells (`node._parsedCells = { headers, rows }`): a Markdown
+// table, whose rows the gate read (#478), or a data table whose cells the
+// table-cell-parse plugin opted into Enscribe inline markup (#21). Every cell, in the
+// header row as in a body row, is either a literal `{ text }` or a parsed
+// `{ inline: <canonical inline mdast> }` (already resolved — refs/cites resolved by the
+// resolution plugins, which the shared walkers route through the carried cell arrays).
+// This builder renders that structure, a `<th>` the way a `<td>`; the literal path
 // (buildTableBodyHast) is untouched, so non-opted tables are byte-identical.
 
-function makeParsedCell(state, node, cell) {
+function makeParsedCell(state, node, cell, tagName) {
   const children = Array.isArray(cell?.inline)
     ? convertChildren(state, node, cell.inline)
     : [makeTextNode(cell?.text ?? '')];
-  return { type: 'element', tagName: 'td', properties: {}, children };
+  return { type: 'element', tagName, properties: {}, children };
+}
+
+function makeParsedRow(state, node, cells, tagName) {
+  return {
+    type: 'element',
+    tagName: 'tr',
+    properties: {},
+    children: cells.map((cell) => makeParsedCell(state, node, cell, tagName)),
+  };
 }
 
 function buildTableBodyFromParsedCells(state, node, parsedCells) {
   const children = [];
-  if (parsedCells.headers) children.push(makeThead(parsedCells.headers));
-  if (parsedCells.rows.length > 0) {
+  if (parsedCells.headers) {
+    children.push({
+      type: 'element',
+      tagName: 'thead',
+      properties: {},
+      children: [makeParsedRow(state, node, parsedCells.headers, 'th')],
+    });
+  }
+  const flags = parsedCells.flags ?? [];
+  if (parsedCells.rows.length > 0 || flags.length > 0) {
+    const columns = Math.max(parsedCells.headers?.length ?? 0, ...parsedCells.rows.map((row) => row.length), 1);
     children.push({
       type: 'element',
       tagName: 'tbody',
       properties: {},
-      children: parsedCells.rows.map((row) => ({
-        type: 'element',
-        tagName: 'tr',
-        properties: {},
-        children: row.map((cell) => makeParsedCell(state, node, cell)),
-      })),
+      children: [
+        ...parsedCells.rows.map((row) => makeParsedRow(state, node, row, 'td')),
+        ...flags.map((message) => makeFlagRow(message, columns)),
+      ],
     });
   }
   return children;
+}
+
+// A flag row: the in-document half of a diagnostic on a table that still renders (the other
+// half is the warning on the message stream, raised where the cells were read). The table's
+// own rows are untouched; the flag is one more row, across the table, at its end. It wears
+// the shared error-marker look (default.css: `[role="alert"][class*="enscribe-"][class*="-error"]`),
+// so it adds no CSS rule.
+function makeFlagRow(message, columns) {
+  return {
+    type: 'element',
+    tagName: 'tr',
+    properties: {},
+    children: [{
+      type: 'element',
+      tagName: 'td',
+      properties: { className: ['enscribe-table-error'], role: 'alert', ...(columns > 1 ? { colSpan: columns } : {}) },
+      children: [makeTextNode(`⚠ ${message}`)],
+    }],
+  };
 }
 
 // ─── #106: complex (HTML-layout) table rendering ────────────────────────────
@@ -537,15 +531,23 @@ function buildHtmlTableBodyHast(state, node, grid) {
   return children;
 }
 
+// A Markdown table's rows are written in the document. They are document content, not data,
+// so they are not loaded: `src=` (a file, or a stored <dataset>) takes a data format (#478).
+// This is what the document and the message stream say when one names a `src=` anyway (the
+// gate says it for `<table md src=…>`; asset resolution says it for a dataset of Markdown rows).
+export const MARKDOWN_TABLE_SRC =
+  `a Markdown table's rows are written in the document — src= takes a data format (${DATA_TABLE_FORMATS.join(', ')}); ` +
+  'to keep Markdown rows in a file, use <include src=…>';
+
 // ─── Main handler ─────────────────────────────────────────────────────────────
 
 /**
  * Table handler. Called by the interpret-plugin dispatcher when
  * interpreter_strategy === 'handler' and handler_module === './handlers/table.js'.
  *
- * @param {object} _state    - mdast-util-to-hast state (unused — data formats
- *                             produce structured output directly without child
- *                             mdast conversion)
+ * @param {object} state     - mdast-util-to-hast state. Used to convert the inline
+ *                             nodes of a carried cell (`_parsedCells`, `_htmlTable`);
+ *                             a literal data table builds its output without it
  * @param {object} node      - enscribeTag with tagname 'table'
  * @param {object} _vocab    - vocabulary entry (unused — handler builds the
  *                             full element directly)
@@ -601,10 +603,13 @@ export function tableHandler(state, node, _vocab, options) {
     };
   }
 
-  // #21: opted-in cells. The table-cell-parse plugin parsed the data and the
-  // opted-in cells already (so refs/cites in cells could resolve in the mdast
-  // phase); render straight from the stamped structure. Literal-cell tables are
-  // never stamped, so they fall through to the parse path below unchanged.
+  // Carried cells. Either the gate read a Markdown table's rows (#280, #478), or the
+  // table-cell-parse plugin parsed a data table's opted-in cells (#21) — in both
+  // cases before the resolution passes, so refs/cites in cells could resolve in the
+  // mdast phase. Render straight from the carried structure. A Markdown table ALWAYS
+  // arrives this way (one the gate could not read carries no rows and a flag that says
+  // why), so nothing below this branch concerns Markdown rows. Literal-cell data tables
+  // are never stamped, so they fall through to the parse path below unchanged.
   if (node._parsedCells) {
     return renderFrameable({
       kind: 'table',
@@ -651,9 +656,9 @@ export function tableHandler(state, node, _vocab, options) {
     rawData = typeof node.content === 'string' ? node.content : '';
   }
 
-  // Parse data according to format (TABLE_PARSERS is the module-scope dispatch
-  // table; its keys are the host's accept-set, exported as TABLE_FORMATS).
-  const parserFn = TABLE_PARSERS[format];
+  // Parse data according to format (TABLE_LANGUAGES is the module-scope format
+  // map; its keys are the host's accept-set, exported as TABLE_FORMATS).
+  const parserFn = TABLE_LANGUAGES[format]?.parse;
   if (!parserFn) {
     return makeErrorTable(`unknown format "${format}"`, id);
   }

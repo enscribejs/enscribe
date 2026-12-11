@@ -1,0 +1,51 @@
+<meta type=article>
+  <title | A Markdown table in two spellings>
+  <author | Test Author>
+</meta>
+
+<section #sec:two-spellings | The same rows, bare and tagged>
+
+A Markdown pipe table is one node, however it is written. The rows below are written twice:
+bare, and inside the tag, which adds an id and a caption. The Markdown library reads both, so
+every cell reads the same way in both tables.
+
+| Construct           | Example                                |
+| ------------------- | -------------------------------------- |
+| Emphasis            | *stressed* and **strong**              |
+| Inline code         | `f(x)`                                 |
+| Inline math         | $E = mc^2$                             |
+| Reference           | see <ref @sec:two-spellings>           |
+| A tag, long form    | <b>bold</b>                            |
+| A tag, escaped pipe | <i \| italic>                          |
+| A literal pipe      | a \| b                                 |
+| A footnote          | text<note>A footnote in a cell.</note> |
+
+<table #tab:tagged md caption="The same rows, tagged">
+| Construct           | Example                                |
+| ------------------- | -------------------------------------- |
+| Emphasis            | *stressed* and **strong**              |
+| Inline code         | `f(x)`                                 |
+| Inline math         | $E = mc^2$                             |
+| Reference           | see <ref @sec:two-spellings>           |
+| A tag, long form    | <b>bold</b>                            |
+| A tag, escaped pipe | <i \| italic>                          |
+| A literal pipe      | a \| b                                 |
+| A footnote          | text<note>A footnote in a cell.</note> |
+</table>
+
+<section | The parse flags change nothing>
+
+A Markdown table always reads its cells. The flags that opt a data table in or out are accepted
+on the tag and have no effect:
+
+<table md -parse-text caption="With -parse-text">
+| Flag        | Cell     |
+| ----------- | -------- |
+| -parse-text | *italic* |
+</table>
+
+<table md +parse-text caption="With +parse-text">
+| Flag        | Cell     |
+| ----------- | -------- |
+| +parse-text | *italic* |
+</table>

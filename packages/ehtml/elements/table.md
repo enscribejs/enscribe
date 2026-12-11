@@ -17,9 +17,11 @@ enscribe_attributes:
     - name: format
       values: [csv, tsv, json, yaml, md]
       notes: |
-        Format of inline pipe content. When absent, content is treated as
-        raw HTML pass-through (escape-hatch form). Required for all
-        data-driven forms.
+        The format word names the language the rows are written in. `md` is a
+        Markdown pipe table: `<table md>…</table>` is the tagged spelling of the
+        bare pipe table, and the two are one node. `csv`, `tsv`, `json` and
+        `yaml` are data formats. When absent, content is treated as raw HTML
+        pass-through (escape-hatch form).
   booleans:
     headers:
       handled_by: handler
@@ -40,8 +42,9 @@ enscribe_attributes:
         #21: whether ALL cells of a DATA-format table parse as Enscribe inline
         markup. Default false (data-format cells are literal — the safe baseline).
         +parse-text parses every cell; -parse-text forces literal, overriding a
-        document-wide <config parse-data-tables=true> default. Markdown/pipe
-        tables always parse and ignore this. Resolved by the table-cell-parse
+        document-wide <config parse-data-tables=true> default. A Markdown table
+        (a bare pipe table, or <table md>) always parses its cells and ignores
+        this, +parse-text and -parse-text alike. Resolved by the table-cell-parse
         plugin (precedence: this attribute > config default > literal baseline).
   kwargs:
     parse-columns:
@@ -67,7 +70,10 @@ enscribe_attributes:
         as a grid (the dataset's format hint applies when the table names no
         format word). The opaque bytes go straight from the store to the table
         parser. An unresolved/wrong-kind @id is a visible asset-error (never a
-        silently-empty table).
+        silently-empty table). `src` takes a data format. A Markdown table's rows
+        are written in the document, so `<table md src=…>` and a `<dataset>` of
+        Markdown rows are flagged in the document and warned about; to keep
+        Markdown rows in a file, use `<include src=…>`.
     type:
       maps_to: data-table-type
       values: [data, layout, comparison, schedule, results, other]
@@ -75,8 +81,12 @@ enscribe_attributes:
         Optional semantic classification. Affects styling and JATS export.
 content:
   notes: |
-    When a format positional is present (csv, tsv, json, yaml, md), pipe
-    content is an opaque data string parsed by the corresponding parser.
+    When the format is a data format (csv, tsv, json, yaml), the content is an
+    opaque data string parsed by that format's parser. When the format is `md`,
+    the content is Markdown pipe rows, read by the same Markdown library that
+    reads a bare pipe table: after normalization the bare table and
+    `<table md>…</table>` are one node, holding the rows as its content and
+    the cells as that library read them.
     When no format is present, content is treated as raw HTML (escape-hatch).
     The long-form structural path (<table>...<tr>...</table>) is handled by
     the same handler with recursive cell content; this path is partially
@@ -104,6 +114,21 @@ shorthand_examples:
     notes: |
       Plain markdown table syntax (via remark-gfm). The most common
       authoring path for simple tables. No explicit enscribe tags needed.
+      Every cell reads inline markup, and a header cell is a cell like any
+      other: a column heading can hold emphasis, code or math.
+  - source: |
+      <table #prices md caption="Prices">
+      | Name | Price |
+      |------|-------|
+      | foo  | *1*   |
+      | bar  | `2`   |
+      </table>
+    ehtml: '<table id="prices"><caption><table-label>Table 1.</table-label> Prices</caption><thead><tr><th>Name</th><th>Price</th></tr></thead><tbody><tr><td>foo</td><td><i>1</i></td></tr><tr><td>bar</td><td><code>2</code></td></tr></tbody></table>'
+    notes: |
+      A Markdown table that needs an id or a caption: the same pipe rows inside
+      `<table md>…</table>`. It is the same node as the bare table above, so the
+      cells, header cells included, read inline markup the same way. Write the
+      long form shown here.
   - source: |
       <csv | name,price
       foo,1
@@ -160,6 +185,19 @@ The element is HTML-native and matches HTML5's semantic intent. Most authors wil
 ```
 
 Simple, readable in source, handles most tables in academic writing. The pipe-and-dash syntax produces a complete table including header row.
+
+**A Markdown table with an id or a caption.** A bare table cannot carry attributes. Put the same rows inside `<table md>…</table>`:
+
+```
+<table #tab:prices md caption="Prices">
+| Name | Price |
+|------|-------|
+| foo  | 1     |
+| bar  | 2     |
+</table>
+```
+
+The rows read exactly as they do bare: the same Markdown library reads them, and after normalization the two spellings are one node. So the cells read inline markup (header cells too), the header row and the delimiter row are required, and `enscribe lift` writes a bare table in this form. Write the long form shown here. The one-tag form `<table md | …>` reads the same rows the same way *except* where the tag's own rules reach them first: the tag ends at the first `>` in a cell, and the tag's escapes apply before the table's (a literal pipe in a cell is `\\|` there, not `\|`). This is the boundary of the short form for every tag whose content is not prose (see `notes/specs/shorthand-syntax.md`, "Opaque content with a bare `>` must use the long form").
 
 **CSV (or TSV).** The `<csv>` / `<tsv>` shorthands lower to `<table csv>` / `<table tsv>` and render today:
 
@@ -260,8 +298,12 @@ The classification mostly affects styling and JATS export.
 Whether a cell parses as Enscribe inline markup is keyed to the table's **kind**,
 with explicit opt-in to override:
 
-- **Markdown / pipe tables** (`| a | b |`) — cells **always parse** as inline
-  markup (standard remark behavior). Unchanged.
+- **Markdown tables** — a bare pipe table (`| a | b |`) or the same rows in
+  `<table md>…</table>` — cells **always parse** as inline markup, in both
+  spellings. A header cell is an ordinary cell and parses the same way, so a
+  column heading can hold emphasis, code or math (`| $Z_{I,1}$ |`).
+  `+parse-text`, `-parse-text`, `parse-columns` and the
+  document-wide default below are accepted on `<table md>` and change nothing.
 - **Data-format tables** (`<table csv>`, `<table json>`, …) — cells are
   **literal by default**, because data-format tables usually hold data that
   markup interpretation would mangle. Parsing is opt-in:
@@ -276,6 +318,15 @@ with explicit opt-in to override:
 
 **Precedence:** per-table attribute (`+`/`-parse-text`, `parse-columns`) > the
 global `<config>` default > the kind baseline (markdown = parse, data = literal).
+
+**Pipes in a Markdown table row.** In a row, every `|` is a column boundary
+unless it is escaped as `\|`. This is Markdown's own rule and it holds in both
+spellings; it already binds a code span (`` `p|q` `` is two cells, `` `p\|q` ``
+is one). It binds an Enscribe tag too: a tag that carries its own pipe is
+written in a cell as `<b>x</b>`, as its Markdown idiom (`**x**`), or with the
+pipe escaped (`<b \| x>`). An unescaped `<b | x>` in a cell is split into two
+cells. A row whose cell count differs from the header row's is flagged in the
+table and warned about, so a split of this kind is never silent.
 
 **What "parse" means.** A cell is **phrasing content** — emphasis, strong,
 `<a URL | text>` links, cross-references, citations, footnotes (`<note>`), inline

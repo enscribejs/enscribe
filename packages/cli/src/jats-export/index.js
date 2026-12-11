@@ -1229,9 +1229,13 @@ function emitTableWrapJats(node, indent) {
  *   - `<table>` (no format) — escape-hatch raw HTML; emit as comment
  *     placeholder (raw HTML in JATS isn't portable across consumers)
  *
- * Unsupported formats (json / yaml / md) — out of scope for slice 5c;
+ * Unsupported formats (json / yaml) — out of scope for slice 5c;
  * emit comment placeholder. Those formats are less common in
  * publishing pipelines; CSV/TSV is the 80% case for tabular data.
+ *
+ * A Markdown table (bare, or `<table md>`) is not parsed here at all: the gate read
+ * its rows and carries the cells (#478), so it exports through `_parsedCells` below,
+ * the same way in both spellings.
  */
 function emitTableInner(node, indent) {
   const pad = ' '.repeat(indent);
@@ -1242,7 +1246,8 @@ function emitTableInner(node, indent) {
   // from the stamped structure so a parsed column parses in JATS as well as HTML:
   // literal cells stay escaped text, parsed cells emit inline JATS (<xref>,
   // <ext-link>, <inline-formula>, …) via the shared emitInlines. Works for every
-  // format the plugin parsed (incl. json/yaml), not just csv/tsv.
+  // format the plugin parsed (incl. json/yaml), not just csv/tsv. A Markdown table
+  // always arrives here with its cells: the gate carried them (#280, #478).
   if (node._parsedCells) {
     return emitParsedCellsTable(node._parsedCells, indent);
   }
@@ -1268,7 +1273,8 @@ function emitTableInner(node, indent) {
   const parsers = { csv: parseCsv, tsv: parseTsv };
   const parserFn = parsers[format];
   if (!parserFn) {
-    // json / yaml / md not yet handled in JATS path; emit placeholder.
+    // json / yaml not yet handled in JATS path; emit placeholder. (So is a Markdown
+    // table that carries no cells: one whose content held no table, or that named a src=.)
     return `${pad}<table>\n${pad}  <!-- unsupported table format for JATS export: ${escapeXmlText(format)} -->\n${pad}</table>\n`;
   }
 
@@ -1305,12 +1311,25 @@ function emitTableInner(node, indent) {
 }
 
 /**
- * #21: emit the inner `<table>` from the table-cell-parse plugin's
- * `_parsedCells` stamp. Header cells and literal body cells are escaped text
- * (byte-identical to the literal path's `<td>${escapeXmlText(cell)}</td>`); parsed
- * body cells (`{ inline }`) emit inline JATS via the shared `emitInlines`, so a
- * link is an `<ext-link>`, a resolved cross-ref an `<xref>`, inline math an
- * `<inline-formula>`, etc. — the same semantic content the HTML channel renders.
+ * The content of a carried table cell, in either carrier (`_parsedCells`, `_htmlTable`):
+ * a parsed cell (`{ inline }`) emits inline JATS via the shared `emitInlines`; a literal
+ * cell (`{ text }`) is escaped text.
+ */
+function cellContentXml(cell) {
+  return Array.isArray(cell?.inline)
+    ? emitInlines(cell.inline)
+    : escapeXmlText(String(cell?.text ?? ''));
+}
+
+/**
+ * #21, #478: emit the inner `<table>` from the cells the table carries
+ * (`_parsedCells`: the gate's, for a Markdown table; the table-cell-parse plugin's,
+ * for a data table that opted in). A cell is the same thing in the header row and
+ * in a body row. A literal cell (`{ text }`) is escaped text (byte-identical to the
+ * literal path's `<td>${escapeXmlText(cell)}</td>`); a parsed cell (`{ inline }`)
+ * emits inline JATS via the shared `emitInlines`, so a link is an `<ext-link>`, a
+ * resolved cross-ref an `<xref>`, inline math an `<inline-formula>`, etc. — the
+ * same semantic content the HTML channel renders.
  */
 function emitParsedCellsTable(parsedCells, indent) {
   const pad = ' '.repeat(indent);
@@ -1318,7 +1337,7 @@ function emitParsedCellsTable(parsedCells, indent) {
   if (parsedCells.headers) {
     out += `${pad}  <thead>\n${pad}    <tr>\n`;
     for (const cell of parsedCells.headers) {
-      out += `${pad}      <th>${escapeXmlText(String(cell))}</th>\n`;
+      out += `${pad}      <th>${cellContentXml(cell)}</th>\n`;
     }
     out += `${pad}    </tr>\n${pad}  </thead>\n`;
   }
@@ -1327,10 +1346,7 @@ function emitParsedCellsTable(parsedCells, indent) {
     for (const row of parsedCells.rows) {
       out += `${pad}    <tr>\n`;
       for (const cell of row) {
-        const content = Array.isArray(cell?.inline)
-          ? emitInlines(cell.inline)
-          : escapeXmlText(String(cell?.text ?? ''));
-        out += `${pad}      <td>${content}</td>\n`;
+        out += `${pad}      <td>${cellContentXml(cell)}</td>\n`;
       }
       out += `${pad}    </tr>\n`;
     }
@@ -1357,10 +1373,7 @@ function emitHtmlTableGrid(grid, indent) {
     if (cell.colspan) attrs += ` colspan="${escapeXmlAttr(String(cell.colspan))}"`;
     if (cell.rowspan) attrs += ` rowspan="${escapeXmlAttr(String(cell.rowspan))}"`;
     if (cell.align) attrs += ` align="${escapeXmlAttr(String(cell.align))}"`;
-    const content = Array.isArray(cell.inline)
-      ? emitInlines(cell.inline)
-      : escapeXmlText(String(cell?.text ?? ''));
-    return `${pad}      <${tag}${attrs}>${content}</${tag}>\n`;
+    return `${pad}      <${tag}${attrs}>${cellContentXml(cell)}</${tag}>\n`;
   };
 
   let out = `${pad}<table>\n`;

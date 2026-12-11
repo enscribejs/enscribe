@@ -188,7 +188,7 @@ import { resolvePageSlugLinksInTree } from '../master-document/cross-page-links.
 // @enscribejs/cli can replicate the HTML pipeline's
 // thead/tbody/tr/th/td emission inside <table-wrap>. Same re-export
 // pattern as fillNumbering (slice 5b).
-import { parseCsv, parseTsv } from './handlers/table.js';
+import { parseCsv, parseTsv, isMarkdownTableFormat } from './handlers/table.js';
 // Render-quality bug-fix arc, JATS analog of slice B (2026-05-29):
 // re-export the scoped-number formatter so @enscribejs/cli derives
 // its <label> display numbers through the same helper the HTML render
@@ -249,7 +249,7 @@ import { BOOK_NAV_NOLEFT_CSS, BOOK_NAV_DEPTH_CSS, BOOK_FLOAT_CSS, COMBINED_NAV_C
 
 export { detectStrictMode, buildStrictOffProcessor } from './lib/strict-mode.js';   // #460: registers-off assembly
 export { enscribeDocTypeResolve } from './plugins/doc-type.js';
-export { enscribeNormalizeToCanonical, enscribeNormalizeMarkdown, enscribeConfigDiscovery, enscribeArticleStructuring, enscribeBookStructuring, enscribeWebsiteStructuring, enscribeSectionNesting, enscribeListStructuring, enscribeNotes, enscribeNotePlacement, enscribeLibraryLoad, buildCitationIndex, enscribeNumbering, fillNumbering, numberSections, enscribeRefResolution, enscribeCiteResolution, enscribeBibliography, enscribeTagHandler, createEnscribeTagHandler, parseCsv, parseTsv, formatScopedNumber };
+export { enscribeNormalizeToCanonical, enscribeNormalizeMarkdown, enscribeConfigDiscovery, enscribeArticleStructuring, enscribeBookStructuring, enscribeWebsiteStructuring, enscribeSectionNesting, enscribeListStructuring, enscribeNotes, enscribeNotePlacement, enscribeLibraryLoad, buildCitationIndex, enscribeNumbering, fillNumbering, numberSections, enscribeRefResolution, enscribeCiteResolution, enscribeBibliography, enscribeTagHandler, createEnscribeTagHandler, parseCsv, parseTsv, isMarkdownTableFormat, formatScopedNumber };
 
 // ─── KaTeX CSS ────────────────────────────────────────────────────────────────
 
@@ -704,7 +704,9 @@ export function enscribeInterpreter(options = {}) {
   // to article). The gate's book-context detection and the structuring plugins read the
   // resolved value rather than re-reading <meta type> ad-hoc (Slice A).
   this.use(enscribeDocTypeResolve);
-  this.use(enscribeNormalizeToCanonical);
+  // The gate is handed the inner parser (#478): it reads the rows of a tagged Markdown table,
+  // `<table md>…</table>`, with the same parser that reads a bare pipe table in tag content.
+  this.use(enscribeNormalizeToCanonical, { processor: innerProcessor });
 
   // 2–4. Structural transformation.
   this.use(enscribeConfigDiscovery);
@@ -1343,7 +1345,8 @@ export function liftToCanonicalMdast(source) {
   const { mode, reparsedTree } = applyStrictModeReparse(tree, source, undefined, sigilProcessor, canonicalProcessor);
 
   let outerTree = tree;
-  let inner = onInner();
+  const registersOn = onInner();
+  let inner = registersOn;
   if (reparsedTree) {
     outerTree = reparsedTree;
     inner = buildStrictOffProcessor(mode);
@@ -1354,7 +1357,9 @@ export function liftToCanonicalMdast(source) {
     // book-context-gated book-part shorthand expansion fires for book documents — the
     // gate reads file.data.docType, which only enscribeDocTypeResolve populates.
     .use(enscribeDocTypeResolve)
-    .use(enscribeNormalizeToCanonical)
+    // The gate reads a tagged Markdown table's rows with the registers-on parser (#478),
+    // as the render pipeline's gate does.
+    .use(enscribeNormalizeToCanonical, { processor: registersOn })
     // Lower `<list>` (and its open markers) to a mdast list so the serializer sees
     // the canonical list shape — and so lift is idempotent (re-parsing the emitted
     // `<list>` / `<li>` lowers to the same list).

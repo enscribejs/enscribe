@@ -1,10 +1,13 @@
 // Data-table cell parsing (#21).
 //
 // Table cells can carry Enscribe inline markup, but data-format tables
-// (<table csv|tsv|json|yaml|md | …>) hold *data*, so the safe default is
+// (<table csv|tsv|json|yaml | …>) hold *data*, so the safe default is
 // LITERAL cells. This plugin implements the opt-in that overrides that default,
 // keyed by table kind:
-//   - markdown / pipe tables already inline-parse via remark-gfm (untouched).
+//   - a Markdown table is NOT a data format. Bare or tagged (<table md>), its rows
+//     are read by the Markdown library and its cells always parse; the gate does
+//     that (normalize-to-canonical.js), and this plugin never sees one. The parse
+//     flags below are accepted on <table md> and change nothing.
 //   - data-format tables are literal UNLESS the author opts in:
 //       +parse-text                 parse all cells
 //       -parse-text                 force all literal (overrides a global default)
@@ -36,12 +39,14 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { discover } from '../../core/walkers/discover.js';
 import { readBoolKwarg } from '../lib/bool-kwarg.js';
-import { parseTableData, TABLE_FORMATS } from '../handlers/table.js';
+import { parseTableData, DATA_TABLE_FORMATS } from '../handlers/table.js';
 import { parseInlineCellToMdast } from '../lib/parse-inline.js';
 import { stampHtmlTable } from './html-table-cells.js';
 import { ENSCRIBE_CONFIG, ENSCRIBE_LOADED_SOURCES } from '../../core/file-data-keys.js';
 
-const TABLE_FORMAT_SET = new Set(TABLE_FORMATS);
+// The formats this opt-in applies to: the table host's DATA formats, taken from its one
+// format map. A Markdown table is not among them (its cells were read at the gate).
+const DATA_FORMAT_SET = new Set(DATA_TABLE_FORMATS);
 
 /** Doc-wide default for whether data-format tables parse their cells. */
 const GLOBAL_CONFIG_KEY = 'parse-data-tables';
@@ -79,16 +84,10 @@ export function enscribeTableCellParse(options = {}) {
 }
 
 function stampTable(node, config, assetsDir, loaded) {
-  // A table that already carries parsed cells is done — re-stamping would clobber it.
-  // This happens for a GFM pipe table: normalize-to-canonical rewrites it to a canonical
-  // `<table md>` that CARRIES `_parsedCells` (#280), and `md` is in TABLE_FORMATS, so under a
-  // doc-wide <config parse-data-tables=true> this plugin would otherwise re-parse it from a
-  // (now empty) content string and wipe the carried markup. Skip it.
-  if (node._parsedCells) return;
   const format = node.positional?.[0] ?? null;
-  // Only data-format tables. The no-format raw-HTML escape-hatch and any
-  // out-of-accept-set token are left to the handler untouched.
-  if (!format || !TABLE_FORMAT_SET.has(format)) return;
+  // Only data-format tables. A Markdown table (its cells were read at the gate), the
+  // no-format raw-HTML escape-hatch and any out-of-accept-set token are left untouched.
+  if (!format || !DATA_FORMAT_SET.has(format)) return;
 
   // Resolve the opt-in directive. `parse-text` (the +/- all-cells flag) goes
   // through readBoolKwarg so per-table +/- beats the global config beats the
@@ -125,21 +124,25 @@ function stampTable(node, config, assetsDir, loaded) {
   try { parsed = parseTableData(format, rawData, { hasHeaders }); }
   catch { return; }                         // parse error → handler emits the error table
 
-  const headers = parsed.headers;
+  const columnNames = parsed.headers;
   const columnParses = (c) => {
     if (parseAll) return true;
-    if (parseCols && headers && parseCols.includes(headers[c])) return true;
+    if (parseCols && columnNames && parseCols.includes(columnNames[c])) return true;
     return false;
   };
 
-  // Body cells: parsed columns → canonical inline mdast (resolved later by the
-  // resolution plugins via the walkers); other columns → literal text. Headers
-  // (column names) stay literal.
+  // A cell is `{ inline }` (read as markup) or `{ text }` (literal), in the header row
+  // as in a body row. Body cells: parsed columns → canonical inline mdast (resolved
+  // later by the resolution plugins via the walkers); other columns → literal text.
+  // Header cells (the column names) are always literal: the opt-in does not reach
+  // them (#516).
+  const literal = (cell) => ({ text: String(cell) });
+  const headers = columnNames ? columnNames.map(literal) : null;
   const rows = parsed.rows.map((row) =>
     row.map((cell, c) =>
       columnParses(c)
         ? { inline: parseInlineCellToMdast(String(cell)) }
-        : { text: String(cell) },
+        : literal(cell),
     ),
   );
 

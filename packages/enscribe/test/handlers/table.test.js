@@ -211,32 +211,68 @@ export function run() {
     console.log('PASS: table handler: YAML sequence of sequences');
   }
 
-  // ─── MD ──────────────────────────────────────────────────────────────────────
+  // ─── MD ──────────────────────────────────────────────────────────────────
+  //
+  // `md` is Markdown pipe rows, not a data format (#478). The handler has no parser for
+  // them: the gate reads the rows with the Markdown library and carries the cells on the
+  // node, and the handler renders what it is handed.
 
+  // A Markdown table carrying its cells renders them.
   {
     const node = makeNode({
       positional: ['md'],
-      content: '| col1 | col2 |\n|------|------|\n| A    | B    |\n| C    | D    |',
+      content: '\n| col1 | col2 |\n|------|------|\n| A    | B    |\n| C    | D    |\n',
     });
+    node._parsedCells = {
+      headers: [{ text: 'col1' }, { text: 'col2' }],
+      rows: [[{ text: 'A' }, { text: 'B' }], [{ text: 'C' }, { text: 'D' }]],
+    };
     const hast = tableHandler(STATE, node, VOCAB);
     const [thead, tbody] = hast.children;
     assert.equal(thead.children[0].children[0].children[0].value, 'col1');
     assert.equal(thead.children[0].children[1].children[0].value, 'col2');
     assert.equal(tbody.children.length, 2);
     assert.equal(tbody.children[1].children[0].children[0].value, 'C');
-    console.log('PASS: table handler: MD pipe table');
+    console.log('PASS: table handler: a Markdown table renders from the cells it carries');
   }
 
-  // MD with alignment separators (colons)
+  // A diagnostic on a table that still renders arrives as a flag beside the cells; the handler
+  // renders it as one more row, across the table, in the shared error-marker look.
   {
-    const node = makeNode({
-      positional: ['md'],
-      content: '| left | right |\n|:-----|------:|\n| x    | y     |',
-    });
+    const node = makeNode({ positional: ['md'], content: '\n| A | B |\n|---|---|\n| 1 | 2 | 3 |\n' });
+    node._parsedCells = {
+      headers: [{ text: 'A' }, { text: 'B' }],
+      rows: [[{ text: '1' }, { text: '2' }, { text: '3' }]],
+      flags: ['body row 1 has 3 cells; the header row has 2 — an unescaped | in a cell is a column boundary'],
+    };
     const hast = tableHandler(STATE, node, VOCAB);
-    assert.equal(hast.children[0].tagName, 'thead');
-    assert.equal(hast.children[1].children[0].children[0].children[0].value, 'x');
-    console.log('PASS: table handler: MD pipe table with colon alignment markers');
+    const tbody = hast.children[1];
+    assert.equal(tbody.children.length, 2, 'the table\'s row, then the flag row');
+    assert.equal(tbody.children[0].children.length, 3, 'the ragged row keeps all three cells');
+    const flag = tbody.children[1].children[0];
+    assert.deepEqual(flag.properties.className, ['enscribe-table-error'], 'flag cell class');
+    assert.equal(flag.properties.role, 'alert', 'flag cell role');
+    assert.equal(flag.properties.colSpan, 3, 'the flag spans the widest row');
+    assert.match(flag.children[0].value, /^⚠ body row 1 has 3 cells/, 'the flag says what is wrong');
+    console.log('PASS: table handler: a flag on a Markdown table renders as a flag row (the table still renders)');
+  }
+
+  // A Markdown table the gate could not read (its content held no table; it names a src=)
+  // still arrives carrying cells: no rows, and a flag that says why. The handler has no
+  // Markdown branch — it renders what it is handed, and it never reads the src file.
+  {
+    const why = 'no Markdown table found — a Markdown table needs a header row and, under it, a delimiter row of dashes';
+    const node = makeNode({ positional: ['md'], kwargs: { src: 'rows.md' }, content: null });
+    node._parsedCells = { headers: null, rows: [], flags: [why] };
+    const hast = tableHandler(STATE, node, VOCAB, { assetsDir: '/nonexistent' });
+    assert.equal(hast.tagName, 'table', 'still a table');
+    const tbody = hast.children.find((c) => c.tagName === 'tbody');
+    assert.equal(tbody.children.length, 1, 'no rows of its own: one flag row');
+    const flag = tbody.children[0].children[0];
+    assert.deepEqual(flag.properties.className, ['enscribe-table-error'], 'the flag cell');
+    assert.equal(flag.children[0].value, `⚠ ${why}`, 'the flag says why there are no cells');
+    assert.ok(!JSON.stringify(hast).includes('cannot read file'), 'the src file is not read');
+    console.log('PASS: table handler: a Markdown table the gate could not read renders its flag (no rows; the handler has no md branch)');
   }
 
   // ─── Raw HTML pass-through (no format) ───────────────────────────────────

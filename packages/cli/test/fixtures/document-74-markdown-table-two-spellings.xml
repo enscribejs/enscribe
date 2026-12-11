@@ -1,0 +1,174 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE article PUBLIC "-//NLM//DTD JATS (Z39.96) Journal Archiving and Interchange DTD v1.3 20210610//EN" "https://jats.nlm.nih.gov/archiving/1.3/JATS-archivearticle1-3.dtd">
+<article article-type="research-article" xml:lang="en" dtd-version="1.3">
+  <front>
+    <article-meta>
+      <title-group>
+        <article-title>A Markdown table in two spellings</article-title>
+      </title-group>
+      <contrib-group>
+        <contrib contrib-type="author">
+          <string-name>Test Author</string-name>
+        </contrib>
+      </contrib-group>
+    </article-meta>
+  </front>
+  <body>
+    <sec id="sec:two-spellings">
+      <title>The same rows, bare and tagged</title>
+      <p>A Markdown pipe table is one node, however it is written. The rows below are written twice:
+bare, and inside the tag, which adds an id and a caption. The Markdown library reads both, so
+every cell reads the same way in both tables.</p>
+      <table-wrap>
+        <label>1</label>
+        <table>
+          <thead>
+            <tr>
+              <th>Construct</th>
+              <th>Example</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Emphasis</td>
+              <td><italic>stressed</italic> and <bold>strong</bold></td>
+            </tr>
+            <tr>
+              <td>Inline code</td>
+              <td><monospace>f(x)</monospace></td>
+            </tr>
+            <tr>
+              <td>Inline math</td>
+              <td><inline-formula><tex-math><![CDATA[E = mc^2]]></tex-math></inline-formula></td>
+            </tr>
+            <tr>
+              <td>Reference</td>
+              <td>see <xref ref-type="sec" rid="sec:two-spellings">The same rows, bare and tagged</xref></td>
+            </tr>
+            <tr>
+              <td>A tag, long form</td>
+              <td><bold>bold</bold></td>
+            </tr>
+            <tr>
+              <td>A tag, escaped pipe</td>
+              <td><italic>italic</italic></td>
+            </tr>
+            <tr>
+              <td>A literal pipe</td>
+              <td>a | b</td>
+            </tr>
+            <tr>
+              <td>A footnote</td>
+              <td>text<xref ref-type="fn" id="noteref-1" rid="note-1">1</xref></td>
+            </tr>
+          </tbody>
+        </table>
+      </table-wrap>
+      <table-wrap id="tab:tagged">
+        <label>2</label>
+        <caption>
+          <p>The same rows, tagged</p>
+        </caption>
+        <table>
+          <thead>
+            <tr>
+              <th>Construct</th>
+              <th>Example</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Emphasis</td>
+              <td><italic>stressed</italic> and <bold>strong</bold></td>
+            </tr>
+            <tr>
+              <td>Inline code</td>
+              <td><monospace>f(x)</monospace></td>
+            </tr>
+            <tr>
+              <td>Inline math</td>
+              <td><inline-formula><tex-math><![CDATA[E = mc^2]]></tex-math></inline-formula></td>
+            </tr>
+            <tr>
+              <td>Reference</td>
+              <td>see <xref ref-type="sec" rid="sec:two-spellings">The same rows, bare and tagged</xref></td>
+            </tr>
+            <tr>
+              <td>A tag, long form</td>
+              <td><bold>bold</bold></td>
+            </tr>
+            <tr>
+              <td>A tag, escaped pipe</td>
+              <td><italic>italic</italic></td>
+            </tr>
+            <tr>
+              <td>A literal pipe</td>
+              <td>a | b</td>
+            </tr>
+            <tr>
+              <td>A footnote</td>
+              <td>text<xref ref-type="fn" id="noteref-2" rid="note-2">2</xref></td>
+            </tr>
+          </tbody>
+        </table>
+      </table-wrap>
+    </sec>
+    <sec>
+      <title>The parse flags change nothing</title>
+      <p>A Markdown table always reads its cells. The flags that opt a data table in or out are accepted
+on the tag and have no effect:</p>
+      <table-wrap>
+        <label>3</label>
+        <caption>
+          <p>With -parse-text</p>
+        </caption>
+        <table>
+          <thead>
+            <tr>
+              <th>Flag</th>
+              <th>Cell</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>-parse-text</td>
+              <td><italic>italic</italic></td>
+            </tr>
+          </tbody>
+        </table>
+      </table-wrap>
+      <table-wrap>
+        <label>4</label>
+        <caption>
+          <p>With +parse-text</p>
+        </caption>
+        <table>
+          <thead>
+            <tr>
+              <th>Flag</th>
+              <th>Cell</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>+parse-text</td>
+              <td><italic>italic</italic></td>
+            </tr>
+          </tbody>
+        </table>
+      </table-wrap>
+    </sec>
+  </body>
+  <back>
+    <fn-group content-type="endnotes">
+      <fn id="note-1">
+        <label>1</label>
+        <p>A footnote in a cell.</p>
+      </fn>
+      <fn id="note-2">
+        <label>2</label>
+        <p>A footnote in a cell.</p>
+      </fn>
+    </fn-group>
+  </back>
+</article>

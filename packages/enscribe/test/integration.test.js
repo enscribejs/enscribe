@@ -455,13 +455,47 @@ export function run() {
     // A cross-reference in a cell resolves (the carried cell mdast is reached by the ref pass).
     assert.ok(html.includes('<a href="#sec:markup-cells" class="ref">Inline markup in cells</a>'),
       'doc12: cross-reference inside a body cell resolves');
-    // Header markup is the one residual flatten (the headers model is text-only): the
-    // `*…*` emphasis renders as plain header text, not an <i>.
-    assert.ok(html.includes('<th>Header markup is dropped</th>'), 'doc12: header markup flattened to text');
-    assert.ok(!/<th><i>/.test(html), 'doc12: no markup element survives in a header cell');
+    // #478: a header cell is an ordinary cell, so its markup is kept like a body cell's.
+    assert.ok(html.includes('<th><i>Header markup is kept</i></th>'), 'doc12: header-cell emphasis preserved');
+    assert.ok(html.includes('<th>Plain header</th>'), 'doc12: a plain header cell is plain text');
 
     snapshotHast('document-12', hast);
     console.log('PASS: integration doc12 (bare pipe table normalization — both surfaces)');
+  }
+
+  // ── Document 74: a Markdown table in two spellings (#478) ─────────────────
+  // The same rows written bare and inside <table md>…</table>. One reader (the Markdown
+  // library) reads both, so the two tables hold the same cells. The corpus-wide identity
+  // guard is packages/cli/test/table-identity.test.js; this pins it on a rendered document.
+  {
+    const src = readFileSync(join(FIXTURES_DIR, 'document-74-markdown-table-two-spellings.emd'), 'utf8');
+    const { html, hast } = runPipeline(src);
+
+    const bodies = (html.match(/<tbody>[\s\S]*?<\/tbody>/g) ?? [])
+      // the two tables' footnotes are numbered 1 and 2; nothing else may differ
+      .map((b) => b.replace(/note(ref)?-\d+/g, 'note$1-N').replace(/>\d+<\/a><\/sup>/g, '>N</a></sup>'));
+    assert.equal(bodies.length, 4, 'doc74: four tables');
+    assert.equal(bodies[1], bodies[0], 'doc74: the tagged table has the same body as the bare table');
+
+    // The tagged table reads its cells: markup, a reference, a tag in each spelling, a
+    // literal pipe, a collected footnote.
+    const tagged = html.slice(html.indexOf('id="tab:tagged"'));
+    assert.ok(tagged.includes('<td><i>stressed</i> and <b>strong</b></td>'), 'doc74: tagged cell emphasis read');
+    assert.ok(tagged.includes('<td><code>f(x)</code></td>'), 'doc74: tagged cell inline code read');
+    assert.ok(/<td><inline-math>.*katex/.test(tagged), 'doc74: tagged cell inline math rendered');
+    assert.ok(tagged.includes('class="ref">The same rows, bare and tagged</a>'), 'doc74: a reference in a tagged cell resolves');
+    assert.ok(tagged.includes('<td><b>bold</b></td>'), 'doc74: a tag in its long form in a cell');
+    assert.ok(tagged.includes('<td><i>italic</i></td>'), 'doc74: a tag with its pipe escaped in a cell');
+    assert.ok(tagged.includes('<td>a | b</td>'), 'doc74: an escaped pipe is a literal pipe in one cell');
+    assert.ok(/<td>text<sup id="noteref-2"/.test(tagged), 'doc74: a footnote in a tagged cell is collected and numbered');
+    assert.ok(tagged.includes('The same rows, tagged'), 'doc74: the tag carries the caption');
+
+    // The parse flags are accepted on a Markdown table and change nothing.
+    assert.equal((html.match(/<td><i>italic<\/i><\/td>/g) ?? []).length, 4,
+      'doc74: -parse-text and +parse-text tables both read their cells');
+
+    snapshotHast('document-74', hast);
+    console.log('PASS: integration doc74 (a Markdown table in two spellings — one node, one reader)');
   }
 
   // ── Document 13: Code-block cross-references (G4, PG-6) ──────────────────

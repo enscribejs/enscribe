@@ -124,4 +124,6 @@ Compiles to eHTML `<table>`.
 </minipage>
 
 *Plain markdown table syntax (via remark-gfm). The most common
-authoring path for simple tables. No explicit enscribe tags needed.*
+authoring path for simple tables. No explicit enscribe tags needed.
+Every cell reads inline markup, and a header cell is a cell like any
+other: a column heading can hold emphasis, code or math.*

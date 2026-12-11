@@ -363,16 +363,41 @@ Registers:
 </minipage>
 
 *Plain markdown table syntax (via remark-gfm). The most common
-authoring path for simple tables. No explicit enscribe tags needed.*
+authoring path for simple tables. No explicit enscribe tags needed.
+Every cell reads inline markup, and a header cell is a cell like any
+other: a column heading can hold emphasis, code or math.*
 
 <code-block #code:sh-table-2>
+<table #prices md caption="Prices">
+| Name | Price |
+|------|-------|
+| foo  | *1*   |
+| bar  | `2`   |
+</table>
+</code-block>
+
+<minipage #mp:sh-table-2>
+<table #prices md caption="Prices">
+| Name | Price |
+|------|-------|
+| foo  | *1*   |
+| bar  | `2`   |
+</table>
+</minipage>
+
+*A Markdown table that needs an id or a caption: the same pipe rows inside
+`&lt;table md&gt;…&lt;/table&gt;`. It is the same node as the bare table above, so the
+cells, header cells included, read inline markup the same way. Write the
+long form shown here.*
+
+<code-block #code:sh-table-3>
 <csv | name,price
 foo,1
 bar,2
 >
 </code-block>
 
-<minipage #mp:sh-table-2>
+<minipage #mp:sh-table-3>
 <csv | name,price
 foo,1
 bar,2
@@ -388,7 +413,7 @@ shorthand differs. JSON data uses the qualifying `&lt;table json | ... &gt;` for
 — there is no standalone `&lt;json&gt;` shorthand. See the `&lt;csv&gt;` vocabulary
 entry for engine attributes (header control, alignment, etc.).*
 
-<code-block #code:sh-table-3>
+<code-block #code:sh-table-4>
 <table #revenue type=results>
   <caption | Quarterly revenue>
   <tr><th>Quarter</th><th>Revenue</th></tr>
@@ -397,7 +422,7 @@ entry for engine attributes (header control, alignment, etc.).*
 </table>
 </code-block>
 
-<minipage #mp:sh-table-3>
+<minipage #mp:sh-table-4>
 <table #revenue type=results>
   <caption | Quarterly revenue>
   <tr><th>Quarter</th><th>Revenue</th></tr>
@@ -413,7 +438,7 @@ or attributes is needed.*
 
 | attribute | kind | values / default | notes |
 |---|---|---|---|
-| `format` | format-word | `csv` `tsv` `json` `yaml` `md` | Format of inline pipe content. |
+| `format` | format-word | `csv` `tsv` `json` `yaml` `md` | The format word names the language the rows are written in. |
 | `parse-columns` | kwarg |  | #21: |
 | `caption` | kwarg |  | Short-form caption as a kwarg string. |
 | `src` | kwarg |  | Where the table's data comes from. |

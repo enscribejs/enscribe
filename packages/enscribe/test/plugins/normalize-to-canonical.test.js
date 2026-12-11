@@ -281,16 +281,18 @@ export function run() {
   // GFM table normalization (Option A, NORM-tables slice)
   // ══════════════════════════════════════════════════════════════════════════
 
-  // Helper: parse source with remark-gfm and find the top-level `table` node.
+  // Helper: parse source with remark-gfm and find the top-level `table` node. The chain has
+  // remarkEnscribe, as every chain in the product has: its from-markdown extension keeps the
+  // table's source rows on the node (#478), and the gate refuses a table without them.
   function parseGfmTable(source) {
-    const tree = unified().use(remarkParse).use(remarkGfm).parse(source);
+    const tree = unified().use(remarkParse).use(remarkEnscribe).use(remarkGfm).parse(source);
     return tree.children.find(n => n.type === 'table') ?? null;
   }
 
   // Helper: parse source with remark-gfm, run the normalization pass,
   // and return the normalized enscribeTag node.
   function parseGfmAndNormalize(source) {
-    const tree = unified().use(remarkParse).use(remarkGfm).parse(source);
+    const tree = unified().use(remarkParse).use(remarkEnscribe).use(remarkGfm).parse(source);
     // Pass a fake VFile so file.message() is observable.
     const file = { messages: [], message(msg) { this.messages.push(msg); } };
     enscribeNormalizeMarkdown()(tree, file);
@@ -303,10 +305,11 @@ export function run() {
   // ── gfmTableToParsedCellsTag: carry-tag unit tests (#280) ─────────────────
   //
   // The GFM table is normalized to a canonical <table md> that CARRIES its parsed cells
-  // as `_parsedCells` (no serialize-to-pipe-string + re-parse). Plain cells stay `{ text }`
-  // (byte-identical to the old path); markup-bearing cells carry `{ inline }`.
+  // as `_parsedCells` (no serialize-to-pipe-string + re-parse) and its source rows as
+  // `content` (#478). Plain cells stay `{ text }` (byte-identical to the old path);
+  // markup-bearing cells carry `{ inline }`.
 
-  // --- simple plain-text table → carrier tag with {text} cells, empty content ---
+  // --- simple plain-text table → carrier tag with {text} cells, its rows as content ---
   {
     const tableNode = parseGfmTable('| A | B |\n| - | - |\n| 1 | 2 |');
     assert.ok(tableNode, 'table node found');
@@ -314,9 +317,10 @@ export function run() {
     assert.equal(tag.type, 'enscribeTag', 'returns an enscribeTag');
     assert.equal(tag.tagname, 'table', 'tagname is table');
     assert.deepEqual(tag.positional, ['md'], "positional is ['md']");
-    assert.equal(tag.content, '', 'carrier content is empty (handler reads _parsedCells)');
+    assert.equal(tag.content, '\n| A | B |\n| - | - |\n| 1 | 2 |\n',
+      'content is the source rows, as <table md>…</table> holds them (what lift writes back)');
     assert.ok(tag._parsedCells, '_parsedCells stamped');
-    assert.deepEqual(tag._parsedCells.headers, ['A', 'B'], 'headers carried as plain text');
+    assert.deepEqual(tag._parsedCells.headers, [{ text: 'A' }, { text: 'B' }], 'the header row is a row of cells');
     assert.deepEqual(tag._parsedCells.rows, [[{ text: '1' }, { text: '2' }]],
       'plain body cells carried as { text } (byte-identical guarantee)');
     console.log('PASS: normalize-markdown: gfmTableToParsedCellsTag: plain table → {text} cells');
@@ -330,7 +334,7 @@ export function run() {
     const tableNode = parseGfmTable('| A\\|B | C |\n| - | - |\n| D | E |');
     assert.ok(tableNode, 'table node found');
     const tag = gfmTableToParsedCellsTag(tableNode, null);
-    assert.deepEqual(tag._parsedCells.headers, ['A|B', 'C'], 'literal pipe in header is unescaped text');
+    assert.deepEqual(tag._parsedCells.headers, [{ text: 'A|B' }, { text: 'C' }], 'literal pipe in header is unescaped text');
     assert.deepEqual(tag._parsedCells.rows, [[{ text: 'D' }, { text: 'E' }]], 'body cells plain');
     console.log('PASS: normalize-markdown: gfmTableToParsedCellsTag: literal pipe is unescaped text');
   }
@@ -351,19 +355,19 @@ export function run() {
     console.log('PASS: normalize-markdown: gfmTableToParsedCellsTag: body markup carried as {inline}, no warning');
   }
 
-  // --- header-cell markup → flattened to text + warning (the one residual loss) ---
+  // --- header-cell markup → { inline } carried like a body cell's, no warning (#478) ---
   {
     const tableNode = parseGfmTable('| **Bold** | Normal |\n| - | - |\n| 1 | 2 |');
     assert.ok(tableNode, 'table node found');
     const messages = [];
     const fakeFile = { message(msg) { messages.push(msg); } };
     const tag = gfmTableToParsedCellsTag(tableNode, fakeFile);
-    assert.deepEqual(tag._parsedCells.headers, ['Bold', 'Normal'], 'header markup flattened to text');
-    assert.equal(messages.length, 1, 'exactly one warning for header markup loss');
-    assert.ok(/header-markup-loss/.test(String(messages[0].ruleId ?? messages[0].source ?? '')) ||
-      /HEADER cell contains inline markup/.test(String(messages[0].reason ?? messages[0])),
-      'warning names the header markup loss');
-    console.log('PASS: normalize-markdown: gfmTableToParsedCellsTag: header markup flattened + warned');
+    const [boldCell, plainCell] = tag._parsedCells.headers;
+    assert.ok(Array.isArray(boldCell.inline) && boldCell.inline.length > 0, 'a header cell with markup carries { inline }');
+    assert.ok(!('text' in boldCell), 'a marked-up header cell is not a { text } cell');
+    assert.deepEqual(plainCell, { text: 'Normal' }, 'a plain header cell stays { text }');
+    assert.equal(messages.length, 0, 'NO warning — header markup is kept, as body markup is');
+    console.log('PASS: normalize-markdown: gfmTableToParsedCellsTag: header markup carried as {inline}, no warning');
   }
 
   // --- single-column table → carrier with single-cell rows ---
@@ -371,7 +375,7 @@ export function run() {
     const tableNode = parseGfmTable('| Single |\n| - |\n| Row1 |\n| Row2 |');
     assert.ok(tableNode, 'table node found');
     const tag = gfmTableToParsedCellsTag(tableNode, null);
-    assert.deepEqual(tag._parsedCells.headers, ['Single'], 'single header');
+    assert.deepEqual(tag._parsedCells.headers, [{ text: 'Single' }], 'single header');
     assert.deepEqual(tag._parsedCells.rows, [[{ text: 'Row1' }], [{ text: 'Row2' }]], 'two single-cell rows');
     console.log('PASS: normalize-markdown: gfmTableToParsedCellsTag: single-column table');
   }
@@ -382,9 +386,34 @@ export function run() {
     const tableNode = parseGfmTable('| H1 | H2 |\n| - | - |');
     assert.ok(tableNode, 'table node found');
     const tag = gfmTableToParsedCellsTag(tableNode, null);
-    assert.deepEqual(tag._parsedCells.headers, ['H1', 'H2'], 'headers carried');
+    assert.deepEqual(tag._parsedCells.headers, [{ text: 'H1' }, { text: 'H2' }], 'headers carried');
     assert.deepEqual(tag._parsedCells.rows, [], 'no body rows');
     console.log('PASS: normalize-markdown: gfmTableToParsedCellsTag: header-only table');
+  }
+
+  // --- a table that reaches the gate without its source rows is refused (#478) ---
+  {
+    // A chain that reads pipe tables (remark-gfm) without remarkEnscribe keeps no rows. Such a
+    // node has nothing for the serializer to write, so the gate throws instead of carrying ''.
+    const tree = unified().use(remarkParse).use(remarkGfm).parse('| A | B |\n| - | - |\n| 1 | 2 |');
+    const tableNode = tree.children.find(n => n.type === 'table');
+    assert.equal(tableNode.source, undefined, 'no source rows without the Enscribe extension');
+    assert.throws(() => gfmTableToParsedCellsTag(tableNode, null), /without its source rows/,
+      'the gate refuses a pipe table that has no source rows');
+    console.log('PASS: normalize-markdown: gfmTableToParsedCellsTag: a table without source rows is refused');
+  }
+
+  // --- the source rows are the table's own text, whatever holds the table ---
+  {
+    const rows = '| A | B |\n| - | - |\n| *c* | d |';
+    const inBlockquote = unified().use(remarkParse).use(remarkEnscribe).use(remarkGfm)
+      .parse(rows.split('\n').map((r) => `> ${r}`).join('\n'));
+    const inList = unified().use(remarkParse).use(remarkEnscribe).use(remarkGfm)
+      .parse(`- ${rows.split('\n').join('\n  ')}`);
+    const find = (n) => (n.type === 'table' ? n : (n.children ?? []).map(find).find(Boolean));
+    assert.equal(find(inBlockquote).source, rows, 'block quote prefixes are not part of the rows');
+    assert.equal(find(inList).source, rows, 'list indentation is not part of the rows');
+    console.log('PASS: normalize-markdown: a pipe table keeps its own source rows inside a block quote and a list item');
   }
 
   // ── Normalization pass: table entry ──────────────────────────────────────
@@ -414,45 +443,45 @@ export function run() {
     assert.equal(node.selfClosing, false, 'selfClosing');
     assert.equal(node.contentHandler, 'table', 'contentHandler');
     assert.ok(typeof node.content === 'string', 'content is a string');
-    // #280: the carrier holds its cells in `_parsedCells`, so `content` is empty — the table
-    // handler prefers `_parsedCells` and never reads the carrier content string.
-    assert.equal(node.content, '', 'carrier content is empty');
+    // #280: the node carries its cells in `_parsedCells` (what the handler renders).
+    // #478: and its source rows as `content` (what the serializer writes back).
+    assert.equal(node.content, '\n| X | Y |\n| - | - |\n| a | b |\n', 'content is the source rows');
     assert.ok(node._parsedCells, '_parsedCells carried');
-    assert.deepEqual(node._parsedCells.headers, ['X', 'Y'], 'headers carried');
+    assert.deepEqual(node._parsedCells.headers, [{ text: 'X' }, { text: 'Y' }], 'headers carried');
     assert.deepEqual(node._parsedCells.rows, [[{ text: 'a' }, { text: 'b' }]], 'body cells carried as {text}');
     console.log('PASS: normalize-markdown: all required fields on normalized table node');
   }
 
-  // --- field-for-field identity with authored <table md | ...> ---
+  // --- identity with the authored <table md>…</table> (#478) ---
   //
-  // The normalization principle: a bare pipe table through remark-gfm
-  // + normalization pass must produce a node with the same structure-level
-  // fields as an authored <table md | ...> tag.
+  // The normalization principle (idioms.md): after the gate the bare idiom and its tagged
+  // form are the identical node. For a pipe table that is the node's whole payload — its
+  // rows (`content`) and its cells (`_parsedCells`) — and every attribute.
   //
-  // `content` and `_parsedCells` are intentionally NOT compared (and now differ by design):
-  // the normalized carrier holds its cells in `_parsedCells` with empty content (#280), while
-  // the authored tag holds an unparsed pipe-string in `content`. The structure-level fields
-  // below are what must match.
+  // `form` is NOT compared: it records how the node was spelled ('long' for the tag written
+  // out, 'short' for the node the gate builds from a bare table), as it does for every idiom.
+  // The corpus-wide version of this check, with eHTML, JATS and lift output, is
+  // packages/cli/test/table-identity.test.js.
   {
-    // Authored node: parse <table md | ...> via @enscribejs/enscribe/parser.
-    const authoredTree = unified().use(remarkParse).use(remarkEnscribe).parse(
-      '<table md | | X | Y |\n| - | - |\n| a | b |\n>',
-    );
-    function findTag(nodes) {
-      for (const n of nodes) {
-        if (n.type === 'enscribeTag') return n;
-        if (n.children) { const r = findTag(n.children); if (r) return r; }
-      }
-      return null;
-    }
-    const authored = findTag(authoredTree.children);
-    assert.ok(authored, 'authored table node found');
+    const rows = '| X | Y |\n| - | - |\n| *a* | b |';
+    const parser = () => unified().use(remarkParse).use(remarkEnscribe).use(remarkGfm);
+    const throughGate = (source) => {
+      const tree = parser().parse(source);
+      // The gate reads a tagged table's rows with the parser it is handed.
+      enscribeNormalizeMarkdown({ processor: parser() })(tree, { message() {} });
+      return tree.children.find((n) => n.type === 'enscribeTag') ?? null;
+    };
+    const stripPositions = (v) => (Array.isArray(v) ? v.map(stripPositions)
+      : v && typeof v === 'object'
+        ? Object.fromEntries(Object.entries(v).filter(([k]) => k !== 'position').map(([k, x]) => [k, stripPositions(x)]))
+        : v);
 
-    const { node: normalized } = parseGfmAndNormalize('| X | Y |\n| - | - |\n| a | b |');
+    const authored = throughGate(`<table md>\n${rows}\n</table>`);
+    const normalized = throughGate(rows);
+    assert.ok(authored, 'authored table node found');
     assert.ok(normalized, 'normalized node found');
 
     assert.equal(normalized.type,            authored.type,            'type matches');
-    assert.equal(normalized.form,            authored.form,            'form matches');
     assert.equal(normalized.tagname,         authored.tagname,         'tagname matches');
     assert.equal(normalized.isOpaqueContent, authored.isOpaqueContent, 'isOpaqueContent matches');
     assert.equal(normalized.selfClosing,     authored.selfClosing,     'selfClosing matches');
@@ -463,7 +492,107 @@ export function run() {
     assert.deepEqual(normalized.kwargs,      authored.kwargs,          'kwargs matches');
     assert.deepEqual(normalized.classes,     authored.classes,         'classes matches');
     assert.deepEqual(normalized.atRefs,      authored.atRefs,          'atRefs matches');
-    console.log('PASS: normalize-markdown: normalized table node matches authored <table md | ...> field-for-field');
+    assert.equal(normalized.content,         authored.content,         'content (the rows) matches');
+    assert.equal(normalized.content,         `\n${rows}\n`,            'content is the rows as typed');
+    assert.deepEqual(stripPositions(normalized._parsedCells), stripPositions(authored._parsedCells),
+      '_parsedCells (the cells) match');
+    assert.ok(normalized._parsedCells.rows[0][0].inline, 'the markup cell is read in both spellings');
+    console.log('PASS: normalize-markdown: the bare pipe table and <table md>…</table> are the identical node (rows, cells, attributes)');
+  }
+
+  // --- a gate that was given no parser refuses a tagged Markdown table (#478) ---
+  {
+    const tree = unified().use(remarkParse).use(remarkEnscribe).use(remarkGfm)
+      .parse('<table md>\n| X | Y |\n| - | - |\n| a | b |\n</table>');
+    assert.throws(() => enscribeNormalizeMarkdown()(tree, { message() {} }), /was given no parser/,
+      'a <table md> needs the gate\'s { processor } option');
+    console.log('PASS: normalize-to-canonical: a gate built without a parser refuses a <table md>');
+  }
+
+  // --- a row whose cell count differs from the header row's: flagged + warned, both spellings alike ---
+  {
+    const parser = () => unified().use(remarkParse).use(remarkEnscribe).use(remarkGfm);
+    const rows = '| A | B |\n|---|---|\n| 1 | 2 |\n| x | <b | y> |\n| lone |';
+    const through = (source) => {
+      const tree = parser().parse(source);
+      const messages = [];
+      enscribeNormalizeMarkdown({ processor: parser() })(tree, { message(reason, node, ruleId) { messages.push({ reason, ruleId }); } });
+      return { node: tree.children.find((n) => n.type === 'enscribeTag'), messages };
+    };
+    const bare = through(rows);
+    const tagged = through(`<table md>\n${rows}\n</table>`);
+    assert.deepEqual(bare.node._parsedCells.flags, [
+      'body row 2 has 3 cells; the header row has 2 — an unescaped | in a cell is a column boundary',
+      'body row 3 has 1 cell; the header row has 2 — an unescaped | in a cell is a column boundary',
+    ], 'one flag per row that does not fit the header; the row that fits is not flagged');
+    assert.deepEqual(tagged.node._parsedCells.flags, bare.node._parsedCells.flags, 'the tagged spelling carries the same flags');
+    assert.equal(bare.node._parsedCells.rows[1].length, 3, 'the row keeps every cell (nothing is dropped)');
+    for (const { messages } of [bare, tagged]) {
+      assert.deepEqual(messages.map((m) => m.ruleId), ['table:row-cell-count', 'table:row-cell-count'], 'one warning per flagged row');
+    }
+    const clean = through('| A | B |\n|---|---|\n| 1 | 2 |');
+    assert.ok(!('flags' in clean.node._parsedCells), 'a table whose rows fit carries no flags key');
+    console.log('PASS: normalize-to-canonical: a row whose cell count differs from the header\'s is flagged and warned about (table:row-cell-count)');
+  }
+
+  // --- content beside the rows of a tagged table: the table is read; the rest is flagged + warned ---
+  {
+    const parser = () => unified().use(remarkParse).use(remarkEnscribe).use(remarkGfm);
+    const tree = parser().parse('<table md>\n<caption | A caption child>\n| A | B |\n|---|---|\n| 1 | 2 |\n</table>');
+    const messages = [];
+    enscribeNormalizeMarkdown({ processor: parser() })(tree, { message(reason, node, ruleId) { messages.push({ reason, ruleId }); } });
+    const node = tree.children.find((n) => n.type === 'enscribeTag');
+    assert.deepEqual(node._parsedCells.rows, [[{ text: '1' }, { text: '2' }]], 'the table is read');
+    assert.equal(node._parsedCells.flags.length, 1, 'one flag');
+    assert.match(node._parsedCells.flags[0], /content beside the rows is not rendered/, 'the flag says what happened');
+    assert.ok(!/["']|---/.test(node._parsedCells.flags[0]), 'the flag has no character smart typography would change');
+    assert.deepEqual(messages.map((m) => m.ruleId), ['table:content-beside-rows'], 'one warning, table:content-beside-rows');
+    console.log('PASS: normalize-to-canonical: content beside a <table md>\'s rows is flagged and warned about (table:content-beside-rows)');
+  }
+
+  // --- -headers on a tagged Markdown table: the first row is a body row (read where the cells are) ---
+  {
+    const parser = () => unified().use(remarkParse).use(remarkEnscribe).use(remarkGfm);
+    const tree = parser().parse('<table md -headers>\n| *a* | b |\n|---|---|\n| 1 | 2 |\n</table>');
+    const messages = [];
+    enscribeNormalizeMarkdown({ processor: parser() })(tree, { message(reason, node, ruleId) { messages.push(ruleId); } });
+    const node = tree.children.find((n) => n.type === 'enscribeTag');
+    assert.equal(node._parsedCells.headers, null, '-headers: no header row');
+    assert.equal(node._parsedCells.rows.length, 2, '-headers: the first row is a body row');
+    assert.ok(node._parsedCells.rows[0][0].inline, '-headers: and its cells read markup like any body cell');
+    assert.deepEqual(messages, [], '-headers: no warning');
+    console.log('PASS: normalize-to-canonical: -headers on a <table md> makes the first row a body row');
+  }
+
+  // --- src= on a Markdown table: warned at the gate, and the node is left without cells ---
+  {
+    const parser = () => unified().use(remarkParse).use(remarkEnscribe).use(remarkGfm);
+    const tree = parser().parse('<table md src="rows.md" />');
+    const messages = [];
+    enscribeNormalizeMarkdown({ processor: parser() })(tree, { message(reason, node, ruleId) { messages.push({ reason, ruleId }); } });
+    const node = tree.children.find((n) => n.type === 'enscribeTag') ?? tree.children[0].children.find((n) => n.type === 'enscribeTag');
+    assert.deepEqual(node._parsedCells.rows, [], 'no rows: a Markdown table\'s rows are not loaded');
+    assert.equal(node._parsedCells.flags.length, 1, 'one flag in the document (channel 1)');
+    assert.match(node._parsedCells.flags[0], /<include src=…>/, 'the flag names <include src=…>');
+    assert.equal(messages.length, 1, 'exactly one warning (channel 2)');
+    assert.equal(messages[0].ruleId, 'table:markdown-src', 'rule id table:markdown-src');
+    assert.match(messages[0].reason, /<include src=…>/, 'the warning names <include src=…>');
+    assert.equal(node.kwargs.src, 'rows.md', 'the src= stays on the node (lift writes the tag back as typed)');
+    console.log('PASS: normalize-to-canonical: src= on a Markdown table is flagged and warned about (table:markdown-src)');
+  }
+
+  // --- a tagged Markdown table whose content holds no table: warned, no cells ---
+  {
+    const parser = () => unified().use(remarkParse).use(remarkEnscribe).use(remarkGfm);
+    const tree = parser().parse('<table md>\n| A | B |\n| 1 | 2 |\n</table>');   // no delimiter row
+    const messages = [];
+    enscribeNormalizeMarkdown({ processor: parser() })(tree, { message(reason, node, ruleId) { messages.push({ reason, ruleId }); } });
+    const node = tree.children.find((n) => n.type === 'enscribeTag');
+    assert.deepEqual(node._parsedCells.rows, [], 'no rows');
+    assert.deepEqual(node._parsedCells.flags, ['no Markdown table found — a Markdown table needs a header row and, under it, a delimiter row of dashes'],
+      'one flag in the document, in words smart typography leaves alone');
+    assert.deepEqual(messages.map((m) => m.ruleId), ['table:no-markdown-table'], 'one warning, table:no-markdown-table');
+    console.log('PASS: normalize-to-canonical: a <table md> with no table in it is flagged and warned about (table:no-markdown-table)');
   }
 
   // ── Footnote harmlessness ─────────────────────────────────────────────────

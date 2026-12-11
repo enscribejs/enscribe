@@ -37,7 +37,7 @@ export function parseInlineCellToMdast(text) {
     .parse(text);
   unified()
     .use(remarkRecursiveContent, { processor: inner })
-    .use(enscribeNormalizeToCanonical)
+    .use(enscribeNormalizeToCanonical, { processor: inner })
     .runSync(tree);
   return unwrapSingleParagraph(tree.children ?? []);
 }

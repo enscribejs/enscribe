@@ -2,7 +2,7 @@
   "generatedFrom": "test/coverage/build-coverage.mjs (live VOCABULARY + sigil map + spec-data.mjs)",
   "totals": {
     "cells": 366,
-    "fixtures": 100,
+    "fixtures": 101,
     "annexed": 19
   },
   "byStatus": {
@@ -7291,6 +7291,7 @@
     "document-71-toc-frame-skip.emd",
     "document-72-dataset-consumers.emd",
     "document-73-code-block-indentation.emd",
+    "document-74-markdown-table-two-spellings.emd",
     "document-8-citations.emd",
     "margin-book/chapter-1.emd",
     "margin-book/chapter-2.emd",

@@ -59,6 +59,7 @@ import { ENSCRIBE_ASSETS } from '../../core/file-data-keys.js';
 import { isEnscribeTag } from '../lib/ast-helpers.js';
 import { makeErrorNode, injectBodyErrors } from '../lib/error-injection.js';
 import { collectDataNodes } from './library-load.js';
+import { DATA_TABLE_FORMATS, isMarkdownTableFormat, MARKDOWN_TABLE_SRC } from '../handlers/table.js';
 
 // #190: the embedded-asset format flag → the image MIME type for the data: URI.
 // External assets are format-agnostic (the type follows from the path). Adding a
@@ -353,7 +354,17 @@ function resolveTableSrc(node, assets, file) {
   }
 
   if (entry.content != null) {
-    // A <dataset>: hand its opaque bytes to the table as inline content, and supply the
+    // A <dataset> holds DATA. Markdown rows are document content, not data, and are not
+    // loaded into a table (#478). A dataset that declares them is refused the way this
+    // function refuses every other unusable reference: the visible flag (channel 1) and the
+    // warning (channel 2). (A table that names the Markdown format itself was flagged at the
+    // gate; this is the case only this stage can see, where the word comes from the dataset.)
+    if ((node.positional == null || node.positional.length === 0) && isMarkdownTableFormat(entry.format)) {
+      assetError(node, ref, `<dataset> "${id}" holds Markdown rows — ${MARKDOWN_TABLE_SRC}`);
+      file?.message?.(`asset-load: <table src="@${id}"> — the <dataset> holds Markdown rows: ${MARKDOWN_TABLE_SRC}.`, node, 'table:markdown-src');
+      return;
+    }
+    // Hand the dataset's opaque bytes to the table as inline content, and supply the
     // dataset's format hint when the table named no format word (`<table src="@id">`).
     node.content = entry.content;
     if (node.kwargs) delete node.kwargs.src;
@@ -365,7 +376,7 @@ function resolveTableSrc(node, assets, file) {
     // Missing-info: a visible flag naming the miss (channel 1) + a warning (channel 2), rather than a
     // silent mis-render. Replaces the table node with the error (keeps it out of table numbering).
     if ((node.positional == null || node.positional.length === 0) && !entry.format) {
-      assetError(node, ref, `<dataset> "${id}" was handed to <table src="@${id}"> but neither names a format (csv/tsv/json/yaml/md) — the data cannot be parsed as a table`);
+      assetError(node, ref, `<dataset> "${id}" was handed to <table src="@${id}"> but neither names a format (${DATA_TABLE_FORMATS.join('/')}) — the data cannot be parsed as a table`);
       file?.message?.(`asset-load: <table src="@${id}"> — neither the table nor the <dataset> names a format; the data cannot be parsed as a table`, node, 'asset:table-no-format');
     }
   } else if (entry.src != null) {

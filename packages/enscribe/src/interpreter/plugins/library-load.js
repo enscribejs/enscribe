@@ -27,7 +27,8 @@
 // (the page block and a stream message) through the one `flag` helper.
 //
 // Multiple <library> nodes are merged. Their CSL entries are concatenated; a
-// citation key defined in more than one source is last-wins with a visible flag.
+// citation key defined more than once is last-wins, flagged on both channels as
+// "within" one source or "across" sources (#539).
 //
 // file.data.enscribeCitations shape — set whenever a <library> is declared in a <data>
 // block, loaded or not (#539); unset means none is declared:
@@ -81,6 +82,9 @@ export function libraryError(src, message, partial = false) {
 const LOAD_FAILED = 'library:load-failed';
 const PARTIAL_LOAD = 'library:partial-load';
 const UNREAD_ENTRY = 'library:unread-entry';
+const UNWIRED_FORMAT = 'library:unwired-format';
+const MISPLACED = 'library:misplaced';
+const DUPLICATE_KEY = 'library:duplicate-key';
 
 // citation-js's BibTeX input types (its own type detection, or forced by the `bibtex` word).
 const BIBTEX_TEXT = /^@bib(?:la)?tex\/text$/;
@@ -309,10 +313,8 @@ export function buildCitationIndex(tree, file, options = {}) {
   // misplaced library is not declared in a <data> block, so it does not set the index.
   const misplaced = collectMisplacedLibraries(tree.children ?? []);
   for (const mis of misplaced.apparatus) {
-    errors.push(libraryError(
-      mis.kwargs?.src ?? '',
-      '<library> is not allowed inside <config> or <meta> — place it inside a <data> block',
-    ));
+    flag(mis, mis.kwargs?.src ?? '',
+      '<library> is not allowed inside <config> or <meta> — place it inside a <data> block', MISPLACED);
   }
   if (misplaced.bare.length > 0) {
     const cites = countCites(tree.children ?? []);
@@ -320,10 +322,8 @@ export function buildCitationIndex(tree, file, options = {}) {
       ? `; ${cites} citation${cites === 1 ? '' : 's'} in this document cannot resolve against it`
       : '';
     for (const mis of misplaced.bare) {
-      errors.push(libraryError(
-        mis.kwargs?.src ?? '',
-        `a <library> loads only from inside a <data> block — this one was NOT loaded${hint}. Move the <library> into a <data> block.`,
-      ));
+      flag(mis, mis.kwargs?.src ?? '',
+        `a <library> loads only from inside a <data> block — this one was NOT loaded${hint}. Move the <library> into a <data> block.`, MISPLACED);
     }
   }
 
@@ -334,6 +334,7 @@ export function buildCitationIndex(tree, file, options = {}) {
   const dataNodes = options.dataNodes ?? collectDataNodes(tree.children ?? []);
 
   const citeInstances = [];
+  const citeOrigins = []; // #539: beside each read, its <library> node and src (for the duplicate flag)
   // #539: <library> nodes declared in a <data> block, loaded or not.
   let declared = 0;
   // Every flag raised while reading the <data> libraries says one of them was not read whole.
@@ -396,8 +397,7 @@ export function buildCitationIndex(tree, file, options = {}) {
       // both channels + skip, rather than a misleading auto-detect. (A wired format — bibtex, ris —
       // is in FORMAT_FORCETYPE and never in UNWIRED_FORMATS.)
       if (format && UNWIRED_FORMATS.has(format)) {
-        errors.push(libraryError(libraryNode.kwargs?.src ?? '', `<library> format "${format}" is accepted but not yet supported (no citation-js parser) — this library was not loaded; convert it to BibTeX or RIS`));
-        file?.message?.(`library-load: <library ${format}> is not yet supported (no citation-js parser); this library was not loaded — use bibtex or ris`, libraryNode, 'library:unwired-format');
+        flag(libraryNode, src, `<library> format "${format}" is accepted but not yet supported (no citation-js parser) — this library was not loaded; convert it to BibTeX or RIS`, UNWIRED_FORMAT);
         continue;
       }
       const forceType = format ? FORMAT_FORCETYPE[format] : null;
@@ -432,6 +432,7 @@ export function buildCitationIndex(tree, file, options = {}) {
         file?.message?.(`library-load: ${where}: an entry could not be read and was skipped (${u.reason})`, libraryNode, UNREAD_ENTRY);
       });
       citeInstances.push(cite);
+      citeOrigins.push({ node: libraryNode, src });
     }
   }
 
@@ -439,7 +440,7 @@ export function buildCitationIndex(tree, file, options = {}) {
   // even one that loaded nothing — so "unset" means exactly "none declared", and
   // cite-resolution's "no <library> in scope" is true whenever it prints. `incomplete` lets a
   // missing key point to the library-load warnings instead.
-  const incomplete = errors.length > errorsBeforeData;
+  let incomplete = errors.length > errorsBeforeData;
   if (declared > 0) {
     const allEntries = citeInstances.flatMap(c => c.data);
 
@@ -453,40 +454,48 @@ export function buildCitationIndex(tree, file, options = {}) {
     const entriesForCite = collided.size === 0
       ? allEntries
       : allEntries.filter((e, i) => lastIndex.get(e.id) === i); // keep the last of each key
+    // #539: the flag says where the definitions are — within one source, or across sources —
+    // on both channels, anchored at the <library> holding the winning (last) definition.
+    const origins = citeInstances.flatMap((c, k) => c.data.map(() => k));
     for (const id of collided) {
-      errors.push(libraryError('', `duplicate citation key "${id}" across <library> sources — last definition wins`));
+      const ks = allEntries.map((e, i) => (e.id === id ? origins[i] : -1)).filter((k) => k >= 0);
+      const { node, src } = citeOrigins[ks[ks.length - 1]];
+      const where = new Set(ks).size === 1
+        ? `within ${src ? `"${src}"` : 'the inline <library>'}`
+        : 'across <library> sources';
+      flag(node, '', `duplicate citation key "${id}" ${where} — last definition wins`, DUPLICATE_KEY);
     }
 
-    let mergedCite = null;
+    let mergedCite;
     try {
       mergedCite = new Cite(entriesForCite);
     } catch (err) {
-      file?.message?.(`library-load: failed to merge citation entries: ${err.message}`);
+      flag(undefined, '', `could not merge the libraries' entries: ${readerReason(err)}`, LOAD_FAILED);
+      mergedCite = new Cite([]); // the index is still set: unset means "none declared" (#539)
+      incomplete = true;
     }
-    if (mergedCite) {
-      const configured = file?.data?.[ENSCRIBE_CONFIG]?.get('citation-style');
-      // C1 (#436): an explicitly-configured style outside the accepted vocabulary is a typo that
-      // otherwise renders a wrong-style bibliography with ZERO warning — the one true silent survivor
-      // of the always-render contract. Warn through the seam like every warned-default (#401) and fall
-      // to the default; the bibliography still renders (always-renders). An unset/default value is
-      // never "wrong", so only an explicit `configured` is checked.
-      if (configured != null && !KNOWN_CITATION_STYLES.has(String(configured))) {
-        file?.message?.(
-          `config: citation-style="${configured}" is not a recognized citation style — ` +
-            `expected one of: ${[...KNOWN_CITATION_STYLES].join(', ')}; the default applies`,
-          undefined, 'cite:unknown-style',
-        );
-      }
-      const style = (configured != null && KNOWN_CITATION_STYLES.has(String(configured)))
-        ? configured : DEFAULT_CITATION_STYLE;
-      file.data = file.data ?? {};
-      file.data[ENSCRIBE_CITATIONS] = {
-        cite: mergedCite,
-        order: [],   // filled by cite-resolution in citation-document order
-        style,
-        incomplete,
-      };
+    const configured = file?.data?.[ENSCRIBE_CONFIG]?.get('citation-style');
+    // C1 (#436): an explicitly-configured style outside the accepted vocabulary is a typo that
+    // otherwise renders a wrong-style bibliography with ZERO warning — the one true silent survivor
+    // of the always-render contract. Warn through the seam like every warned-default (#401) and fall
+    // to the default; the bibliography still renders (always-renders). An unset/default value is
+    // never "wrong", so only an explicit `configured` is checked.
+    if (configured != null && !KNOWN_CITATION_STYLES.has(String(configured))) {
+      file?.message?.(
+        `config: citation-style="${configured}" is not a recognized citation style — ` +
+          `expected one of: ${[...KNOWN_CITATION_STYLES].join(', ')}; the default applies`,
+        undefined, 'cite:unknown-style',
+      );
     }
+    const style = (configured != null && KNOWN_CITATION_STYLES.has(String(configured)))
+      ? configured : DEFAULT_CITATION_STYLE;
+    file.data = file.data ?? {};
+    file.data[ENSCRIBE_CITATIONS] = {
+      cite: mergedCite,
+      order: [],   // filled by cite-resolution in citation-document order
+      style,
+      incomplete,
+    };
   }
 
   // always-renders: inject any visible load/collision/misplacement errors.

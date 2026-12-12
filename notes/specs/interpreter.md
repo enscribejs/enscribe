@@ -745,12 +745,16 @@ comes from citation-js.
 **Flags (always both channels).** Every flag `buildCitationIndex` raises goes through one
 local helper. The helper pushes the page block (`libraryError` → `__library-error`,
 injected at the top of the body) and makes a `file.message` with the same sentence, which
-`libraryErrorText` (`handlers/cite.js`) composes for both channels. The read flags are:
+`libraryErrorText` (`handlers/cite.js`) composes for both channels. The flags are:
 
 | Case | Page sentence | Rule |
 |---|---|---|
 | a source that yields nothing (read error, failed fetch, a URL in a sync render, empty, unparseable, or no entry read) | `could not load library source "<src>": <reason>` (inline: `the inline <library>: <reason>`) | `library:load-failed` |
 | some entries unread, some loaded | `library source "<src>": N entries could not be read and were skipped (lines …); M entries loaded` | `library:partial-load` |
+| an accepted format with no citation-js parser (`endnote-xml`) | `<library> format "<f>" is accepted but not yet supported …` | `library:unwired-format` |
+| a `<library>` outside a `<data>` block (in `<config>`/`<meta>`, or bare) | the #410 misplacement sentences | `library:misplaced` |
+| a citation key defined more than once (last-wins) | `duplicate citation key "<k>" within "<src>"` (one source; inline: `within the inline <library>`) or `… across <library> sources` | `library:duplicate-key` |
+| the merged entries cannot be built into one `Cite` | `could not merge the libraries' entries: <reason>` (the index is then set with no entries) | `library:load-failed` |
 
 The partial block carries `partial: true`, so that its sentence does not say "could not
 load". Each unread entry also gets one more descriptive stream message,

@@ -326,8 +326,8 @@ export function run() {
     (function walk(n) { if (n && typeof n === 'object') { if (n.tagname === '__library-error') flags.push(n); for (const k of ['children', 'content']) if (Array.isArray(n[k])) n[k].forEach(walk); } })(tree);
     assert.equal(flags.length, 1, 'L4: an unwired endnote-xml <library> leaves ONE visible error flag');
     assert.match(flags[0].kwargs.message, /"endnote-xml" is accepted but not yet supported/, 'L4: the flag names the unwired format honestly');
-    // Channel 2: the warning.
-    assert.ok(file._warnings.some((w) => /<library endnote-xml> is not yet supported/.test(w)),
+    // Channel 2: the warning — since #539 the same sentence as the flag, through library-load's one helper.
+    assert.ok(file._warnings.some((w) => /^library-load: <library> format "endnote-xml" is accepted but not yet supported/.test(w)),
       'L4: a warning names the unwired format (second channel)');
     console.log('PASS: #413 L4 — endnote-xml is accepted but honestly deferred: a flag + a warning, never a silent auto-detect');
   }

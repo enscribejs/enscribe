@@ -293,4 +293,31 @@ export async function run() {
     assert.ok(misplaced.stream.includes('cite-resolution: no <library> in scope for "knuth1984"'), 'a library outside <data>: not in scope, and the message says so');
     console.log('PASS: #539 — "no <library> in scope" prints only when no <library> is declared in <data>; a missing key in an incomplete library points to the library-load warnings');
   }
+
+  // ── 14. Every library-load flag reaches both channels through the one helper (ruling Q4) ──
+  {
+    const both = (r, sentence) => {
+      assert.ok(blocks(r.html).includes(`⚠ ${sentence}`), `page: ${sentence} — got ${JSON.stringify(blocks(r.html))}`);
+      assert.equal(r.stream.filter((m) => m === `library-load: ${sentence}`).length, 1, `stream, once: ${sentence} — got ${JSON.stringify(r.stream)}`);
+    };
+    // misplaced: inside <config>, and bare at body level
+    both(render(`A <cite @knuth1984>.\n\n<config>\n<library |\n${GOOD_A}>\n</config>\n`),
+      '<library> is not allowed inside <config> or <meta> — place it inside a <data> block');
+    both(render(`A <cite @knuth1984>.\n\n<library |\n${GOOD_A}>\n`),
+      'a <library> loads only from inside a <data> block — this one was NOT loaded; 1 citation in this document cannot resolve against it. Move the <library> into a <data> block.');
+    // a duplicate key inside ONE source says so; across sources says that
+    withDir({ 'dup.bib': `${GOOD_A}\n@book{knuth1984,\n  author = {Else, Someone},\n  title = {Again},\n  year = {1999}\n}\n`, 'other.bib': GOOD_A }, (dir) => {
+      const one = render(docWith('<library src=dup.bib />'), { assetsDir: dir });
+      both(one, 'duplicate citation key "knuth1984" within "dup.bib" — last definition wins');
+      const inline = render(docWith(`<library bibtex |\n${GOOD_A}\n${GOOD_A}>`));
+      both(inline, 'duplicate citation key "knuth1984" within the inline <library> — last definition wins');
+      const across = render(docWith('<library src=other.bib />\n<library src=dup.bib />'), { assetsDir: dir });
+      both(across, 'duplicate citation key "knuth1984" across <library> sources — last definition wins');
+      assert.ok(!across.stream.some((m) => /within/.test(m)), 'a key defined in two sources is said across sources');
+    });
+    // an accepted-but-unwired format: the same sentence on both channels, once
+    both(render(docWith('<library endnote-xml |\nnot xml\n>')),
+      '<library> format "endnote-xml" is accepted but not yet supported (no citation-js parser) — this library was not loaded; convert it to BibTeX or RIS');
+    console.log('PASS: #539 — misplaced libraries, duplicate keys (in one source / across sources) and an unwired format: each flag on both channels, once');
+  }
 }

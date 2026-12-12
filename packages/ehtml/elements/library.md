@@ -221,9 +221,10 @@ block — rather than anywhere a search of the body might have to cover. It serv
 author the same way, by enforcing the organization it promises: sources live with the
 document's other stored data, not interleaved with prose.
 
-A `<library>` anywhere else is **not loaded**, and the rendered page says so: a
-misplaced `<library>` — at body level, or inside `<config>`/`<meta>` — renders a
-visible misplacement flag naming where a library belongs. The body-level flag also
+A `<library>` anywhere else is **not loaded**, and both the rendered page and the
+build warnings say so: a misplaced `<library>` — at body level, or inside
+`<config>`/`<meta>` — renders a visible misplacement flag naming where a library
+belongs, and the same sentence is a build warning. The body-level flag also
 counts the document's citations that cannot resolve against the unloaded library, so
 an author whose every `<cite>` shows a `??cite: …??` marker finds the true cause
 (placement, not keys) from the rendered page alone.
@@ -269,7 +270,7 @@ This means:
 - Library blocks can use different formats (one in BibTeX, another in CSL-JSON).
 - Late additions are easy: add a new library block; the entries are immediately available for citations.
 
-If two entries register under the same id (e.g., both have key `goodall2024`), the later one wins, with a warning.
+If two entries register under the same id (e.g., both have key `goodall2024`), the later one wins. A visible flag and a build warning name the key, and say where the two definitions are: `duplicate citation key "goodall2024" within "refs.bib"` for one source, or `… across <library> sources` for two.
 
 ## Supported formats
 

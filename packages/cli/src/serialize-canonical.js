@@ -249,13 +249,13 @@ function serializeInline(nodes, where = PROSE, before = '\n', after = '\n') {
     held[i] = markers;
     return written;
   };
-  const written = list.map((n, i) => (n.type === 'text' || emphasisMarker(n) ? null : writeNode(i, () => serializeInlineNode(n, where))));
+  const written = list.map((n, i) => (n.type === 'text' || emphasisMarker(n, where) ? null : writeNode(i, () => serializeInlineNode(n, where))));
   // The character on one side of a node, as the reader will see it. A text's own character
   // stands for its escaped form: no escape turns a letter into anything else, or anything else
   // into a letter, and a letter or not is all the idiom's rule asks. A tag still to be written
   // stands as its idiom's marker; as a tag it would start with `<` and end with `>`, also not
   // letters.
-  const edge = (j, at) => (written[j] ?? emphasisMarker(list[j]) ?? list[j].value ?? '').at(at);
+  const edge = (j, at) => (written[j] ?? emphasisMarker(list[j], where) ?? list[j].value ?? '').at(at);
   const beside = (i, step, at, fallback) => {
     for (let j = i + step; j >= 0 && j < list.length; j += step) if (edge(j, at) !== undefined) return edge(j, at);
     return fallback;
@@ -313,17 +313,20 @@ function serializeTag(node, block, where = PROSE, beside = ON_ITS_OWN_LINE) {
   // reads back as the tag it was written for. Only the plain (attribute-free) cases
   // reduce; an id/class/kwarg has no markdown home, so those fall through to the
   // canonical/shorthand named form. So does a node the idiom would not read back as
-  // (lift-lower-round-trip.md, "A Markdown idiom is used only where it forms"): its content
-  // holds a parse error of its own, or the run would not open and close.
-  const marker = emphasisMarker(node);
+  // (lift-lower-round-trip.md, "A Markdown idiom is used only where it forms"): the reader
+  // would not keep its content's errors, or the run would not open and close.
+  const marker = emphasisMarker(node, where);
   if (marker) {
     const content = unwrapParagraph(node.content);
-    // The idiom's content stands where the idiom does, between its markers. It is written
-    // before it is known whether the idiom forms, so its markers are held until it does.
-    const { written: inner, markers } = withMarkersHeld(() => serializeInline(content, where, marker[0], marker[0]));
-    if (!holdsParseError(content) && runForms(inner, beside.before, beside.after)) {
+    // The idiom's content stands where the idiom does, between its markers, inside a run of its
+    // character. It is written before it is known whether the idiom forms, so its markers are
+    // held until it does.
+    const inside = { ...where, runs: [...(where.runs ?? []), marker[0]] };
+    const { written: inner, markers } = withMarkersHeld(() => serializeInline(content, inside, marker[0], marker[0]));
+    const idiom = marker + inner + marker;
+    if (runForms(inner, beside.before, beside.after, marker[0]) && keepsItsErrors(content, idiom)) {
       handOn(markers);
-      return marker + inner + marker;
+      return idiom;
     }
   }
 
@@ -351,11 +354,16 @@ function serializeTag(node, block, where = PROSE, beside = ON_ITS_OWN_LINE) {
     if (TARGET !== 'canonical' && Object.hasOwn(TAGNAME_TO_SIGIL, tag)) {
       // markdown heading only when there are no attributes to carry; otherwise the
       // section sigil (which can hold them) is the closest reduction. The markdown
-      // heading marker is the section's sigil itself (`##` ↔ `<## … ##>`). A heading's title
-      // is read by Markdown alone, so a parse error of its own keeps the sigil, as for the
-      // idioms above.
-      if (TARGET === 'markdown' && attrs(node) === '' && !holdsParseError(titleContent)) {
-        return `${TAGNAME_TO_SIGIL[tag]} ${serializeInline(titleContent, HEADING, ' ', '\n')}`;
+      // heading marker is the section's sigil itself (`##` ↔ `<## … ##>`). A heading whose
+      // title the reader would not read with the same errors keeps the sigil, as the idioms
+      // above keep their tag.
+      if (TARGET === 'markdown' && attrs(node) === '') {
+        const { written: title, markers } = withMarkersHeld(() => serializeInline(titleContent, HEADING, ' ', '\n'));
+        const heading = `${TAGNAME_TO_SIGIL[tag]} ${title}`;
+        if (keepsItsErrors(titleContent, heading)) {
+          handOn(markers);
+          return heading;
+        }
       }
       return sigilForm(node, ` ${serializeInline(titleContent, SIGIL_TITLE)} `);
     }
@@ -557,28 +565,45 @@ function unwrapParagraph(content) {
 // pairing (header: `b`, `i`, `s`), so it is repeated here.
 const EMPHASIS_IDIOMS = new Map([['b', '**'], ['i', '*'], ['s', '~~']]);
 
-/** The marker of the emphasis idiom this node may be written in, or undefined. */
-function emphasisMarker(node) {
+/**
+ * The marker of the emphasis idiom this node may be written in, where it stands, or undefined.
+ * Not inside an idiom of the same character: the two runs would be read as one (`*a*1*.*`).
+ */
+function emphasisMarker(node, where) {
   if (TARGET !== 'markdown' || node?.type !== 'enscribeTag' || attrs(node) !== '') return undefined;
-  return EMPHASIS_IDIOMS.get(node.tagname);
+  const marker = EMPHASIS_IDIOMS.get(node.tagname);
+  return marker && !(where?.runs ?? []).includes(marker[0]) ? marker : undefined;
 }
 
 /**
- * Does this phrasing hold a parse error of its own — not one inside a nested tag, whose
- * content is still read as tag content? A parse error is an error only in tag content; a
- * Markdown idiom's content is read by Markdown alone, where `\z` is two characters.
+ * Does the Markdown reader read `written` (an idiom or a heading) with the same error nodes as
+ * the content it was written from? An error is read where it stands: `\z` is an error only in
+ * tag content, so inside `**…**` it is two characters; an unclosed `^{` is one in prose too, and
+ * runs to the end of its line. So the reader is asked, as grammarReads asks the grammar.
  */
-function holdsParseError(content) {
-  return (content ?? []).some((n) => n?.type === 'enscribeParseError');
+function keepsItsErrors(content, written) {
+  const own = errorsIn(content);
+  return own.length === 0 || errorsIn(reader().parse(written).children).join('\n') === own.join('\n');
+}
+
+/** The source of each error node in phrasing, in order; not inside a tag, whose content is its own. */
+function errorsIn(nodes) {
+  const found = [];
+  for (const n of nodes ?? []) {
+    if (n?.type === 'enscribeParseError' || n?.type === 'enscribeTagError') found.push(errorSource(n));
+    else if (n?.type !== 'enscribeTag' && Array.isArray(n?.children)) found.push(...errorsIn(n.children));
+  }
+  return found;
 }
 
 /**
- * Does an emphasis run (`*`, `**` or `~~`) around `inner` open and close, with `before` and
- * `after` the characters outside it? Both of its ends must (runEndForms).
+ * Does an emphasis run of `markerCharacter` (`*`, `**` or `~~`) around `inner` open and close,
+ * with `before` and `after` the characters outside it? Both of its ends must (runEndForms).
  */
-function runForms(inner, before, after) {
+function runForms(inner, before, after, markerCharacter) {
   if (inner === '') return false;
-  return runEndForms(before, inner.codePointAt(0)) && runEndForms(after, [...inner].at(-1).codePointAt(0));
+  const ends = [[before, inner.codePointAt(0)], [after, [...inner].at(-1).codePointAt(0)]];
+  return ends.every(([outside, inside]) => runEndForms(outside, inside, markerCharacter));
 }
 
 /**
@@ -586,10 +611,11 @@ function runForms(inner, before, after) {
  * it — CommonMark's flanking rule, which the reader decides with this same classifier
  * (micromark's attention construct for `*`, GFM's strikethrough for `~`): a letter inside
  * forms; whitespace inside never does; punctuation inside forms only when what stands outside
- * is not a letter. (The reader also lets a `*` run open onto another `*`; this rule writes the
- * tag there instead, which reads back too.)
+ * is not a letter.
  */
-function runEndForms(outside, inside) {
+function runEndForms(outside, inside, markerCharacter) {
+  // A run's own character beside it joins it: the two are one run (`*a**b*`).
+  if (outside === markerCharacter || String.fromCodePoint(inside) === markerCharacter) return false;
   const insideGroup = classifyCharacter(inside);
   if (insideGroup === undefined) return true;
   if (insideGroup === WHITESPACE_GROUP) return false;

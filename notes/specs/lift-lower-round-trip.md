@@ -65,8 +65,8 @@ When more than one lossless idiom maps to a node, lower takes one by a fixed pre
 
 **A Markdown idiom is used only where it forms.** With `--markdown`, a `<b>`, `<i>` or `<s>` with no attributes is written `**x**`, `*x*` or `~~x~~`, and a section with no attributes as its heading marker (`## x`). Each is written that way only when the idiom reads back as that node (law 6):
 
-- **Its content holds no parse error of its own.** A parse error is an error only in tag content. The idiom's content is read by remark alone, where `\z` is two characters. A tag nested inside the idiom keeps its own content, so an error inside that tag is still read.
-- **For the emphasis idioms, the run forms.** The content's first and last characters must be neither whitespace nor punctuation, as the reader's own character classifier (`micromark-util-classify-character`) classes them. Between such characters CommonMark opens and closes a `*` or `~` run whatever stands outside it. Otherwise it may not: `a**(x)**c` prints its asterisks.
+- **The reader keeps its content's errors.** An error is read where it stands. `\z` is an error only in tag content, so inside `**…**` it would be two characters. An unclosed `^{` is an error in prose too, and it runs to the end of its line. So the reader is asked whether it reads the written idiom or heading with the same error nodes as its content, as the serializer asks the grammar about an attribute value. A tag nested inside the idiom keeps its own content, so its errors are its own.
+- **For the emphasis idioms, the run forms.** The content's first and last characters must be neither whitespace nor punctuation, as the reader's own character classifier (`micromark-util-classify-character`) classes them. Between such characters CommonMark opens and closes a `*` or `~` run whatever stands outside it. Otherwise it may not: `a**(x)**c` prints its asterisks. A run of the same character beside it or around it joins it, so an emphasis idiom is written neither next to nor inside one of the same character (`*a**b*` is one run).
 
 Otherwise the node keeps its tag, and a section keeps its sigil.
 

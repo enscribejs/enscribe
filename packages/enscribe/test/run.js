@@ -12,6 +12,7 @@ import { run as runHeadingLevels } from './plugins/heading-levels.test.js';
 import { run as runListStructuring } from './plugins/list-structuring.test.js';
 import { run as runNumbering } from './plugins/numbering.test.js';
 import { run as runRefResolution } from './plugins/ref-resolution.test.js';
+import { run as runRefFormatNumber } from './ref-format-number.test.js';
 import { run as runFigureHandler } from './handlers/figure.test.js';
 import { run as runDiagramError } from './handlers/diagram-error.test.js';
 import { run as runMathHandler } from './handlers/math.test.js';
@@ -59,6 +60,7 @@ import { run as runIdentifierAt } from './identifier-at.test.js';
 import { run as runNoteMargin } from './note-margin.test.js';
 import { run as runSidenoteParserSafety } from './sidenote-parser-safety.test.js';
 import { run as runLibrarySrc } from './library-src.test.js';
+import { run as runLibraryBadEntry } from './library-bad-entry.test.js';
 import { run as runChapterNav } from './lib/chapter-nav.test.js';
 import { run as runConfigOptions } from './config-options.test.js';
 import { run as runMapAttributes } from './map-attributes.test.js';
@@ -124,6 +126,7 @@ const suites = [
   ['plugins/list-structuring',     runListStructuring],
   ['plugins/numbering',            runNumbering],
   ['plugins/ref-resolution',       runRefResolution],
+  ['ref-format-number',            runRefFormatNumber],
   ['handlers/figure',              runFigureHandler],
   ['handlers/math',                runMathHandler],
   ['handlers/ref',                 runRefHandler],
@@ -177,6 +180,7 @@ const suites = [
   ['note-margin',                  runNoteMargin],
   ['sidenote-parser-safety',       runSidenoteParserSafety],
   ['library-src',                  runLibrarySrc],
+  ['library-bad-entry',            runLibraryBadEntry],
   ['strict-mode',                  runStrictMode],
   ['caret-footnote-sigil',         runCaretFootnoteSigil],
   ['lib/chapter-nav',              runChapterNav],

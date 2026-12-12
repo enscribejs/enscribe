@@ -2518,6 +2518,18 @@ export:
     message: A reference that does not resolve is written as its error marker, in italics.
     back: text
     round-trip: degrades
+  - id: ref-format-number
+    from: ref[format=number]
+    variant: the number alone (`format=number`)
+    example: |-
+      <fig #fig:scatter src=elephant.png | A scatter plot.>
+
+      Figure <ref @fig:scatter format=number> shows the trend.
+    disposition: maps
+    to: xref[ref-type=fig]
+    back: ref
+    round-trip: degrades
+    note: The `<xref>` holds the number alone. The importer does not read an `<xref>`'s text, so `format` does not come back, and the reference reads "Figure figure 1" (#513).
 
   # ── Figures and other frameables ──────────────────────────────────────────
   - id: fig

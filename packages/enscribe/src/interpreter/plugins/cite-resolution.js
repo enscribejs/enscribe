@@ -7,10 +7,11 @@
 // For each <cite> node:
 //   - Extract citation keys from node.positional (canonical), node.content
 //     string (pipe form), or recursively-parsed content array (text extraction).
-//   - No library in scope (file.data.enscribeCitations unset — no <library>, or
-//     every source failed to load) → __cite-error with the authored keys (#395).
-//     always-renders: an authored cite never silently renders as an empty
-//     <cite></cite>; the same visible ??cite: …?? marker a missing key gets.
+//   - No library in scope (file.data.enscribeCitations unset — no <library> is
+//     declared in a <data> block; a declared one that failed still sets it, #539)
+//     → __cite-error with the authored keys (#395). always-renders: an authored
+//     cite never silently renders as an empty <cite></cite>; the same visible
+//     ??cite: …?? marker a missing key gets.
 //   - For each key: check file.data.enscribeCitations.cite.data.find(e => e.id === key).
 //     Missing-key format() would throw — pre-check is required.
 //   - Found keys → cite.format('citation', ...) → __cite-marker with the HTML.
@@ -198,9 +199,12 @@ export function enscribeCiteResolution() {
       }
       const foundKeys = foundItems.map((it) => it.key);
 
-      // Warn about missing keys.
+      // Warn about missing keys. #539: when the library did not load completely, the key
+      // may be in what was lost — point the author to the library-load warnings (they name
+      // the source and the line), not to the key.
+      const lossNote = citations.incomplete ? ' (the library did not load completely — see the library-load warnings)' : '';
       for (const key of missingKeys) {
-        file?.message?.(`cite-resolution: key not found in library: "${key}"`, node);
+        file?.message?.(`cite-resolution: key not found in library: "${key}"${lossNote}`, node);
       }
 
       // Track first-cited order for bibliography assembly.

@@ -382,11 +382,25 @@ target's kind and number. Prefix word is lowercase, from the
 DEFAULT_PREFIXES dictionary keyed by id prefix.*
 
 <code-block #code:sh-ref-2>
+<fig #fig:scatter | A scatter plot of the results.>
+Figure <ref @fig:scatter format=number> shows the trend.
+</code-block>
+
+<minipage #mp:sh-ref-2>
+<fig #fig:scatter | A scatter plot of the results.>
+Figure <ref @fig:scatter format=number> shows the trend.
+</minipage>
+
+*format=number prints the target's number alone, for a sentence where
+the author writes the word. The number is the one the figure's own
+label prints.*
+
+<code-block #code:sh-ref-3>
 <$$ #eqn:model | y = \beta_0 + \beta_1 x $$>
 As shown in <ref @eqn:model>.
 </code-block>
 
-<minipage #mp:sh-ref-2>
+<minipage #mp:sh-ref-3>
 <$$ #eqn:model | y = \beta_0 + \beta_1 x $$>
 As shown in <ref @eqn:model>.
 </minipage>
@@ -395,11 +409,11 @@ As shown in <ref @eqn:model>.
 display equation &lt;$$ #eqn:model … $$&gt; supplies the in-scope target.
 Config override: &lt;config ref-prefix-eqn="Eq."&gt; changes this to "Eq.".*
 
-<code #code:sh-ref-3>
+<code #code:sh-ref-4>
 <ref @eqn:missing>
 </code>
 
-<minipage #mp:sh-ref-3>
+<minipage #mp:sh-ref-4>
 <ref @eqn:missing>
 </minipage>
 
@@ -411,8 +425,8 @@ deliberate exception — it teaches the error form on purpose.*
 | attribute | kind | values / default | notes |
 |---|---|---|---|
 | `target` | kwarg |  | The id of the element being referenced. |
-| `type` | kwarg | `auto` `figure` `table` `equation` `section` `sub-section` `note` `listing` `theorem` `other` (default `auto`) | Author-supplied hint about the intended kind of target. |
-| `format` | kwarg | `number` `name` `full` `label-only` `default` (default `default`) | Author-supplied formatting hint. |
+| `type` | kwarg | `auto` `figure` `table` `equation` `section` `sub-section` `note` `listing` `theorem` `other` (default `auto`) | Writes a `data-ref-type` attribute on the rendered link, for a stylesheet or script, and does not change the text the reference prints. |
+| `format` | kwarg | `number` `default` (default `default`) | `number` prints the target's number alone (`1`, `2.3`, `A`) for a sentence where the author writes the word, and `default` prints the word and the number (`equation 1`). |
 | `+link` / `-link` | flag | default on | Controls whether the rendered ref is a navigable hyperlink. |
 | `+preview` / `-preview` | flag | default on | Controls the hover preview that attaches to the rendered ref by default. |
 | `+title` / `-title` | flag | default on | Reserved / unimplemented. |

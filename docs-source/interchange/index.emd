@@ -113,6 +113,7 @@ A construct is named the way the tables name it: an element, then a test of its 
 | `ref` | to a code block (`code:`) | `xref` | maps; **not working yet (#496)** |  | `ref` (maps); **not working yet (#496)** |
 | `ref` | to a note (`note:`) | `xref[ref-type=fn]` | maps |  | `ref` (maps); **not working yet (#513)** |
 | `ref` | to an id that does not exist | `italic[specific-use=ref-error]` | degrades | A reference that does not resolve is written as its error marker, in italics. | its words only (degrades) |
+| `ref[format=number]` | the number alone (`format=number`) | `xref[ref-type=fig]` | maps |  | `ref` (degrades) |
 
 <sub-sub-section | Exhibit>
 

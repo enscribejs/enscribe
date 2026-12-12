@@ -70,10 +70,24 @@ export function citeErrorHandler(_state, node) {
 }
 
 /**
+ * The sentence a `__library-error` says — the one home for its wording, read by this handler
+ * (the page) and by library-load.js (the stream, #539: both channels say the same thing).
+ * A source that loaded only in part (`partial`, #539) must not be said "could not load".
+ *
+ * @param {string}  src     - the library's src ('' for an inline library or a src-less flag)
+ * @param {string}  message - what happened
+ * @param {boolean} [partial] - the source loaded, but some of its entries could not be read
+ */
+export function libraryErrorText(src, message, partial = false) {
+  if (!src) return message;
+  return partial ? `library source "${src}": ${message}` : `could not load library source "${src}": ${message}`;
+}
+
+/**
  * Handler for __library-error nodes (#133): a <library src> that could not be
- * loaded (unreachable / 404 / CORS-blocked / parse-fail) or a key collision /
- * misplacement flag. always-renders: a visible block naming the source, never a
- * silent drop. Injected into the visible body by library-load.js.
+ * loaded (unreachable / 404 / CORS-blocked / parse-fail), a library that loaded only in
+ * part (#539), or a key collision / misplacement flag. always-renders: a visible block
+ * naming the source, never a silent drop. Injected into the visible body by library-load.js.
  *
  * @param {object} _state - mdast-util-to-hast state (unused)
  * @param {object} node   - enscribeTag with tagname '__library-error'
@@ -82,7 +96,7 @@ export function citeErrorHandler(_state, node) {
 export function libraryErrorHandler(_state, node) {
   const src = node.kwargs?.src ?? '';
   const message = node.kwargs?.message ?? 'load failed';
-  const label = src ? `could not load library source "${src}": ${message}` : message;
+  const label = libraryErrorText(src, message, node.kwargs?.partial === true);
   return {
     type: 'element',
     tagName: 'div',

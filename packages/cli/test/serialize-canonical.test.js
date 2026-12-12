@@ -494,9 +494,8 @@ function listsSurviveWhateverTheyCarry() {
 //
 // Text that holds `<`, `>` or `|` must read back as the same text wherever it sits: in pipe
 // content, in nested tags, in a title (named, sigil and markdown forms), in a list item.
-// (One place is left out: a `|` in a section title. In the sigil form the parser takes even
-// an escaped `|` for the attribute separator — a parser root, registered as class U8 with
-// its own fixture in the round-trip guard. The title sample below holds brackets only.)
+// (A `|` in a section title reads back since an escaped pipe is never the attribute
+// separator, #482.)
 function bracketsAndPipesInTextSurvive() {
   const text = (tree) => [...nodesOf(tree)].filter((node) => node.type === 'text').map((node) => node.value).join('');
   const brackets = 'the tag &lt;aside&gt; holds 1 &lt; 2 &gt; 0';
@@ -506,7 +505,7 @@ function bracketsAndPipesInTextSurvive() {
     `<aside | Alpha ${prose}.>\n`,
     `<aside | Alpha <b | ${prose}> bravo.>\n`,
     `<aside>\nAlpha ${prose}.\n\nCharlie <i | ${prose}>.\n</aside>\n`,
-    `<section | Title: ${brackets}>\n\nBody.\n`,
+    `<section | Title: ${prose}>\n\nBody.\n`,
     `<list>\n<li> ${prose}\n<li> two\n</list>\n`,
   ];
   for (const source of sources) {
@@ -520,7 +519,27 @@ function bracketsAndPipesInTextSurvive() {
   return sources.length;
 }
 
+// #540: `format` on a <ref> is the author's, written back as written, whether the resolver
+// accepts the value (number) or warns and prints the default text (numbr, a reserved name).
+// The resolver never rewrites the authored node; the render half is in the enscribe package's
+// ref-format-number.test.js.
+function refFormatIsWrittenBack() {
+  const values = ['number', 'default', 'numbr', 'name'];
+  for (const value of values) {
+    const source = `<$$ #eqn:x | a = b $$>\n\nEquation <ref @eqn:x format=${value}>.\n`;
+    assert.strictEqual(findTag(liftToCanonicalMdast(source), 'ref')?.kwargs.format, value, `format=${value} parses into the <ref>'s kwargs (the premise of this test)`);
+    for (const target of TARGETS) {
+      const written = serializeCanonical(liftToCanonicalMdast(source), { target });
+      assert.ok(written.includes(`<ref @eqn:x format=${value}>`), `<ref @eqn:x format=${value}> is written back as written by ${target}: ${JSON.stringify(written)}`);
+      assert.strictEqual(findTag(liftToCanonicalMdast(written), 'ref')?.kwargs.format, value, `format=${value} reads back after serializing to ${target}`);
+    }
+  }
+  return values.length;
+}
+
 export function run_tests() {
+  const refFormats = refFormatIsWrittenBack();
+  console.log(`PASS: #540 — <ref format=…> is written back as written, accepted or not (${refFormats} values × 3 targets)`);
   const checks = attributeFieldsSurviveEveryForm();
   console.log(`PASS: every tag-node attribute field survives every tag form (${checks} sample × form × target checks)`);
   flagKeptInKwargsSurvives();

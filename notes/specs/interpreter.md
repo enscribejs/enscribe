@@ -693,31 +693,88 @@ these nodes use `.content`.
 
 **Source:** `packages/enscribe/src/interpreter/plugins/library-load.js`
 
-**Purpose:** Parse BibTeX or CSL-JSON citation data from `<data>/<library>`
+**Purpose:** Parse BibTeX, CSL-JSON or RIS citation data from `<data>/<library>`
 nodes, and store a citation-js `Cite` instance in `file.data.enscribeCitations`.
-In `enscribeInterpreter`, `buildCitationIndex` is called directly via an anonymous
-plugin wrapper (`enscribeCitationIndex`) at step 5 — not through
-`this.use(enscribeLibraryLoad)`. The exported `enscribeLibraryLoad` plugin wrapper
-is kept for external callers and the test suite.
+In `enscribeInterpreter`, `buildCitationIndex` is called directly at step 5 by the
+anonymous `enscribeDataIndexes` plugin, which also runs `buildAssetIndex` from the same
+`<data>` harvest — not through `this.use(enscribeLibraryLoad)`. The exported
+`enscribeLibraryLoad` plugin wrapper is kept for external callers and the test suite.
 
 **Input structure:** `<data>` nodes, deep-collected wherever they sit in the
 tree — at root level in an article, nested inside `<book-body>` in a book.
-Each `<data>` may contain one or more `<library>` nodes.
+Each `<data>` may contain one or more `<library>` nodes. A `<library>` anywhere
+else (body level, inside `<config>`/`<meta>`) is not loaded and is flagged
+(`library.md` §Placement).
 
 **Content sources (checked in order):**
 
-1. `kwargs.src` is set → read an external file at `resolve(assetsDir, src)`.
-   The `assetsDir` option must be provided to `enscribeInterpreter`; if it
-   is null, a `file.message()` warning is emitted and the library is skipped.
-2. `node.content` is a non-whitespace string → use it as inline BibTeX or
-   CSL-JSON.
-3. Neither → `file.message()` warning, skip.
+1. `kwargs.src` is set → the node's own body is ignored, and:
+   - if the async pre-load pass supplied this `src` on
+     `file.data.enscribeLoadedSources` (the browser's `renderAsync`, the CLI render
+     command), its `{ content }` is used, and its `{ error }` is flagged;
+   - otherwise a URL (`scheme://…`) is flagged as needing an async render;
+   - otherwise the path is read synchronously at `resolve(assetsDir ?? '.', src)`,
+     and a read error is flagged.
+2. `node.content` is a string → use it as the inline payload.
+3. One emptiness check for every path: a payload that is missing or only whitespace is
+   flagged and skipped. A `src` source is "loaded source was empty"; an inline
+   `<library>` "has no src= and no content".
+
+**Reading a payload (#539).** `readLibrary(content, forceType)` gives citation-js the
+payload in **one call**: `new Cite(content, opts)`, exactly as before #539. A library
+with no bad entry never goes further, so its output is unchanged to the byte.
+
+Only when that call throws, and only for BibTeX text, the **entry localizer** runs. "BibTeX
+text" means citation-js's own `type()` says `@bibtex/text` or `@biblatex/text`, or the
+format word forces it. It is a labelled stopgap, to be removed by #552 when citation-js
+recovers per entry. It knows the one fact about BibTeX that `library.md` states (§"An entry
+the reader cannot read"), which the code holds once as `ENTRY_START`. Its lines end at LF,
+CRLF or a lone CR, and the same line ends are used to cut and to count (`countLines`).
+1. It cuts the payload at each `ENTRY_START`.
+2. citation-js reads each piece alone, with the same type.
+3. Each piece citation-js rejects is replaced by spaces, keeping its newlines so that line
+   numbers stay absolute. It is recorded as unread, with the line of its first non-blank
+   character and the first line of the reader's message (minus moo's
+   `at line L col C` suffix, which is relative to the piece).
+4. citation-js reads the remaining payload in **one** call, so that `@string` definitions
+   and crossref are resolved across entries as usual.
+
+If that final read throws, the library fails as a whole. Any other format re-throws the
+first error and fails as a whole. The localizer never produces an entry: every entry
+comes from citation-js.
+
+**Flags (always both channels).** Every flag `buildCitationIndex` raises goes through one
+local helper. The helper pushes the page block (`libraryError` → `__library-error`,
+injected at the top of the body) and makes a `file.message` with the same sentence, which
+`libraryErrorText` (`handlers/cite.js`) composes for both channels. The flags are:
+
+| Case | Page sentence | Rule |
+|---|---|---|
+| a source that yields nothing (read error, failed fetch, a URL in a sync render, empty, unparseable, or no entry read) | `could not load library source "<src>": <reason>` (inline: `the inline <library>: <reason>`) | `library:load-failed` |
+| some entries unread, some loaded | `library source "<src>": N entries could not be read and were skipped (lines …); M entries loaded` | `library:partial-load` |
+| an accepted format with no citation-js parser (`endnote-xml`) | `<library> format "<f>" is accepted but not yet supported …` | `library:unwired-format` |
+| a `<library>` outside a `<data>` block (in `<config>`/`<meta>`, or bare) | the #410 misplacement sentences | `library:misplaced` |
+| a citation key defined more than once (last-wins) | `duplicate citation key "<k>" within "<src>"` (one source; inline: `within the inline <library>`) or `… across <library> sources` | `library:duplicate-key` |
+| the merged entries cannot be built into one `Cite` | `could not merge the libraries' entries: <reason>` (the index is then set with no entries) | `library:load-failed` |
+
+The partial block carries `partial: true`, so that its sentence does not say "could not
+load". Each unread entry also gets one more descriptive stream message,
+`"<src>" line L: an entry could not be read and was skipped (<reason>)` (for inline:
+`the inline <library>, line L (counting its tag as line 1): …`), under
+`library:unread-entry`. For an inline payload, lines count from the `<library>` tag's
+line: the untrimmed content's first line.
 
 **Format selection:** The payload language is named by the leading format word —
 the positional `<library bibtex | …>` (the canonical format-word form) or the
-legacy `format=` kwarg. A named, known format is passed to citation-js as a
-`forceType`; when the format word is omitted, citation-js auto-detects (the
-default). This is the storage-host form of the format-word convention
+legacy `format=` kwarg.
+- `bibtex` and `ris` are passed to citation-js as a `forceType` (`@bibtex/text`,
+  `@ris/file`).
+- `csl-json`, `other` and an omitted word leave the type to citation-js's
+  auto-detect.
+- `endnote-xml` is accepted but has no citation-js parser: the library is flagged and
+  not loaded.
+
+This is the storage-host form of the format-word convention
 (`notes/specs/format-words.md`).
 
 **Storage host, not a structured element (#24 reframe):** `<library>` (and the
@@ -730,20 +787,25 @@ open #24 question. See `DESIGN.md` §"The two axes: host and language".
 
 **Merging:** Multiple `<library>` nodes are parsed into separate `Cite`
 instances, then their `.data` arrays are concatenated and a new merged `Cite`
-instance is built from the combined CSL-JSON.
+instance is built from the combined CSL-JSON. A citation key defined more than once
+is last-wins, with a visible flag per collided key.
 
 **Output:** `file.data.enscribeCitations`:
 
 ```js
 {
-  cite: Cite,          // citation-js instance with all entries
+  cite: Cite,          // citation-js instance with all entries (possibly none)
   order: [],           // first-cited key order (filled by cite-resolution)
   style: string,       // CSL style from config, default 'chicago-author-date'
+  incomplete: boolean, // a declared source, or an entry of one, was not read (#539)
 }
 ```
 
-**No-library case:** If no `<data>` nodes exist anywhere in the tree, the
-plugin returns immediately. `file.data.enscribeCitations` is not set.
+**No-library case:** The plugin does not return early: the misplacement check
+runs whether or not any `<data>` exists. `file.data.enscribeCitations` is set
+whenever at least one `<library>` is declared inside a `<data>` block, **whether or not
+it loaded** (#539). So unset means exactly "none declared". A declared library that
+loaded nothing sets it with no entries and `incomplete: true`, and its flags say why.
 Downstream citation plugins check for its presence before proceeding.
 
 ---
@@ -1083,7 +1145,8 @@ the entry's number:
 |-----------|-------------|
 | Known prefix + numbered | `"equation 3"`, `"figure 1"`, etc. |
 | Unknown prefix + numbered | just `"3"` |
-| Unnumbered target | label-tail of id (e.g., `"newton"` from `eqn:newton`) |
+| `format=number` + numbered | just the number, whatever the prefix: `"3"`, `"2.1"`, `"A"` |
+| Unnumbered target | its title (a section or book part), else the label-tail of id (e.g., `"newton"` from `eqn:newton`); the same under `format=number`, which also warns `ref:no-number` |
 
 Built-in prefixes: `eqn` → `equation`, `fig` → `figure`, `note` → `note`,
 `tab` → `table`, `sec` → `section`, `code` → `listing`, `thm` → `theorem`,
@@ -1095,12 +1158,20 @@ registration in §3.7; closure recorded in `STATUS.md` Milestones
 
 Config key `ref-prefix-{prefix}` overrides a prefix word per-document.
 
-The `format` and `type` kwargs on `<ref>` flow through to `data-ref-format`
-and `data-ref-type` attributes on the rendered anchor (the apparatus-tag
-reconciliation slice, 2026-05-25). The resolver-generated display text is
-still computed from the id prefix and the `DEFAULT_PREFIXES` dictionary;
-varying that text per `format` / `type` is future enhancement work, not
-required for the kwargs to be honored. The `+link` / `+preview` boolean
+**`format`** (#540) is read and checked in `processRef`, where the file is at
+hand, as `cite-resolution` checks `style=`, before the target is looked up, so
+a value that is not accepted is reported whether or not the target resolves. The accepted values are `ref.md`'s
+declared `format` values, read from `VOCABULARY`; a load-time equality
+assertion binds them to the values `computeRefText` gives a meaning, so a value
+declared and not built fails at load. An accepted value reaches
+`computeRefText` and the marker's `refFormat` (written as `data-ref-format`).
+Any other value gets one `ref:invalid-format` warning (the kwarg, the value,
+the accepted values, "the default applies"), the default text and no
+`refFormat`; the node keeps the authored kwarg, so `lift` / `lower` write it
+back. `format=number` on an unnumbered target gets one `ref:no-number`
+warning. Neither is flagged in the document (#401). What each value prints is
+stated in `ref.md`. The `type` kwarg flows through to `data-ref-type` and does
+not change the text. The `+link` / `+preview` boolean
 flags control the rendered output's anchor-vs-span shape and hover-preview
 attachment respectively (both default true). The `+title` flag is reserved.
 Author-supplied pipe content in `<ref>` (custom link text override) is
@@ -1117,9 +1188,16 @@ and/or `__cite-error` (missing keys — or all authored keys when no library is 
 scope, #395) internal nodes.
 
 **When it runs:** After `buildCitationIndex` (step 5). If `file.data.enscribeCitations`
-is not set (no library was loaded, or every source failed), every `<cite>` still
-renders a visible `__cite-error` with its authored keys — never a silent empty
-element (#395 always-renders).
+is not set, no `<library>` is declared in a `<data>` block (§3.5, #539). Every `<cite>`
+still renders a visible `__cite-error` with its authored keys, never a silent empty
+element (#395 always-renders), and the stream says `no <library> in scope for "<keys>"`,
+which is then always true.
+
+A key missing from a library that **did not load completely** (`incomplete`) is said
+as `key not found in library: "<key>" (the library did not load completely — see the
+library-load warnings)`. That sends the author to the library-load warnings, which name
+the source and the line. Otherwise it is said as `key not found in library: "<key>"`.
+The page marker is the same `??cite: key??` in every case.
 
 **Reading the interior.** A parsed `<cite>` carries its arguments region verbatim
 (`node.rawArgs`), and the resolver reads it under the citation item grammar

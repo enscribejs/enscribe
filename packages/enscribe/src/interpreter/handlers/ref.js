@@ -8,7 +8,7 @@
 //   targetId    — id of the referenced element
 //   text        — pre-computed display text ("equation 3", "figure 1", etc.)
 //   refType     — author-supplied type= kwarg (or null); flows to data-ref-type
-//   refFormat   — author-supplied format= kwarg (or null); flows to data-ref-format
+//   refFormat   — the checked format= value (number or default), or null when absent or not accepted (#540); flows to data-ref-format
 //   linkFlag    — true (default) emits <a>; false (-link) emits <span>
 //   previewFlag — true (default) allows hover-preview; false (-preview) adds
 //                 data-no-preview="true" so hover-preview.js skips attachment

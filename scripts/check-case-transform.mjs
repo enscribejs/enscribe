@@ -1,36 +1,40 @@
-// The case-transform check (#511): no stylesheet Enscribe ships changes the case of text an
-// author wrote.
-//
-// The rule is stated on the theming page (docs-source/theming/index.emd, "The selector
-// surface"; Ariel, 2026-12-09 on #498 and 2026-12-11 on #511): a case transform may style a
-// label the stylesheet or the compiler generates, never text the author wrote, because case can
-// carry meaning (`mW` is not `MW`, `z` is not `Z`). This check is how the suite holds to it:
+// The case-transform check (#511). The rule it holds the shipped stylesheets to is stated on the
+// theming page, docs-source/theming/index.emd, "The selector surface"; it is not restated here.
 //
 //   node scripts/check-case-transform.mjs     # quiet when clean; non-zero + one line per fault
 //
 // WHAT IT READS. Every file under packages/*/src/ (skipping binaries such as the fonts) whose
-// text holds `text-transform` or `textTransform`: the stylesheets (default.css, the themes,
-// hover-preview.css, the shell's CSS) and the CSS strings that scripts inject (the settings
-// panel, the book and website nav, …). Files are found by the property, not from a list of
-// names, so a stylesheet added later is read whatever its name, and whether its CSS sits in a
-// .css file or in a script. Third-party CSS the engine injects (KaTeX, Tippy) is not Enscribe's
-// to edit, and is not read.
+// text names the property in any case (`text-transform`, `textTransform`): the stylesheets
+// (default.css, the themes, hover-preview.css, the shell's CSS) and the CSS strings that scripts
+// inject (the settings panel, the book and website nav, …). Files are found by the property, not
+// from a list of names, so a stylesheet added later is read whatever its name, and whether its
+// CSS sits in a .css file or in a script. Third-party CSS the engine injects (KaTeX, Tippy) is
+// not Enscribe's to edit, and is not read.
 //
 // HOW IT READS CSS: the house way, as the sibling stylesheet checks do, not with a parser of
 // its own. Comments are stripped as scripts/gen-dark-variants.mjs strips them (blanked here, so
 // line numbers hold; in .css files only, since stripping `/* … */` from a script could swallow
 // code), and rules are split with the predicate harness's `([^{}]+)\{([^{}]*)\}`
-// (packages/enscribe/test/coverage/predicate-harness.mjs). In a script, the text before a
-// selector back to a backtick, a `;` or a comment's end is not part of the selector.
+// (packages/enscribe/test/coverage/predicate-harness.mjs). In a script, a comment inside a
+// selector is removed, and the text before the selector back to a backtick, a `;` or the end of
+// an earlier comment is not part of it.
 //
-// WHAT FAILS:
-//   - a case transform in a rule whose selector is not on ALLOWED (a selector list counts as
-//     one selector, so `note-list::before, th` is not covered by `note-list::before`);
-//   - a case transform outside any rule: a `style=` attribute, or `el.style.textTransform` set
-//     from a script, whose reach the check cannot see;
-//   - an ALLOWED entry that no shipped rule uses: it is stale, and is removed. So the list
-//     always equals the stylesheets and never becomes a second statement of them.
+// WHAT FAILS. Every place a file names the property must be a declaration (`text-transform: …`,
+// or the quoted key `'text-transform': …` of a CSS-in-JS object) inside a rule, and then:
+//   - the rule's selector must be on ALLOWED (a selector list counts as one selector, so
+//     `note-list::before, th` is not covered by `note-list::before`);
+//   - anything else fails: `el.style.textTransform`, `setProperty('text-transform', …)`, a
+//     `style=` attribute, or a mere mention in a script's comment, since the check cannot see
+//     what text it reaches (reword such a comment);
+//   - an ALLOWED entry that no shipped rule uses fails as stale. So the list always equals the
+//     stylesheets and never becomes a second statement of them.
 // `text-transform: none` changes nothing, and passes anywhere.
+//
+// LIMITS, known and accepted (none occurs today): a selector a script assembles at run time
+// from parts (`A + \`note-list::before {…}\``, or text interpolated just before it) is read only
+// from its last part; a property name written with CSS escapes is not seen; only packages/*/src
+// is walked; an @import in a shipped sheet is not followed; and other properties that blur case
+// (`font-variant: all-small-caps`, `font-feature-settings: "c2sc"`) are not covered by the rule.
 
 import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import { join, dirname, relative } from 'node:path';
@@ -55,6 +59,10 @@ function* walk(dir) {
   }
 }
 
+/** The property, as CSS (`text-transform`, any case: CSS property names are case-insensitive)
+ *  or as a DOM style property (`textTransform`). */
+const PROPERTY = /text-transform|texttransform/i;
+
 /** Every shipped source file that mentions a case transform, as { path (repo-relative), text }. */
 export function shippedSources(root = ROOT) {
   const out = [];
@@ -65,7 +73,7 @@ export function shippedSources(root = ROOT) {
       const bytes = readFileSync(p);
       if (bytes.includes(0)) continue; // a binary (a font): no CSS in it
       const text = bytes.toString('utf8');
-      if (/text-transform|textTransform/.test(text)) out.push({ path: relative(root, p), text });
+      if (PROPERTY.test(text)) out.push({ path: relative(root, p), text });
     }
   }
   return out.sort((a, b) => a.path.localeCompare(b.path));
@@ -74,14 +82,16 @@ export function shippedSources(root = ROOT) {
 /** Comments blanked to spaces (newlines kept), so offsets and line numbers still hold. */
 const blankComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '));
 
-/** A rule's selector text, without what a script puts before it, whitespace collapsed. */
+/** A rule's selector text, without what a script puts before it, whitespace collapsed. A comment
+ *  inside the selector is removed; a comment that began before it (its `*` `/` end alone) is cut. */
 function cleanSelector(raw) {
+  const text = raw.replace(/\/\*[\s\S]*?\*\//g, ' ');
   let start = 0;
   for (const cut of ['`', ';', '*/']) {
-    const i = raw.lastIndexOf(cut);
+    const i = text.lastIndexOf(cut);
     if (i >= 0) start = Math.max(start, i + cut.length);
   }
-  return raw.slice(start).replace(/\s+/g, ' ').trim();
+  return text.slice(start).replace(/\s+/g, ' ').trim();
 }
 
 const lineOf = (text, offset) => text.slice(0, offset).split('\n').length;
@@ -95,19 +105,21 @@ export function findViolations(files, allowed = ALLOWED) {
   const faults = [];
   const used = new Set();
   for (const { path, text } of files) {
-    const css = path.endsWith('.css') ? blankComments(text) : text;
+    const css = /\.css$/i.test(path) ? blankComments(text) : text;
     const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({
       selector: cleanSelector(m[1]),
       bodyStart: m.index + m[1].length + 1,
       bodyEnd: m.index + m[0].length - 1,
     }));
-    for (const m of css.matchAll(/text-transform\s*:\s*([^;{}]*)|textTransform/g)) {
+    for (const m of css.matchAll(new RegExp(PROPERTY.source, 'gi'))) {
       const where = `${path}:${lineOf(css, m.index)}`;
-      if (m[1] === undefined) {
-        faults.push(`${where}: a case transform set from a script (\`textTransform\`), outside any stylesheet rule; the check cannot see what text it reaches`);
+      // A declaration: the CSS name, an optional closing quote (a CSS-in-JS key), a colon, a value.
+      const decl = m[0].includes('-') ? /^['"]?\s*:\s*([^;{}]*)/.exec(css.slice(m.index + m[0].length)) : null;
+      if (!decl) {
+        faults.push(`${where}: \`${m[0]}\` is named outside a stylesheet declaration (set from a script, a setProperty call, or a mention in a comment); the check cannot see what text it reaches`);
         continue;
       }
-      if (m[1].replace(/!important/i, '').trim() === 'none') continue;
+      if (decl[1].replace(/!important/i, '').replace(/['"`]/g, '').trim().toLowerCase() === 'none') continue;
       const rule = rules.find((r) => m.index >= r.bodyStart && m.index < r.bodyEnd);
       if (!rule) {
         faults.push(`${where}: a case transform outside any stylesheet rule (a style attribute?); the check cannot see what text it reaches`);
@@ -131,9 +143,8 @@ function runCheck() {
   if (faults.length) {
     console.error(`[case-transform] ✗ ${faults.length} fault(s):`);
     for (const f of faults) console.error(`  ✗ ${f}`);
-    console.error('[case-transform] A case transform may style a label Enscribe generates, never text an author wrote');
-    console.error('[case-transform] (docs-source/theming/index.emd, "The selector surface"). For a new generated label,');
-    console.error('[case-transform] add its selector to ALLOWED with the label it styles; for authored text, remove the transform.');
+    console.error('[case-transform] The rule: docs-source/theming/index.emd, "The selector surface". For a new label Enscribe');
+    console.error('[case-transform] generates, add its selector to ALLOWED with the label it styles; otherwise remove the transform.');
     process.exit(1);
   }
   // clean: quiet success (house guard style)

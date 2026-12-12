@@ -75,8 +75,8 @@ jobs:
         run: npm run check:theme-tokens
       - name: Dark-variant freshness + contrast gate (#398)
         run: npm run check:dark
-      # No shipped stylesheet changes the case of text an author wrote; only the generated
-      # labels the check lists may be transformed (docs-source/theming/index.emd).
+      # The case-transform rule of docs-source/theming/index.emd ("The selector surface"),
+      # held over every stylesheet Enscribe ships.
       - name: Case-transform gate (#511)
         run: npm run check:case-transform
 

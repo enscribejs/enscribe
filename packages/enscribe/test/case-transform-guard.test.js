@@ -1,10 +1,10 @@
 // #511 — the case-transform check (scripts/check-case-transform.mjs).
 //
-// The rule (docs-source/theming/index.emd, "The selector surface"): a case transform may style a
-// label Enscribe generates, never text the author wrote. The check reads every stylesheet Enscribe
-// ships and fails when a case transform sits on a selector that is not on its list of generated
-// labels, or when a list entry is no longer used. This exercises the check's pure function on the
-// real shipped sources and on copies of them with one rule added (the check-docs-clean pattern, #427).
+// The rule is stated on the theming page (docs-source/theming/index.emd, "The selector surface").
+// The check reads every stylesheet Enscribe ships and fails when a case transform sits on a
+// selector that is not on its list, or when a list entry is no longer used. This exercises the
+// check's pure function on the real shipped sources and on copies of them with one rule added
+// (the check-docs-clean pattern, #427).
 
 import assert from 'node:assert/strict';
 import { findViolations, shippedSources, ALLOWED } from '../../../scripts/check-case-transform.mjs';
@@ -78,7 +78,41 @@ export function run() {
     console.log('PASS: #511 — a case transform set from a script (outside any rule) fails');
   }
 
-  console.log('case-transform-guard (#511): 7/7 passed');
+  // ── Found by the slice's review: forms of the property the first version did not see ──
+  {
+    // CSS property names are case-insensitive.
+    const v = findViolations(withExtra(DEFAULT_CSS, '\nth { TEXT-TRANSFORM: uppercase; }\n'));
+    assert.equal(v.length, 1, 'an upper-case property name is read');
+    assert.match(v[0], /`th`/, 'and its selector is named');
+    console.log('PASS: #511 — `TEXT-TRANSFORM` (any case) is read like `text-transform`');
+  }
+  {
+    // Named without a colon after it, in a script: setProperty, bracket access, a quoted object key.
+    for (const text of [
+      "node.style.setProperty('text-transform', 'uppercase');\n",
+      "node.style['text-transform'] = 'uppercase';\n",
+    ]) {
+      const v = findViolations([...real, { path: 'packages/enscribe/src/interpreter/assets/x.js', text }]);
+      assert.equal(v.length, 1, `a case transform set from a script fails: ${text.trim()}`);
+      assert.match(v[0], /x\.js:1/, 'the message names the script and line');
+    }
+    const theme = { path: 'packages/enscribe/src/shell/x-theme.js', text: "export const T = { 'th': { 'text-transform': 'uppercase' } };\n" };
+    assert.equal(findViolations([...real, theme]).length, 1, "a quoted object key ('text-transform': …) fails");
+    console.log('PASS: #511 — setProperty, bracket access and a quoted object key are read');
+  }
+  {
+    // A comment inside a selector list, in a script, does not hide the selector before it.
+    const script = {
+      path: 'packages/enscribe/src/interpreter/assets/x-css.js',
+      text: 'export const X_CSS = `\nth, /* the label */ note-list::before { text-transform: uppercase; }\n`;\n',
+    };
+    const v = findViolations([...real, script]);
+    assert.equal(v.length, 1, 'exactly one violation');
+    assert.match(v[0], /`th, note-list::before`/, 'the whole selector list is named, the comment removed');
+    console.log('PASS: #511 — a comment inside a selector list in a script does not hide the selector before it');
+  }
+
+  console.log('case-transform-guard (#511): 10/10 passed');
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) run();

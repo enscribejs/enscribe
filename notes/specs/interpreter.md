@@ -715,8 +715,49 @@ else (body level, inside `<config>`/`<meta>`) is not loaded and is flagged
    - otherwise a URL (`scheme://…`) is flagged as needing an async render;
    - otherwise the path is read synchronously at `resolve(assetsDir ?? '.', src)`,
      and a read error is flagged.
-2. `node.content` is a non-whitespace string → use it as the inline payload.
-3. Neither → `file.message()` warning, skip.
+2. `node.content` is a string → use it as the inline payload.
+3. One emptiness check for every path: a payload that is missing or only whitespace is
+   flagged and skipped. A `src` source is "loaded source was empty"; an inline
+   `<library>` "has no src= and no content".
+
+**Reading a payload (#539).** `readLibrary(content, forceType)` gives citation-js the
+payload in **one call**: `new Cite(content, opts)`, exactly as before #539. A library
+with no bad entry never goes further, so its output is unchanged to the byte.
+
+Only when that call throws, and only for BibTeX text, the **entry localizer** runs. "BibTeX
+text" means citation-js's own `type()` says `@bibtex/text` or `@biblatex/text`, or the
+format word forces it. It is a labelled stopgap, to be removed by #552 when citation-js
+recovers per entry, and it knows one fact: an entry begins at an `@` that starts a line
+(`ENTRY_START`).
+1. It cuts the payload at each such `@`.
+2. citation-js reads each piece alone, with the same type.
+3. Each piece citation-js rejects is replaced by spaces, keeping its newlines so that line
+   numbers stay absolute. It is recorded as unread, with the line of its first non-blank
+   character and the first line of the reader's message (minus moo's
+   `at line L col C` suffix, which is relative to the piece).
+4. citation-js reads the remaining payload in **one** call, so that `@string` definitions
+   and crossref are resolved across entries as usual.
+
+If that final read throws, the library fails as a whole. Any other format re-throws the
+first error and fails as a whole. The localizer never produces an entry: every entry
+comes from citation-js.
+
+**Flags (always both channels).** Every flag `buildCitationIndex` raises goes through one
+local helper. The helper pushes the page block (`libraryError` → `__library-error`,
+injected at the top of the body) and makes a `file.message` with the same sentence, which
+`libraryErrorText` (`handlers/cite.js`) composes for both channels. The read flags are:
+
+| Case | Page sentence | Rule |
+|---|---|---|
+| a source that yields nothing (read error, failed fetch, a URL in a sync render, empty, unparseable, or no entry read) | `could not load library source "<src>": <reason>` (inline: `the inline <library>: <reason>`) | `library:load-failed` |
+| some entries unread, some loaded | `library source "<src>": N entries could not be read and were skipped (lines …); M entries loaded` | `library:partial-load` |
+
+The partial block carries `partial: true`, so that its sentence does not say "could not
+load". Each unread entry also gets one more descriptive stream message,
+`"<src>" line L: an entry could not be read and was skipped (<reason>)` (for inline:
+`the inline <library>, line L (counting its tag as line 1): …`), under
+`library:unread-entry`. For an inline payload, lines count from the `<library>` tag's
+line: the untrimmed content's first line.
 
 **Format selection:** The payload language is named by the leading format word —
 the positional `<library bibtex | …>` (the canonical format-word form) or the

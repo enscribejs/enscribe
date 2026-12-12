@@ -48,9 +48,12 @@ enscribe_attributes:
         reachable URL (e.g. a GitHub raw link). The reference data is loaded from
         there and parsed exactly as inline content (same formats; never injected
         as markup). With src= the node's own (empty) body is ignored; inline and
-        src libraries are both valid and multiple of either merge. A failed load
-        (unreachable / 404 / CORS-blocked / parse-fail) renders a visible error
-        and never aborts the document (always-renders). Filesystem paths apply on
+        src libraries are both valid and multiple of either merge. A source
+        that yields nothing (unreachable / 404 / CORS-blocked / missing / empty /
+        unreadable) is named on both channels — a visible block and a build
+        warning — and never aborts the document (always-renders). An entry the
+        reader cannot read is skipped and named, and the rest of the source
+        loads (see "An entry the reader cannot read"). Filesystem paths apply on
         the CLI/build; in the browser a relative path resolves against the
         document base URL and is fetched (cross-origin URLs are CORS-limited). A
         URL source needs an async render (the CLI render command / the browser
@@ -287,7 +290,26 @@ The accepted words are this closed set. Any other word is warned at the gate (`h
 
 The content between `<library format=...>` and `</library>` is opaque source in the specified format. Enscribe does not interpret it as prose. Special characters (braces, ampersands, etc.) appear literally.
 
-The content is processed by the format-specific parser. Parsing failures are reported as warnings (the parser identifies the problem entry, the rest are still registered).
+The content is processed by the format-specific parser.
+
+### An entry the reader cannot read
+
+Enscribe does not parse reference data; citation-js does (the delegation principle). When citation-js cannot read part of a library:
+
+- **The entries it can read are kept.** Their citations resolve, and they appear in the bibliography.
+- **Each entry it cannot read is skipped and named, on both channels.**
+  - The build warnings (stderr, or the browser console) name the source and the line where the entry starts, with the reader's reason: `library-load: "refs.bib" line 7: an entry could not be read and was skipped (expected "label", got "comma")`. For an inline library, the line is counted from the `<library>` tag, which is line 1.
+  - The page shows one block per library, at the top of the body with the other library errors: `⚠ library source "refs.bib": 1 entry could not be read and was skipped (line 7); 2 entries loaded`.
+  - A citation of a skipped entry shows `??cite: key??`.
+- **How the entry is found, for BibTeX only.** citation-js reads a BibTeX library whole, and one entry it rejects makes it reject the whole library (#552 tracks this). So when it rejects a BibTeX library (BibTeX by its own detection, or by the `bibtex` format word), Enscribe relies on one fact about BibTeX: **an entry begins at an `@` that starts a line.**
+  1. Enscribe cuts the text at each such `@`.
+  2. citation-js reads each piece alone.
+  3. Enscribe withholds the pieces it rejects.
+  4. citation-js reads the rest in one go, so `@string` macros and crossref still work.
+
+  Enscribe never reads an entry itself, and a library that citation-js reads whole is never cut.
+- **The cost of that fact.** In a file that already holds an entry citation-js rejects, an `@` at the start of a line *inside* a field cuts that field's entry in two. Both pieces are withheld, and both are named. A file with no bad entry is not affected.
+- **When nothing can be kept, the library is not loaded, and both channels say so.** This happens when the rest still cannot be read, or when a format other than BibTeX (CSL-JSON, RIS) cannot be read; the message gives the reader's first line. A source that yields nothing is named the same way: a missing file, a failed fetch, an empty or blank file, a source from which no entry could be read, or an inline `<library>` with no content.
 
 ## Attributes
 

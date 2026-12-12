@@ -21,6 +21,11 @@
 // <config>/<meta> renders a visible __library-error block naming the source — it
 // is never silently dropped. A successful <library src> renders nothing visible.
 //
+// #539: a payload is read by readLibrary. The entries citation-js can read are kept;
+// each it cannot is skipped and named (the BibTeX entry localizer, a stopgap — #552).
+// Every source that yields nothing is named. Each of these reaches BOTH channels
+// (the page block and a stream message) through the one `flag` helper.
+//
 // Multiple <library> nodes are merged. Their CSL entries are concatenated; a
 // citation key defined in more than one source is last-wins with a visible flag.
 //
@@ -41,6 +46,7 @@ import { ENSCRIBE_CONFIG, ENSCRIBE_CITATIONS, ENSCRIBE_LOADED_SOURCES } from '..
 import { isEnscribeTag } from '../lib/ast-helpers.js';
 import { makeErrorNode, injectBodyErrors } from '../lib/error-injection.js';
 import { DEFAULT_CITATION_STYLE, KNOWN_CITATION_STYLES } from '../lib/citation-styles.js';
+import { libraryErrorText } from '../handlers/cite.js';
 
 // #133: a src string is "remote" (async-only) when it has a URL scheme. Anything
 // else is a filesystem path (sync-readable on the CLI; in the browser it is
@@ -57,9 +63,92 @@ const URL_SCHEME = /^[a-z][a-z0-9+.-]*:\/\//i;
  *
  * Exported (#411): the minipage guard emits the boxed-library misplacement flag
  * through this same factory, so every library-placement failure is one family.
+ *
+ * `partial` (#539): the source loaded, but some entries could not be read — the
+ * block then must not say "could not load" (handlers/cite.js libraryErrorText).
  */
-export function libraryError(src, message) {
-  return makeErrorNode('__library-error', 'src', src, message);
+export function libraryError(src, message, partial = false) {
+  const node = makeErrorNode('__library-error', 'src', src, message);
+  if (partial) node.kwargs.partial = true;
+  return node;
+}
+
+// ─── Reading a payload (#539) ─────────────────────────────────────────────────
+
+// Rule ids of library-load's stream messages (`source:rule`, as vfile reads an origin).
+const LOAD_FAILED = 'library:load-failed';
+const PARTIAL_LOAD = 'library:partial-load';
+const UNREAD_ENTRY = 'library:unread-entry';
+
+// citation-js's BibTeX input types (its own type detection, or forced by the `bibtex` word).
+const BIBTEX_TEXT = /^@bib(?:la)?tex\/text$/;
+
+// STOPGAP (#552) — remove the entry localizer when citation-js recovers per entry.
+// citation-js reads a BibTeX payload whole: one entry its file grammar or its value reader
+// rejects makes it reject the whole payload (plugin-bibtex 0.7.21, unchanged in 0.9.0; its
+// `strict: false` empties the whole input). The localizer knows ONE fact about BibTeX —
+// stated here and in library.md: AN ENTRY BEGINS AT AN `@` THAT STARTS A LINE. It never
+// produces an entry, a field or a value; citation-js stays the one BibTeX reader.
+const ENTRY_START = /^[ \t]*@/gm;
+
+const countNewlines = (s) => {
+  let n = 0;
+  for (let i = 0; i < s.length; i++) if (s.charCodeAt(i) === 10) n++;
+  return n;
+};
+
+/** The first line of a reader error, without moo's trailing `at line L col C:` (that position
+ *  is relative to whatever piece of text the reader was given) or a trailing colon. */
+function readerReason(err) {
+  return String(err?.message ?? err).split('\n')[0]
+    .replace(/\s+at line \d+ col \d+:?\s*$/, '')
+    .replace(/:\s*$/, '');
+}
+
+/**
+ * Read one library payload with citation-js. A payload the reader reads whole goes through
+ * the one call it always did (byte-identical output). Only when that call throws, and only
+ * for BibTeX text, the entry localizer runs. Throws when nothing can be read: the caller
+ * fails the library as a whole.
+ *
+ * @param {string} content
+ * @param {string|null} forceType - the citation-js type the format word forces, if any
+ * @returns {{ cite: Cite, unread: Array<{ line: number, reason: string }> }}
+ *   `unread`: each withheld entry — the line (in `content`) where it starts, the reader's reason
+ */
+export function readLibrary(content, forceType = null) {
+  try {
+    return { cite: forceType ? new Cite(content, { forceType }) : new Cite(content), unread: [] };
+  } catch (whole) {
+    const type = forceType ?? Cite.plugins.input.type(content);
+    if (!BIBTEX_TEXT.test(type)) throw whole;
+    return localizeBibtexEntries(content, type);
+  }
+}
+
+/** STOPGAP (#552). Cut `content` at each ENTRY_START; let citation-js read each piece alone;
+ *  replace each piece it rejects with spaces (newlines kept, so lines stay absolute); let
+ *  citation-js read the rest in ONE call, so `@string` macros and crossref still resolve
+ *  across entries. If that final read throws, the throw propagates (the whole library fails). */
+function localizeBibtexEntries(content, type) {
+  const starts = [0];
+  for (const m of content.matchAll(ENTRY_START)) if (m.index > 0) starts.push(m.index);
+  const unread = [];
+  const kept = [];
+  let line = 1; // the line on which the current piece begins
+  for (let i = 0; i < starts.length; i++) {
+    const piece = content.slice(starts[i], starts[i + 1] ?? content.length);
+    try {
+      new Cite(piece, { forceType: type });
+      kept.push(piece);
+    } catch (err) {
+      // A piece the reader rejects has text in it; name it at its first non-blank line.
+      unread.push({ line: line + countNewlines(piece.slice(0, Math.max(0, piece.search(/\S/)))), reason: readerReason(err) });
+      kept.push(piece.replace(/[^\n]/g, ' '));
+    }
+    line += countNewlines(piece);
+  }
+  return { cite: new Cite(kept.join(''), { forceType: type }), unread };
 }
 
 /**
@@ -201,6 +290,13 @@ export function buildCitationIndex(tree, file, options = {}) {
   const loaded = file?.data?.[ENSCRIBE_LOADED_SOURCES] ?? null;
   // Visible always-renders errors collected here, injected into the body at the end.
   const errors = [];
+  // #539: ONE place a library flag reaches both channels (always-renders doctrine, "always
+  // both channels"): the page block, and a stream message saying the same sentence
+  // (libraryErrorText is that sentence's one home), anchored at the <library>.
+  const flag = (node, src, message, ruleId, partial = false) => {
+    errors.push(libraryError(src, message, partial));
+    file?.message?.(`library-load: ${libraryErrorText(src, message, partial)}`, node, ruleId);
+  };
 
   // #410 (was #133): a <library> loads ONLY from inside a <data> block — library.md
   // §Placement is a requirement. Flag every misplaced one visibly; none are loaded.
@@ -243,38 +339,44 @@ export function buildCitationIndex(tree, file, options = {}) {
     for (const libraryNode of dataNode.content) {
       if (!isEnscribeTag(libraryNode, 'library')) continue;
 
+      // #133: an external source ('' for an inline library). With src= the node's own
+      // (empty-body) content is ignored.
+      const src = libraryNode.kwargs?.src ?? '';
+      // An inline library's flags name it (a src-less block shows its message alone).
+      const said = (message) => (src ? message : `the inline <library>: ${message}`);
       let content = null;
+      // Lines an inline payload lost to trimming: its lines are counted from the <library>
+      // tag's line (the untrimmed content's first line), as library.md says.
+      let lineOffset = 0;
 
-      if (libraryNode.kwargs?.src) {
-        // #133: external source. The node's own (empty-body) content is ignored.
-        const src = libraryNode.kwargs.src;
+      if (src) {
         if (loaded && Object.prototype.hasOwnProperty.call(loaded, src)) {
           // Pre-loaded by the async pass (browser renderAsync / CLI render command).
           const entry = loaded[src];
-          if (entry?.error != null) { errors.push(libraryError(src, entry.error)); continue; }
+          if (entry?.error != null) { flag(libraryNode, src, String(entry.error), LOAD_FAILED); continue; }
           content = typeof entry?.content === 'string' ? entry.content : '';
-          if (!content.trim()) { errors.push(libraryError(src, 'loaded source was empty')); continue; }
         } else if (URL_SCHEME.test(src)) {
           // A remote (URL) source cannot be fetched in a synchronous render.
-          errors.push(libraryError(src, 'remote source needs an async render (renderAsync, or the CLI render command); not loaded in a synchronous render'));
+          flag(libraryNode, src, 'remote source needs an async render (renderAsync, or the CLI render command); not loaded in a synchronous render', LOAD_FAILED);
           continue;
         } else {
-          // Filesystem path: synchronous read (CLI / processSync) — unchanged.
+          // Filesystem path: synchronous read (CLI / processSync).
           try {
             content = readFileSync(resolve(assetsDir ?? '.', src), 'utf8');
           } catch (err) {
-            errors.push(libraryError(src, err.message));
+            flag(libraryNode, src, err.message, LOAD_FAILED);
             continue;
           }
         }
       } else if (typeof libraryNode.content === 'string') {
-        const trimmed = libraryNode.content.trim();
-        if (trimmed.length > 0) content = trimmed;
+        const raw = libraryNode.content;
+        content = raw.trim();
+        lineOffset = countNewlines(raw.slice(0, raw.length - raw.trimStart().length));
       }
 
-      if (!content) {
-        // Neither src= nor non-whitespace inline content. Warn and skip.
-        file?.message?.('library-load: <library> has no src= kwarg and no inline content', libraryNode);
+      // #539 (L6): ONE emptiness check for every path — a source that yields nothing is named.
+      if (!content || !content.trim()) {
+        flag(libraryNode, src, src ? 'loaded source was empty' : 'the inline <library> has no src= and no content: nothing was loaded', LOAD_FAILED);
         continue;
       }
 
@@ -292,16 +394,37 @@ export function buildCitationIndex(tree, file, options = {}) {
         continue;
       }
       const forceType = format ? FORMAT_FORCETYPE[format] : null;
+      let read;
       try {
-        citeInstances.push(forceType ? new Cite(content, { forceType }) : new Cite(content));
+        read = readLibrary(content, forceType);
       } catch (err) {
-        // #395 (always-renders): EVERY parse failure is a visible error — src-loaded
-        // (#133) and inline alike. (Supersedes the earlier inline-stays-a-warning
-        // split: with unresolvable cites now rendering ??cite:…?? markers, an invisible
-        // inline parse failure would read as "key missing" when the real failure is
-        // "the library never parsed" — a misleading hint, worse than none.)
-        errors.push(libraryError(libraryNode.kwargs?.src ?? '', `parse failed: ${err.message}`));
+        // #395 (always-renders): a payload that cannot be read at all is a visible error —
+        // src-loaded (#133) and inline alike — and (#539) a warning: both channels. Only the
+        // reader's first line: moo's excerpt under it is drawn at the wrong lines.
+        flag(libraryNode, src, said(`parse failed: ${readerReason(err)}`), LOAD_FAILED);
+        continue;
       }
+
+      // #539: the entries the reader read are kept; each it could not is named. The flag is
+      // the headline (both channels); one more stream message per entry gives its line and
+      // the reader's reason.
+      const { cite, unread } = read;
+      const lines = unread.map((u) => u.line + lineOffset);
+      const linesSaid = lines.length > 0 ? ` (line${lines.length === 1 ? '' : 's'} ${lines.join(', ')})` : '';
+      const loadedCount = cite.data.length;
+      if (loadedCount === 0) {
+        flag(libraryNode, src, said(`no entries could be read from it${linesSaid}`), LOAD_FAILED);
+      } else if (unread.length > 0) {
+        const n = unread.length;
+        flag(libraryNode, src, said(
+          `${n} ${n === 1 ? 'entry' : 'entries'} could not be read and ${n === 1 ? 'was' : 'were'} skipped${linesSaid}; ` +
+          `${loadedCount} ${loadedCount === 1 ? 'entry' : 'entries'} loaded`), PARTIAL_LOAD, true);
+      }
+      unread.forEach((u, i) => {
+        const where = src ? `"${src}" line ${lines[i]}` : `the inline <library>, line ${lines[i]} (counting its tag as line 1)`;
+        file?.message?.(`library-load: ${where}: an entry could not be read and was skipped (${u.reason})`, libraryNode, UNREAD_ENTRY);
+      });
+      citeInstances.push(cite);
     }
   }
 

@@ -1,0 +1,256 @@
+// #539 — a <library> whose BibTeX holds an entry the reader cannot read.
+//
+// The reader is citation-js; it has no per-entry recovery (#552 tracks the stopgap).
+// What must hold (library.md §"An entry the reader cannot read"):
+//   - the entries that parse are kept, and their citations resolve;
+//   - each entry that cannot be read is named on BOTH channels: the stream (file.messages,
+//     with its source and line) and the page (one block per library, top of the body);
+//   - a library with no bad entry renders identically to the byte (it never reaches the
+//     localizer);
+//   - a source that yields nothing is named on both channels;
+//   - nothing is lost silently.
+//
+// Inputs are written here (or under fixtures/library-bad-entry); none is taken from a real paper.
+
+import assert from 'node:assert/strict';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+import { mkdtempSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { buildEnscribePipeline, ENSCRIBE_LOADED_SOURCES } from '../src/interpreter/index.js';
+import { renderAsync } from '../src/interpreter/browser.js';
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const FIX = join(__dirname, 'fixtures', 'library-bad-entry');
+
+// ─── inputs ──────────────────────────────────────────────────────────────────
+
+// GOOD_A is lines 1-5; a blank line 6; the bad entry starts on LINE 7; then GOOD_B.
+const GOOD_A = '@book{knuth1984,\n  author = {Knuth, Donald E.},\n  title = {The TeXbook},\n  year = {1984}\n}\n';
+const GOOD_B = '@article{lamport1986,\n  author = {Lamport, Leslie},\n  title = {A Paper},\n  journal = {A Journal},\n  year = {1986}\n}\n';
+const between = (bad) => `${GOOD_A}\n${bad}\n${GOOD_B}`;
+
+// Each kind of entry an old .bib can hold that the reader rejects (#539 L3).
+const BAD_KINDS = {
+  'an entry with no key':             '@Manual{,\n  title = {A manual},\n  year = {2016},\n}\n',
+  'a field line ending in a backslash': '@misc{broken,\n  title = {A title with a break\\\ning word},\n}\n',
+  'LaTeX in a field never closed':    '@misc{badmacro,\n  title = {A \\begin{itemize} never ended},\n}\n',
+  'an extra open brace':              '@misc{unbal,\n  title = {An {unbalanced title},\n  year = {2001},\n}\n',
+  'an extra close brace':             '@misc{unbal,\n  title = {An unbalanced} title},\n  year = {2001},\n}\n',
+  'an entry never closed':            '@misc{noclose,\n  title = {No closing brace},\n  year = {2001},\n',
+  'a missing comma between fields':   '@misc{nocomma,\n  title = {No comma}\n  year = {2001},\n}\n',
+  'a missing comma after the key':    '@misc{nokeycomma\n  title = {No comma after the key},\n  year = {2001},\n}\n',
+};
+
+// The document of test 1, as it was rendered on main (07a26fff) into clean-expected.html.
+const CLEAN_DOC = "<meta type=article>\n  <title | A library with no bad entry>\n</meta>\n\nKnuth wrote <cite @knuth1984>. A workshop paper <cite @child2001, p. 12>, an old\nresult <cite @goedel1931>, an entry in parentheses <cite @paren2010>, and one\ninline entry <cite @inline1999> and one CSL-JSON entry <cite @csl2005>.\n\n<bibliography />\n\n<data>\n<library src=clean.bib />\n<library bibtex |\n@article{inline1999,\n  author = {Inline, Ina},\n  title = {An Inline Entry},\n  journal = {A Journal},\n  year = {1999}\n}\n>\n<library csl-json |\n[{\"id\": \"csl2005\", \"type\": \"book\", \"title\": \"A CSL-JSON Book\", \"author\": [{\"family\": \"Json\", \"given\": \"Cee\"}], \"issued\": {\"date-parts\": [[2005]]}}]\n>\n</data>\n";
+
+const CITES = 'A <cite @knuth1984> and <cite @lamport1986>.';
+const docWith = (libraryTag) => `${CITES}\n\n<data>\n${libraryTag}\n</data>\n`;
+
+// ─── helpers ─────────────────────────────────────────────────────────────────
+
+/** Render through the real assembly; return the page text (entities and smart quotes
+ *  normalized so assertions can be written plainly) and the stream (message reasons). */
+function render(doc, { assetsDir = null, loaded = null } = {}) {
+  const file = buildEnscribePipeline({ assetsDir }).processSync(
+    loaded ? { value: doc, data: { [ENSCRIBE_LOADED_SOURCES]: loaded } } : doc,
+  );
+  return { html: plain(String(file)), raw: String(file), stream: file.messages.map((m) => String(m.reason)) };
+}
+const plain = (html) => html.replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/&#x3C;/g, '<').replace(/&#38;/g, '&');
+
+/** The visible library blocks on the page (text only). */
+const blocks = (html) => [...html.matchAll(/<div class="enscribe-library-error"[^>]*>([\s\S]*?)<\/div>/g)].map((m) => m[1].trim());
+
+function withDir(files, fn) {
+  const dir = mkdtempSync(join(tmpdir(), 'enscribe-539-'));
+  try {
+    for (const [name, text] of Object.entries(files)) writeFileSync(join(dir, name), text);
+    return fn(dir);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+const resolves = (html, key, text) =>
+  assert.ok(html.includes(`data-keys="${key}">${text}</cite>`), `"${key}" resolves to ${text}`);
+
+export async function run() {
+  // ── 1. A library with no bad entry: identical to the byte (ruling Q1, condition 1) ──
+  // clean-expected.html was rendered from CLEAN_DOC by the code BEFORE #539 (main 07a26fff).
+  // The fixture covers what the localizer must never disturb: @string, @comment, @preamble,
+  // crossref, non-ASCII, parenthesised entries, an inline BibTeX library and a CSL-JSON one.
+  {
+    const file = buildEnscribePipeline({ assetsDir: FIX }).processSync(CLEAN_DOC);
+    const expected = readFileSync(join(FIX, 'clean-expected.html'), 'utf8');
+    assert.equal(String(file), expected, 'a library with no bad entry renders byte-identically to the pre-#539 output');
+    assert.deepEqual(file.messages.map((m) => String(m.reason)), [], 'and says nothing on the stream');
+    console.log('PASS: #539 — a library with no bad entry is byte-identical to its pre-#539 render, with no message');
+  }
+
+  // ── 2. Each kind of bad entry, beside two good ones: the good ones are kept ──
+  for (const [kind, bad] of Object.entries(BAD_KINDS)) {
+    withDir({ 'refs.bib': between(bad) }, (dir) => {
+      const { html, stream } = render(docWith('<library src=refs.bib />'), { assetsDir: dir });
+      resolves(html, 'knuth1984', '(Knuth, 1984)');
+      resolves(html, 'lamport1986', '(Lamport, 1986)');
+      assert.ok(!html.includes('??cite'), `${kind}: no citation fails`);
+      // stream: the entry, by file and line, with the reader's reason
+      const named = stream.filter((m) => m.startsWith('library-load: "refs.bib" line 7: an entry could not be read and was skipped ('));
+      assert.equal(named.length, 1, `${kind}: the stream names the entry at line 7 once — got ${JSON.stringify(stream)}`);
+      // page: one block for the library, a true sentence about a partial load
+      assert.deepEqual(blocks(html), ['⚠ library source "refs.bib": 1 entry could not be read and was skipped (line 7); 2 entries loaded'],
+        `${kind}: one block, saying what loaded`);
+      assert.ok(stream.includes('library-load: library source "refs.bib": 1 entry could not be read and was skipped (line 7); 2 entries loaded'),
+        `${kind}: the block's sentence is on the stream too`);
+      assert.ok(!stream.some((m) => /no <library> in scope/.test(m)), `${kind}: no false "no <library> in scope"`);
+    });
+  }
+  console.log(`PASS: #539 — ${Object.keys(BAD_KINDS).length} kinds of bad entry: the good entries resolve, the bad one is named at its line on both channels`);
+
+  // ── 3. Several bad entries: each named; the page lists the lines ──
+  withDir({ 'refs.bib': between(BAD_KINDS['an entry with no key'] + '\n' + BAD_KINDS['a field line ending in a backslash']) }, (dir) => {
+    const { html, stream } = render(docWith('<library src=refs.bib />'), { assetsDir: dir });
+    resolves(html, 'knuth1984', '(Knuth, 1984)');
+    resolves(html, 'lamport1986', '(Lamport, 1986)');
+    assert.ok(stream.some((m) => m.startsWith('library-load: "refs.bib" line 7: ')), 'the first bad entry, line 7');
+    assert.ok(stream.some((m) => m.startsWith('library-load: "refs.bib" line 12: ')), 'the second bad entry, line 12');
+    assert.deepEqual(blocks(html), ['⚠ library source "refs.bib": 2 entries could not be read and were skipped (lines 7, 12); 2 entries loaded']);
+    console.log('PASS: #539 — two bad entries: both named, by line, on both channels');
+  });
+
+  // ── 4. Context survives: a @string macro and a crossref parent beside a withheld entry ──
+  withDir({ 'refs.bib': readFileSync(join(FIX, 'string-and-crossref-bad.bib'), 'utf8') }, (dir) => {
+    const { html, stream } = render('<cite @knuth1984> <cite @child2001>\n\n<bibliography />\n\n<data>\n<library src=refs.bib />\n</data>\n', { assetsDir: dir });
+    resolves(html, 'knuth1984', '(Knuth, 1984)');
+    resolves(html, 'child2001', '(Child, 2001)');
+    assert.ok(html.includes('Addison-Wesley'), 'the @string macro still expands');
+    assert.ok(html.includes('In <i>The Proceedings</i>'), 'the crossref child still inherits from its parent');
+    assert.ok(stream.some((m) => m.startsWith('library-load: "refs.bib" line 10: ')), 'the bad entry is named at line 10');
+    console.log('PASS: #539 — @string and crossref still work beside a withheld entry');
+  });
+
+  // ── 5. The false split (ruling Q1, condition 4): a good entry with an "@" at the start of a
+  //       line inside a field, in a file that already holds a bad entry. Both pieces are
+  //       withheld and BOTH are named; the other good entry is kept. Nothing is lost silently.
+  withDir({ 'refs.bib': readFileSync(join(FIX, 'false-split.bib'), 'utf8') }, (dir) => {
+    const { html, stream } = render('<cite @knuth1984> <cite @lamport1986>\n\n<data>\n<library src=refs.bib />\n</data>\n', { assetsDir: dir });
+    resolves(html, 'lamport1986', '(Lamport, 1986)');
+    assert.ok(html.includes('??cite: knuth1984??'), 'the split entry does not resolve, and its citation says so');
+    for (const line of [1, 5, 9]) {
+      assert.ok(stream.some((m) => m.startsWith(`library-load: "refs.bib" line ${line}: an entry could not be read`)),
+        `line ${line} is named on the stream — got ${JSON.stringify(stream)}`);
+    }
+    assert.deepEqual(blocks(html), ['⚠ library source "refs.bib": 3 entries could not be read and were skipped (lines 1, 5, 9); 1 entry loaded']);
+    console.log('PASS: #539 — the false split withholds both pieces of the split entry and names both (lines 1, 5)');
+  });
+
+  // ── 6. The final read still throws (condition 5): the whole library fails, on both channels.
+  //       A crossref cycle reads cleanly entry by entry, but not as a whole.
+  withDir({ 'refs.bib': `${GOOD_A}\n@inproceedings{cyca,\n  title = {A},\n  crossref = {cycb}\n}\n\n@inproceedings{cycb,\n  title = {B},\n  crossref = {cyca}\n}\n` }, (dir) => {
+    const { html, stream } = render(docWith('<library src=refs.bib />'), { assetsDir: dir });
+    assert.ok(html.includes('??cite: knuth1984??'), 'nothing loaded');
+    assert.deepEqual(blocks(html), ['⚠ could not load library source "refs.bib": parse failed: Maximum call stack size exceeded']);
+    assert.ok(stream.includes('library-load: could not load library source "refs.bib": parse failed: Maximum call stack size exceeded'), 'and the stream says so');
+    console.log('PASS: #539 — when the final read still throws, the library fails as a whole on both channels');
+  });
+
+  // ── 7. Not BibTeX: no localizer; a broken CSL-JSON library fails as a whole (condition 2) ──
+  {
+    const { html, stream } = render(docWith('<library csl-json |\n[{"id": "knuth1984", "type": "book", "title": "T"},\n {"id": broken}]\n>'));
+    assert.equal(blocks(html).length, 1, 'one block');
+    assert.match(blocks(html)[0], /^⚠ the inline <library>: parse failed: /, 'a whole-library failure');
+    assert.ok(stream.some((m) => /^library-load: the inline <library>: parse failed: /.test(m)), 'on both channels');
+    assert.ok(!stream.some((m) => /an entry could not be read/.test(m)), 'no per-entry localizing for a non-BibTeX format');
+    console.log('PASS: #539 — a non-BibTeX library is never localized: it fails whole, on both channels');
+  }
+
+  // ── 8. Inline entries: kept and named, lines counted from the <library> tag ──
+  {
+    // line 1: `<library bibtex |`; GOOD_A lines 2-6; blank 7; the bad entry at line 8.
+    const lib = `<library bibtex |\n${between(BAD_KINDS['an entry with no key'])}>`;
+    const { html, stream } = render(docWith(lib));
+    resolves(html, 'knuth1984', '(Knuth, 1984)');
+    resolves(html, 'lamport1986', '(Lamport, 1986)');
+    assert.ok(stream.some((m) => m.startsWith('library-load: the inline <library>, line 8 (counting its tag as line 1): an entry could not be read and was skipped (')),
+      `the inline entry is named by its line — got ${JSON.stringify(stream)}`);
+    assert.deepEqual(blocks(html), ['⚠ the inline <library>: 1 entry could not be read and was skipped (line 8); 2 entries loaded']);
+    console.log('PASS: #539 — inline entries: the good ones kept, the bad one named on both channels');
+  }
+
+  // ── 9. The pre-loaded path (CLI URL sources, browser) and renderAsync with a stubbed fetch ──
+  {
+    const { html, stream } = render(docWith('<library src="https://example.com/refs.bib" />'),
+      { loaded: { 'https://example.com/refs.bib': { content: between(BAD_KINDS['an entry with no key']) } } });
+    resolves(html, 'knuth1984', '(Knuth, 1984)');
+    assert.ok(stream.some((m) => m.startsWith('library-load: "https://example.com/refs.bib" line 7: ')), 'pre-loaded: named by line');
+    const origFetch = global.fetch;
+    const origDoc = global.document;
+    global.document = { baseURI: 'https://example.com/article/' };
+    global.fetch = async () => ({ ok: true, status: 200, statusText: 'OK', text: async () => between(BAD_KINDS['a field line ending in a backslash']) });
+    try {
+      const out = plain(await renderAsync(docWith('<library src="refs.bib" />')));
+      resolves(out, 'knuth1984', '(Knuth, 1984)');
+      resolves(out, 'lamport1986', '(Lamport, 1986)');
+      assert.deepEqual(blocks(out), ['⚠ library source "refs.bib": 1 entry could not be read and was skipped (line 7); 2 entries loaded']);
+    } finally {
+      global.fetch = origFetch;
+      global.document = origDoc;
+    }
+    console.log('PASS: #539 — the pre-loaded path and renderAsync keep the good entries and name the bad one');
+  }
+
+  // ── 10. Two libraries merging: a good one and one that loads nothing ──
+  withDir({ 'good.bib': GOOD_A, 'bad.bib': BAD_KINDS['an entry with no key'] }, (dir) => {
+    const { html, stream } = render(docWith('<library src=good.bib />\n<library src=bad.bib />'), { assetsDir: dir });
+    resolves(html, 'knuth1984', '(Knuth, 1984)');
+    assert.deepEqual(blocks(html), ['⚠ could not load library source "bad.bib": no entries could be read from it (line 1)']);
+    assert.ok(stream.some((m) => m.startsWith('library-load: "bad.bib" line 1: an entry could not be read')), 'the entry is named');
+    assert.ok(stream.includes('library-load: could not load library source "bad.bib": no entries could be read from it (line 1)'), 'the source is named');
+    console.log('PASS: #539 — merging: the good library resolves, the one that loaded nothing is named on both channels');
+  });
+
+  // ── 11. A source that yields nothing is named on both channels (L6) ──
+  withDir({ 'empty.bib': '', 'blank.bib': '  \n\n', 'prose.bib': 'This is not BibTeX.\nJust prose.\n' }, (dir) => {
+    const cases = [
+      ['<library src=nope.bib />', /^could not load library source "nope\.bib": ENOENT/],
+      ['<library src=empty.bib />', /^could not load library source "empty\.bib": loaded source was empty$/],
+      ['<library src=blank.bib />', /^could not load library source "blank\.bib": loaded source was empty$/],
+      ['<library src=prose.bib />', /^could not load library source "prose\.bib": parse failed: This format is not supported or recognized$/],
+      ['<library bibtex src=prose.bib />', /^could not load library source "prose\.bib": no entries could be read from it$/],
+      ['<library src="https://example.com/x.bib" />', /^could not load library source "https:\/\/example\.com\/x\.bib": remote source needs an async render/],
+      ['<library bibtex |\n>', /^the inline <library> has no src= and no content: nothing was loaded$/],
+    ];
+    for (const [tag, re] of cases) {
+      const { html, stream } = render(docWith(tag), { assetsDir: dir });
+      const b = blocks(html);
+      assert.equal(b.length, 1, `${tag}: one block — got ${JSON.stringify(b)}`);
+      assert.match(b[0].replace(/^⚠ /, ''), re, `${tag}: the page names the source`);
+      assert.ok(stream.some((m) => re.test(m.replace(/^library-load: /, ''))), `${tag}: the stream names it too — got ${JSON.stringify(stream)}`);
+    }
+    // the pre-loaded path's empty and failed fetches
+    for (const [entry, re] of [[{ content: '   ' }, /loaded source was empty$/], [{ error: 'HTTP 404 Not Found' }, /: HTTP 404 Not Found$/]]) {
+      const { html, stream } = render(docWith('<library src="https://example.com/x.bib" />'), { loaded: { 'https://example.com/x.bib': entry } });
+      assert.match(blocks(html)[0], re);
+      assert.ok(stream.some((m) => re.test(m)), 'pre-loaded failure on the stream');
+    }
+    console.log('PASS: #539 — every source that yields nothing is named on both channels (missing, empty, blank, prose, bibtex-forced prose, remote in a sync render, empty inline, failed fetch)');
+  });
+
+  // ── 12. What the reader reads fine stays quiet: CRLF, a BOM, non-ASCII, @string/@comment/@preamble ──
+  withDir({
+    'crlf.bib': between('').replace(/\n/g, '\r\n'),
+    'bom.bib': '﻿' + between(''),
+    'misc.bib': `@string{aw = "Addison-Wesley"}\n@comment{ a comment }\n@preamble{ "\\newcommand{\\noop}[1]{}" }\n% a percent comment\n${GOOD_A}\n@misc{goedel1931,\n  author = {Gödel, Kurt},\n  title = {Über Sätze},\n  year = {1931}\n}\n\n${GOOD_B}`,
+  }, (dir) => {
+    for (const name of ['crlf.bib', 'bom.bib', 'misc.bib']) {
+      const { html, stream } = render(docWith(`<library src=${name} />`), { assetsDir: dir });
+      resolves(html, 'knuth1984', '(Knuth, 1984)');
+      resolves(html, 'lamport1986', '(Lamport, 1986)');
+      assert.deepEqual(blocks(html), [], `${name}: no block`);
+      assert.deepEqual(stream.filter((m) => m.startsWith('library-load')), [], `${name}: nothing on the stream`);
+    }
+    console.log('PASS: #539 — CRLF, a BOM, non-ASCII and @string/@comment/@preamble load silently, as before');
+  });
+}

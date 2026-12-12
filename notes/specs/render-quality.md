@@ -1039,7 +1039,9 @@ cross-references, and edited-volume (per-chapter) authorship.
 - **`RQ-BOOK-M8`** (separate-pages publish) — a book built with `enscribe build`
   publishes by default as one standalone HTML page per chapter at a deterministic
   per-chapter URL (the title slug — number-free, so a chapter URL is stable whether or not section
-  numbering is on; an `index.html` lands the set). An untitled chapter's URL is the slug of its
+  numbering is on; an `index.html` lands the set). A chapter counts as untitled here when its title has
+  no text once spacing is collapsed (an empty title, one of only a no-break space, or one holding only an
+  image). An untitled chapter's URL is the slug of its
   authored id, or, with no id, of its book-part type (`chapter.html`, `chapter-2.html`,
   `appendix.html`, `preface.html`) — so an author who wants a stable address gives the chapter an id
   or a title. Titled chapters are named first, then untitled chapters with an id, then untitled

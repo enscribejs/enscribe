@@ -392,6 +392,7 @@ const DROPPED_METADATA = new Set([
   'aff', 'aff-alternatives', 'author-comment', 'isbn', 'conference', 'bio',
   'trans-abstract', 'trans-title-group', 'x',
 ]);
+export { HANDLED_META, HANDLED_BACK, DROPPED_METADATA }; // held to the import rows of the JATS disposition table by its guard (#491), until the importer reads the table (#513)
 
 /**
  * `<ref-list>` → a `<bibliography>` placement plus a `<library>` of BibTeX inside

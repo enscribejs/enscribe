@@ -43,7 +43,7 @@ function valid() {
       name: 'Alpha',
       frames: structuredClone(FRAMES),
       choices: {
-        notes: { default: 'fn', options: { fn: 'a footnote', box: 'a box' } },
+        notes: { default: 'fn', options: { fn: { description: 'a footnote', writes: 'fn' }, box: { description: 'a box', writes: 'boxed-text' } } },
       },
       export: [
         { id: 'b', from: 'b', example: 'x <b | y> z', disposition: 'maps', to: 'strong', back: 'b', 'round-trip': 'maps' },
@@ -66,7 +66,7 @@ function valid() {
       format: 'base',
       name: 'A tree that two formats read',
       frames: { import: { body: '{example}' } },
-      choices: { headings: { default: 'paragraph', options: { paragraph: 'a paragraph', flatten: 'a section' } } },
+      choices: { headings: { default: 'paragraph', options: { paragraph: { description: 'a paragraph', writes: 'p' }, flatten: { description: 'a section', writes: 'section' } } } },
       import: [
         { id: 'header', from: 'Header', example: '# H', disposition: 'maps', to: 'section' },
         { id: 'header-deep', from: 'Header[level=4]', example: '#### H', disposition: 'choice', choice: 'headings', to: 'p' },
@@ -117,7 +117,7 @@ provoke('a `limit` that is not one of its values', 1, (f) => { row(f, 'export', 
 provoke('a missing required field (example)', 1, (f) => { delete row(f, 'export', 'b').example; }, { row: 'b' });
 provoke('`format` that is not the file\'s name', 1, (f) => { f.alpha.format = 'beta'; });
 provoke('a selector with a descendant test', 1, (f) => { row(f, 'export', 'b').from = 'p b'; }, { row: 'b' });
-provoke('a selector with a pseudo-class', 1, (f) => { row(f, 'export', 'b').from = 'b:first-child'; }, { row: 'b' });
+provoke('a selector with a pseudo-class', 1, (f) => { row(f, 'export', 'b').from = 'b:nth-child(1)'; }, { row: 'b' });
 provoke('a selector with an id test', 1, (f) => { row(f, 'export', 'b').to = 'strong#x'; }, { row: 'b' });
 provoke('a selector with an attribute operator outside the five forms', 1, (f) => { row(f, 'export', 'b-keyword').from = 'b[type*=key]'; }, { row: 'b-keyword' });
 
@@ -149,13 +149,17 @@ provoke('two main rows for one element', 6, (f) => { delete row(f, 'export', 'no
 provoke('two rows with the same `from` and the same `variant`', 6, (f) => { f.alpha.export.push({ ...row(f, 'export', 'b-keyword'), id: 'b-keyword-2' }); });
 
 // 7 — choices.
-provoke('a choice no row names', 7, (f) => { f.alpha.choices.unused = { default: 'a', options: { a: 'A', b: 'B' } }; });
-provoke('a choice with one option', 7, (f) => { f.alpha.choices.notes.options = { fn: 'a footnote' }; });
+provoke('a choice no row names', 7, (f) => { f.alpha.choices.unused = { default: 'a', options: { a: { description: 'A', writes: 'a' }, b: { description: 'B', writes: 'b' } } }; });
+provoke('a choice with one option', 7, (f) => { f.alpha.choices.notes.options = { fn: { description: 'a footnote', writes: 'fn' } }; });
 provoke('a default that is not an option', 7, (f) => { f.alpha.choices.notes.default = 'endnote'; });
+provoke('an option that writes what the default writes', 7, (f) => { f.alpha.choices.notes.options.box.writes = 'fn'; });
+provoke('an option that is a sentence, not a description and a selector', 1, (f) => { f.alpha.choices.notes.options.box = 'a box'; });
+provoke('an option with no `writes`', 1, (f) => { delete f.alpha.choices.notes.options.box.writes; });
+provoke('an option whose `writes` is not a selector of the five forms', 1, (f) => { f.alpha.choices.notes.options.box.writes = 'div > p'; });
 provoke('a row naming an undeclared choice', 7, (f) => { row(f, 'export', 'note').choice = 'placement'; }, { row: 'note' });
 provoke('`choice` without `disposition: choice`', 7, (f) => { row(f, 'export', 'b').choice = 'notes'; }, { row: 'b' });
 provoke('`disposition: choice` without `choice`', 7, (f) => { delete row(f, 'export', 'note-two').choice; }, { row: 'note-two' });
-provoke('a choice key declared in a file and in the file it extends', 7, (f) => { f.ext.choices = { headings: { default: 'a', options: { a: 'A', b: 'B' } } }; }, { file: 'ext' });
+provoke('a choice key declared in a file and in the file it extends', 7, (f) => { f.ext.choices = { headings: { default: 'a', options: { a: { description: 'A', writes: 'a' }, b: { description: 'B', writes: 'b' } } } }; }, { file: 'ext' });
 
 // 8 — disposition against fields.
 provoke('a `none` row with a `to`', 8, (f) => { row(f, 'export', 'table').to = 'table-wrap'; }, { row: 'table' });
@@ -204,7 +208,12 @@ provoke('`extends` naming a file that itself extends', 12, (f) => { f.base.exten
     && JSON.stringify(s.attrs) === JSON.stringify([
       { name: 'id', op: '^=', value: 'fig-' }, { name: 'x', op: 'present' }, { name: 'y', op: '=', value: 'two words' },
     ]));
-  for (const bad of ['', '[x]', 'a b', 'a>b', 'a,b', 'a:hover', '*', 'a#id', 'a[x~=y]', 'a[x$=y]', 'a[x|=y]', 'a[x', 'a[=y]']) {
+  // A name may carry a namespace prefix (the ruling on Q6): `mml:math` is one name. So a
+  // pseudo-class with no argument (`a:hover`) reads as a prefixed name; one with an argument,
+  // or a pseudo-element, is still refused.
+  const m = parseSelector('mml:math');
+  check('a name may carry a namespace prefix', m.name === 'mml:math' && m.classes.length === 0 && m.attrs.length === 0);
+  for (const bad of ['', '[x]', 'a b', 'a>b', 'a,b', 'a::before', 'a:nth-child(2)', 'a:b:c', ':x', '*', 'a#id', 'a[x~=y]', 'a[x$=y]', 'a[x|=y]', 'a[x', 'a[=y]']) {
     let threw = false;
     try { parseSelector(bad); } catch { threw = true; }
     check(`the selector parser refuses ${JSON.stringify(bad)}`, threw);
@@ -229,8 +238,11 @@ check('the compiled module is frozen, rows included',
 // differences found on 2026-12-11 (the dispositions-table design note, L5). The list only shrinks:
 // an element listed here that now agrees fails, so the entry is deleted.
 const COUNTERPART_DIFFERS = new Set([
-  // The field names a JATS element the exporter does not write.
-  'abbr', 'code-block', 'frame', 'glossary', 'hr', 'minipage', 'q', 'term',
+  // The field names a JATS element the exporter does not write, and the table does not give.
+  // (abbr, code-block, frame, glossary, hr, minipage and term left the list when their rows were judged
+  // by what JATS allows: the table now gives the field's element, which the exporter does not yet
+  // write, a registered failure of the guard.)
+  'q',
   // The field is a sentence, not an element name.
   'config', 'data', 'dataset', 'details', 'diagram', 'kbd', 'lang', 'library', 'meta', 'output',
   'samp', 'summary', 'var', 'version',

@@ -16,8 +16,8 @@
 import { readFileSync, writeFileSync, existsSync, unlinkSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { execSync } from 'node:child_process';
 import { strict as assert } from 'node:assert';
+import { validateFile } from './xmllint.js';
 // #144: the JATS integration tests build their tree via the real
 // buildEnscribePipeline (not a hand-mirrored plugin chain), so they can't drift
 // from the shipped pipeline. The structural-plugin / unified / remark imports the
@@ -30,7 +30,6 @@ import { importJats } from '../src/jats-import/index.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const FIXTURES_DIR = join(__dirname, 'fixtures');
-const DTD_DIR = join(__dirname, '..', 'dtd');
 const UPDATE_SNAPSHOTS = process.env.ENSCRIBE_UPDATE_SNAPSHOTS === '1';
 
 let pass = 0;
@@ -73,46 +72,18 @@ function check(name, condition) {
 // A DTD check that cannot run is a FAILURE, never a silent pass: if no xmllint
 // can be found, fail loudly (exit non-zero) so a green run always means these
 // checks actually executed. There is deliberately no skip-and-still-green path.
-let _xmllintBin = null;
-function resolveXmllint() {
-  if (_xmllintBin !== null) return _xmllintBin;
-  const home = process.env.HOME || process.env.USERPROFILE || '';
-  const candidates = [];
-  if (home) candidates.push(join(home, 'micromamba', 'bin', 'xmllint'));
-  candidates.push('xmllint'); // PATH fallback (e.g. a system-installed xmllint)
-  for (const bin of candidates) {
-    try {
-      execSync(`"${bin}" --version`, { stdio: 'pipe' });
-      _xmllintBin = bin;
-      return bin;
-    } catch { /* try the next candidate */ }
-  }
-  console.error(
-    '\nFATAL: xmllint not found — JATS DTD validation cannot run.\n' +
-    '  xmllint is provided by micromamba at ~/micromamba/bin/xmllint (it is NOT a\n' +
-    '  system binary). Ensure that path exists, or provide xmllint on PATH.\n' +
-    '  A DTD check that cannot run is a failure, not a skip — refusing to report green.\n',
-  );
-  process.exit(1);
-}
+// xmllint is resolved, and a run with none fails loudly, in ./xmllint.js (shared with the guard of
+// the disposition tables).
 
 function validateWithXmllint(fixtureName, jatsXml) {
-  const bin = resolveXmllint();
   const tmpPath = join(FIXTURES_DIR, `.tmp-validate-${fixtureName}.xml`);
   writeFileSync(tmpPath, jatsXml, 'utf8');
   try {
-    execSync(
-      `"${bin}" --noout --valid --nonet --path "${DTD_DIR}:${DTD_DIR}/iso9573-13" "${tmpPath}"`,
-      { stdio: 'pipe' },
-    );
-    check(`${fixtureName}: DTD-valid (xmllint --valid against bundled DTDs)`, true);
-  } catch (err) {
-    check(`${fixtureName}: DTD-valid (xmllint --valid against bundled DTDs)`, false);
-    const stderr = err.stderr?.toString() ?? err.message;
+    const diagnostic = validateFile(tmpPath);
+    check(`${fixtureName}: DTD-valid (xmllint --valid against bundled DTDs)`, diagnostic === null);
     // Print the first ~10 lines of xmllint's diagnostic so failures
     // are debuggable from the test output without re-running.
-    const lines = stderr.split('\n').slice(0, 12).join('\n');
-    console.log('  xmllint:', lines);
+    if (diagnostic !== null) console.log('  xmllint:', diagnostic.split('\n').slice(0, 12).join('\n'));
   } finally {
     // Remove the temp validation file so test runs don't litter the
     // fixtures dir (now that xmllint is present, this path runs every
@@ -944,6 +915,51 @@ function validateWithXmllint(fixtureName, jatsXml) {
   check('doc75: an unnumbered labelled figure keeps its id', jats.includes('<fig id="fig:sketch">'));
 
   validateWithXmllint('doc75', jats);
+}
+
+// ─── Integration: doc-77 the number alone, <ref format=number> → JATS (#540) ──
+
+{
+  // ONE fixture, in the enscribe package (its HTML golden lives there); the JATS golden is here.
+  const src = readFileSync(
+    join(FIXTURES_DIR, '..', '..', '..', 'enscribe', 'test', 'fixtures', 'document-77-ref-format-number.emd'),
+    'utf8',
+  );
+  const proc = buildEnscribePipeline({ assetsDir: FIXTURES_DIR });
+  const jats = enscribeToJats(proc.runSync(proc.parse(src)));
+
+  const snapshotPath = join(FIXTURES_DIR, 'document-77-ref-format-number.xml');
+  if (UPDATE_SNAPSHOTS || !existsSync(snapshotPath)) {
+    writeFileSync(snapshotPath, jats, 'utf8');
+    console.log('  (wrote snapshot: document-77-ref-format-number.xml)');
+  } else {
+    check('integration doc77: JATS snapshot matches', jats === readFileSync(snapshotPath, 'utf8'));
+  }
+
+  // The exporter writes the reference's text into the <xref>, so the text the resolver made is
+  // what JATS carries: the word and the number by default, the number alone with format=number.
+  check('doc77: a reference without format exports its word and number',
+    jats.includes('<xref ref-type="disp-formula" rid="eqn:model">equation 1</xref>'));
+  check('doc77: Equation <ref format=number> exports as Equation <xref>1</xref>',
+    jats.includes('Equation <xref ref-type="disp-formula" rid="eqn:model">1</xref>'));
+  check('doc77: Figure <ref format=number> exports as Figure <xref>1</xref>',
+    jats.includes('Figure <xref ref-type="fig" rid="fig:scatter">1</xref>'));
+
+  validateWithXmllint('doc77', jats);
+
+  // On import, each <xref> comes back as a <ref> to the same target. The importer does not read
+  // an <xref>'s text, so `format` does not come back: that loss is recorded on #513, and is not
+  // pinned here.
+  const exported = [...jats.matchAll(/<xref ref-type="[^"]*" rid="([^"]+)">/g)].map((m) => m[1]);
+  const imported = [];
+  (function walk(n) {
+    if (!n || typeof n !== 'object') return;
+    if (n.tagname === 'ref') imported.push(n.atRefs?.[0] ?? null);
+    for (const c of n.children ?? []) walk(c);
+    for (const c of Array.isArray(n.content) ? n.content : []) walk(c);
+  })(importJats(jats));
+  check('doc77 import: every <xref> comes back as a <ref> to the same target, in order',
+    exported.length === 14 && JSON.stringify(imported) === JSON.stringify(exported));
 }
 
 // ─── A Markdown table's header cells → JATS (#478) ───────────────────────────

@@ -1179,7 +1179,8 @@ the entry's number:
 |-----------|-------------|
 | Known prefix + numbered | `"equation 3"`, `"figure 1"`, etc. |
 | Unknown prefix + numbered | just `"3"` |
-| Unnumbered target | label-tail of id (e.g., `"newton"` from `eqn:newton`) |
+| `format=number` + numbered | just the number, whatever the prefix: `"3"`, `"2.1"`, `"A"` |
+| Unnumbered target | its title (a section or book part), else the label-tail of id (e.g., `"newton"` from `eqn:newton`); the same under `format=number`, which also warns `ref:no-number` |
 
 Built-in prefixes: `eqn` → `equation`, `fig` → `figure`, `note` → `note`,
 `tab` → `table`, `sec` → `section`, `code` → `listing`, `thm` → `theorem`,
@@ -1191,12 +1192,20 @@ registration in §3.7; closure recorded in `STATUS.md` Milestones
 
 Config key `ref-prefix-{prefix}` overrides a prefix word per-document.
 
-The `format` and `type` kwargs on `<ref>` flow through to `data-ref-format`
-and `data-ref-type` attributes on the rendered anchor (the apparatus-tag
-reconciliation slice, 2026-05-25). The resolver-generated display text is
-still computed from the id prefix and the `DEFAULT_PREFIXES` dictionary;
-varying that text per `format` / `type` is future enhancement work, not
-required for the kwargs to be honored. The `+link` / `+preview` boolean
+**`format`** (#540) is read and checked in `processRef`, where the file is at
+hand, as `cite-resolution` checks `style=`, before the target is looked up, so
+a value that is not accepted is reported whether or not the target resolves. The accepted values are `ref.md`'s
+declared `format` values, read from `VOCABULARY`; a load-time equality
+assertion binds them to the values `computeRefText` gives a meaning, so a value
+declared and not built fails at load. An accepted value reaches
+`computeRefText` and the marker's `refFormat` (written as `data-ref-format`).
+Any other value gets one `ref:invalid-format` warning (the kwarg, the value,
+the accepted values, "the default applies"), the default text and no
+`refFormat`; the node keeps the authored kwarg, so `lift` / `lower` write it
+back. `format=number` on an unnumbered target gets one `ref:no-number`
+warning. Neither is flagged in the document (#401). What each value prints is
+stated in `ref.md`. The `type` kwarg flows through to `data-ref-type` and does
+not change the text. The `+link` / `+preview` boolean
 flags control the rendered output's anchor-vs-span shape and hover-preview
 attachment respectively (both default true). The `+title` flag is reserved.
 Author-supplied pipe content in `<ref>` (custom link text override) is

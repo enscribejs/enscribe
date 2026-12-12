@@ -31,7 +31,6 @@ export const CLASSES = {
   R9: { root: 'packages/enscribe/src/interpreter/lib/parse-inline.js parseInlineCellToMdast() — it runs recursive content without the flow-tag list the render pipeline passes, so a <note> read in a table cell loses the paragraph the same note keeps in prose; plain .emd shows it too', owner: 'cell-parse-steps (#531)' },
   R10: { root: 'parser — a display-math closer `$$>` that starts a line, with no `$` after it on that line, is read as a markdown `$$` fence (#187 checklist item 1)', owner: 'parser-tag-boundaries (#482)' },
   R11: { root: 'parser — a <note> that holds two paragraphs, written inside a paragraph, does not read back', owner: 'parser-tag-boundaries (#482)' },
-  R13: { root: 'language — a URL in text has no source form as text: autolinking runs after escapes are read, so `https\\://…` is linked too, and `h\\ttps` prints its backslash', owner: 'autolinks (#487)' },
 };
 
 // KNOWN_FAILURES: input → command → the classes that block it.
@@ -41,7 +40,6 @@ export const KNOWN_FAILURES = {
   'packages/cli/test/fixtures/import-readback/findings/02-code-cell/t.qmd': { 'import --emd': ['R1', 'S12'] },
   'packages/cli/test/fixtures/import-readback/findings/05-raw-tex-equation/t.qmd': { 'import --emd': ['R4'] },
   'packages/cli/test/fixtures/import-readback/findings/12-html-comment/t.qmd': { 'import --emd': ['R2'] },
-  'packages/cli/test/fixtures/import-readback/findings/14a-escapes/t.qmd': { 'import --emd': ['S15'] },
   'packages/cli/test/fixtures/import-readback/findings/14b-hard-break/t.qmd': { 'import --emd': ['S14'] },
   'packages/cli/test/fixtures/import-readback/findings/14c-autolink/t.qmd': { 'import --emd': ['U5'] },
   'packages/cli/test/fixtures/import-readback/findings/14d-lone-emphasis/t.qmd': { 'import --emd': ['S12'] },
@@ -57,7 +55,7 @@ export const KNOWN_FAILURES = {
   'packages/cli/test/fixtures/import-readback/quarto/p12-code.qmd': { 'import --emd': ['R1', 'S12'] },
   'packages/cli/test/fixtures/import-readback/quarto/p13-shortcodes.qmd': { 'import --emd': ['R13'] },
   'packages/cli/test/fixtures/import-readback/quarto/p14-raw.qmd': { 'import --emd': ['R2'] },
-  'packages/cli/test/fixtures/import-readback/quarto/p15-markdown.qmd': { 'import --emd': ['R1', 'R5', 'R13', 'S14', 'S15', 'U2', 'U5'] },
+  'packages/cli/test/fixtures/import-readback/quarto/p15-markdown.qmd': { 'import --emd': ['R1', 'R5', 'R13', 'S14', 'U2', 'U5'] },
   'packages/cli/test/fixtures/import-readback/quarto/p16-rmd.Rmd': { 'import --emd': ['R1', 'R4'] },
   'packages/cli/test/fixtures/import-readback/shapes/bare-url.qmd': { 'import --emd': ['R13'] },
   'packages/cli/test/fixtures/import-readback/shapes/display-math-alone.qmd': { 'import --emd': ['R3'] },
@@ -73,11 +71,9 @@ export const KNOWN_FAILURES = {
   'packages/cli/test/fixtures/document-43-jats-bibliography-dsls.xml': { 'import-jats --emd': ['R1'] },
   'packages/cli/test/fixtures/document-45-jats-svg-figure.xml': { 'import-jats --emd': ['R1'] },
   'packages/cli/test/fixtures/document-55-table-cell-parse.xml': { 'import-jats --emd': ['R1'] },
-  'packages/cli/test/fixtures/document-56-jats-cell-content.xml': { 'import-jats --emd': ['R7'] },
   'packages/cli/test/fixtures/document-57-jats-complex-table.xml': { 'import-jats --emd': ['R7', 'R9'] },
   'packages/cli/test/fixtures/document-75-number-labeled.xml': { 'import-jats --emd': ['R1'] },
   'packages/cli/test/fixtures/import-readback/jats/layout-whitespace.xml': { 'import-jats --emd': ['R7'] },
   'packages/cli/test/fixtures/import-readback/jats/loss-marker.xml': { 'import-jats --emd': ['R2'] },
-  // S15: behind R7 (ws-collapsed).
-  'packages/cli/test/fixtures/pnas_sample.xml': { 'import-jats --emd': ['R7', 'S15'] },
+  'packages/cli/test/fixtures/pnas_sample.xml': { 'import-jats --emd': ['R7'] },
 };

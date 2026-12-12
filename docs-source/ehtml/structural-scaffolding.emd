@@ -279,7 +279,7 @@ title, and with number-sections on, its number is its heading.*
 
 <sub-section | Specification>
 
-`category` `block-prose` · eHTML `<hr>` · JATS *(does not translate)* · `content` `empty` → `<children>`
+`category` `block-prose` · eHTML `<hr>` · JATS `hr` (maps), not working yet (#496) · `content` `empty` → `<children>`
 
 | attribute | kind | values / default | notes |
 |---|---|---|---|

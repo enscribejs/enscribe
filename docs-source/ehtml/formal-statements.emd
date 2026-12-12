@@ -245,7 +245,7 @@ integer has an additive inverse.
 
 <sub-section | Specification>
 
-`category` `block-prose` · eHTML `<glossary>` · JATS `def-list` (maps) · `content` `empty` → `<children>`
+`category` `block-prose` · eHTML `<glossary>` · JATS `glossary` (maps), not working yet (#496) · `content` `empty` → `<children>`
 
 *No kwargs or boolean flags.*
 
@@ -287,7 +287,7 @@ in the entry's own envelope for cross-reference / styling.*
 
 <sub-section | Specification>
 
-`category` `block-prose` · eHTML `<glossary-entry>` · JATS `def-item` (degrades) · `content` `empty` → `<children>`
+`category` `block-prose` · eHTML `<glossary-entry>` · JATS `def-item[id]` (maps), not working yet (#496) · `content` `empty` → `<children>`
 
 *No kwargs or boolean flags.*
 

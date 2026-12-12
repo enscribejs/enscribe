@@ -79,6 +79,11 @@ drop is never console-only:
   one (pandoc's AST carries no positions; the node kind is the provenance the
   model allows). An explicitly named `bibliography:` file that cannot be read is
   a warned miss (`pandoc-import:bibliography`), not a silent fall-through.
+  What Pandoc itself warns about (an include file it could not load, for one)
+  reaches the seam too, in Pandoc's words (`pandoc-import:pandoc-warning`; see
+  "The call to Pandoc"). Pandoc's tree carries no positions, so no placeholder
+  stands where such content was lost; whether the document should show it is
+  open (#546).
 - **Content genuinely lost in the reading flow leaves a visible placeholder** at
   the loss point — the `__import-error` node, rendered in the `??…??` marker
   family (`??import: what — detail (source line N)??`, error-styled): an
@@ -119,9 +124,33 @@ no report, so no row can say "never report".
 
 **A round trip** (export, then import, for a format that has both) **maps** when the
 same construct comes back and the two documents render byte for byte the same. It is
-promised only where the mapping is one to one. A many-to-one mapping maps on export
-and degrades on the round trip: `<em>` and `<i>` both export as JATS `<italic>`, and
-`<i>` comes back. Export reports nothing for it.
+judged by the element that comes back and by the render. For a row whose `from` tests
+an attribute or a class, "the same construct" is the same element, rendering the
+same. An attribute the render does not show may stay behind: a `<table md>` comes
+back as a `<table>` written in another form, and renders the same. Then the round
+trip still maps, and the row's `note` says that the attribute does not come back. The
+round trip is promised only where the mapping is one to one. A many-to-one mapping
+maps on export and degrades on the round trip: `<em>` and `<i>` both export as JATS
+`<italic>`, and `<i>` comes back, a different element. Export reports nothing for it.
+
+### What a row records
+
+A row states what the two formats allow: what a converter that used every form both
+of them have would do. It does not record what one converter does today. A loss is
+in a row only where the other side has no form for it: no element and no attribute
+with that meaning in its schema (for JATS, the JATS and BITS DTDs; on the Enscribe
+side, the vocabulary). A hook that any element carries, such as JATS's
+`specific-use`, is not a form for one of Enscribe's meanings. `limit` says whose the
+loss is.
+
+Where today's converter does otherwise (it leaves out something that has a form,
+writes it as something else, or writes what the schema refuses), the guard fails on
+the row, and the failure is listed in the guard's registry of known failures under
+the issue that removes it ("The guard", below). So the table says what translates,
+and the registry says what Enscribe does not do yet. A row is written so that the
+difference fails a check: its `to` names the attribute the converter leaves out
+(`author[corresponding=true]`), or its round trip maps where both formats have the
+form, so that comparing the two renders shows the loss.
 
 ### Where the tables live, and who reads them
 
@@ -158,7 +187,9 @@ frames:                      # where an example sits, per direction; {example} o
 choices:                     # each key declared once
   margin-notes:
     default: boxed-text
-    options: { boxed-text: "…", fn: "…" }
+    options:                 # each option: what it does, and what it writes (a selector)
+      boxed-text: { description: "…", writes: "boxed-text[content-type=marginnote]" }
+      fn: { description: "…", writes: fn }
 export: [ … ]                # rows keyed by the Enscribe construct
 import: [ … ]                # rows keyed by the other format's shape
 ```
@@ -218,7 +249,7 @@ A selector names a node and tests its attributes. It has five forms, on every si
 
 | Form | Tests | Example |
 |---|---|---|
-| `name` | the node's kind | `note`, `boxed-text`, `Div` |
+| `name` | the node's kind; it may carry a namespace prefix | `note`, `boxed-text`, `Div`, `mml:math` |
 | `.class` | a class | `Div.callout-note` |
 | `[attr]` | the attribute is present | `fig[alt]` |
 | `[attr=value]` | it has this value | `note[position=margin]`, `fig[numbered=false]` |
@@ -251,10 +282,22 @@ parses a selector at runtime.
 
 ### Choices
 
-A choice has one key, declared once per format under `choices`, with its options,
-each described in a sentence, and its default. Rows with `disposition: choice` name
-the key, and their `to` is what the default writes. The value used comes from three
-places, in this order:
+A choice has one key, declared once per format under `choices`, with its options
+and its default. Each option has a `description`, one sentence, and `writes`: a
+selector on the other side naming an element that the option writes and the default
+does not (for the default, one that no other option writes). Rows with
+`disposition: choice` name the key. The guard holds the default: in the output of
+every row that names the choice, the default's `writes` is there and no other
+option's is.
+
+A choice whose options no selector can tell apart is not declared. Two options may
+differ only in the words written (the word "Untitled", or the first heading's words,
+as an article's title) or in which entries are written (the cited ones, or the whole
+library); a selector does not test words. Such a construct's rows are `maps`, with
+the other options in `note`, until the slice that builds the flags can hold the
+choice by running each option.
+
+The value used comes from three places, in this order:
 
 1. a command-line flag, generated from the table (`--margin-notes=fn`);
 2. a pin in the document's `<config>`, `<format>-<key>` (`<config jats-margin-notes=fn />`);
@@ -294,7 +337,8 @@ The page for a format shows its rows with the extended file's.
 The generator refuses to write the module, naming the file and the row, when:
 
 1. a top-level key or a row field is not one of those above, a value is not one of
-   its listed values, or a selector is not made of the five forms;
+   its listed values, a selector is not made of the five forms, or a choice's option
+   has anything but a `description` and a `writes`;
 2. two rows of one list have the same `id` (the two lists are keyed from opposite
    sides, and each reader reads one of them);
 3. an export row's `from` names no vocabulary element and has no `vocabulary`, or
@@ -307,8 +351,9 @@ The generator refuses to write the module, naming the file and the row, when:
    have the same `variant`;
 7. a choice key is declared twice (in one file, or in a file and the file it
    extends), is named by no row, has fewer than two options, or has a default that is
-   not one of them; or a row's `choice` names an undeclared key, or `choice` and
-   `disposition: choice` do not go together;
+   not one of them, or the default's `writes` is another option's; or a row's
+   `choice` names an undeclared key, or `choice` and `disposition: choice` do not go
+   together;
 8. a `none` row has a `to`, another row has none; `to: text` is `maps` or `choice`; a
    `degrades` or `none` row has no `message`; `report` is on a row that is not
    `none`; `limit` is on a row that is not `degrades` or `none`; or `limit: reader` is
@@ -332,10 +377,11 @@ in its frame, through `export-jats` or `import-jats`. A table whose format has n
 converter in the guard fails the guard, because its rows would be rows nothing runs.
 It fails, naming the row, when:
 
-- the example does not hold the construct `from` names: for an export row, in the
-  canonical tree the example reads as, or, for an element the pipeline makes
-  (`article-title`, `note-list`), in the eHTML the example renders to; for an import
-  row, in the example itself;
+- the example, in its frame, does not hold the construct `from` names: for an export
+  row, in the canonical tree it reads as, or, for an element the pipeline makes
+  (`article-title`, `note-list`), in the eHTML it renders to; for an import row, in
+  its XML. The frame counts, because some rows are about a construct of the frame
+  itself (the title of an article);
 - the converter throws, or refuses a row that is not `none`;
 - `to` is not in the output more often than in the output of the bare frame (or at
   all, where the bare frame holds the construct itself, or the frame is only the
@@ -345,27 +391,94 @@ It fails, naming the row, when:
 - on an export row: `round-trip: maps` and the two documents do not render the same;
   a `degrades` round trip gives back the row's own element and the two documents
   render the same; `back` is not in what the import gives back (more often than for
-  the bare frame); or a `none` round trip gives the words back.
+  the bare frame); or a `none` round trip gives the words back;
+- the word rule does not hold for `to` or `back` (below);
+- on an export row whose `from` tests an attribute or a class and whose round trip
+  maps: an attribute or class that does not come back is not named in the row's
+  `note`. This is checked only where the round trip is not a registered failure,
+  because otherwise nothing came back to look at;
+- on a row that names a choice: the default's `writes` is not in the output (more
+  often than in the bare frame's, or at all where the bare frame holds the
+  construct), or another option's is; and a declared choice that no row brings to
+  this check fails, because nothing would hold its default;
+- on an export row: the output is not valid against the format's schema (below).
 
-A row that the code does not yet keep is listed in a registry of known failures
-beside the guard (`interchange-rows.known-failures.js`), by row and check, with the
-issue that removes it, held to the rules of the two round-trip
-guards' registries (`round-trip-law.js`): a listed row that holds fails, an unlisted
-row that breaks fails, so the list only shrinks. The table itself never says whether
-a row is built.
+**The word rule.** A construct's words are the runs of letters and digits in its
+text, case ignored. Its own words are those every occurrence of which, in the framed
+example, is inside the construct. They are read from the canonical tree the example
+reads as, or, for a construct the pipeline makes, from its render; on an import row,
+from the example's XML, text node by text node. The rule: at least one of the
+construct's own words that reach the output stands inside an element that `to`
+names; and, of the construct's own words inside that element, the lowest element
+holding all of them is that element or one directly inside it. The second half is
+what keeps `to` from naming an element round the target: `<article-meta>` holds
+exactly the words of `<article-title>`, two levels down. The rule holds the same way
+for `back`, on the canonical tree of what comes back, and for an import row's `to`, on
+the canonical tree of the import; where either names an element only the pipeline
+makes, its render is read, for the first half only. When the
+example holds the construct more than once, the rule holds if it holds for one of
+them. It is not made for `to: text` or `back: text`, which have their own test, nor
+for a `none` row or round trip.
+
+A (row, `to` or `back`) pair the rule cannot hold is named on a list in the guard,
+with the reason: the construct has no words of its own (a link, a citation, a
+cross-reference); its words reach the output only further than one element inside
+its target (a figure's caption, a book part's title); the target's words are
+generated (the text of a cross-reference); or the Enscribe tree keeps a section flat,
+so the section's body is not inside it. A listed pair is held by counting alone. The
+list only shrinks: a listed pair that the rule holds fails ("delete it"), and so
+does a listed pair whose row is gone. The first reason is a fact the guard sees, so it
+is checked: a pair listed as having no words of its own, whose construct has some,
+fails. The list is checked apart from the registry, which excuses a failing row, not
+a wrong entry on the list.
+
+**Valid output.** Every export output is validated against the format's schema: for
+JATS, the JATS 1.3 and BITS 2.0 DTDs in `packages/cli/dtd`, with `xmllint`, as the
+JATS export tests do. A format allows a valid file for every row, `none` rows
+included, so an output that is not valid is a converter's failure.
+
+**The importer's own lists.** Until the JATS importer reads its table (#513), it
+names elements in three lists of its own: the metadata it handles (`HANDLED_META`),
+the back matter it handles (`HANDLED_BACK`) and the metadata it drops
+(`DROPPED_METADATA`). The importer exports them, and the guard holds them to the
+import rows: each name is the element of an import row's `from`, or is on a list in
+the guard of names with no row of their own, which only shrinks. The lists, and this
+check, go with #513.
+
+A row that the code does not yet keep ("What a row records", above) is listed in a
+registry of known failures beside the guard (`interchange-rows.known-failures.js`),
+by row and check, with the issue that removes it, held to the rules of the two
+round-trip guards' registries (`round-trip-law.js`): a listed row that holds fails,
+an unlisted row that breaks fails, so the list only shrinks. The table itself never
+says whether a row is built.
+
+**The page's mark.** On "What translates", a row with a registered failure is marked
+as not working yet, with the issue that owns it: its disposition says what the
+formats allow, and the mark says that Enscribe does not do it yet. The vocabulary
+pages' JATS line carries the same mark. The page reads the registry, so `docs:check`
+fails when the registry changes and the page is not regenerated.
 
 **What running does not check.** `message` and `report` are what a converter prints.
 No converter prints from the table yet, so the guard does not compare them with what
 it prints. It does when the JATS exporter prints from the table (#496) and the JATS
 importer does (#513). Whether a construct maps or degrades on export, where its round
 trip degrades, is a judgement about what the other format can carry; the guard checks
-only the bounds of check 9.
+only the bounds of check 9. So is whether a row records what the formats allow, and
+`limit`: nothing mechanical holds a judgement.
 
-Two more things running does not check yet. The `to` and `back` checks count the
-elements of the whole output, so an element that the rest of the example makes counts
-too: they show that the target is there, not that the construct became it. And no
-check reads `choices`: a choice's default is held only through its rows' `to`, which
-for most of the JATS choices every option would write. Both are open on #491.
+Nor does running check:
+
+- a falsehood in a (row, check) pair that is a registered failure. The registry names
+  the pair and not the way it fails, so the pair is expected to fail and a different
+  failure there looks the same. The more rows Enscribe does not do yet, the wider this
+  is;
+- that the default's `writes` is an element no other option writes: the other
+  options are not run, because nothing can select them yet;
+- the reasons on the word rule's list other than the first, the reasons on the list
+  of the importer's names other than "held in another row's example", and a registry
+  entry's class (so the issue the page names beside a mark);
+- a `from` that names an element of the frame: the frame counts, as above;
+- the second half of the word rule where the target exists only in a render.
 
 ## Per-format fidelity contracts
 
@@ -434,6 +547,112 @@ new):
 Both run on the same eHTML model as every other enscribe operation, so an
 imported document is indistinguishable from a hand-authored one once it lands.
 
+### The call to Pandoc
+
+Every format read through Pandoc reaches it through **one call**, `runPandoc` in
+`packages/cli/src/pandoc-import.js`. One module-private function there is the only
+place in the repository that starts Pandoc: reading a document and reading Pandoc's
+version both go through it, so a check on the version has one place to read it
+from. Another runner (Pandoc's WebAssembly build, or the Pandoc a Quarto install
+carries) goes behind the same call, with the same shape.
+
+| | |
+|---|---|
+| Given | the input's path, Pandoc's reader (`-f`), the limits, and a sink for what Pandoc says |
+| Runs | `pandoc +RTS -M<memory> -RTS -f <reader> -t json -- <file name>`, in the input's folder, with stdin closed |
+| Returns | Pandoc's tree (its JSON AST) |
+| Hands out | each message Pandoc gives, as `{ level, text, count }` (the same message once, with its count), however the run ends; on a run that did not finish, the first 20 different messages, then how many more |
+
+| How it ends | What the caller gets |
+|---|---|
+| done | the tree |
+| no Pandoc | the "pandoc is required" error, known from the read's own failure to start: no `--version` run comes first |
+| Pandoc stopped | an error (`ending: 'stopped'`) with Pandoc's own reason |
+| a limit | an error (`ending: 'limit'`, `limit: 'time'` or `'memory'`) naming the limit |
+
+**The limits.** Some inputs make Pandoc read without end: in LaTeX, a macro that
+names itself after `\@ifnextchar` makes Pandoc's macro expansion grow until memory
+runs out. So every run of Pandoc is bounded twice:
+
+- **time**, default 120 seconds. At the limit Node ends Pandoc with `SIGKILL`, and
+  returns only once it has exited. Node ends the process it started and no other:
+  if the `pandoc` on PATH is a wrapper that starts Pandoc as its child, the time
+  limit ends the wrapper and Pandoc reads on, under its memory limit.
+- **memory**, default `2g` of Pandoc's heap, given to Pandoc's own runtime
+  (`+RTS -M`), so it holds wherever Pandoc runs, a wrapper included. Pandoc's process holds somewhat
+  more than its heap limit when it stops (about 1.4 times); `2g` keeps that well
+  inside an ordinary laptop's memory, and far above what real documents use.
+
+An author changes either for one run: `enscribe import --pandoc-time <seconds>
+--pandoc-memory <size>` (a size as Pandoc's runtime writes it: `512m`, `4g`). They
+are flags, not `<config>` keys: they govern the run, not the document. The call
+itself refuses a limit that is not of these forms (whole seconds above zero; a size),
+before Pandoc starts: Node reads a timeout of 0 as none.
+
+The memory limit is always on Pandoc's command line, never in its `GHCRTS`
+environment variable. A Pandoc built without runtime options refuses `+RTS -M` and
+stops, but ignores `GHCRTS` with a warning and reads on with no limit; on the
+command line the call fails closed.
+
+**The folder.** Pandoc runs in the input's folder, as LaTeX does, so `\input`,
+`\include`, `\lstinputlisting` and a local `.sty` resolve as the author's LaTeX
+resolves them, wherever the command is typed. The file is named after `--`, so a
+name that starts with `-` is never read as an option. The rule: **a path the caller
+gives is read from the caller's folder; a path inside the document is read from the
+input's folder.** The caller gives two: the input's own path, and a custom reader's
+(by Pandoc's rule, a reader whose name, before any `+ext` / `-ext`, ends in `.lua`).
+A custom reader found from the caller's folder is given to Pandoc by its path relative
+to the input's folder, computed between real folders (so a symlinked folder still
+resolves), with the file name it was given. Pandoc's words name files by the paths
+Pandoc opened: a reader by that path, which can climb through the home folder, or by a
+path in its data folder, and a file the reader loads by its path from the input's
+folder. They reach the run's report, and a written page, as Pandoc wrote them; keeping a
+path the author did not put in the document off a written page is the page boundary's
+rule, for every message whoever produced it (#574), not the call's. One not found there is
+passed as given, so Pandoc's own lookup still applies: from its working folder,
+which is the input's, then in its data folder. In that case alone a reader beside the
+input is found too.
+
+**What Pandoc says.** Pandoc's warnings are read from its stderr and go through the
+diagnostics seam on the run's file, in Pandoc's words (`pandoc-import:pandoc-warning`,
+with no position: Pandoc's text holds it, and it may name an included file). They are
+printed with the run's other messages and, when the run completes, counted in the
+end-of-run summary. Nothing Pandoc says goes straight to the terminal. A warning of
+several lines stays one message: Pandoc indents its later lines, and until Pandoc's error
+starts (at its first line that is neither a message nor indented) an indented line
+continues the message above it, on a run that failed as on one that finished; the one
+line then holds only the error. The same message said again is one message with a count (`… (N times)`), and the summary counts it once:
+a looping input can repeat one warning without end. The run's file keeps the messages in
+the order of their first appearance; the terminal's reporter sorts messages that have no
+position by their text. Pandoc ends every line it writes, so a last line with no line
+ending was cut by a kill, and is dropped, whatever the ending. On a memory ending,
+Pandoc's runtime writes its own lines (`pandoc: Heap exhausted; …`), which can land on
+the line Pandoc was cut in the middle of: what stands before them on that line is the
+cut line, and is dropped. A run that finished imported a document, and its warnings
+are the account of what did not translate: every different message is listed, each with
+its count. A run that did not finish imported nothing: the author needs the one line that
+says why, and enough of what Pandoc said before it to find the cause, so the first 20
+different messages are listed (`UNFINISHED_MESSAGES_LISTED`, beside `PANDOC_LIMITS`),
+then one message saying how many more different warnings Pandoc gave, not listed. An
+input that makes Pandoc warn with a new text on every turn (an include whose file name
+grows each turn) is the case this bounds.
+
+**The two failures an author meets** are each one line, printed after the warnings
+Pandoc gave before it stopped:
+
+- Pandoc stopped: `enscribe: Pandoc could not read <input>: <Pandoc's error>. Change
+  the source there, or try a newer Pandoc.` Pandoc's error is joined into one line,
+  without the copy of the source line and the caret Pandoc prints under a parser
+  error, since its first line already names the line and column.
+- Pandoc did not finish: `enscribe: Pandoc did not finish reading <input>: it reached
+  its memory limit (--pandoc-memory 2g) and was stopped. Pandoc reads some inputs
+  without end; in LaTeX, a macro that names itself after \@ifnextchar is one.
+  Simplify such a definition, or raise the limit.` For the time limit: "it ran for
+  its time limit (--pandoc-time 120)". The flag shown carries the value in force.
+
+What Pandoc cannot read is Pandoc's limit, not Enscribe's: Enscribe does not repair
+the input or retry, and a feature Pandoc lacks is fixed upstream.
+
 ## Relationship to existing subsystems
 
 - **JATS** — the deliberate contrast: native (XML, full control, archival) vs
@@ -467,10 +686,14 @@ Issues, decided there, not here.
   template assumptions are baked in vs configurable? For DOCX export, which
   reference styling (a default `reference.docx`) ships? These are projection
   choices, parallel to JATS export's structural defaults.
-- **IX-Q4 — pandoc dependency posture.** pandoc is an external binary. Is it a hard
-  dependency for LaTeX/DOCX (fail clearly if absent), a soft one (feature-detect
-  and disable), or bundled? The CLI already has a pandoc bridge — this formalizes
-  the contract.
+- **IX-Q4 — pandoc dependency posture.** *Answered* for the Pandoc on PATH: a soft
+  dependency. The read itself finds out whether Pandoc is there; with none,
+  `enscribe import` fails with one line naming where to get it, and the rest of
+  Enscribe runs without it. Every run is bounded and runs in the input's folder
+  ("The call to Pandoc"). For Quarto, the reader also looks for the Pandoc a Quarto
+  install carries (ruled on #187). That fallback starts Quarto's Pandoc binary
+  itself: a time limit on the `quarto pandoc` wrapper ends the wrapper and leaves
+  Pandoc running.
 
 ## Related references
 

@@ -107,7 +107,7 @@ Maps to HTML's standard open attribute.*
 
 <sub-section | Specification>
 
-`category` `block-prose` · eHTML `<endnotes>` · JATS `fn-group` (maps) · `content` `empty` → `<children>`
+`category` `block-prose` · eHTML `<endnotes>` · JATS `fn-group` (maps), not working yet (#496) · `content` `empty` → `<children>`
 
 *No kwargs or boolean flags.*
 

@@ -732,30 +732,32 @@ console.log('\n74/74 tests passed.')
 
 // ─── Escape rules ─────────────────────────────────────────────────────────
 // Tests 1-11 of the escape-rules spec (test 8 rewritten per design decision
-// that quoted attribute values are stored verbatim by enscribe).
+// that quoted attribute values are stored verbatim by enscribe). Since #482 (Q4), an escape in
+// tag content is read once, by the prose parse of the content: the parser keeps a punctuation
+// escape as written (tests 1-3, 11), and the rendered text holds the literal character.
 
 // Test 1: \| in named-tag content → literal |
 {
   const node = parseTag('<aside | The pipe \\| is the separator.>')
   assert.equal(typeof node.content, 'string')
-  assert.equal(node.content, ' The pipe | is the separator.')
-  console.log('PASS escape: \\| in named-tag content → literal |')
+  assert.equal(node.content, ' The pipe \\| is the separator.')
+  console.log('PASS escape: \\| in named-tag content → one unit, kept for the prose parse')
 }
 
 // Test 2: \< in named-tag content → literal <
 {
   const node = parseTag('<aside | a \\< b>')
   assert.equal(typeof node.content, 'string')
-  assert.equal(node.content, ' a < b')
-  console.log('PASS escape: \\< in named-tag content → literal <')
+  assert.equal(node.content, ' a \\< b')
+  console.log('PASS escape: \\< in named-tag content → one unit, kept for the prose parse')
 }
 
 // Test 3: \\ in named-tag content → literal \
 {
   const node = parseTag('<aside | escape is \\\\.>')
   assert.equal(typeof node.content, 'string')
-  assert.equal(node.content, ' escape is \\.')
-  console.log('PASS escape: \\\\ in named-tag content → literal \\')
+  assert.equal(node.content, ' escape is \\\\.')
+  console.log('PASS escape: \\\\ in named-tag content → one unit, kept for the prose parse')
 }
 
 // Test 4: \* in named-tag content → pass-through \* (markdown, not enscribe)
@@ -778,15 +780,13 @@ console.log('\n74/74 tests passed.')
   console.log('PASS escape: \\q in named-tag content → enscribeParseError node')
 }
 
-// Test 6: trailing \ in named-tag content → enscribeParseError node
+// Test 6: \> in named-tag content is an escaped bracket (#482, Q3): it does not close the tag
 {
-  const node = parseTag('<aside | text \\>')
-  assert.ok(Array.isArray(node.content), 'content is mixed array')
-  const err = node.content.find(item => typeof item !== 'string')
-  assert.ok(err, 'error node present')
-  assert.equal(err.type, 'enscribeParseError')
-  assert.equal(err.source, '\\')
-  console.log('PASS escape: trailing \\ in named-tag content → enscribeParseError node')
+  const node = parseTag('<aside | a \\> b>')
+  assert.equal(node.content, ' a \\> b')
+  const unclosed = parse('<aside | text \\>').children[0]
+  assert.equal(unclosed.type, 'enscribeTagError', 'a backslash before the closer escapes it')
+  console.log('PASS escape: \\> in named-tag content is a bracket, not the closer')
 }
 
 // Test 7: \, in bracketed list → single list item containing comma
@@ -821,12 +821,12 @@ console.log('\n74/74 tests passed.')
   console.log('PASS escape: backslash sequences in backtick sigil preserved verbatim (opaque)')
 }
 
-// Test 11: \< in hash sigil body → literal < (prose content)
+// Test 11: \< in hash sigil body → one unit, kept for the prose parse of the title
 {
   const node = parseTag('<# a \\< b #>')
   assert.equal(typeof node.content, 'string')
-  assert.equal(node.content, ' a < b ')
-  console.log('PASS escape: \\< in hash sigil body → literal <')
+  assert.equal(node.content, ' a \\< b ')
+  console.log('PASS escape: \\< in hash sigil body → kept for the prose parse')
 }
 
 // Test 12: \q in hash sigil body → enscribeParseError node

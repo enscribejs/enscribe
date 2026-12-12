@@ -1,0 +1,44 @@
+% A library with no bad entry (#539). Its rendered output is pinned to the byte by
+% library-bad-entry.test.js: the localizer must never touch a library the reader reads whole.
+
+@string{aw = "Addison-Wesley"}
+
+@comment{ A comment block, with {braces} inside. }
+
+@preamble{ "\newcommand{\noop}[1]{}" }
+
+@book{knuth1984,
+  author = {Knuth, Donald E.},
+  title = {The {TeX}book},
+  publisher = aw,
+  year = {1984}
+}
+
+@proceedings{proc2001,
+  title = {Proceedings of a Workshop},
+  booktitle = {Proceedings of a Workshop},
+  publisher = aw,
+  year = {2001}
+}
+
+@inproceedings{child2001,
+  author = {Child, Carol and Other, Owen},
+  title = {A Paper Read at the Workshop},
+  crossref = {proc2001},
+  pages = {10--20}
+}
+
+@article{goedel1931,
+  author = {Gödel, Kurt},
+  title = {Über formal unentscheidbare Sätze},
+  journal = {Monatshefte für Mathematik und Physik},
+  volume = {38},
+  pages = {173--198},
+  year = {1931}
+}
+
+@misc(paren2010,
+  author = {Paren, Pat},
+  title = {An entry in parentheses},
+  year = {2010}
+)

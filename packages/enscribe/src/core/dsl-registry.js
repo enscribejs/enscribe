@@ -142,6 +142,14 @@ export const LANGUAGES = new Map([
 ]);
 
 /**
+ * The handlers whose content is Enscribe source, read as prose in its own pipeline run rather
+ * than by an embedded language: `minipage` (#115, a sealed sub-document). Their escapes are read
+ * like any prose tag's — once, by the parse that reads the content as prose (#482, Q4) — so the
+ * parser does not give them the raw-text reading (src/parser/from-markdown.js).
+ */
+export const ENSCRIBE_SOURCE_HANDLERS = new Set(['minipage'])
+
+/**
  * Look up the content handler for a tag name.
  * Returns the registered handler name for a DSL tag, or `'default'` for
  * any other tag (regular vocabulary, structured-data-containers, or

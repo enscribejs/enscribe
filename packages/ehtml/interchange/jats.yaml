@@ -1356,8 +1356,22 @@ export:
     back: display-math
     round-trip: maps
     note: "`<math>` is an alias of `<display-math>`."
-  - id: align
-    from: align
+  - id: display-math-align
+    from: display-math[environment=align]
+    example: |-
+      <$$ align |
+      x^2 + y^2 &= z^2 \\
+      a + b &= c
+      $$>
+    disposition: choice
+    choice: math
+    to: disp-formula
+    back: display-math
+    round-trip: maps
+    note: 'The `environment` does not come back: `<tex-math>` holds the body set in that environment, and it comes back as a `<display-math>` holding that, which renders the same.'
+  - id: display-math-align-tag
+    from: display-math[environment=align]
+    variant: written as the `<align>` shorthand
     example: |-
       <align>
       x^2 + y^2 &= z^2 \\
@@ -1367,10 +1381,24 @@ export:
     choice: math
     to: disp-formula
     back: display-math
-    round-trip: degrades
-    note: The TeX is wrapped in `\begin{aligned}`; it comes back as a `<display-math>` holding that.
-  - id: cases
-    from: cases
+    round-trip: maps
+    note: 'The `environment` does not come back: `<tex-math>` holds the body set in that environment, and it comes back as a `<display-math>` holding that, which renders the same.'
+  - id: display-math-cases
+    from: display-math[environment=cases]
+    example: |-
+      <$$ cases |
+      x^2 & \text{if } x \ge 0 \\
+      -x^2 & \text{if } x < 0
+      $$>
+    disposition: choice
+    choice: math
+    to: disp-formula
+    back: display-math
+    round-trip: maps
+    note: 'The `environment` does not come back: `<tex-math>` holds the body set in that environment, and it comes back as a `<display-math>` holding that, which renders the same.'
+  - id: display-math-cases-tag
+    from: display-math[environment=cases]
+    variant: written as the `<cases>` shorthand
     example: |-
       <cases>
       x^2 & \text{if } x \ge 0 \\
@@ -1380,10 +1408,24 @@ export:
     choice: math
     to: disp-formula
     back: display-math
-    round-trip: degrades
-    note: It comes back as a `<display-math>` holding the environment.
-  - id: eqnarray
-    from: eqnarray
+    round-trip: maps
+    note: 'The `environment` does not come back: `<tex-math>` holds the body set in that environment, and it comes back as a `<display-math>` holding that, which renders the same.'
+  - id: display-math-eqnarray
+    from: display-math[environment=eqnarray]
+    example: |-
+      <$$ eqnarray |
+      f(x) &=& x^2 \\
+      g(x) &=& 2x
+      $$>
+    disposition: choice
+    choice: math
+    to: disp-formula
+    back: display-math
+    round-trip: maps
+    note: 'The `environment` does not come back: `<tex-math>` holds the body set in that environment, and it comes back as a `<display-math>` holding that, which renders the same.'
+  - id: display-math-eqnarray-tag
+    from: display-math[environment=eqnarray]
+    variant: written as the `<eqnarray>` shorthand
     example: |-
       <eqnarray>
       f(x) &=& x^2 \\
@@ -1393,10 +1435,24 @@ export:
     choice: math
     to: disp-formula
     back: display-math
-    round-trip: degrades
-    note: The TeX is wrapped in `\begin{aligned}`; it comes back as a `<display-math>` holding that.
-  - id: matrix
-    from: matrix
+    round-trip: maps
+    note: 'The `environment` does not come back: `<tex-math>` holds the body set in that environment, and it comes back as a `<display-math>` holding that, which renders the same.'
+  - id: display-math-matrix
+    from: display-math[environment=matrix]
+    example: |-
+      <$$ matrix |
+      1 & 2 \\
+      3 & 4
+      $$>
+    disposition: choice
+    choice: math
+    to: disp-formula
+    back: display-math
+    round-trip: maps
+    note: 'The `environment` does not come back: `<tex-math>` holds the body set in that environment, and it comes back as a `<display-math>` holding that, which renders the same.'
+  - id: display-math-matrix-tag
+    from: display-math[environment=matrix]
+    variant: written as the `<matrix>` shorthand
     example: |-
       <matrix>
       1 & 2 \\
@@ -1406,8 +1462,8 @@ export:
     choice: math
     to: disp-formula
     back: display-math
-    round-trip: degrades
-    note: It comes back as a `<display-math>` holding the environment.
+    round-trip: maps
+    note: 'The `environment` does not come back: `<tex-math>` holds the body set in that environment, and it comes back as a `<display-math>` holding that, which renders the same.'
 
   # ── Paragraphs, boxes and quotations ──────────────────────────────────────
   - id: p

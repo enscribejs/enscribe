@@ -33,8 +33,8 @@ import rehypeFormat from 'rehype-format';
  * to rehype-format as `<span>` so it does not insert render-changing whitespace around them.
  *
  * Add a tagName here ONLY if it renders a NON-HTML-native element that flows inline within text.
- * BLOCK custom elements (`article` / `section` / `book-part` / `display-math` / the
- * `align`/`cases`/`matrix`/`eqnarray` math environments / metadata / `glossary` / …) must NOT be
+ * BLOCK custom elements (`article` / `section` / `book-part` / `display-math`, whatever its
+ * environment word / metadata / `glossary` / …) must NOT be
  * listed — they are correctly block-formatted by rehype-format's default, and listing one would
  * wrongly flow it inline.
  *

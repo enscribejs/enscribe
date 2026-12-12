@@ -107,12 +107,7 @@ each one visible instead of leaving it buried in prose. Those rows are flagged *
 | Element | Sub-act | Flow | Pair | Addressed? | Processing | Bridge / note |
 |---|---|---|---|---|---|---|
 | `inline-math` | math notation | in | `display-math` | · | DSL/opaque | embedded; length bridge to display. |
-| `display-math` | math notation | out | `inline-math` | ◆ | DSL/opaque | exhibited. |
-| `math` | math notation | out | — | ◆ | DSL/opaque | |
-| `align` | math notation | out | — | ◆ | DSL/opaque | |
-| `eqnarray` | math notation | out | — | ◆ | DSL/opaque | |
-| `matrix` | math notation | out | — | ◆ | DSL/opaque | |
-| `cases` | math notation | out | — | ◆ | DSL/opaque | |
+| `display-math` | math notation | out | `inline-math` | ◆ | DSL/opaque | exhibited. Its leading word names the LaTeX environment (`align`, `cases`, `pmatrix`, …); `<math>` and the shorthands `<align>`, `<cases>`, `<matrix>`, `<eqnarray>` are authoring forms of it (#543). |
 | `inline-code` | code/verbatim | in | `code-block` | · | DSL/opaque | embedded; length bridge. |
 | `code` | code/verbatim | out | `code-block` | ◆ | DSL/opaque | |
 | `code-block` | code/verbatim | out | `inline-code` | ◆ | DSL/opaque | exhibited/verbatim. |

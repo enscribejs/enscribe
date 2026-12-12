@@ -60,8 +60,8 @@ export function run() {
 
   // --- the map wires table (slice 2) + diagram/library/data (slice 3) ---
   {
-    assert.deepEqual([...HOST_ACCEPT_SETS.keys()], ['table', 'diagram', 'library', 'data'],
-      'table + diagram + library + data are wired');
-    console.log('PASS: HOST_ACCEPT_SETS wires table + diagram + library + data');
+    assert.deepEqual([...HOST_ACCEPT_SETS.keys()], ['table', 'diagram', 'library', 'data', 'display-math'],
+      'table + diagram + library + data + display-math are wired');
+    console.log('PASS: HOST_ACCEPT_SETS wires table + diagram + library + data + display-math');
   }
 }

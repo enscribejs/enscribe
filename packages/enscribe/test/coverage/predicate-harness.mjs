@@ -83,7 +83,18 @@ const S_CHECKS = {
   'RQ-DSL-SOURCE-S1': () => cssHasSelector(/enscribe-source/),
   'RQ-MATH-S1': () => cssRuleHas(/display-math/, /display\s*:\s*flex|margin/),
   'RQ-MATH-S2': () => cssRuleHas(/inline-math/, /display\s*:\s*inline/),
-  'RQ-MATH-S3': () => cssHasSelector(/align|cases|matrix|eqnarray/),
+  // #543: no environment has a rule of its own — every display is presented by display-math's
+  // rules (S1). With the comments removed first (a comment may hold braces), no rule's selectors
+  // name one of the four former elements.
+  'RQ-MATH-S3': () => {
+    const css = CSS.replace(/\/\*[\s\S]*?\*\//g, '');
+    const ruleRe = /([^{}]+)\{[^{}]*\}/g;
+    let m;
+    while ((m = ruleRe.exec(css))) {
+      if (/(^|[\s,>+~])(align|cases|matrix|eqnarray)(?=[\s,>+~:.[]|$)/.test(m[1])) return false;
+    }
+    return cssRuleHas(/display-math/, /display\s*:\s*flex/);
+  },
   'RQ-THM-S1': () => cssRuleHas(/theorem/, /display\s*:\s*block|margin/),
   'RQ-THM-S2': () => cssRuleHas(/-label/, /font-weight\s*:\s*700/),
   'RQ-XREF-S1': () => cssHasSelector(/a\.ref|\.ref\b/) && cssHasSelector(/ref-error/),
@@ -126,7 +137,8 @@ const M_CHECKS = {
   'RQ-THM-M1': (h) => /<span class="theorem-label">/.test(h) && /<span class="proof-label">/.test(h),
   'RQ-THM-M2': (h) => /Theorem \d+\./.test(h) && /Theorem \d+ \(Pythagoras\)\./.test(h) && /Remark\./.test(h),
   'RQ-MATH-M1': (h) => /<inline-math>/.test(h) && /katex/.test(h),
-  'RQ-MATH-M3': (h) => ['math', 'align', 'cases', 'matrix', 'eqnarray'].every((t) => new RegExp(`<${t}>`).test(h)),
+  // #543: a display renders <display-math> whatever its word or authored form — no element of its own.
+  'RQ-MATH-M3': (h) => /<display-math[\s>]/.test(h) && !/<(math|align|cases|matrix|eqnarray)[\s>]/.test(h),
   'RQ-BLK-M1': (h) => ['p', 'blockquote', 'ol', 'ul', 'li', 'hr'].every((t) => new RegExp(`<${t}[\\s/>]`).test(h)),
   'RQ-BLK-M2': (h) => ['details', 'summary', 'dl', 'dt', 'dd'].every((t) => new RegExp(`<${t}[\\s>]`).test(h)),
   'RQ-DSL-M1': (h) => /<pre class="mermaid"[^>]*data-enscribe-dsl="mermaid"/.test(h),

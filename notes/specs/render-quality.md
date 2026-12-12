@@ -160,7 +160,7 @@ accounted for as one of three dispositions.
 | Specified — inline prose | `em`, `strong` | §7 |
 | Specified — frameables | `fig`(`figure`), `img`, `table`, `csv`, `tsv`, `svg`, `frame`, `aside` (boxed prose), `caption` (frameable caption surface), `minipage` (sealed boxed frameable) | §8 |
 | Specified — external DSLs | `mermaid`, `abc` | §9 |
-| Specified — math | `inline-math`, `display-math`, `math`, `align`, `cases`, `matrix`, `eqnarray` | §10 |
+| Specified — math | `inline-math`, `display-math` (and its authoring forms: `math`, the environment shorthands `align`, `cases`, `matrix`, `eqnarray`) | §10 |
 | Specified — theorem family | `theorem`, `lemma`, `corollary`, `proposition`, `definition`, `example`, `remark`, `proof` | §11 |
 | Specified — refs & cites | `ref`, `cite`, `a` | §12 |
 | Specified — footnotes | `note`, `note-list` | §13 |
@@ -711,9 +711,11 @@ abcjs (keys on `data-enscribe-dsl="abc"`) themselves.
 ## 10. Math — `RQ-MATH`
 
 **What it is.** Math is KaTeX-rendered. Inline math (`<$ … $>` / bare `$x$`)
-renders in inline mode; display math (`<$$ … $$>` / bare `$$x$$`) and the
-environment tags (`align`, `cases`, `matrix`, `eqnarray`) render in display
-mode.
+renders in inline mode; display math (`<$$ … $$>` / bare `$$x$$` / `<math>`,
+with or without an environment word such as `<$$ align | … $$>`, and the
+environment shorthands `<align>`, `<cases>`, `<matrix>`, `<eqnarray>`) renders
+in display mode, as `<display-math>` (`format-words.md`, "The math
+environments").
 
 **Expected markup:**
 
@@ -734,9 +736,10 @@ mode.
   `<span class="katex-display">…`; when numbered, a sibling
   `<equation-number>(N)</equation-number>` is appended (parenthesised number,
   no period). Numbering is conditional on the document/element numbering config.
-- **`RQ-MATH-M3`** — the environment tags render their own wrapper element
-  (`<align>`, `<cases>`, `<matrix>`, `<eqnarray>`, `<math>`) around the
-  KaTeX-rendered block.
+- **`RQ-MATH-M3`** — a display renders `<display-math>` whatever its
+  environment word or authored form: `<$$ align | … $$>`, `<math gather>`, and
+  the shorthands `<align>`, `<cases>`, `<matrix>`, `<eqnarray>` render no element
+  of their own. The word changes only how the content is set.
 - **`RQ-MATH-M4`** — rendered output contains KaTeX HTML (a `.katex` /
   `.katex-display` span), not raw TeX source. (`throwOnError: false` means even
   invalid TeX renders to a visible KaTeX error node, never raw source.)
@@ -748,17 +751,13 @@ mode.
   > .equation-number` renders flush-right (does not grow), sans, small,
   secondary colour.
 - **`RQ-MATH-S2`** — `inline-math` renders `display: inline`.
-- **`RQ-MATH-S3`** — the environment wrappers (`math`, `align`, `cases`,
-  `matrix`, `eqnarray`) render as display blocks with vertical margin, and an
-  `.equation-number` contained in any of them is presented consistently with the
-  `display-math` case (flush-right). *(Shipped: the default theme applies the
-  `.equation-number` rule across all six wrappers — `display-math`, `math`,
-  `align`, `cases`, `matrix`, `eqnarray` — so the flush-right presentation is
-  consistent; see `default.css`.)*
+- **`RQ-MATH-S3`** — no environment has a stylesheet rule of its own: every
+  display, whatever its word, is presented by the `display-math` rules (S1),
+  equation number flush-right included.
 
-**Out of spec.** Equation cross-reference text is specified in §12. Per-line
-numbering within an `align` environment (one number per row) is not specified;
-the environment renders as a single numbered/unnumbered block.
+**Out of spec.** Equation cross-reference text is specified in §12. Numbering
+the rows of an aligned display (one number per row, as LaTeX does) is not
+specified (#541); a display renders as a single numbered or unnumbered block.
 
 ---
 

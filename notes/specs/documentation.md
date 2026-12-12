@@ -138,6 +138,13 @@ code, headerless tables, stale content — cannot recur:
    unfindable): the live set grouped by `CONFIG_FAMILIES`, reserved keys omitted and named
    once, one home — the chapter-tail copy is gone, so there is no drift twin.
 
+10. **A fact the engine decides is read from the engine.** Where a page prints a list the
+    engine holds, the generator reads that list: the `<config>` reference from
+    `config-options-doc.js` (rule 9), the math environments from `core/math-environments.js`,
+    and, in the `<ref>` section of both reference surfaces, "The word each kind prints" from
+    `core/ref-prefixes.js` (#559). A spec points to the page or the module instead of copying
+    the list, and the freshness guard holds the page.
+
 ---
 
 ## Prerequisite: the spec must be reconciled with the code first

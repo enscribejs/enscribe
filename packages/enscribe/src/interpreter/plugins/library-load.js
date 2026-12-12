@@ -98,7 +98,10 @@ const BIBTEX_TEXT = /^@bib(?:la)?tex\/text$/;
 // "Starts a line": the `@` is the first non-blank character (blank = any whitespace, so a BOM
 // or a no-break space too) after the start of the text or a line end (LF, CRLF or a lone CR).
 // countLines below counts lines by the same line ends, so the line named is the line cut.
-const ENTRY_START = /(?<=^|[\r\n])[^\S\r\n]*@/g;
+// No lookbehind (the browser bundle targets es2020, and an engine without lookbehind cannot
+// parse a script that holds one): group 1 matches the line end, or the empty start of the
+// text, and the entry's line begins where group 1 ends.
+const ENTRY_START = /(^|\r\n|\r|\n)[^\S\r\n]*@/g;
 
 /** Line ends in `s`: CRLF counts once; a lone CR and a lone LF count once each. */
 const countLines = (s) => {
@@ -146,7 +149,10 @@ export function readLibrary(content, forceType = null) {
  *  across entries. If that final read throws, the throw propagates (the whole library fails). */
 function localizeBibtexEntries(content, type) {
   const starts = [0];
-  for (const m of content.matchAll(ENTRY_START)) if (m.index > 0) starts.push(m.index);
+  for (const m of content.matchAll(ENTRY_START)) {
+    const lineStart = m.index + m[1].length; // after the line end group 1 matched
+    if (lineStart > 0) starts.push(lineStart);
+  }
   const unread = [];
   const kept = [];
   let line = 1; // the line on which the current piece begins

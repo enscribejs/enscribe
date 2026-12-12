@@ -563,6 +563,19 @@ branch runs first (its `_parsedCells` stamp is read by this branch's guard). A
 no-op for any table that is not a raw-HTML grid. Full detail: `interpreter.md`
 §3.5.6.
 
+#### 4.4.6.5 enscribeContentModel
+
+**What it does:** Checks every tag's content against the kinds its entry
+declares (`notes/specs/shape-tokens.md` §"What a tag may hold is checked"). A
+tag holding a kind it may not hold gets one mark in the page and one warning; a
+heading that stands where no section may stand becomes an ordinary line (a
+paragraph), giving back any blocks section nesting put in it.
+
+**Dependencies:** after `enscribeTableCellParse` (a data table's cells are parsed)
+and so after `enscribeHeadingLevelsAndLists` (lists lowered: a `<list>` and a
+`- item` list are one node type); before numbering (a heading shown as a line is
+never numbered). Render pipeline only.
+
 #### 4.4.7 enscribeAssetResolution
 
 **Source:** `packages/enscribe/src/interpreter/plugins/asset-load.js`.
@@ -885,6 +898,11 @@ constraints are called out below.
   to article-back.
 - `buildCitationIndex` must precede `enscribeCiteResolution`. Cite resolution
   needs the citation-js instance.
+- `enscribeContentModel` must follow `enscribeTableCellParse` (and so the list
+  lowering of `enscribeHeadingLevelsAndLists`) and precede `enscribeNumbering`.
+  Before the lowering a `<list>` tag has no kind; before the cell parse a data
+  table's cells are a string; after numbering a heading it shows as a line would
+  already carry a number.
 
 ---
 

@@ -7,7 +7,7 @@
 
 ## Summary
 
-- **Behavior cells:** 370  ·  **fixtures:** 104  ·  **annexed (generated) elements:** 19
+- **Behavior cells:** 370  ·  **fixtures:** 105  ·  **annexed (generated) elements:** 19
 - **Covered:** 64 (17%)
 - **By status:** `deferred` 18 · `gap` 287 · `needs-review` 1 · `pass` 64
 - **By disposition:** `alias` 2 · `deferred-presentation` 18 · `generic-implicit` 19 · `needs-review` 1 · `no-output` 8 · `specified` 322

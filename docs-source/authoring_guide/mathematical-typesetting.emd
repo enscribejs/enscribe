@@ -1,6 +1,6 @@
 Mathematical content a DSL owns — inline and displayed math, multi-line alignment, cases, and matrices, embedded when small and exhibited when large. Enscribe owns the tag; the math body is LaTeX the KaTeX engine renders.
 
-<section #ag-display-math | `<display-math>`>
+<section #ag-display-math | `<math>` and `<$$ … $$>`>
 
 Compiles to eHTML `<display-math>`.
 
@@ -31,3 +31,36 @@ The identity <$ a^2 + b^2 = c^2 $> holds for right triangles.
 *The `$` sigil. Opaque LaTeX content rendered inline by KaTeX and
 wrapped in &lt;inline-math&gt; for CSS targeting. The sigil carries no
 attributes — id and classes are not supported for inline math.*
+
+<section #ag-math-environments | Environments>
+
+A display names its LaTeX environment as its leading word, and its content is that
+environment's body: the rows of `align` below are aligned at their equals signs and
+broken at `\\`. The long form takes the word the same way: `<math align>` …
+`</math>`. The display still has one number.
+
+<code-block #code:ag-math-environments-1>
+<$$ align |
+x &= a + b \\
+  &= c
+$$>
+</code-block>
+
+<minipage #mp:ag-math-environments-1>
+<$$ align |
+x &= a + b \\
+  &= c
+$$>
+</minipage>
+
+The words are `equation`, `align`, `gather`, `alignat`, `eqnarray`, `cases`, `dcases`, `rcases`, `matrix`, `pmatrix`, `bmatrix`, `Bmatrix`, `vmatrix`, `Vmatrix`, `smallmatrix`. With no word, the display is `equation`.
+A starred environment is the word with `-numbered`: `<$$ align* | … $$>` is
+`<$$ align -numbered | … $$>`.
+
+Four environments keep a tag of their own, as shorthands: `<align>`, `<cases>`, `<matrix>` and `<eqnarray>` are
+`<math align>` and so on. Any other environment is named by its word.
+
+Write an environment's rows in the sigil or the long form, which keep `\\` as typed.
+In the sigil, what stands before the first `|` is the display's attributes, so
+mathematics that holds a `|` of its own begins with one,
+`<$$ | P(A | B) = 1 $$>`, or takes the long form.

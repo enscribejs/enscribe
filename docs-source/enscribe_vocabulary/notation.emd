@@ -96,7 +96,7 @@ extraction.*
 |---|---|---|---|
 | `src` | kwarg |  | An @id reference (Option A / #313) that pulls a stored &lt;dataset&gt; declared in &lt;data&gt; and renders its opaque bytes as the code block's verbatim body — e.g. |
 
-<section #sh-display-math | `<display-math>`>
+<section #sh-display-math | `<math>` and `<$$ … $$>`>
 
 <sub-section | General Usage>
 

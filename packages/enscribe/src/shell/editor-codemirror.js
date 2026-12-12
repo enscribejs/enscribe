@@ -37,7 +37,7 @@
 const COMMON_TAGS = [
   'section', 'title', 'author', 'meta', 'abstract',
   'cite', 'ref', 'library', 'bibliography', 'note', 'marginnote',
-  'fig', 'figure', 'table', 'code', 'code-block', 'diagram', 'math', 'equation',
+  'fig', 'figure', 'table', 'code', 'code-block', 'diagram', 'math',
   'data', 'dataset', 'item', 'nav', 'nav-group', 'book-part', 'chapter', 'appendix',
   'theorem', 'lemma', 'corollary', 'proof', 'remark', 'definition',
   'b', 'i', 'term', 'abbr', 'link', 'a',

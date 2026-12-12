@@ -3,8 +3,8 @@
 // A thin layer over the existing pipelines — it adds no capability the library
 // does not already have. Two commands for v0.1.0:
 //
-//   enscribe render <input.emd>        → HTML   (buildEnscribePipeline.processSync)
-//   enscribe export-jats <input.emd>   → JATS   (runSync → enscribeToJats)
+//   enscribe render <input.emd>        → HTML   (runArticleFile → stringify)
+//   enscribe export-jats <input.emd>   → JATS   (runArticleFile → enscribeToJats; one route, #576)
 //   enscribe lift <input.emd>          → canonical Enscribe source
 //                                        (liftToCanonicalMdast → serializeCanonical)
 //
@@ -19,12 +19,12 @@ import { readFileSync, writeFileSync, existsSync, mkdirSync, copyFileSync, cpSyn
 import { dirname, resolve, join, basename, extname } from 'node:path';
 import { createRequire } from 'node:module';
 import { buildEnscribePipeline, liftToCanonicalMdast, collectLibrarySources, collectTableSources, preloadSources, ENSCRIBE_LOADED_SOURCES, publishBookPages, extractDocumentTitle, extractTitleFromTree } from '@enscribejs/enscribe';
-import { ENSCRIBE_CONFIG } from '@enscribejs/enscribe/core/file-data-keys';
+import { ENSCRIBE_CONFIG, ENSCRIBE_DOC_TYPE } from '@enscribejs/enscribe/core/file-data-keys';
 import { emitDocumentShell } from '@enscribejs/enscribe/shell/document-shell.js';
 import { escapeHtmlAttr } from '@enscribejs/enscribe/core/escape-html';
 import { classifyDocType } from '@enscribejs/enscribe/interpreter/lib/classify-doc-type';
 import { VFile } from 'vfile';
-import { renderArticleFile, assembleAndNumber } from './render-document.js';
+import { renderArticleFile, runArticleFile, assembleAndNumber } from './render-document.js';
 import { createDiagnostics, diagnosticsScript } from './diagnostics.js';
 import { CliError } from './lib/cli-error.js';
 import { writeFileGuarded, copyFileGuarded, cpGuarded, mkdirGuarded } from './lib/safe-write.js';
@@ -786,23 +786,23 @@ function doBuild(opts, diag) {
   });
 }
 
-// Build the post-pipeline mdast tree for JATS export, shared by lone-file + package modes.
-// export-jats needs the post-pipeline tree (not HTML): .runSync() runs the transformers; the
-// HTML compiler (.processSync) is skipped. The shared buildEnscribePipeline assembly is the same
-// one the export test mirrors. Returns the tree + the input dir (external asset srcs resolve
-// against it, exactly as the pipeline's assetsDir does).
-function exportJatsTree(opts) {
+// Read the document for the JATS export, shared by lone-file + package modes: by the route `render`
+// takes (runArticleFile — one parse, a master's children assembled, the document's strict mode, one
+// run on one file; #576), to the post-pipeline tree (enscribeToJats consumes the tree, not HTML).
+// Returns the tree, the run's file (its messages go to the seam after the export; delivery-modes.md
+// §Diagnostics, "The JATS export") and the input dir (external asset srcs resolve against it,
+// exactly as the pipeline's assetsDir does).
+function readForExport(opts) {
   const src = readInput(opts.input);
   const inputDir = dirname(resolve(opts.input));
-  const proc = buildEnscribePipeline({ assetsDir: inputDir });
-  const tree = proc.parse(src);
-  // #246: a website is HTML-only ("no JATS/BITS — a site isn't a scholarly document"). Refuse the
-  // export (the shared classifier over the parsed master — no VFile/assembler needed) rather than
-  // let it fall through and mis-emit an empty article JATS. Classify BEFORE runSync mutates the tree.
-  if (classifyDocType(tree).type === 'website') {
+  const { tree, file } = runArticleFile({ value: src, path: opts.input }, { assetsDir: inputDir });
+  // #246: a website is HTML-only ("no JATS/BITS — a site isn't a scholarly document"). Refuse it in
+  // one line, from the document type the run records (the fact `build` reads), before anything is
+  // written; the run's messages are not reported.
+  if (file.data?.[ENSCRIBE_DOC_TYPE] === 'website') {
     throw new CliError('export-jats: websites have no JATS/BITS projection (HTML render only)');
   }
-  return { tree: proc.runSync(tree), inputDir };
+  return { tree, file, inputDir };
 }
 
 // A fresh asset collector for enscribeToJats's opts.assetPackage (#313). rewrite:true rewrites
@@ -812,18 +812,23 @@ function makeAssetPackage(rewrite) {
   return { byName: new Map(), bySrc: new Map(), rewrite };
 }
 
-function doExportJats(opts) {
+function doExportJats(opts, diag) {
   return withQuiet(opts.quiet, () => {
-    const { tree } = exportJatsTree(opts);
-    // Collect (do NOT rewrite) external refs so we can warn: in lone-file mode a
-    // <graphic xlink:href="path"/> is a dangling reference — the bytes are not carried.
-    const pkg = makeAssetPackage(false);
-    const xml = enscribeToJats(tree, { assetPackage: pkg });
-    if (pkg.byName.size > 0) {
-      const list = [...pkg.byName.values()].join(', ');
-      console.warn(`enscribe export-jats: ${pkg.byName.size} external asset reference(s) will dangle in lone-file output (${list}). Use --package -o <dir> to copy them into an assets/ package.`);
+    const { tree, file } = readForExport(opts);
+    try {
+      // Collect (do NOT rewrite) external refs so we can warn: in lone-file mode a
+      // <graphic xlink:href="path"/> is a dangling reference — the bytes are not carried.
+      const pkg = makeAssetPackage(false);
+      const xml = enscribeToJats(tree, { assetPackage: pkg });
+      if (pkg.byName.size > 0) {
+        const list = [...pkg.byName.values()].join(', ');
+        file.message(`${pkg.byName.size} external asset reference(s) will dangle in lone-file output (${list}); use --package -o <dir> to copy them into an assets/ package`,
+          undefined, 'jats-export:dangling-asset');
+      }
+      return xml;
+    } finally {
+      diag?.report(file);
     }
-    return xml;
   });
 }
 
@@ -832,40 +837,45 @@ function doExportJats(opts) {
 // xlink:href rewritten to assets/<name>. Mirrors buildLiveFolder's mkdirSync + copyFileSync shape.
 // Inline cases (inline SVG base64, DSL <preformat>, embedded base64 <data> assets) have no external
 // file and are emitted unchanged. Returns a summary for the CLI to report.
-function doExportJatsPackage(opts) {
+function doExportJatsPackage(opts, diag) {
   if (!opts.output) {
     throw new CliError('export-jats --package needs an output directory (-o <dir>)');
   }
   return withQuiet(opts.quiet, () => {
-    const { tree, inputDir } = exportJatsTree(opts);
-    const outDir = resolve(opts.output);
-    const pkg = makeAssetPackage(true);
-    const xml = enscribeToJats(tree, { assetPackage: pkg });
+    const { tree, file, inputDir } = readForExport(opts);
+    try {
+      const outDir = resolve(opts.output);
+      const pkg = makeAssetPackage(true);
+      const xml = enscribeToJats(tree, { assetPackage: pkg });
 
-    mkdirGuarded(outDir);
-    // <stem>.xml from the input basename: strip any trailing dots, then the final extension
-    // (so "doc.emd" → "doc", "doc.emd." → "doc", a stem-less name → the 'article' fallback).
-    const stem = basename(opts.input).replace(/\.+$/, '').replace(/\.[^./\\]+$/, '');
-    const xmlName = (stem || 'article') + '.xml';
-    writeFileGuarded(join(outDir, xmlName), xml.endsWith('\n') ? xml : xml + '\n');   // #413: clean CliError on failure
+      mkdirGuarded(outDir);
+      // <stem>.xml from the input basename: strip any trailing dots, then the final extension
+      // (so "doc.emd" → "doc", "doc.emd." → "doc", a stem-less name → the 'article' fallback).
+      const stem = basename(opts.input).replace(/\.+$/, '').replace(/\.[^./\\]+$/, '');
+      const xmlName = (stem || 'article') + '.xml';
+      writeFileGuarded(join(outDir, xmlName), xml.endsWith('\n') ? xml : xml + '\n');   // #413: clean CliError on failure
 
-    let copied = 0;
-    const missing = [];
-    if (pkg.byName.size > 0) {
-      const assetsDir = join(outDir, 'assets');
-      mkdirSync(assetsDir, { recursive: true });
-      // pkg.byName is name → the (input-relative) src; resolve against the input dir and copy.
-      for (const [name, src] of pkg.byName) {
-        try {
-          copyFileSync(resolve(inputDir, src), join(assetsDir, name));
-          copied++;
-        } catch (e) {
-          missing.push(src);
-          console.warn(`enscribe export-jats: could not copy asset "${src}" (${e.code ?? e.message}) — <graphic xlink:href="assets/${name}"> will dangle`);
+      let copied = 0;
+      const missing = [];
+      if (pkg.byName.size > 0) {
+        const assetsDir = join(outDir, 'assets');
+        mkdirSync(assetsDir, { recursive: true });
+        // pkg.byName is name → the (input-relative) src; resolve against the input dir and copy.
+        for (const [name, src] of pkg.byName) {
+          try {
+            copyFileSync(resolve(inputDir, src), join(assetsDir, name));
+            copied++;
+          } catch (e) {
+            missing.push(src);
+            file.message(`could not copy asset "${src}" (${e.code ?? e.message}); <graphic xlink:href="assets/${name}"> will dangle`,
+              undefined, 'jats-export:asset-not-copied');
+          }
         }
       }
+      return { outDir, xmlName, referenced: pkg.byName.size, copied, missing };
+    } finally {
+      diag?.report(file);
     }
-    return { outDir, xmlName, referenced: pkg.byName.size, copied, missing };
   });
 }
 
@@ -1028,14 +1038,18 @@ export function run(argv, io = {}) {
       case 'export-jats': {
         const opts = parseCommandArgs(rest);
         if (opts.help) { out.write(EXPORT_JATS_HELP); return 0; }
+        // #576 / #496: the run's messages, and the exporter's own, reach the terminal through the seam.
+        const diag = createDiagnostics({ quiet: opts.quiet, err });
         if (opts.package) {
-          const r = doExportJatsPackage(opts);
+          const r = doExportJatsPackage(opts, diag);
           if (!opts.quiet) {
             out.write(`Wrote ${join(r.outDir, r.xmlName)}${r.referenced ? ` + ${r.copied}/${r.referenced} asset(s) copied to assets/${r.missing.length ? ` (${r.missing.length} missing)` : ''}` : ' (no external assets)'}\n`);
           }
+          diag.summary();
           return 0;
         }
-        emit(doExportJats(opts), opts, out);
+        emit(doExportJats(opts, diag), opts, out);
+        diag.summary();
         return 0;
       }
       case 'lift':

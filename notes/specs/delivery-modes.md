@@ -142,6 +142,27 @@ debounced editor re-render) are deliberately not yet wired: a per-keystroke re-r
 re-print the stream on every edit, so their routing needs a dedup/refresh design — scoped out
 on #402.
 
+**The JATS export (#576, #496).** `export-jats` reads its document by the route `render` takes
+(`runArticleFile` in `packages/cli/src/render-document.js`: one parse, the master's children
+assembled, the document's strict mode applied, one run on one file), and that file goes to the seam.
+The XML is not a page, so channels 1 and 2 apply and channel 3 does not: an XML file carries no
+console recap. The exporter's own two events join the same file, worded by the command line:
+
+| Rule | When | Once |
+|------|------|------|
+| `jats-export:dangling-asset` | a lone XML file names an external file it does not carry (`--package` would copy it) | per run, naming every such file |
+| `jats-export:asset-not-copied` | `--package` could not copy an external file into `assets/` | per file |
+
+The file goes to the seam after the export (for `--package`, after the copies), before the command
+prints its result. `--quiet` silences channels 1 and 2, as for `render`. This changes what a script
+reading the terminal sees: before, the two events were bare `enscribe export-jats: …` lines printed
+outside the seam (`--quiet` silenced them then too); now they print in the seam's format, with their
+rule, and are counted in the summary. A website has no JATS projection (`master-document.md`
+§Outputs): the export refuses it in one line, exits 1 and writes nothing, and the messages of the run
+that found it to be a website are not reported. A library or a table named by a URL is not fetched by
+the export (`render` fetches it before its run); the export reports `library:load-failed` for it
+(#611).
+
 **Commands that write source (#489).** `lift`, `lower` and the importers' `--emd` output write
 Enscribe source, not a page, and they report through the same seam. The command makes one file
 for the run before the work; what the write has to report lands on that file as messages; the

@@ -45,7 +45,8 @@ export function resolveAssemblyStrict(proc, masterTree, option, dataBag) {
 
 /**
  * Construct the document render pipeline. The one place `buildEnscribePipeline` is called for a
- * document render (the JATS export / pandoc-import tree renders are a separate, tree-not-source path).
+ * document render, and for the JATS export, which reads its source by runArticleFile (#576). (The
+ * importers' tree renders are a separate, tree-not-source path.)
  * @param {object} [pipeOpts] - buildEnscribePipeline options, verbatim (assetsDir, embedResources, …).
  */
 export function buildDocumentPipeline(pipeOpts = {}) {
@@ -53,16 +54,17 @@ export function buildDocumentPipeline(pipeOpts = {}) {
 }
 
 /**
- * Render a single ARTICLE document and return the processed VFile — the rendered HTML is
- * `String(file)`, and `file.messages` carries the run's diagnostics for the reporting seam
- * (#402; before this, the file was stringified here and its messages discarded — the
- * write-only channel the audit named at exactly this spot).
+ * Read a single document to its FINISHED TREE: the first half of renderArticleFile, and the one
+ * route every single-document command reads a source file by — `render` (then stringify) and
+ * `export-jats` (then enscribeToJats; #576: before, the export parsed and ran on its own, with no
+ * file, so a master's children were never assembled, its strict mode never applied, and its run's
+ * messages reached no channel). `file.messages` carries the run's diagnostics for the reporting seam.
  * @param {string|object} source - .emd source text (or a vfile-like `{ value, path, data }`,
  *   for #133 URL srcs and #402 filename provenance).
  * @param {object} [pipeOpts]    - pipeline options, passed through to buildDocumentPipeline.
- * @returns {import('vfile').VFile}
+ * @returns {{ tree: import('mdast').Root, file: import('vfile').VFile, proc: import('unified').Processor }}
  */
-export function renderArticleFile(source, pipeOpts = {}) {
+export function runArticleFile(source, pipeOpts = {}) {
   // #424: assembly is universal — a source carrying src-entries (structural forms or the
   // <include> primitive) assembles BEFORE the pipeline runs. #426: the gate is STRUCTURAL —
   // parse first, then ask hasMasterSrcEntries(tree); a src-form inside a code fence or
@@ -104,8 +106,21 @@ export function renderArticleFile(source, pipeOpts = {}) {
       ...(typeof source === 'object' && source.path ? { selfSrc: basename(source.path) } : {}),
     });
   }
-  const ran = proc.runSync(tree, file);
-  file.value = String(proc.stringify(ran, file));
+  return { tree: proc.runSync(tree, file), file, proc };
+}
+
+/**
+ * Render a single ARTICLE document and return the processed VFile — the rendered HTML is
+ * `String(file)`, and `file.messages` carries the run's diagnostics for the reporting seam
+ * (#402; before this, the file was stringified here and its messages discarded — the
+ * write-only channel the audit named at exactly this spot). runArticleFile, then stringify.
+ * @param {string|object} source - .emd source text (or a vfile-like `{ value, path, data }`).
+ * @param {object} [pipeOpts]    - pipeline options, passed through to buildDocumentPipeline.
+ * @returns {import('vfile').VFile}
+ */
+export function renderArticleFile(source, pipeOpts = {}) {
+  const { tree, file, proc } = runArticleFile(source, pipeOpts);
+  file.value = String(proc.stringify(tree, file));
   return file;
 }
 

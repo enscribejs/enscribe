@@ -361,6 +361,10 @@ Output targets are type-dependent:
 - article, book → HTML render + JATS (article) / BITS (book) export.
 - website → HTML render only; no JATS/BITS (a site isn't a scholarly document).
 
+Every output reads the document by one route: the export assembles a master's children exactly as
+the render does (`runArticleFile`, `packages/cli/src/render-document.js`), so a multi-file book or
+article exports with its children's titles and text (#576).
+
 ## The assembler
 
 One project-wide pass resolves everything that spans files: it loads `src` children, merges libraries into the single registry, resolves citations and cross-references, computes numbering (chapters, figures, notes), places the toc/endnotes/bibliography markers, applies theme/layout, and — for websites — assembles the nav into pages. Citations, cross-references, and numbering are one problem: a single global registry resolved at assembly time. The splice semantics the loading step obeys are §Transclusion's (substitution before structure): children are spliced as text at their call sites, and every later stage operates on the assembled text with no knowledge of the seams.

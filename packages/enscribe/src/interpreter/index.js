@@ -1373,19 +1373,39 @@ export function liftToCanonicalMdast(source) {
   }
   unified()
     .use(remarkRecursiveContent, { processor: inner, flowTagnames: FLOW_TAGNAMES })
+    .runSync(outerTree);
+  // Recursive content reads nothing from its file but a strict mode this path never flags, so the
+  // gate's steps run as a run of their own (#187: they are stated once, in canonicalizeTree).
+  return canonicalizeTree(outerTree);
+}
+
+/**
+ * The gate's steps over a tree: THE one statement of them. `liftToCanonicalMdast` runs them after
+ * recursive content; `enscribe import --emd` and `enscribe import-jats --emd` run them over the
+ * importer's tree before the serializer writes it (#187, slice 3; notes/specs/lift-lower-round-trip.md,
+ * "Imported trees"). The render pipeline runs the same plugins in its own order, after recursive
+ * content and the src rebase. The tree is changed in place and returned; what the steps say goes on
+ * `file` (a fresh one when none is given).
+ *
+ * @param {import('mdast').Root} tree - a tree in the parser's shapes, its tag content already parsed.
+ * @param {import('vfile').VFile} [file]
+ * @returns {import('mdast').Root}
+ */
+export function canonicalizeTree(tree, file) {
+  unified()
     // Resolve the document class before the gate here too (lift / collect* path), so
     // book-context-gated book-part shorthand expansion fires for book documents — the
     // gate reads file.data.docType, which only enscribeDocTypeResolve populates.
     .use(enscribeDocTypeResolve)
     // The gate reads a tagged Markdown table's rows with the registers-on parser (#478),
     // as the render pipeline's gate does.
-    .use(enscribeNormalizeToCanonical, { processor: registersOn })
+    .use(enscribeNormalizeToCanonical, { processor: unified().use(remarkParse).use(enscribeParser()) })
     // Lower `<list>` (and its open markers) to a mdast list so the serializer sees
     // the canonical list shape — and so lift is idempotent (re-parsing the emitted
     // `<list>` / `<li>` lowers to the same list).
     .use(enscribeListStructuring)
-    .runSync(outerTree);
-  return outerTree;
+    .runSync(tree, file);
+  return tree;
 }
 
 /**

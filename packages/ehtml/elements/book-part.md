@@ -175,6 +175,21 @@ shorthand_examples:
     notes: |
       The structural plugin places the preface in book-front, the chapter
       in book-body, and the appendix in book-back based on book-part-type.
+  - source: |
+      <chapter #ch:start />
+      The chapter content begins here.
+    ehtml: |
+      <book-part id="ch:start" book-part-type="chapter">
+        <meta>
+          <book-part-title><h2></h2></book-part-title>
+        </meta>
+        <p>The chapter content begins here.</p>
+      </book-part>
+    notes: |
+      A chapter with no title. The tag holds nothing; the chapter's text
+      follows it, because a chapter tag never encloses the chapter (its long
+      form encloses the title, as the pipe does). The chapter gets an empty
+      title, and with number-sections on, its number is its heading.
 interpreter_strategy: schema
 related_plugins:
   - name: enscribeBookStructuring
@@ -224,9 +239,43 @@ The shorthand form puts the book-part's title in the pipe content:
 The chapter content begins here.
 ```
 
-The pipe content becomes the children of `<book-part-title>` — verbatim, after recursive parsing.
+The pipe content becomes the children of `<book-part-title>` — verbatim, after recursive parsing, formatting included: `<chapter | The *Big* Idea>` is titled "The *Big* Idea".
 
-The explicit `<book-part-title>` element is available when needed (multi-line titles, complex inline content, or when constructing the meta wrapper explicitly).
+## A chapter's text follows the tag
+
+**A chapter's text follows its tag; the tag does not enclose it.** A chapter runs from its tag to the next chapter (or part, appendix, preface, …), the way a LaTeX `\chapter{…}` does. An author who knows HTML may expect `<chapter> … </chapter>` to wrap the chapter, as `<section> … </section>` wraps a section in HTML. In Enscribe it does not: the long form encloses the chapter's **title**, exactly as the pipe does. So
+
+```
+<chapter>Origins</chapter>
+The chapter content begins here.
+```
+
+is the same chapter as the pipe form above, and
+
+```
+<chapter>
+The chapter content begins here.
+</chapter>
+```
+
+is a chapter **titled** "The chapter content begins here." with nothing in its body.
+
+**A structural tag marks where a part of the document starts and carries its title. It does not enclose its body. The body is what follows, up to the next tag of the same or a higher level. The long form `<chapter>Title</chapter>` is a second spelling of `<chapter | Title>` and nothing more.** (Ariel, 2026-12-11: these tags "are delimiters as in latex, not containers. The containers are implicit.") Sections follow the same rule, and the hierarchy follows from the order of the tags, as LaTeX's `\part`, `\chapter`, `\section` imply it: a part holds the chapters that follow it, until the next part or the back matter, as a chapter holds the sections that follow it. (Not yet built: a part holding the chapters after it, and a mark plus a warning when text is wrapped in a structural tag — #572.)
+
+## A chapter with no title
+
+Write the tag with nothing in it, and the chapter's text after it:
+
+```
+<config number-sections />
+
+<chapter #ch:start />
+The chapter content begins here.
+```
+
+The chapter gets an empty title. With numbering on, its number is its whole heading. `<chapter | >` and `<chapter></chapter>` mean the same as `<chapter />`. Every kind of book part works the same way (`<part />`, `<appendix />`, `<preface />`).
+
+The explicit `<book-part-title>` element (or a `<title>` inside the part's `<meta>`) is available when needed — multi-line titles, or when constructing the meta wrapper explicitly. It supplies the title when the tag itself has no content.
 
 ## Where book-parts appear
 
@@ -257,14 +306,14 @@ Authors who want a book-part placed differently can use `<book-front>`, `<book-b
 
 Each book-part contains:
 
-- An optional `<meta>` block holding the book-part's title, subtitle, and (in edited volumes) author.
+- A `<meta>` block holding the book-part's title, subtitle, and (in edited volumes) author.
 - Content: paragraphs, sections, figures, asides, and possibly nested book-parts.
 
 `<meta>` is the same metadata container used by `<article>` and `<book>`. Inside a book-part it holds `<book-part-title>` and `<book-part-subtitle>` (instead of `<article-title>` or `<book-title>`).
 
 Unlike books, book-parts do **not** have nested `<book-part-front>` / `<book-part-body>` / `<book-part-back>` wrappers — `<meta>` and body content sit directly inside `<book-part>`. This keeps the recursive book-part structure simple.
 
-`<meta>` is added automatically by the structural plugin when title elements appear inside a book-part without an explicit `<meta>` (for example, when the author uses `<chapter | Title>`, the plugin creates `<meta>` to hold the promoted `<book-part-title>`).
+The structural plugin always gives a book part its `<meta>` and its `<book-part-title>`: the title made from the tag's own content (for example `<chapter | Title>`), or else a title written for the part, or else an empty one. An untitled book part therefore still has a title element, and that is where its number appears.
 
 ## Recursive nesting
 

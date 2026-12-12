@@ -1432,6 +1432,29 @@ ${dateXml}
   validateWithXmllint('jats-package-book', bits);
 }
 
+// ─── #506 / #510: an untitled book part exports DTD-valid BITS ────────────
+// Every book part has a title element (the title rule, notes/specs/interpreter.md §3.4): an untitled
+// numbered chapter exports its <label> and an empty <title>, and an empty chapter exports an empty
+// <body> (both valid in BITS 2.0). The book carries an appendix because a book whose only back matter
+// is a <config> exports an empty <book-back>, which the DTD rejects — #578, not this check's subject.
+{
+  const src = [
+    '<meta type=book title="Probe Book" />', '',
+    '<config number-sections />', '',
+    '<chapter #ch:a />', '', 'Opening words.', '',
+    '<part #part:p />', '',
+    '<chapter #ch:b />', '',
+    '<appendix #app:a | Notes>', '', 'At the back.', '',
+  ].join('\n');
+  const proc = buildEnscribePipeline({ assetsDir: FIXTURES_DIR });
+  const jats = enscribeToJats(proc.runSync(proc.parse(src)));
+  check('#506: an untitled numbered chapter exports its <label> and an empty <title>',
+    /<book-part book-part-type="chapter" id="ch:a">\s*<book-part-meta>\s*<title-group>\s*<label>1<\/label>\s*<title><\/title>/.test(jats));
+  check('#510: an empty chapter exports, with an empty <body>',
+    /<book-part book-part-type="chapter" id="ch:b">[\s\S]*?<body>\s*<\/body>/.test(jats));
+  validateWithXmllint('untitled-book-part', jats);
+}
+
 // ─── Summary ──────────────────────────────────────────────────────────────
 
 console.log('');

@@ -27,9 +27,8 @@
 // the wrapper in each consumer.
 
 import { isEnscribeTag } from '../interpreter/lib/ast-helpers.js';
-import { findTitleNode } from '../interpreter/plugins/numbering.js';
 import { slugify, uniqueId, readTocConfig } from '../interpreter/lib/toc.js';
-import { isSectionTagname } from '../interpreter/lib/section-kinds.js';
+import { isSectionTagname, findTitleNode } from '../interpreter/lib/section-kinds.js';
 import { BOOK_REGIONS } from '../interpreter/lib/book-regions.js';
 import { escapeHtml } from '../core/escape-html.js';
 import { ENSCRIBE_CONFIG } from '../core/file-data-keys.js';

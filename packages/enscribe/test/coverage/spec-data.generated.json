@@ -1163,8 +1163,8 @@
     ],
     "book-part": [
       "·",
-      "—",
-      "✓"
+      "·",
+      "·"
     ],
     "book-part-subtitle": [
       "—",
@@ -1468,8 +1468,8 @@
     ],
     "section": [
       "✓",
-      "—",
-      "✓"
+      "·",
+      "·"
     ],
     "section-subtitle": [
       "—",
@@ -1493,8 +1493,8 @@
     ],
     "sub-section": [
       "✓",
-      "—",
-      "✓"
+      "·",
+      "·"
     ],
     "sub-section-subtitle": [
       "—",
@@ -1508,8 +1508,8 @@
     ],
     "sub-sub-section": [
       "✓",
-      "—",
-      "✓"
+      "·",
+      "·"
     ],
     "sub-sub-section-subtitle": [
       "—",

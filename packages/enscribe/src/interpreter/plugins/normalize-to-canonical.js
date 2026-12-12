@@ -483,7 +483,7 @@ function taggedMarkdownTableCells(node, file, run) {
 // post-remarkRecursiveContent): an enscribeTag with tagname 'section' /
 // 'sub-section' / 'sub-sub-section', content === [ paragraph wrapping the
 // title inlines ]. The downstream section-nesting.js plugin reads this shape
-// via its extractTitleContent helper (which unwraps the single paragraph).
+// via section-kinds.js titleFromOwnContent (which unwraps the paragraph).
 //
 // Depths 4-6 are passed through as a literal HTML <hN> element with an
 // informative diagnostic (a named, narrow exception to eHTML's
@@ -496,7 +496,7 @@ function headingToSection(node) {
   const tagname = SECTION_TAGNAMES[node.depth - 1];
   // Wrap the heading's inline children in a paragraph so the resulting
   // content matches the canonical shape (`content: [paragraph]`) the
-  // section-nesting plugin's extractTitleContent expects.
+  // title rule's builder (section-kinds.js titleFromOwnContent) reads.
   const paragraph = {
     type: 'paragraph',
     children: node.children ?? [],

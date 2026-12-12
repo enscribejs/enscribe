@@ -1,0 +1,97 @@
+// #506 / #510 — the title rule for book parts, where book structuring applies it
+// (notes/specs/interpreter.md §3.4 and §3.3.5).
+//
+//   - assembleBookPartContents makes a book part's title element from the tag's OWN content
+//     before it absorbs the body, so the two never share one array (a formatted or mixed title is
+//     the whole title; nothing of it is left in the body);
+//   - restructureBookPart always leaves a book part with a <meta> holding its title: the one made
+//     from its own content, else a title tag written for it, else an EMPTY one — and it never
+//     throws on a part whose content is null (#510);
+//   - a nested book part (inside a single-file <meta type=book-part>) takes its title the same way.
+//
+// The CLI-level surfaces (rails, pages, JATS, the four masters) are in
+// packages/cli/test/untitled-book-part.test.js. Inputs are written here.
+
+import assert from 'node:assert';
+import { buildEnscribePipeline } from '../src/interpreter/index.js';
+import { assembleBookPartContents, restructureBookPart } from '../src/interpreter/plugins/book-structuring.js';
+import { makeTag } from '../src/core/tag.js';
+
+const text = (value) => ({ type: 'text', value });
+const para = (value) => ({ type: 'paragraph', children: [text(value)] });
+const chapter = (content) => ({ ...makeTag('book-part', [], { kwargs: { type: 'chapter' } }), content });
+const titleOf = (bp) => {
+  const meta = (bp.content ?? []).find((c) => c.tagname === 'meta');
+  return (meta?.content ?? []).filter((c) => c.tagname === 'book-part-title');
+};
+const squash = (s) => s.replace(/>[ \t\r\n]+</g, '><').replace(/[ \t\r\n]+/g, ' ');
+const render = (src) => squash(String(buildEnscribePipeline({}).processSync(src)));
+
+export function run() {
+  const failures = [];
+  const block = (name, fn) => {
+    try { fn(); } catch (e) { failures.push(`${name}: ${e.message}`); console.log(`FAIL: ${name}`); }
+  };
+
+  block('a part with no content gets an empty title element and does not throw', () => {
+    for (const content of [null, []]) {
+      const bp = chapter(content);
+      const [out] = assembleBookPartContents([bp], null);
+      restructureBookPart(out);
+      const titles = titleOf(out);
+      assert.equal(titles.length, 1, `content ${JSON.stringify(content)}: exactly one title element`);
+      assert.deepEqual(titles[0].content ?? [], [], `content ${JSON.stringify(content)}: the title element is empty`);
+      assert.equal(out.content.length, 1, `content ${JSON.stringify(content)}: nothing but the <meta>`);
+    }
+  });
+
+  block('the own content is the whole title, taken before the body is absorbed', () => {
+    const own = [text('The '), makeTag('i', [text('Big')]), text(' Idea')];
+    const bp = chapter(own.slice());
+    const [out] = assembleBookPartContents([bp, para('Body.')], null);
+    restructureBookPart(out);
+    const titles = titleOf(out);
+    assert.equal(titles.length, 1, 'one title element');
+    assert.deepEqual(titles[0].content, own, 'the title holds every node of the own content');
+    assert.deepEqual(out.content.slice(1), [para('Body.')], 'the body holds only what followed the tag');
+  });
+
+  block('a whitespace-only title stays in the title', () => {
+    for (const ch of [' ', '​']) {
+      const [out] = assembleBookPartContents([chapter([text(ch)]), para('Body.')], null);
+      restructureBookPart(out);
+      assert.deepEqual(titleOf(out)[0].content, [text(ch)], `U+${ch.codePointAt(0).toString(16)}: the title holds it`);
+      assert.deepEqual(out.content.slice(1), [para('Body.')], `U+${ch.codePointAt(0).toString(16)}: nothing stray in the body`);
+    }
+  });
+
+  block('with no own content, a title tag written for the part is its one title', () => {
+    const bp = chapter(null);
+    const [out] = assembleBookPartContents([bp, makeTag('title', [text('Written')]), para('Body.')], null);
+    restructureBookPart(out);
+    const titles = titleOf(out);
+    assert.equal(titles.length, 1, 'one title element, not an empty one beside it');
+    assert.deepEqual(titles[0].content, [text('Written')], 'the written title');
+  });
+
+  block('a nested chapter in a single-file book part keeps its title', () => {
+    const html = render('<meta type=book-part>\n<title | Outer>\n</meta>\n\n<chapter #ch:n | Nested>\n\nNested words.\n');
+    assert.ok(html.includes('<book-part id="ch:n" book-part-type="chapter"><meta><book-part-title><h3>Nested</h3></book-part-title></meta>'),
+      `the nested chapter's title — got:\n${html.slice(html.indexOf('<book-part'), html.indexOf('<book-part') + 500)}`);
+  });
+
+  block('a single-file book part with no title gets an empty one', () => {
+    const html = render('<meta type=book-part />\n\nOnly words.\n');
+    assert.ok(html.includes('<book-part-title><h2></h2></book-part-title></meta><p>Only words.</p>'),
+      `an empty title in the part's <meta> — got:\n${html.slice(html.indexOf('<book-part'), html.indexOf('<book-part') + 400)}`);
+  });
+
+  block('a section is unchanged: its own content is its title, in either form, empty included', () => {
+    const html = render('<section>Methods</section>\n\nText.\n\n<section />\n\nMore.\n');
+    assert.ok(html.includes('<section><section-title><h2>Methods</h2></section-title><p>Text.</p></section>'), 'long form: the title');
+    assert.ok(html.includes('<section><section-title><h2></h2></section-title><p>More.</p></section>'), 'slash form: an empty title');
+  });
+
+  assert.equal(failures.length, 0, `#506/#510 (book structuring): ${failures.length} block(s) failed:\n  ${failures.join('\n  ')}`);
+  console.log('PASS: #506/#510 — a book part always has one title element, made from its own content before its body is absorbed (or a written title, or empty)');
+}

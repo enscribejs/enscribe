@@ -555,19 +555,27 @@ warning and **falls to `chapter`** (routing to `<book-body>`), so an unrecognize
 book-part always renders — the book-part sibling of the doc-type and config
 warned-defaults.
 
-**Body absorption:** the parser produces `<chapter | Title>` as a tag
-with title content; subsequent paragraphs/sections/figures sit as
-root-level siblings. The plugin gathers those siblings into the
-chapter's content array — the authoring pattern is
-`<chapter | Title>\nbody...\n<chapter | Next>`. The first-pass
-`assembleBookPartContents` does this gathering before partition.
+**Body absorption:** a book part's body is what follows its tag in the
+source, up to the next book part or back-matter tag — the authoring
+pattern is `<chapter | Title>\nbody...\n<chapter | Next>`; the tag does
+not enclose the chapter. The first-pass `assembleBookPartContents`
+gathers those siblings into the part's content before partition. Before
+it absorbs anything, it makes the part's title element from the tag's
+own content (the title rule, §3.4), so the title and the body never
+share one array.
 
-**Title promotion and per-book-part `<meta>` synthesis:** inside each
-`<book-part>`, the title-after-pipe content lifts to a
-`<book-part-title>` inside a synthesized `<meta>` wrapper. The same
-synthesis absorbs any `<author>` child at the top of a book-part
-(the edited-volume case where a chapter has its own author distinct
-from the book-level author).
+**The book part's title and `<meta>`:** `restructureBookPart` gives
+every book part a `<meta>` (the one written for it, or a synthesized
+one) holding its `<book-part-title>`. The title is the one made from
+the tag's own content. When the tag has no own content, a title tag
+written for the part — `<title>` or `<book-part-title>`, in its
+`<meta>` or at the top of its body — is its title; with neither, the
+`<book-part-title>` is empty. The same `<meta>` gathers any `<author>`
+at the top of the part (the edited-volume case where a chapter has its
+own author distinct from the book-level author). A book part nested in
+another's content (a chapter inside a single-file
+`<meta type=book-part>` document) absorbs no body, so its whole content
+is its own: its title is made from it before it is restructured.
 
 **Book-part shorthand expansion:** the gate (normalize-to-canonical
 §"Group A1.7") expands `<chapter>` / `<part>` / `<appendix>` /
@@ -670,18 +678,44 @@ inside `<article-body>`.
 - If the node is not a section: attach it to the innermost open section's
   content, or to the top-level result if no section is open.
 
-**Title extraction:** The section's pipe content (now a parsed mdast array
-from `remarkRecursiveContent`) is promoted to a title element as the first
-child:
+**The title rule (sections and book parts).** Every section and every
+book part has a title element. It is made from the tag's **own
+content** — what follows the pipe, or what the long form encloses; the
+two forms are equivalent, so `<section>Methods</section>` is
+`<section | Methods>`. The body is what follows the tag. The step that
+gathers the body — this plugin for a section, `assembleBookPartContents`
+for a book part (§3.3.5) — makes the title element first, so title and
+body never mix. A section's title is always made this way, even from
+empty or absent content; a book part's may instead come from a title tag
+written for it (§3.3.5). An **empty** title element is how an untitled
+section or book part is recorded: it holds the number when the element
+is numbered ("Section numbering", §3.3.5), and every surface that names
+the element reads it — the heading, the contents listing and the book's
+rails (`toc-and-numbering.md` §"Scope and links"), a separate-pages
+chapter's file name and `<title>` (`render-quality.md` RQ-BOOK-M8), a
+cross-reference, and JATS. Nothing names an untitled element from its
+body text.
 
 | tagname | title element |
 |---------|---------------|
 | `section` | `section-title` |
 | `sub-section` | `sub-section-title` |
 | `sub-sub-section` | `sub-sub-section-title` |
+| `book-part` | `book-part-title` (inside the part's `<meta>`) |
 
-Single-paragraph wrappers are unwrapped: if the pipe content is a single
-paragraph, its children are used directly as the title's content.
+The title content is the own content with paragraph wrappers removed: a
+single paragraph's children are used directly, and several paragraphs'
+children are run together. A structural tag marks where a part of the
+document starts and carries its title; it does not enclose its body,
+which is what follows up to the next tag of the same or a higher level
+(Ariel, 2026-12-11: such tags "are delimiters as in latex, not
+containers. The containers are implicit."). Text wrapped in a long form
+is therefore title text. Not yet built: a part holding the chapters
+that follow it, and a mark plus a warning for text wrapped in a
+structural tag (#572). The title tagname of each structural tag,
+the builder of a title element from own content, and the reader
+(`findTitleNode`, used by numbering, the book scaffold, the cross-ref
+registry) live in `lib/section-kinds.js`.
 
 **Tree walk:** The plugin walks `enscribeTag.content` arrays manually (not
 via `unist-util-visit`), because visit only recurses through `.children` and

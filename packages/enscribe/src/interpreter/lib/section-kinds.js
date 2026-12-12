@@ -16,6 +16,8 @@
 // set IS the category — but the ORDER (depth) is interpreter knowledge a category cannot hold,
 // so the ordered array stays the source and a load-time EQUALITY assertion ties it to the vocab.
 
+import { VOCABULARY } from '@enscribejs/ehtml';
+import { makeTag, isEnscribeTag } from '../../core/tag.js';
 import { tagnamesInCategory } from './vocab-categories.js';
 
 // The three section tagnames, in canonical nesting order (outermost first).
@@ -58,4 +60,59 @@ export const NAV_ITEM_TAGNAMES = Object.freeze([...SECTION_TAGNAMES, 'book-part'
 /** Whether a tagname is one of the three section depths (not book-part). */
 export function isSectionTagname(tagname) {
   return SECTION_DEPTH_MAP.has(tagname);
+}
+
+// ── The title rule (#506; notes/specs/interpreter.md §3.4) ─────────────────────
+// Every section and every book part has a title element, `<tag>-title`. It is made from the tag's
+// OWN content — what follows the pipe, or what the long form encloses — at the moment the body is
+// gathered (section-nesting for a section, book-structuring's assembleBookPartContents for a book
+// part), so title and body never mix; a section's is made even from empty content, and a book part
+// with no own content takes a title tag written for it or an empty one. An empty title element is how
+// an untitled section or book part is recorded: it holds the number, and every surface reads it. The
+// three pieces live here: each structural tag's title tagname, the builder, and the reader.
+
+/** tagname → its title element (`section` → `section-title`, …, `book-part` → `book-part-title`). */
+export const TITLE_TAGNAME_MAP = new Map(NAV_ITEM_TAGNAMES.map((t) => [t, `${t}-title`]));
+
+// Guard (#506): every title element named above exists in the vocabulary, so a renamed or removed
+// title element fails at load rather than silently producing an unknown tag.
+for (const title of TITLE_TAGNAME_MAP.values()) {
+  if (!VOCABULARY[title]) {
+    throw new Error(`section-kinds (#506): title element <${title}> is not in the vocabulary — drift.`);
+  }
+}
+
+/**
+ * The title element made from a section's or book part's own content (already parsed by
+ * recursive-content). Paragraph wrappers are removed — a lone paragraph's children are the title's
+ * content, and several paragraphs' children run together — and empty or absent content gives an
+ * empty title element.
+ *
+ * @param {object} node - a section-family or book-part enscribeTag, before its body is gathered
+ * @returns {object} the `<tag>-title` enscribeTag
+ */
+export function titleFromOwnContent(node) {
+  const own = Array.isArray(node.content) ? node.content : [];
+  const inline = own.flatMap((n) => (n?.type === 'paragraph' ? (n.children ?? []) : [n]));
+  return makeTag(TITLE_TAGNAME_MAP.get(node.tagname), inline);
+}
+
+const childrenOf = (node) => (Array.isArray(node?.content) ? node.content : (Array.isArray(node?.children) ? node.children : []));
+
+/**
+ * The title element of a section or book part — a DIRECT `<tag>-title` child for a section, one inside
+ * the synthesized `<meta>` for a book part — or null (and null for any other node). The one reader
+ * every surface uses: numbering's stamp and its unnumbered-ref title, the book scaffold (rails, page
+ * stems, page titles), and the cross-ref registry.
+ */
+export function findTitleNode(node) {
+  const titleTag = TITLE_TAGNAME_MAP.get(node?.tagname);
+  if (!titleTag) return null;
+  const kids = childrenOf(node);
+  let title = kids.find((c) => isEnscribeTag(c, titleTag));
+  if (!title) {
+    const meta = kids.find((c) => isEnscribeTag(c, 'meta'));
+    if (meta) title = childrenOf(meta).find((c) => isEnscribeTag(c, titleTag));
+  }
+  return title ?? null;
 }

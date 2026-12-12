@@ -560,13 +560,9 @@ function emitBookPart(bookPart, indent) {
   const id = bookPart.id ? ` id="${escapeXmlAttr(bookPart.id)}"` : '';
   const content = Array.isArray(bookPart.content) ? bookPart.content : [];
 
-  // Slice 5c emitted a local title-lift compensator here (extracting
-  // a leading bare-text node into <book-part-title>) because
-  // book-structuring.js didn't honor book-part.md L72-80's pipe-
-  // content title contract. The book-side bugfix slice
-  // (2026-05-28) closed that drift in book-structuring.js itself,
-  // so the meta now arrives with a `<book-part-title>` child
-  // pre-lifted. The JATS path just reads it.
+  // Book structuring gives every book part a <meta> holding its
+  // `<book-part-title>` — made from the tag's own content, or empty for
+  // an untitled part (the title rule, #506). The JATS path just reads it.
   const meta = content.find(c => isEnscribeTag(c, 'meta'));
   // Body = everything except meta and per-part note-lists (which
   // move to <back> below).
@@ -729,11 +725,10 @@ function emitBookMetaChildren(metaNode, indent) {
  * L287-302) is the main reason this differs from the book-level meta:
  * each chapter can carry its own `<author>`s.
  *
- * The pipe-content title from `<chapter | Origins>` shorthand arrives
- * as a `<book-part-title>` child of `<meta>` already lifted by
- * `book-structuring.js`'s `restructureBookPart` (slice book-side
- * bugfix, 2026-05-28). Slice 5c had a local lift compensator here;
- * removed once the upstream fix landed.
+ * The title arrives as a `<book-part-title>` child of `<meta>`, which
+ * book structuring gives every book part (the title rule, #506): made
+ * from the tag's own content, or empty for an untitled part, so an
+ * untitled numbered chapter still exports its `<label>`.
  */
 function emitBookPartMetaChildren(metaNode, indent) {
   const pad = ' '.repeat(indent);

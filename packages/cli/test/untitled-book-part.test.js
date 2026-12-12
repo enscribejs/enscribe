@@ -1,0 +1,184 @@
+// #506 / #510 — a book part with no title, through the command line.
+//
+// The title rule (notes/specs/interpreter.md §3.4): every section and every book part has a title
+// element, made from the tag's own content (pipe or long form) before its body is gathered. A book part
+// with no title has an EMPTY title element; it holds the number, and every surface reads it — the
+// heading, the rails, prev/next, the page file and <title>, a reference, JATS. A list names an untitled
+// entry by its number alone, and "Untitled" only when it has neither (toc-and-numbering.md
+// §"Scope and links"). An untitled chapter's page is named from its id, else its type (RQ-BOOK-M8).
+//
+// The inputs are written here. One stored file: the plain-titled book's surfaces as they were BEFORE
+// this change (fixtures/untitled-book-part/titled-surfaces.json) — a chapter with a plain-text title
+// must not move by a byte, on any surface.
+
+import assert from 'node:assert';
+import { mkdtempSync, writeFileSync, readFileSync, readdirSync, existsSync, mkdirSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { run } from '../src/cli.js';
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const FIXTURES = join(__dirname, 'fixtures');
+const TITLED_GOLDEN = join(FIXTURES, 'untitled-book-part', 'titled-surfaces.json');
+
+function sink() {
+  let text = '';
+  return { write(s) { text += s; }, get text() { return text; } };
+}
+const invoke = (argv) => {
+  const out = sink();
+  const err = sink();
+  const code = run(argv, { stdout: out, stderr: err });
+  return { code, out: out.text, err: err.text };
+};
+
+// Collapse the formatter's ASCII whitespace between and inside tags (never U+00A0 / U+200B, which are
+// title content in two of the cases below).
+const squash = (s) => s.replace(/>[ \t\r\n]+</g, '><').replace(/[ \t\r\n]+/g, ' ');
+const decodeNbsp = (s) => s.replace(/&#xA0;|&nbsp;/gi, ' ');
+const navs = (html) => html.match(/<nav[\s\S]*?<\/nav>/g) ?? [];
+const stripAssets = (html) => html.replace(/<style[\s\S]*?<\/style>/g, '<style/>').replace(/<script[\s\S]*?<\/script>/g, '<script/>');
+
+const HEAD = '<meta type=book title="Probe Book">\n</meta>\n\n';
+const NUMBERED = '<config number-sections />\n\n';
+// A book whose first chapter is spelled `spelling`, followed by its text, an untitled section, and a
+// titled second chapter holding a reference to the first.
+const book = (spelling, { numbered = true } = {}) =>
+  HEAD + (numbered ? NUMBERED : '') + spelling +
+  '\n\nOpening words of the chapter.\n\n<section />\n\nWords under the section.\n\n' +
+  '<chapter #ch:b | Second Chapter>\n\nSee <ref @ch:a> for the start.\n';
+
+export function run_tests() {
+  const dir = mkdtempSync(join(tmpdir(), 'enscribe-506-'));
+  const write = (name, src) => { const p = join(dir, name); writeFileSync(p, src, 'utf8'); return p; };
+  const render = (p, ...extra) => invoke(['render', p, '--fragment', '--no-embed', ...extra]);
+  const build = (p, name) => {
+    const out = join(dir, `${name}-site`);
+    const r = invoke(['build', p, '-o', out]);
+    const pages = r.code === 0 ? Object.fromEntries(readdirSync(out).sort().map((f) => [f, readFileSync(join(out, f), 'utf8')])) : {};
+    return { ...r, pages };
+  };
+  const failures = [];
+  const block = (name, fn) => {
+    try { fn(); } catch (e) { failures.push(`${name}: ${e.message}`); console.log(`FAIL: ${name}`); }
+  };
+  try {
+    // ── A chapter with a plain-text title does not move by a byte, on any surface ──
+    block('A chapter with a plain-text title does not move by a byte, on any surface', () => {
+      const TITLED = {
+        numbered: HEAD + NUMBERED + '<chapter #ch:a | First Chapter>\n\nOpening words.\n\n<section | A Named Section>\n\nWords under it.\n\n' +
+          '<chapter | Second Chapter>\n\nSee <ref @ch:a>.\n\n<appendix #app:a | Notation>\n\nAt the back.\n',
+        unnumbered: HEAD + '<preface | Preface>\n\nBefore.\n\n<chapter #ch:a | First Chapter>\n\nOpening words.\n\n' +
+          '<section | A Named Section>\n\nWords under it.\n\n<chapter | Second Chapter>\n\nSee <ref @ch:a>.\n',
+      };
+      const surfaces = {};
+      for (const [name, src] of Object.entries(TITLED)) {
+        const p = write(`titled-${name}.emd`, src);
+        const frag = render(p);
+        const toc = render(p, '--toc');
+        const site = build(p, `titled-${name}`);
+        surfaces[name] = {
+          book: frag.out.match(/<book>[\s\S]*<\/book>/)?.[0] ?? '',
+          tocBook: toc.out.match(/<book>[\s\S]*<\/book>/)?.[0] ?? '',
+          tocNavs: navs(toc.out),
+          pages: Object.fromEntries(Object.entries(site.pages).map(([f, html]) => [f, stripAssets(html)])),
+          jats: invoke(['export-jats', p]).out,
+          lift: invoke(['lift', p]).out,
+          lower: invoke(['lower', p]).out,
+        };
+      }
+      if (!existsSync(TITLED_GOLDEN) || process.env.ENSCRIBE_UPDATE_SNAPSHOTS === '1') {
+        mkdirSync(dirname(TITLED_GOLDEN), { recursive: true });
+        writeFileSync(TITLED_GOLDEN, JSON.stringify(surfaces, null, 2) + '\n', 'utf8');
+        console.log('  (wrote snapshot: fixtures/untitled-book-part/titled-surfaces.json)');
+      }
+      const golden = JSON.parse(readFileSync(TITLED_GOLDEN, 'utf8'));
+      for (const name of Object.keys(TITLED)) {
+        for (const key of Object.keys(golden[name])) {
+          assert.deepStrictEqual(surfaces[name][key], golden[name][key], `titled (${name}): the ${key} surface moved`);
+        }
+      }
+      console.log('PASS: #506 — a book whose chapters have plain-text titles is byte-identical on every surface (body, rails, pages, JATS, lift, lower)');
+    });
+
+    // ── Every spelling: the chapter gets one title element, holding its number and the title written ──
+    block('Every spelling: the chapter gets one title element, holding its number and the title written', () => {
+      const CASES = [
+        // [what the author wrote, the title's content after the number]
+        ['<chapter #ch:a />', ''],
+        ['<chapter #ch:a | >', ''],
+        ['<chapter #ch:a></chapter>', ''],
+        ['<chapter #ch:a title="" />', ''],
+        ['<chapter #ch:a />\n\n<book-part-title />', ''],
+        ['<chapter #ch:a />\n\n<title />', ''],
+        ['<chapter #ch:a />\n\n<meta>\n<title></title>\n</meta>', ''],
+        ['<chapter #ch:a | &nbsp;>', ' '],
+        ['<chapter #ch:a |  >', ' '],
+        ['<chapter #ch:a | ​>', '​'],
+        ['<chapter #ch:a | *Emphasized Start*>', '<i>Emphasized Start</i>'],
+        ['<chapter #ch:a | The *Big* Idea>', 'The <i>Big</i> Idea'],
+      ];
+      CASES.forEach(([spelling, title], i) => {
+        const { code, out } = render(write(`spelling-${i}.emd`, book(spelling)));
+        assert.equal(code, 0, `${JSON.stringify(spelling)}: render exits 0`);
+        const want = '<book-part id="ch:a" book-part-type="chapter"><meta><book-part-title>' +
+          `<h2><section-number>1</section-number>${title}</h2></book-part-title></meta>` +
+          '<p>Opening words of the chapter.</p>';
+        assert.ok(decodeNbsp(squash(out)).includes(want),
+          `${JSON.stringify(spelling)}: the chapter's one title element holds its number and its title, and nothing of it is left in the body — got:\n${squash(out).slice(squash(out).indexOf('<book-part id="ch:a"'), squash(out).indexOf('<book-part id="ch:a"') + 400)}`);
+        assert.equal((out.match(/<book-part-title>/g) ?? []).length, 2, `${JSON.stringify(spelling)}: one title element per chapter`);
+      });
+      console.log(`PASS: #506 — every spelling (${CASES.length}) gives the chapter one title element holding its number; formatted and mixed titles are whole; whitespace stays in the title`);
+    });
+
+    // ── #510: an empty book part never stops a render, a build or an export ──
+    block('#510: an empty book part never stops a render, a build or an export', () => {
+      const EMPTY = [
+        ['last in the file', '<meta type=book title="B" />\n\n<chapter #ch:a />\n'],
+        ['before a peer', '<meta type=book title="B" />\n\n<chapter #ch:a />\n\n<chapter #ch:b | Two>\n\nText.\n'],
+        ['a part before a chapter', '<meta type=book title="B" />\n\n<part #part:p />\n\n<chapter #ch:a />\n\nText.\n'],
+      ];
+      EMPTY.forEach(([what, src], i) => {
+        const p = write(`empty-${i}.emd`, src);
+        const r = render(p);
+        assert.equal(r.code, 0, `${what}: render exits 0 — stderr:\n${r.err}`);
+        assert.ok(squash(r.out).includes('<book-part id="ch:a" book-part-type="chapter"><meta><book-part-title><h2></h2></book-part-title></meta>'), `${what}: the chapter renders`);
+        const b = build(p, `empty-${i}`);
+        assert.equal(b.code, 0, `${what}: build exits 0 — stderr:\n${b.err}`);
+        const j = invoke(['export-jats', p]);
+        assert.equal(j.code, 0, `${what}: export-jats exits 0 — stderr:\n${j.err}`);
+        assert.ok(j.out.includes('<book-part book-part-type="chapter" id="ch:a">'), `${what}: the chapter is exported`);
+      });
+      // An article's appendix uses the same two functions: an untitled one shows its letter.
+      const art = write('article-appendix.emd', '<config number-sections />\n\n# Body\n\nText.\n\n<appendix #app:a />\n');
+      const r = render(art);
+      assert.equal(r.code, 0, `an article ending in <appendix />: render exits 0 — stderr:\n${r.err}`);
+      assert.ok(squash(r.out).includes('<book-part id="app:a" book-part-type="appendix"><meta><book-part-title><h2><section-number>A</section-number></h2></book-part-title></meta></book-part>'),
+        'the untitled appendix shows its letter');
+      const j = invoke(['export-jats', art]);
+      assert.equal(j.code, 0, 'an article ending in <appendix />: export-jats exits 0');
+      assert.ok(squash(j.out).includes('<app id="app:a"><label>A</label><title></title>'), 'JATS: the appendix\'s letter');
+      console.log('PASS: #510 — an empty book part (last in file, before a peer, a part before a chapter, an article\'s appendix) renders, builds and exports');
+    });
+
+    // ── #510: the four committed masters under export-jats ──
+    // export-jats does not assemble a master (render and build do), so their chapters come out with no
+    // content and an empty title — a separate defect, #576. This test pins only what this
+    // slice owns: the export does not stop, and every chapter is there with its title element.
+    block('#510: the four committed masters under export-jats', () => {
+      for (const m of ['master-bib-book', 'master-asset-book', 'master-endnotes-book', 'master-asset-ext']) {
+        const src = join(FIXTURES, m, 'master.emd');
+        const chapters = (readFileSync(src, 'utf8').match(/<chapter src=/g) ?? []).length;
+        const j = invoke(['export-jats', src]);
+        assert.equal(j.code, 0, `${m}: export-jats exits 0 — stderr:\n${j.err}`);
+        const parts = squash(j.out).match(/<book-part book-part-type="chapter"><book-part-meta><title-group><title>/g) ?? [];
+        assert.equal(parts.length, chapters, `${m}: each of its ${chapters} chapters is exported with its title element`);
+      }
+      console.log('PASS: #510 — the four committed masters export (each chapter present, with its title element)');
+    });
+    assert.equal(failures.length, 0, `#506/#510: ${failures.length} block(s) failed:\n  ${failures.join('\n  ')}`);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}

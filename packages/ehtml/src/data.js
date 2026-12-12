@@ -1546,6 +1546,11 @@ const _book_part = Object.freeze({
         "ehtml": "<book-part book-part-type=\"preface\">\n  <meta>\n    <book-part-title>A Note from the Author</book-part-title>\n  </meta>\n  <p>I wrote this book because...</p>\n</book-part>\n\n<book-part book-part-type=\"chapter\">\n  <meta>\n    <book-part-title>Chapter One</book-part-title>\n  </meta>\n  <p>Body content.</p>\n</book-part>\n\n<book-part book-part-type=\"appendix\">\n  <meta>\n    <book-part-title>Notation</book-part-title>\n  </meta>\n  <p>Notation conventions used in this book.</p>\n</book-part>\n",
         "notes": "The structural plugin places the preface in book-front, the chapter\nin book-body, and the appendix in book-back based on book-part-type.\n",
       },
+      {
+        "source": "<chapter #ch:start />\nThe chapter content begins here.\n",
+        "ehtml": "<book-part id=\"ch:start\" book-part-type=\"chapter\">\n  <meta>\n    <book-part-title><h2></h2></book-part-title>\n  </meta>\n  <p>The chapter content begins here.</p>\n</book-part>\n",
+        "notes": "A chapter with no title. The tag holds nothing; the chapter's text\nfollows it, because a chapter tag never encloses the chapter (its long\nform encloses the title, as the pipe does). The chapter gets an empty\ntitle, and with number-sections on, its number is its heading.\n",
+      },
     ],
     "interpreter_strategy": "schema",
     "related_plugins": [

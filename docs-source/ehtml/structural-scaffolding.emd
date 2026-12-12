@@ -263,6 +263,18 @@ Notation conventions used in this book.
 *The structural plugin places the preface in book-front, the chapter
 in book-body, and the appendix in book-back based on book-part-type.*
 
+<code-block #code:eh-book-part-4>
+<chapter #ch:start />
+The chapter content begins here.
+</code-block>
+
+*(Rendered preview omitted — a book (`<meta type=book>` / `<chapter>`) is a whole-document structure, which a sealed preview box cannot host.)*
+
+*A chapter with no title. The tag holds nothing; the chapter's text
+follows it, because a chapter tag never encloses the chapter (its long
+form encloses the title, as the pipe does). The chapter gets an empty
+title, and with number-sections on, its number is its heading.*
+
 <section #eh-hr | `<hr>`>
 
 <sub-section | Specification>

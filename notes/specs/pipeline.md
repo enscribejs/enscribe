@@ -414,7 +414,11 @@ See `book-part.md` §"Where book-parts appear" for the full table.
 **Body absorption:** the parser produces `<chapter | Title>` as a tag
 with title content; subsequent paragraphs sit as root-level siblings.
 The plugin gathers those siblings into the chapter's content (the
-`<chapter | Title>\nbody...\n<chapter | Next>` authoring pattern).
+`<chapter | Title>\nbody...\n<chapter | Next>` authoring pattern),
+after making the chapter's title element from the tag's own content.
+Every book part leaves this step with a `<meta>` holding its
+`<book-part-title>` — empty when the part has no title (the title rule,
+`interpreter.md` §3.4).
 
 **Per-chapter authorship:** an `<author>` child inside a book-part is
 synthesized into a per-book-part `<meta>` wrapper (the edited-volume
@@ -432,8 +436,10 @@ under the consuming plugins below):
 **What it does:** Converts the flat body content into a nested section tree.
 Each `section` / `sub-section` / `sub-sub-section` tag becomes a parent that
 contains the content following it until the next peer or parent section.
-Section titles (pipe content) are promoted to `section-title` /
-`sub-section-title` / `sub-sub-section-title` child elements.
+Section titles (the tag's own content, pipe or long form) are promoted to
+`section-title` / `sub-section-title` / `sub-sub-section-title` child
+elements — always, an empty one for an untitled section (the title rule,
+`interpreter.md` §3.4).
 
 **Dependencies:** `enscribeArticleStructuring` (sections must be inside
 `article-body` for the walk to operate on the right content array).

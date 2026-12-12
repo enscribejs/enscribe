@@ -45,7 +45,7 @@ import { discover } from '../../core/walkers/discover.js';
 import { ENSCRIBE_CONFIG, ENSCRIBE_NUMBERING_PENDING, ENSCRIBE_COUNTER_RESET_SCOPE } from '../../core/file-data-keys.js';
 import { readBoolKwarg } from '../lib/bool-kwarg.js';
 import { isEnscribeTag } from '../lib/ast-helpers.js';
-import { SECTION_TAGNAMES } from '../lib/section-kinds.js';
+import { SECTION_TAGNAMES, findTitleNode } from '../lib/section-kinds.js';   // #506: the title rule's reader
 import { isBodyBookPart } from '../lib/book-regions.js';
 import { resolveConfigEnum } from '../lib/config-helpers.js';
 import { booleanConfigWords } from '../lib/apparatus-allowlists.js';
@@ -601,23 +601,6 @@ function nodeText(node) {
   if (typeof node.content === 'string') return node.content;
   const kids = Array.isArray(node.content) ? node.content : (node.children ?? []);
   return kids.map(nodeText).join('');
-}
-
-/**
- * The heading element of a section / book-part: the `${tagname}-title` child — a DIRECT child for a
- * section, or (book-parts) one inside the synthesized `<meta>`. Single source of truth for
- * stampSection (which writes the number onto it), the cross-ref title fallback below, and the
- * readers that take a container's number off its title (exported for book-scaffold.js; #497).
- */
-export function findTitleNode(node) {
-  const titleTag = `${node.tagname}-title`;
-  const kids = structuralChildren(node);
-  let title = kids.find((c) => isEnscribeTag(c, titleTag));
-  if (!title) {
-    const meta = kids.find((c) => isEnscribeTag(c, 'meta'));
-    if (meta) title = structuralChildren(meta).find((c) => isEnscribeTag(c, titleTag));
-  }
-  return title ?? null;
 }
 
 /** A section / book-part's title text, or null — the cross-ref label when the heading is unnumbered

@@ -37,6 +37,7 @@ import { CHECKS, ROUND_TRIP_CHECKS, CLASSES as KNOWN_CLASSES, KNOWN_FAILURES } f
 // CONFIG_KWARGS by config-options-doc.test.js; this consumes it and check-docs-fresh guards the page.
 import { CONFIG_OPTIONS_DOC, CONFIG_FAMILIES, CONFIG_WILDCARD_DOC, booleanValuesOf, configValueSpellings } from '@enscribejs/enscribe/interpreter/lib/config-options-doc';
 import { MATH_ENVIRONMENTS, MATH_ENVIRONMENT_TAGS, DEFAULT_MATH_ENVIRONMENT } from '@enscribejs/enscribe/core/math-environments';
+import { DEFAULT_PREFIXES } from '@enscribejs/enscribe/core/ref-prefixes';
 import { writeFileSync, mkdirSync, rmSync, existsSync } from 'node:fs';
 import { join, dirname, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -273,6 +274,16 @@ function elementExamples(name, prefix) {
 // ── per-element section renderers (one per surface) ──────────────────────────
 
 // SHORTHAND vocabulary section: General Usage (role, compiles-to, Registers) + Examples + Arguments.
+// #559: the word a cross-reference prints for each id prefix, on the <ref> section of both
+// reference pages. Read from the one dictionary of them (core/ref-prefixes.js), so the page lists
+// exactly the words the engine prints; specs point here instead of keeping a copy.
+function refWordsSection() {
+  let out = `<sub-section | The word each kind prints>\n\n`;
+  out += `A reference prints the word for its target's id prefix, then the number: ${code('<ref @fig:scatter />')} prints "figure 1". ${code('<config ref-prefix-fig="Fig." />')} changes the word for one prefix in a document. The words:\n\n`;
+  out += mdTable(['id prefix', 'word'], Object.entries(DEFAULT_PREFIXES).map(([prefix, word]) => [code(prefix + ':'), word])) + '\n';
+  return out;
+}
+
 function shorthandSection(name) {
   const el = VOCABULARY[name];
   let out = `<section #sh-${name} | ${taughtTitle(name)}>\n\n`;
@@ -286,6 +297,7 @@ function shorthandSection(name) {
     out += `<sub-section | Arguments>\n\n`;
     out += mdTable(['attribute', 'kind', 'values / default', 'notes'], rows) + '\n';
   }
+  if (name === 'ref') out += refWordsSection();
   return out;
 }
 
@@ -413,6 +425,7 @@ function ehtmlSection(name) {
   out += `Produced by: ${produced.join(', ')}.\n\n`;
   const ex = elementExamples(name, 'eh');
   if (ex) out += `<sub-section | Examples>\n\n` + ex;
+  if (name === 'ref') out += refWordsSection();
   return out;
 }
 

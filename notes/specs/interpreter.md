@@ -1161,13 +1161,9 @@ the entry's number:
 | `format=number` + numbered | just the number, whatever the prefix: `"3"`, `"2.1"`, `"A"` |
 | Unnumbered target | its title (a section or book part), else the label-tail of id (e.g., `"newton"` from `eqn:newton`); the same under `format=number`, which also warns `ref:no-number` |
 
-Built-in prefixes: `eqn` → `equation`, `fig` → `figure`, `note` → `note`,
-`tab` → `table`, `sec` → `section`, `code` → `listing`, `thm` → `theorem`,
-`lem` → `lemma`, `def` → `definition`, `ex` → `example`.
-
-`code` → `listing` is the G4 addition paired with the code-block sigil
-registration in §3.7; closure recorded in `STATUS.md` Milestones
-(original AUD-09 entry at `notes/archive/audit-findings-2026-05.md`).
+The built-in words are one dictionary, `DEFAULT_PREFIXES` in
+`core/ref-prefixes.js` (id prefix → word); the reference pages publish it
+under `<ref>`, generated from it.
 
 Config key `ref-prefix-{prefix}` overrides a prefix word per-document.
 

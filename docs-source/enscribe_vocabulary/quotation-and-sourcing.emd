@@ -431,6 +431,32 @@ deliberate exception — it teaches the error form on purpose.*
 | `+preview` / `-preview` | flag | default on | Controls the hover preview that attaches to the rendered ref by default. |
 | `+title` / `-title` | flag | default on | Reserved / unimplemented. |
 
+<sub-section | The word each kind prints>
+
+A reference prints the word for its target's id prefix, then the number: `<ref @fig:scatter />` prints "figure 1". `<config ref-prefix-fig="Fig." />` changes the word for one prefix in a document. The words:
+
+| id prefix | word |
+|---|---|
+| `eqn:` | equation |
+| `fig:` | figure |
+| `note:` | note |
+| `tab:` | table |
+| `sec:` | section |
+| `code:` | listing |
+| `thm:` | theorem |
+| `lem:` | lemma |
+| `cor:` | corollary |
+| `prop:` | proposition |
+| `def:` | definition |
+| `ex:` | example |
+| `rem:` | remark |
+| `prf:` | proof |
+| `box:` | box |
+| `mp:` | minipage |
+| `chapter:` | chapter |
+| `app:` | appendix |
+| `part:` | part |
+
 <data>
 <library bibtex>
 @book{goodall2024,   author={Goodall, Jane},    title={Reflections on Primatology}, publisher={Field Press},   year={2024}}

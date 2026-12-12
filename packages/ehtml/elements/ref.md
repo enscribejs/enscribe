@@ -266,19 +266,7 @@ This is rarely needed. The resolver-generated text is usually preferred because 
 
 ## Cross-reference types
 
-`<ref>` resolves by id prefix, not by element type. The built-in prefix dictionary maps id prefixes to display words:
-
-| Id prefix | Display word | Example id | Example output |
-|-----------|--------------|------------|----------------|
-| `eqn` | equation | `eqn:newton` | "equation 1" |
-| `fig` | figure | `fig:scatter` | "figure 1" |
-| `note` | note | `note:galton` | "note 1" |
-| `tab` | table | `tab:results` | "table 1" |
-| `sec` | section | `sec:methods` | "section 1" |
-| `thm` | theorem | `thm:main` | "theorem 1" |
-| `lem` | lemma | `lem:key` | "lemma 1" |
-| `def` | definition | `def:term` | "definition 1" |
-| `ex` | example | `ex:first` | "example 1" |
+`<ref>` resolves by id prefix, not by element type: the word a reference prints comes from its target's id prefix, so `eqn:newton` prints "equation 1". The words are one dictionary in the engine, `DEFAULT_PREFIXES` in `packages/enscribe/src/core/ref-prefixes.js`. The reference pages print it under `<ref>`, in "The word each kind prints", generated from that dictionary; it is not copied here.
 
 Override the display word per-document with `<config ref-prefix-eqn="Eq.">`, which produces "Eq. 1" instead of "equation 1".
 

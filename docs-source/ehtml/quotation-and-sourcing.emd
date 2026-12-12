@@ -414,6 +414,32 @@ Config override: &lt;config ref-prefix-eqn="Eq."&gt; changes this to "Eq.".*
 *Unresolved target renders a visible error anchor. This example is the
 deliberate exception — it teaches the error form on purpose.*
 
+<sub-section | The word each kind prints>
+
+A reference prints the word for its target's id prefix, then the number: `<ref @fig:scatter />` prints "figure 1". `<config ref-prefix-fig="Fig." />` changes the word for one prefix in a document. The words:
+
+| id prefix | word |
+|---|---|
+| `eqn:` | equation |
+| `fig:` | figure |
+| `note:` | note |
+| `tab:` | table |
+| `sec:` | section |
+| `code:` | listing |
+| `thm:` | theorem |
+| `lem:` | lemma |
+| `cor:` | corollary |
+| `prop:` | proposition |
+| `def:` | definition |
+| `ex:` | example |
+| `rem:` | remark |
+| `prf:` | proof |
+| `box:` | box |
+| `mp:` | minipage |
+| `chapter:` | chapter |
+| `app:` | appendix |
+| `part:` | part |
+
 <data>
 <library bibtex>
 @book{goodall2024,   author={Goodall, Jane},    title={Reflections on Primatology}, publisher={Field Press},   year={2024}}

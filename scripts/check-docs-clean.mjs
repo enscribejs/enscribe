@@ -33,10 +33,20 @@
 // gate rejected the 19 `(input)` messages only INCIDENTALLY (`(input)` happened not to be a key);
 // now it rejects them by category, with a message that says why.
 //
+// MARKS ON THE PAGE (#556). A parser's error is drawn on the page as a mark — `<tag-error>` (a tag
+// error, such as a long-form opener with no closer) or `<parse-error>` — and until #512 it puts NO
+// message on the stream, so the summary above cannot see it: two vocabulary examples rendered a
+// tag error on four reference pages while this guard stayed green. So the guard also counts the
+// marks on every built page, keyed by the built page's path (`….html`, never a source path, so the
+// two key spaces cannot collide) under the kind `<tag-error> mark` / `<parse-error> mark`, and
+// holds them to the same allowlist with the same exact-count rules. When #512 lands, a tag error
+// also reaches the stream and is counted there under its source page; the page count stays as the
+// check of what a reader sees.
+//
 // Fails LOUD if the build fails — never skip-and-stay-green.
 
-import { rmSync, mkdtempSync, existsSync } from 'node:fs';
-import { join, dirname } from 'node:path';
+import { rmSync, mkdtempSync, existsSync, readdirSync, readFileSync } from 'node:fs';
+import { join, dirname, relative } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
@@ -54,6 +64,19 @@ export const ANONYMOUS_PAGE = '(input)';
 // Keyed by the page path relative to docs-source/ (the summary reports the master vfile path).
 // { page → { kind → { count, why } } }. Ideal: empty. Each present entry is a documented choice.
 const ALLOWLIST = {
+  'authoring-guide/tags-across-lines.html': {
+    '<tag-error> mark': {
+      // The count is the number of <tag-error> elements on the built "Tags across lines" page:
+      // one for each example there that is unclosed on purpose. Today one: "Some text <b | that
+      // is never closed" (#562). A branch that adds a deliberate example to that page sets the
+      // new count here.
+      count: 1,
+      why:
+        'The "Tags across lines" chapter (#562, documentation.md rule 7) DELIBERATELY shows a tag ' +
+        'that is never closed, in a live preview, so the reader sees the ??tag: …?? mark the ' +
+        'parser draws at its opener and the rest of the example rendering after it.',
+    },
+  },
   'authoring_guide/index.emd': {
     'cite-resolution': {
       count: 1,
@@ -95,6 +118,26 @@ function parseSummary(stderr) {
     if (kindM && cur) { perPage[cur][kindM[2]] = Number(kindM[1]); continue; }
     if (lines[i] !== '' && !/^ /.test(lines[i])) break;          // summary block ended
   }
+  return perPage;
+}
+
+/** The parser's marks left on the built pages, as { built-page path → { kind → count } } (#556). */
+const MARK_KINDS = [['<tag-error', '<tag-error> mark'], ['<parse-error', '<parse-error> mark']];
+export function countMarks(outDir) {
+  const perPage = {};
+  const walk = (dir) => {
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      const p = join(dir, e.name);
+      if (e.isDirectory()) { walk(p); continue; }
+      if (!e.name.endsWith('.html')) continue;
+      const html = readFileSync(p, 'utf8');
+      for (const [open, kind] of MARK_KINDS) {
+        const n = html.split(open).length - 1;
+        if (n > 0) (perPage[relative(outDir, p)] ??= {})[kind] = n;
+      }
+    }
+  };
+  walk(outDir);
   return perPage;
 }
 
@@ -163,6 +206,7 @@ function runGuard() {
 
   const out = mkdtempSync(join(tmpdir(), 'enscribe-docs-clean-'));
   let stderr = '';
+  let marks = {};
   try {
     const r = spawnSync(process.execPath, [CLI, 'build', MASTER, '-o', out], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
     if (r.status !== 0) {
@@ -171,11 +215,13 @@ function runGuard() {
       process.exit(1);
     }
     stderr = r.stderr || '';
+    marks = countMarks(out);
   } finally {
     rmSync(out, { recursive: true, force: true });
   }
 
-  const violations = evaluateSummary(parseSummary(stderr), ALLOWLIST);
+  // Messages are keyed by source page (`….emd`), marks by built page (`….html`): one map, one allowlist.
+  const violations = evaluateSummary({ ...parseSummary(stderr), ...marks }, ALLOWLIST);
 
   if (violations.length > 0) {
     console.error(`\n[docs-clean] ✗ the docs site does not build clean — ${violations.length} issue(s):\n`);

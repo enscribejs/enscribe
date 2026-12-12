@@ -127,7 +127,7 @@ shorthand_examples:
       Equation references use the "equation" prefix word by default; the
       display equation <$$ #eqn:model … $$> supplies the in-scope target.
       Config override: <config ref-prefix-eqn="Eq."> changes this to "Eq.".
-  - source: '<ref @eqn:missing>'
+  - source: '<ref @eqn:missing />'
     html_output: '<a href="#eqn:missing" class="ref-error">??ref: eqn:missing??</a>'
     notes: |
       Unresolved target renders a visible error anchor. This example is the
@@ -206,7 +206,7 @@ See <ref @eqn:energy>.  →  energy
 If the target id is not in the registry, the reference renders as a visible error anchor rather than failing silently:
 
 ```
-<ref @eqn:missing>  →  ??ref: eqn:missing??  (rendered as <a class="ref-error">)
+<ref @eqn:missing />  →  ??ref: eqn:missing??  (rendered as <a class="ref-error">)
 ```
 
 Same principle as unresolved citations: the document renders even when there are errors.

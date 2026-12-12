@@ -4461,7 +4461,7 @@ const _name = Object.freeze({
         "notes": "The common case. Pipe content becomes the name string.\n",
       },
       {
-        "source": "<author name=\"Jane Goodall\" orcid=\"0000-0001-2345-6789\" +corresponding>",
+        "source": "<author name=\"Jane Goodall\" orcid=\"0000-0001-2345-6789\" +corresponding />",
         "ehtml": "<author corresponding>\n  <name>Jane Goodall</name>\n  <orcid>0000-0001-2345-6789</orcid>\n</author>\n",
         "notes": "Kwarg form of <author>. The `name` kwarg lifts to a <name> child\ntag at the normalize-to-canonical gate, parallel to <meta>'s\nkwarg-to-child-tag lift. The `+corresponding` boolean stays as\na kwarg/attribute on the canonical eHTML <author> (it is a\nscalar marker, not a structured field).\n",
       },
@@ -5264,7 +5264,7 @@ const _ref = Object.freeze({
         "notes": "Equation references use the \"equation\" prefix word by default; the\ndisplay equation <$$ #eqn:model … $$> supplies the in-scope target.\nConfig override: <config ref-prefix-eqn=\"Eq.\"> changes this to \"Eq.\".\n",
       },
       {
-        "source": "<ref @eqn:missing>",
+        "source": "<ref @eqn:missing />",
         "html_output": "<a href=\"#eqn:missing\" class=\"ref-error\">??ref: eqn:missing??</a>",
         "notes": "Unresolved target renders a visible error anchor. This example is the\ndeliberate exception — it teaches the error form on purpose.\n",
       },

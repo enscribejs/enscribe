@@ -404,11 +404,11 @@ display equation &lt;$$ #eqn:model … $$&gt; supplies the in-scope target.
 Config override: &lt;config ref-prefix-eqn="Eq."&gt; changes this to "Eq.".*
 
 <code #code:eh-ref-4>
-<ref @eqn:missing>
+<ref @eqn:missing />
 </code>
 
 <minipage #mp:eh-ref-4>
-<ref @eqn:missing>
+<ref @eqn:missing />
 </minipage>
 
 *Unresolved target renders a visible error anchor. This example is the

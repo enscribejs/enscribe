@@ -59,6 +59,18 @@ A text node is written so that it reads back as the same text where it stands (l
 
 The escapes are computed from the text node's value, which is what the reader produced, never from source. So re-reading the output gives the same value, and writing that value again gives the same bytes (laws 2 and 3): no pass adds an escape to the one before.
 
+## Pipe content or the long form
+
+A tag's content is written either as pipe content (`<tag | …>`) or in the long form, with the opener and the closer on lines of their own and each child of the content on its own lines. The choice is read from the content and from where the tag stands; the serializer keeps no list of tag names:
+
+- **Inside a paragraph**, content is always pipe content. The paragraph is held while a tag in it is open, across blank lines (`shorthand-syntax.md`, §"A tag holds its paragraph open"), and the multi-line long form is read at block position only, so pipe content is the one form that reads back there, whether it holds blocks or not.
+- **At block position**, one paragraph, or nothing, is pipe content.
+- Content that **holds a block** needs the long form, the one form that holds blocks at block position.
+- Content that **holds phrasing** is pipe content. A tag that sits in a line of text — its vocabulary entry declares `source_position: inline` (`shape-tokens.md`) — is phrasing. So `<dt>` holding two `<kbd>` tags is written `<dt | <kbd | Ctrl><kbd | V>>`: written one per line, the two would read back as paragraphs inside the `<dt>`, because a line that holds only such a tag is paragraph text (`shorthand-syntax.md`, §"A tag that sits in a line of text").
+- **What is left** holds only tags that are blocks, raw HTML and tag errors. Each child goes on its own lines, where a lone block tag reads back as itself.
+
+The serializer reads the set of tags that sit in a line from `@enscribejs/enscribe`, which derives it from the vocabulary and hands the same set to the parser. A tree in which such a tag stands at block position beside a block, with no paragraph round it, has no source form; the parser never makes one.
+
 ## Idiom precedence (the lower policies)
 
 When more than one lossless idiom maps to a node, lower takes one by a fixed preference order. The default, `enscribe lower`, uses **sigil > canonical** and writes no markdown; with `--markdown` it uses **markdown > sigil > canonical**. Each is a fixed order, not a byte-count minimizer — fixed so that lower stays deterministic (law 3) and produces a predictable house style. A node with no lossless idiom stays canonical (law 6).

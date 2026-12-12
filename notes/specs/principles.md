@@ -141,3 +141,5 @@ The shorthand parser produces generic `enscribeTag` nodes. A separate interpreta
 - Bugs in interpretation do not cascade into parsing.
 
 This principle is the structural reason new vocabulary entries are added by registering a vocabulary `.md` file under `packages/ehtml/elements/`, not by modifying any parser file. The parser is closed for modification when adding ordinary vocabulary; the interpretation layer is open.
+
+Where reading a document needs a fact about tags, the parser is handed it: the interpreter derives it from the vocabulary and passes it in, and the parser knows no tag by name. Two facts are handed in today: which tags hold flow content (the single-paragraph gate of recursive content, from `content.shape.contains`), and which tags sit in a line of text (the whole-line constructs decline them, so a line holding only such a tag is a paragraph, from `source_position`; `shorthand-syntax.md`, §"A tag that sits in a line of text"). The few names the parser does know are stated in `shorthand-syntax.md`: the void element `hr`, the self-nestable containers `list` and `nav-group`, the `^{}`/`_{}` shortcuts' `sup`/`sub`, and the footnote sigil's `note`.

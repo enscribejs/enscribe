@@ -23,7 +23,9 @@ that tree and produces a standalone HTML document.
 The interpreter is implemented as a unified plugin, `enscribeInterpreter`,
 in `packages/enscribe/src/interpreter/`. It is used with `unified` and `remark-parse`;
 it registers the parser's registers itself (`enscribeParser()`, from
-`@enscribejs/enscribe/parser`), in their one order:
+`@enscribejs/enscribe/parser`), in their one order, through `languageParser()`, which
+hands the parser the set of tags that sit in a line of text (`pipeline.md`, "The
+language's facts, handed in once"):
 
 ```js
 import { unified } from 'unified';
@@ -167,7 +169,9 @@ this step, `node.content` is `Node[]` instead of a string.
 
 **Inner processor:** An independent `unified` instance with `remarkParse` and
 the parser's registers, `enscribeParser()` (remark-math, remark-gfm, then
-`remarkEnscribe`) — no structural or compile steps. It is created by `enscribeInterpreter` and
+`remarkEnscribe`), assembled through `languageParser()` like every parser the
+interpreter makes, so a tag's content reads a line that holds only a tag that sits
+in a line of text as a paragraph, as the document does — no structural or compile steps. It is created by `enscribeInterpreter` and
 passed to this plugin via the `{ processor }` option. The inner processor
 does not include `remarkRecursiveContent` itself; recursion into nested
 tags is handled by the plugin's own tree walk. It also does not include

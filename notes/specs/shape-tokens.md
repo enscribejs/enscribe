@@ -10,7 +10,7 @@ Vocabulary entries classify the content an element accepts using three abstract 
 - **`block`** — content that produces a block-level visual unit, breaking the line and occupying its own vertical region (paragraphs, asides and blockquotes, figures, tables, lists, collected note lists and bibliographies).
 - **`section`** — content that establishes or contains structural divisions: the `<section>` / `<sub-section>` / `<sub-sub-section>` depth ladder, and `<book-part>`.
 
-These three categories are exhaustive for the eHTML vocabulary: every authored element belongs to one of them, determined by where it appears in source and how it renders. **The per-element classification lives in each element's vocabulary entry (`content.shape`), which is its source of truth** — this document defines what the tokens *mean*, not which elements carry which token.
+The three tokens describe content: what an element *holds*. **The per-element classification lives in each element's vocabulary entry (`content.shape`), which is its source of truth** — this document defines what the tokens *mean*, not which elements carry which token. Where an element itself *sits* is a different fact, with a field of its own (§"Where an element sits: `source_position`").
 
 ## Using the tokens in vocabulary entries
 
@@ -45,12 +45,18 @@ content:
 
 Mixing categories within one content model is normal: section bodies mix `block` and `section`; list items, asides, and blockquotes mix `inline` and `block`.
 
-## Classification is by source position, not content type
+## Where an element sits: `source_position`
 
-An element's token reflects **where it appears in source and what placement constraints apply**, not the nature of its eventual content. Two consequences worth recording:
+`contains` records what an element holds, never where the element itself sits. `<note>` shows the difference: its marker sits in a line of prose, and it holds block content (a note may have paragraphs), so it declares `contains: [block]` and `source_position: inline`.
 
-- `<note>` is classified `inline` because its source position is inline (the marker sits in prose), even though the note's *displayed* body is block-level.
-- Asides and blockquotes are always `block`, even when their content is short.
+Where an element sits is the frontmatter field `source_position`. It has one value, `inline`: the element sits in a line of text. It is declared on each such element — every element of the `inline-formatting` category, `inline-code`, `inline-math`, `ref`, `cite` and `note` — and on no other; an element without it is not read inside a line. Two things read it:
+
+- the parser's rule that a tag which sits in a line of text never changes whether a line is a paragraph (`shorthand-syntax.md`, §"A tag that sits in a line of text"), through the set the interpreter derives from it (`interpreter/lib/content-model.js`);
+- the serializer, which writes content holding such a tag as pipe content (`lift-lower-round-trip.md`, §"Pipe content or the long form").
+
+A test in `packages/ehtml` holds that every element of the `inline-formatting` category declares it, so a formatting tag cannot be added without it. `block` and `section` are not values of the field: one word per element is not enough for every question of where an element may stand (a display equation may stand in a paragraph but not inside bold), and that design belongs to the content-model check (#571).
+
+Asides and blockquotes count as `block` content in whatever holds them, even when their content is short.
 
 Some eHTML elements appear only as outputs of the structural pipeline (`<article-front>`, `<section-title>`, `<book-part-title>`, …) and carry no `inline`/`block`/`section` classification: they sit in fixed positions within their parent containers rather than as siblings in a flexible content model.
 
@@ -97,15 +103,13 @@ every prose-bearing element now carries `content.shape.contains`; the parse-time
 `recursive-content.js#extractFromRoot` consumes it — flow keeps the single `<p>`, phrasing unwraps;
 the flow goldens were re-baselined to the wrapped render.)*
 
-> **Reading note — content model vs. source position (RESOLVED).** This section reads `contains` as
-> *what the element holds* (its content model — the axis the `#326` wrapping decision needs). The
-> section *"Classification is by source position…"* above reads it as *where the element sits*. For
-> most elements the two agree; `<note>` is the documented divergence (it *sits* inline as a marker but
-> *holds* block content). **Maintainer decision:** for the wrapping decision the **content-model
-> ("holds") reading governs** — `content.shape.contains` means "what the element holds," and that is
-> the field the `#326` gate consults, so a `<note>` (holds block) is **flow** and wraps. Source
-> position, where it diverges, is a separate concern recorded elsewhere (the placement taxonomy); it
-> does not feed the wrapping gate.
+> **Reading note — content model vs. source position (RESOLVED).** `contains` means *what the element
+> holds* (its content model — the axis the `#326` wrapping decision needs), never *where the element
+> sits*. `<note>` is where the two differ: it *sits* inline as a marker but *holds* block content.
+> **Maintainer decision:** `content.shape.contains` is the field the `#326` gate consults, so a
+> `<note>` (holds block) is **flow** and wraps. Where an element sits is its own field,
+> `source_position` (§"Where an element sits: `source_position`", above); it does not feed the
+> wrapping gate.
 
 ### Finalized classification (maintainer-ratified, implemented in #326)
 

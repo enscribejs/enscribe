@@ -83,6 +83,8 @@ The outer parse can leave a node's `content` as a **`(string | Node)[]` array** 
 
 **Seam whitespace is content.** A string segment is parsed through markdown, which drops the segment's leading and trailing whitespace (a markdown paragraph carries no edge whitespace). That trim is correct at a paragraph or body **edge**, but a space where a segment abuts a resolved inline node is meaningful: `<p | x ^{2}>` is `x <sup>2</sup>`, not `x<sup>2</sup>`, and `<p | 1^{st} ed>` keeps the space after `</sup>`. The reassembly therefore restores one collapsed space at a string-segment ↔ inline-node **seam** (on either side), while a paragraph or body edge stays trimmed and a sigil glued to its neighbour (`1^{st}`, no space) stays glued. The rule keys on the seam, not on the sigil, so it holds uniformly for every resolved-node kind (sigils today; escape markers; any future pre-tokenized inline fragment).
 
+**A segment that is one tag is read as the document reads it.** Each string segment is parsed as a document, so a segment that holds only a tag which sits in a line of text is a paragraph and joins the run (`Text <u | \z<b | x>> more.` stays one paragraph); a segment that holds only a block tag is a block, as anywhere else (`shorthand-syntax.md`, §"A tag that sits in a line of text").
+
 ## Recursion bottom-out
 
 The plugin walks the tree depth-first. For each node with string content and `contentHandler: "default"`, it re-parses. The result may contain new nested `enscribeTag` nodes, which themselves have string content. The plugin recurses into these.

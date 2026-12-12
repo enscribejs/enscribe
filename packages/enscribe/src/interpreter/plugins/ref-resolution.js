@@ -160,7 +160,7 @@ function makeRefMarker(targetId, entry, config, srcNode, format) {
       refType: srcNode?.kwargs?.type ?? null,
       refFormat: format,
       // Boolean flag controls (defaults established by the renderer).
-      // `link` (default true): emit <a> anchor; -link emits <span> instead.
+      // `link` (default true): emit <a> anchor; -link emits a hrefless <ref> instead.
       // `preview` (default true): hover preview attaches to the rendered
       // anchor; -preview adds data-no-preview="true" so hover-preview.js
       // skips attaching tippy.

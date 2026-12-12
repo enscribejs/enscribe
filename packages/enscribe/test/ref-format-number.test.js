@@ -244,6 +244,12 @@ function linkOffAndAMissingTarget() {
     assert.equal(rule(messages, 'ref:target-not-found').length, 1, 'a missing target keeps its warning');
     assert.equal(rule(messages, 'ref:no-number').length + rule(messages, 'ref:invalid-format').length, 0, 'and gets no format warning');
   }
+  {
+    // The value is checked before the target is looked up: two mistakes, two warnings.
+    const { messages } = render('Equation <ref @eqn:missing format=numbr>.\n');
+    assert.equal(rule(messages, 'ref:invalid-format').length, 1, 'a value that is not accepted is reported even when the target is missing');
+    assert.equal(rule(messages, 'ref:target-not-found').length, 1, 'and the missing target is reported too');
+  }
   console.log('PASS: #540 — format=number with -link prints the number in a <ref>; a missing target is unchanged');
 }
 

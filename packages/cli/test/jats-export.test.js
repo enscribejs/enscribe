@@ -975,6 +975,20 @@ function validateWithXmllint(fixtureName, jatsXml) {
     jats.includes('Figure <xref ref-type="fig" rid="fig:scatter">1</xref>'));
 
   validateWithXmllint('doc77', jats);
+
+  // On import, each <xref> comes back as a <ref> to the same target. The importer does not read
+  // an <xref>'s text, so `format` does not come back: that loss is recorded on #513, and is not
+  // pinned here.
+  const exported = [...jats.matchAll(/<xref ref-type="[^"]*" rid="([^"]+)">/g)].map((m) => m[1]);
+  const imported = [];
+  (function walk(n) {
+    if (!n || typeof n !== 'object') return;
+    if (n.tagname === 'ref') imported.push(n.atRefs?.[0] ?? null);
+    for (const c of n.children ?? []) walk(c);
+    for (const c of Array.isArray(n.content) ? n.content : []) walk(c);
+  })(importJats(jats));
+  check('doc77 import: every <xref> comes back as a <ref> to the same target, in order',
+    exported.length === 14 && JSON.stringify(imported) === JSON.stringify(exported));
 }
 
 // ─── A Markdown table's header cells → JATS (#478) ───────────────────────────

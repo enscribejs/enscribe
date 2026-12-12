@@ -1097,7 +1097,8 @@ registration in §3.7; closure recorded in `STATUS.md` Milestones
 Config key `ref-prefix-{prefix}` overrides a prefix word per-document.
 
 **`format`** (#540) is read and checked in `processRef`, where the file is at
-hand, as `cite-resolution` checks `style=`. The accepted values are `ref.md`'s
+hand, as `cite-resolution` checks `style=`, before the target is looked up, so
+a value that is not accepted is reported whether or not the target resolves. The accepted values are `ref.md`'s
 declared `format` values, read from `VOCABULARY`; a load-time equality
 assertion binds them to the values `computeRefText` gives a meaning, so a value
 declared and not built fails at load. An accepted value reaches

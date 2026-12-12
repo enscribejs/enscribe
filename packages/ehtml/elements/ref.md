@@ -297,8 +297,9 @@ JATS export maps `<ref>` to `<xref>` as follows:
 | `<ref @eqn:newton>` | `<xref ref-type="disp-formula" rid="eqn:newton">equation 1</xref>` |
 | `<ref @sec:methods>` | `<xref ref-type="sec" rid="sec:methods">section 1</xref>` |
 | `<ref @note:galton>` | `<xref ref-type="fn" rid="note:galton">note 1</xref>` |
+| `Equation <ref @eqn:newton format=number>` | `Equation <xref ref-type="disp-formula" rid="eqn:newton">1</xref>` |
 
-The `ref-type` is derived from the id prefix via a prefix-to-JATS-ref-type map (defined at export time, not in the interpreter).
+The `ref-type` is derived from the id prefix via a prefix-to-JATS-ref-type map (defined at export time, not in the interpreter). The `<xref>` holds the text the reference prints, so `format=number` exports the number alone.
 
 ## Render-mode lowering
 

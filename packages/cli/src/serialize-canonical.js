@@ -393,7 +393,8 @@ function serializeTag(node, block, where = PROSE, beside = ON_ITS_OWN_LINE) {
     // and a list, or of one code block, #562) is written as its blocks, a blank line between them;
     // one paragraph, or phrasing, is one run of phrasing. Either way it stands in tag content
     // (TAG_CONTENT), and so do the blocks it holds, so a `>` in any of their texts does not close
-    // the tag, and each block's first text is written at the start of a line.
+    // the tag, and each block's first text is written at the start of a line. A code block's text
+    // is verbatim and is not escaped: a fence holding a `>` still ends the tag here (#480).
     const blocks = content.some((n) => BLOCK_TYPES.has(n?.type)) && !(content.length === 1 && content[0].type === 'paragraph');
     return `${opener(node)} | ${blocks ? serializeBlocks(content, TAG_CONTENT) : serializeInline(unwrapParagraph(content), TAG_CONTENT)}>`;
   }

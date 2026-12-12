@@ -107,6 +107,25 @@ export function run() {
     assert.ok(!/<h2>[\s\S]*<p>[\s\S]*<\/h2>/.test(heading), `no paragraph inside the heading — ${heading}`);
     const cell = render('| A | B |\n|---|---|\n| 1 | <$ x |\n');
     assert.ok(!/<td>[^]*?<p>[^]*?<\/td>/.test(cell), `no paragraph inside the table cell — ${cell}`);
+
+    // What follows the opener on its line is not the start of a line: a fence, a heading, a list
+    // marker, an indent or an HTML comment there are words of the flag's paragraph, and the rest of
+    // the document renders as written.
+    const midLine = {
+      'a fence': ['Write <b | ``` to start a fence.\n\nNext para.\n\n## Heading\n\nLast.\n', /<pre>/, ['to start a fence.', 'Next para.', 'Heading', 'Last.']],
+      'a heading marker': ['Text <b | # x\n\nNext.\n', /<h\d>/, ['# x', 'Next.']],
+      'a list marker': ['Text <b | - item\n\nNext.\n', /<ul>/, ['- item', 'Next.']],
+      'an indent': ['Text <b |     four spaces\n\nNext.\n', /<pre>/, ['four spaces', 'Next.']],
+      'an HTML comment': ['Text <b | <!-- c\n\nNext.\n', /<p>\s*Next\.\s*<\/p>/, ['Next.']],
+    };
+    for (const [what, [src, unwanted, words]] of Object.entries(midLine)) {
+      const page = render(src);
+      assert.equal(markers(page).length, 1, `${what}: one flag`);
+      if (what === 'an HTML comment') assert.match(page, unwanted, `${what}: the next paragraph is a paragraph — ${page}`);
+      else assert.ok(!unwanted.test(page), `${what}: no block made of the rest of the opener's line — ${page}`);
+      for (const w of words) assert.ok(outside(page).includes(w), `${what}: "${w}" renders — ${page}`);
+      assert.match(page, /<p>\s*(Write|Text) <tag-error>[\s\S]*?<\/tag-error> \S/, `${what}: the rest of the line joins the flag's paragraph — ${page}`);
+    }
     console.log('PASS: #562 — an unclosed short-form tag flags at its opener, and what it swallowed renders after the flag');
   }
 

@@ -12,12 +12,18 @@
 // THE RECOVERY: each unclosed error is split into
 //     [ the flagged opener , ...reparse(swallowed content) ]
 // The marker keeps the inline `<tag-error>` flag and shows the opener alone; its position ends where
-// the opener ends. The swallowed content is read again as ordinary document flow and spliced in after
-// it, carrying its places in the document (the error records where its content began: `contentStart`).
-// For an error inside a paragraph (a short-form tag opened in running text), the paragraph keeps what
-// stood before the tag and the marker; the first recovered paragraph joins them when it continues the
-// opener's paragraph, that is when no blank line stands between them. Recurses, so an unclosed tag
-// inside the recovered content is recovered too.
+// the opener ends. The swallowed content is read again as the document would read it had the tag's
+// `<` been plain text, and spliced in after the marker, carrying its places in the document (the
+// error records where its content began: `contentStart`):
+//   - Where the content continues the opener's line (a short form opened in running text, or one
+//     with words after it on its line), it is not the start of a line: `- item`, `# x` or three
+//     backticks right after `<b |` are words of that line. So it is read behind the opener itself,
+//     each of the opener's punctuation characters escaped (CommonMark's escapable characters), and
+//     the opener's text is then taken off the first text node. Inside a paragraph, the paragraph that
+//     first line falls in joins what stood before the tag and the marker.
+//   - Where the content starts on the next line (a long form, whose opener ends its line), it is
+//     read as it stands.
+// Recurses, so an unclosed tag inside the recovered content is recovered too.
 //
 // The split is made only where blocks may stand: in the document, a block quote, a list item or a
 // footnote definition. Elsewhere (a heading, a table cell) the tag could only run to the end of its
@@ -70,6 +76,9 @@ const FLOW_PARENTS = new Set(['root', 'blockquote', 'listItem', 'footnoteDefinit
 /** A blank line: what separates two paragraphs. */
 const BLANK_LINE = /\r?\n[ \t]*\r?\n/;
 
+/** CommonMark's escapable characters: ASCII punctuation. */
+const ASCII_PUNCTUATION = /[!-/:-@[-`{-~]/g;
+
 /**
  * Split each unclosed error in `tree` into marker + recovered flow, in place, at every depth.
  * @param {object} tree - an mdast tree, or a node of one
@@ -82,17 +91,23 @@ export function recoverUnclosed(tree, processor) {
     const child = tree.children[i];
     if (flow && isUnclosed(child)) {
       // At block position: the flagged opener, then the recovered blocks.
-      const { blocks } = reparse(child, processor);
+      const { blocks } = reparse(child, processor, false);
       tree.children.splice(i, 1, marker(child), ...blocks);
       i += blocks.length; // skip the just-spliced (already-recovered) flow
     } else if (flow && child?.type === 'paragraph' && isUnclosed(child.children?.[child.children.length - 1])) {
       // Inside a paragraph: the tag ran to the end of the paragraph, so it is its last child.
       const error = child.children[child.children.length - 1];
-      const { blocks, gap } = reparse(error, processor);
+      const { blocks, gap, joins } = reparse(error, processor, true);
       const flag = marker(error);
       const head = { ...child, children: [...child.children.slice(0, -1), flag] };
       if (head.position && flag.position) head.position = { ...head.position, end: flag.position.end };
-      if (gap !== undefined) {
+      if (joins) {
+        // The paragraph the rest of the opener's line falls in: its text as written, its own
+        // whitespace and line endings included.
+        const rest = blocks.shift();
+        head.children.push(...rest.children);
+        if (head.position && rest.position) head.position = { ...head.position, end: rest.position.end };
+      } else if (gap !== undefined) {
         const rest = blocks.shift();
         if (gap) head.children.push({ type: 'text', value: /\n/.test(gap) ? '\n' : ' ' });
         head.children.push(...rest.children);
@@ -108,35 +123,90 @@ export function recoverUnclosed(tree, processor) {
 
 /**
  * The swallowed content, read again as document flow, recovered in turn, placed in the document.
- * `gap` is set when the first block is a paragraph that continues the opener's own: what stands
- * between the opener and it (spaces, or one line ending), with no blank line.
+ *   - `joins`: the content was read behind its opener, and its first block is the paragraph the
+ *     rest of the opener's line falls in.
+ *   - `gap`, where the content was read as it stands: the first block is a paragraph that continues
+ *     the opener's own, and this is what stands between them (spaces, or one line ending).
+ * @param {boolean} inParagraph - the tag was opened in running text
  */
-function reparse(error, processor) {
-  const reparsed = processor.parse(error.content);
+function reparse(error, processor, inParagraph) {
+  const opener = openerText(error, inParagraph);
+  const lead = opener === undefined ? '' : opener.replace(ASCII_PUNCTUATION, '\\$&');
+  const reparsed = processor.parse(lead + error.content);
+  const joins = opener !== undefined && takeOffOpener(reparsed, opener, lead.length, inParagraph);
   recoverUnclosed(reparsed, processor);
   const blocks = Array.isArray(reparsed.children) ? reparsed.children : [];
   const first = blocks[0];
   let gap;
-  if (first?.type === 'paragraph' && typeof first.position?.start?.offset === 'number') {
+  if (opener === undefined && first?.type === 'paragraph' && typeof first.position?.start?.offset === 'number') {
     const before = error.content.slice(0, first.position.start.offset);
     if (!BLANK_LINE.test(before)) gap = before;
   }
-  if (error.contentStart) place(reparsed, error.contentStart);
-  return { blocks, gap };
+  if (error.contentStart) place(reparsed, error.contentStart, lead.length);
+  return { blocks, gap, joins };
+}
+
+/**
+ * The opener the content must be read behind, or undefined where the content starts a line of its
+ * own. A short-form error's `source` is its opener followed by its content. A long form's content
+ * starts on the line after its opener (a multi-line long form's opener ends its line), and at block
+ * position a content whose first line is empty starts on the next line too. An opener over more
+ * than one line is not read behind (its lines would be placed wrongly).
+ */
+function openerText(error, inParagraph) {
+  if (error.form !== 'short' || typeof error.source !== 'string') return undefined;
+  const opener = error.source.slice(0, error.source.length - error.content.length);
+  if (opener === '' || /[\r\n]/.test(opener)) return undefined;
+  const firstLine = error.content.split(/\r\n|\r|\n/, 1)[0];
+  return inParagraph || /\S/.test(firstLine) ? opener : undefined;
+}
+
+/**
+ * Take the opener's text off the first text node of a tree read behind it (the escaped opener is
+ * `length` characters of source, and read as the opener's own text). Its place starts where the
+ * content does. At block position the rest of the opener's line starts a paragraph of its own, so
+ * its leading spaces go too, as at the start of any paragraph. A text left empty goes, and so does
+ * a first paragraph left empty: the rest of the opener's line was blank. Is the first block now a
+ * paragraph that the rest of that line falls in?
+ */
+function takeOffOpener(tree, opener, length, inParagraph) {
+  let found;
+  visit(tree, 'text', (node, index, parent) => {
+    if (found) return false;
+    found = { node, index, parent };
+    return false;
+  });
+  if (!found || !found.node.value.startsWith(opener) || found.node.position?.start?.offset !== 0) return false;
+  const { node, index, parent } = found;
+  node.value = node.value.slice(opener.length);
+  const spaces = inParagraph ? '' : /^[ \t]*/.exec(node.value)[0];
+  node.value = node.value.slice(spaces.length);
+  const contentStart = { line: 1, column: 1 + length + spaces.length, offset: length + spaces.length };
+  if (node.position) node.position = { ...node.position, start: { ...contentStart } };
+  if (node.value === '') parent.children.splice(index, 1);
+  const first = tree.children[0];
+  if (first?.type !== 'paragraph' || first.position?.start?.offset !== 0) return false;
+  if (first.children.length === 0) {
+    tree.children.shift();
+    return false;
+  }
+  first.position = { ...first.position, start: { ...contentStart } };
+  return true;
 }
 
 /**
  * Move every position in a tree parsed from a tag's content to where that content stands in the
- * document. Lines are exact. On the content's first line columns are offset by where it begins; on
- * later lines they are exact outside a block quote or list item, whose prefixes the content does
- * not hold (there, columns and offsets on later lines are short by the prefix).
+ * document. `lead` characters of source were read ahead of the content (its escaped opener). Lines
+ * are exact. On the content's first line columns are offset by where it begins; on later lines they
+ * are exact outside a block quote or list item, whose prefixes the content does not hold (there,
+ * columns and offsets on later lines are short by the prefix).
  */
-function place(tree, start) {
+function place(tree, start, lead = 0) {
   const shift = (point) => {
     if (!point) return;
-    if (point.line === 1) point.column += start.column - 1;
+    if (point.line === 1) point.column += start.column - 1 - lead;
     point.line += start.line - 1;
-    if (typeof point.offset === 'number') point.offset += start.offset;
+    if (typeof point.offset === 'number') point.offset += start.offset - lead;
   };
   visit(tree, (node) => {
     if (node === tree || !node.position) return;

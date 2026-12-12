@@ -176,6 +176,14 @@ const L = (...lines) => lines.join('\n') + '\n';
     [L('- a <b | x', '', 'two> end.'), ['list', 'paragraph']],
     [L('> a <b | x', '>', 'Para one.'), ['blockquote', 'paragraph']],
   ]) assert.deepEqual(types(parse(src)), want, `after a blank line, a line outside the container: ${JSON.stringify(src)}`);
+  // A line of spaces or tabs is a blank line, as in Markdown.
+  for (const [src, want] of [
+    [L('> a <b | x', '   ', 'Para one.'), ['blockquote', 'paragraph']],
+    [L('> a <b | x', '\t', 'Para one.'), ['blockquote', 'paragraph']],
+    [L('> a <b | x', '>   ', 'Para one.'), ['blockquote', 'paragraph']],
+    [L('- a <b | x', '     ', 'Para one.'), ['list', 'paragraph']],
+    [L('1. a <b | x', '      ', 'Para one.'), ['list', 'paragraph']],
+  ]) assert.deepEqual(types(parse(src)), want, `a whitespace-only line is blank: ${JSON.stringify(src)}`);
   console.log('PASS: a paragraph does not outlive its block quote or list item');
 }
 
@@ -185,6 +193,9 @@ const L = (...lines) => lines.join('\n') + '\n';
     const tree = parse(src);
     assert.deepEqual(types(tree), ['paragraph'], `${JSON.stringify(src)}: one paragraph, no trailing blank lines in it`);
   }
+  // Lines of spaces or tabs at the end are blank lines too.
+  const spaced = parse('A <b | x\n   \n\n\t\n');
+  assert.deepEqual([types(spaced), spaced.children[0].position.end.line], [['paragraph'], 1], 'the paragraph ends on line 1, before the whitespace-only lines');
   console.log('PASS: a held paragraph ends before the blank lines at the end of the document');
 }
 
@@ -201,6 +212,12 @@ const L = (...lines) => lines.join('\n') + '\n';
   assert.deepEqual(types(parse(L('Plain line.', '| T<Tc | phase |', '|---|---|', '| 1 | solid |'))), ['paragraph', 'table'], '…after a paragraph line too');
   assert.deepEqual(types(parse(L('See the counts for n<m', '| n | m |', '|---|---|', '| 1 | 2 |', '', 'After.'))), ['paragraph', 'table', 'paragraph'],
     'an attribute section at a line end holds nothing: the table after it is a table');
+  // A head row that begins with a tag is asked of the table too, as in Markdown.
+  assert.deepEqual(types(parse(L('<b>Name</b> | Value', '--- | ---', 'x | 1'))), ['table'], 'a head row that begins with a tag: a table');
+  assert.deepEqual(types(parse(L('<$x$> | y', '--- | ---', 'a | b'))), ['table'], '…a sigil');
+  assert.deepEqual(types(parse(L('Some text.', '<b>Name</b> | Value', '--- | ---', 'x | 1'))), ['paragraph', 'table'], '…after a paragraph line');
+  const quoted = parse(L('> <b>N</b> | V', '> --- | ---', '> x | 1'));
+  assert.deepEqual([types(quoted), types(quoted.children[0])], [['blockquote'], ['table']], '…in a block quote');
   assert.deepEqual(types(parse(L('| A | B |', '|---|---|', '<b | x> | y |'))), ['table'], 'a body row that begins with a tag is a row, as in Markdown');
   // While the table decides, the line after is held: a list marker there is paragraph text.
   assert.deepEqual(types(parse(L('| A | <b | B |', '- item', 'more>'))), ['paragraph'], 'a possible head row, then a list line: one paragraph');

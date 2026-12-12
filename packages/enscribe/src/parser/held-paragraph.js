@@ -38,9 +38,13 @@
 //   - At the start of a paragraph: `firstLineHeld` is registered under `null` ahead of the table.
 //     If a tag is open at the end of the paragraph's first line, it asks the other `null`
 //     constructs (the table) under the gate, and claims the paragraph unless one takes the lines;
-//     otherwise it declines, and the table and the paragraph after it are tried as usual.
+//     otherwise it declines, and the table and the paragraph after it are tried as usual. The
+//     paragraph at `<` asks the table too before it claims a line that begins with a tag: under
+//     the gate if the line ends inside the tag, as Markdown would otherwise.
 //   - In the question asked about the next line: when that line ends inside a tag, the constructs
-//     keyed on its first character are asked as usual, and the `null` ones under the gate.
+//     keyed on its first character are asked as usual, and the `null` ones under the gate. A line
+//     that begins with a tag is asked of Enscribe's whole-line tags and then of the table, the
+//     same way.
 // Both need Enscribe's syntax combined after the Markdown extensions (enscribeParser,
 // parser/index.js): micromark tries a later extension's constructs first.
 //
@@ -50,7 +54,7 @@
 
 import { content as markdownContent } from 'micromark-core-commonmark'
 import { factorySpace } from 'micromark-factory-space'
-import { markdownLineEnding } from 'micromark-util-character'
+import { markdownLineEnding, markdownSpace } from 'micromark-util-character'
 
 const LT = 60
 const TAB_SIZE = 4 // micromark's `constants.tabSize`: the indent of an indented code line
@@ -71,6 +75,9 @@ export function makeHeldParagraph({ opensConstruct, enscribeFlow }) {
   const gateAtStart = { tokenize: makeGate(false), concrete: true }
   /** Asked about the next line: does another `null` construct interrupt the paragraph there? */
   const gateInQuestion = { tokenize: makeGate(true), concrete: true }
+  /** The same questions where no tag is open: nothing is held, as in Markdown. */
+  const othersAtStart = { tokenize: makeGate(false), partial: true }
+  const othersInQuestion = { tokenize: makeGate(true), partial: true }
 
   const own = {
     atTag: { tokenize: makeTokenizer({ atTag: true, onlyIfHeld: false }), resolve: markdownContent.resolve },
@@ -99,9 +106,9 @@ export function makeHeldParagraph({ opensConstruct, enscribeFlow }) {
   }
 
   /**
-   * A concrete construct that consumes nothing: it asks the other `null` constructs and answers
-   * `ok` if one takes the lines. Being current while they look ahead, it holds the containers of the
-   * line after.
+   * A construct that consumes nothing: it asks the other `null` constructs and answers `ok` if one
+   * takes the lines. As the concrete gate, being current while they look ahead, it holds the
+   * containers of the line after; as a partial construct it holds nothing.
    * @param {boolean} interrupting
    * @returns {Tokenizer}
    */
@@ -143,16 +150,33 @@ export function makeHeldParagraph({ opensConstruct, enscribeFlow }) {
         // Where a Markdown table continues, the table reads the line (#478), a body row that
         // begins with a tag included; the paragraph tried after the table takes what it declines.
         if ((atTag || onlyIfHeld) && continuesTable(self)) return nok(code)
-        if (onlyIfHeld) {
-          const lineStart = self.now()
-          return effects.check({ tokenize: lineEndsInsideTag(lineStart), partial: true }, firstLineOpen, decline)(code)
+        if (atTag) {
+          if (code !== LT) return nok(code)
+          return effects.check(openerAhead, askFirstLine, nok)(code)
         }
+        if (onlyIfHeld) return askFirstLine(code)
         return begin(code)
+      }
+
+      /**
+       * Does the first line end inside a tag? Either way GFM's table is asked whether it takes the
+       * lines (a head row is cut at its pipes before a tag in it is read: #478), as in Markdown; the
+       * line that begins with a tag is claimed only if it does not.
+       * @type {State}
+       */
+      function askFirstLine(code) {
+        const lineStart = self.now()
+        return effects.check({ tokenize: lineEndsInsideTag(lineStart), partial: true }, firstLineOpen, onlyIfHeld ? decline : firstLineFree)(code)
       }
 
       /** The first line ends inside a tag: claim the paragraph, unless the table takes the lines. @type {State} */
       function firstLineOpen(code) {
         return effects.attempt(gateAtStart, decline, begin)(code)
+      }
+
+      /** A line that begins with a tag and does not end inside one: the table is asked as in Markdown. @type {State} */
+      function firstLineFree(code) {
+        return effects.check(othersAtStart, decline, begin)(code)
       }
 
       /** Declined. What was read of the first line is left for the paragraph tried after. @type {State} */
@@ -216,7 +240,10 @@ export function makeHeldParagraph({ opensConstruct, enscribeFlow }) {
       /** A line ending while a tag is open: concrete. @type {Tokenizer} */
       function tokenizeHeld(effects, ok, nok) {
         return function start(code) {
-          const lineBlank = self.now().offset === previous.start.offset
+          // A blank line is one with nothing but spaces or tabs before its line ending (an empty
+          // one has nothing to slice).
+          const end = self.now()
+          const lineBlank = end.offset === previous.start.offset || /^[ \t]*$/.test(self.sliceSerialize({ start: previous.start, end }))
           return effects.check({ tokenize: endsHere(lineBlank), partial: true }, nok, consumeEol)(code)
         }
 
@@ -246,8 +273,9 @@ export function makeHeldParagraph({ opensConstruct, enscribeFlow }) {
        * Markdown's paragraph continuation — `tokenizeContinuation` of micromark-core-commonmark's
        * content construct, restated because micromark does not export it — with two differences:
        *   - a line that begins with an Enscribe opener is Enscribe's: it ends the paragraph only if
-       *     an Enscribe flow construct takes the whole line as a block; Markdown's HTML block is not
-       *     asked about it;
+       *     an Enscribe flow construct takes the whole line as a block, or GFM's table takes it
+       *     (a head row is cut at its pipes before a tag in it is read: #478); Markdown's HTML block
+       *     is not asked about it;
        *   - when the line asked about ends inside a tag, the `null` constructs (GFM's table) are
        *     asked under the gate (see the head of this file).
        * test/held-paragraph.test.js holds the rest to the library's behaviour.
@@ -297,7 +325,17 @@ export function makeHeldParagraph({ opensConstruct, enscribeFlow }) {
 
         /** @type {State} */
         function enscribeLine(code) {
-          return effects.interrupt(enscribeFlow, nok, ok)(code)
+          return effects.interrupt(enscribeFlow, nok, enscribeLineTable)(code)
+        }
+
+        /** @type {State} */
+        function enscribeLineTable(code) {
+          return effects.check({ tokenize: lineEndsInsideTag(lineStart), partial: true }, underGate, othersQuestion)(code)
+        }
+
+        /** @type {State} */
+        function othersQuestion(code) {
+          return effects.attempt(othersInQuestion, nok, ok)(code)
         }
 
         /** @type {State} */
@@ -377,8 +415,13 @@ export function makeHeldParagraph({ opensConstruct, enscribeFlow }) {
         return after
       }
 
-      /** @type {State} */
+      /** A line's spaces and tabs are passed over: a line of nothing else is blank. @type {State} */
       function after(code) {
+        return markdownSpace(code) ? factorySpace(effects, lineRest, 'whitespace')(code) : lineRest(code)
+      }
+
+      /** @type {State} */
+      function lineRest(code) {
         if (code === null) return ok(code)
         const lazy = self.parser.lazy[self.now().line]
         if (markdownLineEnding(code)) {

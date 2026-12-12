@@ -94,7 +94,9 @@ code, headerless tables, stale content — cannot recur:
    example whose source needs a *storage-side* document-scope counterpart (a `<data>`
    store, an `@`-src consumer) still shows source only, with a one-line stated reason —
    those pulls remain sealed out. Never a silently-broken preview, and never an
-   unintentional failure marker.
+   unintentional failure marker. The docs-clean guard (`scripts/check-docs-clean.mjs`)
+   holds this: it counts the parser's marks (`<tag-error>`, `<parse-error>`) on every
+   built page against its allowlist of deliberate demonstrations (#556).
 7. **Failure behavior is demonstrated, not just named (#395/D1).** The authoring guide's
    quotation-and-sourcing chapter carries a "When citation resolution fails" passage that
    renders the visible `??cite: …??` markers live: an unknown key (a sealed preview

@@ -228,19 +228,13 @@ check('the compiled module is frozen, rows included',
 // row must have the `to` element the field names, unless the element is listed here: the
 // differences found on 2026-12-11 (the dispositions-table design note, L5). The list only shrinks:
 // an element listed here that now agrees fails, so the entry is deleted.
-const COUNTERPART_DIFFERS = {
+const COUNTERPART_DIFFERS = new Set([
   // The field names a JATS element the exporter does not write.
-  abbr: 'abbrev', 'code-block': 'code', frame: 'boxed-text', glossary: 'glossary', hr: 'hr',
-  minipage: 'boxed-text', q: 'inline-quote', term: 'named-content',
+  'abbr', 'code-block', 'frame', 'glossary', 'hr', 'minipage', 'q', 'term',
   // The field is a sentence, not an element name.
-  config: 'no direct equivalent', data: 'no direct equivalent', dataset: 'no direct equivalent',
-  details: '(no direct JATS counterpart; HTML-native)', diagram: '(no direct JATS counterpart; …)',
-  kbd: '(no direct JATS counterpart; HTML-native)', lang: '(no direct element; …)',
-  library: 'no direct equivalent (…)', meta: 'article-meta, book-meta, or book-part-meta',
-  output: '(no direct JATS counterpart; HTML-native)', samp: '(no direct JATS counterpart; HTML-native)',
-  summary: '(no direct JATS counterpart; HTML-native)', var: '(no direct JATS counterpart; HTML-native)',
-  version: '(no direct standard element; …)',
-};
+  'config', 'data', 'dataset', 'details', 'diagram', 'kbd', 'lang', 'library', 'meta', 'output',
+  'samp', 'summary', 'var', 'version',
+]);
 {
   const mainTo = new Map();
   for (const r of INTERCHANGE.jats?.export ?? []) {
@@ -257,13 +251,13 @@ const COUNTERPART_DIFFERS = {
     if (!field) continue;
     const fieldName = field.split(/\s/)[0];
     const agrees = mainTo.get(name) === fieldName;
-    if (name in COUNTERPART_DIFFERS) { if (agrees) nowAgree.push(name); }
+    if (COUNTERPART_DIFFERS.has(name)) { if (agrees) nowAgree.push(name); }
     else if (!agrees) disagree.push(`${name}: the field says ${fieldName}, the main export row says ${mainTo.get(name) ?? 'nothing'}`);
   }
   check('jats_counterpart agrees with the main export row of every element not on the list', disagree.length === 0, disagree.join('; '));
   check('every element on the list still disagrees (the list only shrinks)', nowAgree.length === 0, `now agree: ${nowAgree.join(', ')}`);
-  check(`the list names ${Object.keys(COUNTERPART_DIFFERS).length} elements, each of which has the field`,
-    Object.keys(COUNTERPART_DIFFERS).every((n) => VOCABULARY[n]?.jats_counterpart?.element));
+  check(`the list names ${COUNTERPART_DIFFERS.size} elements, each of which has the field`,
+    [...COUNTERPART_DIFFERS].every((n) => VOCABULARY[n]?.jats_counterpart?.element));
 }
 
 console.log(`\n${pass}/${pass + fail} interchange tests passed`);

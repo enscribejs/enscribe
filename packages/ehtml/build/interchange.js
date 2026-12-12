@@ -280,7 +280,6 @@ function checkFile(file, src, files, tables, vocabulary, errors) {
         if (importRows.length > 0 && rt === undefined) err(9, 'the format has an import list, and the row has no "round-trip"', id);
         if (importRows.length === 0 && rt !== undefined) err(9, 'the format has no import list, so nothing comes back', id);
         if (r.disposition === 'none' && rt !== undefined && rt !== 'none') err(9, 'a "none" export cannot come back', id);
-        if (rt === 'maps' && r.disposition !== 'maps' && r.disposition !== 'choice') err(9, `"round-trip: maps" after a "${r.disposition}" export`, id);
         if (r.disposition === 'degrades' && rt === 'maps') err(9, 'a "degrades" export cannot round-trip "maps"', id);
         if ((rt === 'maps' || rt === 'degrades') && r.back === undefined) err(9, 'something comes back, and the row has no "back"', id);
         if ((rt === 'none' || rt === undefined) && r.back !== undefined) err(9, 'nothing comes back, and the row has a "back"', id);

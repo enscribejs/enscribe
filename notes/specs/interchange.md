@@ -228,8 +228,9 @@ On the Enscribe side the attributes are an element's kwargs, its boolean flags
 (`true` or `false`), its named positionals (`table[format=csv]`) and `id`; its
 classes are its classes. On the JATS side they are XML attributes. On Pandoc's side
 they are a node's id, classes and key-value attributes, and a field such as a math
-node's type. A value is written bare, or in double quotes when it holds a space,
-`]` or a quote.
+node's type. A value is written bare, or in double quotes when it holds a space or
+`]`. No value holds a double quote: a quoted value ends at the next one, and no row
+needs one.
 
 A selector does not test what a node holds or where it sits. Those cases are
 variants.
@@ -313,8 +314,7 @@ The generator refuses to write the module, naming the file and the row, when:
    `none`; `limit` is on a row that is not `degrades` or `none`; or `limit: reader` is
    in a file with no outside reader;
 9. on an export row: `round-trip` is missing where the format has an import list, or
-   present where it has none; a `none` export does not round-trip `none`;
-   `round-trip: maps` follows an export that is not `maps` or `choice`; a `degrades`
+   present where it has none; a `none` export does not round-trip `none`; a `degrades`
    export round-trips `maps`; something comes back and there is no `back`, or nothing
    does and there is one;
 10. a row with `round-trip: maps` has a `back` that is not its own `from` element;
@@ -327,8 +327,9 @@ only.
 
 ### The guard
 
-The guard runs every row of every format whose converter exists, on the command
-line's own path: the example in its frame, through `export-jats` or `import-jats`.
+The guard runs every row of every table, on the command line's own path: the example
+in its frame, through `export-jats` or `import-jats`. A table whose format has no
+converter in the guard fails the guard, because its rows would be rows nothing runs.
 It fails, naming the row, when:
 
 - the example does not hold the construct `from` names: for an export row, in the
@@ -359,6 +360,12 @@ it prints. It does when the JATS exporter prints from the table (#496) and the J
 importer does (#513). Whether a construct maps or degrades on export, where its round
 trip degrades, is a judgement about what the other format can carry; the guard checks
 only the bounds of check 9.
+
+Two more things running does not check yet. The `to` and `back` checks count the
+elements of the whole output, so an element that the rest of the example makes counts
+too: they show that the target is there, not that the construct became it. And no
+check reads `choices`: a choice's default is held only through its rows' `to`, which
+for most of the nine JATS choices every option would write. Both are open on #491.
 
 ## Per-format fidelity contracts
 

@@ -1,17 +1,17 @@
-// Staleness guard for the committed `src/data.js` generated module.
+// Staleness guard for the committed generated modules, `src/data.js` and `src/interchange.js`.
 //
 // The Slice 4 Phase 0 ruled on Option A (commit the generated file). The
 // risk of that choice is staleness — a developer changes an `elements/*.md`
 // source and forgets to re-run `npm run build`. This guard, wired in as
 // `pretest`, catches that:
 //
-//   1. Regenerate the data module into a temporary path.
-//   2. Read the committed `src/data.js`.
+//   1. Regenerate the modules into a temporary path.
+//   2. Read the committed modules.
 //   3. Compare. If they differ, exit non-zero with a clear instruction to
 //      run `npm run build`.
 //
 // Cost: one extra read+generate per `npm test` invocation. Worth it for a
-// guarantee that the committed data module is in sync with its sources.
+// guarantee that the committed modules are in sync with their sources.
 
 import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -66,7 +66,7 @@ if (stale.length > 0) {
   console.error('  its source files.');
   console.error('');
   console.error('  To resolve: run `npm run build` in packages/ehtml');
-  console.error('  and commit the updated src/data.js alongside your changes.');
+  console.error('  and commit the updated module alongside your changes.');
   console.error('');
   process.exit(1);
 }

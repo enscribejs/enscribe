@@ -21,8 +21,40 @@
  * @param {{ sigils?: boolean }} [options]
  */
 
+import remarkMath from 'remark-math'
+import remarkGfm from 'remark-gfm'
 import { enscribeSyntax } from './syntax.js'
 import { enscribeFromMarkdown } from './from-markdown.js'
+
+/**
+ * The parser's registers, in the one order every parser Enscribe assembles uses (#562).
+ *
+ * micromark tries the constructs of an extension combined later before those of one combined
+ * earlier: `combineExtensions` puts each extension's constructs ahead of the ones already there,
+ * unless a construct says `add: 'after'`. Enscribe's syntax is therefore combined last, after the
+ * Markdown extensions (remark-math, remark-gfm), so that wherever Enscribe and a Markdown
+ * extension register a construct for the same character, Enscribe's is tried first. That is how
+ * the tokenizer claims `<tag …>` constructs before any other parser sees them
+ * (notes/specs/idioms.md; notes/specs/shorthand-syntax.md, "Parser architecture").
+ *
+ * A unified preset, so the order is one list: `unified().use(remarkParse).use(enscribeParser())`.
+ * The interpreter registers it on the outer processor; the inner, recovery, lift, table-cell and
+ * strict-mode processors use it too (test/parser-assembly.test.js holds each of them to it).
+ *
+ * @param {{ markdown?: boolean, sigils?: boolean }} [options]
+ *   markdown: the Markdown register's extensions (remark-math, remark-gfm). The strict modes'
+ *     processors leave them out (lib/strict-mode.js).
+ *   sigils: forwarded to remarkEnscribe.
+ * @returns {import('unified').Preset}
+ */
+export function enscribeParser({ markdown = true, sigils = true } = {}) {
+  return {
+    plugins: [
+      ...(markdown ? [remarkMath, remarkGfm] : []),
+      [remarkEnscribe, { sigils }],
+    ],
+  }
+}
 
 /**
  * @this {import('unified').Processor}

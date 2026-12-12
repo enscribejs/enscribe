@@ -52,7 +52,7 @@ The JATS export pipeline branches off after Stage 3:
 source text
     │
     ▼  Stage 1: Source → mdast
-    │  remarkParse + remarkEnscribe
+    │  remarkParse + enscribeParser() (remark-math, remark-gfm, remarkEnscribe)
     │
     ▼  Stage 2: Strict-mode resolution, then recursive content parsing
     │  resolveStrictMode (#36) → remarkRecursiveContent
@@ -110,21 +110,27 @@ DTD validation (#136). The book (BITS) branch needs no equivalent: BITS makes
 can be.
 
 The pipeline is wired by the `enscribeInterpreter` unified plugin, which
-registers all stages (2–6) on a single unified processor. The consumer provides
-stage 1 (`remarkParse` + `remarkEnscribe`):
+registers all stages (2–6) on a single unified processor, together with the
+parser's registers. The consumer provides `remarkParse`:
 
 ```js
 const result = await unified()
   .use(remarkParse)
-  .use(remarkEnscribe)
   .use(enscribeInterpreter, options)
   .process(source);
 ```
 
-**Delegated parser extensions auto-registered by the interpreter.**
-`enscribeInterpreter` also calls `this.use(remarkMath)` and
-`this.use(remarkGfm)` on the outer processor (and includes both in the inner
-processor passed to `remarkRecursiveContent`). This lets the parser tokenize
+**The parser's registers, in one order.** `enscribeInterpreter` registers
+`enscribeParser()` (`src/parser/index.js`) on the outer processor, and every
+other parser Enscribe assembles — the inner processor passed to
+`remarkRecursiveContent`, the recovery processor, the lift parse, the
+table-cell parser, the strict modes' processors — uses the same statement. It
+lists remark-math, remark-gfm, then Enscribe's own syntax. micromark tries the
+constructs of an extension combined later first, so Enscribe's syntax, combined
+last, is tried first wherever it and a Markdown extension register a construct
+for the same character (`shorthand-syntax.md`, "Parser architecture"). A
+consumer that adds `remarkEnscribe` itself, ahead of the interpreter, gets the
+wrong order. The Markdown extensions let the parser tokenize
 bare `$x$` / `$$x$$` math and bare GFM pipe tables anywhere in the source —
 both at the top level and inside named-tag content. The resulting
 `inlineMath` / `math` / `table` nodes are then rewritten to canonical
@@ -138,7 +144,7 @@ content; see §4.0.)
 
 ## 2. Stage 1: Source → mdast
 
-**Plugins:** `remarkParse`, `remarkEnscribe` (consumer-provided).
+**Plugins:** `remarkParse` (consumer-provided), and the parser's registers, `enscribeParser()` — remark-math, remark-gfm, then `remarkEnscribe` — which `enscribeInterpreter` registers.
 
 **Input:** UTF-8 source text.
 
@@ -196,14 +202,14 @@ this stage. Stage 2 re-parses it into a structured mdast subtree.
 
 **What it does:** For each `enscribeTag` node with `contentHandler === 'default'`,
 the raw `content` string is fed through an inner processor (`remarkParse +
-remarkEnscribe`) and the resulting mdast is stored back onto the node. After
+enscribeParser()`) and the resulting mdast is stored back onto the node. After
 this step, `node.content` is a proper array of mdast nodes (possibly containing
 nested `enscribeTag` nodes).
 
 **Inner processor:** Created by `enscribeInterpreter` and passed as the
-`{ processor }` option. It runs the same four parser plugins as the outer
-processor — `remarkParse`, `remarkEnscribe`, `remarkMath`, `remarkGfm` —
-but does NOT include `remarkRecursiveContent` (this plugin), the
+`{ processor }` option. It runs the same parser plugins as the outer
+processor — `remarkParse` and `enscribeParser()` (remark-math, remark-gfm,
+then `remarkEnscribe`) — but does NOT include `remarkRecursiveContent` (this plugin), the
 normalization pass, or any structural plugins. Recursion into nested tags
 is handled by the plugin's own tree walk. (The structural plugins all run
 on the outer tree, after normalization has rewritten any delegated-parser

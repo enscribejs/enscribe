@@ -52,6 +52,8 @@ round-tripped dense documents (#141). Memoizing rule results by (rule, position)
 makes parsing linear; it is purely a performance property — the parse result is
 identical with or without it.
 
+**The order of the parser's registers.** Enscribe's syntax extension is combined after the Markdown extensions (remark-math, remark-gfm). micromark tries the constructs of an extension combined later first, so wherever Enscribe and a Markdown extension register a construct for the same character, Enscribe's is tried first. That is how the tokenizer claims `<tag …>` constructs before any other parser sees them (`idioms.md`). The order is stated once, `enscribeParser()` in `packages/enscribe/src/parser/index.js`, and every parser Enscribe assembles uses it.
+
 ## Grammar (EBNF)
 
 ```ebnf

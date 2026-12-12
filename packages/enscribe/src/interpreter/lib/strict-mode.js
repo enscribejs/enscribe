@@ -31,7 +31,7 @@
 
 import { unified } from 'unified';
 import remarkParse from 'remark-parse';
-import remarkEnscribe from '../../parser/index.js';
+import { enscribeParser } from '../../parser/index.js';
 import { isEnscribeTag } from '../../core/tag.js';
 import { ENSCRIBE_STRICT_MODE, ENSCRIBE_STRICT_ASSEMBLED } from '../../core/file-data-keys.js';
 import { hasMasterSrcEntries } from '../../master-document/assemble.js';
@@ -86,7 +86,7 @@ export function disableMarkdownIdioms() {
  */
 export function buildStrictOffProcessor(mode) {
   const sigils = mode !== 'canonical'; // canonical also removes the sigil register
-  return unified().use(remarkParse).use(remarkEnscribe, { sigils }).use(disableMarkdownIdioms);
+  return unified().use(remarkParse).use(enscribeParser({ markdown: false, sigils })).use(disableMarkdownIdioms);
 }
 
 /**

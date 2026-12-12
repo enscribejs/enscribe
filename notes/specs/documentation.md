@@ -145,6 +145,11 @@ code, headerless tables, stale content — cannot recur:
     `core/ref-prefixes.js` (#559). A spec points to the page or the module instead of copying
     the list, and the freshness guard holds the page.
 
+11. **A note keeps its code spans.** The generator escapes `<`, `>` and `&` in a note's prose,
+    where an entity reads as its character, and leaves a code span as written, since a code
+    span shows its text as typed. The freshness guard fails on an entity inside a code span of
+    a generated page (#557).
+
 ---
 
 ## Prerequisite: the spec must be reconciled with the code first

@@ -58,7 +58,12 @@ states them in a table of its own, which names this one with `extends: pandoc`.
 
 The importer reads its rules from the table: its code states no mapping. Where a case
 depends on what a node holds or where it sits, the code decides it and names the row
-by its `id` ("How rows combine on one node", below).
+by its `id` ("How rows combine on one node", below). It builds the node shapes the
+parser builds, before the gate (inline code as a Markdown code span, not the gate's
+`inline-code` tag): the render pipeline takes those as its input. With `--emd`, both
+import commands then run the gate's steps over the tree and write it with the
+serializer, in one place (`writeImported`); the read-back law holds the two paths
+together (`notes/specs/lift-lower-round-trip.md`, "Imported trees").
 
 ## Import loss accounting (#412 — placeholders + the complete account)
 

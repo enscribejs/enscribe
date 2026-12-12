@@ -101,8 +101,8 @@ const MESSAGE_LINE = /^\[([A-Z]+)\] (.*)$/;
  * A message is `{ level, text, count }`: the same message said again is one message with a count, in
  * the order of its first appearance, because a looping input can repeat one warning without end. A run
  * that ended at a limit was killed mid-write, so a last line with no line ending is cut; it is dropped.
- * (Open edge: nothing bounds the number of *different* messages. No input is known that floods with
- * differing texts.)
+ * (Open edge: nothing but the limits and the cap on captured output bounds the number of *different*
+ * messages; an include whose file name grows each turn makes Pandoc warn with a new text every time.)
  */
 function readStderr(stderr, end) {
   const text = String(stderr ?? '');
@@ -219,7 +219,8 @@ const CUSTOM_READER = /^(.+\.lua)((?:[+-][A-Za-z0-9_]+)*)$/;
 /**
  * The reader as the caller meant it. Pandoc runs in the input's folder, so a custom reader's relative
  * path that is found from the caller's folder is given to Pandoc whole; one not found there is passed
- * as given, so that Pandoc's own lookup in its data folder still applies.
+ * as given, so that Pandoc's own lookup still applies (from its working folder, the input's, then in
+ * its data folder).
  */
 function readerFromCaller(fromFormat) {
   const m = CUSTOM_READER.exec(fromFormat);

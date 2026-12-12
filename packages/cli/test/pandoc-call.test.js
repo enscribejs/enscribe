@@ -190,7 +190,8 @@ export function run_tests() {
     assert.ok(!isAbsolute(reader) && !existsSync(join(dirname(input), reader)), `the reader's path means nothing from the input's folder: ${reader}`);
     const r = invoke(['import', input, '--emd', '--from', reader]);
     assert.equal(r.code, 0, `exits 0; stderr:\n${r.err}`);
-    assert.ok(r.out.includes('first line') && r.out.includes('second line'), `the reader read the input:\n${r.out}`);
+    // Pandoc's Markdown reader would make the two lines one paragraph; this reader makes each its own.
+    assert.match(r.out, /first line\n\nsecond line/, `the custom reader read the input, two paragraphs:\n${r.out}`);
   });
 
   check('Pandoc\'s warning is in the run\'s report and its summary', true, () => {

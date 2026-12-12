@@ -216,18 +216,23 @@ gives is read from the caller's folder; a path inside the document is read from 
 input's folder.** The caller gives two: the input's own path, and a custom reader's
 (by Pandoc's rule, a reader whose name, before any `+ext` / `-ext`, ends in `.lua`).
 A custom reader found from the caller's folder is given to Pandoc whole; one not found
-there is passed as given, so Pandoc's own lookup in its data folder still applies.
+there is passed as given, so Pandoc's own lookup still applies: from its working folder,
+which is the input's, then in its data folder. In that case alone a reader beside the
+input is found too.
 
 **What Pandoc says.** Pandoc's warnings are read from its stderr and go through the
 diagnostics seam on the run's file, in Pandoc's words (`pandoc-import:pandoc-warning`,
 with no position: Pandoc's text holds it, and it may name an included file). They are
 printed with the run's other messages and, when the run completes, counted in the
 end-of-run summary. Nothing Pandoc says goes straight to the terminal. The same message
-said again is one message with a count, in the order of its first appearance (`… (N
-times)`), and the summary counts it once: a looping input can repeat one warning without
-end. When a limit stopped Pandoc mid-write, a last line with no line ending is cut, and
-is dropped. Open edge: nothing bounds the number of *different* messages, since no input
-is known that floods with differing texts.
+said again is one message with a count (`… (N times)`), and the summary counts it once:
+a looping input can repeat one warning without end. The run's file keeps the messages in
+the order of their first appearance; the terminal's reporter sorts messages that have no
+position by their text. When a limit stopped Pandoc mid-write, a last line with no line
+ending is cut, and is dropped. Open edge: nothing but the limits and the cap on captured
+output bounds the number of *different* messages, and an input that makes Pandoc warn
+with a different text on every turn (an include whose file name grows each turn) floods
+the report.
 
 **The two failures an author meets** are each one line, printed after the warnings
 Pandoc gave before it stopped:

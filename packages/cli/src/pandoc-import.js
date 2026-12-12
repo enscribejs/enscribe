@@ -510,7 +510,7 @@ function takesTests(element, row) {
   const declared = VOCABULARY[element]?.enscribe_attributes ?? {};
   const has = (name) => name === 'id' || ['kwargs', 'booleans'].some((k) => declared[k]?.[name] !== undefined)
     || (declared.positional ?? []).some((p) => p.name === name);
-  return to.attrs.every((a) => has(a.name)) && (to.classes.length === 0 || declared.classes !== undefined);
+  return to.attrs.every((a) => has(a.name));
 }
 
 /**
@@ -540,8 +540,13 @@ export function loadPandocRows(rows, cases, kinds) {
         const [a, b] = [list[i], list[j]];
         if (excludeEachOther(a.selectors.from, b.selectors.from)) continue;
         if (deciding.get(a.id) && deciding.get(b.id)) {
-          if (rankOf(a) === rankOf(b) && decision(a) !== decision(b)) {
-            throw new Error(`the table of Pandoc's tree: the rows ${a.id} and ${b.id} tie: one rank, and they decide ${decision(a)} and ${decision(b)}`);
+          // They decide differently: another element, value, `text` or nothing, or another disposition.
+          // Two rows of one rank, or two rows with cases (a case cannot be shown to exclude another),
+          // must then have selectors that exclude each other: else the order of the rows would decide.
+          const differ = decision(a) !== decision(b) || a.disposition !== b.disposition;
+          const cased = a.variant !== undefined && b.variant !== undefined;
+          if (differ && (rankOf(a) === rankOf(b) || cased)) {
+            throw new Error(`the table of Pandoc's tree: the rows ${a.id} and ${b.id} tie: ${cased ? 'both have a case' : 'one rank'}, and they decide ${decision(a)} (${a.disposition}) and ${decision(b)} (${b.disposition})`);
           }
         } else if (!deciding.get(a.id) && !deciding.get(b.id)) {
           for (const x of a.selectors.to.attrs) {
@@ -615,6 +620,9 @@ const onlyDisplays = (inlines) => (inlines ?? []).some(isDisplay)
 /** A node alone in its paragraph or tight block, with only display equations beside it. */
 const alone = (at) => at.wrappers === 0 && onlyDisplays(at.paragraph);
 
+/** The classes Pandoc gives an autolink of its own (`<https://…>`, `<name@host>`). */
+const AUTOLINK_CLASSES = ['uri', 'email'];
+
 const CASES = {
   'code-block-attributes': (n) => classesOf(n).length > 1 || kvs(n).length > 0,
   'raw-block-comment': (n) => onlyComment(n.c[0], n.c[1]),
@@ -630,7 +638,7 @@ const CASES = {
   'code-attributes': (n) => classesOf(n).length > 1 || kvs(n).length > 0,
   'math-display-alone': (n, at) => alone(at),
   'math-display-wrapped': (n, at) => at.wrappers > 0,
-  'link-attributes': (n) => classesOf(n).some((c) => c !== 'uri') || kvs(n).length > 0,
+  'link-attributes': (n) => classesOf(n).some((c) => !AUTOLINK_CLASSES.includes(c)) || kvs(n).length > 0,
   'link-image': (n) => holdsImage(n.c[1]),
   'raw-inline-comment': (n) => onlyComment(n.c[0], n.c[1]),
   'raw-inline-math-tex': (n, at) => mathEnvironment(n.c[0], n.c[1]) !== null && !alone(at),
@@ -798,9 +806,22 @@ function placed(element, attrs) {
   return opts;
 }
 
+/**
+ * A paragraph's inlines as its nodes stand in it once mapped: a node that takes a row to `text` (a span,
+ * small capitals) gives its content in its place. "Alone in a paragraph" is read on this list.
+ */
+function standingInlines(inlines, at) {
+  return (inlines ?? []).flatMap((x) => {
+    if (!KINDS_BY_ROWS.has(x.t)) return [x];
+    const taken = PANDOC_ROWS.take(x, at);
+    return taken.deciding.to === 'text' ? standingInlines(inlinesOf(x), at) : [x];
+  });
+}
+
 /** The rows that take in the paragraph their node stands alone in: the node stands in its place. */
 const TAKES_IN_PARAGRAPH = new Set(['math-display-alone', 'raw-inline-math-tex-alone', 'raw-inline-math-latex-alone', 'image-alone']);
 const STANDS_ALONE = Symbol('stands alone in its paragraph');
+const TAKEN_IN = Symbol('a paragraph taken in by the node standing alone in it');
 
 /**
  * Builders by the element a deciding row names. Each is given the node, where it stands, the rows it
@@ -809,11 +830,16 @@ const STANDS_ALONE = Symbol('stands alone in its paragraph');
 const BUILDERS = {
   // A paragraph: built from the node's inlines (a line block's lines, a heading's title). When every
   // node it holds stands alone in it by its row, it is taken in, and they stand in its place.
-  p(n, at) {
+  // It holds an id as the `<p>` tag, which a Markdown paragraph cannot (a heading inside a quotation
+  // keeps its id). A paragraph that would hold nothing is not made: the parser makes none.
+  p(n, at, taken, attrs) {
     const inlines = inlinesOf(n);
-    const children = mapInlines(inlines, { container: at.container, wrappers: 0, paragraph: n.t === 'Para' || n.t === 'Plain' ? inlines : null });
+    const inner = { container: at.container, wrappers: 0, paragraph: n.t === 'Para' || n.t === 'Plain' ? standingInlines(inlines, at) : null };
+    const children = mapInlines(inlines, inner);
     const shown = children.filter((c) => !(c.type === 'text' && /^\s*$/.test(c.value)));
-    if (shown.length > 0 && shown.every((c) => c[STANDS_ALONE])) return shown.map(({ [STANDS_ALONE]: _, ...c }) => c);
+    if (shown.length > 0 && shown.every((c) => c[STANDS_ALONE])) return Object.assign(shown.map(({ [STANDS_ALONE]: _, ...c }) => c), { [TAKEN_IN]: true });
+    if (shown.length === 0) return null;
+    if (attrs.id) return makeTag('p', children, placed('p', attrs));
     return { type: 'paragraph', children };
   },
   blockquote: (n) => ({ type: 'blockquote', children: mapBlocks(blocksOf(n), { ...FLOW, container: 'quote' }) }),
@@ -888,9 +914,12 @@ function replaceInlines(x, inlines) {
   }
 }
 
-/** The section-like elements: a heading's title, in a paragraph, as today's tree holds it. */
+/** The section-like elements: built from a heading's title, its inlines held as the parser's short form holds them. */
 for (const name of SECTION_TAGNAMES) {
-  BUILDERS[name] = (n, at, taken, attrs) => makeTag(name, [{ type: 'paragraph', children: mapInlines(inlinesOf(n), { ...FLOW, container: at.container }) }], placed(name, attrs));
+  BUILDERS[name] = (n, at, taken, attrs) => ({
+    ...makeTag(name, mapInlines(inlinesOf(n), { ...FLOW, container: at.container }), placed(name, attrs)),
+    paragraphUnwrapped: true,
+  });
 }
 
 /** Any other element of the vocabulary: a tag holding the node's content, mapped by its own rows. */
@@ -906,7 +935,13 @@ function buildTag(name, n, at, attrs) {
 /** A node mapped by the rows it takes: a node, a list of nodes, or nothing. */
 function byRows(n, at) {
   const taken = PANDOC_ROWS.take(n, at);
-  _onTaken?.(n, taken);
+  const built = buildByRows(n, at, taken);
+  // A paragraph a node standing alone in it takes in takes no row of its own.
+  if (!built?.[TAKEN_IN]) _onTaken?.(n, taken);
+  return built;
+}
+
+function buildByRows(n, at, taken) {
   for (const row of [taken.deciding, ...taken.adding]) reportRow(row);
   const row = taken.deciding;
   if (row.disposition === 'none') {
@@ -916,8 +951,9 @@ function byRows(n, at) {
     return makeImportError(what, row.message);
   }
   if (row.to === 'text') {
+    // Its content stands in its place: no element is made, so the node wraps nothing.
     const holdsBlocks = (PANDOC_CONTENT[n.t]?.(n.c) ?? []).some(([family]) => family === BLOCKS);
-    return holdsBlocks ? mapBlocks(blocksOf(n), at) : mapInlines(inlinesOf(n), { ...at, wrappers: at.wrappers + 1 });
+    return holdsBlocks ? mapBlocks(blocksOf(n), at) : mapInlines(inlinesOf(n), at);
   }
   const element = row.selectors.to.name;
   const attrs = attributesFor(n, taken, element);

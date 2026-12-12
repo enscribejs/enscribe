@@ -11419,7 +11419,7 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "math-display-alone",
           "from": "Math[type=DisplayMath]",
-          "variant": "alone in a paragraph or a tight block",
+          "variant": "alone in a paragraph or a tight block, or beside other display equations only",
           "example": "$$a = b$$",
           "disposition": "maps",
           "to": "display-math",
@@ -11447,11 +11447,11 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "math-display-wrapped",
           "from": "Math[type=DisplayMath]",
-          "variant": "inside emphasis, a span or another inline wrapper",
+          "variant": "inside emphasis, a link or another element that wraps it in the line (a span, which is not kept, wraps nothing)",
           "example": "*The probe $$a = b$$ holds.*",
           "disposition": "maps",
           "to": "display-math",
-          "note": "The wrapper is split round the equation. Written inside one, the equation does not read back as the paragraph it stood in.",
+          "note": "The equation stays inside the wrapper, in the line, as display math.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -11862,7 +11862,7 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "raw-inline-math-tex",
           "from": "RawInline[format=tex]",
-          "variant": "holding one LaTeX math environment, with other content in its paragraph",
+          "variant": "holding one LaTeX math environment, not alone in a paragraph or a tight block",
           "example": "Text \\begin{align}q &= r\\end{align} more.",
           "disposition": "maps",
           "to": "display-math[environment]",
@@ -11894,7 +11894,7 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "raw-inline-math-tex-alone",
           "from": "RawInline[format=tex]",
-          "variant": "holding one LaTeX math environment, alone in a paragraph or a tight block",
+          "variant": "holding one LaTeX math environment, alone in a paragraph or a tight block, or beside other display equations only",
           "example": "\\begin{align}\nq &= r\n\\end{align}",
           "disposition": "maps",
           "to": "display-math[environment]",
@@ -11927,7 +11927,7 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "raw-inline-math-latex",
           "from": "RawInline[format=latex]",
-          "variant": "holding one LaTeX math environment, with other content in its paragraph",
+          "variant": "holding one LaTeX math environment, not alone in a paragraph or a tight block",
           "example": "Text `\\begin{gather}q = r\\end{gather}`{=latex} more.",
           "disposition": "maps",
           "to": "display-math[environment]",
@@ -11959,7 +11959,7 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "raw-inline-math-latex-alone",
           "from": "RawInline[format=latex]",
-          "variant": "holding one LaTeX math environment, alone in a paragraph or a tight block",
+          "variant": "holding one LaTeX math environment, alone in a paragraph or a tight block, or beside other display equations only",
           "example": "`\\begin{gather}q = r\\end{gather}`{=latex}",
           "disposition": "maps",
           "to": "display-math[environment]",

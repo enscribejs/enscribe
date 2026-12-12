@@ -557,8 +557,8 @@ Where several targets are reasonable, the table names a choice. Each is shown he
 | `Code` | with more than one class, or key-value attributes | `inline-code` | degrades | Inline code's classes after its language, and its key-value attributes, are not kept. (a limit of Enscribe) | each time |
 | `Math` |  | `inline-math` | maps |  |  |
 | `Math[type=DisplayMath]` |  | `display-math` | maps |  |  |
-| `Math[type=DisplayMath]` | alone in a paragraph or a tight block | `display-math` | maps |  |  |
-| `Math[type=DisplayMath]` | inside emphasis, a span or another inline wrapper | `display-math` | maps |  |  |
+| `Math[type=DisplayMath]` | alone in a paragraph or a tight block, or beside other display equations only | `display-math` | maps |  |  |
+| `Math[type=DisplayMath]` | inside emphasis, a link or another element that wraps it in the line (a span, which is not kept, wraps nothing) | `display-math` | maps |  |  |
 | `Link` |  | `a[href][title]` | maps |  |  |
 | `Link.uri` |  | `a` | maps |  |  |
 | `Link` | with classes (an autolink's own excepted) or key-value attributes | `a` | degrades | A link's classes and key-value attributes are not kept. (a limit of Enscribe) | each time |
@@ -575,10 +575,10 @@ Where several targets are reasonable, the table names a choice. Each is shown he
 | `Span` |  | its words only | degrades | An inline span is not kept, nor its id, classes and attributes; its words are. (a limit of Enscribe) | each time |
 | `RawInline` |  | — | does not translate | Raw content written for one output format is not imported; a marker stands in its place. (a limit of Enscribe) | where it stood |
 | `RawInline[format=html]` | holding only an HTML comment | `comment` | maps |  |  |
-| `RawInline[format=tex]` | holding one LaTeX math environment, with other content in its paragraph | `display-math[environment]` | maps |  |  |
-| `RawInline[format=tex]` | holding one LaTeX math environment, alone in a paragraph or a tight block | `display-math[environment]` | maps |  |  |
-| `RawInline[format=latex]` | holding one LaTeX math environment, with other content in its paragraph | `display-math[environment]` | maps |  |  |
-| `RawInline[format=latex]` | holding one LaTeX math environment, alone in a paragraph or a tight block | `display-math[environment]` | maps |  |  |
+| `RawInline[format=tex]` | holding one LaTeX math environment, not alone in a paragraph or a tight block | `display-math[environment]` | maps |  |  |
+| `RawInline[format=tex]` | holding one LaTeX math environment, alone in a paragraph or a tight block, or beside other display equations only | `display-math[environment]` | maps |  |  |
+| `RawInline[format=latex]` | holding one LaTeX math environment, not alone in a paragraph or a tight block | `display-math[environment]` | maps |  |  |
+| `RawInline[format=latex]` | holding one LaTeX math environment, alone in a paragraph or a tight block, or beside other display equations only | `display-math[environment]` | maps |  |  |
 | `LineBreak` |  | — | does not translate | A hard line break is not kept; the two lines join with a space. (a limit of Enscribe) | once per run, in one line |
 
 <sub-sub-section | Any other kind of node>

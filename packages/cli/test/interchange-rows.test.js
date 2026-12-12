@@ -963,6 +963,14 @@ function checkImporterLoad() {
   const header2 = row('header-2');
   refuses('a tie between two deciding rows', [...rows, { ...header2, id: 'header-2-false', to: 'sub-sub-section',
     selectors: { ...header2.selectors, to: { name: 'sub-sub-section', classes: [], attrs: [] } } }], PANDOC_CASES, ['header-2', 'header-2-false']);
+  // Two rows with cases, of different ranks, deciding differently: a case cannot be shown to exclude another.
+  const nested = row('header-nested');
+  refuses('two rows with cases that decide differently', [...rows, { ...nested, id: 'header-probe-false', from: 'Header.probe', to: 'hr',
+    selectors: { from: { name: 'Header', classes: ['probe'], attrs: [] }, to: { name: 'hr', classes: [], attrs: [] } } }],
+  { ...PANDOC_CASES, 'header-probe-false': () => true }, ['header-nested', 'header-probe-false']);
+  // Two rows of one rank deciding one element with different dispositions: the order would decide whether a loss is reported.
+  refuses('two rows of one rank with different dispositions', [...rows, { ...nested, id: 'header-nested-false', disposition: 'maps', message: undefined }],
+    { ...PANDOC_CASES, 'header-nested-false': () => true }, ['header-nested', 'header-nested-false']);
   // Two adding rows setting one attribute to different values.
   const unnumbered = row('header-unnumbered');
   refuses('two adding rows that set one attribute differently', [...rows, { ...unnumbered, id: 'header-numbered-false', from: 'Header.numbered',
@@ -974,7 +982,7 @@ function checkImporterLoad() {
   refuses('a case that names no row', rows, { ...PANDOC_CASES, 'header-sideways': () => true }, ['header-sideways']);
   // Selectors that exclude each other do not tie: the real table's header-2 and header-3 load.
   loadPandocRows(rows, PANDOC_CASES, kinds);
-  console.log('PASS: the importer refuses a table of Pandoc\'s tree with a tie, a missing case or a stray case, naming the rows');
+  console.log('PASS: the importer refuses a table of Pandoc\'s tree with a tie (of one rank, between cases, or of dispositions), a missing case or a stray case, naming the rows');
 }
 
 /**
@@ -1003,7 +1011,9 @@ function checkCombination() {
   assert.deepEqual(quoted.taken, [['header-nested', 'header-attributes', 'header-unnumbered']],
     'interchange rows: inside a block quote, header-nested decides');
   const p = quoted.tree.children[0].children[0];
-  assert.ok(p.type === 'paragraph' && p.booleans === undefined, `interchange rows: a heading inside a block quote is a paragraph, with no numbered: ${JSON.stringify(p).slice(0, 200)}`);
+  // It keeps its id, so it is the `<p>` tag, a paragraph that can hold one; it takes no `numbered`.
+  assert.ok(p.type === 'enscribeTag' && p.tagname === 'p' && p.id === 'methods' && p.booleans?.numbered === undefined,
+    `interchange rows: a heading inside a block quote is a paragraph keeping its id, with no numbered: ${JSON.stringify(p).slice(0, 200)}`);
   assert.deepEqual(quoted.reports, [message('header-nested'), message('header-attributes')].sort((a, b) => quoted.reports.indexOf(a) - quoted.reports.indexOf(b)),
     'interchange rows: a heading inside a block quote reports header-nested and header-attributes, once each');
   console.log('PASS: how rows combine, run: the worked example takes three of the four rows it meets; inside a quotation, a paragraph');

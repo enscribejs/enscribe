@@ -322,25 +322,33 @@ holds no case that names no row. From the rows a node meets, it *takes* some:
   nothing. So a level-2 heading that becomes a `<sub-section>` takes `numbered=false`,
   since the vocabulary gives `sub-section` the flag; a heading that becomes a paragraph
   takes none, since `p` has no such attribute. A node's id is the id of the element it
-  becomes, when that element is a tag, whatever row decides.
+  becomes, whatever row decides, when the vocabulary gives that element an id: a
+  paragraph that keeps one is the `<p>` tag. The id of a node that becomes `text` is
+  lost, and its row says so.
 - **Every `degrades` and `none` row the node takes is reported**, by its `report`.
-- **A tie fails when the converter loads the table.** Two deciding rows of one kind
-  with the same rank that decide differently, or two adding rows that set one
-  attribute to different values, are refused, naming both rows, unless their `from`
-  selectors exclude each other: both test one attribute with `=` for different values
-  (`Header[level=2]`, `Header[level=3]`). A case cannot be shown to exclude another, so
-  two variants of one kind that decide differently must have `from` selectors that
-  exclude each other. Classes never exclude each other: a node can carry both.
+- **A tie fails when the converter loads the table.** Two deciding rows decide
+  differently when they decide another element, another value, `text` or nothing, or
+  give another disposition. Two deciding rows of one kind with the same rank that decide
+  differently, or two adding rows that set one attribute to different values, are
+  refused, naming both rows, unless their `from` selectors exclude each other: both test
+  one attribute with `=` for different values (`Header[level=2]`, `Header[level=3]`). A
+  case cannot be shown to exclude another, so two variants of one kind that decide
+  differently must have `from` selectors that exclude each other, whatever their ranks.
+  Classes never exclude each other: a node can carry both. So which row a node takes
+  never depends on the order of the rows.
 - **What a row takes in.** The element a row decides is built from some of what its
   node holds, and holds the rest as its children. What it is built from takes no row of
   its own, and what it loses there is the row's: a figure's image and caption, a
   table's cells, a citation's items, the content of a `none` row's node, an image a
   link holds when the link takes `link-image`. What it holds as children (a paragraph's
-  inlines, a section's title, a list item's blocks) takes rows of its own. A row whose
-  case is that its node stands alone in a paragraph or a tight block (`math-display-alone`,
-  `image-alone`) takes in that paragraph, which takes no row, and the node stands in its
-  place. Which parts of a kind a builder takes in is stated once, beside the builder,
-  in the converter.
+  inlines, a section's title, a list item's blocks) takes rows of its own. A node that
+  takes a row to `text` makes no element: its content stands in its place, and it wraps
+  nothing. A row whose case is that its node stands alone in a paragraph or a tight block
+  (`math-display-alone`, `image-alone`) takes in that paragraph, which takes no row, and
+  the node stands in its place; "alone" is read on the paragraph as its nodes stand once
+  mapped, so a span round the node does not count. A paragraph that would hold nothing
+  is not made, as the parser makes none. Which parts of a kind a builder takes in is
+  stated once, beside the builder, in the converter.
 
 So the order is computed from the rows alone. A level-2 heading written
 `## Methods {.unnumbered key="value"}` meets four rows of the table of Pandoc's tree:

@@ -119,6 +119,4 @@
       <p>The energy equation is <xref ref-type="disp-formula" rid="eqn:energy">equation 1</xref>. The chart is <xref ref-type="fig" rid="fig:chart">figure 1</xref>, and the unnumbered sketch is <xref ref-type="fig" rid="fig:sketch">sketch</xref>. The data are in <xref ref-type="table" rid="tab:data">table 1</xref>. The main result is <xref ref-type="statement" rid="thm:main">theorem 1</xref>, and the key point is in <xref rid="box:key">box 1</xref>.</p>
     </sec>
   </body>
-  <back>
-  </back>
 </article>

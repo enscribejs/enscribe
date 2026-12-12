@@ -379,9 +379,16 @@ root
   article          (always present)
     article-front  (optional; contains <meta>)
     article-body   (optional; contains all body content)
-    article-back   (optional; contains <config>, <bibliography>, <note-list>)
+    article-back   (optional; contains <bibliography>, <note-list>)
   data             (root sibling; outside <article>)
+  config           (root sibling; outside <article>; renders nothing, #578)
 ```
+
+A root-level `<config>` is in no region: config discovery has read it, it renders
+nothing, and both sorters set it beside the document element (`interpreter.md`
+§3.3, "Region classification"). `enscribeBookStructuring` does the same for a
+book or a book-part document, so a `<config>` written inside a chapter does not
+end the chapter.
 
 **Title.** The article title is promoted from the `<title>` inside `<meta>` to
 `<article-title>`. A markdown heading is a *section*, never the title (see

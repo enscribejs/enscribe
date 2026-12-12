@@ -1440,8 +1440,7 @@ ${dateXml}
 // ─── #506 / #510: an untitled book part exports DTD-valid BITS ────────────
 // Every book part has a title element (the title rule, notes/specs/interpreter.md §3.4): an untitled
 // numbered chapter exports its <label> and an empty <title>, and an empty chapter exports an empty
-// <body> (both valid in BITS 2.0). The book carries an appendix because a book whose only back matter
-// is a <config> exports an empty <book-back>, which the DTD rejects — #578, not this check's subject.
+// <body> (both valid in BITS 2.0). Its only back matter is a <config>, which is in no region (#578).
 {
   const src = [
     '<meta type=book title="Probe Book" />', '',
@@ -1449,7 +1448,6 @@ ${dateXml}
     '<chapter #ch:a />', '', 'Opening words.', '',
     '<part #part:p />', '',
     '<chapter #ch:b />', '',
-    '<appendix #app:a | Notes>', '', 'At the back.', '',
   ].join('\n');
   const proc = buildEnscribePipeline({ assetsDir: FIXTURES_DIR });
   const jats = enscribeToJats(proc.runSync(proc.parse(src)));

@@ -2986,12 +2986,6 @@
                   ]
                 }
               ]
-            },
-            {
-              "type": "element",
-              "tagName": "config",
-              "properties": {},
-              "children": []
             }
           ]
         }

@@ -99,7 +99,7 @@ shorthand_examples:
 
       <fig src="left.png" | A panel.>
       >
-    ehtml: '<figure class="frameable-border"><figure><img alt="A panel." src="left.png"><figcaption><p>A panel.</p></figcaption></figure><config></config><figcaption><minipage-label>Minipage 1.</minipage-label></figcaption></figure>'
+    ehtml: '<figure class="frameable-border"><figure><img alt="A panel." src="left.png"><figcaption><p>A panel.</p></figcaption></figure><figcaption><minipage-label>Minipage 1.</minipage-label></figcaption></figure>'
     notes: |
       A minipage numbers its contents by its own numbering settings. The
       document's numbering settings (`number-figures`, `number-equations`, …) do

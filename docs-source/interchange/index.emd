@@ -235,6 +235,7 @@ A construct is named the way the tables name it: an element, then a test of its 
 | `abstract[type=structured]` |  | `abstract` | degrades; **not working yet (#496)** | A structured `<abstract>` outside `<meta>` is written in `<article-meta>`: JATS has no abstract in the body. (a limit of JATS) | `abstract` (degrades); **not working yet (#496)** |
 | `meta` |  | `article-meta` | maps |  | `meta` (maps) |
 | `config` |  | — | does not translate | `<config>` is not written. Its settings act on the output (a numbered section gets a `<label>`), and are not kept. | nothing (does not translate) |
+| `config` | in a book with no other back matter | — | does not translate | `<config>` is not written. Its settings act on the output (a numbered chapter gets a `<label>`), and are not kept. | nothing (does not translate) |
 | `book-title` |  | `book-title` | maps |  | `book-title` (maps); **not working yet (#580)** |
 | `book-subtitle` |  | `subtitle` | maps |  | `book-subtitle` (maps); **not working yet (#580)** |
 | `book-part-title` |  | `title` | maps |  | `book-part-title` (maps); **not working yet (#580)** |

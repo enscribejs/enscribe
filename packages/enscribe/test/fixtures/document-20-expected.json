@@ -889,12 +889,6 @@
                       }
                     },
                     {
-                      "type": "element",
-                      "tagName": "config",
-                      "properties": {},
-                      "children": []
-                    },
-                    {
                       "type": "text",
                       "value": " block with a deliberate misuse — a ",
                       "position": {
@@ -931,12 +925,6 @@
                           "offset": 1039
                         }
                       }
-                    },
-                    {
-                      "type": "element",
-                      "tagName": "config",
-                      "properties": {},
-                      "children": []
                     },
                     {
                       "type": "text",
@@ -991,19 +979,6 @@
                   }
                 }
               ]
-            }
-          ]
-        },
-        {
-          "type": "element",
-          "tagName": "article-back",
-          "properties": {},
-          "children": [
-            {
-              "type": "element",
-              "tagName": "config",
-              "properties": {},
-              "children": []
             }
           ]
         }

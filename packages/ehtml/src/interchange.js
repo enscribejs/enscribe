@@ -1965,6 +1965,24 @@ export const INTERCHANGE = deepFreeze({
           },
         },
         {
+          "id": "config-book",
+          "from": "config",
+          "variant": "in a book with no other back matter",
+          "frame": "book",
+          "example": "<config number-sections />\n\n<chapter | Origins>\n\nText of the chapter.",
+          "disposition": "none",
+          "message": "`<config>` is not written. Its settings act on the output (a numbered chapter gets a `<label>`), and are not kept.",
+          "round-trip": "none",
+          "note": "A settings block is in no region (#578): the book has no `<book-back>` for it.",
+          "selectors": {
+            "from": {
+              "name": "config",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
           "id": "article",
           "from": "article",
           "example": "Alpha bravo.",

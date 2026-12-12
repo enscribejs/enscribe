@@ -19,6 +19,8 @@
 import { phrasing } from 'mdast-util-phrasing';
 import { discover } from '../../core/walkers/discover.js';
 import { allowedKinds, CHECKED_TAGNAMES, tagKind } from '../lib/content-model.js';
+import { SECTION_TITLE_MAP } from '../lib/section-kinds.js';
+import { extractPlainText } from '../lib/ast-helpers.js';
 
 /** The warning's origin, `<source>:<ruleId>`; the mark carries it as `warnedAs` (#512). */
 export const CONTENT_MODEL_RULE = 'content-model:not-allowed';
@@ -73,35 +75,78 @@ function describe(things) {
 }
 
 /**
+ * A section held where sections may not stand, as an ordinary line (#590): a paragraph of its
+ * title's words, keeping the id the author gave it (so a link still lands; it is no numbered
+ * target). A section that section nesting already filled (its title element, then the blocks it
+ * absorbed) gives those blocks back, after the line.
+ */
+function sectionAsLine(section) {
+  const own = Array.isArray(section.content) ? section.content : [];
+  const head = own[0];
+  const nested = head?.type === 'enscribeTag' && head.tagname === SECTION_TITLE_MAP.get(section.tagname);
+  const titleNodes = nested ? (Array.isArray(head.content) ? head.content : []) : own;
+  const words = titleNodes.flatMap((n) => (n?.type === 'paragraph' ? (n.children ?? []) : [n]));
+  const line = { type: 'paragraph', children: words };
+  if (section.position) line.position = section.position;
+  if (section.id) line.data = { hProperties: { id: section.id } };
+  return { line, givenBack: nested ? own.slice(1) : [], text: extractPlainText(words) };
+}
+
+const quoted = (texts) => {
+  const q = texts.map((t) => `"${t}"`);
+  return q.length === 1 ? q[0] : `${q.slice(0, -1).join(', ')} and ${q.at(-1)}`;
+};
+
+/**
  * The one wording of a flag: what the page mark says and what the warning says, made together.
  * `spansLines` names a missing `>` only when the tag ran across lines: a forgotten `>` is the only
- * way a tag that holds words comes to hold blocks across lines.
+ * way a tag that holds words comes to hold blocks across lines. `lines` are the words of the
+ * headings shown as lines.
  */
-function wording(holder, things, allowed) {
+function wording(holder, things, allowed, lines) {
   const name = `<${holder.tagname}>`;
   const what = describe(things);
+  const linesSentence = lines.length === 0 ? ''
+    : ` ${quoted(lines)} ${lines.length === 1 ? 'is shown as an ordinary line' : 'are shown as ordinary lines'}`;
   if (!allowed.has('block')) {
     const pos = holder.position;
     const spansLines = !!pos && pos.end.line > pos.start.line;
+    const said = `${name} holds ${what}, but it holds only words within one paragraph.`;
+    const shown = linesSentence ? `${linesSentence}.` : '';
     return spansLines
       ? {
           page: `holds ${what}: a closing > may be missing`,
-          stream: `${name} holds ${what}, but it holds only words within one paragraph. ` +
-            'A closing > is probably missing: the tag ran on to the next >, where this range ends.',
+          stream: `${said} A closing > is probably missing: the tag ran on to the next >, where this range ends.${shown}`,
         }
-      : {
-          page: `holds ${what}, which it may not hold`,
-          stream: `${name} holds ${what}, but it holds only words within one paragraph.`,
-        };
+      : { page: `holds ${what}, which it may not hold`, stream: `${said}${shown}` };
   }
-  return { page: `may not hold ${what}`, stream: `${name} may not hold ${what}.` };
+  const one = things.length === 1;
+  return {
+    page: `may not hold ${what}; ${one ? 'it is shown as a line' : 'they are shown as lines'}`,
+    stream: `${name} may not hold ${what}.${linesSentence}, with no number and no entry in the contents.`,
+  };
 }
 
-/** Mark one tag that holds what it may not: the page mark, at the first such thing, and the warning. */
+/**
+ * Mark one tag that holds what it may not. Where it may not hold a section, each section it holds
+ * becomes an ordinary line first; then the page mark goes at the first thing it may not hold (inside
+ * it when that is a paragraph or a line, before it otherwise), and the warning goes on the stream.
+ */
 function flag({ holder, things, allowed }, file) {
-  const { page, stream } = wording(holder, things, allowed);
+  const lines = [];
+  let first = things[0];
+  if (!allowed.has('section')) {
+    const content = holder.content;
+    for (let i = 0; i < content.length; i++) {
+      if (kindOf(content[i]) !== 'section') continue;
+      const { line, givenBack, text } = sectionAsLine(content[i]);
+      if (content[i] === first) first = line;
+      lines.push(text);
+      content.splice(i, 1, line, ...givenBack);   // a deeper section given back is met next, in turn
+    }
+  }
+  const { page, stream } = wording(holder, things, allowed, lines);
   const mark = { type: 'enscribeTagError', source: `<${holder.tagname}>`, error: page, warnedAs: CONTENT_MODEL_RULE };
-  const first = things[0];
   if (first.type === 'paragraph' && Array.isArray(first.children)) first.children.unshift(mark);
   else holder.content.splice(holder.content.indexOf(first), 0, mark);
   file?.message?.(stream, holder.position ?? undefined, CONTENT_MODEL_RULE);

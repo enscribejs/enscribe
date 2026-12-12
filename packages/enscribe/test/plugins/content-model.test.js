@@ -99,4 +99,53 @@ export function run() {
     assert.equal(onLift, 0, 'the lift path does not run the check: lift writes back what the author wrote');
     console.log('PASS: content-model — the mark is an enscribeTagError carrying warnedAs; the lift path is untouched');
   }
+  // ── B. A heading where no section may stand is shown as an ordinary line (#590) ────────────
+  {
+    const md = flagsOnce('Alpha <note | First.\n\n## Head h\n\nLast.> omega.\n', 'note holding ## Head h');
+    const tag = flagsOnce('Alpha <note | First.\n\n<sub-section | Head h>\n\nLast.> omega.\n', 'note holding <sub-section>');
+    assert.equal(md.html, tag.html, 'the two spellings give the same page');
+    assert.ok(md.html.includes(`<p>${mark('note', 'may not hold a heading; it is shown as a line')}Head h</p>`), `the heading is a line of the note — ${md.html}`);
+    assert.ok(!/<sub-section/.test(md.html), 'no section is built inside the note');
+    assert.equal(md.warnings[0].reason,
+      '<note> may not hold a heading. "Head h" is shown as an ordinary line, with no number and no entry in the contents.');
+    console.log('PASS: content-model — a heading in a note is an ordinary line, the same for ## and <sub-section>');
+  }
+  {
+    const r = render('<config number-sections=true toc=true toc-location=body />\n\n# A\n\nText<note | x\n\n## H\n\ny>.\n\n## B\n\n# C\n');
+    const numbers = [...r.html.matchAll(/<section-number>([^<]*)<\/section-number>/g)].map((m) => m[1]);
+    assert.deepEqual(numbers, ['1', '1.1', '2'], `the sections around it keep their numbers — ${numbers}`);
+    const toc = (r.html.match(/<nav[\s\S]*?<\/nav>/) ?? [''])[0].replace(/<[^>]+>/g, ' ').split(/\s+/).filter(Boolean).join(' ');
+    assert.ok(toc.includes('1 A') && toc.includes('1.1 B') && toc.includes('2 C'), `the contents list the real sections — ${toc}`);
+    assert.ok(!/Untitled/.test(toc) && !/\bH\b/.test(toc), `the line has no entry in the contents — ${toc}`);
+    console.log('PASS: content-model — the line is never numbered or listed; the sections around it keep their numbers');
+  }
+  {
+    const file = buildEnscribePipeline({ embedResources: false }).processSync(
+      'Text<note | x\n\n<sub-section #sec:x | Head>\n\ny>. See <ref @sec:x>.\n');
+    const html = String(file);
+    assert.ok(/<p id="sec:x"><tag-error>[^<]*<\/tag-error>Head<\/p>/.test(html), `the line keeps the heading's id — ${html}`);
+    assert.ok(html.includes('??ref: sec:x??'), 'a <ref> to it prints the unresolved marker, never a number');
+    assert.ok(file.messages.some((m) => m.source === 'ref' && m.ruleId === 'target-not-found' && /sec:x/.test(m.reason)), 'and the reference warns');
+    assert.ok(!/section 1/.test(html), 'no section number is printed');
+    console.log('PASS: content-model — the line keeps its id; a <ref> to it prints ??ref: id?? and warns');
+  }
+  {
+    const r = flagsOnce('<blockquote>\nQuote.\n\n## H\n\nMore.\n</blockquote>\n', 'quotation holding a heading');
+    assert.ok(/<blockquote>\s*<p>Quote\.<\/p>\s*<p><tag-error>[^<]*<\/tag-error>H<\/p>\s*<p>More\.<\/p>\s*<\/blockquote>/.test(r.html),
+      `a heading nesting filled gives its blocks back after the line — ${r.html}`);
+    const i = flagsOnce('Before.\n\n<i | a\n\n# Heading\n\nmore>\n\nAfter.\n', 'italic holding a heading');
+    assert.ok(!/<section/.test(i.html) && /<p>Heading<\/p>/.test(i.html), `the heading in the italic is a line — ${i.html}`);
+    assert.ok(i.warnings[0].reason.endsWith('"Heading" is shown as an ordinary line.'), i.warnings[0].reason);
+    const two = flagsOnce('A<note | x\n\n## One\n\n## Two\n\ny> b.\n', 'note holding two headings');
+    assert.ok(two.html.includes(mark('note', 'may not hold 2 headings; they are shown as lines')), two.html);
+    assert.equal(two.warnings[0].reason,
+      '<note> may not hold 2 headings. "One" and "Two" are shown as ordinary lines, with no number and no entry in the contents.');
+    console.log('PASS: content-model — a nested heading gives its blocks back; an italic\'s heading and two headings in a note are lines');
+  }
+  {
+    const r = flagsNothing('<aside>\nBox.\n\n## In aside\n\nMore.\n</aside>\n', 'aside holding a heading');
+    assert.ok(/<sub-section-title>/.test(r.html), 'an aside may hold a heading: it stays a titled section');
+    console.log('PASS: content-model — a heading in an aside stays a section');
+  }
+
 }

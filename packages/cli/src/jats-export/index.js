@@ -145,6 +145,11 @@ function collectMarginNotes(tree) {
 // "the root").
 const ROOTS = ['book', 'article', 'book-part'];
 
+// What the run sets at the root beside the document element, and nothing else may stand there:
+// an article's <data> (article-structuring), a <config> (#578), and the note list of a document with
+// no back region, which note placement puts at the document's end (#406: a chapter kept as its own file).
+const ROOT_SIBLINGS = new Set(['data', 'config', '__note-list']);
+
 // #496 GAP-J2: the one namespace the output uses besides the predefined `xml:` (`xlink:href` on
 // <graphic>, <ext-link>, …). Every root declares it, so the file is namespace-well-formed without its
 // DTD, which supplies it as a #FIXED attribute and so hid the gap from a validating parse.
@@ -164,8 +169,18 @@ const ROOT_NAMESPACES = ' xmlns:xlink="http://www.w3.org/1999/xlink"';
 export function jatsRefusal(tree) {
   if (classifyDocType(tree).type === 'website') return 'websites have no JATS/BITS projection (HTML render only)';
   const children = tree?.children ?? [];
-  if (!ROOTS.some((name) => findTagInChildren(children, name))) {
+  const documents = children.filter((c) => ROOTS.some((name) => isEnscribeTag(c, name)));
+  if (documents.length === 0) {
     return 'nothing to export: the document has no article, book or book part at its root';
+  }
+  // The document's text must all be inside its one document element; what stands beside it would not
+  // be exported (a <book> or a book part written where structuring does not read it leaves the
+  // document's paragraphs at the root).
+  const beside = children.filter((c) => !(documents.length === 1 && c === documents[0])
+    && !(isEnscribeTagNode(c) && ROOT_SIBLINGS.has(c.tagname)));
+  if (beside.length > 0) {
+    const names = [...new Set(beside.map((c) => (c.tagname ? `<${c.tagname}>` : c.type)))].join(', ');
+    return `the document's content is not all inside one article, book or book part (beside it: ${names}), so it would not all be exported`;
   }
   return null;
 }
@@ -194,7 +209,7 @@ export function enscribeToJats(tree, opts = {}) {
   }
 
   // #496: a chapter kept as its own file. jatsRefusal leaves no other root.
-  return BITS_BOOK_PART_DOCTYPE_DECL + emitBookPartWrapper(findTagInChildren(tree.children, 'book-part'), lang);
+  return BITS_BOOK_PART_DOCTYPE_DECL + emitBookPartWrapper(tree, lang);
 }
 
 // ─── Element emission ─────────────────────────────────────────────────────
@@ -633,9 +648,16 @@ function emitBookPart(bookPart, indent) {
  * required <book-meta> is written empty: a chapter file holds none of the book's metadata, and every
  * child of <book-meta> is optional (BITS-book2.dtd, book-meta-model). The part is written as the book
  * path writes it: a front-matter part as its named element (emitNamedFrontPart), any other as a
- * <book-part> (emitBookPart) — both admitted directly in the wrapper's %book-parts-mix;.
+ * <book-part> (emitBookPart) — both admitted directly in the wrapper's %book-parts-mix;. The part's
+ * <back> holds the document's end notes (BITS-book-part2.ent:504, back-model admits fn-group).
  */
-function emitBookPartWrapper(part, lang) {
+function emitBookPartWrapper(tree, lang) {
+  // Note placement puts the notes of a document with no back region at the document's end, beside the
+  // part (#406); for a part exchanged alone that end is the part's own <back>, where emitBookPart and
+  // emitNamedFrontPart write a __note-list.
+  const found = findTagInChildren(tree.children, 'book-part');
+  const endNotes = tree.children.filter((c) => isEnscribeTag(c, '__note-list'));
+  const part = endNotes.length > 0 ? { ...found, content: [...(found.content ?? []), ...endNotes] } : found;
   let out = `<book-part-wrapper xml:lang="${lang}" dtd-version="2.0"${ROOT_NAMESPACES}>\n`;
   out += `  <book-meta/>\n`;
   out += BOOK_FRONT_PART_TYPES.has(part.kwargs?.type ?? 'other') ? emitNamedFrontPart(part, 2) : emitBookPart(part, 2);

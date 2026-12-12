@@ -287,6 +287,31 @@ export function run_tests() {
       console.log('PASS: #496 — a root that is none of article, book, book part is refused in one line (jatsRefusal; the library throws it)');
     });
 
+    block('#496: a chapter kept as its own file keeps its notes, in its part\'s <back>', () => {
+      const p = write('chapter-notes.emd', '<meta type=book-part title="Heron Chapter" />\n\nHerons wade<note | A heron note.> and herons fish<note | A second note.>.\n');
+      const j = invoke(['export-jats', p, '--quiet']);
+      assert.equal(j.code, 0);
+      const x = squash(j.out);
+      assert.ok(/<book-part book-part-type="chapter">.*<\/body><back><fn-group[^>]*><fn id="note-1"><label>1<\/label><p>A heron note\.<\/p><\/fn><fn id="note-2">.*<\/fn-group><\/back><\/book-part>/.test(x), `the notes are in the part's <back>:\n${x}`);
+      validXml('chapter-notes', j.out);
+      console.log('PASS: #496 — a chapter kept as its own file keeps its notes, in its part\'s <back> (valid BITS)');
+    });
+
+    block('#496: a document whose text is not all inside its article, book or book part is refused in one line, not exported in part', () => {
+      for (const [name, src] of [
+        ['book-in-article', 'Intro words.\n\n<book>\nInner words.\n</book>\n\nOutro words.\n'],
+        ['book-part-in-article', 'Opening words.\n\n<book-part type=chapter | Kept Part>\n\nWords after the part tag.\n'],
+      ]) {
+        const out = join(dir, `${name}.xml`);
+        const j = invoke(['export-jats', write(`${name}.emd`, src), '-o', out]);
+        assert.equal(j.code, 1, `${name}: exit 1`);
+        assert.ok(/^enscribe: export-jats: [^\n]+\n$/.test(j.err), `${name}: one line and nothing else:\n${j.err}`);
+        assert.ok(!existsSync(out), `${name}: nothing written`);
+        assert.equal(j.out, '', `${name}: nothing on standard output`);
+      }
+      console.log('PASS: #496 — a document whose text is not all inside its article, book or book part is refused in one line, nothing written');
+    });
+
     // ── #496 GAP-J2: the namespace ──
 
     block('#496 GAP-J2: every root declares xlink, so the file is namespace-well-formed without its DTD', () => {

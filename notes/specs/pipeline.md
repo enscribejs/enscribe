@@ -118,12 +118,18 @@ type=book-part>`, #496) → BITS 2.0's root for a part exchanged alone,
 none of the book's metadata, and every child of `<book-meta>` is optional. The part
 follows as the book path writes it (`<book-part>`, or `<preface>` / `<foreword>` /
 `<dedication>` for a front-matter part), so its title and text are exported as in a
-book. Every root declares the one namespace the output uses besides the predefined
+book. Note placement puts such a file's notes at the document's end, beside the part
+(#406); for a part exchanged alone that end is the part's own `<back>`, where they
+are written. Every root declares the one namespace the output uses besides the predefined
 `xml:` — `xmlns:xlink="http://www.w3.org/1999/xlink"` — so the file is
 namespace-well-formed without its DTD (#496 GAP-J2). What the exporter cannot export it refuses, in one function
 (`jatsRefusal`) the command line and the library both read: a website (no JATS
-projection, `master-document.md` §Outputs) and a tree whose root is none of the
-three. The command prints the refusal in one line, exits 1, writes nothing and
+projection, `master-document.md` §Outputs), a tree whose root is none of the
+three, and a tree whose text is not all inside its one document element. Beside
+that element the run sets only an article's `<data>`, a `<config>` (#578) and a
+chapter file's end notes (#406); anything else at the root (the paragraphs of an
+article in which a `<book>` or a `<book-part>` was written, which structuring then
+leaves unwrapped) would not be exported, so it is refused. The command prints the refusal in one line, exits 1, writes nothing and
 reports nothing of the run; the library throws it.
 
 **Stage 4′ (JATS): a block inside an element that admits only some (#591).** Four

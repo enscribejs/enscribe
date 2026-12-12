@@ -89,7 +89,7 @@ Legend: `[x]` works and is tested · `[ ]` planned, not started.
 
 - [x] `enscribe render` — `.emd` → HTML (self-contained or external-asset)
 - [x] `enscribe build` — assemble a multi-file master document, then render it ([#190](https://github.com/enscribejs/enscribe/issues/190) — see the multi-file source rows above for what is and isn't assembled yet). A **book** builds to **separate per-chapter pages by default** (below); `--single-page` builds the whole book/article as one file
-- [x] `enscribe export-jats` — `.emd` → JATS 1.3 / BITS 2.0 XML (`--package -o <dir>` copies external assets into a portable `<dir>/assets/` package); reads a document by the route `render` takes — a multi-file master's children assembled, its strict mode applied — and reports through the same seam ([#576](https://github.com/enscribejs/enscribe/issues/576))
+- [x] `enscribe export-jats` — `.emd` → JATS 1.3 / BITS 2.0 XML (`--package -o <dir>` copies external assets into a portable `<dir>/assets/` package); reads a document by the route `render` takes — a multi-file master's children assembled, its strict mode applied — and reports through the same seam ([#576](https://github.com/enscribejs/enscribe/issues/576)); a chapter kept as its own file (`<meta type=book-part>`) exports as BITS's `<book-part-wrapper>`, its notes in the part's `<back>` ([#496](https://github.com/enscribejs/enscribe/issues/496))
 - [x] `enscribe import-jats` — JATS XML → HTML, or canonical `.emd` (`--emd`)
 - [x] `enscribe lift` — mixed markdown/sigil/canonical source → canonical named-tag form
 - [x] `enscribe lower` — canonical source → shorthand sigils, or markdown idioms (`--markdown`)

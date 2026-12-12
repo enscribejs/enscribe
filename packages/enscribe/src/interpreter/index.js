@@ -1328,6 +1328,13 @@ export function buildEnscribePipeline(options = {}) {
 }
 
 /**
+ * A parser with every register on: what `lift` parses a source with before it reads the
+ * document's strict mode, and what the gate's steps read a tagged Markdown table's rows with
+ * (canonicalizeTree). One assembly for both (#562: each assembly in src/ is named).
+ */
+const registersOnParser = () => unified().use(remarkParse).use(enscribeParser());
+
+/**
  * Lift a source document to its canonical-form mdast tree: parse + recursive
  * content + the normalize-to-canonical gate, and nothing after. The result is a
  * tree where markdown/sigil authored forms have been coerced to canonical
@@ -1352,8 +1359,7 @@ export function buildEnscribePipeline(options = {}) {
 export function liftToCanonicalMdast(source) {
   // Parse once registers-on so applyStrictModeReparse (which runs detectStrictMode) can
   // find <config strict-mode>.
-  const onInner = () => unified().use(remarkParse).use(enscribeParser());
-  const tree = onInner().parse(source);
+  const tree = registersOnParser().parse(source);
 
   // The registers-off processors, built like the main compiler's (markdown off; sigils
   // off only for canonical). applyStrictModeReparse (F9, shared with resolveStrictMode)
@@ -1365,7 +1371,7 @@ export function liftToCanonicalMdast(source) {
   const { mode, reparsedTree } = applyStrictModeReparse(tree, source, undefined, sigilProcessor, canonicalProcessor);
 
   let outerTree = tree;
-  const registersOn = onInner();
+  const registersOn = registersOnParser();
   let inner = registersOn;
   if (reparsedTree) {
     outerTree = reparsedTree;
@@ -1399,7 +1405,7 @@ export function canonicalizeTree(tree, file) {
     .use(enscribeDocTypeResolve)
     // The gate reads a tagged Markdown table's rows with the registers-on parser (#478),
     // as the render pipeline's gate does.
-    .use(enscribeNormalizeToCanonical, { processor: unified().use(remarkParse).use(enscribeParser()) })
+    .use(enscribeNormalizeToCanonical, { processor: registersOnParser() })
     // Lower `<list>` (and its open markers) to a mdast list so the serializer sees
     // the canonical list shape — and so lift is idempotent (re-parsing the emitted
     // `<list>` / `<li>` lowers to the same list).

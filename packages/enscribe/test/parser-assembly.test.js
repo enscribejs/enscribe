@@ -75,7 +75,8 @@ const SRC = join(dirname(fileURLToPath(import.meta.url)), '..', 'src');
     for (const m of code.matchAll(/this\.use\(\s*enscribeParser\(/g)) sites[`${rel} (this.use)`] = (sites[`${rel} (this.use)`] ?? 0) + 1;
   }
   assert.deepEqual(sites, {
-    // buildEnscribePipeline, the inner (recursive-content) processor, the recovery processor, lift
+    // buildEnscribePipeline, the inner (recursive-content) processor, the recovery processor, and
+    // registersOnParser (lift's first parse, and the gate's steps in canonicalizeTree)
     'interpreter/index.js': 4,
     // the interpreter's own registration on the outer processor
     'interpreter/index.js (this.use)': 1,

@@ -4,7 +4,7 @@ The author steps aside in their own secondary voice — notes, boxed asides, and
 
 <sub-section | Specification>
 
-`category` `block-prose` · eHTML `<aside>` · JATS `<boxed-text>` · `content` `structured` → `<children>`
+`category` `block-prose` · eHTML `<aside>` · JATS `boxed-text[content-type=aside]` (maps) · `content` `structured` → `<children>`
 
 | attribute | kind | values / default | notes |
 |---|---|---|---|
@@ -56,7 +56,7 @@ It can contain multiple paragraphs and other content like
 
 <sub-section | Specification>
 
-`category` `block-prose` · eHTML `<details>` · JATS `<(no direct JATS counterpart; HTML-native)>` · `content` `empty` → `<children>`
+`category` `block-prose` · eHTML `<details>` · JATS `p` (degrades) · `content` `empty` → `<children>`
 
 | attribute | kind | values / default | notes |
 |---|---|---|---|
@@ -107,7 +107,7 @@ Maps to HTML's standard open attribute.*
 
 <sub-section | Specification>
 
-`category` `block-prose` · eHTML `<endnotes>` · JATS `<fn-group>` · `content` `empty` → `<children>`
+`category` `block-prose` · eHTML `<endnotes>` · JATS `fn-group` (maps) · `content` `empty` → `<children>`
 
 *No kwargs or boolean flags.*
 
@@ -117,7 +117,7 @@ Produced by: canonical `<endnotes>`.
 
 <sub-section | Specification>
 
-`category` `block-prose` · eHTML `<note>` · JATS `<fn>` · `content` `structured` → `<children>`
+`category` `block-prose` · eHTML `<note>` · JATS `fn` (maps) · `content` `structured` → `<children>`
 
 | attribute | kind | values / default | notes |
 |---|---|---|---|
@@ -172,7 +172,7 @@ A definition<note position=margin | A margin note.>.
 
 <sub-section | Specification>
 
-`category` `block-prose` · eHTML `<note-list>` · JATS `<fn-group>` · `content` `empty` → `<children>`
+`category` `block-prose` · eHTML `<note-list>` · JATS `fn-group` (maps) · `content` `empty` → `<children>`
 
 | attribute | kind | values / default | notes |
 |---|---|---|---|
@@ -184,7 +184,7 @@ Produced by: canonical `<note-list>`.
 
 <sub-section | Specification>
 
-`category` `block-prose` · eHTML `<summary>` · JATS `<(no direct JATS counterpart; HTML-native)>` · `content` `prose` → `<children>`
+`category` `block-prose` · eHTML `<summary>` · JATS its words only (degrades) · `content` `prose` → `<children>`
 
 *No kwargs or boolean flags.*
 

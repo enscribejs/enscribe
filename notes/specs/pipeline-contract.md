@@ -57,10 +57,10 @@ plugins inserted between them, so §3's step references stay stable. Phase legen
 | 5.5 | `enscribeTableCellParse` | 3 | `src/interpreter/plugins/table-cell-parse.js` (+ `html-table-cells.js`) | ONE `table` walk, two mutually-exclusive branches (wave-1 merge): #21/#105 opt-in parse of DATA-format table cells as inline markup (`_parsedCells`), and the #108 no-format raw-HTML-grid stamp (`_htmlTable`, the JATS-import escape hatch). No-op without an opt-in or a grid | after `enscribeDataIndexes`; before notes/numbering/refs |
 | 5.8 | `enscribeAssetResolution` | 3 | `src/interpreter/plugins/asset-load.js` | #190 — rewrites a body `<fig src="@id" />` to the resolved `data:` URI / external path; unresolved → `__asset-error` | after the asset index (in `enscribeDataIndexes`); before numbering (so a resolved asset numbers as a figure) |
 | 7 | `enscribeNumbering` | 3 | `src/interpreter/plugins/numbering.js` (+ `notes.js`) | The merged step 6+7 (wave-1): registers `<note>` elements AND the numbered (`$$` / figure / table) + label-indexed (section / code) elements in ONE discover walk (disjoint visitor keys; both record-only; per-type registry sequences make interleaving moot). DISCOVER-BRANCH ONLY: a scoped document (`counter-reset-scope` chapter/section) keeps notes' own discover walk beside `walkWithScope`, which lacks cell descent and stamps `_scope`. `enscribeNotes` remains a standalone public plugin | writes `file.data.enscribeNotesPending` + `file.data.enscribeNumberingPending`; sets `node.registryType` |
-| 8 | `enscribeApplyNumbers` (anon inline fn) | 3 | `src/interpreter/index.js` (inline) | Single numbering pass: `numberRegistry()` assigns display numbers, `fillNumbering` writes them back, `numberSections` (#57) applies hierarchical section numbers | after `enscribeNotes` + `enscribeNumbering`; before `enscribeRefResolution`; sets `node.computedNumber` + label index |
+| 8 | `enscribeApplyNumbers` (anon inline fn) | 3 | `src/interpreter/index.js` (inline) | Single numbering pass: `numberRegistry()` assigns display numbers, `fillNumbering` writes them back, `numberSections` (#57) applies hierarchical section numbers | after `enscribeNumbering`; before `enscribeRefResolution`; sets `node.computedNumber` + label index |
 | 8.5 | `enscribeMinipageDeferred` (anon inline fn) | 3 | `src/interpreter/index.js` (inline; `src/interpreter/lib/minipage.js`) | #115 — sealed sub-interpret of each minipage's held opaque body in its own pipeline run + VFile (read-through parent registry); scope-qualifies ids (#267) | after `enscribeApplyNumbers` (parent registry complete); before `enscribeRefResolution` |
 | 9 | `enscribeRefResolution` | 3 | `src/interpreter/plugins/ref-resolution.js` | Replaces each `<ref>` with `__ref-marker` (found) or `__ref-error`; computes display text from id prefix + number | after `enscribeApplyNumbers`; produces `__ref-marker` / `__ref-error` |
-| 10 | `enscribeCiteResolution` | 3 | `src/interpreter/plugins/cite-resolution.js` | Replaces each `<cite>` with `__cite-marker` / `__cite-error`; records first-cited key order | after `enscribeCitationIndex`; produces `__cite-marker` / `__cite-error`; fills `citations.order` |
+| 10 | `enscribeCiteResolution` | 3 | `src/interpreter/plugins/cite-resolution.js` | Replaces each `<cite>` with `__cite-marker` / `__cite-error`; records first-cited key order | after `enscribeDataIndexes` (`buildCitationIndex`); produces `__cite-marker` / `__cite-error`; fills `citations.order` |
 | 11 | `enscribeNotePlacement` | 3 | `src/interpreter/plugins/note-placement.js` | Splices `__note-marker` in place of each `<note>`; builds `__note-list-item`s; injects `__note-list` into back-matter | after `enscribeCiteResolution` + `enscribeApplyNumbers`; produces `__note-marker` / `__note-list` / `__note-list-item` |
 | 12 | `enscribeBibliography` | 3 | `src/interpreter/plugins/bibliography.js` | Renders the bibliography via citation-js; injects `__bibliography` into `<article-back>` / `<book-back>` | after `enscribeCiteResolution` (needs `citations.order`); produces `__bibliography` |
 | 12.5 | `enscribeQuietSuppression` (anon inline fn) | 3 | `src/interpreter/index.js` (inline) | #281/#450 — a `<config quiet />` document clears its own `file.messages` stream (emission-only; tree/HTML byte-identical). This is the TRANSFORM tail; the compiler emits more (unknown-tag/handler-error #412, sidenote block-content), so the compiler clears again at its own tail (`compileToHtml` → `suppressMessagesIfQuiet`) — the transform tail alone does NOT catch every producer | after `enscribeConfigDiscovery`; the compiler-tail clear runs after every producer |
@@ -123,13 +123,13 @@ noted. "Set by" / "Read by" name the plugins (see the roster for their sources).
 |-------------------|------|--------|---------|
 | `enscribeStrictMode` | `'off' \| 'sigil' \| 'canonical'` | `resolveStrictMode` (#36) | `remarkRecursiveContent`, the compiler |
 | `enscribeDocType` | `'article' \| 'book' \| 'book-part' \| 'website'` | `enscribeDocTypeResolve` (#200) | `enscribeArticleStructuring`, `enscribeBookStructuring`, `enscribeWebsiteStructuring`, `enscribeNormalizeToCanonical` |
-| `enscribeConfig` | `Map<string, string>` | `enscribeConfigDiscovery` | `enscribeCitationIndex`, `enscribeNumbering`, `enscribeApplyNumbers`, `enscribeRefResolution`, `enscribeNotePlacement`, `enscribeBibliography`, `enscribeHtmlTableCells`, the book/ToC scaffold, the compiler, the website builder |
+| `enscribeConfig` | `Map<string, string>` | `enscribeConfigDiscovery` | `enscribeDataIndexes` (`buildCitationIndex`), `enscribeNumbering`, `enscribeApplyNumbers`, `enscribeRefResolution`, `enscribeNotePlacement`, `enscribeBibliography`, `enscribeTableCellParse`, the book/ToC scaffold, the compiler, the website builder |
 | `enscribeNavModel` | `{ entries: [...] }` (page/group tree) | `enscribeWebsiteStructuring` (#246) | the live-website render |
-| `enscribeCitations` | `{ cite, order, style, incomplete }` | `enscribeCitationIndex` | `enscribeCiteResolution`, `enscribeBibliography` |
-| `enscribeAssets` | `Map<id, { format, base64 }>` | `enscribeAssetIndex` (#190) | `enscribeAssetResolution` |
-| `enscribeLoadedSources` | `{ [src]: { content } \| { error } }` | the caller (browser / CLI) via `processSync` data (#133 — pre-loaded `<library src>` / `<table src>`) | `enscribeCitationIndex`, `enscribeHtmlTableCells`, the compiler |
-| `enscribeRegistry` | registry object | first `ensureRegistry(file)` call (read-through variants seeded for minipage / site runs) | `enscribeNotes`, `enscribeNumbering`, `enscribeApplyNumbers`, `enscribeRefResolution`, `harvestCrossRefRegistry` |
-| `enscribeNotesPending` | array of `{ node, entry }` | `enscribeNotes` | `enscribeNotePlacement` |
+| `enscribeCitations` | `{ cite, order, style, incomplete }` | `enscribeDataIndexes` (`buildCitationIndex`) | `enscribeCiteResolution`, `enscribeBibliography` |
+| `enscribeAssets` | `Map<id, { format, base64 }>` | `enscribeDataIndexes` (`buildAssetIndex`, #190) | `enscribeAssetResolution` |
+| `enscribeLoadedSources` | `{ [src]: { content } \| { error } }` | the caller (browser / CLI) via `processSync` data (#133 — pre-loaded `<library src>` / `<table src>`) | `enscribeDataIndexes` (`buildCitationIndex`), `enscribeTableCellParse`, the compiler |
+| `enscribeRegistry` | registry object | first `ensureRegistry(file)` call (read-through variants seeded for minipage / site runs) | `enscribeNumbering`, `enscribeApplyNumbers`, `enscribeRefResolution`, `harvestCrossRefRegistry` |
+| `enscribeNotesPending` | array of `{ node, entry }` | `enscribeNumbering` (`buildNoteRegistration`, in `notes.js`) | `enscribeNotePlacement` |
 | `enscribeNumberingPending` | array of `{ node, entry }` | `enscribeNumbering` | `enscribeApplyNumbers` |
 | `enscribeCounterResetScope` (`ENSCRIBE_COUNTER_RESET_SCOPE`) | scope string (`'none'` default) | `enscribeNumbering` | `enscribeApplyNumbers` |
 | `enscribeCrossRefRegistry` | `Map<anchor, { number, title, type }>` | `harvestCrossRefRegistry` (#204, master-document render) | a read-only product — runtime consumers read the harvester's return value |
@@ -142,7 +142,7 @@ Initialization semantics (per-key, not part of the set/read contract above):
 - `enscribeConfig` is set to a new (possibly empty) `Map` even when the document
   has no `<config>` blocks.
 - `enscribeRegistry` is created lazily on the first `ensureRegistry(file)` call —
-  `enscribeNotes` is typically first.
+  the note and number registration in `enscribeNumbering` is typically first.
 - `enscribeCitations` is set whenever at least one `<library>` is declared inside a
   `<data>` block, whether or not it loaded (#539): unset means none is declared, so
   `cite-resolution`'s "no `<library>` in scope" is true whenever it prints. `incomplete`
@@ -167,13 +167,13 @@ authored directly, and are dispatched **before** the vocabulary lookup.
 | `__cite-marker` | `enscribeCiteResolution` | `citeMarkerHandler` | `<cite class="cite" data-keys="...">FORMATTED HTML</cite>` |
 | `__cite-error` | `enscribeCiteResolution` | `citeErrorHandler` | `<cite class="cite-error" data-keys="...">??cite: KEY??</cite>` |
 | `__bibliography` | `enscribeBibliography` | `bibliographyHandler` | `<bibliography>HEADING + BIB HTML</bibliography>` |
-| `__library-error` | `enscribeCitationIndex` (`buildCitationIndex`, in `library-load.js`) | `libraryErrorHandler` | `<div class="enscribe-library-error" role="alert">⚠ …</div>` (#133 — a `<library src>` that could not load) |
+| `__library-error` | `enscribeDataIndexes` (`buildCitationIndex`, in `library-load.js`) | `libraryErrorHandler` | `<div class="enscribe-library-error" role="alert">⚠ …</div>` (#133 — a `<library src>` that could not load) |
 | `__asset-error` | `enscribeAssetResolution` (in `asset-load.js`; reused by `minipage-guard.js`) | `assetErrorHandler` | `<div class="enscribe-asset-error" role="alert" [data-ref]>⚠ …</div>` (#190 — a `<fig src="@id">` that could not be resolved) |
 
 **Suppressed apparatus.** Separately, `<data>` and `<library>` are **real
 vocabulary tags** (they have `data.md` / `library.md` entries, category
 `storage-hosts`) whose rendered body is suppressed — their content is consumed at
-build time by `enscribeCitationIndex` (`buildCitationIndex`), so they render to
+build time by `enscribeDataIndexes` (`buildCitationIndex`), so they render to
 `null`. They are held in the `SUPPRESSED_APPARATUS` set (derived in
 `lib/apparatus-allowlists.js` from the `storage-hosts` category) and suppressed in
 dispatch **step 4**, *after* the vocabulary lookup confirms them — **not** in

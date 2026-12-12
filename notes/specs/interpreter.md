@@ -1055,17 +1055,12 @@ whose default is on, every element is numbered, as the warning says. For
 `number-boxes`, the boolean read treats an unrecognized word as `true` and
 numbers every box, contrary to the warning: #529.
 
-**Two limits.** Both are open work, and the setting does not change them:
+Inside a `<minipage>` the numbering settings are the box's own, not the
+document's (`minipage.md`, "The seal policy").
 
-- A `<minipage>`'s body is numbered in its own sealed sub-run (`minipage.md`),
-  which does not see the document's `<config>`. So no document `number-*`
-  setting, `labeled` included, reaches anything numbered inside a box: a float,
-  an equation, or a box nested in it, whose own number is decided in its parent
-  box's sub-run. A `<config>` written inside the box does apply there. A
-  top-level box's own number is decided in the document's run, so the
-  document's `number-minipages` applies to it (#530).
-- In a scoped book (chapter-prefixed numbers), an element inside a table cell is
-  not registered at all (#475), so no setting reaches it.
+**One limit**, open work that the setting does not change: in a scoped book
+(chapter-prefixed numbers), an element inside a table cell is not registered at
+all (#475), so no setting reaches it.
 
 **Side effects per numbered element node:**
 

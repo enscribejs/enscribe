@@ -34,6 +34,7 @@ import { run as runLibraryLoad } from './plugins/library-load.test.js';
 import { run as runAssetLoad } from './plugins/asset-load.test.js';
 import { run as runCiteResolution } from './plugins/cite-resolution.test.js';
 import { run as runMinipageCites } from './plugins/minipage-cites.test.js';
+import { run as runMinipageConfig } from './plugins/minipage-config.test.js';
 import { run as runBibliography } from './plugins/bibliography.test.js';
 import { run as runCiteHandler } from './handlers/cite.test.js';
 import { run as runNormalizeToCanonical } from './plugins/normalize-to-canonical.test.js';
@@ -153,6 +154,7 @@ const suites = [
   ['plugins/asset-load',           runAssetLoad],
   ['plugins/cite-resolution',      runCiteResolution],
   ['plugins/minipage-cites',       runMinipageCites],
+  ['plugins/minipage-config',      runMinipageConfig],
   ['plugins/bibliography',         runBibliography],
   ['handlers/cite',                runCiteHandler],
   ['handlers/diagram-error',       runDiagramError],

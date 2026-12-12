@@ -290,7 +290,10 @@ function serializeTag(node, block) {
   const content = node.content;
   if (content === '') return `${opener(node)} |>`; // raw-text content that is empty
   if (isPipeContent(content, block)) {
-    return `${opener(node)} | ${serializeInline(unwrapParagraph(content))}>`;
+    // Pipe content that holds blocks (inside a paragraph: a note of two paragraphs, #562) is
+    // written as its blocks, a blank line between them; any other is one run of phrasing.
+    const blocks = content.length > 1 && content.some((n) => BLOCK_TYPES.has(n?.type));
+    return `${opener(node)} | ${blocks ? serializeBlocks(content) : serializeInline(unwrapParagraph(content))}>`;
   }
   return `${opener(node)}>\n${serializeBlocks(content)}\n</${tag}>`;
 }
@@ -483,22 +486,24 @@ function hasNonEmptyContent(node) {
  * Can this content be the pipe content of one tag (`<tag | …>`), or does it need the long
  * form with each child on its own lines? Read from the content itself and from where the
  * tag sits — no list of "inline" tag names is kept:
- *   - one paragraph (or nothing) is pipe content;
- *   - content that holds a block needs the long form, the one form that holds blocks;
+ *   - inside a paragraph it is always pipe content. The paragraph is held while a tag in it
+ *     is open, across blank lines (#562; shorthand-syntax.md, "A tag holds its paragraph
+ *     open"), and a multi-line long form is read at block position only, so pipe content is
+ *     the one form that reads back there, whether it holds blocks or not;
+ *   - at block position, one paragraph (or nothing) is pipe content;
+ *   - content that holds a block needs the long form, the one form that holds blocks there;
  *   - content that holds phrasing is pipe content;
- *   - what is left holds only nodes that can stand in either place (tags, raw HTML). It is
- *     pipe content when the tag itself sits inside a paragraph (it cannot span lines
- *     there); at block position each child goes on its own line, where a lone tag reads
- *     back as that same direct child. (That reading of a lone tag is the one class S12
- *     questions — test/register-roundtrip.known-failures.js. If it changes, this line
- *     changes with it.)
+ *   - what is left holds only nodes that can stand in either place (tags, raw HTML), and at
+ *     block position each child goes on its own line, where a lone tag reads back as that
+ *     same direct child. (That reading of a lone tag is the one class S12 questions —
+ *     test/register-roundtrip.known-failures.js. If it changes, this line changes with it.)
  */
 function isPipeContent(content, atBlockPosition) {
+  if (!atBlockPosition) return true;
   if (content.length === 0) return true;
   if (content.length === 1 && content[0].type === 'paragraph') return true;
   if (content.some((n) => BLOCK_TYPES.has(n?.type))) return false;
-  if (content.some((n) => PHRASING_TYPES.has(n?.type))) return true;
-  return !atBlockPosition;
+  return content.some((n) => PHRASING_TYPES.has(n?.type));
 }
 
 // The node types that stand only between paragraphs (blocks), and only inside one

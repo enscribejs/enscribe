@@ -373,6 +373,21 @@ function contentHoldingABlockTakesTheLongForm() {
   }
 }
 
+// Inside a paragraph a tag's content is pipe content even when it holds blocks (#562): the
+// paragraph is held while the tag is open, across blank lines, and a multi-line long form is read
+// at block position only. A note of two paragraphs inside a sentence is the case Quarto imports.
+function pipeContentInsideAParagraphHoldsBlocks() {
+  const paragraph = (value) => ({ type: 'paragraph', children: [{ type: 'text', value }] });
+  const note = makeTag('note', [paragraph('First paragraph.'), paragraph('Second paragraph.')]);
+  const tree = { type: 'root', children: [{ type: 'paragraph', children: [{ type: 'text', value: 'A claim.' }, note, { type: 'text', value: ' More text.' }] }] };
+  for (const target of TARGETS) {
+    const written = serializeCanonical(tree, { target });
+    assert.ok(written.includes('<note | First paragraph.\n\nSecond paragraph.>'), `pipe content holding two paragraphs (target ${target}): ${JSON.stringify(written)}`);
+    const back = findTag(liftToCanonicalMdast(written), 'note');
+    assert.deepEqual(back?.content?.map((n) => n.type), ['paragraph', 'paragraph'], `…and it reads back as the note's two paragraphs (target ${target}): ${JSON.stringify(written)}`);
+  }
+}
+
 // An error node is written as the source it was read from: both shapes (core/error-nodes.js),
 // at block and at inline position.
 function errorNodesKeepTheirSource() {
@@ -564,6 +579,8 @@ export function run_tests() {
   console.log('PASS: a register the document does not read is handed to the caller with what was written (3 strict modes × 3 targets)');
   contentHoldingABlockTakesTheLongForm();
   console.log('PASS: tag content that holds a block is written in the long form');
+  pipeContentInsideAParagraphHoldsBlocks();
+  console.log('PASS: inside a paragraph, tag content that holds blocks is written as pipe content, and reads back');
   errorNodesKeepTheirSource();
   console.log('PASS: error nodes are written back as their source');
   everyTargetIsReadInEveryStrictMode();

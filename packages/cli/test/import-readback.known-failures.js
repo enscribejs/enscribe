@@ -28,7 +28,6 @@ export const CLASSES = {
   R7: { root: 'packages/cli/src/jats-import — text keeps the XML\'s layout whitespace (a line break and the next line\'s indentation), which the parser never produces: a tag\'s content that ends with a line break renders with it directly, and trimmed when it is read back', owner: 'jats-import-gaps (#513)' },
   R8: { root: 'packages/cli/src/jats-import frontKeywords() — the label is written `<b>Keywords: </b>`, with a space inside the tag; the parser trims a tag\'s content at its edges', owner: 'jats-import-gaps (#513)' },
   R9: { root: 'packages/enscribe/src/interpreter/lib/parse-inline.js parseInlineCellToMdast() — it runs recursive content without the flow-tag list the render pipeline passes, so a <note> read in a table cell loses the paragraph the same note keeps in prose; plain .emd shows it too', owner: 'cell-parse-steps (#531)' },
-  R11: { root: 'parser — a <note> that holds two paragraphs, written inside a paragraph, does not read back', owner: 'parser-tag-boundaries (#482)' },
   R13: { root: 'language — a URL in text has no source form as text: autolinking runs after escapes are read, so `https\\://…` is linked too, and `h\\ttps` prints its backslash', owner: 'autolinks (#487)' },
 };
 
@@ -43,7 +42,6 @@ export const KNOWN_FAILURES = {
   'packages/cli/test/fixtures/import-readback/findings/14c-autolink/t.qmd': { 'import --emd': ['U5'] },
   'packages/cli/test/fixtures/import-readback/findings/14d-lone-emphasis/t.qmd': { 'import --emd': ['S12'] },
   'packages/cli/test/fixtures/import-readback/quarto/p03-equations.qmd': { 'import --emd': ['R3', 'R4', 'R6'] },
-  'packages/cli/test/fixtures/import-readback/quarto/p08-footnotes.qmd': { 'import --emd': ['R11'] },
   'packages/cli/test/fixtures/import-readback/quarto/p11-divs-spans.qmd': { 'import --emd': ['R3'] },
   // S12: behind R1 (gate-first).
   'packages/cli/test/fixtures/import-readback/quarto/p12-code.qmd': { 'import --emd': ['R1', 'S12'] },
@@ -55,7 +53,6 @@ export const KNOWN_FAILURES = {
   'packages/cli/test/fixtures/import-readback/shapes/display-math-alone.qmd': { 'import --emd': ['R3'] },
   'packages/cli/test/fixtures/import-readback/shapes/list-item-two-paragraphs.qmd': { 'import --emd': ['R5', 'U2'] },
   'packages/cli/test/fixtures/import-readback/shapes/list-nested.qmd': { 'import --emd': ['U2'] },
-  'packages/cli/test/fixtures/import-readback/shapes/note-two-paragraphs.qmd': { 'import --emd': ['R11'] },
   'packages/cli/test/fixtures/import-readback/shapes/softbreak-display-math.qmd': { 'import --emd': ['R6'] },
   'packages/cli/test/fixtures/paper.tex': { 'import --emd': ['R6'] },
   'packages/cli/test/fixtures/article.xml': { 'import-jats --emd': ['R1', 'R7', 'R8'] },

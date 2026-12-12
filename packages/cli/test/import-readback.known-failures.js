@@ -19,10 +19,6 @@
 // reader or the language.
 export const CLASSES = {
   R2: { root: 'packages/cli/src/serialize-canonical.js — the importer\'s loss marker (an `__import-error` node) is written as a named tag; the parser reads no tag whose name begins with `_`, so it reads back as text, and the marker is gone with no warning', owner: '#187 (checklist item 15)' },
-  R3: { root: 'packages/cli/src/pandoc-import.js convertBlock() (Para) — a paragraph that holds only display math stays a paragraph around the equation, where the parser reads a display equation on its own as a block', owner: 'pandoc-mapper (#187, slice 3)' },
-  R4: { root: 'packages/cli/src/pandoc-import.js convertInline() (RawInline) — a paragraph whose only content was a dropped raw inline is left empty; the parser never makes an empty paragraph, and the serializer writes nothing for one', owner: '#187 (checklist item 5)' },
-  R5: { root: 'packages/cli/src/pandoc-import.js listNode() — every list is spread: false, and Pandoc\'s tight and loose items (Plain / Para) are not read; an item with two paragraphs renders them run together, where the parser makes that list loose', owner: 'pandoc-mapper (#187, slice 3)' },
-  R6: { root: 'packages/cli/src/pandoc-import.js convertInline() — one text node per Pandoc Str / Space / SoftBreak, where the parser makes one per run of text; the HTML formatter (packages/enscribe/src/interpreter/lib/format-html.js) drops a text node that is only whitespace before a display element, and keeps the same space at the end of a longer node, so the two renders differ in bytes', owner: 'pandoc-mapper (#187, slice 3; LaTeX: #188)' },
   R7: { root: 'packages/cli/src/jats-import — text keeps the XML\'s layout whitespace (a line break and the next line\'s indentation), which the parser never produces: a tag\'s content that ends with a line break renders with it directly, and trimmed when it is read back', owner: 'jats-import-gaps (#513)' },
   R9: { root: 'packages/enscribe/src/interpreter/lib/parse-inline.js parseInlineCellToMdast() — it runs recursive content without the flow-tag list the render pipeline passes, so a <note> read in a table cell loses the paragraph the same note keeps in prose; plain .emd shows it too', owner: 'cell-parse-steps (#531)' },
 };
@@ -31,26 +27,16 @@ export const CLASSES = {
 export const KNOWN_FAILURES = {
   // S12 waits on #483's answer: whether inline code alone on its line is a paragraph.
   'packages/cli/test/fixtures/import-readback/findings/02-code-cell/t.qmd': { 'import --emd': ['S12'] },
-  'packages/cli/test/fixtures/import-readback/findings/05-raw-tex-equation/t.qmd': { 'import --emd': ['R4'] },
-  'packages/cli/test/fixtures/import-readback/findings/12-html-comment/t.qmd': { 'import --emd': ['R2'] },
-  'packages/cli/test/fixtures/import-readback/findings/14b-hard-break/t.qmd': { 'import --emd': ['S14'] },
   'packages/cli/test/fixtures/import-readback/findings/14c-autolink/t.qmd': { 'import --emd': ['U5'] },
   'packages/cli/test/fixtures/import-readback/findings/14d-lone-emphasis/t.qmd': { 'import --emd': ['S12'] },
-  'packages/cli/test/fixtures/import-readback/quarto/p03-equations.qmd': { 'import --emd': ['R3', 'R4', 'R6'] },
-  'packages/cli/test/fixtures/import-readback/quarto/p11-divs-spans.qmd': { 'import --emd': ['R3'] },
   // S12 waits on #483's answer: whether inline code alone on its line is a paragraph.
   'packages/cli/test/fixtures/import-readback/quarto/p12-code.qmd': { 'import --emd': ['S12'] },
   'packages/cli/test/fixtures/import-readback/quarto/p13-shortcodes.qmd': { 'import --emd': ['R13'] },
   'packages/cli/test/fixtures/import-readback/quarto/p14-raw.qmd': { 'import --emd': ['R2'] },
-  'packages/cli/test/fixtures/import-readback/quarto/p15-markdown.qmd': { 'import --emd': ['R5', 'R13', 'S14', 'U2', 'U5'] },
+  'packages/cli/test/fixtures/import-readback/quarto/p15-markdown.qmd': { 'import --emd': ['R13', 'U5'] },
   // S12 stood behind R1 (its code cells; it waits on #483's answer, as 02-code-cell does).
-  'packages/cli/test/fixtures/import-readback/quarto/p16-rmd.Rmd': { 'import --emd': ['R4', 'S12'] },
+  'packages/cli/test/fixtures/import-readback/quarto/p16-rmd.Rmd': { 'import --emd': ['S12'] },
   'packages/cli/test/fixtures/import-readback/shapes/bare-url.qmd': { 'import --emd': ['R13'] },
-  'packages/cli/test/fixtures/import-readback/shapes/display-math-alone.qmd': { 'import --emd': ['R3'] },
-  'packages/cli/test/fixtures/import-readback/shapes/list-item-two-paragraphs.qmd': { 'import --emd': ['R5', 'U2'] },
-  'packages/cli/test/fixtures/import-readback/shapes/list-nested.qmd': { 'import --emd': ['U2'] },
-  'packages/cli/test/fixtures/import-readback/shapes/softbreak-display-math.qmd': { 'import --emd': ['R6'] },
-  'packages/cli/test/fixtures/paper.tex': { 'import --emd': ['R6'] },
   'packages/cli/test/fixtures/document-41-jats-refs-notes-tables.xml': { 'import-jats --emd': ['R2'] },
   'packages/cli/test/fixtures/document-57-jats-complex-table.xml': { 'import-jats --emd': ['R7', 'R9'] },
   'packages/cli/test/fixtures/import-readback/jats/layout-whitespace.xml': { 'import-jats --emd': ['R7'] },

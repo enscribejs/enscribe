@@ -11862,8 +11862,8 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "raw-inline-math-tex",
           "from": "RawInline[format=tex]",
-          "variant": "holding one LaTeX math environment",
-          "example": "\\begin{align}\nq &= r\n\\end{align}",
+          "variant": "holding one LaTeX math environment, with other content in its paragraph",
+          "example": "Text \\begin{align}q &= r\\end{align} more.",
           "disposition": "maps",
           "to": "display-math[environment]",
           "frame": "body",
@@ -11892,12 +11892,78 @@ export const INTERCHANGE = deepFreeze({
           },
         },
         {
+          "id": "raw-inline-math-tex-alone",
+          "from": "RawInline[format=tex]",
+          "variant": "holding one LaTeX math environment, alone in a paragraph or a tight block",
+          "example": "\\begin{align}\nq &= r\n\\end{align}",
+          "disposition": "maps",
+          "to": "display-math[environment]",
+          "note": "It takes in the paragraph it is alone in, as `math-display-alone` does.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "RawInline",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "format",
+                  "op": "=",
+                  "value": "tex",
+                },
+              ],
+            },
+            "to": {
+              "name": "display-math",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "environment",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
           "id": "raw-inline-math-latex",
           "from": "RawInline[format=latex]",
-          "variant": "holding one LaTeX math environment",
+          "variant": "holding one LaTeX math environment, with other content in its paragraph",
           "example": "Text `\\begin{gather}q = r\\end{gather}`{=latex} more.",
           "disposition": "maps",
           "to": "display-math[environment]",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "RawInline",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "format",
+                  "op": "=",
+                  "value": "latex",
+                },
+              ],
+            },
+            "to": {
+              "name": "display-math",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "environment",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "raw-inline-math-latex-alone",
+          "from": "RawInline[format=latex]",
+          "variant": "holding one LaTeX math environment, alone in a paragraph or a tight block",
+          "example": "`\\begin{gather}q = r\\end{gather}`{=latex}",
+          "disposition": "maps",
+          "to": "display-math[environment]",
+          "note": "It takes in the paragraph it is alone in, as `math-display-alone` does.",
           "frame": "body",
           "selectors": {
             "from": {

@@ -299,7 +299,8 @@ function wordsOf(node) {
   if (node == null) return '';
   if (typeof node === 'string') return node;
   if (Array.isArray(node)) return node.map(wordsOf).join(' ');
-  if (['text', 'inlineCode', 'code', 'math', 'inlineMath'].includes(node.type)) return node.value ?? '';
+  // A comment (`html`) holds its words in its value, as code does.
+  if (['text', 'inlineCode', 'code', 'math', 'inlineMath', 'html'].includes(node.type)) return node.value ?? '';
   let out = typeof node.content === 'string' ? node.content : '';
   for (const key of ['children', 'content']) if (Array.isArray(node[key])) out += ' ' + node[key].map(wordsOf).join(' ');
   return out;

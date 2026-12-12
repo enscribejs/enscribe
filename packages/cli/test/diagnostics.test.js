@@ -19,7 +19,8 @@ import { writeFileSync, mkdtempSync, rmSync, readFileSync, mkdirSync, readdirSyn
 import { tmpdir } from 'node:os';
 import { VFile } from 'vfile';
 import { buildEnscribePipeline, canonicalizeTree } from '@enscribejs/enscribe';
-import { run, COMMAND_TARGETS, writeImported } from '../src/cli.js';
+import { run, COMMAND_TARGETS, writeImported, lossAccount } from '../src/cli.js';
+import { convertPandoc } from '../src/pandoc-import.js';
 import { createDiagnostics, diagnosticsScript, messageKind } from '../src/diagnostics.js';
 import { importJats } from '../src/jats-import/index.js';
 import { serializeCanonical } from '../src/serialize-canonical.js';
@@ -327,6 +328,25 @@ export async function run_tests() {
     assert.equal((cliSource.match(/serializeCanonical\(/g) || []).length, 1,
       'cli.js: one call to serializeCanonical( — every command that writes source goes through the one writer');
     console.log('PASS: diagnostics — import-jats --emd: the importer\'s messages still arrive; one writer for every source-writing command');
+  }
+
+  // ── import: each loss in the table's words, said once with its count (#187, slice 3) ──
+  // notes/specs/interchange.md, "Import loss accounting": the same message said again is printed
+  // once with its count, as Pandoc's own warnings are; a row reported once a run (`summary`) is
+  // said once. The tree is built by hand, so no Pandoc runs.
+  {
+    const lines = (n) => ({ t: 'LineBlock', c: Array.from({ length: n }, (_, i) => [{ t: 'Str', c: `line${i}` }]) });
+    const ast = { meta: {}, blocks: [lines(2), lines(2), lines(2),
+      { t: 'Para', c: [{ t: 'Str', c: 'a' }, { t: 'LineBreak' }, { t: 'Str', c: 'b' }, { t: 'LineBreak' }, { t: 'Str', c: 'c' }] }] };
+    const account = lossAccount();
+    convertPandoc(ast, { onDropped: account.onDropped });
+    const file = new VFile({ path: 'losses.md' });
+    account.report(file);
+    assert.deepEqual(file.messages.map((m) => `${m.source}:${m.ruleId} ${m.reason}`), [
+      "pandoc-import:dropped pandoc-import: A line block's line breaks are not kept; its lines join into one paragraph. (3 times)",
+      'pandoc-import:dropped pandoc-import: A hard line break is not kept; the two lines join with a space.',
+    ], 'import: each loss said once, in its row\'s words, with its count');
+    console.log('PASS: diagnostics — import: each loss is said once in the table\'s words, with its count');
   }
 
   // ── writeImported: the gate runs before the writer, on the same file (#187, slice 3) ──

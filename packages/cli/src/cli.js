@@ -630,6 +630,22 @@ function doImportJats(opts, diag) {
   });
 }
 
+/**
+ * What an import loses, in the table's words (#187, slice 3; notes/specs/interchange.md, "Import loss
+ * accounting"): the importer hands each loss to `onDropped`, and `report` puts each message on the
+ * file once, with its count, as Pandoc's own warnings are said (Pandoc's tree carries no position
+ * that would tell two apart).
+ */
+export function lossAccount() {
+  const said = new Map();
+  return {
+    onDropped: (message) => said.set(message, (said.get(message) ?? 0) + 1),
+    report: (file) => {
+      for (const [text, count] of said) file.message(`pandoc-import: ${pandocSaid({ text, count })}`, undefined, 'pandoc-import:dropped');
+    },
+  };
+}
+
 function doImport(opts, diag) {
   if (!opts.input) throw new CliError('no input file given (a .tex / .qmd / .docx / … to import)');
   if (!existsSync(opts.input)) throw new CliError(`input file not found: ${opts.input}`);
@@ -655,10 +671,9 @@ function doImport(opts, diag) {
   }
   const bibtex = findBibtex(opts.input, ast.meta, (miss) => file.message(`pandoc-import: ${miss}`, undefined, 'pandoc-import:bibliography'));
   return withQuiet(opts.quiet, () => {
-    const tree = convertPandoc(ast, {
-      bibtex,
-      onDropped: (name) => file.message(`pandoc-import: dropped ${name}`, undefined, 'pandoc-import:dropped'),
-    });
+    const losses = lossAccount();
+    const tree = convertPandoc(ast, { bibtex, onDropped: losses.onDropped });
+    losses.report(file);
     if (opts.emd) return writeImported(tree, file, diag);
     const embedResources = opts.embed ?? true;
     const proc = buildEnscribePipeline({ embedResources, dslMode: standaloneDslMode(opts, embedResources) });

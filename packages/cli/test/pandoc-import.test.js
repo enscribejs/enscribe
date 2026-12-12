@@ -5,6 +5,7 @@
 // pandoc is only the invocation, exercised by a skippable integration check in
 // cli.test.js. The synthetic ASTs follow the pandoc-types schema (pandoc 2.10+).
 import assert from 'node:assert';
+import { INTERCHANGE } from '@enscribejs/ehtml/interchange';
 import { convertPandoc, detectFormat, findBibtex } from '../src/pandoc-import.js';
 import { serializeCanonical } from '../src/serialize-canonical.js';
 import { buildEnscribePipeline } from '@enscribejs/enscribe';
@@ -153,8 +154,11 @@ export function run_tests() {
       { t: 'RawBlock', c: ['html', '<marquee>hi</marquee>'] },
     ] };
     const tree = convertPandoc(ast, { onDropped: (name) => drops.push(name) });
-    assert.ok(drops.includes('SomeExoticBlock'), 'unmapped block kind reported');
-    assert.ok(drops.some((n) => n.startsWith('RawBlock')), 'raw block reported');
+    // LIFESPAN: a kind with no row of its own is reported by its name until part 3b of pandoc-mapper
+    // maps it by the row `block`.
+    assert.ok(drops.includes('dropped SomeExoticBlock'), 'unmapped block kind reported');
+    const rawBlock = INTERCHANGE.pandoc.import.find((r) => r.id === 'raw-block');
+    assert.ok(drops.includes(rawBlock.message), 'raw block reported, in its row\'s words');
     const markers = [];
     (function walk(ns) { for (const n of ns ?? []) {
       if (n?.type === 'enscribeTag' && n.tagname === '__import-error') markers.push(n);

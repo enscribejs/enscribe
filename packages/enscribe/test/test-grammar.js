@@ -449,28 +449,21 @@ console.log('\nAll Slice 3.5 grammar tests passed.')
 console.log('\nAll IdentifierCont `=` fix tests passed.')
 
 // ─── Escape rules: named-tag content ──────────────────────────────────────
+//
+// An escape is read once (#482, Q4): in prose content the grammar keeps a punctuation escape as
+// written, for the prose parse of the content to read; in a raw-text tag's pipe content (the
+// option `rawTextContent`, set by from-markdown.js) the grammar is its one reader.
 
-{
-  // Content starts with the space after |; \< → literal <
-  const n = p('<aside | a \\< b>')
-  assert.equal(typeof n.content, 'string')
-  assert.equal(n.content, ' a < b')
-  console.log('PASS grammar: \\< in named-tag content → literal <')
-}
+const raw = (src) => parse(src, { rawTextContent: true })
 
-{
-  const n = p('<aside | a \\| b>')
+for (const [escape, kept, read] of [['\\<', ' a \\< b', ' a < b'], ['\\>', ' a \\> b', ' a \\> b'], ['\\|', ' a \\| b', ' a | b'], ['\\\\', ' a \\\\ b', ' a \\ b'], ['\\^', ' a \\^ b', ' a ^ b'], ['\\{', ' a \\{ b', ' a { b']]) {
+  const n = p(`<aside | a ${escape} b>`)
   assert.equal(typeof n.content, 'string')
-  assert.equal(n.content, ' a | b')
-  console.log('PASS grammar: \\| in named-tag content → literal |')
+  assert.equal(n.content, kept, `${escape} in prose content is kept as written`)
+  // `\\>` (an escape only since #482) is kept as written in raw-text content too (interim, Q6).
+  assert.equal(raw(`<code | a ${escape} b>`).content, read, `${escape} in raw-text pipe content: the pre-#482 reading`)
 }
-
-{
-  const n = p('<aside | a \\\\ b>')
-  assert.equal(typeof n.content, 'string')
-  assert.equal(n.content, ' a \\ b')
-  console.log('PASS grammar: \\\\ in named-tag content → literal \\')
-}
+console.log('PASS grammar: an escape in tag content is kept for the prose parse, read in raw-text content')
 
 {
   // Markdown pass-through: \* is not an enscribe escape — passed unchanged
@@ -494,14 +487,10 @@ console.log('\nAll IdentifierCont `=` fix tests passed.')
 }
 
 {
-  // Trailing \ before > → error node (\ is "trailing backslash" error)
-  const n = p('<aside | text\\>')
-  assert.ok(Array.isArray(n.content))
-  const err = n.content.find(item => typeof item !== 'string')
-  assert.ok(err, 'should contain an error node')
-  assert.equal(err.type, 'enscribeParseError')
-  assert.equal(err.source, '\\')
-  console.log('PASS grammar: trailing \\ in named-tag content → enscribeParseError node')
+  // A backslash before the closer escapes it (#482, Q3): `\>` is a literal `>`, so the tag is
+  // not closed there, and the grammar rejects the unclosed tag.
+  assert.throws(() => p('<aside | text\\>'), 'an escaped closer does not close the tag')
+  console.log('PASS grammar: \\> before the closer escapes it; the tag is not closed there')
 }
 
 {
@@ -512,7 +501,7 @@ console.log('\nAll IdentifierCont `=` fix tests passed.')
   assert.ok(errIdx >= 0)
   assert.equal(n.content[errIdx].source, '\\q')
   const textBefore = n.content.slice(0, errIdx).join('')
-  assert.equal(textBefore, ' a < b \\ c ')
+  assert.equal(textBefore, ' a \\< b \\\\ c ')
   console.log('PASS grammar: multiple escapes including unknown in named-tag content')
 }
 
@@ -521,18 +510,19 @@ console.log('\nAll escape-rules named-tag grammar tests passed.')
 // ─── Escape rules: hash sigil bodies ──────────────────────────────────────
 
 {
+  // Kept as written for the prose parse of the title (#482, Q4).
   const n = p('<# a \\< b #>')
   assert.equal(typeof n.content, 'string')
-  assert.equal(n.content, ' a < b ')
-  console.log('PASS grammar: \\< in hash sigil body → literal <')
+  assert.equal(n.content, ' a \\< b ')
+  console.log('PASS grammar: \\< in hash sigil body → kept for the prose parse')
 }
 
 {
   // \| in content is an escaped pipe; use explicit separator so \| lands in content, not attrs
   const n = p('<# | a \\| b #>')
   assert.equal(typeof n.content, 'string')
-  assert.equal(n.content, ' a | b ')
-  console.log('PASS grammar: \\| in hash sigil body content → literal |')
+  assert.equal(n.content, ' a \\| b ')
+  console.log('PASS grammar: \\| in hash sigil body content → kept for the prose parse')
 }
 
 {
@@ -555,11 +545,11 @@ console.log('\nAll escape-rules named-tag grammar tests passed.')
 }
 
 {
-  // \\ in hash sigil body → literal \
+  // \\ in hash sigil body → kept, read once by the prose parse as one backslash
   const n = p('<# a \\\\ b #>')
   assert.equal(typeof n.content, 'string')
-  assert.equal(n.content, ' a \\ b ')
-  console.log('PASS grammar: \\\\ in hash sigil body → literal \\')
+  assert.equal(n.content, ' a \\\\ b ')
+  console.log('PASS grammar: \\\\ in hash sigil body → kept for the prose parse')
 }
 
 console.log('\nAll escape-rules hash-sigil grammar tests passed.')
@@ -869,22 +859,23 @@ console.log('\nAll multi-line grammar tests passed.')
 }
 
 {
-  // Escape inside braces: \^ → literal ^.
+  // Escape inside braces: \^ is one unit, kept as written; the prose parse of the brace
+  // content reads it once as a literal ^ (#482, Q4).
   const n = p('<aside | ^{\\^}>')
   assert.ok(Array.isArray(n.content), 'content is array')
   const supNode = n.content.find((it) => it?.type === 'enscribeTag' && it.tagname === 'sup')
   assert.ok(supNode, 'sup node present')
-  assert.equal(supNode.content, '^', 'escaped \\^ inside braces → literal ^')
-  console.log('PASS grammar G1a-7: \\^ inside brace content → literal ^')
+  assert.equal(supNode.content, '\\^', 'escaped \\^ inside braces → kept for the prose parse')
+  console.log('PASS grammar G1a-7: \\^ inside brace content → kept for the prose parse')
 }
 
 {
-  // Escape outside braces: \^ in named-tag content → literal ^.
-  const n = p('<aside | text \\^ more>')
-  assert.equal(typeof n.content, 'string', 'content is plain string')
-  assert.ok(n.content.includes('^'), 'content contains literal ^')
-  assert.ok(!n.content.includes('\\'), 'content has no backslash')
-  console.log('PASS grammar G1a-8: \\^ outside braces in content → literal ^')
+  // Escape outside braces: \^ in named-tag content is one unit, so no shortcut opens; it is
+  // kept as written for the prose parse, which reads it once as a literal ^ (#482, Q4).
+  const n = p('<aside | text \\^{2} more>')
+  assert.equal(typeof n.content, 'string', 'content is plain string: no shortcut was read')
+  assert.equal(n.content, ' text \\^{2} more', 'the escape is kept for the prose parse')
+  console.log('PASS grammar G1a-8: \\^ outside braces in content → no shortcut; kept for the prose parse')
 }
 
 {

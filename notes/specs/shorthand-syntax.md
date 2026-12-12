@@ -89,10 +89,14 @@ sameline_long_form  ::= "<" tag_name [ws+ attributes] ">" line_content "</" tag_
 tag_name         ::= [a-zA-Z] [a-zA-Z0-9_-]*
                      (* strict: for the word immediately after `<` and keyword keys *)
 identifier       ::= identifier_start identifier_cont*
-identifier_start ::= [^ \t\n<>|+\-#.@="'\[\],]
+identifier_start ::= "\\" | "\|" | [^ \t\n<>|+\-#.@="'\[\],]
                      (* excludes structural delimiters AND syntactic prefixes
-                        (+, -, #, ., @, =); these may appear mid-identifier only *)
-identifier_cont  ::= [^ \t\n<>|"'\[\],]
+                        (+, -, #, ., @, =); these may appear mid-identifier only.
+                        An escaped pipe `\|` is one unit of the word, kept as
+                        written: it is never the separator (#482). An escaped
+                        backslash `\\` is one unit too, so in `x\\|` the pipe
+                        separates *)
+identifier_cont  ::= "\\" | "\|" | [^ \t\n<>|"'\[\],]
                      (* excludes structural delimiters; `=` is allowed so that
                         URLs with query strings work as bare identifiers *)
 
@@ -211,6 +215,8 @@ Whitespace separates attributes from each other. Between attributes, any amount 
 
 A `|` cannot appear in long form. A construct uses one form or the other, not both.
 
+**An escaped pipe is never the separator** (#482). In the arguments region, `\|` is part of the word it stands in, kept as written (see `escape-rules-spec.md`, "Escapes in attributes"); so is an escaped backslash `\\`, so in `x\\|` the pipe is not escaped and separates. So a sigil whose only pipes are escaped has no arguments, and its whole body is its content: `<# A title with a \| in it #>` is a heading titled "A title with a | in it", and `<$ \|x\| $>` is the math `\|x\|`.
+
 ### Per-tag argument interiors (`rawArgs`)
 
 Commas between attributes are optional separators (whitespace-equivalent), and the
@@ -227,7 +233,12 @@ interprets. First consumer: `<cite>`'s citation item grammar (#409, Pandoc's
 
 ### Short form
 
-The construct ends at the first `>` that is not inside a nested `<...>` pair. The parser tracks balanced `<...>` pairs while scanning content.
+A short-form construct ends at the first `>` that closes no nested construct. Its content is read by one rule, the same in the finder (`packages/enscribe/src/parser/syntax.js`) and in the grammar (`ContentItem` / `ContentChar` in `packages/enscribe/grammar/enscribe.peggy`), so the two agree on where every tag ends (#482):
+
+- **A backslash and the character after it are one unit.** That character never opens, closes or balances anything: `\<` and `\>` are a bracket, not a tag's edge (see `escape-rules-spec.md`).
+- **An opaque span is read whole**: `$…$`, `$$…$$`, `` `…` ``, ``` ``…`` ``` (§"Opaque inline spans inside prose content"). A span never crosses a `>`; a delimiter with no closer before the next `>` is literal. Inside a `^{…}` / `_{…}` shortcut at the top of the content, spans are not recognised (the exclusion stated in that section).
+- **A nested math or code sigil is read to its mirrored closer** (`<$ … $>`, `<$$ … $$>`, `` <` … `> ``, `` <``` … ```> ``). Its content is opaque: a `<` or `>` inside it means nothing to the outer tag. The longer sigil is tried first; when its closer is missing the shorter one is (`<$$ a $>` is a `<$` sigil whose body begins with `$`). A `<$` or `` <` `` with no mirrored closer at all opens a nested construct like any other, its `$` or backtick part of the opener.
+- **Any other `<` followed by a letter, `#`, `^` or `/` opens a nested construct**, which a `>` closes. A `<` followed by anything else is a literal character.
 
 ```
 <figure src=elephant.jpg | An <em>adult</em> elephant.>
@@ -256,7 +267,7 @@ Sigil tag content is **opaque** — no nested-tag parsing happens inside. The wh
 
 The `|` separator is optional. Without it, the tag has no attributes and the entire body is opaque content. `<$ \frac{x}{2} $>` produces `content: " \\frac{x}{2} "` with `isOpaqueContent: true`. The `|` form exists only to attach attributes: `<$ #myeq | \frac{x}{2} $>`.
 
-When a sigil tag appears nested inside the content of a named tag, the parser's depth-tracking logic (rule B) must recognize the sigil character as a tag-opening signal. `<` followed immediately by a registered sigil character increments the nesting depth during content scanning, preventing the sigil's closer from prematurely ending the outer construct. For example, in `<figure | nested <$ x $>>`, the inner `$>` does not close `figure` because `<$` was recognized as a depth-incrementing opener.
+When a math or code sigil appears nested inside the content of a named tag, it is read to its mirrored closer and its content is opaque (§"Short form" above). In `<figure | nested <$ x $>>` the inner `$>` does not close `figure`, and in `<aside | Let <$p > 0$> be prime.>` neither does the `>` inside the math (#482). A nested hash sigil (`<# … #>`) or footnote sigil (`<^ … >`) opens a nested construct that a `>` closes, like a named tag.
 
 When an inline triple-backtick code sigil spans soft line breaks inside a paragraph, its closing `` ```> `` must not begin a line — three backticks at the start of a line are claimed by CommonMark's fenced-code-block tokenizer, a block-level rule that runs before the inline tokenizer.
 
@@ -294,11 +305,11 @@ The opening tag follows the same attribute syntax as short-form named tags (posi
 
 The finder decides locally — no registry consultation, no vocabulary lookup. A tag with neither `|` nor `/` before `>` is a long-form opener, regardless of tag name — with ONE exception: a **void element** (one that renders to a native HTML void element — `<hr>` today; the hardcoded `VOID_ELEMENTS` set in `packages/enscribe/src/parser/syntax.js`) has no closing-tag form, so its bare form is rejected here too and the named-tag tokenizer claims it as a self-closing short form (#275). Without that, a bare `<hr>` would be read as a long-form opener and greedily scan to end-of-document for a `</hr>` that cannot exist, erroring and swallowing the rest of the document. (This is the *only* place the finder is tag-name-aware, and it is a small fixed set of native HTML voids, not a vocabulary lookup — `<config>` is `content: none` too but is a non-native apparatus element authored in long form, so it is deliberately NOT in the set.) What the finder does next for a non-void long-form opener depends on the character after the opening `>`:
 
-- **Multi-line** (opener `>` immediately followed by a line ending). The finder commits and consumes content until it encounters a matching `</tagname>` at a line start. If end-of-document is reached without a closer, the node is emitted as `enscribeTagError` — there is no fallback to short-form at the finder level (unbounded lookahead — scanning forward across the whole document before committing — would be expensive in micromark's streaming model, and the error flags the mistake clearly; a `<csv>` opened on its own line with no `</csv>` is almost certainly an authoring mistake). But that error must NOT swallow the rest of the document: the always-render invariant requires malformed input to flag inline *and* the rest of the document to still render. So a post-parse recovery (`plugins/recover-unclosed-tags.js`, run after strict-mode resolution and before recursive-content) splits each such error into the **flagged opener marker** plus the swallowed content **re-parsed as document flow** and spliced in as siblings — so the tag flags inline and everything after it renders. General to all long-form tags; recurses for nested unclosed tags. Multi-line long-form is recognized in flow (block) position only.
+- **Multi-line** (opener `>` followed by a line ending; spaces or tabs before that line ending are not part of the construct, as at every closer — #482). The finder commits and consumes content until it encounters a matching `</tagname>` at a line start. If end-of-document is reached without a closer, the node is emitted as `enscribeTagError` — there is no fallback to short-form at the finder level (unbounded lookahead — scanning forward across the whole document before committing — would be expensive in micromark's streaming model, and the error flags the mistake clearly; a `<csv>` opened on its own line with no `</csv>` is almost certainly an authoring mistake). But that error must NOT swallow the rest of the document: the always-render invariant requires malformed input to flag inline *and* the rest of the document to still render. So a post-parse recovery (`plugins/recover-unclosed-tags.js`, run after strict-mode resolution and before recursive-content) splits each such error into the **flagged opener marker** plus the swallowed content **re-parsed as document flow** and spliced in as siblings — so the tag flags inline and everything after it renders. General to all long-form tags; recurses for nested unclosed tags. Multi-line long-form is recognized in flow (block) position only.
 
 - **Same-line** (opener `>` followed by non-line-ending content). The finder scans the **remainder of the current line** for a matching `</tagname>`. This lookahead is bounded — it never crosses a line ending — so it is cheap, unlike the unbounded multi-line scan. If a matching closer is found on the line, the construct is same-line long-form. If the line ends (or EOF is reached) first, the finder rejects (`nok`) and the named-tag tokenizer claims `<tag attrs>` as an **empty short-form** tag — `<b>` with no same-line `</b>` is a bare empty tag, not an error. Same-line long-form is recognized in both flow and text (inline) position; in flow position a same-line tag followed by non-whitespace trailing content on the line is rejected so the paragraph forms and the inline (text-position) tokenizer claims it, keeping `<b>bold</b> and more` a single paragraph.
 
-**Flow-position rejection applies to sigils too, and tolerates trailing whitespace.** The same flow-vs-text rule governs the sigil tokenizers: in flow (block) position a same-line sigil (`<# Heading #>`, `<$ … $>`) followed by **non-whitespace** trailing content on the line is rejected (`nok`), so the paragraph forms and the text-position tokenizer claims the sigil inline. Trailing *whitespace* before the line ending is tolerated and does **not** disqualify flow recognition (PG-11) — without that tolerance, `<# Heading #> ` with a trailing space would be silently reclaimed as inline, which is rarely the author's intent. The named-tag and sigil tokenizers share this shape (`packages/enscribe/src/parser/syntax.js`).
+**Flow-position rejection applies to sigils too, and tolerates trailing whitespace.** The same flow-vs-text rule governs the sigil tokenizers: in flow (block) position a same-line sigil (`<# Heading #>`, `<$ … $>`) followed by **non-whitespace** trailing content on the line is rejected (`nok`), so the paragraph forms and the text-position tokenizer claims the sigil inline. Trailing *whitespace* (spaces or tabs) before the line ending is tolerated and does **not** disqualify flow recognition (PG-11) — without that tolerance, `<# Heading #> ` with a trailing space would be silently reclaimed as inline, which is rarely the author's intent. **The whitespace is not part of the construct: a construct's source ends at its closer** (#482). So `<b | x> ` reads exactly as `<b | x>`, and a title that is one lone tag (`<# <b | x> #>`, whose content ` <b | x> ` is re-parsed with a space at each edge) reads as that tag. The named-tag, sigil, footnote-sigil and same-line long-form tokenizers share this one close rule (`packages/enscribe/src/parser/syntax.js`).
 
 Authors who want a short-form empty tag (the slash form) write `<tag />` — covers void tags (`<hr />`, `<br />`) and attribute-only tags (`<cite @ref />`, `<ref @key />`, `<config attrs />`). A **void element** additionally accepts the BARE form `<hr>` / `<hr type=scene-break>` (no slash), which self-closes identically (#275) — the slash is optional for void elements, which have no closing-tag form. (Non-void tags still need the `/` to short-close; a bare non-void `<tag>` is a long-form opener.)
 
@@ -335,6 +346,7 @@ Their interior is returned **verbatim** (via Peggy's `text()`), so the grammar's
 
 - **Longest delimiter first** (`$$` before `$`, `` `` `` before `` ` ``).
 - **A span stops at `>`** so it can never swallow the named-tag closer; a delimiter with no matching closer before `>` is not a span — the opening character falls through to a literal (a lone currency `$` stays literal).
+- **The tag finder reads the same spans** (§"Short form"), so a `<` inside one (`<abstract | a $x<y$ b>`) opens nothing, and the finder and the grammar agree on where the tag ends (#482).
 - **An escaped delimiter opens nothing.** The backslash pass-through (`\$`, `` \` ``) sits ahead of `OpaqueSpan` in the grammar, so an escaped delimiter is consumed as literal markdown before a span can begin.
 
 This span-level opacity does **not** apply to the super/subscript brace shortcuts (`^{…}` / `_{…}` — their `}` closer is ambiguous with math braces like `\mathbb{Y}`) nor to hash-sigil heading bodies (which need a content class where `>` is legal); both are deliberate, documented exclusions tracked in GitHub Issues.
@@ -938,7 +950,7 @@ These were open questions that were settled during implementation.
 
 - **Positional tokens and id/keyword values use the permissive `identifier` rule.** Once a positional is detected (i.e., the token does not start with `#`, `.`, `+`, `-`, or `[`, and is not followed by `=`), reading continues until a structural delimiter (whitespace, `|`, `>`, `<`, `[`, `]`, `,`, `"`, `'`). The same character class applies to id values (after `#`) and unquoted keyword values (after `=`), except that an unquoted keyword value may *additionally* begin with `#` or `.` (e.g. `href=#section-2`, `href=.foo`) to match the quoted form, whereas id values and positionals may not (#291). This allows file paths (`puppy.jpg`), URLs with query strings (`https://example.com?q=value`), hyphenated identifiers (`my-file.jpg`), colon-prefixed ids (`fig:body-cross-section`), and numbers without quoting. The asymmetric `=` rule — excluded from `identifier_start`, allowed in `identifier_cont` — keeps keyword syntax (`key=value`) unambiguous while letting `=` appear freely inside identifier tokens. `src=my-photo.jpg` correctly parses as keyword `src` with value `my-photo.jpg`; `https://example.com?q=value` correctly parses as a single positional identifier.
 
-- **`>` in content: rule B (tag-looking openers only).** The content scanner increments depth when it encounters `<` only if the immediately following character is an ASCII letter, a registered sigil character, or `/` (for `</closing>` tags). A `<` followed by anything else — space, digit, punctuation — is treated as literal and does **not** affect depth. This means `<figure | a < b>` works correctly (the `< ` does not increment depth, so the `>` closes the figure with content `a < b`). Bare `>` without a preceding tag-like `<` still closes the construct early — `<figure | 1 > 0>` gives content `1 ` — authors must use `&gt;` for literal `>` in prose.
+- **`>` in content: rule B (tag-looking openers only).** The content scanner increments depth when it encounters `<` only if the immediately following character is an ASCII letter, a registered sigil character, or `/` (for `</closing>` tags). A `<` followed by anything else — space, digit, punctuation — is treated as literal and does **not** affect depth. This means `<figure | a < b>` works correctly (the `< ` does not increment depth, so the `>` closes the figure with content `a < b`). Bare `>` without a preceding tag-like `<` still closes the construct early — `<figure | 1 > 0>` gives content `1 ` — authors write `\>` (or `&gt;`) for a literal `>` in tag content. The whole content rule, with escapes, opaque spans and nested sigils, is stated under §"Closing rules — Short form".
 
 - **Whitespace inside attribute brackets.** Allowed and ignored. Confirmed.
 
@@ -973,7 +985,7 @@ Two short-form constructs sit alongside the tag shorthand, both for the common c
 
 **Edge cases.** `^{}` (empty braces) and `^{abc` (unmatched opener with no closer) are parse errors — the syntax is well-defined only when the braces are matched and non-empty.
 
-**Escapes.** `\^` and `\_` produce literal `^` and `_` (suppressing the shortcut even before a `{`); `\{` and `\}` produce literal braces. The four characters are in the enscribe-consumed escape class (see `escape-rules-spec.md`).
+**Escapes.** `\^` and `\_` produce literal `^` and `_` (suppressing the shortcut even before a `{`); `\{` and `\}` produce literal braces. The four characters are in the enscribe-significant escape class, and each escape is read once, by the parse that reads the text as prose (see `escape-rules-spec.md`).
 
 **Two surfaces.** The shortcuts work both inside named-tag content (the Peggy grammar handles them as `SuperscriptShortcut` / `SubscriptShortcut`) and in top-level prose (a dedicated micromark tokenizer recognizes them). The two-surface design is the reason the same shortcut works whether the author writes `<aside | H_{2}O>` or `H_{2}O` in a bare paragraph.
 

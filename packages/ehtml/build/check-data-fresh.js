@@ -1,17 +1,17 @@
-// Staleness guard for the committed `src/data.js` generated module.
+// Staleness guard for the committed generated modules, `src/data.js` and `src/interchange.js`.
 //
 // The Slice 4 Phase 0 ruled on Option A (commit the generated file). The
 // risk of that choice is staleness — a developer changes an `elements/*.md`
 // source and forgets to re-run `npm run build`. This guard, wired in as
 // `pretest`, catches that:
 //
-//   1. Regenerate the data module into a temporary path.
-//   2. Read the committed `src/data.js`.
+//   1. Regenerate the modules into a temporary path.
+//   2. Read the committed modules.
 //   3. Compare. If they differ, exit non-zero with a clear instruction to
 //      run `npm run build`.
 //
 // Cost: one extra read+generate per `npm test` invocation. Worth it for a
-// guarantee that the committed data module is in sync with its sources.
+// guarantee that the committed modules are in sync with their sources.
 
 import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -21,7 +21,9 @@ import { spawnSync } from 'node:child_process';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const PACKAGE_ROOT = join(__dirname, '..');
-const COMMITTED_PATH = join(PACKAGE_ROOT, 'src', 'data.js');
+// The generator writes two modules: the vocabulary (data.js) and the disposition tables
+// (interchange.js, #491). Both are committed, and both are checked here.
+const COMMITTED_PATHS = [join(PACKAGE_ROOT, 'src', 'data.js'), join(PACKAGE_ROOT, 'src', 'interchange.js')];
 const GENERATOR_PATH = join(__dirname, 'generate-data-module.js');
 
 // Generate into a temp dir, then compare. The generator writes to a fixed
@@ -34,7 +36,9 @@ const GENERATOR_PATH = join(__dirname, 'generate-data-module.js');
 // This is a read-only verification — any in-place change is reverted before
 // the script exits. The exit code communicates the result.
 
-const committedBefore = readFileSync(COMMITTED_PATH, 'utf8');
+const read = (p) => { try { return readFileSync(p, 'utf8'); } catch { return null; } };
+const committedBefore = COMMITTED_PATHS.map(read);
+const restore = () => COMMITTED_PATHS.forEach((p, i) => { if (committedBefore[i] !== null) writeFileSync(p, committedBefore[i], 'utf8'); });
 
 const result = spawnSync(process.execPath, [GENERATOR_PATH], {
   stdio: ['ignore', 'pipe', 'pipe'],
@@ -43,25 +47,26 @@ const result = spawnSync(process.execPath, [GENERATOR_PATH], {
 if (result.status !== 0) {
   // Restore (defensively — the generator should not have written if it failed,
   // but be safe).
-  writeFileSync(COMMITTED_PATH, committedBefore, 'utf8');
+  restore();
   console.error('[ehtml] generator failed during freshness check:');
   console.error(result.stderr || result.stdout);
   process.exit(1);
 }
 
-const committedAfter = readFileSync(COMMITTED_PATH, 'utf8');
+const committedAfter = COMMITTED_PATHS.map(read);
+const stale = COMMITTED_PATHS.filter((p, i) => committedAfter[i] !== committedBefore[i]);
 
-if (committedAfter !== committedBefore) {
+if (stale.length > 0) {
   // Restore the original committed bytes so the working tree is unchanged.
-  writeFileSync(COMMITTED_PATH, committedBefore, 'utf8');
+  restore();
   console.error('');
-  console.error('[ehtml] STALE: src/data.js does not match what');
-  console.error('  the generator would produce from the current elements/*.md');
-  console.error('  sources. The committed data module has drifted from its');
-  console.error('  source files.');
+  console.error(`[ehtml] STALE: ${stale.map((p) => `src/${p.split(/[\\/]/).pop()}`).join(' and ')} does not match what`);
+  console.error('  the generator would produce from the current elements/*.md and');
+  console.error('  interchange/*.yaml sources. A committed module has drifted from');
+  console.error('  its source files.');
   console.error('');
   console.error('  To resolve: run `npm run build` in packages/ehtml');
-  console.error('  and commit the updated src/data.js alongside your changes.');
+  console.error('  and commit the updated module alongside your changes.');
   console.error('');
   process.exit(1);
 }

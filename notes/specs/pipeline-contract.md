@@ -126,7 +126,7 @@ noted. "Set by" / "Read by" name the plugins (see the roster for their sources).
 | `enscribeDocType` | `'article' \| 'book' \| 'book-part' \| 'website'` | `enscribeDocTypeResolve` (#200) | `enscribeArticleStructuring`, `enscribeBookStructuring`, `enscribeWebsiteStructuring`, `enscribeNormalizeToCanonical` |
 | `enscribeConfig` | `Map<string, string>` | `enscribeConfigDiscovery` | `enscribeCitationIndex`, `enscribeNumbering`, `enscribeApplyNumbers`, `enscribeRefResolution`, `enscribeNotePlacement`, `enscribeBibliography`, `enscribeHtmlTableCells`, the book/ToC scaffold, the compiler, the website builder |
 | `enscribeNavModel` | `{ entries: [...] }` (page/group tree) | `enscribeWebsiteStructuring` (#246) | the live-website render |
-| `enscribeCitations` | `{ cite, order, style }` | `enscribeCitationIndex` | `enscribeCiteResolution`, `enscribeBibliography` |
+| `enscribeCitations` | `{ cite, order, style, incomplete }` | `enscribeCitationIndex` | `enscribeCiteResolution`, `enscribeBibliography` |
 | `enscribeAssets` | `Map<id, { format, base64 }>` | `enscribeAssetIndex` (#190) | `enscribeAssetResolution` |
 | `enscribeLoadedSources` | `{ [src]: { content } \| { error } }` | the caller (browser / CLI) via `processSync` data (#133 — pre-loaded `<library src>` / `<table src>`) | `enscribeCitationIndex`, `enscribeHtmlTableCells`, the compiler |
 | `enscribeRegistry` | registry object | first `ensureRegistry(file)` call (read-through variants seeded for minipage / site runs) | `enscribeNotes`, `enscribeNumbering`, `enscribeApplyNumbers`, `enscribeRefResolution`, `harvestCrossRefRegistry` |
@@ -144,8 +144,10 @@ Initialization semantics (per-key, not part of the set/read contract above):
   has no `<config>` blocks.
 - `enscribeRegistry` is created lazily on the first `ensureRegistry(file)` call —
   `enscribeNotes` is typically first.
-- `enscribeCitations` is set only when at least one `<data>` / `<library>` block
-  is found and successfully parsed.
+- `enscribeCitations` is set whenever at least one `<library>` is declared inside a
+  `<data>` block, whether or not it loaded (#539): unset means none is declared, so
+  `cite-resolution`'s "no `<library>` in scope" is true whenever it prints. `incomplete`
+  is true when a declared source, or an entry of one, was not read.
 
 ---
 
@@ -161,7 +163,7 @@ authored directly, and are dispatched **before** the vocabulary lookup.
 | `__note-marker` | `enscribeNotePlacement` | `noteMarkerHandler` | `<sup id="noteref-N" data-note-id="ID"><a href="#ID">N</a></sup>` |
 | `__note-list` | `enscribeNotePlacement` | `noteListHandler` | `<note-list class="..."><ol>...</ol></note-list>` |
 | `__note-list-item` | `enscribeNotePlacement` | `noteListItemHandler` | `<li id="ID">…</li>` (inner `<sup>` number + `<a class="note-backref">↩</a>` back-reference) |
-| `__ref-marker` | `enscribeRefResolution` | `refMarkerHandler` | `<a href="#ID" class="ref" [data-ref-type] [data-ref-format]>TEXT</a>` — a `<ref>` in `-link` mode |
+| `__ref-marker` | `enscribeRefResolution` | `refMarkerHandler` | `<a href="#ID" class="ref" [data-ref-type] [data-ref-format]>TEXT</a>`; in `-link` mode `<ref [data-ref-type] [data-ref-format]>TEXT</ref>` |
 | `__ref-error` | `enscribeRefResolution` | `refErrorHandler` | `<a href="#ID" class="ref-error">??ref: ID??</a>` |
 | `__cite-marker` | `enscribeCiteResolution` | `citeMarkerHandler` | `<cite class="cite" data-keys="...">FORMATTED HTML</cite>` |
 | `__cite-error` | `enscribeCiteResolution` | `citeErrorHandler` | `<cite class="cite-error" data-keys="...">??cite: KEY??</cite>` |

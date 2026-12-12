@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE article PUBLIC "-//NLM//DTD JATS (Z39.96) Journal Archiving and Interchange DTD v1.3 20210610//EN" "https://jats.nlm.nih.gov/archiving/1.3/JATS-archivearticle1-3.dtd">
+<article article-type="research-article" xml:lang="en" dtd-version="1.3">
+  <front>
+    <article-meta>
+      <title-group>
+        <article-title>The number alone: format=number (#540)</article-title>
+      </title-group>
+    </article-meta>
+  </front>
+  <body>
+    <sec id="sec:model">
+      <label>1</label>
+      <title>The model</title>
+      <p>A reference prints the kind of its target and the target's number. When the sentence already names the kind, the author writes the word and asks for the number alone.</p>
+      <disp-formula id="eqn:model">
+        <label>(1)</label>
+        <tex-math><![CDATA[y = \beta_0 + \beta_1 x]]></tex-math>
+      </disp-formula>
+      <disp-formula id="eqn:aside">
+        <tex-math><![CDATA[z = 0]]></tex-math>
+      </disp-formula>
+      <fig id="fig:scatter">
+        <label>1</label>
+        <caption>
+          <p>A scatter plot of the results.</p>
+        </caption>
+        <graphic xlink:href="chart.png"/>
+      </fig>
+      <table-wrap id="tab:data">
+        <label>1</label>
+        <caption>
+          <p>The data.</p>
+        </caption>
+        <table>
+          <thead>
+            <tr>
+              <th>x</th>
+              <th>y</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>1</td>
+              <td>2</td>
+            </tr>
+          </tbody>
+        </table>
+      </table-wrap>
+      <statement content-type="theorem" id="thm:main">
+        <label>Theorem 1.</label>
+        <p>The estimate is unbiased.</p>
+      </statement>
+    </sec>
+    <sec id="sec:refs">
+      <label>2</label>
+      <title>References</title>
+      <p>Without a format, each reference names its kind: <xref ref-type="disp-formula" rid="eqn:model">equation 1</xref>, <xref ref-type="fig" rid="fig:scatter">figure 1</xref>, <xref ref-type="table" rid="tab:data">table 1</xref>, <xref ref-type="statement" rid="thm:main">theorem 1</xref> and <xref ref-type="sec" rid="sec:model">section 1</xref>.</p>
+      <p>With format=number the author writes the word: Equation <xref ref-type="disp-formula" rid="eqn:model">1</xref>, Figure <xref ref-type="fig" rid="fig:scatter">1</xref>, Table <xref ref-type="table" rid="tab:data">1</xref>, Theorem <xref ref-type="statement" rid="thm:main">1</xref> and Section <xref ref-type="sec" rid="sec:model">1</xref>.</p>
+      <p>An equation in parentheses: (<xref ref-type="disp-formula" rid="eqn:model">1</xref>).</p>
+      <p>Without a link: Equation <xref ref-type="disp-formula" rid="eqn:model">1</xref>.</p>
+      <p>A target with no number prints its label's tail: <xref ref-type="disp-formula" rid="eqn:aside">aside</xref>.</p>
+      <p>A value that is not accepted prints the default text: <xref ref-type="disp-formula" rid="eqn:model">equation 1</xref>.</p>
+    </sec>
+  </body>
+  <back>
+  </back>
+</article>

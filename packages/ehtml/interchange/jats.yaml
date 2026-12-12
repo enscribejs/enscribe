@@ -1,0 +1,3647 @@
+# The JATS disposition table (#491): what each construct becomes in JATS, and back.
+#
+# The design of record is notes/specs/interchange.md, "The disposition tables". Compiled by
+# packages/ehtml/build/generate-data-module.js into src/interchange.js (checked when compiled), and
+# held to the exporter and the importer by packages/cli/test/interchange-rows.test.js, which runs
+# every row. A row records what `enscribe export-jats` and `enscribe import-jats` do; it was first
+# made from the probes of the jats-dispositions note (2026-12-09), each run again on 2026-12-11.
+#
+# A row that disagrees with the converter is a failing test: change the converter and the row
+# together, in the same commit.
+
+format: jats
+name: JATS 1.3 (articles) and BITS 2.0 (books)
+
+frames:
+  export:
+    body: |
+      <meta type=article>
+      <title | Probe>
+      </meta>
+
+      {example}
+    meta: |
+      <meta type=article>
+      <title | Probe>
+      {example}
+      </meta>
+
+      Alpha bravo.
+    book: |
+      <meta type=book>
+      <title | Probe Book>
+      </meta>
+
+      {example}
+    whole: "{example}"
+  import:
+    journal: |
+      <?xml version="1.0" encoding="UTF-8"?>
+      <!DOCTYPE article PUBLIC "-//NLM//DTD JATS (Z39.96) Journal Archiving and Interchange DTD v1.3 20210610//EN" "https://jats.nlm.nih.gov/archiving/1.3/JATS-archivearticle1-3.dtd">
+      <article article-type="research-article" xml:lang="en" dtd-version="1.3" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:mml="http://www.w3.org/1998/Math/MathML">
+        <front>
+      {example}
+          <article-meta>
+            <title-group>
+              <article-title>Probe</article-title>
+            </title-group>
+          </article-meta>
+        </front>
+        <body>
+          <p>Alpha bravo.</p>
+        </body>
+      </article>
+    pre: |
+      <?xml version="1.0" encoding="UTF-8"?>
+      <!DOCTYPE article PUBLIC "-//NLM//DTD JATS (Z39.96) Journal Archiving and Interchange DTD v1.3 20210610//EN" "https://jats.nlm.nih.gov/archiving/1.3/JATS-archivearticle1-3.dtd">
+      <article article-type="research-article" xml:lang="en" dtd-version="1.3" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:mml="http://www.w3.org/1998/Math/MathML">
+        <front>
+          <article-meta>
+      {example}
+            <title-group>
+              <article-title>Probe</article-title>
+            </title-group>
+          </article-meta>
+        </front>
+        <body>
+          <p>Alpha bravo.</p>
+        </body>
+      </article>
+    title: |
+      <?xml version="1.0" encoding="UTF-8"?>
+      <!DOCTYPE article PUBLIC "-//NLM//DTD JATS (Z39.96) Journal Archiving and Interchange DTD v1.3 20210610//EN" "https://jats.nlm.nih.gov/archiving/1.3/JATS-archivearticle1-3.dtd">
+      <article article-type="research-article" xml:lang="en" dtd-version="1.3" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:mml="http://www.w3.org/1998/Math/MathML">
+        <front>
+          <article-meta>
+            <title-group>
+              <article-title>Probe</article-title>
+      {example}
+            </title-group>
+          </article-meta>
+        </front>
+        <body>
+          <p>Alpha bravo.</p>
+        </body>
+      </article>
+    meta: |
+      <?xml version="1.0" encoding="UTF-8"?>
+      <!DOCTYPE article PUBLIC "-//NLM//DTD JATS (Z39.96) Journal Archiving and Interchange DTD v1.3 20210610//EN" "https://jats.nlm.nih.gov/archiving/1.3/JATS-archivearticle1-3.dtd">
+      <article article-type="research-article" xml:lang="en" dtd-version="1.3" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:mml="http://www.w3.org/1998/Math/MathML">
+        <front>
+          <article-meta>
+            <title-group>
+              <article-title>Probe</article-title>
+            </title-group>
+      {example}
+          </article-meta>
+        </front>
+        <body>
+          <p>Alpha bravo.</p>
+        </body>
+      </article>
+    body: |
+      <?xml version="1.0" encoding="UTF-8"?>
+      <!DOCTYPE article PUBLIC "-//NLM//DTD JATS (Z39.96) Journal Archiving and Interchange DTD v1.3 20210610//EN" "https://jats.nlm.nih.gov/archiving/1.3/JATS-archivearticle1-3.dtd">
+      <article article-type="research-article" xml:lang="en" dtd-version="1.3" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:mml="http://www.w3.org/1998/Math/MathML">
+        <front>
+          <article-meta>
+            <title-group>
+              <article-title>Probe</article-title>
+            </title-group>
+          </article-meta>
+        </front>
+        <body>
+      {example}
+        </body>
+      </article>
+    back: |
+      <?xml version="1.0" encoding="UTF-8"?>
+      <!DOCTYPE article PUBLIC "-//NLM//DTD JATS (Z39.96) Journal Archiving and Interchange DTD v1.3 20210610//EN" "https://jats.nlm.nih.gov/archiving/1.3/JATS-archivearticle1-3.dtd">
+      <article article-type="research-article" xml:lang="en" dtd-version="1.3" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:mml="http://www.w3.org/1998/Math/MathML">
+        <front>
+          <article-meta>
+            <title-group>
+              <article-title>Probe</article-title>
+            </title-group>
+          </article-meta>
+        </front>
+        <body>
+          <p>Alpha bravo.</p>
+        </body>
+        <back>
+      {example}
+        </back>
+      </article>
+    floats: |
+      <?xml version="1.0" encoding="UTF-8"?>
+      <!DOCTYPE article PUBLIC "-//NLM//DTD JATS (Z39.96) Journal Archiving and Interchange DTD v1.3 20210610//EN" "https://jats.nlm.nih.gov/archiving/1.3/JATS-archivearticle1-3.dtd">
+      <article article-type="research-article" xml:lang="en" dtd-version="1.3" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:mml="http://www.w3.org/1998/Math/MathML">
+        <front>
+          <article-meta>
+            <title-group>
+              <article-title>Probe</article-title>
+            </title-group>
+          </article-meta>
+        </front>
+        <body>
+          <p>Alpha bravo.</p>
+        </body>
+      {example}
+      </article>
+    whole: "{example}"
+
+# The choices (#491, Q3). Only the default is built: a flag and a `<config jats-…>` pin come with
+# the slice that builds choices (quarto-choices).
+choices:
+  untitled:
+    default: untitled
+    options:
+      untitled: the word "Untitled" as the article title, since JATS requires one
+      refuse: refuse the export, and say that the document has no title
+      first-heading: the words of the first heading as the title
+  author-name:
+    default: string-name
+    options:
+      string-name: the name whole, in `<string-name>`
+      name: the name split into `<surname>` and `<given-names>`, in `<name>`
+  affiliation:
+    default: inside
+    options:
+      inside: "`<aff>` inside the author's `<contrib>`"
+      linked: "`<aff id>` beside the contributors, linked from each `<contrib>` by `<xref ref-type=\"aff\">`"
+  math:
+    default: tex
+    options:
+      tex: TeX, in `<tex-math>`
+      mathml: MathML
+      both: TeX and MathML, in `<alternatives>`
+  margin-notes:
+    default: boxed-text
+    options:
+      boxed-text: an inline `<boxed-text content-type="marginnote">` where the note stands
+      fn: "an ordinary footnote: `<fn>` in the back, and an `<xref ref-type=\"fn\">` where the note stands"
+  bibliography:
+    default: cited
+    options:
+      cited: the entries the document cites
+      library: every entry of the library, as the HTML render lists them
+  citation-form:
+    default: element-citation
+    options:
+      element-citation: a structured `<element-citation>`
+      mixed-citation: a `<mixed-citation>` holding the formatted reference
+  svg:
+    default: data-uri
+    options:
+      data-uri: a `<graphic>` whose `xlink:href` is the SVG as a base64 data URI
+      file: a `<graphic>` pointing at an SVG file written beside the XML
+  diagram:
+    default: source
+    options:
+      source: the diagram's source, in `<preformat>`, in a `<fig>` marked with its engine
+      graphic: a rendered picture, in `<graphic>`
+      both: the picture and the source
+
+
+export:
+
+  # ── Inline formatting ─────────────────────────────────────────────────────
+  - id: a
+    from: a
+    example: See <a https://example.org/docs | the documentation> now.
+    disposition: maps
+    to: ext-link
+    back: a
+    round-trip: maps
+  - id: a-internal
+    from: a[href^=#]
+    example: |-
+      <section #sec:one | One>
+
+      Text.
+
+      <section | Two>
+
+      See <a href=#sec:one | section one> now.
+    disposition: maps
+    to: xref
+    back: text
+    round-trip: degrades
+    note: The `<xref>` has no `ref-type`, so the importer keeps its words and not the link.
+  - id: a-bare
+    from: a
+    variant: a URL with no text
+    example: See <a https://example.org/docs> now.
+    disposition: maps
+    to: ext-link
+    back: a
+    round-trip: maps
+  - id: abbr
+    from: abbr
+    example: The <abbr title="Document Object Model" | DOM> is an API.
+    disposition: degrades
+    to: text
+    message: "`<abbr>` and its expansion (`title`) are not written; its words are kept."
+    back: text
+    round-trip: degrades
+  - id: b
+    from: b
+    example: Alpha <b | bold> bravo.
+    disposition: maps
+    to: bold
+    back: b
+    round-trip: maps
+  - id: b-md
+    from: b
+    variant: written as the Markdown idiom `**…**`
+    example: Alpha **strong** bravo.
+    disposition: maps
+    to: bold
+    back: b
+    round-trip: maps
+  - id: b-type
+    from: b[type=keyword]
+    example: The keyword <b type=keyword | recursion> is fundamental.
+    disposition: degrades
+    to: bold
+    message: The `type` of `<b>` is not written.
+    back: b
+    round-trip: degrades
+  - id: em
+    from: em
+    example: Alpha <em | emphasized> bravo.
+    disposition: maps
+    to: italic
+    back: i
+    round-trip: degrades
+    note: "JATS has one `<italic>` for `<em>` and `<i>`, so `<i>` comes back (ruled 2026-12-11: maps on export, no warning; a loss on the round trip)."
+  - id: i
+    from: i
+    example: Alpha <i | italic> bravo.
+    disposition: maps
+    to: italic
+    back: i
+    round-trip: maps
+  - id: i-md
+    from: i
+    variant: written as the Markdown idiom `*…*`
+    example: Alpha *emphasized* bravo.
+    disposition: maps
+    to: italic
+    back: i
+    round-trip: maps
+  - id: i-type
+    from: i[type=taxonomic]
+    example: The species is <i type=taxonomic | Loxodonta africana>.
+    disposition: degrades
+    to: italic
+    message: The `type` of `<i>` is not written.
+    back: i
+    round-trip: degrades
+  - id: kbd
+    from: kbd
+    example: Press <kbd | Ctrl+C> to copy.
+    disposition: degrades
+    to: text
+    message: "`<kbd>` is not written; its words are kept."
+    back: text
+    round-trip: degrades
+  - id: output
+    from: output
+    example: The function returns <output | 42> for the test input.
+    disposition: degrades
+    to: text
+    message: "`<output>` is not written; its words are kept."
+    back: text
+    round-trip: degrades
+  - id: q
+    from: q
+    example: She said <q | hello> in passing.
+    disposition: degrades
+    to: text
+    message: "`<q>` is not written, and no quotation marks are added; its words are kept."
+    back: text
+    round-trip: degrades
+  - id: s
+    from: s
+    example: The price is <s | fifty> now forty.
+    disposition: maps
+    to: strike
+    back: s
+    round-trip: maps
+  - id: s-md
+    from: s
+    variant: written as the Markdown idiom `~~…~~`
+    example: Alpha ~~struck~~ bravo.
+    disposition: maps
+    to: strike
+    back: s
+    round-trip: maps
+  - id: samp
+    from: samp
+    example: The command prints <samp | Hello, world!> to stdout.
+    disposition: degrades
+    to: text
+    message: "`<samp>` is not written; its words are kept."
+    back: text
+    round-trip: degrades
+  - id: strong
+    from: strong
+    example: Alpha <strong | strongly emphasized> bravo.
+    disposition: maps
+    to: bold
+    back: b
+    round-trip: degrades
+    note: JATS has one `<bold>` for `<strong>` and `<b>`, so `<b>` comes back.
+  - id: sub
+    from: sub
+    example: Water is H<sub | 2>O.
+    disposition: maps
+    to: sub
+    back: sub
+    round-trip: maps
+  - id: sup
+    from: sup
+    example: The 1<sup | st> edition.
+    disposition: maps
+    to: sup
+    back: sup
+    round-trip: maps
+  - id: term
+    from: term
+    example: An <term | eigenvector> is a non-zero vector.
+    disposition: degrades
+    to: text
+    message: "`<term>` is not written; its words are kept."
+    back: text
+    round-trip: degrades
+  - id: u
+    from: u
+    example: Alpha <u | underlined> bravo.
+    disposition: maps
+    to: underline
+    back: u
+    round-trip: maps
+  - id: u-type
+    from: u[type=misspelling]
+    example: The author wrote <u type=misspelling | recieve> in the original.
+    disposition: degrades
+    to: underline
+    message: The `type` of `<u>` is not written.
+    back: u
+    round-trip: degrades
+  - id: var
+    from: var
+    example: The function takes a parameter <var | n>.
+    disposition: degrades
+    to: text
+    message: "`<var>` is not written; its words are kept."
+    back: text
+    round-trip: degrades
+
+  # ── Code ──────────────────────────────────────────────────────────────────
+  - id: inline-code
+    from: inline-code
+    example: The function is `factorial`.
+    disposition: maps
+    to: monospace
+    back: inline-code
+    round-trip: maps
+  - id: inline-code-sigil
+    from: inline-code
+    variant: the sigil, with a space inside each edge
+    example: Assign with <` x = 1 `> at the top.
+    disposition: maps
+    to: monospace
+    back: inline-code
+    round-trip: degrades
+    note: The spaces inside the sigil are written into `<monospace>`; on the way back they move outside the code.
+  - id: code
+    from: code
+    example: Alpha <code>x = 1</code> bravo.
+    disposition: maps
+    to: monospace
+    back: inline-code
+    round-trip: degrades
+    note: It comes back as inline code in backticks, which renders the same.
+  - id: code-block
+    from: code-block
+    example: |-
+      Alpha.
+
+      <code-block python>
+      print("hello, world")
+      print(2)
+      </code-block>
+
+      Bravo.
+    disposition: degrades
+    to: p
+    message: "A code block is written as a paragraph: its language is not written, and its lines run together."
+    back: p
+    round-trip: degrades
+  - id: code-block-sigil
+    from: code-block
+    variant: written as the sigil, with a language
+    example: |-
+      Alpha.
+
+      <``` python | print("hello, world")
+      print(2) ```>
+
+      Bravo.
+    disposition: degrades
+    to: p
+    message: "A code block is written as a paragraph: its language is not written, and its lines run together."
+    back: p
+    round-trip: degrades
+  - id: code-block-caption
+    from: code-block
+    variant: with an id and a caption
+    example: |-
+      <code-block #code:hello python caption="Hello">
+      print("hello")
+      </code-block>
+    disposition: degrades
+    to: p
+    message: "A code block is written as a paragraph: its id, caption and language are not written."
+    back: p
+    round-trip: degrades
+  - id: code-block-fence
+    from: code-block
+    variant: written as a Markdown fence
+    example: |-
+      Alpha.
+
+      ```python
+      print("hello, world")
+      print(2)
+      ```
+
+      Bravo.
+    disposition: none
+    message: A code block written as a Markdown fence is not written; its code is lost.
+    round-trip: none
+    note: The gate does not yet make a fence a `<code-block>` (#480).
+
+  # ── Titles and metadata ───────────────────────────────────────────────────
+  - id: title
+    from: title
+    example: Alpha bravo.
+    disposition: maps
+    to: article-title
+    back: title
+    round-trip: maps
+  - id: title-inline
+    from: title
+    variant: holding inline formatting
+    frame: whole
+    example: |
+      <meta type=article>
+      <title | The <i | Loxodonta> genome>
+      </meta>
+
+      Alpha bravo.
+    disposition: maps
+    to: article-title
+    back: title
+    round-trip: maps
+  - id: article-title
+    from: article-title
+    example: Alpha bravo.
+    disposition: maps
+    to: article-title
+    back: article-title
+    round-trip: maps
+    note: Made from `<title>` by the pipeline.
+  - id: subtitle
+    from: subtitle
+    frame: meta
+    example: <subtitle | A Multi-Year Field Study>
+    disposition: maps
+    to: subtitle
+    back: subtitle
+    round-trip: maps
+  - id: article-subtitle
+    from: article-subtitle
+    frame: meta
+    example: <subtitle | A Multi-Year Field Study>
+    disposition: maps
+    to: subtitle
+    back: article-subtitle
+    round-trip: maps
+    note: Made from `<subtitle>` by the pipeline.
+  - id: author
+    from: author
+    frame: meta
+    example: <author | Jane Goodall>
+    disposition: choice
+    choice: author-name
+    to: contrib[contrib-type=author]
+    back: author
+    round-trip: maps
+  - id: author-structured
+    from: author
+    variant: with a `<name>` child
+    frame: meta
+    example: |-
+      <author>
+      <name | Jane Goodall>
+      </author>
+    disposition: choice
+    choice: author-name
+    to: contrib[contrib-type=author]
+    back: author
+    round-trip: degrades
+    note: It comes back as the string form, with no `<name>` child.
+  - id: author-corresponding
+    from: author[corresponding=true]
+    frame: meta
+    example: <author +corresponding | Jane Goodall>
+    disposition: degrades
+    to: contrib[contrib-type=author]
+    message: "`+corresponding` is not written."
+    back: author
+    round-trip: degrades
+  - id: author-two
+    from: author
+    variant: two authors
+    frame: meta
+    example: |-
+      <author | Jane Goodall>
+      <author | David Attenborough>
+    disposition: maps
+    to: contrib[contrib-type=author]
+    back: author
+    round-trip: maps
+  - id: name
+    from: name
+    frame: meta
+    example: |-
+      <author>
+      <name | Jane Goodall>
+      </author>
+    disposition: choice
+    choice: author-name
+    to: string-name
+    back: author
+    round-trip: degrades
+    note: Its words come back as the content of `<author>`; the `<name>` element does not.
+  - id: affiliation
+    from: affiliation
+    frame: meta
+    example: |-
+      <author>
+      <name | Jane Goodall>
+      <affiliation | Gombe Stream Research Centre>
+      </author>
+    disposition: choice
+    choice: affiliation
+    to: aff
+    back: affiliation
+    round-trip: maps
+  - id: email
+    from: email
+    frame: meta
+    example: |-
+      <author>
+      <name | Jane Goodall>
+      <email | jane@example.org>
+      </author>
+    disposition: maps
+    to: email
+    back: email
+    round-trip: maps
+  - id: orcid
+    from: orcid
+    frame: meta
+    example: |-
+      <author>
+      <name | Jane Goodall>
+      <orcid | 0000-0002-1825-0097>
+      </author>
+    disposition: maps
+    to: contrib-id[contrib-id-type=orcid]
+    back: orcid
+    round-trip: maps
+  - id: editor
+    from: editor
+    frame: meta
+    example: <editor | The Editor>
+    disposition: maps
+    to: contrib[contrib-type=editor]
+    back: editor
+    round-trip: maps
+  - id: date
+    from: date
+    frame: meta
+    example: <date | 2024-03-15>
+    disposition: maps
+    to: pub-date
+    back: date
+    round-trip: maps
+  - id: date-type
+    from: date[type=submission]
+    frame: meta
+    example: <date type=submission | 2023-11-01>
+    disposition: degrades
+    to: pub-date
+    message: "The `type` of a date is not written: a submission date is written as the publication date."
+    back: date
+    round-trip: degrades
+  - id: publication-date
+    from: publication-date
+    frame: meta
+    example: <publication-date | 2024-03-15>
+    disposition: maps
+    to: pub-date
+    back: date
+    round-trip: degrades
+    note: The date is written whole, not split into `<year>`, `<month>` and `<day>`, so the XML is not valid (#496).
+  - id: doi
+    from: doi
+    frame: meta
+    example: <doi | 10.1234/example.2024>
+    disposition: maps
+    to: article-id
+    round-trip: none
+    note: Written with no `pub-id-type`, after `<title-group>`, so the XML is not valid (#496). The importer drops `<article-id>` (#513).
+  - id: keywords
+    from: keywords
+    frame: meta
+    example: <keywords | elephants, conservation, climate>
+    disposition: maps
+    to: kwd-group
+    round-trip: none
+    note: Written as bare text with no `<kwd>`, so the XML is not valid (#496).
+  - id: keywords-kwarg
+    from: keywords
+    variant: written as a `keywords=` kwarg on `<meta>`
+    frame: whole
+    example: |
+      <meta type=article keywords="elephants, conservation">
+      <title | Probe>
+      </meta>
+
+      Alpha bravo.
+    disposition: maps
+    to: kwd-group
+    round-trip: none
+    note: As for `<keywords>`.
+  - id: lang
+    from: lang
+    frame: meta
+    example: <lang | fr-CA>
+    disposition: none
+    message: "The language is not written: the exporter writes it under a tag whose name is a sentence, so the file is not XML."
+    round-trip: none
+    note: "#496, item 1."
+  - id: license
+    from: license
+    frame: meta
+    example: <license href="https://creativecommons.org/licenses/by/4.0/" | CC BY 4.0>
+    disposition: degrades
+    to: license
+    message: The `href` of a licence is not written, and its text is not in a `<license-p>`.
+    round-trip: none
+    note: The XML is not valid (#496).
+  - id: subject
+    from: subject
+    frame: meta
+    example: <subject | Ecology of large mammals>
+    disposition: maps
+    to: subject
+    round-trip: none
+    note: Written directly in `<article-meta>`, where the DTD does not allow it (#496).
+  - id: version
+    from: version
+    frame: meta
+    example: <version | 1.0.0>
+    disposition: none
+    message: "The version is not written: the exporter writes it under a tag whose name is a sentence, so the file is not XML."
+    round-trip: none
+    note: "#496, item 1."
+  - id: abstract
+    from: abstract
+    frame: meta
+    example: <abstract | This paper presents new evidence about elephants.>
+    disposition: maps
+    to: abstract
+    back: abstract
+    round-trip: maps
+  - id: abstract-body
+    from: abstract
+    variant: written outside `<meta>`
+    example: |-
+      <abstract |
+      This paper presents new evidence about elephants.
+      >
+
+      Alpha bravo.
+    disposition: degrades
+    to: p
+    message: An `<abstract>` outside `<meta>` is written as a paragraph of the body.
+    back: p
+    round-trip: degrades
+  - id: abstract-structured
+    from: abstract[type=structured]
+    example: |-
+      <abstract type=structured |
+      **Background:** Populations have declined.
+
+      **Methods:** We surveyed fifty sites.
+      >
+
+      Alpha bravo.
+    disposition: degrades
+    to: p
+    message: A structured abstract outside `<meta>` is written as one paragraph of the body, its paragraphs run together.
+    back: p
+    round-trip: degrades
+  - id: meta
+    from: meta
+    example: Alpha bravo.
+    disposition: maps
+    to: article-meta
+    back: meta
+    round-trip: maps
+  - id: config
+    from: config
+    example: |-
+      <config number-sections />
+
+      <section | One>
+
+      Text of one.
+    disposition: none
+    message: "`<config>` is not written. Its settings act on the output (a numbered section gets a `<label>`), and are not kept."
+    round-trip: none
+
+  # ── Documents and their regions ───────────────────────────────────────────
+  - id: article
+    from: article
+    example: Alpha bravo.
+    disposition: maps
+    to: article
+    back: article
+    round-trip: maps
+  - id: article-tag-form
+    from: article
+    variant: written as `<article | Title>`
+    frame: whole
+    example: |
+      <article | Probe>
+      <meta>
+      <author | Jane Goodall>
+      </meta>
+
+      Alpha bravo.
+    disposition: maps
+    to: article
+    back: article
+    round-trip: degrades
+    note: It comes back in the `<meta type=article>` form.
+  - id: article-untitled
+    from: article
+    variant: with no `<title>`
+    frame: whole
+    example: |
+      Alpha bravo.
+    disposition: choice
+    choice: untitled
+    to: article-title
+    back: article
+    round-trip: degrades
+    note: It comes back with the title "Untitled".
+  - id: article-front
+    from: article-front
+    frame: meta
+    example: <author | Jane Goodall>
+    disposition: maps
+    to: front
+    back: article-front
+    round-trip: maps
+  - id: article-body
+    from: article-body
+    example: Alpha bravo.
+    disposition: maps
+    to: body
+    back: article-body
+    round-trip: maps
+  - id: article-back
+    from: article-back
+    example: Alpha<note | A note.> bravo.
+    disposition: maps
+    to: back
+    back: article-back
+    round-trip: maps
+  - id: book
+    from: book
+    frame: book
+    example: |-
+      <chapter | Origins>
+
+      Content of the chapter.
+    disposition: maps
+    to: book
+    round-trip: none
+    note: Written as BITS 2.0. `import-jats` refuses a book.
+  - id: book-title
+    from: book-title
+    frame: book
+    example: |-
+      <chapter | Origins>
+
+      Content of the chapter.
+    disposition: maps
+    to: book-title
+    round-trip: none
+  - id: book-subtitle
+    from: book-subtitle
+    frame: whole
+    example: |
+      <meta type=book>
+      <title | Probe Book>
+      <subtitle | A Second Line>
+      </meta>
+
+      <chapter | Origins>
+
+      Content of the chapter.
+    disposition: maps
+    to: subtitle
+    round-trip: none
+  - id: book-front
+    from: book-front
+    frame: book
+    example: |-
+      <preface | Preface>
+
+      Before the book.
+
+      <chapter | Origins>
+
+      Content of the chapter.
+    disposition: maps
+    to: front-matter
+    round-trip: none
+  - id: book-body
+    from: book-body
+    frame: book
+    example: |-
+      <chapter | Origins>
+
+      Content of the chapter.
+    disposition: maps
+    to: book-body
+    round-trip: none
+  - id: book-back
+    from: book-back
+    frame: book
+    example: |-
+      <chapter | Origins>
+
+      Content of the chapter.
+
+      <appendix | Notation>
+
+      After the book.
+    disposition: maps
+    to: book-back
+    round-trip: none
+  - id: book-part
+    from: book-part
+    frame: book
+    example: |-
+      <chapter | Origins>
+
+      Content of the chapter.
+    disposition: maps
+    to: book-part[book-part-type=chapter]
+    round-trip: none
+  - id: book-part-part
+    from: book-part
+    variant: a part holding chapters
+    frame: book
+    example: |-
+      <part | Part I>
+      <chapter | First>
+
+      Content one.
+
+      <chapter | Second>
+
+      Content two.
+    disposition: maps
+    to: book-part[book-part-type=part]
+    round-trip: none
+  - id: book-part-appendix
+    from: book-part
+    variant: an appendix of a book
+    frame: book
+    example: |-
+      <chapter | Origins>
+
+      Content.
+
+      <appendix | Notation>
+
+      After the book.
+    disposition: maps
+    to: book-part[book-part-type=appendix]
+    round-trip: none
+  - id: book-part-preface
+    from: book-part
+    variant: a preface
+    frame: book
+    example: |-
+      <preface | Preface>
+
+      Before the book.
+
+      <chapter | Origins>
+
+      Content.
+    disposition: maps
+    to: preface
+    round-trip: none
+  - id: book-part-foreword
+    from: book-part
+    variant: a foreword
+    frame: book
+    example: |-
+      <foreword | Foreword>
+
+      By someone else.
+
+      <chapter | Origins>
+
+      Content.
+    disposition: maps
+    to: foreword
+    round-trip: none
+  - id: book-part-dedication
+    from: book-part
+    variant: a dedication
+    frame: book
+    example: |-
+      <dedication | Dedication>
+
+      To the elephants.
+
+      <chapter | Origins>
+
+      Content.
+    disposition: maps
+    to: dedication
+    round-trip: none
+  - id: book-part-article-appendix
+    from: book-part
+    variant: an appendix of an article, with a reference to it
+    example: |-
+      <section | Main>
+
+      See <ref @app:a>.
+
+      <appendix #app:a | Extra>
+
+      Appendix text.
+    disposition: maps
+    to: app
+    back: section
+    round-trip: degrades
+    note: The reference is written with no `ref-type` (#496), and the appendix comes back as a section with no id.
+  - id: book-part-title
+    from: book-part-title
+    frame: book
+    example: |-
+      <chapter | Origins>
+
+      Content of the chapter.
+    disposition: maps
+    to: title
+    round-trip: none
+  - id: book-part-subtitle
+    from: book-part-subtitle
+    frame: book
+    example: |-
+      <chapter | Origins>
+      <book-part-subtitle | Where it began>
+
+      Content of the chapter.
+    disposition: maps
+    to: subtitle
+    round-trip: none
+  - id: nav
+    from: nav
+    frame: whole
+    example: |
+      <meta type=website>
+      <title | Probe Site>
+      </meta>
+
+      <nav>
+      <item | Welcome>
+      Welcome text.
+      <nav-group title="More">
+      <item | About>
+      About text.
+      </nav-group>
+      </nav>
+    disposition: none
+    limit: format
+    message: "A website has no JATS form: its export is refused."
+    round-trip: none
+  - id: nav-group
+    from: nav-group
+    frame: whole
+    example: |
+      <meta type=website>
+      <title | Probe Site>
+      </meta>
+
+      <nav>
+      <item | Welcome>
+      Welcome text.
+      <nav-group title="More">
+      <item | About>
+      About text.
+      </nav-group>
+      </nav>
+    disposition: none
+    limit: format
+    message: "A website has no JATS form: its export is refused."
+    round-trip: none
+  - id: item
+    from: item
+    frame: whole
+    example: |
+      <meta type=website>
+      <title | Probe Site>
+      </meta>
+
+      <nav>
+      <item | Welcome>
+      Welcome text.
+      <nav-group title="More">
+      <item | About>
+      About text.
+      </nav-group>
+      </nav>
+    disposition: none
+    limit: format
+    message: "A website has no JATS form: its export is refused."
+    round-trip: none
+
+  # ── Sections ──────────────────────────────────────────────────────────────
+  - id: section
+    from: section
+    example: |-
+      <section | Introduction>
+
+      The paper begins here.
+    disposition: maps
+    to: sec
+    back: section
+    round-trip: maps
+  - id: section-id
+    from: section[id]
+    example: |-
+      <section #sec:intro | Introduction>
+
+      The paper begins here.
+    disposition: maps
+    to: sec[id]
+    back: section[id]
+    round-trip: maps
+  - id: section-unnumbered
+    from: section[numbered=false]
+    example: |-
+      <section -numbered | Acknowledgments>
+
+      Thanks.
+    disposition: degrades
+    to: sec
+    message: "`-numbered` is not written: nothing in the output says that the section is unnumbered."
+    back: section
+    round-trip: degrades
+  - id: section-md
+    from: section
+    variant: written as a Markdown `#` heading
+    example: |-
+      # Introduction
+
+      The paper begins here.
+    disposition: maps
+    to: sec
+    back: section
+    round-trip: maps
+  - id: section-title
+    from: section-title
+    example: |-
+      <section | Introduction>
+
+      The paper begins here.
+    disposition: maps
+    to: title
+    back: section-title
+    round-trip: maps
+  - id: section-title-inline
+    from: section-title
+    variant: holding inline formatting and math
+    example: |-
+      <section | The <i | Loxodonta> case of <$ x^2 $>>
+
+      Text.
+    disposition: maps
+    to: title
+    back: section-title
+    round-trip: maps
+  - id: section-subtitle
+    from: section-subtitle
+    example: |-
+      <section | Methods>
+      <section-subtitle | How we did it>
+
+      Text.
+    disposition: degrades
+    to: p
+    message: A section's subtitle is written as a paragraph at the top of the section.
+    back: p
+    round-trip: degrades
+  - id: sub-section
+    from: sub-section
+    example: |-
+      <section | Methods>
+
+      Text.
+
+      <sub-section | Quantitative analysis>
+
+      Sub-section content.
+    disposition: maps
+    to: sec
+    back: sub-section
+    round-trip: maps
+  - id: sub-section-title
+    from: sub-section-title
+    example: |-
+      <section | Methods>
+
+      Text.
+
+      <sub-section | Quantitative analysis>
+
+      Sub-section content.
+    disposition: maps
+    to: title
+    back: sub-section-title
+    round-trip: maps
+  - id: sub-section-subtitle
+    from: sub-section-subtitle
+    example: |-
+      <section | Methods>
+
+      Text.
+
+      <sub-section | Quantitative analysis>
+      <sub-section-subtitle | With numbers>
+
+      Sub-section content.
+    disposition: degrades
+    to: p
+    message: A section's subtitle is written as a paragraph at the top of the section.
+    back: p
+    round-trip: degrades
+  - id: sub-sub-section
+    from: sub-sub-section
+    example: |-
+      <section | Methods>
+
+      Text.
+
+      <sub-section | Analysis>
+
+      More.
+
+      <sub-sub-section | Regression>
+
+      Detailed methods.
+    disposition: maps
+    to: sec
+    back: sub-sub-section
+    round-trip: maps
+  - id: sub-sub-section-title
+    from: sub-sub-section-title
+    example: |-
+      <section | Methods>
+
+      Text.
+
+      <sub-section | Analysis>
+
+      More.
+
+      <sub-sub-section | Regression>
+
+      Detailed methods.
+    disposition: maps
+    to: title
+    back: sub-sub-section-title
+    round-trip: maps
+  - id: sub-sub-section-subtitle
+    from: sub-sub-section-subtitle
+    example: |-
+      <section | Methods>
+
+      Text.
+
+      <sub-section | Analysis>
+
+      More.
+
+      <sub-sub-section | Regression>
+      <sub-sub-section-subtitle | Linear only>
+
+      Detailed methods.
+    disposition: degrades
+    to: p
+    message: A section's subtitle is written as a paragraph at the top of the section.
+    back: p
+    round-trip: degrades
+
+  # ── Mathematics ───────────────────────────────────────────────────────────
+  - id: inline-math
+    from: inline-math
+    example: The identity <$ a^2 + b^2 = c^2 $> holds.
+    disposition: choice
+    choice: math
+    to: inline-formula
+    back: inline-math
+    round-trip: maps
+  - id: inline-math-md
+    from: inline-math
+    variant: written as Markdown `$…$`
+    example: The identity $a^2 + b^2 = c^2$ holds.
+    disposition: choice
+    choice: math
+    to: inline-formula
+    back: inline-math
+    round-trip: maps
+  - id: display-math
+    from: display-math
+    example: |-
+      Alpha.
+
+      <$$ \sum_{i=1}^{n} x_i = X $$>
+
+      Bravo.
+    disposition: choice
+    choice: math
+    to: disp-formula
+    back: display-math
+    round-trip: maps
+  - id: display-math-id
+    from: display-math
+    variant: with an id and a reference
+    example: |-
+      <$$ #eqn:model | y = \beta_0 + \beta_1 x $$>
+
+      As shown in <ref @eqn:model>.
+    disposition: choice
+    choice: math
+    to: disp-formula[id]
+    back: display-math[id]
+    round-trip: maps
+  - id: display-math-unnumbered
+    from: display-math[numbered=false]
+    example: |-
+      Alpha.
+
+      <$$ -numbered | a = b $$>
+
+      <$$ c = d $$>
+
+      Bravo.
+    disposition: degrades
+    to: disp-formula
+    message: "`-numbered` is not written: nothing in the output says that the equation is unnumbered, so it comes back numbered and every later number moves."
+    back: display-math
+    round-trip: degrades
+  - id: math
+    from: math
+    example: |-
+      Alpha.
+
+      <math>
+      a = b
+      </math>
+
+      Bravo.
+    disposition: choice
+    choice: math
+    to: disp-formula
+    back: display-math
+    round-trip: maps
+    note: "`<math>` is an alias of `<display-math>`."
+  - id: align
+    from: align
+    example: |-
+      <align>
+      x^2 + y^2 &= z^2 \\
+      a + b &= c
+      </align>
+    disposition: choice
+    choice: math
+    to: disp-formula
+    back: display-math
+    round-trip: degrades
+    note: The TeX is wrapped in `\begin{aligned}`; it comes back as a `<display-math>` holding that.
+  - id: cases
+    from: cases
+    example: |-
+      <cases>
+      x^2 & \text{if } x \ge 0 \\
+      -x^2 & \text{if } x < 0
+      </cases>
+    disposition: choice
+    choice: math
+    to: disp-formula
+    back: display-math
+    round-trip: degrades
+    note: It comes back as a `<display-math>` holding the environment.
+  - id: eqnarray
+    from: eqnarray
+    example: |-
+      <eqnarray>
+      f(x) &=& x^2 \\
+      g(x) &=& 2x
+      </eqnarray>
+    disposition: choice
+    choice: math
+    to: disp-formula
+    back: display-math
+    round-trip: degrades
+    note: The TeX is wrapped in `\begin{aligned}`; it comes back as a `<display-math>` holding that.
+  - id: matrix
+    from: matrix
+    example: |-
+      <matrix>
+      1 & 2 \\
+      3 & 4
+      </matrix>
+    disposition: choice
+    choice: math
+    to: disp-formula
+    back: display-math
+    round-trip: degrades
+    note: It comes back as a `<display-math>` holding the environment.
+
+  # ── Paragraphs, boxes and quotations ──────────────────────────────────────
+  - id: p
+    from: p
+    example: A simple paragraph.
+    disposition: maps
+    to: p
+    back: p
+    round-trip: maps
+  - id: p-tag
+    from: p.lead[id]
+    example: "<p #p:one .lead | A simple paragraph.>"
+    disposition: degrades
+    to: p
+    message: The id and the class of a paragraph are not written.
+    back: p
+    round-trip: degrades
+  - id: aside
+    from: aside
+    example: <aside | A side note about the elephant.>
+    disposition: maps
+    to: boxed-text[content-type=aside]
+    back: aside
+    round-trip: maps
+  - id: aside-type-note
+    from: aside[type=note]
+    example: <aside type=note | Remember this.>
+    disposition: maps
+    to: boxed-text[content-type=note]
+    back: aside[type=note]
+    round-trip: maps
+  - id: aside-type-warning
+    from: aside.important[type=warning]
+    example: <aside type=warning .important | Be careful here.>
+    disposition: degrades
+    to: boxed-text[content-type=warning]
+    message: The class of an `<aside>` is not written.
+    back: aside[type=warning]
+    round-trip: degrades
+  - id: aside-title
+    from: aside
+    variant: with `title=` (lifted to a `<title>` child)
+    example: <aside title="Heads up" | The body of the box.>
+    disposition: maps
+    to: boxed-text
+    back: aside
+    round-trip: degrades
+    note: The title is written in `<caption><title>`; the importer does not read it back (#513).
+  - id: aside-caption
+    from: aside
+    variant: with `caption=` (lifted to a `<caption>` child)
+    example: <aside caption="A boxed remark" | The body of the box.>
+    disposition: degrades
+    to: boxed-text
+    message: The caption of an `<aside>` is written as a last paragraph of the box.
+    back: aside
+    round-trip: degrades
+  - id: aside-numbered
+    from: aside[numbered=true]
+    example: |-
+      <aside #box:one +numbered caption="A boxed remark" | The body of the box.>
+
+      See <ref @box:one>.
+    disposition: degrades
+    to: boxed-text[id]
+    message: A reference to a numbered `<aside>` is written with no `ref-type`, and the box's caption as a last paragraph.
+    back: aside
+    round-trip: degrades
+  - id: aside-two-paragraphs
+    from: aside
+    variant: two paragraphs
+    example: |-
+      <aside>
+      First paragraph.
+
+      Second paragraph.
+      </aside>
+    disposition: maps
+    to: boxed-text
+    back: aside
+    round-trip: maps
+  - id: blockquote
+    from: blockquote
+    example: <blockquote | A short quotation.>
+    disposition: maps
+    to: disp-quote
+    back: blockquote
+    round-trip: maps
+  - id: blockquote-two-paragraphs
+    from: blockquote
+    variant: two paragraphs, in the long form
+    example: |-
+      <blockquote>
+      First paragraph of the quotation.
+
+      Second paragraph.
+      </blockquote>
+    disposition: maps
+    to: disp-quote
+    back: blockquote
+    round-trip: maps
+  - id: blockquote-epigraph
+    from: blockquote[type=epigraph]
+    example: <blockquote type=epigraph | Not all those who wander are lost.>
+    disposition: degrades
+    to: disp-quote
+    message: "The `type` of a block quotation is not written: an epigraph is written as `<disp-quote>`, not as `<epigraph>`."
+    back: blockquote
+    round-trip: degrades
+  - id: blockquote-md
+    from: blockquote
+    variant: written as a Markdown `>` quotation
+    example: "> A short quotation."
+    disposition: none
+    message: A block quotation written with `>` is not written; its words are lost.
+    round-trip: none
+    note: The gate does not yet make a `>` quotation a `<blockquote>` (#480).
+  - id: quote
+    from: quote
+    example: <quote | A short quotation.>
+    disposition: degrades
+    to: p
+    message: The alias `<quote>` is written as a paragraph, not as a quotation.
+    back: p
+    round-trip: degrades
+  - id: quote-cite
+    from: quote[cite]
+    example: |-
+      <quote cite=https://example.com/source |
+      A longer quotation.
+
+      Its second paragraph.
+      >
+    disposition: degrades
+    to: p
+    message: The alias `<quote>` is written as one paragraph, its paragraphs run together; its `cite` is not written.
+    back: p
+    round-trip: degrades
+  - id: details
+    from: details
+    example: |-
+      <details>
+      <summary | More background>
+      Additional context for the curious reader.
+      </details>
+    disposition: degrades
+    to: p
+    message: "`<details>` is written as one paragraph, its summary and its body run together."
+    back: p
+    round-trip: degrades
+  - id: details-open
+    from: details[open=true]
+    example: |-
+      <details +open>
+      <summary | Always expanded>
+      This disclosure is expanded.
+      </details>
+    disposition: degrades
+    to: p
+    message: "`<details>` is written as one paragraph, its summary and its body run together."
+    back: p
+    round-trip: degrades
+  - id: summary
+    from: summary
+    example: |-
+      <details>
+      <summary | More background>
+      Additional context for the curious reader.
+      </details>
+    disposition: degrades
+    to: text
+    message: "`<summary>` is not written; its words begin the paragraph that `<details>` becomes."
+    back: text
+    round-trip: degrades
+  - id: hr
+    from: hr
+    example: |-
+      Alpha.
+
+      <hr />
+
+      Bravo.
+    disposition: none
+    message: A thematic break is not written.
+    round-trip: none
+  - id: hr-type
+    from: hr[type=scene-break]
+    example: |-
+      Alpha.
+
+      <hr type=scene-break />
+
+      Bravo.
+    disposition: none
+    message: A thematic break is not written.
+    round-trip: none
+  - id: hr-md
+    from: hr
+    variant: written as Markdown `---`
+    example: |-
+      Alpha.
+
+      ---
+
+      Bravo.
+    disposition: none
+    message: A thematic break is not written.
+    round-trip: none
+    note: The gate does not yet make `---` an `<hr>` (#480).
+  - id: minipage
+    from: minipage
+    example: <minipage | Two panels side by side.>
+    disposition: degrades
+    to: p
+    message: A `<minipage>` is written as a paragraph.
+    back: p
+    round-trip: degrades
+  - id: minipage-figs
+    from: minipage
+    variant: holding two figures, with a caption
+    example: |-
+      <minipage #mp:compare caption="Side-by-side comparison" |
+      <fig #fig:left src=elephant.png | Left panel.>
+
+      <fig #fig:right src=elephant.png | Right panel.>
+      >
+    disposition: degrades
+    to: p
+    message: A `<minipage>` is written as a paragraph holding the source text of its figures; the figures are lost.
+    back: p
+    round-trip: degrades
+  - id: frame
+    from: frame
+    example: <frame | A short callout.>
+    disposition: maps
+    to: fig
+    round-trip: none
+    note: Written as a `<fig>` holding its text; an empty `<fig>` comes back, and the text does not.
+  - id: frame-type-title
+    from: frame[type=note]
+    example: |-
+      <frame type=note title="Important" |
+      Make sure to read this carefully.
+      >
+    disposition: degrades
+    to: fig
+    message: The `type` of a `<frame>` is not written; the frame is written as a `<fig>` whose caption is its title.
+    round-trip: none
+
+  # ── Lists ─────────────────────────────────────────────────────────────────
+  - id: list
+    from: list
+    example: |-
+      <list>
+      <li> alpha
+      <li> bravo
+      </list>
+    disposition: maps
+    to: list[list-type=bullet]
+    back: list
+    round-trip: maps
+    vocabulary: "#484: `<list>` and `<li>` get a vocabulary page"
+  - id: list-md
+    from: list
+    variant: written as Markdown `-` bullets
+    example: |-
+      - alpha
+      - bravo
+    disposition: maps
+    to: list[list-type=bullet]
+    back: list
+    round-trip: maps
+    vocabulary: "#484: `<list>` and `<li>` get a vocabulary page"
+  - id: list-ordered
+    from: list[ordered=true]
+    example: |-
+      1. alpha
+      2. bravo
+    disposition: maps
+    to: list[list-type=order]
+    back: list[ordered=true]
+    round-trip: maps
+    vocabulary: "#484: `<list>` and `<li>` get a vocabulary page"
+  - id: list-start
+    from: list[ordered=true]
+    variant: starting at 3
+    example: |-
+      3. alpha
+      4. bravo
+      5. charlie
+    disposition: degrades
+    to: list[list-type=order]
+    message: The start number of a list is not written.
+    back: list
+    round-trip: degrades
+    vocabulary: "#484: `<list>` and `<li>` get a vocabulary page"
+  - id: list-marker
+    from: list
+    variant: with `marker=square`
+    example: |-
+      <list marker=square>
+      <li> alpha
+      <li> bravo
+      </list>
+    disposition: degrades
+    to: list[list-type=bullet]
+    message: The marker of a list is not written.
+    back: list
+    round-trip: degrades
+    vocabulary: "#484: `<list>` and `<li>` get a vocabulary page"
+  - id: list-reversed
+    from: list[ordered=true]
+    variant: reversed
+    example: |-
+      <list ordered reversed>
+      <li> alpha
+      <li> bravo
+      </list>
+    disposition: degrades
+    to: list[list-type=order]
+    message: "`reversed` is not written: the list counts up."
+    back: list
+    round-trip: degrades
+    vocabulary: "#484: `<list>` and `<li>` get a vocabulary page"
+  - id: list-nested
+    from: list
+    variant: holding a list
+    example: |-
+      <list>
+      <li> alpha
+      <list ordered>
+      <li> inner one
+      <li> inner two
+      </list>
+      <li> bravo
+      </list>
+    disposition: maps
+    to: list
+    back: list
+    round-trip: maps
+    vocabulary: "#484: `<list>` and `<li>` get a vocabulary page"
+  - id: list-task
+    from: list
+    variant: a task list
+    example: |-
+      - [ ] alpha open
+      - [x] bravo done
+    disposition: degrades
+    to: list[list-type=bullet]
+    message: The boxes of a task list are not written.
+    back: list
+    round-trip: degrades
+    vocabulary: "#484: `<list>` and `<li>` get a vocabulary page"
+  - id: list-item-paragraphs
+    from: list
+    variant: an item holding two paragraphs
+    example: |-
+      <list>
+      <li> alpha
+
+      second paragraph of alpha
+      <li> bravo
+      </list>
+    disposition: maps
+    to: list-item
+    back: list
+    round-trip: maps
+    vocabulary: "#484: `<list>` and `<li>` get a vocabulary page"
+  - id: dl
+    from: dl
+    example: |-
+      <dl>
+      <dt | enscribe>
+      <dd | An academic publishing system.>
+      <dt | eHTML>
+      <dd | The canonical vocabulary.>
+      </dl>
+    disposition: maps
+    to: def-list
+    back: dl
+    round-trip: maps
+  - id: dl-two-definitions
+    from: dl
+    variant: a term with two definitions, one of them two paragraphs
+    example: |-
+      <dl>
+      <dt | enscribe>
+      <dd | First meaning.>
+      <dd>
+      Second meaning.
+
+      Its second paragraph.
+      </dd>
+      </dl>
+    disposition: degrades
+    to: def-list
+    message: The second definition of a term is not written.
+    back: dl
+    round-trip: degrades
+  - id: dt
+    from: dt
+    example: |-
+      <dl>
+      <dt | enscribe>
+      <dd | An academic publishing system.>
+      </dl>
+    disposition: maps
+    to: term
+    back: dt
+    round-trip: maps
+  - id: dd
+    from: dd
+    example: |-
+      <dl>
+      <dt | enscribe>
+      <dd | An academic publishing system.>
+      </dl>
+    disposition: maps
+    to: def
+    back: dd
+    round-trip: maps
+  - id: glossary
+    from: glossary
+    example: |-
+      <glossary #project-terms>
+      <glossary-entry>
+      <dt | enscribe>
+      <dd | An academic publishing system.>
+      </glossary-entry>
+      </glossary>
+    disposition: maps
+    to: def-list
+    back: dl
+    round-trip: degrades
+    note: Written as `<def-list content-type="glossary">`; the DTD declares no `content-type` on `<def-list>`, so the XML is not valid (#496).
+  - id: glossary-entry
+    from: glossary-entry
+    example: |-
+      <glossary>
+      <glossary-entry #term:enscribe>
+      <dt | enscribe>
+      <dd | An academic publishing system.>
+      </glossary-entry>
+      </glossary>
+    disposition: degrades
+    to: def-item
+    message: The id of a glossary entry is not written.
+    back: dt
+    round-trip: degrades
+
+  # ── Notes ─────────────────────────────────────────────────────────────────
+  - id: note
+    from: note
+    example: Some text<note | A substantive note about the text.> and more.
+    disposition: maps
+    to: fn
+    back: note
+    round-trip: maps
+    note: "An end note: `<fn>` in `<fn-group content-type=\"endnotes\">`, and an `<xref ref-type=\"fn\">` where it stands. The note's own `position` decides the element."
+  - id: note-foot
+    from: note[placement=foot]
+    example: A claim<note placement=foot | A footnote.> and more.
+    disposition: maps
+    to: fn
+    back: note
+    round-trip: degrades
+    note: In `<fn-group content-type="footnotes">`. The importer does not read the group's type, so it comes back an end note.
+  - id: note-margin
+    from: note[position=margin]
+    example: A definition<note position=margin | A margin note.> and more.
+    disposition: choice
+    choice: margin-notes
+    to: boxed-text[content-type=marginnote]
+    back: note[position=margin]
+    round-trip: maps
+  - id: note-sigil
+    from: note
+    variant: written as the sigil `<^ … >`
+    example: A claim<^ A footnote written with the sigil.> and more.
+    disposition: maps
+    to: fn
+    back: note
+    round-trip: maps
+  - id: note-two
+    from: note
+    variant: two notes
+    example: First<note | Note one.> and second<note | Note two.> end.
+    disposition: maps
+    to: fn
+    back: note
+    round-trip: maps
+  - id: note-inline
+    from: note
+    variant: holding inline formatting and math
+    example: A claim<note | A note with <i | italic> and <$ x^2 $> inside.> and more.
+    disposition: maps
+    to: fn
+    back: note
+    round-trip: maps
+  - id: note-list
+    from: note-list
+    example: Some text<note | A substantive note about the text.> and more.
+    disposition: maps
+    to: fn-group
+    back: note-list
+    round-trip: maps
+    note: Made from the notes by the pipeline.
+  - id: endnotes
+    from: endnotes
+    example: |-
+      Some text<note | A note.> and more.
+
+      <endnotes />
+
+      After the notes.
+    disposition: maps
+    to: fn-group
+    round-trip: none
+    note: The `<fn-group>` is written inside `<body>`, where the DTD does not allow it (#496); the note text does not come back.
+
+  # ── Theorems and proofs ───────────────────────────────────────────────────
+  - id: theorem
+    from: theorem
+    example: <theorem | The sum of two even integers is even.>
+    disposition: maps
+    to: statement[content-type=theorem]
+    back: theorem
+    round-trip: maps
+  - id: lemma
+    from: lemma
+    example: <lemma | The sum of two even integers is even.>
+    disposition: maps
+    to: statement[content-type=lemma]
+    back: lemma
+    round-trip: maps
+  - id: corollary
+    from: corollary
+    example: <corollary | The sum of two even integers is even.>
+    disposition: maps
+    to: statement[content-type=corollary]
+    back: corollary
+    round-trip: maps
+  - id: proposition
+    from: proposition
+    example: <proposition | The sum of two even integers is even.>
+    disposition: maps
+    to: statement[content-type=proposition]
+    back: proposition
+    round-trip: maps
+  - id: definition
+    from: definition
+    example: <definition | The sum of two even integers is even.>
+    disposition: maps
+    to: statement[content-type=definition]
+    back: definition
+    round-trip: maps
+  - id: example
+    from: example
+    example: <example | The sum of two even integers is even.>
+    disposition: maps
+    to: statement[content-type=example]
+    back: example
+    round-trip: maps
+  - id: remark
+    from: remark
+    example: <remark | The sum of two even integers is even.>
+    disposition: maps
+    to: statement[content-type=remark]
+    back: remark
+    round-trip: maps
+  - id: proof
+    from: proof
+    example: |-
+      <theorem | The sum of two even integers is even.>
+
+      <proof>
+      Let a and b be even. Then a + b is even.
+      </proof>
+    disposition: maps
+    to: statement[content-type=proof]
+    back: proof
+    round-trip: maps
+  - id: theorem-name
+    from: theorem[name]
+    example: <theorem name="Pythagoras" | In a right triangle the squares add.>
+    disposition: maps
+    to: statement
+    back: theorem[name]
+    round-trip: maps
+  - id: proof-name
+    from: proof[name]
+    example: |-
+      <proof name="of Theorem 1.2">
+      The argument follows from the lemma.
+      </proof>
+    disposition: maps
+    to: statement
+    back: proof[name]
+    round-trip: maps
+  - id: theorem-id
+    from: theorem[id]
+    example: |-
+      <theorem #thm:even | The sum of two even integers is even.>
+
+      By <ref @thm:even> we are done.
+    disposition: maps
+    to: statement[id]
+    back: theorem[id]
+    round-trip: maps
+  - id: theorem-unnumbered
+    from: theorem[numbered=false]
+    example: <theorem -numbered | The sum of two even integers is even.>
+    disposition: degrades
+    to: statement
+    message: "`-numbered` is not written: nothing in the output says that the theorem is unnumbered."
+    back: theorem
+    round-trip: degrades
+
+  # ── Citations and bibliography ────────────────────────────────────────────
+  - id: cite
+    from: cite
+    example: |-
+      Supported by data <cite @goodall2024>.
+
+      <data>
+      <library format=bibtex>
+      @article{goodall2024,
+        author = {Goodall, Jane},
+        title = {The Effect of Elephants on Climate},
+        journal = {Nature},
+        year = {2024}
+      }
+      @book{darwin1859,
+        author = {Darwin, Charles},
+        title = {On the Origin of Species},
+        publisher = {John Murray},
+        year = {1859}
+      }
+      </library>
+      </data>
+    disposition: degrades
+    to: xref[ref-type=bibr]
+    message: A citation is written as an `<xref ref-type="bibr">` holding its bare key; the formatted citation is not written.
+    back: cite
+    round-trip: degrades
+    note: The key comes back with a new prefix (`ref-`).
+  - id: cite-legacy
+    from: cite
+    variant: a bare key (the legacy form)
+    example: |-
+      Supported by data <cite goodall2024>.
+
+      <data>
+      <library format=bibtex>
+      @article{goodall2024,
+        author = {Goodall, Jane},
+        title = {The Effect of Elephants on Climate},
+        journal = {Nature},
+        year = {2024}
+      }
+      @book{darwin1859,
+        author = {Darwin, Charles},
+        title = {On the Origin of Species},
+        publisher = {John Murray},
+        year = {1859}
+      }
+      </library>
+      </data>
+    disposition: degrades
+    to: xref[ref-type=bibr]
+    message: A citation is written as an `<xref ref-type="bibr">` holding its bare key; the formatted citation is not written.
+    back: cite
+    round-trip: degrades
+  - id: cite-two-keys
+    from: cite
+    variant: two keys
+    example: |-
+      Sources agree <cite @goodall2024; @darwin1859>.
+
+      <data>
+      <library format=bibtex>
+      @article{goodall2024,
+        author = {Goodall, Jane},
+        title = {The Effect of Elephants on Climate},
+        journal = {Nature},
+        year = {2024}
+      }
+      @book{darwin1859,
+        author = {Darwin, Charles},
+        title = {On the Origin of Species},
+        publisher = {John Murray},
+        year = {1859}
+      }
+      </library>
+      </data>
+    disposition: degrades
+    to: xref[ref-type=bibr]
+    message: A citation is written as an `<xref ref-type="bibr">` holding its bare key; the formatted citation is not written. Two keys are two `<xref>`.
+    back: cite
+    round-trip: degrades
+  - id: cite-locator
+    from: cite
+    variant: with a locator
+    example: |-
+      See <cite @goodall2024, p. 42> for details.
+
+      <data>
+      <library format=bibtex>
+      @article{goodall2024,
+        author = {Goodall, Jane},
+        title = {The Effect of Elephants on Climate},
+        journal = {Nature},
+        year = {2024}
+      }
+      @book{darwin1859,
+        author = {Darwin, Charles},
+        title = {On the Origin of Species},
+        publisher = {John Murray},
+        year = {1859}
+      }
+      </library>
+      </data>
+    disposition: degrades
+    to: xref[ref-type=bibr]
+    message: A citation is written as an `<xref ref-type="bibr">` holding its bare key; the formatted citation is not written. Its locator is not written.
+    back: cite
+    round-trip: degrades
+  - id: cite-prefix
+    from: cite
+    variant: with a prefix and a page range
+    example: |-
+      See also <cite cf. @goodall2024, pp. 42-45>.
+
+      <data>
+      <library format=bibtex>
+      @article{goodall2024,
+        author = {Goodall, Jane},
+        title = {The Effect of Elephants on Climate},
+        journal = {Nature},
+        year = {2024}
+      }
+      @book{darwin1859,
+        author = {Darwin, Charles},
+        title = {On the Origin of Species},
+        publisher = {John Murray},
+        year = {1859}
+      }
+      </library>
+      </data>
+    disposition: degrades
+    to: xref[ref-type=bibr]
+    message: A citation is written as an `<xref ref-type="bibr">` holding its bare key; the formatted citation is not written. Its prefix and locator are not written.
+    back: cite
+    round-trip: degrades
+  - id: cite-narrative
+    from: cite[style=narrative]
+    example: |-
+      As <cite style=narrative @goodall2024> showed, the effect holds.
+
+      <data>
+      <library format=bibtex>
+      @article{goodall2024,
+        author = {Goodall, Jane},
+        title = {The Effect of Elephants on Climate},
+        journal = {Nature},
+        year = {2024}
+      }
+      @book{darwin1859,
+        author = {Darwin, Charles},
+        title = {On the Origin of Species},
+        publisher = {John Murray},
+        year = {1859}
+      }
+      </library>
+      </data>
+    disposition: degrades
+    to: xref[ref-type=bibr]
+    message: A citation is written as an `<xref ref-type="bibr">` holding its bare key; the formatted citation is not written. Its `style` is not written.
+    back: cite
+    round-trip: degrades
+  - id: cite-suppress-author
+    from: cite[style=suppress-author]
+    example: |-
+      Goodall showed this in <cite style=suppress-author @goodall2024>.
+
+      <data>
+      <library format=bibtex>
+      @article{goodall2024,
+        author = {Goodall, Jane},
+        title = {The Effect of Elephants on Climate},
+        journal = {Nature},
+        year = {2024}
+      }
+      @book{darwin1859,
+        author = {Darwin, Charles},
+        title = {On the Origin of Species},
+        publisher = {John Murray},
+        year = {1859}
+      }
+      </library>
+      </data>
+    disposition: degrades
+    to: xref[ref-type=bibr]
+    message: A citation is written as an `<xref ref-type="bibr">` holding its bare key; the formatted citation is not written. Its `style` is not written.
+    back: cite
+    round-trip: degrades
+  - id: cite-unknown
+    from: cite
+    variant: a key that is not in the library
+    example: |-
+      Supported by data <cite @nobody1999>.
+
+      <data>
+      <library format=bibtex>
+      @article{goodall2024,
+        author = {Goodall, Jane},
+        title = {The Effect of Elephants on Climate},
+        journal = {Nature},
+        year = {2024}
+      }
+      @book{darwin1859,
+        author = {Darwin, Charles},
+        title = {On the Origin of Species},
+        publisher = {John Murray},
+        year = {1859}
+      }
+      </library>
+      </data>
+    disposition: degrades
+    to: italic[specific-use=cite-error]
+    message: A citation that does not resolve is written as its error marker, in italics.
+    back: text
+    round-trip: degrades
+  - id: bibliography
+    from: bibliography
+    example: |-
+      Supported by data <cite @goodall2024>.
+
+      <bibliography />
+
+      <data>
+      <library format=bibtex>
+      @article{goodall2024,
+        author = {Goodall, Jane},
+        title = {The Effect of Elephants on Climate},
+        journal = {Nature},
+        year = {2024}
+      }
+      @book{darwin1859,
+        author = {Darwin, Charles},
+        title = {On the Origin of Species},
+        publisher = {John Murray},
+        year = {1859}
+      }
+      </library>
+      </data>
+    disposition: choice
+    choice: bibliography
+    to: ref-list
+    back: bibliography
+    round-trip: degrades
+    note: It comes back with a library holding the cited entries only, under new keys.
+  - id: bibliography-auto
+    from: bibliography
+    variant: "no marker: generated at the end"
+    example: |-
+      Supported by data <cite @goodall2024>.
+
+      <data>
+      <library format=bibtex>
+      @article{goodall2024,
+        author = {Goodall, Jane},
+        title = {The Effect of Elephants on Climate},
+        journal = {Nature},
+        year = {2024}
+      }
+      @book{darwin1859,
+        author = {Darwin, Charles},
+        title = {On the Origin of Species},
+        publisher = {John Murray},
+        year = {1859}
+      }
+      </library>
+      </data>
+    disposition: choice
+    choice: bibliography
+    to: ref-list
+    back: bibliography
+    round-trip: degrades
+  - id: bib-entry
+    from: bib-entry
+    example: |-
+      Supported by data <cite @goodall2024>.
+
+      <bibliography />
+
+      <data>
+      <library format=bibtex>
+      @article{goodall2024,
+        author = {Goodall, Jane},
+        title = {The Effect of Elephants on Climate},
+        journal = {Nature},
+        year = {2024}
+      }
+      @book{darwin1859,
+        author = {Darwin, Charles},
+        title = {On the Origin of Species},
+        publisher = {John Murray},
+        year = {1859}
+      }
+      </library>
+      </data>
+    disposition: choice
+    choice: citation-form
+    to: ref
+    back: library
+    round-trip: degrades
+    note: Made from a cited library entry by the pipeline. It comes back as a BibTeX entry keyed `ref-KEY`; a second trip makes it `ref-ref-KEY` (#491, GAP-J7).
+  - id: library
+    from: library
+    example: |-
+      Alpha bravo.
+
+      <data>
+      <library format=bibtex>
+      @article{goodall2024,
+        author = {Goodall, Jane},
+        title = {The Effect of Elephants on Climate},
+        journal = {Nature},
+        year = {2024}
+      }
+      @book{darwin1859,
+        author = {Darwin, Charles},
+        title = {On the Origin of Species},
+        publisher = {John Murray},
+        year = {1859}
+      }
+      </library>
+      </data>
+    disposition: none
+    message: A library entry that is not cited is not written.
+    round-trip: none
+  - id: data
+    from: data
+    example: |-
+      Alpha bravo.
+
+      <data>
+      <library format=bibtex>
+      @article{goodall2024,
+        author = {Goodall, Jane},
+        title = {The Effect of Elephants on Climate},
+        journal = {Nature},
+        year = {2024}
+      }
+      @book{darwin1859,
+        author = {Darwin, Charles},
+        title = {On the Origin of Species},
+        publisher = {John Murray},
+        year = {1859}
+      }
+      </library>
+      </data>
+    disposition: none
+    message: "`<data>` is not written."
+    round-trip: none
+  - id: dataset
+    from: dataset
+    example: |-
+      <data>
+      <dataset #sales csv>
+      quarter,revenue
+      Q1,100
+      Q2,120
+      </dataset>
+      </data>
+
+      <table src="@sales" />
+    disposition: degrades
+    to: table
+    message: A dataset is not written as such; the table that shows it is written with its rows.
+    back: table
+    round-trip: degrades
+
+  # ── Cross-references ──────────────────────────────────────────────────────
+  - id: ref
+    from: ref
+    example: |-
+      <fig #fig:scatter src=elephant.png | A scatter plot.>
+
+      See <ref @fig:scatter> for details.
+    disposition: maps
+    to: xref[ref-type=fig]
+    back: ref
+    round-trip: maps
+  - id: ref-section
+    from: ref
+    variant: to a section
+    example: |-
+      <section #sec:intro | Introduction>
+
+      Text.
+
+      <section | Next>
+
+      As said in <ref @sec:intro>.
+    disposition: maps
+    to: xref[ref-type=sec]
+    back: ref
+    round-trip: maps
+  - id: ref-table
+    from: ref
+    variant: to a table whose id has the `tab:` prefix
+    example: |-
+      <table #tab:prices csv caption="Prices">
+      name,price
+      foo,1
+      </table>
+
+      See <ref @tab:prices>.
+    disposition: maps
+    to: xref[ref-type=table]
+    back: ref
+    round-trip: maps
+  - id: ref-table-other-prefix
+    from: ref
+    variant: to a table whose id has another prefix
+    example: |-
+      <table #tbl:prices csv caption="Prices">
+      name,price
+      foo,1
+      </table>
+
+      See <ref @tbl:prices>.
+    disposition: degrades
+    to: xref
+    message: A reference to a table whose id does not start with `tab:` is written with no `ref-type`.
+    back: text
+    round-trip: degrades
+  - id: ref-remark
+    from: ref
+    variant: to a remark (`rem:`)
+    example: |-
+      <remark #rem:one | The converse does not hold.>
+
+      By <ref @rem:one> we stop.
+    disposition: degrades
+    to: xref
+    message: A reference to a remark is written with no `ref-type`.
+    back: text
+    round-trip: degrades
+  - id: ref-box
+    from: ref
+    variant: to a numbered aside (`box:`)
+    example: |-
+      <aside #box:one +numbered | The body of the box.>
+
+      See <ref @box:one>.
+    disposition: degrades
+    to: xref
+    message: A reference to a numbered aside is written with no `ref-type`.
+    back: text
+    round-trip: degrades
+  - id: ref-code
+    from: ref
+    variant: to a code block (`code:`)
+    example: |-
+      <code-block #code:hello python caption="Hello">
+      print("hello")
+      </code-block>
+
+      See <ref @code:hello>.
+    disposition: degrades
+    to: xref[ref-type=fig]
+    message: "A reference to a code block points at nothing: the code block is written as a paragraph with no id."
+    back: ref
+    round-trip: degrades
+    note: The `rid` names no id, so the XML is not valid (#496).
+  - id: ref-note
+    from: ref
+    variant: to a note (`note:`)
+    example: |-
+      A claim<note #note:one | A note.> and more.
+
+      See <ref @note:one>.
+    disposition: maps
+    to: xref[ref-type=fn]
+    back: note
+    round-trip: degrades
+    note: The importer reads it as a note marker, so a second copy of the note comes back where the reference stood (#513).
+  - id: ref-unresolved
+    from: ref
+    variant: to an id that does not exist
+    example: See <ref @eqn:missing> for details.
+    disposition: degrades
+    to: italic[specific-use=ref-error]
+    message: A reference that does not resolve is written as its error marker, in italics.
+    back: text
+    round-trip: degrades
+  - id: ref-format-number
+    from: ref[format=number]
+    variant: the number alone (`format=number`)
+    example: |-
+      <fig #fig:scatter src=elephant.png | A scatter plot.>
+
+      Figure <ref @fig:scatter format=number> shows the trend.
+    disposition: maps
+    to: xref[ref-type=fig]
+    back: ref
+    round-trip: degrades
+    note: The `<xref>` holds the number alone. The importer does not read an `<xref>`'s text, so `format` does not come back, and the reference reads "Figure figure 1" (#513).
+
+  # ── Figures and other frameables ──────────────────────────────────────────
+  - id: fig
+    from: fig
+    example: <fig src=elephant.png | An adult African elephant.>
+    disposition: maps
+    to: fig
+    back: fig
+    round-trip: maps
+  - id: figure
+    from: figure
+    example: <figure src=elephant.png | An adult African elephant.>
+    disposition: maps
+    to: fig
+    back: fig
+    round-trip: maps
+    note: "`<figure>` is an alias of `<fig>`."
+  - id: fig-alt
+    from: fig[alt]
+    example: "<fig #fig:elephant src=elephant.png alt=\"A photograph of an elephant\" | An adult African elephant.>"
+    disposition: degrades
+    to: fig[id]
+    message: The alt text of a figure is not written.
+    back: fig
+    round-trip: degrades
+  - id: fig-title
+    from: fig
+    variant: with a title and a caption
+    example: <fig src=elephant.png title="The elephant" caption="An adult African elephant." />
+    disposition: maps
+    to: fig
+    back: fig
+    round-trip: degrades
+    note: The title and the caption come back joined as one caption (#513).
+  - id: fig-unnumbered
+    from: fig[numbered=false]
+    example: <fig -numbered src=elephant.png | An adult African elephant.>
+    disposition: degrades
+    to: fig
+    message: "`-numbered` is not written: nothing in the output says that the figure is unnumbered."
+    back: fig
+    round-trip: degrades
+  - id: fig-no-caption
+    from: fig
+    variant: with no caption
+    example: <fig src=elephant.png />
+    disposition: maps
+    to: fig
+    back: fig
+    round-trip: maps
+  - id: fig-table
+    from: fig[type=table]
+    example: |-
+      <fig #fig:rev type=table |
+      <table>
+        <tr><th>Quarter</th><th>Revenue</th></tr>
+        <tr><td>Q1</td><td>100</td></tr>
+      </table>
+      Quarterly revenue.
+      >
+    disposition: maps
+    to: fig
+    round-trip: none
+    note: "An empty `<fig>` comes back: the table and the caption do not."
+  - id: caption
+    from: caption
+    example: |-
+      <fig src=elephant.png>
+      <caption | An adult African elephant.>
+      </fig>
+    disposition: maps
+    to: caption
+    back: fig
+    round-trip: degrades
+    note: It comes back as the pipe caption of the `<fig>`.
+  - id: svg
+    from: svg
+    example: |-
+      <svg #fig:circle viewBox="0 0 100 100" caption="A simple circle" |
+        <circle cx="50" cy="50" r="40" />
+      >
+    disposition: choice
+    choice: svg
+    to: graphic
+    back: fig
+    round-trip: degrades
+    note: It comes back as an image, a `<fig>` whose `src` is the data URI.
+  - id: svg-unnumbered
+    from: svg[numbered=false]
+    example: |-
+      <svg -numbered viewBox="0 0 100 100" width=200 height=200 |
+        <circle cx="50" cy="50" r="40" fill="blue" />
+      >
+    disposition: choice
+    choice: svg
+    to: graphic
+    back: fig
+    round-trip: degrades
+    note: It comes back as an image, and numbered.
+  - id: diagram
+    from: diagram
+    example: |-
+      <diagram mermaid>
+      graph LR
+        A[Start] --> B{Decision}
+      </diagram>
+    disposition: choice
+    choice: diagram
+    to: fig[specific-use=enscribe-dsl-mermaid]
+    back: diagram
+    round-trip: maps
+  - id: diagram-abc
+    from: diagram[engine=abc]
+    example: |-
+      <diagram abc>
+      X:1
+      T:Scale
+      K:C
+      CDEFGABc
+      </diagram>
+    disposition: choice
+    choice: diagram
+    to: fig[specific-use=enscribe-dsl-abc]
+    back: diagram
+    round-trip: maps
+
+  # ── Tables ────────────────────────────────────────────────────────────────
+  - id: table
+    from: table
+    example: |-
+      <table #revenue>
+        <caption | Quarterly revenue>
+        <tr><th>Quarter</th><th>Revenue</th></tr>
+        <tr><td>Q1</td><td>100</td></tr>
+      </table>
+    disposition: maps
+    to: table-wrap
+    back: table
+    round-trip: degrades
+    note: The header row is written in `<tbody>`; it comes back with no header cells, and with the id `tab:revenue`.
+  - id: table-md
+    from: table[format=md]
+    variant: a Markdown pipe table
+    example: |-
+      | Name | Price |
+      |------|-------|
+      | foo  | 1     |
+      | bar  | 2     |
+    disposition: maps
+    to: table-wrap
+    back: table
+    round-trip: maps
+  - id: table-md-tag
+    from: table[format=md]
+    variant: written as `<table md>`
+    example: |-
+      <table md |
+      | Name | Price |
+      |------|-------|
+      | foo  | 1     |
+      >
+    disposition: maps
+    to: table-wrap
+    back: table
+    round-trip: maps
+    note: "Re-recorded on 2026-12-11: since #478 it exports its rows."
+  - id: table-csv
+    from: table[format=csv]
+    example: |-
+      <table #tbl:prices csv caption="Prices">
+      name,price
+      foo,1
+      bar,2
+      </table>
+    disposition: maps
+    to: table-wrap[id]
+    back: table
+    round-trip: degrades
+    note: The id comes back changed (`tab:tbl:prices`).
+  - id: table-csv-sigil
+    from: table[format=csv]
+    variant: written as the `<csv | …>` shorthand
+    example: |-
+      <csv | name,price
+      foo,1
+      bar,2
+      >
+    disposition: maps
+    to: table-wrap
+    back: table
+    round-trip: maps
+  - id: table-tsv
+    from: table[format=tsv]
+    example: "<table tsv>\nname\tprice\nfoo\t1\n</table>"
+    disposition: maps
+    to: table-wrap
+    back: table
+    round-trip: maps
+  - id: table-parse-text
+    from: table[format=csv][parse-text=true]
+    example: |-
+      <table csv +parse-text>
+      name,note
+      foo,<b | bold> and <$ x^2 $>
+      </table>
+    disposition: maps
+    to: table-wrap
+    back: table
+    round-trip: maps
+  - id: table-unnumbered
+    from: table[numbered=false]
+    example: |-
+      <table -numbered csv>
+      name,price
+      foo,1
+      </table>
+    disposition: degrades
+    to: table-wrap
+    message: "`-numbered` is not written: nothing in the output says that the table is unnumbered."
+    back: table
+    round-trip: degrades
+
+  # ── Constructs with no vocabulary file ────────────────────────────────────
+  - id: br
+    from: br
+    example: |-
+      Line one  
+      line two.
+    disposition: none
+    message: "A hard line break is not written: the two lines are joined."
+    round-trip: none
+    vocabulary: "#481: a hard break has no vocabulary file; `<br />` becomes one"
+  - id: unknown-tag
+    from: span
+    example: Alpha <span class="hl">bravo</span> charlie.
+    disposition: degrades
+    to: text
+    message: A tag the vocabulary does not hold is written as its words.
+    back: text
+    round-trip: degrades
+    vocabulary: "not an element: a tag the vocabulary does not hold (`<span>` left it in #334)"
+  - id: comment
+    from: comment
+    example: |-
+      Alpha.
+
+      <!-- a comment -->
+
+      Bravo.
+    disposition: none
+    message: A comment is not written.
+    round-trip: none
+    vocabulary: "not an element: an HTML comment, kept in the source and hidden on render"
+
+import:
+
+  # ── Front matter ──────────────────────────────────────────────────────────
+  - id: title-group
+    from: title-group
+    frame: title
+    example: "        <subtitle>A Second Line</subtitle>"
+    disposition: maps
+    to: title
+  - id: alt-title
+    from: alt-title
+    frame: title
+    example: "        <alt-title alt-title-type=\"running-head\">Short title</alt-title>"
+    disposition: none
+    message: An alternate title is not imported.
+  - id: trans-title-group
+    from: trans-title-group
+    frame: title
+    example: "        <trans-title-group xml:lang=\"fr\"><trans-title>Sonde</trans-title></trans-title-group>"
+    disposition: none
+    message: A translated title is not imported.
+    report: summary
+  - id: contrib
+    from: contrib
+    frame: meta
+    example: |2-
+            <contrib-group>
+              <contrib contrib-type="author"><name><surname>Goodall</surname><given-names>Jane</given-names></name></contrib>
+            </contrib-group>
+    disposition: maps
+    to: author
+    note: Written given names first, then the surname; the split is not kept.
+  - id: contrib-string-name
+    from: contrib
+    variant: holding a `<string-name>`
+    frame: meta
+    example: |2-
+            <contrib-group>
+              <contrib contrib-type="author"><string-name>Jane Goodall</string-name></contrib>
+            </contrib-group>
+    disposition: maps
+    to: author
+  - id: contrib-collab
+    from: contrib
+    variant: holding a `<collab>`
+    frame: meta
+    example: |2-
+            <contrib-group>
+              <contrib contrib-type="author"><collab>The Elephant Consortium</collab></contrib>
+            </contrib-group>
+    disposition: degrades
+    to: author
+    message: A group author is imported as an `<author>`, with nothing that says it is a group.
+  - id: contrib-editor
+    from: contrib[contrib-type=editor]
+    frame: meta
+    example: |2-
+            <contrib-group>
+              <contrib contrib-type="editor"><name><surname>Editor</surname><given-names>The</given-names></name></contrib>
+            </contrib-group>
+    disposition: maps
+    to: editor
+  - id: contrib-translator
+    from: contrib[contrib-type=translator]
+    frame: meta
+    example: |2-
+            <contrib-group>
+              <contrib contrib-type="translator"><name><surname>Lator</surname><given-names>Trans</given-names></name></contrib>
+            </contrib-group>
+    disposition: degrades
+    to: author
+    message: A contributor who is not an author or an editor is imported as an author; the role is lost.
+  - id: contrib-corresp
+    from: contrib[corresp=yes]
+    frame: meta
+    example: |2-
+            <contrib-group>
+              <contrib contrib-type="author" corresp="yes"><name><surname>Goodall</surname><given-names>Jane</given-names></name></contrib>
+            </contrib-group>
+    disposition: degrades
+    to: author
+    message: "`corresp=\"yes\"` is not read: the author is not marked as the corresponding author."
+  - id: contrib-id
+    from: contrib-id
+    frame: meta
+    example: |2-
+            <contrib-group>
+              <contrib contrib-type="author"><contrib-id contrib-id-type="orcid">0000-0002-1825-0097</contrib-id><name><surname>Goodall</surname><given-names>Jane</given-names></name></contrib>
+            </contrib-group>
+    disposition: maps
+    to: orcid
+  - id: email-in-contrib
+    from: email
+    variant: inside a `<contrib>`
+    frame: meta
+    example: |2-
+            <contrib-group>
+              <contrib contrib-type="author"><name><surname>Goodall</surname><given-names>Jane</given-names></name><email>jane@example.org</email></contrib>
+            </contrib-group>
+    disposition: maps
+    to: email
+  - id: aff
+    from: aff
+    frame: meta
+    example: |2-
+            <contrib-group>
+              <contrib contrib-type="author"><name><surname>Goodall</surname><given-names>Jane</given-names></name><aff>Gombe Stream Research Centre</aff></contrib>
+            </contrib-group>
+    disposition: maps
+    to: affiliation
+    note: An `<aff>` inside a `<contrib>`.
+  - id: aff-linked
+    from: aff
+    variant: at article-meta level, linked by `<xref ref-type="aff">`
+    frame: meta
+    example: |2-
+            <contrib-group>
+              <contrib contrib-type="author"><name><surname>Goodall</surname><given-names>Jane</given-names></name><xref ref-type="aff" rid="aff1">1</xref></contrib>
+            </contrib-group>
+            <aff id="aff1"><label>1</label>Gombe Stream Research Centre</aff>
+    disposition: none
+    message: A linked affiliation is not imported.
+    note: "Ruled 2026-12-11: not publishing metadata, since the vocabulary has `<affiliation>`; open work on #513."
+  - id: bio
+    from: bio
+    frame: meta
+    example: |2-
+            <contrib-group>
+              <contrib contrib-type="author"><name><surname>Goodall</surname><given-names>Jane</given-names></name><bio><p>Jane studies chimpanzees.</p></bio></contrib>
+            </contrib-group>
+    disposition: none
+    message: A biography is not imported.
+    report: summary
+  - id: author-notes
+    from: author-notes
+    frame: meta
+    example: |2-
+            <author-notes>
+              <corresp id="cor1">Correspondence: jane@example.org</corresp>
+              <fn fn-type="con"><p>Both authors contributed equally.</p></fn>
+            </author-notes>
+    disposition: degrades
+    to: section
+    message: Author notes are imported as a section at the end of the body, with no link from a note to its author.
+  - id: pub-date
+    from: pub-date
+    frame: meta
+    example: "      <pub-date publication-format=\"electronic\" date-type=\"pub\"><day>15</day><month>03</month><year>2024</year></pub-date>"
+    disposition: maps
+    to: date
+    note: Its `date-type` and `publication-format` are not kept.
+  - id: pub-date-second
+    from: pub-date
+    variant: a second `<pub-date>`
+    frame: meta
+    example: |2-
+            <pub-date publication-format="electronic" date-type="pub"><day>15</day><month>03</month><year>2024</year></pub-date>
+            <pub-date publication-format="print" date-type="collection"><year>2025</year></pub-date>
+    disposition: none
+    message: Only the first `<pub-date>` is imported.
+  - id: pub-date-string
+    from: pub-date
+    variant: holding a `<string-date>`
+    frame: meta
+    example: "      <pub-date><string-date>Spring 2024</string-date></pub-date>"
+    disposition: maps
+    to: date
+  - id: history
+    from: history
+    frame: meta
+    example: |2-
+            <history>
+              <date date-type="received"><day>01</day><month>11</month><year>2023</year></date>
+            </history>
+    disposition: none
+    message: The history dates (received, accepted) are not imported.
+    report: summary
+  - id: abstract
+    from: abstract
+    frame: meta
+    example: "      <abstract><p>This paper presents new evidence.</p></abstract>"
+    disposition: maps
+    to: abstract
+  - id: abstract-sections
+    from: abstract
+    variant: holding `<sec>`s
+    frame: meta
+    example: "      <abstract><sec><title>Background</title><p>Populations have declined.</p></sec><sec><title>Methods</title><p>We surveyed fifty sites.</p></sec></abstract>"
+    disposition: maps
+    to: abstract
+  - id: abstract-second
+    from: abstract[abstract-type=summary]
+    frame: meta
+    example: |2-
+            <abstract><p>The main abstract.</p></abstract>
+            <abstract abstract-type="summary"><title>Plain-language summary</title><p>Elephants matter.</p></abstract>
+    disposition: none
+    message: A second abstract is not imported.
+  - id: trans-abstract
+    from: trans-abstract
+    frame: meta
+    example: "      <trans-abstract xml:lang=\"fr\"><p>Cet article présente des preuves.</p></trans-abstract>"
+    disposition: none
+    message: A translated abstract is not imported.
+    report: summary
+  - id: kwd-group
+    from: kwd-group
+    frame: meta
+    example: "      <kwd-group><kwd>elephants</kwd><kwd>conservation</kwd></kwd-group>"
+    disposition: degrades
+    to: p
+    message: Keywords are imported as a paragraph of the body, not as `<keywords>`.
+  - id: kwd-group-two
+    from: kwd-group
+    variant: two groups, one with a title
+    frame: meta
+    example: |2-
+            <kwd-group kwd-group-type="author"><title>Keywords</title><kwd>elephants</kwd></kwd-group>
+            <kwd-group kwd-group-type="MeSH"><kwd>Loxodonta</kwd></kwd-group>
+    disposition: degrades
+    to: p
+    message: Two keyword groups are imported as one paragraph; a group's title is not imported.
+  - id: funding-group
+    from: funding-group
+    frame: meta
+    example: "      <funding-group><funding-statement>Funded by the Elephant Trust.</funding-statement></funding-group>"
+    disposition: degrades
+    to: section
+    message: A funding statement is imported as a section at the end of the body.
+  - id: funding-award
+    from: funding-group
+    variant: holding an `<award-group>`
+    frame: meta
+    example: "      <funding-group><award-group><funding-source>Elephant Trust</funding-source><award-id>ET-42</award-id></award-group></funding-group>"
+    disposition: degrades
+    to: section
+    message: An award is imported as a section whose text runs the funder and the award number together.
+  - id: journal-meta
+    from: journal-meta
+    frame: journal
+    example: |2-
+          <journal-meta>
+            <journal-id journal-id-type="publisher-id">JE</journal-id>
+            <journal-title-group><journal-title>Journal of Elephants</journal-title></journal-title-group>
+            <issn pub-type="epub">1234-5678</issn>
+            <publisher><publisher-name>Savanna Press</publisher-name></publisher>
+          </journal-meta>
+    disposition: none
+    message: The journal's metadata (id, title, ISSN, publisher) is not imported.
+    report: summary
+  - id: article-id
+    from: article-id
+    frame: pre
+    example: "      <article-id pub-id-type=\"doi\">10.1234/example.2024</article-id>"
+    disposition: none
+    message: The DOI is not imported.
+    note: "Ruled 2026-12-11: not publishing metadata, since the vocabulary has `<doi>`; open work on #513."
+  - id: article-version
+    from: article-version
+    frame: pre
+    example: "      <article-version>1.0.0</article-version>"
+    disposition: none
+    message: The article's version is not imported.
+    report: summary
+  - id: article-categories
+    from: article-categories
+    frame: pre
+    example: "      <article-categories><subj-group subj-group-type=\"heading\"><subject>Ecology of large mammals</subject></subj-group></article-categories>"
+    disposition: none
+    message: The subject categories are not imported.
+    report: summary
+  - id: volume
+    from: volume
+    frame: meta
+    example: |2-
+            <volume>12</volume>
+            <issue>3</issue>
+            <fpage>101</fpage>
+            <lpage>110</lpage>
+    disposition: none
+    message: The volume, issue and page numbers are not imported.
+    report: summary
+    note: The example also holds `<issue>`, `<fpage>` and `<lpage>`, which go the same way.
+  - id: elocation-id
+    from: elocation-id
+    frame: meta
+    example: "      <elocation-id>e1234</elocation-id>"
+    disposition: none
+    message: The electronic location is not imported.
+    report: summary
+  - id: isbn
+    from: isbn
+    frame: meta
+    example: "      <isbn>978-3-16-148410-0</isbn>"
+    disposition: none
+    message: The ISBN is not imported.
+    report: summary
+  - id: supplementary-material
+    from: supplementary-material
+    frame: meta
+    example: "      <supplementary-material xlink:href=\"data.csv\"><caption><p>The raw counts.</p></caption></supplementary-material>"
+    disposition: none
+    message: Supplementary material named in the metadata is not imported.
+    report: summary
+  - id: permissions
+    from: permissions
+    frame: meta
+    example: |2-
+            <permissions>
+              <copyright-statement>© 2024 Jane Goodall</copyright-statement>
+              <license license-type="open-access" xlink:href="https://creativecommons.org/licenses/by/4.0/"><license-p>CC BY 4.0</license-p></license>
+            </permissions>
+    disposition: none
+    message: The copyright statement and the licence are not imported.
+    note: "Ruled 2026-12-11: not publishing metadata, since the vocabulary has `<license>`; open work on #513."
+  - id: self-uri
+    from: self-uri
+    frame: meta
+    example: "      <self-uri xlink:href=\"https://example.org/article.pdf\">PDF</self-uri>"
+    disposition: none
+    message: The link to the article itself is not imported.
+    report: summary
+  - id: related-article
+    from: related-article
+    frame: meta
+    example: "      <related-article related-article-type=\"corrected-article\" xlink:href=\"10.1234/earlier\">Earlier version</related-article>"
+    disposition: none
+    message: The link to a related article is not imported.
+    report: summary
+  - id: conference
+    from: conference
+    frame: meta
+    example: "      <conference><conf-name>Elephant Congress 2024</conf-name></conference>"
+    disposition: none
+    message: The conference is not imported.
+    report: summary
+  - id: counts
+    from: counts
+    frame: meta
+    example: "      <counts><page-count count=\"10\"/></counts>"
+    disposition: none
+    message: The counts (pages, figures) are not imported.
+    report: summary
+  - id: custom-meta-group
+    from: custom-meta-group
+    frame: meta
+    example: "      <custom-meta-group><custom-meta><meta-name>review-status</meta-name><meta-value>accepted</meta-value></custom-meta></custom-meta-group>"
+    disposition: none
+    message: Custom metadata is not imported.
+    report: summary
+
+  # ── Body ──────────────────────────────────────────────────────────────────
+  - id: p
+    from: p
+    example: "    <p>Alpha bravo.</p>"
+    disposition: maps
+    to: p
+  - id: p-id
+    from: p[id]
+    example: "    <p id=\"p1\">Alpha bravo.</p>"
+    disposition: degrades
+    to: p
+    message: The id of a paragraph is not imported.
+  - id: sec
+    from: sec
+    example: "    <sec id=\"s1\"><title>Introduction</title><p>Text.</p></sec>"
+    disposition: maps
+    to: section
+  - id: sec-type
+    from: sec[sec-type]
+    example: "    <sec sec-type=\"methods\"><label>2</label><title>Methods</title><p>Text.</p></sec>"
+    disposition: degrades
+    to: section
+    message: The `sec-type` and the printed label of a section are not imported.
+  - id: sec-depth-four
+    from: sec
+    variant: nested four deep
+    example: "    <sec><title>One</title><p>a</p><sec><title>Two</title><p>b</p><sec><title>Three</title><p>c</p><sec><title>Four</title><p>d</p></sec></sec></sec></sec>"
+    disposition: degrades
+    to: sub-sub-section
+    message: A fourth level of section is imported as a sibling of the third.
+  - id: sec-untitled
+    from: sec
+    variant: with no `<title>`
+    example: "    <sec><p>Text in an untitled section.</p></sec>"
+    disposition: degrades
+    to: section
+    message: A section with no title is imported as a section with an empty title.
+  - id: list
+    from: list
+    example: "    <list><list-item><p>alpha</p></list-item><list-item><p>bravo</p></list-item></list>"
+    disposition: maps
+    to: list
+  - id: list-bullet
+    from: list[list-type=bullet]
+    example: "    <list list-type=\"bullet\"><list-item><p>alpha</p></list-item><list-item><p>bravo</p></list-item></list>"
+    disposition: maps
+    to: list
+  - id: list-order
+    from: list[list-type=order]
+    example: "    <list list-type=\"order\"><list-item><p>alpha</p></list-item><list-item><p>bravo</p></list-item></list>"
+    disposition: maps
+    to: list[ordered=true]
+  - id: list-alpha
+    from: list[list-type=alpha-lower]
+    example: "    <list list-type=\"alpha-lower\"><list-item><p>alpha</p></list-item><list-item><p>bravo</p></list-item></list>"
+    disposition: degrades
+    to: list
+    message: A lettered list is imported as a bullet list.
+  - id: list-simple
+    from: list[list-type=simple]
+    example: "    <list list-type=\"simple\"><title>Steps</title><list-item><label>(i)</label><p>alpha</p></list-item><list-item><label>(ii)</label><p>bravo</p></list-item></list>"
+    disposition: degrades
+    to: list
+    message: A list's title and its item labels are not imported; it is imported as a bullet list.
+  - id: disp-quote
+    from: disp-quote
+    example: "    <disp-quote><p>A quotation.</p></disp-quote>"
+    disposition: maps
+    to: blockquote
+  - id: disp-quote-attrib
+    from: disp-quote
+    variant: with an `<attrib>`
+    example: "    <disp-quote><p>A short quotation.</p><attrib>Somebody</attrib></disp-quote>"
+    disposition: degrades
+    to: blockquote
+    message: The attribution of a quotation is not imported; a marker stands in its place.
+  - id: disp-formula
+    from: disp-formula
+    example: "    <disp-formula id=\"eq1\"><label>(1)</label><tex-math><![CDATA[a = b]]></tex-math></disp-formula>"
+    disposition: maps
+    to: display-math
+  - id: disp-formula-mathml
+    from: disp-formula
+    variant: with MathML only
+    example: "    <disp-formula><mml:math><mml:mi>a</mml:mi><mml:mo>=</mml:mo><mml:mi>b</mml:mi></mml:math></disp-formula>"
+    disposition: maps
+    to: display-math
+    note: The MathML is turned into TeX.
+  - id: disp-formula-alternatives
+    from: disp-formula
+    variant: with `<alternatives>` (TeX and MathML)
+    example: "    <disp-formula><alternatives><tex-math><![CDATA[a = b]]></tex-math><mml:math><mml:mi>a</mml:mi><mml:mo>=</mml:mo><mml:mi>b</mml:mi></mml:math></alternatives></disp-formula>"
+    disposition: maps
+    to: display-math
+  - id: disp-formula-graphic
+    from: disp-formula
+    variant: holding only a `<graphic>`
+    example: "    <disp-formula><graphic xlink:href=\"eq1.png\"/></disp-formula>"
+    disposition: none
+    message: An equation given only as an image is not imported; `(math)` stands in its place.
+  - id: inline-formula
+    from: inline-formula
+    example: "    <p>The identity <inline-formula><tex-math><![CDATA[a^2 = b^2]]></tex-math></inline-formula> holds.</p>"
+    disposition: maps
+    to: inline-math
+  - id: fig
+    from: fig
+    example: "    <fig id=\"f1\"><label>Figure 1</label><caption><title>The elephant</title><p>An adult African elephant.</p></caption><alt-text>A photograph</alt-text><graphic xlink:href=\"elephant.png\"/></fig>"
+    disposition: degrades
+    to: fig
+    message: The alt text of a figure is not imported, and its caption's title and text are joined.
+  - id: fig-no-graphic
+    from: fig
+    variant: with no `<graphic>`
+    example: "    <fig id=\"f1\"><caption><p>A figure whose body is text.</p></caption><p>Body text of the figure.</p></fig>"
+    disposition: degrades
+    to: fig
+    message: A figure with no `<graphic>` is imported with its caption and no body.
+  - id: fig-dsl
+    from: fig[specific-use=enscribe-dsl-mermaid]
+    example: |2-
+          <fig specific-use="enscribe-dsl-mermaid"><alt-text>Mermaid</alt-text><preformat preformat-type="mermaid-source">graph LR
+            A --&gt; B</preformat></fig>
+    disposition: maps
+    to: diagram
+  - id: fig-group
+    from: fig-group
+    example: "    <fig-group id=\"fg1\"><label>Figure 1</label><caption><p>Two panels.</p></caption><fig id=\"f1a\"><caption><p>Left.</p></caption><graphic xlink:href=\"elephant.png\"/></fig><fig id=\"f1b\"><caption><p>Right.</p></caption><graphic xlink:href=\"elephant.png\"/></fig></fig-group>"
+    disposition: degrades
+    to: fig
+    message: "A figure group is unwrapped: its caption becomes a paragraph, and the group and its id are not imported."
+  - id: table-wrap
+    from: table-wrap
+    example: "    <table-wrap id=\"t1\"><label>Table 1</label><caption><p>Prices</p></caption><table><thead><tr><th>name</th><th>price</th></tr></thead><tbody><tr><td>foo</td><td>1</td></tr></tbody></table></table-wrap>"
+    disposition: maps
+    to: table
+  - id: table-wrap-span
+    from: table-wrap
+    variant: with `colspan` and `rowspan`
+    example: "    <table-wrap><table><thead><tr><th colspan=\"2\">both</th></tr></thead><tbody><tr><td rowspan=\"2\">a</td><td>1</td></tr><tr><td>2</td></tr></tbody></table></table-wrap>"
+    disposition: maps
+    to: table
+  - id: table-wrap-foot
+    from: table-wrap
+    variant: with a `<table-wrap-foot>`
+    example: "    <table-wrap><table><tbody><tr><td>a</td><td>1</td></tr></tbody></table><table-wrap-foot><fn><p>Source: field notes.</p></fn></table-wrap-foot></table-wrap>"
+    disposition: degrades
+    to: table
+    message: A table's footnote is not imported.
+  - id: table-wrap-image
+    from: table-wrap
+    variant: holding a graphic and no `<table>`
+    example: "    <table-wrap id=\"t1\"><caption><p>Prices</p></caption><graphic xlink:href=\"table1.png\"/></table-wrap>"
+    disposition: none
+    message: A table given only as an image is not imported; a marker stands in its place.
+  - id: statement
+    from: statement
+    example: "    <statement><p>Every even number is a sum of two primes.</p></statement>"
+    disposition: degrades
+    to: theorem
+    message: A statement of no known kind is imported as a `<theorem>`.
+  - id: statement-theorem
+    from: statement[content-type=theorem]
+    example: "    <statement content-type=\"theorem\" id=\"thm1\"><label>Theorem 1.</label><title>Pythagoras</title><p>The squares add.</p></statement>"
+    disposition: maps
+    to: theorem
+  - id: statement-conjecture
+    from: statement[content-type=conjecture]
+    example: "    <statement content-type=\"conjecture\"><label>Conjecture 1.</label><p>Every even number is a sum of two primes.</p></statement>"
+    disposition: degrades
+    to: theorem
+    message: A statement of a kind Enscribe has no element for is imported as a `<theorem>`.
+  - id: def-list
+    from: def-list
+    example: "    <def-list><def-item><term>enscribe</term><def><p>A publishing system.</p></def></def-item></def-list>"
+    disposition: maps
+    to: dl
+  - id: boxed-text
+    from: boxed-text
+    example: "    <boxed-text><p>A plain box.</p></boxed-text>"
+    disposition: maps
+    to: aside
+  - id: boxed-text-warning
+    from: boxed-text[content-type=warning]
+    example: "    <boxed-text content-type=\"warning\"><caption><title>Heads up</title></caption><p>Be careful here.</p></boxed-text>"
+    disposition: degrades
+    to: aside[type=warning]
+    message: The title of a box is not imported.
+  - id: boxed-text-marginnote
+    from: boxed-text[content-type=marginnote]
+    example: "    <p>A definition<boxed-text id=\"note-1\" content-type=\"marginnote\"><label>1</label><p>A margin note.</p></boxed-text> and more.</p>"
+    disposition: maps
+    to: note[position=margin]
+  - id: preformat
+    from: preformat
+    example: |2-
+          <preformat>line one
+            line two</preformat>
+    disposition: maps
+    to: code-block
+  - id: code
+    from: code
+    example: "    <code language=\"python\">print(\"hello\")</code>"
+    disposition: none
+    message: "`<code>` is not imported; a marker stands in its place."
+  - id: unknown-block
+    from: verse-group
+    example: "    <verse-group><verse-line>Roses are red</verse-line></verse-group>"
+    disposition: none
+    message: A block the importer does not know is not imported; a marker stands in its place.
+    note: Any block the importer does not name goes this way; `<verse-group>` is the example.
+  - id: supplementary-material-body
+    from: supplementary-material
+    variant: in the body
+    example: |2-
+          <p>Alpha.</p>
+          <supplementary-material xlink:href="data.csv"><caption><p>The raw counts.</p></caption></supplementary-material>
+    disposition: none
+    message: Supplementary material in the body is not imported.
+
+  # ── Inline ────────────────────────────────────────────────────────────────
+  - id: bold
+    from: bold
+    example: "    <p>Alpha <bold>x</bold> bravo.</p>"
+    disposition: maps
+    to: b
+  - id: italic
+    from: italic
+    example: "    <p>Alpha <italic>x</italic> bravo.</p>"
+    disposition: maps
+    to: i
+  - id: underline
+    from: underline
+    example: "    <p>Alpha <underline>x</underline> bravo.</p>"
+    disposition: maps
+    to: u
+  - id: strike
+    from: strike
+    example: "    <p>Alpha <strike>x</strike> bravo.</p>"
+    disposition: maps
+    to: s
+  - id: sup
+    from: sup
+    example: "    <p>Alpha <sup>x</sup> bravo.</p>"
+    disposition: maps
+    to: sup
+  - id: sub
+    from: sub
+    example: "    <p>Alpha <sub>x</sub> bravo.</p>"
+    disposition: maps
+    to: sub
+  - id: monospace
+    from: monospace
+    example: "    <p>Alpha <monospace>x</monospace> bravo.</p>"
+    disposition: maps
+    to: inline-code
+  - id: sc
+    from: sc
+    example: "    <p>Alpha <sc>Small Caps</sc> bravo.</p>"
+    disposition: degrades
+    to: text
+    message: Small capitals are not imported; the words are kept.
+  - id: named-content
+    from: named-content
+    example: "    <p>Alpha <named-content content-type=\"term\">eigenvector</named-content> bravo.</p>"
+    disposition: degrades
+    to: text
+    message: "`<named-content>` and its `content-type` are not imported; the words are kept."
+  - id: abbrev
+    from: abbrev
+    example: "    <p>Alpha <abbrev alt=\"Document Object Model\">DOM</abbrev> bravo.</p>"
+    disposition: degrades
+    to: text
+    message: The expansion of an abbreviation is not imported; the words are kept.
+  - id: ext-link
+    from: ext-link
+    example: "    <p>Alpha <ext-link ext-link-type=\"uri\" xlink:href=\"https://example.org/docs\">the docs</ext-link> bravo.</p>"
+    disposition: maps
+    to: a
+  - id: uri
+    from: uri
+    example: "    <p>Alpha <uri>https://example.org/docs</uri> bravo.</p>"
+    disposition: maps
+    to: a
+  - id: email
+    from: email
+    example: "    <p>Alpha <email>jane@example.org</email> bravo.</p>"
+    disposition: maps
+    to: a
+  - id: break
+    from: break
+    example: "    <table-wrap><table><tbody><tr><td>one<break/>two</td></tr></tbody></table></table-wrap>"
+    disposition: none
+    message: "A line break is not imported: the text on either side is joined with no space."
+  - id: inline-graphic
+    from: inline-graphic
+    example: "    <p>Alpha <inline-graphic xlink:href=\"glyph.png\"/> bravo.</p>"
+    disposition: none
+    message: An inline image is not imported.
+  - id: xref
+    from: xref
+    example: "    <sec id=\"s1\"><title>One</title><p>See <xref rid=\"s1\">here</xref>.</p></sec>"
+    disposition: degrades
+    to: text
+    message: A cross-reference with no `ref-type` is not imported as a reference; its words are kept.
+  - id: xref-bibr
+    from: xref[ref-type=bibr]
+    frame: whole
+    example: |
+      <?xml version="1.0" encoding="UTF-8"?>
+      <!DOCTYPE article PUBLIC "-//NLM//DTD JATS (Z39.96) Journal Archiving and Interchange DTD v1.3 20210610//EN" "https://jats.nlm.nih.gov/archiving/1.3/JATS-archivearticle1-3.dtd">
+      <article article-type="research-article" xml:lang="en" dtd-version="1.3" xmlns:xlink="http://www.w3.org/1999/xlink">
+        <front>
+          <article-meta>
+            <title-group>
+              <article-title>Probe</article-title>
+            </title-group>
+          </article-meta>
+        </front>
+        <body>
+          <p>Supported by data <xref ref-type="bibr" rid="r1">Goodall 2024</xref>.</p>
+        </body>
+        <back>
+          <ref-list><ref id="r1"><element-citation publication-type="journal"><person-group person-group-type="author"><name><surname>Goodall</surname><given-names>Jane</given-names></name></person-group><article-title>The Effect of Elephants</article-title><source>Nature</source><year>2024</year></element-citation></ref></ref-list>
+        </back>
+      </article>
+    disposition: maps
+    to: cite
+    note: "The printed text of the citation is not kept: Enscribe formats it again."
+  - id: xref-bibr-two
+    from: xref[ref-type=bibr]
+    variant: two ids in one `rid`
+    example: "    <p>Alpha <xref ref-type=\"bibr\" rid=\"r1 r2\">1,2</xref> bravo.</p>"
+    disposition: maps
+    to: cite
+  - id: xref-fn
+    from: xref[ref-type=fn]
+    frame: whole
+    example: |
+      <?xml version="1.0" encoding="UTF-8"?>
+      <!DOCTYPE article PUBLIC "-//NLM//DTD JATS (Z39.96) Journal Archiving and Interchange DTD v1.3 20210610//EN" "https://jats.nlm.nih.gov/archiving/1.3/JATS-archivearticle1-3.dtd">
+      <article article-type="research-article" xml:lang="en" dtd-version="1.3" xmlns:xlink="http://www.w3.org/1999/xlink">
+        <front>
+          <article-meta>
+            <title-group>
+              <article-title>Probe</article-title>
+            </title-group>
+          </article-meta>
+        </front>
+        <body>
+          <p>A claim<xref ref-type="fn" rid="fn1">1</xref> and more.</p>
+        </body>
+        <back>
+          <fn-group><fn id="fn1"><label>1</label><p>A footnote.</p></fn></fn-group>
+        </back>
+      </article>
+    disposition: maps
+    to: note
+    note: The `<fn>` it points at becomes an inline `<note>` where the `<xref>` stands.
+  - id: xref-fig
+    from: xref[ref-type=fig]
+    example: |2-
+          <p>See <xref ref-type="fig" rid="f1">Figure 1</xref>.</p>
+          <fig id="f1"><caption><p>Cap.</p></caption><graphic xlink:href="elephant.png"/></fig>
+    disposition: maps
+    to: ref
+  - id: xref-table
+    from: xref[ref-type=table]
+    example: |2-
+          <p>See <xref ref-type="table" rid="t1">Table 1</xref>.</p>
+          <table-wrap id="t1"><table><tbody><tr><td>a</td></tr></tbody></table></table-wrap>
+    disposition: maps
+    to: ref
+  - id: xref-sec
+    from: xref[ref-type=sec]
+    example: "    <sec id=\"s1\"><title>One</title><p>See <xref ref-type=\"sec\" rid=\"s1\">Section 1</xref>.</p></sec>"
+    disposition: maps
+    to: ref
+  - id: xref-disp-formula
+    from: xref[ref-type=disp-formula]
+    example: |2-
+          <disp-formula id="e1"><tex-math><![CDATA[a=b]]></tex-math></disp-formula>
+          <p>See <xref ref-type="disp-formula" rid="e1">(1)</xref>.</p>
+    disposition: maps
+    to: ref
+  - id: xref-statement
+    from: xref[ref-type=statement]
+    example: |2-
+          <statement content-type="lemma" id="l1"><p>A lemma.</p></statement>
+          <p>By <xref ref-type="statement" rid="l1">Lemma 1</xref>.</p>
+    disposition: maps
+    to: ref
+  - id: xref-app
+    from: xref[ref-type=app]
+    example: "    <p>See <xref ref-type=\"app\" rid=\"a1\">Appendix A</xref>.</p>"
+    disposition: degrades
+    to: text
+    message: A reference to an appendix is not imported as a reference; its words are kept.
+  - id: xref-supplementary-material
+    from: xref[ref-type=supplementary-material]
+    example: "    <p>See <xref ref-type=\"supplementary-material\" rid=\"sm1\">Data S1</xref>.</p>"
+    disposition: degrades
+    to: text
+    message: A reference to supplementary material is not imported as a reference; its words are kept.
+
+  # ── Back matter ───────────────────────────────────────────────────────────
+  - id: ref-list
+    from: ref-list
+    frame: back
+    example: "    <ref-list><title>References</title><ref id=\"r1\"><label>1</label><element-citation publication-type=\"journal\"><person-group person-group-type=\"author\"><name><surname>Goodall</surname><given-names>Jane</given-names></name></person-group><article-title>The Effect of Elephants</article-title><source>Nature</source><year>2024</year><volume>12</volume><fpage>1</fpage><lpage>9</lpage><pub-id pub-id-type=\"doi\">10.1234/x</pub-id></element-citation></ref></ref-list>"
+    disposition: maps
+    to: bibliography
+  - id: ref
+    from: ref
+    frame: back
+    example: "    <ref-list><title>References</title><ref id=\"r1\"><label>1</label><element-citation publication-type=\"journal\"><person-group person-group-type=\"author\"><name><surname>Goodall</surname><given-names>Jane</given-names></name></person-group><article-title>The Effect of Elephants</article-title><source>Nature</source><year>2024</year><volume>12</volume><fpage>1</fpage><lpage>9</lpage><pub-id pub-id-type=\"doi\">10.1234/x</pub-id></element-citation></ref></ref-list>"
+    disposition: maps
+    to: library
+    note: An `<element-citation>` becomes a BibTeX entry in the document's library.
+  - id: ref-mixed-citation
+    from: ref
+    variant: holding a `<mixed-citation>`
+    frame: back
+    example: "    <ref-list><ref id=\"r1\"><mixed-citation publication-type=\"book\">Darwin, C. (<year>1859</year>). <source>On the Origin of Species</source>. <publisher-name>John Murray</publisher-name>.</mixed-citation></ref></ref-list>"
+    disposition: degrades
+    to: library
+    message: The author of a `<mixed-citation>`, which is untagged text, is not imported.
+  - id: ref-note
+    from: ref
+    variant: holding a note, not a citation
+    frame: back
+    example: "    <ref-list><ref id=\"r1\"><note><p>Data are available on request.</p></note></ref></ref-list>"
+    disposition: none
+    message: A reference that holds a note, not a citation, is not imported.
+  - id: fn
+    from: fn
+    frame: whole
+    example: |
+      <?xml version="1.0" encoding="UTF-8"?>
+      <!DOCTYPE article PUBLIC "-//NLM//DTD JATS (Z39.96) Journal Archiving and Interchange DTD v1.3 20210610//EN" "https://jats.nlm.nih.gov/archiving/1.3/JATS-archivearticle1-3.dtd">
+      <article article-type="research-article" xml:lang="en" dtd-version="1.3" xmlns:xlink="http://www.w3.org/1999/xlink">
+        <front>
+          <article-meta>
+            <title-group>
+              <article-title>Probe</article-title>
+            </title-group>
+          </article-meta>
+        </front>
+        <body>
+          <p>A claim<xref ref-type="fn" rid="fn1">1</xref> and more.</p>
+        </body>
+        <back>
+          <fn-group><fn id="fn1"><label>1</label><p>A footnote.</p></fn></fn-group>
+        </back>
+      </article>
+    disposition: maps
+    to: note
+    note: Placed where its `<xref ref-type="fn">` stands.
+  - id: fn-unreferenced
+    from: fn
+    variant: that no `<xref>` points at
+    frame: back
+    example: "    <fn-group><fn id=\"fn1\"><label>1</label><p>A footnote.</p></fn></fn-group>"
+    disposition: none
+    message: A footnote that no marker points at is not imported (#119).
+  - id: ack
+    from: ack
+    frame: back
+    example: "    <ack><title>Acknowledgments</title><p>Thanks to the elephants.</p></ack>"
+    disposition: degrades
+    to: section
+    message: Acknowledgments are imported as an ordinary section.
+  - id: app
+    from: app
+    frame: back
+    example: "    <app-group><app id=\"app1\"><title>Extra</title><p>Appendix text.</p></app></app-group>"
+    disposition: degrades
+    to: section
+    message: An appendix is imported as an ordinary section, without its id.
+  - id: glossary
+    from: glossary
+    frame: back
+    example: "    <glossary><title>Glossary</title><def-list><def-item><term>enscribe</term><def><p>A publishing system.</p></def></def-item></def-list></glossary>"
+    disposition: degrades
+    to: section
+    message: A glossary is imported as an ordinary section holding a definition list.
+  - id: notes
+    from: notes
+    frame: back
+    example: "    <notes notes-type=\"data-availability\"><title>Data availability</title><p>All data are public.</p></notes>"
+    disposition: degrades
+    to: section
+    message: A `<notes>` block is imported as an ordinary section; its `notes-type` is not imported.
+  - id: sec-in-back
+    from: sec
+    variant: in `<back>`
+    frame: back
+    example: "    <sec><title>Supplementary methods</title><p>More detail.</p></sec>"
+    disposition: maps
+    to: section
+  - id: bio-in-back
+    from: bio
+    variant: in `<back>`
+    frame: back
+    example: "    <bio><p>Jane studies chimpanzees.</p></bio>"
+    disposition: none
+    message: A biography is not imported.
+    report: summary
+  - id: back-unknown
+    from: sig-block
+    frame: back
+    example: "    <sig-block><sig>Jane Goodall</sig></sig-block>"
+    disposition: none
+    message: An element of the back matter that the importer does not know is not imported.
+    note: Any such element goes this way; `<sig-block>` is the example, though the DTD does not allow it in `<back>`.
+  - id: floats-group
+    from: floats-group
+    frame: floats
+    example: |2-
+        <floats-group>
+          <fig id="f9"><caption><p>A floated figure.</p></caption><graphic xlink:href="elephant.png"/></fig>
+        </floats-group>
+    disposition: maps
+    to: fig
+    note: Each `<fig>` it holds is placed at the end of the body.
+  - id: book
+    from: book
+    frame: whole
+    example: |
+      <?xml version="1.0" encoding="UTF-8"?>
+      <book dtd-version="2.0" xml:lang="en"><book-meta><book-title-group><book-title>Probe Book</book-title></book-title-group></book-meta><book-body><book-part book-part-type="chapter"><book-part-meta><title-group><title>Origins</title></title-group></book-part-meta><body><p>Content.</p></body></book-part></book-body></book>
+    disposition: none
+    message: "A book (BITS) is not imported: `import-jats` refuses it."

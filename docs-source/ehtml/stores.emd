@@ -4,7 +4,7 @@ Opaque data held under an id for a consumer to interpret — the data container,
 
 <sub-section | Specification>
 
-`category` `storage-hosts` · eHTML `<data>` · JATS *(no direct JATS counterpart)* · `content` `empty` → `<children>`
+`category` `storage-hosts` · eHTML `<data>` · JATS *(does not translate)* · `content` `empty` → `<children>`
 
 *No kwargs or boolean flags.*
 
@@ -35,7 +35,7 @@ produces no rendered output.*
 
 <sub-section | Specification>
 
-`category` `storage-hosts` · eHTML `<dataset>` · JATS *(no direct JATS counterpart)* · `content` `opaque` → `<harvested>`
+`category` `storage-hosts` · eHTML `<dataset>` · JATS `table` (degrades) · `content` `opaque` → `<harvested>`
 
 | attribute | kind | values / default | notes |
 |---|---|---|---|
@@ -69,7 +69,7 @@ consuming element decides how to present the opaque bytes.*
 
 <sub-section | Specification>
 
-`category` `storage-hosts` · eHTML `<library>` · JATS `<no direct equivalent (entries lift into ref-list)>` · `content` `empty` → `<parsed entries (registered in citation system)>`
+`category` `storage-hosts` · eHTML `<library>` · JATS *(does not translate)* · `content` `empty` → `<parsed entries (registered in citation system)>`
 
 | attribute | kind | values / default | notes |
 |---|---|---|---|

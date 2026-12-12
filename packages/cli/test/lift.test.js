@@ -191,6 +191,8 @@ export function run_tests() {
       ['<$$ P(A | B) = 1 $$>\n', '<$$ P(A | B) = 1 $$>\n'],
       ['<$$ |x| + 1 $$>\n', '<$$ |x| + 1 $$>\n'],
       ['<$$ x = |y| $$>\n', '<$$ | x = |y| $$>\n'],
+      ['<align #eqn:al>\nx &= a \\\\\n  &= c\n</align>\n', '<$$ #eqn:al align |\nx &= a \\\\\n  &= c\n$$>\n'],
+      ['<matrix>\n1 & 2\n</matrix>\n', '<$$ matrix |\n1 & 2\n$$>\n'],
     ];
     for (const [src, want] of cases) {
       for (const [command, target] of Object.entries(COMMAND_TARGETS)) {

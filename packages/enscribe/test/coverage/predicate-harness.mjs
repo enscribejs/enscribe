@@ -126,7 +126,8 @@ const M_CHECKS = {
   'RQ-THM-M1': (h) => /<span class="theorem-label">/.test(h) && /<span class="proof-label">/.test(h),
   'RQ-THM-M2': (h) => /Theorem \d+\./.test(h) && /Theorem \d+ \(Pythagoras\)\./.test(h) && /Remark\./.test(h),
   'RQ-MATH-M1': (h) => /<inline-math>/.test(h) && /katex/.test(h),
-  'RQ-MATH-M3': (h) => ['math', 'align', 'cases', 'matrix', 'eqnarray'].every((t) => new RegExp(`<${t}>`).test(h)),
+  // #543: a display renders <display-math> whatever its word or authored form — no element of its own.
+  'RQ-MATH-M3': (h) => /<display-math[\s>]/.test(h) && !/<(math|align|cases|matrix|eqnarray)[\s>]/.test(h),
   'RQ-BLK-M1': (h) => ['p', 'blockquote', 'ol', 'ul', 'li', 'hr'].every((t) => new RegExp(`<${t}[\\s/>]`).test(h)),
   'RQ-BLK-M2': (h) => ['details', 'summary', 'dl', 'dt', 'dd'].every((t) => new RegExp(`<${t}[\\s>]`).test(h)),
   'RQ-DSL-M1': (h) => /<pre class="mermaid"[^>]*data-enscribe-dsl="mermaid"/.test(h),

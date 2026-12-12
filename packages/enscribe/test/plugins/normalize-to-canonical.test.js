@@ -914,6 +914,22 @@ export function run() {
     console.log('PASS: normalize-to-canonical: #543 a starred word reads as -numbered; the flag decides');
   }
 
+  // --- the four tags are shorthands: the word injected, the rest of the opener kept ---
+  {
+    for (const tag of ['align', 'cases', 'matrix', 'eqnarray']) {
+      const { node, messages } = gateDisplay(`<${tag} #eqn:x .c -numbered>\n1 & 2\n</${tag}>`);
+      assert.ok(node, `<${tag}> becomes a display-math`);
+      assert.deepEqual(node.positional, [tag], `<${tag}> carries the word ${tag}`);
+      assert.equal(node.id, 'eqn:x');
+      assert.deepEqual(node.classes, ['c']);
+      assert.equal(node.booleans.numbered, false);
+      assert.equal(messages.length, 0, `<${tag}>: no message`);
+    }
+    assert.deepEqual(gateDisplay('<align foo>\nx\n</align>').node.positional, ['align', 'foo'],
+      'an extra word on a shorthand stays behind the injected one');
+    console.log('PASS: normalize-to-canonical: #543 <align>, <cases>, <matrix>, <eqnarray> are shorthands of display math');
+  }
+
   // ── #407: GFM footnotes / reference-link definitions are not idioms — literal ──
   {
     const parseGfm = (src) => {

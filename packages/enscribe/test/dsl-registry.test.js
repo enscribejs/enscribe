@@ -31,10 +31,12 @@ const EXPECTED = [
   ['mermaid',  'mermaid'],
   ['abc',      'abc'],
   ['diagram',  'diagram'],
-  ['matrix',   'matrix'],
-  ['cases',    'cases'],
-  ['align',    'align'],
-  ['eqnarray', 'eqnarray'],
+  // #543: the math-environment shorthands, derived from core/math-environments.js; each holds
+  // its body opaque like the `$$` sigil it is a form of.
+  ['align',    'math-display'],
+  ['cases',    'math-display'],
+  ['matrix',   'math-display'],
+  ['eqnarray', 'math-display'],
   ['table',    'table'],
   ['library',  'library'],
   // #313 slice 1: the <dataset> storage host — an opaque payload (CSV/JSON/…) held

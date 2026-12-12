@@ -11,6 +11,7 @@ import katex from 'katex';
 import { VOCABULARY } from '@enscribejs/ehtml';
 import {
   MATH_ENVIRONMENTS,
+  MATH_ENVIRONMENT_TAGS,
   DEFAULT_MATH_ENVIRONMENT,
   isMathEnvironment,
   starredMathEnvironment,
@@ -18,6 +19,7 @@ import {
 } from '../src/core/math-environments.js';
 import { HOST_ACCEPT_SETS } from '../src/interpreter/lib/host-accept-sets.js';
 import { buildEnscribePipeline } from '../src/interpreter/index.js';
+import { getContentHandler } from '../src/core/dsl-registry.js';
 
 const render = (src) => String(buildEnscribePipeline({ embedResources: false }).processSync(src));
 // The text KaTeX typesets in the (one) display of `html`, and the display's error block if any.
@@ -141,5 +143,44 @@ export function run() {
     assert.equal(caseBar.block, null);
     assert.equal(caseBar.katexError, false);
     console.log('PASS: math-environments: mathematics that holds a bar — the three cases pinned, the printed spellings typeset');
+  }
+
+  // ── The shorthands (#543 Q2: the four tags are kept; none is added) ─────────
+  {
+    assert.deepEqual([...MATH_ENVIRONMENT_TAGS], ['align', 'cases', 'matrix', 'eqnarray'], 'the kept tags');
+    for (const tag of MATH_ENVIRONMENT_TAGS) {
+      assert.ok(isMathEnvironment(tag), `${tag} is a word`);
+      assert.equal(getContentHandler(tag), 'math-display', `<${tag}> holds its body opaque, as the $$ sigil does`);
+      assert.equal(VOCABULARY[tag], undefined, `${tag} is no element of its own`);
+    }
+    const expansions = VOCABULARY['display-math']?.shorthand_expansions ?? [];
+    assert.deepEqual(
+      expansions.filter((e) => e.expands_to !== 'display-math').map((e) => [e.shorthand, e.expands_to]),
+      MATH_ENVIRONMENT_TAGS.map((t) => [t, `display-math ${t}`]),
+      'display-math.md lists the shorthands the table keeps',
+    );
+    console.log('PASS: math-environments: the four tags are shorthands, mirrored on the element page');
+  }
+
+  // --- each shorthand renders exactly what its word form renders ---
+  {
+    const bodies = { align: 'x &= a + b \\\\\n  &= c', cases: 'x & x > 0 \\\\\n-x & x \\le 0', matrix: '1 & 2 \\\\\n3 & 4', eqnarray: 'f &=& g \\\\\nh &=& k' };
+    for (const [tag, body] of Object.entries(bodies)) {
+      const short = render(`See <ref @eqn:x>.\n\n<${tag} #eqn:x -numbered>\n${body}\n</${tag}>\n\n<${tag}>\n${body}\n</${tag}>\n`);
+      const word = render(`See <ref @eqn:x>.\n\n<math #eqn:x ${tag} -numbered>\n${body}\n</math>\n\n<math ${tag}>\n${body}\n</math>\n`);
+      assert.equal(short, word, `<${tag}> renders as <math ${tag}>`);
+      assert.ok(!new RegExp(`<${tag}[\\s>]`).test(short), `no <${tag}> element`);
+      assert.ok(!short.includes('katex-error'), `<${tag}> sets without an error`);
+    }
+    console.log('PASS: math-environments: each shorthand renders exactly as its word form');
+  }
+
+  // --- #542: a document whose only mathematics is a shorthand gets KaTeX's stylesheet ---
+  {
+    for (const tag of MATH_ENVIRONMENT_TAGS) {
+      const html = render(`<${tag}>\n1 & 2\n</${tag}>\n`);
+      assert.ok(html.includes('katex.min.css'), `#542: a document of only <${tag}> links KaTeX's stylesheet`);
+    }
+    console.log('PASS: math-environments: #542 a document of only a shorthand gets the KaTeX stylesheet');
   }
 }

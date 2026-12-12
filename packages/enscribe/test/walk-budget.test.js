@@ -60,12 +60,9 @@ const DOC = [
 
 // The budget. Counts are walker-ENTRY counts (once per walk, not per visited node) for
 // one processSync of DOC. Attribution, so a diff names its suspect:
-//   discover (4):        the merged notes+numbering registration walk; the merged
+//   discover (3):        the merged notes+numbering registration walk; the merged
 //                        table-stamp walk (#21/#105 + #108); the gate's host-format
-//                        validation walk; the content-model check (#571/#590, step 5.6:
-//                        a deliberate new walk — it must follow the list lowering of
-//                        4.5 and the cell parse of 5.5, and the walks after it run past
-//                        numbering).
+//                        validation walk.
 //   walkNormalize (2):   the gate's merged promote+rule walk; ONE cell sub-walk — the
 //                        GFM table lift re-normalizes each cell that holds markup, in
 //                        the header row as in a body row (DOC has one such cell).
@@ -73,7 +70,13 @@ const DOC = [
 //                        a known candidate if it ever gains a gate); note-placement's
 //                        marker splice.
 //   walkWithScope (0):   scoped numbering — DOC is an unscoped article.
-const BUDGET = { discover: 4, walkNormalize: 2, walkReplace: 3, walkWithScope: 0 };
+//   contentModel (1):    the content-model check (#571/#590, step 5.6): a deliberate new walk
+//                        of its own, not a shared walker — it must see Markdown paragraphs
+//                        (which discover does not visit) and parsed table cells, after the
+//                        list lowering of 4.5 and the cell parse of 5.5 and before numbering,
+//                        so no existing walk sits where it must run. It reports its one entry
+//                        through the same tally hook, so the budget sees it.
+const BUDGET = { discover: 3, walkNormalize: 2, walkReplace: 3, walkWithScope: 0, contentModel: 1 };
 
 export function run() {
   const tally = {};

@@ -186,8 +186,42 @@ export function run() {
     const r = flagsOnce('Line one.\n\nSome *alpha <## Head h ##> beta* after.\n', 'emphasis holding a heading');
     assert.ok(r.warnings[0].place && r.warnings[0].place.start.line === 3, `a tag with no range of its own is located at what it may not hold — ${JSON.stringify(r.warnings[0].place)}`);
     const empty = flagsOnce('A<note | x\n\n##\n\ny> b.\n', 'a heading with no words in a note');
-    assert.ok(empty.warnings[0].reason.includes('A heading with no words is shown as an ordinary line'), empty.warnings[0].reason);
+    assert.equal(empty.warnings[0].reason, '<note> may not hold a heading. It has no words, with no number and no entry in the contents.');
     console.log('PASS: content-model — a warning always has a place; a heading with no words is named so');
+  }
+
+  // ── A paragraph holds words; among words a heading's words stand in its place (review) ─────
+  {
+    const r = flagsOnce('<config toc=true toc-location=body />\n\n# One\n\nA claim.<note | The note says <sub-section #sec:inl | Head h> in a sentence.> More.\n\nSee <ref @sec:inl>.\n',
+      'a heading inside a note\'s sentence');
+    assert.ok(r.html.includes(`<p>The note says ${mark('sub-section', 'a heading inside a paragraph; its words stay in the paragraph')}Head h in a sentence.</p>`), r.html);
+    assert.ok(!/<sub-section/.test(r.html), 'no section is built inside the sentence');
+    assert.equal(r.warnings[0].reason, 'A paragraph may not hold a heading. "Head h" stays as words of the paragraph, with no number and no entry in the contents.');
+    const toc = (r.html.match(/<nav[\s\S]*?<\/nav>/) ?? [''])[0];
+    assert.ok(!/Untitled|Head h/.test(toc), `no contents entry — ${toc}`);
+    assert.ok(r.html.includes('??ref: sec:inl??'), 'a <ref> to it is unresolved, not a number');
+    flagsOnce('<theorem | Every bounded sequence <## Head in theorem ##> has a convergent subsequence.>\n', 'a heading in a theorem\'s sentence');
+    const top = flagsOnce('Line one.\n\nThe paragraph says <sub-section | Head h> in a sentence.\n', 'a heading inside a paragraph at the top level');
+    assert.equal(`${top.warnings[0].place.start.line}:${top.warnings[0].place.start.column}`, '3:20', 'located at the heading, not the paragraph');
+    console.log('PASS: content-model — a heading inside a paragraph, in a note, a theorem or at the top level, is flagged and stays as words');
+  }
+  {
+    const b = flagsOnce('A <b | alpha <## Head h ##> beta> b.\n', 'a heading among the words of a bold');
+    assert.ok(b.html.includes(`<b>alpha ${mark('b', 'holds a heading, which it may not hold')}Head h beta</b>`), `its words stand in its place — ${b.html}`);
+    assert.ok(b.warnings[0].reason.endsWith('"Head h" stays as words.'), b.warnings[0].reason);
+    const i = flagsOnce('Some *alpha <## Head h ##> beta* after.\n', 'a heading among the words of an emphasis');
+    assert.ok(!/<i>[^]*<p>[^]*<\/i>/.test(i.html), `no paragraph is made inside the italic — ${i.html}`);
+    console.log('PASS: content-model — among words, a heading\'s words stand in its place');
+  }
+  {
+    const deep = flagsOnce('A claim.<note | First.\n\n<#### A deep heading ####>\n\nLast.> More.\n', 'a heading inside a heading\'s title, in a note');
+    assert.ok(!/<(sub-)*section[ >]/.test(deep.html), `no section survives inside the line — ${deep.html}`);
+    assert.ok(/A deep heading/.test(deep.html), 'its words stay');
+    const inner = flagsOnce('A claim.<note | First.\n\n<sub-section | Head <# Inner #>>\n\nLast.> More.\n', 'a section in a section\'s title, in a note');
+    assert.ok(!/<(sub-)*section[ >]/.test(inner.html) && /Head Inner/.test(inner.html), `the inner heading's words join the line — ${inner.html}`);
+    const glued = flagsOnce('A<note | x\n\n<section>\nBody one.\n\nBody two.\n</section>\n\ny> b.\n', 'a long-form section in a note');
+    assert.ok(/Body one\. Body two\./.test(glued.html), `a title of several paragraphs keeps a space — ${glued.html}`);
+    console.log('PASS: content-model — a heading inside a heading\'s title is words; a title of several paragraphs keeps its spaces');
   }
 
 }

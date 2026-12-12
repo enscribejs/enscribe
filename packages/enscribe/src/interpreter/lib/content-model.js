@@ -75,9 +75,6 @@ export function allowedKinds(tagname) {
   return allowed;
 }
 
-/** Every tagname whose content the check reads (its entry declares a list of the three kinds). */
-export const CHECKED_TAGNAMES = Object.freeze(Object.keys(VOCABULARY).filter((t) => allowedKinds(t) !== null));
-
 const OUTLINE_LADDER = new Set(NAV_ITEM_TAGNAMES);
 
 /**

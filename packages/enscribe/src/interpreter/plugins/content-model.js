@@ -1,25 +1,26 @@
 // The content-model check (#571, #590): step 5.6 of the plugin roster.
 //
 // A tag whose own vocabulary entry declares a list of the three kinds (`contains: [inline]`,
-// `[block]`, `[block, section]`) has its content checked against that list. A tag holding a kind
-// its declaration does not allow gets one mark in the page and one warning on the stream; what it
-// holds still renders. The rule, the marks and the wording are notes/specs/shape-tokens.md
-// §"What a tag may hold is checked".
+// `[block]`, `[block, section]`) has its content checked against that list, and a Markdown
+// paragraph its children against Markdown's own model (phrasing content only). A holder holding a
+// kind it may not hold gets one mark in the page and one warning on the stream; what it holds still
+// renders, except a heading where no section may stand. The rule, the marks and the wording are
+// notes/specs/shape-tokens.md §"What a tag may hold is checked".
 //
 // Where it runs: after enscribeTableCellParse, so a data table's cells hold nodes, and so after
 // enscribeHeadingLevelsAndLists, so a `<list>` is already the Markdown list a `- item` list is (one
-// node type per construct); before numbering. Render pipeline only: the
-// lift path (liftToCanonicalMdast) does not run it, so `lift` and `lower` write back what the author
-// wrote.
+// node type per construct); before numbering. Render pipeline only: the lift path
+// (liftToCanonicalMdast) does not run it, so `lift` and `lower` write back what the author wrote.
 //
-// How: one `discover` walk (read-only; table cells included) records each tag that holds what it
-// may not; the marks are applied after the walk, so the walk never sees a tree it changed. The
-// mark is the parser's own error node, `enscribeTagError`, rendered `??tag: <b> — …??` by
+// How: one walk of its own (every tag's content, every Markdown node's children, every parsed table
+// cell; counted by the walk budget as `contentModel`) records each holder that holds what it may
+// not; the marks are applied after the walk, so the walk never sees a tree it changed. The mark is
+// the parser's own error node, `enscribeTagError`, rendered `??tag: <b> — …??` by
 // handlers/parser-errors.js and dropped by the JATS exporter like every tag error.
 
 import { phrasing } from 'mdast-util-phrasing';
-import { discover } from '../../core/walkers/discover.js';
-import { allowedKinds, CHECKED_TAGNAMES, tagKind } from '../lib/content-model.js';
+import { descendCellArrays } from '../../core/walkers/cell-descent.js';
+import { allowedKinds, tagKind } from '../lib/content-model.js';
 import { SECTION_TITLE_MAP } from '../lib/section-kinds.js';
 import { extractPlainText } from '../lib/ast-helpers.js';
 import { isPassThroughHeading } from './normalize-to-canonical.js';
@@ -27,8 +28,11 @@ import { isPassThroughHeading } from './normalize-to-canonical.js';
 /** The warning's origin, `<source>:<ruleId>`; the mark carries it as `warnedAs` (#512). */
 export const CONTENT_MODEL_RULE = 'content-model:not-allowed';
 
+/** What a Markdown paragraph may hold, by Markdown's own model: phrasing content only. */
+const PARAGRAPH_HOLDS = new Set(['inline']);
+
 /**
- * The kind of one thing a tag holds, or null when it has none here (and so is not checked).
+ * The kind of one thing a holder holds, or null when it has none here (and so is not checked).
  * Markdown's own nodes take Markdown's own answer (mdast-util-phrasing: phrasing content is
  * inline, any other node a block); a tag asks `tagKind`; raw HTML and error nodes have no kind.
  */
@@ -66,7 +70,7 @@ function nounOf(node) {
   return NOUNS[node.type] ?? ['a block', 'blocks'];
 }
 
-/** "2 paragraphs and a list": the things a tag may not hold, counted, in the order met. */
+/** "2 paragraphs and a list": the things a holder may not hold, counted, in the order met. */
 function describe(things) {
   const counts = new Map();
   for (const t of things) {
@@ -80,29 +84,44 @@ function describe(things) {
 }
 
 /**
- * A section held where sections may not stand, as an ordinary line (#590): a paragraph of its
- * title's words, keeping the id the author gave it (so a link still lands; it is no numbered
- * target). A section that section nesting already filled (its title element, then the blocks it
- * absorbed) gives those blocks back, after the line.
+ * A heading's title: its words (the section's own content; the title element section nesting made;
+ * or, for a heading of depth 4 to 6, the paragraph's children) and the blocks a section that section
+ * nesting already filled gives back.
  */
-function sectionAsLine(section) {
-  if (isPassThroughHeading(section)) {   // a heading of depth 4 to 6: the same words, as a plain line
-    const line = { type: 'paragraph', children: section.children ?? [] };
-    if (section.position) line.position = section.position;
-    return { line, givenBack: [], text: extractPlainText(line.children) };
-  }
+function titleOf(section) {
+  if (isPassThroughHeading(section)) return { nodes: section.children ?? [], givenBack: [] };
   const own = Array.isArray(section.content) ? section.content : [];
   const head = own[0];
   const nested = head?.type === 'enscribeTag' && head.tagname === SECTION_TITLE_MAP.get(section.tagname);
-  const titleNodes = nested ? (Array.isArray(head.content) ? head.content : []) : own;
-  const words = titleNodes.flatMap((n) => (n?.type === 'paragraph' ? (n.children ?? []) : [n]));
+  return nested
+    ? { nodes: Array.isArray(head.content) ? head.content : [], givenBack: own.slice(1) }
+    : { nodes: own, givenBack: [] };
+}
+
+/** The words of a title: paragraphs unwrapped with a space between them, and a heading inside the
+ *  title replaced by its own words, so no section survives in them. */
+function wordsOf(nodes) {
+  const out = [];
+  for (const n of nodes ?? []) {
+    if (kindOf(n) === 'section') out.push(...wordsOf(titleOf(n).nodes));
+    else if (n?.type === 'paragraph') {
+      if (out.length) out.push({ type: 'text', value: ' ' });
+      out.push(...wordsOf(n.children));
+    } else out.push(n);
+  }
+  return out;
+}
+
+/** A heading as an ordinary line (#590): a paragraph of its words, keeping the id the author gave it
+ *  (so a link still lands; it is no numbered target). */
+function lineOf(section, words) {
   const line = { type: 'paragraph', children: words };
   if (section.position) line.position = section.position;
   if (section.id) line.data = { hProperties: { id: section.id } };
-  return { line, givenBack: nested ? own.slice(1) : [], text: extractPlainText(words) };
+  return line;
 }
 
-// The headings shown as lines, quoted; a heading with no words is named so.
+// The headings made words or lines, quoted; a heading with no words is named so.
 const quoted = (texts) => {
   const q = texts.map((t) => (t ? `"${t}"` : 'a heading with no words'));
   const joined = q.length === 1 ? q[0] : `${q.slice(0, -1).join(', ')} and ${q.at(-1)}`;
@@ -111,56 +130,75 @@ const quoted = (texts) => {
 
 /**
  * The one wording of a flag: what the page mark says and what the warning says, made together.
- * The page words depend only on what the tag holds, never on its form or line breaks, so a document
- * written back (which may re-lay both) shows the same mark. The likely cause goes on the stream: a
- * tag in its pipe form that runs across lines closes at a `>`, and a forgotten `>` is how it comes
- * to hold paragraphs; a long form closes at its own closing tag. `lines` are the words of the
- * headings shown as lines.
+ * The page words depend only on what the holder holds, never on its form or line breaks, so a
+ * document written back (which may re-lay both) shows the same mark. The likely cause goes on the
+ * stream: a tag in its pipe form that runs across lines closes at a `>`, and a forgotten `>` is how
+ * it comes to hold paragraphs; a long form closes at its own closing tag. `texts` are the words of the
+ * headings made lines (among blocks) or words (among words).
  */
-function wording(holder, things, allowed, lines) {
-  const name = `<${holder.tagname}>`;
+function wording(holder, things, allowed, isParagraph, amongWords, texts) {
   const what = describe(things);
-  const linesSentence = lines.length === 0 ? ''
-    : ` ${quoted(lines)} ${lines.length === 1 ? 'is shown as an ordinary line' : 'are shown as ordinary lines'}`;
+  const many = texts.length > 1;
+  const worded = texts.filter(Boolean);
+  const fate = texts.length === 0 ? ''
+    : worded.length === 0
+      ? ` ${many ? 'They have' : 'It has'} no words`
+      : amongWords
+        ? ` ${quoted(texts)} ${many ? 'stay' : 'stays'} as words`
+        : ` ${quoted(texts)} ${many ? 'are shown as ordinary lines' : 'is shown as an ordinary line'}`;
+  if (isParagraph) {
+    return {
+      name: `<${things[0].tagname ?? 'section'}>`,
+      page: `${many ? `${texts.length} headings` : 'a heading'} inside a paragraph; ${many ? 'their' : 'its'} words stay in the paragraph`,
+      stream: `A paragraph may not hold ${what}.${fate} of the paragraph, with no number and no entry in the contents.`,
+    };
+  }
+  const name = `<${holder.tagname}>`;
   if (!allowed.has('block')) {
     const pos = holder.position;
     const ranOn = holder.form === 'short' && !!pos && pos.end.line > pos.start.line;
     const cause = ranOn ? ' A closing > is probably missing: the tag ran on to the next >, where this range ends.' : '';
     return {
+      name,
       page: `holds ${what}, which it may not hold`,
-      stream: `${name} holds ${what}, which it may not hold: it holds only words.${cause}${linesSentence ? `${linesSentence}.` : ''}`,
+      stream: `${name} holds ${what}, which it may not hold: it holds only words.${cause}${fate ? `${fate}.` : ''}`,
     };
   }
-  const one = things.length === 1;
   return {
-    page: `may not hold ${what}; ${one ? 'it is shown as a line' : 'they are shown as lines'}`,
-    stream: `${name} may not hold ${what}.${linesSentence}, with no number and no entry in the contents.`,
+    name,
+    page: `may not hold ${what}; ${things.length === 1 ? 'it is shown as a line' : 'they are shown as lines'}`,
+    stream: `${name} may not hold ${what}.${fate}, with no number and no entry in the contents.`,
   };
 }
 
 /**
- * Mark one tag that holds what it may not. Where it may not hold a section, each section it holds
- * becomes an ordinary line first; then the page mark goes at the first thing it may not hold (inside
- * it when that is a paragraph or a line, before it otherwise), and the warning goes on the stream.
+ * Mark one holder that holds what it may not. Where it may not hold a section, each section it holds
+ * stops being one: among blocks it becomes an ordinary line, among words its words stand in its
+ * place. Then the page mark goes at the first thing it may not hold (inside it when that is a
+ * paragraph or a line, before it otherwise), and the warning goes on the stream.
  */
-function flag({ holder, things, allowed }, file) {
-  const lines = [];
-  let first = things[0];
+function flag({ holder, content, things, allowed, isParagraph }, file) {
+  const amongWords = isParagraph || (!allowed.has('block') && content.every((c) => kindOf(c) !== 'block'));
+  const firstAt = content.indexOf(things[0]);
+  const texts = [];
   if (!allowed.has('section')) {
-    const content = holder.content;
     for (let i = 0; i < content.length; i++) {
-      if (kindOf(content[i]) !== 'section') continue;
-      const { line, givenBack, text } = sectionAsLine(content[i]);
-      if (content[i] === first) first = line;
-      lines.push(text);
-      content.splice(i, 1, line, ...givenBack);   // a deeper section given back is met next, in turn
+      const c = content[i];
+      if (kindOf(c) !== 'section') continue;
+      const { nodes, givenBack } = titleOf(c);
+      const words = wordsOf(nodes);
+      texts.push(extractPlainText(words));
+      const made = amongWords ? words : [lineOf(c, words)];
+      content.splice(i, 1, ...made, ...givenBack);   // a deeper section given back is met next, in turn
+      i += made.length - 1;
     }
   }
-  const { page, stream } = wording(holder, things, allowed, lines);
-  const mark = { type: 'enscribeTagError', source: `<${holder.tagname}>`, error: page, warnedAs: CONTENT_MODEL_RULE };
-  if (first.type === 'paragraph' && Array.isArray(first.children)) first.children.unshift(mark);
-  else holder.content.splice(holder.content.indexOf(first), 0, mark);
-  file?.message?.(stream, placeOf(holder, things), CONTENT_MODEL_RULE);
+  const { name, page, stream } = wording(holder, things, allowed, isParagraph, amongWords, texts);
+  const mark = { type: 'enscribeTagError', source: name, error: page, warnedAs: CONTENT_MODEL_RULE };
+  const at = content[firstAt];
+  if (!amongWords && at?.type === 'paragraph' && Array.isArray(at.children)) at.children.unshift(mark);
+  else content.splice(firstAt, 0, mark);
+  file?.message?.(stream, placeOf(holder, things, isParagraph), CONTENT_MODEL_RULE);
 }
 
 /** The first source range in a node or its descendants, or undefined. */
@@ -174,15 +212,15 @@ function firstPosition(node) {
   return undefined;
 }
 
-/** Where the warning stands: the tag's own range; a tag the gate made from a Markdown idiom has none,
- *  so the range of the first thing it may not hold. */
-function placeOf(holder, things) {
-  if (holder.position) return holder.position;
+/** Where the warning stands: a tag's own range; for a paragraph, the heading's; a tag the gate made
+ *  from a Markdown idiom has none, so the range of the first thing it may not hold. */
+function placeOf(holder, things, isParagraph) {
+  if (holder.position && !isParagraph) return holder.position;
   for (const t of things) {
     const p = firstPosition(t);
     if (p) return p;
   }
-  return undefined;
+  return holder.position ?? undefined;
 }
 
 /**
@@ -192,17 +230,32 @@ function placeOf(holder, things) {
  */
 export function enscribeContentModel() {
   return (tree, file) => {
+    globalThis.__enscribeWalkTally?.('contentModel');   // walk-budget guard hook (once per walk)
     const found = [];
-    const record = (holder) => {
-      if (!Array.isArray(holder.content) || holder.isOpaqueContent) return;
-      const allowed = allowedKinds(holder.tagname);
-      const things = holder.content.filter((c) => {
+    const record = (holder, content, allowed, isParagraph) => {
+      const things = content.filter((c) => {
         const k = kindOf(c);
         return k !== null && !allowed.has(k);
       });
-      if (things.length) found.push({ holder, things, allowed });
+      if (things.length) found.push({ holder, content, things, allowed, isParagraph });
     };
-    discover(tree, new Map(CHECKED_TAGNAMES.map((t) => [t, record])));
+    const visit = (nodes) => {
+      if (!Array.isArray(nodes)) return;
+      for (const node of nodes) {
+        if (!node || typeof node !== 'object') continue;
+        if (node.type === 'enscribeTag' && Array.isArray(node.content) && !node.isOpaqueContent) {
+          const allowed = allowedKinds(node.tagname);
+          if (allowed) record(node, node.content, allowed, false);
+          visit(node.content);
+        }
+        if (Array.isArray(node.children)) {
+          if (node.type === 'paragraph') record(node, node.children, PARAGRAPH_HOLDS, true);
+          visit(node.children);
+        }
+        descendCellArrays(node, visit);   // a parsed table cell (the shared descent, #170)
+      }
+    };
+    visit(tree.children);
     for (const f of found) flag(f, file);
   };
 }

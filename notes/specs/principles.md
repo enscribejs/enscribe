@@ -32,7 +32,7 @@ Where localized recovery is genuinely hard to implement, the resulting shortfall
 
 - **Blank-line / EOF consumption** — resolved per the Option A design (decided 2026-05-26). A blank line inside an open tag is a paragraph break, not a terminator; multi-paragraph tag content is allowed; a tag terminates only on its explicit closing `>` or at EOF; an unclosed tag is detected at EOF and produces a visible `enscribeTagError` at its opening position. The previous "the tag consumes across the blank line" framing was based on the opposite design (blank-line-terminates) being assumed correct — the Option A ruling resolved the open question and confirmed the existing tokenizer behavior is the right behavior. Integration fixtures `document-23-multi-paragraph-tag-content.emd` and `document-24-unclosed-tag-at-eof.emd` pin both halves against regression. The design itself is recorded in `DESIGN.md`.
 
-**The EOF-only design no longer costs the rest of the document.** An unclosed tag, long form or short form, at block position or inside a paragraph, still takes everything after its opener as its content at the finder; the always-render recovery (`plugins/recover-unclosed-tags.js`) flags it at its opener and reads what it took again as document flow, so the rest of the document renders in place (#562). A structural-boundary terminator earlier than EOF was considered and rejected: it would require detecting blank-line-followed-by-a-tag-opener, reintroducing exactly the blank-line-as-signal heuristic Option A was chosen to avoid. One cost remains, by the same rule: a `>` left out of a tag is not seen as missing when another `>` comes later; the tag ends there, and what lies between renders as its content (#571 makes that visible).
+**The EOF-only design no longer costs the rest of the document.** An unclosed tag, long form or short form, at block position or inside a paragraph, still takes everything after its opener as its content at the finder; the always-render recovery (`plugins/recover-unclosed-tags.js`) flags it at its opener and reads what it took again as document flow, so the rest of the document renders in place (#562). A structural-boundary terminator earlier than EOF was considered and rejected: it would require detecting blank-line-followed-by-a-tag-opener, reintroducing exactly the blank-line-as-signal heuristic Option A was chosen to avoid. One cost remains, by the same rule: a `>` left out of a tag is not seen as missing when another `>` comes later; the tag ends there, and what lies between renders as its content. A tag that holds words within one paragraph and so comes to hold paragraphs is flagged at its start, naming the likely missing `>` (#571; `shape-tokens.md`, "What a tag may hold is checked").
 
 With those two closed, the always-renders guarantee holds in the current implementation except for the open gaps above.
 
@@ -67,6 +67,12 @@ The rules that follow from it:
   reads it. (Most boolean `<config>` keys read an unrecognized word as `true` instead of the default:
   a fault, #529.) A document's type and a book part's type are not settings: they say what the
   document is, so a mistyped one is a mistake in the content and owes both channels (#586).
+
+- **Something a tag may not hold → a flag, and nothing refused.** A tag given content its declaration
+  does not allow keeps it: the content still renders, with one mark where the first such thing
+  begins and one warning at the tag (`content-model:not-allowed`). The one thing not built as written
+  is a heading where no section may stand: its words show as an ordinary line, with no number and no
+  contents entry (`shape-tokens.md`, "What a tag may hold is checked"; #571, #590).
 
 - **Duplicate information → first-wins + a flag.** When two sources define the same thing, keep the
   **first in source order** and leave a visible duplicate flag (plus the warning). Examples: a `<fig>`

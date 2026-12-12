@@ -28,6 +28,7 @@
 
 import { VOCABULARY } from '@enscribejs/ehtml';
 import { enscribeParser } from '../../parser/index.js';
+import { NAV_ITEM_TAGNAMES } from './section-kinds.js';
 
 /**
  * Tagnames whose content model is flow (a <p> is valid inside, a bare inline
@@ -81,4 +82,46 @@ export const INLINE_TAGNAMES = new Set(
  */
 export function languageParser(options = {}) {
   return enscribeParser({ ...options, inlineTags: INLINE_TAGNAMES });
+}
+
+// ─── The content-model check (#571, #590) ────────────────────────────────────────────────────
+//
+// notes/specs/shape-tokens.md §"What a tag may hold is checked". Two facts read here, both from
+// the vocabulary: what a tag may HOLD (its own `content.shape.contains`, when that is a list of the
+// three kinds), and what kind a tag IS — which the vocabulary does not record yet beyond the
+// outline ladder.
+
+const KINDS = new Set(['inline', 'block', 'section']);
+
+/**
+ * The kinds a tag may hold, from its own entry's `content.shape.contains`, or null when that is
+ * not a list of the three kinds (a list of child elements, `opaque`, or nothing): such a tag is
+ * not checked (#598). A tag that may hold blocks may also hold inline content standing alone —
+ * that is its paragraph.
+ *
+ * @param {string} tagname
+ * @returns {Set<string>|null}
+ */
+export function allowedKinds(tagname) {
+  const contains = VOCABULARY[tagname]?.content?.shape?.contains;
+  if (!Array.isArray(contains) || contains.length === 0 || !contains.every((t) => KINDS.has(t))) return null;
+  const allowed = new Set(contains);
+  if (allowed.has('block')) allowed.add('inline');
+  return allowed;
+}
+
+const OUTLINE_LADDER = new Set(NAV_ITEM_TAGNAMES);
+
+/**
+ * What kind a TAG is, or null when the vocabulary does not say. The one place the check asks.
+ * Today it knows only the outline ladder (the section depths and `<book-part>`): every other tag
+ * has no kind here, so a box, a figure or a display equation written inside a bold is not yet
+ * flagged (#597). The field that records each tag's kind is #483's; it lands in this function and
+ * nowhere else.
+ *
+ * @param {string} tagname
+ * @returns {'inline'|'block'|'section'|null}
+ */
+export function tagKind(tagname) {
+  return OUTLINE_LADDER.has(tagname) ? 'section' : null;
 }

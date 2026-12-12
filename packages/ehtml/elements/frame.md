@@ -55,7 +55,7 @@ enscribe_attributes:
         defines it — #58; see frameable.md).
 content:
   shape:
-    contains: [block]
+    contains: [block, section]
   becomes: children
   notes: |
     The pipe content is the frame's body. Prose (paragraphs, inline,

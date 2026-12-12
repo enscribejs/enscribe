@@ -525,6 +525,28 @@ function headingToSection(node) {
   return makeTag(tagname, [paragraph]);
 }
 
+// The depths a Markdown heading passes through as a literal <hN> (DESIGN.md, "The <h4>–<h6>
+// exception"), stated once: the rule below, headingToPassThroughHN and isPassThroughHeading read it.
+// LIFESPAN: until #481 applies RUL-1 (a heading of depth 4 to 6 is not an idiom; `####` prints as
+// typed). Then this set, headingToPassThroughHN, isPassThroughHeading and its one use, in the
+// content-model check (plugins/content-model.js, which counts such a heading as a section), go.
+const PASS_THROUGH_HEADING_DEPTHS = new Set([4, 5, 6]);
+const passThroughHName = (depth) => `h${depth}`;
+
+/**
+ * Is this node the paragraph the gate made of a Markdown heading of depth 4 to 6 (rendered as
+ * <h4>–<h6> through its `hName`)? The one place that answers "is this a deep heading", for the
+ * content-model check (shape-tokens.md, "What a tag may hold is checked"). LIFESPAN: #481 (above).
+ *
+ * @param {object} node
+ * @returns {boolean}
+ */
+export function isPassThroughHeading(node) {
+  if (node?.type !== 'paragraph' || typeof node.data?.hName !== 'string') return false;
+  for (const depth of PASS_THROUGH_HEADING_DEPTHS) if (node.data.hName === passThroughHName(depth)) return true;
+  return false;
+}
+
 function headingToPassThroughHN(node, file) {
   // Build a raw mdast `html` node containing the literal <hN>…</hN> tags
   // with the inline children preserved between them. Using an `html`
@@ -550,7 +572,7 @@ function headingToPassThroughHN(node, file) {
   return {
     type: 'paragraph',  // benign wrapper; the raw html tags around its children
                         // produce the actual <hN>…</hN> in the rendered output
-    data: { hName: `h${node.depth}` },  // hast hint: render this mdast node as <hN>
+    data: { hName: passThroughHName(node.depth) },  // hast hint: render this mdast node as <hN>
     children: node.children ?? [],
   };
 }
@@ -1236,7 +1258,7 @@ const NORMALIZATIONS = [
     normalize: (node) => headingToSection(node),
   },
   {
-    predicate: (node) => node.type === 'heading' && node.depth >= 4 && node.depth <= 6,
+    predicate: (node) => node.type === 'heading' && PASS_THROUGH_HEADING_DEPTHS.has(node.depth),
     normalize: (node, file) => headingToPassThroughHN(node, file),
   },
 

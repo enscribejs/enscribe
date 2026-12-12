@@ -1011,6 +1011,33 @@ is untouched.
 
 ---
 
+### 3.5.7 enscribeContentModel
+
+**Source:** `packages/enscribe/src/interpreter/plugins/content-model.js`; the
+reading of the declarations in `lib/content-model.js`.
+
+**Purpose:** Flag a tag that holds a kind its declaration does not allow, and
+show a heading that stands where no section may stand as an ordinary line
+(#571, #590). The rule, the marks and the wording are
+`notes/specs/shape-tokens.md` §"What a tag may hold is checked".
+
+**When it runs:** Step 5.6, after `enscribeTableCellParse` (a data table's cells
+hold parsed nodes) and so after `enscribeHeadingLevelsAndLists` (a `<list>` is
+lowered to the Markdown list a `- item` list already is), and before numbering (a
+heading shown as a line is never numbered or registered). Render pipeline only: `liftToCanonicalMdast` does not run it, so
+`lift` and `lower` write back what the author wrote.
+
+**Walk:** one walk of its own (counted by the walk budget as `contentModel`): every
+tag's content, every Markdown node's children, every parsed table cell. A holder is
+a tag whose own entry declares a list of the three kinds (`allowedKinds`), or a
+Markdown paragraph (which may hold no heading). Each holder that holds
+what it may not is recorded; the marks are applied after the walk, so the walk
+never sees a tree it changed. Each recorded tag gets
+one mark (an `enscribeTagError` node carrying `warnedAs`) and one
+`file.message(…, 'content-model:not-allowed')`, both made by one function.
+
+---
+
 ### 3.6 enscribeNotes
 
 **Source:** `packages/enscribe/src/interpreter/plugins/notes.js`
@@ -2141,6 +2168,7 @@ nodes, which are also rendered as visible markers.
 | Missing citation key | `<cite class="cite-error" data-keys="k">??cite: k??</cite>` |
 | Table parse failure | `<table class="table-parse-error">??table-error: msg??</table>` |
 | `<library src>` load failure (#133) | `<div class="enscribe-library-error" role="alert">⚠ could not load library source "src": msg</div>` |
+| A tag holding a kind its declaration does not allow (#571, #590) | `<tag-error>??tag: <b> — holds 3 paragraphs, which it may not hold??</tag-error>`, at the first thing it may not hold (§3.5.7) |
 
 An unknown / non-vocabulary tag is **not** in this table: it is no longer an
 error marker. It renders as the literal source text the author typed, with
@@ -2154,6 +2182,8 @@ Some plugins use `file.message()` to attach diagnostics to the unified VFile:
 - `buildCitationIndex` (step 5): file read failures, empty library, parse errors.
 - `enscribeRefResolution`: missing id, target not found.
 - `enscribeCiteResolution`: empty `<cite>`, missing keys.
+- `enscribeContentModel` (§3.5.7): a tag holding a kind its declaration does
+  not allow (`content-model:not-allowed`), located at the tag's range.
 - `enscribeNormalizeToCanonical` (the gate): a host's leading format word is
   outside its accept-set (`HOST_ACCEPT_SETS`) — e.g. `<table xml>`, `<diagram
   mermaidx>`, `<$$ bogus | … $$>`. Located on the offending node; the document

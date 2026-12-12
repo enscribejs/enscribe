@@ -68,14 +68,17 @@ const ALLOWLIST = {
   'authoring-guide/tags-across-lines.html': {
     '<tag-error> mark': {
       // The count is the number of <tag-error> elements on the built "Tags across lines" page:
-      // one for each example there that is unclosed on purpose. Today one: "Some text <b | that
-      // is never closed" (#562). A branch that adds a deliberate example to that page sets the
-      // new count here.
-      count: 1,
+      // one for each example there that is flagged on purpose. Today two: "Some text <b | that
+      // is never closed" (#562), and "Some <b | bold text whose closer was forgotten.", a bold
+      // that ran on to a later > (#571). A branch that adds a deliberate example to that page sets
+      // the new count here.
+      count: 2,
       why:
-        'The "Tags across lines" chapter (#562, documentation.md rule 7) DELIBERATELY shows a tag ' +
-        'that is never closed, in a live preview, so the reader sees the ??tag: …?? mark the ' +
-        'parser draws at its opener and the rest of the example rendering after it.',
+        'The "Tags across lines" chapter (#562, #571, documentation.md rule 7) DELIBERATELY shows, ' +
+        'in live previews, a tag that is never closed, so the reader sees the ??tag: …?? mark the ' +
+        'parser draws at its opener and the rest of the example rendering after it; and a bold ' +
+        'whose closing > was forgotten, so the reader sees the mark the content check draws where ' +
+        'a tag that holds words comes to hold paragraphs.',
     },
   },
   'authoring_guide/index.emd': {

@@ -41,6 +41,11 @@ A claim.<note | The first paragraph of the note.
 The second paragraph of the note.> The sentence goes on.
 </minipage>
 
+A footnote holds paragraphs, and in them lists, code and equations, but not a
+heading. A heading written inside one is flagged and shown as an ordinary line of the
+note, with no number and no entry in the contents. A box, an `<aside>` or a
+`<frame>`, may hold a heading.
+
 A tag inside a block quote or a list item ends with it at the latest: a new list
 item, or a blank line without the quote's `>`, closes the container first. After a
 blank line, so does a line without the quote's `>` or the item's indentation.
@@ -94,6 +99,24 @@ that is left out is not noticed as missing when another `>` comes later: the tag
 there, and everything before it is the tag's content. When a stretch of text comes
 out in bold or italic, or ends up inside a note, look for a missing `>` where the
 stretch begins.
+
+A tag that holds words within one paragraph, such as a bold or an italic, is flagged
+when it holds more than that. Where it opens, a mark says how many paragraphs it
+holds. The build prints a warning with the lines where the tag opens and where the
+`>` that closed it stands, and says that a closing `>` is probably missing. The bold
+still shows how far it ran:
+
+<code-block #code:tal-runs-on>
+Some <b | bold text whose closer was forgotten.
+
+The bold runs on to the next closer, which here is the one in 3 > 2.
+</code-block>
+
+<minipage #mp:tal-runs-on>
+Some <b | bold text whose closer was forgotten.
+
+The bold runs on to the next closer, which here is the one in 3 > 2.
+</minipage>
 
 A tag that is never closed is flagged where it opens, and the rest of the document
 renders after the flag. Inside another tag's content, such as an `<aside>`, the rest

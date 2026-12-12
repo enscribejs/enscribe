@@ -175,8 +175,8 @@ These block elements are deliberately **outside** the frameable class:
 - **`<blockquote>`** — quoted content. It is semantically distinct
   (attributed speech, not a set-apart object), and maps to JATS
   `<disp-quote>`, not `<boxed-text>`. It is not frameable.
-- **Numbered math** — `<display-math>` and the math environments
-  (`<matrix>`, `<cases>`, `<align>`, `<eqnarray>`, long-form `<math>`).
+- **Numbered math** — `<display-math>`, whatever its environment word
+  (authored as `<$$ … $$>`, `<math>`, or a shorthand such as `<align>`).
   These are their own numbered family (`equation` counter,
   `<disp-formula>`); their "caption" is the equation number rendered
   beside the formula, which is not the frameable title/caption surface.

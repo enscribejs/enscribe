@@ -95,9 +95,12 @@ function check(label, cond) {
 // - 2026-07-05: #223 — `dataset.md` added (promoted to a first-class storage element with its own
 //   registry key + generated docs section; it was previously documented only inside `data.md`). Net:
 //   107 → 108 primary.
+// - 2026-12-11: #543 — `align.md` / `cases.md` / `matrix.md` / `eqnarray.md` removed (folded into
+//   display math as its environment words; the four tags are gate shorthands → `<display-math align>`
+//   and kin). Net: 107 → 103 primary. (The aliases are three: `quote`, `figure` and `math`.)
 check(
-  `VOCABULARY has 110 entries (108 primary + 'quote' and 'figure' aliases)`,
-  Object.keys(VOCABULARY).length === 110,
+  `VOCABULARY has 106 entries (103 primary + the 'quote', 'figure' and 'math' aliases)`,
+  Object.keys(VOCABULARY).length === 106,
 );
 
 // Build-time loader has nothing to report in normal state.

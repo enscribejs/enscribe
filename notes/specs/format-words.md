@@ -40,13 +40,19 @@ does not restate it.
 ## The rule
 
 > A tag uses a **leading format word** when its content has the **same shape**
-> but could be interpreted by **one of several languages**. When there is only
-> one language, or the distinction is not about which language reads the content,
-> the tag stays a **dedicated tag** or a **sigil**.
+> but could be read by **one of several languages, or by one of several forms of
+> the host's one language**. When the distinction is not about how the content
+> is read, the tag stays a **dedicated tag** or a **sigil**.
 
 The format word is the binding between the host and language axes: `<table csv>`
 is "the table host, parsed by the csv language"; `<diagram mermaid>` is "the
-diagram host, rendered by the mermaid language." Two corollaries:
+diagram host, rendered by the mermaid language"; `<$$ align | … $$>` is "the
+display-math host, its content read as the body of LaTeX's `align`". A form of one
+language counts because it changes how the same text is read: the body of
+`<$$ align | x &= a \\ &= c $$>` is two aligned rows, and the same text with no
+word is not valid mathematics (`&` is an error outside an environment). The
+widening and the display-math member are #543, which supersedes #79. Two
+corollaries:
 
 - **Multi-way kind → positional format word.** Several alternatives (table
   formats, diagram engines) belong in the leading positional.
@@ -63,7 +69,8 @@ Why:
   language axis, not a new vocabulary element; the registry grows, the host axis
   does not.
 - **Sigils keep their niche.** Inline/display math and code are single-language
-  and read best as terse sigils; the rule leaves them be.
+  and read best as terse sigils; the rule leaves them be. A sigil carries a format
+  word like any opener: `<$$ align | … $$>`.
 
 ## Admission: a host owns the set of languages it admits
 
@@ -107,9 +114,11 @@ output" is a real always-renders marker, not a silently-styled passthrough: the
 **diagram** host, given an unknown or absent engine word, renders the
 `⚠ enscribe-diagram-error[role=alert]` marker family (#437) with the offending
 engine and the accepted set named, so the failure shows in the document itself,
-not only in the diagnostic channel. `<data>` is not validated this way: it carries
-no format word of its own, and the payload languages of the `<library>` blocks it
-holds are validated when each inner `<library>` is visited.
+not only in the diagnostic channel. The **display-math** host does the same with
+an `enscribe-math-error` block (see "The math environments" below). `<data>` is
+not validated this way: it carries no format word of its own, and the payload
+languages of the `<library>` blocks it holds are validated when each inner
+`<library>` is visited.
 
 ## Members and dispositions
 
@@ -125,6 +134,10 @@ unchanged.
 - **`<library …>` — adopt.** A host whose languages are the bibliography parsers
   (initially BibTeX, with RIS and others to follow). Same shape — citation data —
   different parser; these are **storage** languages.
+- **`<display-math …>` — adopt (#543).** The host for displayed mathematics
+  (authored `<math>` or `<$$ … $$>`). Its words are LaTeX's environment names
+  (`align`, `gather`, `cases`, `pmatrix`, …): one language, TeX, read in the form
+  the word names. See "The math environments" below.
 - **`<fig …>` — format word for inline content only.** External images already
   carry their format in `src=` (`src=cat.png`), so a word there would only repeat
   it. The format word earns its place only for *inline* content with no filename
@@ -227,6 +240,8 @@ slice:
 4. `<svg>` — dispositioned as a first-class frameable member, **not** a
    `<fig svg>` format word; the `<fig svg>` route was retired (#81). No migration
    slice; the disposition is the "svg: a passthrough display language" section above.
+5. `<display-math>` (#543) — the environment words on display math first, then
+   `<align>` / `<cases>` / `<matrix>` / `<eqnarray>` folded in as shorthands.
 
 `<code>` and `<list>` are explicitly out of scope, for the reasons in the member
 dispositions.
@@ -255,13 +270,74 @@ should additionally expose a structured-field interface — which is the
 structured-element problem, not the format-word one. This document settles the
 language axis for `<data>`'s payloads; #24 settles the container.
 
-## The math environments stay standalone
+## The math environments
 
-`<matrix>` / `<cases>` / `<align>` / `<eqnarray>` are standalone LaTeX-math
-environment tags, and they **stay standalone** — they are deliberately *not*
-collapsed into `<math>` as languages the way `<mermaid>` folds into `<diagram>` or
-`<csv>` into `<table>`. Their names are LaTeX-source-compatible (`\begin{matrix}`
-and the rest), so authoring them directly is a familiarity win, not vocabulary
-bloat. They are the documented exception to the format-word collapse: a
-single-engine, source-compatible family that reads best as dedicated tags. (This
-resolves the former open sub-decision in favor of keeping the tags — issue #79.)
+Display math is a host whose words are LaTeX's environment names (#543). This
+supersedes #79, which kept `<matrix>`, `<cases>`, `<align>` and `<eqnarray>` as
+standalone tags outside the convention.
+
+**What a word means.** `<$$ align | … $$>` and `<math align>` … `</math>` are one
+display whose content is the body of LaTeX's `align`: `&` aligns, `\\` ends a row.
+The display has one number, Enscribe's, on the equation counter, decided by
+`number-equations` and the flag on the element; the word plays no part in it. So
+each word is handed to KaTeX, and written into JATS's `<tex-math>`, in the
+math-mode form that prints no number of its own: `align` as `aligned`, `gather` as
+`gathered`, `alignat` as `alignedat`, and every other word under its own name.
+Numbering the rows of a display as LaTeX does is #541. An environment's arguments
+open the body, as they follow `\begin{…}` in LaTeX: `<$$ alignat | {2} … $$>`.
+
+**The words, stated once.** One table states every word and what it means:
+`packages/enscribe/src/core/math-environments.js`. Each row holds the word, the
+environment KaTeX is given, and whether LaTeX numbers that environment (which
+decides the star, below). Every reader derives from it: the gate, the host's
+accept-set, the math handler, the JATS exporter, and (once the four tags fold in)
+the parse-time rows of the shorthand tags. The element page `display-math.md`
+lists the words for the documentation, as the `environment` positional, and a
+load-time check binds that list to the table. The table holds LaTeX's display
+environments that KaTeX sets (`equation`, `align`, …), `eqnarray`, and the matrix
+and cases families (`matrix`, `pmatrix`, …, `cases`, `dcases`, …). It leaves out:
+a second spelling of a word already in (`aligned`, `gathered`, `alignedat`,
+`split`); a mathtools starred form, whose star is not "unnumbered"; `array`,
+`darray`, `subarray`, `CD`; and what KaTeX lacks (`multline`, `flalign`). KaTeX has
+no `eqnarray` either; that word keeps the substitute the `<eqnarray>` tag has
+always had, `aligned` (#549). A new word is one row of the table and its test.
+
+**The default.** No word means `equation`. The gate drops an explicit `equation`,
+so `<$$ equation | … $$>` and `<$$ … $$>` are one node, and `lift` writes the second
+(`ehtml-naming.md` Rule 4: an attribute appears only when it deviates from the
+element's default). It is dropped only when it is the display's one positional, so
+that no other word moves into its place.
+
+**The star.** A starred LaTeX environment is the word with `-numbered`, by the
+corollary above (numbered or not is a binary kind, so a flag, never part of the
+word). The gate reads `align*` as `align -numbered`, for the words whose LaTeX
+form numbers (the table's column), and `lift` writes `align -numbered`. A
+mathtools star (`matrix*`, which takes a column alignment) is not read this way:
+it is a word outside the set. A star together with `+numbered` warns
+(`normalize-to-canonical:starred-environment-numbered`), and the flag decides.
+
+**The forms.** The sigil `<$$ align | … $$>`, on one line or several, and the long
+form `<math align>` … `</math>`. Both hold the body exactly as typed, `\\` and `>`
+included, and they are the forms `lift` and `lower` write. The pipe form of
+`<math>` is not a form for TeX (`tag-forms-reference.md`): its content is
+named-tag content, escaped (`escape-rules-spec.md`). Its failures are #482's.
+
+**A word outside the set.** The gate's validation warns (`host:unaccepted-format`)
+and the document renders. Inside the `<display-math>`, which keeps its id and its
+number, the handler renders the house error block (`enscribe-math-error`,
+`role="alert"`): it names the word that was read as the environment and the
+accepted words, says that in `<$$ … $$>` what stands before the first `|` is read
+as the display's attributes and its first word as the environment, says how to
+write mathematics that holds a `|` (begin with one, `<$$ | P(A | B) = 1 $$>`, or use
+the long form), and shows the display's content. That covers mathematics whose
+own bar stands before the separator: `<$$ P(A | B) = 1 $$>` reads `P(A` as the
+environment. Which bar is the separator is #482's.
+
+**The shorthands.** `<align>`, `<cases>`, `<matrix>` and `<eqnarray>` are loadable
+shorthands of display math (`<align>` → `<display-math align>`), kept permanently
+like every shorthand here. No other word has a tag: the word is the one way to
+name any other environment.
+
+**The rendered element** is `<display-math>` whatever the word, and carries no
+environment attribute. As with `<table csv>`, which renders a plain `<table>`, the
+word chose how the content is read, and the typeset result is the output.

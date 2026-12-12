@@ -96,10 +96,10 @@ A construct is named the way the tables name it: an element, then a test of its 
 | `cite` |  | `xref[ref-type=bibr]` | maps |  | `cite` (maps); **not working yet (#496, #513)** |
 | `cite` | a bare key (the legacy form) | `xref[ref-type=bibr]` | maps |  | `cite` (maps); **not working yet (#496, #513)** |
 | `cite` | two keys | `xref[ref-type=bibr]` | maps |  | `cite` (maps); **not working yet (#496, #513)** |
-| `cite` | with a locator | `xref[ref-type=bibr]` | maps |  | `cite` (maps); **not working yet (#496, #513)** |
-| `cite` | with a prefix and a page range | `xref[ref-type=bibr]` | maps |  | `cite` (maps); **not working yet (#496, #513)** |
-| `cite[style=narrative]` |  | `xref[ref-type=bibr]` | maps |  | `cite` (maps); **not working yet (#496, #513)** |
-| `cite[style=suppress-author]` |  | `xref[ref-type=bibr]` | maps |  | `cite` (maps); **not working yet (#496, #513)** |
+| `cite` | with a locator | `xref[ref-type=bibr]` | maps |  | `cite` (degrades) |
+| `cite` | with a prefix and a page range | `xref[ref-type=bibr]` | maps |  | `cite` (degrades) |
+| `cite[style=narrative]` |  | `xref[ref-type=bibr]` | maps |  | `cite` (degrades) |
+| `cite[style=suppress-author]` |  | `xref[ref-type=bibr]` | maps |  | `cite` (degrades) |
 | `cite` | a key that is not in the library | `italic[specific-use=cite-error]` | degrades | A citation that does not resolve is written as its error marker, in italics. | its words only (degrades) |
 | `bibliography` |  | `ref-list` | maps with a choice |  | `bibliography` (degrades) |
 | `bibliography` | no marker: generated at the end | `ref-list` | maps with a choice |  | `bibliography` (degrades) |
@@ -184,10 +184,14 @@ A construct is named the way the tables name it: an element, then a test of its 
 | `display-math` | with an id and a reference | `disp-formula[id]` | maps with a choice |  | `display-math[id]` (maps) |
 | `display-math[numbered=false]` |  | `disp-formula` | maps |  | `display-math[numbered=false]` (maps); **not working yet (#513)** |
 | `math` |  | `disp-formula` | maps with a choice |  | `display-math` (maps) |
-| `align` |  | `disp-formula` | maps with a choice |  | `display-math` (degrades) |
-| `cases` |  | `disp-formula` | maps with a choice |  | `display-math` (degrades) |
-| `eqnarray` |  | `disp-formula` | maps with a choice |  | `display-math` (degrades) |
-| `matrix` |  | `disp-formula` | maps with a choice |  | `display-math` (degrades) |
+| `display-math[environment=align]` |  | `disp-formula` | maps with a choice |  | `display-math` (maps) |
+| `display-math[environment=align]` | written as the `<align>` shorthand | `disp-formula` | maps with a choice |  | `display-math` (maps) |
+| `display-math[environment=cases]` |  | `disp-formula` | maps with a choice |  | `display-math` (maps) |
+| `display-math[environment=cases]` | written as the `<cases>` shorthand | `disp-formula` | maps with a choice |  | `display-math` (maps) |
+| `display-math[environment=eqnarray]` |  | `disp-formula` | maps with a choice |  | `display-math` (maps) |
+| `display-math[environment=eqnarray]` | written as the `<eqnarray>` shorthand | `disp-formula` | maps with a choice |  | `display-math` (maps) |
+| `display-math[environment=matrix]` |  | `disp-formula` | maps with a choice |  | `display-math` (maps) |
+| `display-math[environment=matrix]` | written as the `<matrix>` shorthand | `disp-formula` | maps with a choice |  | `display-math` (maps) |
 
 <sub-sub-section | Stores>
 
@@ -445,7 +449,7 @@ Where several targets are reasonable, the table names a choice. Each is shown he
 |---|---|---|
 | `author-name` | the name whole, in `<string-name>` | `author`, `name` |
 | `affiliation` | `<aff>` inside the author's `<contrib>` | `affiliation` |
-| `math` | TeX, in `<tex-math>` | `inline-math`, `display-math`, `math`, `align`, `cases`, `eqnarray`, `matrix` |
+| `math` | TeX, in `<tex-math>` | `inline-math`, `display-math`, `math`, `display-math[environment=align]`, `display-math[environment=cases]`, `display-math[environment=eqnarray]`, `display-math[environment=matrix]` |
 | `margin-notes` | an inline `<boxed-text content-type="marginnote">` where the note stands | `note[position=margin]` |
 | `citation-form` | a structured `<element-citation>` | `bibliography`, `bib-entry` |
 | `diagram` | the diagram's source, in `<preformat>`, in a `<fig>` marked with its engine | `diagram`, `diagram[engine=abc]` |

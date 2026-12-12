@@ -1356,8 +1356,22 @@ export:
     back: display-math
     round-trip: maps
     note: "`<math>` is an alias of `<display-math>`."
-  - id: align
-    from: align
+  - id: display-math-align
+    from: display-math[environment=align]
+    example: |-
+      <$$ align |
+      x^2 + y^2 &= z^2 \\
+      a + b &= c
+      $$>
+    disposition: choice
+    choice: math
+    to: disp-formula
+    back: display-math
+    round-trip: maps
+    note: 'The `environment` does not come back: `<tex-math>` holds the body set in that environment, and it comes back as a `<display-math>` holding that, which renders the same.'
+  - id: display-math-align-tag
+    from: display-math[environment=align]
+    variant: written as the `<align>` shorthand
     example: |-
       <align>
       x^2 + y^2 &= z^2 \\
@@ -1367,10 +1381,24 @@ export:
     choice: math
     to: disp-formula
     back: display-math
-    round-trip: degrades
-    note: The TeX is wrapped in `\begin{aligned}`; it comes back as a `<display-math>` holding that.
-  - id: cases
-    from: cases
+    round-trip: maps
+    note: 'The `environment` does not come back: `<tex-math>` holds the body set in that environment, and it comes back as a `<display-math>` holding that, which renders the same.'
+  - id: display-math-cases
+    from: display-math[environment=cases]
+    example: |-
+      <$$ cases |
+      x^2 & \text{if } x \ge 0 \\
+      -x^2 & \text{if } x < 0
+      $$>
+    disposition: choice
+    choice: math
+    to: disp-formula
+    back: display-math
+    round-trip: maps
+    note: 'The `environment` does not come back: `<tex-math>` holds the body set in that environment, and it comes back as a `<display-math>` holding that, which renders the same.'
+  - id: display-math-cases-tag
+    from: display-math[environment=cases]
+    variant: written as the `<cases>` shorthand
     example: |-
       <cases>
       x^2 & \text{if } x \ge 0 \\
@@ -1380,10 +1408,24 @@ export:
     choice: math
     to: disp-formula
     back: display-math
-    round-trip: degrades
-    note: It comes back as a `<display-math>` holding the environment.
-  - id: eqnarray
-    from: eqnarray
+    round-trip: maps
+    note: 'The `environment` does not come back: `<tex-math>` holds the body set in that environment, and it comes back as a `<display-math>` holding that, which renders the same.'
+  - id: display-math-eqnarray
+    from: display-math[environment=eqnarray]
+    example: |-
+      <$$ eqnarray |
+      f(x) &=& x^2 \\
+      g(x) &=& 2x
+      $$>
+    disposition: choice
+    choice: math
+    to: disp-formula
+    back: display-math
+    round-trip: maps
+    note: 'The `environment` does not come back: `<tex-math>` holds the body set in that environment, and it comes back as a `<display-math>` holding that, which renders the same.'
+  - id: display-math-eqnarray-tag
+    from: display-math[environment=eqnarray]
+    variant: written as the `<eqnarray>` shorthand
     example: |-
       <eqnarray>
       f(x) &=& x^2 \\
@@ -1393,10 +1435,24 @@ export:
     choice: math
     to: disp-formula
     back: display-math
-    round-trip: degrades
-    note: The TeX is wrapped in `\begin{aligned}`; it comes back as a `<display-math>` holding that.
-  - id: matrix
-    from: matrix
+    round-trip: maps
+    note: 'The `environment` does not come back: `<tex-math>` holds the body set in that environment, and it comes back as a `<display-math>` holding that, which renders the same.'
+  - id: display-math-matrix
+    from: display-math[environment=matrix]
+    example: |-
+      <$$ matrix |
+      1 & 2 \\
+      3 & 4
+      $$>
+    disposition: choice
+    choice: math
+    to: disp-formula
+    back: display-math
+    round-trip: maps
+    note: 'The `environment` does not come back: `<tex-math>` holds the body set in that environment, and it comes back as a `<display-math>` holding that, which renders the same.'
+  - id: display-math-matrix-tag
+    from: display-math[environment=matrix]
+    variant: written as the `<matrix>` shorthand
     example: |-
       <matrix>
       1 & 2 \\
@@ -1406,8 +1462,8 @@ export:
     choice: math
     to: disp-formula
     back: display-math
-    round-trip: degrades
-    note: It comes back as a `<display-math>` holding the environment.
+    round-trip: maps
+    note: 'The `environment` does not come back: `<tex-math>` holds the body set in that environment, and it comes back as a `<display-math>` holding that, which renders the same.'
 
   # ── Paragraphs, boxes and quotations ──────────────────────────────────────
   - id: p
@@ -2119,7 +2175,7 @@ export:
     to: xref[ref-type=bibr]
     back: cite
     round-trip: maps
-    note: JATS's `<xref ref-type="bibr">` holds the formatted citation. Two keys are two `<xref>`.
+    note: 'JATS''s `<xref ref-type="bibr">` holds the formatted citation. One `<xref>` names both works: its `rid` holds a list of ids.'
   - id: cite-locator
     from: cite
     variant: with a locator
@@ -2145,8 +2201,8 @@ export:
     disposition: maps
     to: xref[ref-type=bibr]
     back: cite
-    round-trip: maps
-    note: JATS's `<xref ref-type="bibr">` holds the formatted citation. The locator is part of that text.
+    round-trip: degrades
+    note: 'JATS''s `<xref ref-type="bibr">` holds the formatted citation. It has no attribute for a locator, only its text, so the locator does not come back.'
   - id: cite-prefix
     from: cite
     variant: with a prefix and a page range
@@ -2172,8 +2228,8 @@ export:
     disposition: maps
     to: xref[ref-type=bibr]
     back: cite
-    round-trip: maps
-    note: JATS's `<xref ref-type="bibr">` holds the formatted citation. The prefix and the locator are part of that text.
+    round-trip: degrades
+    note: 'JATS''s `<xref ref-type="bibr">` holds the formatted citation. It has no attribute for a prefix or a locator, only its text, so neither comes back.'
   - id: cite-narrative
     from: cite[style=narrative]
     example: |-
@@ -2198,8 +2254,8 @@ export:
     disposition: maps
     to: xref[ref-type=bibr]
     back: cite
-    round-trip: maps
-    note: JATS's `<xref ref-type="bibr">` holds the formatted citation. The narrative form is that text.
+    round-trip: degrades
+    note: 'JATS''s `<xref ref-type="bibr">` holds the formatted citation. It has no attribute for a citation''s `style`, only its text, so `style` does not come back, and the citation comes back in the parenthetical form.'
   - id: cite-suppress-author
     from: cite[style=suppress-author]
     example: |-
@@ -2224,8 +2280,8 @@ export:
     disposition: maps
     to: xref[ref-type=bibr]
     back: cite
-    round-trip: maps
-    note: JATS's `<xref ref-type="bibr">` holds the formatted citation. The form without the author is that text.
+    round-trip: degrades
+    note: 'JATS''s `<xref ref-type="bibr">` holds the formatted citation. It has no attribute for a citation''s `style`, only its text, so `style` does not come back, and the citation comes back with its author.'
   - id: cite-unknown
     from: cite
     variant: a key that is not in the library

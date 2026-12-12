@@ -464,7 +464,7 @@ structure: `<article>` containing `<article-front>`, `<article-body>`, and
 or `article`, article structuring proceeds. If `type` is `book` or `book-part`,
 a warning is emitted and the plugin returns early (no structural wrapping).
 
-**Unknown `type` → warned-default-to-article (always-renders).** The document
+**Unknown `type` → warned, falls to `article` (always-renders).** The document
 class is resolved upstream by `enscribeDocTypeResolve` (`doc-type.js`; pipeline
 stage 1.4). A `<meta type=…>` whose value is not one of the recognized classes
 (`article` / `book` / `book-part` / `website`) is not a hard error: the resolver

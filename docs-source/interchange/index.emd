@@ -174,7 +174,7 @@ A construct is named the way the tables name it: an element, then a test of its 
 | Enscribe | Case | JATS | Disposition | What is lost | After a round trip |
 |---|---|---|---|---|---|
 | `inline-code` |  | `monospace` | maps |  | `inline-code` (maps) |
-| `inline-code` | the sigil, with a space inside each edge | `monospace` | maps |  | `inline-code` (degrades) |
+| `inline-code` | the sigil, with a space inside each edge | `monospace` | maps |  | `inline-code` (maps) |
 | `code` |  | `monospace` | maps |  | `inline-code` (degrades) |
 | `code-block` |  | `code` | maps; **not working yet (#496)** |  | `code-block` (maps); **not working yet (#496, #513)** |
 | `code-block` | written as the sigil, with a language | `code` | maps; **not working yet (#496)** |  | `code-block` (maps); **not working yet (#496, #513)** |

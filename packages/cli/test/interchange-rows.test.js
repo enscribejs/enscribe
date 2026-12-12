@@ -240,7 +240,8 @@ const FALSE_ROWS = [
   { label: 'F2', format: 'jats', direction: 'export', id: 'item', check: 'converter', what: 'a refused website element said to degrade',
     change: withRow({ disposition: 'degrades', to: 'text', message: 'x', 'round-trip': 'degrades', back: 'text' }) },
   { label: 'F3', format: 'jats', direction: 'export', id: 'sub', check: 'to', what: '`to: sup` for a subscript', change: withRow({ to: 'sup' }, { to: sel('sup') }) },
-  { label: 'F4', format: 'jats', direction: 'export', id: 'inline-code-sigil', check: 'round trip', what: 'a false `round-trip: maps`', change: withRow({ 'round-trip': 'maps' }) },
+  // JATS has one `<bold>` for `<strong>` and `<b>`: `<b>` comes back, and renders differently.
+  { label: 'F4', format: 'jats', direction: 'export', id: 'strong', check: 'round trip', what: 'a false `round-trip: maps`', change: withRow({ 'round-trip': 'maps' }) },
   { label: 'F5', format: 'jats', direction: 'export', id: 'em', check: 'back', what: '`back: em`, where `<i>` comes back', change: withRow({ back: 'em' }, { back: sel('em') }) },
   { label: 'S1', format: 'jats', direction: 'export', id: 'code-block-fence', check: 'to', what: 'a lost fence said to degrade to `<p>`, which the example\'s other paragraphs make',
     change: withRow({ disposition: 'degrades', to: 'p', back: 'p', 'round-trip': 'degrades' }, { to: sel('p'), back: sel('p') }) },

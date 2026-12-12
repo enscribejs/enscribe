@@ -917,8 +917,8 @@ export const INTERCHANGE = deepFreeze({
           "disposition": "maps",
           "to": "monospace",
           "back": "inline-code",
-          "round-trip": "degrades",
-          "note": "The spaces inside the sigil are written into `<monospace>`; on the way back they move outside the code.",
+          "round-trip": "maps",
+          "note": "The spaces inside the sigil are written into `<monospace>`, and come back inside the sigil.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -946,7 +946,7 @@ export const INTERCHANGE = deepFreeze({
           "to": "monospace",
           "back": "inline-code",
           "round-trip": "degrades",
-          "note": "It comes back as inline code in backticks, which renders the same.",
+          "note": "It comes back as inline code, in the sigil, which renders the same.",
           "frame": "body",
           "selectors": {
             "from": {

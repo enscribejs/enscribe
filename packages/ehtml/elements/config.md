@@ -116,7 +116,7 @@ Build-time and render-time configuration for the document. Holds settings that a
 
 This is parallel to how RMarkdown and Quarto put YAML frontmatter at the top of a document containing both descriptive metadata (`title:`, `author:`) and operational configuration (`output:`, `bibliography:`). Enscribe splits these into separate elements (`<meta>` for descriptive, `<config>` for operational) to keep responsibilities clear.
 
-The element is processed during a discovery pass before body rendering. This means configuration declared anywhere in the document is available everywhere.
+The element is processed during a discovery pass before body rendering. This means configuration declared anywhere in the document is available everywhere, except across the edge of a `<minipage>` (see [`<minipage>`](minipage.md)).
 
 ## What goes in `<config>`
 
@@ -188,7 +188,7 @@ Configuration is read during a discovery pass before body rendering. The pipelin
 2. **Pre-rendering**: structural plugins place content in regions; numbering plugins assign numbers; placement plugins position notes and bibliography.
 3. **Rendering**: produce final output (HTML, JATS, etc.) using configured settings.
 
-Configuration declared anywhere — front, back, or in the middle of the body — is available to all subsequent processing. The "back placement" convention is for reading ergonomics, not a technical requirement.
+Configuration declared anywhere — front, back, or in the middle of the body — is available to all subsequent processing (a `<minipage>` aside, as above). The "back placement" convention is for reading ergonomics, not a technical requirement.
 
 ## Multiple `<config>` blocks
 

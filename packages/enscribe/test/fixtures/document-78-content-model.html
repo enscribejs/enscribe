@@ -1730,12 +1730,12 @@ note-list li {
       <section-title>
         <h2><section-number>1</section-number>A forgotten closer</h2>
       </section-title>
-      <p>Some</p><b><p><tag-error>??tag: &#x3C;b> — holds 3 paragraphs, which it may not hold??</tag-error>bold text whose closer was forgotten.</p><p>A second paragraph the bold ran into.</p><p>A third, where 3</p></b>
+      <p>Some</p><u><p><tag-error>??tag: &#x3C;u> — holds 3 paragraphs, which it may not hold??</tag-error>underlined text whose closer was forgotten.</p><p>A second paragraph the underline ran into.</p><p>A third, where 3</p></u>
       <p>2 holds.</p>
-      <p>An italic given a list:</p><i><p><tag-error>??tag: &#x3C;i> — holds 2 paragraphs and a list, which it may not hold??</tag-error>the list follows</p><ul>
+      <p>An emphasis given a list:</p><em><p><tag-error>??tag: &#x3C;em> — holds 2 paragraphs and a list, which it may not hold??</tag-error>the list follows</p><ul>
           <li>one</li>
           <li>two</li>
-        </ul><p>and the italic ends here</p></i>
+        </ul><p>and the emphasis ends here</p></em>
       <p>with a word after it.</p>
       <p>A bold across two lines of one paragraph is fine: <b>it runs
 on to the next line</b> and stops.</p>
@@ -1746,12 +1746,11 @@ on to the next line</b> and stops.</p>
       </section-title>
       <p>A footnote with a heading written with hashes.<sup id="noteref-1" data-note-id="note-1"><a href="#note-1">1</a></sup> The sentence goes on.</p>
       <p>The same heading written as a tag.<sup id="noteref-2" data-note-id="note-2"><a href="#note-2">2</a></sup> A reference to it: <a href="#sec:in-note" class="ref-error">??ref: sec:in-note??</a>.</p>
-      <p>A deeper heading.<sup id="noteref-3" data-note-id="note-3"><a href="#note-3">3</a></sup> The sentence goes on.</p>
       <sub-section id="sec:the-next-section-keeps-its-number">
         <sub-section-title>
           <h3><section-number>2.1</section-number>The next section keeps its number</h3>
         </sub-section-title>
-        <p>A footnote of paragraphs, a list and an equation is fine.<sup id="noteref-4" data-note-id="note-4"><a href="#note-4">4</a></sup> The sentence goes on.</p>
+        <p>A footnote of paragraphs, a list and an equation is fine.<sup id="noteref-3" data-note-id="note-3"><a href="#note-3">3</a></sup> The sentence goes on.</p>
       </sub-section>
     </section>
     <section id="sec:headings-where-a-section-may-stand">
@@ -1783,11 +1782,6 @@ on to the next line</b> and stops.</p>
           <p>The note ends.</p><a href="#noteref-2" class="note-backref" aria-label="back to text">↩</a>
         </li>
         <li id="note-3"><sup>3</sup>
-          <p>The note begins.</p>
-          <p><tag-error>??tag: &#x3C;note> — may not hold a heading; it is shown as a line??</tag-error>A deep heading in a note</p>
-          <p>The note ends.</p><a href="#noteref-3" class="note-backref" aria-label="back to text">↩</a>
-        </li>
-        <li id="note-4"><sup>4</sup>
           <p>One.</p>
           <p>Two, then a list:</p>
           <ul>
@@ -1795,7 +1789,7 @@ on to the next line</b> and stops.</p>
             <li>four</li>
           </ul>
           <display-math><span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8641em;"></span><span class="mord mathnormal">m</span><span class="mord"><span class="mord mathnormal">c</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8641em;"><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span></span></span></span></span><equation-number>(1)</equation-number></display-math>
-          <p>Five.</p><a href="#noteref-4" class="note-backref" aria-label="back to text">↩</a>
+          <p>Five.</p><a href="#noteref-3" class="note-backref" aria-label="back to text">↩</a>
         </li>
       </ol>
     </note-list>

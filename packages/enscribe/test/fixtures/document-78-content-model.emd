@@ -6,18 +6,18 @@
 
 # A forgotten closer
 
-Some <b | bold text whose closer was forgotten.
+Some <u | underlined text whose closer was forgotten.
 
-A second paragraph the bold ran into.
+A second paragraph the underline ran into.
 
 A third, where 3 > 2 holds.
 
-An italic given a list: <i | the list follows
+An emphasis given a list: <em | the list follows
 
 - one
 - two
 
-and the italic ends here> with a word after it.
+and the emphasis ends here> with a word after it.
 
 A bold across two lines of one paragraph is fine: <b | it runs
 on to the next line> and stops.
@@ -35,12 +35,6 @@ The same heading written as a tag.<note | The note begins.
 <sub-section #sec:in-note | A heading in a note>
 
 The note ends.> A reference to it: <ref @sec:in-note>.
-
-A deeper heading.<note | The note begins.
-
-#### A deep heading in a note
-
-The note ends.> The sentence goes on.
 
 ## The next section keeps its number
 

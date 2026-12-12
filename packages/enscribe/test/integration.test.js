@@ -590,19 +590,20 @@ export function run() {
   // ── Document 78: what a tag may hold (#571, #590) ────────────────────────
   // A tag holding a kind its declaration does not allow is flagged once in the page; a heading
   // where no section may stand is an ordinary line, the same for both spellings, never numbered or
-  // listed; an aside may hold a heading (shape-tokens.md, "What a tag may hold is checked").
+  // listed; an aside may hold a heading (shape-tokens.md, "What a tag may hold is checked"). The fixture
+  // is in the register round-trip corpus, so it keeps to what writes back today: <u> and <em> (a bold or
+  // italic holding paragraphs cannot be written back as Markdown, #599) and no #### heading (#481).
   {
     const src = readFileSync(join(FIXTURES_DIR, 'document-78-content-model.emd'), 'utf8');
     const { html, hast } = runPipeline(src);
     const marks = html.match(/<tag-error>\?\?tag: &#x3C;[a-z-]+> — [^<]*<\/tag-error>/g) ?? [];
-    assert.equal(marks.length, 5, `doc78: five marks (bold, italic, three notes) — ${marks.join(' | ')}`);
-    assert.ok(html.includes('<tag-error>??tag: &#x3C;b> — holds 3 paragraphs, which it may not hold??</tag-error>bold text whose closer was forgotten.'),
-      'doc78: the forgotten closer is flagged where the bold opens');
+    assert.equal(marks.length, 4, `doc78: four marks (underline, emphasis, two notes) — ${marks.join(' | ')}`);
+    assert.ok(html.includes('<tag-error>??tag: &#x3C;u> — holds 3 paragraphs, which it may not hold??</tag-error>underlined text whose closer was forgotten.'),
+      'doc78: the forgotten closer is flagged where the underline opens');
     const line = '<tag-error>??tag: &#x3C;note> — may not hold a heading; it is shown as a line??</tag-error>A heading in a note</p>';
     assert.equal(html.split(line).length - 1, 2, 'doc78: both spellings of the heading in a note are the same line');
     assert.ok(html.includes('<p id="sec:in-note">' + line), 'doc78: the line keeps the id the author gave');
     assert.ok(html.includes('??ref: sec:in-note??'), 'doc78: a <ref> to the line prints the unresolved marker');
-    assert.ok(html.includes('may not hold a heading; it is shown as a line??</tag-error>A deep heading in a note</p>'), 'doc78: a #### heading in a note is a line');
     const numbers = [...html.matchAll(/<section-number>([^<]*)<\/section-number>/g)].map((m) => m[1]);
     assert.deepEqual(numbers, ['1', '2', '2.1', '3'], `doc78: the sections keep their numbers — ${numbers}`);
     const toc = (html.match(/<nav[\s\S]*?<\/nav>/) ?? [''])[0];

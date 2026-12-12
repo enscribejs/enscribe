@@ -213,6 +213,19 @@ export function run_tests() {
       console.log('PASS: #506 — a chapter title keeps the outer whitespace the author wrote (heading and JATS)');
     });
 
+    // ── A sourced chapter's title keeps what was written too (the second review's finding 6) ──
+    block('A sourced chapter\'s title keeps the outer whitespace written', () => {
+      const sub = join(dir, 'sourced');
+      mkdirSync(sub, { recursive: true });
+      writeFileSync(join(sub, 'c1.emd'), 'Words of the first child.\n', 'utf8');
+      writeFileSync(join(sub, 'c2.emd'), '<meta title="\u3000Meta Title\u3000" />\n\nWords of the second child.\n', 'utf8');
+      writeFileSync(join(sub, 'master.emd'), '<meta type=book title="Sourced" />\n\n<chapter src=c1.emd | \u00a0Pipe Title\u00a0>\n<chapter src=c2.emd />\n', 'utf8');
+      const html = decodeNbsp(squash(invoke(['render', join(sub, 'master.emd'), '--fragment', '--no-embed']).out));
+      assert.ok(html.includes('<h2>\u00a0Pipe Title\u00a0</h2>'), 'a sourced chapter\'s pipe title keeps its outer no-break spaces, as an inline chapter\'s does');
+      assert.ok(html.includes('<h2>\u3000Meta Title\u3000</h2>'), 'its file\'s <meta title> keeps its outer ideographic spaces');
+      console.log('PASS: #506 — a sourced chapter\'s title keeps the outer whitespace written (pipe or <meta title>)');
+    });
+
     // ── Every surface, for a numbered chapter with no title ──
     block('Every surface, for a numbered chapter with no title', () => {
       const src = write('surfaces.emd', book('<chapter #ch:a />'));

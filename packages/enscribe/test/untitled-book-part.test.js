@@ -7,13 +7,15 @@
 //   - restructureBookPart always leaves a book part with a <meta> holding its title: the one made
 //     from its own content, else a title tag written for it, else an EMPTY one — and it never
 //     throws on a part whose content is null (#510);
-//   - a nested book part (inside a single-file <meta type=book-part>) takes its title the same way.
+//   - a nested book part (inside a single-file <meta type=book-part>) takes its title the same way;
+//   - the live book reads the same title element as the static build (number, label, page stem).
 //
 // The CLI-level surfaces (rails, pages, JATS, the four masters) are in
 // packages/cli/test/untitled-book-part.test.js. Inputs are written here.
 
 import assert from 'node:assert';
-import { buildEnscribePipeline } from '../src/interpreter/index.js';
+import { VFile } from 'vfile';
+import { buildEnscribePipeline, buildLiveBook } from '../src/interpreter/index.js';
 import { assembleBookPartContents, restructureBookPart } from '../src/interpreter/plugins/book-structuring.js';
 import { makeTag } from '../src/core/tag.js';
 
@@ -92,6 +94,18 @@ export function run() {
     assert.ok(html.includes('<section><section-title><h2></h2></section-title><p>More.</p></section>'), 'slash form: an empty title');
   });
 
+  block('the live book reads the same title element: number, label, page stem', () => {
+    const src = '<meta type=book title="B">\n</meta>\n\n<config number-sections />\n\n<chapter #ch:a />\n\nFirst.\n\n' +
+      '<chapter />\n\nSecond.\n\n<chapter | Third>\n\nThird words.\n';
+    const proc = buildEnscribePipeline({});
+    const file = new VFile({ path: 'b.emd' });
+    const numbered = proc.runSync(proc.parse(src), file);
+    const { parts } = buildLiveBook({ numbered, file });
+    assert.deepEqual(parts.map((p) => [p.number, p.clean, p.stem]),
+      [['1', '', 'ch-a'], ['2', '', 'chapter'], ['3', 'Third', 'third']],
+      'an untitled chapter: its number, an empty label, a stem from its id or else its type');
+  });
+
   assert.equal(failures.length, 0, `#506/#510 (book structuring): ${failures.length} block(s) failed:\n  ${failures.join('\n  ')}`);
-  console.log('PASS: #506/#510 — a book part always has one title element, made from its own content before its body is absorbed (or a written title, or empty)');
+  console.log('PASS: #506/#510 — a book part always has one title element, made from its own content before its body is absorbed (or a written title, or empty); the live book reads it');
 }

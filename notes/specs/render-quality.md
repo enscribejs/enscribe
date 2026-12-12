@@ -1040,7 +1040,10 @@ cross-references, and edited-volume (per-chapter) authorship.
 - **`RQ-BOOK-M8`** (separate-pages publish) — a book built with `enscribe build`
   publishes by default as one standalone HTML page per chapter at a deterministic
   per-chapter URL (the title slug — number-free, so a chapter URL is stable whether or not section
-  numbering is on; an `index.html` lands the set). Each
+  numbering is on; an `index.html` lands the set). An untitled chapter's URL is the slug of its
+  authored id, or, with no id, of its book-part type (`chapter.html`, `chapter-2.html`,
+  `appendix.html`, `preface.html`) — so an author who wants a stable address gives the chapter an id
+  or a title. Each
   page carries the same `RQ-BOOK-M7` chrome, but the chapter rail links to each
   chapter's PAGE (the current chapter statically marked active) and the per-chapter
   prev/next links to the adjacent chapters' pages; the on-this-page rail stays

@@ -29,6 +29,7 @@
 import { isEnscribeTag } from '../interpreter/lib/ast-helpers.js';
 import { slugify, uniqueId, readTocConfig } from '../interpreter/lib/toc.js';
 import { isSectionTagname, findTitleNode } from '../interpreter/lib/section-kinds.js';
+import { bookPartType } from '../interpreter/plugins/book-structuring.js';
 import { BOOK_REGIONS } from '../interpreter/lib/book-regions.js';
 import { escapeHtml } from '../core/escape-html.js';
 import { ENSCRIBE_CONFIG } from '../core/file-data-keys.js';
@@ -45,21 +46,11 @@ function nodeText(node) {
   return kids.map(nodeText).join('');
 }
 
-/** The `*-title` text of a book-part / section node (mdast: title is a direct child,
- *  or inside a synthesized `<meta>`). Number-free (the number is a hast-render span). */
+/** The title text of a book-part / section node: the text of its title element (the title rule,
+ *  #506 — every section and book part has one, empty when untitled), number-free (the number is a
+ *  hast-render span). Never the node's body text: an untitled heading's title text is ''. */
 export function titleTextOf(node) {
-  const kids = Array.isArray(node.content) ? node.content : [];
-  for (const c of kids) {
-    if (isEnscribeTag(c) && /-title$/.test(c.tagname)) return cleanText(nodeText(c));
-  }
-  for (const c of kids) {
-    if (isEnscribeTag(c, 'meta')) {
-      for (const g of (Array.isArray(c.content) ? c.content : [])) {
-        if (isEnscribeTag(g) && /-title$/.test(g.tagname)) return cleanText(nodeText(g));
-      }
-    }
-  }
-  return cleanText(nodeText(node));
+  return cleanText(nodeText(findTitleNode(node)));
 }
 
 /** A section's / book-part's number, or '' when it has none. The numbering pass stamps the
@@ -122,16 +113,20 @@ export function collectBookParts(bookEl) {
   return parts;
 }
 
-/** Assign each chapter a deterministic, collision-deduped slug STEM from its TITLE alone —
- *  `counting-elephants`, `field-data-sheets`, `about-this-book`. The stem is **decoupled from chapter
- *  numbering** (#246/core): a chapter's URL must be stable whether or not section numbering is on, so the
- *  roster number is NOT part of the slug (it is a display concern — the rail/label render it). The NEUTRAL
- *  stem: P1 appends `.html` for a page URL, the live path prepends `#` for a hash route. */
+/** Assign each chapter a deterministic, collision-deduped slug STEM from its TITLE —
+ *  `counting-elephants`, `field-data-sheets`, `about-this-book`. An untitled chapter's stem is its
+ *  authored id (`#ch:start` → `ch-start`), or with no id its book-part type (`chapter`, `chapter-2`,
+ *  `appendix`, `preface`) — RQ-BOOK-M8, #506: an author who wants a stable address gives the chapter
+ *  an id or a title. Runs before assignIds, so `p.node.id` is the author's own. The stem is
+ *  **decoupled from chapter numbering** (#246/core): a chapter's URL must be stable whether or not
+ *  section numbering is on, so the roster number is NOT part of the slug (it is a display concern — the
+ *  rail/label render it). The NEUTRAL stem: P1 appends `.html` for a page URL, the live path prepends
+ *  `#` for a hash route. */
 export function assignSlugStems(parts) {
   const used = new Set();
   for (const p of parts) {
-    const titleSlug = slugify(p.clean).replace(/^sec:/, '');
-    p.stem = uniqueId(titleSlug, used);
+    const name = p.clean || p.node.id || bookPartType(p.node);
+    p.stem = uniqueId(slugify(name).replace(/^sec:/, ''), used);
   }
 }
 

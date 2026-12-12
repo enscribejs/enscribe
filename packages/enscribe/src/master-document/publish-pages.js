@@ -32,6 +32,7 @@ import {
   buildContentsListing,
   chapterNavBar,
   chapterNavArrows,
+  entryLabel,
 } from '../interpreter/lib/toc.js';
 import { harvestCrossRefRegistry } from '../interpreter/lib/cross-ref-registry.js';
 import { rewriteCrossPageHrefs } from './cross-page-links.js';
@@ -254,7 +255,10 @@ function renderPageBody(part, parts, idx, registry, idToUrl, opts) {
   const arrows = (bookNav.pageNavigation && arrowsNav) ? toHtml(arrowsNav) : '';
 
   const body = bookBodyHtml(rail, content, prevNext, onThisPage, bookNav, arrows);
-  const title = part.number ? `${part.number} · ${part.clean} — ${bookTitle}` : `${part.clean} — ${bookTitle}`;
+  // The page <title> names the chapter by the one label rule (toc.js entryLabel, #506): "1 · Title",
+  // an untitled chapter by its number alone, "Untitled" only with neither.
+  const { number, title: name } = entryLabel(part);
+  const title = `${[number, name].filter(Boolean).join(' · ')} — ${bookTitle}`;
   return { body, title };
 }
 

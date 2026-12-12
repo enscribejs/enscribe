@@ -132,6 +132,83 @@ export function run_tests() {
       console.log(`PASS: #506 — every spelling (${CASES.length}) gives the chapter one title element holding its number; formatted and mixed titles are whole; whitespace stays in the title`);
     });
 
+    // ── Every surface, for a numbered chapter with no title ──
+    block('Every surface, for a numbered chapter with no title', () => {
+      const src = write('surfaces.emd', book('<chapter #ch:a />'));
+      const body = render(src);
+      assert.ok(squash(body.out).includes('See <a href="#ch:a" class="ref">1</a> for the start.'), 'a <ref> to it reads its number');
+
+      const toc = render(src, '--toc');
+      assert.equal(toc.code, 0, 'render --toc exits 0');
+      const scroll = squash(navs(toc.out).join('\n'));
+      assert.ok(scroll.includes('<a href="#ch:a"><toc-num>1</toc-num></a>'), `single-scroll chapter rail: the number alone — got:\n${scroll}`);
+      assert.ok(scroll.includes('<a class="enscribe-chapter-prev" href="#ch:a" rel="prev"><chapter-arrow>←</chapter-arrow><toc-num>1</toc-num></a>'),
+        'single-scroll prev link: the number alone');
+      assert.ok(scroll.includes('<a href="#sec:section"><toc-num>1.1</toc-num></a>'), 'on-this-page: the untitled section by its number alone');
+      assert.ok(!scroll.includes('Untitled'), 'no list says "Untitled" for an entry that has a number');
+      assert.ok(!scroll.includes('Opening words'), 'no list names the chapter from its text');
+
+      const site = build(src, 'surfaces');
+      assert.equal(site.code, 0, 'build exits 0');
+      assert.deepEqual(Object.keys(site.pages), ['ch-a.html', 'index.html', 'second-chapter.html'],
+        'the untitled chapter\'s page is named from its id');
+      assert.ok(site.pages['ch-a.html'].includes('<title>1 — Probe Book</title>'), 'its page <title>: the number alone');
+      const pageNavs = squash(navs(site.pages['second-chapter.html']).join('\n'));
+      assert.ok(pageNavs.includes('<a href="ch-a.html"><toc-num>1</toc-num></a>'), `separate-pages chapter rail: the number alone — got:\n${pageNavs}`);
+      assert.ok(pageNavs.includes('<a class="enscribe-chapter-prev" href="ch-a.html" rel="prev"><chapter-arrow>←</chapter-arrow><toc-num>1</toc-num></a>'),
+        'separate-pages prev link: the number alone');
+      assert.ok(squash(site.pages['ch-a.html']).includes('<h2><section-number>1</section-number></h2>'), 'its page shows the number as its heading');
+      assert.ok(!Object.values(site.pages).some((p) => p.includes('Untitled') || p.includes('opening-words')), 'no page names it from its text or as "Untitled"');
+
+      const jats = invoke(['export-jats', src]);
+      assert.equal(jats.code, 0, 'export-jats exits 0');
+      assert.ok(squash(jats.out).includes('<book-part book-part-type="chapter" id="ch:a"><book-part-meta><title-group><label>1</label><title></title></title-group></book-part-meta><body>'),
+        `JATS: the chapter's label and its empty title — got:\n${squash(jats.out)}`);
+
+      const lift = invoke(['lift', src]);
+      const lower = invoke(['lower', src]);
+      assert.ok(lift.out.includes('\n<book-part #ch:a type=chapter />\n') && lower.out.includes('\n<book-part #ch:a type=chapter />\n'),
+        'lift / lower write the chapter as the author did (they run before book structuring)');
+      console.log('PASS: #506 — an untitled numbered chapter: its number on every surface (body, both rails, prev/next, on-this-page, page name and <title>, ref, JATS); lift/lower unchanged');
+    });
+
+    // ── No number and no title — lists print "Untitled"; the page is named from the type ──
+    block('No number and no title — lists print "Untitled"; the page is named from the type', () => {
+      const src = write('unnumbered.emd', HEAD +
+        '<preface />\n\nBefore the book.\n\n<chapter />\n\nFirst words.\n\n<chapter />\n\nSecond words.\n\n' +
+        '<chapter | Titled>\n\nThird words.\n\n<appendix />\n\nAt the back.\n');
+      const body = render(src);
+      assert.equal(body.code, 0, 'render exits 0');
+      assert.ok(squash(body.out).includes('<book-part book-part-type="chapter"><meta><book-part-title><h2></h2></book-part-title></meta><p>First words.</p>'),
+        'an untitled, unnumbered chapter has an empty title element, as an untitled section does');
+      const toc = render(src, '--toc');
+      const rail = squash(navs(toc.out).find((n) => n.includes('enscribe-chapter-rail')) ?? '');
+      assert.equal((rail.match(/>Untitled<\/a>/g) ?? []).length, 4, `the rail lists each of the four untitled parts as "Untitled" — got:\n${rail}`);
+      const site = build(src, 'unnumbered');
+      assert.equal(site.code, 0, 'build exits 0');
+      assert.deepEqual(Object.keys(site.pages), ['appendix.html', 'chapter-2.html', 'chapter.html', 'index.html', 'preface.html', 'titled.html'],
+        'untitled parts with no id are named from their type');
+      assert.ok(site.pages['chapter.html'].includes('<title>Untitled — Probe Book</title>'), 'page <title>: "Untitled"');
+      const jats = invoke(['export-jats', src]);
+      assert.equal(jats.code, 0, 'export-jats exits 0');
+      assert.ok(squash(jats.out).includes('<book-part book-part-type="chapter"><book-part-meta><title-group><title></title></title-group></book-part-meta><body><p>First words.</p>'),
+        'JATS: an empty title and no label');
+      console.log('PASS: #506 — no number and no title: an empty heading; lists say "Untitled"; pages are named from the type (chapter, chapter-2, appendix, preface)');
+    });
+
+    // ── An article's lists follow the same rule ──
+    block('An article\'s lists follow the same rule', () => {
+      const side = render(write('article-side.emd', '<section | Named>\n\nText.\n\n<section />\n\nMore.\n'), '--toc');
+      assert.equal(side.code, 0, 'render --toc exits 0');
+      assert.ok(/<a href="#sec:section">Untitled<\/a>/.test(squash(navs(side.out).join('\n'))),
+        'the article sidebar names an untitled, unnumbered section "Untitled" (never an empty link)');
+      const listed = render(write('article-listed.emd', '<config toc number-sections />\n\n<section | Named>\n\nText.\n\n<section />\n\nMore.\n'));
+      const contents = squash(navs(listed.out).join('\n'));
+      assert.ok(contents.includes('<a href="#sec:section"><toc-num>2</toc-num></a>') && !contents.includes('Untitled'),
+        `the contents listing names an untitled, numbered section by its number alone — got:\n${contents}`);
+      console.log('PASS: #506 — an article\'s sidebar and contents listing name an untitled section by its number, else "Untitled"');
+    });
+
     // ── #510: an empty book part never stops a render, a build or an export ──
     block('#510: an empty book part never stops a render, a build or an export', () => {
       const EMPTY = [

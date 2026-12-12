@@ -27,6 +27,9 @@
 //   choice      on a row that names a choice, the default's `writes` is in the output, by the same
 //               counting as `to`, and no other option's is (more often than in the bare frame's).
 //
+// Beside the rows: the importer's own lists of what it handles and drops are held to the import
+// rows (each name has a row, or is on NAMES_WITHOUT_ROW with its reason).
+//
 // What running does not check (the spec says so): `message` and `report` are what a converter
 // prints, and no converter prints from the table yet (#496, #513).
 //
@@ -44,6 +47,7 @@ import { liftToCanonicalMdast } from '@enscribejs/enscribe';
 import { run } from '../src/cli.js';
 import { THREW, judgeRegistry } from './round-trip-law.js';
 import { validateFile } from './xmllint.js';
+import { HANDLED_META, HANDLED_BACK, DROPPED_METADATA } from '../src/jats-import/index.js';
 import { CLASSES, KNOWN_FAILURES } from './interchange-rows.known-failures.js';
 
 // THE PAIRS THE WORD RULE CANNOT HOLD (notes/specs/interchange.md, "The guard"): each (row, check),
@@ -115,10 +119,59 @@ const WORD_RULE_SEEN = new Set();
 const WORD_RULE_HELD = new Set();
 let countingPairs = true; // false while the false rows run: they are not rows of the table
 
+// THE IMPORTER'S OWN LISTS, HELD TO THE IMPORT ROWS (notes/specs/interchange.md, "The guard"): each
+// name a list of the importer gives is the element of an import row's `from`, or stands here with
+// its reason. N2 names the row whose example holds the element, and the guard checks that it does.
+// The list only shrinks: a name here that has a row of its own, or that no list of the importer
+// gives any more, fails. It goes with the importer's lists (#513).
+const NAMES_WITHOUT_ROW_REASONS = {
+  N1: 'a wrapper: the importer reads its children, which have rows',
+  N2: 'held in the example of another row, which it goes with',
+  N3: 'no row yet: publishing metadata, or a part of the back matter, that no probe has shown on its own',
+};
+const NAMES_WITHOUT_ROW = {
+  jats: {
+    'contrib-group': { reason: 'N1' }, 'fn-group': { reason: 'N1' }, 'app-group': { reason: 'N1' },
+    issue: { reason: 'N2', row: 'volume' }, fpage: { reason: 'N2', row: 'volume' }, lpage: { reason: 'N2', row: 'volume' },
+    license: { reason: 'N2', row: 'permissions' },
+    date: { reason: 'N3' }, title: { reason: 'N3' }, label: { reason: 'N3' }, 'volume-id': { reason: 'N3' },
+    'volume-series': { reason: 'N3' }, 'issue-id': { reason: 'N3' }, 'issue-title': { reason: 'N3' }, 'issue-part': { reason: 'N3' },
+    'page-range': { reason: 'N3' }, product: { reason: 'N3' }, 'pub-history': { reason: 'N3' }, 'related-object': { reason: 'N3' },
+    'author-comment': { reason: 'N3' }, 'aff-alternatives': { reason: 'N3' }, x: { reason: 'N3' },
+  },
+};
+
+/** The importer's lists against the import rows: what fails, as messages. */
+function checkImporterLists(format, table, lists) {
+  const problems = [];
+  const rows = table.import ?? [];
+  const rowNames = new Set(rows.map((r) => r.selectors.from?.name));
+  const named = new Map();
+  for (const [list, names] of Object.entries(lists)) for (const n of names) named.set(n, [...(named.get(n) ?? []), list]);
+  const without = NAMES_WITHOUT_ROW[format] ?? {};
+  for (const [n, where] of named) {
+    if (!rowNames.has(n) && !without[n]) problems.push(`${n} (in ${where.join(', ')}) has no import row and is not on the list of names without one`);
+  }
+  for (const [n, { reason, row }] of Object.entries(without)) {
+    if (!NAMES_WITHOUT_ROW_REASONS[reason]) problems.push(`${n}: the reason ${reason} is not one of the list's`);
+    if (rowNames.has(n)) problems.push(`${n} has an import row of its own now: delete it from the list of names without one`);
+    if (!named.has(n)) problems.push(`${n} is in no list of the importer any more: delete it from the list of names without one`);
+    if (reason === 'N2') {
+      const r = rows.find((x) => x.id === row);
+      if (!r || xmlElements(parseXml(`<w>${r.example}</w>`), { name: n, classes: [], attrs: [] }).length === 0) problems.push(`${n}: the row ${row} is gone, or its example holds no <${n}>`);
+    }
+  }
+  return problems;
+}
+
 // The converter of each format, by the commands that run it. A table with no converter here
 // fails: its rows would be rows nothing runs.
 const CONVERTERS = {
-  jats: { exportCommand: 'export-jats', importCommand: 'import-jats', extension: 'xml', validate: validateFile },
+  jats: {
+    exportCommand: 'export-jats', importCommand: 'import-jats', extension: 'xml', validate: validateFile,
+    // The importer's own lists of the shapes it handles and drops (#491, Q9), until it reads the table (#513).
+    importerLists: { HANDLED_META, HANDLED_BACK, DROPPED_METADATA },
+  },
 };
 
 // The checks, in the order they run; every row reports each.
@@ -592,6 +645,7 @@ export function run_tests() {
   const records = [];
   const counts = [];
   const falseRows = [];
+  const listProblems = [];
   try {
     for (const [format, table] of Object.entries(INTERCHANGE)) {
       const conv = CONVERTERS[format];
@@ -670,6 +724,12 @@ export function run_tests() {
         }
         counts.push(`${rows.length} ${format} ${direction} rows`);
       }
+      if (conv.importerLists) {
+        const problems = checkImporterLists(format, table, conv.importerLists);
+        listProblems.push(...problems.map((p) => `${format}: ${p}`));
+        const total = new Set(Object.values(conv.importerLists).flatMap((set) => [...set])).size;
+        console.log(`importer's lists (${format}): ${total} names; ${total - Object.keys(NAMES_WITHOUT_ROW[format] ?? {}).length} with an import row, ${Object.keys(NAMES_WITHOUT_ROW[format] ?? {}).length} on the list of names without one`);
+      }
     }
   } finally {
     rmSync(work, { recursive: true, force: true });
@@ -690,6 +750,7 @@ export function run_tests() {
       pass: 'PASS: every row of the disposition tables holds when run, or is a registered failure',
     },
   });
+  assert.ok(listProblems.length === 0, `interchange rows: the importer's lists and the import rows disagree: ${listProblems.join('; ')}`);
   const listedPairs = Object.values(WORD_RULE_LIST).reduce((n, checks) => n + Object.keys(checks).length, 0);
   console.log(`word rule: ${WORD_RULE_SEEN.size} (row, to or back) pairs; ${WORD_RULE_HELD.size} held by the rule, ${listedPairs} on its list (held by counting)`);
   const stale = Object.entries(WORD_RULE_LIST).flatMap(([key, checks]) => Object.keys(checks).map((c) => `${key} ${c}`)).filter((k) => !WORD_RULE_SEEN.has(k));

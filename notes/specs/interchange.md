@@ -45,28 +45,20 @@ reader/writer provides and pandoc structurally cannot. So:
 | LaTeX | yes (lossy) | yes (lossy) | no | pandoc |
 | DOCX | yes (content) | yes (content) | no | pandoc |
 
-## The pandoc-AST ⇄ eHTML mapping (LaTeX, DOCX)
+## Pandoc's tree (every format Pandoc reads)
 
-Pandoc's AST is a tree of Blocks and Inlines. The bridge maps each to an eHTML
-construct, both directions:
+Pandoc reads the file into its tree (its JSON AST: blocks, inlines and metadata), and
+the importer maps that tree to Enscribe nodes. What each kind of node becomes is the
+table of Pandoc's tree, `packages/ehtml/interchange/pandoc.yaml` ("The table of
+Pandoc's tree", below): a row for each kind, and for each case of a kind that the
+selector cannot say. The table holds what is true of Pandoc's tree for every format
+Pandoc reads. A format that lays conventions of its own on the tree (Quarto's callouts
+and cross-reference prefixes, LaTeX's theorem environments, R Markdown's labels)
+states them in a table of its own, which names this one with `extends: pandoc`.
 
-- Header → `<section>` (by level); Para → paragraph; CodeBlock → `<code>`;
-  BulletList / OrderedList → `<list>` (+ `ordered`); Table → `<table>`; Image →
-  `<figure>` / `<img>`; Link → `<a URL | text>`; Emph / Strong → emphasis tags;
-  Math → `<$ … $>` / `<$$ … $$>`; Cite → enscribe's citation; BlockQuote →
-  `<blockquote>`.
-- Div`[attrs]` / Span`[attrs]` → a classed container / span, with known attribute
-  conventions recognized and lifted to real constructs where one exists (e.g. a
-  callout Div → `<aside type=…>`).
-- RawBlock / RawInline → routed through the `<html-passthrough>` policy (#37) on
-  import; dropped with a diagnostic where no passthrough target exists
-  (always-renders: a located note, never a silent loss).
-
-This mapping is the workhorse for LaTeX and DOCX. It is intentionally the same
-shape as the JATS mapping, with pandoc's AST standing in for JATS XML as the
-intermediary. Its rules become the rows of the table of Pandoc's tree (`pandoc`,
-"The disposition tables" below), written as the spec-first step of the slice that
-rebuilds the importer on them (`pandoc-mapper`).
+The importer reads its rules from the table: its code states no mapping. Where a case
+depends on what a node holds or where it sits, the code decides it and names the row
+by its `id` ("How rows combine on one node", below).
 
 ## Import loss accounting (#412 — placeholders + the complete account)
 
@@ -77,8 +69,13 @@ drop is never console-only:
   vfile — a complete, per-occurrence account (`jats-import:dropped` /
   `pandoc-import:dropped`), with the source XML line where the parser supplies
   one (pandoc's AST carries no positions; the node kind is the provenance the
-  model allows). An explicitly named `bibliography:` file that cannot be read is
-  a warned miss (`pandoc-import:bibliography`), not a silent fall-through.
+  model allows). The Pandoc importer's account is in its table's words: each
+  `degrades` or `none` row a node meets prints the row's `message`, for each node
+  (`report: each`) or once in the run (`summary`), and the same message said again is
+  printed once with its count, as Pandoc's own warnings are (Pandoc's tree gives no
+  position that would tell two apart). An explicitly named `bibliography:` file that
+  cannot be read is a warned miss (`pandoc-import:bibliography`), not a silent
+  fall-through.
   What Pandoc itself warns about (an include file it could not load, for one)
   reaches the seam too, in Pandoc's words (`pandoc-import:pandoc-warning`; see
   "The call to Pandoc"). Pandoc's tree carries no positions, so no placeholder
@@ -155,7 +152,7 @@ form, so that comparing the two renders shows the loss.
 ### Where the tables live, and who reads them
 
 The tables are under `packages/ehtml/interchange/`, one YAML file per format
-(`jats.yaml`). The table states what the language has a home for in another format,
+(`jats.yaml`; `pandoc.yaml`, the table of Pandoc's tree). The table states what the language has a home for in another format,
 so it belongs to the language package. The `ehtml` generator compiles every file
 into one module of its own, `packages/ehtml/src/interchange.js`, beside `data.js`,
 under the same freshness check (`check-data-fresh`). The package exports it as
@@ -167,13 +164,16 @@ Three things read the tables:
 - **the guard** (`packages/cli/test/interchange-rows.test.js`), which runs every row
   through its converter and holds the result to the row (below);
 - **the generated page "What translates"** (`docs-source/interchange/`), which lists
-  every row of every format;
+  every row of every format. It groups a table's import rows by the part of the
+  document their frame stands for (front matter, body, …); a frame the page has no
+  part for makes the generator fail, naming the table and the frame, so that no row
+  is left off the page in silence;
 - **the eHTML vocabulary pages**, which show each element's JATS target from its
   main export row.
 
 The converters read them too, each when its own slice makes it read the table:
 the JATS exporter (#496), the JATS importer (#513), the Pandoc importer
-(`pandoc-mapper`). Until then the guard holds each converter to the table.
+(`pandoc-mapper`, #187). Until then the guard holds each converter to the table.
 
 ### A file
 
@@ -258,8 +258,14 @@ A selector names a node and tests its attributes. It has five forms, on every si
 On the Enscribe side the attributes are an element's kwargs, its boolean flags
 (`true` or `false`), its named positionals (`table[format=csv]`) and `id`; its
 classes are its classes. On the JATS side they are XML attributes. On Pandoc's side
-they are a node's id, classes and key-value attributes, and a field such as a math
-node's type. A value is written bare, or in double quotes when it holds a space or
+they are a node's id, classes and key-value attributes, and the fields the node
+carries with no attribute syntax: `level` (`Header`), `type` (`Math`, `Quoted`),
+`format` (`RawBlock`, `RawInline`), `start`, `style` and `delim` (`OrderedList`),
+`mode` (`Cite`, when every item of the citation has the same one), and `target`
+(`Link`, `Image`). An entry of the document's metadata is a node named `Meta` whose
+attribute `key` is the entry's key (`Meta[key=title]`). The importer exports the one
+function that gives this view of a node (`pandocView`), and the guard imports it, so
+it is stated once. A value is written bare, or in double quotes when it holds a space or
 `]`. No value holds a double quote: a quoted value ends at the next one, and no row
 needs one.
 
@@ -279,6 +285,40 @@ runtime dependency, and a general CSS parser accepts far more than these five fo
 all of which would have to be refused. Selectors are parsed when the table is
 compiled. The compiled module holds each one both as written and parsed, so nothing
 parses a selector at runtime.
+
+### How rows combine on one node
+
+A converter that reads a table finds, for each node, every row the node meets: a row
+whose `from` matches the node, and, for a row with a `variant`, whose case holds. The
+case is decided in the converter's code, which names the row by its `id` there, and
+holds no case that names no row. Of the rows a node meets:
+
+- **Rank.** A row with a `variant` ranks above every row without one. Between two rows
+  that both have a variant, or both have none, the one whose `from` tests more classes
+  and attributes (each `.class` and each `[…]` counts one) ranks higher.
+- **Adding and deciding.** A row *adds* when its `to` names the element its kind's
+  main row names, with every attribute test of the main row's `to`, and perhaps more
+  (`section[numbered=false]` against `section`). It adds those tests to the node's
+  element and does nothing else. Every other row *decides*: it names another element,
+  or other tests, or `text`, or nothing (a `none` row). The main row decides.
+- **The element** is the one the highest-ranked deciding row decides. Each adding row
+  the node meets adds its tests. A test with a value sets that value; a presence test
+  (`code[language]`) takes the value from the node.
+- **Every `degrades` and `none` row the node meets is reported**, whichever row
+  decides.
+- **A tie fails when the converter loads the table.** Two deciding rows of one kind
+  with the same rank that decide differently, or two adding rows that set one
+  attribute to different values, are refused, naming both rows, unless their `from`
+  selectors exclude each other: both test one attribute with `=` for different values
+  (`Header[level=2]`, `Header[level=3]`).
+
+So the order is computed from the rows alone. A level-2 heading written
+`## Methods {.unnumbered key="value"}` meets four rows of the table of Pandoc's tree:
+`header` (the main row; it decides `section`), `header-2` (it decides `sub-section`,
+and ranks higher), `header-unnumbered` (it adds `numbered=false`) and
+`header-attributes` (a variant whose `to` is the main row's: it adds nothing, and it
+degrades). The heading becomes a `<sub-section>` with `numbered=false`, and the lost
+attribute is reported once.
 
 ### Choices
 
@@ -332,6 +372,42 @@ once. The rules:
 
 The page for a format shows its rows with the extended file's.
 
+### The table of Pandoc's tree
+
+`pandoc.yaml` has an import list only. Its rows are keyed by the kinds of node Pandoc
+returns (`Header`, `Cite`, `RawBlock`, …) and by the entries of the document's
+metadata (`Meta[key=…]`), and they hold for every format Pandoc reads. It declares no
+choices: a choice is a format's, in its own table.
+
+- **Every kind has a row, or falls to its family's.** `Block` and `Inline` name
+  Pandoc's two families of node. The row keyed by one of them is the default for a
+  node of that family whose kind has no row of its own: such a kind appears only when
+  Pandoc is newer than the table. An entry of the metadata with no row of its own falls
+  to the main `Meta` row.
+- **Pandoc's text has no row.** `Str`, `Space` and `SoftBreak` are the words, as
+  character data is in XML; the importer makes them text, one node for each run of
+  text, as the parser does. They are named, with that reason, on a list in the guard,
+  which only shrinks.
+- **An example is written in Pandoc's Markdown,** and read by Pandoc's Markdown reader
+  (`-f markdown`, the reader `enscribe import` uses for `.md`). The frame says which
+  reader reads it: `html` is read by Pandoc's HTML reader, for a shape Markdown cannot
+  make (a table's foot rows, a figure of several images); `tree` is Pandoc's tree
+  itself, as JSON, read as it stands, for the two family rows, whose kinds no reader
+  makes; every other frame is read as Markdown. A `tree` frame is valid JSON with its
+  example empty, so a `tree` example is a whole list of blocks.
+- **Pandoc makes each example's tree once,** through the one call to Pandoc, and the
+  tree is stored beside the guard (`packages/cli/test/interchange-pandoc-trees.json`)
+  with the Pandoc that made it, the reader, and the hash of the framed example: the
+  read-back guard's stored trees, keyed by row. `make-pandoc-trees.mjs` makes and
+  remakes them, so the guard runs with no Pandoc. When the trees are made again with a
+  newer Pandoc, a changed tree shows in the stored file; a row whose example no longer
+  holds its `from`, or whose output changed, fails its check; and a kind no row names
+  fails the completeness check (below).
+- **The importer's cases are held to the rows.** Each row with a `variant` has one case
+  in the importer's code, named by the row's `id`, and each case names such a row; the
+  importer refuses to load otherwise. A main row's example meets no variant row of its
+  kind, so every case has an example on which it does not hold.
+
 ### The checks, when the tables are compiled
 
 The generator refuses to write the module, naming the file and the row, when:
@@ -373,14 +449,17 @@ only.
 ### The guard
 
 The guard runs every row of every table, on the command line's own path: the example
-in its frame, through `export-jats` or `import-jats`. A table whose format has no
-converter in the guard fails the guard, because its rows would be rows nothing runs.
-It fails, naming the row, when:
+in its frame, through `export-jats` or `import-jats`. A row of Pandoc's tree is run
+from its stored tree, which takes the place of the call to Pandoc: through the
+importer, and the one function that writes an imported tree as source (what `import
+--emd` writes); the guard reads that source back as the JATS rows' output is read. A
+table whose format has no converter in the guard fails the guard, because its rows
+would be rows nothing runs. It fails, naming the row, when:
 
 - the example, in its frame, does not hold the construct `from` names: for an export
   row, in the canonical tree it reads as, or, for an element the pipeline makes
   (`article-title`, `note-list`), in the eHTML it renders to; for an import row, in
-  its XML. The frame counts, because some rows are about a construct of the frame
+  its XML, or in its stored tree for a row of Pandoc's tree. The frame counts, because some rows are about a construct of the frame
   itself (the title of an article);
 - the converter throws, or refuses a row that is not `none`;
 - `to` is not in the output more often than in the output of the bare frame (or at
@@ -401,7 +480,12 @@ It fails, naming the row, when:
   often than in the bare frame's, or at all where the bare frame holds the
   construct), or another option's is; and a declared choice that no row brings to
   this check fails, because nothing would hold its default;
-- on an export row: the output is not valid against the format's schema (below).
+- on an export row: the output is not valid against the format's schema (below);
+- on a row of a table whose converter prints from the table (the Pandoc importer):
+  the run reports something for a node that meets only `maps` rows; or a `degrades`
+  or `none` row's `message` is not reported as its `report` says: once for each node
+  of the example that meets the row (`each`), or once in the run (`summary`). The
+  bare frame's own reports are set aside first. This is the `report` check.
 
 **The word rule.** A construct's words are the runs of letters and digits in its
 text, case ignored. Its own words are those every occurrence of which, in the framed
@@ -445,6 +529,18 @@ import rows: each name is the element of an import row's `from`, or is on a list
 the guard of names with no row of their own, which only shrinks. The lists, and this
 check, go with #513.
 
+**Pandoc's kinds and the stored trees.** For the table of Pandoc's tree, the guard
+also fails when:
+
+- a kind of node found in any stored tree (the read-back corpus's, and the rows' own)
+  has no row of its own and is not on the list of Pandoc's text (`Str`, `Space`,
+  `SoftBreak`; the list only shrinks). The kinds are read from trees Pandoc made, so
+  the list of kinds is Pandoc's, not a list kept by hand;
+- a row framed for a reader has no stored tree, or its stored tree was made from
+  another framed example (its hash differs), or a stored tree names no row; and,
+  when this machine has the Pandoc that made the trees, that Pandoc gives another
+  tree now. With another Pandoc, or none, one line says the trees were not compared.
+
 A row that the code does not yet keep ("What a row records", above) is listed in a
 registry of known failures beside the guard (`interchange-rows.known-failures.js`),
 by row and check, with the issue that removes it, held to the rules of the two
@@ -459,9 +555,10 @@ pages' JATS line carries the same mark. The page reads the registry, so `docs:ch
 fails when the registry changes and the page is not regenerated.
 
 **What running does not check.** `message` and `report` are what a converter prints.
-No converter prints from the table yet, so the guard does not compare them with what
-it prints. It does when the JATS exporter prints from the table (#496) and the JATS
-importer does (#513). Whether a construct maps or degrades on export, where its round
+The JATS converters do not print from the table yet, so the guard does not compare
+their `message` and `report` with what they print. It does when the JATS exporter
+prints from the table (#496) and the JATS importer does (#513). The Pandoc importer
+prints from the table, and the guard holds both (the `report` check). Whether a construct maps or degrades on export, where its round
 trip degrades, is a judgement about what the other format can carry; the guard checks
 only the bounds of check 9. So is whether a row records what the formats allow, and
 `limit`: nothing mechanical holds a judgement.
@@ -665,7 +762,9 @@ the input or retry, and a feature Pandoc lacks is fixed upstream.
   execution/display kwargs; until that ships, imported chunks degrade to inert
   `<code>` listings (the chunk options are preserved as a deferred concern — see
   the open forks).
-- **`<html-passthrough>` (#37)** — the target for pandoc Raw nodes on import.
+- **`<html-passthrough>` (#37)** — not used on import: a raw node Pandoc hands over
+  leaves a visible marker and a warning (IX-Q1, ruled on #187), unless the table of
+  Pandoc's tree gives it a form (an HTML comment; a LaTeX math environment).
 
 ## Open design questions
 

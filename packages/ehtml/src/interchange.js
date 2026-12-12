@@ -5353,7 +5353,7 @@ export const INTERCHANGE = deepFreeze({
           "to": "xref[ref-type=bibr]",
           "back": "cite",
           "round-trip": "maps",
-          "note": "JATS's `<xref ref-type=\"bibr\">` holds the formatted citation. Two keys are two `<xref>`.",
+          "note": "JATS's `<xref ref-type=\"bibr\">` holds the formatted citation. One `<xref>` names both works: its `rid` holds a list of ids.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -5387,8 +5387,8 @@ export const INTERCHANGE = deepFreeze({
           "disposition": "maps",
           "to": "xref[ref-type=bibr]",
           "back": "cite",
-          "round-trip": "maps",
-          "note": "JATS's `<xref ref-type=\"bibr\">` holds the formatted citation. The locator is part of that text.",
+          "round-trip": "degrades",
+          "note": "JATS's `<xref ref-type=\"bibr\">` holds the formatted citation. It has no attribute for a locator, only its text, so the locator does not come back.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -5422,8 +5422,8 @@ export const INTERCHANGE = deepFreeze({
           "disposition": "maps",
           "to": "xref[ref-type=bibr]",
           "back": "cite",
-          "round-trip": "maps",
-          "note": "JATS's `<xref ref-type=\"bibr\">` holds the formatted citation. The prefix and the locator are part of that text.",
+          "round-trip": "degrades",
+          "note": "JATS's `<xref ref-type=\"bibr\">` holds the formatted citation. It has no attribute for a prefix or a locator, only its text, so neither comes back.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -5456,8 +5456,8 @@ export const INTERCHANGE = deepFreeze({
           "disposition": "maps",
           "to": "xref[ref-type=bibr]",
           "back": "cite",
-          "round-trip": "maps",
-          "note": "JATS's `<xref ref-type=\"bibr\">` holds the formatted citation. The narrative form is that text.",
+          "round-trip": "degrades",
+          "note": "JATS's `<xref ref-type=\"bibr\">` holds the formatted citation. It has no attribute for a citation's `style`, only its text, so `style` does not come back, and the citation comes back in the parenthetical form.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -5496,8 +5496,8 @@ export const INTERCHANGE = deepFreeze({
           "disposition": "maps",
           "to": "xref[ref-type=bibr]",
           "back": "cite",
-          "round-trip": "maps",
-          "note": "JATS's `<xref ref-type=\"bibr\">` holds the formatted citation. The form without the author is that text.",
+          "round-trip": "degrades",
+          "note": "JATS's `<xref ref-type=\"bibr\">` holds the formatted citation. It has no attribute for a citation's `style`, only its text, so `style` does not come back, and the citation comes back with its author.",
           "frame": "body",
           "selectors": {
             "from": {

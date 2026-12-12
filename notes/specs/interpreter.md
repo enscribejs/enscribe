@@ -743,13 +743,10 @@ for a chapter); anything else written there — its entries, a definition
 list, paragraphs, a figure — is its body** (Ariel's ruling 19-8). A phrase
 is one paragraph of running text, formatting included:
 `<glossary>*Terms*</glossary>` is titled *Terms*, as a chapter would be.
-Until #483 is built, a title that is one formatting construct alone
-(`*Terms*`, `**Terms**`, `` `code` ``) does not survive `lift`: the lifted
-source writes it as a lone tag on a line of its own, which reads back as
-the glossary's body (pinned in `packages/cli/test/untitled-book-part.test.js`;
-this sentence goes when those pins flip). Until #483 is built, too, the
-parser reads a line of tags as running text whatever the tags are, so a
-glossary whose long form holds only tags written several to a line —
+The parser reads a line that begins with a tag and goes on after its closer
+as running text, whatever the tags are (`shorthand-syntax.md`, "A tag holds
+its paragraph open"), so a glossary whose long form holds only tags written
+several to a line —
 `<dt | A> <dd | Alpha.>`, or two entries on one line — is titled by them
 (`recursive-content-spec.md`, "One paragraph, as the parser reads it");
 entries written one to a line, as usual, are its body.

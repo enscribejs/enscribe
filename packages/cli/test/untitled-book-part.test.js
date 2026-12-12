@@ -184,13 +184,13 @@ export function run_tests() {
       console.log('PASS: #506 — a glossary holds its entries and has a title only when one is written: long (entries, a phrase, or blocks), pipe, slash and empty forms, a title inside, canonical, article and single-file chapter — unchanged from main; lift keeps the meaning');
     });
 
-    // ── A phrase alone between a glossary's tags is its whole title; lift keeps it, #483 aside ──
+    // ── A phrase alone between a glossary's tags is its whole title; lift keeps it ──
     // Ariel's rulings 19-8 and 19-9: a phrase alone (one paragraph of running text, formatting included) is the
     // glossary's whole title, as for a chapter (Q1(a)). Not pinned to main, which took the leading plain text
-    // only. Its lifted source renders the same document — except a phrase that is ONE formatting construct
-    // alone: lift writes it as a lone tag on a line of its own, which is not read as a paragraph until #483 is
-    // built (RUL-11), so the lifted glossary has it as its body. Those three are pinned below (PIN #483).
-    block('A phrase alone between a glossary\'s tags is its whole title; lift keeps it, #483 aside', () => {
+    // only. Its lifted source renders the same document, a phrase that is ONE formatting construct alone
+    // included: lift writes it as a lone tag on a line of its own, and since #483 such a line is a paragraph
+    // (a tag that sits in a line of text never changes whether a line is a paragraph).
+    block('A phrase alone between a glossary\'s tags is its whole title; lift keeps it', () => {
       const BOOK = "<meta type=book title=\"Glossed Book\">\n</meta>\n\n<config number-sections />\n\n<chapter #ch:one | One>\n\nText about <ref @term:alpha> and <ref @gl:terms>.\n\n";
       const ENTRIES = "<glossary-entry #term:alpha>\n<dt | Alpha>\n<dd | The first letter.>\n</glossary-entry>\n<glossary-entry #term:beta>\n<dt | Beta>\n<dd | The second letter.>\n</glossary-entry>\n";
       const OPEN = '<book-part id="gl:terms" book-part-type="glossary">';
@@ -218,34 +218,28 @@ export function run_tests() {
         assert.ok(g.startsWith(TITLE_OPEN + titleStart) && g.endsWith(TITLE_CLOSE), `${name}: ${JSON.stringify(phrase)} is the whole title, and nothing of it is left in the body — got ${g}`);
         assert.equal(lifted, document, `${name}: the lifted source renders the same document`);
       }
-      // A formatting TAG alone between the tags is not a paragraph today (#483), so it is the glossary's body;
-      // with #483 it becomes its title, with no change here. Either way its lifted source renders the same document.
+      // A formatting TAG alone between the tags is a paragraph (#483), so it is the glossary's title; its lifted
+      // source renders the same document.
       {
         const { document, lifted } = documentAndLifted('phrase-em-tag', '<em | Terms>');
         assert.equal(lifted, document, 'phrase-em-tag: the lifted source renders the same document');
       }
 
-      // PIN #483 — a phrase that is one formatting construct alone. The title is the whole phrase; the lifted
-      // source writes it as a lone tag on a line of its own, which reads back as the glossary's BODY today.
-      // Each lifted pin is meant to FAIL the day that line reads as a paragraph (#483 built).
-      const PINNED = [
+      // A phrase that is one formatting construct alone. The title is the whole phrase; the lifted source writes it
+      // as a lone tag on a line of its own, a paragraph since #483 (inline code included: it sits in a line of
+      // text, ruled 2026-12-11), so the lifted source renders the same document. Until #483 these were pinned to
+      // the glossary's body.
+      const ALONE = [
         ['phrase-italic', '*Terms*', '<i>Terms</i>'],
         ['phrase-bold', '**Terms**', '<b>Terms</b>'],
-        // Inline code is not one of the formatting tags RUL-11 names. Whether inline code alone on a line is a
-        // paragraph is a question the `lone-formatting-tag` session (23) is putting to Ariel. If the answer is
-        // no, this pin does not flip with the other two: the input needs its own answer, and goes back to Ariel.
         ['phrase-code', '`code`', '<code>code</code>'],
       ];
-      for (const [name, phrase, inner] of PINNED) {
+      for (const [name, phrase, inner] of ALONE) {
         const { document, lifted } = documentAndLifted(name, phrase);
         assert.equal(glossaryOf(document), TITLE_OPEN + inner + TITLE_CLOSE, `${name}: ${JSON.stringify(phrase)} is the whole title`);
-        assert.equal(glossaryOf(lifted), OPEN + inner,
-          `${name}: PIN #483 — the lifted source no longer renders ${JSON.stringify(phrase)} as the glossary's body. ` +
-          'If #483 has landed (a formatting tag alone on a line is a paragraph), change this pin to ' +
-          '"the lifted source renders the same document" (assert.equal(lifted, document)), and delete the #483 ' +
-          'sentence in notes/specs/interpreter.md §3.4' + (name === 'phrase-code' ? '. For inline code, see the comment above this pin first.' : '.'));
+        assert.equal(lifted, document, `${name}: the lifted source renders the same document`);
       }
-      console.log(`PASS: #506 — a phrase alone between a glossary's tags is its whole title (${KEPT.length + PINNED.length} phrases); its lifted source renders the same document, except a lone formatting construct (${PINNED.length}, pinned for #483)`);
+      console.log(`PASS: #506 — a phrase alone between a glossary's tags is its whole title (${KEPT.length + ALONE.length} phrases); its lifted source renders the same document, a lone formatting construct included (#483)`);
     });
 
     // ── A title, subtitle, author or <meta> written in a long form is gathered, as on main (the third review's 1, 2;

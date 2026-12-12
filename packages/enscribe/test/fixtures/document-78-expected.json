@@ -1,0 +1,2249 @@
+{
+  "type": "root",
+  "children": [
+    {
+      "type": "element",
+      "tagName": "article",
+      "properties": {},
+      "children": [
+        {
+          "type": "element",
+          "tagName": "article-front",
+          "properties": {},
+          "children": [
+            {
+              "type": "element",
+              "tagName": "meta",
+              "properties": {
+                "data-document-type": "article"
+              },
+              "children": [
+                {
+                  "type": "element",
+                  "tagName": "article-title",
+                  "properties": {},
+                  "children": [
+                    {
+                      "type": "element",
+                      "tagName": "h1",
+                      "properties": {},
+                      "children": [
+                        {
+                          "type": "text",
+                          "value": "What a tag may hold — flagged, never refused (#571, #590)",
+                          "position": {
+                            "start": {
+                              "line": 1,
+                              "column": 2,
+                              "offset": 1
+                            },
+                            "end": {
+                              "line": 1,
+                              "column": 59,
+                              "offset": 58
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tagName": "article-body",
+          "properties": {},
+          "children": [
+            {
+              "type": "element",
+              "tagName": "section",
+              "properties": {},
+              "children": [
+                {
+                  "type": "element",
+                  "tagName": "section-title",
+                  "properties": {},
+                  "children": [
+                    {
+                      "type": "element",
+                      "tagName": "h2",
+                      "properties": {},
+                      "children": [
+                        {
+                          "type": "element",
+                          "tagName": "section-number",
+                          "properties": {},
+                          "children": [
+                            {
+                              "type": "text",
+                              "value": "1"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "value": "A forgotten closer",
+                          "position": {
+                            "start": {
+                              "line": 7,
+                              "column": 3,
+                              "offset": 159
+                            },
+                            "end": {
+                              "line": 7,
+                              "column": 21,
+                              "offset": 177
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "element",
+                  "tagName": "p",
+                  "properties": {},
+                  "children": [
+                    {
+                      "type": "text",
+                      "value": "Some ",
+                      "position": {
+                        "start": {
+                          "line": 9,
+                          "column": 1,
+                          "offset": 179
+                        },
+                        "end": {
+                          "line": 9,
+                          "column": 6,
+                          "offset": 184
+                        }
+                      }
+                    },
+                    {
+                      "type": "element",
+                      "tagName": "b",
+                      "properties": {},
+                      "children": [
+                        {
+                          "type": "element",
+                          "tagName": "p",
+                          "properties": {},
+                          "children": [
+                            {
+                              "type": "element",
+                              "tagName": "tag-error",
+                              "properties": {},
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "value": "??tag: <b> — holds 3 paragraphs: a closing > may be missing??",
+                                  "data": {
+                                    "verbatim": true
+                                  }
+                                }
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "value": "bold text whose closer was forgotten.",
+                              "position": {
+                                "start": {
+                                  "line": 1,
+                                  "column": 2,
+                                  "offset": 1
+                                },
+                                "end": {
+                                  "line": 1,
+                                  "column": 39,
+                                  "offset": 38
+                                }
+                              }
+                            }
+                          ],
+                          "position": {
+                            "start": {
+                              "line": 1,
+                              "column": 2,
+                              "offset": 1
+                            },
+                            "end": {
+                              "line": 1,
+                              "column": 39,
+                              "offset": 38
+                            }
+                          }
+                        },
+                        {
+                          "type": "element",
+                          "tagName": "p",
+                          "properties": {},
+                          "children": [
+                            {
+                              "type": "text",
+                              "value": "A second paragraph the bold ran into.",
+                              "position": {
+                                "start": {
+                                  "line": 3,
+                                  "column": 1,
+                                  "offset": 40
+                                },
+                                "end": {
+                                  "line": 3,
+                                  "column": 38,
+                                  "offset": 77
+                                }
+                              }
+                            }
+                          ],
+                          "position": {
+                            "start": {
+                              "line": 3,
+                              "column": 1,
+                              "offset": 40
+                            },
+                            "end": {
+                              "line": 3,
+                              "column": 38,
+                              "offset": 77
+                            }
+                          }
+                        },
+                        {
+                          "type": "element",
+                          "tagName": "p",
+                          "properties": {},
+                          "children": [
+                            {
+                              "type": "text",
+                              "value": "A third, where 3",
+                              "position": {
+                                "start": {
+                                  "line": 5,
+                                  "column": 1,
+                                  "offset": 79
+                                },
+                                "end": {
+                                  "line": 5,
+                                  "column": 17,
+                                  "offset": 95
+                                }
+                              }
+                            }
+                          ],
+                          "position": {
+                            "start": {
+                              "line": 5,
+                              "column": 1,
+                              "offset": 79
+                            },
+                            "end": {
+                              "line": 5,
+                              "column": 18,
+                              "offset": 96
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "value": " 2 holds.",
+                      "position": {
+                        "start": {
+                          "line": 13,
+                          "column": 19,
+                          "offset": 285
+                        },
+                        "end": {
+                          "line": 13,
+                          "column": 28,
+                          "offset": 294
+                        }
+                      }
+                    }
+                  ],
+                  "position": {
+                    "start": {
+                      "line": 9,
+                      "column": 1,
+                      "offset": 179
+                    },
+                    "end": {
+                      "line": 13,
+                      "column": 28,
+                      "offset": 294
+                    }
+                  }
+                },
+                {
+                  "type": "element",
+                  "tagName": "p",
+                  "properties": {},
+                  "children": [
+                    {
+                      "type": "text",
+                      "value": "An italic given a list: ",
+                      "position": {
+                        "start": {
+                          "line": 15,
+                          "column": 1,
+                          "offset": 296
+                        },
+                        "end": {
+                          "line": 15,
+                          "column": 25,
+                          "offset": 320
+                        }
+                      }
+                    },
+                    {
+                      "type": "element",
+                      "tagName": "i",
+                      "properties": {},
+                      "children": [
+                        {
+                          "type": "element",
+                          "tagName": "p",
+                          "properties": {},
+                          "children": [
+                            {
+                              "type": "element",
+                              "tagName": "tag-error",
+                              "properties": {},
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "value": "??tag: <i> — holds 2 paragraphs and a list: a closing > may be missing??",
+                                  "data": {
+                                    "verbatim": true
+                                  }
+                                }
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "value": "the list follows",
+                              "position": {
+                                "start": {
+                                  "line": 1,
+                                  "column": 2,
+                                  "offset": 1
+                                },
+                                "end": {
+                                  "line": 1,
+                                  "column": 18,
+                                  "offset": 17
+                                }
+                              }
+                            }
+                          ],
+                          "position": {
+                            "start": {
+                              "line": 1,
+                              "column": 2,
+                              "offset": 1
+                            },
+                            "end": {
+                              "line": 1,
+                              "column": 18,
+                              "offset": 17
+                            }
+                          }
+                        },
+                        {
+                          "type": "element",
+                          "tagName": "ul",
+                          "properties": {},
+                          "children": [
+                            {
+                              "type": "text",
+                              "value": "\n"
+                            },
+                            {
+                              "type": "element",
+                              "tagName": "li",
+                              "properties": {},
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "value": "one",
+                                  "position": {
+                                    "start": {
+                                      "line": 3,
+                                      "column": 3,
+                                      "offset": 21
+                                    },
+                                    "end": {
+                                      "line": 3,
+                                      "column": 6,
+                                      "offset": 24
+                                    }
+                                  }
+                                }
+                              ],
+                              "position": {
+                                "start": {
+                                  "line": 3,
+                                  "column": 1,
+                                  "offset": 19
+                                },
+                                "end": {
+                                  "line": 3,
+                                  "column": 6,
+                                  "offset": 24
+                                }
+                              }
+                            },
+                            {
+                              "type": "text",
+                              "value": "\n"
+                            },
+                            {
+                              "type": "element",
+                              "tagName": "li",
+                              "properties": {},
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "value": "two",
+                                  "position": {
+                                    "start": {
+                                      "line": 4,
+                                      "column": 3,
+                                      "offset": 27
+                                    },
+                                    "end": {
+                                      "line": 4,
+                                      "column": 6,
+                                      "offset": 30
+                                    }
+                                  }
+                                }
+                              ],
+                              "position": {
+                                "start": {
+                                  "line": 4,
+                                  "column": 1,
+                                  "offset": 25
+                                },
+                                "end": {
+                                  "line": 4,
+                                  "column": 6,
+                                  "offset": 30
+                                }
+                              }
+                            },
+                            {
+                              "type": "text",
+                              "value": "\n"
+                            }
+                          ],
+                          "position": {
+                            "start": {
+                              "line": 3,
+                              "column": 1,
+                              "offset": 19
+                            },
+                            "end": {
+                              "line": 4,
+                              "column": 6,
+                              "offset": 30
+                            }
+                          }
+                        },
+                        {
+                          "type": "element",
+                          "tagName": "p",
+                          "properties": {},
+                          "children": [
+                            {
+                              "type": "text",
+                              "value": "and the italic ends here",
+                              "position": {
+                                "start": {
+                                  "line": 6,
+                                  "column": 1,
+                                  "offset": 32
+                                },
+                                "end": {
+                                  "line": 6,
+                                  "column": 25,
+                                  "offset": 56
+                                }
+                              }
+                            }
+                          ],
+                          "position": {
+                            "start": {
+                              "line": 6,
+                              "column": 1,
+                              "offset": 32
+                            },
+                            "end": {
+                              "line": 6,
+                              "column": 25,
+                              "offset": 56
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "value": " with a word after it.",
+                      "position": {
+                        "start": {
+                          "line": 20,
+                          "column": 26,
+                          "offset": 381
+                        },
+                        "end": {
+                          "line": 20,
+                          "column": 48,
+                          "offset": 403
+                        }
+                      }
+                    }
+                  ],
+                  "position": {
+                    "start": {
+                      "line": 15,
+                      "column": 1,
+                      "offset": 296
+                    },
+                    "end": {
+                      "line": 20,
+                      "column": 48,
+                      "offset": 403
+                    }
+                  }
+                },
+                {
+                  "type": "element",
+                  "tagName": "p",
+                  "properties": {},
+                  "children": [
+                    {
+                      "type": "text",
+                      "value": "A bold across two lines of one paragraph is fine: ",
+                      "position": {
+                        "start": {
+                          "line": 22,
+                          "column": 1,
+                          "offset": 405
+                        },
+                        "end": {
+                          "line": 22,
+                          "column": 51,
+                          "offset": 455
+                        }
+                      }
+                    },
+                    {
+                      "type": "element",
+                      "tagName": "b",
+                      "properties": {},
+                      "children": [
+                        {
+                          "type": "text",
+                          "value": "it runs\non to the next line",
+                          "position": {
+                            "start": {
+                              "line": 1,
+                              "column": 2,
+                              "offset": 1
+                            },
+                            "end": {
+                              "line": 2,
+                              "column": 20,
+                              "offset": 28
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "value": " and stops.",
+                      "position": {
+                        "start": {
+                          "line": 23,
+                          "column": 21,
+                          "offset": 488
+                        },
+                        "end": {
+                          "line": 23,
+                          "column": 32,
+                          "offset": 499
+                        }
+                      }
+                    }
+                  ],
+                  "position": {
+                    "start": {
+                      "line": 22,
+                      "column": 1,
+                      "offset": 405
+                    },
+                    "end": {
+                      "line": 23,
+                      "column": 32,
+                      "offset": 499
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "type": "element",
+              "tagName": "section",
+              "properties": {},
+              "children": [
+                {
+                  "type": "element",
+                  "tagName": "section-title",
+                  "properties": {},
+                  "children": [
+                    {
+                      "type": "element",
+                      "tagName": "h2",
+                      "properties": {},
+                      "children": [
+                        {
+                          "type": "element",
+                          "tagName": "section-number",
+                          "properties": {},
+                          "children": [
+                            {
+                              "type": "text",
+                              "value": "2"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "value": "Headings where no section may stand",
+                          "position": {
+                            "start": {
+                              "line": 25,
+                              "column": 3,
+                              "offset": 503
+                            },
+                            "end": {
+                              "line": 25,
+                              "column": 38,
+                              "offset": 538
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "element",
+                  "tagName": "p",
+                  "properties": {},
+                  "children": [
+                    {
+                      "type": "text",
+                      "value": "A footnote with a heading written with hashes.",
+                      "position": {
+                        "start": {
+                          "line": 27,
+                          "column": 1,
+                          "offset": 540
+                        },
+                        "end": {
+                          "line": 27,
+                          "column": 47,
+                          "offset": 586
+                        }
+                      }
+                    },
+                    {
+                      "type": "element",
+                      "tagName": "sup",
+                      "properties": {
+                        "id": "noteref-1",
+                        "dataNoteId": "note-1"
+                      },
+                      "children": [
+                        {
+                          "type": "element",
+                          "tagName": "a",
+                          "properties": {
+                            "href": "#note-1"
+                          },
+                          "children": [
+                            {
+                              "type": "text",
+                              "value": "1"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "value": " The sentence goes on.",
+                      "position": {
+                        "start": {
+                          "line": 31,
+                          "column": 16,
+                          "offset": 651
+                        },
+                        "end": {
+                          "line": 31,
+                          "column": 38,
+                          "offset": 673
+                        }
+                      }
+                    }
+                  ],
+                  "position": {
+                    "start": {
+                      "line": 27,
+                      "column": 1,
+                      "offset": 540
+                    },
+                    "end": {
+                      "line": 31,
+                      "column": 38,
+                      "offset": 673
+                    }
+                  }
+                },
+                {
+                  "type": "element",
+                  "tagName": "p",
+                  "properties": {},
+                  "children": [
+                    {
+                      "type": "text",
+                      "value": "The same heading written as a tag.",
+                      "position": {
+                        "start": {
+                          "line": 33,
+                          "column": 1,
+                          "offset": 675
+                        },
+                        "end": {
+                          "line": 33,
+                          "column": 35,
+                          "offset": 709
+                        }
+                      }
+                    },
+                    {
+                      "type": "element",
+                      "tagName": "sup",
+                      "properties": {
+                        "id": "noteref-2",
+                        "dataNoteId": "note-2"
+                      },
+                      "children": [
+                        {
+                          "type": "element",
+                          "tagName": "a",
+                          "properties": {
+                            "href": "#note-2"
+                          },
+                          "children": [
+                            {
+                              "type": "text",
+                              "value": "2"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "value": " A reference to it: ",
+                      "position": {
+                        "start": {
+                          "line": 37,
+                          "column": 16,
+                          "offset": 800
+                        },
+                        "end": {
+                          "line": 37,
+                          "column": 36,
+                          "offset": 820
+                        }
+                      }
+                    },
+                    {
+                      "type": "element",
+                      "tagName": "a",
+                      "properties": {
+                        "href": "#sec:in-note",
+                        "className": [
+                          "ref-error"
+                        ]
+                      },
+                      "children": [
+                        {
+                          "type": "text",
+                          "value": "??ref: sec:in-note??"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "value": ".",
+                      "position": {
+                        "start": {
+                          "line": 37,
+                          "column": 54,
+                          "offset": 838
+                        },
+                        "end": {
+                          "line": 37,
+                          "column": 55,
+                          "offset": 839
+                        }
+                      }
+                    }
+                  ],
+                  "position": {
+                    "start": {
+                      "line": 33,
+                      "column": 1,
+                      "offset": 675
+                    },
+                    "end": {
+                      "line": 37,
+                      "column": 55,
+                      "offset": 839
+                    }
+                  }
+                },
+                {
+                  "type": "element",
+                  "tagName": "p",
+                  "properties": {},
+                  "children": [
+                    {
+                      "type": "text",
+                      "value": "A deeper heading.",
+                      "position": {
+                        "start": {
+                          "line": 39,
+                          "column": 1,
+                          "offset": 841
+                        },
+                        "end": {
+                          "line": 39,
+                          "column": 18,
+                          "offset": 858
+                        }
+                      }
+                    },
+                    {
+                      "type": "element",
+                      "tagName": "sup",
+                      "properties": {
+                        "id": "noteref-3",
+                        "dataNoteId": "note-3"
+                      },
+                      "children": [
+                        {
+                          "type": "element",
+                          "tagName": "a",
+                          "properties": {
+                            "href": "#note-3"
+                          },
+                          "children": [
+                            {
+                              "type": "text",
+                              "value": "3"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "value": " The sentence goes on.",
+                      "position": {
+                        "start": {
+                          "line": 43,
+                          "column": 16,
+                          "offset": 930
+                        },
+                        "end": {
+                          "line": 43,
+                          "column": 38,
+                          "offset": 952
+                        }
+                      }
+                    }
+                  ],
+                  "position": {
+                    "start": {
+                      "line": 39,
+                      "column": 1,
+                      "offset": 841
+                    },
+                    "end": {
+                      "line": 43,
+                      "column": 38,
+                      "offset": 952
+                    }
+                  }
+                },
+                {
+                  "type": "element",
+                  "tagName": "sub-section",
+                  "properties": {},
+                  "children": [
+                    {
+                      "type": "element",
+                      "tagName": "sub-section-title",
+                      "properties": {},
+                      "children": [
+                        {
+                          "type": "element",
+                          "tagName": "h3",
+                          "properties": {},
+                          "children": [
+                            {
+                              "type": "element",
+                              "tagName": "section-number",
+                              "properties": {},
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "value": "2.1"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "value": "The next section keeps its number",
+                              "position": {
+                                "start": {
+                                  "line": 45,
+                                  "column": 4,
+                                  "offset": 957
+                                },
+                                "end": {
+                                  "line": 45,
+                                  "column": 37,
+                                  "offset": 990
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "element",
+                      "tagName": "p",
+                      "properties": {},
+                      "children": [
+                        {
+                          "type": "text",
+                          "value": "A footnote of paragraphs, a list and an equation is fine.",
+                          "position": {
+                            "start": {
+                              "line": 47,
+                              "column": 1,
+                              "offset": 992
+                            },
+                            "end": {
+                              "line": 47,
+                              "column": 58,
+                              "offset": 1049
+                            }
+                          }
+                        },
+                        {
+                          "type": "element",
+                          "tagName": "sup",
+                          "properties": {
+                            "id": "noteref-4",
+                            "dataNoteId": "note-4"
+                          },
+                          "children": [
+                            {
+                              "type": "element",
+                              "tagName": "a",
+                              "properties": {
+                                "href": "#note-4"
+                              },
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "value": "4"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "value": " The sentence goes on.",
+                          "position": {
+                            "start": {
+                              "line": 58,
+                              "column": 7,
+                              "offset": 1121
+                            },
+                            "end": {
+                              "line": 58,
+                              "column": 29,
+                              "offset": 1143
+                            }
+                          }
+                        }
+                      ],
+                      "position": {
+                        "start": {
+                          "line": 47,
+                          "column": 1,
+                          "offset": 992
+                        },
+                        "end": {
+                          "line": 58,
+                          "column": 29,
+                          "offset": 1143
+                        }
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "element",
+              "tagName": "section",
+              "properties": {},
+              "children": [
+                {
+                  "type": "element",
+                  "tagName": "section-title",
+                  "properties": {},
+                  "children": [
+                    {
+                      "type": "element",
+                      "tagName": "h2",
+                      "properties": {},
+                      "children": [
+                        {
+                          "type": "element",
+                          "tagName": "section-number",
+                          "properties": {},
+                          "children": [
+                            {
+                              "type": "text",
+                              "value": "3"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "value": "Headings where a section may stand",
+                          "position": {
+                            "start": {
+                              "line": 60,
+                              "column": 3,
+                              "offset": 1147
+                            },
+                            "end": {
+                              "line": 60,
+                              "column": 37,
+                              "offset": 1181
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "element",
+                  "tagName": "aside",
+                  "properties": {
+                    "className": [
+                      "frameable-border"
+                    ]
+                  },
+                  "children": [
+                    {
+                      "type": "element",
+                      "tagName": "p",
+                      "properties": {},
+                      "children": [
+                        {
+                          "type": "text",
+                          "value": "An aside may hold a heading.",
+                          "position": {
+                            "start": {
+                              "line": 2,
+                              "column": 1,
+                              "offset": 1
+                            },
+                            "end": {
+                              "line": 2,
+                              "column": 29,
+                              "offset": 29
+                            }
+                          }
+                        }
+                      ],
+                      "position": {
+                        "start": {
+                          "line": 2,
+                          "column": 1,
+                          "offset": 1
+                        },
+                        "end": {
+                          "line": 2,
+                          "column": 29,
+                          "offset": 29
+                        }
+                      }
+                    },
+                    {
+                      "type": "element",
+                      "tagName": "sub-section",
+                      "properties": {},
+                      "children": [
+                        {
+                          "type": "element",
+                          "tagName": "sub-section-title",
+                          "properties": {},
+                          "children": [
+                            {
+                              "type": "element",
+                              "tagName": "h3",
+                              "properties": {},
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "value": "A heading in an aside",
+                                  "position": {
+                                    "start": {
+                                      "line": 4,
+                                      "column": 4,
+                                      "offset": 34
+                                    },
+                                    "end": {
+                                      "line": 4,
+                                      "column": 25,
+                                      "offset": 55
+                                    }
+                                  }
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "element",
+                          "tagName": "p",
+                          "properties": {},
+                          "children": [
+                            {
+                              "type": "text",
+                              "value": "It stays a section, kept out of the contents.",
+                              "position": {
+                                "start": {
+                                  "line": 6,
+                                  "column": 1,
+                                  "offset": 57
+                                },
+                                "end": {
+                                  "line": 6,
+                                  "column": 46,
+                                  "offset": 102
+                                }
+                              }
+                            }
+                          ],
+                          "position": {
+                            "start": {
+                              "line": 6,
+                              "column": 1,
+                              "offset": 57
+                            },
+                            "end": {
+                              "line": 6,
+                              "column": 46,
+                              "offset": 102
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tagName": "article-back",
+          "properties": {},
+          "children": [
+            {
+              "type": "element",
+              "tagName": "note-list",
+              "properties": {
+                "className": [
+                  "endnotes"
+                ]
+              },
+              "children": [
+                {
+                  "type": "element",
+                  "tagName": "ol",
+                  "properties": {},
+                  "children": [
+                    {
+                      "type": "element",
+                      "tagName": "li",
+                      "properties": {
+                        "id": "note-1"
+                      },
+                      "children": [
+                        {
+                          "type": "element",
+                          "tagName": "sup",
+                          "properties": {},
+                          "children": [
+                            {
+                              "type": "text",
+                              "value": "1"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "value": " "
+                        },
+                        {
+                          "type": "element",
+                          "tagName": "p",
+                          "properties": {},
+                          "children": [
+                            {
+                              "type": "text",
+                              "value": "The note begins.",
+                              "position": {
+                                "start": {
+                                  "line": 1,
+                                  "column": 2,
+                                  "offset": 1
+                                },
+                                "end": {
+                                  "line": 1,
+                                  "column": 18,
+                                  "offset": 17
+                                }
+                              }
+                            }
+                          ],
+                          "position": {
+                            "start": {
+                              "line": 1,
+                              "column": 2,
+                              "offset": 1
+                            },
+                            "end": {
+                              "line": 1,
+                              "column": 18,
+                              "offset": 17
+                            }
+                          }
+                        },
+                        {
+                          "type": "element",
+                          "tagName": "p",
+                          "properties": {},
+                          "children": [
+                            {
+                              "type": "element",
+                              "tagName": "tag-error",
+                              "properties": {},
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "value": "??tag: <note> — may not hold a heading; it is shown as a line??",
+                                  "data": {
+                                    "verbatim": true
+                                  }
+                                }
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "value": "A heading in a note",
+                              "position": {
+                                "start": {
+                                  "line": 3,
+                                  "column": 4,
+                                  "offset": 22
+                                },
+                                "end": {
+                                  "line": 3,
+                                  "column": 23,
+                                  "offset": 41
+                                }
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "type": "element",
+                          "tagName": "p",
+                          "properties": {},
+                          "children": [
+                            {
+                              "type": "text",
+                              "value": "The note ends.",
+                              "position": {
+                                "start": {
+                                  "line": 5,
+                                  "column": 1,
+                                  "offset": 43
+                                },
+                                "end": {
+                                  "line": 5,
+                                  "column": 15,
+                                  "offset": 57
+                                }
+                              }
+                            }
+                          ],
+                          "position": {
+                            "start": {
+                              "line": 5,
+                              "column": 1,
+                              "offset": 43
+                            },
+                            "end": {
+                              "line": 5,
+                              "column": 15,
+                              "offset": 57
+                            }
+                          }
+                        },
+                        {
+                          "type": "text",
+                          "value": " "
+                        },
+                        {
+                          "type": "element",
+                          "tagName": "a",
+                          "properties": {
+                            "href": "#noteref-1",
+                            "className": [
+                              "note-backref"
+                            ],
+                            "ariaLabel": "back to text"
+                          },
+                          "children": [
+                            {
+                              "type": "text",
+                              "value": "↩"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "element",
+                      "tagName": "li",
+                      "properties": {
+                        "id": "note-2"
+                      },
+                      "children": [
+                        {
+                          "type": "element",
+                          "tagName": "sup",
+                          "properties": {},
+                          "children": [
+                            {
+                              "type": "text",
+                              "value": "2"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "value": " "
+                        },
+                        {
+                          "type": "element",
+                          "tagName": "p",
+                          "properties": {},
+                          "children": [
+                            {
+                              "type": "text",
+                              "value": "The note begins.",
+                              "position": {
+                                "start": {
+                                  "line": 1,
+                                  "column": 2,
+                                  "offset": 1
+                                },
+                                "end": {
+                                  "line": 1,
+                                  "column": 18,
+                                  "offset": 17
+                                }
+                              }
+                            }
+                          ],
+                          "position": {
+                            "start": {
+                              "line": 1,
+                              "column": 2,
+                              "offset": 1
+                            },
+                            "end": {
+                              "line": 1,
+                              "column": 18,
+                              "offset": 17
+                            }
+                          }
+                        },
+                        {
+                          "type": "element",
+                          "tagName": "p",
+                          "properties": {
+                            "id": "sec:in-note"
+                          },
+                          "children": [
+                            {
+                              "type": "element",
+                              "tagName": "tag-error",
+                              "properties": {},
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "value": "??tag: <note> — may not hold a heading; it is shown as a line??",
+                                  "data": {
+                                    "verbatim": true
+                                  }
+                                }
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "value": "A heading in a note",
+                              "position": {
+                                "start": {
+                                  "line": 1,
+                                  "column": 2,
+                                  "offset": 1
+                                },
+                                "end": {
+                                  "line": 1,
+                                  "column": 21,
+                                  "offset": 20
+                                }
+                              }
+                            }
+                          ],
+                          "position": {
+                            "start": {
+                              "line": 3,
+                              "column": 1,
+                              "offset": 19
+                            },
+                            "end": {
+                              "line": 3,
+                              "column": 49,
+                              "offset": 67
+                            }
+                          }
+                        },
+                        {
+                          "type": "element",
+                          "tagName": "p",
+                          "properties": {},
+                          "children": [
+                            {
+                              "type": "text",
+                              "value": "The note ends.",
+                              "position": {
+                                "start": {
+                                  "line": 5,
+                                  "column": 1,
+                                  "offset": 69
+                                },
+                                "end": {
+                                  "line": 5,
+                                  "column": 15,
+                                  "offset": 83
+                                }
+                              }
+                            }
+                          ],
+                          "position": {
+                            "start": {
+                              "line": 5,
+                              "column": 1,
+                              "offset": 69
+                            },
+                            "end": {
+                              "line": 5,
+                              "column": 15,
+                              "offset": 83
+                            }
+                          }
+                        },
+                        {
+                          "type": "text",
+                          "value": " "
+                        },
+                        {
+                          "type": "element",
+                          "tagName": "a",
+                          "properties": {
+                            "href": "#noteref-2",
+                            "className": [
+                              "note-backref"
+                            ],
+                            "ariaLabel": "back to text"
+                          },
+                          "children": [
+                            {
+                              "type": "text",
+                              "value": "↩"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "element",
+                      "tagName": "li",
+                      "properties": {
+                        "id": "note-3"
+                      },
+                      "children": [
+                        {
+                          "type": "element",
+                          "tagName": "sup",
+                          "properties": {},
+                          "children": [
+                            {
+                              "type": "text",
+                              "value": "3"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "value": " "
+                        },
+                        {
+                          "type": "element",
+                          "tagName": "p",
+                          "properties": {},
+                          "children": [
+                            {
+                              "type": "text",
+                              "value": "The note begins.",
+                              "position": {
+                                "start": {
+                                  "line": 1,
+                                  "column": 2,
+                                  "offset": 1
+                                },
+                                "end": {
+                                  "line": 1,
+                                  "column": 18,
+                                  "offset": 17
+                                }
+                              }
+                            }
+                          ],
+                          "position": {
+                            "start": {
+                              "line": 1,
+                              "column": 2,
+                              "offset": 1
+                            },
+                            "end": {
+                              "line": 1,
+                              "column": 18,
+                              "offset": 17
+                            }
+                          }
+                        },
+                        {
+                          "type": "element",
+                          "tagName": "p",
+                          "properties": {},
+                          "children": [
+                            {
+                              "type": "element",
+                              "tagName": "tag-error",
+                              "properties": {},
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "value": "??tag: <note> — may not hold a heading; it is shown as a line??",
+                                  "data": {
+                                    "verbatim": true
+                                  }
+                                }
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "value": "A deep heading in a note",
+                              "position": {
+                                "start": {
+                                  "line": 3,
+                                  "column": 6,
+                                  "offset": 24
+                                },
+                                "end": {
+                                  "line": 3,
+                                  "column": 30,
+                                  "offset": 48
+                                }
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "type": "element",
+                          "tagName": "p",
+                          "properties": {},
+                          "children": [
+                            {
+                              "type": "text",
+                              "value": "The note ends.",
+                              "position": {
+                                "start": {
+                                  "line": 5,
+                                  "column": 1,
+                                  "offset": 50
+                                },
+                                "end": {
+                                  "line": 5,
+                                  "column": 15,
+                                  "offset": 64
+                                }
+                              }
+                            }
+                          ],
+                          "position": {
+                            "start": {
+                              "line": 5,
+                              "column": 1,
+                              "offset": 50
+                            },
+                            "end": {
+                              "line": 5,
+                              "column": 15,
+                              "offset": 64
+                            }
+                          }
+                        },
+                        {
+                          "type": "text",
+                          "value": " "
+                        },
+                        {
+                          "type": "element",
+                          "tagName": "a",
+                          "properties": {
+                            "href": "#noteref-3",
+                            "className": [
+                              "note-backref"
+                            ],
+                            "ariaLabel": "back to text"
+                          },
+                          "children": [
+                            {
+                              "type": "text",
+                              "value": "↩"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "element",
+                      "tagName": "li",
+                      "properties": {
+                        "id": "note-4"
+                      },
+                      "children": [
+                        {
+                          "type": "element",
+                          "tagName": "sup",
+                          "properties": {},
+                          "children": [
+                            {
+                              "type": "text",
+                              "value": "4"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "value": " "
+                        },
+                        {
+                          "type": "element",
+                          "tagName": "p",
+                          "properties": {},
+                          "children": [
+                            {
+                              "type": "text",
+                              "value": "One.",
+                              "position": {
+                                "start": {
+                                  "line": 1,
+                                  "column": 2,
+                                  "offset": 1
+                                },
+                                "end": {
+                                  "line": 1,
+                                  "column": 6,
+                                  "offset": 5
+                                }
+                              }
+                            }
+                          ],
+                          "position": {
+                            "start": {
+                              "line": 1,
+                              "column": 2,
+                              "offset": 1
+                            },
+                            "end": {
+                              "line": 1,
+                              "column": 6,
+                              "offset": 5
+                            }
+                          }
+                        },
+                        {
+                          "type": "element",
+                          "tagName": "p",
+                          "properties": {},
+                          "children": [
+                            {
+                              "type": "text",
+                              "value": "Two, then a list:",
+                              "position": {
+                                "start": {
+                                  "line": 3,
+                                  "column": 1,
+                                  "offset": 7
+                                },
+                                "end": {
+                                  "line": 3,
+                                  "column": 18,
+                                  "offset": 24
+                                }
+                              }
+                            }
+                          ],
+                          "position": {
+                            "start": {
+                              "line": 3,
+                              "column": 1,
+                              "offset": 7
+                            },
+                            "end": {
+                              "line": 3,
+                              "column": 18,
+                              "offset": 24
+                            }
+                          }
+                        },
+                        {
+                          "type": "element",
+                          "tagName": "ul",
+                          "properties": {},
+                          "children": [
+                            {
+                              "type": "text",
+                              "value": "\n"
+                            },
+                            {
+                              "type": "element",
+                              "tagName": "li",
+                              "properties": {},
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "value": "three",
+                                  "position": {
+                                    "start": {
+                                      "line": 5,
+                                      "column": 3,
+                                      "offset": 28
+                                    },
+                                    "end": {
+                                      "line": 5,
+                                      "column": 8,
+                                      "offset": 33
+                                    }
+                                  }
+                                }
+                              ],
+                              "position": {
+                                "start": {
+                                  "line": 5,
+                                  "column": 1,
+                                  "offset": 26
+                                },
+                                "end": {
+                                  "line": 5,
+                                  "column": 8,
+                                  "offset": 33
+                                }
+                              }
+                            },
+                            {
+                              "type": "text",
+                              "value": "\n"
+                            },
+                            {
+                              "type": "element",
+                              "tagName": "li",
+                              "properties": {},
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "value": "four",
+                                  "position": {
+                                    "start": {
+                                      "line": 6,
+                                      "column": 3,
+                                      "offset": 36
+                                    },
+                                    "end": {
+                                      "line": 6,
+                                      "column": 7,
+                                      "offset": 40
+                                    }
+                                  }
+                                }
+                              ],
+                              "position": {
+                                "start": {
+                                  "line": 6,
+                                  "column": 1,
+                                  "offset": 34
+                                },
+                                "end": {
+                                  "line": 6,
+                                  "column": 7,
+                                  "offset": 40
+                                }
+                              }
+                            },
+                            {
+                              "type": "text",
+                              "value": "\n"
+                            }
+                          ],
+                          "position": {
+                            "start": {
+                              "line": 5,
+                              "column": 1,
+                              "offset": 26
+                            },
+                            "end": {
+                              "line": 6,
+                              "column": 7,
+                              "offset": 40
+                            }
+                          }
+                        },
+                        {
+                          "type": "element",
+                          "tagName": "display-math",
+                          "properties": {},
+                          "children": [
+                            {
+                              "type": "element",
+                              "tagName": "span",
+                              "properties": {
+                                "className": [
+                                  "katex-display"
+                                ]
+                              },
+                              "children": [
+                                {
+                                  "type": "element",
+                                  "tagName": "span",
+                                  "properties": {
+                                    "className": [
+                                      "katex"
+                                    ]
+                                  },
+                                  "children": [
+                                    {
+                                      "type": "element",
+                                      "tagName": "span",
+                                      "properties": {
+                                        "className": [
+                                          "katex-html"
+                                        ],
+                                        "ariaHidden": "true"
+                                      },
+                                      "children": [
+                                        {
+                                          "type": "element",
+                                          "tagName": "span",
+                                          "properties": {
+                                            "className": [
+                                              "base"
+                                            ]
+                                          },
+                                          "children": [
+                                            {
+                                              "type": "element",
+                                              "tagName": "span",
+                                              "properties": {
+                                                "className": [
+                                                  "strut"
+                                                ],
+                                                "style": "height:0.6833em;"
+                                              },
+                                              "children": []
+                                            },
+                                            {
+                                              "type": "element",
+                                              "tagName": "span",
+                                              "properties": {
+                                                "className": [
+                                                  "mord",
+                                                  "mathnormal"
+                                                ],
+                                                "style": "margin-right:0.0576em;"
+                                              },
+                                              "children": [
+                                                {
+                                                  "type": "text",
+                                                  "value": "E"
+                                                }
+                                              ]
+                                            },
+                                            {
+                                              "type": "element",
+                                              "tagName": "span",
+                                              "properties": {
+                                                "className": [
+                                                  "mspace"
+                                                ],
+                                                "style": "margin-right:0.2778em;"
+                                              },
+                                              "children": []
+                                            },
+                                            {
+                                              "type": "element",
+                                              "tagName": "span",
+                                              "properties": {
+                                                "className": [
+                                                  "mrel"
+                                                ]
+                                              },
+                                              "children": [
+                                                {
+                                                  "type": "text",
+                                                  "value": "="
+                                                }
+                                              ]
+                                            },
+                                            {
+                                              "type": "element",
+                                              "tagName": "span",
+                                              "properties": {
+                                                "className": [
+                                                  "mspace"
+                                                ],
+                                                "style": "margin-right:0.2778em;"
+                                              },
+                                              "children": []
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "type": "element",
+                                          "tagName": "span",
+                                          "properties": {
+                                            "className": [
+                                              "base"
+                                            ]
+                                          },
+                                          "children": [
+                                            {
+                                              "type": "element",
+                                              "tagName": "span",
+                                              "properties": {
+                                                "className": [
+                                                  "strut"
+                                                ],
+                                                "style": "height:0.8641em;"
+                                              },
+                                              "children": []
+                                            },
+                                            {
+                                              "type": "element",
+                                              "tagName": "span",
+                                              "properties": {
+                                                "className": [
+                                                  "mord",
+                                                  "mathnormal"
+                                                ]
+                                              },
+                                              "children": [
+                                                {
+                                                  "type": "text",
+                                                  "value": "m"
+                                                }
+                                              ]
+                                            },
+                                            {
+                                              "type": "element",
+                                              "tagName": "span",
+                                              "properties": {
+                                                "className": [
+                                                  "mord"
+                                                ]
+                                              },
+                                              "children": [
+                                                {
+                                                  "type": "element",
+                                                  "tagName": "span",
+                                                  "properties": {
+                                                    "className": [
+                                                      "mord",
+                                                      "mathnormal"
+                                                    ]
+                                                  },
+                                                  "children": [
+                                                    {
+                                                      "type": "text",
+                                                      "value": "c"
+                                                    }
+                                                  ]
+                                                },
+                                                {
+                                                  "type": "element",
+                                                  "tagName": "span",
+                                                  "properties": {
+                                                    "className": [
+                                                      "msupsub"
+                                                    ]
+                                                  },
+                                                  "children": [
+                                                    {
+                                                      "type": "element",
+                                                      "tagName": "span",
+                                                      "properties": {
+                                                        "className": [
+                                                          "vlist-t"
+                                                        ]
+                                                      },
+                                                      "children": [
+                                                        {
+                                                          "type": "element",
+                                                          "tagName": "span",
+                                                          "properties": {
+                                                            "className": [
+                                                              "vlist-r"
+                                                            ]
+                                                          },
+                                                          "children": [
+                                                            {
+                                                              "type": "element",
+                                                              "tagName": "span",
+                                                              "properties": {
+                                                                "className": [
+                                                                  "vlist"
+                                                                ],
+                                                                "style": "height:0.8641em;"
+                                                              },
+                                                              "children": [
+                                                                {
+                                                                  "type": "element",
+                                                                  "tagName": "span",
+                                                                  "properties": {
+                                                                    "style": "top:-3.113em;margin-right:0.05em;"
+                                                                  },
+                                                                  "children": [
+                                                                    {
+                                                                      "type": "element",
+                                                                      "tagName": "span",
+                                                                      "properties": {
+                                                                        "className": [
+                                                                          "pstrut"
+                                                                        ],
+                                                                        "style": "height:2.7em;"
+                                                                      },
+                                                                      "children": []
+                                                                    },
+                                                                    {
+                                                                      "type": "element",
+                                                                      "tagName": "span",
+                                                                      "properties": {
+                                                                        "className": [
+                                                                          "sizing",
+                                                                          "reset-size6",
+                                                                          "size3",
+                                                                          "mtight"
+                                                                        ]
+                                                                      },
+                                                                      "children": [
+                                                                        {
+                                                                          "type": "element",
+                                                                          "tagName": "span",
+                                                                          "properties": {
+                                                                            "className": [
+                                                                              "mord",
+                                                                              "mtight"
+                                                                            ]
+                                                                          },
+                                                                          "children": [
+                                                                            {
+                                                                              "type": "text",
+                                                                              "value": "2"
+                                                                            }
+                                                                          ]
+                                                                        }
+                                                                      ]
+                                                                    }
+                                                                  ]
+                                                                }
+                                                              ]
+                                                            }
+                                                          ]
+                                                        }
+                                                      ]
+                                                    }
+                                                  ]
+                                                }
+                                              ]
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "element",
+                              "tagName": "equation-number",
+                              "properties": {},
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "value": "(1)"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "element",
+                          "tagName": "p",
+                          "properties": {},
+                          "children": [
+                            {
+                              "type": "text",
+                              "value": "Five.",
+                              "position": {
+                                "start": {
+                                  "line": 12,
+                                  "column": 1,
+                                  "offset": 59
+                                },
+                                "end": {
+                                  "line": 12,
+                                  "column": 6,
+                                  "offset": 64
+                                }
+                              }
+                            }
+                          ],
+                          "position": {
+                            "start": {
+                              "line": 12,
+                              "column": 1,
+                              "offset": 59
+                            },
+                            "end": {
+                              "line": 12,
+                              "column": 6,
+                              "offset": 64
+                            }
+                          }
+                        },
+                        {
+                          "type": "text",
+                          "value": " "
+                        },
+                        {
+                          "type": "element",
+                          "tagName": "a",
+                          "properties": {
+                            "href": "#noteref-4",
+                            "className": [
+                              "note-backref"
+                            ],
+                            "ariaLabel": "back to text"
+                          },
+                          "children": [
+                            {
+                              "type": "text",
+                              "value": "↩"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "element",
+              "tagName": "config",
+              "properties": {},
+              "children": []
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "position": {
+    "start": {
+      "line": 1,
+      "column": 1,
+      "offset": 0
+    },
+    "end": {
+      "line": 69,
+      "column": 1,
+      "offset": 1302
+    }
+  }
+}

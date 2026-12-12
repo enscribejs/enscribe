@@ -1,0 +1,68 @@
+<meta type=article>
+<title | What a tag may hold — flagged, never refused (#571, #590)>
+</meta>
+
+<config number-sections=true toc=true toc-location=body />
+
+# A forgotten closer
+
+Some <b | bold text whose closer was forgotten.
+
+A second paragraph the bold ran into.
+
+A third, where 3 > 2 holds.
+
+An italic given a list: <i | the list follows
+
+- one
+- two
+
+and the italic ends here> with a word after it.
+
+A bold across two lines of one paragraph is fine: <b | it runs
+on to the next line> and stops.
+
+# Headings where no section may stand
+
+A footnote with a heading written with hashes.<note | The note begins.
+
+## A heading in a note
+
+The note ends.> The sentence goes on.
+
+The same heading written as a tag.<note | The note begins.
+
+<sub-section #sec:in-note | A heading in a note>
+
+The note ends.> A reference to it: <ref @sec:in-note>.
+
+A deeper heading.<note | The note begins.
+
+#### A deep heading in a note
+
+The note ends.> The sentence goes on.
+
+## The next section keeps its number
+
+A footnote of paragraphs, a list and an equation is fine.<note | One.
+
+Two, then a list:
+
+- three
+- four
+
+$$
+E = m c^2
+$$
+
+Five.> The sentence goes on.
+
+# Headings where a section may stand
+
+<aside>
+An aside may hold a heading.
+
+## A heading in an aside
+
+It stays a section, kept out of the contents.
+</aside>

@@ -2,7 +2,7 @@
   "generatedFrom": "test/coverage/build-coverage.mjs (live VOCABULARY + sigil map + spec-data.mjs)",
   "totals": {
     "cells": 366,
-    "fixtures": 104,
+    "fixtures": 105,
     "annexed": 19
   },
   "byStatus": {
@@ -7295,6 +7295,7 @@
     "document-75-number-labeled.emd",
     "document-76-math-environments.emd",
     "document-77-ref-format-number.emd",
+    "document-78-content-model.emd",
     "document-8-citations.emd",
     "margin-book/chapter-1.emd",
     "margin-book/chapter-2.emd",

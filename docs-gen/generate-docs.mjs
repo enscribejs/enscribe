@@ -640,11 +640,15 @@ const surfaces = [
     subtitle: 'The common path, family by family — lighter than the full reference',
     intro: ARGUMENT_CONVENTIONS,
     sectionFn: guideSection,
-    // Preserve the curated hand-authored "Multi-file documents" chapter if it exists — a conceptual
-    // graduation chapter the per-element template cannot express (the src / <include> transclusion
-    // path, #429), appended after the family chapters. Same preserved-extra mechanism as the
-    // vocabulary Showcase; documentation.md §"Preserved hand-authored chapters" records it.
-    extra: existsSync(join(DOCS, 'authoring_guide', 'multi-file-documents.emd')) ? [['multi-file-documents.emd', 'Multi-file documents']] : [],
+    // Preserve the curated hand-authored chapters if they exist — conceptual chapters the
+    // per-element template cannot express, appended after the family chapters: "Tags across lines"
+    // (how far any tag reaches: lines, blank lines, a missing `>`, #562) and "Multi-file documents"
+    // (the src / <include> transclusion path, #429). Same preserved-extra mechanism as the
+    // vocabulary Showcase; documentation.md §"Preserved hand-authored chapters" records them.
+    extra: [
+      ['tags-across-lines.emd', 'Tags across lines'],
+      ['multi-file-documents.emd', 'Multi-file documents'],
+    ].filter(([file]) => existsSync(join(DOCS, 'authoring_guide', file))),
   },
 ];
 

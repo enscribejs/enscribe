@@ -1372,26 +1372,23 @@ toc-num {
         <h2>Document body before the unclosed tag</h2>
       </section-title>
       <p>
-        The aside below opens but never closes. Under Option A’s EOF-only
-        terminator rule, the tag consumes content all the way to EOF and
-        produces a visible <code>enscribeTagError</code> at its opening position. The
-        content past the unclosed tag becomes part of the error node’s
-        source as best-effort content. The author sees the error marker and
-        the conspicuously missing downstream content — itself a signal that
-        the document has an unclosed tag.
+        The aside below opens but never closes. A tag ends only at its explicit
+        closer or at the end of the document, so the finder takes everything after
+        the opener as the tag’s content and the tag is unclosed. The always-render
+        recovery flags it where it opens, with a visible <code>enscribeTagError</code> that
+        shows the opener alone, and reads what the tag took again as document flow,
+        so the paragraphs after it still render.
       </p>
       <p>
-        This fixture pins the EOF-terminator half of Option A against
-        regression. ML-8 in <code>packages/enscribe/test/test.js</code> covers the
-        EOF-without-closer → <code>enscribeTagError</code> path at the parser level;
-        this fixture covers the visible-rendering end-to-end.
-      </p><tag-error>??tag: &#x3C;aside | This aside opens with a pipe and never closes.
-Author-intended body text that follows, never visible as body in
-the rendered output — by Option A's EOF-only design, this content
-is swallowed into the error node's source. The bounded cost is
-acceptable: the error renders visibly at the open position, and
-the missing post-tag content is itself a strong author signal.
-— Expected "$", "$$", "&#x3C;", "&#x3C;$", "&#x3C;$$", "&#x3C;`", "&#x3C;```", ">", "\\", "^", "_", "`", "``", or [^>\\] but end of input found.??</tag-error>
+        This fixture pins that end to end. ML-8 in <code>packages/enscribe/test/test.js</code>
+        covers the EOF-without-closer → <code>enscribeTagError</code> path at the parser level;
+        <code>always-render-recovery.test.js</code> covers the recovery.
+      </p><tag-error>??tag: &#x3C;aside | — tag has no closing `>`??</tag-error>
+      <p>This aside opens with a pipe and never closes.</p>
+      <p>
+        Author-intended body text that follows. It renders as body text after the
+        flag: the recovery reads it again as document flow.
+      </p>
     </section>
   </article-body>
 </article>

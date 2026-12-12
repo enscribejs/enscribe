@@ -35,7 +35,8 @@ import { enscribeFromMarkdown } from './from-markdown.js'
  * Markdown extensions (remark-math, remark-gfm), so that wherever Enscribe and a Markdown
  * extension register a construct for the same character, Enscribe's is tried first. That is how
  * the tokenizer claims `<tag …>` constructs before any other parser sees them
- * (notes/specs/idioms.md; notes/specs/shorthand-syntax.md, "Parser architecture").
+ * (notes/specs/idioms.md; notes/specs/shorthand-syntax.md, "Parser architecture"), and how the
+ * held paragraph reads a paragraph's first line before GFM's table does (held-paragraph.js).
  *
  * A unified preset, so the order is one list: `unified().use(remarkParse).use(enscribeParser())`.
  * The interpreter registers it on the outer processor; the inner, recovery, lift, table-cell and

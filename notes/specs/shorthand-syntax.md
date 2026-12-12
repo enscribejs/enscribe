@@ -52,7 +52,7 @@ round-tripped dense documents (#141). Memoizing rule results by (rule, position)
 makes parsing linear; it is purely a performance property — the parse result is
 identical with or without it.
 
-**The order of the parser's registers.** Enscribe's syntax extension is combined after the Markdown extensions (remark-math, remark-gfm). micromark tries the constructs of an extension combined later first, so wherever Enscribe and a Markdown extension register a construct for the same character, Enscribe's is tried first. That is how the tokenizer claims `<tag …>` constructs before any other parser sees them (`idioms.md`). The order is stated once, `enscribeParser()` in `packages/enscribe/src/parser/index.js`, and every parser Enscribe assembles uses it.
+**The order of the parser's registers.** Enscribe's syntax extension is combined after the Markdown extensions (remark-math, remark-gfm). micromark tries the constructs of an extension combined later first, so wherever Enscribe and a Markdown extension register a construct for the same character, Enscribe's is tried first. That is how the tokenizer claims `<tag …>` constructs before any other parser sees them (`idioms.md`), and how a paragraph's first line is read before GFM's table reads it (§"A tag holds its paragraph open"). The order is stated once, `enscribeParser()` in `packages/enscribe/src/parser/index.js`, and every parser Enscribe assembles uses it.
 
 ## Grammar (EBNF)
 
@@ -271,8 +271,6 @@ The `|` separator is optional. Without it, the tag has no attributes and the ent
 
 When a math or code sigil appears nested inside the content of a named tag, it is read to its mirrored closer and its content is opaque (§"Short form" above). In `<figure | nested <$ x $>>` the inner `$>` does not close `figure`, and in `<aside | Let <$p > 0$> be prime.>` neither does the `>` inside the math (#482). A nested hash sigil (`<# … #>`) or footnote sigil (`<^ … >`) opens a nested construct that a `>` closes, like a named tag.
 
-When an inline triple-backtick code sigil spans soft line breaks inside a paragraph, its closing `` ```> `` must not begin a line — three backticks at the start of a line are claimed by CommonMark's fenced-code-block tokenizer, a block-level rule that runs before the inline tokenizer.
-
 ### Long-form tags
 
 Long-form tags use HTML-shaped syntax for multi-line content:
@@ -307,9 +305,9 @@ The opening tag follows the same attribute syntax as short-form named tags (posi
 
 The finder decides locally — no registry consultation, no vocabulary lookup. A tag with neither `|` nor `/` before `>` is a long-form opener, regardless of tag name — with ONE exception: a **void element** (one that renders to a native HTML void element — `<hr>` today; the hardcoded `VOID_ELEMENTS` set in `packages/enscribe/src/parser/syntax.js`) has no closing-tag form, so its bare form is rejected here too and the named-tag tokenizer claims it as a self-closing short form (#275). Without that, a bare `<hr>` would be read as a long-form opener and greedily scan to end-of-document for a `</hr>` that cannot exist, erroring and swallowing the rest of the document. (This is the *only* place the finder is tag-name-aware, and it is a small fixed set of native HTML voids, not a vocabulary lookup — `<config>` is `content: none` too but is a non-native apparatus element authored in long form, so it is deliberately NOT in the set.) What the finder does next for a non-void long-form opener depends on the character after the opening `>`:
 
-- **Multi-line** (opener `>` followed by a line ending; spaces or tabs before that line ending are not part of the construct, as at every closer — #482). The finder commits and consumes content until it encounters a matching `</tagname>` at a line start. If end-of-document is reached without a closer, the node is emitted as `enscribeTagError` — there is no fallback to short-form at the finder level (unbounded lookahead — scanning forward across the whole document before committing — would be expensive in micromark's streaming model, and the error flags the mistake clearly; a `<csv>` opened on its own line with no `</csv>` is almost certainly an authoring mistake). But that error must NOT swallow the rest of the document: the always-render invariant requires malformed input to flag inline *and* the rest of the document to still render. So a post-parse recovery (`plugins/recover-unclosed-tags.js`, run after strict-mode resolution and before recursive-content) splits each such error into the **flagged opener marker** plus the swallowed content **re-parsed as document flow** and spliced in as siblings — so the tag flags inline and everything after it renders. General to all long-form tags; recurses for nested unclosed tags. Multi-line long-form is recognized in flow (block) position only.
+- **Multi-line** (opener `>` followed by a line ending; spaces or tabs before that line ending are not part of the construct, as at every closer — #482). The finder commits and consumes content until it encounters a matching `</tagname>` at a line start. If end-of-document is reached without a closer, the node is emitted as `enscribeTagError` — there is no fallback to short-form at the finder level (unbounded lookahead — scanning forward across the whole document before committing — would be expensive in micromark's streaming model, and the error flags the mistake clearly; a `<csv>` opened on its own line with no `</csv>` is almost certainly an authoring mistake). But that error must NOT swallow the rest of the document: the always-render invariant requires malformed input to flag inline *and* the rest of the document to still render. So a post-parse recovery (`plugins/recover-unclosed-tags.js`, run after strict-mode resolution and before recursive-content) splits each such error into the **flagged opener marker** plus the swallowed content **re-parsed as document flow** and spliced in as siblings, carrying their places in the document — so the tag flags inline and everything after it renders. General to every unclosed tag, long form and short form (§"A tag holds its paragraph open"); recurses for nested unclosed tags. Multi-line long-form is recognized in flow (block) position only.
 
-- **Same-line** (opener `>` followed by non-line-ending content). The finder scans the **remainder of the current line** for a matching `</tagname>`. This lookahead is bounded — it never crosses a line ending — so it is cheap, unlike the unbounded multi-line scan. If a matching closer is found on the line, the construct is same-line long-form. If the line ends (or EOF is reached) first, the finder rejects (`nok`) and the named-tag tokenizer claims `<tag attrs>` as an **empty short-form** tag — `<b>` with no same-line `</b>` is a bare empty tag, not an error. Same-line long-form is recognized in both flow and text (inline) position; in flow position a same-line tag followed by non-whitespace trailing content on the line is rejected so the paragraph forms and the inline (text-position) tokenizer claims it, keeping `<b>bold</b> and more` a single paragraph.
+- **Same-line** (opener `>` followed by non-line-ending content). The finder scans the **remainder of the current line** for a matching `</tagname>`. This lookahead is bounded — it never crosses a line ending — so it is cheap, unlike the unbounded multi-line scan. If a matching closer is found on the line, the construct is same-line long-form. If the line ends (or EOF is reached) first, the finder rejects (`nok`) and the named-tag tokenizer claims `<tag attrs>` as an **empty short-form** tag — `<b>` with no same-line `</b>` is a bare empty tag, not an error. Same-line long-form is recognized in both flow and text (inline) position; in flow position a same-line tag followed by non-whitespace trailing content on the line is rejected so the paragraph forms and the inline (text-position) tokenizer claims it, keeping `<b>bold</b> and more` a single paragraph. That paragraph is Enscribe's, whatever the tag's name: Markdown's HTML block never takes the line (§"A tag holds its paragraph open").
 
 **Flow-position rejection applies to sigils too, and tolerates trailing whitespace.** The same flow-vs-text rule governs the sigil tokenizers: in flow (block) position a same-line sigil (`<# Heading #>`, `<$ … $>`) followed by **non-whitespace** trailing content on the line is rejected (`nok`), so the paragraph forms and the text-position tokenizer claims the sigil inline. Trailing *whitespace* (spaces or tabs) before the line ending is tolerated and does **not** disqualify flow recognition (PG-11) — without that tolerance, `<# Heading #> ` with a trailing space would be silently reclaimed as inline, which is rarely the author's intent. **The whitespace is not part of the construct: a construct's source ends at its closer** (#482). So `<b | x> ` reads exactly as `<b | x>`, and a title that is one lone tag (`<# <b | x> #>`, whose content ` <b | x> ` is re-parsed with a space at each edge) reads as that tag. The named-tag, sigil, footnote-sigil and same-line long-form tokenizers share this one close rule (`packages/enscribe/src/parser/syntax.js`).
 
@@ -317,7 +315,19 @@ Authors who want a short-form empty tag (the slash form) write `<tag />` — cov
 
 **Nested same-name tags.** By default the finder uses first-closer-wins: the first `</tagname>` encountered closes the outer `<tagname>`. Depth is not tracked inside long-form content — same-line or multi-line. For example, `<b>a<b>b</b>c</b>` produces one `<b>` with content `a<b>b`; the trailing `c</b>` is not consumed and falls through as literal text. Re-parsing the captured content does **not** recover the nesting: `a<b>b` re-parses to `a` plus an empty `<b>` (the inner opener has no same-line closer of its own), so the inner tag is lost rather than nested. Different-name nesting is unaffected — `<b>x<i>i</i>y</b>` captures `x<i>i</i>y` verbatim and re-parses the inner `<i>` correctly, because the scan only matches the outer tag's own name. **The self-nestable containers `<list>` and `<nav-group>` are the exception:** for these the multi-line finder depth-counts same-name nesting, so a nested `<tag>…</tag>` balances and the inner `</tag>` binds to the inner open — a `<list>` nested inside a `<list>`, and a `<nav-group>` nested inside a `<nav-group>` (the two-level nav the website document type needs, e.g. `references/eHTML/export/`, #292). The depth-count starts at the opener's first content line, so a nested opener that immediately follows the outer opener (group-in-group, no item between) balances too. For every other tag, an author who needs a same-name tag nested should rename one level.
 
-**Defensive error.** If the finder encounters a long-form opener but reaches end-of-document without finding a matching `</tagname>`, it emits `enscribeTagError` rather than producing a partial node. The long-form error node retains the `enscribeTag` fields populated from the opener (`tagname`, `form`, `content`, `kwargs`, etc.) and adds an `error` field — see the **Long-form error node** shape under "What the parser produces". This is a distinct shape from the sigil-opener error node (which is sparse, with `source` instead of `tagname`/`content`); the two error paths reach their failure points at different stages and carry different information.
+**Defensive error.** If the finder encounters a long-form opener but reaches end-of-document without finding a matching `</tagname>`, it emits `enscribeTagError` rather than producing a partial node. The long-form error node retains the `enscribeTag` fields populated from the opener (`tagname`, `form`, `content`, `kwargs`, etc.) and adds an `error` field — see the **Long-form error node** shape under "What the parser produces". This is a distinct shape from the grammar error node (which is sparse, with `source` instead of `tagname`/`content`); the two error paths reach their failure points at different stages and carry different information.
+
+### A tag holds its paragraph open
+
+Enscribe decides where a paragraph ends (#562). While a tag in the paragraph is open — its content has begun (after `|`, after a sigil's opener, after `<^`) and its closer has not been read — the paragraph continues onto the next line, whatever that line begins with: a blank line, `$$`, `>`, `#`, a list marker, a code fence, `***`, an HTML tag, a table row. Those lines are the tag's content, read as its content is read: a tag whose content is parsed reads them as a document (a fence, a display equation or a heading inside `<note | …>` is the note's), and an opaque tag keeps them verbatim. Where no tag is open at the end of a line, the paragraph ends where a Markdown paragraph ends. This is `DESIGN.md`'s rule ("a tag terminates only on its explicit closing `>` or at EOF"), the same in every position.
+
+- **A line that begins with an Enscribe opener is Enscribe's.** A line whose first character after its indentation is `<` followed by a letter, `#`, `$`, `` ` `` or `^` (no sigil character in `canonical` strict mode) is a block tag when the tag fills the line, and otherwise paragraph text: the start of a paragraph, or the continuation of the one before it. Markdown's HTML block never takes such a line. `<aside | x> more` is a paragraph holding the aside, as `<b | x> more` is a paragraph holding the bold; how a block-level element inside a paragraph renders is the interpreter's.
+- **A container ends first.** A paragraph does not outlive the block quote or list item that holds it. A line that does not continue the container — a new list item, a blank line without the quote's `>` — ends the container, and a tag still open in it is unclosed there.
+- **An attribute section holds nothing.** Until a tag's content begins its paragraph is not held: `x<y` in prose, or `<figure src=a` at the end of a line, does not keep a block-starting next line in the paragraph.
+- **A table row cannot hold an open tag.** A line that ends inside a tag is not a table head row; the paragraph holds it. A head row whose tags close within it is read as #478 rules, cut at its pipes first, and so are the body rows of a table that continues.
+- **A `>` left out** is not seen as missing: the tag ends at the next `>` that closes no nested construct, anywhere later in the document, and everything before that `>` is its content. A tag that never closes is unclosed at the end of the document, or of its container: it is flagged at its opener, and what it took is read again as document flow after the flag (§"What the parser produces", "Error nodes"; `plugins/recover-unclosed-tags.js`).
+
+The mechanism is the Markdown library's own (`packages/enscribe/src/parser/held-paragraph.js`): the paragraph construct emits the library's paragraph tokens and uses its resolver; where no tag is open it asks the library's question of the next line, and where one is open it asks nothing and is `concrete`, so no block quote or list item starts there. Whether a tag is open is asked of the inline step's own tokenizer, written one line at a time, so a paragraph that holds a `<` is read twice (#582). A paragraph's first line, and a line asked about that ends inside a tag, are read before GFM's table, which reads a line and waits for the next before it answers.
 
 ## Sigil-tag and DSL-tag verbatim content
 
@@ -486,20 +496,34 @@ For tags with opaque content, `content` is the raw string. For tags with parsed 
 
 `isOpaqueContent` is set at parse time by `from-markdown.js`. Prose-bearing nodes (`contentHandler: "default"`) get `false`; their `content` starts as a string and becomes `Node[]` after the recursive-content plugin runs. DSL-handler nodes remain `isOpaqueContent: true` permanently.
 
-**Error nodes.** Two distinct error-node shapes are produced, depending on which finder caught the malformed construct.
+**Error nodes.** Three error-node shapes are produced, depending on what failed.
 
-**Sigil-opener error node.** When the micromark finder recognizes a sigil opener (`<#`, `<$`, `` <` `` etc.) but reaches end-of-document without finding the mirrored closer, it commits the span (from the opener through to EOF) as a token and the Peggy parser fails on it. The result is an `enscribeTagError` node rather than a silent fall-through to remark's tokenizer (which can produce runaway fenced-code-block parsing for backtick sigils). Parsing failed before any `enscribeTag` fields were populated, so the shape is sparse:
+**Grammar error node.** When the finder found a construct's closer but the Peggy grammar rejects its interior, the node is an `enscribeTagError` with no `enscribeTag` fields populated, so the shape is sparse:
 
 ```
 {
   type: "enscribeTagError",
-  source: "<```",         // the raw fragment as extracted by the micromark finder
-  error: "...",           // the Peggy parse-error message
-  position: { ... }       // standard mdast position (added automatically)
+  source: "<cite @k, p. 42,>",  // the raw span as the finder extracted it
+  error: "...",                 // the Peggy parse-error message
+  position: { ... }             // standard mdast position (added automatically)
 }
 ```
 
-Multi-line sigil tags themselves parse cleanly: a sigil opener with a matching closer is handled across line endings in both flow and text positions (`<# heading\n   spans lines #>`, `<$$\n...\n$$>`, etc.). The error token arises only when no closer is found at all — the sigil-side of the EOF-consumption behavior the long-form error below also exhibits. Localizing the error footprint so it covers only the unterminated opener (rather than swallowing everything from the opener to EOF) is a tracked gap against the core always-renders guarantee, tracked in GitHub Issues as the blank-line-termination / EOF-consumption item.
+**Unclosed short-form error node.** When the finder recognizes a short-form opener — a named tag's `|`, a sigil (`<#`, `<$`, `` <` `` etc.), the footnote sigil `<^` — and reaches the end of its input without the closer, it commits the span from the opener to that end as a token (rather than falling through to remark's tokenizer, which can produce runaway fenced-code-block parsing for backtick sigils). It marks the token as unclosed, so `from-markdown.js` makes the error without running the grammar, which could only fail on it:
+
+```
+{
+  type: "enscribeTagError",
+  source: "<b | …",       // the whole span, opener and content: an error writes back as typed
+  form: "short",
+  content: " …",          // what followed the opener: the always-render recovery reads it as flow
+  contentStart: { line, column, offset },  // where `content` begins in the document
+  error: "tag has no closing `>`",         // a sigil names its own closer: "sigil has no closing `$$>`"
+  position: { ... }
+}
+```
+
+Multi-line sigil tags themselves parse cleanly: a sigil opener with a matching closer is handled across line endings in both flow and text positions (`<# heading\n   spans lines #>`, `<$$\n...\n$$>`, etc.). The error arises only when no closer is found at all. The recovery (`plugins/recover-unclosed-tags.js`) then splits it into the flagged opener — its marker shows the opener alone — and the content read again as document flow after it, so the error covers only the unterminated opener (#562).
 
 **Long-form error node.** When the micromark finder recognizes a long-form opener but reaches end-of-document without finding the matching `</tagname>` closer, the long-form node has already had its opener parsed (so its `enscribeTag` fields are populated) before the missing closer is detected. The node's `type` is flipped from `enscribeTag` to `enscribeTagError` and an `error` field is added, but the rest of the node's fields are retained:
 
@@ -517,11 +541,12 @@ Multi-line sigil tags themselves parse cleanly: a sigil opener with a matching c
   isOpaqueContent: true,   // or false, per the tag's content handler
   contentHandler: "csv",   // the resolved handler for the opener's tag name
   error: "long-form tag has no closing tag",
+  contentStart: { line, column, offset },  // where `content` begins in the document (#562)
   position: { ... }
 }
 ```
 
-There is no `source` field on the long-form error node — the long-form path does not go through the catch block that sets it. Downstream consumers of either error type should branch on the presence of `form`/`tagname` (long-form) versus `source` (sigil-opener) when they need to read shape-specific fields.
+There is no `source` field on the long-form error node — the long-form path does not go through the catch block that sets it. Downstream consumers should branch on `form` (`"long"` or `"short"`, an unclosed tag) and on `tagname` versus `source` when they need to read shape-specific fields.
 
 ## Worked examples
 

@@ -908,10 +908,11 @@ export function run() {
   // ── Document 24: unclosed tag at EOF (Option A, part 2) ───────────────────
   // Pins the EOF-only-terminator half of Option A. The aside opens with `|`
   // and never closes; under EOF-only termination, the tokenizer consumes to
-  // EOF and from-markdown.js stamps enscribeTagError. The Phase 2 slice 1
-  // tagErrorHandler renders it as a visible <tag-error>??tag:
-  // …??</tag-error> marker at the open position. The document still renders
-  // (always-renders guarantee).
+  // EOF and from-markdown.js stamps enscribeTagError. The tagErrorHandler
+  // renders it as a visible <tag-error>??tag: …??</tag-error> marker at the
+  // open position, showing the opener alone, and the always-render recovery
+  // reads what the tag took again as document flow, so it renders after the
+  // marker (#562).
   {
     const src = readFileSync(join(FIXTURES_DIR, 'document-24-unclosed-tag-at-eof.emd'), 'utf8');
     const { html, hast } = runPipeline(src);
@@ -927,9 +928,12 @@ export function run() {
       'doc24: tag-error span class present at the unclosed-tag position');
     assert.ok(html.includes('??tag:'),
       'doc24: house-style ??tag: …?? marker present in rendered output');
+    const outside = html.replace(/<tag-error>[\s\S]*?<\/tag-error>/g, '');
+    assert.ok(outside.includes('This aside opens with a pipe') && outside.includes('Author-intended body text'),
+      'doc24: what the unclosed tag took renders after the marker (#562)');
 
     snapshotHast('document-24', hast);
-    console.log('PASS: integration doc24 (unclosed tag at EOF — Option A EOF-only terminator)');
+    console.log('PASS: integration doc24 (unclosed tag at EOF — flagged at its opener, the rest renders)');
   }
 
   // ── Document 27: <author> structured-interface reconciliation ──────────────

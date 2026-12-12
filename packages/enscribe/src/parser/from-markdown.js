@@ -176,6 +176,25 @@ function exitEnscribeTag(token) {
   // shortcut (handled above by the source[0] === '^' branch) is unaffected.
   const parseSource = source.startsWith('<^') ? '<note |' + source.slice(2) : source;
 
+  // A tag the finder ran to the end of its input without its closer (#562). The grammar could
+  // only fail on it, after reading all of it, so the error is made here. It keeps the whole span as
+  // `source` (an error writes back as typed) and, as `content`, what followed the opener, with the
+  // point where that began: the always-render recovery reads it again as document flow
+  // (plugins/recover-unclosed-tags.js).
+  if (token._enscribeUnclosed && token._enscribeContentStart) {
+    const at = token._enscribeContentStart
+    const opener = raw.slice(0, at.offset - token.start.offset)
+    const sigil = /^<([#$`]+)/.exec(opener)
+    node.type = 'enscribeTagError'
+    node.source = raw
+    node.form = 'short'
+    node.content = raw.slice(opener.length)
+    node.contentStart = { line: at.line, column: at.column, offset: at.offset }
+    node.error = sigil ? `sigil has no closing \`${sigil[1]}>\`` : 'tag has no closing `>`'
+    this.exit(token)
+    return
+  }
+
   try {
     let parsed = peggyParse(parseSource)
     // An escape in tag content is read once (#482, Q4). The grammar keeps `\X` for the prose parse
@@ -322,6 +341,8 @@ function enterEnscribeLongFormTag(token) {
 function exitEnscribeLongFormOpen(token) {
   const node = this.stack[this.stack.length - 1]
   node._inOpener = false
+  // Where the content begins: kept on the node if the tag turns out to be unclosed (#562).
+  node._contentStart = { line: token.end.line, column: token.end.column, offset: token.end.offset }
   const rawOpen = this.sliceSerialize(token)
   const openSource = tableCellSource(this, rawOpen)
   try {
@@ -411,6 +432,8 @@ function exitEnscribeLongFormTag(token) {
     // EOF reached before `</tagname>` — the finder emitted no close token.
     node.type = 'enscribeTagError'
     node.error = 'long-form tag has no closing tag'
+    // The point where `content` begins, for the recovery's positions (#562).
+    node.contentStart = node._contentStart
   } else if (node.contentHandler === 'code-block' && typeof node.content === 'string') {
     // A `<code-block>…</code-block>` and its `` ``` `` fence equivalent are the SAME construct and must
     // render byte-identically. The multi-line long-form captures the opener's own trailing newline as a
@@ -423,5 +446,6 @@ function exitEnscribeLongFormTag(token) {
   }
   delete node._hasClose
   delete node._inOpener
+  delete node._contentStart
   this.exit(token)
 }

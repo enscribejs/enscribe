@@ -494,6 +494,8 @@ For tags with opaque content, `content` is the raw string. For tags with parsed 
 
 `isOpaqueContent` is set at parse time by `from-markdown.js`. Prose-bearing nodes (`contentHandler: "default"`) get `false`; their `content` starts as a string and becomes `Node[]` after the recursive-content plugin runs. DSL-handler nodes remain `isOpaqueContent: true` permanently.
 
+`paragraphUnwrapped: true` is added by the recursive-content plugin, and only there, to a prose-bearing tag whose content was one paragraph of running text, which it unwrapped to that paragraph's inline children (`recursive-content-spec.md`, "Single-paragraph unwrap"). It records what happened to the content, not what the tag is: it is set on any tag alike, in either form, and is absent (never `false`) when nothing was unwrapped — a flow tag that keeps its one `<p>`, content of several blocks, a block alone, or no content. It is not part of the grammar's `makeNode` shape, so it is the one field not present on every node, and the serializer does not write it: `lift` and `lower` give the same source with or without it. Its one reader is the title rule of a glossary's long form, where it is what "a phrase alone" means (`interpreter.md` §3.4).
+
 **Error nodes.** Three error-node shapes are produced, depending on what failed.
 
 **Grammar error node.** When the finder found a construct's closer but the Peggy grammar rejects its interior, the node is an `enscribeTagError` with no `enscribeTag` fields populated, so the shape is sparse:

@@ -300,9 +300,10 @@ Text.
 *(Rendered preview omitted — a book (`<meta type=book>` / `<chapter>`) is a whole-document structure, which a sealed preview box cannot host.)*
 
 *In a book a glossary is a book part, placed in the back matter, and it
-still holds its entries: a long form holding them encloses them, as in an article.
-A &lt;title&gt; among them is its title; `&lt;glossary | Glossary of Terms&gt;`
-followed by its entries titles it too. With neither it has no title.*
+still holds its entries: what its long form encloses is its body, as in
+an article, except a phrase alone, which is its title. A &lt;title&gt; among
+the entries is its title too, and so is `&lt;glossary | Glossary of Terms&gt;`
+followed by its entries. With none of these it has no title.*
 
 <section #sh-glossary-entry | `<glossary-entry>`>
 

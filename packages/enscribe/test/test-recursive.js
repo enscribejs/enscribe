@@ -14,6 +14,8 @@ import { unified } from 'unified'
 import remarkParse from 'remark-parse'
 import remarkEnscribe from '../src/parser/index.js'
 import remarkRecursiveContent from '../src/parser/recursive-content.js'
+import { visit } from 'unist-util-visit'
+import { FLOW_TAGNAMES } from '../src/interpreter/lib/content-model.js'
 
 // ─── Pipeline setup ─────────────────────────────────────────────────────────
 //
@@ -483,5 +485,38 @@ function parseInlineShortcut(src, tagname) {
   console.log('PASS RC-23: a paragraph break abutting a resolved node stays a break, not a seam space (#330 sweep)')
 }
 
+// ─── Test RC-24: a paragraph the parser unwrapped is recorded (#506, ruling 19-8) ──
+//
+// When a tag's content is one paragraph of running text and the content-model decision
+// unwraps it to its inline children, the tag carries `paragraphUnwrapped: true`. It says
+// what happened to the content, not what the tag is: it is set on every tag the same way,
+// on both content paths (all-string and mixed-array), and on nothing else — a flow tag that
+// keeps its one <p>, and content of several blocks, leave it absent. The title rule of a
+// glossary's long form reads it (interpreter.md §3.4).
+{
+  const flowProcessor = unified()
+    .use(remarkParse)
+    .use(remarkEnscribe)
+    .use(remarkRecursiveContent, { processor: innerProcessor, flowTagnames: FLOW_TAGNAMES })
+  const tagOf = (src, tagname, proc = processor) => {
+    let found = null
+    visit(proc.runSync(proc.parse(src)), 'enscribeTag', (n) => { if (!found && n.tagname === tagname) found = n })
+    if (!found) throw new Error(`No <${tagname}> in: ${JSON.stringify(src)}`)
+    return found
+  }
+
+  assert.equal(tagOf('<em | one phrase>', 'em').paragraphUnwrapped, true, 'RC-24a: a phrasing tag\'s one paragraph is unwrapped, and recorded')
+  assert.equal(tagOf('<em | x^{2} more>', 'em').paragraphUnwrapped, true, 'RC-24b: the mixed-array path records it the same way')
+  assert.equal(tagOf('<glossary>Glossary</glossary>', 'glossary').paragraphUnwrapped, true, 'RC-24c: a long form holding a phrase alone')
+  assert.equal(tagOf('<glossary>*Terms*</glossary>', 'glossary').paragraphUnwrapped, true, 'RC-24d: a formatted phrase is one paragraph of running text')
+  assert.equal('paragraphUnwrapped' in tagOf('<aside | one paragraph>', 'aside', flowProcessor), false, 'RC-24e: a flow tag keeps its one <p>: nothing unwrapped, nothing recorded')
+  assert.equal('paragraphUnwrapped' in tagOf('<aside | a\n\nb>', 'aside'), false, 'RC-24f: two paragraphs are not unwrapped')
+  assert.equal('paragraphUnwrapped' in tagOf('<glossary>\n<dl>\n<dt | Gamma>\n<dd | The third letter.>\n</dl>\n</glossary>', 'glossary'), false, 'RC-24g: a long form holding a block')
+  assert.equal('paragraphUnwrapped' in tagOf('<glossary>\nSome words.\n\nMore words.\n</glossary>', 'glossary'), false, 'RC-24h: a long form holding two paragraphs')
+  assert.equal('paragraphUnwrapped' in tagOf('<glossary>\n<!-- a comment -->\n</glossary>', 'glossary'), false, 'RC-24i: a long form holding a comment alone')
+
+  console.log('PASS RC-24: a paragraph the parser unwrapped is recorded on its tag (paragraphUnwrapped), on both content paths, and nowhere else')
+}
+
 console.log('\nAll recursive-content tests passed.')
-console.log('\n23/23 recursive-content tests passed.')
+console.log('\n24/24 recursive-content tests passed.')

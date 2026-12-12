@@ -88,7 +88,8 @@ for (const title of TITLE_TAGNAME_MAP.values()) {
 // sections are LaTeX heading commands, whose text follows them; a glossary is an environment. The
 // fact is the vocabulary's: a book-part type that is also an element of its own, with its own
 // content model (`glossary` holds a sequence of <glossary-entry>). Derived, so a new such type joins
-// by its vocabulary page alone. Its pipe content is still its title, as for every book part.
+// by its vocabulary page alone. Its pipe content is still its title, as for every book part, and so is
+// a phrase alone in its long form (ownContentIsTitle).
 export const BODY_ENCLOSING_BOOK_PARTS = new Set(
   (VOCABULARY['book-part']?.enscribe_attributes?.kwargs?.type?.values ?? [])
     .filter((type) => VOCABULARY[type]?.content?.shape),
@@ -104,33 +105,27 @@ for (const type of BODY_ENCLOSING_BOOK_PARTS) {
   }
 }
 
-// Each body-enclosing type's declared children — the elements its own vocabulary entry says it
-// holds (`glossary` → `glossary-entry`): read off the same content model, so no name is written here.
-const DECLARED_CHILDREN = new Map(
-  [...BODY_ENCLOSING_BOOK_PARTS].map((type) => [type, new Set(VOCABULARY[type].content.shape.map((s) => s.element))]),
-);
-
 /**
  * Whether a structural tag's own content is its TITLE (the title rule). True for every section and
- * book part, except a book part written in the LONG form of a body-enclosing type whose own content
- * holds at least one child that type declares — `<glossary>` with a `<glossary-entry>` inside — which
- * encloses them as its body. A long form holding none of them (`<glossary>Glossary</glossary>`, only a
- * phrase) is its title by the ordinary rule, as on main (Ariel's ruling, 2026-12-11). Reads the
- * parser's recorded form and the node's own content, so call it before any body is absorbed.
+ * book part, except a book part written in the LONG form of a body-enclosing type (a glossary): there a
+ * phrase alone between the tags is its title (`<glossary>Glossary</glossary>`), and anything else —
+ * entries, a definition list, paragraphs, a figure — is its body (Ariel's ruling 19-8). "A phrase" is
+ * the parser's own record: the content was one paragraph of running text, which recursive content
+ * unwrapped (`paragraphUnwrapped`; recursive-content-spec.md), so no element is named here. Reads the
+ * parser's recorded form and that record, so call it before any body is absorbed.
  */
 export function ownContentIsTitle(node) {
   if (node?.tagname !== 'book-part' || node.form !== 'long') return true;
-  const declared = DECLARED_CHILDREN.get(node.kwargs?.type);
-  if (!declared) return true;
-  const own = Array.isArray(node.content) ? node.content : [];
-  return !own.some((child) => isEnscribeTag(child) && declared.has(child.tagname));
+  if (!BODY_ENCLOSING_BOOK_PARTS.has(node.kwargs?.type)) return true;
+  return node.paragraphUnwrapped === true;
 }
 
 /**
  * Whether a structural tag always has a title element — an empty one when no title is written,
  * which is where its number appears. True for every section and book part except one of a
  * body-enclosing type (a glossary), in every form: a glossary is titled only when a title is
- * written for it (its pipe content, or a `<title>` among its entries), as JATS's `<glossary>` has
+ * written for it (its pipe content, a phrase alone in its long form, or a `<title>` written for
+ * it), as JATS's `<glossary>` has
  * `title?` and an article is titled only from its `<meta>`; it is never numbered.
  */
 export function alwaysHasTitleElement(node) {

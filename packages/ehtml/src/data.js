@@ -3568,7 +3568,7 @@ const _glossary = Object.freeze({
       {
         "source": "<meta type=book title=\"A Book\" />\n\n<chapter | Origins>\n\nText.\n\n<glossary #gl:terms>\n<title | Glossary of Terms>\n<glossary-entry #term:alpha>\n<dt | Alpha>\n<dd | The first letter.>\n</glossary-entry>\n</glossary>\n",
         "ehtml": "<book>\n  <book-front>\n    <meta data-document-type=\"book\">\n      <book-title><h1>A Book</h1></book-title>\n    </meta>\n  </book-front>\n  <book-body>\n    <book-part book-part-type=\"chapter\">\n      <meta>\n        <book-part-title><h2>Origins</h2></book-part-title>\n      </meta>\n      <p>Text.</p>\n    </book-part>\n  </book-body>\n  <book-back>\n    <book-part id=\"gl:terms\" book-part-type=\"glossary\">\n      <meta>\n        <book-part-title><h2>Glossary of Terms</h2></book-part-title>\n      </meta>\n      <glossary-entry id=\"term:alpha\">\n        <dt>Alpha</dt>\n        <dd><p>The first letter.</p></dd>\n      </glossary-entry>\n    </book-part>\n  </book-back>\n</book>\n",
-        "notes": "In a book a glossary is a book part, placed in the back matter, and it\nstill holds its entries: a long form holding them encloses them, as in an article.\nA <title> among them is its title; `<glossary | Glossary of Terms>`\nfollowed by its entries titles it too. With neither it has no title.\n",
+        "notes": "In a book a glossary is a book part, placed in the back matter, and it\nstill holds its entries: what its long form encloses is its body, as in\nan article, except a phrase alone, which is its title. A <title> among\nthe entries is its title too, and so is `<glossary | Glossary of Terms>`\nfollowed by its entries. With none of these it has no title.\n",
       },
     ],
     "interpreter_strategy": "schema",

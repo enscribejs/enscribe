@@ -124,10 +124,11 @@ export function run_tests() {
     // ── A glossary holds its entries: its long form is unchanged from main ──
     // Ariel's ruling D1 (2026-12-11): "A glossary in a book should work the same way it does in LaTeX or
     // quarto or JATS" — it HOLDS its entries. `<glossary>…</glossary>` encloses its body, in a book as in an
-    // article (section-kinds.js BODY_ENCLOSING_BOOK_PARTS / ownContentIsTitle); `<glossary | Title>` keeps
-    // its title. The stored "before" is main at cf97ef3a (fixtures/untitled-book-part/glossary-main-surfaces.json):
-    // every surface must give main's bytes — except the separate pages of `book-long`, where main named the
-    // glossary's page and rail entry from its whole text (the #506 defect); there the #506 rule is pinned.
+    // article (section-kinds.js BODY_ENCLOSING_BOOK_PARTS / ownContentIsTitle): a phrase alone between the
+    // tags is its title, anything else is its body (ruling 19-8); `<glossary | Title>` keeps its title. The
+    // stored "before" is main at be41ee5f (fixtures/untitled-book-part/glossary-main-surfaces.json): every
+    // surface must give main's bytes — except the separate pages of an untitled glossary, where main named
+    // the glossary's page and rail entry from its whole text (the #506 defect); there the #506 rule is pinned.
     block('A glossary holds its entries: unchanged from main', () => {
       const BOOK = "<meta type=book title=\"Glossed Book\">\n</meta>\n\n<config number-sections />\n\n<chapter #ch:one | One>\n\nText about <ref @term:alpha> and <ref @gl:terms>.\n\n";
       const ENTRIES = "<glossary-entry #term:alpha>\n<dt | Alpha>\n<dd | The first letter.>\n</glossary-entry>\n<glossary-entry #term:beta>\n<dt | Beta>\n<dd | The second letter.>\n</glossary-entry>\n";
@@ -149,10 +150,20 @@ export function run_tests() {
         'book-phrase': BOOK + '<glossary #gl:terms>Glossary</glossary>\n\n' + ENTRIES,
         'book-canonical-phrase': BOOK + '<book-part #gl:terms type=glossary>Glossary</book-part>\n\n' + ENTRIES,
         'chapterfile-phrase': '<meta type=book-part title="A Chapter File" />\n\n<config number-sections />\n\nText about <ref @term:alpha>.\n\n<glossary #gl:terms>Glossary</glossary>\n\n' + ENTRIES,
+        // A long form that holds anything but a phrase — blocks, and none of them an entry — is the glossary's
+        // body, as on main (Ariel's ruling 19-8, the third review's finding 3): a definition list, a figure,
+        // two paragraphs, a code block, a note list, a comment alone.
+        'book-holds-dl': BOOK + '<glossary #gl:terms>\n<dl>\n<dt | Gamma>\n<dd | The third letter.>\n</dl>\n</glossary>\n\n' + ENTRIES,
+        'book-holds-figure': BOOK + '<glossary #gl:terms>\n<fig #fig:g src=x.png | A figure.>\n</glossary>\n\n' + ENTRIES,
+        'book-holds-paragraphs': BOOK + '<glossary #gl:terms>\nSome opening words.\n\nA second paragraph.\n</glossary>\n\n' + ENTRIES,
+        'book-holds-code': BOOK + '<glossary #gl:terms>\n\n```\nterm = definition\n```\n\n</glossary>\n\n' + ENTRIES,
+        'book-holds-note-list': BOOK + '<glossary #gl:terms>\n<note-list />\n</glossary>\n\n' + ENTRIES,
+        'book-holds-comment': BOOK + '<glossary #gl:terms>\n<!-- the entries follow -->\n</glossary>\n\n' + ENTRIES,
       };
       // main named an untitled glossary's separate page and rail entry from its whole text (#506);
       // these are pinned to the #506 rule instead (its id, and "Untitled").
-      const UNTITLED_IN_BOOK = new Set(['book-long', 'book-slash', 'book-emptypipe', 'book-emptylong']);
+      const UNTITLED_IN_BOOK = new Set(['book-long', 'book-slash', 'book-emptypipe', 'book-emptylong',
+        'book-holds-dl', 'book-holds-figure', 'book-holds-paragraphs', 'book-holds-code', 'book-holds-note-list', 'book-holds-comment']);
       const golden = JSON.parse(readFileSync(GLOSSARY_GOLDEN, 'utf8'));
       for (const [name, src] of Object.entries(INPUTS)) {
         const got = surfacesOf(name, src);
@@ -170,7 +181,71 @@ export function run_tests() {
         const lifted = write(`${name}.lifted.emd`, got.lift);
         assert.equal(stripAssets(invoke(['render', lifted, '--fragment', '--no-embed']).out), got.document, `${name}: the lifted source renders the same document`);
       }
-      console.log('PASS: #506 — a glossary holds its entries and has a title only when one is written: long (entries or a phrase), pipe, slash and empty forms, a title inside, canonical, article and single-file chapter — unchanged from main; lift keeps the meaning');
+      console.log('PASS: #506 — a glossary holds its entries and has a title only when one is written: long (entries, a phrase, or blocks), pipe, slash and empty forms, a title inside, canonical, article and single-file chapter — unchanged from main; lift keeps the meaning');
+    });
+
+    // ── A phrase alone between a glossary's tags is its whole title; lift keeps it, #483 aside ──
+    // Ariel's rulings 19-8 and 19-9: a phrase alone (one paragraph of running text, formatting included) is the
+    // glossary's whole title, as for a chapter (Q1(a)). Not pinned to main, which took the leading plain text
+    // only. Its lifted source renders the same document — except a phrase that is ONE formatting construct
+    // alone: lift writes it as a lone tag on a line of its own, which is not read as a paragraph until #483 is
+    // built (RUL-11), so the lifted glossary has it as its body. Those three are pinned below (PIN #483).
+    block('A phrase alone between a glossary\'s tags is its whole title; lift keeps it, #483 aside', () => {
+      const BOOK = "<meta type=book title=\"Glossed Book\">\n</meta>\n\n<config number-sections />\n\n<chapter #ch:one | One>\n\nText about <ref @term:alpha> and <ref @gl:terms>.\n\n";
+      const ENTRIES = "<glossary-entry #term:alpha>\n<dt | Alpha>\n<dd | The first letter.>\n</glossary-entry>\n<glossary-entry #term:beta>\n<dt | Beta>\n<dd | The second letter.>\n</glossary-entry>\n";
+      const OPEN = '<book-part id="gl:terms" book-part-type="glossary">';
+      const TITLE_OPEN = `${OPEN}<meta><book-part-title><h2>`;
+      const TITLE_CLOSE = '</h2></book-part-title></meta>';
+      // The glossary from its opening tag up to its first entry: its title, and anything left before its entries.
+      const glossaryOf = (html) => { const s = squash(html); const i = s.indexOf(OPEN); return i < 0 ? '' : s.slice(i, s.indexOf('<glossary-entry', i)); };
+      const documentAndLifted = (name, phrase) => {
+        const p = write(`${name}.emd`, BOOK + `<glossary #gl:terms>${phrase}</glossary>\n\n` + ENTRIES);
+        const document = stripAssets(render(p).out);
+        const lifted = stripAssets(render(write(`${name}.lifted.emd`, invoke(['lift', p]).out)).out);
+        return { document, lifted };
+      };
+
+      // The title is the whole phrase, and the lifted source renders the same document.
+      const KEPT = [
+        ['phrase-plain', 'Glossary', 'Glossary'],
+        ['phrase-formatted-start', '*Terms* of use', '<i>Terms</i> of use'],
+        ['phrase-formatted-end', 'Terms of *use*', 'Terms of <i>use</i>'],
+        ['phrase-math', 'Terms of $x$', 'Terms of <inline-math>'],   // the rest is KaTeX's markup
+      ];
+      for (const [name, phrase, titleStart] of KEPT) {
+        const { document, lifted } = documentAndLifted(name, phrase);
+        const g = glossaryOf(document);
+        assert.ok(g.startsWith(TITLE_OPEN + titleStart) && g.endsWith(TITLE_CLOSE), `${name}: ${JSON.stringify(phrase)} is the whole title, and nothing of it is left in the body — got ${g}`);
+        assert.equal(lifted, document, `${name}: the lifted source renders the same document`);
+      }
+      // A formatting TAG alone between the tags is not a paragraph today (#483), so it is the glossary's body;
+      // with #483 it becomes its title, with no change here. Either way its lifted source renders the same document.
+      {
+        const { document, lifted } = documentAndLifted('phrase-em-tag', '<em | Terms>');
+        assert.equal(lifted, document, 'phrase-em-tag: the lifted source renders the same document');
+      }
+
+      // PIN #483 — a phrase that is one formatting construct alone. The title is the whole phrase; the lifted
+      // source writes it as a lone tag on a line of its own, which reads back as the glossary's BODY today.
+      // Each lifted pin is meant to FAIL the day that line reads as a paragraph (#483 built).
+      const PINNED = [
+        ['phrase-italic', '*Terms*', '<i>Terms</i>'],
+        ['phrase-bold', '**Terms**', '<b>Terms</b>'],
+        // Inline code is not one of the formatting tags RUL-11 names. Whether inline code alone on a line is a
+        // paragraph is a question the `lone-formatting-tag` session (23) is putting to Ariel. If the answer is
+        // no, this pin does not flip with the other two: the input needs its own answer, and goes back to Ariel.
+        ['phrase-code', '`code`', '<code>code</code>'],
+      ];
+      for (const [name, phrase, inner] of PINNED) {
+        const { document, lifted } = documentAndLifted(name, phrase);
+        assert.equal(glossaryOf(document), TITLE_OPEN + inner + TITLE_CLOSE, `${name}: ${JSON.stringify(phrase)} is the whole title`);
+        assert.equal(glossaryOf(lifted), OPEN + inner,
+          `${name}: PIN #483 — the lifted source no longer renders ${JSON.stringify(phrase)} as the glossary's body. ` +
+          'If #483 has landed (a formatting tag alone on a line is a paragraph), change this pin to ' +
+          '"the lifted source renders the same document" (assert.equal(lifted, document)), and delete the #483 ' +
+          'sentence in notes/specs/interpreter.md §3.4' + (name === 'phrase-code' ? '. For inline code, see the comment above this pin first.' : '.'));
+      }
+      console.log(`PASS: #506 — a phrase alone between a glossary's tags is its whole title (${KEPT.length + PINNED.length} phrases); its lifted source renders the same document, except a lone formatting construct (${PINNED.length}, pinned for #483)`);
     });
 
     // ── A title, subtitle, author or <meta> written in a long form is gathered, as on main (the third review's 1, 2) ──

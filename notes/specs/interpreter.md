@@ -585,7 +585,7 @@ every book part a `<meta>` (the one written for it, or a synthesized
 one) holding its `<book-part-title>` — except a glossary, which has a
 title only when one is written for it (its `<meta>` is still made for an
 `<author>` or a `<subtitle>` written for it), and whose long form
-encloses its body when it holds its entries (§3.4). The title is the one made from
+encloses its body unless it holds a phrase alone (§3.4). The title is the one made from
 the tag's own content. When the tag has no own content, a title tag
 written for the part — `<title>` or `<book-part-title>`, in its
 `<meta>`, inside its long form, or anywhere at the top level of its
@@ -724,28 +724,36 @@ rule above.
 **Which tags' own content is a title, and when a glossary's is a body.**
 The own content of the three section depths and of every book part is its
 title — these tags are delimiters, LaTeX's heading commands — with one
-exception, stated for an author: **write a glossary's entries between
-`<glossary>` and `</glossary>` and they are its body; a phrase alone
-between them (`<glossary>Glossary</glossary>`) is its title, as for a
-chapter.** So a glossary's long form encloses its body when it holds at
-least one child the glossary element declares (`<glossary-entry>`), in a
-book as in an article; holding none, it is a title by the ordinary rule.
+exception, stated for an author: **between `<glossary>` and `</glossary>`,
+a phrase alone is the glossary's title (`<glossary>Glossary</glossary>`, as
+for a chapter); anything else written there — its entries, a definition
+list, paragraphs, a figure — is its body** (Ariel's ruling 19-8). A phrase
+is one paragraph of running text, formatting included:
+`<glossary>*Terms*</glossary>` is titled *Terms*, as a chapter would be.
+Until #483 is built, a title that is one formatting construct alone
+(`*Terms*`, `**Terms**`, `` `code` ``) does not survive `lift`: the lifted
+source writes it as a lone tag on a line of its own, which reads back as
+the glossary's body (pinned in `packages/cli/test/untitled-book-part.test.js`;
+this sentence goes when those pins flip).
 A long form that holds a phrase and entries together is a body: the
 phrase is a loose paragraph before the entries and the glossary has no
 title; nothing marks this yet (#571, a tag given something it may not
 hold). A glossary is an environment, not a heading: it works as in LaTeX
 (the `theglossary` environment holds the entries), Quarto (one definition
-list) and JATS (`<glossary>` contains its `title?` and its entries) —
-Ariel's rulings of 2026-12-11. The fact is the vocabulary's: a book-part
-type that is also an element of its own with a content model of child
-elements (`glossary.md`: a sequence of `<glossary-entry>`), derived in
-`lib/section-kinds.js` (`BODY_ENCLOSING_BOOK_PARTS`, and each one's
-declared children, read through `ownContentIsTitle`, which also reads the
-parser's recorded form; no tag name is tested). A
+list) and JATS (`<glossary>` contains its `title?` and its entries, or a
+`<def-list>`) — Ariel's rulings of 2026-12-11. Which book parts enclose a
+body is the vocabulary's fact: a book-part type that is also an element of
+its own with a content model of child elements (`glossary.md`: a sequence
+of `<glossary-entry>`), derived in `lib/section-kinds.js`
+(`BODY_ENCLOSING_BOOK_PARTS`). Whether the own content is a phrase is the
+parser's: recursive content records that it unwrapped one paragraph of
+running text (`paragraphUnwrapped`, `recursive-content-spec.md`).
+`ownContentIsTitle` reads the two, with the parser's recorded form; no tag
+name is tested. A
 glossary, in every form (`<glossary />` and `<glossary | >` included),
 has a title element only when a title is written for it — its pipe
 content (`<glossary | Glossary of Terms>`, followed by its entries), a
-phrase alone in its long form, or a `<title>` among its entries — as JATS's `<glossary>` has an optional
+phrase alone in its long form, or a `<title>` written for it — as JATS's `<glossary>` has an optional
 title and an article has a title only from its `<meta>`
 (`alwaysHasTitleElement`); with neither, it has no title element (a
 glossary is never numbered, so no number needs a home), and lists name

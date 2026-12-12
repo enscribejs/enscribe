@@ -132,8 +132,8 @@ export function bookPartType(node) {
  * part's own content — what follows the pipe, or what the long form encloses — becomes its title
  * element, whatever it holds (formatting, a no-break space). A part with no own content is left
  * with none: restructureBookPart then takes a title tag written for it, or makes an empty one.
- * The one exception is the vocabulary's (ownContentIsTitle): the long form of a body-enclosing
- * type — `<glossary>…</glossary>` — encloses its body (its entries), which stays as it is.
+ * The one exception (ownContentIsTitle): the long form of a body-enclosing type —
+ * `<glossary>…</glossary>` — encloses its body, which stays as it is, unless it holds a phrase alone.
  */
 function takeOwnTitle(bookPart) {
   const own = Array.isArray(bookPart.content) ? bookPart.content : [];

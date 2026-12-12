@@ -102,7 +102,12 @@ export function run() {
     const longGlossary = { ...makeTag('book-part', [entry], { kwargs: { type: 'glossary' } }), form: 'long' };
     assert.equal(ownContentIsTitle(longGlossary), false, 'the long form of a glossary encloses its body');
     assert.equal(ownContentIsTitle({ ...longGlossary, form: 'short' }), true, 'its pipe content is its title');
-    assert.equal(ownContentIsTitle({ ...longGlossary, content: [text('Glossary')] }), true, 'a long form holding only a phrase (none of the children it declares) is its title, as on main');
+    // Ariel's ruling 19-8: a phrase alone between the tags is the title — the parser records it as one paragraph
+    // of running text it unwrapped (`paragraphUnwrapped`); anything else is the body, entries or not.
+    assert.equal(ownContentIsTitle({ ...longGlossary, content: [text('Glossary')], paragraphUnwrapped: true }), true, 'a long form holding only a phrase is its title, as on main');
+    const dl = makeTag('dl', [makeTag('dt', [text('Gamma')])]);
+    assert.equal(ownContentIsTitle({ ...longGlossary, content: [dl] }), false, 'a long form holding a definition list (no entry) is its body, as on main');
+    assert.equal(ownContentIsTitle({ ...longGlossary, content: [para('One.'), para('Two.')] }), false, 'a long form holding two paragraphs is its body, as on main');
     assert.equal(ownContentIsTitle({ ...longGlossary, kwargs: { type: 'chapter' } }), true, 'a chapter\'s long form is its title');
     const [out] = assembleBookPartContents([longGlossary], null);
     restructureBookPart(out);

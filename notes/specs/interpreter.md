@@ -500,8 +500,8 @@ is emitted; the pipe-supplied title is discarded.
 | Bucket | Which nodes | Wrapping element |
 |--------|-------------|-----------------|
 | front | `<meta>` | `<article-front>` |
-| back | `<config>`, `<bibliography>`, `<note-list>` | `<article-back>` |
-| root siblings | `<data>` | (no wrapping; stay at root) |
+| back | `<bibliography>`, `<note-list>` | `<article-back>` |
+| root siblings | `<data>`, `<config>` | (no wrapping; stay at root) |
 | body | everything else | `<article-body>` |
 
 `<data>` nodes hold citation data (read by `buildCitationIndex`). They
@@ -509,6 +509,18 @@ are not document content; in an article they stay at root level, outside
 `<article>`. `buildCitationIndex` does not depend on that placement — it
 deep-collects `<data>` wherever it lands (a book nests it inside
 `<book-body>`) — but article-structuring keeps the article case flat.
+
+`<config>` is in no region (#578; DESIGN.md "Apparatus-tag positioning"): it
+holds options that never render, and `enscribeConfigDiscovery` has already
+read every one into the run's settings (`file.data`), which is where every
+later reader looks — nothing reads the node after this step. Both sorters
+(this one and `enscribeBookStructuring`, §3.3.5) take each root-level `<config>`
+out of the children first, wherever it was written, and set it at root after
+the document element; the compiler writes nothing for it (it is suppressed
+apparatus, `apparatus-allowlists.js`). So it is never back matter, and in a
+book it does not end the chapter it is written in. A `<config>` written
+inside another element (a misplaced apparatus tag) stays where it is and
+renders nothing there.
 
 Empty regions are suppressed. A document with no `<meta>` will have no
 `<article-front>`; a document with no back-matter tags will have no
@@ -579,7 +591,9 @@ part's type is not a setting: a mistyped one is a mistake in the content
 fall to `chapter`: #586.
 
 **Body absorption:** a book part's body is what follows its tag in the
-source, up to the next book part or back-matter tag — the authoring
+source, up to the next book part or back-matter tag (a root-level
+`<config>` is not one: it was taken out first, §3.3 "Region classification",
+#578) — the authoring
 pattern is `<chapter | Title>\nbody...\n<chapter | Next>`; the tag does
 not enclose the chapter. The first-pass `assembleBookPartContents`
 gathers those siblings into the part's content before partition. Before
@@ -635,6 +649,7 @@ root
         meta (with book-part-title)
         [body content]
       bibliography (if present)
+  config (each root-level one; renders nothing, #578)
 ```
 
 **Configurable knobs added in the same slice** (consumed by

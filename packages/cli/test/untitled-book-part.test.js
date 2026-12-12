@@ -20,6 +20,11 @@ import { run } from '../src/cli.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const FIXTURES = join(__dirname, 'fixtures');
+// The three stored files hold those surfaces with three approved changes applied. #578: a settings block
+// renders nothing, so its `<config></config>` line, and a back region it alone filled (on the page and
+// in BITS), are gone. #496: the JATS of a book part kept as its own file (the `chapterfile-*` inputs and
+// `glossary-file`), which main stored as the empty <article> it wrote, is the <book-part-wrapper> it
+// exports now. #496 GAP-J2: every JATS root declares xmlns:xlink. Every other byte is as stored.
 const TITLED_GOLDEN = join(FIXTURES, 'untitled-book-part', 'titled-surfaces.json');
 const GLOSSARY_GOLDEN = join(FIXTURES, 'untitled-book-part', 'glossary-main-surfaces.json');
 const WRITTEN_GOLDEN = join(FIXTURES, 'untitled-book-part', 'written-titles-main-surfaces.json');
@@ -533,20 +538,23 @@ export function run_tests() {
       console.log('PASS: #510 — an empty book part (last in file, before a peer, a part before a chapter, an article\'s appendix) renders, builds and exports');
     });
 
-    // ── #510: the four committed masters under export-jats ──
-    // export-jats does not assemble a master (render and build do), so their chapters come out with no
-    // content and an empty title — a separate defect, #576. This test pins only what this
-    // slice owns: the export does not stop, and every chapter is there with its title element.
-    block('#510: the four committed masters under export-jats', () => {
+    // ── #510 / #576: the four committed masters under export-jats ──
+    // export-jats assembles a master as render and build do (#576), so every chapter is exported with
+    // its title and the text of its file.
+    block('#510/#576: the four committed masters under export-jats', () => {
       for (const m of ['master-bib-book', 'master-asset-book', 'master-endnotes-book', 'master-asset-ext']) {
         const src = join(FIXTURES, m, 'master.emd');
         const chapters = (readFileSync(src, 'utf8').match(/<chapter src=/g) ?? []).length;
-        const j = invoke(['export-jats', src]);
+        const j = invoke(['export-jats', src, '--quiet']);
         assert.equal(j.code, 0, `${m}: export-jats exits 0 — stderr:\n${j.err}`);
-        const parts = squash(j.out).match(/<book-part book-part-type="chapter"><book-part-meta><title-group><title>/g) ?? [];
-        assert.equal(parts.length, chapters, `${m}: each of its ${chapters} chapters is exported with its title element`);
+        const parts = [...squash(j.out).matchAll(/<book-part book-part-type="chapter"[^>]*><book-part-meta><title-group>(?:<label>[^<]*<\/label>)?<title>(.*?)<\/title>.*?<body>(.*?)<\/body>/g)];
+        assert.equal(parts.length, chapters, `${m}: each of its ${chapters} chapters is exported`);
+        for (const [, title, body] of parts) {
+          assert.ok(title.replace(/<[^>]*>/g, '').trim() !== '', `${m}: a chapter's title holds words`);
+          assert.ok(/<p>[^<\s]/.test(body), `${m}: a chapter's body holds the text of its file (title "${title}")`);
+        }
       }
-      console.log('PASS: #510 — the four committed masters export (each chapter present, with its title element)');
+      console.log('PASS: #510/#576 — the four committed masters export each chapter with its title and its text');
     });
     assert.equal(failures.length, 0, `#506/#510: ${failures.length} block(s) failed:\n  ${failures.join('\n  ')}`);
   } finally {

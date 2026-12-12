@@ -781,19 +781,6 @@
               ]
             }
           ]
-        },
-        {
-          "type": "element",
-          "tagName": "article-back",
-          "properties": {},
-          "children": [
-            {
-              "type": "element",
-              "tagName": "config",
-              "properties": {},
-              "children": []
-            }
-          ]
         }
       ]
     }

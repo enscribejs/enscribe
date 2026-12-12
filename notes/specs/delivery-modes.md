@@ -142,6 +142,31 @@ debounced editor re-render) are deliberately not yet wired: a per-keystroke re-r
 re-print the stream on every edit, so their routing needs a dedup/refresh design — scoped out
 on #402.
 
+**The JATS export (#576, #496).** `export-jats` reads its document by the route `render` takes
+(`runArticleFile` in `packages/cli/src/render-document.js`: one parse, the master's children
+assembled, the document's strict mode applied, one run on one file), and that file goes to the seam.
+The XML is not a page, so channels 1 and 2 apply and channel 3 does not: an XML file carries no
+console recap. The exporter's own two events join the same file, worded by the command line:
+
+| Rule | When | Once |
+|------|------|------|
+| `jats-export:dangling-asset` | a lone XML file names an external file it does not carry (`--package` would copy it) | per run, naming every such file |
+| `jats-export:asset-not-copied` | `--package` could not copy an external file into `assets/` | per file |
+
+The file goes to the seam after the export (for `--package`, after the copies), before the command
+prints its result. The export reports what the run makes. A warning made only while a page is
+written (an unknown tag, a handler error, #412) is not made by the export, which writes no page
+(#615). `--quiet` silences channels 1 and 2, as for `render`, and a document's `<config quiet>`
+clears the export's two events too (below). This changes what a script
+reading the terminal sees: before, the two events were bare `enscribe export-jats: …` lines printed
+outside the seam (`--quiet` silenced them then too); now they print in the seam's format, with their
+rule, and are counted in the summary. A website has no JATS projection (`master-document.md`
+§Outputs): the export refuses it in one line, exits 1 and writes nothing, and the messages of the run
+that found it to be a website are not reported. A library named by a URL is not fetched by the
+export (`render` fetches it before its run); the export reports `library:load-failed` for it (#611).
+A table's `src`, a file or a URL, is read only by the page's table handler, after the run, so the
+export writes no data for it (#496).
+
 **Commands that write source (#489).** `lift`, `lower` and the importers' `--emd` output write
 Enscribe source, not a page, and they report through the same seam. The command makes one file
 for the run before the work; what the write has to report lands on that file as messages; the
@@ -184,9 +209,10 @@ serializer (the gate's, the list step's) is lost, because the lift path's assemb
 **Quiet semantics — two "quiet" notions, two scopes, both pre-existing:**
 - `<config quiet>` (per-document) clears `file.messages` **in-pipeline**
   (`enscribeQuietSuppression`), so all three channels are naturally silent for that document —
-  the document opts out entirely, artifact included. It does not reach `lift` or `lower`: it is
-  applied after config discovery, and the lift path runs neither. `--quiet` governs those two
-  commands.
+  the document opts out entirely, artifact included. It is applied at the tail of each phase that
+  makes messages: the transforms', the compiler's, and the JATS export's, which adds its own two
+  events after the run (#576). It does not reach `lift` or `lower`: it is applied after config
+  discovery, and the lift path runs neither. `--quiet` governs those two commands.
 - `--quiet` (per-invocation) silences the **terminal** channels (1 + 2) only. The artifact keeps
   its record (channel 3): #415's point is that the terminal can be ignored — the artifact
   travels with its provenance. For a command that writes source there is no channel 3, and

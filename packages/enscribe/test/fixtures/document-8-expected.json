@@ -637,12 +637,6 @@
           "children": [
             {
               "type": "element",
-              "tagName": "config",
-              "properties": {},
-              "children": []
-            },
-            {
-              "type": "element",
               "tagName": "bibliography",
               "properties": {},
               "children": [

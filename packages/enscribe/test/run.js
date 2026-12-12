@@ -119,6 +119,7 @@ import { run as runBrowserLiveSwap } from './browser-live-swap.test.js';
 import { run as runValidityHtml } from './validity-html.test.js';
 import { run as runSectionNumberPlacement } from './section-number-placement.test.js';
 import { run as runUntitledBookPart } from './untitled-book-part.test.js';
+import { run as runConfigNoRegion } from './config-no-region.test.js';
 
 const suites = [
   ['plugins/doc-type',             runDocType],
@@ -128,6 +129,7 @@ const suites = [
   ['routing-invariant',            runRoutingInvariant],
   ['plugins/section-nesting',      runSectionNesting],
   ['untitled-book-part',           runUntitledBookPart],
+  ['config-no-region',             runConfigNoRegion],
   ['plugins/heading-levels',       runHeadingLevels],
   ['plugins/content-model',        runContentModel],
   ['plugins/list-structuring',     runListStructuring],

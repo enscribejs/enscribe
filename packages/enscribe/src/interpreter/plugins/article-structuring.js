@@ -42,7 +42,7 @@ import {
 } from './book-structuring.js';
 // Tags that belong in <article-back> — the single source of truth shared with
 // book-structuring (which routes the same set into <book-back>).
-import { BACK_MATTER_TAGS } from '../lib/back-matter.js';
+import { BACK_MATTER_TAGS, takeOutConfiguration } from '../lib/back-matter.js';
 // Apparatus tags (the single source — F13). The suppressed subset is derived there.
 import { APPARATUS_TAGS } from '../lib/apparatus-allowlists.js';
 import { tagnamesInCategory } from '../lib/vocab-categories.js';
@@ -247,6 +247,10 @@ export function enscribeArticleStructuring() {
       effectiveMeta = explicitArticleTag._generatedMeta;
     }
 
+    // #578: a settings block is in no region — taken out before the partition (so it is never back
+    // matter and ends nothing), and set at root after <article>.
+    const { configuration, rest: content } = takeOutConfiguration(children);
+
     // Partition children into front, body, back, and root siblings.
     const frontContent = effectiveMeta ? [effectiveMeta] : [];
     const bodyContent = [];
@@ -259,10 +263,10 @@ export function enscribeArticleStructuring() {
     // routes the whole appendix — promoted title + body — to <article-back>. A
     // strict no-op when the article has no appendix, so non-appendix articles are
     // byte-identical.
-    const hasAppendix = children.some(
+    const hasAppendix = content.some(
       (n) => isBookPartTag(n) && bookPartType(n) === 'appendix',
     );
-    const items = hasAppendix ? assembleBookPartContents(children, metaNode) : children;
+    const items = hasAppendix ? assembleBookPartContents(content, metaNode) : content;
 
     for (const node of items) {
       if (node === metaNode) continue; // goes to front
@@ -289,9 +293,9 @@ export function enscribeArticleStructuring() {
     // Build the <article> wrapper.
     const article = makeTag('article', regions);
 
-    // Replace the root's children: article first, then <data> siblings.
+    // Replace the root's children: article first, then <data> siblings, then the configuration.
     // <data> nodes live at root level (outside <article>) so the library-load
-    // plugin can find them by walking tree.children directly.
-    tree.children = [article, ...dataSiblings];
+    // plugin can find them by walking tree.children directly; <config> is in no region (#578).
+    tree.children = [article, ...dataSiblings, ...configuration];
   };
 }

@@ -359,7 +359,13 @@ Whitespace-separated keyword arguments; never renders. Holds theme, layout, toc-
 Output targets are type-dependent:
 
 - article, book → HTML render + JATS (article) / BITS (book) export.
+- book part (a chapter kept as its own file, `<meta type=book-part>`) → HTML render + BITS
+  `<book-part-wrapper>` export (`pipeline.md`, Stage 4′, "the root"; #496).
 - website → HTML render only; no JATS/BITS (a site isn't a scholarly document).
+
+Every output reads the document by one route: the export assembles a master's children exactly as
+the render does (`runArticleFile`, `packages/cli/src/render-document.js`), so a multi-file book or
+article exports with its children's titles and text (#576).
 
 ## The assembler
 

@@ -10,10 +10,37 @@
 // <data> is deliberately NOT here: it is a root-level sibling of <article> /
 // <book> (a citation registry processed by the library-load plugin), not
 // document content rendered inside a back region.
+//
+// <config> is not here either (#578): it is in no region. It holds options that
+// never render, which config discovery has already read into the run's settings
+// (file.data, where every later reader looks), so both sorters take every
+// root-level configuration tag out of the children FIRST (takeOutConfiguration,
+// below) and set it at root after the document element. Taken out first, it ends
+// nothing: a book chapter it is written inside goes on past it, as an article's
+// section does (interpreter.md §3.3, "Region classification").
 import { findTag } from './ast-helpers.js';
-import { makeTag } from '../../core/tag.js';
+import { makeTag, isEnscribeTag } from '../../core/tag.js';
+import { tagnamesInCategory } from './vocab-categories.js';
 
-export const BACK_MATTER_TAGS = new Set(['config', 'bibliography', 'note-list']);
+export const BACK_MATTER_TAGS = new Set(['bibliography', 'note-list']);
+
+// The configuration tags, from the vocabulary's `configuration` category (#251: today exactly {config}).
+const CONFIGURATION_TAGS = new Set(tagnamesInCategory('configuration'));
+
+/**
+ * #578: split a document's root children into its configuration tags and the rest, each in
+ * document order. Both sorters call it before they partition, and set `configuration` at root
+ * after the document element.
+ * @returns {{ configuration: Array, rest: Array }}
+ */
+export function takeOutConfiguration(children) {
+  const configuration = [];
+  const rest = [];
+  for (const node of children ?? []) {
+    (isEnscribeTag(node) && CONFIGURATION_TAGS.has(node.tagname) ? configuration : rest).push(node);
+  }
+  return { configuration, rest };
+}
 
 /**
  * Find — or create — the document's back-matter region: <article-back> for an

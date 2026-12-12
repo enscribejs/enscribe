@@ -73,20 +73,22 @@ export function run() {
     console.log('PASS: article-structuring promotes <subtitle> to <article-subtitle>');
   }
 
-  // --- back matter goes to article-back ---
+  // --- back matter goes to article-back; a <config> is in no region (#578) ---
   {
     const meta = metaTag('article');
     const config = makeTag('config', [], { kwargs: { numbering: 'arabic' } });
+    const bibliography = makeTag('bibliography', []);
     const s = makeTag('section', [para('Intro')]);
-    const tree = { type: 'root', children: [meta, s, config] };
+    const tree = { type: 'root', children: [meta, config, s, bibliography] };
     enscribeArticleStructuring()(tree);
 
     const article = tree.children[0];
     const back = article.content[2];
     assert.equal(back.tagname, 'article-back');
-    assert.equal(back.content[0], config, 'config in back-matter');
+    assert.deepEqual(back.content, [bibliography], 'bibliography in back-matter, and nothing else');
     assert.equal(article.content[1].content[0], s, 'section in body');
-    console.log('PASS: article-structuring routes back-matter correctly');
+    assert.deepEqual(tree.children, [article, config], 'config at root, after <article>, in no region');
+    console.log('PASS: article-structuring routes back-matter correctly; a <config> is in no region');
   }
 
   // --- <data> goes to root-level sibling, not article-back ---

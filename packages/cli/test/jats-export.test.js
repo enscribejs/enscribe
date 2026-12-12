@@ -22,15 +22,27 @@ import { validateFile } from './xmllint.js';
 // buildEnscribePipeline (not a hand-mirrored plugin chain), so they can't drift
 // from the shipped pipeline. The structural-plugin / unified / remark imports the
 // old hand-assembly needed are gone with it.
-import { buildEnscribePipeline, assembleMasterDocument } from '@enscribejs/enscribe';
+import { buildEnscribePipeline } from '@enscribejs/enscribe';
 import { mapAttributes } from '@enscribejs/enscribe/core/map-attributes';
 import { jatsEmit, aggregateJatsAttrs } from '../src/jats-export/lib/jats-emit.js';
 import { enscribeToJats } from '../src/jats-export/index.js';
 import { importJats } from '../src/jats-import/index.js';
+import { run } from '../src/cli.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const FIXTURES_DIR = join(__dirname, 'fixtures');
 const UPDATE_SNAPSHOTS = process.env.ENSCRIBE_UPDATE_SNAPSHOTS === '1';
+
+// A multi-file master is read by the command line's own route (#576: `export-jats` assembles a
+// master as `render` does), so a test of an assembled book runs the command instead of assembling
+// the book by hand. Returns the XML the command writes.
+function exportByCommand(path) {
+  let out = '';
+  let err = '';
+  const code = run(['export-jats', path, '--quiet'], { stdout: { write: (s) => { out += s; } }, stderr: { write: (s) => { err += s; } } });
+  if (code !== 0) throw new Error(`export-jats ${path} exited ${code}: ${err}`);
+  return out;
+}
 
 let pass = 0;
 let fail = 0;
@@ -446,8 +458,8 @@ function validateWithXmllint(fixtureName, jatsXml) {
 
   check('doc42: BITS doctype declaration',
     jats.includes('BITS-book2.dtd'));
-  check('doc42: <book book-type="book" xml:lang="en" dtd-version="2.0">',
-    /<book book-type="book" xml:lang="en" dtd-version="2\.0">/.test(jats));
+  check('doc42: <book book-type="book" xml:lang="en" dtd-version="2.0" xmlns:xlink=…>',
+    /<book book-type="book" xml:lang="en" dtd-version="2\.0" xmlns:xlink="http:\/\/www\.w3\.org\/1999\/xlink">/.test(jats));
   check('doc42: <book-meta> with <book-title-group>',
     jats.includes('<book-meta>') && jats.includes('<book-title-group>'));
   check('doc42: <book-title> emitted',
@@ -497,19 +509,12 @@ function validateWithXmllint(fixtureName, jatsXml) {
 // multi-file book master does too: the children (a `<preface src>`, two
 // `<chapter src>`, an `<appendix src>`) are stitched into one tree by the
 // assembler, and the SAME enscribeToJats book path emits BITS — no separate
-// multi-file export route. The master-book fixture is shared with render-fixtures
+// multi-file export route: the command reads the master by render's route (#576). The master-book fixture is shared with render-fixtures
 // and the browser/CLI master tests (packages/enscribe/test/fixtures/master-book).
 
 {
   const BOOK_DIR = join(__dirname, '..', '..', 'enscribe', 'test', 'fixtures', 'master-book');
-  const proc = buildEnscribePipeline({ assetsDir: BOOK_DIR });
-  const tree = assembleMasterDocument({
-    source: readFileSync(join(BOOK_DIR, 'master-book.emd'), 'utf8'),
-    readFile: (p) => readFileSync(p, 'utf8'),
-    resolve: (rel) => join(BOOK_DIR, rel),
-    parse: (s) => proc.parse(s),
-  });
-  const jats = enscribeToJats(proc.runSync(tree));
+  const jats = exportByCommand(join(BOOK_DIR, 'master-book.emd'));
 
   const snapshotPath = join(FIXTURES_DIR, 'master-book-bits.xml');
   if (UPDATE_SNAPSHOTS || !existsSync(snapshotPath)) {
@@ -523,7 +528,7 @@ function validateWithXmllint(fixtureName, jatsXml) {
   // The assembled multi-file book emits the same BITS shape as a single-file book.
   check('master-book: BITS doctype declaration', jats.includes('BITS-book2.dtd'));
   check('master-book: <book book-type="book" …>',
-    /<book book-type="book" xml:lang="en" dtd-version="2\.0">/.test(jats));
+    /<book book-type="book" xml:lang="en" dtd-version="2\.0" xmlns:xlink="http:\/\/www\.w3\.org\/1999\/xlink">/.test(jats));
   check('master-book: <book-title> from the master <meta>',
     jats.includes('<book-title>Field Methods in Savanna Ecology</book-title>'));
   check('master-book: <front-matter> with <preface> (the <preface src> child)',
@@ -672,7 +677,7 @@ function validateWithXmllint(fixtureName, jatsXml) {
   // BITS book structure (same surface as doc-42).
   check('doc44: BITS doctype declaration', jats.includes('BITS-book2.dtd'));
   check('doc44: <book ... dtd-version="2.0">',
-    /<book book-type="book"[^>]*dtd-version="2\.0">/.test(jats));
+    /<book book-type="book"[^>]*dtd-version="2\.0"[^>]*>/.test(jats));
   check('doc44: <front-matter> region for preface', jats.includes('<front-matter>'));
   check('doc44: <preface> named front-matter element (#4)',
     /<preface[ >]/.test(jats));
@@ -1325,15 +1330,7 @@ ${dateXml}
 // rebased path straight onto <graphic xlink:href>, and the book is BITS DTD-valid.
 {
   const EXT_DIR = join(FIXTURES_DIR, 'master-asset-ext');
-  const proc = buildEnscribePipeline({ assetsDir: EXT_DIR });
-  const tree = assembleMasterDocument({
-    source: readFileSync(join(EXT_DIR, 'master.emd'), 'utf8'),
-    readFile: (p) => readFileSync(p, 'utf8'),
-    resolve: (rel) => join(EXT_DIR, rel),
-    parse: (s) => proc.parse(s),
-    warn: () => {},
-  });
-  const bits = enscribeToJats(proc.runSync(tree));
+  const bits = exportByCommand(join(EXT_DIR, 'master.emd'));
 
   check('book-asset-ext: BITS doctype', bits.includes('BITS-book2.dtd'));
   check('book-asset-ext: cross-file external → <graphic xlink:href="parts/diagram.svg">',
@@ -1355,15 +1352,7 @@ ${dateXml}
 // slice leaves the behavior unchanged and asserts nothing on the flag either way.
 {
   const BOOK_DIR = join(FIXTURES_DIR, 'master-asset-book');
-  const proc = buildEnscribePipeline({ assetsDir: BOOK_DIR });
-  const tree = assembleMasterDocument({
-    source: readFileSync(join(BOOK_DIR, 'master.emd'), 'utf8'),
-    readFile: (p) => readFileSync(p, 'utf8'),
-    resolve: (rel) => join(BOOK_DIR, rel),
-    parse: (s) => proc.parse(s),
-    warn: () => {},
-  });
-  const bits = enscribeToJats(proc.runSync(tree));
+  const bits = exportByCommand(join(BOOK_DIR, 'master.emd'));
 
   check('book-asset-emb: BITS doctype', bits.includes('BITS-book2.dtd'));
   check('book-asset-emb: embedded cross-chapter asset → <graphic xlink:href="data:image/png;base64,…">',
@@ -1451,8 +1440,7 @@ ${dateXml}
 // ─── #506 / #510: an untitled book part exports DTD-valid BITS ────────────
 // Every book part has a title element (the title rule, notes/specs/interpreter.md §3.4): an untitled
 // numbered chapter exports its <label> and an empty <title>, and an empty chapter exports an empty
-// <body> (both valid in BITS 2.0). The book carries an appendix because a book whose only back matter
-// is a <config> exports an empty <book-back>, which the DTD rejects — #578, not this check's subject.
+// <body> (both valid in BITS 2.0). Its only back matter is a <config>, which is in no region (#578).
 {
   const src = [
     '<meta type=book title="Probe Book" />', '',
@@ -1460,7 +1448,6 @@ ${dateXml}
     '<chapter #ch:a />', '', 'Opening words.', '',
     '<part #part:p />', '',
     '<chapter #ch:b />', '',
-    '<appendix #app:a | Notes>', '', 'At the back.', '',
   ].join('\n');
   const proc = buildEnscribePipeline({ assetsDir: FIXTURES_DIR });
   const jats = enscribeToJats(proc.runSync(proc.parse(src)));

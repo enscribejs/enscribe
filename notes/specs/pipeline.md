@@ -109,6 +109,44 @@ DTD validation (#136). The book (BITS) branch needs no equivalent: BITS makes
 `<meta type=book>`, so its metadata region is never absent the way an article's
 can be.
 
+**Stage 4′ (JATS): the root.** The exporter writes one of three roots, by the root
+the structural plugins made: an `<article>` → JATS 1.3 `<article>`; a `<book>` →
+BITS 2.0 `<book>`; a `<book-part>` (a chapter kept as its own file, `<meta
+type=book-part>`, #496) → BITS 2.0's root for a part exchanged alone,
+`<book-part-wrapper>` (`BITS-book-part-wrap2.ent`: `(collection-meta*, book-meta,
+<a book part>)`). Its required `<book-meta>` is written empty: a chapter file holds
+none of the book's metadata, and every child of `<book-meta>` is optional. The part
+follows as the book path writes it (`<book-part>`, or `<preface>` / `<foreword>` /
+`<dedication>` for a front-matter part), so its title and text are exported as in a
+book. Note placement puts such a file's notes at the document's end, beside the part
+(#406); for a part exchanged alone that end is the part's own `<back>`, where they
+are written. Every root declares the one namespace the output uses besides the predefined
+`xml:` — `xmlns:xlink="http://www.w3.org/1999/xlink"` — so the file is
+namespace-well-formed without its DTD (#496 GAP-J2). What the exporter cannot export it refuses, in one function
+(`jatsRefusal`) the command line and the library both read: a website (no JATS
+projection, `master-document.md` §Outputs), a tree whose root is none of the
+three, and a tree whose text is not all inside its one document element. Beside
+that element the run sets only an article's `<data>`, a `<config>` (#578) and a
+chapter file's end notes (#406); anything else at the root (the paragraphs of an
+article in which a `<book>` or a `<book-part>` was written, which structuring then
+leaves unwrapped) would not be exported, so it is refused. The command prints the refusal in one line, exits 1, writes nothing and
+reports nothing of the run; the library throws it.
+
+**Stage 4′ (JATS): a block inside an element that admits only some (#591).** Four
+JATS elements hold a narrow set of blocks directly: `<fn>` and `<def>` hold only
+`<p>`, `<list-item>` holds `<p>`, `<list>` and `<def-list>`, and `<statement>` (a
+theorem, a lemma, a proof, …) holds `<p>` and `<statement>` (the same in the JATS
+1.3 and the BITS 2.0 DTDs). A `<p>` holds the lists, formulas, figures, tables,
+quotations, boxes, statements and code the exporter writes. So a footnote, a
+definition, a list item or a statement that holds any other block writes that
+block inside a `<p>` of its own, the form JATS gives it:
+`<fn><label>1</label><p>First words.</p><p><list>…</list></p></fn>`. Each of the
+four requires at least one block, so one that holds nothing (an empty note, an
+empty list item) is written with an empty `<p/>`. The exporter states the four in
+one table, each entry beside the line of the bundled DTD it comes from. A footnote and a definition can hold no heading: the
+content-model check makes one an ordinary line before the exporter sees it
+(#590).
+
 The pipeline is wired by the `enscribeInterpreter` unified plugin, which
 registers all stages (2–6) on a single unified processor, together with the
 parser's registers. The consumer provides `remarkParse`:
@@ -391,9 +429,16 @@ root
   article          (always present)
     article-front  (optional; contains <meta>)
     article-body   (optional; contains all body content)
-    article-back   (optional; contains <config>, <bibliography>, <note-list>)
+    article-back   (optional; contains <bibliography>, <note-list>)
   data             (root sibling; outside <article>)
+  config           (root sibling; outside <article>; renders nothing, #578)
 ```
+
+A root-level `<config>` is in no region: config discovery has read it, it renders
+nothing, and both sorters set it beside the document element (`interpreter.md`
+§3.3, "Region classification"). `enscribeBookStructuring` does the same for a
+book or a book-part document, so a `<config>` written inside a chapter does not
+end the chapter.
 
 **Title.** The article title is promoted from the `<title>` inside `<meta>` to
 `<article-title>`. A markdown heading is a *section*, never the title (see

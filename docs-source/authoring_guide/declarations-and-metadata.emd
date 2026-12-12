@@ -101,7 +101,7 @@ Compiles to eHTML `<config>`.
 
 *The authoring form for &lt;config&gt; is kwargs. Settings are read at the
 discovery pass into the configuration registry; the element itself
-produces no body output (it renders as an empty &lt;config&gt;).*
+produces no output: it renders nothing, on the page or in an export.*
 
 The complete option reference: <ref @sec:config-options>.
 

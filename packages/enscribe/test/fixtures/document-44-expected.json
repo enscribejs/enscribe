@@ -4358,12 +4358,6 @@
           "children": [
             {
               "type": "element",
-              "tagName": "config",
-              "properties": {},
-              "children": []
-            },
-            {
-              "type": "element",
               "tagName": "book-part",
               "properties": {
                 "book-part-type": "appendix"

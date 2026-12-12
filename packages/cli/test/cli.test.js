@@ -236,21 +236,15 @@ export function run_tests() {
   }
 
   // ── export-jats (lone-file) on a doc with an external asset → warns it will dangle (#313) ─────
+  // The warning is on the run's file and reaches stderr through the seam (#576/#496, delivery-modes.md
+  // §Diagnostics, "The JATS export").
   {
     const PKG_FIXTURE = join(__dirname, 'fixtures', 'jats-package', 'article.emd');
-    const warnings = [];
-    const origWarn = console.warn;
-    console.warn = (...a) => warnings.push(a.join(' '));
-    let out;
-    try {
-      out = invoke(['export-jats', PKG_FIXTURE]).out;
-    } finally {
-      console.warn = origWarn;
-    }
+    const { out, err } = invoke(['export-jats', PKG_FIXTURE]);
     assert.ok(out.includes('<graphic xlink:href="logo.png"/>'),
       'lone-file mode leaves the external href as authored (back-compat, dangling)');
-    assert.ok(warnings.some((w) => /will dangle/.test(w)),
-      'lone-file mode warns that the external reference will dangle');
+    assert.ok(/will dangle/.test(err) && /jats-export:dangling-asset|dangling-asset/.test(err),
+      'lone-file mode warns, through the seam, that the external reference will dangle');
     console.log('PASS: export-jats (lone-file) leaves external hrefs as-authored + warns they dangle');
   }
 

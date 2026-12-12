@@ -331,24 +331,27 @@ function buildInterchangeEmd() {
       const famOf = (r) => VOCABULARY[r.selectors.from.name]?.semantic_family ?? null;
       const groups = [...FAMILY_ORDER.map(([fam, title]) => [title, t.export.filter((r) => famOf(r) === fam)]),
         ['Constructs with no vocabulary file', t.export.filter((r) => famOf(r) === null)]];
+      // Each group's title is a heading, one level under the direction's, so the page has a real
+      // outline (and the table of contents lists the groups).
       for (const [title, rows] of groups) {
         if (!rows.length) continue;
-        out += `**${title}**\n\n`;
+        out += `<sub-sub-section | ${title}>\n\n`;
         out += mdTable(['Enscribe', 'Case', format.toUpperCase(), 'Disposition', 'What is lost', 'After a round trip'],
           rows.map((r) => [sel(r.from), cell(caseOf(r)), r.to ? sel(r.to) : '—', DISPOSITION_WORDS[r.disposition], cell(lost(t, r)), backOf(r)])) + '\n';
       }
     }
     if (t.import?.length) {
       out += `<sub-section | From ${format.toUpperCase()} to Enscribe>\n\n`;
+      // Before the groups: after the last group's heading it would read as part of that group.
+      out += '"Reported" is how the table says a loss is to be reported. The converters do not print from the table yet.\n\n';
       for (const [title, frames] of IMPORT_REGIONS) {
         const rows = t.import.filter((r) => frames.includes(r.frame));
         if (!rows.length) continue;
-        out += `**${title}**\n\n`;
+        out += `<sub-sub-section | ${title}>\n\n`;
         out += mdTable([format.toUpperCase(), 'Case', 'Enscribe', 'Disposition', 'What is lost', 'Reported'],
           rows.map((r) => [sel(r.from), cell(r.variant), r.to ? sel(r.to) : '—', DISPOSITION_WORDS[r.disposition], cell(lost(t, r)),
             r.disposition === 'none' ? (r.report === 'summary' ? 'once per run, in one line' : 'where it stood') : ''])) + '\n';
       }
-      out += '"Reported" is how the table says a loss is to be reported. The converters do not print from the table yet.\n\n';
     }
     const choices = Object.entries(t.choices ?? {});
     if (choices.length) {
@@ -356,7 +359,7 @@ function buildInterchangeEmd() {
       out += `<sub-section | Choices>\n\n`;
       out += `Where several targets are reasonable, the table names a choice. Each is shown here as what Enscribe writes today.\n\n`;
       out += mdTable(['Choice', 'What Enscribe writes', 'For'], choices.map(([key, c]) => [code(key), cell(c.options[c.default]), rowsOf(key)])) + '\n';
-      out += `**Other targets, which cannot be selected yet**\n\n`;
+      out += `<sub-sub-section | Other targets, which cannot be selected yet>\n\n`;
       out += mdTable(['Choice', 'Other target'], choices.flatMap(([key, c]) =>
         Object.entries(c.options).filter(([v]) => v !== c.default).map(([, d]) => [code(key), cell(d)]))) + '\n';
     }

@@ -21,14 +21,14 @@ A construct is named the way the tables name it: an element, then a test of its 
 
 <sub-section | From Enscribe to JATS>
 
-**Primary prose**
+<sub-sub-section | Primary prose>
 
 | Enscribe | Case | JATS | Disposition | What is lost | After a round trip |
 |---|---|---|---|---|---|
 | `p` |  | `p` | maps |  | `p` (maps) |
 | `p.lead[id]` |  | `p` | degrades | The id and the class of a paragraph are not written. | `p` (degrades) |
 
-**Emphasis & marking**
+<sub-sub-section | Emphasis & marking>
 
 | Enscribe | Case | JATS | Disposition | What is lost | After a round trip |
 |---|---|---|---|---|---|
@@ -53,7 +53,7 @@ A construct is named the way the tables name it: an element, then a test of its 
 | `u[type=misspelling]` |  | `underline` | degrades | The `type` of `<u>` is not written. | `u` (degrades) |
 | `var` |  | its words only | degrades | `<var>` is not written; its words are kept. | its words only (degrades) |
 
-**Aside**
+<sub-sub-section | Aside>
 
 | Enscribe | Case | JATS | Disposition | What is lost | After a round trip |
 |---|---|---|---|---|---|
@@ -76,7 +76,7 @@ A construct is named the way the tables name it: an element, then a test of its 
 | `note-list` |  | `fn-group` | maps |  | `note-list` (maps) |
 | `endnotes` |  | `fn-group` | maps |  | nothing (does not translate) |
 
-**Quotation & sourcing**
+<sub-sub-section | Quotation & sourcing>
 
 | Enscribe | Case | JATS | Disposition | What is lost | After a round trip |
 |---|---|---|---|---|---|
@@ -112,7 +112,7 @@ A construct is named the way the tables name it: an element, then a test of its 
 | `ref` | to a note (`note:`) | `xref[ref-type=fn]` | maps |  | `note` (degrades) |
 | `ref` | to an id that does not exist | `italic[specific-use=ref-error]` | degrades | A reference that does not resolve is written as its error marker, in italics. | its words only (degrades) |
 
-**Exhibit**
+<sub-sub-section | Exhibit>
 
 | Enscribe | Case | JATS | Disposition | What is lost | After a round trip |
 |---|---|---|---|---|---|
@@ -141,7 +141,7 @@ A construct is named the way the tables name it: an element, then a test of its 
 | `table[format=csv][parse-text=true]` |  | `table-wrap` | maps |  | `table` (maps) |
 | `table[numbered=false]` |  | `table-wrap` | degrades | `-numbered` is not written: nothing in the output says that the table is unnumbered. | `table` (degrades) |
 
-**Formal statements**
+<sub-sub-section | Formal statements>
 
 | Enscribe | Case | JATS | Disposition | What is lost | After a round trip |
 |---|---|---|---|---|---|
@@ -164,7 +164,7 @@ A construct is named the way the tables name it: an element, then a test of its 
 | `theorem[id]` |  | `statement[id]` | maps |  | `theorem[id]` (maps) |
 | `theorem[numbered=false]` |  | `statement` | degrades | `-numbered` is not written: nothing in the output says that the theorem is unnumbered. | `theorem` (degrades) |
 
-**Notation**
+<sub-sub-section | Notation>
 
 | Enscribe | Case | JATS | Disposition | What is lost | After a round trip |
 |---|---|---|---|---|---|
@@ -186,7 +186,7 @@ A construct is named the way the tables name it: an element, then a test of its 
 | `eqnarray` |  | `disp-formula` | maps with a choice |  | `display-math` (degrades) |
 | `matrix` |  | `disp-formula` | maps with a choice |  | `display-math` (degrades) |
 
-**Stores**
+<sub-sub-section | Stores>
 
 | Enscribe | Case | JATS | Disposition | What is lost | After a round trip |
 |---|---|---|---|---|---|
@@ -194,7 +194,7 @@ A construct is named the way the tables name it: an element, then a test of its 
 | `data` |  | — | does not translate | `<data>` is not written. | nothing (does not translate) |
 | `dataset` |  | `table` | degrades | A dataset is not written as such; the table that shows it is written with its rows. | `table` (degrades) |
 
-**Declarations & metadata**
+<sub-sub-section | Declarations & metadata>
 
 | Enscribe | Case | JATS | Disposition | What is lost | After a round trip |
 |---|---|---|---|---|---|
@@ -238,7 +238,7 @@ A construct is named the way the tables name it: an element, then a test of its 
 | `sub-sub-section-title` |  | `title` | maps |  | `sub-sub-section-title` (maps) |
 | `sub-sub-section-subtitle` |  | `p` | degrades | A section's subtitle is written as a paragraph at the top of the section. | `p` (degrades) |
 
-**Structural scaffolding**
+<sub-sub-section | Structural scaffolding>
 
 | Enscribe | Case | JATS | Disposition | What is lost | After a round trip |
 |---|---|---|---|---|---|
@@ -272,7 +272,7 @@ A construct is named the way the tables name it: an element, then a test of its 
 | `hr[type=scene-break]` |  | — | does not translate | A thematic break is not written. | nothing (does not translate) |
 | `hr` | written as Markdown `---` | — | does not translate | A thematic break is not written. | nothing (does not translate) |
 
-**Constructs with no vocabulary file**
+<sub-sub-section | Constructs with no vocabulary file>
 
 | Enscribe | Case | JATS | Disposition | What is lost | After a round trip |
 |---|---|---|---|---|---|
@@ -291,7 +291,9 @@ A construct is named the way the tables name it: an element, then a test of its 
 
 <sub-section | From JATS to Enscribe>
 
-**Front matter**
+"Reported" is how the table says a loss is to be reported. The converters do not print from the table yet.
+
+<sub-sub-section | Front matter>
 
 | JATS | Case | Enscribe | Disposition | What is lost | Reported |
 |---|---|---|---|---|---|
@@ -337,7 +339,7 @@ A construct is named the way the tables name it: an element, then a test of its 
 | `counts` |  | — | does not translate | The counts (pages, figures) are not imported. | once per run, in one line |
 | `custom-meta-group` |  | — | does not translate | Custom metadata is not imported. | once per run, in one line |
 
-**Body**
+<sub-sub-section | Body>
 
 | JATS | Case | Enscribe | Disposition | What is lost | Reported |
 |---|---|---|---|---|---|
@@ -403,7 +405,7 @@ A construct is named the way the tables name it: an element, then a test of its 
 | `xref[ref-type=app]` |  | its words only | degrades | A reference to an appendix is not imported as a reference; its words are kept. |  |
 | `xref[ref-type=supplementary-material]` |  | its words only | degrades | A reference to supplementary material is not imported as a reference; its words are kept. |  |
 
-**Back matter**
+<sub-sub-section | Back matter>
 
 | JATS | Case | Enscribe | Disposition | What is lost | Reported |
 |---|---|---|---|---|---|
@@ -421,7 +423,7 @@ A construct is named the way the tables name it: an element, then a test of its 
 | `sig-block` |  | — | does not translate | An element of the back matter that the importer does not know is not imported. | where it stood |
 | `floats-group` |  | `fig` | maps |  |  |
 
-**Whole documents**
+<sub-sub-section | Whole documents>
 
 | JATS | Case | Enscribe | Disposition | What is lost | Reported |
 |---|---|---|---|---|---|
@@ -429,8 +431,6 @@ A construct is named the way the tables name it: an element, then a test of its 
 | `xref[ref-type=fn]` |  | `note` | maps |  |  |
 | `fn` |  | `note` | maps |  |  |
 | `book` |  | — | does not translate | A book (BITS) is not imported: `import-jats` refuses it. | where it stood |
-
-"Reported" is how the table says a loss is to be reported. The converters do not print from the table yet.
 
 <sub-section | Choices>
 
@@ -448,7 +448,7 @@ Where several targets are reasonable, the table names a choice. Each is shown he
 | `svg` | a `<graphic>` whose `xlink:href` is the SVG as a base64 data URI | `svg`, `svg[numbered=false]` |
 | `diagram` | the diagram's source, in `<preformat>`, in a `<fig>` marked with its engine | `diagram`, `diagram[engine=abc]` |
 
-**Other targets, which cannot be selected yet**
+<sub-sub-section | Other targets, which cannot be selected yet>
 
 | Choice | Other target |
 |---|---|

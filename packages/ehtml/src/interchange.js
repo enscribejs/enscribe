@@ -5701,6 +5701,47 @@ export const INTERCHANGE = deepFreeze({
           },
         },
         {
+          "id": "ref-format-number",
+          "from": "ref[format=number]",
+          "variant": "the number alone (`format=number`)",
+          "example": "<fig #fig:scatter src=elephant.png | A scatter plot.>\n\nFigure <ref @fig:scatter format=number> shows the trend.",
+          "disposition": "maps",
+          "to": "xref[ref-type=fig]",
+          "back": "ref",
+          "round-trip": "degrades",
+          "note": "The `<xref>` holds the number alone. The importer does not read an `<xref>`'s text, so `format` does not come back, and the reference reads \"Figure figure 1\" (#513).",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "ref",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "format",
+                  "op": "=",
+                  "value": "number",
+                },
+              ],
+            },
+            "to": {
+              "name": "xref",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "ref-type",
+                  "op": "=",
+                  "value": "fig",
+                },
+              ],
+            },
+            "back": {
+              "name": "ref",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
           "id": "fig",
           "from": "fig",
           "example": "<fig src=elephant.png | An adult African elephant.>",

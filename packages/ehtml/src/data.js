@@ -5197,7 +5197,7 @@ const _ref = Object.freeze({
             "other",
           ],
           "default": "auto",
-          "notes": "Author-supplied hint about the intended kind of target. Flows\nthrough to a data-ref-type attribute on the rendered anchor,\navailable for CSS/JS to use. The resolver-generated display text\nis still computed from the id prefix and the DEFAULT_PREFIXES\ndictionary; this kwarg does not currently override that text.\n",
+          "notes": "Writes a `data-ref-type` attribute on the rendered link, for a\nstylesheet or script, and does not change the text the reference\nprints. That text comes from the target id's prefix and from\n`format`.\n",
         },
         "format": {
           "maps_to": {
@@ -5205,13 +5205,10 @@ const _ref = Object.freeze({
           },
           "values": [
             "number",
-            "name",
-            "full",
-            "label-only",
             "default",
           ],
           "default": "default",
-          "notes": "Author-supplied formatting hint. Flows through to a\ndata-ref-format attribute on the rendered anchor, available for\nCSS/JS. The resolver-generated display text is still computed\nfrom the prefix dictionary; future enhancements may use this\nattribute to vary the rendered text.\n",
+          "notes": "`number` prints the target's number alone (`1`, `2.3`, `A`) for a\nsentence where the author writes the word, and `default` prints the\nword and the number (`equation 1`). \"Equation <ref @eqn:x\nformat=number>\" reads \"Equation 1\". A target with no number prints\nits title or its label's tail under either value, and with `number`\nraises one `ref:no-number` warning. Any other value gets one\n`ref:invalid-format` warning, prints the default text and writes no\n`data-ref-format`, as if no `format` were written; `name`, `full`\nand `label-only` are reserved (see \"Reserved values\" below).\n",
         },
       },
       "booleans": {
@@ -5250,6 +5247,11 @@ const _ref = Object.freeze({
         "source": "<fig #fig:scatter | A scatter plot of the results.>\nSee <ref @fig:scatter> for details.\n",
         "html_output": "<figure id=\"fig:scatter\"><figcaption><figure-label>Figure 1.</figure-label><p>A scatter plot of the results.</p></figcaption></figure>\n<p>See <a href=\"#fig:scatter\" class=\"ref\">figure 1</a> for details.</p>\n",
         "notes": "Canonical form: @id prefix (@ references; # would declare an id on the\n<ref> itself). A <ref> resolves only against a target in scope, so the\ndemo declares <fig #fig:scatter> first; the ref-resolution plugin then\nreplaces the <ref> node with a __ref-marker before hast conversion, and\nthe handler renders an <a> whose text (\"figure 1\") is computed from the\ntarget's kind and number. Prefix word is lowercase, from the\nDEFAULT_PREFIXES dictionary keyed by id prefix.\n",
+      },
+      {
+        "source": "<fig #fig:scatter | A scatter plot of the results.>\nFigure <ref @fig:scatter format=number> shows the trend.\n",
+        "html_output": "<figure id=\"fig:scatter\"><figcaption><figure-label>Figure 1.</figure-label><p>A scatter plot of the results.</p></figcaption></figure>\n<p>Figure <a href=\"#fig:scatter\" class=\"ref\" data-ref-format=\"number\">1</a> shows the trend.</p>\n",
+        "notes": "format=number prints the target's number alone, for a sentence where\nthe author writes the word. The number is the one the figure's own\nlabel prints.\n",
       },
       {
         "source": "<$$ #eqn:model | y = \\beta_0 + \\beta_1 x $$>\nAs shown in <ref @eqn:model>.\n",

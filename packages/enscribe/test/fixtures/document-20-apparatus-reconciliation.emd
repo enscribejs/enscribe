@@ -17,7 +17,7 @@ With `-preview`, the ref renders as an anchor but the hover-preview script
 will skip attachment (data-no-preview="true" stamped on the element):
 <ref @eqn:newton -preview>.
 
-With explicit type/format kwargs flowing through to data attributes:
+With a type kwarg flowing through to a data attribute, and format=number printing the number alone:
 <ref @eqn:newton type=equation format=number>.
 
 <section | Apparatus-tag misuse — kwargs in the wrong place>

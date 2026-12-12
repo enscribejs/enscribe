@@ -768,7 +768,7 @@
                   "children": [
                     {
                       "type": "text",
-                      "value": "With explicit type/format kwargs flowing through to data attributes:\n",
+                      "value": "With a type kwarg flowing through to a data attribute, and format=number printing the number alone:\n",
                       "position": {
                         "start": {
                           "line": 20,
@@ -778,7 +778,7 @@
                         "end": {
                           "line": 21,
                           "column": 1,
-                          "offset": 733
+                          "offset": 764
                         }
                       }
                     },
@@ -796,7 +796,7 @@
                       "children": [
                         {
                           "type": "text",
-                          "value": "equation 1"
+                          "value": "1"
                         }
                       ]
                     },
@@ -807,12 +807,12 @@
                         "start": {
                           "line": 21,
                           "column": 46,
-                          "offset": 778
+                          "offset": 809
                         },
                         "end": {
                           "line": 21,
                           "column": 47,
-                          "offset": 779
+                          "offset": 810
                         }
                       }
                     }
@@ -826,7 +826,7 @@
                     "end": {
                       "line": 21,
                       "column": 47,
-                      "offset": 779
+                      "offset": 810
                     }
                   }
                 }
@@ -879,12 +879,12 @@
                         "start": {
                           "line": 25,
                           "column": 1,
-                          "offset": 843
+                          "offset": 874
                         },
                         "end": {
                           "line": 26,
                           "column": 13,
-                          "offset": 931
+                          "offset": 962
                         }
                       }
                     },
@@ -901,12 +901,12 @@
                         "start": {
                           "line": 26,
                           "column": 21,
-                          "offset": 939
+                          "offset": 970
                         },
                         "end": {
                           "line": 26,
                           "column": 57,
-                          "offset": 975
+                          "offset": 1006
                         }
                       }
                     },
@@ -923,12 +923,12 @@
                         "start": {
                           "line": 26,
                           "column": 63,
-                          "offset": 981
+                          "offset": 1012
                         },
                         "end": {
                           "line": 27,
                           "column": 14,
-                          "offset": 1008
+                          "offset": 1039
                         }
                       }
                     },
@@ -945,12 +945,12 @@
                         "start": {
                           "line": 27,
                           "column": 22,
-                          "offset": 1016
+                          "offset": 1047
                         },
                         "end": {
                           "line": 27,
                           "column": 60,
-                          "offset": 1054
+                          "offset": 1085
                         }
                       }
                     },
@@ -967,12 +967,12 @@
                         "start": {
                           "line": 27,
                           "column": 66,
-                          "offset": 1060
+                          "offset": 1091
                         },
                         "end": {
                           "line": 28,
                           "column": 41,
-                          "offset": 1108
+                          "offset": 1139
                         }
                       }
                     }
@@ -981,12 +981,12 @@
                     "start": {
                       "line": 25,
                       "column": 1,
-                      "offset": 843
+                      "offset": 874
                     },
                     "end": {
                       "line": 28,
                       "column": 41,
-                      "offset": 1108
+                      "offset": 1139
                     }
                   }
                 }
@@ -1019,7 +1019,7 @@
     "end": {
       "line": 31,
       "column": 1,
-      "offset": 1192
+      "offset": 1223
     }
   }
 }

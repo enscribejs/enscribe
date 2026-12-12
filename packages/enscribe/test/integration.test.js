@@ -563,6 +563,30 @@ export function run() {
     console.log('PASS: integration doc76 (a display names its LaTeX environment: every word, the default, the star, a word outside the set, a bar)');
   }
 
+  // ── Document 77: the number alone, <ref @id format=number> (#540) ─────────
+  // Each kind once without and once with format=number; an equation in parentheses; -link; an
+  // unnumbered target (its label's tail); a value that is not accepted (the default text, no
+  // data-ref-format). JATS: packages/cli/test/jats-export.test.js.
+  {
+    const src = readFileSync(join(FIXTURES_DIR, 'document-77-ref-format-number.emd'), 'utf8');
+    const { html, hast } = runPipeline(src);
+    for (const [id, word, num] of [
+      ['eqn:model', 'equation', '1'], ['fig:scatter', 'figure', '1'], ['tab:data', 'table', '1'],
+      ['thm:main', 'theorem', '1'], ['sec:model', 'section', '1'],
+    ]) {
+      assert.ok(html.includes(`<a href="#${id}" class="ref">${word} ${num}</a>`), `doc77: <ref @${id}> reads "${word} ${num}"`);
+      assert.ok(html.includes(`<a href="#${id}" class="ref" data-ref-format="number">${num}</a>`), `doc77: <ref @${id} format=number> reads "${num}"`);
+    }
+    assert.ok(/\(<a href="#eqn:model" class="ref" data-ref-format="number">1<\/a>\)/.test(html), 'doc77: an equation in parentheses reads "(1)"');
+    assert.ok(/Equation\s+<ref data-ref-format="number">1<\/ref>/.test(html), 'doc77: -link prints the number in a <ref>');
+    assert.ok(html.includes('<a href="#eqn:aside" class="ref" data-ref-format="number">aside</a>'), 'doc77: an unnumbered target prints its label\'s tail');
+    assert.ok(/accepted prints the default text:\s+<a href="#eqn:model" class="ref">equation 1<\/a>/.test(html),
+      'doc77: format=name (reserved, not built) prints the default text with no data-ref-format');
+
+    snapshotHast('document-77', hast);
+    console.log('PASS: integration doc77 (<ref format=number> prints the number alone; the default text is unchanged)');
+  }
+
   // ── Document 13: Code-block cross-references (G4, PG-6) ──────────────────
   // Exercises code-block sigil nodes with colon-ids:
   //   - <``` python #code:hello | ... ```> registers in the label index
@@ -827,6 +851,9 @@ export function run() {
       'doc20: type kwarg flows to data-ref-type attribute');
     assert.ok(/data-ref-format="number"/.test(html),
       'doc20: format kwarg flows to data-ref-format attribute');
+    // #540: format=number prints the number alone.
+    assert.ok(html.includes('data-ref-format="number">1</a>'),
+      'doc20: <ref @eqn:newton type=equation format=number> prints "1"');
 
     // Misuse: <config title="..."> with a metadata-shaped kwarg drops it.
     // The fixture source contains "Mis-placed metadata kwarg" as the value;

@@ -60,7 +60,7 @@ import { INTERCHANGE } from '@enscribejs/ehtml/interchange';
 import { liftToCanonicalMdast } from '@enscribejs/enscribe';
 import { VFile } from 'vfile';
 import { run, writeImported } from '../src/cli.js';
-import { convertPandoc, findBibtex, pandocView, pandocNodes, pandocVersion, PANDOC_KINDS, loadPandocRows, PANDOC_CASES } from '../src/pandoc-import.js';
+import { convertPandoc, findBibtex, pandocView, pandocNodes, pandocVersion, PANDOC_KINDS, loadPandocRows, PANDOC_CASES, PANDOC_KINDS_BY_ROWS } from '../src/pandoc-import.js';
 import { readRowTrees, rowTreeJobs, readerOfFrame, framedPandocExample, makeTextTree, textSha256, storedTrees, TREE_SUFFIX } from './make-pandoc-trees.mjs';
 import { THREW, judgeRegistry } from './round-trip-law.js';
 import { validateFile } from './xmllint.js';
@@ -255,6 +255,10 @@ const FALSE_ROWS = [
     change: withRow({ from: 'Header[level=3]' }, { from: sel('Header', [{ name: 'level', op: '=', value: '3' }]) }) },
   { label: 'P3', format: 'pandoc', direction: 'import', id: 'strong', check: 'report', what: 'a mapping said to degrade, with a message nothing prints',
     change: withRow({ disposition: 'degrades', message: 'Strong words are not kept.' }) },
+  // A main row whose example meets a row with a case of its kind: `header` run on the example of
+  // `header-attributes` (a heading with classes), which only a stored tree can give (treeOf).
+  { label: 'P4', format: 'pandoc', direction: 'import', id: 'header', check: 'from', what: 'a main row whose example holds its kind\'s case',
+    change: withRow({ treeOf: 'header-attributes' }) },
 ];
 
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
@@ -714,7 +718,8 @@ const rowKinds = (table) => new Set((table.import ?? []).map((r) => r.selectors.
  *  or, for a `tree` frame, the frame itself, read as it stands. */
 function pandocTreeOf(table, row, example) {
   if (readerOfFrame(row.frame) === null) return JSON.parse(framedPandocExample(table, row.frame, example));
-  const key = example === '' ? `frame ${row.frame}` : `row ${row.id}`;
+  // `treeOf`, on a row the guard changed to something false: the stored tree of another row.
+  const key = example === '' ? `frame ${row.frame}` : `row ${row.treeOf ?? row.id}`;
   const rec = rowTrees()[key];
   if (!rec) throw new Error(`no stored tree for ${key}: make them with node packages/cli/test/make-pandoc-trees.mjs --rows`);
   return rec.tree;
@@ -799,13 +804,36 @@ function checkPandocRow(table, row, dir, bare) {
   const kinds = rowKinds(table);
   const frame = bare(row);
 
-  // from
+  // from: the nodes that take the row. Where the rows map the kind, the importer says which rows each
+  // node takes, its cases decided (convertPandoc's onTaken); LIFESPAN: for the kinds part 3b moves,
+  // the nodes whose view meets the row, its case not decided.
   const fromSel = row.selectors.from;
   const ast = pandocTreeOf(table, row, row.example);
-  const nodes = [...pandocNodes(ast)].filter((x) => meetsPandoc(row, x, kinds, table));
-  if (nodes.length === 0) { broken.from.push(`the example holds no ${row.from}`); return broken; }
-  const inFrameN = [...pandocNodes(frame.ast)].filter((x) => meetsPandoc(row, x, kinds, table)).length;
+  const byRows = PANDOC_KINDS_BY_ROWS.has(fromSel.name);
+  const taking = (tree) => {
+    if (!byRows) return [...pandocNodes(tree)].filter((x) => meetsPandoc(row, x, kinds, table));
+    const out = [];
+    convertPandoc(structuredClone(tree), { onDropped: () => {},
+      onTaken: (node, t) => {
+        // The importer says which rows the node takes; the row's `from`, as given, must also see it.
+        if ((t.deciding.id === row.id || t.adding.some((r) => r.id === row.id)) && matches(fromSel, pandocView(node))) out.push({ node });
+      } });
+    return out;
+  };
+  const nodes = taking(ast);
+  if (nodes.length === 0) { broken.from.push(`the example holds no ${row.from}${row.variant ? ` whose case holds ("${row.variant}")` : ' that takes the row'}`); return broken; }
+  const inFrameN = taking(frame.ast).length;
   const inFrame = inFrameN > 0;
+  // A main row's example meets no row with a case of its kind, so every case has an example on which
+  // it does not hold (notes/specs/interchange.md, "The table of Pandoc's tree").
+  if (byRows && isMainRow(row)) {
+    const cased = new Set();
+    convertPandoc(structuredClone(ast), { onDropped: () => {}, onTaken: (node, t) => {
+      if (node.t !== fromSel.name) return;
+      for (const r of [t.deciding, ...t.adding]) if (r.variant !== undefined) cased.add(r.id);
+    } });
+    if (cased.size) broken.from.push(`the main row's example meets ${[...cased].join(', ')}, a row with a case of its kind`);
+  }
 
   // converter
   let run;
@@ -856,10 +884,9 @@ function checkPandocRow(table, row, dir, bare) {
     if (own.length) broken.report.push(`a maps row, and the run reports ${JSON.stringify(own.slice(0, 2)).slice(0, 140)}`);
   } else {
     const n = own.filter((r) => r === row.message).length;
-    // A variant row's case is decided by the importer's code. LIFESPAN: until the importer names its
-    // cases (part 3a of pandoc-mapper), a variant row's example holds its case once, by construction;
-    // then the guard counts the nodes whose case holds.
-    const want = row.report === 'summary' ? 1 : row.variant !== undefined ? 1 : nodes.length - inFrameN;
+    // Each node that takes the row says it once; a `summary` row once a run. LIFESPAN: for the kinds
+    // part 3b moves, a variant row's case is not decided yet, and its example holds it once.
+    const want = row.report === 'summary' ? 1 : !byRows && row.variant !== undefined ? 1 : nodes.length - inFrameN;
     if (n !== want) broken.report.push(`its message is reported ${n} time${n === 1 ? '' : 's'}, not ${want}${own.length ? `; the run reports ${JSON.stringify(own.slice(0, 2)).slice(0, 140)}` : ''}`);
   }
   return broken;
@@ -950,8 +977,41 @@ function checkImporterLoad() {
   console.log('PASS: the importer refuses a table of Pandoc\'s tree with a tie, a missing case or a stray case, naming the rows');
 }
 
+/**
+ * How rows combine on one node, run (notes/specs/interchange.md, "How rows combine on one node"): the
+ * spec's worked example, `## Methods {.unnumbered key="value"}`, meets four rows and takes three; the
+ * same heading inside a block quote becomes a paragraph, which takes no `numbered`.
+ */
+function checkCombination() {
+  const message = (id) => INTERCHANGE.pandoc.import.find((r) => r.id === id).message;
+  const heading = { t: 'Header', c: [2, ['methods', ['unnumbered'], [['key', 'value']]], [{ t: 'Str', c: 'Methods' }]] };
+  const run = (blocks) => {
+    const reports = [];
+    const taken = [];
+    const tree = convertPandoc({ meta: {}, blocks }, { onDropped: (m) => reports.push(m),
+      onTaken: (node, t) => { if (node.t === 'Header') taken.push([t.deciding.id, ...t.adding.map((r) => r.id).sort()]); } });
+    return { tree, reports, taken };
+  };
+  const flow = run([heading]);
+  assert.deepEqual(flow.taken, [['header-2', 'header-attributes', 'header-unnumbered']],
+    'interchange rows: the worked example takes header-2, header-unnumbered and header-attributes, and not header');
+  const el = flow.tree.children[0];
+  assert.ok(el.type === 'enscribeTag' && el.tagname === 'sub-section' && el.booleans.numbered === false && el.id === 'methods',
+    `interchange rows: the worked example is a <sub-section numbered=false> with its id: ${JSON.stringify(el).slice(0, 200)}`);
+  assert.deepEqual(flow.reports, [message('header-attributes')], 'interchange rows: the worked example reports its lost attribute once, and nothing else');
+  const quoted = run([{ t: 'BlockQuote', c: [heading] }]);
+  assert.deepEqual(quoted.taken, [['header-nested', 'header-attributes', 'header-unnumbered']],
+    'interchange rows: inside a block quote, header-nested decides');
+  const p = quoted.tree.children[0].children[0];
+  assert.ok(p.type === 'paragraph' && p.booleans === undefined, `interchange rows: a heading inside a block quote is a paragraph, with no numbered: ${JSON.stringify(p).slice(0, 200)}`);
+  assert.deepEqual(quoted.reports, [message('header-nested'), message('header-attributes')].sort((a, b) => quoted.reports.indexOf(a) - quoted.reports.indexOf(b)),
+    'interchange rows: a heading inside a block quote reports header-nested and header-attributes, once each');
+  console.log('PASS: how rows combine, run: the worked example takes three of the four rows it meets; inside a quotation, a paragraph');
+}
+
 export function run_tests() {
   checkImporterLoad();
+  checkCombination();
   // A table must exist to be read: deleting the JATS table fails here.
   assert.ok(INTERCHANGE.jats?.export?.length > 0 && INTERCHANGE.jats?.import?.length > 0,
     'interchange rows: the JATS table, with an export list and an import list, is not in @enscribejs/ehtml/interchange');

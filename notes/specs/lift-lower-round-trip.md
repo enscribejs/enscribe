@@ -96,10 +96,11 @@ byte for byte. It is the register round-trip law above, applied to a tree an imp
 - `gate` is the gate's steps, and `serialize` the canonical serializer: `serialize(gate(t))` is what `--emd` writes (`writeImported` in the CLI, the one place both import commands write an imported tree, and the place the guard calls).
 - `render(t)` is the import's HTML path: the interpreter run over `t`. `render(parse(…))` is what `enscribe render` does with the written `.emd`. The two get the same options, and each gives the eHTML fragment. As above, the oracle is rendered eHTML, compared with no normalization.
 
-Two checks go with it, as with the register laws:
+Three checks go with it: the register laws' two, and one of its own:
 
 - **Fixed point.** `serialize(parse(w)) == w`, for `w` the source written, `serialize(gate(t))`. The `.emd` an import writes is canonical source, so `lift` leaves it as it is (law 2).
 - **No new error node.** Reading the `.emd` adds no parse error or tag error that `t` did not already hold.
+- **The vocabulary.** `render(t)` reports no tag the vocabulary does not hold, and no attribute the gate drops: what an importer builds is Enscribe's own.
 
 **What it promises.** Writing an import as `.emd` and rendering it gives the document the direct import gives.
 

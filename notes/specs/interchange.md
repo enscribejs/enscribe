@@ -496,8 +496,13 @@ would be rows nothing runs. It fails, naming the row, when:
 - the example, in its frame, does not hold the construct `from` names: for an export
   row, in the canonical tree it reads as, or, for an element the pipeline makes
   (`article-title`, `note-list`), in the eHTML it renders to; for an import row, in
-  its XML, or in its stored tree for a row of Pandoc's tree. The frame counts, because some rows are about a construct of the frame
+  its XML, or in its stored tree for a row of Pandoc's tree. For a row of Pandoc's tree,
+  a node holds it when the importer says the node takes the row (the importer reports
+  the rows each node it maps takes, its cases decided) and the node's view meets the
+  row's `from`. The frame counts, because some rows are about a construct of the frame
   itself (the title of an article);
+- on a main row of Pandoc's tree: its example meets a row with a case of its kind, so
+  no example shows that case not holding;
 - the converter throws, or refuses a row that is not `none`;
 - `to` is not in the output more often than in the output of the bare frame (or at
   all, where the bare frame holds the construct itself, or the frame is only the
@@ -525,6 +530,12 @@ would be rows nothing runs. It fails, naming the row, when:
   run puts on the imported document's file as it writes it (the serializer's account)
   counts as reported. The bare frame's own reports are set aside first. This is the
   `report` check.
+
+Two checks of the Pandoc importer stand apart from the rows. The importer must refuse
+a table with a tie, a row with a case it has no case for, or a case that names no row
+("How rows combine on one node"), each shown it by a table changed to something false.
+And the spec's worked example of how rows combine, run through the importer, must take
+the rows the spec says it takes, become the element it says, and report what it says.
 
 **The word rule.** A construct's words are the runs of letters and digits in its
 text, case ignored. Its own words are those every occurrence of which, in the framed

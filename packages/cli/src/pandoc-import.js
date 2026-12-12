@@ -646,6 +646,8 @@ const KINDS_BY_ROWS = new Set(['Para', 'Plain', 'LineBlock', 'CodeBlock', 'RawBl
   'OrderedList', 'DefinitionList', 'Header', 'HorizontalRule', 'Div', 'Emph', 'Strong', 'Underline', 'Strikeout',
   'Superscript', 'Subscript', 'SmallCaps', 'Quoted', 'Code', 'Math', 'Link', 'Note', 'Span', 'RawInline', 'LineBreak']);
 
+export { KINDS_BY_ROWS as PANDOC_KINDS_BY_ROWS };
+
 /** The table of Pandoc's tree, loaded: the importer refuses to load on a tie or on a case that names no row. */
 export const PANDOC_ROWS = loadPandocRows(INTERCHANGE.pandoc.import, CASES, KINDS_BY_ROWS);
 export { CASES as PANDOC_CASES };
@@ -659,6 +661,7 @@ export { CASES as PANDOC_CASES };
 // legacy warn-once console note remains.
 const _dropped = new Set();
 let _onDropped = null; // per-run (#412); convertPandoc is synchronous and non-reentrant
+let _onTaken = null; // per run: (node, { deciding, adding }) for each node the rows map (the guard reads it)
 // LIFESPAN: the kinds part 3b moves to the rows (images, citations, tables, figures, the metadata, the
 // defaults) report here by their kind's name, until their rows say it in their words.
 function noteDropped(name) {
@@ -903,6 +906,7 @@ function buildTag(name, n, at, attrs) {
 /** A node mapped by the rows it takes: a node, a list of nodes, or nothing. */
 function byRows(n, at) {
   const taken = PANDOC_ROWS.take(n, at);
+  _onTaken?.(n, taken);
   for (const row of [taken.deciding, ...taken.adding]) reportRow(row);
   const row = taken.deciding;
   if (row.disposition === 'none') {
@@ -1101,18 +1105,23 @@ function hasCite(node) {
  * text) is supplied and the document cites anything, a `<bibliography>` + a
  * `<library>` (inside `<data>`) are appended so citations resolve.
  *
+ * `onDropped(message)` hears each loss, in its row's words; `onTaken(node, { deciding, adding })` hears
+ * the rows each node the rows map takes (the guard of the disposition tables reads it).
+ *
  * @param {object} ast  parsed pandoc JSON AST
- * @param {{ bibtex?: string|null }} [opts]
+ * @param {{ bibtex?: string|null, onDropped?: Function, onTaken?: Function }} [opts]
  * @returns {import('mdast').Root}
  */
 export function convertPandoc(ast, opts = {}) {
   _dropped.clear();
   _summarized = new Set();
   _onDropped = opts.onDropped ?? null; // #412: complete drop account via the CLI's file.message
+  _onTaken = opts.onTaken ?? null;
   try {
     return convertPandocInner(ast, opts);
   } finally {
     _onDropped = null;
+    _onTaken = null;
   }
 }
 

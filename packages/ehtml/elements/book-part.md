@@ -275,7 +275,7 @@ The chapter content begins here.
 
 The chapter gets an empty title. With numbering on, its number is its whole heading, and the rails, contents and prev/next links list it by its number alone; with numbering off, they list it as "Untitled". `<chapter | >` and `<chapter></chapter>` mean the same as `<chapter />`. Every kind of book part works the same way (`<part />`, `<appendix />`, `<preface />`).
 
-In a separate-pages build its page is named from its id (`#ch:start` gives `ch-start.html`), or, with no id, from its type — `chapter.html`, then `chapter-2.html`, `appendix.html`, `preface.html` — so a chapter with neither an id nor a title changes address when an untitled chapter is added or removed before it. **An author who wants a stable address gives the chapter an id or a title.**
+In a separate-pages build its page is named from its id (`#ch:start` gives `ch-start.html`), or, with no id, from its type — `chapter.html`, then `chapter-2.html`, `appendix.html`, `preface.html` — so a chapter with neither an id nor a title changes address when an untitled chapter is added or removed before it. **An author who wants a stable address gives the chapter an id or a title.** Titled chapters are named first, so a titled chapter's address never depends on its untitled neighbours, and `index.html` is always the cover: a chapter whose name would be `index` (its id, its title or its type) takes the next free name.
 
 The explicit `<book-part-title>` element (or a `<title>` inside the part's `<meta>`) is available when needed — multi-line titles, or when constructing the meta wrapper explicitly. It supplies the title when the tag itself has no content.
 

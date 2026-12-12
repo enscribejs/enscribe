@@ -196,6 +196,37 @@ export function run_tests() {
       console.log('PASS: #506 — no number and no title: an empty heading; lists say "Untitled"; pages are named from the type (chapter, chapter-2, appendix, preface)');
     });
 
+    // ── Page names: the cover keeps index.html, and a titled chapter's name never depends on untitled ones ──
+    // RQ-BOOK-M8 / Ariel's ruling D3: `index` is reserved for the cover's page, whether a chapter's name
+    // would come from its id, its title or its type; titled chapters take their names first.
+    block('Page names: index is the cover\'s; titled chapters are named first', () => {
+      const pagesHolding = (pages, words) => Object.entries(pages).filter(([, html]) => html.includes(words)).map(([f]) => f);
+      const COVER = 'Select a chapter to begin reading.';
+      const cases = [
+        ['a chapter with the id index', '<chapter #index />\n\nWords of the index-id chapter.\n\n<chapter | Two>\n\nWords of two.\n',
+          ['Words of the index-id chapter.', 'Words of two.']],
+        ['a chapter titled Index', '<chapter | Index>\n\nWords of the Index chapter.\n\n<chapter | Two>\n\nWords of two.\n',
+          ['Words of the Index chapter.', 'Words of two.']],
+      ];
+      cases.forEach(([what, body, texts], i) => {
+        const site = build(write(`index-${i}.emd`, HEAD + body), `index-${i}`);
+        assert.equal(site.code, 0, `${what}: build exits 0`);
+        assert.ok((site.pages['index.html'] ?? '').includes(COVER), `${what}: index.html is still the cover`);
+        for (const t of texts) {
+          const on = pagesHolding(site.pages, t).filter((f) => f !== 'index.html');
+          assert.equal(on.length, 1, `${what}: "${t}" is on its own chapter page — pages: ${Object.keys(site.pages).join(', ')}`);
+        }
+      });
+      const mixed = build(write('titled-after-untitled.emd', HEAD +
+        '<chapter />\n\nFirst.\n\n<chapter />\n\nSecond.\n\n<chapter />\n\nThird.\n\n<chapter | Chapter>\n\nThe titled one.\n'), 'titled-after');
+      assert.equal(mixed.code, 0, 'mixed: build exits 0');
+      assert.ok((mixed.pages['chapter.html'] ?? '').includes('The titled one.'),
+        `a titled chapter keeps its own name whatever untitled chapters come before it — pages: ${Object.keys(mixed.pages).join(', ')}`);
+      assert.deepEqual(Object.keys(mixed.pages), ['chapter-2.html', 'chapter-3.html', 'chapter-4.html', 'chapter.html', 'index.html'],
+        'the untitled chapters take the next free names');
+      console.log('PASS: #506 — page names: index.html stays the cover (id, title or type); a titled chapter is named before untitled ones');
+    });
+
     // ── An article's lists follow the same rule ──
     block('An article\'s lists follow the same rule', () => {
       const side = render(write('article-side.emd', '<section | Named>\n\nText.\n\n<section />\n\nMore.\n'), '--toc');

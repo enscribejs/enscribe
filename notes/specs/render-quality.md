@@ -1043,7 +1043,10 @@ cross-references, and edited-volume (per-chapter) authorship.
   numbering is on; an `index.html` lands the set). An untitled chapter's URL is the slug of its
   authored id, or, with no id, of its book-part type (`chapter.html`, `chapter-2.html`,
   `appendix.html`, `preface.html`) — so an author who wants a stable address gives the chapter an id
-  or a title. Each
+  or a title. `index` is the cover's page and never a chapter's, whether the name would come from a
+  title, an id or a type (a chapter titled "Index" takes the next free name, `index-2.html`), and
+  titled chapters are named before untitled ones, so a titled chapter's address never depends on its
+  untitled siblings. Each
   page carries the same `RQ-BOOK-M7` chrome, but the chapter rail links to each
   chapter's PAGE (the current chapter statically marked active) and the per-chapter
   prev/next links to the adjacent chapters' pages; the on-this-page rail stays

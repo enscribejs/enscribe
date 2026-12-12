@@ -113,6 +113,10 @@ export function collectBookParts(bookEl) {
   return parts;
 }
 
+/** The cover's stem — the book's landing page (`index.html` on the static paths). Reserved:
+ *  assignSlugStems never gives it to a chapter. */
+export const COVER_STEM = 'index';
+
 /** Assign each chapter a deterministic, collision-deduped slug STEM from its TITLE —
  *  `counting-elephants`, `field-data-sheets`, `about-this-book`. An untitled chapter's stem is its
  *  authored id (`#ch:start` → `ch-start`), or with no id its book-part type (`chapter`, `chapter-2`,
@@ -123,10 +127,14 @@ export function collectBookParts(bookEl) {
  *  rail/label render it). The NEUTRAL stem: P1 appends `.html` for a page URL, the live path prepends
  *  `#` for a hash route. */
 export function assignSlugStems(parts) {
-  const used = new Set();
-  for (const p of parts) {
-    const name = p.clean || p.node.id || bookPartType(p.node);
-    p.stem = uniqueId(slugify(name).replace(/^sec:/, ''), used);
+  // `index` is the cover's page (COVER_STEM): no chapter takes it, whether its name would come from
+  // its title, its id or its type — a chapter there would be overwritten by the cover and lost (#506).
+  const used = new Set([COVER_STEM]);
+  const nameOf = (p) => p.clean || p.node.id || bookPartType(p.node);
+  // Titled chapters are named first, so a titled chapter's address never depends on its untitled
+  // siblings (a `<chapter | Chapter>` after untitled chapters is still `chapter.html`).
+  for (const p of [...parts.filter((q) => q.clean), ...parts.filter((q) => !q.clean)]) {
+    p.stem = uniqueId(slugify(nameOf(p)).replace(/^sec:/, ''), used);
   }
 }
 

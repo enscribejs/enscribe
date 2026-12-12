@@ -129,14 +129,17 @@ export const COVER_PAGE_STEM = 'index';
  *  `#` for a hash route. */
 export function assignSlugStems(parts) {
   const used = new Set();
-  const nameOf = (p) => p.clean || p.node.id || bookPartType(p.node);
+  // The author's id only: an id assignIds generated (`computedId`) is not a name the author gave, so a
+  // second build on the same tree names every chapter the same (the live-book parity test does that).
+  const authoredId = (p) => (p.node.computedId ? null : p.node.id);
+  const nameOf = (p) => p.clean || authoredId(p) || bookPartType(p.node);
   // Titled chapters are named first, then untitled ones with an id, then untitled ones named from
   // their type: a titled chapter's address never depends on its untitled siblings, and an id names
   // its chapter before a type can take that name (`<chapter #chapter />` is `chapter.html`).
   const order = [
     ...parts.filter((q) => q.clean),
-    ...parts.filter((q) => !q.clean && q.node.id),
-    ...parts.filter((q) => !q.clean && !q.node.id),
+    ...parts.filter((q) => !q.clean && authoredId(q)),
+    ...parts.filter((q) => !q.clean && !authoredId(q)),
   ];
   for (const p of order) p.stem = uniqueId(slugify(nameOf(p)).replace(/^sec:/, ''), used);
   // `index` is the cover's page (COVER_PAGE_STEM). A chapter whose name came out as `index` — from its
@@ -176,12 +179,14 @@ export function assignIds(parts, bookEl) {
   // Titled parts first, then the sections, then untitled parts — anchored from their type
   // (`sec:glossary`, `sec:chapter`), as their page is named, and last, so an untitled part never takes
   // a titled entry's anchor (#506). toc.js assignBookIds does the same for the single-scroll book.
+  // A part's generated anchor is stamped `computedId`, so assignSlugStems never reads it as the author's id.
+  const generate = (p, name) => { p.node.id = uniqueId(slugify(name), used); p.node.computedId = true; };
   for (const p of parts) {
-    if (!p.node.id && p.clean) p.node.id = uniqueId(slugify(p.clean), used);
+    if (!p.node.id && p.clean) generate(p, p.clean);
   }
   for (const p of parts) assignSections(p.sections);
   for (const p of parts) {
-    if (!p.node.id) p.node.id = uniqueId(slugify(bookPartType(p.node)), used);
+    if (!p.node.id) generate(p, bookPartType(p.node));
     p.id = p.node.id;
   }
 }

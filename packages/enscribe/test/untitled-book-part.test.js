@@ -131,6 +131,10 @@ export function run() {
     assert.deepEqual(parts.map((p) => [p.number, p.clean, p.stem]),
       [['1', '', 'ch-a'], ['2', '', 'chapter'], ['3', 'Third', 'third']],
       'an untitled chapter: its number, an empty label, a stem from its id or else its type');
+    // The third review's finding 6: naming reads the author's id, never one the scaffold generated, so building
+    // the book again on the same tree (as the live-book parity test does after the static build) names it the same.
+    const again = buildLiveBook({ numbered, file }).parts.map((p) => p.stem);
+    assert.deepEqual(again, ['ch-a', 'chapter', 'third'], 'a second build on the same tree gives the same stems');
   });
 
   assert.equal(failures.length, 0, `#506/#510 (book structuring): ${failures.length} block(s) failed:\n  ${failures.join('\n  ')}`);

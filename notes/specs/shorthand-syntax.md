@@ -89,12 +89,14 @@ sameline_long_form  ::= "<" tag_name [ws+ attributes] ">" line_content "</" tag_
 tag_name         ::= [a-zA-Z] [a-zA-Z0-9_-]*
                      (* strict: for the word immediately after `<` and keyword keys *)
 identifier       ::= identifier_start identifier_cont*
-identifier_start ::= "\|" | [^ \t\n<>|+\-#.@="'\[\],]
+identifier_start ::= "\\" | "\|" | [^ \t\n<>|+\-#.@="'\[\],]
                      (* excludes structural delimiters AND syntactic prefixes
                         (+, -, #, ., @, =); these may appear mid-identifier only.
                         An escaped pipe `\|` is one unit of the word, kept as
-                        written: it is never the separator (#482) *)
-identifier_cont  ::= "\|" | [^ \t\n<>|"'\[\],]
+                        written: it is never the separator (#482). An escaped
+                        backslash `\\` is one unit too, so in `x\\|` the pipe
+                        separates *)
+identifier_cont  ::= "\\" | "\|" | [^ \t\n<>|"'\[\],]
                      (* excludes structural delimiters; `=` is allowed so that
                         URLs with query strings work as bare identifiers *)
 
@@ -213,7 +215,7 @@ Whitespace separates attributes from each other. Between attributes, any amount 
 
 A `|` cannot appear in long form. A construct uses one form or the other, not both.
 
-**An escaped pipe is never the separator** (#482). In the arguments region, `\|` is part of the word it stands in, kept as written (see `escape-rules-spec.md`, "Escapes in attributes"). So a sigil whose only pipes are escaped has no arguments, and its whole body is its content: `<# A title with a \| in it #>` is a heading titled "A title with a | in it", and `<$ \|x\| $>` is the math `\|x\|`.
+**An escaped pipe is never the separator** (#482). In the arguments region, `\|` is part of the word it stands in, kept as written (see `escape-rules-spec.md`, "Escapes in attributes"); so is an escaped backslash `\\`, so in `x\\|` the pipe is not escaped and separates. So a sigil whose only pipes are escaped has no arguments, and its whole body is its content: `<# A title with a \| in it #>` is a heading titled "A title with a | in it", and `<$ \|x\| $>` is the math `\|x\|`.
 
 ### Per-tag argument interiors (`rawArgs`)
 
@@ -235,7 +237,7 @@ A short-form construct ends at the first `>` that closes no nested construct. It
 
 - **A backslash and the character after it are one unit.** That character never opens, closes or balances anything: `\<` and `\>` are a bracket, not a tag's edge (see `escape-rules-spec.md`).
 - **An opaque span is read whole**: `$…$`, `$$…$$`, `` `…` ``, ``` ``…`` ``` (§"Opaque inline spans inside prose content"). A span never crosses a `>`; a delimiter with no closer before the next `>` is literal. Inside a `^{…}` / `_{…}` shortcut at the top of the content, spans are not recognised (the exclusion stated in that section).
-- **A nested math or code sigil is read to its mirrored closer** (`<$ … $>`, `<$$ … $$>`, `` <` … `> ``, `` <``` … ```> ``). Its content is opaque: a `<` or `>` inside it means nothing to the outer tag.
+- **A nested math or code sigil is read to its mirrored closer** (`<$ … $>`, `<$$ … $$>`, `` <` … `> ``, `` <``` … ```> ``). Its content is opaque: a `<` or `>` inside it means nothing to the outer tag. The longer sigil is tried first; when its closer is missing the shorter one is (`<$$ a $>` is a `<$` sigil whose body begins with `$`). A `<$` or `` <` `` with no mirrored closer at all opens a nested construct like any other, its `$` or backtick part of the opener.
 - **Any other `<` followed by a letter, `#`, `^` or `/` opens a nested construct**, which a `>` closes. A `<` followed by anything else is a literal character.
 
 ```
@@ -303,7 +305,7 @@ The opening tag follows the same attribute syntax as short-form named tags (posi
 
 The finder decides locally — no registry consultation, no vocabulary lookup. A tag with neither `|` nor `/` before `>` is a long-form opener, regardless of tag name — with ONE exception: a **void element** (one that renders to a native HTML void element — `<hr>` today; the hardcoded `VOID_ELEMENTS` set in `packages/enscribe/src/parser/syntax.js`) has no closing-tag form, so its bare form is rejected here too and the named-tag tokenizer claims it as a self-closing short form (#275). Without that, a bare `<hr>` would be read as a long-form opener and greedily scan to end-of-document for a `</hr>` that cannot exist, erroring and swallowing the rest of the document. (This is the *only* place the finder is tag-name-aware, and it is a small fixed set of native HTML voids, not a vocabulary lookup — `<config>` is `content: none` too but is a non-native apparatus element authored in long form, so it is deliberately NOT in the set.) What the finder does next for a non-void long-form opener depends on the character after the opening `>`:
 
-- **Multi-line** (opener `>` immediately followed by a line ending). The finder commits and consumes content until it encounters a matching `</tagname>` at a line start. If end-of-document is reached without a closer, the node is emitted as `enscribeTagError` — there is no fallback to short-form at the finder level (unbounded lookahead — scanning forward across the whole document before committing — would be expensive in micromark's streaming model, and the error flags the mistake clearly; a `<csv>` opened on its own line with no `</csv>` is almost certainly an authoring mistake). But that error must NOT swallow the rest of the document: the always-render invariant requires malformed input to flag inline *and* the rest of the document to still render. So a post-parse recovery (`plugins/recover-unclosed-tags.js`, run after strict-mode resolution and before recursive-content) splits each such error into the **flagged opener marker** plus the swallowed content **re-parsed as document flow** and spliced in as siblings — so the tag flags inline and everything after it renders. General to all long-form tags; recurses for nested unclosed tags. Multi-line long-form is recognized in flow (block) position only.
+- **Multi-line** (opener `>` followed by a line ending; spaces or tabs before that line ending are not part of the construct, as at every closer — #482). The finder commits and consumes content until it encounters a matching `</tagname>` at a line start. If end-of-document is reached without a closer, the node is emitted as `enscribeTagError` — there is no fallback to short-form at the finder level (unbounded lookahead — scanning forward across the whole document before committing — would be expensive in micromark's streaming model, and the error flags the mistake clearly; a `<csv>` opened on its own line with no `</csv>` is almost certainly an authoring mistake). But that error must NOT swallow the rest of the document: the always-render invariant requires malformed input to flag inline *and* the rest of the document to still render. So a post-parse recovery (`plugins/recover-unclosed-tags.js`, run after strict-mode resolution and before recursive-content) splits each such error into the **flagged opener marker** plus the swallowed content **re-parsed as document flow** and spliced in as siblings — so the tag flags inline and everything after it renders. General to all long-form tags; recurses for nested unclosed tags. Multi-line long-form is recognized in flow (block) position only.
 
 - **Same-line** (opener `>` followed by non-line-ending content). The finder scans the **remainder of the current line** for a matching `</tagname>`. This lookahead is bounded — it never crosses a line ending — so it is cheap, unlike the unbounded multi-line scan. If a matching closer is found on the line, the construct is same-line long-form. If the line ends (or EOF is reached) first, the finder rejects (`nok`) and the named-tag tokenizer claims `<tag attrs>` as an **empty short-form** tag — `<b>` with no same-line `</b>` is a bare empty tag, not an error. Same-line long-form is recognized in both flow and text (inline) position; in flow position a same-line tag followed by non-whitespace trailing content on the line is rejected so the paragraph forms and the inline (text-position) tokenizer claims it, keeping `<b>bold</b> and more` a single paragraph.
 

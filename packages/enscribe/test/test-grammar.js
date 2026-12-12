@@ -456,11 +456,12 @@ console.log('\nAll IdentifierCont `=` fix tests passed.')
 
 const raw = (src) => parse(src, { rawTextContent: true })
 
-for (const [escape, kept, read] of [['\\<', ' a \\< b', ' a < b'], ['\\>', ' a \\> b', ' a > b'], ['\\|', ' a \\| b', ' a | b'], ['\\\\', ' a \\\\ b', ' a \\ b'], ['\\^', ' a \\^ b', ' a ^ b'], ['\\{', ' a \\{ b', ' a { b']]) {
+for (const [escape, kept, read] of [['\\<', ' a \\< b', ' a < b'], ['\\>', ' a \\> b', ' a \\> b'], ['\\|', ' a \\| b', ' a | b'], ['\\\\', ' a \\\\ b', ' a \\ b'], ['\\^', ' a \\^ b', ' a ^ b'], ['\\{', ' a \\{ b', ' a { b']]) {
   const n = p(`<aside | a ${escape} b>`)
   assert.equal(typeof n.content, 'string')
   assert.equal(n.content, kept, `${escape} in prose content is kept as written`)
-  assert.equal(raw(`<code | a ${escape} b>`).content, read, `${escape} in raw-text pipe content is read by the grammar`)
+  // `\\>` (an escape only since #482) is kept as written in raw-text content too (interim, Q6).
+  assert.equal(raw(`<code | a ${escape} b>`).content, read, `${escape} in raw-text pipe content: the pre-#482 reading`)
 }
 console.log('PASS grammar: an escape in tag content is kept for the prose parse, read in raw-text content')
 

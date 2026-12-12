@@ -311,13 +311,15 @@ TagName = $([a-zA-Z][a-zA-Z0-9_-]*)
 // prose (the recursive-content pass: remark + Enscribe's extension) reads it, so the grammar keeps
 // `\X` as written; it flags an X that is not ASCII punctuation. In a raw-text tag's pipe content
 // (`<code | …>`, `<table md | …>`) nothing reads the content as prose afterwards, so the grammar
-// is its one reader and turns the enscribe-significant escapes into their characters:
-// from-markdown.js parses such a tag with the option `rawTextContent`. SHORT-LIVED: that option
-// goes when #482's Q6 rules what a raw-text tag's pipe content is.
+// is its one reader and turns the escapes it read before #482 (`\<`, `\|`, `\\`, `\^`, `\_`, `\{`,
+// `\}`) into their characters; `\>`, an escape only since #482 (Q3), is kept as written there for
+// the embedded language. from-markdown.js parses such a tag with the option `rawTextContent`. INTERIM: that option is
+// deleted when #482's open Q6 (what a raw-text tag's pipe content is) is ruled, whichever way it is
+// ruled; tag-boundaries.test.js pins what such content reads as until then.
 
 ContentItem
-  = "\\" c:[<>|\\^_{}]                 { return options.rawTextContent ? c : "\\" + c }
-  / "\\" c:[!-/:-=?@\[\\\]`|~]        { return "\\" + c }
+  = "\\" c:[<|\\^_{}]                  { return options.rawTextContent ? c : "\\" + c }
+  / "\\" c:[!-/:-@\[\\\]`|~]          { return "\\" + c }
   / "\\" c:[^\n]                       { return { type: 'enscribeParseError', subtype: 'unknown-escape-sequence', source: "\\" + c } }
   / "\\"                               { return { type: 'enscribeParseError', subtype: 'unknown-escape-sequence', source: "\\" } }
   / SuperscriptShortcut
@@ -432,8 +434,8 @@ SubscriptShortcut
 // SuperscriptShortcut / SubscriptShortcut for nested shortcuts.
 
 BraceContentItem
-  = "\\" c:[<>|\\^_{}]                 { return options.rawTextContent ? c : "\\" + c }
-  / "\\" c:[!-/:-=?@\[\\\]`|~]        { return "\\" + c }
+  = "\\" c:[<|\\^_{}]                  { return options.rawTextContent ? c : "\\" + c }
+  / "\\" c:[!-/:-@\[\\\]`|~]          { return "\\" + c }
   / "\\" c:[^\n}]                      { return { type: 'enscribeParseError', subtype: 'unknown-escape-sequence', source: "\\" + c } }
   / "\\"                               { return { type: 'enscribeParseError', subtype: 'unknown-escape-sequence', source: "\\" } }
   / SuperscriptShortcut
@@ -545,12 +547,15 @@ Identifier = $(IdentifierStart IdentifierCont*)
 // (#482, U8). Without it, `\` is read as a word of its own and the `|` after it separates, so
 // `<# A title with a \| in it #>` became the title "in it" and `<$ \|x\| $>` the math `x\| `.
 // A sigil whose only pipes are escaped therefore has no arguments; its whole body is content.
+// An escaped backslash `\\` is one unit too, so in `x\\|` the pipe is not escaped and separates.
 IdentifierStart
-  = "\\|"
+  = "\\\\"
+  / "\\|"
   / [^ \t\n<>|+\-#.="'\[\],@]
 
 IdentifierCont
-  = "\\|"
+  = "\\\\"
+  / "\\|"
   / [^ \t\n<>|"'\[\],]
 
 // ─── Whitespace ────────────────────────────────────────────────────────────

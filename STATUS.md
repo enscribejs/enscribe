@@ -24,7 +24,7 @@ Legend: `[x]` works and is tested · `[ ]` planned, not started.
 - [x] Same-line long form — `<b>bold</b>` and `<tag>…</tag>` for every vocabulary tag
 - [x] Self-closing form `<tag />`
 - [x] Implicit section closing (a peer-level tag ends the previous)
-- [x] Multi-line tag content; escape rules (`\<`, `\|`, `\\`, `&gt;`)
+- [x] Multi-line tag content; escape rules (`\<`, `\>`, `\|`, `\\`, `&gt;`), each read once
 - [x] Nested tags inside named-tag content (recursive content parsing)
 - [x] Bare markdown forms normalized to canonical nodes (`$x$`, GFM tables, emphasis/strong, strikethrough, inline code, links, headings)
 - [x] Sections — three-level named ladder (`section` / `sub-section` / `sub-sub-section`)

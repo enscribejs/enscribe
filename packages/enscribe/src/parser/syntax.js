@@ -280,75 +280,74 @@ const SPAN_GRAVE_2 = opaqueSpan(GRAVE, 2)
 const SPAN_GRAVE_1 = opaqueSpan(GRAVE, 1)
 
 /**
- * After a `<` in content: a nested math or code sigil, read to its mirrored closer — the
- * grammar's `NestedSigil`. The sigil is `$` or `$$`, `` ` `` or ``` ``` ```, as the grammar has
- * them: a run of two backticks is the one-backtick sigil whose body starts with a backtick.
- * @type {import('micromark-util-types').Construct}
+ * After a `<` in content: a nested math or code sigil of exactly `count` markers, read to its
+ * mirrored closer (the same run, then `>`). The finder tries them in the grammar's `NestedSigil`
+ * order — `<$$` then `<$`, ``` <``` ``` then `` <` `` — so that when the longer closer is missing
+ * it falls back as the grammar does (`<$$ a $>` is a `<$` sigil whose body starts with `$`).
+ * @param {number} marker
+ * @param {number} count
+ * @returns {import('micromark-util-types').Construct}
  */
-const NESTED_SIGIL = { tokenize: tokenizeNestedSigil, partial: true }
-
-/** @type {Tokenizer} */
-function tokenizeNestedSigil(effects, ok, nok) {
-  let marker
-  let count = 0
-  return start
-
-  /** @param {Code} code */
-  function start(code) {
-    if (code !== DOLLAR && code !== GRAVE) return nok(code)
-    marker = code
-    return run(code)
-  }
-
-  /** @param {Code} code */
-  function run(code) {
-    if (code === marker && count < (marker === DOLLAR ? 2 : 3)) {
-      effects.consume(code)
-      count++
-      return run
-    }
-    if (marker === GRAVE && count === 2) count = 1
-    return body(code)
-  }
-
-  /** @param {Code} code */
-  function body(code) {
-    if (code === null) return nok(code)
-    if (markdownLineEnding(code)) {
-      lineEndingInRaw(effects, code)
-      return body
-    }
-    if (code === marker) return effects.attempt({ tokenize: mirroredCloser, partial: true }, ok, bodyChar)(code)
-    effects.consume(code)
-    return body
-  }
-
-  /** @param {Code} code */
-  function bodyChar(code) {
-    effects.consume(code)
-    return body
-  }
+function nestedSigil(marker, count) {
+  return { tokenize: tokenizeNestedSigil, partial: true }
 
   /** @type {Tokenizer} */
-  function mirroredCloser(closeEffects, closeOk, closeNok) {
-    let closed = 0
-    return run
+  function tokenizeNestedSigil(effects, ok, nok) {
+    let opened = 0
+    return open
 
     /** @param {Code} code */
-    function run(code) {
-      if (code === marker && closed < count) {
-        closeEffects.consume(code)
-        closed++
-        return run
+    function open(code) {
+      if (code !== marker) return nok(code)
+      effects.consume(code)
+      opened++
+      return opened === count ? body : open
+    }
+
+    /** @param {Code} code */
+    function body(code) {
+      if (code === null) return nok(code)
+      if (markdownLineEnding(code)) {
+        lineEndingInRaw(effects, code)
+        return body
       }
-      if (closed === count && code === GT) {
-        closeEffects.consume(code)
-        return closeOk
+      if (code === marker) return effects.attempt({ tokenize: mirroredCloser, partial: true }, ok, bodyChar)(code)
+      effects.consume(code)
+      return body
+    }
+
+    /** @param {Code} code */
+    function bodyChar(code) {
+      effects.consume(code)
+      return body
+    }
+
+    /** @type {Tokenizer} */
+    function mirroredCloser(closeEffects, closeOk, closeNok) {
+      let closed = 0
+      return run
+
+      /** @param {Code} code */
+      function run(code) {
+        if (code === marker && closed < count) {
+          closeEffects.consume(code)
+          closed++
+          return run
+        }
+        if (closed === count && code === GT) {
+          closeEffects.consume(code)
+          return closeOk
+        }
+        return closeNok(code)
       }
-      return closeNok(code)
     }
   }
 }
+
+const NESTED_DOLLAR_2 = nestedSigil(DOLLAR, 2)
+const NESTED_DOLLAR_1 = nestedSigil(DOLLAR, 1)
+const NESTED_GRAVE_3 = nestedSigil(GRAVE, 3)
+const NESTED_GRAVE_1 = nestedSigil(GRAVE, 1)
 
 /**
  * The content state of a named tag's pipe form and of the footnote sigil, by the one rule above.
@@ -437,7 +436,8 @@ function tagContent(effects, { close, eof, rejectLineEnding }) {
 
   /** @param {Code} code — the char after a `<` in content */
   function afterLt(code) {
-    if (code === DOLLAR || code === GRAVE) return effects.attempt(NESTED_SIGIL, content, nestedConstruct)(code)
+    if (code === DOLLAR) return effects.attempt(NESTED_DOLLAR_2, content, effects.attempt(NESTED_DOLLAR_1, content, nestedConstruct))(code)
+    if (code === GRAVE) return effects.attempt(NESTED_GRAVE_3, content, effects.attempt(NESTED_GRAVE_1, content, nestedConstruct))(code)
     if (
       isAsciiAlphaCode(code) ||
       (code !== null && SIGIL_CHARS.has(code)) ||
@@ -449,10 +449,16 @@ function tagContent(effects, { close, eof, rejectLineEnding }) {
     return content(code)
   }
 
-  /** @param {Code} code — a nested construct opens (as the grammar does when no mirrored closer follows a `<$`) */
+  /**
+   * A nested construct opens: the char after its `<` is part of its opener, as in the grammar's
+   * `"<" [a-zA-Z#$`/^] ContentChar* ">"` (so a `$` or backtick here, when no mirrored closer
+   * followed, is not read again as the start of a span).
+   * @param {Code} code
+   */
   function nestedConstruct(code) {
+    effects.consume(code)
     depth++
-    return content(code)
+    return content
   }
 }
 
@@ -686,7 +692,8 @@ function makeNamedTagTokenizer({ multiLine }) {
 
     /** @param {Code} code — the char after a backslash in the arguments region */
     function afterAttrBackslash(code) {
-      if (code === PIPE) {
+      // `\|` (an escaped pipe) and `\\` (an escaped backslash) are one unit, as in `Identifier`.
+      if (code === PIPE || code === BACKSLASH) {
         effects.consume(code)
         return attrSection
       }
@@ -1167,7 +1174,8 @@ function makeLongFormTokenizer({ multiLine }) {
 
     /** @param {Code} code — the char after a backslash in the opener's arguments */
     function afterOpenAttrBackslash(code) {
-      if (code === PIPE) {
+      // `\|` and `\\` are one unit, as in `Identifier`.
+      if (code === PIPE || code === BACKSLASH) {
         effects.consume(code)
         return scanOpenAttrs
       }
@@ -1183,31 +1191,65 @@ function makeLongFormTokenizer({ multiLine }) {
         // tokenizer claims it. Without this guard the inline long-form would
         // scan across line endings and swallow the rest of the document.
         if (!multiLine) return nok(code)
-        // Multi-line path: opener `>` immediately followed by a line ending. Close
-        // detection happens at each subsequent line start.
+        // Multi-line path: opener `>` followed by a line ending. Close detection happens at
+        // each subsequent line start.
         effects.exit('enscribeLongFormOpen')
-        if (!nestable) {
-          return effects.attempt(
-            { tokenize: tokenizeClose, partial: true },
-            afterClose,
-            notClose,
-          )(code)
-        }
-        // A SELF_NESTABLE_CONTAINER must depth-count from its FIRST content line, not only
-        // from the second onward. A nested opener that immediately follows the outer opener —
-        // `<nav-group>` directly inside `<nav-group>` with no item between, the group-in-group
-        // case the `references > eHTML` path (#292) needs — is otherwise consumed as content
-        // un-counted, so the first inner `</tag>` wrongly closes the outer. Route the first line
-        // through the same close/nested-open peek `content` uses below, so depth starts counting
-        // at line one. (Identical to the per-line branch in `content`; the non-nestable path above
-        // is byte-unchanged.)
-        return effects.check(
-          { tokenize: tokenizeClose, partial: true },
-          onCloseLine,
-          onNotCloseLine,
-        )(code)
+        return multiLineContent(code)
       }
       if (code === null) return nok(code)
+      // Spaces or tabs after the opener's `>`, then the line ending: still the multi-line form.
+      // The whitespace is not part of the construct (#482, C — the same rule as at every closer,
+      // endAtCloser); without this, `<aside> ` read as an empty short form and left its body and
+      // its `</aside>` outside it.
+      if (multiLine && markdownSpace(code)) {
+        return effects.check({ tokenize: tokenizeSpacesThenLineEnding, partial: true }, openerTrailingSpace, sameLine)(code)
+      }
+      return sameLine(code)
+    }
+
+    /** @param {Code} code — the opener's trailing spaces/tabs, before its line ending */
+    function openerTrailingSpace(code) {
+      effects.exit('enscribeLongFormOpen')
+      effects.enter('whitespace')
+      return openerTrailingSpaceRun(code)
+    }
+
+    /** @param {Code} code */
+    function openerTrailingSpaceRun(code) {
+      if (markdownSpace(code)) {
+        effects.consume(code)
+        return openerTrailingSpaceRun
+      }
+      effects.exit('whitespace')
+      return multiLineContent(code)
+    }
+
+    /** @param {Code} code — the line ending after the opener: the multi-line content begins */
+    function multiLineContent(code) {
+      if (!nestable) {
+        return effects.attempt(
+          { tokenize: tokenizeClose, partial: true },
+          afterClose,
+          notClose,
+        )(code)
+      }
+      // A SELF_NESTABLE_CONTAINER must depth-count from its FIRST content line, not only
+      // from the second onward. A nested opener that immediately follows the outer opener —
+      // `<nav-group>` directly inside `<nav-group>` with no item between, the group-in-group
+      // case the `references > eHTML` path (#292) needs — is otherwise consumed as content
+      // un-counted, so the first inner `</tag>` wrongly closes the outer. Route the first line
+      // through the same close/nested-open peek `content` uses below, so depth starts counting
+      // at line one. (Identical to the per-line branch in `content`; the non-nestable path above
+      // is byte-unchanged.)
+      return effects.check(
+        { tokenize: tokenizeClose, partial: true },
+        onCloseLine,
+        onNotCloseLine,
+      )(code)
+    }
+
+    /** @param {Code} code — the first char of same-line content */
+    function sameLine(code) {
       // Same-line path: content begins on the opener's line. Scan it for a
       // matching `</tagname>` (see sameLineContent). If none is found before
       // the line ending/EOF, sameLineContent rejects and the named-tag
@@ -1215,6 +1257,23 @@ function makeLongFormTokenizer({ multiLine }) {
       effects.exit('enscribeLongFormOpen')
       effects.enter('enscribeLongFormContent')
       return sameLineContent(code)
+    }
+
+    /**
+     * Peek (via effects.check): spaces or tabs, then a line ending.
+     * @type {Tokenizer}
+     */
+    function tokenizeSpacesThenLineEnding(peekEffects, peekOk, peekNok) {
+      return run
+
+      /** @param {Code} code */
+      function run(code) {
+        if (markdownSpace(code)) {
+          peekEffects.consume(code)
+          return run
+        }
+        return markdownLineEnding(code) ? peekOk(code) : peekNok(code)
+      }
     }
 
     /** @param {Code} code — a char of same-line content */

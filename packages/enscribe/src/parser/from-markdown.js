@@ -26,7 +26,7 @@
  */
 
 import { parse as peggyParse } from './generated/parser.js'
-import { getContentHandler } from '../core/dsl-registry.js'
+import { getContentHandler, ENSCRIBE_SOURCE_HANDLERS } from '../core/dsl-registry.js'
 import { defaultEnscribeTagAttrs } from '../interpreter/lib/default-tag-attrs.js'
 
 // Node types that the built-in onexitlineending treats as containers for
@@ -181,10 +181,13 @@ function exitEnscribeTag(token) {
     // An escape in tag content is read once (#482, Q4). The grammar keeps `\X` for the prose parse
     // of the content, but a raw-text tag's pipe content (`<code | …>`, `<table md | …>`) is never
     // parsed as prose: there the grammar is the escapes' one reader, as before, so such a tag is
-    // read again with `rawTextContent`. A sigil's body is verbatim either way; the long form's
-    // content does not pass through the grammar. SHORT-LIVED: this goes when #482's Q6 rules what
-    // a raw-text tag's pipe content is (lean: verbatim, like its long form and its sigil).
-    if (parsed.tagname && parseSource.includes('\\') && getContentHandler(parsed.tagname) !== 'default') {
+    // read again with `rawTextContent`. A `minipage` is not raw text: its content is Enscribe
+    // source, parsed as prose in its own run (ENSCRIBE_SOURCE_HANDLERS). A sigil's body is verbatim
+    // either way; the long form's content does not pass through the grammar. INTERIM: this re-read
+    // and the option are deleted when #482's open Q6 (what a raw-text tag's pipe content is) is
+    // ruled, whichever way it is ruled; tag-boundaries.test.js pins what such content reads as.
+    const handler = parsed.tagname ? getContentHandler(parsed.tagname) : 'default'
+    if (handler !== 'default' && !ENSCRIBE_SOURCE_HANDLERS.has(handler) && parseSource.includes('\\')) {
       parsed = peggyParse(parseSource, { rawTextContent: true })
     }
     Object.assign(node, parsed)

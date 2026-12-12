@@ -4,20 +4,49 @@
 
 import { markdownLineEnding, markdownSpace } from 'micromark-util-character'
 
-// PG-11 / #264: in flow (multiLine) position, tolerate a single trailing space/tab
-// before the line ending — consume it and re-enter `ok` to re-check the next char;
-// a non-whitespace, non-line-ending char disqualifies (nok). Returns null when the
-// rule does not apply (not flow / EOF / already at a line ending) so the caller
-// proceeds with its normal close. Extracted from three byte-identical tokenizer sites.
-function tolerateTrailingFlowWhitespace(effects, code, multiLine, ok, nok) {
-  if (multiLine && code !== null && !markdownLineEnding(code)) {
-    if (code === 32 || code === 9) {
-      effects.consume(code)
-      return ok
-    }
-    return nok(code)
+/**
+ * The one close rule of every construct the finder claims: its source ends at its closer
+ * (#482, U4). `exitTokens` closes the caller's own tokens; `code` is the char after the closer.
+ *
+ * In text position the construct simply ends. In flow (block) position the closer may be
+ * followed by spaces or tabs before the line ending (PG-11): they are consumed AFTER the
+ * construct's tokens are closed, in a `whitespace` token of their own, so they are never part
+ * of the source the grammar reads. Anything else after the closer on that line rejects the
+ * flow construct (`nok`), so the paragraph forms and the text-position tokenizer claims the
+ * construct inline (the flow-vs-text rule, `shorthand-syntax.md`).
+ *
+ * `markdownSpace`, not a 32/9 test: micromark hands a tab over as virtual-space codes.
+ *
+ * @param {Effects} effects
+ * @param {Code} code
+ * @param {boolean} multiLine - flow position
+ * @param {() => void} exitTokens
+ * @param {State} ok
+ * @param {State} nok
+ * @returns {State | undefined}
+ */
+function endAtCloser(effects, code, multiLine, exitTokens, ok, nok) {
+  if (!multiLine || code === null || markdownLineEnding(code)) {
+    exitTokens()
+    return ok(code)
   }
-  return null
+  if (!markdownSpace(code)) return nok(code)
+  exitTokens()
+  effects.enter('whitespace')
+  return trailingWhitespace(code)
+
+  /** @param {Code} c */
+  function trailingWhitespace(c) {
+    if (markdownSpace(c)) {
+      effects.consume(c)
+      return trailingWhitespace
+    }
+    if (c === null || markdownLineEnding(c)) {
+      effects.exit('whitespace')
+      return ok(c)
+    }
+    return nok(c)
+  }
 }
 
 const LT = 60         // <
@@ -246,21 +275,15 @@ function makeSigilTagTokenizer({ multiLine }) {
 
     /** @param {Code} code — char immediately after the closing `>` */
     function afterClose(code) {
-      // Issue 2 fix: flow-position tokenizer must reject when non-EOL content
-      // follows on the same line. If we accept here, the tag becomes a block
-      // node and the trailing text becomes a separate paragraph. Rejecting lets
-      // the paragraph form and the text-position tokenizer handle the tag inline.
-      //
-      // PG-11 (2026-05-25): trailing whitespace (space/tab) before the line
-      // ending is tolerated — it does not disqualify flow-position recognition.
-      // Without this, `<# Heading #> ` (trailing space) is silently reclaimed
-      // by the text-position tokenizer as inline, which is rarely what the
-      // author meant.
-      const ws = tolerateTrailingFlowWhitespace(effects, code, multiLine, afterClose, nok)
-      if (ws !== null) return ws
+      // The close rule (endAtCloser): in flow position, text after the closer rejects so the
+      // paragraph forms and the text-position tokenizer claims the tag inline (Issue 2);
+      // trailing whitespace is tolerated (PG-11) and is not part of the tag (#482, U4).
+      return endAtCloser(effects, code, multiLine, exitTag, ok, nok)
+    }
+
+    function exitTag() {
       effects.exit('enscribeTagRaw')
       effects.exit('enscribeTag')
-      return ok(code)
     }
 
     /** @type {Tokenizer} */
@@ -437,17 +460,13 @@ function makeNamedTagTokenizer({ multiLine }) {
 
     /** @param {Code} code — char immediately after the closing `>` */
     function afterGt(code) {
-      // Issue 2 fix: flow-position tokenizer rejects when non-EOL content
-      // follows on the same line, so the paragraph forms and the text-position
-      // tokenizer handles the tag inline.
-      //
-      // PG-11 (2026-05-25): trailing whitespace (space/tab) before the line
-      // ending is tolerated — same reasoning as the sigil afterClose above.
-      const ws = tolerateTrailingFlowWhitespace(effects, code, multiLine, afterGt, nok)
-      if (ws !== null) return ws
+      // The close rule (endAtCloser), as for the sigil tokenizer above.
+      return endAtCloser(effects, code, multiLine, exitTag, ok, nok)
+    }
+
+    function exitTag() {
       effects.exit('enscribeTagRaw')
       effects.exit('enscribeTag')
-      return ok(code)
     }
   }
 }
@@ -540,11 +559,12 @@ function makeCaretTagTokenizer({ multiLine }) {
 
     /** @param {Code} code — char immediately after the closing `>` */
     function afterGt(code) {
-      const ws = tolerateTrailingFlowWhitespace(effects, code, multiLine, afterGt, nok)
-      if (ws !== null) return ws
+      return endAtCloser(effects, code, multiLine, exitTag, ok, nok)
+    }
+
+    function exitTag() {
       effects.exit('enscribeTagRaw')
       effects.exit('enscribeTag')
-      return ok(code)
     }
   }
 }
@@ -1004,15 +1024,10 @@ function makeLongFormTokenizer({ multiLine }) {
 
     /** @param {Code} code — the char AFTER the same-line `</tagname>` */
     function afterSameLineClose(code) {
-      // Flow position (multiLine): reject a same-line tag with trailing
-      // non-whitespace content after the close, so the paragraph forms and the
-      // text-position tokenizer claims `<b>bold</b> rest` as a single inline
-      // run. Trailing whitespace before the line ending is tolerated. Mirrors
-      // the named-tag tokenizer's afterGt (Issue 2 fix).
-      const ws = tolerateTrailingFlowWhitespace(effects, code, multiLine, afterSameLineClose, nok)
-      if (ws !== null) return ws
-      effects.exit('enscribeLongFormTag')
-      return ok(code)
+      // The close rule (endAtCloser): in flow position `<b>bold</b> rest` rejects, so the
+      // text-position tokenizer claims it as one inline run; trailing whitespace is tolerated
+      // and is not part of the tag. Mirrors the named-tag tokenizer's afterGt.
+      return endAtCloser(effects, code, multiLine, () => effects.exit('enscribeLongFormTag'), ok, nok)
     }
 
     /** @param {Code} code — the `<` that did not begin a matching close */

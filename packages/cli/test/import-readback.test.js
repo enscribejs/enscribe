@@ -3,10 +3,11 @@
 // THE LAW is the read-back law of notes/specs/lift-lower-round-trip.md ("Imported trees: the
 // read-back law"), with the two checks that go with it. For a tree `t` an importer returns:
 //
-//     render(t)  ===  render(parse(serialize(t)))
+//     render(t)  ===  render(parse(serialize(gate(t))))
 //
-// `enscribe import --emd` and `enscribe import-jats --emd` write serialize(t); without --emd
-// the same commands render t.
+// `enscribe import --emd` and `enscribe import-jats --emd` write serialize(gate(t)), in one
+// place, writeImported (cli.js), which this guard calls; without --emd the same commands
+// render t.
 //
 // The comparison, and the rules this guard holds its registry
 // (import-readback.known-failures.js) to, are in round-trip-law.js, shared with the register
@@ -33,6 +34,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import { SaxesParser } from 'saxes';
 import { convertPandoc, detectFormat, findBibtex } from '../src/pandoc-import.js';
 import { importJats } from '../src/jats-import/index.js';
+import { VFile } from 'vfile';
+import { writeImported } from '../src/cli.js';
 import { THREW, renderTree, brokenLaws, judgeRegistry } from './round-trip-law.js';
 import { FIXTURES_DIR, TREE_SUFFIX, filesUnder, storedTrees, sourceSha256, pandocVersion, makeTree, treeText } from './make-pandoc-trees.mjs';
 import { CLASSES as REGISTER_CLASSES } from './register-roundtrip.known-failures.js';
@@ -40,8 +43,8 @@ import { CLASSES as READBACK_CLASSES, KNOWN_FAILURES } from './import-readback.k
 
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 
-// The two commands, by the name the registry uses. Both write serialize(t) through the CLI's
-// writeSource, which gives the serializer no target: the canonical register, its default.
+// The two commands, by the name the registry uses. Both write an imported tree through the
+// CLI's writeImported, which gives the serializer no target: the canonical register, its default.
 const PANDOC = 'import --emd';
 const JATS = 'import-jats --emd';
 
@@ -103,7 +106,10 @@ function readBack(path, command, importTree) {
   // A throw is recorded as the input's result, so the run goes on and reports every input.
   try {
     const tree = importTree();
-    return { doc: docName(path), results: { [command]: brokenLaws(tree, emdPath, undefined, renderTree(tree, emdPath)) } };
+    // The source is what the command writes: writeImported changes the tree it is given, so it
+    // is given a copy, and the oracle renders the importer's own tree.
+    const written = writeImported(structuredClone(tree), new VFile({ path: emdPath }), null);
+    return { doc: docName(path), results: { [command]: brokenLaws(tree, emdPath, undefined, renderTree(tree, emdPath), written) } };
   } catch (err) {
     return { doc: docName(path), results: { [command]: [`${THREW}: ${err?.message ?? err}`] } };
   }

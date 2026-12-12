@@ -57,11 +57,12 @@ export function renderTree(tree, path) {
 /**
  * Which of the three laws `tree` breaks when it is written in one serializer target and
  * read back ([] = it holds). `rendered` is the oracle, the eHTML of the document `tree`
- * is; the written source is rendered as the file at `path`.
+ * is; the written source is rendered as the file at `path`. `once` is the source written:
+ * by default the serializer's, in `target`; the import guard gives what `--emd` writes
+ * (writeImported: the gate, then the serializer).
  */
-export function brokenLaws(tree, path, target, rendered) {
+export function brokenLaws(tree, path, target, rendered, once = serializeCanonical(tree, { target })) {
   const sourceErrors = countErrorNodes(tree);
-  const once = serializeCanonical(tree, { target });
   const reparsed = liftToCanonicalMdast(once);
   const broken = [];
   if (render(once, path) !== rendered) broken.push('render differs');

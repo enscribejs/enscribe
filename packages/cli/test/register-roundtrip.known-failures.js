@@ -29,7 +29,7 @@ export const CLASSES = {
   U9: { root: 'parser / gate — a reference-style link (`[text][label]` with its definition) is kept as a markdown linkReference node, though it renders as its literal text; the serializer has no source form for that node and writes its marker', owner: 'gate-rulings (#481)' },
   U10: { root: 'language — a task-list item (`- [ ]`, `- [x]`) has no canonical form: no form of <li> carries the checkbox', owner: 'gate-rulings (#481)' },
   // Found first by the import read-back guard (#187); the register guard meets it since #479 writes
-  // a definition line as escaped text. Both guards read this table.
+  // a definition line, and a Markdown link's literal text, as escaped text. Both guards read this table.
   R13: { root: 'language — a URL in text has no source form as text: autolinking runs after escapes are read, so `https\\://…` is linked too, and `h\\ttps` prints its backslash', owner: 'autolinks (#487)' },
 };
 
@@ -43,6 +43,8 @@ export const KNOWN_FAILURES = {
   'packages/enscribe/test/fixtures/sweep/swp-meta.emd': { 'lift': ['U5'], 'lower': ['U5'], 'lower --markdown': ['U5'] },
   'packages/cli/test/fixtures/register-roundtrip/fence-in-fence.emd': { 'lift': ['S9'], 'lower': ['S9'], 'lower --markdown': ['S9'] },
   'packages/cli/test/fixtures/register-roundtrip/loose-list.emd': { 'lift': ['U2'], 'lower': ['U2'], 'lower --markdown': ['U2'] },
+  // Held before #479, when a Markdown link's literal text was written unescaped and read as the same link again.
+  'packages/cli/test/fixtures/register-roundtrip/markdown-link-text.emd': { 'lift': ['R13'], 'lower': ['R13'], 'lower --markdown': ['R13'] },
   'packages/cli/test/fixtures/register-roundtrip/reference-link.emd': { 'lift': ['U9', 'R13'], 'lower': ['U9', 'R13'], 'lower --markdown': ['U9', 'R13'] },
   'packages/cli/test/fixtures/register-roundtrip/task-list.emd': { 'lift': ['U10'], 'lower': ['U10'], 'lower --markdown': ['U10'] },
   'packages/cli/test/fixtures/register-roundtrip/unknown-tag-echo.emd': { 'lift': ['X1'], 'lower': ['X1'], 'lower --markdown': ['X1'] },

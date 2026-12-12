@@ -71,6 +71,13 @@ const BITS_BOOK_DOCTYPE_DECL =
   '<!DOCTYPE book PUBLIC "-//NLM//DTD BITS Book Interchange DTD v2.0 20151225//EN" ' +
   '"https://jats.nlm.nih.gov/extensions/bits/2.0/BITS-book2.dtd">\n';
 
+// #496: a chapter kept as its own file (<meta type=book-part>) — BITS 2.0's root for a part exchanged
+// alone, <book-part-wrapper> (BITS-book-part-wrap2.ent), declared by the same BITS DTD.
+const BITS_BOOK_PART_DOCTYPE_DECL =
+  '<?xml version="1.0" encoding="UTF-8"?>\n' +
+  '<!DOCTYPE book-part-wrapper PUBLIC "-//NLM//DTD BITS Book Interchange DTD v2.0 20151225//EN" ' +
+  '"https://jats.nlm.nih.gov/extensions/bits/2.0/BITS-book2.dtd">\n';
+
 // Stage 5' (JATS) metadata default. An enscribe article title comes only from
 // <meta>; a document with no <meta> title is a valid authoring choice and has no
 // title. JATS, however, requires <article-title>, so on export a missing title is
@@ -134,23 +141,60 @@ function collectMarginNotes(tree) {
   return map;
 }
 
+// The roots the exporter writes, each by the root the structural plugins made (pipeline.md, Stage 4′,
+// "the root").
+const ROOTS = ['book', 'article', 'book-part'];
+
+// What the run sets at the root beside the document element, and nothing else may stand there:
+// an article's <data> (article-structuring), a <config> (#578), and the note list of a document with
+// no back region, which note placement puts at the document's end (#406: a chapter kept as its own file).
+const ROOT_SIBLINGS = new Set(['data', 'config', '__note-list']);
+
+// #496 GAP-J2: the one namespace the output uses besides the predefined `xml:` (`xlink:href` on
+// <graphic>, <ext-link>, …). Every root declares it, so the file is namespace-well-formed without its
+// DTD, which supplies it as a #FIXED attribute and so hid the gap from a validating parse.
+const ROOT_NAMESPACES = ' xmlns:xlink="http://www.w3.org/1999/xlink"';
+
+/**
+ * What the exporter cannot export, in one line, or null when it can (pipeline.md, Stage 4′, "the
+ * root"). The one statement of it: the command line reads it after the run and before anything is
+ * written (one line, exit 1, nothing of the run reported), and enscribeToJats throws it, so a library
+ * caller cannot write an empty file in silence either.
+ *  - a website (#246): a site has no JATS/BITS projection. The shared classifier (1-C from #316) reads
+ *    the first top-level <meta>; after structuring only a website keeps one there.
+ *  - a root that is none of an article, a book and a book part (#496: before, the exporter wrote an
+ *    empty <article> for it, which is how a chapter kept as its own file lost its title and text).
+ * @returns {string|null}
+ */
+export function jatsRefusal(tree) {
+  if (classifyDocType(tree).type === 'website') return 'websites have no JATS/BITS projection (HTML render only)';
+  const children = tree?.children ?? [];
+  const documents = children.filter((c) => ROOTS.some((name) => isEnscribeTag(c, name)));
+  if (documents.length === 0) {
+    return 'nothing to export: the document has no article, book or book part at its root';
+  }
+  // The document's text must all be inside its one document element; what stands beside it would not
+  // be exported (a <book> or a book part written where structuring does not read it leaves the
+  // document's paragraphs at the root).
+  const beside = children.filter((c) => !(documents.length === 1 && c === documents[0])
+    && !(isEnscribeTagNode(c) && ROOT_SIBLINGS.has(c.tagname)));
+  if (beside.length > 0) {
+    const names = [...new Set(beside.map((c) => (c.tagname ? `<${c.tagname}>` : c.type)))].join(', ');
+    return `the document's content is not all inside one article, book or book part (beside it: ${names}), so it would not all be exported`;
+  }
+  return null;
+}
+
 export function enscribeToJats(tree, opts = {}) {
   const articleType = opts.articleType ?? 'research-article';
   const bookType    = opts.bookType    ?? 'book';
   const lang        = opts.lang        ?? 'en';
 
+  const refusal = jatsRefusal(tree);
+  if (refusal) throw new Error(refusal);
+
   marginNotesById = collectMarginNotes(tree);
   assetPackage = opts.assetPackage ?? null;   // #313: null for library callers → hrefs unchanged
-
-  // #246: a website (<meta type=website>) has NO JATS/BITS projection — a site isn't a scholarly
-  // document. Refuse here so the rule holds for EVERY caller (not just the CLI's doExportJats
-  // guard); otherwise a website tree falls through to the defensive no-wrapper branch below and
-  // silently mis-emits an empty <article>. The shared classifier (1-C from #316) reads the first
-  // top-level <meta> — post-structuring only a website keeps one there (article/book wrap theirs),
-  // which is exactly the signal this guard needs.
-  if (classifyDocType(tree).type === 'website') {
-    throw new Error('enscribeToJats: a website (<meta type=website>) has no JATS/BITS projection (HTML render only)');
-  }
 
   // Phase 5 slice 5c: dispatch on the root tag. Book documents take
   // the BITS path; article documents take the JATS Archiving path.
@@ -160,23 +204,18 @@ export function enscribeToJats(tree, opts = {}) {
   }
 
   const articleNode = findTagInChildren(tree.children, 'article');
-  if (!articleNode) {
-    // No article or book wrapper — defensive. Wrap whatever's at root
-    // in a minimal <article> for export.
-    return JATS_ARTICLE_DOCTYPE_DECL +
-      `<article article-type="${articleType}" xml:lang="${lang}" dtd-version="1.3">\n` +
-      `  <body/>\n` +
-      `</article>\n`;
+  if (articleNode) {
+    return JATS_ARTICLE_DOCTYPE_DECL + emitArticle(articleNode, articleType, lang);
   }
 
-  return JATS_ARTICLE_DOCTYPE_DECL +
-    emitArticle(articleNode, articleType, lang);
+  // #496: a chapter kept as its own file. jatsRefusal leaves no other root.
+  return BITS_BOOK_PART_DOCTYPE_DECL + emitBookPartWrapper(tree, lang);
 }
 
 // ─── Element emission ─────────────────────────────────────────────────────
 
 function emitArticle(article, articleType, lang) {
-  const attrs = ` article-type="${articleType}" xml:lang="${lang}" dtd-version="1.3"`;
+  const attrs = ` article-type="${articleType}" xml:lang="${lang}" dtd-version="1.3"${ROOT_NAMESPACES}`;
   const front = findInArticleContent(article, 'article-front');
   const body  = findInArticleContent(article, 'article-body');
   const back  = findInArticleContent(article, 'article-back');
@@ -451,7 +490,7 @@ function emitApp(appendixPart, indent) {
  *                        when note-scope=chapter)
  */
 function emitBook(bookNode, bookType, lang) {
-  const attrs = ` book-type="${bookType}" xml:lang="${lang}" dtd-version="2.0"`;
+  const attrs = ` book-type="${bookType}" xml:lang="${lang}" dtd-version="2.0"${ROOT_NAMESPACES}`;
   const bookFront = findInArticleContent(bookNode, 'book-front');
   const bookBody  = findInArticleContent(bookNode, 'book-body');
   const bookBack  = findInArticleContent(bookNode, 'book-back');
@@ -600,6 +639,29 @@ function emitBookPart(bookPart, indent) {
     out += `${pad}  </back>\n`;
   }
   out += `${pad}</book-part>\n`;
+  return out;
+}
+
+/**
+ * #496: a chapter kept as its own file → BITS 2.0's root for a part exchanged alone,
+ * `<book-part-wrapper>` = (collection-meta*, book-meta, <a book part>) (BITS-book-part-wrap2.ent). Its
+ * required <book-meta> is written empty: a chapter file holds none of the book's metadata, and every
+ * child of <book-meta> is optional (BITS-book2.dtd, book-meta-model). The part is written as the book
+ * path writes it: a front-matter part as its named element (emitNamedFrontPart), any other as a
+ * <book-part> (emitBookPart) — both admitted directly in the wrapper's %book-parts-mix;. The part's
+ * <back> holds the document's end notes (BITS-book-part2.ent:504, back-model admits fn-group).
+ */
+function emitBookPartWrapper(tree, lang) {
+  // Note placement puts the notes of a document with no back region at the document's end, beside the
+  // part (#406); for a part exchanged alone that end is the part's own <back>, where emitBookPart and
+  // emitNamedFrontPart write a __note-list.
+  const found = findTagInChildren(tree.children, 'book-part');
+  const endNotes = tree.children.filter((c) => isEnscribeTag(c, '__note-list'));
+  const part = endNotes.length > 0 ? { ...found, content: [...(found.content ?? []), ...endNotes] } : found;
+  let out = `<book-part-wrapper xml:lang="${lang}" dtd-version="2.0"${ROOT_NAMESPACES}>\n`;
+  out += `  <book-meta/>\n`;
+  out += BOOK_FRONT_PART_TYPES.has(part.kwargs?.type ?? 'other') ? emitNamedFrontPart(part, 2) : emitBookPart(part, 2);
+  out += `</book-part-wrapper>\n`;
   return out;
 }
 
@@ -779,6 +841,55 @@ function emitBodyChildren(children, indent) {
     out += emitBlock(child, indent);
   }
   return out;
+}
+
+// ─── Blocks inside an element that admits only some (#591) ───────────────
+//
+// Four JATS elements hold a narrow set of blocks directly. Every other block they hold is written
+// inside a <p> of its own: in both DTDs a <p> holds the lists, formulas, figures, tables, quotations,
+// boxes, statements and code this exporter writes (p-elements: JATS-archivecustom-models1-3.ent:962,
+// BITS-bookcustom-models2.ent:601). Each model also requires at least one block (`(…)+`), so an
+// element that would hold none is written with one empty <p/>. The one statement of the four, each
+// entry from its line of the bundled DTDs (packages/cli/dtd; `%just-para.class;` is "p":
+// JATS-default-classes1-3.ent:1394 and JATS-default-classes1.ent:1085; `%list.class;` is
+// "def-list | list": JATS-default-classes1-3.ent:1348 and JATS-default-classes1.ent:1041;
+// `%statement.class;` is "statement": JATS-default-classes1-3.ent:1409 and JATS-default-classes1.ent:1100).
+// notes/specs/pipeline.md, Stage 4′.
+//
+// LIFESPAN: #496 — the slice that makes the exporter read its targets from the disposition table
+// (packages/ehtml/interchange/jats.yaml) decides whether this table moves there.
+const BLOCKS_ADMITTED = {
+  // fn-model "(label?, (%just-para.class;)+ )": JATS-link1-3.ent:499; BITS, JATS-link1.ent:311.
+  fn: new Set(['p']),
+  // def-model "((%just-para.class;)+ )": JATS-common1-3.ent:4183; BITS, JATS-common1.ent:3798.
+  def: new Set(['p']),
+  // list-item-model "(label?, title?, (%just-para.class; | %list.class;)+ )": JATS-list1-3.ent:646;
+  // BITS, JATS-list1.ent:477.
+  'list-item': new Set(['p', 'list', 'def-list']),
+  // statement-model "(label?, title?, …, (%just-para.class; | %statement.class;)+, …)":
+  // JATS-para1-3.ent:578; BITS, BITS-bookcustom-models2.ent:1134 (which replaces JATS-para1.ent:412).
+  statement: new Set(['p', 'statement']),
+};
+
+/**
+ * Emit `children` as the content of the JATS element `parent` (a key of BLOCKS_ADMITTED): each block
+ * `parent` does not admit directly is written inside a `<p>` of its own (#591), and an element that
+ * would hold no block gets one empty `<p/>` (every model in the table is `(…)+`). The block is emitted
+ * once, and its own bytes are kept: the `<p>` opens on its first line and closes on its last, so no
+ * whitespace is added inside the paragraph and none inside a `<preformat>`.
+ */
+function emitBodyChildrenInto(parent, children, indent) {
+  const admitted = BLOCKS_ADMITTED[parent];
+  const pad = ' '.repeat(indent);
+  let out = '';
+  for (const child of groupInlineRuns(children ?? [])) {
+    const block = emitBlock(child, indent);
+    const element = /^\s*<([A-Za-z][\w.-]*)/.exec(block)?.[1];
+    out += element === undefined || admitted.has(element)
+      ? block
+      : `${pad}<p>${block.slice(pad.length).replace(/\n$/, '')}</p>\n`;
+  }
+  return out === '' ? `${pad}<p/>\n` : out;
 }
 
 /**
@@ -1410,7 +1521,7 @@ function emitMarkdownListJats(node, indent) {
   for (const item of node.children ?? []) {
     if (!item || item.type !== 'listItem') continue;
     out += `${pad}  <list-item>\n`;
-    out += emitBodyChildren(item.children, indent + 4);
+    out += emitBodyChildrenInto('list-item', item.children, indent + 4);
     out += `${pad}  </list-item>\n`;
   }
   out += `${pad}</list>\n`;
@@ -1430,9 +1541,10 @@ function emitListJats(node, indent, listType) {
     if (!isEnscribeTag(child, 'li')) continue;
     out += `${pad}  <list-item>\n`;
     // li content can be inline (single paragraph) or block (nested
-    // lists, multi-paragraph). Use emitBodyChildren so the
-    // groupInlineRuns pre-pass wraps loose inlines into paragraphs.
-    out += emitBodyChildren(child.content, indent + 4);
+    // lists, multi-paragraph). emitBodyChildrenInto's groupInlineRuns
+    // pre-pass wraps loose inlines into paragraphs (#591: and a block a
+    // list item does not admit goes inside a <p>).
+    out += emitBodyChildrenInto('list-item', child.content, indent + 4);
     out += `${pad}  </list-item>\n`;
   }
   out += `${pad}</list>\n`;
@@ -1469,7 +1581,7 @@ function emitDefListJats(node, indent, contentType = null) {
         out += `${pad}    <term>${emitInlines(term.content)}</term>\n`;
         if (def) {
           out += `${pad}    <def>\n`;
-          out += emitBodyChildren(def.content, indent + 6);
+          out += emitBodyChildrenInto('def', def.content, indent + 6);
           out += `${pad}    </def>\n`;
         }
         out += `${pad}  </def-item>\n`;
@@ -1495,7 +1607,7 @@ function emitDefItemFromGlossaryEntry(entry, indent) {
   }
   if (defChildren.length > 0) {
     out += `${pad}  <def>\n`;
-    out += emitBodyChildren(defChildren, indent + 4);
+    out += emitBodyChildrenInto('def', defChildren, indent + 4);
     out += `${pad}  </def>\n`;
   }
   out += `${pad}</def-item>\n`;
@@ -1587,9 +1699,9 @@ function emitStatementJats(node, indent) {
   if (name) {
     out += `${pad}  <title>${escapeXmlText(String(name))}</title>\n`;
   }
-  // Body — uses emitBodyChildren for paragraph-aware emission.
+  // Body: a statement holds only paragraphs and statements directly (#591, BLOCKS_ADMITTED).
   const body = Array.isArray(node.content) ? node.content : [];
-  out += emitBodyChildren(body, indent + 2);
+  out += emitBodyChildrenInto('statement', body, indent + 2);
   out += `${pad}</statement>\n`;
   return out;
 }
@@ -1703,7 +1815,7 @@ function emitFnJats(node, indent) {
   if (number != null) {
     out += `${pad}  <label>${escapeXmlText(String(number))}</label>\n`;
   }
-  out += emitBodyChildren(node.content, indent + 2);
+  out += emitBodyChildrenInto('fn', node.content, indent + 2);
   out += `${pad}</fn>\n`;
   return out;
 }

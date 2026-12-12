@@ -331,23 +331,25 @@ export function validateConfigValue(key, value) {
 //
 // Apparatus tags are document-apparatus, not body content — they belong at the document
 // edges (the positioning check in article-structuring's warnMisplacedApparatus). Of these,
-// some RENDER (meta → front matter; config → discovered, then an invisible element) and
-// some are STORAGE HOSTS that produce no output (data → a citation registry; library →
-// bibtex source) — the hast handler returns null for the latter (interpret-plugin).
+// one RENDERS (meta → front matter) and the rest produce no output: the STORAGE HOSTS (data →
+// a citation registry; library → bibtex source) and the CONFIGURATION (config → discovered into
+// the run's settings, then nothing: it holds options that never render, #578) — the hast
+// handler returns null for these (interpret-plugin).
 //
 // APPARATUS_TAGS and RENDERED_APPARATUS stay CURATED: "apparatus" is document-edge-ness, an
 // axis orthogonal to vocab category (meta is apparatus but its structured-data-containers
-// sibling author is NOT), so neither maps to a category union. Only the SUPPRESSED subset is
-// a category — the storage-hosts — so it derives from the vocab (F14): a future storage host
-// is auto-suppressed by the vocab, not a hand-edit (R4's "safe default" now enforced).
+// sibling author is NOT), so neither maps to a category union. The SUPPRESSED subset is two
+// categories — the storage-hosts and the configuration — so it derives from the vocab (F14): a
+// future storage host or configuration tag is auto-suppressed by the vocab, not a hand-edit
+// (R4's "safe default" now enforced).
 export const APPARATUS_TAGS = new Set(['meta', 'config', 'data', 'library']);
 
 // The apparatus tags that render/are-handled (curated — see above).
-const RENDERED_APPARATUS = new Set(['meta', 'config']);
+const RENDERED_APPARATUS = new Set(['meta']);
 
-// Storage-host apparatus — DERIVED from the vocab `category` (the one place category is read
-// is lib/vocab-categories.js). A copy, so the exported set is independent of the shared index.
-export const SUPPRESSED_APPARATUS = new Set(tagnamesInCategory('storage-hosts'));
+// Apparatus that renders nothing — DERIVED from the vocab `category` (the one place category is
+// read is lib/vocab-categories.js). A copy, so the exported set is independent of the shared index.
+export const SUPPRESSED_APPARATUS = new Set([...tagnamesInCategory('storage-hosts'), ...tagnamesInCategory('configuration')]);
 
 // Invariant (load-time cross-check): RENDERED == APPARATUS − SUPPRESSED still holds — i.e. the
 // category-derived suppressed set is consistent with the curated apparatus/rendered sets.
@@ -362,7 +364,7 @@ export const SUPPRESSED_APPARATUS = new Set(tagnamesInCategory('storage-hosts'))
     throw new Error(
       `apparatus-allowlists (F14): RENDERED_APPARATUS {${[...RENDERED_APPARATUS].join(', ')}} != ` +
       `APPARATUS_TAGS − SUPPRESSED_APPARATUS {${derivedRendered.join(', ')}} — the vocab ` +
-      `'storage-hosts' category drifted from the curated apparatus sets.`,
+      `'storage-hosts' or 'configuration' category drifted from the curated apparatus sets.`,
     );
   }
 }

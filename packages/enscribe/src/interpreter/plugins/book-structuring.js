@@ -53,7 +53,7 @@ import { readConfigBool } from '../lib/config-helpers.js';   // #439: read the `
 // the back-matter tag set are single sources of truth in lib/. numbering.js
 // derives its chapter-counter gate from the same book-regions sets (F4).
 import { BOOK_PART_FRONT_TYPES, BOOK_PART_BACK_TYPES, isBodyBookPart } from '../lib/book-regions.js';
-import { BACK_MATTER_TAGS } from '../lib/back-matter.js';
+import { BACK_MATTER_TAGS, takeOutConfiguration } from '../lib/back-matter.js';
 import { VOCABULARY } from '@enscribejs/ehtml';
 
 // The full BITS book-part-type set (book-front ∪ book-body ∪ book-back), used to validate
@@ -364,6 +364,10 @@ export function enscribeBookStructuring() {
       return; // article — let enscribeArticleStructuring handle it
     }
 
+    // #578: a settings block is in no region — taken out before anything is gathered (so it is never
+    // back matter and does not end the chapter it is written in), and set at root after the wrapper.
+    const { configuration, rest } = takeOutConfiguration(children);
+
     // Handle type=book-part (single-chapter file; multi-file authoring
     // will assemble these in Phase 9). Wrap the content in <book-part>
     // and skip the full book-wrapping.
@@ -381,12 +385,12 @@ export function enscribeBookStructuring() {
           'book-structuring:unknown-book-part-type',
         );
       }
-      const bookPart = makeTag('book-part', children);
+      const bookPart = makeTag('book-part', rest);
       // The #176 meta kwarg is read above as `book-part-type` (on <meta>, `type` is the
       // document class); the generated <book-part> wrapper carries the canonical `type`.
       bookPart.kwargs = { type: rawType ?? 'chapter' };
       restructureBookPart(bookPart);
-      tree.children = [bookPart];
+      tree.children = [bookPart, ...configuration];
       return;
     }
 
@@ -408,7 +412,7 @@ export function enscribeBookStructuring() {
     // following paragraphs / sections / figures sit as siblings at the
     // root level. We need to move them into the book-part's content
     // (after the title) so the structural model matches the authoring.
-    const assembledChildren = assembleBookPartContents(children, metaNode);
+    const assembledChildren = assembleBookPartContents(rest, metaNode);
 
     const frontContent = []; // book-meta + front-matter book-parts
     const bodyContent  = []; // chapter/part/etc. book-parts
@@ -492,6 +496,6 @@ export function enscribeBookStructuring() {
     if (backContent.length  > 0) regions.push(makeTag('book-back',  backContent));
 
     const book = makeTag('book', regions);
-    tree.children = [book];
+    tree.children = [book, ...configuration];
   };
 }

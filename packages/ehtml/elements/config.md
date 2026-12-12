@@ -7,10 +7,14 @@ html_output:
   is_html_native: false
   default_attributes: {}
   notes: |
-    Enscribe's <config> is a custom element. It does not produce inline
-    output; it carries build-time and render-time configuration that the
-    pipeline reads to determine how to process the document. The element
-    is parsed during a discovery pass before body rendering.
+    Enscribe's <config> is a custom element. It produces no output: it
+    carries build-time and render-time configuration that the pipeline
+    reads to determine how to process the document. The element is read
+    during a discovery pass before body rendering, into the run's settings;
+    after that nothing reads the node. It is in no region of the document:
+    structuring keeps a root-level <config> beside the document element,
+    and neither the page nor the JATS export writes anything for it
+    (#578).
 enscribe_attributes:
   id:
     maps_to: id
@@ -40,7 +44,8 @@ content:
   notes: |
     <config> takes no child-element content. Its authoring form is kwargs
     (the flat config register documented in the kwargs block above), and it
-    renders as an empty <config></config>. Structured config is settled (#134)
+    renders nothing. Written inside a book chapter it ends nothing: the
+    chapter goes on past it, as an article's section does (#578). Structured config is settled (#134)
     to be authored as a fenced DATA BLOCK inside <config> — a bounded
     data-language island (e.g. YAML), the same pattern <library> uses for
     BibTeX — NOT a tree of child tags; that structured register is future and
@@ -58,19 +63,19 @@ jats_counterpart:
     the export is generated; they don't appear in JATS output.
 shorthand_examples:
   - source: '<config citation-style=author-year number-sections=true />'
-    ehtml: '<config></config>'
+    ehtml: ''
     notes: |
       The authoring form for <config> is kwargs. Settings are read at the
       discovery pass into the configuration registry; the element itself
-      produces no body output (it renders as an empty <config>).
+      produces no output: it renders nothing, on the page or in an export.
   - source: '<config number-figures=true number-tables=true show-source=true />'
-    ehtml: '<config></config>'
+    ehtml: ''
     notes: |
       More operational options, all from the live kwarg allowlist
       (citation-style, number-sections, number-figures, number-tables,
       number-equations, show-source, parse-data-tables, ref-prefix-*).
   - source: '<config number-equations=labeled number-figures=labeled />'
-    ehtml: '<config></config>'
+    ehtml: ''
     notes: |
       Number only what carries an id: an equation or figure written with an
       id (`<$$ #eqn:x | … $$>`) is numbered, one with no id is not. Every

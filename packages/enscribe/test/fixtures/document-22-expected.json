@@ -308,12 +308,6 @@
                     },
                     {
                       "type": "element",
-                      "tagName": "config",
-                      "properties": {},
-                      "children": []
-                    },
-                    {
-                      "type": "element",
                       "tagName": "p",
                       "properties": {},
                       "children": [
@@ -332,12 +326,6 @@
                               "offset": 125
                             }
                           }
-                        },
-                        {
-                          "type": "element",
-                          "tagName": "config",
-                          "properties": {},
-                          "children": []
                         },
                         {
                           "type": "text",

@@ -101,6 +101,9 @@ export function normalizeRender(rendered, golden) {
 // A placeholder golden — a human-readable parenthetical, not real HTML to byte-compare (e.g. KaTeX /
 // DSL output described as `(KaTeX-rendered HTML of …)`, or a span whose only content is a `…`).
 export const isPlaceholder = (h) => {
+  // An empty golden is a real one, compared like any other: the example renders nothing (a
+  // <config>, which holds options that never render, #578).
+  if (h === '') return false;
   const t = String(h).trim();
   return !/</.test(t) || /^\([^<]*\)$/.test(t) || /rendered HTML|\(KaTeX/.test(t) || /<[^>]*>…<\//.test(t);
 };
@@ -139,7 +142,7 @@ export function run() {
   const failures = [];
   for (const [element, entry] of Object.entries(VOCABULARY)) {
     for (const ex of entry.shorthand_examples ?? []) {
-      if (!ex.ehtml) continue;
+      if (ex.ehtml == null) continue; // no golden; an EMPTY one ('') is a golden: the example renders nothing
       let rendered;
       try { rendered = String(proc.processSync(ex.source)); }
       catch (e) { rendered = `THREW: ${e.message}`; }

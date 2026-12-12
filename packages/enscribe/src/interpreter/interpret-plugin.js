@@ -121,7 +121,8 @@ export function createEnscribeTagHandler(opts = {}) {
     }
 
     // Suppressed apparatus (#89): a real vocabulary tag whose body renders to
-    // nothing (<data> / <library>, consumed at build time). Confirmed a known
+    // nothing (<data> / <library>, consumed at build time; <config>, read into the
+    // run's settings by config discovery, #578). Confirmed a known
     // vocab tag above, so this is deliberate suppression, not an unknown-tag
     // fallthrough.
     if (SUPPRESSED_APPARATUS.has(node.tagname)) return null;

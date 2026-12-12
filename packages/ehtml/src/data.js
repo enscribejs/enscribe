@@ -1988,7 +1988,7 @@ const _config = Object.freeze({
       "element": "config",
       "is_html_native": false,
       "default_attributes": {},
-      "notes": "Enscribe's <config> is a custom element. It does not produce inline\noutput; it carries build-time and render-time configuration that the\npipeline reads to determine how to process the document. The element\nis parsed during a discovery pass before body rendering.\n",
+      "notes": "Enscribe's <config> is a custom element. It produces no output: it\ncarries build-time and render-time configuration that the pipeline\nreads to determine how to process the document. The element is read\nduring a discovery pass before body rendering, into the run's settings;\nafter that nothing reads the node. It is in no region of the document:\nstructuring keeps a root-level <config> beside the document element,\nand neither the page nor the JATS export writes anything for it\n(#578).\n",
     },
     "enscribe_attributes": {
       "id": {
@@ -2006,7 +2006,7 @@ const _config = Object.freeze({
       },
     },
     "content": {
-      "notes": "<config> takes no child-element content. Its authoring form is kwargs\n(the flat config register documented in the kwargs block above), and it\nrenders as an empty <config></config>. Structured config is settled (#134)\nto be authored as a fenced DATA BLOCK inside <config> — a bounded\ndata-language island (e.g. YAML), the same pattern <library> uses for\nBibTeX — NOT a tree of child tags; that structured register is future and\nunbuilt. An earlier `type: structured` plus a child-element `shape` list\n(output-format, citation-style, numbering-style, note-position, stylesheet,\ntheme) modeled the rejected child-tag form and was removed in #167. See\nDESIGN.md \"Configuration and metadata are data\". (The `category:` field is\nleft unchanged here pending the taxonomy discussion in #166.)\n",
+      "notes": "<config> takes no child-element content. Its authoring form is kwargs\n(the flat config register documented in the kwargs block above), and it\nrenders nothing. Written inside a book chapter it ends nothing: the\nchapter goes on past it, as an article's section does (#578). Structured config is settled (#134)\nto be authored as a fenced DATA BLOCK inside <config> — a bounded\ndata-language island (e.g. YAML), the same pattern <library> uses for\nBibTeX — NOT a tree of child tags; that structured register is future and\nunbuilt. An earlier `type: structured` plus a child-element `shape` list\n(output-format, citation-style, numbering-style, note-position, stylesheet,\ntheme) modeled the rejected child-tag form and was removed in #167. See\nDESIGN.md \"Configuration and metadata are data\". (The `category:` field is\nleft unchanged here pending the taxonomy discussion in #166.)\n",
     },
     "jats_counterpart": {
       "element": "no direct equivalent",
@@ -2015,17 +2015,17 @@ const _config = Object.freeze({
     "shorthand_examples": [
       {
         "source": "<config citation-style=author-year number-sections=true />",
-        "ehtml": "<config></config>",
-        "notes": "The authoring form for <config> is kwargs. Settings are read at the\ndiscovery pass into the configuration registry; the element itself\nproduces no body output (it renders as an empty <config>).\n",
+        "ehtml": "",
+        "notes": "The authoring form for <config> is kwargs. Settings are read at the\ndiscovery pass into the configuration registry; the element itself\nproduces no output: it renders nothing, on the page or in an export.\n",
       },
       {
         "source": "<config number-figures=true number-tables=true show-source=true />",
-        "ehtml": "<config></config>",
+        "ehtml": "",
         "notes": "More operational options, all from the live kwarg allowlist\n(citation-style, number-sections, number-figures, number-tables,\nnumber-equations, show-source, parse-data-tables, ref-prefix-*).\n",
       },
       {
         "source": "<config number-equations=labeled number-figures=labeled />",
-        "ehtml": "<config></config>",
+        "ehtml": "",
         "notes": "Number only what carries an id: an equation or figure written with an\nid (`<$$ #eqn:x | … $$>`) is numbered, one with no id is not. Every\nnumbering key takes `labeled`; the rule is in notes/specs/interpreter.md §3.7.\n",
       },
     ],
@@ -4427,7 +4427,7 @@ const _minipage = Object.freeze({
       },
       {
         "source": "<minipage |\n<config number-figures=false />\n\n<fig src=\"left.png\" | A panel.>\n>\n",
-        "ehtml": "<figure class=\"frameable-border\"><figure><img alt=\"A panel.\" src=\"left.png\"><figcaption><p>A panel.</p></figcaption></figure><config></config><figcaption><minipage-label>Minipage 1.</minipage-label></figcaption></figure>",
+        "ehtml": "<figure class=\"frameable-border\"><figure><img alt=\"A panel.\" src=\"left.png\"><figcaption><p>A panel.</p></figcaption></figure><figcaption><minipage-label>Minipage 1.</minipage-label></figcaption></figure>",
         "notes": "A minipage numbers its contents by its own numbering settings. The\ndocument's numbering settings (`number-figures`, `number-equations`, …) do\nnot reach the contents of a box; a `<config>` written inside the box sets\nthem for its contents alone. Here the figure in the box is not numbered,\nthough figures are numbered by default.\n",
       },
     ],

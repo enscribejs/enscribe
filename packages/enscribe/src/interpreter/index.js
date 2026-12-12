@@ -435,7 +435,9 @@ function resolveOption(options, optKey, configMap, cfgKey, dflt) {
 // TREE content, not vfile messages, so they are never touched. Clearing at one
 // choke point per phase also covers any FUTURE compile-stage producer by
 // construction (it clears the whole stream regardless of who added what).
-function suppressMessagesIfQuiet(file) {
+// Exported for a third phase outside this package: the JATS export, which adds its
+// own two events to the run's file after the run, ends with the same clear (#576).
+export function suppressMessagesIfQuiet(file) {
   if (!file || !Array.isArray(file.messages) || file.messages.length === 0) return;
   if (readConfigBool(file.data?.[ENSCRIBE_CONFIG], 'quiet', false)) {
     file.messages.length = 0;

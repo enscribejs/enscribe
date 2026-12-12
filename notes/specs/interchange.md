@@ -548,7 +548,11 @@ a wrong entry on the list.
 **Valid output.** Every export output is validated against the format's schema: for
 JATS, the JATS 1.3 and BITS 2.0 DTDs in `packages/cli/dtd`, with `xmllint`, as the
 JATS export tests do. A format allows a valid file for every row, `none` rows
-included, so an output that is not valid is a converter's failure.
+included, so an output that is not valid is a converter's failure. The same check
+(`packages/cli/test/xmllint.js`) parses the file a second time without the DTD, as a
+reader that does not load it does, so an output must also be namespace-well-formed
+on its own: the DTD supplies `xmlns:xlink` as a fixed attribute, which hides a prefix
+the file uses and does not declare (#496 GAP-J2).
 
 **The importer's own lists.** Until the JATS importer reads its table (#513), it
 names elements in three lists of its own: the metadata it handles (`HANDLED_META`),

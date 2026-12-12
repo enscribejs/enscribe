@@ -458,8 +458,8 @@ function validateWithXmllint(fixtureName, jatsXml) {
 
   check('doc42: BITS doctype declaration',
     jats.includes('BITS-book2.dtd'));
-  check('doc42: <book book-type="book" xml:lang="en" dtd-version="2.0">',
-    /<book book-type="book" xml:lang="en" dtd-version="2\.0">/.test(jats));
+  check('doc42: <book book-type="book" xml:lang="en" dtd-version="2.0" xmlns:xlink=…>',
+    /<book book-type="book" xml:lang="en" dtd-version="2\.0" xmlns:xlink="http:\/\/www\.w3\.org\/1999\/xlink">/.test(jats));
   check('doc42: <book-meta> with <book-title-group>',
     jats.includes('<book-meta>') && jats.includes('<book-title-group>'));
   check('doc42: <book-title> emitted',
@@ -528,7 +528,7 @@ function validateWithXmllint(fixtureName, jatsXml) {
   // The assembled multi-file book emits the same BITS shape as a single-file book.
   check('master-book: BITS doctype declaration', jats.includes('BITS-book2.dtd'));
   check('master-book: <book book-type="book" …>',
-    /<book book-type="book" xml:lang="en" dtd-version="2\.0">/.test(jats));
+    /<book book-type="book" xml:lang="en" dtd-version="2\.0" xmlns:xlink="http:\/\/www\.w3\.org\/1999\/xlink">/.test(jats));
   check('master-book: <book-title> from the master <meta>',
     jats.includes('<book-title>Field Methods in Savanna Ecology</book-title>'));
   check('master-book: <front-matter> with <preface> (the <preface src> child)',
@@ -677,7 +677,7 @@ function validateWithXmllint(fixtureName, jatsXml) {
   // BITS book structure (same surface as doc-42).
   check('doc44: BITS doctype declaration', jats.includes('BITS-book2.dtd'));
   check('doc44: <book ... dtd-version="2.0">',
-    /<book book-type="book"[^>]*dtd-version="2\.0">/.test(jats));
+    /<book book-type="book"[^>]*dtd-version="2\.0"[^>]*>/.test(jats));
   check('doc44: <front-matter> region for preface', jats.includes('<front-matter>'));
   check('doc44: <preface> named front-matter element (#4)',
     /<preface[ >]/.test(jats));

@@ -145,6 +145,11 @@ function collectMarginNotes(tree) {
 // "the root").
 const ROOTS = ['book', 'article', 'book-part'];
 
+// #496 GAP-J2: the one namespace the output uses besides the predefined `xml:` (`xlink:href` on
+// <graphic>, <ext-link>, …). Every root declares it, so the file is namespace-well-formed without its
+// DTD, which supplies it as a #FIXED attribute and so hid the gap from a validating parse.
+const ROOT_NAMESPACES = ' xmlns:xlink="http://www.w3.org/1999/xlink"';
+
 /**
  * What the exporter cannot export, in one line, or null when it can (pipeline.md, Stage 4′, "the
  * root"). The one statement of it: the command line reads it after the run and before anything is
@@ -195,7 +200,7 @@ export function enscribeToJats(tree, opts = {}) {
 // ─── Element emission ─────────────────────────────────────────────────────
 
 function emitArticle(article, articleType, lang) {
-  const attrs = ` article-type="${articleType}" xml:lang="${lang}" dtd-version="1.3"`;
+  const attrs = ` article-type="${articleType}" xml:lang="${lang}" dtd-version="1.3"${ROOT_NAMESPACES}`;
   const front = findInArticleContent(article, 'article-front');
   const body  = findInArticleContent(article, 'article-body');
   const back  = findInArticleContent(article, 'article-back');
@@ -470,7 +475,7 @@ function emitApp(appendixPart, indent) {
  *                        when note-scope=chapter)
  */
 function emitBook(bookNode, bookType, lang) {
-  const attrs = ` book-type="${bookType}" xml:lang="${lang}" dtd-version="2.0"`;
+  const attrs = ` book-type="${bookType}" xml:lang="${lang}" dtd-version="2.0"${ROOT_NAMESPACES}`;
   const bookFront = findInArticleContent(bookNode, 'book-front');
   const bookBody  = findInArticleContent(bookNode, 'book-body');
   const bookBack  = findInArticleContent(bookNode, 'book-back');
@@ -631,7 +636,7 @@ function emitBookPart(bookPart, indent) {
  * <book-part> (emitBookPart) — both admitted directly in the wrapper's %book-parts-mix;.
  */
 function emitBookPartWrapper(part, lang) {
-  let out = `<book-part-wrapper xml:lang="${lang}" dtd-version="2.0">\n`;
+  let out = `<book-part-wrapper xml:lang="${lang}" dtd-version="2.0"${ROOT_NAMESPACES}>\n`;
   out += `  <book-meta/>\n`;
   out += BOOK_FRONT_PART_TYPES.has(part.kwargs?.type ?? 'other') ? emitNamedFrontPart(part, 2) : emitBookPart(part, 2);
   out += `</book-part-wrapper>\n`;

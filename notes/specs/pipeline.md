@@ -118,7 +118,9 @@ type=book-part>`, #496) → BITS 2.0's root for a part exchanged alone,
 none of the book's metadata, and every child of `<book-meta>` is optional. The part
 follows as the book path writes it (`<book-part>`, or `<preface>` / `<foreword>` /
 `<dedication>` for a front-matter part), so its title and text are exported as in a
-book. What the exporter cannot export it refuses, in one function
+book. Every root declares the one namespace the output uses besides the predefined
+`xml:` — `xmlns:xlink="http://www.w3.org/1999/xlink"` — so the file is
+namespace-well-formed without its DTD (#496 GAP-J2). What the exporter cannot export it refuses, in one function
 (`jatsRefusal`) the command line and the library both read: a website (no JATS
 projection, `master-document.md` §Outputs) and a tree whose root is none of the
 three. The command prints the refusal in one line, exits 1, writes nothing and

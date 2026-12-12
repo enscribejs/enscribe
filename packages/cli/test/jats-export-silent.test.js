@@ -17,6 +17,9 @@
 // <book-part-wrapper>; what the exporter cannot export it refuses in one line (pipeline.md, Stage 4′,
 // "the root").
 //
+// #496 GAP-J2: every root declares the xlink namespace the output uses, so the file is
+// namespace-well-formed without its DTD (validXml's second run, xmllint.js).
+//
 // Every input is written here, into a fresh temporary folder.
 
 import assert from 'node:assert';
@@ -269,6 +272,25 @@ export function run_tests() {
       assert.throws(() => exporter.enscribeToJats(empty), (e) => e.message === line, 'the library throws the same line, and writes no empty article');
       assert.equal(exporter.jatsRefusal({ type: 'root', children: [{ type: 'enscribeTag', tagname: 'article', content: [] }] }), null, 'an article is exported');
       console.log('PASS: #496 — a root that is none of article, book, book part is refused in one line (jatsRefusal; the library throws it)');
+    });
+
+    // ── #496 GAP-J2: the namespace ──
+
+    block('#496 GAP-J2: every root declares xlink, so the file is namespace-well-formed without its DTD', () => {
+      const body = '<fig src=a.png | A caption.>\n\nA link to <a href="https://example.org" | a site>.\n';
+      const CASES = [
+        ['ns-article', body, '<article '],
+        ['ns-book', '<meta type=book title="B" />\n\n<chapter | One>\n\n' + body, '<book '],
+        ['ns-chapter-file', '<meta type=book-part title="One" />\n\n' + body, '<book-part-wrapper '],
+      ];
+      for (const [name, src, root] of CASES) {
+        const j = invoke(['export-jats', write(`${name}.emd`, src), '--quiet']);
+        assert.ok(/xlink:href=/.test(j.out), `${name}: the output uses the xlink prefix`);
+        const tag = (j.out.match(new RegExp(`${root}[^>]*>`)) ?? [''])[0];
+        assert.ok(tag.includes(' xmlns:xlink="http://www.w3.org/1999/xlink"'), `${name}: the root declares it: ${tag}`);
+        validXml(name, j.out);
+      }
+      console.log('PASS: #496 GAP-J2 — an article, a book and a chapter file each declare xlink on the root, and are namespace-well-formed without the DTD');
     });
 
     assert.equal(failures.length, 0, `jats-export-silent: ${failures.length} block(s) failed:\n  ${failures.join('\n  ')}`);

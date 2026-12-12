@@ -12,6 +12,7 @@ import { run as runHeadingLevels } from './plugins/heading-levels.test.js';
 import { run as runListStructuring } from './plugins/list-structuring.test.js';
 import { run as runNumbering } from './plugins/numbering.test.js';
 import { run as runRefResolution } from './plugins/ref-resolution.test.js';
+import { run as runRefFormatNumber } from './ref-format-number.test.js';
 import { run as runFigureHandler } from './handlers/figure.test.js';
 import { run as runDiagramError } from './handlers/diagram-error.test.js';
 import { run as runMathHandler } from './handlers/math.test.js';
@@ -125,6 +126,7 @@ const suites = [
   ['plugins/list-structuring',     runListStructuring],
   ['plugins/numbering',            runNumbering],
   ['plugins/ref-resolution',       runRefResolution],
+  ['ref-format-number',            runRefFormatNumber],
   ['handlers/figure',              runFigureHandler],
   ['handlers/math',                runMathHandler],
   ['handlers/ref',                 runRefHandler],

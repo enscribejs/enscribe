@@ -77,9 +77,11 @@ Options:
   -h, --help           Show this help
 
 Notes:
-  - Math, inline code, and code written as a tag or sigil come out in their
-    sigil forms (<$ … $>, <\$\$ … \$\$>, <\` … \`>, <\`\`\` … \`\`\`>) — the only
-    forms that preserve verbatim content.
+  - Markdown math and inline code, and the math and code sigils, come out in
+    their sigil forms (<$ … $>, <\$\$ … \$\$>, <\` … \`>, <\`\`\` … \`\`\`>) — the
+    only forms that preserve verbatim content.
+  - A Markdown fenced code block and a thematic break (---) are written back
+    as Markdown.
   - Lists are written as <list> with <li> items.
   - A Markdown link is not an Enscribe form; it is written back as text.
   - Best-effort: common documents round-trip exactly; rare escaping edge cases

@@ -59,8 +59,8 @@ enscribe export-jats paper.emd -o paper.xml   # XML to a file
 ### `enscribe lift`
 
 Rewrite a document that mixes markdown idioms (`# Title`, `**bold**`), sigil
-shorthands (`<# Title #>`), and canonical tags into equivalent source in pure
-canonical named-tag form (`<section | Title>`, `<b | bold>`).
+shorthands (`<# Title #>`), and canonical tags into equivalent source in
+canonical form (`<section | Title>`, `<b | bold>`).
 
 ```bash
 enscribe lift paper.emd                  # canonical source to stdout
@@ -68,7 +68,7 @@ enscribe lift paper.emd -o canonical.emd # to a file
 ```
 
 The output re-parses to the same document (round-trip fidelity) for common
-documents. `enscribe lift --help` lists what each form is written as.
+documents. `enscribe lift --help` says which forms are not written as named tags.
 
 ### `enscribe lower`
 

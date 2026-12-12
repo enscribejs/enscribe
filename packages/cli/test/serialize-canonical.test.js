@@ -399,6 +399,23 @@ function contentOfTagsThatSitInALineIsPipeContent() {
   }
 }
 
+// A tag that sits in a line of text and stands bare at block position, with no paragraph round it, is
+// what the multi-line long form makes (#596: it is a block form). On a line of its own it would be
+// paragraph text (#483), so it is written back in the multi-line long form, the form that made it
+// (lift-lower-round-trip.md, "Pipe content or the long form"). In content whose parent keeps its one
+// paragraph (an <aside>), such a tag is no phrasing to be pipe content: it is that block. The four
+// inputs are the independent review's F1; each held on main and failed on #483's first build.
+function aBareTagThatSitsInALineReadsBack() {
+  const inputs = [
+    '<b>\nWarning.\n</b>\n',
+    'Words.\n<note>\nA note.\n</note>\n',
+    '<aside>\n<em>\nStressed.\n</em>\n</aside>\n',
+    '<cite @k>\n</cite>\n',
+  ];
+  for (const source of inputs) for (const target of TARGETS) sourceHolds(source, target);
+  return inputs.length;
+}
+
 // Inside a paragraph a tag's content is pipe content even when it holds blocks (#562): the
 // paragraph is held while the tag is open, across blank lines, and a multi-line long form is read
 // at block position only. A note of two paragraphs inside a sentence is the case Quarto imports.
@@ -769,6 +786,8 @@ export function run_tests() {
   console.log('PASS: tag content that holds a block is written in the long form');
   contentOfTagsThatSitInALineIsPipeContent();
   console.log('PASS: content of tags that sit in a line is written as pipe content; content of block tags, one per line');
+  const bare = aBareTagThatSitsInALineReadsBack();
+  console.log(`PASS: a tag that sits in a line, bare at block position (the multi-line long form), reads back (${bare} inputs × 3 targets)`);
   pipeContentInsideAParagraphHoldsBlocks();
   console.log('PASS: inside a paragraph, tag content that holds blocks is written as pipe content, and reads back');
   errorNodesKeepTheirSource();

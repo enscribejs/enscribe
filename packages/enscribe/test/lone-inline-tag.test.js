@@ -99,6 +99,21 @@ for (const [what, line, tagname] of spellings) {
   });
 }
 
+// The review of the build (findings F3, F4). A sigil whose run is longer than a registered sigil is
+// read as the grammar reads it, the longest registered sigil that begins the run: `` <``x``> `` is
+// inline code holding `` `x` ``, so it sits in a line. A name is compared as written: the interpreter
+// knows `<B>` as no tag (it echoes it), so `<B | …>` is not a tag that sits in a line.
+check('a sigil run the grammar reads as inline code alone is a paragraph: <``x``>', () => {
+  const parts = liftToCanonicalMdast(L('Before.', '', '<``x``>', '', 'After.')).children;
+  equal(parts.map((n) => n.type).join(' '), 'paragraph paragraph paragraph', 'three paragraphs');
+  equal(parts[1].children.map((n) => n.tagname ?? n.type).join(' '), 'inline-code', 'the middle paragraph holds the inline code');
+});
+check('a name in another case is not one of the set: <B | …> and <B>…</B> read as before', () => {
+  equal(lifted(L('Words.', '<B | Warning.>')), 'p["Words."] <B>["Warning."]', 'under a paragraph line, the unknown tag stands as a block, as on main');
+  equal(lifted(L('<B>Warning.</B>')), '<B>["Warning."]', 'the same-line long form alone');
+  equal(lifted(L('Words.', '<Note | A note.>')), 'p["Words."] <Note>["A note."]', 'a note\'s name in another case');
+});
+
 check('the page: a bold alone is a paragraph, as its Markdown spelling is', () => {
   equal(body(L('Before.', '', '<b | Warning.>', '', 'After.')), '<p>Before.</p> <p><b>Warning.</b></p> <p>After.</p>', 'tag spelling');
   equal(body(L('Before.', '', '<b | Warning.>', '', 'After.')), body(L('Before.', '', '**Warning.**', '', 'After.')), 'the same page as **Warning.**');

@@ -55,6 +55,23 @@ function endAtCloser(effects, code, multiLine, exitTokens, ok, nok) {
 /** No tag sits in a line of text: the parser's reading without the vocabulary (#483). */
 const NO_TAGS = new Set()
 
+/**
+ * The tag a run of `count` sigil characters spells, as the grammar reads it: the longest registered
+ * sigil the run begins with (grammar/enscribe.peggy tries the sigil rules longest first), named by
+ * the tagname↔sigil map, whose keys are the registered sigils. So `` <``x``> `` is the one-backtick
+ * sigil holding `` `x` ``: inline code (#483).
+ * @param {number} char
+ * @param {number} count
+ * @returns {string | undefined}
+ */
+function sigilTagname(char, count) {
+  for (let n = count; n > 0; n--) {
+    const tagname = SIGIL_TO_TAGNAME[String.fromCharCode(char).repeat(n)]
+    if (tagname) return tagname
+  }
+  return undefined
+}
+
 const LT = 60         // <
 const GT = 62         // >
 const PIPE = 124      // |
@@ -564,7 +581,7 @@ function makeSigilTagTokenizer({ multiLine, inlineTags = NO_TAGS }) {
         return countSigils
       }
       // A sigil whose tag sits in a line of text is never a whole-line block (#483).
-      if (multiLine && inlineTags.has(SIGIL_TO_TAGNAME[String.fromCharCode(sigilChar).repeat(sigilCount)])) return nok(code)
+      if (multiLine && inlineTags.has(sigilTagname(sigilChar, sigilCount))) return nok(code)
       contentBegins(self, tagToken)
       return body(code)
     }
@@ -706,8 +723,9 @@ function makeNamedTagTokenizer({ multiLine, inlineTags = NO_TAGS }) {
         effects.consume(code)
         return consumeTagName
       }
-      // A tag that sits in a line of text is never a whole-line block (#483).
-      if (multiLine && inlineTags.has(String.fromCharCode(...nameCodes).toLowerCase())) return nok(code)
+      // A tag that sits in a line of text is never a whole-line block (#483). The name is compared as
+      // written: the vocabulary's names are lowercase, and the interpreter knows `<B>` as no tag.
+      if (multiLine && inlineTags.has(String.fromCharCode(...nameCodes))) return nok(code)
       return attrSection(code)
     }
 
@@ -1184,7 +1202,7 @@ function makeLongFormTokenizer({ multiLine, inlineTags = NO_TAGS }) {
       // not greedily scan to EOF for a closer that cannot exist. Tag names are ASCII; lowercase to
       // match the canonical (lowercase) vocabulary names.
       const tagName = String.fromCharCode(...tagNameCodes).toLowerCase()
-      openName = tagName
+      openName = String.fromCharCode(...tagNameCodes) // as written, for the decline (#483)
       if (VOID_ELEMENTS.has(tagName)) return nok(code)
       // Same-name nesting is depth-counted only for the SELF_NESTABLE_CONTAINERS (`<list>`,
       // `<nav-group>`): a nested `<tag>…</tag>` balances below so the inner `</tag>` binds to the

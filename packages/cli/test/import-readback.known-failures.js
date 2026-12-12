@@ -25,17 +25,10 @@ export const CLASSES = {
 
 // KNOWN_FAILURES: input → command → the classes that block it.
 export const KNOWN_FAILURES = {
-  // S12 waits on #483's answer: whether inline code alone on its line is a paragraph.
-  'packages/cli/test/fixtures/import-readback/findings/02-code-cell/t.qmd': { 'import --emd': ['S12'] },
   'packages/cli/test/fixtures/import-readback/findings/14c-autolink/t.qmd': { 'import --emd': ['U5'] },
-  'packages/cli/test/fixtures/import-readback/findings/14d-lone-emphasis/t.qmd': { 'import --emd': ['S12'] },
-  // S12 waits on #483's answer: whether inline code alone on its line is a paragraph.
-  'packages/cli/test/fixtures/import-readback/quarto/p12-code.qmd': { 'import --emd': ['S12'] },
   'packages/cli/test/fixtures/import-readback/quarto/p13-shortcodes.qmd': { 'import --emd': ['R13'] },
   'packages/cli/test/fixtures/import-readback/quarto/p14-raw.qmd': { 'import --emd': ['R2'] },
   'packages/cli/test/fixtures/import-readback/quarto/p15-markdown.qmd': { 'import --emd': ['R13', 'U5'] },
-  // S12 stood behind R1 (its code cells; it waits on #483's answer, as 02-code-cell does).
-  'packages/cli/test/fixtures/import-readback/quarto/p16-rmd.Rmd': { 'import --emd': ['S12'] },
   'packages/cli/test/fixtures/import-readback/shapes/bare-url.qmd': { 'import --emd': ['R13'] },
   'packages/cli/test/fixtures/document-41-jats-refs-notes-tables.xml': { 'import-jats --emd': ['R2'] },
   'packages/cli/test/fixtures/document-57-jats-complex-table.xml': { 'import-jats --emd': ['R7', 'R9'] },

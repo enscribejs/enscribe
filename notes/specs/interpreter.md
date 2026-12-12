@@ -23,7 +23,9 @@ that tree and produces a standalone HTML document.
 The interpreter is implemented as a unified plugin, `enscribeInterpreter`,
 in `packages/enscribe/src/interpreter/`. It is used with `unified` and `remark-parse`;
 it registers the parser's registers itself (`enscribeParser()`, from
-`@enscribejs/enscribe/parser`), in their one order:
+`@enscribejs/enscribe/parser`), in their one order, through `languageParser()`, which
+hands the parser the set of tags that sit in a line of text (`pipeline.md`, "The
+language's facts, handed in once"):
 
 ```js
 import { unified } from 'unified';
@@ -93,9 +95,9 @@ node has surfaced before the rewrite walk. Configuration discovery (step 2)
 then runs on a tree whose math and pipe-table nodes are already canonical
 `enscribeTag` nodes — so it never has to know about two representations.
 
-`enscribeParser` (step 0a) registers parser-level extensions — remark-math,
-remark-gfm, then Enscribe's own syntax, in that one order — not mdast
-transforms; they affect tokenization during the parse pass, and are listed here
+`languageParser` (step 0a) registers parser-level extensions — `enscribeParser`'s
+remark-math, remark-gfm, then Enscribe's own syntax, in that one order, handed the
+set of tags that sit in a line of text (#483) — not mdast transforms; they affect tokenization during the parse pass, and are listed here
 so the wiring is visible in one place. The **fractional
 step numbers** — `1.5` (`enscribeNormalizeToCanonical`), and likewise `0c`
 (`resolveStrictMode`), `2.5` (`enscribeBookStructuring`), `4.5`
@@ -170,7 +172,9 @@ this step, `node.content` is `Node[]` instead of a string.
 
 **Inner processor:** An independent `unified` instance with `remarkParse` and
 the parser's registers, `enscribeParser()` (remark-math, remark-gfm, then
-`remarkEnscribe`) — no structural or compile steps. It is created by `enscribeInterpreter` and
+`remarkEnscribe`), assembled through `languageParser()` like every parser the
+interpreter makes, so a tag's content reads a line that holds only a tag that sits
+in a line of text as a paragraph, as the document does — no structural or compile steps. It is created by `enscribeInterpreter` and
 passed to this plugin via the `{ processor }` option. The inner processor
 does not include `remarkRecursiveContent` itself; recursion into nested
 tags is handled by the plugin's own tree walk. It also does not include
@@ -739,13 +743,10 @@ for a chapter); anything else written there — its entries, a definition
 list, paragraphs, a figure — is its body** (Ariel's ruling 19-8). A phrase
 is one paragraph of running text, formatting included:
 `<glossary>*Terms*</glossary>` is titled *Terms*, as a chapter would be.
-Until #483 is built, a title that is one formatting construct alone
-(`*Terms*`, `**Terms**`, `` `code` ``) does not survive `lift`: the lifted
-source writes it as a lone tag on a line of its own, which reads back as
-the glossary's body (pinned in `packages/cli/test/untitled-book-part.test.js`;
-this sentence goes when those pins flip). Until #483 is built, too, the
-parser reads a line of tags as running text whatever the tags are, so a
-glossary whose long form holds only tags written several to a line —
+The parser reads a line that begins with a tag and goes on after its closer
+as running text, whatever the tags are (`shorthand-syntax.md`, "A tag holds
+its paragraph open"), so a glossary whose long form holds only tags written
+several to a line —
 `<dt | A> <dd | Alpha.>`, or two entries on one line — is titled by them
 (`recursive-content-spec.md`, "One paragraph, as the parser reads it");
 entries written one to a line, as usual, are its body.

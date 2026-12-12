@@ -29,6 +29,15 @@ import { parse as peggyParse } from './generated/parser.js'
 import { getContentHandler, ENSCRIBE_SOURCE_HANDLERS } from '../core/dsl-registry.js'
 import { defaultEnscribeTagAttrs } from '../interpreter/lib/default-tag-attrs.js'
 
+/**
+ * The tag the `<^ …>` footnote sigil means (#416): the one statement of that mapping. The desugar
+ * below reads it, and so does the footnote sigil's whole-line construct (syntax.js), which declines
+ * the sigil wherever this tag sits in a line of text (#483). A literal of the parser's own sugar,
+ * like the `^{}` / `_{}` shortcuts' `sup` / `sub`; notes/specs/principles.md lists the names the
+ * parser knows.
+ */
+export const FOOTNOTE_SIGIL_TAGNAME = 'note'
+
 // Node types that the built-in onexitlineending treats as containers for
 // end-of-line characters. This list mirrors mdast-util-from-markdown's
 // canContainEols default: ['emphasis', 'fragment', 'heading', 'paragraph',
@@ -174,7 +183,7 @@ function exitEnscribeTag(token) {
   // after `<^ ` becomes the note's pipe content (an `#id` / `| ` in the body is
   // literal text, not an attribute). NB source[0] is `<` here, so the `^{…}` sup
   // shortcut (handled above by the source[0] === '^' branch) is unaffected.
-  const parseSource = source.startsWith('<^') ? '<note |' + source.slice(2) : source;
+  const parseSource = source.startsWith('<^') ? `<${FOOTNOTE_SIGIL_TAGNAME} |` + source.slice(2) : source;
 
   // A tag the finder ran to the end of its input without its closer (#562). The error is made
   // here, without the grammar: the grammar would read all of it to fail on it, or, for a sigil

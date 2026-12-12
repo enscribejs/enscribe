@@ -126,6 +126,27 @@ const SEMANTIC_FAMILIES = new Set([
   check(`all 10 semantic families are represented (have ${used.size}/10)`, used.size === 10);
 }
 
+// source_position (#483): where an element itself sits, beside `contains` (what it holds).
+// One value, `inline`: the element sits in a line of text, so a line holding only it is a
+// paragraph (notes/specs/shorthand-syntax.md, "A tag that sits in a line of text"). Every
+// formatting tag sits in a line, so a new `inline-formatting` element cannot be added without
+// the field; and the field has no other value (`block` / `section` are #571's to design).
+{
+  const badValue = [];
+  const formattingWithout = [];
+  let declared = 0;
+  for (const [name, entry] of Object.entries(VOCABULARY)) {
+    if ('source_position' in entry) {
+      declared++;
+      if (entry.source_position !== 'inline') badValue.push(`${name}=${entry.source_position}`);
+    }
+    if (entry.category === 'inline-formatting' && entry.source_position !== 'inline') formattingWithout.push(name);
+  }
+  check(`source_position is declared somewhere (${declared} entries)`, declared > 0);
+  check(`source_position has the one value "inline" (bad: ${badValue.join(', ') || 'none'})`, badValue.length === 0);
+  check(`every inline-formatting element declares source_position: inline (missing: ${formattingWithout.join(', ') || 'none'})`, formattingWithout.length === 0);
+}
+
 // In-scope structural elements (the old test's required set).
 const required = [
   'article', 'section', 'sub-section', 'sub-sub-section',

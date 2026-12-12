@@ -39,12 +39,17 @@ console.log(String(result)); // HTML string
 The interpreter registers Enscribe's parser itself, after remark-math and
 remark-gfm, in the order it needs. Do not add `remarkEnscribe` as well: the
 interpreter refuses that setup with a message saying so. To parse without
-rendering, use the same registers:
+rendering, use the parser the interpreter uses, handed the vocabulary's facts (so
+that a line holding only a tag that sits in a line of text, such as
+`<b | Warning.>`, is a paragraph, as it is when the document renders):
 
 ```js
-import { enscribeParser } from '@enscribejs/enscribe/parser';
-const tree = unified().use(remarkParse).use(enscribeParser()).parse(source);
+import { languageParser } from '@enscribejs/enscribe';
+const tree = unified().use(remarkParse).use(languageParser()).parse(source);
 ```
+
+`enscribeParser()` from `@enscribejs/enscribe/parser` is the same parser without
+the vocabulary: there every tag that fills its line is a block.
 
 Or the one-call helper:
 

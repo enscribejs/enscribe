@@ -1493,6 +1493,37 @@ ${dateXml}
   check('#543 JATS: a word outside the set writes the body as written', texOf(jatsOf('<$$ bogus | x = y $$>'))[0] === 'x = y');
 }
 
+// ─── #483: a tag that sits in a line of text, alone on a line, exports inside a paragraph ─────
+// A line that holds only such a tag is a paragraph (notes/specs/shorthand-syntax.md, "A tag that
+// sits in a line of text"), so each of these reaches the exporter in a <p> and exports as it does in
+// a sentence. Before #483 each was a block of its own: inline code lost its <monospace>, inline math
+// was printed as its TeX, and the cross-reference, the citation and the note's marker were missing.
+{
+  const proc = buildEnscribePipeline({ assetsDir: FIXTURES_DIR });
+  const src = [
+    '<meta type=article>', '<title | Alone on a line>', '</meta>', '',
+    '<data>', '<library |',
+    '@book{knuth84, author = {Knuth, Donald E.}, title = {The TeXbook}, publisher = {Addison-Wesley}, year = 1984}',
+    '>', '</data>', '',
+    '<section #sec:one | One>', '',
+    'Before.', '',
+    '<`x = 1`>', '',
+    '<$ x^2 $>', '',
+    '<ref @sec:one />', '',
+    '<cite @knuth84 />', '',
+    '<note | A note.>', '',
+    'After.', '',
+  ].join('\n');
+  const jats = enscribeToJats(proc.runSync(proc.parse(src)));
+  const body = (jats.match(/<body>[\s\S]*<\/body>/)?.[0] ?? '').replace(/\s*\n\s*/g, '');
+  check('#483 JATS: lone inline code exports as <monospace> in a <p>', body.includes('<p><monospace>x = 1</monospace></p>'));
+  check('#483 JATS: lone inline math exports as <inline-formula> in a <p>', /<p><inline-formula><tex-math><!\[CDATA\[x\^2\]\]><\/tex-math><\/inline-formula><\/p>/.test(body));
+  check('#483 JATS: a lone cross-reference exports as <xref> in a <p>', body.includes('<p><xref ref-type="sec" rid="sec:one">One</xref></p>'));
+  check('#483 JATS: a lone citation exports as <xref> in a <p>', body.includes('<p><xref ref-type="bibr" rid="ref-knuth84">knuth84</xref></p>'));
+  check('#483 JATS: a lone note exports its marker in a <p>', /<p><xref ref-type="fn" id="noteref-1" rid="note-1">1<\/xref><\/p>/.test(body));
+  validateWithXmllint('483-lone-inline-tags', jats);
+}
+
 // ─── Summary ──────────────────────────────────────────────────────────────
 
 console.log('');

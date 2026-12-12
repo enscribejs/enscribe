@@ -1,4 +1,7 @@
 // #562 — the parser's registers are stated once, and every parser Enscribe assembles uses it.
+// #483 — and every parser the interpreter assembles is handed the language's facts through one
+// function, languageParser() (interpreter/lib/content-model.js): the set of tags that sit in a line
+// of text, so that a line holding only one is a paragraph in every processor.
 //
 // micromark tries the constructs of an extension combined later before those of one combined
 // earlier, so the order in which remark-math, remark-gfm and Enscribe's syntax are combined decides
@@ -16,20 +19,28 @@ import remarkMath from 'remark-math';
 import remarkGfm from 'remark-gfm';
 import remarkEnscribe, { enscribeParser } from '../src/parser/index.js';
 import { unified } from 'unified';
-import { buildEnscribePipeline, enscribeInterpreter } from '../src/interpreter/index.js';
+import { buildEnscribePipeline, enscribeInterpreter, liftToCanonicalMdast, languageParser, INLINE_TAGNAMES } from '../src/interpreter/index.js';
 import { buildStrictOffProcessor } from '../src/interpreter/lib/strict-mode.js';
+import { parseInlineCellToMdast } from '../src/interpreter/lib/parse-inline.js';
 
 const SRC = join(dirname(fileURLToPath(import.meta.url)), '..', 'src');
 
 // ─── The statement ────────────────────────────────────────────────────────────────────────
 {
-  assert.deepEqual(enscribeParser().plugins, [remarkMath, remarkGfm, [remarkEnscribe, { sigils: true }]],
-    'the registers: remark-math, remark-gfm, then Enscribe (last, so its constructs are tried first)');
-  assert.deepEqual(enscribeParser({ sigils: false }).plugins, [remarkMath, remarkGfm, [remarkEnscribe, { sigils: false }]],
+  const none = new Set();
+  assert.deepEqual(enscribeParser().plugins, [remarkMath, remarkGfm, [remarkEnscribe, { sigils: true, inlineTags: none }]],
+    'the registers: remark-math, remark-gfm, then Enscribe (last, so its constructs are tried first); no tags sit in a line');
+  assert.deepEqual(enscribeParser({ sigils: false }).plugins, [remarkMath, remarkGfm, [remarkEnscribe, { sigils: false, inlineTags: none }]],
     'sigils: false reaches remarkEnscribe');
-  assert.deepEqual(enscribeParser({ markdown: false, sigils: true }).plugins, [[remarkEnscribe, { sigils: true }]],
+  assert.deepEqual(enscribeParser({ markdown: false, sigils: true }).plugins, [[remarkEnscribe, { sigils: true, inlineTags: none }]],
     'markdown: false leaves the Markdown extensions out');
   console.log('PASS: enscribeParser() states the registers in one order, Enscribe last');
+  assert.deepEqual(languageParser().plugins, [remarkMath, remarkGfm, [remarkEnscribe, { sigils: true, inlineTags: INLINE_TAGNAMES }]],
+    'languageParser(): the same registers, handed the tags that sit in a line of text');
+  assert.deepEqual(languageParser({ markdown: false, sigils: false }).plugins, [[remarkEnscribe, { sigils: false, inlineTags: INLINE_TAGNAMES }]],
+    'languageParser() passes the other options through');
+  assert.ok(INLINE_TAGNAMES.has('b') && INLINE_TAGNAMES.has('note') && !INLINE_TAGNAMES.has('aside'), 'the set is the vocabulary\'s source_position');
+  console.log('PASS: languageParser() is enscribeParser() handed the tags that sit in a line (the vocabulary\'s source_position)');
 }
 
 // ─── The order it produces ────────────────────────────────────────────────────────────────
@@ -53,10 +64,10 @@ const SRC = join(dirname(fileURLToPath(import.meta.url)), '..', 'src');
 
 // ─── Every assembly uses it ───────────────────────────────────────────────────────────────
 //
-// Every `.use(remarkParse)` chain in src/ continues with the statement — `.use(enscribeParser(…))`,
-// or `.use(enscribeInterpreter, …)`, which registers it itself — and no file attaches remark-math,
-// remark-gfm or remarkEnscribe on its own. The sites are named, so that a new one is added here on
-// purpose.
+// Every `.use(remarkParse)` chain in src/ continues with the statement handed the language's facts —
+// `.use(languageParser(…))`, or `.use(enscribeInterpreter, …)`, which registers it itself — and no
+// file attaches remark-math, remark-gfm or remarkEnscribe on its own, or calls enscribeParser outside
+// languageParser. The sites are named, so that a new one is added here on purpose.
 {
   const files = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
     e.isDirectory() ? files(join(dir, e.name)) : e.name.endsWith('.js') ? [join(dir, e.name)] : []);
@@ -65,14 +76,19 @@ const SRC = join(dirname(fileURLToPath(import.meta.url)), '..', 'src');
     const code = readFileSync(file, 'utf8').replace(/^\s*(\/\/|\*).*$/gm, ''); // comments out
     const rel = relative(SRC, file).split('\\').join('/');
     for (const name of ['remarkMath', 'remarkGfm', 'remarkEnscribe']) {
-      assert.ok(!new RegExp(`\\.use\\(\\s*${name}\\b`).test(code), `${rel}: attaches ${name} directly — use enscribeParser()`);
+      assert.ok(!new RegExp(`\\.use\\(\\s*${name}\\b`).test(code), `${rel}: attaches ${name} directly — use languageParser()`);
+    }
+    if (rel.startsWith('interpreter/') && rel !== 'interpreter/lib/content-model.js') {
+      // refuseOwnParser reads enscribeParser().plugins to learn the order; it assembles nothing.
+      const calls = [...code.matchAll(/enscribeParser\(/g)].length - [...code.matchAll(/enscribeParser\(\)\.plugins/g)].length;
+      assert.equal(calls, 0, `${rel}: calls enscribeParser() — assemble through languageParser()`);
     }
     for (const m of code.matchAll(/\.use\(\s*remarkParse\s*\)\s*\.use\(\s*([A-Za-z]+)/g)) {
-      assert.ok(m[1] === 'enscribeParser' || m[1] === 'enscribeInterpreter',
-        `${rel}: a parser assembled with .use(remarkParse).use(${m[1]}…) — use enscribeParser()`);
+      assert.ok(m[1] === 'languageParser' || m[1] === 'enscribeInterpreter',
+        `${rel}: a parser assembled with .use(remarkParse).use(${m[1]}…) — use languageParser()`);
       sites[rel] = (sites[rel] ?? 0) + 1;
     }
-    for (const m of code.matchAll(/this\.use\(\s*enscribeParser\(/g)) sites[`${rel} (this.use)`] = (sites[`${rel} (this.use)`] ?? 0) + 1;
+    for (const m of code.matchAll(/this\.use\(\s*languageParser\(/g)) sites[`${rel} (this.use)`] = (sites[`${rel} (this.use)`] ?? 0) + 1;
   }
   assert.deepEqual(sites, {
     // buildEnscribePipeline, the inner (recursive-content) processor, the recovery processor, and
@@ -85,7 +101,23 @@ const SRC = join(dirname(fileURLToPath(import.meta.url)), '..', 'src');
     // the strict modes' registers-off processor
     'interpreter/lib/strict-mode.js': 1,
   }, 'the parser assemblies in src/');
-  console.log('PASS: every parser assembly in src/ uses enscribeParser() (7 sites, named)');
+  console.log('PASS: every parser assembly in src/ uses languageParser() (7 sites, named)');
+}
+
+// ─── Each assembly reads a tag that sits in a line as the document does ────────────────────
+//
+// By run, in each processor reachable from outside: the outer pipeline's parse, the strict modes'
+// processor, lift (parse, recursive content, gate) and the table-cell parser. The inner and the
+// recovery processors are read through a tag's content and an unclosed tag (lone-inline-tag.test.js).
+{
+  const lone = '<b | Warning.>\n';
+  const types = (tree) => tree.children.map((n) => n.type).join(' ');
+  assert.equal(types(buildEnscribePipeline({}).parse(lone)), 'paragraph', 'the outer pipeline\'s parse');
+  for (const mode of ['sigil', 'canonical']) assert.equal(types(buildStrictOffProcessor(mode).parse(lone)), 'paragraph', `the ${mode} strict-mode processor`);
+  assert.equal(types(liftToCanonicalMdast(lone)), 'paragraph', 'lift');
+  assert.equal(types(liftToCanonicalMdast('<aside | <b | Warning.>>\n').children[0].content ? { children: liftToCanonicalMdast('<aside | <b | Warning.>>\n').children[0].content } : { children: [] }), 'paragraph', 'the inner processor, through a tag\'s content');
+  assert.equal(parseInlineCellToMdast('<b | x>').map((n) => n.tagname ?? n.type).join(' '), 'b', 'the table-cell parser (its paragraph unwrapped by the cell)');
+  console.log('PASS: each assembly reads a line holding only a tag that sits in a line as a paragraph');
 }
 
 // ─── A caller's own remarkEnscribe is refused ─────────────────────────────────────────────

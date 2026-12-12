@@ -59,6 +59,20 @@ A text node is written so that it reads back as the same text where it stands (l
 
 The escapes are computed from the text node's value, which is what the reader produced, never from source. So re-reading the output gives the same value, and writing that value again gives the same bytes (laws 2 and 3): no pass adds an escape to the one before.
 
+## Pipe content or the long form
+
+A tag's content is written either as pipe content (`<tag | …>`) or in the long form, with the opener and the closer on lines of their own and each child of the content on its own lines. The choice is read from the content and from where the tag stands; the serializer keeps no list of tag names:
+
+- **Inside a paragraph**, content is always pipe content. The paragraph is held while a tag in it is open, across blank lines (`shorthand-syntax.md`, §"A tag holds its paragraph open"), and the multi-line long form is read at block position only, so pipe content is the one form that reads back there, whether it holds blocks or not.
+- **At block position**, one paragraph, or nothing, is pipe content.
+- Content that **holds a block** needs the long form, the one form that holds blocks at block position.
+- Content that **holds phrasing** is pipe content. A tag that sits in a line of text — its vocabulary entry declares `source_position: inline` (`shape-tokens.md`) — is phrasing where the parent unwraps its one paragraph. So `<dt>` holding two `<kbd>` tags is written `<dt | <kbd | Ctrl><kbd | V>>`: written one per line, the two would read back as paragraphs inside the `<dt>`, because a line that holds only such a tag is paragraph text (`shorthand-syntax.md`, §"A tag that sits in a line of text"). Where the parent keeps its one paragraph (its content model is flow, as an `<aside>`'s is), such a tag standing bare is not phrasing: it is the block of the next rule.
+- **What is left** holds only tags that are blocks, raw HTML and tag errors. Each child goes on its own lines, where a lone block tag reads back as itself.
+
+**A tag that sits in a line of text and stands bare at block position** — a direct child of the document or of a block's content, with no paragraph round it — is written in the multi-line long form: its opener on a line of its own, its content, its closer on a line of its own (`<b>`, `Warning.`, `</b>`). That is the tree the multi-line long form makes, since it is a block form (`shorthand-syntax.md`, §"A tag that sits in a line of text"; #596 decides how it reads), and it is the one form that reads back as that tree: on a line of its own, in any one-line form or as a Markdown idiom, the tag would be paragraph text. Its content is written as its blocks, or as one paragraph when it holds phrasing; empty content leaves nothing between the two lines. A tag whose content is raw text (inline code, inline math) keeps its sigil: its multi-line long form does not read its text back (#490). Should #596 change how the multi-line long form reads, this rule follows it, since it writes the tree back in the form that made it; `aBareTagThatSitsInALineReadsBack` in `packages/cli/test/serialize-canonical.test.js` holds it.
+
+The serializer reads two sets from `@enscribejs/enscribe`, each derived from the vocabulary and each the one the reader is handed: the tags that sit in a line of text (`INLINE_TAGNAMES`, the parser's) and the tags whose content keeps its one paragraph (`FLOW_TAGNAMES`, recursive content's). It keeps no list of tag names of its own.
+
 ## Idiom precedence (the lower policies)
 
 When more than one lossless idiom maps to a node, lower takes one by a fixed preference order. The default, `enscribe lower`, uses **sigil > canonical** and writes no markdown; with `--markdown` it uses **markdown > sigil > canonical**. Each is a fixed order, not a byte-count minimizer — fixed so that lower stays deterministic (law 3) and produces a predictable house style. A node with no lossless idiom stays canonical (law 6).

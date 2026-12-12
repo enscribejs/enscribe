@@ -42,7 +42,7 @@ const BAD_KINDS = {
   'a missing comma after the key':    '@misc{nokeycomma\n  title = {No comma after the key},\n  year = {2001},\n}\n',
 };
 
-// The document of test 1, as it was rendered on main (07a26fff) into clean-expected.html.
+// The document of test 1; its <article>, as main (07a26fff) rendered it, is clean-expected-article.html.
 const CLEAN_DOC = "<meta type=article>\n  <title | A library with no bad entry>\n</meta>\n\nKnuth wrote <cite @knuth1984>. A workshop paper <cite @child2001, p. 12>, an old\nresult <cite @goedel1931>, an entry in parentheses <cite @paren2010>, and one\ninline entry <cite @inline1999> and one CSL-JSON entry <cite @csl2005>.\n\n<bibliography />\n\n<data>\n<library src=clean.bib />\n<library bibtex |\n@article{inline1999,\n  author = {Inline, Ina},\n  title = {An Inline Entry},\n  journal = {A Journal},\n  year = {1999}\n}\n>\n<library csl-json |\n[{\"id\": \"csl2005\", \"type\": \"book\", \"title\": \"A CSL-JSON Book\", \"author\": [{\"family\": \"Json\", \"given\": \"Cee\"}], \"issued\": {\"date-parts\": [[2005]]}}]\n>\n</data>\n";
 
 const CITES = 'A <cite @knuth1984> and <cite @lamport1986>.';
@@ -78,15 +78,21 @@ const resolves = (html, key, text) =>
 
 export async function run() {
   // ── 1. A library with no bad entry: identical to the byte (ruling Q1, condition 1) ──
-  // clean-expected.html was rendered from CLEAN_DOC by the code BEFORE #539 (main 07a26fff).
+  // clean-expected-article.html is the <article> element — from `<article>` to `</article>`,
+  // nothing else — of the page the code BEFORE #539 (main 07a26fff) rendered from CLEAN_DOC: cut
+  // from that render, never re-rendered. Only the <article> is pinned: the page's other bytes
+  // (the tooltip library, its stylesheet, the hover script) have nothing to do with a library.
   // The fixture covers what the localizer must never disturb: @string, @comment, @preamble,
   // crossref, non-ASCII, parenthesised entries, an inline BibTeX library and a CSL-JSON one.
   {
     const file = buildEnscribePipeline({ assetsDir: FIX }).processSync(CLEAN_DOC);
-    const expected = readFileSync(join(FIX, 'clean-expected.html'), 'utf8');
-    assert.equal(String(file), expected, 'a library with no bad entry renders byte-identically to the pre-#539 output');
+    const page = String(file);
+    const article = page.slice(page.indexOf('<article>'), page.indexOf('</article>') + '</article>'.length);
+    assert.equal(page.split('<article>').length, 2, 'the page holds one <article>');
+    const expected = readFileSync(join(FIX, 'clean-expected-article.html'), 'utf8');
+    assert.equal(article, expected, 'a library with no bad entry renders its <article> byte-identically to the pre-#539 output');
     assert.deepEqual(file.messages.map((m) => String(m.reason)), [], 'and says nothing on the stream');
-    console.log('PASS: #539 — a library with no bad entry is byte-identical to its pre-#539 render, with no message');
+    console.log('PASS: #539 — a library with no bad entry: its <article> is byte-identical to its pre-#539 render, with no message');
   }
 
   // ── 2. Each kind of bad entry, beside two good ones: the good ones are kept ──
@@ -144,6 +150,24 @@ export async function run() {
     }
     assert.deepEqual(blocks(html), ['⚠ library source "refs.bib": 3 entries could not be read and were skipped (lines 1, 5, 9); 1 entry loaded']);
     console.log('PASS: #539 — the false split withholds both pieces of the split entry and names both (lines 1, 5)');
+  });
+
+  // ── 5b. The other cost of that fact (library.md): a bad entry that begins on the line where a
+  //        good entry ends (`}@Manual{,`) is not cut from it. The two are one piece: both are
+  //        withheld, named ONCE at the line where the good one starts, and the count says one entry.
+  //        Nothing is silent — the page, the stream, and the good entry's own citation all say so.
+  withDir({ 'refs.bib': `${GOOD_A.trimEnd()}@Manual{,\n  title = {A manual},\n}\n\n${GOOD_B}` }, (dir) => {
+    const { html, stream } = render(docWith('<library src=refs.bib />'), { assetsDir: dir });
+    resolves(html, 'lamport1986', '(Lamport, 1986)');
+    assert.ok(html.includes('??cite: knuth1984??'), 'the good entry on the shared line is withheld with the bad one');
+    assert.deepEqual(stream.filter((m) => m.includes('an entry could not be read')),
+      ['library-load: "refs.bib" line 1: an entry could not be read and was skipped (expected "label", got "comma")'],
+      'the piece is named once, at the line where the good entry starts');
+    assert.deepEqual(blocks(html), ['⚠ library source "refs.bib": 1 entry could not be read and was skipped (line 1); 1 entry loaded'],
+      'the page counts one entry');
+    assert.ok(stream.includes('cite-resolution: key not found in library: "knuth1984" (the library did not load completely — see the library-load warnings)'),
+      'the withheld good entry\'s citation points to the library-load warning');
+    console.log('PASS: #539 — `}@Manual{,`: a bad entry on a good entry\'s last line is one piece with it — both withheld, named once at line 1, counted as one');
   });
 
   // ── 6. The final read still throws (condition 5): the whole library fails, on both channels.

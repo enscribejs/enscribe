@@ -309,7 +309,9 @@ Enscribe does not parse reference data; citation-js does (the delegation princip
   4. citation-js reads the rest in one go, so `@string` macros and crossref still work.
 
   Enscribe never reads an entry itself, and a library that citation-js reads whole is never cut.
-- **The cost of that fact.** In a file that already holds an entry citation-js rejects, an `@` at the start of a line *inside* a field cuts that field's entry in two. Both pieces are withheld, and both are named. A file with no bad entry is not affected.
+- **The cost of that fact.** It only applies to a file that already holds an entry citation-js rejects. A file with no bad entry is not affected.
+  - An `@` at the start of a line *inside* a field cuts that field's entry in two. Both pieces are withheld, and both are named.
+  - An entry that begins on the line where the one before it ends (`}@Manual{,`) is not cut from it, so the two are one piece. If either is bad, both are withheld. They are named once, at the line where the first one starts, and the count says one entry. Nothing is silent, but the good entry is lost with the bad one.
 - **When nothing can be kept, the library is not loaded, and both channels say so.** This happens when the rest still cannot be read, or when a format other than BibTeX (CSL-JSON, RIS) cannot be read; the message gives the reader's first line. A source that yields nothing is named the same way: a missing file, a failed fetch, an empty or blank file, a source from which no entry could be read, or an inline `<library>` with no content.
 
 ## Attributes

@@ -21,7 +21,8 @@
 //                 at its limit (or Pandoc's own report of the loop) with the one line;
 //   bounded       a run that did not finish lists the first 20 different warnings, then how many
 //                 more; a run that finished lists every different warning;
-//   cut line      a line the memory limit cut in the middle is not reported as a warning;
+//   cut line      a line a kill cut in the middle is not reported as a warning (a stand-in Pandoc,
+//                 which cuts a line every time; it needs no Pandoc);
 //   continued     a warning of several lines stays one message, on a run that failed as on one
 //                 that finished, and the one line holds only the error.
 //
@@ -33,7 +34,7 @@
 // With no Pandoc on PATH the cases that need it are skipped, and one line says how many.
 import assert from 'node:assert';
 import { fileURLToPath } from 'node:url';
-import { dirname, isAbsolute, join, relative, sep } from 'node:path';
+import { delimiter, dirname, isAbsolute, join, relative, sep } from 'node:path';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { run } from '../src/cli.js';
@@ -285,20 +286,30 @@ export function run_tests() {
     assert.match(r.err, /25 × pandoc-import:pandoc-warning/, `and counted in the summary:\n${r.err}`);
   });
 
-  check('a line the memory limit cut in the middle is not reported', true, () => {
-    // At a small heap, the runtime's own "pandoc: Heap exhausted;" often lands on the line Pandoc was
-    // writing: before the fix, 4 runs of 12 reported that cut line as a second warning, so ten runs
-    // all clean by chance is about a 2% event.
-    const input = join(INPUTS, 'endless-include.tex');
-    let atMemory = 0;
-    for (let run = 1; run <= 10; run++) {
-      const r = invoke(['import', input, '--emd', '--pandoc-memory', '16m', '--pandoc-time', '15']);
-      const warnings = r.lines.filter((l) => /^\s*warning\s/.test(l));
-      assert.ok(warnings.length === 1 && /nowhere-to-be-found\.tex at endless-include\.tex line 4 column 1/.test(warnings[0]),
-        `run ${run}: only the counted warning:\n${warnings.join('\n')}`);
-      if (r.lines[r.lines.length - 1] === memoryLine(input, '16m')) atMemory++;
-    }
-    return `Pandoc ${version}: ${atMemory} of 10 runs ended at the memory limit`;
+  // A stand-in Pandoc (a few lines of shell in test/pandoc-call/stand-in/) prints what Pandoc prints
+  // when a kill cuts a line, every time. The real Pandoc does it only when the kill lands mid-line,
+  // which depends on the machine's load (at +RTS -M16m: 4 runs of 12 on a quiet machine, none on a busy
+  // one). The stand-ins need a POSIX shell, and no Pandoc.
+  const withStandIn = (dir, argv) => {
+    const saved = process.env.PATH;
+    process.env.PATH = `${join(INPUTS, 'stand-in', dir)}${delimiter}${saved}`;
+    try { return invoke(argv); } finally { process.env.PATH = saved; }
+  };
+  const warningsOf = (r) => r.lines.filter((l) => /^\s*warning\s/.test(l));
+  if (process.platform === 'win32') skipped++;
+  else check('a line a kill cut in the middle is not reported (a stand-in Pandoc)', false, () => {
+    const input = join(INPUTS, 'include', 'main.tex');
+    // At the memory limit, the runtime's own text lands on the cut line, which then ends with a line ending.
+    const heap = withStandIn('heap-cut', ['import', input, '--emd', '--pandoc-memory', '16m']);
+    assert.equal(heap.code, 1, `exits 1:\n${heap.err}`);
+    const hw = warningsOf(heap);
+    assert.ok(hw.length === 1 && /part\.tex at doc\.tex line 4 column 1 \(2 times\)/.test(hw[0]), `only the whole warning, counted:\n${hw.join('\n')}`);
+    assert.equal(heap.lines[heap.lines.length - 1], memoryLine(input, '16m'), 'then the memory limit\'s line');
+    // A last line with no line ending is dropped whatever the ending: here a run that finished.
+    const finished = withStandIn('cut-at-end', ['import', input, '--emd']);
+    assert.equal(finished.code, 0, `exits 0:\n${finished.err}`);
+    const fw = warningsOf(finished);
+    assert.ok(fw.length === 1 && /part\.tex at doc\.tex line 4 column 1/.test(fw[0]) && !/Could not lo\b/.test(fw[0]), `only the whole warning:\n${fw.join('\n')}`);
   });
 
   check('a warning of several lines stays one message, on a run that failed as on one that finished', true, () => {

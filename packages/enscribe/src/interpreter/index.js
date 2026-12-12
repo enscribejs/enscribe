@@ -123,6 +123,7 @@ import { toHtml } from 'hast-util-to-html';
 // them). See lib/format-html.js for the why; block custom elements are unaffected.
 import { formatHtml } from './lib/format-html.js';
 import { splitBlockParagraphs } from './lib/split-block-paragraphs.js';
+import { enscribeContentModel } from './plugins/content-model.js';
 import { smartTypography } from './smart-typography.js';
 
 import { enscribeNormalizeToCanonical, enscribeNormalizeMarkdown } from './plugins/normalize-to-canonical.js';
@@ -754,6 +755,12 @@ export function enscribeInterpreter(options = {}) {
   // once: titles resident in a list body are stamp-descended BEFORE the list is
   // lowered (see enscribeHeadingLevelsAndLists' header).
   this.use(enscribeHeadingLevelsAndLists);
+
+  // 4.6 (#571, #590): the content-model check. A tag holding a kind its declaration does not allow
+  //     is flagged once in the page and once on the stream (shape-tokens.md, "What a tag may hold
+  //     is checked"). After the list lowering above (a `<list>` is the Markdown list a `- item` list
+  //     is), before numbering. Render path only: liftToCanonicalMdast does not run it.
+  this.use(enscribeContentModel);
 
   // 4.9 (#115): minipage no-external guard. A NO-OP on every normal document;
   //     active only on a minipage SEALED sub-run (the deferred phase sets the

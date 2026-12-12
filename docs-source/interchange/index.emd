@@ -96,10 +96,10 @@ A construct is named the way the tables name it: an element, then a test of its 
 | `cite` |  | `xref[ref-type=bibr]` | maps |  | `cite` (maps); **not working yet (#496, #513)** |
 | `cite` | a bare key (the legacy form) | `xref[ref-type=bibr]` | maps |  | `cite` (maps); **not working yet (#496, #513)** |
 | `cite` | two keys | `xref[ref-type=bibr]` | maps |  | `cite` (maps); **not working yet (#496, #513)** |
-| `cite` | with a locator | `xref[ref-type=bibr]` | maps |  | `cite` (maps); **not working yet (#496, #513)** |
-| `cite` | with a prefix and a page range | `xref[ref-type=bibr]` | maps |  | `cite` (maps); **not working yet (#496, #513)** |
-| `cite[style=narrative]` |  | `xref[ref-type=bibr]` | maps |  | `cite` (maps); **not working yet (#496, #513)** |
-| `cite[style=suppress-author]` |  | `xref[ref-type=bibr]` | maps |  | `cite` (maps); **not working yet (#496, #513)** |
+| `cite` | with a locator | `xref[ref-type=bibr]` | maps |  | `cite` (degrades) |
+| `cite` | with a prefix and a page range | `xref[ref-type=bibr]` | maps |  | `cite` (degrades) |
+| `cite[style=narrative]` |  | `xref[ref-type=bibr]` | maps |  | `cite` (degrades) |
+| `cite[style=suppress-author]` |  | `xref[ref-type=bibr]` | maps |  | `cite` (degrades) |
 | `cite` | a key that is not in the library | `italic[specific-use=cite-error]` | degrades | A citation that does not resolve is written as its error marker, in italics. | its words only (degrades) |
 | `bibliography` |  | `ref-list` | maps with a choice |  | `bibliography` (degrades) |
 | `bibliography` | no marker: generated at the end | `ref-list` | maps with a choice |  | `bibliography` (degrades) |

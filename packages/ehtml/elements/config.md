@@ -19,35 +19,12 @@ enscribe_attributes:
   kwargs:
     notes: |
       <config> accepts an allowlisted set of kwargs as its flat authoring
-      form (the settled register for flat config; #134). The current
-      allowlist (enforced interpreter-side):
-        - citation-style          (live; consumed by cite-resolution)
-        - number-equations, number-figures, … one key per numbered kind
-                                  (live; consumed by numbering; each takes true | false | labeled —
-                                  labeled numbers only an element that carries an id, and the
-                                  standard spelling labelled is read as labeled; a flag on the
-                                  element itself still wins; see notes/specs/interpreter.md §3.7)
-        - number-sections         (live; consumed by numbering; default off for articles, on for books)
-        - number-depth            (live; consumed by numbering; deepest heading level that receives a number, #218; default all levels; INDEPENDENT of toc-depth)
-        - toc                     (live; consumed by the contents-listing stage; the config-driven contents listing, default off, #218 — see notes/specs/toc-and-numbering.md)
-        - toc-depth               (live; deepest heading level the contents lists; default 3)
-        - toc-title               (live; the heading shown above the listing; default "Contents")
-        - toc-location            (live; body | left | right; default body — body is inline near the top, left/right a sticky sidebar)
-        - toc-expand              (live; sidebar levels expanded initially; default 1; no effect on a body listing)
-        - show-source             (live; consumed by the diagram handlers; default off — reveals authored DSL source in a <details> disclosure, #19)
-        - parse-data-tables       (live; consumed by the table-cell-parse plugin; default off — doc-wide default for whether data-format table cells parse as Enscribe inline markup, #21; per-table +parse-text / parse-columns / -parse-text override it)
-        - quiet                   (live; boolean; consumed by the enscribeQuietSuppression stage — suppresses THIS document's authoring warnings (the vfile message stream: raw-HTML passthrough, mis-placed apparatus, …) from build/console output; page-scoped; gates emission only, rendering is untouched; default off; #281 — the supported way to quiet a teaching/demo page that deliberately shows warnings-worthy markup)
-        - ref-prefix-{prefix}     (live wildcard; consumed by ref-resolution)
-        - theme                   (live; consumed at compile time — injects a theme's :root token overrides, Phase 8 Slice 2)
-        - display-style           (reserved; future)
-        - note-position           (live; consumed by the sidenotes render stage — the #33 margin render mode, 'bottom' default / 'margin'; see notes/specs/sidenotes.md)
-        - heading-tags            (live; boolean, DEFAULT ON — the one default-on boolean here; consumed by the heading-level stamping stage, #397. Rendered projections wrap each outline title's inline content in the native heading of its structurally derived level (see notes/specs/render-quality.md RQ-DOC-M4). heading-tags=false is a deliberate host-level opt-out: no native heading wrap is emitted at all)
-        - strict-mode             (live; consumed by the strict-mode gate, #36 — see notes/specs/strict-mode.md: 'off' default / 'sigil' / 'canonical' — each names the loosest register still interpreted. 'sigil' turns the markdown register off (canonical + sigils stay); 'canonical' turns markdown AND sigils off, leaving only canonical named tags. Non-'off' rungs flag would-be-shorthand text)
-        - repo                    (live; the project-repository URL, consumed by the website shell chrome on BOTH surfaces — the top-bar corner renders the GitHub mark linking here; absent → no mark, chrome unchanged; #392)
-        - playground              (live; the slug of the site's live-tour page — THAT page's "Open in playground" CTA opens its live twin with the editor engaged (`&edit`); every other page's CTA stays read-mode (the read-with-button split, preserving the #365 lazy-editor economy); absent → all CTAs read-mode; #392)
-        - bibliography-position   (reserved; future)
-        (the reserved `reference-library` was retired: #133 makes external library
-        sources the body element `<library src=…>`, never a <config> kwarg)
+      form (the settled register for flat config; #134). The keys are stated
+      once, in the engine: CONFIG_KWARGS (apparatus-allowlists.js) is the
+      allowlist the gate enforces, with each key's type and status, and
+      config-options-doc.js gives each key's values, default, scope and
+      meaning, held to that allowlist by its test. The Authoring Guide's
+      generated reference, "All document <config> options", publishes them.
       Unknown kwargs are dropped at the normalize-to-canonical gate with an
       informative diagnostic. A <meta>-shaped kwarg (title, author, etc.) on
       <config> additionally triggers a "did you mean <meta>?" hint. Kwargs are

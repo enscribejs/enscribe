@@ -119,8 +119,8 @@ Two consequences for the eHTML reference:
 
 - ToC entries link to their headings.
 - For a book, the contents reflect the assembled whole-book structure; for a single page, that page's
-  headings. Settings declared in a book master apply book-wide. A numbered entry (number-sections is
-  on by default for books) lists its number and title in separate spans — "1 Counting Elephants",
+  headings. Settings declared in a book master apply book-wide. A numbered entry lists its number and
+  title in separate spans — "1 Counting Elephants",
   not "1Counting Elephants".
 - `<config toc>` produces the **contents listing** only — for an article or a book. The book
   **reading-interface chrome** (the chapter rail, prev/next, cover) is the separate, deferred

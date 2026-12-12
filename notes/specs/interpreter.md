@@ -444,7 +444,7 @@ differs, so no `<config>` value silently becomes a wrong default.
 |-----|-------------|--------|
 | `citation-style` | `buildCitationIndex` | CSL style for citation formatting (default: `chicago-author-date`) |
 | `number-equations`, `number-figures`, … (one key per numbered kind; `CONFIG_KEY` in `numbering.js`) | `enscribeNumbering` | Which elements of that kind are numbered: `true`, `false` or `labeled` (§3.7) |
-| `number-sections` | `numberSections` | Turn section numbering on/off (#57; default off for articles, on for books) |
+| `number-sections` | `numberSections` | Turn section numbering on/off (#57; its default: `toc-and-numbering.md`, "Defaults") |
 | `bibliography-heading` | `enscribeBibliography` | Override the bibliography heading text (default: `References`) |
 | `ref-prefix-{prefix}` | `enscribeRefResolution` | Custom display word for cross-reference labels (e.g., `ref-prefix-eqn=Eq.`) |
 
@@ -638,7 +638,7 @@ scope. Articles render "Figure 3" (no prefix) — current behavior
 preserved.
 
 **Section numbering (`numberSections`, #57).** Optional, gated by
-`<config number-sections>` (default off for articles, on for books). It
+`<config number-sections>` (its default: `toc-and-numbering.md`, "Defaults"). It
 runs in `enscribeApplyNumbers` after `fillNumbering` (so section registry
 entries exist) and before ref-resolution. A hierarchical counter-stack
 walk over the **body** section tree computes each section's **canonical

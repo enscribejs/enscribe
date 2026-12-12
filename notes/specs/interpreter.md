@@ -118,6 +118,9 @@ write their own descent logic; they call the shared helper that matches
 their walk shape (read-only discovery, in-place replacement, in-place
 normalization). Each walk is **single-pass by design** — everything a
 given traversal needs to accomplish is done in one pass over the tree.
+Not every walk follows this yet: some plugins and output generators
+still write their own descent, and #519 names the ones that miss the
+content of a table's cells.
 
 The rationale is maintainability and cohesion. Enscribe trees are not
 plain mdast: an `enscribeTag` node's children live on `.content`, not
@@ -444,7 +447,7 @@ differs, so no `<config>` value silently becomes a wrong default.
 |-----|-------------|--------|
 | `citation-style` | `buildCitationIndex` | CSL style for citation formatting (default: `chicago-author-date`) |
 | `number-equations`, `number-figures`, … (one key per numbered kind; `CONFIG_KEY` in `numbering.js`) | `enscribeNumbering` | Which elements of that kind are numbered: `true`, `false` or `labeled` (§3.7) |
-| `number-sections` | `numberSections` | Turn section numbering on/off (#57; default off for articles, on for books) |
+| `number-sections` | `numberSections` | Turn section numbering on/off (#57; its default: `toc-and-numbering.md`, "Defaults") |
 | `bibliography-heading` | `enscribeBibliography` | Override the bibliography heading text (default: `References`) |
 | `ref-prefix-{prefix}` | `enscribeRefResolution` | Custom display word for cross-reference labels (e.g., `ref-prefix-eqn=Eq.`) |
 
@@ -650,7 +653,7 @@ scope. Articles render "Figure 3" (no prefix) — current behavior
 preserved.
 
 **Section numbering (`numberSections`, #57).** Optional, gated by
-`<config number-sections>` (default off for articles, on for books). It
+`<config number-sections>` (its default: `toc-and-numbering.md`, "Defaults"). It
 runs in `enscribeApplyNumbers` after `fillNumbering` (so section registry
 entries exist) and before ref-resolution. A hierarchical counter-stack
 walk over the **body** section tree computes each section's **canonical
@@ -941,7 +944,7 @@ baseline):
   limitation under **Output**.)
 - `-parse-text` — force every cell literal (overrides a global default).
 - `parse-columns="a, b"` — parse only the named columns (matched by header name).
-- `<config parse-data-tables=true>` — a doc-wide default; a per-table flag wins.
+- `<config parse-data-tables=true />` — a doc-wide default; a per-table flag wins.
 
 The all-cells flag goes through `readBoolKwarg` (priority booleans > kwargs >
 config > default); `parse-columns` adds named columns on top.
@@ -1253,13 +1256,9 @@ the entry's number:
 | `format=number` + numbered | just the number, whatever the prefix: `"3"`, `"2.1"`, `"A"` |
 | Unnumbered target | its title (a section or book part), else the label-tail of id (e.g., `"newton"` from `eqn:newton`); the same under `format=number`, which also warns `ref:no-number` |
 
-Built-in prefixes: `eqn` → `equation`, `fig` → `figure`, `note` → `note`,
-`tab` → `table`, `sec` → `section`, `code` → `listing`, `thm` → `theorem`,
-`lem` → `lemma`, `def` → `definition`, `ex` → `example`.
-
-`code` → `listing` is the G4 addition paired with the code-block sigil
-registration in §3.7; closure recorded in `STATUS.md` Milestones
-(original AUD-09 entry at `notes/archive/audit-findings-2026-05.md`).
+The built-in words are one dictionary, `DEFAULT_PREFIXES` in
+`core/ref-prefixes.js` (id prefix → word); the reference pages publish it
+under `<ref>`, generated from it.
 
 Config key `ref-prefix-{prefix}` overrides a prefix word per-document.
 

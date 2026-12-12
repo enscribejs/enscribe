@@ -36,38 +36,9 @@ import { makeInternalMarker } from '../../core/tag.js';
 import { ensureRegistry } from '../../core/registry.js';
 import { walkReplace } from '../../core/walkers/walk-replace.js';
 import { parseColonId } from '../../core/colon-id.js';
+import { DEFAULT_PREFIXES } from '../../core/ref-prefixes.js';
 import { ENSCRIBE_CONFIG } from '../../core/file-data-keys.js';
 import { formatScopedNumber } from '../lib/scoped-number.js';
-
-/**
- * Built-in prefix → display-word dictionary.
- * The colon-prefix of the target id (e.g., "eqn" from "eqn:newton") selects
- * the word. Config key ref-prefix-{prefix} overrides these per-document.
- */
-const DEFAULT_PREFIXES = {
-  eqn:  'equation',
-  fig:  'figure',
-  note: 'note',
-  tab:  'table',
-  sec:  'section',
-  code: 'listing',   // G4: code-block sigil registration (PG-6)
-  thm:  'theorem',
-  lem:  'lemma',
-  cor:  'corollary',     // Phase 3 slice 3a (2026-05-28)
-  prop: 'proposition',   // Phase 3 slice 3a (2026-05-28)
-  def:  'definition',
-  ex:   'example',
-  rem:  'remark',        // #374: a numbered remark's xref shows "remark N", not a bare number
-  prf:  'proof',         // #374: a numbered proof's xref shows "proof N", not a bare number
-  box:  'box',           // #31: numbered <aside> own counter (in-text "box 1"; caption label "Box 1.")
-  mp:   'minipage',      // #115: numbered <minipage> own counter (in-text "minipage 1"; caption label "Minipage 1.")
-  // #57 Layer 2: book-part headings (registered + numbered when section
-  // numbering is on). chapter → arabic, appendix → alphabetic ("A"); a ref to
-  // either renders the word + enumerator ("chapter 1", "appendix A").
-  chapter: 'chapter',
-  app:     'appendix',
-  part:    'part',
-};
 
 /**
  * What each `format` value prints for a numbered target, given the prefix word

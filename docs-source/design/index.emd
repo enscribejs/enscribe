@@ -178,7 +178,7 @@ Two registers, both compiling to eHTML.
 
 ## Register A: Markdown-like
 
-Standard CommonMark works for paragraphs, emphasis, links, lists, fenced code, and headings. Where markdown is sufficient, enscribe uses markdown unmodified.
+Paragraphs, emphasis, lists, fenced code and headings work as an author types them; `notes/specs/idioms.md` lists the Markdown forms Enscribe reads and what each becomes. A link is written `<a URL | text>`; `[text](url)` prints as typed.
 
 ## Register B: Tag shorthand
 
@@ -245,7 +245,7 @@ The two registers mix freely. Use markdown for prose, drop into tag shorthand wh
 ```
 # Introduction
 
-Standard markdown paragraph with *emphasis* and a [link](url).
+Standard markdown paragraph with *emphasis* and a <a https://example.org | link>.
 
 <fig #fig:elephant align=right source=elephant.jpg | An adult elephant.>
 
@@ -262,7 +262,7 @@ The layered model has more names than the two-layer summary suggests, because th
 
 - **Canonical enscribe.** The lossless shorthand register — the tag form `<tag #id .class attr=value | content>` and the small set of sigil shorthands defined as canonical (`<#>` / `<##>` / `<###>` for sections; `<$>` / `<$$>` for math; the code-fence sigils; `<^ …>` for footnotes, #416). Every canonical-enscribe construct round-trips to and from eHTML without loss. The translation is bidirectional; either direction recovers the other.
 
-- **Markdown idioms (lossy convenience shortcuts).** The CommonMark constructs that enscribe also accepts — markdown headings (`#`, `##`, `###`), markdown emphasis (`*`, `_`), markdown lists, markdown tables (via remark-gfm), inline-code backticks, math via `$…$`. These reduce *into* eHTML but do not round-trip back from it: eHTML → enscribe renders the canonical surface, not the markdown idiom. The relationship is one-way reduction; the markdown surface is a convenience for authoring.
+- **Markdown idioms (lossy convenience shortcuts).** The CommonMark constructs that enscribe also accepts; `notes/specs/idioms.md` states which they are and what each becomes. These reduce *into* eHTML but do not round-trip back from it: eHTML → enscribe renders the canonical surface, not the markdown idiom. The relationship is one-way reduction; the markdown surface is a convenience for authoring.
 
 - **Strict mode (shipped, #36).** The `<config strict-mode=…>` switch (with a matching `strictMode` render option) that turns the looser registers off, from the top down, making the stricter rungs round-trip-lossless. Three values, each naming the *loosest* register still interpreted: `off` (everything — the default, today's behaviour), `sigil` (no markdown; canonical tags and sigils interpret), `canonical` (no markdown, no sigils; only canonical named tags, plus the `<li>` marker and the `^{}`/`_{}` shortcuts). A non-`off` rung *flags* would-be-shorthand text rather than erroring — it always renders, never fails. The intended use is round-trip-critical pipelines: when an author needs the guarantee that what they wrote comes back unchanged from an eHTML → enscribe conversion, the stricter rungs are how they ask for it.
 
@@ -290,24 +290,9 @@ Converting between syntax levels uses two distinct mechanisms with different con
 
 # The single gate
 
-All lifting to canonical happens at one early pipeline stage — the **normalize-to-canonical gate** at `packages/enscribe/src/interpreter/plugins/normalize-to-canonical.js`. The gate runs after both parsers (the enscribe Peggy parser and the remark markdown lexer, including remark-math and remark-gfm) have produced nodes, and before any structural plugin runs. Every stage after the gate sees only canonical eHTML nodes; no downstream stage handles, sniffs for, or branches on a non-canonical authored form.
+All lifting to canonical happens at one early pipeline stage — the **normalize-to-canonical gate** at `packages/enscribe/src/interpreter/plugins/normalize-to-canonical.js`. The gate runs after both parsers (the enscribe Peggy parser and the remark markdown lexer, including remark-math and remark-gfm) have produced nodes, and before any structural plugin runs. By design, a stage after the gate meets only canonical eHTML nodes. A Markdown form that still reaches a later stage as its own node is a gap in the gate, closed at the gate, never by teaching that stage the form; `notes/specs/idioms.md` names the ones open today, and the one kept on purpose.
 
-The gate's job at a glance:
-
-| Authored form | What the gate emits |
-|---|---|
-| Named `<section>` / `<sub-section>` / etc. | itself (already canonical) |
-| Sigil `<#>` / `<##>` / `<###>` (sections), `<$>` / `<$$>` (math), `` <` `` / ` ``` ` (code) | the canonical eHTML name (`section` / `inline-math` / etc.) via the tagname↔sigil map |
-| Bare markdown `#` / `##` / `###` (depths 1-3) | a canonical `<section>` / `<sub-section>` / `<sub-sub-section>` enscribeTag |
-| Bare markdown emphasis (`*foo*`) | `<i>` |
-| Bare markdown strong (`**foo**`) | `<b>` |
-| Bare GFM strikethrough (`~~foo~~`) | `<s>` |
-| Bare inline code (`` `foo` ``) | the canonical `<inline-code>` |
-| Bare markdown link (`[text](url)`) | **literal text** — `[text](url)` is no longer an authoring idiom; the `<a>` tag (`<a URL \| text>`) is the only link form. An *autolinked* bare URL or email (remark-gfm) still lifts to `<a>`, since its text is its target. |
-| Bare markdown image (`![alt](url)`) | **literal text** — no longer an idiom; images are `<fig>` / `<figure>`. |
-| Bare `$x$` / `$$x$$` math | a canonical math enscribeTag (`inline-math` / `display-math`) |
-| GFM pipe table | the canonical `<table md>` enscribeTag: the pipe rows as its content, the cells as the Markdown library read them |
-| Tagged `<table md>…</table>` | the same node: the gate hands its rows to the same Markdown library and carries the cells the same way |
+The gate's job is to rename each sigil to its eHTML name through the tagname↔sigil map, and to turn each Markdown form into the node of its tag, or into its own text where it is not an idiom; headings of depth 4 to 6 are the named exception below. Those forms, and what each becomes, are stated in `notes/specs/idioms.md`, "Bare idioms enscribe accepts", and not here.
 
 **A new authored form is a new rule at the gate — never a new sniff in a downstream plugin.** This rule is the architecture's payoff: one shape downstream means one set of behaviors, no per-form forking, and a new authored convention has an obvious and structurally enforced place to live.
 

@@ -829,7 +829,7 @@ export function enscribeInterpreter(options = {}) {
       registry.numberRegistry();
       fillNumbering(file);
       // #57: hierarchical section numbering (no-op unless number-sections is on;
-      // default on for books, off for articles). Runs here so section registry
+      // resolveNumberSections in numbering.js holds the default). Runs here so section registry
       // entries exist (registration ran in step 7) and cross-refs (step 9) see
       // the numbers.
       numberSections(tree, file);

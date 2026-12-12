@@ -434,7 +434,7 @@ The parser tracks balanced `<...>` so that the inner `>` doesn't false-close the
 Markdown can also appear in content:
 
 ```
-<aside | This is a *footnote* with **emphasis** and a [link](url).>
+<aside | This is a *footnote* with **emphasis** and `inline code`.>
 ```
 
 Markdown parsing is not the shorthand parser's job — it's done by remark, which the shorthand parser is built as an extension to. The shorthand parser produces nodes that remark then continues to process.

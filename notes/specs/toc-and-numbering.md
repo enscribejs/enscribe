@@ -119,8 +119,8 @@ Two consequences for the eHTML reference:
 
 - ToC entries link to their headings.
 - For a book, the contents reflect the assembled whole-book structure; for a single page, that page's
-  headings. Settings declared in a book master apply book-wide. A numbered entry (number-sections is
-  on by default for books) lists its number and title in separate spans — "1 Counting Elephants",
+  headings. Settings declared in a book master apply book-wide. A numbered entry lists its number and
+  title in separate spans — "1 Counting Elephants",
   not "1Counting Elephants".
 - **An untitled heading** (a section or book part whose title element is empty — `interpreter.md`
   §3.4) is listed by its number alone ("1", "1.1"). Only an entry with neither a number nor a title

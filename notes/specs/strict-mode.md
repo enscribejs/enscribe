@@ -11,7 +11,7 @@ Most enscribe constructs can be written three ways:
 - **sigil** — a shorthand where one exists: `<# Heading #>`, `<-> item`, `<$ math $>`.
 - **markdown idiom** — the familiar markdown form where one exists: `# Heading`, `- item`, `*italic*`, `> quote`, `` `code` ``.
 
-Strict mode bans the looser registers from the top down. Crucially, **every looser form maps to a canonical one** — the lists work closed the last gap (the bare `-` item and the `<->` sigil both have the canonical `<li>` marker). That completeness is the precondition strict mode waited on: turning a register off loses no expressiveness, because the canonical register covers everything the looser ones do.
+Strict mode bans the looser registers from the top down. It rests on **every looser form mapping to a canonical one**, so that turning a register off loses no expressiveness: the canonical register covers everything the looser ones do. The lists work closed the largest gap (the bare `-` item and the `<->` sigil both have the canonical `<li>` marker). The looser forms that still have no canonical form are recorded as failure classes of the register round-trip guard, in `packages/cli/test/register-roundtrip.known-failures.js`: the classes whose root says a form has no canonical form, and the one for a list's looseness, each naming the issue that owns it. The guard fails when a registered failure starts to hold, so that registry cannot go stale.
 
 ## The three states
 
@@ -46,7 +46,7 @@ Would-be-shorthand text is wrapped in a visible marker (a span with a class that
 
 ## A free property: lossless round-trip
 
-Because turning a register off loses no expressiveness, a `sigil` or `canonical` document uses only the registers above the floor — which round-trip eHTML ↔ shorthand cleanly. The lossy round-trip element was the ambiguous markdown `#` (a serialized `<section>` could have been authored `# H` or `<section>`); a register-banned document has none, so it serializes back losslessly. **`enscribe lift` honors the document's `strict-mode`**: a `sigil`/`canonical` document is re-parsed with the matching register(s) off, so its literal `# H` / `*x*` / `<# H #>` stays literal text through the round-trip. An `off` document keeps the markdown-on parse — lossy by design, and that is accepted; round-trip is only ever expected for sigil/canonical/eHTML documents.
+Because turning a register off loses no expressiveness (outside the forms the registry named above records), a `sigil` or `canonical` document uses only the registers above the floor — which round-trip eHTML ↔ shorthand cleanly. The lossy round-trip element was the ambiguous markdown `#` (a serialized `<section>` could have been authored `# H` or `<section>`); a register-banned document has none, so it serializes back losslessly. **`enscribe lift` honors the document's `strict-mode`**: a `sigil`/`canonical` document is re-parsed with the matching register(s) off, so its literal `# H` / `*x*` / `<# H #>` stays literal text through the round-trip. An `off` document keeps the markdown-on parse — lossy by design, and that is accepted; round-trip is only ever expected for sigil/canonical/eHTML documents.
 
 ## Where it lives in the pipeline
 

@@ -153,7 +153,7 @@ JATS's `<glossary>` can hold `<def-item>` children directly, or wrap a `<def-lis
 
 In a book (`<meta type=book>`) a glossary becomes a book part (`book-part-type="glossary"`) and is placed in the back matter, but it is still a container: `<glossary>…</glossary>` encloses its entries, exactly as in an article. This is how a glossary works in LaTeX (the entries sit inside the glossary environment), in Quarto (one definition list) and in JATS (`<glossary>` contains its title and its entries). It is the one exception to the book-part rule that a tag's own content is its title (`book-part.md`; `notes/specs/interpreter.md` §3.4): chapters and sections are delimiters, a glossary is an environment.
 
-Its title is written either as a `<title>` among the entries of the long form (the example above) or with the pipe form, `<glossary | Glossary of Terms>` followed by its entries. A long-form glossary with neither has no title; the book's lists name it "Untitled".
+Its title is written either as a `<title>` among the entries of the long form (the example above) or with the pipe form, `<glossary | Glossary of Terms>` followed by its entries. A glossary with neither has no title, whatever its form (`<glossary />` and `<glossary | >` included); the book's lists name it "Untitled".
 
 ## See also
 

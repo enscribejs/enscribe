@@ -45,7 +45,7 @@
 // doesn't match).
 
 import { makeTag } from '../../core/tag.js';
-import { titleFromOwnContent, ownContentIsTitle } from '../lib/section-kinds.js';   // #506: the title rule
+import { titleFromOwnContent, ownContentIsTitle, alwaysHasTitleElement } from '../lib/section-kinds.js';   // #506: the title rule
 import { isEnscribeTag, findTag } from '../lib/ast-helpers.js';
 import { ENSCRIBE_DOC_TYPE, ENSCRIBE_CONFIG } from '../../core/file-data-keys.js';
 import { readConfigBool } from '../lib/config-helpers.js';   // #439: read the `cover` display flag
@@ -213,12 +213,11 @@ export function restructureBookPart(bookPartNode) {
   // Find the part's <meta>, if one was written for it.
   let metaNode = findTag(content, 'meta');
 
-  // A part whose own content is its title always has a title element, so it
-  // always gets a <meta> to hold it; a part whose own content is its body (a
-  // glossary's long form) has a title only when one is written for it, as
-  // JATS's <glossary> has `title?` and an article has a title only from its
-  // <meta>.
-  const titled = ownContentIsTitle(bookPartNode);
+  // Every book part always has a title element, so it always gets a <meta>
+  // to hold one — except a glossary (alwaysHasTitleElement), in every form,
+  // which has a title only when one is written for it, as JATS's <glossary>
+  // has `title?` and an article has a title only from its <meta>.
+  const titled = alwaysHasTitleElement(bookPartNode);
 
   if (!metaNode) {
     // No <meta>: synthesize one holding the part's meta-bearing tags (its
@@ -264,7 +263,7 @@ export function restructureBookPart(bookPartNode) {
     if (!Array.isArray(metaNode.content)) metaNode.content = [];
     promoteTitles(metaNode, 'book-part');
 
-    // The title rule: a part whose own content is its title, with no title
+    // The title rule: a part that always has a title element, with no title
     // written for it, gets an empty one, which is where its number appears.
     if (titled && !metaNode.content.some((c) => isEnscribeTag(c, 'book-part-title'))) {
       metaNode.content.unshift(makeTag('book-part-title'));

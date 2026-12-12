@@ -121,7 +121,15 @@ export function run_tests() {
         'book-long-titletag': BOOK + '<glossary #gl:terms>\n<title | Terms Used>\n' + ENTRIES + '</glossary>\n',
         'book-pipe': BOOK + '<glossary #gl:terms | Glossary of Terms>\n\n' + ENTRIES,
         'chapterfile-long': '<meta type=book-part title="A Chapter File" />\n\n<config number-sections />\n\nText about <ref @term:alpha>.\n\n<glossary #gl:terms>\n' + ENTRIES + '</glossary>\n',
+        // A glossary has a title element only when one is written — in every form (the review's finding 5).
+        'book-slash': BOOK + '<glossary #gl:terms />\n\n' + ENTRIES,
+        'book-emptypipe': BOOK + '<glossary #gl:terms | >\n\n' + ENTRIES,
+        'book-emptylong': BOOK + '<glossary #gl:terms></glossary>\n\nAfter the empty glossary.\n',
+        'glossary-file': '<meta type=book-part book-part-type=glossary />\n\n' + ENTRIES,
       };
+      // main named an untitled glossary's separate page and rail entry from its whole text (#506);
+      // these are pinned to the #506 rule instead (its id, and "Untitled").
+      const UNTITLED_IN_BOOK = new Set(['book-long', 'book-slash', 'book-emptypipe', 'book-emptylong']);
       const glossarySurfaces = (name, src) => {
         const p = write(`${name}.emd`, src);
         const s = {
@@ -144,15 +152,18 @@ export function run_tests() {
         for (const key of Object.keys(golden[name])) {
           assert.deepStrictEqual(got[key], golden[name][key], `glossary ${name}: the ${key} surface differs from main`);
         }
-        if (name === 'book-long') {
-          // main: `alphathe-first-letter-betathe-second-letter.html` and the rail label "AlphaThe first
+        if (UNTITLED_IN_BOOK.has(name)) {
+          // main: e.g. `alphathe-first-letter-betathe-second-letter.html` and the rail label "AlphaThe first
           // letter.BetaThe second letter." — names invented from the body (#506). Now: its id, and "Untitled".
-          assert.deepEqual(Object.keys(got.pages), ['gl-terms.html', 'index.html', 'one.html'], 'book-long: the glossary page is named from its id');
-          assert.ok(got.pages['gl-terms.html'].includes('<glossary-entry id="term:alpha">'), 'book-long: its page holds its entries');
-          assert.ok(squash(got.pages['one.html']).includes('<a href="gl-terms.html">Untitled</a>'), 'book-long: the rail names it "Untitled", as the single-scroll rail does on main');
+          assert.deepEqual(Object.keys(got.pages), ['gl-terms.html', 'index.html', 'one.html'], `${name}: the glossary page is named from its id`);
+          assert.ok(/<glossary-entry id="term:alpha">|After the empty glossary\./.test(got.pages['gl-terms.html']), `${name}: its page holds its body`);
+          assert.ok(squash(got.pages['one.html']).includes('<a href="gl-terms.html">Untitled</a>'), `${name}: the rail names it "Untitled", as the single-scroll rail does on main`);
         }
+        // lift / lower keep the meaning: the lifted source renders the same document (lift-lower-round-trip.md, law 1).
+        const lifted = write(`${name}.lifted.emd`, got.lift);
+        assert.equal(stripAssets(invoke(['render', lifted, '--fragment', '--no-embed']).out), got.document, `${name}: the lifted source renders the same document`);
       }
-      console.log('PASS: #506 — a glossary holds its entries: long form, pipe form, a title inside, article and single-file chapter — unchanged from main');
+      console.log('PASS: #506 — a glossary holds its entries and has a title only when one is written: long, pipe, slash and empty forms, a title inside, article and single-file chapter — unchanged from main; lift keeps the meaning');
     });
 
     // ── Every spelling: the chapter gets one title element, holding its number and the title written ──

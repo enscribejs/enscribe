@@ -18,7 +18,7 @@ import { VFile } from 'vfile';
 import { buildEnscribePipeline, buildLiveBook } from '../src/interpreter/index.js';
 import { assembleBookPartContents, restructureBookPart } from '../src/interpreter/plugins/book-structuring.js';
 import { makeTag } from '../src/core/tag.js';
-import { BODY_ENCLOSING_BOOK_PARTS, ownContentIsTitle } from '../src/interpreter/lib/section-kinds.js';
+import { BODY_ENCLOSING_BOOK_PARTS, ownContentIsTitle, alwaysHasTitleElement } from '../src/interpreter/lib/section-kinds.js';
 
 const text = (value) => ({ type: 'text', value });
 const para = (value) => ({ type: 'paragraph', children: [text(value)] });
@@ -111,6 +111,13 @@ export function run() {
     restructureBookPart(t);
     assert.deepEqual(titleOf(t)[0].content, [text('Terms')], 'a <title> among its entries is its title');
     assert.deepEqual(t.content.slice(1), [entry], 'and the entries stay its body');
+    // In every form, a glossary is titled only when a title is written (the review's finding 5).
+    const slash = { ...makeTag('book-part', [], { kwargs: { type: 'glossary' } }), form: 'short' };
+    assert.equal(alwaysHasTitleElement(slash), false, 'a glossary does not always have a title element');
+    assert.equal(alwaysHasTitleElement(chapter(null)), true, 'a chapter always has one');
+    const [sl] = assembleBookPartContents([slash, entry], null);
+    restructureBookPart(sl);
+    assert.deepEqual(sl.content, [entry], '<glossary /> followed by entries: no <meta>, no empty title');
   });
 
   block('the live book reads the same title element: number, label, page stem', () => {

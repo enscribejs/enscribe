@@ -115,6 +115,17 @@ export function ownContentIsTitle(node) {
 }
 
 /**
+ * Whether a structural tag always has a title element — an empty one when no title is written,
+ * which is where its number appears. True for every section and book part except one of a
+ * body-enclosing type (a glossary), in every form: a glossary is titled only when a title is
+ * written for it (its pipe content, or a `<title>` among its entries), as JATS's `<glossary>` has
+ * `title?` and an article is titled only from its `<meta>`; it is never numbered.
+ */
+export function alwaysHasTitleElement(node) {
+  return !(node?.tagname === 'book-part' && BODY_ENCLOSING_BOOK_PARTS.has(node.kwargs?.type));
+}
+
+/**
  * The title element made from a section's or book part's own content (already parsed by
  * recursive-content). Paragraph wrappers are removed — a lone paragraph's children are the title's
  * content, and several paragraphs' children run together — and empty or absent content gives an

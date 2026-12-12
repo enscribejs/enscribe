@@ -573,9 +573,10 @@ share one array.
 
 **The book part's title and `<meta>`:** `restructureBookPart` gives
 every book part a `<meta>` (the one written for it, or a synthesized
-one) holding its `<book-part-title>` — except a glossary written in the
-long form, which encloses its body and has a `<meta>` and a title only
-when a title is written for it (§3.4). The title is the one made from
+one) holding its `<book-part-title>` — except a glossary, which has a
+title only when one is written for it (its `<meta>` is still made for an
+`<author>` or a `<subtitle>` written for it), and whose long form
+encloses its body (§3.4). The title is the one made from
 the tag's own content. When the tag has no own content, a title tag
 written for the part — `<title>` or `<book-part-title>`, in its
 `<meta>` or anywhere at the top level of its body — is its title; with neither, the
@@ -717,13 +718,15 @@ Ariel's ruling of 2026-12-11. The fact is the vocabulary's: a book-part
 type that is also an element of its own with a content model of child
 elements (`glossary.md`: a sequence of `<glossary-entry>`), derived in
 `lib/section-kinds.js` (`BODY_ENCLOSING_BOOK_PARTS`, read through
-`ownContentIsTitle`, which also reads the parser's recorded form). Such
-a part has a title element only when a title is written for it — its
-pipe content (`<glossary | Glossary of Terms>`, followed by its
-entries) or a `<title>` among its entries — as JATS's `<glossary>`
-has an optional title and an article has a title only from its
-`<meta>`; with neither, it has no title element (a glossary is never
-numbered, so no number needs a home), and lists name it "Untitled".
+`ownContentIsTitle`, which also reads the parser's recorded form). A
+glossary, in every form (`<glossary />` and `<glossary | >` included),
+has a title element only when a title is written for it — its pipe
+content (`<glossary | Glossary of Terms>`, followed by its entries) or a
+`<title>` among its entries — as JATS's `<glossary>` has an optional
+title and an article has a title only from its `<meta>`
+(`alwaysHasTitleElement`); with neither, it has no title element (a
+glossary is never numbered, so no number needs a home), and lists name
+it "Untitled".
 
 | tagname | title element |
 |---------|---------------|

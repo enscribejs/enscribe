@@ -57,6 +57,19 @@ export function run_tests() {
       console.log('PASS: #539 — CLI render: good entries resolve; stderr names the bad entry at refs.bib line 7, and the summary counts it');
     }
 
+    // ── #539's own report: a library that loads nothing must not be called missing ──
+    {
+      writeFileSync(join(dir, 'only-bad.bib'), '@Manual{,\n  title = {A manual},\n  year = {2016},\n}\n');
+      writeFileSync(join(dir, 'u.emd'), 'A <cite @knuth1984>.\n\n<data>\n<library src=only-bad.bib />\n</data>\n');
+      const { code, err } = invoke(['render', join(dir, 'u.emd'), '--fragment']);
+      assert.equal(code, 0, 'render exits 0');
+      assert.ok(!err.includes('no <library> in scope'), `the false "no <library> in scope" is gone — got:\n${err}`);
+      assert.ok(err.includes('cite-resolution: key not found in library: "knuth1984" (the library did not load completely — see the library-load warnings)'),
+        'the citation points to the library-load warnings');
+      assert.ok(err.includes('library-load: "only-bad.bib" line 1: an entry could not be read and was skipped'), 'which name the entry');
+      console.log('PASS: #539 — CLI render: a library that loads nothing is never called missing; the citation points to the warning that names the entry');
+    }
+
     // ── export-jats: the <ref-list> holds what loaded ──
     {
       const { code, out } = invoke(['export-jats', join(dir, 't.emd')]);

@@ -29,11 +29,13 @@
 // Multiple <library> nodes are merged. Their CSL entries are concatenated; a
 // citation key defined in more than one source is last-wins with a visible flag.
 //
-// file.data.enscribeCitations shape:
+// file.data.enscribeCitations shape — set whenever a <library> is declared in a <data>
+// block, loaded or not (#539); unset means none is declared:
 //   {
-//     cite: Cite,                    // citation-js instance with all entries
+//     cite: Cite,                    // citation-js instance with all entries (possibly none)
 //     order: [],                     // keys in first-cited order (filled by cite-resolution)
 //     style: 'chicago-author-date',  // from config or default
+//     incomplete: boolean,           // a declared source, or an entry of one, was not read
 //   }
 
 // Node built-ins for the server/build path. In the browser bundle these are dead
@@ -303,8 +305,8 @@ export function buildCitationIndex(tree, file, options = {}) {
   // The bare-placement flag carries the document's cite count — the hint Ariel asked
   // for lives HERE, at the true cause, rather than on each ??cite:…?? marker: one
   // visible alert explains all N failing cites, and no new library-load ↔
-  // cite-resolution coupling is needed (the count is a same-plugin tree walk; the
-  // enscribeCitations unset-means-no-library contract stays untouched).
+  // cite-resolution coupling is needed (the count is a same-plugin tree walk). A
+  // misplaced library is not declared in a <data> block, so it does not set the index.
   const misplaced = collectMisplacedLibraries(tree.children ?? []);
   for (const mis of misplaced.apparatus) {
     errors.push(libraryError(
@@ -332,12 +334,17 @@ export function buildCitationIndex(tree, file, options = {}) {
   const dataNodes = options.dataNodes ?? collectDataNodes(tree.children ?? []);
 
   const citeInstances = [];
+  // #539: <library> nodes declared in a <data> block, loaded or not.
+  let declared = 0;
+  // Every flag raised while reading the <data> libraries says one of them was not read whole.
+  const errorsBeforeData = errors.length;
 
   for (const dataNode of dataNodes) {
     if (!Array.isArray(dataNode.content)) continue;
 
     for (const libraryNode of dataNode.content) {
       if (!isEnscribeTag(libraryNode, 'library')) continue;
+      declared++;
 
       // #133: an external source ('' for an inline library). With src= the node's own
       // (empty-body) content is ignored.
@@ -428,7 +435,12 @@ export function buildCitationIndex(tree, file, options = {}) {
     }
   }
 
-  if (citeInstances.length > 0) {
+  // #539 (ruling Q3): the index exists whenever a <library> is declared in a <data> block —
+  // even one that loaded nothing — so "unset" means exactly "none declared", and
+  // cite-resolution's "no <library> in scope" is true whenever it prints. `incomplete` lets a
+  // missing key point to the library-load warnings instead.
+  const incomplete = errors.length > errorsBeforeData;
+  if (declared > 0) {
     const allEntries = citeInstances.flatMap(c => c.data);
 
     // #133: deterministic key-collision handling. A citation key defined in more
@@ -472,6 +484,7 @@ export function buildCitationIndex(tree, file, options = {}) {
         cite: mergedCite,
         order: [],   // filled by cite-resolution in citation-document order
         style,
+        incomplete,
       };
     }
   }

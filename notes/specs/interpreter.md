@@ -789,16 +789,19 @@ is last-wins, with a visible flag per collided key.
 
 ```js
 {
-  cite: Cite,          // citation-js instance with all entries
+  cite: Cite,          // citation-js instance with all entries (possibly none)
   order: [],           // first-cited key order (filled by cite-resolution)
   style: string,       // CSL style from config, default 'chicago-author-date'
+  incomplete: boolean, // a declared source, or an entry of one, was not read (#539)
 }
 ```
 
 **No-library case:** The plugin does not return early: the misplacement check
-runs whether or not any `<data>` exists. When no `<library>` inside a `<data>`
-block parses, `file.data.enscribeCitations` is not set. Downstream citation plugins
-check for its presence before proceeding.
+runs whether or not any `<data>` exists. `file.data.enscribeCitations` is set
+whenever at least one `<library>` is declared inside a `<data>` block, **whether or not
+it loaded** (#539). So unset means exactly "none declared". A declared library that
+loaded nothing sets it with no entries and `incomplete: true`, and its flags say why.
+Downstream citation plugins check for its presence before proceeding.
 
 ---
 
@@ -1171,9 +1174,16 @@ and/or `__cite-error` (missing keys — or all authored keys when no library is 
 scope, #395) internal nodes.
 
 **When it runs:** After `buildCitationIndex` (step 5). If `file.data.enscribeCitations`
-is not set (no library was loaded, or every source failed), every `<cite>` still
-renders a visible `__cite-error` with its authored keys — never a silent empty
-element (#395 always-renders).
+is not set, no `<library>` is declared in a `<data>` block (§3.5, #539). Every `<cite>`
+still renders a visible `__cite-error` with its authored keys, never a silent empty
+element (#395 always-renders), and the stream says `no <library> in scope for "<keys>"`,
+which is then always true.
+
+A key missing from a library that **did not load completely** (`incomplete`) is said
+as `key not found in library: "<key>" (the library did not load completely — see the
+library-load warnings)`. That sends the author to the library-load warnings, which name
+the source and the line. Otherwise it is said as `key not found in library: "<key>"`.
+The page marker is the same `??cite: key??` in every case.
 
 **Reading the interior.** A parsed `<cite>` carries its arguments region verbatim
 (`node.rawArgs`), and the resolver reads it under the citation item grammar

@@ -56,7 +56,7 @@ function render(doc, { assetsDir = null, loaded = null } = {}) {
   const file = buildEnscribePipeline({ assetsDir }).processSync(
     loaded ? { value: doc, data: { [ENSCRIBE_LOADED_SOURCES]: loaded } } : doc,
   );
-  return { html: plain(String(file)), raw: String(file), stream: file.messages.map((m) => String(m.reason)) };
+  return { html: plain(String(file)), raw: String(file), stream: file.messages.map((m) => String(m.reason)), data: file.data };
 }
 const plain = (html) => html.replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/&#x3C;/g, '<').replace(/&#38;/g, '&');
 
@@ -253,4 +253,44 @@ export async function run() {
     }
     console.log('PASS: #539 — CRLF, a BOM, non-ASCII and @string/@comment/@preamble load silently, as before');
   });
+
+  // ── 13. The signal to cite-resolution (ruling Q3): the index exists whenever a <library> is
+  //        declared in a <data> block, with `incomplete` when something was not read. So
+  //        "no <library> in scope" prints only when it is true, and a missing key in an
+  //        incomplete library points to the library-load warnings.
+  {
+    const INCOMPLETE = ' (the library did not load completely — see the library-load warnings)';
+    withDir({ 'refs.bib': between(BAD_KINDS['a field line ending in a backslash']), 'good.bib': GOOD_A + '\n' + GOOD_B, 'empty.bib': '', 'prose.bib': 'Just prose.\n', 'refs-only-bad.bib': BAD_KINDS['an entry with no key'] }, (dir) => {
+      // a library that loaded in part: a key in the lost entry, and a key nowhere
+      const partial = render('<cite @broken> <cite @knuth1984> <cite @nosuch>\n\n<data>\n<library src=refs.bib />\n</data>\n', { assetsDir: dir });
+      assert.ok(partial.stream.includes(`cite-resolution: key not found in library: "broken"${INCOMPLETE}`), `the lost key points to the library — got ${JSON.stringify(partial.stream)}`);
+      assert.ok(partial.stream.includes(`cite-resolution: key not found in library: "nosuch"${INCOMPLETE}`), 'so does any missing key');
+      assert.ok(partial.html.includes('??cite: broken??') && partial.html.includes('data-keys="knuth1984">(Knuth, 1984)'), 'the page markers are unchanged');
+      assert.equal(partial.data.enscribeCitations.incomplete, true, 'incomplete is set');
+      // a complete library: a missing key is said as before
+      const complete = render('A <cite @nosuch>.\n\n<data>\n<library src=good.bib />\n</data>\n', { assetsDir: dir });
+      assert.ok(complete.stream.includes('cite-resolution: key not found in library: "nosuch"'), 'a complete library: the old message, no clause');
+      assert.equal(complete.data.enscribeCitations.incomplete, false, 'a complete library is not incomplete');
+      // a library that loaded nothing: the index exists, empty and incomplete
+      for (const tag of ['<library src=empty.bib />', '<library src=nope.bib />', '<library src=prose.bib />', '<library bibtex src=prose.bib />',
+        `<library src=refs-only-bad.bib />`, '<library src="https://example.com/x.bib" />', '<library bibtex |\n>', '<library endnote-xml |\nnot xml\n>']) {
+        const none = render(docWith(tag), { assetsDir: dir });
+        assert.ok(none.stream.includes(`cite-resolution: key not found in library: "knuth1984"${INCOMPLETE}`), `${tag}: points to the library — got ${JSON.stringify(none.stream)}`);
+        assert.ok(!none.stream.some((m) => /no <library> in scope/.test(m)), `${tag}: never "no <library> in scope" while one is declared in <data>`);
+        assert.equal(none.data.enscribeCitations.cite.data.length, 0, `${tag}: the index holds no entries`);
+        assert.equal(none.data.enscribeCitations.incomplete, true, `${tag}: and is incomplete`);
+        assert.ok(none.html.includes('??cite: knuth1984??'), `${tag}: the page marker is unchanged`);
+      }
+      // an authored <bibliography> over a library that loaded nothing keeps its empty placeholder
+      const placeholder = render('A <cite @knuth1984>.\n\n<bibliography />\n\n<data>\n<library src=empty.bib />\n</data>\n', { assetsDir: dir });
+      assert.ok(placeholder.html.includes('No citations resolved.'), 'the bibliography placeholder is unchanged');
+    });
+    // "no <library> in scope" still prints, when it is true: no library at all, or one that is not in a <data> block
+    const nolib = render('A <cite @knuth1984>.\n');
+    assert.ok(nolib.stream.includes('cite-resolution: no <library> in scope for "knuth1984"'), 'no library: the message prints');
+    assert.equal(nolib.data.enscribeCitations, undefined, 'no library: the index is unset');
+    const misplaced = render(`A <cite @knuth1984>.\n\n<library |\n${GOOD_A}>\n`);
+    assert.ok(misplaced.stream.includes('cite-resolution: no <library> in scope for "knuth1984"'), 'a library outside <data>: not in scope, and the message says so');
+    console.log('PASS: #539 — "no <library> in scope" prints only when no <library> is declared in <data>; a missing key in an incomplete library points to the library-load warnings');
+  }
 }

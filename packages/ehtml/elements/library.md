@@ -300,7 +300,7 @@ Enscribe does not parse reference data; citation-js does (the delegation princip
 - **Each entry it cannot read is skipped and named, on both channels.**
   - The build warnings (stderr, or the browser console) name the source and the line where the entry starts, with the reader's reason: `library-load: "refs.bib" line 7: an entry could not be read and was skipped (expected "label", got "comma")`. For an inline library, the line is counted from the `<library>` tag, which is line 1.
   - The page shows one block per library, at the top of the body with the other library errors: `⚠ library source "refs.bib": 1 entry could not be read and was skipped (line 7); 2 entries loaded`.
-  - A citation of a skipped entry shows `??cite: key??`.
+  - A citation of a skipped entry shows `??cite: key??`. Its build warning says that the library did not load completely, and points to the warnings above, which name the line. It never says that there is no `<library>`.
 - **How the entry is found, for BibTeX only.** citation-js reads a BibTeX library whole, and one entry it rejects makes it reject the whole library (#552 tracks this). So when it rejects a BibTeX library (BibTeX by its own detection, or by the `bibtex` format word), Enscribe relies on one fact about BibTeX: **an entry begins at an `@` that starts a line.**
   1. Enscribe cuts the text at each such `@`.
   2. citation-js reads each piece alone.

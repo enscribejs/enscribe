@@ -57,8 +57,9 @@ The words are `equation`, `align`, `gather`, `alignat`, `eqnarray`, `cases`, `dc
 A starred environment is the word with `-numbered`: `<$$ align* | … $$>` is
 `<$$ align -numbered | … $$>`.
 
-Four environments keep a tag of their own, as shorthands: `<align>`, `<cases>`, `<matrix>` and `<eqnarray>` are
-`<math align>` and so on. Any other environment is named by its word.
+These environments keep a tag of their own, as shorthands: `<align>`, `<cases>`, `<matrix>` and `<eqnarray>`.
+`<align>` … `</align>` is `<math align>` … `</math>`, and so on.
+Any other environment is named by its word.
 
 Write an environment's rows in the sigil or the long form, which keep `\\` as typed.
 In the sigil, what stands before the first `|` is the display's attributes, so

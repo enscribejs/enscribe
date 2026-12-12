@@ -171,9 +171,8 @@ the sigil or the long form, which keep `\\` as typed.*
 <$$ pmatrix | 1 & 2 \\ 3 & 4 $$>
 </minipage>
 
-*The matrix and cases families are words too: `matrix`, `pmatrix`,
-`bmatrix`, `Bmatrix`, `vmatrix`, `Vmatrix`, `smallmatrix`, `cases`,
-`dcases`, `rcases`.*
+*The matrix and cases families are words too; the `environment` list
+above holds every word.*
 
 <code #code:eh-display-math-6>
 <$$ align* | u &= v \\ &= w $$>

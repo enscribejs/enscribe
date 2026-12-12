@@ -499,8 +499,9 @@ ${exampleBlock('ag-math-environments-1', sample, null)}The words are ${words}. W
 A starred environment is the word with ${code('-numbered')}: ${code('<$$ align* | … $$>')} is
 ${code('<$$ align -numbered | … $$>')}.
 
-Four environments keep a tag of their own, as shorthands: ${tagList} are
-${code('<math align>')} and so on. Any other environment is named by its word.
+These environments keep a tag of their own, as shorthands: ${tagList}.
+${code('<align>')} … ${code('</align>')} is ${code('<math align>')} … ${code('</math>')}, and so on.
+Any other environment is named by its word.
 
 Write an environment's rows in the sigil or the long form, which keep ${code('\\\\')} as typed.
 In the sigil, what stands before the first ${code('|')} is the display's attributes, so

@@ -19,7 +19,7 @@ enscribe_attributes:
         `equation`. `<$$ align | x &= a \\ &= c $$>` and `<math align>` … `</math>`
         set the content as the body of `align`: `&` aligns and `\\` ends a row.
         The display still has one number, Enscribe's. Each word is handed to KaTeX
-        in the form that prints no number of its own (`align` as `aligned`). A
+        in the form that prints no number of its own (the table says which). A
         starred word whose LaTeX form numbers is read as the word with `-numbered`
         (`align*` is `align -numbered`). An explicit `equation` is not kept. This
         list mirrors the table in `core/math-environments.js`, which is where a word
@@ -66,7 +66,7 @@ shorthand_expansions:
       A loadable shorthand of display math with the environment word `align`
       (#543): `<align>` … `</align>` is `<math align>` … `</math>`. The gate
       registers it from the table in `core/math-environments.js`, which keeps
-      this tag and three others; a load-time check binds this list to it.
+      the tags listed here; a load-time check binds this list to it.
   - shorthand: cases
     expands_to: display-math cases
     notes: |
@@ -78,8 +78,8 @@ shorthand_expansions:
   - shorthand: eqnarray
     expands_to: display-math eqnarray
     notes: |
-      `<eqnarray>` is `<math eqnarray>`. KaTeX has no `eqnarray`; it is set
-      as `aligned`, as it always has been (#549).
+      `<eqnarray>` is `<math eqnarray>`. KaTeX has no `eqnarray`; the table
+      names what it is set as (#549).
 shorthand_examples:
   - source: '<$$ \sum_{i=1}^{n} x_i = X $$>'
     ehtml: '<display-math><span class="katex-display">…</span><equation-number>(1)</equation-number></display-math>'
@@ -113,9 +113,8 @@ shorthand_examples:
   - source: '<$$ pmatrix | 1 & 2 \\ 3 & 4 $$>'
     ehtml: '<display-math><span class="katex-display">…</span><equation-number>(1)</equation-number></display-math>'
     notes: |
-      The matrix and cases families are words too: `matrix`, `pmatrix`,
-      `bmatrix`, `Bmatrix`, `vmatrix`, `Vmatrix`, `smallmatrix`, `cases`,
-      `dcases`, `rcases`.
+      The matrix and cases families are words too; the `environment` list
+      above holds every word.
   - source: '<$$ align* | u &= v \\ &= w $$>'
     ehtml: '<display-math><span class="katex-display">…</span></display-math>'
     notes: |
@@ -207,9 +206,9 @@ attributes, and its first word the environment. So mathematics that holds a
 `|` of its own begins with one, `<$$ | P(A | B) = 1 $$>`, or takes the long form.
 A word outside the list renders an error block in its place, and a warning.
 
-Four environments keep a tag of their own, as shorthands: `<align>`,
-`<cases>`, `<matrix>` and `<eqnarray>` are `<math align>` and so on. Any other
-environment is named by its word.
+The environments in `shorthand_expansions` above keep a tag of their own, as
+shorthands: `<align>` … `</align>` is `<math align>` … `</math>`, and so on. Any
+other environment is named by its word.
 
 ## Rendered output
 

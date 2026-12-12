@@ -2848,7 +2848,7 @@ export const INTERCHANGE = deepFreeze({
           "to": "disp-formula",
           "back": "display-math",
           "round-trip": "maps",
-          "note": "The word is not written: `<tex-math>` holds the body in `\\begin{aligned}`, and it comes back as a `<display-math>` holding that, which renders the same.",
+          "note": "The word is not written: `<tex-math>` holds the body set in the environment the word names (`core/math-environments.js`), and it comes back as a `<display-math>` holding that, which renders the same.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -2918,7 +2918,7 @@ export const INTERCHANGE = deepFreeze({
           "to": "disp-formula",
           "back": "display-math",
           "round-trip": "maps",
-          "note": "The word is not written: `<tex-math>` holds the body in `\\begin{cases}`, and it comes back as a `<display-math>` holding that, which renders the same.",
+          "note": "The word is not written: `<tex-math>` holds the body set in the environment the word names (`core/math-environments.js`), and it comes back as a `<display-math>` holding that, which renders the same.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -2988,7 +2988,7 @@ export const INTERCHANGE = deepFreeze({
           "to": "disp-formula",
           "back": "display-math",
           "round-trip": "maps",
-          "note": "The word is not written: `<tex-math>` holds the body in `\\begin{aligned}`, and it comes back as a `<display-math>` holding that, which renders the same. KaTeX has no `eqnarray`, so the word is set as `aligned` (#549).",
+          "note": "The word is not written: `<tex-math>` holds the body set in the environment the word names (`core/math-environments.js`), and it comes back as a `<display-math>` holding that, which renders the same.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -3058,7 +3058,7 @@ export const INTERCHANGE = deepFreeze({
           "to": "disp-formula",
           "back": "display-math",
           "round-trip": "maps",
-          "note": "The word is not written: `<tex-math>` holds the body in `\\begin{matrix}`, and it comes back as a `<display-math>` holding that, which renders the same.",
+          "note": "The word is not written: `<tex-math>` holds the body set in the environment the word names (`core/math-environments.js`), and it comes back as a `<display-math>` holding that, which renders the same.",
           "frame": "body",
           "selectors": {
             "from": {

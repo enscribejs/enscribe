@@ -2641,7 +2641,7 @@ const _display_math = Object.freeze({
             "Vmatrix",
             "smallmatrix",
           ],
-          "notes": "The LaTeX environment whose body the display's content is; no word means\n`equation`. `<$$ align | x &= a \\\\ &= c $$>` and `<math align>` … `</math>`\nset the content as the body of `align`: `&` aligns and `\\\\` ends a row.\nThe display still has one number, Enscribe's. Each word is handed to KaTeX\nin the form that prints no number of its own (`align` as `aligned`). A\nstarred word whose LaTeX form numbers is read as the word with `-numbered`\n(`align*` is `align -numbered`). An explicit `equation` is not kept. This\nlist mirrors the table in `core/math-environments.js`, which is where a word\nis added; a load-time check binds the two. A word outside it renders an\nerror block in the display and a warning. See `notes/specs/format-words.md`,\n\"The math environments\" (#543).\n",
+          "notes": "The LaTeX environment whose body the display's content is; no word means\n`equation`. `<$$ align | x &= a \\\\ &= c $$>` and `<math align>` … `</math>`\nset the content as the body of `align`: `&` aligns and `\\\\` ends a row.\nThe display still has one number, Enscribe's. Each word is handed to KaTeX\nin the form that prints no number of its own (the table says which). A\nstarred word whose LaTeX form numbers is read as the word with `-numbered`\n(`align*` is `align -numbered`). An explicit `equation` is not kept. This\nlist mirrors the table in `core/math-environments.js`, which is where a word\nis added; a load-time check binds the two. A word outside it renders an\nerror block in the display and a warning. See `notes/specs/format-words.md`,\n\"The math environments\" (#543).\n",
         },
       ],
       "booleans": {
@@ -2664,7 +2664,7 @@ const _display_math = Object.freeze({
       {
         "shorthand": "align",
         "expands_to": "display-math align",
-        "notes": "A loadable shorthand of display math with the environment word `align`\n(#543): `<align>` … `</align>` is `<math align>` … `</math>`. The gate\nregisters it from the table in `core/math-environments.js`, which keeps\nthis tag and three others; a load-time check binds this list to it.\n",
+        "notes": "A loadable shorthand of display math with the environment word `align`\n(#543): `<align>` … `</align>` is `<math align>` … `</math>`. The gate\nregisters it from the table in `core/math-environments.js`, which keeps\nthe tags listed here; a load-time check binds this list to it.\n",
       },
       {
         "shorthand": "cases",
@@ -2679,7 +2679,7 @@ const _display_math = Object.freeze({
       {
         "shorthand": "eqnarray",
         "expands_to": "display-math eqnarray",
-        "notes": "`<eqnarray>` is `<math eqnarray>`. KaTeX has no `eqnarray`; it is set\nas `aligned`, as it always has been (#549).\n",
+        "notes": "`<eqnarray>` is `<math eqnarray>`. KaTeX has no `eqnarray`; the table\nnames what it is set as (#549).\n",
       },
     ],
     "shorthand_examples": [
@@ -2706,7 +2706,7 @@ const _display_math = Object.freeze({
       {
         "source": "<$$ pmatrix | 1 & 2 \\\\ 3 & 4 $$>",
         "ehtml": "<display-math><span class=\"katex-display\">…</span><equation-number>(1)</equation-number></display-math>",
-        "notes": "The matrix and cases families are words too: `matrix`, `pmatrix`,\n`bmatrix`, `Bmatrix`, `vmatrix`, `Vmatrix`, `smallmatrix`, `cases`,\n`dcases`, `rcases`.\n",
+        "notes": "The matrix and cases families are words too; the `environment` list\nabove holds every word.\n",
       },
       {
         "source": "<$$ align* | u &= v \\\\ &= w $$>",

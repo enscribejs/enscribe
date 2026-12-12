@@ -137,11 +137,18 @@ export function bookPartType(node) {
  */
 function takeOwnTitle(bookPart) {
   const own = Array.isArray(bookPart.content) ? bookPart.content : [];
-  if (!ownContentIsTitle(bookPart)) {
+  // Metadata written in the tag's own content — a <title>, <subtitle> or <author>, or a whole <meta> —
+  // is not title text: it stays, and restructureBookPart gathers it into the part's <meta> (a written
+  // <title> is the part's title), as for a title tag written after the tag. Only the rest is the own
+  // content the title rule reads.
+  const written = own.filter((child) => isMetaBearing(child) || isEnscribeTag(child, 'meta'));
+  const rest = own.filter((child) => !written.includes(child));
+  const ownPart = { ...bookPart, content: rest };
+  if (!ownContentIsTitle(ownPart)) {
     bookPart.content = own;
     return;
   }
-  bookPart.content = own.length > 0 ? [titleFromOwnContent(bookPart)] : [];
+  bookPart.content = rest.length > 0 ? [titleFromOwnContent(ownPart), ...written] : written;
 }
 
 function isBackMatter(node) {

@@ -585,7 +585,8 @@ title only when one is written for it (its `<meta>` is still made for an
 encloses its body when it holds its entries (§3.4). The title is the one made from
 the tag's own content. When the tag has no own content, a title tag
 written for the part — `<title>` or `<book-part-title>`, in its
-`<meta>` or anywhere at the top level of its body — is its title; with neither, the
+`<meta>`, inside its long form, or anywhere at the top level of its
+body — is its title; with neither, the
 `<book-part-title>` is empty. The same `<meta>` gathers any `<author>`
 at the top of the part (the edited-volume case where a chapter has its
 own author distinct from the book-level author). A book part nested in
@@ -710,7 +711,12 @@ the element reads it — the heading, the contents listing and the book's
 rails (`toc-and-numbering.md` §"Scope and links"), a separate-pages
 chapter's file name and `<title>` (`render-quality.md` RQ-BOOK-M8), a
 cross-reference, and JATS. Nothing names an untitled element from its
-body text.
+body text. For a book part, metadata written inside its own content — a
+`<title>`, `<subtitle>` or `<author>`, or a whole `<meta>` — is not
+title text: it is gathered into the part's `<meta>` (a written `<title>`
+is its title, an `<author>` its author), so `<chapter>\n<title | Origins>\n</chapter>`
+is titled "Origins"; only the rest of the own content is read by the
+rule above.
 
 **Which tags' own content is a title, and when a glossary's is a body.**
 The own content of the three section depths and of every book part is its

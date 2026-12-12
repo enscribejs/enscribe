@@ -22,6 +22,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const FIXTURES = join(__dirname, 'fixtures');
 const TITLED_GOLDEN = join(FIXTURES, 'untitled-book-part', 'titled-surfaces.json');
 const GLOSSARY_GOLDEN = join(FIXTURES, 'untitled-book-part', 'glossary-main-surfaces.json');
+const WRITTEN_GOLDEN = join(FIXTURES, 'untitled-book-part', 'written-titles-main-surfaces.json');
 
 function sink() {
   let text = '';
@@ -59,6 +60,23 @@ export function run_tests() {
     const r = invoke(['build', p, '-o', out]);
     const pages = r.code === 0 ? Object.fromEntries(readdirSync(out).sort().map((f) => [f, readFileSync(join(out, f), 'utf8')])) : {};
     return { ...r, pages };
+  };
+  // Every surface of one input, with assets stripped — the extraction both stored "before" files were captured with.
+  const surfacesOf = (name, src) => {
+    const p = write(`${name}.emd`, src);
+    const s = {
+      document: stripAssets(invoke(['render', p, '--fragment', '--no-embed']).out),
+      tocDocument: stripAssets(invoke(['render', p, '--fragment', '--no-embed', '--toc']).out),
+      jats: invoke(['export-jats', p]).out,
+      lift: invoke(['lift', p]).out,
+      lower: invoke(['lower', p]).out,
+    };
+    if (/<meta type=book[\s>]/.test(src)) {
+      const site = join(dir, `${name}-site`);
+      invoke(['build', p, '-o', site]);
+      s.pages = Object.fromEntries(readdirSync(site).sort().map((f) => [f, stripAssets(readFileSync(join(site, f), 'utf8'))]));
+    }
+    return s;
   };
   const failures = [];
   const block = (name, fn) => {
@@ -135,25 +153,9 @@ export function run_tests() {
       // main named an untitled glossary's separate page and rail entry from its whole text (#506);
       // these are pinned to the #506 rule instead (its id, and "Untitled").
       const UNTITLED_IN_BOOK = new Set(['book-long', 'book-slash', 'book-emptypipe', 'book-emptylong']);
-      const glossarySurfaces = (name, src) => {
-        const p = write(`${name}.emd`, src);
-        const s = {
-          document: stripAssets(invoke(['render', p, '--fragment', '--no-embed']).out),
-          tocDocument: stripAssets(invoke(['render', p, '--fragment', '--no-embed', '--toc']).out),
-          jats: invoke(['export-jats', p]).out,
-          lift: invoke(['lift', p]).out,
-          lower: invoke(['lower', p]).out,
-        };
-        if (/<meta type=book[\s>]/.test(src)) {
-          const site = join(dir, `${name}-site`);
-          invoke(['build', p, '-o', site]);
-          s.pages = Object.fromEntries(readdirSync(site).sort().map((f) => [f, stripAssets(readFileSync(join(site, f), 'utf8'))]));
-        }
-        return s;
-      };
       const golden = JSON.parse(readFileSync(GLOSSARY_GOLDEN, 'utf8'));
       for (const [name, src] of Object.entries(INPUTS)) {
-        const got = glossarySurfaces(name, src);
+        const got = surfacesOf(name, src);
         for (const key of Object.keys(golden[name])) {
           assert.deepStrictEqual(got[key], golden[name][key], `glossary ${name}: the ${key} surface differs from main`);
         }
@@ -169,6 +171,39 @@ export function run_tests() {
         assert.equal(stripAssets(invoke(['render', lifted, '--fragment', '--no-embed']).out), got.document, `${name}: the lifted source renders the same document`);
       }
       console.log('PASS: #506 — a glossary holds its entries and has a title only when one is written: long (entries or a phrase), pipe, slash and empty forms, a title inside, canonical, article and single-file chapter — unchanged from main; lift keeps the meaning');
+    });
+
+    // ── A title, subtitle, author or <meta> written in a long form is gathered, as on main (the third review's 1, 2) ──
+    // Metadata written in a tag's own content is not title text: it goes to the part's <meta> (a written <title> is
+    // its title, an <author> its author), for chapters, appendices and glossaries alike. Pinned to main's bytes
+    // (fixtures/untitled-book-part/written-titles-main-surfaces.json, main at 66c0016d).
+    block('A title or author written in a long form is gathered as on main', () => {
+      const INPUTS = {
+        "gl-title": "<meta type=book title=\"Written Titles\">\n</meta>\n\n<config number-sections />\n\n<chapter #ch:one | One>\n\nText about <ref @gl:terms>.\n\n<glossary #gl:terms>\n<title | Terms>\n</glossary>\n\n<glossary-entry #term:alpha>\n<dt | Alpha>\n<dd | The first letter.>\n</glossary-entry>\n",
+        "gl-meta": "<meta type=book title=\"Written Titles\">\n</meta>\n\n<config number-sections />\n\n<chapter #ch:one | One>\n\nText about <ref @gl:terms>.\n\n<glossary #gl:terms>\n<meta>\n<title | Terms>\n</meta>\n</glossary>\n\n<glossary-entry #term:alpha>\n<dt | Alpha>\n<dd | The first letter.>\n</glossary-entry>\n",
+        "gl-author": "<meta type=book title=\"Written Titles\">\n</meta>\n\n<config number-sections />\n\n<chapter #ch:one | One>\n\nText about <ref @gl:terms>.\n\n<glossary #gl:terms>\n<author | Ann Author>\n</glossary>\n\n<glossary-entry #term:alpha>\n<dt | Alpha>\n<dd | The first letter.>\n</glossary-entry>\n",
+        "gl-subtitle": "<meta type=book title=\"Written Titles\">\n</meta>\n\n<config number-sections />\n\n<chapter #ch:one | One>\n\nText about <ref @gl:terms>.\n\n<glossary #gl:terms>\n<subtitle | A Subtitle>\n</glossary>\n\n<glossary-entry #term:alpha>\n<dt | Alpha>\n<dd | The first letter.>\n</glossary-entry>\n",
+        "gl-title-subtitle": "<meta type=book title=\"Written Titles\">\n</meta>\n\n<config number-sections />\n\n<chapter #ch:one | One>\n\nText about <ref @gl:terms>.\n\n<glossary #gl:terms>\n<title | Terms>\n<subtitle | Sub>\n</glossary>\n\n<glossary-entry #term:alpha>\n<dt | Alpha>\n<dd | The first letter.>\n</glossary-entry>\n",
+        "ch-title": "<meta type=book title=\"Written Titles\">\n</meta>\n\n<config number-sections />\n\n<chapter #ch:a>\n<title | Origins>\n</chapter>\n\nChapter words.\n\n<chapter #ch:b | Next>\n\nMore.\n",
+        "ch-meta": "<meta type=book title=\"Written Titles\">\n</meta>\n\n<config number-sections />\n\n<chapter #ch:a>\n<meta>\n<title | Origins>\n<author | Ann Author>\n</meta>\n</chapter>\n\nChapter words.\n\n<chapter #ch:b | Next>\n\nMore.\n",
+        "article-appendix-title": "<config number-sections />\n\n# Body\n\nText.\n\n<appendix #app:a>\n<title | Notation>\n</appendix>\n\nAppendix words.\n",
+        "chapterfile-gl-title": "<meta type=book-part title=\"A Chapter File\" />\n\nText.\n\n<glossary #gl:terms>\n<title | Terms>\n</glossary>\n\n<glossary-entry #term:alpha>\n<dt | Alpha>\n<dd | The first letter.>\n</glossary-entry>\n"
+      };
+      const golden = JSON.parse(readFileSync(WRITTEN_GOLDEN, 'utf8'));
+      for (const [name, src] of Object.entries(INPUTS)) {
+        const got = surfacesOf(name, src);
+        for (const key of Object.keys(golden[name])) {
+          assert.deepStrictEqual(got[key], golden[name][key], `written title ${name}: the ${key} surface differs from main`);
+        }
+        if (name === 'gl-author' || name === 'gl-subtitle') {
+          // No title written: main named the page and rail entry from the whole text (#506); now its id, and "Untitled".
+          assert.deepEqual(Object.keys(got.pages), ['gl-terms.html', 'index.html', 'one.html'], `${name}: the glossary page is named from its id`);
+          assert.ok(squash(got.pages['one.html']).includes('<a href="gl-terms.html">Untitled</a>'), `${name}: the rail names it "Untitled"`);
+        }
+        const lifted = write(`${name}.lifted.emd`, got.lift);
+        assert.equal(stripAssets(invoke(['render', lifted, '--fragment', '--no-embed']).out), got.document, `${name}: the lifted source renders the same document`);
+      }
+      console.log('PASS: #506 — a title, subtitle, author or <meta> written in a long form is gathered as on main (chapters, an appendix, glossaries, a single-file chapter)');
     });
 
     // ── Every spelling: the chapter gets one title element, holding its number and the title written ──

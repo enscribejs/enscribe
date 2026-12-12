@@ -177,7 +177,16 @@ function exitEnscribeTag(token) {
   const parseSource = source.startsWith('<^') ? '<note |' + source.slice(2) : source;
 
   try {
-    const parsed = peggyParse(parseSource)
+    let parsed = peggyParse(parseSource)
+    // An escape in tag content is read once (#482, Q4). The grammar keeps `\X` for the prose parse
+    // of the content, but a raw-text tag's pipe content (`<code | …>`, `<table md | …>`) is never
+    // parsed as prose: there the grammar is the escapes' one reader, as before, so such a tag is
+    // read again with `rawTextContent`. A sigil's body is verbatim either way; the long form's
+    // content does not pass through the grammar. SHORT-LIVED: this goes when #482's Q6 rules what
+    // a raw-text tag's pipe content is (lean: verbatim, like its long form and its sigil).
+    if (parsed.tagname && parseSource.includes('\\') && getContentHandler(parsed.tagname) !== 'default') {
+      parsed = peggyParse(parseSource, { rawTextContent: true })
+    }
     Object.assign(node, parsed)
     // Set contentHandler for all short-form tags (named and sigil). The grammar
     // doesn't call getContentHandler; we do it here, mirroring the long-form path.

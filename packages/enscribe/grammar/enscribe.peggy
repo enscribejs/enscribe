@@ -29,12 +29,11 @@
 // recognises $…$, $$…$$, `…`, ``…`` via OpaqueSpan and returns them verbatim,
 // so LaTeX commands and Windows paths survive escape processing (see OpaqueSpan
 // below).
-// Escape rules per notes/escape-rules-spec.md:
-//   - \< \| \\ → literal char (enscribe-significant in content positions)
-//   - \X for other ASCII punct → pass-through (remark handles downstream)
+// Escape rules per notes/specs/escape-rules-spec.md (#482, Q4: an escape is read once):
+//   - \X for ASCII punctuation (incl. \< \> \| \\ \^ \_ \{ \}) → one unit, kept as written; the
+//     prose parse of the content reads it (in a raw-text tag's pipe content, under the option
+//     `rawTextContent`, the grammar reads the enscribe-significant ones itself — see ContentItem)
 //   - \X otherwise → enscribeParseError node
-//   - \> inside named-tag content → trailing-backslash error (> terminates the
-//     construct before escape processing; use &gt; for literal >)
 
 {{
   // ─── Global initializer — runs once when the module is loaded ───────────
@@ -183,7 +182,7 @@ HashSigilBodyItem1
   = !("#>") item:HashSigilBodyChar1  { return item }
 
 HashSigilBodyChar1
-  = "\\" c:[<|\\^_{}]                       { return c }
+  = "\\" c:[<|\\^_{}]                       { return "\\" + c }
   / "\\" !("#>") c:[!-/:-@\[\\\]`|~]       { return "\\" + c }
   / "\\" !("#>") c:[^\n]                    { return { type: 'enscribeParseError', subtype: 'unknown-escape-sequence', source: "\\" + c } }
   / "\\"                                    { return { type: 'enscribeParseError', subtype: 'unknown-escape-sequence', source: "\\" } }
@@ -193,7 +192,7 @@ HashSigilBodyItem2
   = !("##>") item:HashSigilBodyChar2  { return item }
 
 HashSigilBodyChar2
-  = "\\" c:[<|\\^_{}]                        { return c }
+  = "\\" c:[<|\\^_{}]                        { return "\\" + c }
   / "\\" !("##>") c:[!-/:-@\[\\\]`|~]       { return "\\" + c }
   / "\\" !("##>") c:[^\n]                    { return { type: 'enscribeParseError', subtype: 'unknown-escape-sequence', source: "\\" + c } }
   / "\\"                                     { return { type: 'enscribeParseError', subtype: 'unknown-escape-sequence', source: "\\" } }
@@ -203,7 +202,7 @@ HashSigilBodyItem3
   = !("###>") item:HashSigilBodyChar3  { return item }
 
 HashSigilBodyChar3
-  = "\\" c:[<|\\^_{}]                         { return c }
+  = "\\" c:[<|\\^_{}]                         { return "\\" + c }
   / "\\" !("###>") c:[!-/:-@\[\\\]`|~]       { return "\\" + c }
   / "\\" !("###>") c:[^\n]                    { return { type: 'enscribeParseError', subtype: 'unknown-escape-sequence', source: "\\" + c } }
   / "\\"                                      { return { type: 'enscribeParseError', subtype: 'unknown-escape-sequence', source: "\\" } }
@@ -299,43 +298,53 @@ NamedTag
 // it is a spec decision only; do not add `:` here until that form is built.
 TagName = $([a-zA-Z][a-zA-Z0-9_-]*)
 
-// ─── Content items: prose with escape processing ───────────────────────────
+// ─── Content items: a tag's pipe content ───────────────────────────────────
 //
-// ContentItem replaces $ContentChar* for named-tag content.
+// The content rule is the one the tag finder reads (src/parser/syntax.js, `tagContent`;
+// shorthand-syntax.md, "Closing rules — Short form"), so the two agree on where a tag ends (#482):
+//   - `\X` is one unit: X never opens, closes or balances anything;
+//   - an opaque span (OpaqueSpan) is read whole, never across a `>`;
+//   - a nested math or code sigil (NestedSigil) is read to its mirrored closer, its content opaque;
+//   - any other `<` + letter / # / $ / ` / ^ / / opens a nested construct, which a `>` closes.
 //
-// Enscribe-significant escapes (consumed, emit literal char): \< \| \\
-// Pass-through (emit \X for remark to process): \X for ASCII punct except >
-//   > is excluded because the finder closes named-tag content at any > at
-//   depth 0; > can never be safely escaped inside named-tag content.
-//   Use &gt; for a literal > inside named-tag content.
-// Error: \X for non-ASCII-punctuation, or trailing \ before >
-//
-// ASCII punct excluding > = [!-/:-=?@\[\\\]^_`{-~]
-//   !-/  = 33-47  (includes < = 60... wait, < is 60 which is NOT in 33-47)
-//   Actually: !-/ = 33-47, :-= = 58-61, ?@ = 63-64, [\] = 91-93, ^_` = 94-96, {-~ = 123-126
-//   This excludes > (62) which falls between = (61) and ? (63).
-//
-// Nested construct alternative: raw text of <tagname...> for depth tracking.
-// Regular char: any char except >, \, newline.
+// An escape is read ONCE (#482, Q4; #553). In prose content the parse that reads the content as
+// prose (the recursive-content pass: remark + Enscribe's extension) reads it, so the grammar keeps
+// `\X` as written; it flags an X that is not ASCII punctuation. In a raw-text tag's pipe content
+// (`<code | …>`, `<table md | …>`) nothing reads the content as prose afterwards, so the grammar
+// is its one reader and turns the enscribe-significant escapes into their characters:
+// from-markdown.js parses such a tag with the option `rawTextContent`. SHORT-LIVED: that option
+// goes when #482's Q6 rules what a raw-text tag's pipe content is.
 
 ContentItem
-  = "\\" c:[<|\\^_{}]                  { return c }
+  = "\\" c:[<>|\\^_{}]                 { return options.rawTextContent ? c : "\\" + c }
   / "\\" c:[!-/:-=?@\[\\\]`|~]        { return "\\" + c }
-  / "\\" c:[^\n>]                      { return { type: 'enscribeParseError', subtype: 'unknown-escape-sequence', source: "\\" + c } }
+  / "\\" c:[^\n]                       { return { type: 'enscribeParseError', subtype: 'unknown-escape-sequence', source: "\\" + c } }
   / "\\"                               { return { type: 'enscribeParseError', subtype: 'unknown-escape-sequence', source: "\\" } }
   / SuperscriptShortcut
   / SubscriptShortcut
-  / $("<" [a-zA-Z#$`/] ContentChar* ">")
+  / NestedSigil
+  / $("<" [a-zA-Z#$`/^] ContentChar* ">")
   / OpaqueSpan
   / $[^>\\]
 
-// ContentChar: depth tracking for nested constructs (unchanged from Slice 3.5).
-// Used only by ContentItem's nested-construct alternative; not escape-aware
-// since nested content is opaque at this stage.
+// ContentChar: the raw text of a nested construct, read by the same rule (no escape is
+// processed here: the nested construct's own content is read when it is parsed in turn).
 
 ContentChar
-  = "<" [a-zA-Z#$`/] ContentChar* ">"
+  = $("\\" AnyChar)
+  / NestedSigil
+  / "<" [a-zA-Z#$`/^] ContentChar* ">"
+  / OpaqueSpan
   / [^>]
+
+// A nested math or code sigil, read to its mirrored closer (its content is opaque).
+NestedSigil
+  = $("<$$" (!"$$>" AnyChar)* "$$>")
+  / $("<$" (!"$>" AnyChar)* "$>")
+  / $("<```" (!"```>" AnyChar)* "```>")
+  / $("<`" (!"`>" AnyChar)* "`>")
+
+AnyChar = "\n" / "\r" / .
 
 // ─── Opaque inline spans: math and code spans in named-tag content ─────────
 //
@@ -423,13 +432,14 @@ SubscriptShortcut
 // SuperscriptShortcut / SubscriptShortcut for nested shortcuts.
 
 BraceContentItem
-  = "\\" c:[<|\\^_{}]                  { return c }
+  = "\\" c:[<>|\\^_{}]                 { return options.rawTextContent ? c : "\\" + c }
   / "\\" c:[!-/:-=?@\[\\\]`|~]        { return "\\" + c }
-  / "\\" c:[^\n>}]                     { return { type: 'enscribeParseError', subtype: 'unknown-escape-sequence', source: "\\" + c } }
+  / "\\" c:[^\n}]                      { return { type: 'enscribeParseError', subtype: 'unknown-escape-sequence', source: "\\" + c } }
   / "\\"                               { return { type: 'enscribeParseError', subtype: 'unknown-escape-sequence', source: "\\" } }
   / SuperscriptShortcut
   / SubscriptShortcut
-  / $("<" [a-zA-Z#$`/] ContentChar* ">")
+  / NestedSigil
+  / $("<" [a-zA-Z#$`/^] ContentChar* ">")
   / $[^>}\\]
 
 // ─── Attribute rules ────────────────────────────────────────────────────────

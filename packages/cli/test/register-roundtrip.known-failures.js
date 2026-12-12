@@ -28,7 +28,6 @@ export const CLASSES = {
   U3: { root: '<li> marker parsing — a soft line break after the <li> line splits the item\'s first paragraph', owner: 'list-one-shape (#484)' },
   U5: { root: 'gate — the kwarg form and the child-tag form of a value are autolinked differently', owner: 'autolinks (#487)' },
   U6: { root: 'sigil syntax — `inline-code` cannot hold content that contains its closer (a backtick followed by `>`), in sigil or named form; `<code>…</code>` can', owner: 'inline-code-closer (#488)' },
-  U7: { root: 'parser tag finder — an opaque sigil nested in pipe content can break the outer tag', owner: 'parser-tag-boundaries (#482)' },
   U9: { root: 'parser / gate — a reference-style link (`[text][label]` with its definition) is kept as a markdown linkReference node, though it renders as its literal text; the serializer has no source form for that node and writes its marker', owner: 'gate-rulings (#481)' },
   U10: { root: 'language — a task-list item (`- [ ]`, `- [x]`) has no canonical form: no form of <li> carries the checkbox', owner: 'gate-rulings (#481)' },
 };
@@ -56,7 +55,7 @@ export const KNOWN_FAILURES = {
   'docs-source/authoring_guide/mathematical-typesetting.emd': { 'lift': ['S12', 'S15'], 'lower': ['S12', 'S15'] },
   'docs-source/authoring_guide/multi-file-documents.emd': { 'lift': ['S12', 'U3'], 'lower': ['S12', 'U3'], 'lower --markdown': ['S12', 'U3'] },
   'docs-source/authoring_guide/quotation-and-sourcing.emd': { 'lift': ['S12', 'S15'], 'lower': ['S12', 'S15'] },
-  'docs-source/authoring_guide/sigil-tag-shorthand.emd': { 'lift': ['S12', 'S15', 'U7'], 'lower': ['S12', 'S15', 'U7'] },
+  'docs-source/authoring_guide/sigil-tag-shorthand.emd': { 'lift': ['S12', 'S15'], 'lower': ['S12', 'S15'] },
   'docs-source/authoring_guide/stores.emd': { 'lift': ['S12', 'S15'], 'lower': ['S12', 'S15'] },
   'docs-source/authoring_guide/structural-scaffolding.emd': { 'lift': ['S12', 'S15'], 'lower': ['S12', 'S15'] },
   'docs-source/design/index.emd': { 'lift': ['U2'], 'lower': ['U2'], 'lower --markdown': ['U2'] },

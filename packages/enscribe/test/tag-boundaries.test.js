@@ -125,3 +125,85 @@ const noErrors = (html, what) => {
   assert.equal(named.content, ' text', 'the bare pipe separates');
   console.log('PASS: D — what was right stays right (arguments before a bare pipe; pipe content)');
 }
+
+// ─── B. One content model for the finder and the grammar ───────────────────────────────────
+//
+// A tag's pipe content is read by one rule (shorthand-syntax.md, "Closing rules — Short form"):
+// `\X` is one unit; an opaque span ($…$, $$…$$, `…`, ``…``) is read whole; a nested math or code
+// sigil is read to its mirrored closer; any other `<` + letter / # / ^ / / opens a nested
+// construct. And an escape in tag content is read once, by the prose parse of the content (Q4).
+{
+  const cases = [
+    // [what, source, a string the body must hold]
+    ['U7: a nested math sigil holding `>`', 'Before.\n\n<aside | Let <$p > 0$> be prime.>\n\nAfter.', '<aside'],
+    ['U7: a code span holding `<^ …>`', 'Before.\n\n<aside | The `<^ x>` sigil.>\n\nAfter.', '<code>&#x3C;^ x></code> sigil.'],
+    ['U7: a nested code sigil holding `>`', 'Before.\n\n<aside | Run <` a > b `> now.>\n\nAfter.', '<code>a > b </code>now.'],
+    ['U7: a nested math sigil holding `<`', 'Before.\n\n<aside | Let <$a<b$> hold.>\n\nAfter.', 'hold.</p>'],
+    ['F3: the escape-rules example', 'Before.\n\n<aside | The tag \\<aside\\> text.>\n\nAfter.', 'The tag &#x3C;aside> text.'],
+    ['F3: an escaped `<` before a letter', 'Before.\n\n<aside | x \\<y z.>\n\nAfter.', 'x &#x3C;y z.'],
+    ['GAP-E-B6: `$x<y$` in pipe content', 'Before.\n\n<abstract | An abstract with $x<y$ math.>\n\nAfter.', 'math.</p>'],
+    ['the LaTeX shape: `<i | … <$p > 0$> …>`', 'Before.\n\n<i | Let <$p > 0$> be prime.>\n\nAfter.', 'be prime.</i>'],
+    ['the LaTeX shape on a `<li>` line', '<list>\n<li> Let <i | <$a<b$> hold>.\n</list>', 'hold</i>.'],
+    ['N1: a footnote sigil nested in pipe content', 'Text <aside | a <^ note> b> end.', 'data-note-id="note-1"'],
+    ['N3 (#553): `\\^{2}` and `\\_one\\_` are literal in tag content', 'Text <aside | x\\^{2} and \\_one\\_ and y^{2}> end.', 'x^{2} and _one_ and y<sup>2</sup>'],
+    ['N4 (#553): `\\\\` is one backslash, then emphasis', 'Text <aside | a\\\\*b* c> end.', 'a\\<i>b</i> c'],
+    ['B12: an escaped tag is text, not a tag', 'Text <aside | the \\<b | x\\> tag> end.', 'the &#x3C;b | x> tag'],
+  ];
+  for (const [what, src, holds] of cases) {
+    const html = body(src);
+    noErrors(html, what);
+    assert.ok(!html.includes('<aside | '), `${what}: not passed through as raw HTML — ${html}`);
+    assert.ok(html.includes(holds), `${what}: holds ${JSON.stringify(holds)} — ${html}`);
+  }
+  console.log(`PASS: B — every root-B finding reads (${cases.length} inputs)`);
+}
+
+{
+  // Right before the fix, and still right.
+  const keep = [
+    ['the spec example `<figure | nested <$ x $>>`', 'Text <aside | nested <$ x $>> end.', null, '<inline-math>'],
+    ['`$p > 0$` in pipe content still closes at `>` (#269)', 'Text <aside | Let $p > 0$ hold.> end.', null, '<p>0$ hold.> end.</p>'],
+    ['a lone currency `$` stays literal', 'Text <aside | costs $5 and <b | x> > more', null, 'costs $5 and <b>x</b>'],
+    ['an escaped pipe in pipe content', 'Text <aside | x \\| y> end.', null, 'x | y'],
+    ['a code span keeps its backslashes', 'Text <aside | see `C:\\new\\folder` here> end.', null, '<code>C:\\new\\folder</code>'],
+    ['an unknown escape is still flagged', 'Text <aside | C:\\new> end.', 'parse', 'unknown-escape-sequence'],
+    ['an escaped brace in a shortcut', 'Text x^{a\\}b} end.', null, '<sup>a}b</sup>'],
+    ['a same-line long form nested in pipe content', 'Text <aside | a <b>x</b> c> end.', null, 'a <b>x</b> c'],
+    // A raw-text tag's pipe content: the grammar is still its one reader (until Q6 is ruled).
+    ['`<code | a \\| b>`', 'Use <code | a \\| b> here.', null, '<code>a | b</code>'],
+    ['`<code | C:\\\\dir>`', 'Path <code | C:\\\\dir> here.', null, '<code>C:\\dir</code>'],
+    ['`<table md | …>` with the documented `\\\\|`', '<table md |\n| A | B |\n|---|---|\n| a \\\\| b | c |\n>', null, '<td>a | b</td>'],
+  ];
+  for (const [what, src, expectError, holds] of keep) {
+    const html = body(src);
+    if (expectError === 'parse') assert.ok(html.includes('<parse-error>'), `${what}: flagged — ${html}`);
+    else noErrors(html, what);
+    assert.ok(html.includes(holds), `${what}: holds ${JSON.stringify(holds)} — ${html}`);
+  }
+  console.log(`PASS: B — what was right stays right (${keep.length} inputs)`);
+}
+
+{
+  // The finder and the grammar read a tag's content to the same extent. For each content, the
+  // tag in `Text <aside | CONTENT> tail.` must come out whole: one enscribeTag (the grammar accepted
+  // the finder's span), and the text after it exactly ` tail.` (the finder ended where it should).
+  const contents = [
+    'plain', 'a \\| b', 'a \\< b', 'a \\> b', 'x \\<y z', 'the \\<b | x\\> tag', 'a\\\\', 'a \\\\<b | x> c',
+    '$x<y$', '$$x<y$$', '`a<b`', '``a<b``', 'a $5 and $6', 'a \\$x<y\\$ b c>d',
+    '<$p > 0$>', '<$$ a > b $$>', '<` a > b `>', '<``` a > b ```>', '<$a<b$>', '<$ |x| $>',
+    '<b | x>', '<b | <i | y>>', '<b | $x<y$>', '<b | <$a>b$>>', 'a <^ n> b', '`<^ x>`', 'a < b',
+    '^{a < b}', '^{$a$}', 'x^{2} y_{i}', '<# h #>', 'a <b>x</b> c',
+  ];
+  for (const content of contents) {
+    const tree = parse(`Text <aside | ${content}> tail.`);
+    const para = tree.children[0];
+    assert.equal(para.type, 'paragraph', `${JSON.stringify(content)}: one paragraph`);
+    const [lead, tag, tail, ...rest] = para.children;
+    assert.equal(lead.value, 'Text ', `${JSON.stringify(content)}: the text before`);
+    assert.equal(tag.type, 'enscribeTag', `${JSON.stringify(content)}: the grammar reads the finder's span (${tag.type}: ${tag.error ?? ''})`);
+    assert.equal(tag.tagname, 'aside', `${JSON.stringify(content)}: the outer tag`);
+    assert.equal(tail?.value, ' tail.', `${JSON.stringify(content)}: the finder ends at the tag's own closer`);
+    assert.equal(rest.length, 0, `${JSON.stringify(content)}: nothing after`);
+  }
+  console.log(`PASS: B — the finder and the grammar agree on where the tag ends (${contents.length} contents)`);
+}

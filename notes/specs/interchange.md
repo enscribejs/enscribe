@@ -445,11 +445,10 @@ importer does (#513). Whether a construct maps or degrades on export, where its 
 trip degrades, is a judgement about what the other format can carry; the guard checks
 only the bounds of check 9.
 
-Two more things running does not check yet. The `to` and `back` checks count the
+One more thing running does not check yet. The `to` and `back` checks count the
 elements of the whole output, so an element that the rest of the example makes counts
-too: they show that the target is there, not that the construct became it. And no
-check reads `choices`: a choice's default is held only through its rows' `to`, which
-for most of the JATS choices every option would write. Both are open on #491.
+too: they show that the target is there, not that the construct became it. It is open
+on #491.
 
 ## Per-format fidelity contracts
 

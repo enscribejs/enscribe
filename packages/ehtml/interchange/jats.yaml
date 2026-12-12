@@ -151,57 +151,44 @@ frames:
     whole: "{example}"
 
 # The choices (#491, Q3). Only the default is built: a flag and a `<config jats-…>` pin come with
-# the slice that builds choices (quarto-choices).
+# the slice that builds choices (quarto-choices). Each option says what it writes (`writes`, a
+# selector on the JATS side); the guard holds the default by finding its `writes` in the output of
+# every row that names the choice, and no other option's (the ruling on Q6, 2026-12-11). A choice
+# whose options no selector can tell apart is not declared: an untitled article, the bibliography
+# and an inline SVG are `maps` rows, their other options in `note`.
 choices:
-  untitled:
-    default: untitled
-    options:
-      untitled: the word "Untitled" as the article title, since JATS requires one
-      refuse: refuse the export, and say that the document has no title
-      first-heading: the words of the first heading as the title
   author-name:
     default: string-name
     options:
-      string-name: the name whole, in `<string-name>`
-      name: the name split into `<surname>` and `<given-names>`, in `<name>`
+      string-name: { description: "the name whole, in `<string-name>`", writes: string-name }
+      name: { description: "the name split into `<surname>` and `<given-names>`, in `<name>`", writes: name }
   affiliation:
     default: inside
     options:
-      inside: "`<aff>` inside the author's `<contrib>`"
-      linked: "`<aff id>` beside the contributors, linked from each `<contrib>` by `<xref ref-type=\"aff\">`"
+      inside: { description: "`<aff>` inside the author's `<contrib>`", writes: aff }
+      linked: { description: "`<aff id>` beside the contributors, linked from each `<contrib>` by `<xref ref-type=\"aff\">`", writes: "xref[ref-type=aff]" }
   math:
     default: tex
     options:
-      tex: TeX, in `<tex-math>`
-      mathml: MathML
-      both: TeX and MathML, in `<alternatives>`
+      tex: { description: "TeX, in `<tex-math>`", writes: tex-math }
+      mathml: { description: "MathML", writes: "mml:math" }
+      both: { description: "TeX and MathML, in `<alternatives>`", writes: alternatives }
   margin-notes:
     default: boxed-text
     options:
-      boxed-text: an inline `<boxed-text content-type="marginnote">` where the note stands
-      fn: "an ordinary footnote: `<fn>` in the back, and an `<xref ref-type=\"fn\">` where the note stands"
-  bibliography:
-    default: cited
-    options:
-      cited: the entries the document cites
-      library: every entry of the library, as the HTML render lists them
+      boxed-text: { description: "an inline `<boxed-text content-type=\"marginnote\">` where the note stands", writes: "boxed-text[content-type=marginnote]" }
+      fn: { description: "an ordinary footnote: `<fn>` in the back, and an `<xref ref-type=\"fn\">` where the note stands", writes: fn }
   citation-form:
     default: element-citation
     options:
-      element-citation: a structured `<element-citation>`
-      mixed-citation: a `<mixed-citation>` holding the formatted reference
-  svg:
-    default: data-uri
-    options:
-      data-uri: a `<graphic>` whose `xlink:href` is the SVG as a base64 data URI
-      file: a `<graphic>` pointing at an SVG file written beside the XML
+      element-citation: { description: "a structured `<element-citation>`", writes: element-citation }
+      mixed-citation: { description: "a `<mixed-citation>` holding the formatted reference", writes: mixed-citation }
   diagram:
     default: source
     options:
-      source: the diagram's source, in `<preformat>`, in a `<fig>` marked with its engine
-      graphic: a rendered picture, in `<graphic>`
-      both: the picture and the source
-
+      source: { description: "the diagram's source, in `<preformat>`, in a `<fig>` marked with its engine", writes: preformat }
+      graphic: { description: "a rendered picture, in `<graphic>`", writes: graphic }
+      both: { description: "the picture and the source", writes: graphic }
 
 export:
 
@@ -807,12 +794,11 @@ export:
     frame: whole
     example: |
       Alpha bravo.
-    disposition: choice
-    choice: untitled
+    disposition: maps
     to: article-title
     back: article
     round-trip: degrades
-    note: It comes back with the title "Untitled".
+    note: 'It comes back with the title "Untitled". Other targets, which cannot be selected yet (`quarto-choices`): refuse the export, and say that the document has no title; or take the words of the first heading as the title.'
   - id: article-front
     from: article-front
     frame: meta
@@ -2252,12 +2238,11 @@ export:
       }
       </library>
       </data>
-    disposition: choice
-    choice: bibliography
+    disposition: maps
     to: ref-list
     back: bibliography
     round-trip: degrades
-    note: It comes back with a library holding the cited entries only, under new keys.
+    note: 'It comes back with a library holding the cited entries only, under new keys. Other target, which cannot be selected yet (`quarto-choices`): every entry of the library, as the HTML render lists them.'
   - id: bibliography-auto
     from: bibliography
     variant: "no marker: generated at the end"
@@ -2280,11 +2265,11 @@ export:
       }
       </library>
       </data>
-    disposition: choice
-    choice: bibliography
+    disposition: maps
     to: ref-list
     back: bibliography
     round-trip: degrades
+    note: 'Other target, which cannot be selected yet (`quarto-choices`): every entry of the library, as the HTML render lists them.'
   - id: bib-entry
     from: bib-entry
     example: |-
@@ -2576,24 +2561,22 @@ export:
       <svg #fig:circle viewBox="0 0 100 100" caption="A simple circle" |
         <circle cx="50" cy="50" r="40" />
       >
-    disposition: choice
-    choice: svg
+    disposition: maps
     to: graphic
     back: fig
     round-trip: degrades
-    note: It comes back as an image, a `<fig>` whose `src` is the data URI.
+    note: 'It comes back as an image, a `<fig>` whose `src` is the data URI. Other target, which cannot be selected yet (`quarto-choices`): a `<graphic>` pointing at an SVG file written beside the XML.'
   - id: svg-unnumbered
     from: svg[numbered=false]
     example: |-
       <svg -numbered viewBox="0 0 100 100" width=200 height=200 |
         <circle cx="50" cy="50" r="40" fill="blue" />
       >
-    disposition: choice
-    choice: svg
+    disposition: maps
     to: graphic
     back: fig
     round-trip: degrades
-    note: It comes back as an image, and numbered.
+    note: 'It comes back as an image, and numbered. Other target, which cannot be selected yet (`quarto-choices`): a `<graphic>` pointing at an SVG file written beside the XML.'
   - id: diagram
     from: diagram
     example: |-

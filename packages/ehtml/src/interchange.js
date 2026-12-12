@@ -39,70 +39,200 @@ export const INTERCHANGE = deepFreeze({
         },
       },
       "choices": {
-        "untitled": {
-          "default": "untitled",
-          "options": {
-            "untitled": "the word \"Untitled\" as the article title, since JATS requires one",
-            "refuse": "refuse the export, and say that the document has no title",
-            "first-heading": "the words of the first heading as the title",
-          },
-        },
         "author-name": {
           "default": "string-name",
           "options": {
-            "string-name": "the name whole, in `<string-name>`",
-            "name": "the name split into `<surname>` and `<given-names>`, in `<name>`",
+            "string-name": {
+              "description": "the name whole, in `<string-name>`",
+              "writes": "string-name",
+              "selectors": {
+                "writes": {
+                  "name": "string-name",
+                  "classes": [],
+                  "attrs": [],
+                },
+              },
+            },
+            "name": {
+              "description": "the name split into `<surname>` and `<given-names>`, in `<name>`",
+              "writes": "name",
+              "selectors": {
+                "writes": {
+                  "name": "name",
+                  "classes": [],
+                  "attrs": [],
+                },
+              },
+            },
           },
         },
         "affiliation": {
           "default": "inside",
           "options": {
-            "inside": "`<aff>` inside the author's `<contrib>`",
-            "linked": "`<aff id>` beside the contributors, linked from each `<contrib>` by `<xref ref-type=\"aff\">`",
+            "inside": {
+              "description": "`<aff>` inside the author's `<contrib>`",
+              "writes": "aff",
+              "selectors": {
+                "writes": {
+                  "name": "aff",
+                  "classes": [],
+                  "attrs": [],
+                },
+              },
+            },
+            "linked": {
+              "description": "`<aff id>` beside the contributors, linked from each `<contrib>` by `<xref ref-type=\"aff\">`",
+              "writes": "xref[ref-type=aff]",
+              "selectors": {
+                "writes": {
+                  "name": "xref",
+                  "classes": [],
+                  "attrs": [
+                    {
+                      "name": "ref-type",
+                      "op": "=",
+                      "value": "aff",
+                    },
+                  ],
+                },
+              },
+            },
           },
         },
         "math": {
           "default": "tex",
           "options": {
-            "tex": "TeX, in `<tex-math>`",
-            "mathml": "MathML",
-            "both": "TeX and MathML, in `<alternatives>`",
+            "tex": {
+              "description": "TeX, in `<tex-math>`",
+              "writes": "tex-math",
+              "selectors": {
+                "writes": {
+                  "name": "tex-math",
+                  "classes": [],
+                  "attrs": [],
+                },
+              },
+            },
+            "mathml": {
+              "description": "MathML",
+              "writes": "mml:math",
+              "selectors": {
+                "writes": {
+                  "name": "mml:math",
+                  "classes": [],
+                  "attrs": [],
+                },
+              },
+            },
+            "both": {
+              "description": "TeX and MathML, in `<alternatives>`",
+              "writes": "alternatives",
+              "selectors": {
+                "writes": {
+                  "name": "alternatives",
+                  "classes": [],
+                  "attrs": [],
+                },
+              },
+            },
           },
         },
         "margin-notes": {
           "default": "boxed-text",
           "options": {
-            "boxed-text": "an inline `<boxed-text content-type=\"marginnote\">` where the note stands",
-            "fn": "an ordinary footnote: `<fn>` in the back, and an `<xref ref-type=\"fn\">` where the note stands",
-          },
-        },
-        "bibliography": {
-          "default": "cited",
-          "options": {
-            "cited": "the entries the document cites",
-            "library": "every entry of the library, as the HTML render lists them",
+            "boxed-text": {
+              "description": "an inline `<boxed-text content-type=\"marginnote\">` where the note stands",
+              "writes": "boxed-text[content-type=marginnote]",
+              "selectors": {
+                "writes": {
+                  "name": "boxed-text",
+                  "classes": [],
+                  "attrs": [
+                    {
+                      "name": "content-type",
+                      "op": "=",
+                      "value": "marginnote",
+                    },
+                  ],
+                },
+              },
+            },
+            "fn": {
+              "description": "an ordinary footnote: `<fn>` in the back, and an `<xref ref-type=\"fn\">` where the note stands",
+              "writes": "fn",
+              "selectors": {
+                "writes": {
+                  "name": "fn",
+                  "classes": [],
+                  "attrs": [],
+                },
+              },
+            },
           },
         },
         "citation-form": {
           "default": "element-citation",
           "options": {
-            "element-citation": "a structured `<element-citation>`",
-            "mixed-citation": "a `<mixed-citation>` holding the formatted reference",
-          },
-        },
-        "svg": {
-          "default": "data-uri",
-          "options": {
-            "data-uri": "a `<graphic>` whose `xlink:href` is the SVG as a base64 data URI",
-            "file": "a `<graphic>` pointing at an SVG file written beside the XML",
+            "element-citation": {
+              "description": "a structured `<element-citation>`",
+              "writes": "element-citation",
+              "selectors": {
+                "writes": {
+                  "name": "element-citation",
+                  "classes": [],
+                  "attrs": [],
+                },
+              },
+            },
+            "mixed-citation": {
+              "description": "a `<mixed-citation>` holding the formatted reference",
+              "writes": "mixed-citation",
+              "selectors": {
+                "writes": {
+                  "name": "mixed-citation",
+                  "classes": [],
+                  "attrs": [],
+                },
+              },
+            },
           },
         },
         "diagram": {
           "default": "source",
           "options": {
-            "source": "the diagram's source, in `<preformat>`, in a `<fig>` marked with its engine",
-            "graphic": "a rendered picture, in `<graphic>`",
-            "both": "the picture and the source",
+            "source": {
+              "description": "the diagram's source, in `<preformat>`, in a `<fig>` marked with its engine",
+              "writes": "preformat",
+              "selectors": {
+                "writes": {
+                  "name": "preformat",
+                  "classes": [],
+                  "attrs": [],
+                },
+              },
+            },
+            "graphic": {
+              "description": "a rendered picture, in `<graphic>`",
+              "writes": "graphic",
+              "selectors": {
+                "writes": {
+                  "name": "graphic",
+                  "classes": [],
+                  "attrs": [],
+                },
+              },
+            },
+            "both": {
+              "description": "the picture and the source",
+              "writes": "graphic",
+              "selectors": {
+                "writes": {
+                  "name": "graphic",
+                  "classes": [],
+                  "attrs": [],
+                },
+              },
+            },
           },
         },
       },
@@ -1771,12 +1901,11 @@ export const INTERCHANGE = deepFreeze({
           "variant": "with no `<title>`",
           "frame": "whole",
           "example": "Alpha bravo.\n",
-          "disposition": "choice",
-          "choice": "untitled",
+          "disposition": "maps",
           "to": "article-title",
           "back": "article",
           "round-trip": "degrades",
-          "note": "It comes back with the title \"Untitled\".",
+          "note": "It comes back with the title \"Untitled\". Other targets, which cannot be selected yet (`quarto-choices`): refuse the export, and say that the document has no title; or take the words of the first heading as the title.",
           "selectors": {
             "from": {
               "name": "article",
@@ -5119,12 +5248,11 @@ export const INTERCHANGE = deepFreeze({
           "id": "bibliography",
           "from": "bibliography",
           "example": "Supported by data <cite @goodall2024>.\n\n<bibliography />\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {The Effect of Elephants on Climate},\n  journal = {Nature},\n  year = {2024}\n}\n@book{darwin1859,\n  author = {Darwin, Charles},\n  title = {On the Origin of Species},\n  publisher = {John Murray},\n  year = {1859}\n}\n</library>\n</data>",
-          "disposition": "choice",
-          "choice": "bibliography",
+          "disposition": "maps",
           "to": "ref-list",
           "back": "bibliography",
           "round-trip": "degrades",
-          "note": "It comes back with a library holding the cited entries only, under new keys.",
+          "note": "It comes back with a library holding the cited entries only, under new keys. Other target, which cannot be selected yet (`quarto-choices`): every entry of the library, as the HTML render lists them.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -5149,11 +5277,11 @@ export const INTERCHANGE = deepFreeze({
           "from": "bibliography",
           "variant": "no marker: generated at the end",
           "example": "Supported by data <cite @goodall2024>.\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {The Effect of Elephants on Climate},\n  journal = {Nature},\n  year = {2024}\n}\n@book{darwin1859,\n  author = {Darwin, Charles},\n  title = {On the Origin of Species},\n  publisher = {John Murray},\n  year = {1859}\n}\n</library>\n</data>",
-          "disposition": "choice",
-          "choice": "bibliography",
+          "disposition": "maps",
           "to": "ref-list",
           "back": "bibliography",
           "round-trip": "degrades",
+          "note": "Other target, which cannot be selected yet (`quarto-choices`): every entry of the library, as the HTML render lists them.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -5780,12 +5908,11 @@ export const INTERCHANGE = deepFreeze({
           "id": "svg",
           "from": "svg",
           "example": "<svg #fig:circle viewBox=\"0 0 100 100\" caption=\"A simple circle\" |\n  <circle cx=\"50\" cy=\"50\" r=\"40\" />\n>",
-          "disposition": "choice",
-          "choice": "svg",
+          "disposition": "maps",
           "to": "graphic",
           "back": "fig",
           "round-trip": "degrades",
-          "note": "It comes back as an image, a `<fig>` whose `src` is the data URI.",
+          "note": "It comes back as an image, a `<fig>` whose `src` is the data URI. Other target, which cannot be selected yet (`quarto-choices`): a `<graphic>` pointing at an SVG file written beside the XML.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -5809,12 +5936,11 @@ export const INTERCHANGE = deepFreeze({
           "id": "svg-unnumbered",
           "from": "svg[numbered=false]",
           "example": "<svg -numbered viewBox=\"0 0 100 100\" width=200 height=200 |\n  <circle cx=\"50\" cy=\"50\" r=\"40\" fill=\"blue\" />\n>",
-          "disposition": "choice",
-          "choice": "svg",
+          "disposition": "maps",
           "to": "graphic",
           "back": "fig",
           "round-trip": "degrades",
-          "note": "It comes back as an image, and numbered.",
+          "note": "It comes back as an image, and numbered. Other target, which cannot be selected yet (`quarto-choices`): a `<graphic>` pointing at an SVG file written beside the XML.",
           "frame": "body",
           "selectors": {
             "from": {

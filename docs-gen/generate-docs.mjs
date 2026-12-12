@@ -358,10 +358,10 @@ function buildInterchangeEmd() {
       const rowsOf = (key) => [...(t.export ?? []), ...(t.import ?? [])].filter((r) => r.choice === key).map((r) => code(r.from)).filter((v, i, a) => a.indexOf(v) === i).join(', ');
       out += `<sub-section | Choices>\n\n`;
       out += `Where several targets are reasonable, the table names a choice. Each is shown here as what Enscribe writes today.\n\n`;
-      out += mdTable(['Choice', 'What Enscribe writes', 'For'], choices.map(([key, c]) => [code(key), cell(c.options[c.default]), rowsOf(key)])) + '\n';
+      out += mdTable(['Choice', 'What Enscribe writes', 'For'], choices.map(([key, c]) => [code(key), cell(c.options[c.default].description), rowsOf(key)])) + '\n';
       out += `<sub-sub-section | Other targets, which cannot be selected yet>\n\n`;
       out += mdTable(['Choice', 'Other target'], choices.flatMap(([key, c]) =>
-        Object.entries(c.options).filter(([v]) => v !== c.default).map(([, d]) => [code(key), cell(d)]))) + '\n';
+        Object.entries(c.options).filter(([v]) => v !== c.default).map(([, o]) => [code(key), cell(o.description)]))) + '\n';
     }
   }
   return out;

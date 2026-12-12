@@ -277,7 +277,7 @@ references to the body).*
 
 <sub-section | Specification>
 
-`category` `frameables` · eHTML `<svg>` · JATS `graphic` (maps with a choice) · `content` `empty` → `<raw-svg-source>`
+`category` `frameables` · eHTML `<svg>` · JATS `graphic` (maps) · `content` `empty` → `<raw-svg-source>`
 
 | attribute | kind | values / default | notes |
 |---|---|---|---|

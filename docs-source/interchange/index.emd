@@ -99,8 +99,8 @@ A construct is named the way the tables name it: an element, then a test of its 
 | `cite[style=narrative]` |  | `xref[ref-type=bibr]` | degrades | A citation is written as an `<xref ref-type="bibr">` holding its bare key; the formatted citation is not written. Its `style` is not written. | `cite` (degrades) |
 | `cite[style=suppress-author]` |  | `xref[ref-type=bibr]` | degrades | A citation is written as an `<xref ref-type="bibr">` holding its bare key; the formatted citation is not written. Its `style` is not written. | `cite` (degrades) |
 | `cite` | a key that is not in the library | `italic[specific-use=cite-error]` | degrades | A citation that does not resolve is written as its error marker, in italics. | its words only (degrades) |
-| `bibliography` |  | `ref-list` | maps with a choice |  | `bibliography` (degrades) |
-| `bibliography` | no marker: generated at the end | `ref-list` | maps with a choice |  | `bibliography` (degrades) |
+| `bibliography` |  | `ref-list` | maps |  | `bibliography` (degrades) |
+| `bibliography` | no marker: generated at the end | `ref-list` | maps |  | `bibliography` (degrades) |
 | `bib-entry` |  | `ref` | maps with a choice |  | `library` (degrades) |
 | `ref` |  | `xref[ref-type=fig]` | maps |  | `ref` (maps) |
 | `ref` | to a section | `xref[ref-type=sec]` | maps |  | `ref` (maps) |
@@ -128,8 +128,8 @@ A construct is named the way the tables name it: an element, then a test of its 
 | `fig` | with no caption | `fig` | maps |  | `fig` (maps) |
 | `fig[type=table]` |  | `fig` | maps |  | nothing (does not translate) |
 | `caption` |  | `caption` | maps |  | `fig` (degrades) |
-| `svg` |  | `graphic` | maps with a choice |  | `fig` (degrades) |
-| `svg[numbered=false]` |  | `graphic` | maps with a choice |  | `fig` (degrades) |
+| `svg` |  | `graphic` | maps |  | `fig` (degrades) |
+| `svg[numbered=false]` |  | `graphic` | maps |  | `fig` (degrades) |
 | `diagram` |  | `fig[specific-use=enscribe-dsl-mermaid]` | maps with a choice |  | `diagram` (maps) |
 | `diagram[engine=abc]` |  | `fig[specific-use=enscribe-dsl-abc]` | maps with a choice |  | `diagram` (maps) |
 | `table` |  | `table-wrap` | maps |  | `table` (degrades) |
@@ -244,7 +244,7 @@ A construct is named the way the tables name it: an element, then a test of its 
 |---|---|---|---|---|---|
 | `article` |  | `article` | maps |  | `article` (maps) |
 | `article` | written as `<article \| Title>` | `article` | maps |  | `article` (degrades) |
-| `article` | with no `<title>` | `article-title` | maps with a choice |  | `article` (degrades) |
+| `article` | with no `<title>` | `article-title` | maps |  | `article` (degrades) |
 | `article-front` |  | `front` | maps |  | `article-front` (maps) |
 | `article-body` |  | `body` | maps |  | `article-body` (maps) |
 | `article-back` |  | `back` | maps |  | `article-back` (maps) |
@@ -438,29 +438,22 @@ Where several targets are reasonable, the table names a choice. Each is shown he
 
 | Choice | What Enscribe writes | For |
 |---|---|---|
-| `untitled` | the word "Untitled" as the article title, since JATS requires one | `article` |
 | `author-name` | the name whole, in `<string-name>` | `author`, `name` |
 | `affiliation` | `<aff>` inside the author's `<contrib>` | `affiliation` |
 | `math` | TeX, in `<tex-math>` | `inline-math`, `display-math`, `math`, `align`, `cases`, `eqnarray`, `matrix` |
 | `margin-notes` | an inline `<boxed-text content-type="marginnote">` where the note stands | `note[position=margin]` |
-| `bibliography` | the entries the document cites | `bibliography` |
 | `citation-form` | a structured `<element-citation>` | `bib-entry` |
-| `svg` | a `<graphic>` whose `xlink:href` is the SVG as a base64 data URI | `svg`, `svg[numbered=false]` |
 | `diagram` | the diagram's source, in `<preformat>`, in a `<fig>` marked with its engine | `diagram`, `diagram[engine=abc]` |
 
 <sub-sub-section | Other targets, which cannot be selected yet>
 
 | Choice | Other target |
 |---|---|
-| `untitled` | refuse the export, and say that the document has no title |
-| `untitled` | the words of the first heading as the title |
 | `author-name` | the name split into `<surname>` and `<given-names>`, in `<name>` |
 | `affiliation` | `<aff id>` beside the contributors, linked from each `<contrib>` by `<xref ref-type="aff">` |
 | `math` | MathML |
 | `math` | TeX and MathML, in `<alternatives>` |
 | `margin-notes` | an ordinary footnote: `<fn>` in the back, and an `<xref ref-type="fn">` where the note stands |
-| `bibliography` | every entry of the library, as the HTML render lists them |
 | `citation-form` | a `<mixed-citation>` holding the formatted reference |
-| `svg` | a `<graphic>` pointing at an SVG file written beside the XML |
 | `diagram` | a rendered picture, in `<graphic>` |
 | `diagram` | the picture and the source |

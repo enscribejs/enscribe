@@ -13,7 +13,8 @@
 // under jats-xml): the package has no runtime dependency, and a general parser accepts far more
 // than these forms, all of which would have to be refused.
 
-const NAME = /^[A-Za-z_][A-Za-z0-9_-]*/;
+// A name may carry a namespace prefix (`mml:math`), as an XML name does.
+const NAME = /^[A-Za-z_][A-Za-z0-9_-]*(?::[A-Za-z_][A-Za-z0-9_-]*)?/;
 const CLASS = /^[A-Za-z0-9_-]+/;
 const ATTR = /^[A-Za-z_][A-Za-z0-9_:.-]*/;
 const BARE_VALUE = /^[^\]\s"]+/;
@@ -103,7 +104,7 @@ export function compileInterchange(files, vocabulary) {
     // A row's example sits in a frame of its own file: an inherited row (`inherited: <file>`)
     // keeps the frames of the file it comes from.
     table.frames = src?.frames;
-    table.choices = { ...(base ? files[base].choices : {}), ...src?.choices };
+    table.choices = compileChoices({ ...(base ? files[base].choices : {}), ...src?.choices });
     for (const list of LISTS) {
       const own = parsed[file][list];
       if (!base) { table[list] = own; continue; }
@@ -118,6 +119,22 @@ export function compileInterchange(files, vocabulary) {
   }
   for (const [file, src] of Object.entries(files)) checkFile(file, src, files, tables, vocabulary, errors);
   return { tables, errors };
+}
+
+/** Each option of each choice, with its `writes` selector parsed beside it (`selectors.writes`). */
+function compileChoices(choices) {
+  const out = {};
+  for (const [key, c] of Object.entries(choices ?? {})) {
+    if (!isObject(c) || !isObject(c.options)) { out[key] = c; continue; }
+    const options = {};
+    for (const [name, o] of Object.entries(c.options)) {
+      let writes = null;
+      try { writes = parseSelector(o?.writes); } catch { /* reported by check 1 */ }
+      options[name] = isObject(o) ? { ...o, selectors: { writes } } : o;
+    }
+    out[key] = { ...c, options };
+  }
+  return out;
 }
 
 // ─── the checks, numbered as notes/specs/interchange.md numbers them ──────────
@@ -153,9 +170,17 @@ function checkFile(file, src, files, tables, vocabulary, errors) {
   if (src.choices !== undefined) {
     if (!isObject(src.choices)) err(1, '"choices" must be a map');
     else for (const [key, c] of Object.entries(src.choices)) {
-      if (!isObject(c) || Object.keys(c).some((k) => k !== 'default' && k !== 'options') || typeof c.default !== 'string' || !isObject(c.options)
-        || Object.values(c.options).some((d) => typeof d !== 'string')) {
-        err(1, `the choice "${key}" must have a "default" and "options" (each option a sentence), and nothing else`);
+      if (!isObject(c) || Object.keys(c).some((k) => k !== 'default' && k !== 'options') || typeof c.default !== 'string' || !isObject(c.options)) {
+        err(1, `the choice "${key}" must have a "default" and "options", and nothing else`);
+        continue;
+      }
+      for (const [name, o] of Object.entries(c.options)) {
+        if (!isObject(o) || Object.keys(o).some((k) => k !== 'description' && k !== 'writes')
+          || typeof o.description !== 'string' || typeof o.writes !== 'string') {
+          err(1, `the option "${name}" of the choice "${key}" must have a "description" (a sentence) and "writes" (a selector), and nothing else`);
+          continue;
+        }
+        try { parseSelector(o.writes); } catch (e) { err(1, `the option "${name}" of the choice "${key}": writes: ${e.message}`); }
       }
     }
   }
@@ -228,6 +253,10 @@ function checkFile(file, src, files, tables, vocabulary, errors) {
     if (!isObject(c?.options)) continue;
     if (Object.keys(c.options).length < 2) err(7, `the choice "${key}" has fewer than two options`);
     if (!(c.default in c.options)) err(7, `the choice "${key}" has the default "${c.default}", which is not one of its options`);
+    const own = c.options[c.default]?.writes;
+    for (const [name, o] of Object.entries(c.options)) {
+      if (name !== c.default && typeof own === 'string' && o?.writes === own) err(7, `the choice "${key}": the option "${name}" writes "${own}", as the default does, so the guard cannot tell them apart`);
+    }
   }
 
   // Row by row: 3, 4, 7, 8, 9, 10.

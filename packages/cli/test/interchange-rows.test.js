@@ -18,7 +18,9 @@
 //   round trip  export rows: `round-trip: maps` needs the two documents to render byte for byte
 //               the same; a `degrades` round trip that gives back the row's own element must
 //               render differently; a `none` round trip gives the words back nowhere;
-//   back        `back` is in what comes back, by the same counting as `to`.
+//   back        `back` is in what comes back, by the same counting as `to`;
+//   choice      on a row that names a choice, the default's `writes` is in the output, by the same
+//               counting as `to`, and no other option's is (more often than in the bare frame's).
 //
 // What running does not check (the spec says so): `message` and `report` are what a converter
 // prints, and no converter prints from the table yet (#496, #513).
@@ -45,7 +47,7 @@ const CONVERTERS = {
 };
 
 // The checks, in the order they run; every row reports each.
-const CHECKS = ['from', 'converter', 'to', 'round trip', 'back'];
+const CHECKS = ['from', 'converter', 'to', 'choice', 'round trip', 'back'];
 
 // How the canonical tree writes four constructs as Markdown nodes, by design: a paragraph is a
 // <p> (elements/p.md), a list and its items are <list> and <li> (notes/specs/lists.md: <list>
@@ -62,6 +64,23 @@ const GATE_GAPS = [
   { type: 'break', element: 'br', issue: '#481', probe: 'Alpha  \nbravo.\n' },
 ];
 const MDAST_ELEMENT = { ...CANONICAL_MDAST, ...Object.fromEntries(GATE_GAPS.map((g) => [g.type, g.element])) };
+
+// THE GUARD'S PROMISE, TESTED: rows changed to something false must fail, each naming the row,
+// in the check given. F1-F5 are the first review's (2026-12-11), one per check; S1-S4 are the
+// false rows that review found the guard let pass, which the rulings on Q6 and Q7 close.
+const sel = (name, attrs = []) => ({ name, classes: [], attrs });
+const withRow = (fields, selectors = {}) => (table, row) => [table, { ...row, ...fields, selectors: { ...row.selectors, ...selectors } }];
+const FALSE_ROWS = [
+  { label: 'F1', format: 'jats', direction: 'export', id: 'i-type', check: 'from', what: '`from` names a type the example does not have',
+    change: withRow({ from: 'i[type=foreign]' }, { from: sel('i', [{ name: 'type', op: '=', value: 'foreign' }]) }) },
+  { label: 'F2', format: 'jats', direction: 'export', id: 'item', check: 'converter', what: 'a refused website element said to degrade',
+    change: withRow({ disposition: 'degrades', to: 'text', message: 'x', 'round-trip': 'degrades', back: 'text' }) },
+  { label: 'F3', format: 'jats', direction: 'export', id: 'sub', check: 'to', what: '`to: sup` for a subscript', change: withRow({ to: 'sup' }, { to: sel('sup') }) },
+  { label: 'F4', format: 'jats', direction: 'export', id: 'inline-code-sigil', check: 'round trip', what: 'a false `round-trip: maps`', change: withRow({ 'round-trip': 'maps' }) },
+  { label: 'F5', format: 'jats', direction: 'export', id: 'em', check: 'back', what: '`back: em`, where `<i>` comes back', change: withRow({ back: 'em' }, { back: sel('em') }) },
+  { label: 'S4', format: 'jats', direction: 'export', id: 'note-margin', check: 'choice', what: 'the margin-notes default changed to `fn`',
+    change: (table, row) => [{ ...table, choices: { ...table.choices, 'margin-notes': { ...table.choices['margin-notes'], default: 'fn' } } }, row] },
+];
 
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
 
@@ -219,6 +238,22 @@ function framed(table, direction, row, example = row.example) {
  *  frame itself holds the row's construct. A bare frame with no output counts as zero. */
 const enough = (n, base, inFrame) => (inFrame ? n > 0 : n > base);
 
+/** The choice check: `count(selector, output)` and `count(selector, bare frame's output)`. */
+function checkChoice(table, row, count, countBare, inFrame, broken) {
+  if (!row.choice) return;
+  const c = table.choices?.[row.choice];
+  if (!c) { broken.choice.push(`the choice ${row.choice} is not in the table`); return; }
+  for (const [key, o] of Object.entries(c.options)) {
+    const n = count(o.selectors.writes);
+    const base = countBare(o.selectors.writes);
+    if (key === c.default) {
+      if (!enough(n, base, inFrame)) broken.choice.push(`the default, ${key}, writes ${o.writes}, and there is none in the output`);
+    } else if (n > base) {
+      broken.choice.push(`${o.writes} is in the output: the option ${key} writes it, not the default (${c.default})`);
+    }
+  }
+}
+
 function checkExportRow(table, conv, row, dir, bare) {
   const broken = Object.fromEntries(CHECKS.map((c) => [c, []]));
   const probe = join(dir, 'probe.emd');
@@ -251,6 +286,9 @@ function checkExportRow(table, conv, row, dir, bare) {
   } else if (!enough(xmlElements(root, row.selectors.to).length, xmlElements(frame.xml, row.selectors.to).length, inFrame)) {
     broken.to.push(`${row.to} is not in the output${root ? '' : ' (the output is not XML)'}`);
   }
+
+  // choice
+  checkChoice(table, row, (sel) => xmlElements(root, sel).length, (sel) => xmlElements(frame.xml, sel).length, inFrame, broken);
 
   // round trip and back
   const rt = row['round-trip'];
@@ -310,6 +348,9 @@ function checkImportRow(table, conv, row, dir, bare) {
   } else if (!enough(countIn(got, row.selectors.to), frame.src ? countIn(frame.src, row.selectors.to) : 0, inFrame)) {
     broken.to.push(`no ${row.to} in the output`);
   }
+
+  // choice
+  checkChoice(table, row, (sel) => countIn(got, sel), (sel) => (frame.src ? countIn(frame.src, sel) : 0), inFrame, broken);
   return broken;
 }
 
@@ -330,6 +371,7 @@ export function run_tests() {
   const work = mkdtempSync(join(tmpdir(), 'enscribe-interchange-'));
   const records = [];
   const counts = [];
+  const falseRows = [];
   try {
     for (const [format, table] of Object.entries(INTERCHANGE)) {
       const conv = CONVERTERS[format];
@@ -374,6 +416,20 @@ export function run_tests() {
         return result;
       };
 
+      for (const f of FALSE_ROWS.filter((x) => x.format === format)) {
+        const row0 = (table[f.direction] ?? []).find((r) => r.id === f.id);
+        assert.ok(row0, `interchange rows: the false row ${f.label} names a row that is gone (${f.direction} ${f.id})`);
+        const [table2, row2] = f.change(table, row0);
+        const dir = join(work, format, 'false-rows', f.label);
+        mkdirSync(dir, { recursive: true });
+        writeFileSync(join(dir, 'elephant.png'), PNG);
+        let broken;
+        try {
+          broken = f.direction === 'export' ? checkExportRow(table2, conv, row2, dir, bare('export')) : checkImportRow(table2, conv, row2, dir, bare('import'));
+        } catch (e) { broken = { [f.check]: [] }; }
+        falseRows.push({ f, caught: broken[f.check] ?? [] });
+      }
+
       for (const [direction, rows] of [['export', table.export ?? []], ['import', table.import ?? []]]) {
         for (const row of rows) {
           const dir = join(work, format, direction, row.id);
@@ -397,6 +453,9 @@ export function run_tests() {
     rmSync(work, { recursive: true, force: true });
   }
 
+  for (const { f, caught } of falseRows) {
+    console.log(`  ${caught.length ? 'caught' : 'MISSED'} ${f.label}: ${f.format} ${f.direction} ${f.id}, ${f.what}${caught.length ? ` (${caught[0]})` : `: no failure in the ${f.check} check`}`);
+  }
   judgeRegistry(records, {
     classes: CLASSES,
     knownFailures: KNOWN_FAILURES,
@@ -409,4 +468,7 @@ export function run_tests() {
       pass: 'PASS: every row of the disposition tables holds when run, or is a registered failure',
     },
   });
+  const missed = falseRows.filter((x) => x.caught.length === 0).map((x) => `${x.f.label} (${x.f.format} ${x.f.direction} ${x.f.id}: ${x.f.what})`);
+  assert.ok(missed.length === 0, `interchange rows: a row changed to something false passes the guard: ${missed.join('; ')}`);
+  console.log(`PASS: ${falseRows.length} rows changed to something false each fail the guard, naming the row`);
 }

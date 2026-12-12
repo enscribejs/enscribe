@@ -181,10 +181,14 @@ A construct is named the way the tables name it: an element, then a test of its 
 | `display-math` | with an id and a reference | `disp-formula[id]` | maps with a choice |  | `display-math[id]` (maps) |
 | `display-math[numbered=false]` |  | `disp-formula` | degrades | `-numbered` is not written: nothing in the output says that the equation is unnumbered, so it comes back numbered and every later number moves. | `display-math` (degrades) |
 | `math` |  | `disp-formula` | maps with a choice |  | `display-math` (maps) |
-| `align` |  | `disp-formula` | maps with a choice |  | `display-math` (degrades) |
-| `cases` |  | `disp-formula` | maps with a choice |  | `display-math` (degrades) |
-| `eqnarray` |  | `disp-formula` | maps with a choice |  | `display-math` (degrades) |
-| `matrix` |  | `disp-formula` | maps with a choice |  | `display-math` (degrades) |
+| `display-math[environment=align]` |  | `disp-formula` | maps with a choice |  | `display-math` (maps) |
+| `display-math[environment=align]` | written as the `<align>` shorthand | `disp-formula` | maps with a choice |  | `display-math` (maps) |
+| `display-math[environment=cases]` |  | `disp-formula` | maps with a choice |  | `display-math` (maps) |
+| `display-math[environment=cases]` | written as the `<cases>` shorthand | `disp-formula` | maps with a choice |  | `display-math` (maps) |
+| `display-math[environment=eqnarray]` |  | `disp-formula` | maps with a choice |  | `display-math` (maps) |
+| `display-math[environment=eqnarray]` | written as the `<eqnarray>` shorthand | `disp-formula` | maps with a choice |  | `display-math` (maps) |
+| `display-math[environment=matrix]` |  | `disp-formula` | maps with a choice |  | `display-math` (maps) |
+| `display-math[environment=matrix]` | written as the `<matrix>` shorthand | `disp-formula` | maps with a choice |  | `display-math` (maps) |
 
 <sub-sub-section | Stores>
 
@@ -441,7 +445,7 @@ Where several targets are reasonable, the table names a choice. Each is shown he
 | `untitled` | the word "Untitled" as the article title, since JATS requires one | `article` |
 | `author-name` | the name whole, in `<string-name>` | `author`, `name` |
 | `affiliation` | `<aff>` inside the author's `<contrib>` | `affiliation` |
-| `math` | TeX, in `<tex-math>` | `inline-math`, `display-math`, `math`, `align`, `cases`, `eqnarray`, `matrix` |
+| `math` | TeX, in `<tex-math>` | `inline-math`, `display-math`, `math`, `display-math[environment=align]`, `display-math[environment=cases]`, `display-math[environment=eqnarray]`, `display-math[environment=matrix]` |
 | `margin-notes` | an inline `<boxed-text content-type="marginnote">` where the note stands | `note[position=margin]` |
 | `bibliography` | the entries the document cites | `bibliography` |
 | `citation-form` | a structured `<element-citation>` | `bib-entry` |

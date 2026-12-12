@@ -60,6 +60,26 @@ shorthand_expansions:
       literal `<math>` tag. Same alias/gate pairing as `figure → fig`.
       (`<mathml>` is reserved for future real-MathML passthrough — see
       `notes/specs/ehtml-naming.md` — which alone would emit a valid `<math>`.)
+  - shorthand: align
+    expands_to: display-math align
+    notes: |
+      A loadable shorthand of display math with the environment word `align`
+      (#543): `<align>` … `</align>` is `<math align>` … `</math>`. The gate
+      registers it from the table in `core/math-environments.js`, which keeps
+      this tag and three others; a load-time check binds this list to it.
+  - shorthand: cases
+    expands_to: display-math cases
+    notes: |
+      `<cases>` is `<math cases>`.
+  - shorthand: matrix
+    expands_to: display-math matrix
+    notes: |
+      `<matrix>` is `<math matrix>`.
+  - shorthand: eqnarray
+    expands_to: display-math eqnarray
+    notes: |
+      `<eqnarray>` is `<math eqnarray>`. KaTeX has no `eqnarray`; it is set
+      as `aligned`, as it always has been (#549).
 shorthand_examples:
   - source: '<$$ \sum_{i=1}^{n} x_i = X $$>'
     ehtml: '<display-math><span class="katex-display">…</span><equation-number>(1)</equation-number></display-math>'
@@ -101,6 +121,42 @@ shorthand_examples:
     notes: |
       A starred environment is the word with `-numbered`: this display is
       `align -numbered`, with no number.
+  - source: |
+      <align>
+      x^2 + y^2 &= z^2 \\
+      a + b &= c
+      </align>
+    ehtml: '<display-math><span class="katex-display">…</span><equation-number>(1)</equation-number></display-math>'
+    notes: |
+      The `align` shorthand: the same display as `<math align>`. The rows are
+      the environment's body, aligned at their equals signs.
+  - source: |
+      <cases>
+      x^2 & \text{if } x \ge 0 \\
+      -x^2 & \text{if } x < 0
+      </cases>
+    ehtml: '<display-math><span class="katex-display">…</span><equation-number>(1)</equation-number></display-math>'
+    notes: |
+      The `cases` shorthand: a piecewise definition, each case a value and a
+      condition.
+  - source: |
+      <matrix>
+      1 & 2 \\
+      3 & 4
+      </matrix>
+    ehtml: '<display-math><span class="katex-display">…</span><equation-number>(1)</equation-number></display-math>'
+    notes: |
+      The `matrix` shorthand: a 2×2 matrix with no delimiters (`pmatrix` and
+      its kin add them, as words).
+  - source: |
+      <eqnarray>
+      f(x) &=& x^2 \\
+      g(x) &=& 2x
+      </eqnarray>
+    ehtml: '<display-math><span class="katex-display">…</span><equation-number>(1)</equation-number></display-math>'
+    notes: |
+      The `eqnarray` shorthand, for LaTeX source that uses it; prefer `align`
+      in new documents.
 interpreter_strategy: handler
 handler_module: ./handlers/math.js
 jats_counterpart:
@@ -151,6 +207,10 @@ attributes, and its first word the environment. So mathematics that holds a
 `|` of its own begins with one, `<$$ | P(A | B) = 1 $$>`, or takes the long form.
 A word outside the list renders an error block in its place, and a warning.
 
+Four environments keep a tag of their own, as shorthands: `<align>`,
+`<cases>`, `<matrix>` and `<eqnarray>` are `<math align>` and so on. Any other
+environment is named by its word.
+
 ## Rendered output
 
 The element wraps KaTeX's display-mode HTML in a `<display-math>` container:
@@ -175,10 +235,9 @@ equation is unnumbered, the reference reads the label's tail ("pythagorean").
 Display equations are numbered in document order. `+numbered` / `-numbered` on
 an equation decides for that equation. Otherwise the document's
 `number-equations` setting decides: `true` (the default) numbers every equation,
-`false` none, and `labeled` only an equation that carries an id. The setting
-also covers the math environments that share the equation counter (`align`,
-`cases`, `matrix`, `eqnarray`). The rule is specified in
-`notes/specs/interpreter.md` §3.7.
+`false` none, and `labeled` only an equation that carries an id. It covers
+every display, whatever its environment word or authored form. The rule is
+specified in `notes/specs/interpreter.md` §3.7.
 
 The numbering plugin sets `node.computedNumber` on
 each display-math node before the hast conversion step. The math handler then

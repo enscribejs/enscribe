@@ -1,48 +1,5 @@
 Mathematical content a DSL owns — inline and displayed math, multi-line alignment, cases, and matrices, embedded when small and exhibited when large. Enscribe owns the tag; the math body is LaTeX the KaTeX engine renders.
 
-<section #ag-align | `<align>`>
-
-Compiles to eHTML `<align>`.
-
-<code-block #code:ag-align-1>
-<align>
-x^2 + y^2 &= z^2 \\
-a + b &= c
-</align>
-</code-block>
-
-<minipage #mp:ag-align-1>
-<align>
-x^2 + y^2 &= z^2 \\
-a + b &= c
-</align>
-</minipage>
-
-*Two aligned equations. The `&amp;` marks the alignment column (here,
-the `=` sign). Handler wraps in `\begin{aligned}...\end{aligned}`
-(KaTeX-compatible variant of LaTeX's `align`).*
-
-<section #ag-cases | `<cases>`>
-
-Compiles to eHTML `<cases>`.
-
-<code-block #code:ag-cases-1>
-<cases>
-x^2 & \text{if } x \ge 0 \\
--x^2 & \text{if } x < 0
-</cases>
-</code-block>
-
-<minipage #mp:ag-cases-1>
-<cases>
-x^2 & \text{if } x \ge 0 \\
--x^2 & \text{if } x < 0
-</cases>
-</minipage>
-
-*A two-case piecewise definition. Handler wraps in
-`\begin{cases}...\end{cases}`.*
-
 <section #ag-display-math | `<display-math>`>
 
 Compiles to eHTML `<display-math>`.
@@ -59,27 +16,6 @@ Compiles to eHTML `<display-math>`.
 numbered by default (the equation number is appended after the KaTeX
 output).*
 
-<section #ag-eqnarray | `<eqnarray>`>
-
-Compiles to eHTML `<eqnarray>`.
-
-<code-block #code:ag-eqnarray-1>
-<eqnarray>
-f(x) &=& x^2 \\
-g(x) &=& 2x
-</eqnarray>
-</code-block>
-
-<minipage #mp:ag-eqnarray-1>
-<eqnarray>
-f(x) &=& x^2 \\
-g(x) &=& 2x
-</eqnarray>
-</minipage>
-
-*Two equations rendered via KaTeX's `aligned` env (the supported
-equivalent of LaTeX's `eqnarray`).*
-
 <section #ag-inline-math | `<inline-math>`>
 
 Compiles to eHTML `<inline-math>`.
@@ -95,24 +31,3 @@ The identity <$ a^2 + b^2 = c^2 $> holds for right triangles.
 *The `$` sigil. Opaque LaTeX content rendered inline by KaTeX and
 wrapped in &lt;inline-math&gt; for CSS targeting. The sigil carries no
 attributes — id and classes are not supported for inline math.*
-
-<section #ag-matrix | `<matrix>`>
-
-Compiles to eHTML `<matrix>`.
-
-<code-block #code:ag-matrix-1>
-<matrix>
-1 & 2 \\
-3 & 4
-</matrix>
-</code-block>
-
-<minipage #mp:ag-matrix-1>
-<matrix>
-1 & 2 \\
-3 & 4
-</matrix>
-</minipage>
-
-*A 2×2 matrix. The handler wraps the body in
-`\begin{matrix}...\end{matrix}` before KaTeX renders.*

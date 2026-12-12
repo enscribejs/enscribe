@@ -1315,9 +1315,10 @@ export function run() {
       'doc35: <ref @ex:integers> resolves to "example 1" (own counter)',
     );
 
-    // Math envs share the equation counter; align is equation 1, eqnarray
-    // is equation 2. They get visible equation-number spans (handler-side)
-    // and the cross-reference resolves to "equation 1".
+    // The <align> and <eqnarray> shorthands are display math with their word
+    // (#543), on the equation counter: align is equation 1, eqnarray equation 2.
+    // They get visible equation-number elements and the cross-reference
+    // resolves to "equation 1".
     assert.ok(
       html.includes('equation 1'),
       'doc35: <ref @eqn:pyth> resolves to "equation 1"',

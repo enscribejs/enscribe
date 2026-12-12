@@ -1,60 +1,5 @@
 Foreign formal-language content a DSL owns — mathematics and code, embedded when small and exhibited when large.
 
-<section #sh-align | `<align>`>
-
-<sub-section | General Usage>
-
-Semantic role: *align*. Compiles to eHTML `<align>`.
-
-Registers:
-
-- Canonical: `<align>`
-
-<code-block #code:sh-align-1>
-<align>
-x^2 + y^2 &= z^2 \\
-a + b &= c
-</align>
-</code-block>
-
-<minipage #mp:sh-align-1>
-<align>
-x^2 + y^2 &= z^2 \\
-a + b &= c
-</align>
-</minipage>
-
-*Two aligned equations. The `&amp;` marks the alignment column (here,
-the `=` sign). Handler wraps in `\begin{aligned}...\end{aligned}`
-(KaTeX-compatible variant of LaTeX's `align`).*
-
-<section #sh-cases | `<cases>`>
-
-<sub-section | General Usage>
-
-Semantic role: *cases*. Compiles to eHTML `<cases>`.
-
-Registers:
-
-- Canonical: `<cases>`
-
-<code-block #code:sh-cases-1>
-<cases>
-x^2 & \text{if } x \ge 0 \\
--x^2 & \text{if } x < 0
-</cases>
-</code-block>
-
-<minipage #mp:sh-cases-1>
-<cases>
-x^2 & \text{if } x \ge 0 \\
--x^2 & \text{if } x < 0
-</cases>
-</minipage>
-
-*A two-case piecewise definition. Handler wraps in
-`\begin{cases}...\end{cases}`.*
-
 <section #sh-code | `<code>`>
 
 <sub-section | General Usage>
@@ -241,39 +186,80 @@ the sigil or the long form, which keep `\\` as typed.*
 *A starred environment is the word with `-numbered`: this display is
 `align -numbered`, with no number.*
 
-<sub-section | Arguments>
+<code-block #code:sh-display-math-7>
+<align>
+x^2 + y^2 &= z^2 \\
+a + b &= c
+</align>
+</code-block>
 
-| attribute | kind | values / default | notes |
-|---|---|---|---|
-| `environment` | format-word | `equation` `align` `gather` `alignat` `eqnarray` `cases` `dcases` `rcases` `matrix` `pmatrix` `bmatrix` `Bmatrix` `vmatrix` `Vmatrix` `smallmatrix` | The LaTeX environment whose body the display's content is; no word means `equation`. |
-| `+numbered` / `-numbered` | flag | default on | Whether this equation participates in the document-wide numbered sequence. |
+<minipage #mp:sh-display-math-7>
+<align>
+x^2 + y^2 &= z^2 \\
+a + b &= c
+</align>
+</minipage>
 
-<section #sh-eqnarray | `<eqnarray>`>
+*The `align` shorthand: the same display as `&lt;math align&gt;`. The rows are
+the environment's body, aligned at their equals signs.*
 
-<sub-section | General Usage>
+<code-block #code:sh-display-math-8>
+<cases>
+x^2 & \text{if } x \ge 0 \\
+-x^2 & \text{if } x < 0
+</cases>
+</code-block>
 
-Semantic role: *eqnarray*. Compiles to eHTML `<eqnarray>`.
+<minipage #mp:sh-display-math-8>
+<cases>
+x^2 & \text{if } x \ge 0 \\
+-x^2 & \text{if } x < 0
+</cases>
+</minipage>
 
-Registers:
+*The `cases` shorthand: a piecewise definition, each case a value and a
+condition.*
 
-- Canonical: `<eqnarray>`
+<code-block #code:sh-display-math-9>
+<matrix>
+1 & 2 \\
+3 & 4
+</matrix>
+</code-block>
 
-<code-block #code:sh-eqnarray-1>
+<minipage #mp:sh-display-math-9>
+<matrix>
+1 & 2 \\
+3 & 4
+</matrix>
+</minipage>
+
+*The `matrix` shorthand: a 2×2 matrix with no delimiters (`pmatrix` and
+its kin add them, as words).*
+
+<code-block #code:sh-display-math-10>
 <eqnarray>
 f(x) &=& x^2 \\
 g(x) &=& 2x
 </eqnarray>
 </code-block>
 
-<minipage #mp:sh-eqnarray-1>
+<minipage #mp:sh-display-math-10>
 <eqnarray>
 f(x) &=& x^2 \\
 g(x) &=& 2x
 </eqnarray>
 </minipage>
 
-*Two equations rendered via KaTeX's `aligned` env (the supported
-equivalent of LaTeX's `eqnarray`).*
+*The `eqnarray` shorthand, for LaTeX source that uses it; prefer `align`
+in new documents.*
+
+<sub-section | Arguments>
+
+| attribute | kind | values / default | notes |
+|---|---|---|---|
+| `environment` | format-word | `equation` `align` `gather` `alignat` `eqnarray` `cases` `dcases` `rcases` `matrix` `pmatrix` `bmatrix` `Bmatrix` `vmatrix` `Vmatrix` `smallmatrix` | The LaTeX environment whose body the display's content is; no word means `equation`. |
+| `+numbered` / `-numbered` | flag | default on | Whether this equation participates in the document-wide numbered sequence. |
 
 <section #sh-inline-code | `<inline-code>`>
 
@@ -331,30 +317,3 @@ The identity <$ a^2 + b^2 = c^2 $> holds for right triangles.
 *The `$` sigil. Opaque LaTeX content rendered inline by KaTeX and
 wrapped in &lt;inline-math&gt; for CSS targeting. The sigil carries no
 attributes — id and classes are not supported for inline math.*
-
-<section #sh-matrix | `<matrix>`>
-
-<sub-section | General Usage>
-
-Semantic role: *matrix*. Compiles to eHTML `<matrix>`.
-
-Registers:
-
-- Canonical: `<matrix>`
-
-<code-block #code:sh-matrix-1>
-<matrix>
-1 & 2 \\
-3 & 4
-</matrix>
-</code-block>
-
-<minipage #mp:sh-matrix-1>
-<matrix>
-1 & 2 \\
-3 & 4
-</matrix>
-</minipage>
-
-*A 2×2 matrix. The handler wraps the body in
-`\begin{matrix}...\end{matrix}` before KaTeX renders.*

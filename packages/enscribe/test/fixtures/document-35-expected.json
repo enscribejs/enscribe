@@ -3778,7 +3778,7 @@
                 },
                 {
                   "type": "element",
-                  "tagName": "align",
+                  "tagName": "display-math",
                   "properties": {
                     "id": "eqn:pyth"
                   },
@@ -5082,7 +5082,7 @@
                 },
                 {
                   "type": "element",
-                  "tagName": "eqnarray",
+                  "tagName": "display-math",
                   "properties": {
                     "id": "eqn:funcs"
                   },

@@ -77,7 +77,7 @@ import {
 import { createShorthandRegistry } from '../lib/shorthand-expansions.js';
 import { FLOW_TAGNAMES } from '../lib/content-model.js';
 import { hostAcceptsLanguage, HOST_ACCEPT_SETS } from '../lib/host-accept-sets.js';
-import { DEFAULT_MATH_ENVIRONMENT, starredMathEnvironment } from '../../core/math-environments.js';
+import { DEFAULT_MATH_ENVIRONMENT, MATH_ENVIRONMENT_TAGS, starredMathEnvironment } from '../../core/math-environments.js';
 import { isMarkdownTableFormat, MARKDOWN_TABLE_FORMAT, MARKDOWN_TABLE_SRC } from '../handlers/table.js';
 import { readBoolKwarg } from '../lib/bool-kwarg.js';
 import remarkRecursiveContent from '../../parser/recursive-content.js';
@@ -192,6 +192,27 @@ shorthandRegistry.register('abc', { tagname: 'diagram', positional: ['abc'] });
 // no longer core-vocabulary names and the reservation policy admits them.
 shorthandRegistry.register('csv', { tagname: 'table', positional: ['csv'] });
 shorthandRegistry.register('tsv', { tagname: 'table', positional: ['tsv'] });
+
+// Math-environment family (#543): `<align>`, `<cases>`, `<matrix>`, `<eqnarray>` are loadable
+// shorthands of display math, injecting the environment word (`<align>` → `<display-math align>`).
+// DERIVED from the table of environment words (core/math-environments.js), which keeps these four
+// and adds no other tag. Their vocab entries were removed, so the reservation policy admits them.
+// The element page lists them as `shorthand_expansions`; that mirror is bound to the table here.
+for (const tag of MATH_ENVIRONMENT_TAGS) {
+  shorthandRegistry.register(tag, { tagname: 'display-math', positional: [tag] });
+}
+{
+  const declared = (VOCABULARY['display-math']?.shorthand_expansions ?? [])
+    .filter((e) => e.expands_to !== 'display-math')
+    .map((e) => `${e.shorthand} → ${e.expands_to}`);
+  const table = MATH_ENVIRONMENT_TAGS.map((tag) => `${tag} → display-math ${tag}`);
+  if (declared.join('; ') !== table.join('; ')) {
+    throw new Error(
+      `normalize-to-canonical: display-math.md lists the shorthands [${declared.join('; ')}]; ` +
+      `core/math-environments.js keeps [${table.join('; ')}]. Change both together.`,
+    );
+  }
+}
 
 // ─── Drift guards at module load ──────────────────────────────────────────────
 // Confirm contentHandler values. These are authoritative in dsl-registry.js;

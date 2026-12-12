@@ -1,31 +1,17 @@
-// Math handler — renders math sigils and the math-environment tag family
-// through KaTeX.
+// Math handler — renders inline and display math through KaTeX.
 //
 // Coverage:
 //   - inline-math (the `<$ ... $>` sigil's canonical name)
-//   - display-math (the `<$$ ... $$>` sigil's canonical name), whose leading word
-//     names its LaTeX environment (`<$$ align | … $$>`, #543; the table is
-//     core/math-environments.js)
-//   - math (long-form `<math>...</math>` — semantically equivalent to
-//     display-math; block-level, no env wrap)
-//   - matrix, cases, align, eqnarray — math-environment tags
-//     (Phase 2 slice 2b, 2026-05-27)
+//   - display-math (the `<$$ ... $$>` sigil's canonical name; the gate also rewrites the
+//     long form `<math>` and the environment shorthands `<align>`, `<cases>`, `<matrix>`,
+//     `<eqnarray>` to it). Its leading word names its LaTeX environment (`<$$ align | … $$>`,
+//     #543): the author writes the environment's body, and displayMathTex
+//     (core/math-environments.js, the one table of the words) wraps it in the environment
+//     KaTeX is given — the form that prints no number of its own (`align` as `aligned`).
 //
-// All six tags arrive here as enscribeTag nodes with `node.content` as an
-// opaque LaTeX source string and `isOpaqueContent: true`. The dispatch
-// reads `node.tagname` to decide:
-//   - which KaTeX displayMode (inline-math → false, all others → true)
-//   - whether to wrap the body in a LaTeX environment (envs → yes; sigils
-//     and <math> long-form → no)
-//   - which wrapper element to emit (matches the source tagname, so each
-//     tag retains its source-intent in the eHTML output)
-//
-// Wrap-inside convention for the env tags (Phase 2 slice 2b, Q2): authors
-// write pure environment body (`<matrix>1 & 2 \\ 3 & 4</matrix>`); the
-// handler adds `\begin{<env>}...\end{<env>}` before passing to KaTeX. The
-// `<align>` and `<eqnarray>` tags both render via KaTeX's `aligned`
-// environment (the supported equivalent of LaTeX's `align` / `eqnarray`
-// top-level envs, which KaTeX does not implement standalone).
+// Both arrive here as enscribeTag nodes with `node.content` as an opaque LaTeX
+// source string and `isOpaqueContent: true`; the element emitted is the node's
+// tagname, whatever the word.
 //
 // KaTeX's output is an HTML string; we parse it into hast with
 // hast-util-from-html (fragment mode).
@@ -100,44 +86,29 @@ function stripPositions(nodes) {
 
 // ─── Per-tag dispatch spec ────────────────────────────────────────────────────
 //
-// Each entry tells the handler:
-//   - displayMode: KaTeX displayMode flag (true for block, false for inline)
-//   - envName:     LaTeX environment name to wrap the body in, or null for
-//                  no wrap (the body is passed to KaTeX as-is)
-//
-// The wrapper element emitted by the handler matches the source tagname
-// (not derived from this spec) — that's what keeps `<matrix>` distinct from
-// `<align>` in the rendered eHTML output.
-//
-// `<align>` and `<eqnarray>` both map to KaTeX's `aligned` environment
-// (KaTeX doesn't implement the top-level LaTeX `align` / `eqnarray` envs).
+// displayMode: the KaTeX displayMode flag (true for block, false for inline).
+// What a display's environment word wraps around its body is not here: it is the
+// table's (core/math-environments.js), through displayMathTex.
 const MATH_TAG_SPEC = new Map([
-  ['inline-math',  { displayMode: false, envName: null }],
-  ['display-math', { displayMode: true,  envName: null }],
+  ['inline-math',  { displayMode: false }],
+  ['display-math', { displayMode: true }],
   // (#466: the authored long-form `<math>` is aliased to `display-math` at the gate before this
   //  handler runs, so `math` never reaches here — its entry is removed and the wrapper it emits is
   //  `<display-math>`, not the reserved-MathML `<math>` tag that ejected the KaTeX HTML. A stray
-  //  `math` tagname, were one to bypass the gate, falls through to the display-math default below.)
-  ['matrix',       { displayMode: true,  envName: 'matrix' }],
-  ['cases',        { displayMode: true,  envName: 'cases' }],
-  ['align',        { displayMode: true,  envName: 'aligned' }],
-  ['eqnarray',     { displayMode: true,  envName: 'aligned' }],
+  //  `math` tagname, were one to bypass the gate, falls through to the display-math default below.
+  //  #543: the same holds for `<align>`, `<cases>`, `<matrix>`, `<eqnarray>`, now gate shorthands.)
 ]);
 
 /**
  * Math handler. Called by the interpret-plugin dispatcher when the
- * vocabulary entry for any of the six math-family tagnames specifies
+ * vocabulary entry for `inline-math` or `display-math` specifies
  * `interpreter_strategy: handler` + `handler_module: ./handlers/math.js`.
  *
- * The parser emits sigil tagnames `$` and `$$`; the normalize-to-canonical
- * gate rewrites these to `inline-math` / `display-math` before downstream
- * stages run. The long-form tags (`math`, `matrix`, `cases`, `align`,
- * `eqnarray`) reach this handler with their authored tagname. The handler
- * dispatches on `node.tagname` against `MATH_TAG_SPEC`.
- *
- * Wrap-inside convention for env tags: the author writes pure environment
- * body (e.g. `<matrix>1 & 2 \\ 3 & 4</matrix>`); the handler wraps in
- * `\begin{<envName>}…\end{<envName>}` before passing to KaTeX.
+ * The parser emits sigil tagnames `$` and `$$`, and authored `<math>`,
+ * `<align>`, `<cases>`, `<matrix>`, `<eqnarray>`; the normalize-to-canonical
+ * gate rewrites all of them to `inline-math` / `display-math` (the shorthands
+ * carrying their word) before downstream stages run. The handler dispatches on
+ * `node.tagname` against `MATH_TAG_SPEC`.
  *
  * @param {object} _state - mdast-util-to-hast state (unused — no child nodes)
  * @param {object} node   - enscribeTag with one of the canonical math
@@ -162,10 +133,7 @@ export function mathHandler(_state, node) {
   if (word !== null && !isMathEnvironment(word)) {
     return mathElement(node, [unknownEnvironmentBlock(word, rawLatex)]);
   }
-  const latex = spec.envName
-    ? `\\begin{${spec.envName}}\n${rawLatex}\n\\end{${spec.envName}}`
-    : displayMathTex(word, rawLatex);
-  return mathElement(node, renderToHast(latex, spec.displayMode));
+  return mathElement(node, renderToHast(displayMathTex(word, rawLatex), spec.displayMode));
 }
 
 /**
@@ -183,13 +151,9 @@ function mathElement(node, katexChildren) {
   // display artifact, not archival vocabulary — JATS re-applies the parens from
   // node.computedNumber at export, never reading this element.
   //
-  // Phase 3 slice 3a (2026-05-28): the branch now fires for every tag
-  // whose vocab entry maps to the 'equation' registry-type — display-math,
-  // long-form <math>, and the four math envs (matrix/cases/align/eqnarray).
-  // All five tags joined NUMBERED_TAGNAMES in the same slice, so
-  // node.computedNumber is now set for all of them. The dispatch is
-  // implicit: any node arriving here with computedNumber != null gets
-  // numbered, regardless of tagname. The inline-math sigil never gets
+  // The dispatch is implicit: any node arriving here with computedNumber != null
+  // gets numbered — every display-math (on the 'equation' counter in
+  // NUMBERED_TAGNAMES), whatever its word. The inline-math sigil never gets
   // computedNumber (not in NUMBERED_TAGNAMES) so it stays unaffected.
   const children =
     node.computedNumber != null

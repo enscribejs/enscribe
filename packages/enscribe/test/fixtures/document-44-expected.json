@@ -2637,7 +2637,7 @@
                 },
                 {
                   "type": "element",
-                  "tagName": "align",
+                  "tagName": "display-math",
                   "properties": {
                     "id": "eqn:ratios"
                   },

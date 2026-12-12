@@ -9,7 +9,9 @@
  *     word with -numbered) and validates it (interpreter/plugins/normalize-to-canonical.js);
  *   - the host's accept-set is its keys (interpreter/lib/host-accept-sets.js), which also binds
  *     the element page's `environment` list to them at load;
- *   - the math handler and the JATS exporter both write the display's TeX with displayMathTex.
+ *   - the math handler and the JATS exporter both write the display's TeX with displayMathTex;
+ *   - the four kept tags (MATH_ENVIRONMENT_TAGS) are the gate's shorthands and the parser's
+ *     opaque rows (core/dsl-registry.js, through deriveMathShorthandLanguageEntries).
  *
  * Each row: the word; the environment KaTeX is given and JATS's <tex-math> holds; whether LaTeX
  * numbers the environment. A display has one number, Enscribe's (#541 tracks numbering rows), so
@@ -49,11 +51,32 @@ export const MATH_ENVIRONMENTS = new Map(
   ROWS.map(([word, tex, latexNumbers]) => [word, Object.freeze({ tex, latexNumbers })]),
 );
 
+/**
+ * The words that keep a tag of their own, as a shorthand of display math (#543 Q2): `<align>` is
+ * `<display-math align>`, and so on. Every other word has no tag: the word is the one way to name
+ * it. The gate registers each as a shorthand, the parser holds each one's body opaque (the rows
+ * deriveMathShorthandLanguageEntries gives core/dsl-registry.js), and the element page lists them
+ * as `shorthand_expansions`, bound to this list at load by the gate.
+ */
+export const MATH_ENVIRONMENT_TAGS = Object.freeze(['align', 'cases', 'matrix', 'eqnarray']);
+
 /** No word means this one; the gate drops it when it is written (ehtml-naming.md Rule 4). */
 export const DEFAULT_MATH_ENVIRONMENT = 'equation';
 
 if (!MATH_ENVIRONMENTS.has(DEFAULT_MATH_ENVIRONMENT) || MATH_ENVIRONMENTS.get(DEFAULT_MATH_ENVIRONMENT).tex !== null) {
   throw new Error('math-environments: the default word must be a row that wraps nothing');
+}
+for (const tag of MATH_ENVIRONMENT_TAGS) {
+  if (!MATH_ENVIRONMENTS.has(tag)) throw new Error(`math-environments: the tag <${tag}> names no word of the table`);
+}
+
+/**
+ * The parse-time rows of the shorthand tags, for LANGUAGES (core/dsl-registry.js): each tag holds
+ * its body opaque, with the handler of the `$$` sigil it is a form of. Derived, as the external
+ * DSLs' rows are from their seeds (notes/specs/registries.md).
+ */
+export function deriveMathShorthandLanguageEntries() {
+  return MATH_ENVIRONMENT_TAGS.map((tag) => [tag, 'math-display']);
 }
 
 /** Is `word` an environment word of display math? */

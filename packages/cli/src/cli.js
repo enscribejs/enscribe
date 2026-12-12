@@ -19,7 +19,7 @@ import { readFileSync, writeFileSync, existsSync, mkdirSync, copyFileSync, cpSyn
 import { dirname, resolve, join, basename, extname } from 'node:path';
 import { createRequire } from 'node:module';
 import { buildEnscribePipeline, liftToCanonicalMdast, collectLibrarySources, collectTableSources, preloadSources, ENSCRIBE_LOADED_SOURCES, publishBookPages, extractDocumentTitle, extractTitleFromTree } from '@enscribejs/enscribe';
-import { ENSCRIBE_CONFIG, ENSCRIBE_DOC_TYPE } from '@enscribejs/enscribe/core/file-data-keys';
+import { ENSCRIBE_CONFIG } from '@enscribejs/enscribe/core/file-data-keys';
 import { emitDocumentShell } from '@enscribejs/enscribe/shell/document-shell.js';
 import { escapeHtmlAttr } from '@enscribejs/enscribe/core/escape-html';
 import { classifyDocType } from '@enscribejs/enscribe/interpreter/lib/classify-doc-type';
@@ -30,7 +30,7 @@ import { CliError } from './lib/cli-error.js';
 import { writeFileGuarded, copyFileGuarded, cpGuarded, mkdirGuarded } from './lib/safe-write.js';
 import { buildLiveFolder, buildSingleFile, copyShellAssets } from './build-live.js';
 import { buildStaticWebsite } from './static-website.js';
-import { enscribeToJats } from './jats-export/index.js';
+import { enscribeToJats, jatsRefusal } from './jats-export/index.js';
 import { importJats } from './jats-import/index.js';
 import { serializeCanonical } from './serialize-canonical.js';
 import { detectFormat, runPandoc, findBibtex, convertPandoc, pandocSaid, PANDOC_LIMITS, LIMIT_FORMS } from './pandoc-import.js';
@@ -796,12 +796,11 @@ function readForExport(opts) {
   const src = readInput(opts.input);
   const inputDir = dirname(resolve(opts.input));
   const { tree, file } = runArticleFile({ value: src, path: opts.input }, { assetsDir: inputDir });
-  // #246: a website is HTML-only ("no JATS/BITS — a site isn't a scholarly document"). Refuse it in
-  // one line, from the document type the run records (the fact `build` reads), before anything is
-  // written; the run's messages are not reported.
-  if (file.data?.[ENSCRIBE_DOC_TYPE] === 'website') {
-    throw new CliError('export-jats: websites have no JATS/BITS projection (HTML render only)');
-  }
+  // What the exporter cannot export (a website, #246; a root that is none of article, book, book part,
+  // #496) is refused in one line, by the exporter's own statement of it, before anything is written;
+  // the run's messages are not reported (pipeline.md, Stage 4′, "the root").
+  const refusal = jatsRefusal(tree);
+  if (refusal) throw new CliError(`export-jats: ${refusal}`);
   return { tree, file, inputDir };
 }
 

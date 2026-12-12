@@ -13,6 +13,10 @@
 // #591: a footnote, a definition and a list item hold only some blocks directly in JATS; every other
 // block they hold is written inside a <p> of its own (pipeline.md, Stage 4′).
 //
+// #496 (`untitled-book-part`'s item): a chapter kept as its own file exports as BITS's
+// <book-part-wrapper>; what the exporter cannot export it refuses in one line (pipeline.md, Stage 4′,
+// "the root").
+//
 // Every input is written here, into a fresh temporary folder.
 
 import assert from 'node:assert';
@@ -21,6 +25,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { run } from '../src/cli.js';
 import { validateFile } from './xmllint.js';
+import * as exporter from '../src/jats-export/index.js';
 
 function sink() {
   let text = '';
@@ -230,6 +235,40 @@ export function run_tests() {
       const nested = squash(invoke(['export-jats', write('li-list.emd', '- one\n  - inner\n- two\n'), '--quiet']).out);
       assert.ok(/<list-item><p>one<\/p><list list-type="bullet">/.test(nested), `a list item holding a list is unchanged:\n${nested}`);
       console.log(`PASS: #591 — ${CASES.length} blocks in a footnote, a definition or a list item export valid JATS, each inside a <p> of its own; what the element admits is unchanged`);
+    });
+
+    // ── #496: a chapter kept as its own file ──
+
+    block('#496: a chapter kept as its own file exports as a BITS <book-part-wrapper>, with its title and its text', () => {
+      const CASES = [
+        // [name, source, the element the part is written as, its title, its text]
+        ['chapter-file', '<meta type=book-part title="First Chapter" />\n\nSome words of the chapter.\n', '<book-part book-part-type="chapter"', 'First Chapter', 'Some words of the chapter.'],
+        ['appendix-file', '<meta type=book-part book-part-type=appendix title="Notation" />\n\nSymbols used.\n', '<book-part book-part-type="appendix"', 'Notation', 'Symbols used.'],
+        ['preface-file', '<meta type=book-part book-part-type=preface title="A Preface" />\n\nWhy this book.\n', '<preface', 'A Preface', 'Why this book.'],
+        ['untitled-file', '<meta type=book-part />\n\nWords with no title.\n', '<book-part book-part-type="chapter"', '', 'Words with no title.'],
+      ];
+      for (const [name, src, part, title, text] of CASES) {
+        const j = invoke(['export-jats', write(`${name}.emd`, src)]);
+        assert.equal(j.code, 0, `${name}: exit 0 — stderr:\n${j.err}`);
+        const x = squash(j.out);
+        assert.ok(/<!DOCTYPE book-part-wrapper PUBLIC "-\/\/NLM\/\/DTD BITS Book Interchange DTD v2\.0 20151225\/\/EN"/.test(x), `${name}: the BITS doctype for a part on its own:\n${x.slice(0, 400)}`);
+        assert.ok(/<book-part-wrapper [^>]*><book-meta\/>/.test(x), `${name}: an empty <book-meta/> first`);
+        assert.ok(x.includes(part), `${name}: the part as the book path writes it (${part})`);
+        assert.ok(x.includes(`<title>${title}</title>`), `${name}: its title`);
+        assert.ok(x.includes(`<p>${text}</p>`), `${name}: its text`);
+        validXml(name, j.out);
+      }
+      console.log(`PASS: #496 — a chapter kept as its own file (${CASES.length} kinds, titled and not) exports as a valid BITS <book-part-wrapper> with its title and text`);
+    });
+
+    block('#496: a root the exporter has none of the three for is refused in one line, by the one function the command reads', () => {
+      assert.equal(typeof exporter.jatsRefusal, 'function', 'the exporter states what it cannot export in one function');
+      const empty = { type: 'root', children: [] };
+      const line = exporter.jatsRefusal(empty);
+      assert.ok(typeof line === 'string' && line.length > 0 && !line.includes('\n'), `one line: ${line}`);
+      assert.throws(() => exporter.enscribeToJats(empty), (e) => e.message === line, 'the library throws the same line, and writes no empty article');
+      assert.equal(exporter.jatsRefusal({ type: 'root', children: [{ type: 'enscribeTag', tagname: 'article', content: [] }] }), null, 'an article is exported');
+      console.log('PASS: #496 — a root that is none of article, book, book part is refused in one line (jatsRefusal; the library throws it)');
     });
 
     assert.equal(failures.length, 0, `jats-export-silent: ${failures.length} block(s) failed:\n  ${failures.join('\n  ')}`);

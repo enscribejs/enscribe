@@ -72,6 +72,7 @@ export const KNOWN_FAILURES = {
   'jats export book-part-appendix': { 'round trip': ['X3'] },
   'jats export book-part-article-appendix': { 'round trip': ['X2', 'M1'], back: ['X2', 'M1'] },
   'jats export book-part-dedication': { 'round trip': ['X3'] },
+  'jats export book-part-file': { 'round trip': ['X3'] }, // #496 (reply 25, Q2): import-jats reads no BITS file
   'jats export book-part-foreword': { 'round trip': ['X3'] },
   'jats export book-part-part': { 'round trip': ['X3'] },
   'jats export book-part-preface': { 'round trip': ['X3'] },

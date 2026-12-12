@@ -276,6 +276,7 @@ A construct is named the way the tables name it: an element, then a test of its 
 | `book-part` | a foreword | `foreword` | maps |  | `book-part` (maps); **not working yet (#580)** |
 | `book-part` | a dedication | `dedication` | maps |  | `book-part` (maps); **not working yet (#580)** |
 | `book-part` | an appendix of an article, with a reference to it | `app` | maps |  | `book-part` (maps); **not working yet (#496, #513)** |
+| `book-part` | a chapter kept as its own file | `book-part-wrapper` | maps |  | `book-part` (maps); **not working yet (#580)** |
 | `nav` |  | — | does not translate | A website has no JATS form: its export is refused. (a limit of JATS) | nothing (does not translate) |
 | `nav-group` |  | — | does not translate | A website has no JATS form: its export is refused. (a limit of JATS) | nothing (does not translate) |
 | `item` |  | — | does not translate | A website has no JATS form: its export is refused. (a limit of JATS) | nothing (does not translate) |

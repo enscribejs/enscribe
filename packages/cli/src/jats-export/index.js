@@ -71,6 +71,13 @@ const BITS_BOOK_DOCTYPE_DECL =
   '<!DOCTYPE book PUBLIC "-//NLM//DTD BITS Book Interchange DTD v2.0 20151225//EN" ' +
   '"https://jats.nlm.nih.gov/extensions/bits/2.0/BITS-book2.dtd">\n';
 
+// #496: a chapter kept as its own file (<meta type=book-part>) — BITS 2.0's root for a part exchanged
+// alone, <book-part-wrapper> (BITS-book-part-wrap2.ent), declared by the same BITS DTD.
+const BITS_BOOK_PART_DOCTYPE_DECL =
+  '<?xml version="1.0" encoding="UTF-8"?>\n' +
+  '<!DOCTYPE book-part-wrapper PUBLIC "-//NLM//DTD BITS Book Interchange DTD v2.0 20151225//EN" ' +
+  '"https://jats.nlm.nih.gov/extensions/bits/2.0/BITS-book2.dtd">\n';
+
 // Stage 5' (JATS) metadata default. An enscribe article title comes only from
 // <meta>; a document with no <meta> title is a valid authoring choice and has no
 // title. JATS, however, requires <article-title>, so on export a missing title is
@@ -134,23 +141,40 @@ function collectMarginNotes(tree) {
   return map;
 }
 
+// The roots the exporter writes, each by the root the structural plugins made (pipeline.md, Stage 4′,
+// "the root").
+const ROOTS = ['book', 'article', 'book-part'];
+
+/**
+ * What the exporter cannot export, in one line, or null when it can (pipeline.md, Stage 4′, "the
+ * root"). The one statement of it: the command line reads it after the run and before anything is
+ * written (one line, exit 1, nothing of the run reported), and enscribeToJats throws it, so a library
+ * caller cannot write an empty file in silence either.
+ *  - a website (#246): a site has no JATS/BITS projection. The shared classifier (1-C from #316) reads
+ *    the first top-level <meta>; after structuring only a website keeps one there.
+ *  - a root that is none of an article, a book and a book part (#496: before, the exporter wrote an
+ *    empty <article> for it, which is how a chapter kept as its own file lost its title and text).
+ * @returns {string|null}
+ */
+export function jatsRefusal(tree) {
+  if (classifyDocType(tree).type === 'website') return 'websites have no JATS/BITS projection (HTML render only)';
+  const children = tree?.children ?? [];
+  if (!ROOTS.some((name) => findTagInChildren(children, name))) {
+    return 'nothing to export: the document has no article, book or book part at its root';
+  }
+  return null;
+}
+
 export function enscribeToJats(tree, opts = {}) {
   const articleType = opts.articleType ?? 'research-article';
   const bookType    = opts.bookType    ?? 'book';
   const lang        = opts.lang        ?? 'en';
 
+  const refusal = jatsRefusal(tree);
+  if (refusal) throw new Error(refusal);
+
   marginNotesById = collectMarginNotes(tree);
   assetPackage = opts.assetPackage ?? null;   // #313: null for library callers → hrefs unchanged
-
-  // #246: a website (<meta type=website>) has NO JATS/BITS projection — a site isn't a scholarly
-  // document. Refuse here so the rule holds for EVERY caller (not just the CLI's doExportJats
-  // guard); otherwise a website tree falls through to the defensive no-wrapper branch below and
-  // silently mis-emits an empty <article>. The shared classifier (1-C from #316) reads the first
-  // top-level <meta> — post-structuring only a website keeps one there (article/book wrap theirs),
-  // which is exactly the signal this guard needs.
-  if (classifyDocType(tree).type === 'website') {
-    throw new Error('enscribeToJats: a website (<meta type=website>) has no JATS/BITS projection (HTML render only)');
-  }
 
   // Phase 5 slice 5c: dispatch on the root tag. Book documents take
   // the BITS path; article documents take the JATS Archiving path.
@@ -160,17 +184,12 @@ export function enscribeToJats(tree, opts = {}) {
   }
 
   const articleNode = findTagInChildren(tree.children, 'article');
-  if (!articleNode) {
-    // No article or book wrapper — defensive. Wrap whatever's at root
-    // in a minimal <article> for export.
-    return JATS_ARTICLE_DOCTYPE_DECL +
-      `<article article-type="${articleType}" xml:lang="${lang}" dtd-version="1.3">\n` +
-      `  <body/>\n` +
-      `</article>\n`;
+  if (articleNode) {
+    return JATS_ARTICLE_DOCTYPE_DECL + emitArticle(articleNode, articleType, lang);
   }
 
-  return JATS_ARTICLE_DOCTYPE_DECL +
-    emitArticle(articleNode, articleType, lang);
+  // #496: a chapter kept as its own file. jatsRefusal leaves no other root.
+  return BITS_BOOK_PART_DOCTYPE_DECL + emitBookPartWrapper(findTagInChildren(tree.children, 'book-part'), lang);
 }
 
 // ─── Element emission ─────────────────────────────────────────────────────
@@ -600,6 +619,22 @@ function emitBookPart(bookPart, indent) {
     out += `${pad}  </back>\n`;
   }
   out += `${pad}</book-part>\n`;
+  return out;
+}
+
+/**
+ * #496: a chapter kept as its own file → BITS 2.0's root for a part exchanged alone,
+ * `<book-part-wrapper>` = (collection-meta*, book-meta, <a book part>) (BITS-book-part-wrap2.ent). Its
+ * required <book-meta> is written empty: a chapter file holds none of the book's metadata, and every
+ * child of <book-meta> is optional (BITS-book2.dtd, book-meta-model). The part is written as the book
+ * path writes it: a front-matter part as its named element (emitNamedFrontPart), any other as a
+ * <book-part> (emitBookPart) — both admitted directly in the wrapper's %book-parts-mix;.
+ */
+function emitBookPartWrapper(part, lang) {
+  let out = `<book-part-wrapper xml:lang="${lang}" dtd-version="2.0">\n`;
+  out += `  <book-meta/>\n`;
+  out += BOOK_FRONT_PART_TYPES.has(part.kwargs?.type ?? 'other') ? emitNamedFrontPart(part, 2) : emitBookPart(part, 2);
+  out += `</book-part-wrapper>\n`;
   return out;
 }
 

@@ -52,8 +52,10 @@ produced it; preserving the source keeps the document re-renderable.>
 Finally, Enscribe draws the same article-versus-book line the standard does. An
 article exports to JATS 1.3; a **book** — `<meta type=book>`, with chapters and
 parts — exports to **BITS 2.0** <cite @bits2016>, the Book Interchange Tag Suite,
-with `<book>`, `<book-meta>`, and `<book-part>` wrappers and the BITS DOCTYPE.
-Same authoring surface, the correct deposit format for each shape. A document
+with `<book>`, `<book-meta>`, and `<book-part>` wrappers and the BITS DOCTYPE. A
+chapter kept as its own file exports as BITS's `<book-part-wrapper>`, the form
+for a part exchanged alone. Same authoring surface, the correct deposit format
+for each shape. A document
 split across files exports whole, read exactly as it renders, and the export
 prints the same warnings the render does.
 

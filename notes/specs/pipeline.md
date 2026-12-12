@@ -109,6 +109,21 @@ DTD validation (#136). The book (BITS) branch needs no equivalent: BITS makes
 `<meta type=book>`, so its metadata region is never absent the way an article's
 can be.
 
+**Stage 4′ (JATS): the root.** The exporter writes one of three roots, by the root
+the structural plugins made: an `<article>` → JATS 1.3 `<article>`; a `<book>` →
+BITS 2.0 `<book>`; a `<book-part>` (a chapter kept as its own file, `<meta
+type=book-part>`, #496) → BITS 2.0's root for a part exchanged alone,
+`<book-part-wrapper>` (`BITS-book-part-wrap2.ent`: `(collection-meta*, book-meta,
+<a book part>)`). Its required `<book-meta>` is written empty: a chapter file holds
+none of the book's metadata, and every child of `<book-meta>` is optional. The part
+follows as the book path writes it (`<book-part>`, or `<preface>` / `<foreword>` /
+`<dedication>` for a front-matter part), so its title and text are exported as in a
+book. What the exporter cannot export it refuses, in one function
+(`jatsRefusal`) the command line and the library both read: a website (no JATS
+projection, `master-document.md` §Outputs) and a tree whose root is none of the
+three. The command prints the refusal in one line, exits 1, writes nothing and
+reports nothing of the run; the library throws it.
+
 **Stage 4′ (JATS): a block inside an element that admits only some (#591).** Three
 JATS elements hold a narrow set of blocks directly: `<fn>` and `<def>` hold only
 `<p>`, and `<list-item>` holds `<p>`, `<list>` and `<def-list>` (the same in the

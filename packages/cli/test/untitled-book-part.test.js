@@ -20,9 +20,11 @@ import { run } from '../src/cli.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const FIXTURES = join(__dirname, 'fixtures');
-// #578: the three stored files hold those surfaces with one approved change applied — a settings block
+// The three stored files hold those surfaces with two approved changes applied. #578: a settings block
 // renders nothing, so its `<config></config>` line, and a back region it alone filled (on the page and
-// in BITS), are gone. Every other byte is as stored.
+// in BITS), are gone. #496: the JATS of a book part kept as its own file (the `chapterfile-*` inputs and
+// `glossary-file`), which main stored as the empty <article> it wrote, is the <book-part-wrapper> it
+// exports now. Every other byte is as stored.
 const TITLED_GOLDEN = join(FIXTURES, 'untitled-book-part', 'titled-surfaces.json');
 const GLOSSARY_GOLDEN = join(FIXTURES, 'untitled-book-part', 'glossary-main-surfaces.json');
 const WRITTEN_GOLDEN = join(FIXTURES, 'untitled-book-part', 'written-titles-main-surfaces.json');

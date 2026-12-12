@@ -365,7 +365,7 @@ Two more things running does not check yet. The `to` and `back` checks count the
 elements of the whole output, so an element that the rest of the example makes counts
 too: they show that the target is there, not that the construct became it. And no
 check reads `choices`: a choice's default is held only through its rows' `to`, which
-for most of the nine JATS choices every option would write. Both are open on #491.
+for most of the JATS choices every option would write. Both are open on #491.
 
 ## Per-format fidelity contracts
 

@@ -468,6 +468,18 @@ article-body
     ...
 ```
 
+#### 4.3.6 enscribeContentModel
+
+**What it does:** Checks every tag's content against the kinds its entry
+declares (`notes/specs/shape-tokens.md` §"What a tag may hold is checked"). A
+tag holding a kind it may not hold gets one mark in the page and one warning; a
+heading that stands where no section may stand becomes an ordinary line (a
+paragraph), giving back any blocks section nesting put in it.
+
+**Dependencies:** after `enscribeHeadingLevelsAndLists` (lists lowered: a
+`<list>` and a `- item` list are one node type); before numbering (a heading
+shown as a line is never numbered). Render pipeline only.
+
 ---
 
 ### Phase 3 — Semantic processing
@@ -879,6 +891,10 @@ constraints are called out below.
   to article-back.
 - `buildCitationIndex` must precede `enscribeCiteResolution`. Cite resolution
   needs the citation-js instance.
+- `enscribeContentModel` must follow the list lowering of
+  `enscribeHeadingLevelsAndLists` and precede `enscribeNumbering`. Before the
+  lowering a `<list>` tag has no kind; after numbering a heading it shows as a
+  line would already carry a number.
 
 ---
 

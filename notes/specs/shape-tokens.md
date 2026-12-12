@@ -2,7 +2,7 @@
 
 Vocabulary entries classify the content an element accepts using three abstract tokens in their `content.shape` / `contains` fields. This document defines those tokens and the classification convention.
 
-> **Status.** These tokens were once expanded and enforced at runtime by a schema-validation subsystem (`interpreter/schema/validate.js` and a content-shape validator). **That subsystem was removed** — the interpreter no longer reads `content.shape`, and no code expands or checks these tokens today. They remain as the **content-model classification recorded in each vocabulary entry**: design metadata that documents the intended shape of an element's content for vocabulary authors and downstream readers, not a constraint the pipeline enforces. Dispatch keys on the tagname and the entry's `interpreter_strategy` / `enscribe_attributes`, not on `content.shape`.
+> **Where these tokens are read.** Twice, and only from each element's own entry: the single-paragraph wrapping gate reads them to decide whether a tag's single paragraph is kept (§"Content model and single-paragraph wrapping"), and the content-model check reads them to flag a tag that holds a kind it may not hold (§"What a tag may hold is checked"). Dispatch keys on the tagname and the entry's `interpreter_strategy` / `enscribe_attributes`, not on `content.shape`. (An earlier schema validator that expanded the tokens into hand-written lists of tag names was removed unwired, in an earlier change; the check is not that validator: it reads the entries themselves and never refuses content.)
 
 ## The three tokens
 
@@ -104,7 +104,7 @@ the flow goldens were re-baselined to the wrapped render.)*
 > *holds* block content). **Maintainer decision:** for the wrapping decision the **content-model
 > ("holds") reading governs** — `content.shape.contains` means "what the element holds," and that is
 > the field the `#326` gate consults, so a `<note>` (holds block) is **flow** and wraps. Source
-> position, where it diverges, is a separate concern recorded elsewhere (the placement taxonomy); it
+> position, where it diverges, is a separate concern not yet recorded in the vocabulary (#483, #597); it
 > does not feed the wrapping gate.
 
 ### Finalized classification (maintainer-ratified, implemented in #326)
@@ -123,7 +123,7 @@ consumes this directly; the goldens are re-baselined to match.
 - `summary` — HTML `<summary>` is phrasing content (`<summary><p>` is invalid).
 - **`dt`** — HTML allows flow in `<dt>`, but a term reads as a short label; **maintainer chose phrasing** (`<dt | term>` → `<dt>term</dt>`, no `<p>`).
 
-**flow → wrap** (`content.shape.contains: [block]`):
+**flow → wrap** (`content.shape.contains: [block]`, or `[block, section]` for `abstract`, `aside` and `frame`, which may also hold a heading: §"What a tag may hold is checked"):
 - `abstract` — the headline against-`category` case (`category: metadata`, but flow).
 - *theorem-family:* `corollary`, `definition`, `example`, `lemma`, `proof`, `proposition`, `remark`, `theorem`
 - *block-prose:* `aside`, `blockquote`, **`note`** (maintainer: definitely flow — must support multi-paragraph; the "holds block" reading governs over its inline source position).
@@ -150,6 +150,45 @@ prose-bearing element.
 map cleanly, but `metadata` mixes flow (`abstract`) with phrasing (everything else), and `block-prose`
 mixes flow (`aside`/`blockquote`/`note`/`dd`) with phrasing (`p`/`summary`/`dt`). That is precisely why
 the content model is its own property (`content.shape.contains`), not derived from `category`.
+
+## What a tag may hold is checked
+
+A tag given something its declaration does not allow is flagged (#571, #590). Enscribe never refuses or drops content; it flags what a tag may not hold.
+
+**The rule.** Every tag whose own entry declares a list of the three kinds (`contains: [inline]`, `[block]`, `[block, section]`) has its content checked against that list. Each thing a tag holds is of one kind:
+
+- **section**: a heading, and every tag on the outline ladder (`<section>`, `<sub-section>`, `<sub-sub-section>`, `<book-part>`, and the book-part shorthands the gate expands to it). A heading of depth 4 to 6 counts too: the gate keeps it as a paragraph that renders as `<h4>`–`<h6>`, and the check asks the gate whether a node is one (`isPassThroughHeading`), until #481 makes `####` print as typed;
+- **block** or **inline**: for Markdown's own nodes, Markdown's own answer (`mdast-util-phrasing`): phrasing content is inline, everything else (a paragraph, a list, a quotation, a code block, a rule) is a block. Raw HTML has no kind here.
+
+What kind a *tag* is, beyond the outline ladder, is not yet recorded in the vocabulary. The check asks one function for a tag's kind (`tagKind`, `lib/content-model.js`), which today knows only the outline ladder; a box, a figure or a display equation written as a tag inside a bold is therefore not yet flagged (#597). The field that answers it is #483's; it lands in that one function.
+
+A tag that may hold blocks may also hold inline content standing alone: that is its paragraph. (HTML's flow content includes phrasing content; a lone tag on its line, `<note | <b | x>>`, leaves inline content directly in its holder.)
+
+Only the declarations that list the three kinds are read. A declaration that lists child *elements* (`dl` → `dt`, `dd`; `meta` → `title`, `author`, …) is not: those lists describe sometimes what is written, sometimes the structure the pipeline builds, and several are incomplete (#598).
+
+**What the author sees.** A tag holding a kind its declaration does not name gets one mark in the page and one warning on the stream, made together by one function from one wording:
+
+- **In the page**, the mark is an `enscribeTagError` node, the parser's own error node, which renders as `<tag-error>??tag: <b> — …??</tag-error>` (`handlers/parser-errors.js`); JATS export drops it, as it drops every tag error. It stands where the first thing the tag may not hold begins: at the start of that thing when it is a paragraph or a heading shown as a line, just before it otherwise. The node carries `warnedAs: 'content-model:not-allowed'`: its warning is already on the stream (#512 must not warn for it a second time). The mark names no line and no spelling, so a document written back with `lift`, `lower` or `lower --markdown` shows the same mark.
+- **On the stream**, the warning `content-model:not-allowed` is located at the tag's own range, from its opener to the `>` that closed it.
+
+The wording, by case:
+
+| Case | Page | Stream |
+|---|---|---|
+| a tag that holds only words, holding blocks, written across lines | `??tag: <b> — holds 3 paragraphs: a closing > may be missing??` | `<b> holds 3 paragraphs, but it holds only words within one paragraph. A closing > is probably missing: the tag ran on to the next >, where this range ends.` |
+| the same, within one line | `??tag: <b> — holds a heading, which it may not hold??` | `<b> holds a heading, but it holds only words within one paragraph.` |
+| a tag that holds blocks, holding a heading | `??tag: <note> — may not hold a heading; it is shown as a line??` | `<note> may not hold a heading. "Head" is shown as an ordinary line, with no number and no entry in the contents.` |
+
+A forgotten `>` is the only way a tag that holds words comes to hold blocks across lines (`shorthand-syntax.md`, "A tag holds its paragraph open"), so the cause is named only then. When a tag that holds words also holds a heading, the stream adds which heading is shown as a line.
+
+**What still renders.** Everything the tag holds renders as before (a bold that ran across three paragraphs still shows them in bold: the author sees how far it ran), with one exception. **A section held where sections may not stand is not a section**: its words show as an ordinary line (a paragraph) of the tag that holds it, with no number and no entry in the contents. A section that section nesting has already filled (a title element, then the blocks it absorbed) gives those blocks back after the line. A heading of depth 4 to 6 is shown as a plain line too.
+
+- **Its id.** The line keeps the id the author gave the heading, as its HTML `id`, so a link to it still lands. It is not a numbered target: a `<ref @sec:x>` to it prints `??ref: sec:x??` and warns `Reference target not found: sec:x` (`ref:target-not-found`), as for any id that names no numbered element. It prints no section number, and it is not silent.
+- **Numbers around it.** The line is never counted: sections after it keep the numbers they would have without it.
+
+**Where it runs.** A pass of its own, `enscribeContentModel` (`plugins/content-model.js`, step 4.6 of the roster), after lists are lowered and before numbering. After the gate a `## Head` and a `<sub-section | Head>` are the same tag; after list lowering a `<list>` and a `- item` list are the same node; before numbering a heading shown as a line is never numbered. It runs on the render pipeline only, never on the `lift` path, so writing a document back keeps what the author wrote. It walks with `discover` (read-only, table cells included), records each tag that holds what it may not, and applies the marks after the walk. A `<minipage>` body is checked in its own sealed run, where the same pass runs; its warning does not yet reach the document's stream (#583).
+
+**Which tags may hold what, by the standard ruled for every such question (LaTeX and JATS, 2026-12-11):** a footnote holds paragraphs, and inside them lists, code and equations, but no heading (#590); `<abstract>`, `<aside>` and `<frame>` may hold headings (`[block, section]`: JATS lets an abstract and a box hold a section, and a frame is a border drawn round anything); `<blockquote>`, the theorem family, `<fig>`, `<caption>` and `<dd>` may not (their declarations and JATS agree).
 
 ## Related references
 

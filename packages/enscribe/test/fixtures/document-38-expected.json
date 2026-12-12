@@ -120,7 +120,19 @@
                           "children": [
                             {
                               "type": "text",
-                              "value": "About this Book"
+                              "value": "About this Book",
+                              "position": {
+                                "start": {
+                                  "line": 1,
+                                  "column": 2,
+                                  "offset": 1
+                                },
+                                "end": {
+                                  "line": 1,
+                                  "column": 17,
+                                  "offset": 16
+                                }
+                              }
                             }
                           ]
                         }
@@ -328,7 +340,19 @@
                             },
                             {
                               "type": "text",
-                              "value": "Introduction"
+                              "value": "Introduction",
+                              "position": {
+                                "start": {
+                                  "line": 1,
+                                  "column": 2,
+                                  "offset": 1
+                                },
+                                "end": {
+                                  "line": 1,
+                                  "column": 14,
+                                  "offset": 13
+                                }
+                              }
                             }
                           ]
                         }
@@ -1131,7 +1155,19 @@
                             },
                             {
                               "type": "text",
-                              "value": "Methods"
+                              "value": "Methods",
+                              "position": {
+                                "start": {
+                                  "line": 1,
+                                  "column": 2,
+                                  "offset": 1
+                                },
+                                "end": {
+                                  "line": 1,
+                                  "column": 9,
+                                  "offset": 8
+                                }
+                              }
                             }
                           ]
                         }
@@ -1745,7 +1781,19 @@
                             },
                             {
                               "type": "text",
-                              "value": "Notation"
+                              "value": "Notation",
+                              "position": {
+                                "start": {
+                                  "line": 1,
+                                  "column": 2,
+                                  "offset": 1
+                                },
+                                "end": {
+                                  "line": 1,
+                                  "column": 10,
+                                  "offset": 9
+                                }
+                              }
                             }
                           ]
                         }

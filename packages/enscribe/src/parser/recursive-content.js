@@ -109,8 +109,14 @@ function processNodes(subtree, processor, depth, flowTagnames) {
     // children. This parse-time central unwrap is the single seam — the
     // per-handler unwrap calls downstream do not re-decide it.
     const keepParagraph = flowTagnames ? flowTagnames.has(node.tagname) : false
-    node.content = parseContent(node.content, processor, keepParagraph)
+    const { content, paragraphUnwrapped } = parseContent(node.content, processor, keepParagraph)
+    node.content = content
     node.isOpaqueContent = false
+    // The one place the parser records what happened to a tag's content (#506): it was one
+    // paragraph of running text, which the decision above unwrapped to its inline children.
+    // Set on every tag alike; absent when nothing was unwrapped. The title rule of a
+    // glossary's long form reads it (interpreter.md §3.4; recursive-content-spec.md).
+    if (paragraphUnwrapped) node.paragraphUnwrapped = true
 
     // Recurse into the newly-revealed content nodes to handle any nested
     // enscribeTag nodes that themselves have string content.
@@ -132,7 +138,8 @@ function processNodes(subtree, processor, depth, flowTagnames) {
  * @param {import('unified').Processor} processor
  * @param {boolean} keepParagraph - when true (flow content model), a single
  *   paragraph is kept wrapped; when false, it is unwrapped to inline children.
- * @returns {Array} flat array of mdast nodes (and preserved error nodes)
+ * @returns {{ content: Array, paragraphUnwrapped: boolean }} the flat array of mdast
+ *   nodes (and preserved error nodes), and whether a lone paragraph was unwrapped
  */
 function parseContent(content, processor, keepParagraph) {
   if (typeof content === 'string') {
@@ -280,7 +287,7 @@ function assembleMixedContent(content, processor) {
  *
  * @param {import('mdast').Root} root
  * @param {boolean} keepParagraph - flow content model keeps the single <p>.
- * @returns {import('mdast').Content[]}
+ * @returns {{ content: import('mdast').Content[], paragraphUnwrapped: boolean }}
  */
 function extractFromRoot(root, keepParagraph) {
   return applyContentModel(root.children, keepParagraph)
@@ -294,17 +301,18 @@ function extractFromRoot(root, keepParagraph) {
  * single paragraph matches the multi-paragraph case. Multi-block content is
  * returned unchanged. The all-string and mixed-array paths share this single
  * decision, so an inline run wraps (or unwraps) identically however the outer
- * parse fragmented it.
+ * parse fragmented it. It also reports whether it unwrapped, which the caller
+ * records on the tag (`paragraphUnwrapped`, #506).
  *
  * @param {import('mdast').Content[]} blocks
  * @param {boolean} keepParagraph - flow keeps the single `<p>`.
- * @returns {import('mdast').Content[]}
+ * @returns {{ content: import('mdast').Content[], paragraphUnwrapped: boolean }}
  */
 function applyContentModel(blocks, keepParagraph) {
   if (!keepParagraph && blocks.length === 1 && blocks[0].type === 'paragraph') {
-    return blocks[0].children
+    return { content: blocks[0].children, paragraphUnwrapped: true }
   }
-  return blocks
+  return { content: blocks, paragraphUnwrapped: false }
 }
 
 /**

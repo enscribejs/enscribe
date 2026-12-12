@@ -1,18 +1,18 @@
 {
   "generatedFrom": "test/coverage/build-coverage.mjs (live VOCABULARY + sigil map + spec-data.mjs)",
   "totals": {
-    "cells": 366,
+    "cells": 370,
     "fixtures": 105,
     "annexed": 19
   },
   "byStatus": {
-    "gap": 283,
+    "gap": 287,
     "pass": 64,
     "deferred": 18,
     "needs-review": 1
   },
   "byDisposition": {
-    "specified": 318,
+    "specified": 322,
     "generic-implicit": 19,
     "deferred-presentation": 18,
     "no-output": 8,
@@ -1494,6 +1494,20 @@
         "context/ctx-book-complete.emd"
       ],
       "status": "pass"
+    },
+    {
+      "key": "book-part/form:slash",
+      "element": "book-part",
+      "behavior": "form:slash",
+      "area": "RQ-TOC",
+      "disposition": "specified",
+      "predicates": [
+        "RQ-TOC-M1",
+        "RQ-TOC-M2",
+        "RQ-TOC-S1"
+      ],
+      "coveredBy": [],
+      "status": "gap"
     },
     {
       "key": "book-part/form:long",
@@ -5537,6 +5551,26 @@
       "status": "pass"
     },
     {
+      "key": "section/form:slash",
+      "element": "section",
+      "behavior": "form:slash",
+      "area": "RQ-DOC",
+      "disposition": "specified",
+      "predicates": [
+        "RQ-DOC-M1",
+        "RQ-DOC-M2",
+        "RQ-DOC-M3",
+        "RQ-DOC-M4",
+        "RQ-DOC-S1",
+        "RQ-DOC-S2",
+        "RQ-DOC-S3",
+        "RQ-DOC-S4",
+        "RQ-DOC-S5"
+      ],
+      "coveredBy": [],
+      "status": "gap"
+    },
+    {
       "key": "section/form:long",
       "element": "section",
       "behavior": "form:long",
@@ -5807,6 +5841,26 @@
       "status": "pass"
     },
     {
+      "key": "sub-section/form:slash",
+      "element": "sub-section",
+      "behavior": "form:slash",
+      "area": "RQ-DOC",
+      "disposition": "specified",
+      "predicates": [
+        "RQ-DOC-M1",
+        "RQ-DOC-M2",
+        "RQ-DOC-M3",
+        "RQ-DOC-M4",
+        "RQ-DOC-S1",
+        "RQ-DOC-S2",
+        "RQ-DOC-S3",
+        "RQ-DOC-S4",
+        "RQ-DOC-S5"
+      ],
+      "coveredBy": [],
+      "status": "gap"
+    },
+    {
       "key": "sub-section/form:long",
       "element": "sub-section",
       "behavior": "form:long",
@@ -5987,6 +6041,26 @@
         "context/ctx-article-complete.emd"
       ],
       "status": "pass"
+    },
+    {
+      "key": "sub-sub-section/form:slash",
+      "element": "sub-sub-section",
+      "behavior": "form:slash",
+      "area": "RQ-DOC",
+      "disposition": "specified",
+      "predicates": [
+        "RQ-DOC-M1",
+        "RQ-DOC-M2",
+        "RQ-DOC-M3",
+        "RQ-DOC-M4",
+        "RQ-DOC-S1",
+        "RQ-DOC-S2",
+        "RQ-DOC-S3",
+        "RQ-DOC-S4",
+        "RQ-DOC-S5"
+      ],
+      "coveredBy": [],
+      "status": "gap"
     },
     {
       "key": "sub-sub-section/form:long",

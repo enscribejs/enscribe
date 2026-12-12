@@ -159,7 +159,10 @@ export function assembleMasterDocument({ source, readFile, resolve, parse, warn 
     // / … : content comes from the child file.
     if (isMasterSrcEntry(node)) {
       const src = node.kwargs.src;
-      const pipeTitle = typeof node.content === 'string' ? node.content.trim() : '';
+      // The pipe title keeps what the author wrote, as an inline chapter's does (#506, Ariel's ruling D2:
+      // nothing is trimmed): only the ASCII spacing around the raw pipe text goes, as the parser drops it
+      // for an inline tag — JS trim() would also strip a no-break or an ideographic space.
+      const pipeTitle = typeof node.content === 'string' ? node.content.replace(/^[ \t\r\n]+|[ \t\r\n]+$/g, '') : '';
 
       let childBody;
       let childMetaTitle = '';

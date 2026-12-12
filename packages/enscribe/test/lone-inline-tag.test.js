@@ -234,9 +234,11 @@ check('unclosed at the start of a line: the flag and the words it took are one p
   const b = body(L('Before.', '', '<b | Warning.', '', 'After.'));
   ok(/^<p>Before\.<\/p> <p><tag-error>.*<\/tag-error> Warning\.<\/p> <p>After\.<\/p>$/.test(b), `the page: ${b}`);
 });
-check('holding blocks, on a line of its own: inside a paragraph in the tree; the page as before', () => {
+check('holding blocks, on a line of its own: inside a paragraph in the tree; the page as on main, with the content check\'s mark', () => {
   equal(lifted(L('<b | One.', '', 'Two.>')), 'p[<b>[p["One."] p["Two."]]]', 'the tree');
-  equal(body(L('<b | One.', '', 'Two.>')), '<b><p>One.</p><p>Two.</p></b>', 'the page');
+  // The interpreter lifts a tag that holds blocks out of its paragraph, and the content-model check
+  // (#571) marks it where the first thing it may not hold begins: the same page as main's.
+  equal(body(L('<b | One.', '', 'Two.>')), '<b><p><tag-error>??tag: &#x3C;b> — holds 2 paragraphs, which it may not hold??</tag-error>One.</p><p>Two.</p></b>', 'the page');
 });
 
 // ─── Summary ──────────────────────────────────────────────────────────────────────────────────

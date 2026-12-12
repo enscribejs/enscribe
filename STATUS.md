@@ -26,6 +26,7 @@ Legend: `[x]` works and is tested · `[ ]` planned, not started.
 - [x] Implicit section closing (a peer-level tag ends the previous)
 - [x] Multi-line tag content; escape rules (`\<`, `\>`, `\|`, `\\`, `&gt;`), each read once
 - [x] A tag holds its paragraph open ([#562](https://github.com/enscribejs/enscribe/issues/562)) — inside a paragraph, a tag open at a line end keeps the paragraph going across blank lines and lines that would start a block (`$$`, `>`, `#`, `-`, a fence), in every position; a line that begins with an Enscribe opener is never Markdown's HTML block; an unclosed tag of any form is flagged at its opener and the rest of the document renders
+- [x] A tag that sits in a line of text never changes whether a line is a paragraph ([#483](https://github.com/enscribejs/enscribe/issues/483)) — only a blank line starts a new paragraph: a line that holds only a formatting tag, inline code or maths, a cross-reference, a citation or a footnote is paragraph text, as its words would be, and continues the paragraph above it, in every position (a document, a quotation, a list item, a tag's content, a table cell, the strict modes, `lift`); the vocabulary says which tags (`source_position: inline`), and the parser is handed the set
 - [x] Nested tags inside named-tag content (recursive content parsing)
 - [x] Bare markdown forms normalized to canonical nodes (`$x$`, GFM tables, emphasis/strong, strikethrough, inline code, links, headings)
 - [x] Sections — three-level named ladder (`section` / `sub-section` / `sub-sub-section`)

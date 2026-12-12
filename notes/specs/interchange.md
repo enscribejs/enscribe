@@ -419,6 +419,11 @@ choices: a choice is a format's, in its own table.
   character data is in XML; the importer makes them text, one node for each run of
   text, as the parser does. They are named, with that reason, on a list in the guard,
   which only shrinks.
+- **A node a `none` row takes leaves a marker** where it stood, in the reading flow
+  ("Import loss accounting"), and nothing of what it holds. One kind holds nothing to
+  mark: a line break (`LineBreak`, the row `line-break`) leaves the space between its two
+  lines, as a `SoftBreak` is a space. An entry of the metadata stands outside the
+  reading flow, so a `none` row of the metadata leaves no marker.
 - **An example is written in Pandoc's Markdown,** and read by Pandoc's Markdown reader
   (`-f markdown`, the reader `enscribe import` uses for `.md`). The frame says which
   reader reads it: `html` is read by Pandoc's HTML reader, for a shape Markdown cannot

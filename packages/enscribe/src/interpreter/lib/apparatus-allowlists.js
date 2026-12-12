@@ -81,7 +81,7 @@ export const CONFIG_KWARGS = new Map([
   ['number-equations',        boolean('live', NUMBERING)],   // numbering.js
   ['number-figures',          boolean('live', NUMBERING)],   // numbering.js
   ['number-tables',           boolean('live', NUMBERING)],   // numbering.js
-  ['number-sections',         boolean()],   // numbering.js (#57; default off articles / on books)
+  ['number-sections',         boolean()],   // numbering.js (#57; resolveNumberSections holds the default)
   ['number-depth',            valued('live', { int: { min: 0 } })],    // numbering.js (#218; deepest heading level numbered; default all levels; INDEPENDENT of toc-depth)
 
   // #218: table-of-contents settings — the config-driven contents listing, read in

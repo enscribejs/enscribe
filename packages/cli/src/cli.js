@@ -64,9 +64,9 @@ Run 'enscribe <command> --help' for command-specific options.
 
 const LIFT_HELP = `enscribe lift — rewrite a document to canonical Enscribe form
 
-Takes Enscribe source that mixes markdown idioms (\`## Title\`, \`**bold**\`),
+Takes Enscribe source that mixes markdown idioms (\`# Title\`, \`**bold**\`),
 sigil shorthands (\`<# Title #>\`), and canonical named tags, and emits
-equivalent source in canonical named-tag form (\`<section | Title>\`, \`<b>bold</b>\`).
+equivalent source in canonical named-tag form (\`<section | Title>\`, \`<b | bold>\`).
 
 Usage:
   enscribe lift <input.emd> [options]
@@ -77,10 +77,13 @@ Options:
   -h, --help           Show this help
 
 Notes:
-  - Opaque math and code use their canonical sigil forms (<$ … $>, <\$\$ … \$\$>,
-    <\` … \`>, <\`\`\` … \`\`\`>) — the only forms that preserve verbatim content.
-  - Lists re-emit as markdown list syntax; Enscribe has no canonical list tag.
-  - Markdown links become <span> (Enscribe has no markdown-link form).
+  - Markdown math and inline code, and the math and code sigils, come out in
+    their sigil forms (<$ … $>, <\$\$ … \$\$>, <\` … \`>, <\`\`\` … \`\`\`>) — the
+    only forms that preserve verbatim content.
+  - A Markdown fenced code block and a thematic break (---) are written back
+    as Markdown.
+  - Lists are written as <list> with <li> items.
+  - A Markdown link is not an Enscribe form; it is written back as text.
   - Best-effort: common documents round-trip exactly; rare escaping edge cases
     may need manual cleanup.
 `;

@@ -117,6 +117,7 @@ import { run as runRoutingInvariant } from './routing-invariant.test.js';
 import { run as runBrowserLiveSwap } from './browser-live-swap.test.js';
 import { run as runValidityHtml } from './validity-html.test.js';
 import { run as runSectionNumberPlacement } from './section-number-placement.test.js';
+import { run as runUntitledBookPart } from './untitled-book-part.test.js';
 
 const suites = [
   ['plugins/doc-type',             runDocType],
@@ -125,6 +126,7 @@ const suites = [
   ['plugins/website-structuring',  runWebsiteStructuring],
   ['routing-invariant',            runRoutingInvariant],
   ['plugins/section-nesting',      runSectionNesting],
+  ['untitled-book-part',           runUntitledBookPart],
   ['plugins/heading-levels',       runHeadingLevels],
   ['plugins/list-structuring',     runListStructuring],
   ['plugins/numbering',            runNumbering],

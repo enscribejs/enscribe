@@ -1496,6 +1496,11 @@ const _book_part = Object.freeze({
         "ehtml": "<book-part book-part-type=\"preface\">\n  <meta>\n    <book-part-title>A Note from the Author</book-part-title>\n  </meta>\n  <p>I wrote this book because...</p>\n</book-part>\n\n<book-part book-part-type=\"chapter\">\n  <meta>\n    <book-part-title>Chapter One</book-part-title>\n  </meta>\n  <p>Body content.</p>\n</book-part>\n\n<book-part book-part-type=\"appendix\">\n  <meta>\n    <book-part-title>Notation</book-part-title>\n  </meta>\n  <p>Notation conventions used in this book.</p>\n</book-part>\n",
         "notes": "The structural plugin places the preface in book-front, the chapter\nin book-body, and the appendix in book-back based on book-part-type.\n",
       },
+      {
+        "source": "<chapter #ch:start />\nThe chapter content begins here.\n",
+        "ehtml": "<book-part id=\"ch:start\" book-part-type=\"chapter\">\n  <meta>\n    <book-part-title><h2></h2></book-part-title>\n  </meta>\n  <p>The chapter content begins here.</p>\n</book-part>\n",
+        "notes": "A chapter with no title. The tag holds nothing; the chapter's text\nfollows it, because a chapter tag never encloses the chapter (its long\nform encloses the title, as the pipe does). The chapter gets an empty\ntitle, and with number-sections on, its number is its heading.\n",
+      },
     ],
     "interpreter_strategy": "schema",
     "related_plugins": [
@@ -1991,7 +1996,7 @@ const _config = Object.freeze({
         },
       },
       "kwargs": {
-        "notes": "<config> accepts an allowlisted set of kwargs as its flat authoring\nform (the settled register for flat config; #134). The current\nallowlist (enforced interpreter-side):\n  - citation-style          (live; consumed by cite-resolution)\n  - number-equations, number-figures, … one key per numbered kind\n                            (live; consumed by numbering; each takes true | false | labeled —\n                            labeled numbers only an element that carries an id, and the\n                            standard spelling labelled is read as labeled; a flag on the\n                            element itself still wins; see notes/specs/interpreter.md §3.7)\n  - number-sections         (live; consumed by numbering; default off for articles, on for books)\n  - number-depth            (live; consumed by numbering; deepest heading level that receives a number, #218; default all levels; INDEPENDENT of toc-depth)\n  - toc                     (live; consumed by the contents-listing stage; the config-driven contents listing, default off, #218 — see notes/specs/toc-and-numbering.md)\n  - toc-depth               (live; deepest heading level the contents lists; default 3)\n  - toc-title               (live; the heading shown above the listing; default \"Contents\")\n  - toc-location            (live; body | left | right; default body — body is inline near the top, left/right a sticky sidebar)\n  - toc-expand              (live; sidebar levels expanded initially; default 1; no effect on a body listing)\n  - show-source             (live; consumed by the diagram handlers; default off — reveals authored DSL source in a <details> disclosure, #19)\n  - parse-data-tables       (live; consumed by the table-cell-parse plugin; default off — doc-wide default for whether data-format table cells parse as Enscribe inline markup, #21; per-table +parse-text / parse-columns / -parse-text override it)\n  - quiet                   (live; boolean; consumed by the enscribeQuietSuppression stage — suppresses THIS document's authoring warnings (the vfile message stream: raw-HTML passthrough, mis-placed apparatus, …) from build/console output; page-scoped; gates emission only, rendering is untouched; default off; #281 — the supported way to quiet a teaching/demo page that deliberately shows warnings-worthy markup)\n  - ref-prefix-{prefix}     (live wildcard; consumed by ref-resolution)\n  - theme                   (live; consumed at compile time — injects a theme's :root token overrides, Phase 8 Slice 2)\n  - display-style           (reserved; future)\n  - note-position           (live; consumed by the sidenotes render stage — the #33 margin render mode, 'bottom' default / 'margin'; see notes/specs/sidenotes.md)\n  - heading-tags            (live; boolean, DEFAULT ON — the one default-on boolean here; consumed by the heading-level stamping stage, #397. Rendered projections wrap each outline title's inline content in the native heading of its structurally derived level (see notes/specs/render-quality.md RQ-DOC-M4). heading-tags=false is a deliberate host-level opt-out: no native heading wrap is emitted at all)\n  - strict-mode             (live; consumed by the strict-mode gate, #36 — see notes/specs/strict-mode.md: 'off' default / 'sigil' / 'canonical' — each names the loosest register still interpreted. 'sigil' turns the markdown register off (canonical + sigils stay); 'canonical' turns markdown AND sigils off, leaving only canonical named tags. Non-'off' rungs flag would-be-shorthand text)\n  - repo                    (live; the project-repository URL, consumed by the website shell chrome on BOTH surfaces — the top-bar corner renders the GitHub mark linking here; absent → no mark, chrome unchanged; #392)\n  - playground              (live; the slug of the site's live-tour page — THAT page's \"Open in playground\" CTA opens its live twin with the editor engaged (`&edit`); every other page's CTA stays read-mode (the read-with-button split, preserving the #365 lazy-editor economy); absent → all CTAs read-mode; #392)\n  - bibliography-position   (reserved; future)\n  (the reserved `reference-library` was retired: #133 makes external library\n  sources the body element `<library src=…>`, never a <config> kwarg)\nUnknown kwargs are dropped at the normalize-to-canonical gate with an\ninformative diagnostic. A <meta>-shaped kwarg (title, author, etc.) on\n<config> additionally triggers a \"did you mean <meta>?\" hint. Kwargs are\n<config>'s FLAT authoring form. Structured configuration is settled\n(#134) to be authored as a fenced DATA BLOCK inside <config> — a bounded\ndata-language island (e.g. YAML), the same pattern <library> uses for\nBibTeX and <$$> for LaTeX — NOT as a tree of child tags; that structured\nregister is future/unbuilt. <config> takes no\nchild elements today: the retired `<bibliography source=… />` form (#133)\nis replaced by the body element `<library src>` (see library.md /\nbibliography.md). See DESIGN.md \"Configuration and metadata are data\".\n",
+        "notes": "<config> accepts an allowlisted set of kwargs as its flat authoring\nform (the settled register for flat config; #134). The keys are stated\nonce, in the engine: CONFIG_KWARGS (apparatus-allowlists.js) is the\nallowlist the gate enforces, with each key's type and status, and\nconfig-options-doc.js gives each key's values, default, scope and\nmeaning, held to that allowlist by its test. The Authoring Guide's\ngenerated reference, \"All document <config> options\", publishes them.\nUnknown kwargs are dropped at the normalize-to-canonical gate with an\ninformative diagnostic. A <meta>-shaped kwarg (title, author, etc.) on\n<config> additionally triggers a \"did you mean <meta>?\" hint. Kwargs are\n<config>'s FLAT authoring form. Structured configuration is settled\n(#134) to be authored as a fenced DATA BLOCK inside <config> — a bounded\ndata-language island (e.g. YAML), the same pattern <library> uses for\nBibTeX and <$$> for LaTeX — NOT as a tree of child tags; that structured\nregister is future/unbuilt. <config> takes no\nchild elements today: the retired `<bibliography source=… />` form (#133)\nis replaced by the body element `<library src>` (see library.md /\nbibliography.md). See DESIGN.md \"Configuration and metadata are data\".\n",
       },
     },
     "content": {
@@ -3560,6 +3565,11 @@ const _glossary = Object.freeze({
         "ehtml": "<glossary id=\"project-terms\">\n  <glossary-entry>\n    <dt>enscribe</dt>\n    <dd><p>An academic publishing system built on HTML+CSS+JS.</p></dd>\n  </glossary-entry>\n  <glossary-entry>\n    <dt>eHTML</dt>\n    <dd><p>The canonical semantic HTML vocabulary.</p></dd>\n  </glossary-entry>\n</glossary>\n",
         "notes": "A glossary with two entries. Each <glossary-entry> uses <dt>/<dd>\nfor its term and definition (the same shapes <dl> uses), wrapped\nin the entry's own envelope for cross-reference / styling.\n",
       },
+      {
+        "source": "<meta type=book title=\"A Book\" />\n\n<chapter | Origins>\n\nText.\n\n<glossary #gl:terms>\n<title | Glossary of Terms>\n<glossary-entry #term:alpha>\n<dt | Alpha>\n<dd | The first letter.>\n</glossary-entry>\n</glossary>\n",
+        "ehtml": "<book>\n  <book-front>\n    <meta data-document-type=\"book\">\n      <book-title><h1>A Book</h1></book-title>\n    </meta>\n  </book-front>\n  <book-body>\n    <book-part book-part-type=\"chapter\">\n      <meta>\n        <book-part-title><h2>Origins</h2></book-part-title>\n      </meta>\n      <p>Text.</p>\n    </book-part>\n  </book-body>\n  <book-back>\n    <book-part id=\"gl:terms\" book-part-type=\"glossary\">\n      <meta>\n        <book-part-title><h2>Glossary of Terms</h2></book-part-title>\n      </meta>\n      <glossary-entry id=\"term:alpha\">\n        <dt>Alpha</dt>\n        <dd><p>The first letter.</p></dd>\n      </glossary-entry>\n    </book-part>\n  </book-back>\n</book>\n",
+        "notes": "In a book a glossary is a book part, placed in the back matter, and it\nstill holds its entries: what its long form encloses is its body, as in\nan article, except a phrase alone, which is its title. A <title> among\nthe entries is its title too, and so is `<glossary | Glossary of Terms>`\nfollowed by its entries. With none of these it has no title.\n",
+      },
     ],
     "interpreter_strategy": "schema",
     "_sourceFile": "glossary.md",
@@ -4406,7 +4416,7 @@ const _minipage = Object.freeze({
       {
         "source": "<minipage |\n<config number-figures=false />\n\n<fig src=\"left.png\" | A panel.>\n>\n",
         "ehtml": "<figure class=\"frameable-border\"><figure><img alt=\"A panel.\" src=\"left.png\"><figcaption><p>A panel.</p></figcaption></figure><config></config><figcaption><minipage-label>Minipage 1.</minipage-label></figcaption></figure>",
-        "notes": "A minipage numbers its contents by its own numbering settings. The\ndocument's numbering settings (`number-figures`, `number-equations`, …) do\nnot reach the contents of a box; a <config> written inside the box sets\nthem for its contents alone. Here the figure in the box is not numbered,\nthough figures are numbered by default.\n",
+        "notes": "A minipage numbers its contents by its own numbering settings. The\ndocument's numbering settings (`number-figures`, `number-equations`, …) do\nnot reach the contents of a box; a `<config>` written inside the box sets\nthem for its contents alone. Here the figure in the box is not numbered,\nthough figures are numbered by default.\n",
       },
     ],
     "interpreter_strategy": "handler",
@@ -4461,7 +4471,7 @@ const _name = Object.freeze({
         "notes": "The common case. Pipe content becomes the name string.\n",
       },
       {
-        "source": "<author name=\"Jane Goodall\" orcid=\"0000-0001-2345-6789\" +corresponding>",
+        "source": "<author name=\"Jane Goodall\" orcid=\"0000-0001-2345-6789\" +corresponding />",
         "ehtml": "<author corresponding>\n  <name>Jane Goodall</name>\n  <orcid>0000-0001-2345-6789</orcid>\n</author>\n",
         "notes": "Kwarg form of <author>. The `name` kwarg lifts to a <name> child\ntag at the normalize-to-canonical gate, parallel to <meta>'s\nkwarg-to-child-tag lift. The `+corresponding` boolean stays as\na kwarg/attribute on the canonical eHTML <author> (it is a\nscalar marker, not a structured field).\n",
       },
@@ -5264,7 +5274,7 @@ const _ref = Object.freeze({
         "notes": "Equation references use the \"equation\" prefix word by default; the\ndisplay equation <$$ #eqn:model … $$> supplies the in-scope target.\nConfig override: <config ref-prefix-eqn=\"Eq.\"> changes this to \"Eq.\".\n",
       },
       {
-        "source": "<ref @eqn:missing>",
+        "source": "<ref @eqn:missing />",
         "html_output": "<a href=\"#eqn:missing\" class=\"ref-error\">??ref: eqn:missing??</a>",
         "notes": "Unresolved target renders a visible error anchor. This example is the\ndeliberate exception — it teaches the error form on purpose.\n",
       },
@@ -6467,7 +6477,7 @@ const _table = Object.freeze({
         "parse-text": {
           "handled_by": "plugin",
           "default": false,
-          "notes": "#21: whether ALL cells of a DATA-format table parse as Enscribe inline\nmarkup. Default false (data-format cells are literal — the safe baseline).\n+parse-text parses every cell; -parse-text forces literal, overriding a\ndocument-wide <config parse-data-tables=true> default. A Markdown table\n(a bare pipe table, or <table md>) always parses its cells and ignores\nthis, +parse-text and -parse-text alike. Resolved by the table-cell-parse\nplugin (precedence: this attribute > config default > literal baseline).\n",
+          "notes": "#21: whether ALL cells of a DATA-format table parse as Enscribe inline\nmarkup. Default false (data-format cells are literal — the safe baseline).\n+parse-text parses every cell; -parse-text forces literal, overriding a\ndocument-wide <config parse-data-tables=true /> default. A Markdown table\n(a bare pipe table, or <table md>) always parses its cells and ignores\nthis, +parse-text and -parse-text alike. Resolved by the table-cell-parse\nplugin (precedence: this attribute > config default > literal baseline).\n",
         },
       },
       "kwargs": {
@@ -6492,7 +6502,7 @@ const _table = Object.freeze({
             "results",
             "other",
           ],
-          "notes": "Optional semantic classification. Affects styling and JATS export.\n",
+          "notes": "Optional semantic classification. It is meant for styling and for\nthe JATS export, and neither writes it yet (#601).\n",
         },
       },
     },
@@ -6520,7 +6530,7 @@ const _table = Object.freeze({
       {
         "source": "<csv | name,price\nfoo,1\nbar,2\n>\n",
         "ehtml": "<table><caption><table-label>Table 1.</table-label></caption><thead><tr><th>name</th><th>price</th></tr></thead><tbody><tr><td>foo</td><td>1</td></tr><tr><td>bar</td><td>2</td></tr></tbody></table>",
-        "notes": "The `<csv>` shorthand lowers to `<table csv>` (the standalone `<csv>` /\n`<tsv>` tags were retired to these gate shorthands) and renders today —\nthe table above is its output, parsed from the CSV source by the table\nhandler's csv engine. `<csv | ... >` and the qualifying form\n`<table csv | ... >` converge to the same parsed table; only the authoring\nshorthand differs. JSON data uses the qualifying `<table json | ... >` form\n— there is no standalone `<json>` shorthand. See the `<csv>` vocabulary\nentry for engine attributes (header control, alignment, etc.).\n",
+        "notes": "The `<csv>` shorthand lowers to `<table csv>` (the standalone `<csv>` /\n`<tsv>` tags were retired to these gate shorthands) and renders today —\nthe table above is its output, parsed from the CSV source by the table\nhandler's csv engine. `<csv | ... >` and the qualifying form\n`<table csv | ... >` converge to the same parsed table; only the authoring\nshorthand differs. JSON data uses the qualifying `<table json | ... >` form\n— there is no standalone `<json>` shorthand.\n",
       },
       {
         "source": "<table #revenue type=results>\n  <caption | Quarterly revenue>\n  <tr><th>Quarter</th><th>Revenue</th></tr>\n  <tr><td>Q1</td><td>$100M</td></tr>\n  <tr><td>Q2</td><td>$120M</td></tr>\n</table>\n",

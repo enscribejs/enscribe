@@ -15,7 +15,7 @@ registry), **derive it** — never re-encode.
 
 ## 2 · Known single-source homes — extend, don't fork
 Adding a parallel copy of any of these is a regression, not a feature:
-- section kinds / section→title → `section-kinds.js` (frozen set + load-time equality assertion against vocab — the pattern to imitate)
+- section kinds / section→title → `section-kinds.js` (frozen set + load-time equality assertion against vocab — the pattern to imitate); also the title rule for sections AND book parts: each one's title tagname, the builder of a title element from a tag's own content, and the reader `findTitleNode`
 - book-region predicate `{book-front, book-body, book-back}` → `lib/book-regions.js`
 - HTML text escaping → the single shared `escapeHtml` (do not fork a copy with a different entity set)
 - frameable lift/kind registry (`KIND_META` / `FRAMEABLE_LIFTABLE` / `liftedKwargs`) → the frameable registry

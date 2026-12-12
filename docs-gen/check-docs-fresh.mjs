@@ -21,6 +21,8 @@ import { readdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { join, dirname, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
+import { liftToCanonicalMdast } from '@enscribejs/enscribe';
+import { discover } from '@enscribejs/enscribe/core/walkers/discover';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DOCS = join(ROOT, 'docs-source');
@@ -91,6 +93,31 @@ if (drift.length > 0) {
   console.error('  To resolve: run `npm run docs:gen` from the repo root and commit the updated');
   console.error('  docs-source/ pages alongside your changes. (docs-source pages are GENERATED —');
   console.error('  edit the generator or the element specs, not the pages.)');
+  console.error('');
+  process.exit(1);
+}
+
+// #557: a code span shows its text as typed, so an HTML entity inside one is shown to the reader
+// as the six characters `&lt;`, never read as `<`. A generated page that holds one was escaped
+// by the generator where it should not have been (its notes are escaped outside code spans only).
+// The committed pages are read with Enscribe's own parser, so a code span is exactly what the
+// reader gets, in table cells too (the shared walker descends them).
+const ENTITY = /&(lt|gt|amp);/;
+const inCode = [];
+for (const [rel, text] of before) {
+  const tree = liftToCanonicalMdast(text);
+  discover(tree, new Map([['inline-code', (node) => {
+    if (typeof node.content === 'string' && ENTITY.test(node.content)) inCode.push(`  ${rel}: \`${node.content}\``);
+  }]]));
+}
+if (inCode.length > 0) {
+  console.error('');
+  console.error('[docs] a generated page shows an HTML entity inside a code span, where the reader sees it as typed:');
+  console.error('');
+  for (const line of inCode) console.error(line);
+  console.error('');
+  console.error('  The generator escapes a note before it writes it: it must leave the text inside a code span');
+  console.error('  as written (docs-gen/generate-docs.mjs, esc).');
   console.error('');
   process.exit(1);
 }

@@ -29,6 +29,11 @@
 // Inside each <book-part>, the same promotion happens to
 // <book-part-title> / <book-part-subtitle>.
 //
+// The title rule (#506; notes/specs/interpreter.md §3.4, shared with sections through
+// lib/section-kinds.js): a book part's title element is made from the tag's OWN content (pipe or
+// long form) before its body is absorbed, and every book part leaves this plugin with a <meta>
+// holding its <book-part-title> — empty when it has no title, so its number has a heading to sit in.
+//
 // Per-book-part authorship: an <author> child of a <book-part> stays inside
 // the book-part's <meta> region (or is created if no <meta> exists). This
 // is the edited-volume case (book.md §"Edited volume" example, L287-302).
@@ -40,6 +45,7 @@
 // doesn't match).
 
 import { makeTag } from '../../core/tag.js';
+import { titleFromOwnContent, ownContentIsTitle, alwaysHasTitleElement } from '../lib/section-kinds.js';   // #506: the title rule
 import { isEnscribeTag, findTag } from '../lib/ast-helpers.js';
 import { ENSCRIBE_DOC_TYPE, ENSCRIBE_CONFIG } from '../../core/file-data-keys.js';
 import { readConfigBool } from '../lib/config-helpers.js';   // #439: read the `cover` display flag
@@ -73,9 +79,10 @@ export function isBookPartTag(node) {
  * chapter.
  *
  * This function walks the flat children list, and for each book-part,
- * absorbs subsequent non-book-part / non-meta / non-back-matter
- * siblings into the book-part's content (preserving the pipe-content
- * title at the front via restructureBookPart's later promotion).
+ * first makes its title element from its own content (takeOwnTitle — the
+ * title rule, #506), then absorbs subsequent non-book-part / non-meta /
+ * non-back-matter siblings into its content after that title, so the
+ * title and the body never share one array.
  *
  * The <meta> node and back-matter tags (bibliography, etc.) stay at
  * root level for the partition pass.
@@ -94,6 +101,7 @@ export function assembleBookPartContents(children, metaNode) {
       continue;
     }
     if (isBookPartTag(node)) {
+      takeOwnTitle(node);
       out.push(node);
       currentBookPart = node;
       continue;
@@ -107,8 +115,7 @@ export function assembleBookPartContents(children, metaNode) {
     // otherwise (no book-part yet seen, or after a back-matter tag),
     // leave at root level.
     if (currentBookPart) {
-      if (!Array.isArray(currentBookPart.content)) currentBookPart.content = [];
-      currentBookPart.content.push(node);
+      currentBookPart.content.push(node);   // an array since takeOwnTitle
     } else {
       out.push(node);
     }
@@ -118,6 +125,90 @@ export function assembleBookPartContents(children, metaNode) {
 
 export function bookPartType(node) {
   return node?.kwargs?.type ?? 'other';
+}
+
+/**
+ * The title rule for a book part (#506; lib/section-kinds.js): before any body joins it, the
+ * part's own content — what follows the pipe, or what the long form encloses — becomes its title
+ * element, whatever it holds (formatting, a no-break space). A part with no own content is left
+ * with none: restructureBookPart then takes a title tag written for it, or makes an empty one.
+ * The one exception (ownContentIsTitle): the long form of a body-enclosing type —
+ * `<glossary>…</glossary>` — encloses its body, which stays as it is, unless it holds a phrase alone.
+ */
+function takeOwnTitle(bookPart) {
+  const own = Array.isArray(bookPart.content) ? bookPart.content : [];
+  // Metadata written in the tag's own content — a <title>, <subtitle> or <author>, or a whole <meta> —
+  // is not title text: it stays, and restructureBookPart gathers it into the part's <meta> (a written
+  // <title> is the part's title), as for a title tag written after the tag, and the space that
+  // separated it from the rest goes with it (ownContentBesides). Only the rest is the own content the
+  // title rule reads — except that whether a glossary's long form is a phrase is the parser's record
+  // of the WHOLE own content (interpreter.md §3.3.5).
+  const written = own.filter((child) => isMetaBearing(child) || isEnscribeTag(child, 'meta'));
+  const rest = ownContentBesides(own, written);
+  const ownPart = { ...bookPart, content: rest };
+  if (!ownContentIsTitle(ownPart)) {
+    bookPart.content = own;
+    return;
+  }
+  bookPart.content = rest.length > 0 ? [titleFromOwnContent(ownPart), ...written] : written;
+}
+
+// ASCII whitespace only. A no-break or ideographic space is title text the author wrote, and stays
+// (Ariel's ruling D2); ASCII whitespace at a title's ends is not, as markdown already drops it at
+// the ends of a paragraph.
+const ASCII_SPACE_START = /^[ \t\n\r\f]+/;
+const ASCII_SPACE_END = /[ \t\n\r\f]+$/;
+const isText = (node) => node?.type === 'text';
+const isComment = (node) => node?.type === 'html' && /^\s*<!--/.test(node.value ?? '');
+
+/**
+ * What is left of a book part's own content once the metadata written in it is set aside (the
+ * fourth review's findings 1 and 4). The ASCII whitespace that separated a set-aside tag from its
+ * neighbours goes with it: `<title | T> <author | A>` on one line leaves nothing (so the written
+ * title is the title), `Origins <author | A>` leaves "Origins", and two pieces the tag stood between
+ * keep one space. ASCII whitespace at the ends is then trimmed, passing over comments, so
+ * `Origins <!-- note -->` is titled "Origins". Content written with no metadata and no comment at
+ * its ends is returned as it is (the parser has already trimmed its ends).
+ *
+ * @param {Array} own - the tag's own content
+ * @param {Array} written - the metadata tags in it, set aside
+ * @returns {Array} new array; text nodes it trims are copied, never changed in place
+ */
+function ownContentBesides(own, written) {
+  const rest = [];
+  let setAside = false;
+  for (const child of own) {
+    if (written.includes(child)) { setAside = true; continue; }
+    if (setAside && rest.length > 0) {
+      const before = rest[rest.length - 1];
+      const spaced = (isText(before) && ASCII_SPACE_END.test(before.value)) ||
+        (isText(child) && ASCII_SPACE_START.test(child.value));
+      if (isText(before)) rest[rest.length - 1] = { ...before, value: before.value.replace(ASCII_SPACE_END, '') };
+      let next = isText(child) ? { ...child, value: child.value.replace(ASCII_SPACE_START, '') } : child;
+      if (spaced) {
+        const last = rest[rest.length - 1];
+        if (isText(last)) rest[rest.length - 1] = { ...last, value: `${last.value} ` };
+        else if (isText(next)) next = { ...next, value: ` ${next.value}` };
+        else rest.push({ type: 'text', value: ' ' });
+      }
+      rest.push(next);
+    } else {
+      rest.push(child);
+    }
+    setAside = false;
+  }
+  // The ends, passing over comments.
+  const firstIndex = rest.findIndex((n) => !isComment(n));
+  if (firstIndex >= 0 && isText(rest[firstIndex])) {
+    rest[firstIndex] = { ...rest[firstIndex], value: rest[firstIndex].value.replace(ASCII_SPACE_START, '') };
+  }
+  const lastIndex = rest.findLastIndex((n) => !isComment(n));
+  if (lastIndex >= 0 && isText(rest[lastIndex])) {
+    rest[lastIndex] = { ...rest[lastIndex], value: rest[lastIndex].value.replace(ASCII_SPACE_END, '') };
+  }
+  // Nothing but emptied text and comments is no own content.
+  const kept = rest.filter((n) => !(isText(n) && n.value === ''));
+  return kept.some((n) => !isComment(n)) ? kept : [];
 }
 
 function isBackMatter(node) {
@@ -166,69 +257,44 @@ function isTitleish(node) {
 }
 
 /**
- * Restructure a <book-part>'s content: ensure it has a <meta> child holding
- * the book-part's metadata (title, subtitle, author) and that title/subtitle
- * are promoted to book-part-scoped names. Per book-part.md L72-80, the
- * pipe-content shorthand form `<chapter | Origins>` puts the title in the
- * book-part's content as a bare leading text node — this function lifts
- * that to a `<book-part-title>` child of `<meta>`.
+ * Restructure a <book-part>'s content: give it a <meta> child holding the
+ * book-part's metadata (title, subtitle, author), with title/subtitle
+ * promoted to book-part-scoped names. Its title is the element takeOwnTitle
+ * made from its own content; when it had none, a title tag written for the
+ * part (`<title>` / `<book-part-title>`, in its <meta> or at the top of its
+ * body) is its title; with neither, an EMPTY <book-part-title> is made —
+ * the title rule (#506): every book part has a title element, which holds
+ * its number.
  *
  * Per book-part.md, book-parts do NOT have nested book-part-front/body/back
  * wrappers; <meta> and body sit directly inside <book-part>.
  *
- * Also recursively restructures any nested <book-part>s (the "<part>
- * containing <chapter>s" pattern).
+ * Also restructures any book-part nested in this one's content (a chapter
+ * inside a single-file <meta type=book-part> document): a nested part has
+ * absorbed no body, so its whole content is its own and takeOwnTitle makes
+ * its title first.
  */
 export function restructureBookPart(bookPartNode) {
-  let content = Array.isArray(bookPartNode.content) ? bookPartNode.content : [];
+  const content = Array.isArray(bookPartNode.content) ? bookPartNode.content : [];
 
-  // Pre-process: lift the leading bare-text title (the pipe-content of
-  // `<chapter | Origins>` shorthand) into a synthesized
-  // `<book-part-title>` tag at the same position. The downstream
-  // synthesis / meta-merge logic then handles it identically to any
-  // other title-shaped tag. Closes the book-part.md L72-80 contract
-  // that slice 4a left unimplemented (drift finding from slice 5c).
-  //
-  // KNOWN LIMITATION: only a bare text node at content[0] is lifted.
-  // Rich inline titles (`<chapter | *Origins*>`) parse to a leading
-  // emphasis node and aren't lifted here. The shorthand spec doesn't
-  // forbid them but the canonical authoring form is plain text;
-  // formatted titles are an authoring-spec follow-up if they surface.
-  if (content.length > 0 && content[0]?.type === 'text' &&
-      typeof content[0].value === 'string' && content[0].value.trim() !== '') {
-    const titleText = content[0].value.trim();
-    const titleTag = makeTag('book-part-title', [
-      { type: 'text', value: titleText },
-    ]);
-    bookPartNode.content = [titleTag, ...content.slice(1)];
-    content = bookPartNode.content;
-  }
-
-  // Find or extract the existing <meta>. The vocab's shorthand_expansion
-  // path (<chapter | Title>) doesn't directly create a meta — the title
-  // promotion happens here when we see a title-shaped first child or a
-  // <meta> already in content.
+  // Find the part's <meta>, if one was written for it.
   let metaNode = findTag(content, 'meta');
 
+  // Every book part always has a title element, so it always gets a <meta>
+  // to hold one — except a glossary (alwaysHasTitleElement), in every form,
+  // which has a title only when one is written for it, as JATS's <glossary>
+  // has `title?` and an article has a title only from its <meta>.
+  const titled = alwaysHasTitleElement(bookPartNode);
+
   if (!metaNode) {
-    // No existing meta. If there's a title-shaped or author tag at top
-    // level, synthesize a meta wrapping all of them. The pre-process
-    // above guarantees a leading bare-text title is already a
-    // `<book-part-title>` tag, so it triggers this branch in the
-    // shorthand-only case.
-    const titleishAtTop = content.find(isMetaBearing);
-    if (titleishAtTop) {
-      const metaContent = [];
-      const bodyContent = [];
-      for (const child of content) {
-        if (isMetaBearing(child)) {
-          metaContent.push(child);
-        } else {
-          bodyContent.push(child);
-        }
-      }
-      metaNode = makeTag('meta', metaContent);
-      bookPartNode.content = [metaNode, ...bodyContent];
+    // No <meta>: synthesize one holding the part's meta-bearing tags (its
+    // title, subtitle, authors) in source order, ahead of the body.
+    const metaBearing = content.filter(isMetaBearing);
+    if (metaBearing.length > 0 || titled) {
+      metaNode = makeTag('meta', metaBearing);
+      bookPartNode.content = [metaNode, ...content.filter((child) => !isMetaBearing(child))];
+    } else {
+      bookPartNode.content = content;
     }
   } else {
     // Existing meta. Move any title-shaped or author tags still at top
@@ -259,14 +325,23 @@ export function restructureBookPart(bookPartNode) {
     bookPartNode.content = stillContent;
   }
 
-  // Promote titles inside <meta> (if present) to book-part-scoped names.
   if (metaNode) {
+    // Promote titles inside <meta> to book-part-scoped names.
+    if (!Array.isArray(metaNode.content)) metaNode.content = [];
     promoteTitles(metaNode, 'book-part');
+
+    // The title rule: a part that always has a title element, with no title
+    // written for it, gets an empty one, which is where its number appears.
+    if (titled && !metaNode.content.some((c) => isEnscribeTag(c, 'book-part-title'))) {
+      metaNode.content.unshift(makeTag('book-part-title'));
+    }
   }
 
-  // Recurse into nested <book-part> children (parts containing chapters).
+  // Nested book parts: each one's content is all its own, so its title is
+  // made from it before it is restructured.
   for (const child of bookPartNode.content) {
     if (isBookPartTag(child)) {
+      takeOwnTitle(child);
       restructureBookPart(child);
     }
   }

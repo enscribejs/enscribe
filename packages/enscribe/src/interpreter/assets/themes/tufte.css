@@ -1,6 +1,6 @@
 /* Tufte theme (#398 slice 1) — the sidenote-forward, generous-margin, old-style-serif
  * look of Edward Tufte's books and the tufte-css project, built to the enscribe theming
- * contract (notes/specs/themes.md).
+ * contract (docs-source/theming/index.emd).
  *
  * It is a TOKEN RETUNE first: the :root block below retunes the published --enscribe-*
  * tokens and carries the whole look — serif body and headings, a warm cream page, a

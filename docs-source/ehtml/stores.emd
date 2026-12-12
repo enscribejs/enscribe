@@ -39,8 +39,8 @@ produces no rendered output.*
 
 | attribute | kind | values / default | notes |
 |---|---|---|---|
-| `format` | format-word | `csv` `tsv` `json` `other` | The format word — the canonical way to name the payload language (`&lt;dataset #id csv&gt;…&lt;/dataset&gt;`). |
-| `format` | kwarg | `csv` `tsv` `json` `other` | Attribute-form equivalent of the format-word positional (`&lt;dataset #id format=csv&gt;…&lt;/dataset&gt;`). |
+| `format` | format-word | `csv` `tsv` `json` `other` | The format word — the canonical way to name the payload language (`<dataset #id csv>…</dataset>`). |
+| `format` | kwarg | `csv` `tsv` `json` `other` | Attribute-form equivalent of the format-word positional (`<dataset #id format=csv>…</dataset>`). |
 
 Produced by: canonical `<dataset>`.
 
@@ -73,7 +73,7 @@ consuming element decides how to present the opaque bytes.*
 
 | attribute | kind | values / default | notes |
 |---|---|---|---|
-| `format` | format-word | `bibtex` `csl-json` `ris` `endnote-xml` `other` | The format word — the canonical way to name the payload language (`&lt;library bibtex \| …&gt;`). |
+| `format` | format-word | `bibtex` `csl-json` `ris` `endnote-xml` `other` | The format word — the canonical way to name the payload language (`<library bibtex \| …>`). |
 | `format` | kwarg | `bibtex` `csl-json` `ris` `endnote-xml` `other` (default `auto`) | Attribute-form equivalent of the format-word positional. |
 | `src` | kwarg |  | External source (#133): |
 

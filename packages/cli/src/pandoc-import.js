@@ -246,15 +246,28 @@ const CUSTOM_READER = /^(.+\.lua)((?:[+-][A-Za-z0-9_]+)*)$/;
 /**
  * The reader as the caller meant it, for Pandoc running in `folder` (the input's). A custom reader's
  * relative path that is found from the caller's folder is given to Pandoc relative to `folder`,
- * computed between real paths so that a symlinked folder still resolves: Pandoc names the reader in
- * its messages by the path it was given, and a home path the author did not type must not reach them,
- * or a page. One not found from the caller's folder is passed as given, so that Pandoc's own lookup
- * still applies (from its working folder, the input's, then in its data folder).
+ * computed between real folders so that a symlinked folder still resolves; the reader keeps the file
+ * name it was given, so a link named `x.lua` stays a reader by Pandoc's rule. One not found from the
+ * caller's folder is passed as given, so that Pandoc's own lookup still applies (from its working
+ * folder, the input's, then in its data folder).
  */
 function readerFromCaller(fromFormat, folder) {
   const m = CUSTOM_READER.exec(fromFormat);
   if (!m || isAbsolute(m[1]) || !existsSync(m[1])) return fromFormat;
-  return relative(realpathSync(folder), realpathSync(m[1])) + m[2];
+  return relative(realpathSync(folder), join(realpathSync(dirname(resolve(m[1]))), basename(m[1]))) + m[2];
+}
+
+/**
+ * Pandoc's words, with a custom reader named as the caller typed it (`typed`). Pandoc names the reader
+ * by the path it opened: the path the call gave it, which from the input's folder can climb through the
+ * home folder; Lua's shortened form of it (`...` and its last characters); or a path in Pandoc's data
+ * folder. Each is a path that ends in the reader's file name, and each is written as the caller typed
+ * it, so a home path the author did not type reaches no message, and so no page.
+ */
+function readerAsTyped(typed) {
+  const name = basename(typed).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const path = new RegExp(`(?<![^\\s"'(])(?:[^\\s"'()]*[\\\\/])?${name}(?![\\w.-])`, 'g');
+  return (text) => text.replace(path, () => typed);
 }
 
 /**
@@ -263,7 +276,7 @@ function readerFromCaller(fromFormat, folder) {
  * Pandoc runs in the input's folder, as LaTeX does, so `\input`, `\include` and a local `.sty`
  * resolve as the author's LaTeX resolves them; the file is named after `--`, so a name that starts
  * with `-` is never read as an option. A path the caller gives keeps the caller's meaning: the input's,
- * and a custom reader's (readerFromCaller). Each message Pandoc gives goes to `onMessage({ level, text,
+ * and a custom reader's (readerFromCaller), which Pandoc's words name as typed (readerAsTyped). Each message Pandoc gives goes to `onMessage({ level, text,
  * count })` (`pandocSaid` words it), however the run ends.
  *
  * Throws PandocMissingError when there is no Pandoc (known from this run's own failure to start), and
@@ -275,8 +288,10 @@ export function runPandoc(inputPath, fromFormat, { limits = PANDOC_LIMITS, onMes
   if (run.error?.code === 'ENOENT') throw new PandocMissingError();
   const end = endingOf(run);
   const { messages, error } = readStderr(run.stderr, end);
-  for (const message of messages) onMessage(message);
-  if (end) throw new PandocError(readFailure(inputPath, end, reasonOf(run, error), limits), end);
+  const reader = CUSTOM_READER.exec(fromFormat)?.[1];
+  const words = reader ? readerAsTyped(reader) : (text) => text;
+  for (const message of messages) onMessage({ ...message, text: words(message.text) });
+  if (end) throw new PandocError(readFailure(inputPath, end, reasonOf(run, words(error)), limits), end);
   return JSON.parse(run.stdout);
 }
 

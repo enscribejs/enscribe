@@ -175,7 +175,7 @@ carries) goes behind the same call, with the same shape.
 | Given | the input's path, Pandoc's reader (`-f`), the limits, and a sink for what Pandoc says |
 | Runs | `pandoc +RTS -M<memory> -RTS -f <reader> -t json -- <file name>`, in the input's folder, with stdin closed |
 | Returns | Pandoc's tree (its JSON AST) |
-| Hands out | each message Pandoc gives, as `{ level, text }`, however the run ends |
+| Hands out | each message Pandoc gives, as `{ level, text, count }` (the same message once, with its count), however the run ends; on a run that did not finish, the first 20 different messages, then how many more |
 
 | How it ends | What the caller gets |
 |---|---|
@@ -216,9 +216,12 @@ gives is read from the caller's folder; a path inside the document is read from 
 input's folder.** The caller gives two: the input's own path, and a custom reader's
 (by Pandoc's rule, a reader whose name, before any `+ext` / `-ext`, ends in `.lua`).
 A custom reader found from the caller's folder is given to Pandoc by its path relative
-to the input's folder, computed between real paths (so a symlinked folder still
-resolves): Pandoc names the reader in its messages by the path it was given, and a home
-path the author did not type does not reach them, or a page. One not found there is
+to the input's folder, computed between real folders (so a symlinked folder still
+resolves), with the file name it was given. Pandoc names the reader in its messages by
+the path it opened: that path, which can climb through the home folder; Lua's shortened
+form of it (`...` and its last characters); or a path in its data folder. Each ends in
+the reader's file name, and the call writes each as the caller typed it, so a home path
+the author did not type reaches no message, and no page. One not found there is
 passed as given, so Pandoc's own lookup still applies: from its working folder,
 which is the input's, then in its data folder. In that case alone a reader beside the
 input is found too.

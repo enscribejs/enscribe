@@ -19,6 +19,8 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync, existsSync, readdirSync, realpathSync } from 'node:fs';
 import { dirname, join, extname, basename, resolve, isAbsolute, relative } from 'node:path';
 import { makeTag, makeOpaqueTag } from '@enscribejs/enscribe/core/tag';
+import { VOCABULARY } from '@enscribejs/ehtml';
+import { INTERCHANGE } from '@enscribejs/ehtml/interchange';
 import { SECTION_TAGNAMES } from '@enscribejs/enscribe/interpreter/lib/section-kinds';
 import { escapeHtml } from '@enscribejs/enscribe/core/escape-html'; // #263: shared 3-entity element-text escaper
 
@@ -441,6 +443,206 @@ export function pandocView(node) {
   }
   return { name: node?.t, classes, attrs };
 }
+
+// ─── The rows, as the importer takes them ───────────────────────────────────
+//
+// notes/specs/interchange.md, "How rows combine on one node". A node meets every row of its kind whose
+// `from` its view matches and, for a row with a `variant`, whose case holds; it takes the deciding row
+// of highest rank it meets and every adding row it meets. Everything here is computed from the rows;
+// the only code that names a row is CASES, one case for each row with a variant.
+
+/** A Pandoc node's view matches a selector (`present`, `=` and `^=` tests; every class). */
+export function meetsSelector(sel, view) {
+  if (!view || sel.name !== view.name) return false;
+  if (!sel.classes.every((c) => view.classes.includes(c))) return false;
+  return sel.attrs.every(({ name, op, value }) => {
+    if (!view.attrs.has(name)) return false;
+    const v = view.attrs.get(name);
+    return op === 'present' || (op === '=' ? v === value : v.startsWith(value));
+  });
+}
+
+/** The tests of a selector that set a value: each class, and each `[attr=value]`. A presence test is not one. */
+export const valueTests = (sel) => [...sel.classes.map((c) => `.${c}`), ...sel.attrs.filter((a) => a.op === '=').map((a) => `[${a.name}=${a.value}]`)];
+
+/** A kind's main row: its `from` tests nothing, and it has no case. */
+export const isMainRow = (row) => row.selectors.from.classes.length === 0 && row.selectors.from.attrs.length === 0 && row.variant === undefined;
+
+/** One element, counting an alias as its target (they share one vocabulary entry). */
+const sameElement = (a, b) => a === b || (VOCABULARY[a] !== undefined && VOCABULARY[a] === VOCABULARY[b]);
+
+/**
+ * Whether a row decides the element of a node of its kind, or adds to it: it adds when its `to` names
+ * the element its kind's main row names, with every test of a value the main row's `to` has, and
+ * perhaps more. A presence test is not compared. The main row decides; so does a row to `text` or to
+ * nothing.
+ */
+export function rowDecides(row, main) {
+  if (row === main || row.id === main.id) return true;
+  if (!row.to || !main.to || row.to === 'text' || main.to === 'text') return true;
+  if (!sameElement(row.selectors.to.name, main.selectors.to.name)) return true;
+  const mine = new Set(valueTests(row.selectors.to));
+  return !valueTests(main.selectors.to).every((t) => mine.has(t));
+}
+
+/** A row's rank: a row with a case above every row without one; then the number of its `from`'s tests. */
+const rankOf = (row) => (row.variant !== undefined ? 1000 : 0) + row.selectors.from.classes.length + row.selectors.from.attrs.length;
+
+/** Two selectors no node can both match: each tests one attribute with `=`, for different values. */
+const excludeEachOther = (a, b) => a.attrs.some((x) => x.op === '=' && b.attrs.some((y) => y.op === '=' && y.name === x.name && y.value !== x.value));
+
+/** What a deciding row decides, as one string: an element with its value tests, `text`, or nothing. */
+function decision(row) {
+  if (row.disposition === 'none' || !row.to) return 'nothing';
+  if (row.to === 'text') return 'text';
+  const to = row.selectors.to;
+  const name = VOCABULARY[to.name] ? Object.keys(VOCABULARY).find((k) => VOCABULARY[k] === VOCABULARY[to.name]) : to.name;
+  return [name, ...valueTests(to).sort()].join('');
+}
+
+/**
+ * Whether an element takes an adding row's tests: it is the element the row names, or the vocabulary
+ * gives it every attribute the row tests (`sub-section` takes `numbered`; `p` takes none).
+ */
+function takesTests(element, row) {
+  const to = row.selectors.to;
+  if (sameElement(element, to.name)) return true;
+  const declared = VOCABULARY[element]?.enscribe_attributes ?? {};
+  const has = (name) => name === 'id' || ['kwargs', 'booleans'].some((k) => declared[k]?.[name] !== undefined)
+    || (declared.positional ?? []).some((p) => p.name === name);
+  return to.attrs.every((a) => has(a.name)) && (to.classes.length === 0 || declared.classes !== undefined);
+}
+
+/**
+ * The rows of the table of Pandoc's tree, indexed for the importer, with the checks the spec puts on
+ * loading them ("How rows combine on one node"; "The table of Pandoc's tree"): a tie between two rows
+ * of one kind is refused, naming both; every row with a case of a kind in `kinds` has one in `cases`,
+ * and every case names such a row.
+ *
+ * @param {object[]} rows - the table's import rows (INTERCHANGE.pandoc.import)
+ * @param {Record<string, Function>} cases - row id → (node, at) => boolean
+ * @param {Set<string>} kinds - the kinds whose cases are checked (every kind, once the importer is whole)
+ */
+export function loadPandocRows(rows, cases, kinds) {
+  const byKind = new Map();
+  for (const row of rows) {
+    const kind = row.selectors.from.name;
+    if (!byKind.has(kind)) byKind.set(kind, []);
+    byKind.get(kind).push(row);
+  }
+  const deciding = new Map();
+  for (const [kind, list] of byKind) {
+    const main = list.find(isMainRow);
+    if (!main) throw new Error(`the table of Pandoc's tree: the kind ${kind} has no main row (one with no test and no case)`);
+    for (const row of list) deciding.set(row.id, rowDecides(row, main));
+    for (let i = 0; i < list.length; i++) {
+      for (let j = i + 1; j < list.length; j++) {
+        const [a, b] = [list[i], list[j]];
+        if (excludeEachOther(a.selectors.from, b.selectors.from)) continue;
+        if (deciding.get(a.id) && deciding.get(b.id)) {
+          if (rankOf(a) === rankOf(b) && decision(a) !== decision(b)) {
+            throw new Error(`the table of Pandoc's tree: the rows ${a.id} and ${b.id} tie: one rank, and they decide ${decision(a)} and ${decision(b)}`);
+          }
+        } else if (!deciding.get(a.id) && !deciding.get(b.id)) {
+          for (const x of a.selectors.to.attrs) {
+            const y = b.selectors.to.attrs.find((t) => t.name === x.name && t.op === '=' && x.op === '=' && t.value !== x.value);
+            if (y) throw new Error(`the table of Pandoc's tree: the rows ${a.id} and ${b.id} tie: they set ${x.name} to ${x.value} and ${y.value}`);
+          }
+        }
+      }
+    }
+  }
+  const variants = rows.filter((r) => r.variant !== undefined && kinds.has(r.selectors.from.name));
+  for (const row of variants) {
+    if (typeof cases[row.id] !== 'function') throw new Error(`the table of Pandoc's tree: the row ${row.id} has a case ("${row.variant}") and the importer has none for it`);
+  }
+  for (const id of Object.keys(cases)) {
+    if (!variants.some((r) => r.id === id)) throw new Error(`the importer has a case named ${id}, and the table of Pandoc's tree has no row with a case of that id`);
+  }
+
+  return {
+    /** The rows of a kind, or undefined for a kind the table has no row for. */
+    rowsOf: (kind) => byKind.get(kind),
+    /**
+     * The rows a node takes: `{ deciding, adding }`, or null for a kind with no row of its own. `at` is
+     * where the node stands, for the cases.
+     */
+    take(node, at) {
+      const list = byKind.get(node.t);
+      if (!list) return null;
+      const view = pandocView(node);
+      const met = list.filter((r) => meetsSelector(r.selectors.from, view) && (r.variant === undefined || cases[r.id](node, at)));
+      let top = null;
+      for (const r of met) if (deciding.get(r.id) && (top === null || rankOf(r) > rankOf(top))) top = r;
+      return { deciding: top, adding: met.filter((r) => !deciding.get(r.id)) };
+    },
+    /** The tests an adding row gives the element a node becomes, if the element takes them. */
+    takesTests,
+  };
+}
+
+// ─── The cases: what a node holds or where it sits, by row id ───────────────
+//
+// One case for each row with a `variant`; each names its row. `at` is where the node stands:
+// `{ container, wrappers, paragraph }` — the nearest block quote, list item, definition, table cell or
+// note holding it (null in the flow of the document), how many inline wrappers hold it, and the inlines
+// of the paragraph it stands in.
+
+/** A LaTeX math environment the vocabulary's `display-math` names (a starred one too), and its body. */
+const MATH_ENVIRONMENTS = new Set((VOCABULARY['display-math'].enscribe_attributes.positional ?? [])
+  .find((p) => p.name === 'environment')?.values ?? []);
+const MATH_ENV = /^\s*\\begin\{([A-Za-z]+)(\*?)\}([\s\S]*)\\end\{\1\2\}\s*$/;
+export function mathEnvironment(format, value) {
+  if (format !== 'latex' && format !== 'tex') return null;
+  const m = MATH_ENV.exec(value);
+  return m && MATH_ENVIRONMENTS.has(m[1]) ? { word: m[1] + m[2], body: m[3] } : null;
+}
+/** Raw HTML holding only one comment. */
+const onlyComment = (format, value) => format === 'html' && /^\s*<!--(?:(?!-->)[\s\S])*-->\s*$/.test(value);
+const attrOf = (node) => (node.t === 'Header' ? node.c[1] : node.c[0]);
+const kvs = (node) => attrOf(node)[2] ?? [];
+const classesOf = (node) => attrOf(node)[1] ?? [];
+/** A list's items are loose: Pandoc gives a loose item's paragraphs as Para, a tight one's as Plain. */
+const looseItems = (items) => items.some((blocks) => blocks.some((b) => b.t === 'Para'));
+/** Whether an inline list holds an image, at any depth of inline wrappers. */
+const holdsImage = (inlines) => (inlines ?? []).some((n) => n.t === 'Image'
+  || (PANDOC_CONTENT[n.t]?.(n.c) ?? []).some(([family, list]) => family === INLINES && holdsImage(list)));
+/** Whether a paragraph's inlines are display equations only, with the space between them. */
+const onlyDisplayMath = (inlines) => (inlines ?? []).some((n) => n.t === 'Math')
+  && (inlines ?? []).every((n) => (n.t === 'Math' && n.c[0].t === 'DisplayMath') || n.t === 'Space' || n.t === 'SoftBreak' || n.t === 'LineBreak');
+
+const CASES = {
+  'code-block-attributes': (n) => classesOf(n).length > 1 || kvs(n).length > 0,
+  'raw-block-comment': (n) => onlyComment(n.c[0], n.c[1]),
+  'raw-block-math-latex': (n) => mathEnvironment(n.c[0], n.c[1]) !== null,
+  'raw-block-math-tex': (n) => mathEnvironment(n.c[0], n.c[1]) !== null,
+  'bullet-list-loose': (n) => looseItems(n.c),
+  'ordered-list-style': (n) => ['LowerAlpha', 'UpperAlpha', 'LowerRoman', 'UpperRoman'].includes(n.c[0][1].t),
+  'ordered-list-loose': (n) => looseItems(n.c[1]),
+  'definition-list-loose': (n) => n.c.some(([, defs]) => looseItems(defs)),
+  'header-nested': (n, at) => at.container !== null,
+  'header-attributes': (n) => classesOf(n).some((c) => c !== 'unnumbered' && c !== 'unlisted') || kvs(n).length > 0,
+  'code-language': (n) => Boolean(attrOf(n)[0]) || classesOf(n).length > 0,
+  'code-attributes': (n) => classesOf(n).length > 1 || kvs(n).length > 0,
+  'math-display-alone': (n, at) => at.wrappers === 0 && onlyDisplayMath(at.paragraph),
+  'math-display-wrapped': (n, at) => at.wrappers > 0,
+  'link-attributes': (n) => classesOf(n).some((c) => c !== 'uri') || kvs(n).length > 0,
+  'link-image': (n) => holdsImage(n.c[1]),
+  'raw-inline-comment': (n) => onlyComment(n.c[0], n.c[1]),
+  'raw-inline-math-tex': (n) => mathEnvironment(n.c[0], n.c[1]) !== null,
+  'raw-inline-math-latex': (n) => mathEnvironment(n.c[0], n.c[1]) !== null,
+};
+
+// LIFESPAN: until part 3b of pandoc-mapper, the kinds below are taken by the rows; tables, figures,
+// images, citations, the metadata and the Block / Inline defaults are still mapped by the code after
+// this section, and their cases are 3b's. 3b deletes this list: every kind is the rows'.
+const KINDS_BY_ROWS = new Set(['Para', 'Plain', 'LineBlock', 'CodeBlock', 'RawBlock', 'BlockQuote', 'BulletList',
+  'OrderedList', 'DefinitionList', 'Header', 'HorizontalRule', 'Div', 'Emph', 'Strong', 'Underline', 'Strikeout',
+  'Superscript', 'Subscript', 'SmallCaps', 'Quoted', 'Code', 'Math', 'Link', 'Note', 'Span', 'RawInline', 'LineBreak']);
+
+/** The table of Pandoc's tree, loaded: the importer refuses to load on a tie or on a case that names no row. */
+export const PANDOC_ROWS = loadPandocRows(INTERCHANGE.pandoc.import, CASES, KINDS_BY_ROWS);
+export { CASES as PANDOC_CASES };
 
 // ─── AST → Enscribe mdast ───────────────────────────────────────────────────
 

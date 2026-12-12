@@ -60,7 +60,7 @@ import { INTERCHANGE } from '@enscribejs/ehtml/interchange';
 import { liftToCanonicalMdast } from '@enscribejs/enscribe';
 import { VFile } from 'vfile';
 import { run, writeImported } from '../src/cli.js';
-import { convertPandoc, findBibtex, pandocView, pandocNodes, pandocVersion, PANDOC_KINDS } from '../src/pandoc-import.js';
+import { convertPandoc, findBibtex, pandocView, pandocNodes, pandocVersion, PANDOC_KINDS, loadPandocRows, PANDOC_CASES } from '../src/pandoc-import.js';
 import { readRowTrees, rowTreeJobs, readerOfFrame, framedPandocExample, makeTextTree, textSha256, storedTrees, TREE_SUFFIX } from './make-pandoc-trees.mjs';
 import { THREW, judgeRegistry } from './round-trip-law.js';
 import { validateFile } from './xmllint.js';
@@ -915,7 +915,42 @@ function checkPandocTrees(table) {
 
 // ─── the guard ────────────────────────────────────────────────────────────────
 
+/**
+ * The importer's checks on loading the table of Pandoc's tree (notes/specs/interchange.md, "How rows
+ * combine on one node" and "The table of Pandoc's tree"), each held by a table changed to something
+ * false: the importer must refuse it, naming the rows. The real table loads, or the importer could not
+ * be imported at all.
+ */
+function checkImporterLoad() {
+  const rows = INTERCHANGE.pandoc.import;
+  const kinds = new Set(rows.filter((r) => r.variant !== undefined && PANDOC_CASES[r.id]).map((r) => r.selectors.from.name));
+  const row = (id) => rows.find((r) => r.id === id);
+  const refuses = (label, table, cases, names) => {
+    let message = null;
+    try { loadPandocRows(table, cases, kinds); } catch (e) { message = e.message; }
+    assert.ok(message !== null, `interchange rows: the importer loads a table with ${label}`);
+    for (const n of names) assert.ok(message.includes(n), `interchange rows: the importer refuses ${label}, but does not name ${n}: ${message}`);
+  };
+  // Two deciding rows of one rank, deciding differently, whose selectors do not exclude each other.
+  const header2 = row('header-2');
+  refuses('a tie between two deciding rows', [...rows, { ...header2, id: 'header-2-false', to: 'sub-sub-section',
+    selectors: { ...header2.selectors, to: { name: 'sub-sub-section', classes: [], attrs: [] } } }], PANDOC_CASES, ['header-2', 'header-2-false']);
+  // Two adding rows setting one attribute to different values.
+  const unnumbered = row('header-unnumbered');
+  refuses('two adding rows that set one attribute differently', [...rows, { ...unnumbered, id: 'header-numbered-false', from: 'Header.numbered',
+    to: 'section[numbered=true]', selectors: { from: { name: 'Header', classes: ['numbered'], attrs: [] },
+      to: { name: 'section', classes: [], attrs: [{ name: 'numbered', op: '=', value: 'true' }] } } }], PANDOC_CASES, ['header-unnumbered', 'header-numbered-false']);
+  // A row with a case the importer has none for; a case that names no such row.
+  const { 'header-nested': _nested, ...withoutNested } = PANDOC_CASES;
+  refuses('a row with a case the importer does not have', rows, withoutNested, ['header-nested']);
+  refuses('a case that names no row', rows, { ...PANDOC_CASES, 'header-sideways': () => true }, ['header-sideways']);
+  // Selectors that exclude each other do not tie: the real table's header-2 and header-3 load.
+  loadPandocRows(rows, PANDOC_CASES, kinds);
+  console.log('PASS: the importer refuses a table of Pandoc\'s tree with a tie, a missing case or a stray case, naming the rows');
+}
+
 export function run_tests() {
+  checkImporterLoad();
   // A table must exist to be read: deleting the JATS table fails here.
   assert.ok(INTERCHANGE.jats?.export?.length > 0 && INTERCHANGE.jats?.import?.length > 0,
     'interchange rows: the JATS table, with an export list and an import list, is not in @enscribejs/ehtml/interchange');

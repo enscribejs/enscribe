@@ -48,7 +48,7 @@ import { run } from '../src/cli.js';
 import { THREW, judgeRegistry } from './round-trip-law.js';
 import { validateFile } from './xmllint.js';
 import { HANDLED_META, HANDLED_BACK, DROPPED_METADATA } from '../src/jats-import/index.js';
-import { CLASSES, KNOWN_FAILURES } from './interchange-rows.known-failures.js';
+import { CHECKS, CLASSES, KNOWN_FAILURES } from './interchange-rows.known-failures.js';
 
 // THE PAIRS THE WORD RULE CANNOT HOLD (notes/specs/interchange.md, "The guard"): each (row, check),
 // with the reason, held by counting alone. The list only shrinks: a listed pair the rule holds
@@ -83,6 +83,9 @@ const WORD_RULE_LIST = {
   'jats export ref-note': { to: 'W1', back: 'W1' },
   'jats export ref-unresolved': { to: 'W1' },
   'jats export fig-no-caption': { to: 'W1', back: 'W1' },
+  'jats export hr': { to: 'W1', back: 'W1' },
+  'jats export hr-type': { to: 'W1', back: 'W1' },
+  'jats export hr-md': { to: 'W1', back: 'W1' },
   'jats import xref-bibr': { to: 'W1' },
   'jats import xref-fn': { to: 'W1' },
   'jats export meta': { to: 'W2' },
@@ -117,6 +120,9 @@ const WORD_RULE_LIST = {
 };
 const WORD_RULE_SEEN = new Set();
 const WORD_RULE_HELD = new Set();
+const WORD_LIST_PROBLEMS = [];
+const WORD_RULE_FAILING = new Set(); // failing the rule: so every one is a registered failure, or the run fails
+const CHOICES_HELD = new Set(); // "format choice" pairs that reached the choice check on some row
 let countingPairs = true; // false while the false rows run: they are not rows of the table
 
 // THE IMPORTER'S OWN LISTS, HELD TO THE IMPORT ROWS (notes/specs/interchange.md, "The guard"): each
@@ -174,8 +180,7 @@ const CONVERTERS = {
   },
 };
 
-// The checks, in the order they run; every row reports each.
-const CHECKS = ['from', 'converter', 'valid', 'to', 'choice', 'round trip', 'back'];
+// The checks, in the order they run (CHECKS, from the registry's module); every row reports each.
 
 // How the canonical tree writes four constructs as Markdown nodes, by design: a paragraph is a
 // <p> (elements/p.md), a list and its items are <list> and <li> (notes/specs/lists.md: <list>
@@ -457,8 +462,14 @@ function applyWordRule(key, check, instances, evaluate, broken) {
   }
   const listed = WORD_RULE_LIST[key]?.[check];
   if (countingPairs && why === null && !listed) WORD_RULE_HELD.add(`${key} ${check}`);
+  if (countingPairs && why !== null && !listed) WORD_RULE_FAILING.add(`${key} ${check}`);
+  // The list's own truth is checked apart from the row: the registry, which excuses a failing
+  // (row, check), must not excuse a wrong entry on the list.
   if (listed) {
-    if (why === null) broken[check].push(`the pair is on the list of those the word rule cannot hold (${listed}), and the rule holds it: delete it from the list`);
+    if (!countingPairs) return;
+    if (why === null) WORD_LIST_PROBLEMS.push(`${key} [${check}] is on the word rule's list (${listed}), and the rule holds it: delete it from the list`);
+    // W1 is a fact the guard can see: a construct listed as having no words of its own must have none.
+    else if (listed === 'W1' && usable.length > 0) WORD_LIST_PROBLEMS.push(`${key} [${check}] is on the word rule's list as having no words of its own (W1), and the construct has words of its own`);
   } else if (why !== null) {
     broken[check].push(`the word rule: ${why}`);
   }
@@ -480,6 +491,7 @@ const enough = (n, base, inFrame) => (inFrame ? n > 0 : n > base);
 /** The choice check: `count(selector, output)` and `count(selector, bare frame's output)`. */
 function checkChoice(table, row, count, countBare, inFrame, broken) {
   if (!row.choice) return;
+  if (countingPairs) CHOICES_HELD.add(`${table.format} ${row.choice}`);
   const c = table.choices?.[row.choice];
   if (!c) { broken.choice.push(`the choice ${row.choice} is not in the table`); return; }
   for (const [key, o] of Object.entries(c.options)) {
@@ -735,8 +747,12 @@ export function run_tests() {
     rmSync(work, { recursive: true, force: true });
   }
 
+  // A false row is run without the registry, to show that its check catches it. Where that (row, check)
+  // is itself a registered failure, the same falsehood written into the table would not be seen: the
+  // pair is expected to fail (notes/specs/interchange.md, "What running does not check").
   for (const { f, caught } of falseRows) {
-    console.log(`  ${caught.length ? 'caught' : 'MISSED'} ${f.label}: ${f.format} ${f.direction} ${f.id}, ${f.what}${caught.length ? ` (${caught[0]})` : `: no failure in the ${f.check} check`}`);
+    const hidden = KNOWN_FAILURES[`${f.format} ${f.direction} ${f.id}`]?.[f.check] ? `; but ${f.id} [${f.check}] is a registered failure, so written into the table it would not be seen` : '';
+    console.log(`  ${caught.length ? 'caught' : 'MISSED'} ${f.label}: ${f.format} ${f.direction} ${f.id}, ${f.what}${caught.length ? ` (${caught[0].slice(0, 110)})` : `: no failure in the ${f.check} check`}${hidden}`);
   }
   judgeRegistry(records, {
     classes: CLASSES,
@@ -751,8 +767,11 @@ export function run_tests() {
     },
   });
   assert.ok(listProblems.length === 0, `interchange rows: the importer's lists and the import rows disagree: ${listProblems.join('; ')}`);
+  const unheld = Object.entries(INTERCHANGE).flatMap(([format, t]) => Object.keys(t.choices ?? {}).filter((k) => !CHOICES_HELD.has(`${format} ${k}`)).map((k) => `${format} ${k}`));
+  assert.ok(unheld.length === 0, `interchange rows: a declared choice reaches the choice check on no row, so nothing holds its default: ${unheld.join(', ')}`);
   const listedPairs = Object.values(WORD_RULE_LIST).reduce((n, checks) => n + Object.keys(checks).length, 0);
-  console.log(`word rule: ${WORD_RULE_SEEN.size} (row, to or back) pairs; ${WORD_RULE_HELD.size} held by the rule, ${listedPairs} on its list (held by counting)`);
+  console.log(`word rule: ${WORD_RULE_SEEN.size} (row, to or back) pairs; ${WORD_RULE_HELD.size} held by the rule, ${listedPairs} on its list (held by counting), ${WORD_RULE_FAILING.size} failing it (each a registered failure)`);
+  assert.ok(WORD_LIST_PROBLEMS.length === 0, `interchange rows: the word rule's list is wrong: ${WORD_LIST_PROBLEMS.join('; ')}`);
   const stale = Object.entries(WORD_RULE_LIST).flatMap(([key, checks]) => Object.keys(checks).map((c) => `${key} ${c}`)).filter((k) => !WORD_RULE_SEEN.has(k));
   assert.ok(stale.length === 0, `interchange rows: a pair on the word rule's list is no longer one the guard holds to the rule; delete it from the list: ${stale.join('; ')}`);
   const missed = falseRows.filter((x) => x.caught.length === 0).map((x) => `${x.f.label} (${x.f.format} ${x.f.direction} ${x.f.id}: ${x.f.what})`);

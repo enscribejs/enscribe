@@ -77,7 +77,7 @@ Produced by: canonical `<bib-entry>`.
 
 <sub-section | Specification>
 
-`category` `citations-and-references` · eHTML `<bibliography>` · JATS `ref-list` (maps) · `content` `empty` → `<children>`
+`category` `citations-and-references` · eHTML `<bibliography>` · JATS `ref-list` (maps with a choice) · `content` `empty` → `<children>`
 
 | attribute | kind | values / default | notes |
 |---|---|---|---|

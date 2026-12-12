@@ -367,10 +367,11 @@ in its frame, through `export-jats` or `import-jats`. A table whose format has n
 converter in the guard fails the guard, because its rows would be rows nothing runs.
 It fails, naming the row, when:
 
-- the example does not hold the construct `from` names: for an export row, in the
-  canonical tree the example reads as, or, for an element the pipeline makes
-  (`article-title`, `note-list`), in the eHTML the example renders to; for an import
-  row, in the example itself;
+- the example, in its frame, does not hold the construct `from` names: for an export
+  row, in the canonical tree it reads as, or, for an element the pipeline makes
+  (`article-title`, `note-list`), in the eHTML it renders to; for an import row, in
+  its XML. The frame counts, because some rows are about a construct of the frame
+  itself (the title of an article);
 - the converter throws, or refuses a row that is not `none`;
 - `to` is not in the output more often than in the output of the bare frame (or at
   all, where the bare frame holds the construct itself, or the frame is only the
@@ -384,7 +385,8 @@ It fails, naming the row, when:
 - the word rule does not hold for `to` or `back` (below);
 - on a row that names a choice: the default's `writes` is not in the output (more
   often than in the bare frame's, or at all where the bare frame holds the
-  construct), or another option's is;
+  construct), or another option's is; and a declared choice that no row brings to
+  this check fails, because nothing would hold its default;
 - on an export row: the output is not valid against the format's schema (below).
 
 **The word rule.** A construct's words are the runs of letters and digits in its
@@ -397,8 +399,9 @@ names; and, of the construct's own words inside that element, the lowest element
 holding all of them is that element or one directly inside it. The second half is
 what keeps `to` from naming an element round the target: `<article-meta>` holds
 exactly the words of `<article-title>`, two levels down. The rule holds the same way
-for `back`, on the canonical tree of what comes back; where `back` names an element
-only the pipeline makes, its render is read, for the first half only. When the
+for `back`, on the canonical tree of what comes back, and for an import row's `to`, on
+the canonical tree of the import; where either names an element only the pipeline
+makes, its render is read, for the first half only. When the
 example holds the construct more than once, the rule holds if it holds for one of
 them. It is not made for `to: text` or `back: text`, which have their own test, nor
 for a `none` row or round trip.
@@ -410,7 +413,10 @@ its target (a figure's caption, a book part's title); the target's words are
 generated (the text of a cross-reference); or the Enscribe tree keeps a section flat,
 so the section's body is not inside it. A listed pair is held by counting alone. The
 list only shrinks: a listed pair that the rule holds fails ("delete it"), and so
-does a listed pair whose row is gone.
+does a listed pair whose row is gone. The first reason is a fact the guard sees, so it
+is checked: a pair listed as having no words of its own, whose construct has some,
+fails. The list is checked apart from the registry, which excuses a failing row, not
+a wrong entry on the list.
 
 **Valid output.** Every export output is validated against the format's schema: for
 JATS, the JATS 1.3 and BITS 2.0 DTDs in `packages/cli/dtd`, with `xmllint`, as the
@@ -443,7 +449,22 @@ No converter prints from the table yet, so the guard does not compare them with 
 it prints. It does when the JATS exporter prints from the table (#496) and the JATS
 importer does (#513). Whether a construct maps or degrades on export, where its round
 trip degrades, is a judgement about what the other format can carry; the guard checks
-only the bounds of check 9.
+only the bounds of check 9. So is whether a row records what the formats allow, and
+`limit`: nothing mechanical holds a judgement.
+
+Nor does running check:
+
+- a falsehood in a (row, check) pair that is a registered failure. The registry names
+  the pair and not the way it fails, so the pair is expected to fail and a different
+  failure there looks the same. The more rows Enscribe does not do yet, the wider this
+  is;
+- that the default's `writes` is an element no other option writes: the other
+  options are not run, because nothing can select them yet;
+- the reasons on the word rule's list other than the first, the reasons on the list
+  of the importer's names other than "held in another row's example", and a registry
+  entry's class (so the issue the page names beside a mark);
+- a `from` that names an element of the frame: the frame counts, as above;
+- the second half of the word rule where the target exists only in a render.
 
 ## Per-format fidelity contracts
 

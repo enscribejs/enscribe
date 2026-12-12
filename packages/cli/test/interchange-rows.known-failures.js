@@ -5,6 +5,12 @@
 // The tables never say whether a row is built; this file does (notes/specs/interchange.md, "The
 // guard").
 //
+// CHECKS: the guard's checks of a row, in the order it runs them. ROUND_TRIP_CHECKS are those about
+// what comes back; the others are about what the converter writes. Defined here, beside the entries
+// keyed by them, so that the guard and the generated page "What translates" read one list.
+export const CHECKS = ['from', 'converter', 'valid', 'to', 'choice', 'round trip', 'back'];
+export const ROUND_TRIP_CHECKS = ['round trip', 'back'];
+
 // CLASSES: the root of each kind of failure, where it is, and the issue that removes it.
 export const CLASSES = {
   B1: {
@@ -18,19 +24,19 @@ export const CLASSES = {
     owner: 'jats-export-gaps (#496, items 1 to 3 of the comment of 2026-12-09)',
   },
   X2: {
-    root: 'packages/cli/src/jats-export — writes a construct as something else, or leaves out a part JATS has a form for: a code block as a paragraph, an abbreviation or a term as its words, a box\'s or a table\'s caption, a header row in <tbody>, alt text, a second definition, a reference\'s `ref-type`, a corresponding author, a submission date, the formatted citation, an abstract outside <meta>, a quotation alias, a <minipage> or <frame> as other than <boxed-text>',
+    root: 'packages/cli/src/jats-export — writes a construct as something else, or leaves out a part JATS has a form for: a code block as a paragraph, an abbreviation or a term as its words, a box\'s or a table\'s caption, a header row in <tbody>, alt text, a second definition, a reference\'s `ref-type`, a corresponding author, a submission date, the formatted citation, an abstract outside <meta>, a quotation alias, a <minipage> or <frame> as other than <boxed-text>, a thematic break (JATS 1.3 has <hr>)',
     owner: 'jats-export-gaps (#496: items 4 to 7, AUD-E17, AUD-C12, GAP-J3)',
   },
   X3: {
     root: 'packages/cli/src/jats-import — `import-jats` refuses a book (BITS), so no book construct comes back',
-    owner: 'jats-export-gaps (#496, GAP-J9)',
+    owner: 'import-jats: read a BITS book (#580)',
   },
   G1: {
     root: 'packages/enscribe/src/interpreter (the gate) — a Markdown fence is not made a <code-block>, nor a `>` quotation a <blockquote>, so the exporter never sees them',
     owner: 'gate-native-blocks (#480)',
   },
   M1: {
-    root: 'packages/cli/src/jats-import — drops, or reads as something else, a JATS shape the vocabulary has a form for: <code>, <abbrev>, <named-content>, `corresp`, a <p> id, <alt-text>, keywords, <glossary>, <app>, a box\'s title, a group\'s type, an unnumbered item (it is numbered), an <xref> with no `ref-type` or one to a note, a second abstract, publishing metadata the vocabulary holds (<history>, <article-version>, <article-categories>, <article-id>, <permissions>, a linked <aff>); and the key of a citation comes back prefixed',
+    root: 'packages/cli/src/jats-import — drops, or reads as something else, a JATS shape the vocabulary has a form for: <code>, <abbrev>, <named-content>, `corresp`, a <p> id, <alt-text>, keywords, <glossary>, <app>, a box\'s title, a group\'s type, an unnumbered item (it is numbered), an <xref> with no `ref-type` or one to a note, a second abstract, a `sec-type`, a list\'s `list-type`, a <verse-group>, a term in <named-content>, publishing metadata the vocabulary holds (<history>, <article-version>, <article-categories>, <article-id>, <permissions>, a linked <aff>); and the key of a citation comes back prefixed',
     owner: 'jats-import-gaps (#513)',
   },
   M2: {
@@ -134,4 +140,11 @@ export const KNOWN_FAILURES = {
   'jats import permissions': { to: ['M1'] },
   'jats import xref': { to: ['M1'] },
   'jats import xref-app': { to: ['M1'] },
+  'jats export hr': { to: ['X2'], 'round trip': ['X2', 'M1'], back: ['X2', 'M1'] },
+  'jats export hr-type': { to: ['X2'], back: ['X2', 'M1'] },
+  'jats export hr-md': { to: ['G1', 'X2'], 'round trip': ['G1', 'X2', 'M1'], back: ['G1', 'X2', 'M1'] },
+  'jats import sec-type': { to: ['M1'] },
+  'jats import list-alpha': { to: ['M1'] },
+  'jats import verse-group': { to: ['M1'] },
+  'jats import named-content-term': { to: ['M1'] },
 };

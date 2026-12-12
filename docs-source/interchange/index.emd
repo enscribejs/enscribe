@@ -50,7 +50,7 @@ A construct is named the way the tables name it: an element, then a test of its 
 | `strong` |  | `bold` | maps |  | `b` (degrades) |
 | `sub` |  | `sub` | maps |  | `sub` (maps) |
 | `sup` |  | `sup` | maps |  | `sup` (maps) |
-| `term` |  | `named-content` | maps; **not working yet (#496)** |  | `term` (maps); **not working yet (#496, #513)** |
+| `term` |  | `named-content[content-type=term]` | maps; **not working yet (#496)** |  | `term` (maps); **not working yet (#496, #513)** |
 | `u` |  | `underline` | maps |  | `u` (maps) |
 | `u[type=misspelling]` |  | `underline` | degrades | The `type` of `<u>` is not written. | `u` (degrades) |
 | `var` |  | its words only | degrades | `<var>` is not written; its words are kept. | its words only (degrades) |
@@ -101,8 +101,8 @@ A construct is named the way the tables name it: an element, then a test of its 
 | `cite[style=narrative]` |  | `xref[ref-type=bibr]` | maps |  | `cite` (maps); **not working yet (#496, #513)** |
 | `cite[style=suppress-author]` |  | `xref[ref-type=bibr]` | maps |  | `cite` (maps); **not working yet (#496, #513)** |
 | `cite` | a key that is not in the library | `italic[specific-use=cite-error]` | degrades | A citation that does not resolve is written as its error marker, in italics. | its words only (degrades) |
-| `bibliography` |  | `ref-list` | maps |  | `bibliography` (degrades) |
-| `bibliography` | no marker: generated at the end | `ref-list` | maps |  | `bibliography` (degrades) |
+| `bibliography` |  | `ref-list` | maps with a choice |  | `bibliography` (degrades) |
+| `bibliography` | no marker: generated at the end | `ref-list` | maps with a choice |  | `bibliography` (degrades) |
 | `bib-entry` |  | `ref` | maps with a choice; **not working yet (#544)** |  | `library` (degrades) |
 | `ref` |  | `xref[ref-type=fig]` | maps |  | `ref` (maps) |
 | `ref` | to a section | `xref[ref-type=sec]` | maps |  | `ref` (maps) |
@@ -228,10 +228,10 @@ A construct is named the way the tables name it: an element, then a test of its 
 | `abstract[type=structured]` |  | `abstract` | degrades; **not working yet (#496)** | A structured `<abstract>` outside `<meta>` is written in `<article-meta>`: JATS has no abstract in the body. (a limit of JATS) | `abstract` (degrades); **not working yet (#496)** |
 | `meta` |  | `article-meta` | maps |  | `meta` (maps) |
 | `config` |  | — | does not translate | `<config>` is not written. Its settings act on the output (a numbered section gets a `<label>`), and are not kept. | nothing (does not translate) |
-| `book-title` |  | `book-title` | maps |  | `book-title` (maps); **not working yet (#496)** |
-| `book-subtitle` |  | `subtitle` | maps |  | `book-subtitle` (maps); **not working yet (#496)** |
-| `book-part-title` |  | `title` | maps |  | `book-part-title` (maps); **not working yet (#496)** |
-| `book-part-subtitle` |  | `subtitle` | maps |  | `book-part-subtitle` (maps); **not working yet (#496)** |
+| `book-title` |  | `book-title` | maps |  | `book-title` (maps); **not working yet (#580)** |
+| `book-subtitle` |  | `subtitle` | maps |  | `book-subtitle` (maps); **not working yet (#580)** |
+| `book-part-title` |  | `title` | maps |  | `book-part-title` (maps); **not working yet (#580)** |
+| `book-part-subtitle` |  | `subtitle` | maps |  | `book-part-subtitle` (maps); **not working yet (#580)** |
 | `section-title` |  | `title` | maps |  | `section-title` (maps) |
 | `section-title` | holding inline formatting and math | `title` | maps |  | `section-title` (maps) |
 | `section-subtitle` |  | `p` | degrades | A section's subtitle is written as a paragraph at the top of the section. | `p` (degrades) |
@@ -250,16 +250,16 @@ A construct is named the way the tables name it: an element, then a test of its 
 | `article-front` |  | `front` | maps |  | `article-front` (maps) |
 | `article-body` |  | `body` | maps |  | `article-body` (maps) |
 | `article-back` |  | `back` | maps |  | `article-back` (maps) |
-| `book` |  | `book` | maps |  | `book` (maps); **not working yet (#496)** |
-| `book-front` |  | `front-matter` | maps |  | `book-front` (maps); **not working yet (#496)** |
-| `book-body` |  | `book-body` | maps |  | `book-body` (maps); **not working yet (#496)** |
-| `book-back` |  | `book-back` | maps |  | `book-back` (maps); **not working yet (#496)** |
-| `book-part` |  | `book-part[book-part-type=chapter]` | maps |  | `book-part` (maps); **not working yet (#496)** |
-| `book-part` | a part holding chapters | `book-part[book-part-type=part]` | maps |  | `book-part` (maps); **not working yet (#496)** |
-| `book-part` | an appendix of a book | `book-part[book-part-type=appendix]` | maps |  | `book-part` (maps); **not working yet (#496)** |
-| `book-part` | a preface | `preface` | maps |  | `book-part` (maps); **not working yet (#496)** |
-| `book-part` | a foreword | `foreword` | maps |  | `book-part` (maps); **not working yet (#496)** |
-| `book-part` | a dedication | `dedication` | maps |  | `book-part` (maps); **not working yet (#496)** |
+| `book` |  | `book` | maps |  | `book` (maps); **not working yet (#580)** |
+| `book-front` |  | `front-matter` | maps |  | `book-front` (maps); **not working yet (#580)** |
+| `book-body` |  | `book-body` | maps |  | `book-body` (maps); **not working yet (#580)** |
+| `book-back` |  | `book-back` | maps |  | `book-back` (maps); **not working yet (#580)** |
+| `book-part` |  | `book-part[book-part-type=chapter]` | maps |  | `book-part` (maps); **not working yet (#580)** |
+| `book-part` | a part holding chapters | `book-part[book-part-type=part]` | maps |  | `book-part` (maps); **not working yet (#580)** |
+| `book-part` | an appendix of a book | `book-part[book-part-type=appendix]` | maps |  | `book-part` (maps); **not working yet (#580)** |
+| `book-part` | a preface | `preface` | maps |  | `book-part` (maps); **not working yet (#580)** |
+| `book-part` | a foreword | `foreword` | maps |  | `book-part` (maps); **not working yet (#580)** |
+| `book-part` | a dedication | `dedication` | maps |  | `book-part` (maps); **not working yet (#580)** |
 | `book-part` | an appendix of an article, with a reference to it | `app` | maps |  | `book-part` (maps); **not working yet (#496, #513)** |
 | `nav` |  | — | does not translate | A website has no JATS form: its export is refused. (a limit of JATS) | nothing (does not translate) |
 | `nav-group` |  | — | does not translate | A website has no JATS form: its export is refused. (a limit of JATS) | nothing (does not translate) |
@@ -270,9 +270,9 @@ A construct is named the way the tables name it: an element, then a test of its 
 | `section` | written as a Markdown `#` heading | `sec` | maps |  | `section` (maps) |
 | `sub-section` |  | `sec` | maps |  | `sub-section` (maps) |
 | `sub-sub-section` |  | `sec` | maps |  | `sub-sub-section` (maps) |
-| `hr` |  | — | does not translate | A thematic break is not written. | nothing (does not translate) |
-| `hr[type=scene-break]` |  | — | does not translate | A thematic break is not written. | nothing (does not translate) |
-| `hr` | written as Markdown `---` | — | does not translate | A thematic break is not written. | nothing (does not translate) |
+| `hr` |  | `hr` | maps; **not working yet (#496)** |  | `hr` (maps); **not working yet (#496, #513)** |
+| `hr[type=scene-break]` |  | `hr` | degrades; **not working yet (#496)** | The `type` of a thematic break is not written: JATS's `<hr>` has none. (a limit of JATS) | `hr` (degrades); **not working yet (#496, #513)** |
+| `hr` | written as Markdown `---` | `hr` | maps; **not working yet (#480, #496)** |  | `hr` (maps); **not working yet (#480, #496, #513)** |
 
 <sub-sub-section | Constructs with no vocabulary file>
 
@@ -348,13 +348,13 @@ A construct is named the way the tables name it: an element, then a test of its 
 | `p` |  | `p` | maps |  |  |
 | `p[id]` |  | `p[id]` | maps; **not working yet (#513)** |  |  |
 | `sec` |  | `section` | maps |  |  |
-| `sec[sec-type]` |  | `section` | degrades | The `sec-type` and the printed label of a section are not imported. |  |
+| `sec[sec-type]` |  | `section[sec-type=methods]` | maps; **not working yet (#513)** |  |  |
 | `sec` | nested four deep | `sub-sub-section` | degrades | A fourth level of section is imported as a sibling of the third. |  |
 | `sec` | with no `<title>` | `section` | degrades | A section with no title is imported as a section with an empty title. |  |
 | `list` |  | `list` | maps |  |  |
 | `list[list-type=bullet]` |  | `list` | maps |  |  |
 | `list[list-type=order]` |  | `list[ordered=true]` | maps |  |  |
-| `list[list-type=alpha-lower]` |  | `list` | degrades | A lettered list is imported as a bullet list. |  |
+| `list[list-type=alpha-lower]` |  | `list[marker=lower-alpha]` | maps; **not working yet (#513)** |  |  |
 | `list[list-type=simple]` |  | `list` | degrades | A list's title and its item labels are not imported; it is imported as a bullet list. |  |
 | `disp-quote` |  | `blockquote` | maps |  |  |
 | `disp-quote` | with an `<attrib>` | `blockquote` | degrades | The attribution of a quotation is not imported; a marker stands in its place. |  |
@@ -380,7 +380,8 @@ A construct is named the way the tables name it: an element, then a test of its 
 | `boxed-text[content-type=marginnote]` |  | `note[position=margin]` | maps |  |  |
 | `preformat` |  | `code-block` | maps |  |  |
 | `code` |  | `code-block` | maps; **not working yet (#513)** |  |  |
-| `verse-group` |  | — | does not translate | A block the importer does not know is not imported; a marker stands in its place. | where it stood |
+| `chem-struct-wrap` |  | — | does not translate | A chemical structure is not imported: Enscribe has no element for it. A marker stands in its place. (a limit of Enscribe) | where it stood |
+| `verse-group` |  | `blockquote[type=verse]` | maps; **not working yet (#513)** |  |  |
 | `supplementary-material` | in the body | — | does not translate | Supplementary material in the body is not imported. | where it stood |
 | `bold` |  | `b` | maps |  |  |
 | `italic` |  | `i` | maps |  |  |
@@ -390,7 +391,8 @@ A construct is named the way the tables name it: an element, then a test of its 
 | `sub` |  | `sub` | maps |  |  |
 | `monospace` |  | `inline-code` | maps |  |  |
 | `sc` |  | its words only | degrades | Small capitals are not imported; the words are kept. |  |
-| `named-content` |  | its words only | degrades | `<named-content>` and its `content-type` are not imported; the words are kept. |  |
+| `named-content` |  | its words only | degrades | `<named-content>` and its `content-type` are not imported: Enscribe has no element for an arbitrary named phrase. The words are kept. (a limit of Enscribe) |  |
+| `named-content[content-type=term]` |  | `term` | maps; **not working yet (#513)** |  |  |
 | `abbrev` |  | `abbr[title]` | maps; **not working yet (#513)** |  |  |
 | `ext-link` |  | `a` | maps |  |  |
 | `uri` |  | `a` | maps |  |  |
@@ -432,7 +434,7 @@ A construct is named the way the tables name it: an element, then a test of its 
 | `xref[ref-type=bibr]` |  | `cite` | maps |  |  |
 | `xref[ref-type=fn]` |  | `note` | maps |  |  |
 | `fn` |  | `note` | maps |  |  |
-| `book` |  | `book` | maps; **not working yet (#496)** |  |  |
+| `book` |  | `book` | maps; **not working yet (#580)** |  |  |
 
 <sub-section | Choices>
 
@@ -444,7 +446,7 @@ Where several targets are reasonable, the table names a choice. Each is shown he
 | `affiliation` | `<aff>` inside the author's `<contrib>` | `affiliation` |
 | `math` | TeX, in `<tex-math>` | `inline-math`, `display-math`, `math`, `align`, `cases`, `eqnarray`, `matrix` |
 | `margin-notes` | an inline `<boxed-text content-type="marginnote">` where the note stands | `note[position=margin]` |
-| `citation-form` | a structured `<element-citation>` | `bib-entry` |
+| `citation-form` | a structured `<element-citation>` | `bibliography`, `bib-entry` |
 | `diagram` | the diagram's source, in `<preformat>`, in a `<fig>` marked with its engine | `diagram`, `diagram[engine=abc]` |
 
 <sub-sub-section | Other targets, which cannot be selected yet>

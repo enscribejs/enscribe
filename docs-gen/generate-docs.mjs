@@ -31,7 +31,7 @@ import { INTERCHANGE } from '@enscribejs/ehtml/interchange';
 // The guard's registry of known failures (#491, "what a row records"): a row states what the formats
 // allow, and the registry says where Enscribe does not do it yet. The page marks those rows, so a
 // reader can tell the two apart; docs:check fails when the registry changes and the page does not.
-import { CLASSES as KNOWN_CLASSES, KNOWN_FAILURES } from '../packages/cli/test/interchange-rows.known-failures.js';
+import { CHECKS, ROUND_TRIP_CHECKS, CLASSES as KNOWN_CLASSES, KNOWN_FAILURES } from '../packages/cli/test/interchange-rows.known-failures.js';
 // The <config> options reference is generated FROM the config-doc source (like the element pages
 // generate from the vocabulary) — so it can't drift. config-options-doc.js is held in lockstep with
 // CONFIG_KWARGS by config-options-doc.test.js; this consumes it and check-docs-fresh guards the page.
@@ -287,9 +287,10 @@ const DISPOSITION_WORDS = { maps: 'maps', choice: 'maps with a choice', degrades
 const LIMIT_WORDS = { format: (t) => `a limit of ${t.format.toUpperCase()}`, reader: () => 'a limit of the outside reader', language: () => 'a limit of Enscribe' };
 const isMainRow = (r) => !r.variant && r.selectors.from.classes.length === 0 && r.selectors.from.attrs.length === 0;
 
-// The checks of one direction of a row (the guard's names): what the converter writes, and what comes back.
-const OUT_CHECKS = ['from', 'converter', 'valid', 'to', 'choice'];
-const BACK_CHECKS = ['round trip', 'back'];
+// The guard's checks of a row, split as the registry's module splits them: what the converter writes,
+// and what comes back.
+const OUT_CHECKS = CHECKS.filter((c) => !ROUND_TRIP_CHECKS.includes(c));
+const BACK_CHECKS = ROUND_TRIP_CHECKS;
 /** The issues that own a row's registered failures in these checks, or null when there are none. */
 function notYet(format, list, row, checks) {
   const entry = KNOWN_FAILURES[`${format} ${list} ${row.id}`];

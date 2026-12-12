@@ -239,10 +239,10 @@ check('the compiled module is frozen, rows included',
 // an element listed here that now agrees fails, so the entry is deleted.
 const COUNTERPART_DIFFERS = new Set([
   // The field names a JATS element the exporter does not write, and the table does not give.
-  // (abbr, code-block, frame, glossary, minipage and term left the list when their rows were judged
+  // (abbr, code-block, frame, glossary, hr, minipage and term left the list when their rows were judged
   // by what JATS allows: the table now gives the field's element, which the exporter does not yet
   // write, a registered failure of the guard.)
-  'hr', 'q',
+  'q',
   // The field is a sentence, not an element name.
   'config', 'data', 'dataset', 'details', 'diagram', 'kbd', 'lang', 'library', 'meta', 'output',
   'samp', 'summary', 'var', 'version',

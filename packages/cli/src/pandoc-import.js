@@ -258,26 +258,14 @@ function readerFromCaller(fromFormat, folder) {
 }
 
 /**
- * Pandoc's words, with a custom reader named as the caller typed it (`typed`). Pandoc names the reader
- * by the path it opened: the path the call gave it, which from the input's folder can climb through the
- * home folder; Lua's shortened form of it (`...` and its last characters); or a path in Pandoc's data
- * folder. Each is a path that ends in the reader's file name, and each is written as the caller typed
- * it, so a home path the author did not type reaches no message, and so no page.
- */
-function readerAsTyped(typed) {
-  const name = basename(typed).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const path = new RegExp(`(?<![^\\s"'(])(?:[^\\s"'()]*[\\\\/])?${name}(?![\\w.-])`, 'g');
-  return (text) => text.replace(path, () => typed);
-}
-
-/**
  * Read `inputPath` with Pandoc's reader `fromFormat`, and return Pandoc's tree (its JSON AST).
  *
  * Pandoc runs in the input's folder, as LaTeX does, so `\input`, `\include` and a local `.sty`
  * resolve as the author's LaTeX resolves them; the file is named after `--`, so a name that starts
  * with `-` is never read as an option. A path the caller gives keeps the caller's meaning: the input's,
- * and a custom reader's (readerFromCaller), which Pandoc's words name as typed (readerAsTyped). Each message Pandoc gives goes to `onMessage({ level, text,
- * count })` (`pandocSaid` words it), however the run ends.
+ * and a custom reader's (readerFromCaller). Pandoc's words name files by the paths Pandoc opened. Each
+ * message Pandoc gives goes to `onMessage({ level, text, count })` (`pandocSaid` words it), however the
+ * run ends.
  *
  * Throws PandocMissingError when there is no Pandoc (known from this run's own failure to start), and
  * PandocError when Pandoc stopped (`ending: 'stopped'`) or reached a limit (`ending: 'limit'`).
@@ -288,10 +276,8 @@ export function runPandoc(inputPath, fromFormat, { limits = PANDOC_LIMITS, onMes
   if (run.error?.code === 'ENOENT') throw new PandocMissingError();
   const end = endingOf(run);
   const { messages, error } = readStderr(run.stderr, end);
-  const reader = CUSTOM_READER.exec(fromFormat)?.[1];
-  const words = reader ? readerAsTyped(reader) : (text) => text;
-  for (const message of messages) onMessage({ ...message, text: words(message.text) });
-  if (end) throw new PandocError(readFailure(inputPath, end, reasonOf(run, words(error)), limits), end);
+  for (const message of messages) onMessage(message);
+  if (end) throw new PandocError(readFailure(inputPath, end, reasonOf(run, error), limits), end);
   return JSON.parse(run.stdout);
 }
 

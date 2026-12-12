@@ -495,11 +495,12 @@ input's folder.** The caller gives two: the input's own path, and a custom reade
 (by Pandoc's rule, a reader whose name, before any `+ext` / `-ext`, ends in `.lua`).
 A custom reader found from the caller's folder is given to Pandoc by its path relative
 to the input's folder, computed between real folders (so a symlinked folder still
-resolves), with the file name it was given. Pandoc names the reader in its messages by
-the path it opened: that path, which can climb through the home folder; Lua's shortened
-form of it (`...` and its last characters); or a path in its data folder. Each ends in
-the reader's file name, and the call writes each as the caller typed it, so a home path
-the author did not type reaches no message, and no page. One not found there is
+resolves), with the file name it was given. Pandoc's words name files by the paths
+Pandoc opened: a reader by that path, which can climb through the home folder, or by a
+path in its data folder, and a file the reader loads by its path from the input's
+folder. They reach the run's report, and a written page, as Pandoc wrote them; keeping a
+path the author did not put in the document off a written page is the page boundary's
+rule, for every message whoever produced it (#574), not the call's. One not found there is
 passed as given, so Pandoc's own lookup still applies: from its working folder,
 which is the input's, then in its data folder. In that case alone a reader beside the
 input is found too.

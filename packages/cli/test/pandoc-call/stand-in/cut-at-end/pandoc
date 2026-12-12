@@ -1,0 +1,8 @@
+#!/bin/sh
+# A stand-in for Pandoc, for one case of pandoc-call.test.js. It prints an empty tree and finishes,
+# and its stderr ends in a line with no line ending, as a run cut by a kill leaves it (Pandoc ends every
+# line it writes). It ignores its arguments, reads nothing, writes no file and starts nothing.
+printf '%s\n' '{"pandoc-api-version":[1,23,1],"meta":{},"blocks":[]}'
+printf '%s\n' '[WARNING] Could not load include file part.tex at doc.tex line 4 column 1' >&2
+printf '%s' '[WARNING] Could not lo' >&2
+exit 0

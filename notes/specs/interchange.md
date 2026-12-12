@@ -79,6 +79,11 @@ drop is never console-only:
   one (pandoc's AST carries no positions; the node kind is the provenance the
   model allows). An explicitly named `bibliography:` file that cannot be read is
   a warned miss (`pandoc-import:bibliography`), not a silent fall-through.
+  What Pandoc itself warns about (an include file it could not load, for one)
+  reaches the seam too, in Pandoc's words (`pandoc-import:pandoc-warning`; see
+  "The call to Pandoc"). Pandoc's tree carries no positions, so no placeholder
+  stands where such content was lost; whether the document should show it is
+  open (#546).
 - **Content genuinely lost in the reading flow leaves a visible placeholder** at
   the loss point — the `__import-error` node, rendered in the `??…??` marker
   family (`??import: what — detail (source line N)??`, error-styled): an
@@ -533,6 +538,112 @@ new):
 Both run on the same eHTML model as every other enscribe operation, so an
 imported document is indistinguishable from a hand-authored one once it lands.
 
+### The call to Pandoc
+
+Every format read through Pandoc reaches it through **one call**, `runPandoc` in
+`packages/cli/src/pandoc-import.js`. One module-private function there is the only
+place in the repository that starts Pandoc: reading a document and reading Pandoc's
+version both go through it, so a check on the version has one place to read it
+from. Another runner (Pandoc's WebAssembly build, or the Pandoc a Quarto install
+carries) goes behind the same call, with the same shape.
+
+| | |
+|---|---|
+| Given | the input's path, Pandoc's reader (`-f`), the limits, and a sink for what Pandoc says |
+| Runs | `pandoc +RTS -M<memory> -RTS -f <reader> -t json -- <file name>`, in the input's folder, with stdin closed |
+| Returns | Pandoc's tree (its JSON AST) |
+| Hands out | each message Pandoc gives, as `{ level, text, count }` (the same message once, with its count), however the run ends; on a run that did not finish, the first 20 different messages, then how many more |
+
+| How it ends | What the caller gets |
+|---|---|
+| done | the tree |
+| no Pandoc | the "pandoc is required" error, known from the read's own failure to start: no `--version` run comes first |
+| Pandoc stopped | an error (`ending: 'stopped'`) with Pandoc's own reason |
+| a limit | an error (`ending: 'limit'`, `limit: 'time'` or `'memory'`) naming the limit |
+
+**The limits.** Some inputs make Pandoc read without end: in LaTeX, a macro that
+names itself after `\@ifnextchar` makes Pandoc's macro expansion grow until memory
+runs out. So every run of Pandoc is bounded twice:
+
+- **time**, default 120 seconds. At the limit Node ends Pandoc with `SIGKILL`, and
+  returns only once it has exited. Node ends the process it started and no other:
+  if the `pandoc` on PATH is a wrapper that starts Pandoc as its child, the time
+  limit ends the wrapper and Pandoc reads on, under its memory limit.
+- **memory**, default `2g` of Pandoc's heap, given to Pandoc's own runtime
+  (`+RTS -M`), so it holds wherever Pandoc runs, a wrapper included. Pandoc's process holds somewhat
+  more than its heap limit when it stops (about 1.4 times); `2g` keeps that well
+  inside an ordinary laptop's memory, and far above what real documents use.
+
+An author changes either for one run: `enscribe import --pandoc-time <seconds>
+--pandoc-memory <size>` (a size as Pandoc's runtime writes it: `512m`, `4g`). They
+are flags, not `<config>` keys: they govern the run, not the document. The call
+itself refuses a limit that is not of these forms (whole seconds above zero; a size),
+before Pandoc starts: Node reads a timeout of 0 as none.
+
+The memory limit is always on Pandoc's command line, never in its `GHCRTS`
+environment variable. A Pandoc built without runtime options refuses `+RTS -M` and
+stops, but ignores `GHCRTS` with a warning and reads on with no limit; on the
+command line the call fails closed.
+
+**The folder.** Pandoc runs in the input's folder, as LaTeX does, so `\input`,
+`\include`, `\lstinputlisting` and a local `.sty` resolve as the author's LaTeX
+resolves them, wherever the command is typed. The file is named after `--`, so a
+name that starts with `-` is never read as an option. The rule: **a path the caller
+gives is read from the caller's folder; a path inside the document is read from the
+input's folder.** The caller gives two: the input's own path, and a custom reader's
+(by Pandoc's rule, a reader whose name, before any `+ext` / `-ext`, ends in `.lua`).
+A custom reader found from the caller's folder is given to Pandoc by its path relative
+to the input's folder, computed between real folders (so a symlinked folder still
+resolves), with the file name it was given. Pandoc's words name files by the paths
+Pandoc opened: a reader by that path, which can climb through the home folder, or by a
+path in its data folder, and a file the reader loads by its path from the input's
+folder. They reach the run's report, and a written page, as Pandoc wrote them; keeping a
+path the author did not put in the document off a written page is the page boundary's
+rule, for every message whoever produced it (#574), not the call's. One not found there is
+passed as given, so Pandoc's own lookup still applies: from its working folder,
+which is the input's, then in its data folder. In that case alone a reader beside the
+input is found too.
+
+**What Pandoc says.** Pandoc's warnings are read from its stderr and go through the
+diagnostics seam on the run's file, in Pandoc's words (`pandoc-import:pandoc-warning`,
+with no position: Pandoc's text holds it, and it may name an included file). They are
+printed with the run's other messages and, when the run completes, counted in the
+end-of-run summary. Nothing Pandoc says goes straight to the terminal. A warning of
+several lines stays one message: Pandoc indents its later lines, and until Pandoc's error
+starts (at its first line that is neither a message nor indented) an indented line
+continues the message above it, on a run that failed as on one that finished; the one
+line then holds only the error. The same message said again is one message with a count (`… (N times)`), and the summary counts it once:
+a looping input can repeat one warning without end. The run's file keeps the messages in
+the order of their first appearance; the terminal's reporter sorts messages that have no
+position by their text. Pandoc ends every line it writes, so a last line with no line
+ending was cut by a kill, and is dropped, whatever the ending. On a memory ending,
+Pandoc's runtime writes its own lines (`pandoc: Heap exhausted; …`), which can land on
+the line Pandoc was cut in the middle of: what stands before them on that line is the
+cut line, and is dropped. A run that finished imported a document, and its warnings
+are the account of what did not translate: every different message is listed, each with
+its count. A run that did not finish imported nothing: the author needs the one line that
+says why, and enough of what Pandoc said before it to find the cause, so the first 20
+different messages are listed (`UNFINISHED_MESSAGES_LISTED`, beside `PANDOC_LIMITS`),
+then one message saying how many more different warnings Pandoc gave, not listed. An
+input that makes Pandoc warn with a new text on every turn (an include whose file name
+grows each turn) is the case this bounds.
+
+**The two failures an author meets** are each one line, printed after the warnings
+Pandoc gave before it stopped:
+
+- Pandoc stopped: `enscribe: Pandoc could not read <input>: <Pandoc's error>. Change
+  the source there, or try a newer Pandoc.` Pandoc's error is joined into one line,
+  without the copy of the source line and the caret Pandoc prints under a parser
+  error, since its first line already names the line and column.
+- Pandoc did not finish: `enscribe: Pandoc did not finish reading <input>: it reached
+  its memory limit (--pandoc-memory 2g) and was stopped. Pandoc reads some inputs
+  without end; in LaTeX, a macro that names itself after \@ifnextchar is one.
+  Simplify such a definition, or raise the limit.` For the time limit: "it ran for
+  its time limit (--pandoc-time 120)". The flag shown carries the value in force.
+
+What Pandoc cannot read is Pandoc's limit, not Enscribe's: Enscribe does not repair
+the input or retry, and a feature Pandoc lacks is fixed upstream.
+
 ## Relationship to existing subsystems
 
 - **JATS** — the deliberate contrast: native (XML, full control, archival) vs
@@ -566,10 +677,14 @@ Issues, decided there, not here.
   template assumptions are baked in vs configurable? For DOCX export, which
   reference styling (a default `reference.docx`) ships? These are projection
   choices, parallel to JATS export's structural defaults.
-- **IX-Q4 — pandoc dependency posture.** pandoc is an external binary. Is it a hard
-  dependency for LaTeX/DOCX (fail clearly if absent), a soft one (feature-detect
-  and disable), or bundled? The CLI already has a pandoc bridge — this formalizes
-  the contract.
+- **IX-Q4 — pandoc dependency posture.** *Answered* for the Pandoc on PATH: a soft
+  dependency. The read itself finds out whether Pandoc is there; with none,
+  `enscribe import` fails with one line naming where to get it, and the rest of
+  Enscribe runs without it. Every run is bounded and runs in the input's folder
+  ("The call to Pandoc"). For Quarto, the reader also looks for the Pandoc a Quarto
+  install carries (ruled on #187). That fallback starts Quarto's Pandoc binary
+  itself: a time limit on the `quarto pandoc` wrapper ends the wrapper and leaves
+  Pandoc running.
 
 ## Related references
 

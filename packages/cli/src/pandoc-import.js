@@ -359,7 +359,9 @@ const PANDOC_CONTENT = {
   Strikeout: (c) => [[INLINES, c]], Superscript: (c) => [[INLINES, c]], Subscript: (c) => [[INLINES, c]],
   SmallCaps: (c) => [[INLINES, c]],
   Quoted: (c) => [[INLINES, c[1]]],
-  Cite: (c) => [...c[0].flatMap((cit) => [[INLINES, cit.citationPrefix], [INLINES, cit.citationSuffix]]), [INLINES, c[1]]],
+  // A citation's own content is its items' prefixes and suffixes; its second part is the citation as
+  // the reader saw it written, which Enscribe generates again from the library, so it is not read.
+  Cite: (c) => c[0].flatMap((cit) => [[INLINES, cit.citationPrefix], [INLINES, cit.citationSuffix]]),
   Code: () => [], Math: () => [], RawInline: () => [],
   Link: (c) => [[INLINES, c[1]]],
   Image: (c) => [[INLINES, c[1]]],

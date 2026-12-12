@@ -29,8 +29,9 @@
 //               counting as `to`, and no other option's is (more often than in the bare frame's).
 //
 //   report      for a table whose converter prints from it (the table of Pandoc's tree): a node
-//               that meets only `maps` rows reports nothing, and a `degrades` / `none` row's
-//               message is reported as its `report` says (once per node, or once in the run).
+//               that takes only `maps` rows reports nothing, a `degrades` / `none` row's message
+//               is reported as its `report` says (once per node, or once in the run), and nothing
+//               is reported that is not a row's message.
 //
 // A ROW OF PANDOC'S TREE (pandoc.yaml, #187 slice 3) is run from the tree Pandoc made of its framed
 // example (interchange-pandoc-trees.json, made by make-pandoc-trees.mjs), which takes the place of
@@ -318,6 +319,9 @@ function enscribeView(node) {
   if (!name) return null;
   const attrs = new Map();
   for (const [k, v] of Object.entries(node)) if (['string', 'number', 'boolean'].includes(typeof v) && k !== 'type' && k !== 'value') attrs.set(k, String(v));
+  // A list's `marker=` is kept as its style (notes/specs/lists.md): read it back as the attribute.
+  const marker = /list-style-type:\s*([\w-]+)/.exec(node.data?.hProperties?.style ?? '');
+  if (node.type === 'list' && marker) attrs.set('marker', marker[1]);
   return { name, classes: [], attrs };
 }
 
@@ -724,8 +728,7 @@ const isMainRow = (r) => r.selectors.from.classes.length === 0 && r.selectors.fr
  */
 function decides(row, main) {
   if (row === main) return true;
-  if (!row.to || !main.to) return true;
-  if (row.to === 'text' || main.to === 'text') return row.to !== main.to;
+  if (!row.to || !main.to || row.to === 'text' || main.to === 'text') return true;
   const a = row.selectors.to;
   const b = main.selectors.to;
   if (!sameName(a.name, b.name)) return true;
@@ -758,6 +761,9 @@ function pandocText(x) {
     case 'Space': case 'SoftBreak': case 'LineBreak': return ' ';
     case 'Code': case 'Math': case 'RawInline': case 'CodeBlock': case 'RawBlock': return String(x.c[1]);
     case 'Meta': return pandocText(x.value);
+    // A citation's own words are its items' prefixes and suffixes (its locators among them), not its
+    // keys, nor the citation as the reader saw it written, which the pipeline prints again.
+    case 'Cite': return x.c[0].map((cit) => `${pandocText(cit.citationPrefix)} ${pandocText(cit.citationSuffix)}`).join(' ');
     default:
   }
   let out = '';
@@ -822,12 +828,14 @@ function checkPandocRow(table, row, dir, bare) {
     const toSel = row.selectors.to;
     const els = treeElements(got.gate);
     const inTree = els.some((e) => matches(toSel, e.view));
-    // A target whose words the render generates (a citation prints from the library, with the item's
-    // prefix and locator) holds none of them in the tree: there its render is read, for the rule's
-    // first half.
+    // A target that holds no words at all in the canonical tree has its words made by the pipeline (a
+    // citation prints from the library, with its items' prefixes and locators): for it alone, the
+    // rule's first half is read in the render (notes/specs/interchange.md, "The guard").
+    const targets = els.filter((e) => matches(toSel, e.view));
+    const wordless = targets.length > 0 && targets.every((e) => e.words.size === 0);
     const inTreeRule = (own) => {
       const why = wordRule(els, (e) => matches(toSel, e.view), own, row.to);
-      if (why === null || !why.startsWith("none of the construct's own words")) return why;
+      if (why === null || !wordless) return why;
       return wordRuleInRender(got.html(), toSel.name, own) === null ? null : why;
     };
     const evaluate = inTree ? inTreeRule
@@ -839,6 +847,9 @@ function checkPandocRow(table, row, dir, bare) {
   // report: what the run reports, the bare frame's reports set aside
   const own = [...run.reports];
   for (const r of frame.reports) { const i = own.indexOf(r); if (i >= 0) own.splice(i, 1); }
+  const messages = new Set((table.import ?? []).map((r) => r.message).filter(Boolean));
+  const stray = own.filter((r) => !messages.has(r));
+  if (stray.length && row.disposition !== 'maps') broken.report.push(`the run reports what is no row's message: ${JSON.stringify(stray.slice(0, 2)).slice(0, 140)}`);
   if (row.disposition === 'maps') {
     if (own.length) broken.report.push(`a maps row, and the run reports ${JSON.stringify(own.slice(0, 2)).slice(0, 140)}`);
   } else {

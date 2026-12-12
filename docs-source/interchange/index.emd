@@ -508,7 +508,8 @@ Where several targets are reasonable, the table names a choice. Each is shown he
 | `BlockQuote` |  | `blockquote` | maps |  |  |
 | `BulletList` |  | `list` | maps |  |  |
 | `BulletList` | loose, with blank lines between its items | `list` | degrades; **not working yet (#187)** | The space between a list's items is not kept. (a limit of Enscribe) | each time |
-| `OrderedList` |  | `list[ordered=true]` | maps |  |  |
+| `OrderedList` |  | `list[ordered=true][start]` | maps |  |  |
+| `OrderedList` | numbered with letters or Roman numerals | `list[ordered=true][marker]` | maps; **not working yet (#187)** |  |  |
 | `OrderedList[delim=OneParen]` |  | `list[ordered=true]` | degrades; **not working yet (#187)** | A list's number delimiter, `1)`, is not kept. (a limit of Enscribe) | each time |
 | `OrderedList[delim=TwoParens]` |  | `list[ordered=true]` | degrades; **not working yet (#187)** | A list's number delimiter, `(1)`, is not kept. (a limit of Enscribe) | each time |
 | `OrderedList[style=Example]` |  | `list[ordered=true]` | degrades; **not working yet (#187)** | An example list's numbering across the document is not kept; the list counts from its own start. (a limit of Enscribe) | each time |
@@ -526,9 +527,10 @@ Where several targets are reasonable, the table names a choice. Each is shown he
 | `Header.unlisted` |  | `section[listed=false]` | maps; **not working yet (#187)** |  |  |
 | `Header` | with classes other than `unnumbered` and `unlisted`, or key-value attributes | `section` | degrades; **not working yet (#187)** | A heading's classes and key-value attributes are not kept. (a limit of Enscribe) | each time |
 | `HorizontalRule` |  | `hr` | maps |  |  |
-| `Table` |  | `table[parse-columns]` | maps; **not working yet (#187)** |  |  |
+| `Table` |  | `table[parse-columns][caption]` | maps; **not working yet (#187)** |  |  |
+| `Table` | with a cell spanning rows or columns, or more than one head row | `table` | maps |  |  |
 | `Table` | of more than one cell, a cell of which holds a list, a table, an image or more than one paragraph | `table` | degrades; **not working yet (#187)** | A table cell's lists, tables, images and second paragraphs are imported as their words. (a limit of Enscribe) | each time |
-| `Table` | one cell holding blocks (a layout) | its words only | degrades; **not working yet (#187)** | A table of one cell holding blocks is a layout; its blocks are imported as they stand, without the table. (a limit of Enscribe) | each time |
+| `Table` | of one cell, whose content is not a single paragraph of text | its words only | degrades; **not working yet (#187)** | A table of one cell holding blocks is a layout; its blocks are imported as they stand, without the table. (a limit of Enscribe) | each time |
 | `Table` | with markup in its caption | `table` | degrades; **not working yet (#187)** | The markup in a table's caption is not kept; its words are. (a limit of Enscribe) | each time |
 | `Table` | with aligned columns or cells | `table` | degrades; **not working yet (#187)** | The alignment of a table's columns and cells is not kept. (a limit of Enscribe) | each time |
 | `Table` | with column widths | `table` | degrades; **not working yet (#187)** | A table's column widths are not kept. (a limit of Enscribe) | each time |
@@ -536,10 +538,10 @@ Where several targets are reasonable, the table names a choice. Each is shown he
 | `Table` | with cells that head their row | `table` | degrades; **not working yet (#187)** | A cell that heads its row is imported as an ordinary cell. (a limit of Enscribe) | each time |
 | `Table` | with more than one body, or head rows inside a body | `table` | degrades; **not working yet (#187)** | A table's bodies are imported as one, and head rows inside a body as its rows. (a limit of Enscribe) | each time |
 | `Table` | with foot rows | `table` | degrades; **not working yet (#187)** | A table's foot rows are imported as rows of its body. (a limit of Enscribe) | each time |
-| `Figure` |  | `fig[width]` | maps; **not working yet (#187)** |  |  |
+| `Figure` |  | `fig[width][id]` | maps; **not working yet (#187)** |  |  |
 | `Figure` | whose figure or image has classes, or attributes other than an id and the image's `width` | `fig` | degrades; **not working yet (#187)** | A figure's classes, and its image's `height` and other attributes, are not kept. (a limit of Enscribe) | each time |
 | `Figure` | holding more than one image | `fig` | degrades; **not working yet (#187)** | Only the first image of a figure is kept; Enscribe has no figure of several panels. (a limit of Enscribe) | each time |
-| `Figure` | holding blocks other than one image | `fig` | degrades; **not working yet (#187)** | A figure that holds blocks besides one image keeps its caption and its image, if it has one; the other blocks are imported as they stand, after it. (a limit of Enscribe) | each time |
+| `Figure` | holding a block other than its images, or no image | `fig` | degrades; **not working yet (#187)** | A figure's blocks other than its image are imported as they stand, after it; its caption and its image, if it has one, are kept. (a limit of Enscribe) | each time |
 | `Div` |  | its words only | degrades; **not working yet (#187)** | A block that groups other blocks is not kept, nor its id, classes and attributes; what it holds is imported as it stands. (a limit of Enscribe) | each time |
 | `Emph` |  | `i` | maps |  |  |
 | `Strong` |  | `b` | maps |  |  |
@@ -557,14 +559,15 @@ Where several targets are reasonable, the table names a choice. Each is shown he
 | `Math[type=DisplayMath]` |  | `display-math` | maps |  |  |
 | `Math[type=DisplayMath]` | alone in a paragraph or a tight block | `display-math` | maps |  |  |
 | `Math[type=DisplayMath]` | inside emphasis, a span or another inline wrapper | `display-math` | maps |  |  |
-| `Link` |  | `a[title]` | maps; **not working yet (#187)** |  |  |
+| `Link` |  | `a[href][title]` | maps; **not working yet (#187)** |  |  |
 | `Link.uri` |  | `a` | maps |  |  |
 | `Link` | with classes (an autolink's own excepted) or key-value attributes | `a` | degrades; **not working yet (#187)** | A link's classes and key-value attributes are not kept. (a limit of Enscribe) | each time |
 | `Link` | holding an image | `a` | degrades; **not working yet (#187)** | An image inside a link is imported as its description, which becomes the link's words; Enscribe has no image inside a line. (a limit of Enscribe) | each time |
 | `Image` |  | `a` | degrades; **not working yet (#187)** | An image in running text is imported as a link to the image; Enscribe has no image inside a line. (a limit of Enscribe) | each time |
-| `Image` | alone in a paragraph or a tight block, with no caption | `fig[numbered=false][width]` | maps; **not working yet (#187)** |  |  |
+| `Image` | alone in a paragraph or a tight block | `fig[numbered=false][width]` | maps; **not working yet (#187)** |  |  |
 | `Image` | with a title, or attributes other than an id and `width` | `a` | degrades; **not working yet (#187)** | An image's title, and its attributes other than `width`, are not kept. (a limit of Enscribe) | each time |
 | `Cite` |  | `cite` | maps; **not working yet (#187)** |  |  |
+| `Cite` | with markup in a prefix or a suffix | `cite` | degrades; **not working yet (#187)** | The markup in a citation's prefix or suffix is not kept; its words are. (a limit of Enscribe) | each time |
 | `Cite[mode=AuthorInText]` |  | `cite[style=narrative]` | maps; **not working yet (#187)** |  |  |
 | `Cite[mode=SuppressAuthor]` |  | `cite[style=suppress-author]` | maps; **not working yet (#187)** |  |  |
 | `Cite` | whose items have different forms | `cite` | degrades; **not working yet (#187)** | A citation whose items have different forms takes one form for all of them. (a limit of Enscribe) | each time |

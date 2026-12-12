@@ -10161,8 +10161,8 @@ export const INTERCHANGE = deepFreeze({
           "from": "OrderedList",
           "example": "3. three\n4. four",
           "disposition": "maps",
-          "to": "list[ordered=true]",
-          "note": "Its start number and its number style (`marker=`) are kept.",
+          "to": "list[ordered=true][start]",
+          "note": "Its start number is kept.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -10178,6 +10178,42 @@ export const INTERCHANGE = deepFreeze({
                   "name": "ordered",
                   "op": "=",
                   "value": "true",
+                },
+                {
+                  "name": "start",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "ordered-list-style",
+          "from": "OrderedList",
+          "variant": "numbered with letters or Roman numerals",
+          "example": "a. one\nb. two",
+          "disposition": "maps",
+          "to": "list[ordered=true][marker]",
+          "note": "The number style is written `marker=` (`lower-alpha`, `upper-roman`, …).",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "OrderedList",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "list",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "ordered",
+                  "op": "=",
+                  "value": "true",
+                },
+                {
+                  "name": "marker",
+                  "op": "present",
                 },
               ],
             },
@@ -10649,8 +10685,8 @@ export const INTERCHANGE = deepFreeze({
           "from": "Table",
           "example": "| Name | Count |\n|------|-------|\n| *em* | 2     |\n\n: A probe table",
           "disposition": "maps",
-          "to": "table[parse-columns]",
-          "note": "Its caption, its header row and its id are kept; a cell's markup is kept, and the columns that hold markup are named in `parse-columns`. A table whose cells span rows or columns, or that has more than one head row, is written as HTML rows, which keep them.",
+          "to": "table[parse-columns][caption]",
+          "note": "Its caption and its header row are kept; a cell's markup is kept, and the columns that hold markup are named in `parse-columns`.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -10666,7 +10702,33 @@ export const INTERCHANGE = deepFreeze({
                   "name": "parse-columns",
                   "op": "present",
                 },
+                {
+                  "name": "caption",
+                  "op": "present",
+                },
               ],
+            },
+          },
+        },
+        {
+          "id": "table-spans",
+          "from": "Table",
+          "variant": "with a cell spanning rows or columns, or more than one head row",
+          "example": "+-------+-------+\n| Wide heading  |\n+=======+=======+\n| one   | two   |\n+-------+-------+",
+          "disposition": "maps",
+          "to": "table",
+          "note": "Written as a table of HTML rows, which keep the spans and the head rows.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Table",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "table",
+              "classes": [],
+              "attrs": [],
             },
           },
         },
@@ -10696,14 +10758,14 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "table-layout",
           "from": "Table",
-          "variant": "one cell holding blocks (a layout)",
+          "variant": "of one cell, whose content is not a single paragraph of text",
           "frame": "html",
           "example": "<table><tr><td><p>Table 1. A probe caption</p><table><tr><th>A</th></tr><tr><td>1</td></tr></table></td></tr></table>",
           "disposition": "degrades",
           "to": "text",
           "message": "A table of one cell holding blocks is a layout; its blocks are imported as they stand, without the table.",
           "limit": "language",
-          "note": "A table of one cell holding a single paragraph stays a table.",
+          "note": "A table of one cell holding a single paragraph of text stays a table.",
           "selectors": {
             "from": {
               "name": "Table",
@@ -10903,8 +10965,8 @@ export const INTERCHANGE = deepFreeze({
           "from": "Figure",
           "example": "![A probe caption](probe.png){#fig-probe width=50%}",
           "disposition": "maps",
-          "to": "fig[width]",
-          "note": "Its image, its caption, its id and the image's `width` are kept.",
+          "to": "fig[width][id]",
+          "note": "Its image, its caption, its id and the image's `width` are kept; the image takes no row of its own.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -10918,6 +10980,10 @@ export const INTERCHANGE = deepFreeze({
               "attrs": [
                 {
                   "name": "width",
+                  "op": "present",
+                },
+                {
+                  "name": "id",
                   "op": "present",
                 },
               ],
@@ -10971,14 +11037,14 @@ export const INTERCHANGE = deepFreeze({
           },
         },
         {
-          "id": "figure-no-image",
+          "id": "figure-other-blocks",
           "from": "Figure",
-          "variant": "holding blocks other than one image",
+          "variant": "holding a block other than its images, or no image",
           "frame": "html",
           "example": "<figure><p>Words in the probe figure.</p><figcaption>A probe caption</figcaption></figure>",
           "disposition": "degrades",
           "to": "fig",
-          "message": "A figure that holds blocks besides one image keeps its caption and its image, if it has one; the other blocks are imported as they stand, after it.",
+          "message": "A figure's blocks other than its image are imported as they stand, after it; its caption and its image, if it has one, are kept.",
           "limit": "language",
           "selectors": {
             "from": {
@@ -11284,7 +11350,7 @@ export const INTERCHANGE = deepFreeze({
           "id": "code-attributes",
           "from": "Code",
           "variant": "with more than one class, or key-value attributes",
-          "example": "Call `probe()`{.python .numberLines} here.",
+          "example": "Call `probe()`{key=\"value\"} here.",
           "disposition": "degrades",
           "to": "inline-code",
           "message": "Inline code's classes after its language, and its key-value attributes, are not kept.",
@@ -11357,7 +11423,7 @@ export const INTERCHANGE = deepFreeze({
           "example": "$$a = b$$",
           "disposition": "maps",
           "to": "display-math",
-          "note": "Enscribe reads an equation on its own line as a block, with no paragraph round it.",
+          "note": "It takes in the paragraph it is alone in, as Enscribe reads an equation on its own line as a block.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -11411,7 +11477,7 @@ export const INTERCHANGE = deepFreeze({
           "from": "Link",
           "example": "A [probe link](https://example.org \"A title\") here.",
           "disposition": "maps",
-          "to": "a[title]",
+          "to": "a[href][title]",
           "note": "Its target and its title are kept.",
           "frame": "body",
           "selectors": {
@@ -11424,6 +11490,10 @@ export const INTERCHANGE = deepFreeze({
               "name": "a",
               "classes": [],
               "attrs": [
+                {
+                  "name": "href",
+                  "op": "present",
+                },
                 {
                   "name": "title",
                   "op": "present",
@@ -11486,6 +11556,7 @@ export const INTERCHANGE = deepFreeze({
           "to": "a",
           "message": "An image inside a link is imported as its description, which becomes the link's words; Enscribe has no image inside a line.",
           "limit": "language",
+          "note": "The image takes no row of its own.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -11525,11 +11596,11 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "image-alone",
           "from": "Image",
-          "variant": "alone in a paragraph or a tight block, with no caption",
+          "variant": "alone in a paragraph or a tight block",
           "example": "![](probe.png){width=40%}",
           "disposition": "maps",
           "to": "fig[numbered=false][width]",
-          "note": "Pandoc's Markdown makes a figure of an image with a caption; this is an image without one.",
+          "note": "It takes in the paragraph it is alone in. Its description, if it has one, becomes the figure's `alt`. Pandoc's Markdown makes a figure of an image with a caption.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -11580,10 +11651,33 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "cite",
           "from": "Cite",
-          "example": "As shown [see @probe2024, p. 33].",
+          "example": "As shown [see @probe2024].",
           "disposition": "maps",
           "to": "cite",
-          "note": "Each item's prefix, locator and suffix are kept.",
+          "note": "Each item's prefix, locator and suffix are kept (the locator is held by the rows after this one, whose examples carry one).",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Cite",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "cite",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "cite-markup",
+          "from": "Cite",
+          "variant": "with markup in a prefix or a suffix",
+          "example": "As shown [*see* @probe2024].",
+          "disposition": "degrades",
+          "to": "cite",
+          "message": "The markup in a citation's prefix or suffix is not kept; its words are.",
+          "limit": "language",
           "frame": "body",
           "selectors": {
             "from": {

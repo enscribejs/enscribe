@@ -70,7 +70,7 @@ drop is never console-only:
   `pandoc-import:dropped`), with the source XML line where the parser supplies
   one (pandoc's AST carries no positions; the node kind is the provenance the
   model allows). The Pandoc importer's account is in its table's words: each
-  `degrades` or `none` row a node meets prints the row's `message`, for each node
+  `degrades` or `none` row a node takes prints the row's `message`, for each node
   (`report: each`) or once in the run (`summary`), and the same message said again is
   printed once with its count, as Pandoc's own warnings are (Pandoc's tree gives no
   position that would tell two apart). An explicitly named `bibliography:` file that
@@ -310,16 +310,29 @@ holds no case that names no row. From the rows a node meets, it *takes* some:
   deciding row is met, as "The main row" says; and the `Block`, `Inline` and `Meta`
   defaults of Pandoc's tree only for a node no row of its own takes.
 - **The element** is the one the deciding row it takes decides. Each adding row it
-  takes adds its tests: a test with a value sets that value; a presence test takes the
-  value from the node, as the converter reads that kind. A node's id is the id of the
-  element it becomes, when that element is a tag, whatever row decides.
+  takes adds its tests to that element when it is the element the adding row names (a
+  test with a value sets that value; a presence test takes the value from the node, as
+  the converter reads that kind), and otherwise adds nothing: a heading that becomes a
+  paragraph takes no `numbered=false`. A node's id is the id of the element it becomes,
+  when that element is a tag, whatever row decides.
 - **Every `degrades` and `none` row the node takes is reported**, by its `report`.
 - **A tie fails when the converter loads the table.** Two deciding rows of one kind
   with the same rank that decide differently, or two adding rows that set one
   attribute to different values, are refused, naming both rows, unless their `from`
   selectors exclude each other: both test one attribute with `=` for different values
   (`Header[level=2]`, `Header[level=3]`). A case cannot be shown to exclude another, so
-  one kind has at most one deciding variant for each element it decides.
+  two variants of one kind that decide differently must have `from` selectors that
+  exclude each other. Classes never exclude each other: a node can carry both.
+- **What a row takes in.** The element a row decides is built from some of what its
+  node holds, and holds the rest as its children. What it is built from takes no row of
+  its own, and what it loses there is the row's: a figure's image and caption, a
+  table's cells, a citation's items, the content of a `none` row's node, an image a
+  link holds when the link takes `link-image`. What it holds as children (a paragraph's
+  inlines, a section's title, a list item's blocks) takes rows of its own. A row whose
+  case is that its node stands alone in a paragraph or a tight block (`math-display-alone`,
+  `image-alone`) takes in that paragraph, which takes no row, and the node stands in its
+  place. Which parts of a kind a builder takes in is stated once, beside the builder,
+  in the converter.
 
 So the order is computed from the rows alone. A level-2 heading written
 `## Methods {.unnumbered key="value"}` meets four rows of the table of Pandoc's tree:
@@ -515,7 +528,10 @@ the canonical tree of the import; where either names an element only the pipelin
 makes, its render is read, for the first half only. When the
 example holds the construct more than once, the rule holds if it holds for one of
 them. It is not made for `to: text` or `back: text`, which have their own test, nor
-for a `none` row or round trip.
+for a `none` row or round trip. On a row of Pandoc's tree whose target holds no words
+at all in the canonical tree (a citation, whose words the pipeline prints from the
+library with its items' prefixes and locators), the rule's first half is read in the
+render. A citation's own words are its items' prefixes and suffixes, not its keys.
 
 A (row, `to` or `back`) pair the rule cannot hold is named on a list in the guard,
 with the reason: the construct has no words of its own (a link, a citation, a
@@ -591,7 +607,9 @@ Nor does running check:
   of the importer's names other than "held in another row's example", and a registry
   entry's class (so the issue the page names beside a mark);
 - a `from` that names an element of the frame: the frame counts, as above;
-- the second half of the word rule where the target exists only in a render.
+- the second half of the word rule where the target exists only in a render;
+- a value no selector reads on the Enscribe side: a code block's language, which is a
+  format word, not an attribute of `code-block`.
 
 ## Per-format fidelity contracts
 

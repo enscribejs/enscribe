@@ -1761,6 +1761,91 @@
    ]
   }
  },
+ "row ordered-list-style": {
+  "pandoc": "3.6.3",
+  "from": "markdown",
+  "source-sha256": "0b4c0c825a2fd6d8db1349ab8d59dbfe293e96e63a813917b5d9699c3e8ce575",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1
+   ],
+   "meta": {},
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Alpha"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "bravo."
+      }
+     ]
+    },
+    {
+     "t": "OrderedList",
+     "c": [
+      [
+       1,
+       {
+        "t": "LowerAlpha"
+       },
+       {
+        "t": "Period"
+       }
+      ],
+      [
+       [
+        {
+         "t": "Plain",
+         "c": [
+          {
+           "t": "Str",
+           "c": "one"
+          }
+         ]
+        }
+       ],
+       [
+        {
+         "t": "Plain",
+         "c": [
+          {
+           "t": "Str",
+           "c": "two"
+          }
+         ]
+        }
+       ]
+      ]
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Charlie"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "delta."
+      }
+     ]
+    }
+   ]
+  }
+ },
  "row ordered-list-one-paren": {
   "pandoc": "3.6.3",
   "from": "markdown",
@@ -3358,6 +3443,211 @@
                {
                 "t": "Str",
                 "c": "2"
+               }
+              ]
+             }
+            ]
+           ]
+          ]
+         ]
+        ]
+       ]
+      ],
+      [
+       [
+        "",
+        [],
+        []
+       ],
+       []
+      ]
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Charlie"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "delta."
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "row table-spans": {
+  "pandoc": "3.6.3",
+  "from": "markdown",
+  "source-sha256": "a5fb7aa661a99d79acebb59cda750b6dbbb9e9ba73051a29e7154d6eca2cecba",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1
+   ],
+   "meta": {},
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Alpha"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "bravo."
+      }
+     ]
+    },
+    {
+     "t": "Table",
+     "c": [
+      [
+       "",
+       [],
+       []
+      ],
+      [
+       null,
+       []
+      ],
+      [
+       [
+        {
+         "t": "AlignDefault"
+        },
+        {
+         "t": "ColWidth",
+         "c": 0.1111111111111111
+        }
+       ],
+       [
+        {
+         "t": "AlignDefault"
+        },
+        {
+         "t": "ColWidth",
+         "c": 0.1111111111111111
+        }
+       ]
+      ],
+      [
+       [
+        "",
+        [],
+        []
+       ],
+       [
+        [
+         [
+          "",
+          [],
+          []
+         ],
+         [
+          [
+           [
+            "",
+            [],
+            []
+           ],
+           {
+            "t": "AlignDefault"
+           },
+           1,
+           2,
+           [
+            {
+             "t": "Plain",
+             "c": [
+              {
+               "t": "Str",
+               "c": "Wide"
+              },
+              {
+               "t": "Space"
+              },
+              {
+               "t": "Str",
+               "c": "heading"
+              }
+             ]
+            }
+           ]
+          ]
+         ]
+        ]
+       ]
+      ],
+      [
+       [
+        [
+         "",
+         [],
+         []
+        ],
+        0,
+        [],
+        [
+         [
+          [
+           "",
+           [],
+           []
+          ],
+          [
+           [
+            [
+             "",
+             [],
+             []
+            ],
+            {
+             "t": "AlignDefault"
+            },
+            1,
+            1,
+            [
+             {
+              "t": "Plain",
+              "c": [
+               {
+                "t": "Str",
+                "c": "one"
+               }
+              ]
+             }
+            ]
+           ],
+           [
+            [
+             "",
+             [],
+             []
+            ],
+            {
+             "t": "AlignDefault"
+            },
+            1,
+            1,
+            [
+             {
+              "t": "Plain",
+              "c": [
+               {
+                "t": "Str",
+                "c": "two"
                }
               ]
              }
@@ -5745,7 +6035,7 @@
    ]
   }
  },
- "row figure-no-image": {
+ "row figure-other-blocks": {
   "pandoc": "3.6.3",
   "from": "html",
   "source-sha256": "3672b936b088dcc7e2da96dbf1789958c0b7028a34520770b5305604fbbbe567",
@@ -6833,7 +7123,7 @@
  "row code-attributes": {
   "pandoc": "3.6.3",
   "from": "markdown",
-  "source-sha256": "244ae9a5d13ae2dacb56f252d15c098980d9738f9109dae86eddaf74adce0059",
+  "source-sha256": "c41951f8b65645b3bb495558afec03d226c9c3b649f0c47109a2e14fcadb9e5b",
   "tree": {
    "pandoc-api-version": [
     1,
@@ -6873,11 +7163,13 @@
        "c": [
         [
          "",
+         [],
          [
-          "python",
-          "numberLines"
-         ],
-         []
+          [
+           "key",
+           "value"
+          ]
+         ]
         ],
         "probe()"
        ]
@@ -7868,7 +8160,7 @@
  "row cite": {
   "pandoc": "3.6.3",
   "from": "markdown",
-  "source-sha256": "7d0a4351fca090bc7307d6ef00de5b196c43b94856612cbedde9b88373135f4f",
+  "source-sha256": "a83bf09fece73558960aba14e26afcc30a6c5a18505421731d4d4ce7e24fea6f",
   "tree": {
    "pandoc-api-version": [
     1,
@@ -7922,19 +8214,7 @@
             "c": "see"
            }
           ],
-          "citationSuffix": [
-           {
-            "t": "Str",
-            "c": ","
-           },
-           {
-            "t": "Space"
-           },
-           {
-            "t": "Str",
-            "c": "p. 33"
-           }
-          ],
+          "citationSuffix": [],
           "citationMode": {
            "t": "NormalCitation"
           },
@@ -7952,21 +8232,117 @@
          },
          {
           "t": "Str",
-          "c": "@probe2024,"
+          "c": "@probe2024]"
+         }
+        ]
+       ]
+      },
+      {
+       "t": "Str",
+       "c": "."
+      }
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Charlie"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "delta."
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "row cite-markup": {
+  "pandoc": "3.6.3",
+  "from": "markdown",
+  "source-sha256": "9114b48aac842a931f367dbe94f6acdb34d0078cdd446c9d8bc07573624e9fb9",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1
+   ],
+   "meta": {},
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Alpha"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "bravo."
+      }
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "As"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "shown"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Cite",
+       "c": [
+        [
+         {
+          "citationId": "probe2024",
+          "citationPrefix": [
+           {
+            "t": "Emph",
+            "c": [
+             {
+              "t": "Str",
+              "c": "see"
+             }
+            ]
+           }
+          ],
+          "citationSuffix": [],
+          "citationMode": {
+           "t": "NormalCitation"
+          },
+          "citationNoteNum": 1,
+          "citationHash": 0
+         }
+        ],
+        [
+         {
+          "t": "Str",
+          "c": "[*see*"
          },
          {
           "t": "Space"
          },
          {
           "t": "Str",
-          "c": "p."
-         },
-         {
-          "t": "Space"
-         },
-         {
-          "t": "Str",
-          "c": "33]"
+          "c": "@probe2024]"
          }
         ]
        ]

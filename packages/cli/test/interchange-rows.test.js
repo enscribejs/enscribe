@@ -10,6 +10,8 @@
 //               (article-title, note-list), in the eHTML the example renders to; for an import
 //               row, in the example's XML;
 //   converter   the command runs, or refuses the input, and refuses only a `none` row;
+//   valid       an export output is valid against the format's DTD (xmllint, as the export tests
+//               validate): a format allows a valid file for every row, `none` rows included;
 //   to          `to` is in the output more often than in the bare frame's output (or is in it
 //               at all, for a construct the bare frame itself holds, or a row whose frame is
 //               only its example: an empty document still exports a title); `to: text` keeps the
@@ -41,6 +43,7 @@ import { INTERCHANGE } from '@enscribejs/ehtml/interchange';
 import { liftToCanonicalMdast } from '@enscribejs/enscribe';
 import { run } from '../src/cli.js';
 import { THREW, judgeRegistry } from './round-trip-law.js';
+import { validateFile } from './xmllint.js';
 import { CLASSES, KNOWN_FAILURES } from './interchange-rows.known-failures.js';
 
 // THE PAIRS THE WORD RULE CANNOT HOLD (notes/specs/interchange.md, "The guard"): each (row, check),
@@ -54,9 +57,6 @@ const WORD_RULE_REASONS = {
   W5: 'its words are markup the output carries encoded (an SVG drawing, written as a data URI)',
   W6: 'its target is where a list is placed; the entries\' words are in another element (the library of a bibliography)',
 };
-// TEMPORARY in this place: `jats export table` [to] fails the rule because today's exporter leaves out
-// the caption and writes the header row in <tbody>; the row is re-judged, and the pair registered as a
-// known failure, with "what a row records" (#491, Q8).
 const WORD_RULE_LIST = {
   'jats export a-bare': { to: 'W1', back: 'W1' },
   'jats export endnotes': { to: 'W1' },
@@ -95,7 +95,6 @@ const WORD_RULE_LIST = {
   'jats export figure': { to: 'W2' },
   'jats export fig-alt': { to: 'W2' },
   'jats export fig-unnumbered': { to: 'W2' },
-  'jats export table': { to: 'W2' },
   'jats export article-untitled': { to: 'W3' },
   'jats import xref-bibr-two': { to: 'W3' },
   'jats import xref-fig': { to: 'W3' },
@@ -119,11 +118,11 @@ let countingPairs = true; // false while the false rows run: they are not rows o
 // The converter of each format, by the commands that run it. A table with no converter here
 // fails: its rows would be rows nothing runs.
 const CONVERTERS = {
-  jats: { exportCommand: 'export-jats', importCommand: 'import-jats', extension: 'xml' },
+  jats: { exportCommand: 'export-jats', importCommand: 'import-jats', extension: 'xml', validate: validateFile },
 };
 
 // The checks, in the order they run; every row reports each.
-const CHECKS = ['from', 'converter', 'to', 'choice', 'round trip', 'back'];
+const CHECKS = ['from', 'converter', 'valid', 'to', 'choice', 'round trip', 'back'];
 
 // How the canonical tree writes four constructs as Markdown nodes, by design: a paragraph is a
 // <p> (elements/p.md), a list and its items are <list> and <li> (notes/specs/lists.md: <list>
@@ -462,6 +461,13 @@ function checkExportRow(table, conv, row, dir, bare) {
     return broken;
   }
   const root = parseXml(readFileSync(out, 'utf8'));
+
+  // valid
+  const diagnostic = conv.validate ? conv.validate(out) : null;
+  if (diagnostic !== null) {
+    const first = diagnostic.split('\n').find((l) => /error/.test(l)) ?? diagnostic.split('\n')[0];
+    broken.valid.push(`the output is not valid: ${norm(first.replace(/^[^:]*:\d+: /, '')).slice(0, 150)}`);
+  }
 
   // to
   if (row.disposition === 'none') {

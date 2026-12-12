@@ -238,8 +238,11 @@ check('the compiled module is frozen, rows included',
 // differences found on 2026-12-11 (the dispositions-table design note, L5). The list only shrinks:
 // an element listed here that now agrees fails, so the entry is deleted.
 const COUNTERPART_DIFFERS = new Set([
-  // The field names a JATS element the exporter does not write.
-  'abbr', 'code-block', 'frame', 'glossary', 'hr', 'minipage', 'q', 'term',
+  // The field names a JATS element the exporter does not write, and the table does not give.
+  // (abbr, code-block, frame, glossary, minipage and term left the list when their rows were judged
+  // by what JATS allows: the table now gives the field's element, which the exporter does not yet
+  // write, a registered failure of the guard.)
+  'hr', 'q',
   // The field is a sentence, not an element name.
   'config', 'data', 'dataset', 'details', 'diagram', 'kbd', 'lang', 'library', 'meta', 'output',
   'samp', 'summary', 'var', 'version',

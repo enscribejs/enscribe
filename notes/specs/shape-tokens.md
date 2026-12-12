@@ -164,7 +164,7 @@ What kind a *tag* is, beyond the outline ladder, is not yet recorded in the voca
 
 A tag that may hold blocks may also hold inline content standing alone: that is its paragraph. (HTML's flow content includes phrasing content; a lone tag on its line, `<note | <b | x>>`, leaves inline content directly in its holder.)
 
-**A paragraph holds words.** Markdown's own paragraph is checked by Markdown's own model: it holds phrasing content only, so a section inside a paragraph stands where no section may stand, wherever that paragraph is (at the top level, in a footnote, in a theorem). This is how a heading written inside a footnote's sentence is caught: the footnote holds a paragraph, which may stand there, and the paragraph holds the heading.
+**A paragraph holds no heading.** Markdown's own paragraph is checked too: a section inside a paragraph stands where no section may stand, wherever that paragraph is (at the top level, in a footnote, in a theorem). This is how a heading written inside a footnote's sentence is caught: the footnote holds a paragraph, which may stand there, and the paragraph holds the heading. A block inside a paragraph is not this check's: it is split out of the paragraph for rendering (`interpreter.md`, #464), as `<aside | x> more` is.
 
 Only the declarations that list the three kinds are read. A declaration that lists child *elements* (`dl` → `dt`, `dd`; `meta` → `title`, `author`, …) is not: those lists describe sometimes what is written, sometimes the structure the pipeline builds, and several are incomplete (#598).
 

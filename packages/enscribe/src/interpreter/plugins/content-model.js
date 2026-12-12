@@ -2,7 +2,7 @@
 //
 // A tag whose own vocabulary entry declares a list of the three kinds (`contains: [inline]`,
 // `[block]`, `[block, section]`) has its content checked against that list, and a Markdown
-// paragraph its children against Markdown's own model (phrasing content only). A holder holding a
+// paragraph its children for a heading, which no paragraph may hold. A holder holding a
 // kind it may not hold gets one mark in the page and one warning on the stream; what it holds still
 // renders, except a heading where no section may stand. The rule, the marks and the wording are
 // notes/specs/shape-tokens.md §"What a tag may hold is checked".
@@ -28,8 +28,9 @@ import { isPassThroughHeading } from './normalize-to-canonical.js';
 /** The warning's origin, `<source>:<ruleId>`; the mark carries it as `warnedAs` (#512). */
 export const CONTENT_MODEL_RULE = 'content-model:not-allowed';
 
-/** What a Markdown paragraph may hold, by Markdown's own model: phrasing content only. */
-const PARAGRAPH_HOLDS = new Set(['inline']);
+/** What a Markdown paragraph may hold: words, and blocks (a block inside a paragraph is split out
+ *  for rendering, #464, and is not this check's), but no heading. */
+const PARAGRAPH_HOLDS = new Set(['inline', 'block']);
 
 /**
  * The kind of one thing a holder holds, or null when it has none here (and so is not checked).

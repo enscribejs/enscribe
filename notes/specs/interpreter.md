@@ -1026,7 +1026,7 @@ heading shown as a line is never numbered or registered). Render pipeline only: 
 **Walk:** one walk of its own (counted by the walk budget as `contentModel`): every
 tag's content, every Markdown node's children, every parsed table cell. A holder is
 a tag whose own entry declares a list of the three kinds (`allowedKinds`), or a
-Markdown paragraph (which holds phrasing content only). Each holder that holds
+Markdown paragraph (which may hold no heading). Each holder that holds
 what it may not is recorded; the marks are applied after the walk, so the walk
 never sees a tree it changed. Each recorded tag gets
 one mark (an `enscribeTagError` node carrying `warnedAs`) and one

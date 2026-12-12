@@ -89,10 +89,12 @@ sameline_long_form  ::= "<" tag_name [ws+ attributes] ">" line_content "</" tag_
 tag_name         ::= [a-zA-Z] [a-zA-Z0-9_-]*
                      (* strict: for the word immediately after `<` and keyword keys *)
 identifier       ::= identifier_start identifier_cont*
-identifier_start ::= [^ \t\n<>|+\-#.@="'\[\],]
+identifier_start ::= "\|" | [^ \t\n<>|+\-#.@="'\[\],]
                      (* excludes structural delimiters AND syntactic prefixes
-                        (+, -, #, ., @, =); these may appear mid-identifier only *)
-identifier_cont  ::= [^ \t\n<>|"'\[\],]
+                        (+, -, #, ., @, =); these may appear mid-identifier only.
+                        An escaped pipe `\|` is one unit of the word, kept as
+                        written: it is never the separator (#482) *)
+identifier_cont  ::= "\|" | [^ \t\n<>|"'\[\],]
                      (* excludes structural delimiters; `=` is allowed so that
                         URLs with query strings work as bare identifiers *)
 
@@ -210,6 +212,8 @@ Whitespace separates attributes from each other. Between attributes, any amount 
 - No `|` but a closing tag (`</tagname>`): long-form content. Example: `<csv>1,2,3\n4,5,6</csv>`.
 
 A `|` cannot appear in long form. A construct uses one form or the other, not both.
+
+**An escaped pipe is never the separator** (#482). In the arguments region, `\|` is part of the word it stands in, kept as written (see `escape-rules-spec.md`, "Escapes in attributes"). So a sigil whose only pipes are escaped has no arguments, and its whole body is its content: `<# A title with a \| in it #>` is a heading titled "A title with a | in it", and `<$ \|x\| $>` is the math `\|x\|`.
 
 ### Per-tag argument interiors (`rawArgs`)
 

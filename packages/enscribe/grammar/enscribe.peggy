@@ -531,11 +531,17 @@ QuotedStringValue
 
 Identifier = $(IdentifierStart IdentifierCont*)
 
+// An escaped pipe `\|` is one unit of the word, kept as written: it is never the separator
+// (#482, U8). Without it, `\` is read as a word of its own and the `|` after it separates, so
+// `<# A title with a \| in it #>` became the title "in it" and `<$ \|x\| $>` the math `x\| `.
+// A sigil whose only pipes are escaped therefore has no arguments; its whole body is content.
 IdentifierStart
-  = [^ \t\n<>|+\-#.="'\[\],@]
+  = "\\|"
+  / [^ \t\n<>|+\-#.="'\[\],@]
 
 IdentifierCont
-  = [^ \t\n<>|"'\[\],]
+  = "\\|"
+  / [^ \t\n<>|"'\[\],]
 
 // ─── Whitespace ────────────────────────────────────────────────────────────
 

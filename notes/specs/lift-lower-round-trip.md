@@ -53,9 +53,22 @@ Define `a ≡ b` iff `lift(a) == lift(b)` byte-for-byte. `lift` is the canonical
 
 **A Markdown table's rows are its source text.** The canonical node of a pipe table, bare or `<table md>…</table>`, holds its rows as its content, as a math node holds its TeX, so `lift` and `lower` write `<table md>` with the rows as typed and do not rewrite the cells into another register. (Rewriting the cells needs a writer the Markdown reader reads back; that is the Markdown writer of #479.)
 
+## How text is written
+
+A text node is written so that it reads back as the same text where it stands (law 1). The escapes, and where the knowledge of each comes from, are listed in `escape-rules-spec.md` under "Writing text back". The serializer keeps no list of characters of its own. The Markdown half is the Markdown writer's own escape function, configured from the reader's processor. Enscribe's half is read from the parser's construct table and from the escape rules.
+
+The escapes are computed from the text node's value, which is what the reader produced, never from source. So re-reading the output gives the same value, and writing that value again gives the same bytes (laws 2 and 3): no pass adds an escape to the one before.
+
 ## Idiom precedence (the lower policies)
 
 When more than one lossless idiom maps to a node, lower takes one by a fixed preference order. The default, `enscribe lower`, uses **sigil > canonical** and writes no markdown; with `--markdown` it uses **markdown > sigil > canonical**. Each is a fixed order, not a byte-count minimizer — fixed so that lower stays deterministic (law 3) and produces a predictable house style. A node with no lossless idiom stays canonical (law 6).
+
+**A Markdown idiom is used only where it forms.** With `--markdown`, a `<b>`, `<i>` or `<s>` with no attributes is written `**x**`, `*x*` or `~~x~~`, and a section with no attributes as its heading marker (`## x`). Each is written that way only when the idiom reads back as that node (law 6):
+
+- **Its content holds no parse error of its own.** A parse error is an error only in tag content. The idiom's content is read by remark alone, where `\z` is two characters. A tag nested inside the idiom keeps its own content, so an error inside that tag is still read.
+- **For the emphasis idioms, the run forms.** The content's first and last characters must be neither whitespace nor punctuation, as the reader's own character classifier (`micromark-util-classify-character`) classes them. Between such characters CommonMark opens and closes a `*` or `~` run whatever stands outside it. Otherwise it may not: `a**(x)**c` prints its asterisks.
+
+Otherwise the node keeps its tag, and a section keeps its sigil.
 
 **This default is provisional.** The preferred long-term direction is the reverse — lean toward the canonical form and sugar only where the author opts in, rather than auto-minimizing — expressed as an author-controlled style policy. The laws above hold for either direction (any deterministic, lossless policy), so this is a choice of *default*, not a change to the contract. To be settled together with strict mode (#36), since both turn on what counts as a document's intended normal form.
 

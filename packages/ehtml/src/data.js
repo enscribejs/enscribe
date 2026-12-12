@@ -217,6 +217,7 @@ const _abstract = Object.freeze({
       "shape": {
         "contains": [
           "block",
+          "section",
         ],
       },
       "becomes": "children",
@@ -633,6 +634,7 @@ const _aside = Object.freeze({
       "shape": {
         "contains": [
           "block",
+          "section",
         ],
       },
       "becomes": "children",
@@ -3423,6 +3425,7 @@ const _frame = Object.freeze({
       "shape": {
         "contains": [
           "block",
+          "section",
         ],
       },
       "becomes": "children",

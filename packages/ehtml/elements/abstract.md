@@ -27,7 +27,7 @@ enscribe_attributes:
         abstract. Informational only; does not enforce.
 content:
   shape:
-    contains: [block]
+    contains: [block, section]
   becomes: children
   notes: |
     Abstract content. Single-paragraph or multi-paragraph. Structured

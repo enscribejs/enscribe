@@ -17,6 +17,8 @@ Alpha <b | \*b\*, 1 &lt; 2 &gt; 0, a \| b, \$5 and \$6, C:\\dir, \&amp;> omega.
 
 Alpha <b | 1\. Pick> and <i | \# x> omega.
 
+In Perl \$\_ is the topic and \$0 the script; <b | so is \$\* here>.
+
 <aside>
 \*b\* and \$5 and \$6
 

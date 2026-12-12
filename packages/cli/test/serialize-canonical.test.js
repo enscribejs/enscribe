@@ -580,6 +580,9 @@ const POSITION_SAMPLES = {
     '- \\# Not a heading, \\*x\\*.\n- \\[x] Not a task.\n',
   'inside a Markdown idiom':
     'Alpha **a \\*b\\* c** omega.\n',
+  // `$` before a character the writer escapes anyway (review of #479).
+  'a dollar before an escaped character':
+    'In Perl \\$\\_ is the topic and \\$0 the script; <b | so is \\$\\* here>.\n',
 };
 function textReadsBackInEveryPosition() {
   for (const [label, source] of Object.entries(POSITION_SAMPLES)) for (const target of TARGETS) sourceHolds(source, target, label);
@@ -593,6 +596,10 @@ function textReadsBackInEveryPosition() {
       { type: 'text', value: 'a ' }, { type: 'strong', children: [{ type: 'text', value: '*x* and $5 and $6 and 1 < 2 > 0' }] }, { type: 'text', value: ' b' },
     ] }] },
     'stray top-level text': { type: 'root', children: [{ type: 'text', value: '# Not a heading and *x*' }] },
+    // The finder scans a same-line long form for its closer (review of #479).
+    'same-line long form holding its closer': { type: 'root', children: [{ type: 'paragraph', children: [
+      { type: 'text', value: 'a ' }, { type: 'strong', children: [{ type: 'text', value: 'x</b>y' }] }, { type: 'text', value: ' c' },
+    ] }] },
   };
   for (const [label, tree] of Object.entries(IMPORTER_SAMPLES)) {
     const written = serializeCanonical(tree, { target: 'canonical' });

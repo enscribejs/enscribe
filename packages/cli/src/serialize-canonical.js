@@ -285,9 +285,10 @@ function firstCharacterAfter(list, written, i) {
 
 function serializeInlineNode(n, where) {
   switch (n.type) {
-    // An importer's strong / emphasis: the same-line long form, its text in the same place.
-    case 'strong':      return `<b>${serializeInline(n.children, where, '>', '<')}</b>`;
-    case 'emphasis':    return `<i>${serializeInline(n.children, where, '>', '<')}</i>`;
+    // An importer's strong / emphasis: the same-line long form. The tag finder scans its
+    // content for the closer, so its text is written as tag content is.
+    case 'strong':      return `<b>${serializeInline(n.children, TAG_CONTENT, '>', '<')}</b>`;
+    case 'emphasis':    return `<i>${serializeInline(n.children, TAG_CONTENT, '>', '<')}</i>`;
     case 'inlineCode':  return '`' + (n.value ?? '') + '`';     // opaque verbatim
     case 'break':       return '\n';
     case 'enscribeTag': return serializeTag(n, /* block */ false, where);
@@ -346,7 +347,6 @@ function serializeTag(node, block, where = PROSE, beside = ON_ITS_OWN_LINE) {
   // Section tags: the title is in `content` (a paragraph).
   if (SECTION_TAGS.has(tag)) {
     const titleContent = unwrapParagraph(node.content);
-    const title = () => serializeInline(titleContent, TAG_CONTENT); // written once, in the form chosen
     // A section has a shorter form only if the cipher map gives it a sigil.
     if (TARGET !== 'canonical' && Object.hasOwn(TAGNAME_TO_SIGIL, tag)) {
       // markdown heading only when there are no attributes to carry; otherwise the
@@ -357,9 +357,9 @@ function serializeTag(node, block, where = PROSE, beside = ON_ITS_OWN_LINE) {
       if (TARGET === 'markdown' && attrs(node) === '' && !holdsParseError(titleContent)) {
         return `${TAGNAME_TO_SIGIL[tag]} ${serializeInline(titleContent, HEADING, ' ', '\n')}`;
       }
-      return sigilForm(node, ` ${title()} `);
+      return sigilForm(node, ` ${serializeInline(titleContent, SIGIL_TITLE)} `);
     }
-    return `${opener(node)} | ${title()}>`;
+    return `${opener(node)} | ${serializeInline(titleContent, TAG_CONTENT)}>`;
   }
 
   // Self-closing / attribute-only tags (no content): cite/ref (via @refs), hr, etc.
@@ -679,13 +679,17 @@ function grammarReads(source, field, expected) {
  * Where a text stands, as writing it needs to know (escape-rules-spec.md, "Writing text back"):
  *   - `constructs`: the Markdown writer's names for the constructs around the text, which its
  *     rules for unsafe characters are keyed on;
- *   - `tagContent`: whether the grammar reads the text before Markdown does — tag content
- *     (pipe content, a title), as against prose.
+ *   - `tagContent`: whether the tag finder and the grammar read the text before Markdown does —
+ *     tag content (pipe content, a title, a same-line long form), as against prose.
  * Each place a text is written from starts a block: a paragraph, tag content, an `<li>` line
  * and a table cell are each read as a document, so their first text is at the start of a line.
  */
 const PROSE = Object.freeze({ constructs: ['paragraph', 'phrasing'], tagContent: false });
 const TAG_CONTENT = Object.freeze({ constructs: ['paragraph', 'phrasing'], tagContent: true });
+// A sigil's title (`<## x ##>`): tag content in which the first `|` separates the sigil's
+// attributes (shorthand-syntax.md, the sigil form; sigilForm), so a `|` there is escaped.
+const SIGIL_TITLE_CONSTRUCT = 'enscribeSigilTitle';
+const SIGIL_TITLE = Object.freeze({ constructs: ['paragraph', 'phrasing', SIGIL_TITLE_CONSTRUCT], tagContent: true });
 // A Markdown heading's title (`## x`): in the writer's heading, where a closing `#` run is read.
 const HEADING = Object.freeze({ constructs: ['headingAtx', 'phrasing'], tagContent: false });
 
@@ -747,18 +751,43 @@ function markdownEscape(piece, where, before, after) {
  *     exactly the Markdown the reader reads;
  *   - Enscribe's: every character that starts an Enscribe construct, read from the keys of
  *     the parser's construct table — in text (`<`, `^`, `_`) anywhere, at the start of a
- *     line those of its block constructs.
+ *     line those of its block constructs — and in a sigil's title the `|` that would end its
+ *     attributes.
  * Built once, on first use.
  */
 let WRITER_EXTENSIONS;
 function writerExtensions() {
   if (WRITER_EXTENSIONS) return WRITER_EXTENSIONS;
-  const reader = buildEnscribePipeline({}).freeze();
   const { text, flow } = enscribeSyntax();
   const starts = (constructs, pattern) => Object.keys(constructs).map((code) => ({ character: String.fromCharCode(Number(code)), ...pattern }));
   WRITER_EXTENSIONS = [
-    ...(reader.data('toMarkdownExtensions') ?? []),
-    { unsafe: [...starts(text, { inConstruct: 'phrasing' }), ...starts(flow, { atBreak: true })] },
+    ...(reader().data('toMarkdownExtensions') ?? []).map(withoutUndefinedKeys),
+    { unsafe: [
+      ...starts(text, { inConstruct: 'phrasing' }),
+      ...starts(flow, { atBreak: true }),
+      { character: '|', inConstruct: SIGIL_TITLE_CONSTRUCT },
+    ] },
   ];
   return WRITER_EXTENSIONS;
+}
+
+/** The reader's processor: the pipeline that reads Enscribe source. Built once, on first use. */
+let READER;
+const reader = () => (READER ??= buildEnscribePipeline({}).freeze());
+
+/**
+ * TOLERATED STOPGAP (coding-conventions.md §7: a third party's fixed behaviour). mdast-util-math
+ * (3.0.0, the latest) declares its `$` pattern as `{ character: '$', after: undefined, … }`
+ * when a single `$` opens math, and the writer's safe() asks `'after' in pattern`. So it takes
+ * `$` for a character escaped only because of the one after it, and skips its escape when that
+ * one is escaped anyway: `$_` is written `$\_`, which opens inline math. A key whose value is
+ * undefined states no condition, so it is dropped here. Goes when the upstream pattern drops it.
+ */
+function withoutUndefinedKeys(extension) {
+  const defined = (pattern) => Object.fromEntries(Object.entries(pattern).filter(([, v]) => v !== undefined));
+  return {
+    ...extension,
+    ...(extension.unsafe && { unsafe: extension.unsafe.map(defined) }),
+    ...(extension.extensions && { extensions: extension.extensions.map(withoutUndefinedKeys) }),
+  };
 }

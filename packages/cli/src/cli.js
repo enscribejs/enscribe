@@ -18,7 +18,7 @@
 import { readFileSync, writeFileSync, existsSync, mkdirSync, copyFileSync, cpSync } from 'node:fs';
 import { dirname, resolve, join, basename, extname } from 'node:path';
 import { createRequire } from 'node:module';
-import { buildEnscribePipeline, liftToCanonicalMdast, collectLibrarySources, collectTableSources, preloadSources, ENSCRIBE_LOADED_SOURCES, publishBookPages, extractDocumentTitle, extractTitleFromTree } from '@enscribejs/enscribe';
+import { buildEnscribePipeline, liftToCanonicalMdast, canonicalizeTree, collectLibrarySources, collectTableSources, preloadSources, ENSCRIBE_LOADED_SOURCES, publishBookPages, extractDocumentTitle, extractTitleFromTree } from '@enscribejs/enscribe';
 import { ENSCRIBE_CONFIG } from '@enscribejs/enscribe/core/file-data-keys';
 import { emitDocumentShell } from '@enscribejs/enscribe/shell/document-shell.js';
 import { escapeHtmlAttr } from '@enscribejs/enscribe/core/escape-html';
@@ -554,14 +554,15 @@ function writeSource(tree, file, diag, target) {
 
 /**
  * Write an imported tree as Enscribe source: what `import --emd` and `import-jats --emd` write.
- * THE one place where both import commands hand a tree to the writer (#187, slice 3). The guards of
- * the read-back law and of the disposition tables call it, so they hold the command line's own path.
- *
- * LIFESPAN: today this is writeSource alone. Part 2 of pandoc-mapper runs the gate here, before the
- * writer (notes/specs/interchange.md, "Pandoc's tree"), once #562 is on main.
+ * THE one place where both import commands hand a tree to the writer (#187, slice 3). An importer
+ * builds the parser's shapes; the gate's steps make them canonical, and the serializer writes the
+ * canonical tree (notes/specs/lift-lower-round-trip.md, "Imported trees: the read-back law"). What the gate says goes
+ * on `file`, as on the HTML path, whose pipeline runs the same gate. The guards of the read-back law
+ * and of the disposition tables call it, so they hold the command line's own path. It changes the
+ * tree it is given.
  */
 export function writeImported(tree, file, diag) {
-  return writeSource(tree, file, diag);
+  return writeSource(canonicalizeTree(tree, file), file, diag);
 }
 
 /**

@@ -633,7 +633,8 @@ function textReadsBackInEveryPosition() {
   // Positions only an importer's tree reaches: an mdast strong node (written as the same-line
   // long form `<b>…</b>`), and a text outside any paragraph. Neither is a shape the reader
   // makes, so the source reads back in the reader's shape (a `<b>` tag; a paragraph) and the
-  // whole law is not theirs to hold (R1, import-readback.known-failures.js). Their text is.
+  // whole law is not theirs to hold: an import runs the gate before the serializer
+  // (lift-lower-round-trip.md, the read-back law), and these samples skip it. Their text is.
   const texts = (tree) => [...nodesOf(tree)].filter((node) => node.type === 'text').map((node) => node.value).join('');
   const IMPORTER_SAMPLES = {
     'same-line long form': { type: 'root', children: [{ type: 'paragraph', children: [

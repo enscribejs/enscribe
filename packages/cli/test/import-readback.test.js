@@ -155,7 +155,7 @@ export function run_tests() {
       summary: ({ tested, skipped, checks, failing }) =>
         `import read-back: ${tested + skipped} inputs, ${tested} imported (${ran(PANDOC)} ${PANDOC}, ${ran(JATS)} ${JATS}; ` +
         `${skipped} JATS books skipped); ${checks - failing} hold, ${failing} registered failures`,
-      pass: 'PASS: import read-back law (render(t) === render(parse(serialize(t))) for import --emd / import-jats --emd)',
+      pass: 'PASS: import read-back law (render(t) === render(parse(serialize(gate(t)))) for import --emd / import-jats --emd)',
     },
   });
 }

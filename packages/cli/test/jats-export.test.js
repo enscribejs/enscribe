@@ -946,6 +946,37 @@ function validateWithXmllint(fixtureName, jatsXml) {
   validateWithXmllint('doc75', jats);
 }
 
+// ─── Integration: doc-77 the number alone, <ref format=number> → JATS (#540) ──
+
+{
+  // ONE fixture, in the enscribe package (its HTML golden lives there); the JATS golden is here.
+  const src = readFileSync(
+    join(FIXTURES_DIR, '..', '..', '..', 'enscribe', 'test', 'fixtures', 'document-77-ref-format-number.emd'),
+    'utf8',
+  );
+  const proc = buildEnscribePipeline({ assetsDir: FIXTURES_DIR });
+  const jats = enscribeToJats(proc.runSync(proc.parse(src)));
+
+  const snapshotPath = join(FIXTURES_DIR, 'document-77-ref-format-number.xml');
+  if (UPDATE_SNAPSHOTS || !existsSync(snapshotPath)) {
+    writeFileSync(snapshotPath, jats, 'utf8');
+    console.log('  (wrote snapshot: document-77-ref-format-number.xml)');
+  } else {
+    check('integration doc77: JATS snapshot matches', jats === readFileSync(snapshotPath, 'utf8'));
+  }
+
+  // The exporter writes the reference's text into the <xref>, so the text the resolver made is
+  // what JATS carries: the word and the number by default, the number alone with format=number.
+  check('doc77: a reference without format exports its word and number',
+    jats.includes('<xref ref-type="disp-formula" rid="eqn:model">equation 1</xref>'));
+  check('doc77: Equation <ref format=number> exports as Equation <xref>1</xref>',
+    jats.includes('Equation <xref ref-type="disp-formula" rid="eqn:model">1</xref>'));
+  check('doc77: Figure <ref format=number> exports as Figure <xref>1</xref>',
+    jats.includes('Figure <xref ref-type="fig" rid="fig:scatter">1</xref>'));
+
+  validateWithXmllint('doc77', jats);
+}
+
 // ─── A Markdown table's header cells → JATS (#478) ───────────────────────────
 
 {

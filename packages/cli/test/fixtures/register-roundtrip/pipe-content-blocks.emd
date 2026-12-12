@@ -1,0 +1,10 @@
+A note that holds blocks, written inside a sentence, with text the parser would read as markup in each block.
+
+Alpha <note | First, \*b\*, a \> b, 1 \< 2, a \| b, C:\\dir, \$5 and \$6.
+
+\# Not a heading, x \> y, \<i x\>, a \| b, C:\\dir, \*c\* and \$7.> bravo.
+
+Charlie <note | First, \*b\*, a \> b, 1 \< 2, a \| b, \$5.
+
+- \- Not a list, x \> y, \<i x\>, a \| b, C:\\dir, \*c\* and \$6.
+- 1\. Two \> 2.> delta.

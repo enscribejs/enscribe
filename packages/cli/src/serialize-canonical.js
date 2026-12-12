@@ -141,7 +141,11 @@ function shortestRegisterRead(target, strictMode) {
   return SERIALIZER_TARGETS[Math.min(asked, read)];
 }
 
-/** Join block-level nodes with blank lines. `where` is where their texts stand (PROSE, or TAG_CONTENT in pipe content). */
+/**
+ * Join block-level nodes with blank lines. `where` is where the blocks stand: PROSE, or
+ * TAG_CONTENT when they are a tag's pipe content (#562). Every block writer below is told it, and
+ * tells the blocks it holds, so each of their texts is written for where it stands.
+ */
 function serializeBlocks(nodes, where = PROSE) {
   const parts = [];
   let previous; // the last node that wrote something: what this one will stand next to
@@ -159,10 +163,10 @@ function serializeBlock(node, previousSibling, where = PROSE) {
     case 'thematicBreak': return '---';
     // A native blockquote is written by the tag writer, as the `<blockquote>` tag it reads
     // back as: one rule for both, so lift is idempotent by construction.
-    case 'blockquote':    return serializeTag({ tagname: 'blockquote', content: node.children ?? [] }, /* block */ true);
-    case 'list':          return serializeList(node, previousSibling);
+    case 'blockquote':    return serializeTag({ tagname: 'blockquote', content: node.children ?? [] }, /* block */ true, where);
+    case 'list':          return serializeList(node, previousSibling, where);
     case 'code':          return fence(node.lang, node.value ?? '');  // native fenced code
-    case 'enscribeTag':   return serializeTag(node, /* block */ true);
+    case 'enscribeTag':   return serializeTag(node, /* block */ true, where);
     default:              return serializeAnywhere(node);
   }
 }
@@ -303,7 +307,9 @@ const ON_ITS_OWN_LINE = Object.freeze({ before: '\n', after: '\n' });
 
 /**
  * Write a tag node. `where` is where it stands (PROSE or TAG_CONTENT); `beside` the characters
- * on either side of it, which decide whether an emphasis idiom forms there.
+ * on either side of it, which decide whether an emphasis idiom forms there. Blocks it holds in
+ * the long form stand where it stands: inside pipe content, a nested long form's `>` would still
+ * end that content.
  */
 function serializeTag(node, block, where = PROSE, beside = ON_ITS_OWN_LINE) {
   const tag = node.tagname;
@@ -344,7 +350,7 @@ function serializeTag(node, block, where = PROSE, beside = ON_ITS_OWN_LINE) {
 
   // Apparatus / structural containers → multi-line long form holding blocks.
   if (BLOCK_CONTAINER_TAGS.has(tag) && Array.isArray(node.content)) {
-    return `${opener(node)}>\n${serializeBlocks(node.content)}\n</${tag}>`;
+    return `${opener(node)}>\n${serializeBlocks(node.content, where)}\n</${tag}>`;
   }
 
   // Section tags: the title is in `content` (a paragraph).
@@ -358,7 +364,7 @@ function serializeTag(node, block, where = PROSE, beside = ON_ITS_OWN_LINE) {
       // title the reader would not read with the same errors keeps the sigil, as the idioms
       // above keep their tag.
       if (TARGET === 'markdown' && attrs(node) === '') {
-        const { written: title, markers } = withMarkersHeld(() => serializeInline(titleContent, HEADING, ' ', '\n'));
+        const { written: title, markers } = withMarkersHeld(() => serializeInline(titleContent, standing(HEADING, where), ' ', '\n'));
         const heading = `${TAGNAME_TO_SIGIL[tag]} ${title}`;
         if (keepsItsErrors(titleContent, heading)) {
           handOn(markers);
@@ -383,15 +389,15 @@ function serializeTag(node, block, where = PROSE, beside = ON_ITS_OWN_LINE) {
   const content = node.content;
   if (content === '') return `${opener(node)} |>`; // raw-text content that is empty
   if (isPipeContent(content, block)) {
-    // Pipe content that holds blocks (inside a paragraph: a note of two paragraphs, or of one code
-    // block, #562) is written as its blocks, a blank line between them; one paragraph, or phrasing,
-    // is one run of phrasing. Either way its texts are escaped as tag content (TAG_CONTENT), so a
-    // `>` in them does not close the tag. (A list in it is written as a list is anywhere, its texts
-    // escaped as prose.)
+    // Pipe content that holds blocks (inside a paragraph: a note of two paragraphs, of a paragraph
+    // and a list, or of one code block, #562) is written as its blocks, a blank line between them;
+    // one paragraph, or phrasing, is one run of phrasing. Either way it stands in tag content
+    // (TAG_CONTENT), and so do the blocks it holds, so a `>` in any of their texts does not close
+    // the tag, and each block's first text is written at the start of a line.
     const blocks = content.some((n) => BLOCK_TYPES.has(n?.type)) && !(content.length === 1 && content[0].type === 'paragraph');
     return `${opener(node)} | ${blocks ? serializeBlocks(content, TAG_CONTENT) : serializeInline(unwrapParagraph(content), TAG_CONTENT)}>`;
   }
-  return `${opener(node)}>\n${serializeBlocks(content)}\n</${tag}>`;
+  return `${opener(node)}>\n${serializeBlocks(content, where)}\n</${tag}>`;
 }
 
 /**
@@ -465,7 +471,7 @@ function sigilForm(node, content, contentHoldsBarePipe = false) {
 
 // ─── native mdast block helpers ──────────────────────────────────────────────
 
-function serializeList(node, previousSibling) {
+function serializeList(node, previousSibling, where = PROSE) {
   const args = listArgs(node);
   // The `markdown` target keeps the bare `- item` / `1. item` idiom — when the idiom can
   // hold this list (round-trip law 6: a shorter form only if it reads back as the same
@@ -477,12 +483,12 @@ function serializeList(node, previousSibling) {
   // the canonical `<list>` / `<li>` open-marker construct (notes/specs/lists.md).
   const idiomHoldsIt = args.marker === null && !args.reversed;
   const followsItsOwnKind = previousSibling?.type === 'list' && (previousSibling.ordered === true) === args.ordered;
-  if (TARGET === 'markdown' && idiomHoldsIt && !followsItsOwnKind) return serializeMarkdownList(node);
-  return listConstruct(node);
+  if (TARGET === 'markdown' && idiomHoldsIt && !followsItsOwnKind) return serializeMarkdownList(node, where);
+  return listConstruct(node, where);
 }
 
-/** The canonical `<list …>` / `<li>` construct. */
-function listConstruct(node) {
+/** The canonical `<list …>` / `<li>` construct, standing in `where`. */
+function listConstruct(node, where = PROSE) {
   const args = listArgs(node);
   const written = [
     args.ordered && 'ordered',
@@ -490,17 +496,17 @@ function listConstruct(node) {
     args.start !== null && `start=${args.start}`,
     args.reversed && 'reversed',
   ].filter(Boolean).map((arg) => ' ' + arg).join('');
-  const items = (node.children ?? []).map(serializeListItem).join('\n');
+  const items = (node.children ?? []).map((item) => serializeListItem(item, where)).join('\n');
   return `<list${written}>\n${items}\n</list>`;
 }
 
-/** Bare markdown list (`- item` / `N. item`) — the 'markdown' target. */
-function serializeMarkdownList(node) {
+/** Bare markdown list (`- item` / `N. item`) — the 'markdown' target — standing in `where`. */
+function serializeMarkdownList(node, where = PROSE) {
   const ordered = node.ordered === true;
   let start = ordered ? (node.start ?? 1) : 0;
   const items = (node.children ?? []).map((item) => {
     const marker = ordered ? `${start++}. ` : '- ';
-    const body = serializeBlocks(item.children ?? []);
+    const body = serializeBlocks(item.children ?? [], where);
     // A further line belongs to the item only when it is indented to where the item's
     // text starts, which is the width of its marker (two for `- `, three for `1. `).
     const indent = ' '.repeat(marker.length);
@@ -525,16 +531,17 @@ function listArgs(node) {
 /**
  * Serialize one `listItem` as an open-marker item: the first paragraph rides the
  * `<li>` marker line; any further blocks (more paragraphs, a nested `<list>`)
- * follow on their own lines (peer-closed by the next marker / `</list>`).
+ * follow on their own lines (peer-closed by the next marker / `</list>`). The item's texts
+ * stand where its list does (`where`).
  */
-function serializeListItem(item) {
+function serializeListItem(item, where = PROSE) {
   const children = item.children ?? [];
   if (children.length === 0) return '<li>';
 
   const out = [];
   let tail = children.slice(1);
   if (children[0].type === 'paragraph') {
-    out.push(`<li> ${serializeInline(children[0].children ?? [], PROSE)}`);
+    out.push(`<li> ${serializeInline(children[0].children ?? [], where)}`);
   } else {
     out.push('<li>'); // first block is not a paragraph (e.g. a nested list) → bare marker
     tail = children;
@@ -543,8 +550,8 @@ function serializeListItem(item) {
     // A nested list, on its own lines — as the construct in every target. Inside a
     // `<list>` a markdown item marker (`- x`) authors an item of that same list
     // (lists.md: the three item markers are interchangeable), so the idiom cannot nest.
-    if (block.type === 'list') out.push(listConstruct(block));
-    else out.push('', serializeBlock(block)); // blank line → a further block of the same item
+    if (block.type === 'list') out.push(listConstruct(block, where));
+    else out.push('', serializeBlock(block, undefined, where)); // blank line → a further block of the same item
   }
   return out.join('\n');
 }
@@ -726,6 +733,18 @@ const TAG_CONTENT = Object.freeze({ constructs: ['paragraph', 'phrasing', TAG_CO
 const SIGIL_TITLE = Object.freeze({ constructs: [...TAG_CONTENT.constructs, SIGIL_TITLE_CONSTRUCT] });
 // A Markdown heading's title (`## x`): in the writer's heading, where a closing `#` run is read.
 const HEADING = Object.freeze({ constructs: ['headingAtx', 'phrasing'] });
+
+/**
+ * A place `context` (HEADING, say), standing where a block stands (`where`): inside tag content
+ * it is in tag content too, where `>` ends that content. The block writers say where a block
+ * stands; this adds no character and no rule of its own.
+ */
+function standing(context, where) {
+  const inTagContent = where?.constructs.includes(TAG_CONTENT_CONSTRUCT);
+  return inTagContent && !context.constructs.includes(TAG_CONTENT_CONSTRUCT)
+    ? Object.freeze({ constructs: [...context.constructs, TAG_CONTENT_CONSTRUCT] })
+    : context;
+}
 
 /**
  * Write `text` so that every reader at its position reads it back as the same text.

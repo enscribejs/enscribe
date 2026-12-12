@@ -407,6 +407,10 @@ function pipeContentInsideAParagraphHoldsBlocks() {
     const texts = back?.content?.map((n) => n.children?.map((c) => c.value).join(''));
     assert.deepEqual(texts, ['If a > b, then', 'b < a > c.'], `a \`>\` in a paragraph of pipe content reads back as text (target ${target}): ${JSON.stringify(written)}`);
   }
+  // A Markdown heading in pipe content: its title stands in tag content too. (Only the markdown
+  // target: written as a tag, a section in a note reads back with its title as phrasing, not as
+  // the paragraph `##` makes, with or without a `>` in it; that difference is not this one.)
+  sourceHolds('Alpha <note | First \\> 1.\n\n## Head \\> h\n\nLast.> omega.\n', 'markdown', 'a Markdown heading in pipe content');
 }
 
 // An error node is written as the source it was read from: both shapes (core/error-nodes.js),
@@ -617,6 +621,12 @@ const POSITION_SAMPLES = {
   // `$` before a character the writer escapes anyway (review of #479).
   'a dollar before an escaped character':
     'In Perl \\$\\_ is the topic and \\$0 the script; <b | so is \\$\\* here>.\n',
+  // Pipe content that holds blocks (#562): every block in it stands in tag content, and each
+  // block's first text starts a line.
+  'pipe content that holds blocks: two paragraphs':
+    'Alpha <note | First, \\*b\\*, a \\> b, 1 \\< 2, a \\| b, C:\\\\dir, \\$5 and \\$6.\n\n\\# Not a heading, x \\> y, \\<i x\\>, a \\| b, C:\\\\dir, \\*c\\* and \\$7.> omega.\n',
+  'pipe content that holds blocks: a paragraph and a list':
+    'Alpha <note | First, \\*b\\*, a \\> b, 1 \\< 2, a \\| b, \\$5.\n\n- \\- Not a list, x \\> y, \\<i x\\>, a \\| b, C:\\\\dir, \\*c\\* and \\$6.\n- 1\\. Two \\> 2.> omega.\n',
 };
 function textReadsBackInEveryPosition() {
   for (const [label, source] of Object.entries(POSITION_SAMPLES)) for (const target of TARGETS) sourceHolds(source, target, label);

@@ -3,11 +3,14 @@
 # The design of record is notes/specs/interchange.md, "The disposition tables". Compiled by
 # packages/ehtml/build/generate-data-module.js into src/interchange.js (checked when compiled), and
 # held to the exporter and the importer by packages/cli/test/interchange-rows.test.js, which runs
-# every row. A row records what `enscribe export-jats` and `enscribe import-jats` do; it was first
-# made from the probes of the jats-dispositions note (2026-12-09), each run again on 2026-12-11.
+# every row. A row states what JATS and Enscribe allow ("What a row records"): where today's
+# `enscribe export-jats` or `enscribe import-jats` does otherwise, the guard fails on the row, and
+# its registry of known failures (interchange-rows.known-failures.js) names the issue that removes
+# it. The rows were first made from the probes of the jats-dispositions note (2026-12-09), run again
+# on 2026-12-11, and judged by what the formats allow on 2026-12-11 (the ruling on Q8).
 #
-# A row that disagrees with the converter is a failing test: change the converter and the row
-# together, in the same commit.
+# When a converter comes to do what a row says, the guard fails on its registered failure ("now
+# holds"): delete the entry in the same commit.
 
 format: jats
 name: JATS 1.3 (articles) and BITS 2.0 (books)
@@ -151,57 +154,44 @@ frames:
     whole: "{example}"
 
 # The choices (#491, Q3). Only the default is built: a flag and a `<config jats-…>` pin come with
-# the slice that builds choices (quarto-choices).
+# the slice that builds choices (quarto-choices). Each option says what it writes (`writes`, a
+# selector on the JATS side); the guard holds the default by finding its `writes` in the output of
+# every row that names the choice, and no other option's (the ruling on Q6, 2026-12-11). A choice
+# whose options no selector can tell apart is not declared: an untitled article, the bibliography
+# and an inline SVG are `maps` rows, their other options in `note`.
 choices:
-  untitled:
-    default: untitled
-    options:
-      untitled: the word "Untitled" as the article title, since JATS requires one
-      refuse: refuse the export, and say that the document has no title
-      first-heading: the words of the first heading as the title
   author-name:
     default: string-name
     options:
-      string-name: the name whole, in `<string-name>`
-      name: the name split into `<surname>` and `<given-names>`, in `<name>`
+      string-name: { description: "the name whole, in `<string-name>`", writes: string-name }
+      name: { description: "the name split into `<surname>` and `<given-names>`, in `<name>`", writes: name }
   affiliation:
     default: inside
     options:
-      inside: "`<aff>` inside the author's `<contrib>`"
-      linked: "`<aff id>` beside the contributors, linked from each `<contrib>` by `<xref ref-type=\"aff\">`"
+      inside: { description: "`<aff>` inside the author's `<contrib>`", writes: aff }
+      linked: { description: "`<aff id>` beside the contributors, linked from each `<contrib>` by `<xref ref-type=\"aff\">`", writes: "xref[ref-type=aff]" }
   math:
     default: tex
     options:
-      tex: TeX, in `<tex-math>`
-      mathml: MathML
-      both: TeX and MathML, in `<alternatives>`
+      tex: { description: "TeX, in `<tex-math>`", writes: tex-math }
+      mathml: { description: "MathML", writes: "mml:math" }
+      both: { description: "TeX and MathML, in `<alternatives>`", writes: alternatives }
   margin-notes:
     default: boxed-text
     options:
-      boxed-text: an inline `<boxed-text content-type="marginnote">` where the note stands
-      fn: "an ordinary footnote: `<fn>` in the back, and an `<xref ref-type=\"fn\">` where the note stands"
-  bibliography:
-    default: cited
-    options:
-      cited: the entries the document cites
-      library: every entry of the library, as the HTML render lists them
+      boxed-text: { description: "an inline `<boxed-text content-type=\"marginnote\">` where the note stands", writes: "boxed-text[content-type=marginnote]" }
+      fn: { description: "an ordinary footnote: `<fn>` in the back, and an `<xref ref-type=\"fn\">` where the note stands", writes: fn }
   citation-form:
     default: element-citation
     options:
-      element-citation: a structured `<element-citation>`
-      mixed-citation: a `<mixed-citation>` holding the formatted reference
-  svg:
-    default: data-uri
-    options:
-      data-uri: a `<graphic>` whose `xlink:href` is the SVG as a base64 data URI
-      file: a `<graphic>` pointing at an SVG file written beside the XML
+      element-citation: { description: "a structured `<element-citation>`", writes: element-citation }
+      mixed-citation: { description: "a `<mixed-citation>` holding the formatted reference", writes: mixed-citation }
   diagram:
     default: source
     options:
-      source: the diagram's source, in `<preformat>`, in a `<fig>` marked with its engine
-      graphic: a rendered picture, in `<graphic>`
-      both: the picture and the source
-
+      source: { description: "the diagram's source, in `<preformat>`, in a `<fig>` marked with its engine", writes: preformat }
+      graphic: { description: "a rendered picture, in `<graphic>`", writes: graphic }
+      both: { description: "the picture and the source", writes: graphic }
 
 export:
 
@@ -225,9 +215,9 @@ export:
       See <a href=#sec:one | section one> now.
     disposition: maps
     to: xref
-    back: text
-    round-trip: degrades
-    note: The `<xref>` has no `ref-type`, so the importer keeps its words and not the link.
+    back: a
+    round-trip: maps
+    note: JATS's `<xref>` needs no `ref-type`.
   - id: a-bare
     from: a
     variant: a URL with no text
@@ -239,11 +229,11 @@ export:
   - id: abbr
     from: abbr
     example: The <abbr title="Document Object Model" | DOM> is an API.
-    disposition: degrades
-    to: text
-    message: "`<abbr>` and its expansion (`title`) are not written; its words are kept."
-    back: text
-    round-trip: degrades
+    disposition: maps
+    to: abbrev
+    back: abbr
+    round-trip: maps
+    note: JATS has `<abbrev>`.
   - id: b
     from: b
     example: Alpha <b | bold> bravo.
@@ -370,11 +360,11 @@ export:
   - id: term
     from: term
     example: An <term | eigenvector> is a non-zero vector.
-    disposition: degrades
-    to: text
-    message: "`<term>` is not written; its words are kept."
-    back: text
-    round-trip: degrades
+    disposition: maps
+    to: named-content[content-type=term]
+    back: term
+    round-trip: maps
+    note: The vocabulary gives `<named-content>`; a term is `<named-content content-type="term">`.
   - id: u
     from: u
     example: Alpha <u | underlined> bravo.
@@ -435,11 +425,11 @@ export:
       </code-block>
 
       Bravo.
-    disposition: degrades
-    to: p
-    message: "A code block is written as a paragraph: its language is not written, and its lines run together."
-    back: p
-    round-trip: degrades
+    disposition: maps
+    to: code
+    back: code-block
+    round-trip: maps
+    note: JATS has `<code>`, with its `language`.
   - id: code-block-sigil
     from: code-block
     variant: written as the sigil, with a language
@@ -450,11 +440,11 @@ export:
       print(2) ```>
 
       Bravo.
-    disposition: degrades
-    to: p
-    message: "A code block is written as a paragraph: its language is not written, and its lines run together."
-    back: p
-    round-trip: degrades
+    disposition: maps
+    to: code
+    back: code-block
+    round-trip: maps
+    note: As `code-block`.
   - id: code-block-caption
     from: code-block
     variant: with an id and a caption
@@ -463,9 +453,10 @@ export:
       print("hello")
       </code-block>
     disposition: degrades
-    to: p
-    message: "A code block is written as a paragraph: its id, caption and language are not written."
-    back: p
+    to: code[id]
+    message: 'The caption of a code block is not written: JATS''s `<code>` has none.'
+    limit: format
+    back: code-block
     round-trip: degrades
   - id: code-block-fence
     from: code-block
@@ -479,10 +470,11 @@ export:
       ```
 
       Bravo.
-    disposition: none
-    message: A code block written as a Markdown fence is not written; its code is lost.
-    round-trip: none
-    note: The gate does not yet make a fence a `<code-block>` (#480).
+    disposition: maps
+    to: code
+    back: code-block
+    round-trip: maps
+    note: A fence is a code block written in Markdown; it goes as `code-block` does.
 
   # ── Titles and metadata ───────────────────────────────────────────────────
   - id: title
@@ -558,11 +550,11 @@ export:
     from: author[corresponding=true]
     frame: meta
     example: <author +corresponding | Jane Goodall>
-    disposition: degrades
-    to: contrib[contrib-type=author]
-    message: "`+corresponding` is not written."
-    back: author
-    round-trip: degrades
+    disposition: maps
+    to: contrib[corresp=yes]
+    back: author[corresponding=true]
+    round-trip: maps
+    note: JATS has `corresp="yes"` on `<contrib>`.
   - id: author-two
     from: author
     variant: two authors
@@ -644,11 +636,11 @@ export:
     from: date[type=submission]
     frame: meta
     example: <date type=submission | 2023-11-01>
-    disposition: degrades
-    to: pub-date
-    message: "The `type` of a date is not written: a submission date is written as the publication date."
-    back: date
-    round-trip: degrades
+    disposition: maps
+    to: date[date-type=received]
+    back: date[type=submission]
+    round-trip: maps
+    note: JATS writes a submission date as `<date date-type="received">` in `<history>`.
   - id: publication-date
     from: publication-date
     frame: meta
@@ -657,23 +649,25 @@ export:
     to: pub-date
     back: date
     round-trip: degrades
-    note: The date is written whole, not split into `<year>`, `<month>` and `<day>`, so the XML is not valid (#496).
+    note: JATS splits a date into `<day>`, `<month>` and `<year>`.
   - id: doi
     from: doi
     frame: meta
     example: <doi | 10.1234/example.2024>
     disposition: maps
     to: article-id
-    round-trip: none
-    note: Written with no `pub-id-type`, after `<title-group>`, so the XML is not valid (#496). The importer drops `<article-id>` (#513).
+    back: doi
+    round-trip: maps
+    note: JATS writes it as `<article-id pub-id-type="doi">`, before `<title-group>`.
   - id: keywords
     from: keywords
     frame: meta
     example: <keywords | elephants, conservation, climate>
     disposition: maps
     to: kwd-group
-    round-trip: none
-    note: Written as bare text with no `<kwd>`, so the XML is not valid (#496).
+    back: keywords
+    round-trip: maps
+    note: JATS writes each keyword in a `<kwd>` of its own.
   - id: keywords-kwarg
     from: keywords
     variant: written as a `keywords=` kwarg on `<meta>`
@@ -686,41 +680,45 @@ export:
       Alpha bravo.
     disposition: maps
     to: kwd-group
-    round-trip: none
+    back: keywords
+    round-trip: maps
     note: As for `<keywords>`.
   - id: lang
     from: lang
     frame: meta
     example: <lang | fr-CA>
-    disposition: none
-    message: "The language is not written: the exporter writes it under a tag whose name is a sentence, so the file is not XML."
-    round-trip: none
-    note: "#496, item 1."
+    disposition: maps
+    to: article[xml:lang=fr-CA]
+    back: lang
+    round-trip: maps
+    note: The language is the `xml:lang` of `<article>`.
   - id: license
     from: license
     frame: meta
     example: <license href="https://creativecommons.org/licenses/by/4.0/" | CC BY 4.0>
-    disposition: degrades
+    disposition: maps
     to: license
-    message: The `href` of a licence is not written, and its text is not in a `<license-p>`.
-    round-trip: none
-    note: The XML is not valid (#496).
+    back: license
+    round-trip: maps
+    note: JATS has `<license xlink:href>` holding `<license-p>`, in `<permissions>`.
   - id: subject
     from: subject
     frame: meta
     example: <subject | Ecology of large mammals>
     disposition: maps
     to: subject
-    round-trip: none
-    note: Written directly in `<article-meta>`, where the DTD does not allow it (#496).
+    back: subject
+    round-trip: maps
+    note: JATS writes it in `<article-categories><subj-group>`.
   - id: version
     from: version
     frame: meta
     example: <version | 1.0.0>
-    disposition: none
-    message: "The version is not written: the exporter writes it under a tag whose name is a sentence, so the file is not XML."
-    round-trip: none
-    note: "#496, item 1."
+    disposition: maps
+    to: article-version
+    back: version
+    round-trip: maps
+    note: JATS has `<article-version>`.
   - id: abstract
     from: abstract
     frame: meta
@@ -739,9 +737,10 @@ export:
 
       Alpha bravo.
     disposition: degrades
-    to: p
-    message: An `<abstract>` outside `<meta>` is written as a paragraph of the body.
-    back: p
+    to: abstract
+    message: 'An `<abstract>` outside `<meta>` is written in `<article-meta>`: JATS has no abstract in the body.'
+    limit: format
+    back: abstract
     round-trip: degrades
   - id: abstract-structured
     from: abstract[type=structured]
@@ -754,9 +753,10 @@ export:
 
       Alpha bravo.
     disposition: degrades
-    to: p
-    message: A structured abstract outside `<meta>` is written as one paragraph of the body, its paragraphs run together.
-    back: p
+    to: abstract
+    message: 'A structured `<abstract>` outside `<meta>` is written in `<article-meta>`: JATS has no abstract in the body.'
+    limit: format
+    back: abstract
     round-trip: degrades
   - id: meta
     from: meta
@@ -807,12 +807,11 @@ export:
     frame: whole
     example: |
       Alpha bravo.
-    disposition: choice
-    choice: untitled
+    disposition: maps
     to: article-title
     back: article
     round-trip: degrades
-    note: It comes back with the title "Untitled".
+    note: 'It comes back with the title "Untitled". Other targets, which cannot be selected yet (`quarto-choices`): refuse the export, and say that the document has no title; or take the words of the first heading as the title.'
   - id: article-front
     from: article-front
     frame: meta
@@ -844,8 +843,8 @@ export:
       Content of the chapter.
     disposition: maps
     to: book
-    round-trip: none
-    note: Written as BITS 2.0. `import-jats` refuses a book.
+    back: book
+    round-trip: maps
   - id: book-title
     from: book-title
     frame: book
@@ -855,7 +854,8 @@ export:
       Content of the chapter.
     disposition: maps
     to: book-title
-    round-trip: none
+    back: book-title
+    round-trip: maps
   - id: book-subtitle
     from: book-subtitle
     frame: whole
@@ -870,7 +870,8 @@ export:
       Content of the chapter.
     disposition: maps
     to: subtitle
-    round-trip: none
+    back: book-subtitle
+    round-trip: maps
   - id: book-front
     from: book-front
     frame: book
@@ -884,7 +885,8 @@ export:
       Content of the chapter.
     disposition: maps
     to: front-matter
-    round-trip: none
+    back: book-front
+    round-trip: maps
   - id: book-body
     from: book-body
     frame: book
@@ -894,7 +896,8 @@ export:
       Content of the chapter.
     disposition: maps
     to: book-body
-    round-trip: none
+    back: book-body
+    round-trip: maps
   - id: book-back
     from: book-back
     frame: book
@@ -908,7 +911,8 @@ export:
       After the book.
     disposition: maps
     to: book-back
-    round-trip: none
+    back: book-back
+    round-trip: maps
   - id: book-part
     from: book-part
     frame: book
@@ -918,7 +922,8 @@ export:
       Content of the chapter.
     disposition: maps
     to: book-part[book-part-type=chapter]
-    round-trip: none
+    back: book-part
+    round-trip: maps
   - id: book-part-part
     from: book-part
     variant: a part holding chapters
@@ -934,7 +939,8 @@ export:
       Content two.
     disposition: maps
     to: book-part[book-part-type=part]
-    round-trip: none
+    back: book-part
+    round-trip: maps
   - id: book-part-appendix
     from: book-part
     variant: an appendix of a book
@@ -949,7 +955,8 @@ export:
       After the book.
     disposition: maps
     to: book-part[book-part-type=appendix]
-    round-trip: none
+    back: book-part
+    round-trip: maps
   - id: book-part-preface
     from: book-part
     variant: a preface
@@ -964,7 +971,8 @@ export:
       Content.
     disposition: maps
     to: preface
-    round-trip: none
+    back: book-part
+    round-trip: maps
   - id: book-part-foreword
     from: book-part
     variant: a foreword
@@ -979,7 +987,8 @@ export:
       Content.
     disposition: maps
     to: foreword
-    round-trip: none
+    back: book-part
+    round-trip: maps
   - id: book-part-dedication
     from: book-part
     variant: a dedication
@@ -994,7 +1003,8 @@ export:
       Content.
     disposition: maps
     to: dedication
-    round-trip: none
+    back: book-part
+    round-trip: maps
   - id: book-part-article-appendix
     from: book-part
     variant: an appendix of an article, with a reference to it
@@ -1008,9 +1018,9 @@ export:
       Appendix text.
     disposition: maps
     to: app
-    back: section
-    round-trip: degrades
-    note: The reference is written with no `ref-type` (#496), and the appendix comes back as a section with no id.
+    back: book-part
+    round-trip: maps
+    note: A reference to it is `<xref ref-type="app">`.
   - id: book-part-title
     from: book-part-title
     frame: book
@@ -1020,7 +1030,8 @@ export:
       Content of the chapter.
     disposition: maps
     to: title
-    round-trip: none
+    back: book-part-title
+    round-trip: maps
   - id: book-part-subtitle
     from: book-part-subtitle
     frame: book
@@ -1031,7 +1042,8 @@ export:
       Content of the chapter.
     disposition: maps
     to: subtitle
-    round-trip: none
+    back: book-part-subtitle
+    round-trip: maps
   - id: nav
     from: nav
     frame: whole
@@ -1120,11 +1132,11 @@ export:
       <section -numbered | Acknowledgments>
 
       Thanks.
-    disposition: degrades
+    disposition: maps
     to: sec
-    message: "`-numbered` is not written: nothing in the output says that the section is unnumbered."
-    back: section
-    round-trip: degrades
+    back: section[numbered=false]
+    round-trip: maps
+    note: JATS writes an unnumbered section with no `<label>`.
   - id: section-md
     from: section
     variant: written as a Markdown `#` heading
@@ -1323,11 +1335,11 @@ export:
       <$$ c = d $$>
 
       Bravo.
-    disposition: degrades
+    disposition: maps
     to: disp-formula
-    message: "`-numbered` is not written: nothing in the output says that the equation is unnumbered, so it comes back numbered and every later number moves."
-    back: display-math
-    round-trip: degrades
+    back: display-math[numbered=false]
+    round-trip: maps
+    note: JATS writes an unnumbered equation with no `<label>`.
   - id: math
     from: math
     example: |-
@@ -1461,10 +1473,12 @@ export:
     from: p.lead[id]
     example: "<p #p:one .lead | A simple paragraph.>"
     disposition: degrades
-    to: p
-    message: The id and the class of a paragraph are not written.
+    to: p[id]
+    message: 'The class of a paragraph is not written: JATS has no class.'
+    limit: format
     back: p
     round-trip: degrades
+    note: JATS's `<p>` has an id.
   - id: aside
     from: aside
     example: <aside | A side note about the elephant.>
@@ -1494,28 +1508,28 @@ export:
     disposition: maps
     to: boxed-text
     back: aside
-    round-trip: degrades
-    note: The title is written in `<caption><title>`; the importer does not read it back (#513).
+    round-trip: maps
+    note: The title is written in `<caption><title>`.
   - id: aside-caption
     from: aside
     variant: with `caption=` (lifted to a `<caption>` child)
     example: <aside caption="A boxed remark" | The body of the box.>
-    disposition: degrades
+    disposition: maps
     to: boxed-text
-    message: The caption of an `<aside>` is written as a last paragraph of the box.
     back: aside
-    round-trip: degrades
+    round-trip: maps
+    note: JATS has `<caption>` on `<boxed-text>`.
   - id: aside-numbered
     from: aside[numbered=true]
     example: |-
       <aside #box:one +numbered caption="A boxed remark" | The body of the box.>
 
       See <ref @box:one>.
-    disposition: degrades
+    disposition: maps
     to: boxed-text[id]
-    message: A reference to a numbered `<aside>` is written with no `ref-type`, and the box's caption as a last paragraph.
-    back: aside
-    round-trip: degrades
+    back: aside[numbered=true]
+    round-trip: maps
+    note: JATS has `ref-type="boxed-text"`, and `<caption>` on `<boxed-text>`.
   - id: aside-two-paragraphs
     from: aside
     variant: two paragraphs
@@ -1561,18 +1575,19 @@ export:
     from: blockquote
     variant: written as a Markdown `>` quotation
     example: "> A short quotation."
-    disposition: none
-    message: A block quotation written with `>` is not written; its words are lost.
-    round-trip: none
-    note: The gate does not yet make a `>` quotation a `<blockquote>` (#480).
+    disposition: maps
+    to: disp-quote
+    back: blockquote
+    round-trip: maps
+    note: A `>` quotation is a block quotation written in Markdown; it goes as `blockquote` does.
   - id: quote
     from: quote
     example: <quote | A short quotation.>
-    disposition: degrades
-    to: p
-    message: The alias `<quote>` is written as a paragraph, not as a quotation.
-    back: p
-    round-trip: degrades
+    disposition: maps
+    to: disp-quote
+    back: blockquote
+    round-trip: maps
+    note: The alias goes as `<blockquote>` does.
   - id: quote-cite
     from: quote[cite]
     example: |-
@@ -1582,9 +1597,10 @@ export:
       Its second paragraph.
       >
     disposition: degrades
-    to: p
-    message: The alias `<quote>` is written as one paragraph, its paragraphs run together; its `cite` is not written.
-    back: p
+    to: disp-quote
+    message: 'The `cite` of a quotation is not written: JATS''s `<disp-quote>` has no source address.'
+    limit: format
+    back: blockquote
     round-trip: degrades
   - id: details
     from: details
@@ -1630,9 +1646,11 @@ export:
       <hr />
 
       Bravo.
-    disposition: none
-    message: A thematic break is not written.
-    round-trip: none
+    disposition: maps
+    to: hr
+    back: hr
+    round-trip: maps
+    note: JATS 1.3 has `<hr>`, inside a paragraph.
   - id: hr-type
     from: hr[type=scene-break]
     example: |-
@@ -1641,9 +1659,12 @@ export:
       <hr type=scene-break />
 
       Bravo.
-    disposition: none
-    message: A thematic break is not written.
-    round-trip: none
+    disposition: degrades
+    to: hr
+    message: 'The `type` of a thematic break is not written: JATS''s `<hr>` has none.'
+    limit: format
+    back: hr
+    round-trip: degrades
   - id: hr-md
     from: hr
     variant: written as Markdown `---`
@@ -1653,18 +1674,19 @@ export:
       ---
 
       Bravo.
-    disposition: none
-    message: A thematic break is not written.
-    round-trip: none
-    note: The gate does not yet make `---` an `<hr>` (#480).
+    disposition: maps
+    to: hr
+    back: hr
+    round-trip: maps
+    note: A `---` break is a thematic break written in Markdown; it goes as `hr` does.
   - id: minipage
     from: minipage
     example: <minipage | Two panels side by side.>
-    disposition: degrades
-    to: p
-    message: A `<minipage>` is written as a paragraph.
-    back: p
+    disposition: maps
+    to: boxed-text
+    back: aside
     round-trip: degrades
+    note: The vocabulary gives `<boxed-text>`. It comes back as an `<aside>`.
   - id: minipage-figs
     from: minipage
     variant: holding two figures, with a caption
@@ -1674,28 +1696,30 @@ export:
 
       <fig #fig:right src=elephant.png | Right panel.>
       >
-    disposition: degrades
-    to: p
-    message: A `<minipage>` is written as a paragraph holding the source text of its figures; the figures are lost.
-    back: p
+    disposition: maps
+    to: boxed-text
+    back: aside
     round-trip: degrades
+    note: Its figures are written inside the `<boxed-text>`. It comes back as an `<aside>`.
   - id: frame
     from: frame
     example: <frame | A short callout.>
     disposition: maps
-    to: fig
-    round-trip: none
-    note: Written as a `<fig>` holding its text; an empty `<fig>` comes back, and the text does not.
+    to: boxed-text
+    back: aside
+    round-trip: degrades
+    note: The vocabulary gives `<boxed-text>`. It comes back as an `<aside>`.
   - id: frame-type-title
     from: frame[type=note]
     example: |-
       <frame type=note title="Important" |
       Make sure to read this carefully.
       >
-    disposition: degrades
-    to: fig
-    message: The `type` of a `<frame>` is not written; the frame is written as a `<fig>` whose caption is its title.
-    round-trip: none
+    disposition: maps
+    to: boxed-text[content-type=note]
+    back: aside
+    round-trip: degrades
+    note: As `frame`; its `type` is the box's `content-type`.
 
   # ── Lists ─────────────────────────────────────────────────────────────────
   - id: list
@@ -1842,11 +1866,11 @@ export:
       Its second paragraph.
       </dd>
       </dl>
-    disposition: degrades
+    disposition: maps
     to: def-list
-    message: The second definition of a term is not written.
     back: dl
-    round-trip: degrades
+    round-trip: maps
+    note: JATS's `<def-item>` holds more than one `<def>`.
   - id: dt
     from: dt
     example: |-
@@ -1879,10 +1903,10 @@ export:
       </glossary-entry>
       </glossary>
     disposition: maps
-    to: def-list
-    back: dl
-    round-trip: degrades
-    note: Written as `<def-list content-type="glossary">`; the DTD declares no `content-type` on `<def-list>`, so the XML is not valid (#496).
+    to: glossary
+    back: glossary
+    round-trip: maps
+    note: JATS has `<glossary>`.
   - id: glossary-entry
     from: glossary-entry
     example: |-
@@ -1892,11 +1916,11 @@ export:
       <dd | An academic publishing system.>
       </glossary-entry>
       </glossary>
-    disposition: degrades
-    to: def-item
-    message: The id of a glossary entry is not written.
-    back: dt
-    round-trip: degrades
+    disposition: maps
+    to: def-item[id]
+    back: glossary-entry
+    round-trip: maps
+    note: JATS's `<def-item>` has an id.
 
   # ── Notes ─────────────────────────────────────────────────────────────────
   - id: note
@@ -1913,8 +1937,8 @@ export:
     disposition: maps
     to: fn
     back: note
-    round-trip: degrades
-    note: In `<fn-group content-type="footnotes">`. The importer does not read the group's type, so it comes back an end note.
+    round-trip: maps
+    note: In `<fn-group content-type="footnotes">`.
   - id: note-margin
     from: note[position=margin]
     example: A definition<note position=margin | A margin note.> and more.
@@ -1965,8 +1989,9 @@ export:
       After the notes.
     disposition: maps
     to: fn-group
-    round-trip: none
-    note: The `<fn-group>` is written inside `<body>`, where the DTD does not allow it (#496); the note text does not come back.
+    back: endnotes
+    round-trip: maps
+    note: JATS puts a group of notes in `<back>`.
 
   # ── Theorems and proofs ───────────────────────────────────────────────────
   - id: theorem
@@ -2060,11 +2085,11 @@ export:
   - id: theorem-unnumbered
     from: theorem[numbered=false]
     example: <theorem -numbered | The sum of two even integers is even.>
-    disposition: degrades
+    disposition: maps
     to: statement
-    message: "`-numbered` is not written: nothing in the output says that the theorem is unnumbered."
-    back: theorem
-    round-trip: degrades
+    back: theorem[numbered=false]
+    round-trip: maps
+    note: JATS writes an unnumbered statement with no `<label>`.
 
   # ── Citations and bibliography ────────────────────────────────────────────
   - id: cite
@@ -2088,12 +2113,11 @@ export:
       }
       </library>
       </data>
-    disposition: degrades
+    disposition: maps
     to: xref[ref-type=bibr]
-    message: A citation is written as an `<xref ref-type="bibr">` holding its bare key; the formatted citation is not written.
     back: cite
-    round-trip: degrades
-    note: The key comes back with a new prefix (`ref-`).
+    round-trip: maps
+    note: JATS's `<xref ref-type="bibr">` holds the formatted citation.
   - id: cite-legacy
     from: cite
     variant: a bare key (the legacy form)
@@ -2116,11 +2140,11 @@ export:
       }
       </library>
       </data>
-    disposition: degrades
+    disposition: maps
     to: xref[ref-type=bibr]
-    message: A citation is written as an `<xref ref-type="bibr">` holding its bare key; the formatted citation is not written.
     back: cite
-    round-trip: degrades
+    round-trip: maps
+    note: JATS's `<xref ref-type="bibr">` holds the formatted citation.
   - id: cite-two-keys
     from: cite
     variant: two keys
@@ -2143,11 +2167,11 @@ export:
       }
       </library>
       </data>
-    disposition: degrades
+    disposition: maps
     to: xref[ref-type=bibr]
-    message: A citation is written as an `<xref ref-type="bibr">` holding its bare key; the formatted citation is not written. Two keys are two `<xref>`.
     back: cite
-    round-trip: degrades
+    round-trip: maps
+    note: JATS's `<xref ref-type="bibr">` holds the formatted citation. Two keys are two `<xref>`.
   - id: cite-locator
     from: cite
     variant: with a locator
@@ -2170,11 +2194,11 @@ export:
       }
       </library>
       </data>
-    disposition: degrades
+    disposition: maps
     to: xref[ref-type=bibr]
-    message: A citation is written as an `<xref ref-type="bibr">` holding its bare key; the formatted citation is not written. Its locator is not written.
     back: cite
-    round-trip: degrades
+    round-trip: maps
+    note: JATS's `<xref ref-type="bibr">` holds the formatted citation. The locator is part of that text.
   - id: cite-prefix
     from: cite
     variant: with a prefix and a page range
@@ -2197,11 +2221,11 @@ export:
       }
       </library>
       </data>
-    disposition: degrades
+    disposition: maps
     to: xref[ref-type=bibr]
-    message: A citation is written as an `<xref ref-type="bibr">` holding its bare key; the formatted citation is not written. Its prefix and locator are not written.
     back: cite
-    round-trip: degrades
+    round-trip: maps
+    note: JATS's `<xref ref-type="bibr">` holds the formatted citation. The prefix and the locator are part of that text.
   - id: cite-narrative
     from: cite[style=narrative]
     example: |-
@@ -2223,11 +2247,11 @@ export:
       }
       </library>
       </data>
-    disposition: degrades
+    disposition: maps
     to: xref[ref-type=bibr]
-    message: A citation is written as an `<xref ref-type="bibr">` holding its bare key; the formatted citation is not written. Its `style` is not written.
     back: cite
-    round-trip: degrades
+    round-trip: maps
+    note: JATS's `<xref ref-type="bibr">` holds the formatted citation. The narrative form is that text.
   - id: cite-suppress-author
     from: cite[style=suppress-author]
     example: |-
@@ -2249,11 +2273,11 @@ export:
       }
       </library>
       </data>
-    disposition: degrades
+    disposition: maps
     to: xref[ref-type=bibr]
-    message: A citation is written as an `<xref ref-type="bibr">` holding its bare key; the formatted citation is not written. Its `style` is not written.
     back: cite
-    round-trip: degrades
+    round-trip: maps
+    note: JATS's `<xref ref-type="bibr">` holds the formatted citation. The form without the author is that text.
   - id: cite-unknown
     from: cite
     variant: a key that is not in the library
@@ -2305,11 +2329,11 @@ export:
       </library>
       </data>
     disposition: choice
-    choice: bibliography
+    choice: citation-form
     to: ref-list
     back: bibliography
     round-trip: degrades
-    note: It comes back with a library holding the cited entries only, under new keys.
+    note: 'It comes back with a library holding the cited entries only, under new keys. Other target, which cannot be selected yet (`quarto-choices`): every entry of the library, as the HTML render lists them.'
   - id: bibliography-auto
     from: bibliography
     variant: "no marker: generated at the end"
@@ -2333,10 +2357,11 @@ export:
       </library>
       </data>
     disposition: choice
-    choice: bibliography
+    choice: citation-form
     to: ref-list
     back: bibliography
     round-trip: degrades
+    note: 'Other target, which cannot be selected yet (`quarto-choices`): every entry of the library, as the HTML render lists them.'
   - id: bib-entry
     from: bib-entry
     example: |-
@@ -2365,7 +2390,7 @@ export:
     to: ref
     back: library
     round-trip: degrades
-    note: Made from a cited library entry by the pipeline. It comes back as a BibTeX entry keyed `ref-KEY`; a second trip makes it `ref-ref-KEY` (#491, GAP-J7).
+    note: Made from a cited library entry by the pipeline.
   - id: library
     from: library
     example: |-
@@ -2482,11 +2507,11 @@ export:
       </table>
 
       See <ref @tbl:prices>.
-    disposition: degrades
-    to: xref
-    message: A reference to a table whose id does not start with `tab:` is written with no `ref-type`.
-    back: text
-    round-trip: degrades
+    disposition: maps
+    to: xref[ref-type=table]
+    back: ref
+    round-trip: maps
+    note: JATS has `ref-type="table"`.
   - id: ref-remark
     from: ref
     variant: to a remark (`rem:`)
@@ -2494,11 +2519,11 @@ export:
       <remark #rem:one | The converse does not hold.>
 
       By <ref @rem:one> we stop.
-    disposition: degrades
-    to: xref
-    message: A reference to a remark is written with no `ref-type`.
-    back: text
-    round-trip: degrades
+    disposition: maps
+    to: xref[ref-type=statement]
+    back: ref
+    round-trip: maps
+    note: JATS has `ref-type="statement"`.
   - id: ref-box
     from: ref
     variant: to a numbered aside (`box:`)
@@ -2506,11 +2531,11 @@ export:
       <aside #box:one +numbered | The body of the box.>
 
       See <ref @box:one>.
-    disposition: degrades
-    to: xref
-    message: A reference to a numbered aside is written with no `ref-type`.
-    back: text
-    round-trip: degrades
+    disposition: maps
+    to: xref[ref-type=boxed-text]
+    back: ref
+    round-trip: maps
+    note: JATS has `ref-type="boxed-text"`.
   - id: ref-code
     from: ref
     variant: to a code block (`code:`)
@@ -2520,12 +2545,11 @@ export:
       </code-block>
 
       See <ref @code:hello>.
-    disposition: degrades
-    to: xref[ref-type=fig]
-    message: "A reference to a code block points at nothing: the code block is written as a paragraph with no id."
+    disposition: maps
+    to: xref
     back: ref
-    round-trip: degrades
-    note: The `rid` names no id, so the XML is not valid (#496).
+    round-trip: maps
+    note: JATS's `<code>` has the id a reference points at.
   - id: ref-note
     from: ref
     variant: to a note (`note:`)
@@ -2535,9 +2559,8 @@ export:
       See <ref @note:one>.
     disposition: maps
     to: xref[ref-type=fn]
-    back: note
-    round-trip: degrades
-    note: The importer reads it as a note marker, so a second copy of the note comes back where the reference stood (#513).
+    back: ref
+    round-trip: maps
   - id: ref-unresolved
     from: ref
     variant: to an id that does not exist
@@ -2558,7 +2581,7 @@ export:
     to: xref[ref-type=fig]
     back: ref
     round-trip: degrades
-    note: The `<xref>` holds the number alone. The importer does not read an `<xref>`'s text, so `format` does not come back, and the reference reads "Figure figure 1" (#513).
+    note: 'The `<xref>` holds the number alone. JATS''s `<xref>` has no attribute for the form of a reference, only its text, so `format` does not come back, and the reference reads "Figure figure 1".'
 
   # ── Figures and other frameables ──────────────────────────────────────────
   - id: fig
@@ -2579,11 +2602,11 @@ export:
   - id: fig-alt
     from: fig[alt]
     example: "<fig #fig:elephant src=elephant.png alt=\"A photograph of an elephant\" | An adult African elephant.>"
-    disposition: degrades
+    disposition: maps
     to: fig[id]
-    message: The alt text of a figure is not written.
-    back: fig
-    round-trip: degrades
+    back: fig[alt]
+    round-trip: maps
+    note: JATS has `<alt-text>`.
   - id: fig-title
     from: fig
     variant: with a title and a caption
@@ -2591,16 +2614,16 @@ export:
     disposition: maps
     to: fig
     back: fig
-    round-trip: degrades
-    note: The title and the caption come back joined as one caption (#513).
+    round-trip: maps
+    note: JATS has a title and a caption, in `<caption>`.
   - id: fig-unnumbered
     from: fig[numbered=false]
     example: <fig -numbered src=elephant.png | An adult African elephant.>
-    disposition: degrades
+    disposition: maps
     to: fig
-    message: "`-numbered` is not written: nothing in the output says that the figure is unnumbered."
-    back: fig
-    round-trip: degrades
+    back: fig[numbered=false]
+    round-trip: maps
+    note: JATS writes an unnumbered figure with no `<label>`.
   - id: fig-no-caption
     from: fig
     variant: with no caption
@@ -2621,8 +2644,8 @@ export:
       >
     disposition: maps
     to: fig
-    round-trip: none
-    note: "An empty `<fig>` comes back: the table and the caption do not."
+    back: fig
+    round-trip: maps
   - id: caption
     from: caption
     example: |-
@@ -2640,24 +2663,22 @@ export:
       <svg #fig:circle viewBox="0 0 100 100" caption="A simple circle" |
         <circle cx="50" cy="50" r="40" />
       >
-    disposition: choice
-    choice: svg
+    disposition: maps
     to: graphic
     back: fig
     round-trip: degrades
-    note: It comes back as an image, a `<fig>` whose `src` is the data URI.
+    note: 'It comes back as an image, a `<fig>` whose `src` is the data URI. Other target, which cannot be selected yet (`quarto-choices`): a `<graphic>` pointing at an SVG file written beside the XML.'
   - id: svg-unnumbered
     from: svg[numbered=false]
     example: |-
       <svg -numbered viewBox="0 0 100 100" width=200 height=200 |
         <circle cx="50" cy="50" r="40" fill="blue" />
       >
-    disposition: choice
-    choice: svg
+    disposition: maps
     to: graphic
     back: fig
     round-trip: degrades
-    note: It comes back as an image, and numbered.
+    note: 'It comes back as an image, and numbered. Other target, which cannot be selected yet (`quarto-choices`): a `<graphic>` pointing at an SVG file written beside the XML.'
   - id: diagram
     from: diagram
     example: |-
@@ -2697,8 +2718,8 @@ export:
     disposition: maps
     to: table-wrap
     back: table
-    round-trip: degrades
-    note: The header row is written in `<tbody>`; it comes back with no header cells, and with the id `tab:revenue`.
+    round-trip: maps
+    note: JATS has `<caption>` and `<thead>`.
   - id: table-md
     from: table[format=md]
     variant: a Markdown pipe table
@@ -2711,6 +2732,7 @@ export:
     to: table-wrap
     back: table
     round-trip: maps
+    note: 'The `format` does not come back: JATS keeps a table''s cells, not the form it was written in. The table renders the same.'
   - id: table-md-tag
     from: table[format=md]
     variant: written as `<table md>`
@@ -2724,7 +2746,7 @@ export:
     to: table-wrap
     back: table
     round-trip: maps
-    note: "Re-recorded on 2026-12-11: since #478 it exports its rows."
+    note: 'The `format` does not come back: JATS keeps a table''s cells, not the form it was written in. The table renders the same.'
   - id: table-csv
     from: table[format=csv]
     example: |-
@@ -2736,8 +2758,7 @@ export:
     disposition: maps
     to: table-wrap[id]
     back: table
-    round-trip: degrades
-    note: The id comes back changed (`tab:tbl:prices`).
+    round-trip: maps
   - id: table-csv-sigil
     from: table[format=csv]
     variant: written as the `<csv | …>` shorthand
@@ -2757,6 +2778,7 @@ export:
     to: table-wrap
     back: table
     round-trip: maps
+    note: 'The `format` does not come back: JATS keeps a table''s cells, not the form it was written in. The table renders the same.'
   - id: table-parse-text
     from: table[format=csv][parse-text=true]
     example: |-
@@ -2768,6 +2790,7 @@ export:
     to: table-wrap
     back: table
     round-trip: maps
+    note: '`parse-text` does not come back: JATS keeps the cells as they were parsed, not how. The table renders the same.'
   - id: table-unnumbered
     from: table[numbered=false]
     example: |-
@@ -2775,11 +2798,11 @@ export:
       name,price
       foo,1
       </table>
-    disposition: degrades
+    disposition: maps
     to: table-wrap
-    message: "`-numbered` is not written: nothing in the output says that the table is unnumbered."
-    back: table
-    round-trip: degrades
+    back: table[numbered=false]
+    round-trip: maps
+    note: JATS writes an unnumbered table with no `<label>`.
 
   # ── Constructs with no vocabulary file ────────────────────────────────────
   - id: br
@@ -2892,9 +2915,8 @@ import:
             <contrib-group>
               <contrib contrib-type="author" corresp="yes"><name><surname>Goodall</surname><given-names>Jane</given-names></name></contrib>
             </contrib-group>
-    disposition: degrades
-    to: author
-    message: "`corresp=\"yes\"` is not read: the author is not marked as the corresponding author."
+    disposition: maps
+    to: author[corresponding=true]
   - id: contrib-id
     from: contrib-id
     frame: meta
@@ -2933,9 +2955,9 @@ import:
               <contrib contrib-type="author"><name><surname>Goodall</surname><given-names>Jane</given-names></name><xref ref-type="aff" rid="aff1">1</xref></contrib>
             </contrib-group>
             <aff id="aff1"><label>1</label>Gombe Stream Research Centre</aff>
-    disposition: none
-    message: A linked affiliation is not imported.
-    note: "Ruled 2026-12-11: not publishing metadata, since the vocabulary has `<affiliation>`; open work on #513."
+    disposition: maps
+    to: affiliation
+    note: 'Ruled 2026-12-11: not publishing metadata, since the vocabulary has `<affiliation>`.'
   - id: bio
     from: bio
     frame: meta
@@ -2987,9 +3009,9 @@ import:
             <history>
               <date date-type="received"><day>01</day><month>11</month><year>2023</year></date>
             </history>
-    disposition: none
-    message: The history dates (received, accepted) are not imported.
-    report: summary
+    disposition: maps
+    to: date[type=submission]
+    note: The vocabulary has `<date type=submission>` (and `acceptance`, `revision`), so these are not publishing metadata, by the reason of the ruling of 2026-12-11.
   - id: abstract
     from: abstract
     frame: meta
@@ -3009,8 +3031,9 @@ import:
     example: |2-
             <abstract><p>The main abstract.</p></abstract>
             <abstract abstract-type="summary"><title>Plain-language summary</title><p>Elephants matter.</p></abstract>
-    disposition: none
-    message: A second abstract is not imported.
+    disposition: maps
+    to: abstract
+    note: Enscribe holds more than one `<abstract>`, each with a `type`.
   - id: trans-abstract
     from: trans-abstract
     frame: meta
@@ -3022,9 +3045,8 @@ import:
     from: kwd-group
     frame: meta
     example: "      <kwd-group><kwd>elephants</kwd><kwd>conservation</kwd></kwd-group>"
-    disposition: degrades
-    to: p
-    message: Keywords are imported as a paragraph of the body, not as `<keywords>`.
+    disposition: maps
+    to: keywords
   - id: kwd-group-two
     from: kwd-group
     variant: two groups, one with a title
@@ -3033,8 +3055,9 @@ import:
             <kwd-group kwd-group-type="author"><title>Keywords</title><kwd>elephants</kwd></kwd-group>
             <kwd-group kwd-group-type="MeSH"><kwd>Loxodonta</kwd></kwd-group>
     disposition: degrades
-    to: p
-    message: Two keyword groups are imported as one paragraph; a group's title is not imported.
+    to: keywords
+    message: 'A keyword group''s title is not imported, and two groups become one: Enscribe''s `<keywords>` has neither.'
+    limit: language
   - id: funding-group
     from: funding-group
     frame: meta
@@ -3067,23 +3090,23 @@ import:
     from: article-id
     frame: pre
     example: "      <article-id pub-id-type=\"doi\">10.1234/example.2024</article-id>"
-    disposition: none
-    message: The DOI is not imported.
-    note: "Ruled 2026-12-11: not publishing metadata, since the vocabulary has `<doi>`; open work on #513."
+    disposition: maps
+    to: doi
+    note: 'Ruled 2026-12-11: not publishing metadata, since the vocabulary has `<doi>`.'
   - id: article-version
     from: article-version
     frame: pre
     example: "      <article-version>1.0.0</article-version>"
-    disposition: none
-    message: The article's version is not imported.
-    report: summary
+    disposition: maps
+    to: version
+    note: The vocabulary has `<version>`, so it is not publishing metadata, by the reason of the ruling of 2026-12-11.
   - id: article-categories
     from: article-categories
     frame: pre
     example: "      <article-categories><subj-group subj-group-type=\"heading\"><subject>Ecology of large mammals</subject></subj-group></article-categories>"
-    disposition: none
-    message: The subject categories are not imported.
-    report: summary
+    disposition: maps
+    to: subject
+    note: The vocabulary has `<subject>`, so it is not publishing metadata, by the reason of the ruling of 2026-12-11.
   - id: volume
     from: volume
     frame: meta
@@ -3125,9 +3148,11 @@ import:
               <copyright-statement>© 2024 Jane Goodall</copyright-statement>
               <license license-type="open-access" xlink:href="https://creativecommons.org/licenses/by/4.0/"><license-p>CC BY 4.0</license-p></license>
             </permissions>
-    disposition: none
-    message: The copyright statement and the licence are not imported.
-    note: "Ruled 2026-12-11: not publishing metadata, since the vocabulary has `<license>`; open work on #513."
+    disposition: degrades
+    to: license
+    message: 'The copyright statement is not imported: Enscribe has no element for it.'
+    limit: language
+    note: 'Ruled 2026-12-11: not publishing metadata, since the vocabulary has `<license>`.'
   - id: self-uri
     from: self-uri
     frame: meta
@@ -3173,9 +3198,8 @@ import:
   - id: p-id
     from: p[id]
     example: "    <p id=\"p1\">Alpha bravo.</p>"
-    disposition: degrades
-    to: p
-    message: The id of a paragraph is not imported.
+    disposition: maps
+    to: p[id]
   - id: sec
     from: sec
     example: "    <sec id=\"s1\"><title>Introduction</title><p>Text.</p></sec>"
@@ -3184,9 +3208,9 @@ import:
   - id: sec-type
     from: sec[sec-type]
     example: "    <sec sec-type=\"methods\"><label>2</label><title>Methods</title><p>Text.</p></sec>"
-    disposition: degrades
-    to: section
-    message: The `sec-type` and the printed label of a section are not imported.
+    disposition: maps
+    to: section[sec-type=methods]
+    note: The vocabulary has `sec-type` on `<section>`; the printed label is Enscribe's own numbering.
   - id: sec-depth-four
     from: sec
     variant: nested four deep
@@ -3219,9 +3243,9 @@ import:
   - id: list-alpha
     from: list[list-type=alpha-lower]
     example: "    <list list-type=\"alpha-lower\"><list-item><p>alpha</p></list-item><list-item><p>bravo</p></list-item></list>"
-    disposition: degrades
-    to: list
-    message: A lettered list is imported as a bullet list.
+    disposition: maps
+    to: list[marker=lower-alpha]
+    note: '`notes/specs/lists.md` gives a list its `marker`.'
   - id: list-simple
     from: list[list-type=simple]
     example: "    <list list-type=\"simple\"><title>Steps</title><list-item><label>(i)</label><p>alpha</p></list-item><list-item><label>(ii)</label><p>bravo</p></list-item></list>"
@@ -3272,9 +3296,8 @@ import:
   - id: fig
     from: fig
     example: "    <fig id=\"f1\"><label>Figure 1</label><caption><title>The elephant</title><p>An adult African elephant.</p></caption><alt-text>A photograph</alt-text><graphic xlink:href=\"elephant.png\"/></fig>"
-    disposition: degrades
-    to: fig
-    message: The alt text of a figure is not imported, and its caption's title and text are joined.
+    disposition: maps
+    to: fig[alt]
   - id: fig-no-graphic
     from: fig
     variant: with no `<graphic>`
@@ -3367,14 +3390,24 @@ import:
   - id: code
     from: code
     example: "    <code language=\"python\">print(\"hello\")</code>"
-    disposition: none
-    message: "`<code>` is not imported; a marker stands in its place."
+    disposition: maps
+    to: code-block
+    note: The vocabulary gives `<code>` as the counterpart of `<code-block>`.
   - id: unknown-block
-    from: verse-group
-    example: "    <verse-group><verse-line>Roses are red</verse-line></verse-group>"
+    from: chem-struct-wrap
+    example: |
+      <chem-struct-wrap><chem-struct>H<sub>2</sub>O</chem-struct></chem-struct-wrap>
     disposition: none
-    message: A block the importer does not know is not imported; a marker stands in its place.
-    note: Any block the importer does not name goes this way; `<verse-group>` is the example.
+    message: 'A chemical structure is not imported: Enscribe has no element for it. A marker stands in its place.'
+    limit: language
+    note: Any block the importer does not name goes this way; `<chem-struct-wrap>` is the example.
+  - id: verse-group
+    from: verse-group
+    example: |
+      <verse-group><verse-line>Roses are red</verse-line><verse-line>Violets are blue</verse-line></verse-group>
+    disposition: maps
+    to: blockquote[type=verse]
+    note: The vocabulary has `<blockquote type=verse>`.
   - id: supplementary-material-body
     from: supplementary-material
     variant: in the body
@@ -3428,16 +3461,24 @@ import:
     message: Small capitals are not imported; the words are kept.
   - id: named-content
     from: named-content
-    example: "    <p>Alpha <named-content content-type=\"term\">eigenvector</named-content> bravo.</p>"
+    example: |
+      <p>The <named-content content-type="gene">BRCA1</named-content> locus.</p>
     disposition: degrades
     to: text
-    message: "`<named-content>` and its `content-type` are not imported; the words are kept."
+    message: '`<named-content>` and its `content-type` are not imported: Enscribe has no element for an arbitrary named phrase. The words are kept.'
+    limit: language
+  - id: named-content-term
+    from: named-content[content-type=term]
+    example: |
+      <p>Alpha <named-content content-type="term">eigenvector</named-content> bravo.</p>
+    disposition: maps
+    to: term
+    note: The export of `<term>` writes this form.
   - id: abbrev
     from: abbrev
     example: "    <p>Alpha <abbrev alt=\"Document Object Model\">DOM</abbrev> bravo.</p>"
-    disposition: degrades
-    to: text
-    message: The expansion of an abbreviation is not imported; the words are kept.
+    disposition: maps
+    to: abbr[title]
   - id: ext-link
     from: ext-link
     example: "    <p>Alpha <ext-link ext-link-type=\"uri\" xlink:href=\"https://example.org/docs\">the docs</ext-link> bravo.</p>"
@@ -3466,9 +3507,9 @@ import:
   - id: xref
     from: xref
     example: "    <sec id=\"s1\"><title>One</title><p>See <xref rid=\"s1\">here</xref>.</p></sec>"
-    disposition: degrades
-    to: text
-    message: A cross-reference with no `ref-type` is not imported as a reference; its words are kept.
+    disposition: maps
+    to: a[href^=#]
+    note: An `<xref>` with no `ref-type` is an internal link.
   - id: xref-bibr
     from: xref[ref-type=bibr]
     frame: whole
@@ -3559,9 +3600,8 @@ import:
   - id: xref-app
     from: xref[ref-type=app]
     example: "    <p>See <xref ref-type=\"app\" rid=\"a1\">Appendix A</xref>.</p>"
-    disposition: degrades
-    to: text
-    message: A reference to an appendix is not imported as a reference; its words are kept.
+    disposition: maps
+    to: ref
   - id: xref-supplementary-material
     from: xref[ref-type=supplementary-material]
     example: "    <p>See <xref ref-type=\"supplementary-material\" rid=\"sm1\">Data S1</xref>.</p>"
@@ -3627,8 +3667,9 @@ import:
     variant: that no `<xref>` points at
     frame: back
     example: "    <fn-group><fn id=\"fn1\"><label>1</label><p>A footnote.</p></fn></fn-group>"
-    disposition: none
-    message: A footnote that no marker points at is not imported (#119).
+    disposition: maps
+    to: note
+    note: An end note needs no marker.
   - id: ack
     from: ack
     frame: back
@@ -3640,16 +3681,15 @@ import:
     from: app
     frame: back
     example: "    <app-group><app id=\"app1\"><title>Extra</title><p>Appendix text.</p></app></app-group>"
-    disposition: degrades
-    to: section
-    message: An appendix is imported as an ordinary section, without its id.
+    disposition: maps
+    to: book-part
+    note: An appendix is an Enscribe `<appendix>`, a part.
   - id: glossary
     from: glossary
     frame: back
     example: "    <glossary><title>Glossary</title><def-list><def-item><term>enscribe</term><def><p>A publishing system.</p></def></def-item></def-list></glossary>"
-    disposition: degrades
-    to: section
-    message: A glossary is imported as an ordinary section holding a definition list.
+    disposition: maps
+    to: glossary
   - id: notes
     from: notes
     frame: back
@@ -3695,5 +3735,5 @@ import:
     example: |
       <?xml version="1.0" encoding="UTF-8"?>
       <book dtd-version="2.0" xml:lang="en"><book-meta><book-title-group><book-title>Probe Book</book-title></book-title-group></book-meta><book-body><book-part book-part-type="chapter"><book-part-meta><title-group><title>Origins</title></title-group></book-part-meta><body><p>Content.</p></body></book-part></book-body></book>
-    disposition: none
-    message: "A book (BITS) is not imported: `import-jats` refuses it."
+    disposition: maps
+    to: book

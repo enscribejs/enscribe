@@ -4,6 +4,7 @@
 // documents. The tests here bind single mechanisms of the serializer to their one source,
 // so that source cannot grow without the serializer following.
 import assert from 'node:assert';
+import { fileURLToPath } from 'node:url';
 import { liftToCanonicalMdast } from '@enscribejs/enscribe';
 import { defaultEnscribeTagAttrs } from '@enscribejs/enscribe/interpreter/lib/default-tag-attrs';
 import { TAGNAME_TO_SIGIL } from '@enscribejs/enscribe/core/tagname-sigil-map';
@@ -11,6 +12,8 @@ import { parseCiteInterior } from '@enscribejs/enscribe/interpreter/lib/cite-ite
 import { makeTag } from '@enscribejs/enscribe/core/tag';
 // The targets are the serializer's own list: a target added there is tested here.
 import { serializeCanonical, inlineToCanonicalSource, SERIALIZER_TARGETS as TARGETS } from '../src/serialize-canonical.js';
+// The round-trip law as the guards state it.
+import { render, renderTree, brokenLaws } from './round-trip-law.js';
 
 /** Every node of a tree, in document order — through `children` and parsed tag `content`. */
 function* nodesOf(node) {
@@ -519,6 +522,140 @@ function bracketsAndPipesInTextSurvive() {
   return sources.length;
 }
 
+// ── Text reads back wherever it stands (#479) ────────────────────────────────────────────
+//
+// A text that holds characters the parser reads as markup is written so that every reader at
+// its position reads it back as the same text (lift-lower-round-trip.md "How text is
+// written"; escape-rules-spec.md "Writing text back"). Each check is the law itself, as the
+// round-trip guard states it (round-trip-law.js): the rendered document is the same, the
+// written source is a fixed point, and no error node is added.
+
+const PROBE_PATH = fileURLToPath(new URL('./fixtures/register-roundtrip/escaped-text.emd', import.meta.url));
+
+function lawHolds(tree, rendered, target, label) {
+  const broken = brokenLaws(tree, PROBE_PATH, target, rendered);
+  assert.deepStrictEqual(broken, [], `${label} [${target}] reads back: ${JSON.stringify(serializeCanonical(tree, { target }))}`);
+}
+const sourceHolds = (source, target, label = JSON.stringify(source)) =>
+  lawHolds(liftToCanonicalMdast(source), render(source, PROBE_PATH), target, label);
+const treeHolds = (tree, target, label) => lawHolds(tree, renderTree(tree, PROBE_PATH), target, label);
+
+// The inputs of #479 itself, as an author wrote them and as an importer builds them.
+function theIssueInputsReadBack() {
+  const sources = [
+    'Alpha \\*bravo\\* charlie.\n',
+    'Alpha \\_bravo\\_ and \\# and price \\$5 and \\$6.\n',
+    // A tag's content is parsed as a document, so `1.` at its start is a list marker.
+    'Before **1. Pick a theme — one config word.** after.\n',
+  ];
+  for (const source of sources) for (const target of TARGETS) sourceHolds(source, target);
+  // An importer's text node (import --emd writes the canonical target).
+  const imported = { type: 'root', children: [{ type: 'paragraph', children: [{ type: 'text', value: 'Stars: *not emphasis*. Money: $5 and $6.' }] }] };
+  treeHolds(imported, 'canonical', 'an imported text holding * and $');
+  return sources.length + 1;
+}
+
+// One sample per position where the serializer writes text (the design note of #479, L1).
+const POSITION_SAMPLES = {
+  'a paragraph, mid-line':
+    'Alpha \\*b\\* \\`c\\` \\$5 and \\$6 \\~d\\~ \\&amp; \\<b x> a\\^{2} b\\_{3} e\\_f.\n',
+  'the start of a line':
+    '\\# Not a heading.\n\n\\- Not a list.\n\n1\\. Not a list.\n\n\\> Not a quote.\n\nAlpha\n\\- not a list on the second line.\n',
+  'tag content':
+    'Alpha <b | \\*b\\*, 1 &lt; 2 &gt; 0, a \\| b, \\$5 and \\$6, C:\\\\dir, \\&amp;> omega.\n',
+  'the start of tag content':
+    'Alpha <b | 1\\. Pick> and <i | \\# x> omega.\n',
+  // An escape in tag content is read once (#553): the escapes of prose hold there too.
+  'escapes read once in tag content':
+    'Alpha <b | \\_x\\_, x\\^{2}, a\\\\*b* and \\<b x\\> or 1 &lt; 2 &gt; 0> omega.\n',
+  // `#>` ends a hash-sigil title; `>` is escaped in tag content.
+  'a bracket in a sigil title':
+    '<## a \\#\\> b and \\<i x\\> ##>\n\nBody.\n',
+  'a hash-sigil title':
+    '<## Title with \\*stars\\*, \\$5 and \\$6 ##>\n\nBody.\n',
+  'long-form content':
+    '<aside>\n\\*b\\* and \\$5 and \\$6\n\n\\# Not a heading.\n</aside>\n',
+  'an <li> line':
+    '<list>\n<li> \\# Not a heading, \\*x\\* and \\$5 and \\$6.\n<li> Two.\n</list>\n',
+  'a Markdown list item':
+    '- \\# Not a heading, \\*x\\*.\n- \\[x] Not a task.\n',
+  'inside a Markdown idiom':
+    'Alpha **a \\*b\\* c** omega.\n',
+  // `$` before a character the writer escapes anyway (review of #479).
+  'a dollar before an escaped character':
+    'In Perl \\$\\_ is the topic and \\$0 the script; <b | so is \\$\\* here>.\n',
+};
+function textReadsBackInEveryPosition() {
+  for (const [label, source] of Object.entries(POSITION_SAMPLES)) for (const target of TARGETS) sourceHolds(source, target, label);
+  // Positions only an importer's tree reaches: an mdast strong node (written as the same-line
+  // long form `<b>…</b>`), and a text outside any paragraph. Neither is a shape the reader
+  // makes, so the source reads back in the reader's shape (a `<b>` tag; a paragraph) and the
+  // whole law is not theirs to hold (R1, import-readback.known-failures.js). Their text is.
+  const texts = (tree) => [...nodesOf(tree)].filter((node) => node.type === 'text').map((node) => node.value).join('');
+  const IMPORTER_SAMPLES = {
+    'same-line long form': { type: 'root', children: [{ type: 'paragraph', children: [
+      { type: 'text', value: 'a ' }, { type: 'strong', children: [{ type: 'text', value: '*x* and $5 and $6 and 1 < 2 > 0' }] }, { type: 'text', value: ' b' },
+    ] }] },
+    'stray top-level text': { type: 'root', children: [{ type: 'text', value: '# Not a heading and *x*' }] },
+    // The finder scans a same-line long form for its closer (review of #479).
+    'same-line long form holding its closer': { type: 'root', children: [{ type: 'paragraph', children: [
+      { type: 'text', value: 'a ' }, { type: 'strong', children: [{ type: 'text', value: 'x</b>y' }] }, { type: 'text', value: ' c' },
+    ] }] },
+  };
+  for (const [label, tree] of Object.entries(IMPORTER_SAMPLES)) {
+    const written = serializeCanonical(tree, { target: 'canonical' });
+    assert.strictEqual(texts(liftToCanonicalMdast(written)), texts(tree), `${label}: its text reads back: ${JSON.stringify(written)}`);
+  }
+  // A table cell: the importer's inline source, which the cell is read as, a document of its own.
+  const cell = '1. *x* and $5 and $6 and 1 < 2 > 0';
+  const written = inlineToCanonicalSource([{ type: 'text', value: cell }]);
+  const read = liftToCanonicalMdast(written).children;
+  assert.ok(read.length === 1 && read[0].type === 'paragraph' && read[0].children.length === 1 && read[0].children[0].value === cell,
+    `a table cell's text reads back as itself: ${JSON.stringify(written)}`);
+  return Object.keys(POSITION_SAMPLES).length + Object.keys(IMPORTER_SAMPLES).length + 1;
+}
+
+// A document with none of these characters is written exactly as before: the same bytes.
+const PLAIN = 'Alpha bravo, charlie (delta) echo.\n\n<aside #note .wide | Foxtrot golf hotel.>\n\n<list>\n<li> India juliett.\n<li> Kilo lima.\n</list>\n\n<## Mike november ##>\n\nOscar <b | papa> quebec <i | romeo> sierra.\n';
+const PLAIN_WRITTEN = {
+  canonical: 'Alpha bravo, charlie (delta) echo.\n\n<aside #note .wide | Foxtrot golf hotel.>\n\n<list>\n<li> India juliett.\n<li> Kilo lima.\n</list>\n\n<sub-section | Mike november>\n\nOscar <b | papa> quebec <i | romeo> sierra.\n',
+  shorthand: 'Alpha bravo, charlie (delta) echo.\n\n<aside #note .wide | Foxtrot golf hotel.>\n\n<list>\n<li> India juliett.\n<li> Kilo lima.\n</list>\n\n<## Mike november ##>\n\nOscar <b | papa> quebec <i | romeo> sierra.\n',
+  markdown: 'Alpha bravo, charlie (delta) echo.\n\n<aside #note .wide | Foxtrot golf hotel.>\n\n- India juliett.\n- Kilo lima.\n\n## Mike november\n\nOscar **papa** quebec *romeo* sierra.\n',
+};
+function plainTextIsWrittenAsBefore() {
+  assert.deepStrictEqual(Object.keys(PLAIN_WRITTEN), [...TARGETS], 'one expected output per target');
+  for (const target of TARGETS) {
+    assert.strictEqual(serializeCanonical(liftToCanonicalMdast(PLAIN), { target }), PLAIN_WRITTEN[target], `a document with no character to escape is written as before (${target})`);
+  }
+}
+
+// A Markdown idiom is written only where it reads back as its node (lift-lower-round-trip.md,
+// "A Markdown idiom is used only where it forms").
+function markdownIdiomsOnlyWhereTheyForm() {
+  const sources = {
+    // A parse error is an error only in tag content; inside `**…**` it would be two characters.
+    'a parse error in the content': 'Alpha <b | x \\z y> omega.\n\n<i | x \\z y>\n',
+    // Punctuation inside, a letter outside: the run does not open or close.
+    'a run that does not form': 'a<b | (x)>c and d<i | .y>e and f<s | z!>g.\n',
+    // A closing `#` run ends an ATX heading.
+    'a title ending in #': '## Item \\#\n\nBody.\n',
+    // A heading's title is read by Markdown alone too.
+    'a parse error in a title': '<sub-section | Title \\z here>\n\nBody.\n',
+    // An unclosed `^{` is an error in prose too, and runs to the end of its line (review of #479).
+    'a shortcut error in a title': '## a ^{ b\n\nBody.\n',
+    'a shortcut error in an idiom': 'Alpha <b | a ^{ b> omega.\n',
+    // A run of the same character beside or around a run joins it (review of #479).
+    'adjacent idioms of one character': 'x <i | a><i | b>, <b | a><b | b> and <s | a><s | b> y.\n',
+    'nested idioms of one character': 'x <b | <i | a>>, <i | <i | a>>, <s | <s | a>> and **a *b* c** y.\n',
+    'a run beside an escaped marker': 'a **a*1*.* c\n',
+    // A tag error is read in prose too: the idiom and the heading keep it, and are used.
+    'a tag error in a title': '<sub-section | See <cite @k, pp. 1 - 3> here>\n\nBody.\n',
+    'a tag error in an idiom': 'Alpha <b | See <cite @k, pp. 1 - 3> here> omega.\n',
+  };
+  for (const [label, source] of Object.entries(sources)) sourceHolds(source, 'markdown', label);
+  return Object.keys(sources).length;
+}
+
 // #540: `format` on a <ref> is the author's, written back as written, whether the resolver
 // accepts the value (number) or warns and prints the default text (numbr, a reserved name).
 // The resolver never rewrites the authored node; the render half is in the enscribe package's
@@ -572,4 +709,12 @@ export function run_tests() {
   console.log(`PASS: lists read back the same whatever arguments and neighbours they have (${lists} shapes × 3 targets)`);
   const places = bracketsAndPipesInTextSurvive();
   console.log(`PASS: text holding < > | reads back the same wherever it sits (${places} places × 3 targets)`);
+  const issueInputs = theIssueInputsReadBack();
+  console.log(`PASS: the inputs of #479 read back (${issueInputs} inputs)`);
+  const positions = textReadsBackInEveryPosition();
+  console.log(`PASS: escaped text reads back in every position the serializer writes text (${positions} positions)`);
+  plainTextIsWrittenAsBefore();
+  console.log('PASS: a document with no character to escape is written byte for byte as before (3 targets)');
+  const idioms = markdownIdiomsOnlyWhereTheyForm();
+  console.log(`PASS: a Markdown idiom is written only where it forms (${idioms} cases)`);
 }

@@ -1,0 +1,6 @@
+\makeatletter
+\def\zig#1{\@ifnextchar\zig{U}{V}}
+\makeatother
+\begin{document}
+Text $\zig{b}$ here.
+\end{document}

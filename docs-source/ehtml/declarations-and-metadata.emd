@@ -467,7 +467,7 @@ kwarg on &lt;author&gt;).*
 
 <sub-section | Specification>
 
-`category` `metadata` · eHTML `<keywords>` · JATS `kwd-group` (maps) · `content` `prose` → `<children>`
+`category` `metadata` · eHTML `<keywords>` · JATS `kwd-group` (maps), not working yet (#496) · `content` `prose` → `<children>`
 
 *No kwargs or boolean flags.*
 
@@ -504,7 +504,7 @@ authoring form. The exporter splits on commas when emitting JATS.*
 
 <sub-section | Specification>
 
-`category` `metadata` · eHTML `<lang>` · JATS *(does not translate)* · `content` `prose` → `<children>`
+`category` `metadata` · eHTML `<lang>` · JATS `article[xml:lang=fr-CA]` (maps), not working yet (#496) · `content` `prose` → `<children>`
 
 *No kwargs or boolean flags.*
 
@@ -542,7 +542,7 @@ the render-mode lowering) project it where each format expects.*
 
 <sub-section | Specification>
 
-`category` `metadata` · eHTML `<license>` · JATS `license` (degrades) · `content` `prose` → `<children>`
+`category` `metadata` · eHTML `<license>` · JATS `license` (maps), not working yet (#496) · `content` `prose` → `<children>`
 
 | attribute | kind | values / default | notes |
 |---|---|---|---|
@@ -729,7 +729,7 @@ Produced by: canonical `<orcid>`.
 
 <sub-section | Specification>
 
-`category` `metadata` · eHTML `<publication-date>` · JATS `pub-date` (maps) · `content` `prose` → `<children>`
+`category` `metadata` · eHTML `<publication-date>` · JATS `pub-date` (maps), not working yet (#496) · `content` `prose` → `<children>`
 
 | attribute | kind | values / default | notes |
 |---|---|---|---|
@@ -832,7 +832,7 @@ Produced by: canonical `<sub-sub-section-title>`.
 
 <sub-section | Specification>
 
-`category` `metadata` · eHTML `<subject>` · JATS `subject` (maps) · `content` `prose` → `<children>`
+`category` `metadata` · eHTML `<subject>` · JATS `subject` (maps), not working yet (#496) · `content` `prose` → `<children>`
 
 | attribute | kind | values / default | notes |
 |---|---|---|---|
@@ -963,7 +963,7 @@ handles nested constructs.*
 
 <sub-section | Specification>
 
-`category` `metadata` · eHTML `<version>` · JATS *(does not translate)* · `content` `prose` → `<children>`
+`category` `metadata` · eHTML `<version>` · JATS `article-version` (maps), not working yet (#496) · `content` `prose` → `<children>`
 
 *No kwargs or boolean flags.*
 

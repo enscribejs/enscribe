@@ -1,0 +1,11 @@
+#!/bin/sh
+# A stand-in for Pandoc, for one case of pandoc-call.test.js. It prints to stderr what Pandoc 3.6.3
+# printed when its heap ran out while it was writing a warning (measured at +RTS -M16m: the runtime's
+# own text lands on the cut line), and exits as Pandoc then does, with 251. It ignores its arguments,
+# reads nothing, writes no file and starts nothing.
+printf '%s\n' '[WARNING] Could not load include file part.tex at doc.tex line 4 column 1' >&2
+printf '%s\n' '[WARNING] Could not load include file part.tex at doc.tex line 4 column 1' >&2
+printf '%s\n' '[WARNING] Could not load include file papandoc: Heap exhausted;' >&2
+printf '%s\n' 'pandoc: Current maximum heap size is 16777216 bytes (16 MB).' >&2
+printf '%s\n' "pandoc: Use \`+RTS -M<size>' to increase it." >&2
+exit 251

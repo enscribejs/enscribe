@@ -1,0 +1,17 @@
+Tags whose Markdown idiom would not read back as the same node.
+
+Alpha a<b | (x)>c, d<i | .y>e and f<s | z!>g omega.
+
+Alpha <b | x \z y> omega.
+
+Alpha <b | a ^{ b> omega, x <i | a><i | b>, <b | a><b | b> and <s | a><s | b> y.
+
+Nested: x <b | <i | a>>, <i | <i | a>>, <s | <s | a>> and **a *b* c** y, and a **a*1*.* c.
+
+<sub-section | Title \z here>
+
+Body.
+
+## Item \#
+
+Body.

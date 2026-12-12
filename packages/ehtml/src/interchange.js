@@ -6015,7 +6015,7 @@ export const INTERCHANGE = deepFreeze({
           "to": "xref[ref-type=fig]",
           "back": "ref",
           "round-trip": "degrades",
-          "note": "The `<xref>` holds the number alone. The importer does not read an `<xref>`'s text, so `format` does not come back, and the reference reads \"Figure figure 1\" (#513).",
+          "note": "The `<xref>` holds the number alone. JATS's `<xref>` has no attribute for the form of a reference, only its text, so `format` does not come back, and the reference reads \"Figure figure 1\".",
           "frame": "body",
           "selectors": {
             "from": {

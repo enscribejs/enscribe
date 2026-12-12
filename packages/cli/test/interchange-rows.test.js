@@ -82,6 +82,7 @@ const WORD_RULE_LIST = {
   'jats export ref-code': { to: 'W1', back: 'W1' },
   'jats export ref-note': { to: 'W1', back: 'W1' },
   'jats export ref-unresolved': { to: 'W1' },
+  'jats export ref-format-number': { to: 'W1', back: 'W1' },
   'jats export fig-no-caption': { to: 'W1', back: 'W1' },
   'jats export hr': { to: 'W1', back: 'W1' },
   'jats export hr-type': { to: 'W1', back: 'W1' },

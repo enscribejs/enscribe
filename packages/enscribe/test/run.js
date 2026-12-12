@@ -21,6 +21,7 @@ import { run as runCodeBlockHandler } from './handlers/code-block.test.js';
 import { run as runInlineCodeHandler } from './handlers/inline-code.test.js';
 import { run as runTableHandler } from './handlers/table.test.js';
 import { run as runKatexCss } from './katex-css.test.js';
+import { run as runCaseTransformGuard } from './case-transform-guard.test.js';
 import { run as runInterpretPlugin } from './interpret-plugin.test.js';
 import { run as runRegistry } from './lib/registry.test.js';
 import { run as runWalkNormalize } from './lib/walk-normalize.test.js';
@@ -34,6 +35,7 @@ import { run as runLibraryLoad } from './plugins/library-load.test.js';
 import { run as runAssetLoad } from './plugins/asset-load.test.js';
 import { run as runCiteResolution } from './plugins/cite-resolution.test.js';
 import { run as runMinipageCites } from './plugins/minipage-cites.test.js';
+import { run as runMinipageConfig } from './plugins/minipage-config.test.js';
 import { run as runBibliography } from './plugins/bibliography.test.js';
 import { run as runCiteHandler } from './handlers/cite.test.js';
 import { run as runNormalizeToCanonical } from './plugins/normalize-to-canonical.test.js';
@@ -139,6 +141,7 @@ const suites = [
   ['handlers/inline-code',         runInlineCodeHandler],
   ['handlers/table',               runTableHandler],
   ['katex-css',                    runKatexCss],
+  ['case-transform-guard',         runCaseTransformGuard],
   ['interpret-plugin',             runInterpretPlugin],
   ['map-attributes',               runMapAttributes],
   ['dsl-registry',                 runDslRegistry],
@@ -157,6 +160,7 @@ const suites = [
   ['plugins/asset-load',           runAssetLoad],
   ['plugins/cite-resolution',      runCiteResolution],
   ['plugins/minipage-cites',       runMinipageCites],
+  ['plugins/minipage-config',      runMinipageConfig],
   ['plugins/bibliography',         runBibliography],
   ['handlers/cite',                runCiteHandler],
   ['handlers/diagram-error',       runDiagramError],

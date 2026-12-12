@@ -75,6 +75,10 @@ jobs:
         run: npm run check:theme-tokens
       - name: Dark-variant freshness + contrast gate (#398)
         run: npm run check:dark
+      # The case-transform rule of docs-source/theming/index.emd ("The selector surface"),
+      # held over every stylesheet Enscribe ships.
+      - name: Case-transform gate (#511)
+        run: npm run check:case-transform
 
       # The flagship builds with zero unexplained diagnostics — every warning the docs emit is
       # embedded into the deployed page as a console recap (#415), so the docs must hold to the

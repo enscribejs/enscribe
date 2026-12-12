@@ -93,6 +93,19 @@ shorthand_examples:
       the document's: a document <fig> elsewhere is unaffected, and an outside
       `<ref @fig:left>` is a normal not-found ref-error (the seal forbids inbound
       references to the body).
+  - source: |
+      <minipage |
+      <config number-figures=false />
+
+      <fig src="left.png" | A panel.>
+      >
+    ehtml: '<figure class="frameable-border"><figure><img alt="A panel." src="left.png"><figcaption><p>A panel.</p></figcaption></figure><config></config><figcaption><minipage-label>Minipage 1.</minipage-label></figcaption></figure>'
+    notes: |
+      A minipage numbers its contents by its own numbering settings. The
+      document's numbering settings (`number-figures`, `number-equations`, …) do
+      not reach the contents of a box; a <config> written inside the box sets
+      them for its contents alone. Here the figure in the box is not numbered,
+      though figures are numbered by default.
 interpreter_strategy: handler
 handler_module: ./handlers/minipage.js
 handler_responsibilities:

@@ -4413,6 +4413,11 @@ const _minipage = Object.freeze({
         "ehtml": "<figure class=\"frameable-border\" id=\"mp:compare\"><p>A figure here counts privately.</p><figure id=\"mp-compare-fig:left\"><img alt=\"Left panel.\" src=\"left.png\"><figcaption><figure-label>Figure 1.</figure-label><p>Left panel.</p></figcaption></figure><figure id=\"mp-compare-fig:right\"><img alt=\"Right panel.\" src=\"right.png\"><figcaption><figure-label>Figure 2.</figure-label><p>Right panel.</p></figcaption></figure><figcaption><minipage-label>Minipage 1.</minipage-label> Side-by-side comparison</figcaption></figure>",
         "notes": "Numbered by default (#272). It counts in its own\n\"Minipage N\" series — `<ref @mp:compare>` resolves to \"minipage 1\". The two\ninner figures number 1 and 2 in the minipage's PRIVATE figure counter, NOT\nthe document's: a document <fig> elsewhere is unaffected, and an outside\n`<ref @fig:left>` is a normal not-found ref-error (the seal forbids inbound\nreferences to the body).\n",
       },
+      {
+        "source": "<minipage |\n<config number-figures=false />\n\n<fig src=\"left.png\" | A panel.>\n>\n",
+        "ehtml": "<figure class=\"frameable-border\"><figure><img alt=\"A panel.\" src=\"left.png\"><figcaption><p>A panel.</p></figcaption></figure><config></config><figcaption><minipage-label>Minipage 1.</minipage-label></figcaption></figure>",
+        "notes": "A minipage numbers its contents by its own numbering settings. The\ndocument's numbering settings (`number-figures`, `number-equations`, …) do\nnot reach the contents of a box; a <config> written inside the box sets\nthem for its contents alone. Here the figure in the box is not numbered,\nthough figures are numbered by default.\n",
+      },
     ],
     "interpreter_strategy": "handler",
     "handler_module": "./handlers/minipage.js",

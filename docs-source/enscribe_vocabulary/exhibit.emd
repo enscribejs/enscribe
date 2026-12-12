@@ -273,6 +273,28 @@ the document's: a document &lt;fig&gt; elsewhere is unaffected, and an outside
 `&lt;ref @fig:left&gt;` is a normal not-found ref-error (the seal forbids inbound
 references to the body).*
 
+<code-block #code:sh-minipage-3>
+<minipage |
+<config number-figures=false />
+
+<fig src="left.png" | A panel.>
+>
+</code-block>
+
+<minipage #mp:sh-minipage-3>
+<minipage |
+<config number-figures=false />
+
+<fig src="left.png" | A panel.>
+>
+</minipage>
+
+*A minipage numbers its contents by its own numbering settings. The
+document's numbering settings (`number-figures`, `number-equations`, …) do
+not reach the contents of a box; a &lt;config&gt; written inside the box sets
+them for its contents alone. Here the figure in the box is not numbered,
+though figures are numbered by default.*
+
 <sub-section | Arguments>
 
 | attribute | kind | values / default | notes |

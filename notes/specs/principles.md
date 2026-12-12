@@ -6,9 +6,9 @@ This document records the core working principles that govern design decisions i
 
 The product-shape decision behind this principle — *why* Enscribe never blocks the build — is recorded in `notes/decisions.md` ("Always renders — never block the build on an error"); this section holds the mechanics.
 
-**The parser always produces a tree. The document always renders to something. Nothing an author writes silently vanishes — every authored construct either renders as itself, resolves to a sensible placement (loose or out-of-order structure is interpreted the way a reasonable reader would read it), or leaves a visible marker where it stood; content is never dropped without a trace. Every error is reported visibly at the location in the rendered output where it occurred. The author never sees a "compilation failed, no output" state with raw error messages, and the author never has to hunt for where an error happened.**
+**The parser always produces a tree. The document always renders to something. Nothing an author writes silently vanishes — every authored construct either renders as itself, resolves to a sensible placement (loose or out-of-order structure is interpreted the way a reasonable reader would read it), or leaves a visible marker where it stood; content is never dropped without a trace. Every error in the content is reported visibly at the location in the rendered output where it occurred. The author never sees a "compilation failed, no output" state with raw error messages, and the author never has to hunt for where an error happened.**
 
-This is the hard requirement, and it is one requirement with two inseparable halves: **everything the author wrote reaches the output** — as itself, a sensible placement, or a visible marker, never a silent drop — *and* **the rendered output is where the author finds out about errors**. The two are distinct: a construct can be *preserved* (its content survives) yet its *failure* still be reported (a marker names what could not resolve), and a failure that renders a marker must still not swallow the content around it. Neither half implies the other; the guarantee owes both. Errors are represented as `enscribeTagError` or `enscribeParseError` nodes inline in the AST. These nodes render visibly — as error markers in the document at their source location, in the same house style the interpreter uses for the other "the author wrote a reference the system couldn't resolve" cases (`??ref: id??` for an unresolved cross-reference, `??cite: key??` for an unresolved citation, an inline table-parse-error marker for a malformed table body). Surrounding content continues to render normally; the error marker localizes the problem to where it occurred.
+This is the hard requirement, and it is one requirement with two inseparable halves: **everything the author wrote reaches the output** — as itself, a sensible placement, or a visible marker, never a silent drop — *and* **the rendered output is where the author finds out about errors**. The two are distinct: a construct can be *preserved* (its content survives) yet its *failure* still be reported (a marker names what could not resolve), and a failure that renders a marker must still not swallow the content around it. Neither half implies the other; the guarantee owes both. A bad setting is the one exception to the second half (see "Always both channels", below). Errors are represented as `enscribeTagError` or `enscribeParseError` nodes inline in the AST. These nodes render visibly — as error markers in the document at their source location, in the same house style the interpreter uses for the other "the author wrote a reference the system couldn't resolve" cases (`??ref: id??` for an unresolved cross-reference, `??cite: key??` for an unresolved citation, an inline table-parse-error marker for a malformed table body). Surrounding content continues to render normally; the error marker localizes the problem to where it occurred.
 
 The principle holds throughout the pipeline: parse errors, grammar errors, and semantic errors all produce AST nodes, never exceptions that halt output, and every such node has a visible rendering in the document at its location.
 
@@ -20,7 +20,13 @@ Where localized recovery is genuinely hard to implement, the resulting shortfall
 
 ### Current known gaps against the guarantee
 
-**No gaps remain open against the guarantee at the time of this writing.** The previously-tracked gaps are closed:
+**Open gaps.** Each is open work:
+
+- **A misspelt document type or book-part type** is warned about, but nothing is marked in the page (#586).
+- **A misspelt field in `<meta>` or `<author>`** drops its value with a warning, and nothing is marked in the page (#589).
+- **A warning raised inside a `<minipage>`** does not reach the document's warnings (#583). A mistake in the box's content keeps its mark in the page; a bad setting in the box reaches the author on neither channel.
+
+**Closed gaps.** The previously-tracked gaps are closed:
 
 - **The parser-error-node renderer** — closed as of `e17a892`. `enscribeParseError` and `enscribeTagError` nodes now render as visible `<parse-error>??parse: …??</parse-error>` and `<tag-error>??tag: …??</tag-error>` markers via the compile-step handlers in `packages/enscribe/src/interpreter/handlers/parser-errors.js`.
 
@@ -28,7 +34,7 @@ Where localized recovery is genuinely hard to implement, the resulting shortfall
 
 **One acknowledged bounded tradeoff** of the EOF-only design (not a gap): an unclosed tag near the top of a long document swallows the rest of the document into the error node's source. The error still renders visibly at the open position, and the conspicuously missing downstream content is itself a strong author signal — so the always-renders guarantee holds. Tighter localization (a structural-boundary terminator earlier than EOF) was considered and rejected: it would require detecting blank-line-followed-by-a-tag-opener, reintroducing exactly the blank-line-as-signal heuristic Option A was chosen to avoid. If tighter localization is ever needed, it remains an incremental future change — not foreclosed by EOF-only.
 
-With both gaps closed, the always-renders guarantee is fully honored in the current implementation.
+With those two closed, the always-renders guarantee holds in the current implementation except for the open gaps above.
 
 ### The always-renders doctrine — how a mistake reaches the author (#413/#465)
 
@@ -41,7 +47,7 @@ is surfaced, so the treatment is uniform wherever a construct can fail (Ariel, 2
 
 The rules that follow from it:
 
-- **Always both channels.** Every mistake is surfaced in **two** places at once: an **in-document flag**
+- **Always both channels.** A mistake in the content is surfaced in **two** places at once: an **in-document flag**
   (a visible marker where the construct stood) *and* a more descriptive **warning on the stream** —
   printed to the CLI (`stderr` + the end-of-run summary) or, for a live/browser render, the console.
   The stream carrier is the vfile message seam (`file.message(reason, node, ruleId)`); the CLI seam
@@ -49,6 +55,18 @@ The rules that follow from it:
   ships one channel without the other is a defect (the #443/#465 failure). When a warning is produced
   *after* the diagnostics seam has already run — a late producer on a page-emitting path — it is
   re-delivered to all channels rather than dropped (`diag.reportLate`, #465).
+
+- **A bad setting is warned about only.** A setting is a `<config>` key, or an attribute
+  that picks one of several forms for an element that is otherwise correct: a reference's `format`, a
+  citation's `style`, a note's `placement`. A `<config>` key the gate does not know, a value the
+  setting does not accept, or a form it cannot give for that element (a number asked of a target that
+  has none) gets one warning on the stream. The unknown key is dropped or the default applies, and
+  nothing is marked in the page (#401, #561). A few `<config>` keys decide
+  how the source is read rather than how it looks (`strict-mode`, which chooses the registers read,
+  is one): a bad value there also gets only the warning, and the page shows the source as the default
+  reads it. (Most boolean `<config>` keys read an unrecognized word as `true` instead of the default:
+  a fault, #529.) A document's type and a book part's type are not settings: they say what the
+  document is, so a mistyped one is a mistake in the content and owes both channels (#586).
 
 - **Duplicate information → first-wins + a flag.** When two sources define the same thing, keep the
   **first in source order** and leave a visible duplicate flag (plus the warning). Examples: a `<fig>`

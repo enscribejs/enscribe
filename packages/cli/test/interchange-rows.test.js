@@ -56,7 +56,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { SaxesParser } from 'saxes';
 import { VOCABULARY } from '@enscribejs/ehtml';
-import { INTERCHANGE } from '@enscribejs/ehtml/interchange';
+import { INTERCHANGE, meetsSelector } from '@enscribejs/ehtml/interchange';
+// meetsSelector: the one statement of what each form of a selector tests; the importer tests with it too.
 import { liftToCanonicalMdast } from '@enscribejs/enscribe';
 import { VFile } from 'vfile';
 import { run, writeImported } from '../src/cli.js';
@@ -336,15 +337,6 @@ function sameName(a, b) {
   return a === b || (VOCABULARY[a] !== undefined && VOCABULARY[a] === VOCABULARY[b]);
 }
 
-function matches(sel, view) {
-  if (!view || !sameName(sel.name, view.name)) return false;
-  if (!sel.classes.every((c) => view.classes.includes(c))) return false;
-  return sel.attrs.every(({ name, op, value }) => {
-    if (!view.attrs.has(name)) return false;
-    const v = view.attrs.get(name);
-    return op === 'present' || (op === '=' ? v === value : v.startsWith(value));
-  });
-}
 
 function* walkTree(node) {
   if (!node || typeof node !== 'object') return;
@@ -359,7 +351,7 @@ function* walkTree(node) {
  */
 function countIn(src, sel) {
   let n = 0;
-  for (const x of walkTree(src.gate)) if (matches(sel, enscribeView(x))) n++;
+  for (const x of walkTree(src.gate)) if (meetsSelector(sel, enscribeView(x))) n++;
   if (n > 0 || sel.classes.length > 0 || sel.attrs.length > 0) return n;
   const names = [sel.name, ...Object.keys(VOCABULARY).filter((k) => k !== sel.name && sameName(k, sel.name))];
   for (const name of names) n += (src.html().match(new RegExp(`<${name}[\\s>/]`, 'g')) ?? []).length;
@@ -368,7 +360,7 @@ function countIn(src, sel) {
 
 /** The node of the canonical tree a selector names, for its words (null where only the render has it). */
 function findIn(src, sel) {
-  for (const x of walkTree(src.gate)) if (matches(sel, enscribeView(x))) return x;
+  for (const x of walkTree(src.gate)) if (meetsSelector(sel, enscribeView(x))) return x;
   return null;
 }
 
@@ -407,7 +399,7 @@ function parseXml(xml) {
 }
 function* walkXml(el) { yield el; for (const c of el.children) yield* walkXml(c); }
 const xmlView = (el) => ({ name: el.name, classes: (el.attrs.get('class') ?? '').split(/\s+/).filter(Boolean), attrs: el.attrs });
-const xmlElements = (root, sel) => (root ? [...walkXml(root)].filter((el) => el.name !== '#root' && matches(sel, xmlView(el))) : []);
+const xmlElements = (root, sel) => (root ? [...walkXml(root)].filter((el) => el.name !== '#root' && meetsSelector(sel, xmlView(el))) : []);
 
 // ─── the word rule (notes/specs/interchange.md, "The guard"; the ruling on Q7) ─────
 
@@ -488,7 +480,7 @@ function wordRuleInRender(html, name, own) {
  *  a construct only the pipeline makes, from the render. */
 function exportInstances(src, fromSel) {
   const whole = wordsIn(wordsOf(src.gate));
-  const nodes = [...walkTree(src.gate)].filter((x) => matches(fromSel, enscribeView(x)));
+  const nodes = [...walkTree(src.gate)].filter((x) => meetsSelector(fromSel, enscribeView(x)));
   if (nodes.length > 0) return nodes.map((n) => ownWords(wordsIn(wordsOf(n)), whole));
   if (fromSel.classes.length > 0 || fromSel.attrs.length > 0) return [];
   const html = src.html();
@@ -594,7 +586,7 @@ function checkExportRow(table, conv, row, dir, bare) {
   const instances = exportInstances(src, fromSel);
   if (row.disposition !== 'none' && row.to !== 'text') {
     const els = root ? [...walkXml(root)].filter((e) => e !== root) : [];
-    applyWordRule(key, 'to', instances, (own) => wordRule(els, (e) => matches(row.selectors.to, xmlView(e)), own, row.to), broken);
+    applyWordRule(key, 'to', instances, (own) => wordRule(els, (e) => meetsSelector(row.selectors.to, xmlView(e)), own, row.to), broken);
   }
 
   // choice
@@ -620,7 +612,7 @@ function checkExportRow(table, conv, row, dir, bare) {
     const tests = [...fromSel.attrs.map((a) => ({ label: a.name, sel: { name: fromSel.name, classes: [], attrs: [a] } })),
       ...fromSel.classes.map((c) => ({ label: c, sel: { name: fromSel.name, classes: [c], attrs: [] } }))];
     for (const t of tests) {
-      const comesBack = [...walkTree(back.gate)].some((x) => matches(t.sel, enscribeView(x)));
+      const comesBack = [...walkTree(back.gate)].some((x) => meetsSelector(t.sel, enscribeView(x)));
       const named = new RegExp(`\\b${t.label.replace(/[^\w-]/g, '')}\\b`, 'i').test(row.note ?? '');
       if (!comesBack && !named) NOTE_PROBLEMS.push(`${table.format} export ${row.id}: \`${t.label}\` of ${row.from} does not come back, and the row's note does not say so`);
     }
@@ -639,8 +631,8 @@ function checkExportRow(table, conv, row, dir, bare) {
   if (rt !== 'none' && row.back !== 'text') {
     const backSel = row.selectors.back;
     const els = treeElements(back.gate);
-    const inTree = els.some((e) => matches(backSel, e.view));
-    const evaluate = inTree ? (own) => wordRule(els, (e) => matches(backSel, e.view), own, row.back)
+    const inTree = els.some((e) => meetsSelector(backSel, e.view));
+    const evaluate = inTree ? (own) => wordRule(els, (e) => meetsSelector(backSel, e.view), own, row.back)
       : backSel.classes.length === 0 && backSel.attrs.length === 0 ? (own) => wordRuleInRender(back.html(), backSel.name, own)
         : () => `no ${row.back} in the tree that comes back`;
     applyWordRule(key, 'back', instances, evaluate, broken);
@@ -687,8 +679,8 @@ function checkImportRow(table, conv, row, dir, bare) {
     const instances = xmlElements(srcRoot, row.selectors.from).map((el) => ownWords(el.wordList, srcRoot.wordList));
     const toSel = row.selectors.to;
     const els = treeElements(got.gate);
-    const inTree = els.some((e) => matches(toSel, e.view));
-    const evaluate = inTree ? (own) => wordRule(els, (e) => matches(toSel, e.view), own, row.to)
+    const inTree = els.some((e) => meetsSelector(toSel, e.view));
+    const evaluate = inTree ? (own) => wordRule(els, (e) => meetsSelector(toSel, e.view), own, row.to)
       : toSel.classes.length === 0 && toSel.attrs.length === 0 ? (own) => wordRuleInRender(got.html(), toSel.name, own)
         : () => `no ${row.to} in the imported tree`;
     applyWordRule(`${table.format} import ${row.id}`, 'to', instances, evaluate, broken);
@@ -753,10 +745,10 @@ function meetsPandoc(row, { node, family }, kinds, table) {
   const sel = row.selectors.from;
   if (sel.name === 'Block' || sel.name === 'Inline') return family === sel.name && !kinds.has(node.t) && !TEXT_KINDS[node.t];
   const view = pandocView(node);
-  if (!matches(sel, view)) return false;
+  if (!meetsSelector(sel, view)) return false;
   if (!isMainRow(row)) return true;
   const rows = (table.import ?? []).filter((r) => r.selectors.from.name === sel.name);
-  return !rows.some((r) => r.id !== row.id && r.variant === undefined && decides(r, row) && matches(r.selectors.from, view));
+  return !rows.some((r) => r.id !== row.id && r.variant === undefined && decides(r, row) && meetsSelector(r.selectors.from, view));
 }
 
 /** The words of a Pandoc node, or of a whole tree. */
@@ -816,7 +808,7 @@ function checkPandocRow(table, row, dir, bare) {
     convertPandoc(structuredClone(tree), { onDropped: () => {},
       onTaken: (node, t) => {
         // The importer says which rows the node takes; the row's `from`, as given, must also see it.
-        if ((t.deciding.id === row.id || t.adding.some((r) => r.id === row.id)) && matches(fromSel, pandocView(node))) out.push({ node });
+        if ((t.deciding.id === row.id || t.adding.some((r) => r.id === row.id)) && meetsSelector(fromSel, pandocView(node))) out.push({ node });
       } });
     return out;
   };
@@ -857,14 +849,14 @@ function checkPandocRow(table, row, dir, bare) {
     const instances = nodes.map((x) => ownWords(wordsIn(pandocText(x.node)), whole));
     const toSel = row.selectors.to;
     const els = treeElements(got.gate);
-    const inTree = els.some((e) => matches(toSel, e.view));
+    const inTree = els.some((e) => meetsSelector(toSel, e.view));
     // A target that holds no words at all in the canonical tree has its words made by the pipeline (a
     // citation prints from the library, with its items' prefixes and locators): for it alone, the
     // rule's first half is read in the render (notes/specs/interchange.md, "The guard").
-    const targets = els.filter((e) => matches(toSel, e.view));
+    const targets = els.filter((e) => meetsSelector(toSel, e.view));
     const wordless = targets.length > 0 && targets.every((e) => e.words.size === 0);
     const inTreeRule = (own) => {
-      const why = wordRule(els, (e) => matches(toSel, e.view), own, row.to);
+      const why = wordRule(els, (e) => meetsSelector(toSel, e.view), own, row.to);
       if (why === null || !wordless) return why;
       return wordRuleInRender(got.html(), toSel.name, own) === null ? null : why;
     };
@@ -980,9 +972,23 @@ function checkImporterLoad() {
   const { 'header-nested': _nested, ...withoutNested } = PANDOC_CASES;
   refuses('a row with a case the importer does not have', rows, withoutNested, ['header-nested']);
   refuses('a case that names no row', rows, { ...PANDOC_CASES, 'header-sideways': () => true }, ['header-sideways']);
-  // Selectors that exclude each other do not tie: the real table's header-2 and header-3 load.
+  // `[level>=4]` does not exclude `[level=5]`, nor another `>=`: two rows of one rank deciding
+  // differently from header-deep tie.
+  const deep = row('header-deep');
+  const deciding = (id, from, attr) => ({ ...header2, id, from, to: 'sub-section',
+    selectors: { from: { name: 'Header', classes: [], attrs: [attr] }, to: { name: 'sub-section', classes: [], attrs: [] } } });
+  assert.ok(deep && deep.selectors.from.attrs[0]?.op === '>=', 'interchange rows: the table has the row header-deep, Header[level>=4]');
+  refuses('a row of `[level=5]` beside `[level>=4]`, deciding differently', [...rows, deciding('header-5-false', 'Header[level=5]', { name: 'level', op: '=', value: '5' })],
+    PANDOC_CASES, ['header-deep', 'header-5-false']);
+  refuses('a row of `[level>=6]` beside `[level>=4]`, deciding differently', [...rows, deciding('header-6-false', 'Header[level>=6]', { name: 'level', op: '>=', value: '6' })],
+    PANDOC_CASES, ['header-deep', 'header-6-false']);
+  // Selectors that exclude each other do not tie: the real table loads, with header-2 (`=2`), header-3
+  // (`=3`) and header-deep (`>=4`) of one rank, each deciding differently from the others.
+  const decisionOf = (r) => `${r.to} ${r.disposition}`;
+  assert.ok(new Set([row('header-2'), row('header-3'), deep].map(decisionOf)).size === 3,
+    'interchange rows: header-2, header-3 and header-deep decide three different things, so only their selectors keep them from tying');
   loadPandocRows(rows, PANDOC_CASES, kinds);
-  console.log('PASS: the importer refuses a table of Pandoc\'s tree with a tie (of one rank, between cases, or of dispositions), a missing case or a stray case, naming the rows');
+  console.log('PASS: the importer refuses a table of Pandoc\'s tree with a tie (of one rank, between cases, of dispositions, or of `>=` beside `=` at or above it and beside another `>=`), a missing case or a stray case, naming the rows; `>=4` excludes `=2` and `=3`');
 }
 
 /**

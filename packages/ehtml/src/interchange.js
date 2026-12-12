@@ -3,10 +3,13 @@
 // `packages/ehtml/build/generate-data-module.js`, the generator of data.js, under the
 // same freshness check. The disposition tables of notes/specs/interchange.md: per
 // format, every row of both lists, each selector as written and parsed (`selectors`),
-// and, for a table that `extends` another, the rows it inherits (`inherited`).
+// and, for a table that `extends` another, the rows it inherits (`inherited`); and what the
+// forms of a selector test (`meetsSelector`, `excludeEachOther`; src/selector.js).
 //
 // Imported as `@enscribejs/ehtml/interchange`; the package's main entry does not
 // import it, so the browser bundle does not carry it.
+
+export { meetsSelector, excludeEachOther } from './selector.js';
 
 const deepFreeze = (value) => {
   if (value && typeof value === 'object' && !Object.isFrozen(value)) {
@@ -10473,8 +10476,8 @@ export const INTERCHANGE = deepFreeze({
           },
         },
         {
-          "id": "header-4",
-          "from": "Header[level=4]",
+          "id": "header-deep",
+          "from": "Header[level>=4]",
           "example": "#### A Probe Heading",
           "disposition": "degrades",
           "to": "sub-sub-section",
@@ -10488,64 +10491,8 @@ export const INTERCHANGE = deepFreeze({
               "attrs": [
                 {
                   "name": "level",
-                  "op": "=",
+                  "op": ">=",
                   "value": "4",
-                },
-              ],
-            },
-            "to": {
-              "name": "sub-sub-section",
-              "classes": [],
-              "attrs": [],
-            },
-          },
-        },
-        {
-          "id": "header-5",
-          "from": "Header[level=5]",
-          "example": "##### A Probe Heading",
-          "disposition": "degrades",
-          "to": "sub-sub-section",
-          "message": "A heading below the third level is imported as a third-level section.",
-          "limit": "language",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "Header",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "level",
-                  "op": "=",
-                  "value": "5",
-                },
-              ],
-            },
-            "to": {
-              "name": "sub-sub-section",
-              "classes": [],
-              "attrs": [],
-            },
-          },
-        },
-        {
-          "id": "header-6",
-          "from": "Header[level=6]",
-          "example": "###### A Probe Heading",
-          "disposition": "degrades",
-          "to": "sub-sub-section",
-          "message": "A heading below the third level is imported as a third-level section.",
-          "limit": "language",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "Header",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "level",
-                  "op": "=",
-                  "value": "6",
                 },
               ],
             },

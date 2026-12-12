@@ -519,9 +519,7 @@ Where several targets are reasonable, the table names a choice. Each is shown he
 | `Header` |  | `section[id]` | maps |  |  |
 | `Header[level=2]` |  | `sub-section` | maps |  |  |
 | `Header[level=3]` |  | `sub-sub-section` | maps |  |  |
-| `Header[level=4]` |  | `sub-sub-section` | degrades | A heading below the third level is imported as a third-level section. (a limit of Enscribe) | each time |
-| `Header[level=5]` |  | `sub-sub-section` | degrades | A heading below the third level is imported as a third-level section. (a limit of Enscribe) | each time |
-| `Header[level=6]` |  | `sub-sub-section` | degrades | A heading below the third level is imported as a third-level section. (a limit of Enscribe) | each time |
+| `Header[level>=4]` |  | `sub-sub-section` | degrades | A heading below the third level is imported as a third-level section. (a limit of Enscribe) | each time |
 | `Header` | inside a block quote, a list item, a definition, a table cell or a note | `p` | degrades | A heading inside a block quote, a list, a table or a note is imported as a paragraph; Enscribe has sections only in the flow of the document. (a limit of Enscribe) | each time |
 | `Header.unnumbered` |  | `section[numbered=false]` | maps |  |  |
 | `Header.unlisted` |  | `section[listed=false]` | maps |  |  |

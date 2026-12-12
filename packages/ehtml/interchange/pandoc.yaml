@@ -341,23 +341,9 @@ import:
     example: '### A Probe Heading'
     disposition: maps
     to: sub-sub-section
-  - id: header-4
-    from: Header[level=4]
+  - id: header-deep
+    from: Header[level>=4]
     example: '#### A Probe Heading'
-    disposition: degrades
-    to: sub-sub-section
-    message: A heading below the third level is imported as a third-level section.
-    limit: language
-  - id: header-5
-    from: Header[level=5]
-    example: '##### A Probe Heading'
-    disposition: degrades
-    to: sub-sub-section
-    message: A heading below the third level is imported as a third-level section.
-    limit: language
-  - id: header-6
-    from: Header[level=6]
-    example: '###### A Probe Heading'
     disposition: degrades
     to: sub-sub-section
     message: A heading below the third level is imported as a third-level section.

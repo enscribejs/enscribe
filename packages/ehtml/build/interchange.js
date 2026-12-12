@@ -8,23 +8,26 @@
 
 // ─── selectors ────────────────────────────────────────────────────────────────
 //
-// Five forms, on every side: `name`, `.class`, `[attr]`, `[attr=value]`, `[attr^=value]`. This
-// parser is the package's own rather than a general CSS parser (one is in the dependency tree,
-// under jats-xml): the package has no runtime dependency, and a general parser accepts far more
-// than these forms, all of which would have to be refused.
+// Six forms, on every side: `name`, `.class`, `[attr]`, `[attr=value]`, `[attr^=value]`,
+// `[attr>=number]`. This parser is the package's own rather than a general CSS parser (one is in
+// the dependency tree, under jats-xml): the package has no runtime dependency, and a general parser
+// accepts far more than these forms, all of which would have to be refused. What each form tests is
+// stated once, in src/selector.js (meetsSelector, excludeEachOther), which the compiled module exports.
 
 // A name may carry a namespace prefix (`mml:math`), as an XML name does.
 const NAME = /^[A-Za-z_][A-Za-z0-9_-]*(?::[A-Za-z_][A-Za-z0-9_-]*)?/;
 const CLASS = /^[A-Za-z0-9_-]+/;
 const ATTR = /^[A-Za-z_][A-Za-z0-9_:.-]*/;
 const BARE_VALUE = /^[^\]\s"]+/;
+// The value of a `>=` test: a whole number.
+const WHOLE_NUMBER = /^[0-9]+$/;
 
-/** Parse a selector into { name, classes, attrs: [{ name, op: 'present' | '=' | '^=', value? }] }; throws otherwise. */
+/** Parse a selector into { name, classes, attrs: [{ name, op: 'present' | '=' | '^=' | '>=', value? }] }; throws otherwise. */
 export function parseSelector(text) {
   if (typeof text !== 'string') throw new Error(`a selector is a string, not ${JSON.stringify(text)}`);
   let rest = text;
   const take = (re) => { const m = re.exec(rest); if (!m) return null; rest = rest.slice(m[0].length); return m[0]; };
-  const fail = (why) => { throw new Error(`not a selector of the five forms: "${text}" (${why})`); };
+  const fail = (why) => { throw new Error(`not a selector of the six forms: "${text}" (${why})`); };
   const name = take(NAME);
   if (!name) fail('it must start with a name');
   const classes = [];
@@ -42,8 +45,9 @@ export function parseSelector(text) {
       if (rest[0] === ']') { rest = rest.slice(1); attrs.push({ name: a, op: 'present' }); continue; }
       let op;
       if (rest.startsWith('^=')) { op = '^='; rest = rest.slice(2); }
+      else if (rest.startsWith('>=')) { op = '>='; rest = rest.slice(2); }
       else if (rest[0] === '=') { op = '='; rest = rest.slice(1); }
-      else fail(`"${rest[0] ?? 'the end'}" after an attribute name: only "]", "=" and "^=" may follow`);
+      else fail(`"${rest[0] ?? 'the end'}" after an attribute name: only "]", "=", "^=" and ">=" may follow`);
       let value;
       if (rest[0] === '"') {
         const end = rest.indexOf('"', 1);
@@ -56,6 +60,7 @@ export function parseSelector(text) {
       }
       if (rest[0] !== ']') fail('"]" must close an attribute test');
       rest = rest.slice(1);
+      if (op === '>=' && !WHOLE_NUMBER.test(value)) fail(`">=" takes a whole number, not "${value}"`);
       attrs.push({ name: a, op, value });
     } else {
       fail(`"${rest[0]}" begins no form`);

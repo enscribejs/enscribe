@@ -281,10 +281,13 @@ function generateInterchange(vocabulary) {
   lines.push('// `packages/ehtml/build/generate-data-module.js`, the generator of data.js, under the');
   lines.push('// same freshness check. The disposition tables of notes/specs/interchange.md: per');
   lines.push('// format, every row of both lists, each selector as written and parsed (`selectors`),');
-  lines.push('// and, for a table that `extends` another, the rows it inherits (`inherited`).');
+  lines.push('// and, for a table that `extends` another, the rows it inherits (`inherited`); and what the');
+  lines.push('// forms of a selector test (`meetsSelector`, `excludeEachOther`; src/selector.js).');
   lines.push('//');
   lines.push('// Imported as `@enscribejs/ehtml/interchange`; the package\'s main entry does not');
   lines.push('// import it, so the browser bundle does not carry it.');
+  lines.push('');
+  lines.push("export { meetsSelector, excludeEachOther } from './selector.js';");
   lines.push('');
   lines.push('const deepFreeze = (value) => {');
   lines.push("  if (value && typeof value === 'object' && !Object.isFrozen(value)) {");

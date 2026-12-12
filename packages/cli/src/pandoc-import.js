@@ -20,7 +20,7 @@ import { readFileSync, existsSync, readdirSync, realpathSync } from 'node:fs';
 import { dirname, join, extname, basename, resolve, isAbsolute, relative } from 'node:path';
 import { makeTag, makeOpaqueTag } from '@enscribejs/enscribe/core/tag';
 import { VOCABULARY } from '@enscribejs/ehtml';
-import { INTERCHANGE } from '@enscribejs/ehtml/interchange';
+import { INTERCHANGE, meetsSelector, excludeEachOther } from '@enscribejs/ehtml/interchange';
 import { SECTION_TAGNAMES } from '@enscribejs/enscribe/interpreter/lib/section-kinds';
 import { escapeHtml } from '@enscribejs/enscribe/core/escape-html'; // #263: shared 3-entity element-text escaper
 
@@ -451,16 +451,9 @@ export function pandocView(node) {
 // of highest rank it meets and every adding row it meets. Everything here is computed from the rows;
 // the only code that names a row is CASES, one case for each row with a variant.
 
-/** A Pandoc node's view matches a selector (`present`, `=` and `^=` tests; every class). */
-export function meetsSelector(sel, view) {
-  if (!view || sel.name !== view.name) return false;
-  if (!sel.classes.every((c) => view.classes.includes(c))) return false;
-  return sel.attrs.every(({ name, op, value }) => {
-    if (!view.attrs.has(name)) return false;
-    const v = view.attrs.get(name);
-    return op === 'present' || (op === '=' ? v === value : v.startsWith(value));
-  });
-}
+// A node's view meets a row's `from` by meetsSelector, and two rows' `from` selectors exclude each
+// other by excludeEachOther: the one statement of what each form of a selector tests
+// (@enscribejs/ehtml/interchange; the guard tests with it too).
 
 /** The tests of a selector that set a value: each class, and each `[attr=value]`. A presence test is not one. */
 export const valueTests = (sel) => [...sel.classes.map((c) => `.${c}`), ...sel.attrs.filter((a) => a.op === '=').map((a) => `[${a.name}=${a.value}]`)];
@@ -488,8 +481,6 @@ export function rowDecides(row, main) {
 /** A row's rank: a row with a case above every row without one; then the number of its `from`'s tests. */
 const rankOf = (row) => (row.variant !== undefined ? 1000 : 0) + row.selectors.from.classes.length + row.selectors.from.attrs.length;
 
-/** Two selectors no node can both match: each tests one attribute with `=`, for different values. */
-const excludeEachOther = (a, b) => a.attrs.some((x) => x.op === '=' && b.attrs.some((y) => y.op === '=' && y.name === x.name && y.value !== x.value));
 
 /** What a deciding row decides, as one string: an element with its value tests, `text`, or nothing. */
 function decision(row) {

@@ -1,0 +1,264 @@
+// Tests for the disposition tables (#491; notes/specs/interchange.md, "The disposition tables").
+//
+// Two parts:
+//   1. THE COMPILE CHECKS, each provoked. A small valid set of files (an invented format with
+//      both lists, and a pair joined by `extends`) compiles with no error; then one change at a
+//      time makes it false, and the check the spec numbers must name the row. The checks of
+//      `extends` are provoked here only: no real file uses `extends` yet.
+//   2. THE REAL TABLES: the compiled module the generator wrote (src/interchange.js) holds the
+//      JATS table with both lists, and the vocabulary's `jats_counterpart` field agrees with the
+//      main export rows, or the element is on the list of known differences.
+//
+// The package's test script runs this file, after data.test.js.
+
+import { VOCABULARY } from '../src/index.js';
+import { INTERCHANGE } from '../src/interchange.js';
+import { compileInterchange, parseSelector } from '../build/interchange.js';
+
+let pass = 0;
+let fail = 0;
+function check(label, cond, detail = '') {
+  if (cond) { pass++; console.log(`PASS: ${label}`); }
+  else { fail++; console.log(`FAIL: ${label}${detail ? `\n      ${detail}` : ''}`); }
+}
+
+// ── 1. The compile checks ───────────────────────────────────────────────────
+
+// An invented vocabulary, in the shape of the generated VOCABULARY (an alias shares its target's spec).
+const B = { enscribe_attributes: { kwargs: { type: { values: ['keyword', 'term'] } } } };
+const NOTE = { enscribe_attributes: { kwargs: { position: { values: ['foot', 'end', 'margin'] } } } };
+const TABLE = { enscribe_attributes: { booleans: { numbered: {} }, positional: [{ name: 'format', values: ['csv', 'tsv'] }] } };
+const VOCAB = { b: B, note: NOTE, table: TABLE, bold: B };
+
+const FRAMES = {
+  export: { body: 'HEAD\n{example}\n', meta: 'META {example} END' },
+  import: { body: '<doc>{example}</doc>' },
+};
+
+/** A fresh, valid set of files. Every test changes one thing in its own copy. */
+function valid() {
+  return {
+    alpha: {
+      format: 'alpha',
+      name: 'Alpha',
+      frames: structuredClone(FRAMES),
+      choices: {
+        notes: { default: 'fn', options: { fn: 'a footnote', box: 'a box' } },
+      },
+      export: [
+        { id: 'b', from: 'b', example: 'x <b | y> z', disposition: 'maps', to: 'strong', back: 'b', 'round-trip': 'maps' },
+        { id: 'b-keyword', from: 'b[type=keyword]', example: 'x <b type=keyword | y> z', disposition: 'degrades', to: 'strong', message: 'The type is not written.', back: 'b', 'round-trip': 'degrades' },
+        { id: 'bold', from: 'bold', example: 'x <bold | y> z', disposition: 'maps', to: 'strong', back: 'b', 'round-trip': 'degrades' },
+        { id: 'note', from: 'note', example: 'x<note | y>', disposition: 'choice', choice: 'notes', to: 'fn', back: 'note', 'round-trip': 'maps' },
+        { id: 'note-two', from: 'note', variant: 'two paragraphs', example: 'x<note | y\n\nz>', disposition: 'choice', choice: 'notes', to: 'fn', back: 'note', 'round-trip': 'maps' },
+        { id: 'table', from: 'table', example: '<table csv | a,b>', disposition: 'none', message: 'A table is not written.', limit: 'format', 'round-trip': 'none' },
+        { id: 'table-csv', from: 'table[format=csv][numbered=false]', frame: 'meta', example: '<table csv -numbered | a>', disposition: 'degrades', to: 'text', message: 'Only its words are kept.', back: 'text', 'round-trip': 'degrades' },
+        { id: 'list', from: 'list', vocabulary: '#484', example: '- a', disposition: 'maps', to: 'list[list-type=bullet]', back: 'list', 'round-trip': 'maps' },
+      ],
+      import: [
+        { id: 'strong', from: 'strong', example: '<strong>y</strong>', disposition: 'maps', to: 'b' },
+        { id: 'meta-journal', from: 'journal-meta', example: '<journal-meta/>', disposition: 'none', message: 'The journal is not imported.', report: 'summary' },
+        { id: 'xref-fig', from: 'xref[ref-type^=fig]', example: '<xref ref-type="fig"/>', disposition: 'maps', to: 'ref' },
+        { id: 'xref', from: 'xref', example: '<xref/>', disposition: 'degrades', to: 'text', message: 'The link is lost.' },
+      ],
+    },
+    base: {
+      format: 'base',
+      name: 'A tree that two formats read',
+      frames: { import: { body: '{example}' } },
+      choices: { headings: { default: 'paragraph', options: { paragraph: 'a paragraph', flatten: 'a section' } } },
+      import: [
+        { id: 'header', from: 'Header', example: '# H', disposition: 'maps', to: 'section' },
+        { id: 'header-deep', from: 'Header[level=4]', example: '#### H', disposition: 'choice', choice: 'headings', to: 'p' },
+        { id: 'raw', from: 'RawBlock', example: '<x/>', disposition: 'none', message: 'Raw markup is not read.', limit: 'reader' },
+        { id: 'div', from: 'Div', example: '::: {.x}\ny\n:::', disposition: 'degrades', to: 'text', message: 'The block is unwrapped; its words are kept.' },
+      ],
+    },
+    ext: {
+      format: 'ext',
+      name: 'A format that extends base',
+      extends: 'base',
+      frames: { import: { body: '{example}' } },
+      import: [
+        { id: 'callout', from: 'Div.callout-note', example: '::: {.callout-note}\nx\n:::', disposition: 'maps', to: 'aside[type=note]' },
+        { id: 'header', from: 'Header', example: '# H {#sec-x}', disposition: 'maps', to: 'section[id]' },
+      ],
+    },
+  };
+}
+
+const compile = (files, vocab = VOCAB) => compileInterchange(files, vocab);
+const errorsOf = (files, vocab) => compile(files, vocab).errors;
+
+{
+  const { errors } = compile(valid());
+  check('the valid set compiles with no error', errors.length === 0, errors.map((e) => `${e.file} ${e.row ?? ''} [${e.check}] ${e.message}`).join('\n      '));
+}
+
+/** Change one thing; the error must carry the spec's check number and name the file and the row. */
+function provoke(label, checkNo, mutate, { file = 'alpha', row = null, vocab = VOCAB } = {}) {
+  const files = valid();
+  mutate(files);
+  const errors = errorsOf(files, vocab);
+  const hit = errors.find((e) => e.check === checkNo && e.file === file && (row === null || e.row === row));
+  check(`check ${checkNo} fails on a false row: ${label}`, Boolean(hit),
+    `errors: ${errors.map((e) => `${e.file} ${e.row ?? ''} [${e.check}] ${e.message}`).join(' | ') || 'none'}`);
+}
+const row = (files, list, id) => files.alpha[list].find((r) => r.id === id);
+
+// 1 — shape: keys, fields, values, selectors.
+provoke('an unknown top-level key', 1, (f) => { f.alpha.status = 'built'; });
+provoke('a field no row may carry', 1, (f) => { row(f, 'export', 'b').first_version = 'in'; }, { row: 'b' });
+provoke('`back` on an import row', 1, (f) => { row(f, 'import', 'strong').back = 'strong'; }, { row: 'strong' });
+provoke('`vocabulary` on an import row', 1, (f) => { row(f, 'import', 'strong').vocabulary = '#1'; }, { row: 'strong' });
+provoke('a disposition that is not one of the four', 1, (f) => { row(f, 'export', 'b').disposition = 'lossy'; }, { row: 'b' });
+provoke('`report: never`', 1, (f) => { row(f, 'import', 'meta-journal').report = 'never'; }, { row: 'meta-journal' });
+provoke('a `limit` that is not one of its values', 1, (f) => { row(f, 'export', 'table').limit = 'converter'; }, { row: 'table' });
+provoke('a missing required field (example)', 1, (f) => { delete row(f, 'export', 'b').example; }, { row: 'b' });
+provoke('`format` that is not the file\'s name', 1, (f) => { f.alpha.format = 'beta'; });
+provoke('a selector with a descendant test', 1, (f) => { row(f, 'export', 'b').from = 'p b'; }, { row: 'b' });
+provoke('a selector with a pseudo-class', 1, (f) => { row(f, 'export', 'b').from = 'b:first-child'; }, { row: 'b' });
+provoke('a selector with an id test', 1, (f) => { row(f, 'export', 'b').to = 'strong#x'; }, { row: 'b' });
+provoke('a selector with an attribute operator outside the five forms', 1, (f) => { row(f, 'export', 'b-keyword').from = 'b[type*=key]'; }, { row: 'b-keyword' });
+
+// 2 — ids unique in their list; the two lists are separate.
+provoke('two rows of one list with one id', 2, (f) => { row(f, 'export', 'b-keyword').id = 'b'; }, { row: 'b' });
+{
+  const files = valid();
+  row(files, 'import', 'strong').id = 'b';
+  const errors = errorsOf(files);
+  check('an import row may have the id of an export row', !errors.some((e) => e.check === 2), errors.map((e) => e.message).join(' | '));
+}
+
+// 3 — `vocabulary` exactly when `from` names no vocabulary element.
+provoke('a construct with no vocabulary file and no `vocabulary`', 3, (f) => { delete row(f, 'export', 'list').vocabulary; }, { row: 'list' });
+provoke('a vocabulary element that carries `vocabulary`', 3, (f) => { row(f, 'export', 'b').vocabulary = '#1'; }, { row: 'b' });
+
+// 4 — attributes in an export row's `from` are declared, with a listed value.
+provoke('an attribute the element does not declare', 4, (f) => { row(f, 'export', 'b-keyword').from = 'b[colour=red]'; }, { row: 'b-keyword' });
+provoke('a value the element does not list', 4, (f) => { row(f, 'export', 'b-keyword').from = 'b[type=headline]'; }, { row: 'b-keyword' });
+provoke('a boolean flag that is not true or false', 4, (f) => { row(f, 'export', 'table-csv').from = 'table[numbered=sometimes]'; }, { row: 'table-csv' });
+provoke('a positional value the element does not list', 4, (f) => { row(f, 'export', 'table-csv').from = 'table[format=xml]'; }, { row: 'table-csv' });
+
+// 5 — coverage: with an export list, every vocabulary key has an export row.
+provoke('a vocabulary key with no export row', 5, () => {}, { vocab: { ...VOCAB, kbd: {} } });
+
+// 6 — one main row per element; variants differ.
+provoke('an element with no main row', 6, (f) => { row(f, 'export', 'note').variant = 'one paragraph'; });
+provoke('two main rows for one element', 6, (f) => { delete row(f, 'export', 'note-two').variant; });
+provoke('two rows with the same `from` and the same `variant`', 6, (f) => { f.alpha.export.push({ ...row(f, 'export', 'b-keyword'), id: 'b-keyword-2' }); });
+
+// 7 — choices.
+provoke('a choice no row names', 7, (f) => { f.alpha.choices.unused = { default: 'a', options: { a: 'A', b: 'B' } }; });
+provoke('a choice with one option', 7, (f) => { f.alpha.choices.notes.options = { fn: 'a footnote' }; });
+provoke('a default that is not an option', 7, (f) => { f.alpha.choices.notes.default = 'endnote'; });
+provoke('a row naming an undeclared choice', 7, (f) => { row(f, 'export', 'note').choice = 'placement'; }, { row: 'note' });
+provoke('`choice` without `disposition: choice`', 7, (f) => { row(f, 'export', 'b').choice = 'notes'; }, { row: 'b' });
+provoke('`disposition: choice` without `choice`', 7, (f) => { delete row(f, 'export', 'note-two').choice; }, { row: 'note-two' });
+provoke('a choice key declared in a file and in the file it extends', 7, (f) => { f.ext.choices = { headings: { default: 'a', options: { a: 'A', b: 'B' } } }; }, { file: 'ext' });
+
+// 8 — disposition against fields.
+provoke('a `none` row with a `to`', 8, (f) => { row(f, 'export', 'table').to = 'table-wrap'; }, { row: 'table' });
+provoke('a `maps` row with no `to`', 8, (f) => { delete row(f, 'export', 'b').to; }, { row: 'b' });
+provoke('`to: text` on a `maps` row', 8, (f) => { Object.assign(row(f, 'export', 'b'), { to: 'text' }); }, { row: 'b' });
+provoke('a `degrades` row with no `message`', 8, (f) => { delete row(f, 'export', 'b-keyword').message; }, { row: 'b-keyword' });
+provoke('`report` on a row that is not `none`', 8, (f) => { row(f, 'import', 'xref').report = 'summary'; }, { row: 'xref' });
+provoke('`limit` on a `maps` row', 8, (f) => { row(f, 'export', 'b').limit = 'format'; }, { row: 'b' });
+provoke('`limit: reader` in a file with no outside reader', 8, (f) => { row(f, 'export', 'table').limit = 'reader'; }, { row: 'table' });
+
+// 9 — export against round trip.
+provoke('a `none` export that round-trips', 9, (f) => { Object.assign(row(f, 'export', 'table'), { 'round-trip': 'degrades', back: 'text' }); }, { row: 'table' });
+provoke('`round-trip: maps` after a `degrades` export', 9, (f) => { row(f, 'export', 'b-keyword')['round-trip'] = 'maps'; }, { row: 'b-keyword' });
+provoke('`back` on a row that does not come back', 9, (f) => { row(f, 'export', 'table').back = 'table'; }, { row: 'table' });
+provoke('no `round-trip` where the format has an import list', 9, (f) => { delete row(f, 'export', 'b')['round-trip']; }, { row: 'b' });
+
+// 10 — maps in both directions names the same element coming back.
+provoke('`round-trip: maps` with another element coming back', 10, (f) => { row(f, 'export', 'b').back = 'i'; }, { row: 'b' });
+
+// 11 — frames.
+provoke('a row in a frame its direction does not have', 11, (f) => { row(f, 'import', 'strong').frame = 'meta'; }, { row: 'strong' });
+provoke('a frame without `{example}`', 11, (f) => { f.alpha.frames.export.meta = 'META END'; });
+provoke('a frame with `{example}` twice', 11, (f) => { f.alpha.frames.export.meta = '{example} {example}'; });
+
+// 12 — extends.
+provoke('`extends` naming a file that does not exist', 12, (f) => { f.ext.extends = 'gamma'; }, { file: 'ext' });
+provoke('`extends` naming a file that itself extends', 12, (f) => { f.base.extends = 'alpha'; f.ext.extends = 'base'; }, { file: 'ext' });
+
+// extends: the extending file's row overrides the base row with the same `from` and `variant`;
+// the base's other rows apply as they are.
+{
+  const { tables } = compile(valid());
+  const rows = tables.ext.import;
+  const header = rows.filter((r) => r.from === 'Header');
+  check('extends: the extending file\'s row overrides the base row with the same from and variant',
+    header.length === 1 && header[0].example === '# H {#sec-x}');
+  check('extends: the base\'s other rows apply as they are',
+    rows.some((r) => r.id === 'raw') && rows.some((r) => r.id === 'header-deep') && rows.some((r) => r.id === 'callout'));
+}
+
+// The selector parser: exactly the five forms, and the parsed form the module carries.
+{
+  const s = parseSelector('Cite.a.b[id^=fig-][x][y="two words"]');
+  check('a selector parses to its name, classes and attribute tests',
+    s.name === 'Cite' && s.classes.join() === 'a,b'
+    && JSON.stringify(s.attrs) === JSON.stringify([
+      { name: 'id', op: '^=', value: 'fig-' }, { name: 'x', op: 'present' }, { name: 'y', op: '=', value: 'two words' },
+    ]));
+  for (const bad of ['', '[x]', 'a b', 'a>b', 'a,b', 'a:hover', '*', 'a#id', 'a[x~=y]', 'a[x$=y]', 'a[x|=y]', 'a[x', 'a[=y]']) {
+    let threw = false;
+    try { parseSelector(bad); } catch { threw = true; }
+    check(`the selector parser refuses ${JSON.stringify(bad)}`, threw);
+  }
+}
+
+// ── 2. The real tables ──────────────────────────────────────────────────────
+
+check('the compiled module holds the JATS table', Boolean(INTERCHANGE.jats));
+check('the JATS table has an export list and an import list',
+  (INTERCHANGE.jats?.export?.length ?? 0) > 0 && (INTERCHANGE.jats?.import?.length ?? 0) > 0);
+check('the compiled module is frozen, rows included',
+  Object.isFrozen(INTERCHANGE) && Object.isFrozen(INTERCHANGE.jats?.export?.[0] ?? {}));
+
+// The vocabulary's `jats_counterpart` against the JATS table (#491, Q4).
+//
+// LIFESPAN: this check, and the list below, are deleted with the `jats_counterpart` field, in the
+// slice where the JATS exporter reads its targets from the table (#496).
+//
+// The field and the table state the same fact. Until the field goes, each element's main export
+// row must have the `to` element the field names, unless the element is listed here: the
+// differences found on 2026-12-11 (the dispositions-table design note, L5). The list only shrinks:
+// an element listed here that now agrees fails, so the entry is deleted.
+const COUNTERPART_DIFFERS = new Set([
+  // The field names a JATS element the exporter does not write.
+  'abbr', 'code-block', 'frame', 'glossary', 'hr', 'minipage', 'q', 'term',
+  // The field is a sentence, not an element name.
+  'config', 'data', 'dataset', 'details', 'diagram', 'kbd', 'lang', 'library', 'meta', 'output',
+  'samp', 'summary', 'var', 'version',
+]);
+{
+  const mainTo = new Map();
+  for (const r of INTERCHANGE.jats?.export ?? []) {
+    const sel = r.selectors.from;
+    if (!r.variant && sel.classes.length === 0 && sel.attrs.length === 0) mainTo.set(sel.name, r.selectors.to?.name ?? null);
+  }
+  const disagree = [];
+  const nowAgree = [];
+  const seen = new Set();
+  for (const [name, spec] of Object.entries(VOCABULARY)) {
+    if (seen.has(spec)) continue; // an alias shares its target's spec and its field
+    seen.add(spec);
+    const field = spec.jats_counterpart?.element;
+    if (!field) continue;
+    const fieldName = field.split(/\s/)[0];
+    const agrees = mainTo.get(name) === fieldName;
+    if (COUNTERPART_DIFFERS.has(name)) { if (agrees) nowAgree.push(name); }
+    else if (!agrees) disagree.push(`${name}: the field says ${fieldName}, the main export row says ${mainTo.get(name) ?? 'nothing'}`);
+  }
+  check('jats_counterpart agrees with the main export row of every element not on the list', disagree.length === 0, disagree.join('; '));
+  check('every element on the list still disagrees (the list only shrinks)', nowAgree.length === 0, `now agree: ${nowAgree.join(', ')}`);
+  check(`the list names ${COUNTERPART_DIFFERS.size} elements, each of which has the field`,
+    [...COUNTERPART_DIFFERS].every((n) => VOCABULARY[n]?.jats_counterpart?.element));
+}
+
+console.log(`\n${pass}/${pass + fail} interchange tests passed`);
+if (fail > 0) process.exit(1);

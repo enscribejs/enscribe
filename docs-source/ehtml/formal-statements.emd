@@ -4,7 +4,7 @@ Labeled formal units asserted in the argument — theorems, proofs, definitions,
 
 <sub-section | Specification>
 
-`category` `theorem-family` · eHTML `<corollary>` · JATS `<statement>` · `content` `structured` → `<children>`
+`category` `theorem-family` · eHTML `<corollary>` · JATS `statement[content-type=corollary]` (maps) · `content` `structured` → `<children>`
 
 | attribute | kind | values / default | notes |
 |---|---|---|---|
@@ -39,7 +39,7 @@ Any continuous function on a closed interval is bounded.
 
 <sub-section | Specification>
 
-`category` `block-prose` · eHTML `<dd>` · JATS `<def>` · `content` `structured` → `<children>`
+`category` `block-prose` · eHTML `<dd>` · JATS `def` (maps) · `content` `structured` → `<children>`
 
 *No kwargs or boolean flags.*
 
@@ -81,7 +81,7 @@ paragraph structure is preserved.*
 
 <sub-section | Specification>
 
-`category` `theorem-family` · eHTML `<definition>` · JATS `<statement>` · `content` `structured` → `<children>`
+`category` `theorem-family` · eHTML `<definition>` · JATS `statement[content-type=definition]` (maps) · `content` `structured` → `<children>`
 
 | attribute | kind | values / default | notes |
 |---|---|---|---|
@@ -118,7 +118,7 @@ $\cdot$ satisfying associativity, identity, and inverses.
 
 <sub-section | Specification>
 
-`category` `block-prose` · eHTML `<dl>` · JATS `<def-list>` · `content` `empty` → `<children>`
+`category` `block-prose` · eHTML `<dl>` · JATS `def-list` (maps) · `content` `empty` → `<children>`
 
 *No kwargs or boolean flags.*
 
@@ -173,7 +173,7 @@ authoring pattern.*
 
 <sub-section | Specification>
 
-`category` `block-prose` · eHTML `<dt>` · JATS `<term>` · `content` `prose` → `<children>`
+`category` `block-prose` · eHTML `<dt>` · JATS `term` (maps) · `content` `prose` → `<children>`
 
 *No kwargs or boolean flags.*
 
@@ -206,7 +206,7 @@ pipe content normally.*
 
 <sub-section | Specification>
 
-`category` `theorem-family` · eHTML `<example>` · JATS `<statement>` · `content` `structured` → `<children>`
+`category` `theorem-family` · eHTML `<example>` · JATS `statement[content-type=example]` (maps) · `content` `structured` → `<children>`
 
 | attribute | kind | values / default | notes |
 |---|---|---|---|
@@ -245,7 +245,7 @@ integer has an additive inverse.
 
 <sub-section | Specification>
 
-`category` `block-prose` · eHTML `<glossary>` · JATS `<glossary>` · `content` `empty` → `<children>`
+`category` `block-prose` · eHTML `<glossary>` · JATS `def-list` (maps) · `content` `empty` → `<children>`
 
 *No kwargs or boolean flags.*
 
@@ -287,7 +287,7 @@ in the entry's own envelope for cross-reference / styling.*
 
 <sub-section | Specification>
 
-`category` `block-prose` · eHTML `<glossary-entry>` · JATS `<def-item>` · `content` `empty` → `<children>`
+`category` `block-prose` · eHTML `<glossary-entry>` · JATS `def-item` (degrades) · `content` `empty` → `<children>`
 
 *No kwargs or boolean flags.*
 
@@ -317,7 +317,7 @@ resolve into the entry.*
 
 <sub-section | Specification>
 
-`category` `theorem-family` · eHTML `<lemma>` · JATS `<statement>` · `content` `structured` → `<children>`
+`category` `theorem-family` · eHTML `<lemma>` · JATS `statement[content-type=lemma]` (maps) · `content` `structured` → `<children>`
 
 | attribute | kind | values / default | notes |
 |---|---|---|---|
@@ -354,7 +354,7 @@ an upper bound contains a maximal element.
 
 <sub-section | Specification>
 
-`category` `theorem-family` · eHTML `<proof>` · JATS `<statement>` · `content` `structured` → `<children>`
+`category` `theorem-family` · eHTML `<proof>` · JATS `statement[content-type=proof]` (maps) · `content` `structured` → `<children>`
 
 | attribute | kind | values / default | notes |
 |---|---|---|---|
@@ -406,7 +406,7 @@ intervening text).*
 
 <sub-section | Specification>
 
-`category` `theorem-family` · eHTML `<proposition>` · JATS `<statement>` · `content` `structured` → `<children>`
+`category` `theorem-family` · eHTML `<proposition>` · JATS `statement[content-type=proposition]` (maps) · `content` `structured` → `<children>`
 
 | attribute | kind | values / default | notes |
 |---|---|---|---|
@@ -443,7 +443,7 @@ $|\langle u, v \rangle| \le \|u\| \, \|v\|$.
 
 <sub-section | Specification>
 
-`category` `theorem-family` · eHTML `<remark>` · JATS `<statement>` · `content` `structured` → `<children>`
+`category` `theorem-family` · eHTML `<remark>` · JATS `statement[content-type=remark]` (maps) · `content` `structured` → `<children>`
 
 | attribute | kind | values / default | notes |
 |---|---|---|---|
@@ -480,7 +480,7 @@ the conclusion fails (consider $f(x) = 1/x$ on $(0, 1]$).
 
 <sub-section | Specification>
 
-`category` `theorem-family` · eHTML `<theorem>` · JATS `<statement>` · `content` `structured` → `<children>`
+`category` `theorem-family` · eHTML `<theorem>` · JATS `statement[content-type=theorem]` (maps) · `content` `structured` → `<children>`
 
 | attribute | kind | values / default | notes |
 |---|---|---|---|

@@ -2721,6 +2721,29 @@ const _display_math = Object.freeze({
           "html": "class",
         },
       },
+      "positional": [
+        {
+          "name": "environment",
+          "values": [
+            "equation",
+            "align",
+            "gather",
+            "alignat",
+            "eqnarray",
+            "cases",
+            "dcases",
+            "rcases",
+            "matrix",
+            "pmatrix",
+            "bmatrix",
+            "Bmatrix",
+            "vmatrix",
+            "Vmatrix",
+            "smallmatrix",
+          ],
+          "notes": "The LaTeX environment whose body the display's content is; no word means\n`equation`. `<$$ align | x &= a \\\\ &= c $$>` and `<math align>` … `</math>`\nset the content as the body of `align`: `&` aligns and `\\\\` ends a row.\nThe display still has one number, Enscribe's. Each word is handed to KaTeX\nin the form that prints no number of its own (`align` as `aligned`). A\nstarred word whose LaTeX form numbers is read as the word with `-numbered`\n(`align*` is `align -numbered`). An explicit `equation` is not kept. This\nlist mirrors the table in `core/math-environments.js`, which is where a word\nis added; a load-time check binds the two. A word outside it renders an\nerror block in the display and a warning. See `notes/specs/format-words.md`,\n\"The math environments\" (#543).\n",
+        },
+      ],
       "booleans": {
         "numbered": {
           "handled_by": "handler",
@@ -2749,6 +2772,26 @@ const _display_math = Object.freeze({
         "source": "<math>\nE = mc^2\n</math>\n",
         "ehtml": "<display-math><span class=\"katex-display\">…</span><equation-number>(1)</equation-number></display-math>",
         "notes": "The long-form `<math>` alias — semantically identical to the `<$$ … $$>`\nsigil, rewritten to canonical `<display-math>` at the gate. Use the long\nform for multi-line source or explicit tag bounds; the sigil for brevity.\n",
+      },
+      {
+        "source": "<$$ align | x &= a + b \\\\ &= c $$>",
+        "ehtml": "<display-math><span class=\"katex-display\">…</span><equation-number>(1)</equation-number></display-math>",
+        "notes": "A leading word names the LaTeX environment: here two rows of `align`,\naligned at their equals signs. One number for the display.\n",
+      },
+      {
+        "source": "<math gather>\na + b = c \\\\\nd = e\n</math>\n",
+        "ehtml": "<display-math><span class=\"katex-display\">…</span><equation-number>(1)</equation-number></display-math>",
+        "notes": "The long form takes the word the same way. Write an environment's rows in\nthe sigil or the long form, which keep `\\\\` as typed.\n",
+      },
+      {
+        "source": "<$$ pmatrix | 1 & 2 \\\\ 3 & 4 $$>",
+        "ehtml": "<display-math><span class=\"katex-display\">…</span><equation-number>(1)</equation-number></display-math>",
+        "notes": "The matrix and cases families are words too: `matrix`, `pmatrix`,\n`bmatrix`, `Bmatrix`, `vmatrix`, `Vmatrix`, `smallmatrix`, `cases`,\n`dcases`, `rcases`.\n",
+      },
+      {
+        "source": "<$$ align* | u &= v \\\\ &= w $$>",
+        "ehtml": "<display-math><span class=\"katex-display\">…</span></display-math>",
+        "notes": "A starred environment is the word with `-numbered`: this display is\n`align -numbered`, with no number.\n",
       },
     ],
     "interpreter_strategy": "handler",

@@ -159,6 +159,7 @@ extraction.*
 
 | attribute | kind | values / default | notes |
 |---|---|---|---|
+| `environment` | format-word | `equation` `align` `gather` `alignat` `eqnarray` `cases` `dcases` `rcases` `matrix` `pmatrix` `bmatrix` `Bmatrix` `vmatrix` `Vmatrix` `smallmatrix` | The LaTeX environment whose body the display's content is; no word means `equation`. |
 | `+numbered` / `-numbered` | flag | default on | Whether this equation participates in the document-wide numbered sequence. |
 
 Produced by: canonical `<display-math>`.
@@ -192,6 +193,57 @@ E = mc^2
 *The long-form `&lt;math&gt;` alias — semantically identical to the `&lt;$$ … $$&gt;`
 sigil, rewritten to canonical `&lt;display-math&gt;` at the gate. Use the long
 form for multi-line source or explicit tag bounds; the sigil for brevity.*
+
+<code #code:eh-display-math-3>
+<$$ align | x &= a + b \\ &= c $$>
+</code>
+
+<minipage #mp:eh-display-math-3>
+<$$ align | x &= a + b \\ &= c $$>
+</minipage>
+
+*A leading word names the LaTeX environment: here two rows of `align`,
+aligned at their equals signs. One number for the display.*
+
+<code-block #code:eh-display-math-4>
+<math gather>
+a + b = c \\
+d = e
+</math>
+</code-block>
+
+<minipage #mp:eh-display-math-4>
+<math gather>
+a + b = c \\
+d = e
+</math>
+</minipage>
+
+*The long form takes the word the same way. Write an environment's rows in
+the sigil or the long form, which keep `\\` as typed.*
+
+<code #code:eh-display-math-5>
+<$$ pmatrix | 1 & 2 \\ 3 & 4 $$>
+</code>
+
+<minipage #mp:eh-display-math-5>
+<$$ pmatrix | 1 & 2 \\ 3 & 4 $$>
+</minipage>
+
+*The matrix and cases families are words too: `matrix`, `pmatrix`,
+`bmatrix`, `Bmatrix`, `vmatrix`, `Vmatrix`, `smallmatrix`, `cases`,
+`dcases`, `rcases`.*
+
+<code #code:eh-display-math-6>
+<$$ align* | u &= v \\ &= w $$>
+</code>
+
+<minipage #mp:eh-display-math-6>
+<$$ align* | u &= v \\ &= w $$>
+</minipage>
+
+*A starred environment is the word with `-numbered`: this display is
+`align -numbered`, with no number.*
 
 <section #eh-eqnarray | `<eqnarray>`>
 

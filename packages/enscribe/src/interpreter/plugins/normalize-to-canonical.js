@@ -77,6 +77,7 @@ import {
 import { createShorthandRegistry } from '../lib/shorthand-expansions.js';
 import { FLOW_TAGNAMES } from '../lib/content-model.js';
 import { hostAcceptsLanguage, HOST_ACCEPT_SETS } from '../lib/host-accept-sets.js';
+import { DEFAULT_MATH_ENVIRONMENT, starredMathEnvironment } from '../../core/math-environments.js';
 import { isMarkdownTableFormat, MARKDOWN_TABLE_FORMAT, MARKDOWN_TABLE_SRC } from '../handlers/table.js';
 import { readBoolKwarg } from '../lib/bool-kwarg.js';
 import remarkRecursiveContent from '../../parser/recursive-content.js';
@@ -956,6 +957,31 @@ function liftConfigKwargs(node, file) {
   return node;
 }
 
+/** Display math's environment word in canonical form (Group A1.8 below, #543). */
+function canonicalEnvironmentWord(node, file) {
+  const written = node.positional[0];
+  const word = starredMathEnvironment(written);
+  if (word !== null) {
+    node.positional = [word, ...node.positional.slice(1)];
+    // What the author wrote about numbering on this display, if anything (+/-numbered or
+    // numbered=…): the one reader of an element boolean, with no config, and null for "not
+    // written" (an `undefined` default would take readBoolKwarg's own default, true).
+    const flag = readBoolKwarg(node, 'numbered', null, null, null);
+    if (flag === null) {
+      node.booleans = { ...node.booleans, numbered: false };
+    } else if (flag === true && file && typeof file.message === 'function') {
+      file.message(
+        `<display-math>: "${written}" is LaTeX's ${word} unnumbered, and the display also says +numbered; ` +
+        'the flag decides, so it is numbered.',
+        node,
+        'normalize-to-canonical:starred-environment-numbered',
+      );
+    }
+  }
+  if (node.positional.length === 1 && node.positional[0] === DEFAULT_MATH_ENVIRONMENT) node.positional = [];
+  return node;
+}
+
 // ─── Per-construct mapping ────────────────────────────────────────────────────
 //
 // Each entry: { predicate, normalize }.
@@ -1105,6 +1131,25 @@ const NORMALIZATIONS = [
     normalize: (node) => shorthandRegistry.expand(node),
   },
 
+  // ─── Group A1.8: display math's environment word in canonical form (#543) ───
+  //
+  // A display names its LaTeX environment as its leading word (`<$$ align | … $$>`). What
+  // each word means is stated once, in core/math-environments.js; here the word is put in
+  // the one form every reader then sees (format-words.md, "The math environments"):
+  //   - a starred word whose LaTeX form numbers is the word with -numbered (`align*` →
+  //     `align -numbered`). With +numbered (or numbered=true) also written, a warning, and
+  //     the flag decides. A mathtools star (`matrix*`) is not read: it stays a word, and the
+  //     validation below warns about it;
+  //   - the default, `equation`, written out, is dropped, so `<$$ equation | … $$>` and
+  //     `<$$ … $$>` are one node — only when it is the one positional, so that no other
+  //     word moves into its place.
+  // Reached after the sigil/alias rules re-dispatch (`$$` and `math` → `display-math`).
+  // Whether the word is in the set is the validation's to say (#85, after the walk).
+  {
+    predicate: (node) => isEnscribeTag(node, 'display-math') && typeof node.positional?.[0] === 'string',
+    normalize: (node, file) => canonicalEnvironmentWord(node, file),
+  },
+
   // ─── Group A2: structured-element + <config> kwarg lift ───────────────
   //
   // For any structured-element tag (today: <meta>, <author>, <editor>; registered in
@@ -1245,13 +1290,14 @@ function normalizeNode(node, file, run) {
 // languages of the libraries it holds, and those are validated when each inner
 // `<library>` node is visited. The hosts checked here are exactly the ones
 // whose leading positional IS a format word.
-const FORMAT_WORD_HOSTS = ['table', 'diagram', 'library'];
+const FORMAT_WORD_HOSTS = ['table', 'diagram', 'library', 'display-math'];
 
 // Read a host's format word the SAME way its handler reads it, so validation
 // can never disagree with dispatch:
 //   - table   (handlers/table.js):   node.positional[0]
 //   - diagram (handlers/diagram.js): node.positional[0]
 //   - library (plugins/library-load.js): node.positional[0] ?? node.kwargs.format
+//   - display-math (handlers/math.js): node.positional[0], the environment word (#543)
 // Returns null when no format word is present (the host uses its default —
 // e.g. a `<table>` with no format word, the raw-HTML escape hatch). If a handler's format
 // accessor ever changes, update this in lockstep.

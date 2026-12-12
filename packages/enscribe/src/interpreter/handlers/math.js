@@ -3,7 +3,9 @@
 //
 // Coverage:
 //   - inline-math (the `<$ ... $>` sigil's canonical name)
-//   - display-math (the `<$$ ... $$>` sigil's canonical name)
+//   - display-math (the `<$$ ... $$>` sigil's canonical name), whose leading word
+//     names its LaTeX environment (`<$$ align | … $$>`, #543; the table is
+//     core/math-environments.js)
 //   - math (long-form `<math>...</math>` — semantically equivalent to
 //     display-math; block-level, no env wrap)
 //   - matrix, cases, align, eqnarray — math-environment tags
@@ -34,6 +36,7 @@
 import katex from 'katex';
 import { fromHtml } from 'hast-util-from-html';
 import { formatScopedNumber } from '../lib/scoped-number.js';
+import { MATH_ENVIRONMENTS, isMathEnvironment, displayMathTex } from '../../core/math-environments.js';
 
 /**
  * Extract the LaTeX source string from the node.
@@ -150,11 +153,26 @@ export function mathHandler(_state, node) {
   }
 
   const rawLatex = extractLatex(node);
+
+  // #543: display math names its LaTeX environment as its leading word. The table in
+  // core/math-environments.js says what each word means; displayMathTex sets the body in that
+  // environment (the JATS exporter calls the same function). A word outside the table — the gate
+  // has warned (host:unaccepted-format) — renders the error block in place of KaTeX's output.
+  const word = node.tagname === 'display-math' ? (node.positional?.[0] ?? null) : null;
+  if (word !== null && !isMathEnvironment(word)) {
+    return mathElement(node, [unknownEnvironmentBlock(word, rawLatex)]);
+  }
   const latex = spec.envName
     ? `\\begin{${spec.envName}}\n${rawLatex}\n\\end{${spec.envName}}`
-    : rawLatex;
-  const katexChildren = renderToHast(latex, spec.displayMode);
+    : displayMathTex(word, rawLatex);
+  return mathElement(node, renderToHast(latex, spec.displayMode));
+}
 
+/**
+ * The math element: the node's tagname, its id and classes, the given children, and — for a
+ * numbered node — its <equation-number> after them.
+ */
+function mathElement(node, katexChildren) {
   // Build properties: id and classes, if present on the node.
   const properties = {};
   if (node.id) properties.id = node.id;
@@ -194,5 +212,32 @@ export function mathHandler(_state, node) {
     tagName: node.tagname,
     properties,
     children,
+  };
+}
+
+/**
+ * The error block for a display whose leading word is not an environment (#543): the house
+ * `⚠ [role=alert]` block (styled by the name-agnostic selector in default.css), as the diagram
+ * host renders for an unknown engine. Its words hold whatever stood there: a misspelt
+ * environment, or mathematics whose own `|` came before the separator (`<$$ P(A | B) = 1 $$>`
+ * reads `P(A` as the word; #482 owns which bar is the separator). The content is shown below.
+ */
+function unknownEnvironmentBlock(word, content) {
+  const accepted = [...MATH_ENVIRONMENTS.keys()].join(', ');
+  return {
+    type: 'element',
+    tagName: 'div',
+    properties: { className: ['enscribe-math-error'], role: 'alert' },
+    children: [
+      {
+        type: 'text',
+        value:
+          `⚠ "${String(word)}" was read as this display's environment, and it is not one — expected one of: ${accepted}. ` +
+          'In <$$ … $$>, what stands before the first | is the display\'s attributes, and its first word is read as the environment. ' +
+          'To write mathematics that holds a |, begin with one, <$$ | … $$>, or use the long form, <math> … </math>. ' +
+          'The display\'s content:',
+      },
+      { type: 'element', tagName: 'pre', properties: {}, children: [{ type: 'text', value: content }] },
+    ],
   };
 }

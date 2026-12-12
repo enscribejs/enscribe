@@ -11,6 +11,21 @@ enscribe_attributes:
     maps_to: id
   classes:
     maps_to: class
+  positional:
+    - name: environment
+      values: [equation, align, gather, alignat, eqnarray, cases, dcases, rcases, matrix, pmatrix, bmatrix, Bmatrix, vmatrix, Vmatrix, smallmatrix]
+      notes: |
+        The LaTeX environment whose body the display's content is; no word means
+        `equation`. `<$$ align | x &= a \\ &= c $$>` and `<math align>` … `</math>`
+        set the content as the body of `align`: `&` aligns and `\\` ends a row.
+        The display still has one number, Enscribe's. Each word is handed to KaTeX
+        in the form that prints no number of its own (`align` as `aligned`). A
+        starred word whose LaTeX form numbers is read as the word with `-numbered`
+        (`align*` is `align -numbered`). An explicit `equation` is not kept. This
+        list mirrors the table in `core/math-environments.js`, which is where a word
+        is added; a load-time check binds the two. A word outside it renders an
+        error block in the display and a warning. See `notes/specs/format-words.md`,
+        "The math environments" (#543).
   booleans:
     numbered:
       handled_by: handler
@@ -61,6 +76,31 @@ shorthand_examples:
       The long-form `<math>` alias — semantically identical to the `<$$ … $$>`
       sigil, rewritten to canonical `<display-math>` at the gate. Use the long
       form for multi-line source or explicit tag bounds; the sigil for brevity.
+  - source: '<$$ align | x &= a + b \\ &= c $$>'
+    ehtml: '<display-math><span class="katex-display">…</span><equation-number>(1)</equation-number></display-math>'
+    notes: |
+      A leading word names the LaTeX environment: here two rows of `align`,
+      aligned at their equals signs. One number for the display.
+  - source: |
+      <math gather>
+      a + b = c \\
+      d = e
+      </math>
+    ehtml: '<display-math><span class="katex-display">…</span><equation-number>(1)</equation-number></display-math>'
+    notes: |
+      The long form takes the word the same way. Write an environment's rows in
+      the sigil or the long form, which keep `\\` as typed.
+  - source: '<$$ pmatrix | 1 & 2 \\ 3 & 4 $$>'
+    ehtml: '<display-math><span class="katex-display">…</span><equation-number>(1)</equation-number></display-math>'
+    notes: |
+      The matrix and cases families are words too: `matrix`, `pmatrix`,
+      `bmatrix`, `Bmatrix`, `vmatrix`, `Vmatrix`, `smallmatrix`, `cases`,
+      `dcases`, `rcases`.
+  - source: '<$$ align* | u &= v \\ &= w $$>'
+    ehtml: '<display-math><span class="katex-display">…</span></display-math>'
+    notes: |
+      A starred environment is the word with `-numbered`: this display is
+      `align -numbered`, with no number.
 interpreter_strategy: handler
 handler_module: ./handlers/math.js
 jats_counterpart:
@@ -86,6 +126,30 @@ is LaTeX math source rendered by KaTeX in display mode.
 The `$$` sigil is the short form. The long form is `<math>` … `</math>`, an
 alias that the gate rewrites to `<display-math>` (see `shorthand_expansions`
 above).
+
+## Environments
+
+A leading word names the LaTeX environment the content is the body of:
+
+```
+<$$ align | x &= a + b \\ &= c $$>
+
+<math gather>
+a + b = c \\
+d = e
+</math>
+```
+
+The words are the `environment` list above. With no word the display is
+`equation`. A starred environment is the word with `-numbered`:
+`<$$ align* | … $$>` is `<$$ align -numbered | … $$>`. The display has one
+number whatever the word.
+
+Write an environment's rows in the sigil or the long form: both keep `\\` and
+`>` as typed. In the sigil, what stands before the first `|` is the display's
+attributes, and its first word the environment. So mathematics that holds a
+`|` of its own begins with one, `<$$ | P(A | B) = 1 $$>`, or takes the long form.
+A word outside the list renders an error block in its place, and a warning.
 
 ## Rendered output
 

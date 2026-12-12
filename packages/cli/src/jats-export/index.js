@@ -35,6 +35,7 @@
 import { VOCABULARY } from '@enscribejs/ehtml';
 import { mapAttributes } from '@enscribejs/enscribe/core/map-attributes';
 import { parseColonId } from '@enscribejs/enscribe/core/colon-id';
+import { displayMathTex } from '@enscribejs/enscribe/core/math-environments';
 // `formatScopedNumber` (render-quality bug-fix arc, JATS analog of slice
 // B, 2026-05-29): the shared scoped-number formatter. The `<label>`
 // emitters below derive their display number through it so JATS labels
@@ -1528,11 +1529,13 @@ function emitDispFormulaJats(node, indent) {
   const pad = ' '.repeat(indent);
   const id = node.id ? ` id="${escapeXmlAttr(node.id)}"` : '';
   const rawSource = typeof node.content === 'string' ? node.content.trim() : '';
-  // Apply env wrap for math-env tags (matrix/cases/align/eqnarray).
+  // Apply env wrap for math-env tags (matrix/cases/align/eqnarray). Display math's own
+  // environment word (#543) is set by displayMathTex — the function the math handler uses —
+  // so <tex-math> holds the TeX KaTeX was given.
   const envWrap = MATH_ENV_NAMES[node.tagname];
   const texSource = envWrap
     ? `\\begin{${envWrap}}\n${rawSource}\n\\end{${envWrap}}`
-    : rawSource;
+    : displayMathTex(node.tagname === 'display-math' ? (node.positional?.[0] ?? null) : null, rawSource);
   const number = node.computedNumber ?? null;
 
   let out = `${pad}<disp-formula${id}>\n`;

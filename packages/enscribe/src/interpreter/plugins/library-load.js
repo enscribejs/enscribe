@@ -95,11 +95,19 @@ const BIBTEX_TEXT = /^@bib(?:la)?tex\/text$/;
 // `strict: false` empties the whole input). The localizer knows ONE fact about BibTeX —
 // stated here and in library.md: AN ENTRY BEGINS AT AN `@` THAT STARTS A LINE. It never
 // produces an entry, a field or a value; citation-js stays the one BibTeX reader.
-const ENTRY_START = /^[ \t]*@/gm;
+// "Starts a line": the `@` is the first non-blank character (blank = any whitespace, so a BOM
+// or a no-break space too) after the start of the text or a line end (LF, CRLF or a lone CR).
+// countLines below counts lines by the same line ends, so the line named is the line cut.
+const ENTRY_START = /(?<=^|[\r\n])[^\S\r\n]*@/g;
 
-const countNewlines = (s) => {
+/** Line ends in `s`: CRLF counts once; a lone CR and a lone LF count once each. */
+const countLines = (s) => {
   let n = 0;
-  for (let i = 0; i < s.length; i++) if (s.charCodeAt(i) === 10) n++;
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i);
+    if (c === 10) n++;
+    else if (c === 13) { n++; if (s.charCodeAt(i + 1) === 10) i++; }
+  }
   return n;
 };
 
@@ -149,10 +157,10 @@ function localizeBibtexEntries(content, type) {
       kept.push(piece);
     } catch (err) {
       // A piece the reader rejects has text in it; name it at its first non-blank line.
-      unread.push({ line: line + countNewlines(piece.slice(0, Math.max(0, piece.search(/\S/)))), reason: readerReason(err) });
+      unread.push({ line: line + countLines(piece.slice(0, Math.max(0, piece.search(/\S/)))), reason: readerReason(err) });
       kept.push(piece.replace(/[^\n]/g, ' '));
     }
-    line += countNewlines(piece);
+    line += countLines(piece);
   }
   return { cite: new Cite(kept.join(''), { forceType: type }), unread };
 }
@@ -379,7 +387,7 @@ export function buildCitationIndex(tree, file, options = {}) {
       } else if (typeof libraryNode.content === 'string') {
         const raw = libraryNode.content;
         content = raw.trim();
-        lineOffset = countNewlines(raw.slice(0, raw.length - raw.trimStart().length));
+        lineOffset = countLines(raw.slice(0, raw.length - raw.trimStart().length));
       }
 
       // #539 (L6): ONE emptiness check for every path — a source that yields nothing is named.

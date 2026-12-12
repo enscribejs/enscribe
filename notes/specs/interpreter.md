@@ -727,9 +727,10 @@ with no bad entry never goes further, so its output is unchanged to the byte.
 Only when that call throws, and only for BibTeX text, the **entry localizer** runs. "BibTeX
 text" means citation-js's own `type()` says `@bibtex/text` or `@biblatex/text`, or the
 format word forces it. It is a labelled stopgap, to be removed by #552 when citation-js
-recovers per entry, and it knows one fact: an entry begins at an `@` that starts a line
-(`ENTRY_START`).
-1. It cuts the payload at each such `@`.
+recovers per entry. It knows the one fact about BibTeX that `library.md` states (§"An entry
+the reader cannot read"), which the code holds once as `ENTRY_START`. Its lines end at LF,
+CRLF or a lone CR, and the same line ends are used to cut and to count (`countLines`).
+1. It cuts the payload at each `ENTRY_START`.
 2. citation-js reads each piece alone, with the same type.
 3. Each piece citation-js rejects is replaced by spaces, keeping its newlines so that line
    numbers stay absolute. It is recorded as unread, with the line of its first non-blank

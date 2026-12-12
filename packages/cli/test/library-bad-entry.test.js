@@ -100,8 +100,12 @@ export function run_tests() {
       const html = String(proc.stringify(proc.runSync(tree, file), file));
       assert.ok(html.includes('data-keys="knuth1984">(Knuth, 1984)') && html.includes('data-keys="lamport1986">(Lamport, 1986)'),
         'import: both good entries resolve');
-      assert.ok(file.messages.some((m) => String(m.reason).startsWith('library-load: the inline <library>, line ') &&
-        String(m.reason).includes('an entry could not be read and was skipped')), 'import: the bad entry is named on the stream');
+      // The importer writes the .bib inline, so the line counts from the <library> tag it writes
+      // (`--emd` shows that tag): paper.bib's line 7 is line 8 here. The importer is outside #539;
+      // naming paper.bib itself is reported on #188.
+      assert.ok(file.messages.some((m) => String(m.reason) ===
+        'library-load: the inline <library>, line 8 (counting its tag as line 1): an entry could not be read and was skipped (expected "label", got "comma")'),
+        `import: the bad entry is named on the stream — got ${JSON.stringify(file.messages.map((m) => String(m.reason)))}`);
       // the --emd source keeps the .bib text as found, and renders the same way
       assert.ok(emd.includes('@Manual{,'), 'import --emd: the bad entry is kept in the source, as found');
       const again = String(buildEnscribePipeline({}).processSync(emd));

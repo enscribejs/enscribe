@@ -170,6 +170,42 @@ export async function run() {
     console.log('PASS: #539 — `}@Manual{,`: a bad entry on a good entry\'s last line is one piece with it — both withheld, named once at line 1, counted as one');
   });
 
+  // ── 5c. "An @ that starts a line" means the first non-blank character of the line, with a line
+  //        ended by LF, CRLF or a lone CR (review of #539). An invisible blank before the "@" (a BOM
+  //        left where two files were joined, a no-break space) must still start a piece, or a good
+  //        entry is glued to the bad one before it and lost unnamed. A CR-only file names each
+  //        entry at its own line, as the cut sees it.
+  for (const [what, bib, line] of [
+    ['a BOM before the "@"', between(BAD_KINDS['an entry with no key']).replace('@article{lamport1986', '﻿@article{lamport1986'), 7],
+    ['a no-break space before the "@"', between(BAD_KINDS['an entry with no key']).replace('@article{lamport1986', ' @article{lamport1986'), 7],
+    ['CR-only line endings', between(BAD_KINDS['an entry with no key']).replace(/\n/g, '\r'), 7],
+  ]) {
+    withDir({ 'refs.bib': bib }, (dir) => {
+      const { html, stream } = render(docWith('<library src=refs.bib />'), { assetsDir: dir });
+      resolves(html, 'knuth1984', '(Knuth, 1984)');
+      resolves(html, 'lamport1986', '(Lamport, 1986)');
+      assert.deepEqual(stream.filter((m) => m.includes('an entry could not be read')),
+        [`library-load: "refs.bib" line ${line}: an entry could not be read and was skipped (expected "label", got "comma")`],
+        `${what}: the bad entry, and only it, is named at line ${line} — got ${JSON.stringify(stream)}`);
+      assert.deepEqual(blocks(html), [`⚠ library source "refs.bib": 1 entry could not be read and was skipped (line ${line}); 2 entries loaded`], what);
+    });
+  }
+  console.log('PASS: #539 — a BOM or a no-break space before "@" still starts an entry; a CR-only file names the right line');
+
+  // ── 5d. The piece is judged whole (library.md, the cost): a `%` comment line holding an email
+  //        address after a good entry. BibTeX reads the address's "@" as an entry's start, so
+  //        citation-js rejects the file; the piece (the entry and the comment) is withheld and
+  //        named once, at its first line. On main the whole library was lost.
+  withDir({ 'refs.bib': `${GOOD_A}% Corrections to reader@example.org\n\n${GOOD_B}` }, (dir) => {
+    const { html, stream } = render(docWith('<library src=refs.bib />'), { assetsDir: dir });
+    resolves(html, 'lamport1986', '(Lamport, 1986)');
+    assert.ok(html.includes('??cite: knuth1984??'), 'the entry that shares its piece with the comment is withheld');
+    assert.deepEqual(stream.filter((m) => m.includes('an entry could not be read')).map((m) => m.split(' (')[0]),
+      ['library-load: "refs.bib" line 1: an entry could not be read and was skipped'], 'named once, at the piece\'s first line');
+    assert.deepEqual(blocks(html), ['⚠ library source "refs.bib": 1 entry could not be read and was skipped (line 1); 1 entry loaded']);
+    console.log('PASS: #539 — an "@" in a comment line withholds the piece it sits in, named at its first line');
+  });
+
   // ── 6. The final read still throws (condition 5): the whole library fails, on both channels.
   //       A crossref cycle reads cleanly entry by entry, but not as a whole.
   withDir({ 'refs.bib': `${GOOD_A}\n@inproceedings{cyca,\n  title = {A},\n  crossref = {cycb}\n}\n\n@inproceedings{cycb,\n  title = {B},\n  crossref = {cyca}\n}\n` }, (dir) => {
@@ -213,12 +249,20 @@ export async function run() {
     const origDoc = global.document;
     global.document = { baseURI: 'https://example.com/article/' };
     global.fetch = async () => ({ ok: true, status: 200, statusText: 'OK', text: async () => between(BAD_KINDS['a field line ending in a backslash']) });
+    // the browser's stream channel is the console (routeMessagesToConsole): capture it
+    const origWarn = console.warn;
+    const consoleLines = [];
+    console.warn = (...args) => consoleLines.push(args.join(' '));
     try {
       const out = plain(await renderAsync(docWith('<library src="refs.bib" />')));
       resolves(out, 'knuth1984', '(Knuth, 1984)');
       resolves(out, 'lamport1986', '(Lamport, 1986)');
       assert.deepEqual(blocks(out), ['⚠ library source "refs.bib": 1 entry could not be read and was skipped (line 7); 2 entries loaded']);
+      assert.ok(consoleLines.some((l) => l.includes('library-load: "refs.bib" line 7: an entry could not be read and was skipped (invalid syntax)')),
+        `renderAsync: the console names the entry — got ${JSON.stringify(consoleLines)}`);
+      assert.ok(consoleLines.some((l) => l.includes('library-load: library source "refs.bib": 1 entry could not be read')), 'and carries the block\'s sentence');
     } finally {
+      console.warn = origWarn;
       global.fetch = origFetch;
       global.document = origDoc;
     }

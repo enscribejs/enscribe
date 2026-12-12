@@ -416,8 +416,9 @@ value-validation, so no second table can drift). A recognized key with an
 unusable value (`strict-mode=tue`, `toc-depth=three`, `number-sections=yes`)
 emits one `config:invalid-value` warning through the #402 diagnostics seam —
 naming the key, the offending value, and the accepted values, anchored at the
-authored position — and the reader's existing default still applies. Never an
-in-document flag (presentation config, not content), never a hard error.
+authored position — and the reader's existing default still applies. Nothing is
+marked in the page, as for every bad setting (`principles.md`, "Always both
+channels"), and the build never stops.
 Free-valued keys (`toc-title`, `bibliography-heading`, the reserved keys) and the
 `ref-prefix-*` wildcards are not value-checked at this gate. **`citation-style` is
 checked at a different layer** (#436): its value space is the CSL templates
@@ -462,8 +463,9 @@ stage 1.4). A `<meta type=…>` whose value is not one of the recognized classes
 (`article` / `book` / `book-part` / `website`) is not a hard error: the resolver
 emits one `doc-type-resolve:unknown-type` warning through the #402 seam — naming
 the value and the accepted set — and **falls to `article`**, so an unrecognized
-type always renders as an article rather than failing. This is the doc-type
-sibling of the `config:invalid-value` warned-default (§3.2).
+type always renders as an article rather than failing. Nothing is marked in the
+page. A document's type is not a setting: a mistyped one is a mistake in the
+content (`principles.md`, "Always both channels"), so the page owes a mark: #586.
 
 **Title promotion:** `<title>` and `<subtitle>` nodes found inside `<meta>`
 content are renamed to `<article-title>` and `<article-subtitle>` in place
@@ -548,12 +550,14 @@ tree and skips.
 
 Per `book-part.md` §"Where book-parts appear".
 
-**Unknown `book-part-type` → warned-default-to-chapter (always-renders).** A
+**Unknown `book-part-type` → warned, kept as typed (always-renders).** A
 `<meta type=book-part book-part-type=…>` whose value is outside the set above is
 not a hard error: book-structuring emits one `book-structuring:unknown-book-part-type`
-warning and **falls to `chapter`** (routing to `<book-body>`), so an unrecognized
-book-part always renders — the book-part sibling of the doc-type and config
-warned-defaults.
+warning, and the part renders with the value as typed
+(`<book-part book-part-type="apendix">`). Nothing is marked in the page. A book
+part's type is not a setting: a mistyped one is a mistake in the content
+(`principles.md`, "Always both channels"), so it is owed a mark in the page and a
+fall to `chapter`: #586.
 
 **Body absorption:** the parser produces `<chapter | Title>` as a tag
 with title content; subsequent paragraphs/sections/figures sit as
@@ -1046,11 +1050,10 @@ map, the numbering visitor, the warning, the docs page and the gear see only
 
 **An invalid value** (`<config number-equations=label />`) gets one
 `config:invalid-value` warning at config discovery (§3.2): `expected true or
-false (or the bare flag form), or labeled; the default applies`. Like every
-`<config>` value warning, it goes on the stream only, with no flag in the
-document. For a key whose default is on, every element is numbered, as the
-warning says. For `number-boxes`, the boolean read treats an unrecognized word
-as `true` and numbers every box, contrary to the warning: #529.
+false (or the bare flag form), or labeled; the default applies`. For a key
+whose default is on, every element is numbered, as the warning says. For
+`number-boxes`, the boolean read treats an unrecognized word as `true` and
+numbers every box, contrary to the warning: #529.
 
 **Two limits.** Both are open work, and the setting does not change them:
 
@@ -1169,7 +1172,8 @@ Any other value gets one `ref:invalid-format` warning (the kwarg, the value,
 the accepted values, "the default applies"), the default text and no
 `refFormat`; the node keeps the authored kwarg, so `lift` / `lower` write it
 back. `format=number` on an unnumbered target gets one `ref:no-number`
-warning. Neither is flagged in the document (#401). What each value prints is
+warning. Neither is flagged in the document (`principles.md`, "Always both
+channels"). What each value prints is
 stated in `ref.md`. The `type` kwarg flows through to `data-ref-type` and does
 not change the text. The `+link` / `+preview` boolean
 flags control the rendered output's anchor-vs-span shape and hover-preview
@@ -1996,7 +2000,7 @@ document body content. CSS elements come before JS elements.
 
 The guiding principle is the always-renders guarantee defined in
 `notes/specs/principles.md`: the document always renders to something, *and*
-every error renders visibly at the location where it occurred — both
+every mistake in the content renders visibly at the location where it occurred — both
 halves are core, not deferrable. The interpreter currently honors this
 guarantee for every error category enumerated in §11.2 below, including
 the parser-stage error nodes described in §11.5 (rendered as visible

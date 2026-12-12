@@ -158,7 +158,7 @@ though they sit outside render/serve/edit/save.
 
 ## Always renders — never block the build on an error
 
-**Enscribe never blocks the build on an error. Every document *always renders*.** A problem surfaces in two
+**Enscribe never blocks the build on an error. Every document *always renders*.** A mistake in the content surfaces in two
 places — **inline**, as an error or warning node at the spot in the rendered output where it occurred (so you
 see *where*), and on the **console / CLI** (so you have the log) — but it **never halts rendering or fails the
 build**. There is no "compilation failed, no output" state.

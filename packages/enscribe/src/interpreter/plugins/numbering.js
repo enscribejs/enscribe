@@ -60,22 +60,15 @@ import { buildNoteRegistration } from './notes.js';
 // registry-type string, the registry's per-type `entries` Map collects them
 // into one sequence and `numberRegistry()` numbers them in document order.
 // Example: theorem/lemma/corollary/proposition all map to 'theorem' so they
-// share one counter (amsthm "plain" style); math envs (matrix/cases/align/
-// eqnarray) all map to 'equation' so they share the equation counter with
-// display-math (and with the long-form <math> tag, semantically equivalent).
+// share one counter (amsthm "plain" style). Every display is 'display-math'
+// whatever its environment word (#543: `<math>` and the shorthands `<align>`,
+// `<cases>`, `<matrix>`, `<eqnarray>` are rewritten to it at the gate).
 export const NUMBERED_TAGNAMES = new Map([
-  // Math (Phase 3 slice 3a, 2026-05-28): five env tags + <math> long-form
-  // join the existing display-math entry, all on the shared 'equation'
-  // counter. Each env tag's handler-side equation-number rendering is
-  // extended in handlers/math.js by the same slice.
   ['display-math', 'equation'],
   // (#466: the authored long-form `<math>` is rewritten to `display-math` at the gate — which
   //  runs before numbering — so no `math`-tagname node reaches here; its former entry is removed.
-  //  Environments keep their own distinct tagnames.)
-  ['matrix',       'equation'],
-  ['cases',        'equation'],
-  ['align',        'equation'],
-  ['eqnarray',     'equation'],
+  //  #543: so are the environment shorthands `<align>`, `<cases>`, `<matrix>`, `<eqnarray>`, which
+  //  become `display-math` carrying their word; their former entries are removed too.)
   // Theorem family (Phase 3 slice 3a, 2026-05-28): four propositional
   // tagnames share the 'theorem' counter (amsthm "plain" style);
   // <definition> and <example> get their own counters. <remark> and

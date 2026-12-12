@@ -212,8 +212,9 @@ literally is*, so the default text processor must **not** touch it; a DSL owns i
 open-ended**: it is *any* foreign formal-language content. Each kind is **one semantic thing across its
 forms**: *embedded* when small (in-flow), *exhibited* when large (out-of-flow) — the inline/display split
 is the **length** bridge, identical to quotation's.
-- math: `inline-math` (embedded) / `display-math`, `math`, `align`, `eqnarray`, `matrix`, `cases`
-  (exhibited).
+- math: `inline-math` (embedded) / `display-math` (exhibited), whose leading word names the LaTeX
+  environment; `math` and the shorthands `align`, `eqnarray`, `matrix`, `cases` are authoring forms
+  of it (#543).
 - code: `inline-code` (embedded) / `code`, `code-block` (exhibited/verbatim).
 - chemical, scripts, and other foreign notations — the *family* admits them whether or not each has a
   dedicated element yet (a place the vocabulary may grow).

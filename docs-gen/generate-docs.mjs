@@ -36,6 +36,7 @@ import { CHECKS, ROUND_TRIP_CHECKS, CLASSES as KNOWN_CLASSES, KNOWN_FAILURES } f
 // generate from the vocabulary) — so it can't drift. config-options-doc.js is held in lockstep with
 // CONFIG_KWARGS by config-options-doc.test.js; this consumes it and check-docs-fresh guards the page.
 import { CONFIG_OPTIONS_DOC, CONFIG_FAMILIES, CONFIG_WILDCARD_DOC, booleanValuesOf, configValueSpellings } from '@enscribejs/enscribe/interpreter/lib/config-options-doc';
+import { MATH_ENVIRONMENTS, MATH_ENVIRONMENT_TAGS, DEFAULT_MATH_ENVIRONMENT } from '@enscribejs/enscribe/core/math-environments';
 import { writeFileSync, mkdirSync, rmSync, existsSync } from 'node:fs';
 import { join, dirname, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -158,6 +159,13 @@ const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').
 // Backtick-inline code, escaping literal backticks is unnecessary for tag forms.
 const code = (s) => '`' + s + '`';
 
+// #543 (Ariel, 2026-12-11): the documentation teaches display math by the names an author types,
+// `<math>` and `<$$ … $$>`, where it led with the element's name. The two author-facing surfaces
+// (the Authoring Guide, the Shorthand Vocabulary) title its section so; the eHTML Reference names
+// the element. The anchors keep the element's name, so links to them do not move.
+const TAUGHT_AS = { 'display-math': `${code('<math>')} and ${code('<$$ … $$>')}` };
+const taughtTitle = (name) => TAUGHT_AS[name] ?? code('<' + name + '>');
+
 const isMultiline = (src) => /\n/.test(src.replace(/\s+$/, ''));
 
 // Rules 5 + 6: an example is its SOURCE (inline <code> for one line, <code-block> for
@@ -267,7 +275,7 @@ function elementExamples(name, prefix) {
 // SHORTHAND vocabulary section: General Usage (role, compiles-to, Registers) + Examples + Arguments.
 function shorthandSection(name) {
   const el = VOCABULARY[name];
-  let out = `<section #sh-${name} | ${code('<' + name + '>')}>\n\n`;
+  let out = `<section #sh-${name} | ${taughtTitle(name)}>\n\n`;
   out += `<sub-section | General Usage>\n\n`;
   out += `Semantic role: *${el.semantic_role ?? name}*. Compiles to eHTML ${code('<' + (el.html_output?.element ?? name) + '>')}.\n\n`;
   out += `Registers:\n\n${registersLines(name)}\n\n`;
@@ -411,7 +419,7 @@ function ehtmlSection(name) {
 // AUTHORING GUIDE section (lighter): role line + ONE example, no argument tables.
 function guideSection(name) {
   const el = VOCABULARY[name];
-  let out = `<section #ag-${name} | ${code('<' + name + '>')}>\n\n`;
+  let out = `<section #ag-${name} | ${taughtTitle(name)}>\n\n`;
   out += `Compiles to eHTML ${code('<' + (el.html_output?.element ?? name) + '>')}`;
   if (MARKDOWN_IDIOMS[name]) out += `; markdown ${MARKDOWN_IDIOMS[name]}`;
   out += `.\n\n`;
@@ -492,8 +500,39 @@ const GENERATED_CHAPTERS = {
   ],
 };
 
+// #543: the environments passage of the Mathematical Typesetting chapter. Its words and its
+// shorthands are read from the one table of them (core/math-environments.js), so the page lists
+// exactly what the language accepts.
+function mathEnvironmentsPassage() {
+  const words = [...MATH_ENVIRONMENTS.keys()].map(code).join(', ');
+  const tags = MATH_ENVIRONMENT_TAGS.map((t) => code(`<${t}>`));
+  const tagList = `${tags.slice(0, -1).join(', ')} and ${tags[tags.length - 1]}`;
+  const sample = '<$$ align |\nx &= a + b \\\\\n  &= c\n$$>';
+  return `<section #ag-math-environments | Environments>
+
+A display names its LaTeX environment as its leading word, and its content is that
+environment's body: the rows of \`align\` below are aligned at their equals signs and
+broken at \`\\\\\`. The long form takes the word the same way: \`<math align>\` …
+\`</math>\`. The display still has one number.
+
+${exampleBlock('ag-math-environments-1', sample, null)}The words are ${words}. With no word, the display is ${code(DEFAULT_MATH_ENVIRONMENT)}.
+A starred environment is the word with ${code('-numbered')}: ${code('<$$ align* | … $$>')} is
+${code('<$$ align -numbered | … $$>')}.
+
+These environments keep a tag of their own, as shorthands: ${tagList}.
+${code('<align>')} … ${code('</align>')} is ${code('<math align>')} … ${code('</math>')}, and so on.
+Any other environment is named by its word.
+
+Write an environment's rows in the sigil or the long form, which keep ${code('\\\\')} as typed.
+In the sigil, what stands before the first ${code('|')} is the display's attributes, so
+mathematics that holds a ${code('|')} of its own begins with one,
+${code('<$$ | P(A | B) = 1 $$>')}, or takes the long form.
+`;
+}
+
 const CHAPTER_EXTRAS = {
   'authoring-guide': {
+    'mathematical-typesetting': mathEnvironmentsPassage(),
     // The footnote sigil rides the 'sigil-tag-shorthand' sub-chapter of the split 'notation' family.
     'sigil-tag-shorthand': `<section #ag-footnote-sigil | The \`<^ …>\` footnote sigil>
 

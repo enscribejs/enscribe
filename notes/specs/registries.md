@@ -39,8 +39,8 @@ the indices stay separate structures with their existing accessors (`getContentH
 `hostAcceptsLanguage`). **Consumers do not change.** This is what makes the refactor low-risk and
 behavior-neutral.
 
-Also unchanged: the `LANGUAGES` entries that are **not** external-asset DSLs (math/code sigils, matrix/
-cases/align/eqnarray, table, library, dataset, svg, minipage, csv/tsv, and the diagram host). Those are
+Also unchanged: the `LANGUAGES` entries that are **not** external-asset DSLs (math/code sigils, the
+math-environment shorthands, table, library, dataset, svg, minipage, csv/tsv, and the diagram host). Those are
 enscribe-native or storage/opaque markers, not `registerDsl` clients. `registerDsl` is for **external-library
 DSLs** (today: mermaid, abc). The spec must not force those into a DSL shape they don't fit.
 
@@ -133,5 +133,7 @@ fast-follow, tracked in GitHub Issues.
 - Not a public/published API this cycle (the `not-in-exports` boundary stays; `registerDsl` is internal until
   a deliberate API decision).
 - Not touching the parse-vs-view separation.
-- Not migrating the non-DSL native/storage `LANGUAGES` entries (the sigils, math envs, table, library,
-  dataset, svg, minipage, csv/tsv, and the diagram host) — they are not `registerDsl` clients.
+- Not migrating the non-DSL native/storage `LANGUAGES` entries (the sigils, the math-environment
+  shorthands, table, library, dataset, svg, minipage, csv/tsv, and the diagram host) — they are not
+  `registerDsl` clients. (The shorthands' rows are derived from their own table,
+  `core/math-environments.js`, by the same one-source pattern, #543.)

@@ -3189,21 +3189,63 @@ export const INTERCHANGE = deepFreeze({
           },
         },
         {
-          "id": "align",
-          "from": "align",
+          "id": "display-math-align",
+          "from": "display-math[environment=align]",
+          "example": "<$$ align |\nx^2 + y^2 &= z^2 \\\\\na + b &= c\n$$>",
+          "disposition": "choice",
+          "choice": "math",
+          "to": "disp-formula",
+          "back": "display-math",
+          "round-trip": "maps",
+          "note": "The `environment` does not come back: `<tex-math>` holds the body set in that environment, and it comes back as a `<display-math>` holding that, which renders the same.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "display-math",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "environment",
+                  "op": "=",
+                  "value": "align",
+                },
+              ],
+            },
+            "to": {
+              "name": "disp-formula",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "display-math",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "display-math-align-tag",
+          "from": "display-math[environment=align]",
+          "variant": "written as the `<align>` shorthand",
           "example": "<align>\nx^2 + y^2 &= z^2 \\\\\na + b &= c\n</align>",
           "disposition": "choice",
           "choice": "math",
           "to": "disp-formula",
           "back": "display-math",
-          "round-trip": "degrades",
-          "note": "The TeX is wrapped in `\\begin{aligned}`; it comes back as a `<display-math>` holding that.",
+          "round-trip": "maps",
+          "note": "The `environment` does not come back: `<tex-math>` holds the body set in that environment, and it comes back as a `<display-math>` holding that, which renders the same.",
           "frame": "body",
           "selectors": {
             "from": {
-              "name": "align",
+              "name": "display-math",
               "classes": [],
-              "attrs": [],
+              "attrs": [
+                {
+                  "name": "environment",
+                  "op": "=",
+                  "value": "align",
+                },
+              ],
             },
             "to": {
               "name": "disp-formula",
@@ -3218,21 +3260,63 @@ export const INTERCHANGE = deepFreeze({
           },
         },
         {
-          "id": "cases",
-          "from": "cases",
+          "id": "display-math-cases",
+          "from": "display-math[environment=cases]",
+          "example": "<$$ cases |\nx^2 & \\text{if } x \\ge 0 \\\\\n-x^2 & \\text{if } x < 0\n$$>",
+          "disposition": "choice",
+          "choice": "math",
+          "to": "disp-formula",
+          "back": "display-math",
+          "round-trip": "maps",
+          "note": "The `environment` does not come back: `<tex-math>` holds the body set in that environment, and it comes back as a `<display-math>` holding that, which renders the same.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "display-math",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "environment",
+                  "op": "=",
+                  "value": "cases",
+                },
+              ],
+            },
+            "to": {
+              "name": "disp-formula",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "display-math",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "display-math-cases-tag",
+          "from": "display-math[environment=cases]",
+          "variant": "written as the `<cases>` shorthand",
           "example": "<cases>\nx^2 & \\text{if } x \\ge 0 \\\\\n-x^2 & \\text{if } x < 0\n</cases>",
           "disposition": "choice",
           "choice": "math",
           "to": "disp-formula",
           "back": "display-math",
-          "round-trip": "degrades",
-          "note": "It comes back as a `<display-math>` holding the environment.",
+          "round-trip": "maps",
+          "note": "The `environment` does not come back: `<tex-math>` holds the body set in that environment, and it comes back as a `<display-math>` holding that, which renders the same.",
           "frame": "body",
           "selectors": {
             "from": {
-              "name": "cases",
+              "name": "display-math",
               "classes": [],
-              "attrs": [],
+              "attrs": [
+                {
+                  "name": "environment",
+                  "op": "=",
+                  "value": "cases",
+                },
+              ],
             },
             "to": {
               "name": "disp-formula",
@@ -3247,21 +3331,63 @@ export const INTERCHANGE = deepFreeze({
           },
         },
         {
-          "id": "eqnarray",
-          "from": "eqnarray",
+          "id": "display-math-eqnarray",
+          "from": "display-math[environment=eqnarray]",
+          "example": "<$$ eqnarray |\nf(x) &=& x^2 \\\\\ng(x) &=& 2x\n$$>",
+          "disposition": "choice",
+          "choice": "math",
+          "to": "disp-formula",
+          "back": "display-math",
+          "round-trip": "maps",
+          "note": "The `environment` does not come back: `<tex-math>` holds the body set in that environment, and it comes back as a `<display-math>` holding that, which renders the same.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "display-math",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "environment",
+                  "op": "=",
+                  "value": "eqnarray",
+                },
+              ],
+            },
+            "to": {
+              "name": "disp-formula",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "display-math",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "display-math-eqnarray-tag",
+          "from": "display-math[environment=eqnarray]",
+          "variant": "written as the `<eqnarray>` shorthand",
           "example": "<eqnarray>\nf(x) &=& x^2 \\\\\ng(x) &=& 2x\n</eqnarray>",
           "disposition": "choice",
           "choice": "math",
           "to": "disp-formula",
           "back": "display-math",
-          "round-trip": "degrades",
-          "note": "The TeX is wrapped in `\\begin{aligned}`; it comes back as a `<display-math>` holding that.",
+          "round-trip": "maps",
+          "note": "The `environment` does not come back: `<tex-math>` holds the body set in that environment, and it comes back as a `<display-math>` holding that, which renders the same.",
           "frame": "body",
           "selectors": {
             "from": {
-              "name": "eqnarray",
+              "name": "display-math",
               "classes": [],
-              "attrs": [],
+              "attrs": [
+                {
+                  "name": "environment",
+                  "op": "=",
+                  "value": "eqnarray",
+                },
+              ],
             },
             "to": {
               "name": "disp-formula",
@@ -3276,21 +3402,63 @@ export const INTERCHANGE = deepFreeze({
           },
         },
         {
-          "id": "matrix",
-          "from": "matrix",
+          "id": "display-math-matrix",
+          "from": "display-math[environment=matrix]",
+          "example": "<$$ matrix |\n1 & 2 \\\\\n3 & 4\n$$>",
+          "disposition": "choice",
+          "choice": "math",
+          "to": "disp-formula",
+          "back": "display-math",
+          "round-trip": "maps",
+          "note": "The `environment` does not come back: `<tex-math>` holds the body set in that environment, and it comes back as a `<display-math>` holding that, which renders the same.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "display-math",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "environment",
+                  "op": "=",
+                  "value": "matrix",
+                },
+              ],
+            },
+            "to": {
+              "name": "disp-formula",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "display-math",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "display-math-matrix-tag",
+          "from": "display-math[environment=matrix]",
+          "variant": "written as the `<matrix>` shorthand",
           "example": "<matrix>\n1 & 2 \\\\\n3 & 4\n</matrix>",
           "disposition": "choice",
           "choice": "math",
           "to": "disp-formula",
           "back": "display-math",
-          "round-trip": "degrades",
-          "note": "It comes back as a `<display-math>` holding the environment.",
+          "round-trip": "maps",
+          "note": "The `environment` does not come back: `<tex-math>` holds the body set in that environment, and it comes back as a `<display-math>` holding that, which renders the same.",
           "frame": "body",
           "selectors": {
             "from": {
-              "name": "matrix",
+              "name": "display-math",
               "classes": [],
-              "attrs": [],
+              "attrs": [
+                {
+                  "name": "environment",
+                  "op": "=",
+                  "value": "matrix",
+                },
+              ],
             },
             "to": {
               "name": "disp-formula",
@@ -5353,7 +5521,7 @@ export const INTERCHANGE = deepFreeze({
           "to": "xref[ref-type=bibr]",
           "back": "cite",
           "round-trip": "maps",
-          "note": "JATS's `<xref ref-type=\"bibr\">` holds the formatted citation. Two keys are two `<xref>`.",
+          "note": "JATS's `<xref ref-type=\"bibr\">` holds the formatted citation. One `<xref>` names both works: its `rid` holds a list of ids.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -5387,8 +5555,8 @@ export const INTERCHANGE = deepFreeze({
           "disposition": "maps",
           "to": "xref[ref-type=bibr]",
           "back": "cite",
-          "round-trip": "maps",
-          "note": "JATS's `<xref ref-type=\"bibr\">` holds the formatted citation. The locator is part of that text.",
+          "round-trip": "degrades",
+          "note": "JATS's `<xref ref-type=\"bibr\">` holds the formatted citation. It has no attribute for a locator, only its text, so the locator does not come back.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -5422,8 +5590,8 @@ export const INTERCHANGE = deepFreeze({
           "disposition": "maps",
           "to": "xref[ref-type=bibr]",
           "back": "cite",
-          "round-trip": "maps",
-          "note": "JATS's `<xref ref-type=\"bibr\">` holds the formatted citation. The prefix and the locator are part of that text.",
+          "round-trip": "degrades",
+          "note": "JATS's `<xref ref-type=\"bibr\">` holds the formatted citation. It has no attribute for a prefix or a locator, only its text, so neither comes back.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -5456,8 +5624,8 @@ export const INTERCHANGE = deepFreeze({
           "disposition": "maps",
           "to": "xref[ref-type=bibr]",
           "back": "cite",
-          "round-trip": "maps",
-          "note": "JATS's `<xref ref-type=\"bibr\">` holds the formatted citation. The narrative form is that text.",
+          "round-trip": "degrades",
+          "note": "JATS's `<xref ref-type=\"bibr\">` holds the formatted citation. It has no attribute for a citation's `style`, only its text, so `style` does not come back, and the citation comes back in the parenthetical form.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -5496,8 +5664,8 @@ export const INTERCHANGE = deepFreeze({
           "disposition": "maps",
           "to": "xref[ref-type=bibr]",
           "back": "cite",
-          "round-trip": "maps",
-          "note": "JATS's `<xref ref-type=\"bibr\">` holds the formatted citation. The form without the author is that text.",
+          "round-trip": "degrades",
+          "note": "JATS's `<xref ref-type=\"bibr\">` holds the formatted citation. It has no attribute for a citation's `style`, only its text, so `style` does not come back, and the citation comes back with its author.",
           "frame": "body",
           "selectors": {
             "from": {

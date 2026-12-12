@@ -12,7 +12,8 @@
  *   - `<mermaid>` / `<abc>` — Mermaid / ABC notation → renderer
  *   - `<table>` — carries CSV/TSV/JSON/YAML data → table.js handler
  *   - `<library>` — raw BibTeX / CSL-JSON → citation-js
- *   - `<matrix>` / `<cases>` / `<align>` / `<eqnarray>` — LaTeX math envs
+ *   - `<align>` / `<cases>` / `<matrix>` / `<eqnarray>` — shorthands of display math, its
+ *     LaTeX environment named as a word (`<display-math align>`; core/math-environments.js)
  *
  * **The two-axis model (DESIGN.md §"The two axes: host and language").**
  * This module is the **language / type axis** — the registry understood as a
@@ -78,6 +79,7 @@
  *     positional-conditional opacity that was never built.
  */
 import { deriveDslLanguageEntries } from './dsl-registrations.js';
+import { deriveMathShorthandLanguageEntries } from './math-environments.js';
 
 export const LANGUAGES = new Map([
   // ── Math and code sigils (opaque, embedded language) ─────────────────────
@@ -110,10 +112,10 @@ export const LANGUAGES = new Map([
   // non-default). The engine (mermaid/abc) is the format-word positional,
   // resolved by the diagram handler.
   ['diagram',  'diagram'],
-  ['matrix',   'matrix'],
-  ['cases',    'cases'],
-  ['align',    'align'],
-  ['eqnarray', 'eqnarray'],
+  // #543: the math-environment shorthands (`<align>` → `<display-math align>`, …) hold their
+  // body opaque at parse time, before the gate rewrites them. Their rows are DERIVED from the
+  // table of environment words (core/math-environments.js), not hand-written here.
+  ...deriveMathShorthandLanguageEntries(),
   ['table',    'table'],
   ['library',  'library'],
   // #313 slice 1: the `<dataset>` storage host. Like `<library>`, its body is an

@@ -55,6 +55,53 @@ shorthand_examples:
       A glossary with two entries. Each <glossary-entry> uses <dt>/<dd>
       for its term and definition (the same shapes <dl> uses), wrapped
       in the entry's own envelope for cross-reference / styling.
+  - source: |
+      <meta type=book title="A Book" />
+
+      <chapter | Origins>
+
+      Text.
+
+      <glossary #gl:terms>
+      <title | Glossary of Terms>
+      <glossary-entry #term:alpha>
+      <dt | Alpha>
+      <dd | The first letter.>
+      </glossary-entry>
+      </glossary>
+    ehtml: |
+      <book>
+        <book-front>
+          <meta data-document-type="book">
+            <book-title><h1>A Book</h1></book-title>
+          </meta>
+        </book-front>
+        <book-body>
+          <book-part book-part-type="chapter">
+            <meta>
+              <book-part-title><h2>Origins</h2></book-part-title>
+            </meta>
+            <p>Text.</p>
+          </book-part>
+        </book-body>
+        <book-back>
+          <book-part id="gl:terms" book-part-type="glossary">
+            <meta>
+              <book-part-title><h2>Glossary of Terms</h2></book-part-title>
+            </meta>
+            <glossary-entry id="term:alpha">
+              <dt>Alpha</dt>
+              <dd><p>The first letter.</p></dd>
+            </glossary-entry>
+          </book-part>
+        </book-back>
+      </book>
+    notes: |
+      In a book a glossary is a book part, placed in the back matter, and it
+      still holds its entries: what its long form encloses is its body, as in
+      an article, except a phrase alone, which is its title. A <title> among
+      the entries is its title too, and so is `<glossary | Glossary of Terms>`
+      followed by its entries. With none of these it has no title.
 interpreter_strategy: schema
 ---
 
@@ -102,6 +149,12 @@ JATS's `<glossary>` can hold `<def-item>` children directly, or wrap a `<def-lis
 ## Render-mode lowering
 
 `<glossary>` is custom; CSS targets `glossary` directly for rendering. In render mode the element may lower to a `<section class="glossary">` wrapper for assistive-tech outline recognition.
+
+## In a book
+
+In a book (`<meta type=book>`) a glossary becomes a book part (`book-part-type="glossary"`) and is placed in the back matter, but it is still a container. Between `<glossary>` and `</glossary>`, a phrase alone is its title (`<glossary>Glossary</glossary>`, its entries after it), as for a chapter; anything else written there — its entries, a definition list, paragraphs, a figure — is its body, exactly as in an article. A phrase written together with entries between the tags is a loose paragraph in its body and the glossary has no title; nothing marks that yet. This is how a glossary works in LaTeX (the entries sit inside the glossary environment), in Quarto (one definition list) and in JATS (`<glossary>` contains its title and its entries). It is the one exception to the book-part rule that a tag's own content is its title (`book-part.md`; `notes/specs/interpreter.md` §3.4): chapters and sections are delimiters, a glossary is an environment.
+
+Its title is written as a `<title>` among the entries of the long form (the example above), with the pipe form, `<glossary | Glossary of Terms>` followed by its entries, or as a phrase alone in the long form, `<glossary>Glossary of Terms</glossary>` followed by its entries. A glossary with none of these has no title, whatever its form (`<glossary />` and `<glossary | >` included); the book's lists name it "Untitled".
 
 ## See also
 

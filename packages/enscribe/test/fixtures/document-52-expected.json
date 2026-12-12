@@ -81,7 +81,19 @@
                             },
                             {
                               "type": "text",
-                              "value": "First Chapter"
+                              "value": "First Chapter",
+                              "position": {
+                                "start": {
+                                  "line": 1,
+                                  "column": 2,
+                                  "offset": 1
+                                },
+                                "end": {
+                                  "line": 1,
+                                  "column": 15,
+                                  "offset": 14
+                                }
+                              }
                             }
                           ]
                         }
@@ -409,7 +421,19 @@
                             },
                             {
                               "type": "text",
-                              "value": "Notation"
+                              "value": "Notation",
+                              "position": {
+                                "start": {
+                                  "line": 1,
+                                  "column": 2,
+                                  "offset": 1
+                                },
+                                "end": {
+                                  "line": 1,
+                                  "column": 10,
+                                  "offset": 9
+                                }
+                              }
                             }
                           ]
                         }

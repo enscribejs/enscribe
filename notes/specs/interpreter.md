@@ -574,19 +574,31 @@ part's type is not a setting: a mistyped one is a mistake in the content
 (`principles.md`, "Always both channels"), so it is owed a mark in the page and a
 fall to `chapter`: #586.
 
-**Body absorption:** the parser produces `<chapter | Title>` as a tag
-with title content; subsequent paragraphs/sections/figures sit as
-root-level siblings. The plugin gathers those siblings into the
-chapter's content array — the authoring pattern is
-`<chapter | Title>\nbody...\n<chapter | Next>`. The first-pass
-`assembleBookPartContents` does this gathering before partition.
+**Body absorption:** a book part's body is what follows its tag in the
+source, up to the next book part or back-matter tag — the authoring
+pattern is `<chapter | Title>\nbody...\n<chapter | Next>`; the tag does
+not enclose the chapter. The first-pass `assembleBookPartContents`
+gathers those siblings into the part's content before partition. Before
+it absorbs anything, it makes the part's title element from the tag's
+own content (the title rule, §3.4), so the title and the body never
+share one array.
 
-**Title promotion and per-book-part `<meta>` synthesis:** inside each
-`<book-part>`, the title-after-pipe content lifts to a
-`<book-part-title>` inside a synthesized `<meta>` wrapper. The same
-synthesis absorbs any `<author>` child at the top of a book-part
-(the edited-volume case where a chapter has its own author distinct
-from the book-level author).
+**The book part's title and `<meta>`:** `restructureBookPart` gives
+every book part a `<meta>` (the one written for it, or a synthesized
+one) holding its `<book-part-title>` — except a glossary, which has a
+title only when one is written for it (its `<meta>` is still made for an
+`<author>` or a `<subtitle>` written for it), and whose long form
+encloses its body unless it holds a phrase alone (§3.4). The title is the one made from
+the tag's own content. When the tag has no own content, a title tag
+written for the part — `<title>` or `<book-part-title>`, in its
+`<meta>`, inside its long form, or anywhere at the top level of its
+body — is its title; with neither, the
+`<book-part-title>` is empty. The same `<meta>` gathers any `<author>`
+at the top of the part (the edited-volume case where a chapter has its
+own author distinct from the book-level author). A book part nested in
+another's content (a chapter inside a single-file
+`<meta type=book-part>` document) absorbs no body, so its whole content
+is its own: its title is made from it before it is restructured.
 
 **Book-part shorthand expansion:** the gate (normalize-to-canonical
 §"Group A1.7") expands `<chapter>` / `<part>` / `<appendix>` /
@@ -689,18 +701,101 @@ inside `<article-body>`.
 - If the node is not a section: attach it to the innermost open section's
   content, or to the top-level result if no section is open.
 
-**Title extraction:** The section's pipe content (now a parsed mdast array
-from `remarkRecursiveContent`) is promoted to a title element as the first
-child:
+**The title rule (sections and book parts).** Every section and every
+book part has a title element. It is made from the tag's **own
+content** — what follows the pipe, or what the long form encloses; the
+two forms are equivalent, so `<section>Methods</section>` is
+`<section | Methods>`. The body is what follows the tag. The step that
+gathers the body — this plugin for a section, `assembleBookPartContents`
+for a book part (§3.3.5) — makes the title element first, so title and
+body never mix. A section's title is always made this way, even from
+empty or absent content; a book part's may instead come from a title tag
+written for it (§3.3.5). An **empty** title element is how an untitled
+section or book part is recorded: it holds the number when the element
+is numbered ("Section numbering", §3.3.5), and every surface that names
+the element reads it — the heading, the contents listing and the book's
+rails (`toc-and-numbering.md` §"Scope and links"), a separate-pages
+chapter's file name and `<title>` (`render-quality.md` RQ-BOOK-M8), a
+cross-reference, and JATS. Nothing names an untitled element from its
+body text. For a book part, metadata written inside its own content — a
+`<title>`, `<subtitle>` or `<author>`, or a whole `<meta>` — is not
+title text: it is gathered into the part's `<meta>` (a written `<title>`
+is its title, an `<author>` its author), so `<chapter>\n<title | Origins>\n</chapter>`
+is titled "Origins", and the ASCII space that separated a metadata tag
+from the rest goes with it (`<title | Origins> <author | Ann>` on one
+line leaves nothing; ASCII space at a title's ends is not title text).
+Only the rest of the own content is read by the rule above — except
+where a glossary's long form asks whether it is a phrase, which the
+parser records for the whole own content: metadata on a line of its own
+beside a phrase makes that content two blocks, so it is the body, as on
+`main`.
+
+**Which tags' own content is a title, and when a glossary's is a body.**
+The own content of the three section depths and of every book part is its
+title — these tags are delimiters, LaTeX's heading commands — with one
+exception, stated for an author: **between `<glossary>` and `</glossary>`,
+a phrase alone is the glossary's title (`<glossary>Glossary</glossary>`, as
+for a chapter); anything else written there — its entries, a definition
+list, paragraphs, a figure — is its body** (Ariel's ruling 19-8). A phrase
+is one paragraph of running text, formatting included:
+`<glossary>*Terms*</glossary>` is titled *Terms*, as a chapter would be.
+Until #483 is built, a title that is one formatting construct alone
+(`*Terms*`, `**Terms**`, `` `code` ``) does not survive `lift`: the lifted
+source writes it as a lone tag on a line of its own, which reads back as
+the glossary's body (pinned in `packages/cli/test/untitled-book-part.test.js`;
+this sentence goes when those pins flip). Until #483 is built, too, the
+parser reads a line of tags as running text whatever the tags are, so a
+glossary whose long form holds only tags written several to a line —
+`<dt | A> <dd | Alpha.>`, or two entries on one line — is titled by them
+(`recursive-content-spec.md`, "One paragraph, as the parser reads it");
+entries written one to a line, as usual, are its body.
+A long form that holds a phrase and entries together is a body: the
+phrase is a loose paragraph before the entries and the glossary has no
+title; nothing marks this yet (#571, a tag given something it may not
+hold). A glossary is an environment, not a heading: it works as in LaTeX
+(the `theglossary` environment holds the entries), Quarto (one definition
+list) and JATS (`<glossary>` contains its `title?` and its entries, or a
+`<def-list>`) — Ariel's rulings of 2026-12-11. Which book parts enclose a
+body is the vocabulary's fact: a book-part type that is also an element of
+its own with a content model of child elements (`glossary.md`: a sequence
+of `<glossary-entry>`), derived in `lib/section-kinds.js`
+(`BODY_ENCLOSING_BOOK_PARTS`). Whether the own content is a phrase is the
+parser's: recursive content records that it unwrapped one paragraph of
+running text (`paragraphUnwrapped`, `recursive-content-spec.md`).
+`ownContentIsTitle` reads the two, with the parser's recorded form; no tag
+name is tested. A
+glossary, in every form (`<glossary />` and `<glossary | >` included),
+has a title element only when a title is written for it — its pipe
+content (`<glossary | Glossary of Terms>`, followed by its entries), a
+phrase alone in its long form, or a `<title>` written for it — as JATS's `<glossary>` has an optional
+title and an article has a title only from its `<meta>`
+(`alwaysHasTitleElement`); with neither, it has no title element (a
+glossary is never numbered, so no number needs a home), and lists name
+it "Untitled".
 
 | tagname | title element |
 |---------|---------------|
 | `section` | `section-title` |
 | `sub-section` | `sub-section-title` |
 | `sub-sub-section` | `sub-sub-section-title` |
+| `book-part` | `book-part-title` (inside the part's `<meta>`) |
 
-Single-paragraph wrappers are unwrapped: if the pipe content is a single
-paragraph, its children are used directly as the title's content.
+The title content is the own content with paragraph wrappers removed: a
+single paragraph's children are used directly, and several paragraphs'
+children are run together. The title keeps exactly what the author
+wrote, a no-break or ideographic space at its start or end included:
+nothing is trimmed (Ariel's ruling on #511, "Don't override the author's
+choice"). A structural tag marks where a part of the
+document starts and carries its title; it does not enclose its body,
+which is what follows up to the next tag of the same or a higher level
+(Ariel, 2026-12-11: such tags "are delimiters as in latex, not
+containers. The containers are implicit."). Text wrapped in a long form
+is therefore title text. Not yet built: a part holding the chapters
+that follow it, and a mark plus a warning for text wrapped in a
+structural tag (#572). The title tagname of each structural tag,
+the builder of a title element from own content, and the reader
+(`findTitleNode`, used by numbering, the book scaffold, the cross-ref
+registry) live in `lib/section-kinds.js`.
 
 **Tree walk:** The plugin walks `enscribeTag.content` arrays manually (not
 via `unist-util-visit`), because visit only recurses through `.children` and

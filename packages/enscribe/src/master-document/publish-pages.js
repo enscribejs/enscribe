@@ -32,6 +32,7 @@ import {
   buildContentsListing,
   chapterNavBar,
   chapterNavArrows,
+  entryLabel,
 } from '../interpreter/lib/toc.js';
 import { harvestCrossRefRegistry } from '../interpreter/lib/cross-ref-registry.js';
 import { rewriteCrossPageHrefs } from './cross-page-links.js';
@@ -41,6 +42,7 @@ import { makeTag } from '../core/tag.js';
 import {
   collectBookParts,
   assignSlugStems,
+  COVER_PAGE_STEM,
   assignIds,
   findBook,
   bookTitleOf,
@@ -215,7 +217,7 @@ function bookBodyHtml(rail, content, prevNext, onThisPage, bookNav, arrows = '')
 
 // The cover/landing page's filename — the single source for both the index map key and
 // the return-to-cover masthead href (#206), so they can never drift apart.
-const INDEX_PAGE = 'index.html';
+const INDEX_PAGE = `${COVER_PAGE_STEM}.html`;   // the cover's page; book-scaffold reserves its stem (#506)
 
 /** Render one chapter page's BODY FRAGMENT: renderChapter content (cross-page refs
  *  rewritten) inside the three-column chrome (chapter rail → page URLs with the current
@@ -254,7 +256,10 @@ function renderPageBody(part, parts, idx, registry, idToUrl, opts) {
   const arrows = (bookNav.pageNavigation && arrowsNav) ? toHtml(arrowsNav) : '';
 
   const body = bookBodyHtml(rail, content, prevNext, onThisPage, bookNav, arrows);
-  const title = part.number ? `${part.number} · ${part.clean} — ${bookTitle}` : `${part.clean} — ${bookTitle}`;
+  // The page <title> names the chapter by the one label rule (toc.js entryLabel, #506): "1 · Title",
+  // an untitled chapter by its number alone, "Untitled" only with neither.
+  const { number, title: name } = entryLabel(part);
+  const title = `${[number, name].filter(Boolean).join(' · ')} — ${bookTitle}`;
   return { body, title };
 }
 

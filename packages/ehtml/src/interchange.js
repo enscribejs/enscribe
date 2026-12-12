@@ -6044,11 +6044,12 @@ export const INTERCHANGE = deepFreeze({
           "id": "table",
           "from": "table",
           "example": "<table #revenue>\n  <caption | Quarterly revenue>\n  <tr><th>Quarter</th><th>Revenue</th></tr>\n  <tr><td>Q1</td><td>100</td></tr>\n</table>",
-          "disposition": "maps",
+          "disposition": "degrades",
           "to": "table-wrap",
+          "message": "The caption of a table is not written, and its header row is written in `<tbody>`, not `<thead>`.",
           "back": "table",
           "round-trip": "degrades",
-          "note": "The header row is written in `<tbody>`; it comes back with no header cells, and with the id `tab:revenue`.",
+          "note": "Recorded again by run on 2026-12-11, when the word rule showed the caption lost. It comes back with no caption, no header cells, and the id `tab:revenue`.",
           "frame": "body",
           "selectors": {
             "from": {

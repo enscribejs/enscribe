@@ -445,11 +445,6 @@ importer does (#513). Whether a construct maps or degrades on export, where its 
 trip degrades, is a judgement about what the other format can carry; the guard checks
 only the bounds of check 9.
 
-One more thing running does not check yet. The `to` and `back` checks count the
-elements of the whole output, so an element that the rest of the example makes counts
-too: they show that the target is there, not that the construct became it. It is open
-on #491.
-
 ## Per-format fidelity contracts
 
 Each format ships an explicit fidelity contract — what survives, what is lossy, what

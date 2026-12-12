@@ -132,7 +132,7 @@ A construct is named the way the tables name it: an element, then a test of its 
 | `svg[numbered=false]` |  | `graphic` | maps |  | `fig` (degrades) |
 | `diagram` |  | `fig[specific-use=enscribe-dsl-mermaid]` | maps with a choice |  | `diagram` (maps) |
 | `diagram[engine=abc]` |  | `fig[specific-use=enscribe-dsl-abc]` | maps with a choice |  | `diagram` (maps) |
-| `table` |  | `table-wrap` | maps |  | `table` (degrades) |
+| `table` |  | `table-wrap` | degrades | The caption of a table is not written, and its header row is written in `<tbody>`, not `<thead>`. | `table` (degrades) |
 | `table[format=md]` | a Markdown pipe table | `table-wrap` | maps |  | `table` (maps) |
 | `table[format=md]` | written as `<table md>` | `table-wrap` | maps |  | `table` (maps) |
 | `table[format=csv]` |  | `table-wrap[id]` | maps |  | `table` (degrades) |

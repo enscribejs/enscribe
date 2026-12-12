@@ -331,7 +331,7 @@ to "Figure N".*
 
 <sub-section | Specification>
 
-`category` `frameables` · eHTML `<table>` · JATS `table-wrap` (maps) · `content` `empty` → `<children>`
+`category` `frameables` · eHTML `<table>` · JATS `table-wrap` (degrades) · `content` `empty` → `<children>`
 
 | attribute | kind | values / default | notes |
 |---|---|---|---|

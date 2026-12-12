@@ -19,6 +19,9 @@
 //               the same; a `degrades` round trip that gives back the row's own element must
 //               render differently; a `none` round trip gives the words back nowhere;
 //   back        `back` is in what comes back, by the same counting as `to`;
+//   to, back    and the word rule holds for each: one of the construct's own words stands inside
+//               the target, and the lowest element holding its words is the target or a child of
+//               it (pairs the rule cannot hold are on WORD_RULE_LIST, held by counting alone);
 //   choice      on a row that names a choice, the default's `writes` is in the output, by the same
 //               counting as `to`, and no other option's is (more often than in the bare frame's).
 //
@@ -39,6 +42,79 @@ import { liftToCanonicalMdast } from '@enscribejs/enscribe';
 import { run } from '../src/cli.js';
 import { THREW, judgeRegistry } from './round-trip-law.js';
 import { CLASSES, KNOWN_FAILURES } from './interchange-rows.known-failures.js';
+
+// THE PAIRS THE WORD RULE CANNOT HOLD (notes/specs/interchange.md, "The guard"): each (row, check),
+// with the reason, held by counting alone. The list only shrinks: a listed pair the rule holds
+// fails, and so does a listed pair the guard no longer meets.
+const WORD_RULE_REASONS = {
+  W1: 'the construct has no words of its own (a link, a citation, a cross-reference, a figure with no caption, the place of a generated list)',
+  W2: 'its words reach the output only further than one element inside its target (a figure\'s caption, a book part\'s title group, the article\'s metadata, a note in a note group)',
+  W3: 'its target\'s words are generated (the title "Untitled"; the number of a cross-reference)',
+  W4: 'the Enscribe tree keeps a section flat, so the body of the section the shape becomes is not inside it',
+  W5: 'its words are markup the output carries encoded (an SVG drawing, written as a data URI)',
+  W6: 'its target is where a list is placed; the entries\' words are in another element (the library of a bibliography)',
+};
+// TEMPORARY in this place: `jats export table` [to] fails the rule because today's exporter leaves out
+// the caption and writes the header row in <tbody>; the row is re-judged, and the pair registered as a
+// known failure, with "what a row records" (#491, Q8).
+const WORD_RULE_LIST = {
+  'jats export a-bare': { to: 'W1', back: 'W1' },
+  'jats export endnotes': { to: 'W1' },
+  'jats export cite': { to: 'W1', back: 'W1' },
+  'jats export cite-legacy': { to: 'W1', back: 'W1' },
+  'jats export cite-two-keys': { to: 'W1', back: 'W1' },
+  'jats export cite-locator': { to: 'W1', back: 'W1' },
+  'jats export cite-prefix': { to: 'W1', back: 'W1' },
+  'jats export cite-narrative': { to: 'W1', back: 'W1' },
+  'jats export cite-suppress-author': { to: 'W1', back: 'W1' },
+  'jats export cite-unknown': { to: 'W1' },
+  'jats export bibliography': { to: 'W1', back: 'W1' },
+  'jats export ref': { to: 'W1', back: 'W1' },
+  'jats export ref-section': { to: 'W1', back: 'W1' },
+  'jats export ref-table': { to: 'W1', back: 'W1' },
+  'jats export ref-table-other-prefix': { to: 'W1' },
+  'jats export ref-remark': { to: 'W1' },
+  'jats export ref-box': { to: 'W1' },
+  'jats export ref-code': { to: 'W1', back: 'W1' },
+  'jats export ref-note': { to: 'W1', back: 'W1' },
+  'jats export ref-unresolved': { to: 'W1' },
+  'jats export fig-no-caption': { to: 'W1', back: 'W1' },
+  'jats import xref-bibr': { to: 'W1' },
+  'jats import xref-fn': { to: 'W1' },
+  'jats export meta': { to: 'W2' },
+  'jats export article-tag-form': { to: 'W2' },
+  'jats export article-back': { to: 'W2' },
+  'jats export book-part': { to: 'W2' },
+  'jats export book-part-part': { to: 'W2' },
+  'jats export book-part-appendix': { to: 'W2' },
+  'jats export book-part-preface': { to: 'W2' },
+  'jats export book-part-foreword': { to: 'W2' },
+  'jats export book-part-dedication': { to: 'W2' },
+  'jats export note-list': { to: 'W2' },
+  'jats export fig': { to: 'W2' },
+  'jats export figure': { to: 'W2' },
+  'jats export fig-alt': { to: 'W2' },
+  'jats export fig-unnumbered': { to: 'W2' },
+  'jats export table': { to: 'W2' },
+  'jats export article-untitled': { to: 'W3' },
+  'jats import xref-bibr-two': { to: 'W3' },
+  'jats import xref-fig': { to: 'W3' },
+  'jats import xref-table': { to: 'W3' },
+  'jats import xref-sec': { to: 'W3' },
+  'jats import xref-disp-formula': { to: 'W3' },
+  'jats import xref-statement': { to: 'W3' },
+  'jats import author-notes': { to: 'W4' },
+  'jats import funding-group': { to: 'W4' },
+  'jats import funding-award': { to: 'W4' },
+  'jats import sec-untitled': { to: 'W4' },
+  'jats export svg': { to: 'W5' },
+  'jats export svg-unnumbered': { to: 'W5', back: 'W5' },
+  'jats export bibliography-auto': { back: 'W6' },
+  'jats import ref-list': { to: 'W6' },
+};
+const WORD_RULE_SEEN = new Set();
+const WORD_RULE_HELD = new Set();
+let countingPairs = true; // false while the false rows run: they are not rows of the table
 
 // The converter of each format, by the commands that run it. A table with no converter here
 // fails: its rows would be rows nothing runs.
@@ -78,6 +154,10 @@ const FALSE_ROWS = [
   { label: 'F3', format: 'jats', direction: 'export', id: 'sub', check: 'to', what: '`to: sup` for a subscript', change: withRow({ to: 'sup' }, { to: sel('sup') }) },
   { label: 'F4', format: 'jats', direction: 'export', id: 'inline-code-sigil', check: 'round trip', what: 'a false `round-trip: maps`', change: withRow({ 'round-trip': 'maps' }) },
   { label: 'F5', format: 'jats', direction: 'export', id: 'em', check: 'back', what: '`back: em`, where `<i>` comes back', change: withRow({ back: 'em' }, { back: sel('em') }) },
+  { label: 'S1', format: 'jats', direction: 'export', id: 'code-block-fence', check: 'to', what: 'a lost fence said to degrade to `<p>`, which the example\'s other paragraphs make',
+    change: withRow({ disposition: 'degrades', to: 'p', back: 'p', 'round-trip': 'degrades' }, { to: sel('p'), back: sel('p') }) },
+  { label: 'S2', format: 'jats', direction: 'export', id: 'title', check: 'to', what: '`to: article-meta`, the element round the title', change: withRow({ to: 'article-meta' }, { to: sel('article-meta') }) },
+  { label: 'S3', format: 'jats', direction: 'export', id: 'title-inline', check: 'to', what: '`to: article-meta` on a variant whose frame is only its example', change: withRow({ to: 'article-meta' }, { to: sel('article-meta') }) },
   { label: 'S4', format: 'jats', direction: 'export', id: 'note-margin', check: 'choice', what: 'the margin-notes default changed to `fn`',
     change: (table, row) => [{ ...table, choices: { ...table.choices, 'margin-notes': { ...table.choices['margin-notes'], default: 'fn' } } }, row] },
 ];
@@ -204,18 +284,19 @@ function wrapsExactly(tree, words, elementsOnly) {
 
 /** Parse XML into { name, attrs, children, text }, or null when it is not XML. */
 function parseXml(xml) {
-  const root = { name: '#root', attrs: new Map(), children: [], text: '' };
+  const root = { name: '#root', attrs: new Map(), children: [], text: '', parent: null, words: new Set(), wordList: [] };
   const stack = [root];
   const parser = new SaxesParser({ xmlns: false });
   let failed = false;
   parser.on('error', () => { failed = true; });
   parser.on('opentag', (t) => {
-    const el = { name: t.name, attrs: new Map(Object.entries(t.attributes)), children: [], text: '' };
+    const el = { name: t.name, attrs: new Map(Object.entries(t.attributes)), children: [], text: '', parent: stack[stack.length - 1], words: new Set(), wordList: [] };
     stack[stack.length - 1].children.push(el);
     stack.push(el);
   });
   parser.on('closetag', () => { stack.pop(); });
-  const addText = (s) => { for (const el of stack) el.text += s; };
+  // Words are taken text node by text node, so two elements' words never run together.
+  const addText = (s) => { const ws = wordsIn(s); for (const el of stack) { el.text += s; for (const w of ws) { el.words.add(w); el.wordList.push(w); } } };
   parser.on('text', addText);
   parser.on('cdata', addText);
   try { parser.write(xml).close(); } catch { failed = true; }
@@ -224,6 +305,112 @@ function parseXml(xml) {
 function* walkXml(el) { yield el; for (const c of el.children) yield* walkXml(c); }
 const xmlView = (el) => ({ name: el.name, classes: (el.attrs.get('class') ?? '').split(/\s+/).filter(Boolean), attrs: el.attrs });
 const xmlElements = (root, sel) => (root ? [...walkXml(root)].filter((el) => el.name !== '#root' && matches(sel, xmlView(el))) : []);
+
+// ─── the word rule (notes/specs/interchange.md, "The guard"; the ruling on Q7) ─────
+
+const wordsIn = (s) => String(s ?? '').toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+
+/** The construct's own words: those every occurrence of which, in the whole, is inside it. */
+function ownWords(inside, whole) {
+  const count = (list) => list.reduce((m, w) => m.set(w, (m.get(w) ?? 0) + 1), new Map());
+  const a = count(inside);
+  const b = count(whole);
+  return [...a.keys()].filter((w) => a.get(w) === b.get(w));
+}
+
+/** The inner HTML of each element of this name in a render, nesting-aware; and a render's words. */
+function renderInner(html, name) {
+  const out = [];
+  const open = new RegExp(`<${name}(?=[\\s>/])[^>]*>`, 'g');
+  while (open.exec(html)) {
+    const tag = new RegExp(`<(/?)${name}(?=[\\s>/])[^>]*>`, 'g');
+    tag.lastIndex = open.lastIndex;
+    let level = 1;
+    for (let t = tag.exec(html); t; t = tag.exec(html)) {
+      level += t[1] ? -1 : 1;
+      if (level === 0) { out.push(html.slice(open.lastIndex, t.index)); break; }
+    }
+  }
+  return out;
+}
+const htmlWords = (html) => wordsIn(html.replace(/<[^>]*>/g, ' ').replace(/&[a-z#0-9]+;/gi, ' '));
+
+/** The elements of a canonical tree (every node a selector can name), each with its parent and words. */
+function treeElements(tree) {
+  const out = [];
+  const visit = (n, parent) => {
+    if (!n || typeof n !== 'object') return;
+    const view = enscribeView(n);
+    let here = parent;
+    if (view) { here = { name: view.name, view, parent, words: new Set(wordsIn(wordsOf(n))) }; out.push(here); }
+    for (const key of ['children', 'content']) if (Array.isArray(n[key])) for (const c of n[key]) visit(c, here);
+  };
+  visit(tree, null);
+  return out;
+}
+const isUnder = (e, t) => { for (let p = e; p; p = p.parent) if (p === t) return true; return false; };
+const depthOf = (e) => { let d = 0; for (let p = e.parent; p; p = p.parent) d++; return d; };
+
+/**
+ * The rule for one instance of the construct: at least one of its own words that reach the output
+ * stands inside a target; and, of its own words inside that target, the lowest element holding
+ * them all is the target or one directly inside it. null when it holds; otherwise why not.
+ */
+function wordRule(elements, isTarget, own, target) {
+  const reached = own.filter((w) => elements.some((e) => e.words.has(w)));
+  if (reached.length === 0) return `none of the construct's own words (${own.slice(0, 4).join(', ')}) is in the output`;
+  let why = `none of the construct's own words (${reached.slice(0, 4).join(', ')}) stands inside a ${target}`;
+  for (const t of elements) {
+    if (!isTarget(t)) continue;
+    const held = reached.filter((w) => t.words.has(w));
+    if (held.length === 0) continue;
+    let low = t;
+    for (const e of elements) if (isUnder(e, t) && depthOf(e) > depthOf(low) && held.every((w) => e.words.has(w))) low = e;
+    if (low === t || low.parent === t) return null;
+    why = `the construct's words stand inside a ${target}, but the lowest element holding them all, ${low.name}, is further down than one element inside it`;
+  }
+  return why;
+}
+
+/** The rule where the target exists only in a render: its first half, read in the render's text. */
+function wordRuleInRender(html, name, own) {
+  const all = new Set(htmlWords(html));
+  const reached = own.filter((w) => all.has(w));
+  if (reached.length === 0) return `none of the construct's own words (${own.slice(0, 4).join(', ')}) is in what comes back`;
+  return renderInner(html, name).some((inner) => { const ws = new Set(htmlWords(inner)); return reached.some((w) => ws.has(w)); })
+    ? null : `none of the construct's own words (${reached.slice(0, 4).join(', ')}) stands inside a ${name} (read in the render)`;
+}
+
+/** Each instance of an export row's construct, as its own words: from the canonical tree, or, for
+ *  a construct only the pipeline makes, from the render. */
+function exportInstances(src, fromSel) {
+  const whole = wordsIn(wordsOf(src.gate));
+  const nodes = [...walkTree(src.gate)].filter((x) => matches(fromSel, enscribeView(x)));
+  if (nodes.length > 0) return nodes.map((n) => ownWords(wordsIn(wordsOf(n)), whole));
+  if (fromSel.classes.length > 0 || fromSel.attrs.length > 0) return [];
+  const html = src.html();
+  return renderInner(html, fromSel.name).map((inner) => ownWords(htmlWords(inner), htmlWords(html)));
+}
+
+/**
+ * Hold one (row, check) pair to the word rule: it holds when it holds for one instance. A pair on
+ * the list (WORD_RULE_LIST) is held by counting alone, and fails if the rule now holds it.
+ */
+function applyWordRule(key, check, instances, evaluate, broken) {
+  if (countingPairs) WORD_RULE_SEEN.add(`${key} ${check}`);
+  const usable = instances.filter((own) => own.length > 0);
+  let why = usable.length === 0 ? 'the construct has no words of its own' : null;
+  if (usable.length > 0) {
+    for (const own of usable) { why = evaluate(own); if (why === null) break; }
+  }
+  const listed = WORD_RULE_LIST[key]?.[check];
+  if (countingPairs && why === null && !listed) WORD_RULE_HELD.add(`${key} ${check}`);
+  if (listed) {
+    if (why === null) broken[check].push(`the pair is on the list of those the word rule cannot hold (${listed}), and the rule holds it: delete it from the list`);
+  } else if (why !== null) {
+    broken[check].push(`the word rule: ${why}`);
+  }
+}
 
 // ─── one row ──────────────────────────────────────────────────────────────────
 
@@ -286,6 +473,12 @@ function checkExportRow(table, conv, row, dir, bare) {
   } else if (!enough(xmlElements(root, row.selectors.to).length, xmlElements(frame.xml, row.selectors.to).length, inFrame)) {
     broken.to.push(`${row.to} is not in the output${root ? '' : ' (the output is not XML)'}`);
   }
+  const key = `${table.format} export ${row.id}`;
+  const instances = exportInstances(src, fromSel);
+  if (row.disposition !== 'none' && row.to !== 'text') {
+    const els = root ? [...walkXml(root)].filter((e) => e !== root) : [];
+    applyWordRule(key, 'to', instances, (own) => wordRule(els, (e) => matches(row.selectors.to, xmlView(e)), own, row.to), broken);
+  }
 
   // choice
   checkChoice(table, row, (sel) => xmlElements(root, sel).length, (sel) => xmlElements(frame.xml, sel).length, inFrame, broken);
@@ -311,6 +504,15 @@ function checkExportRow(table, conv, row, dir, bare) {
     else if (words && wrapsExactly(back.gate, words, false)) broken.back.push('`text`, and a node wraps exactly its words');
   } else if (!enough(countIn(back, row.selectors.back), frame.back ? countIn(frame.back, row.selectors.back) : 0, inFrame)) {
     broken.back.push(`no ${row.back} came back`);
+  }
+  if (rt !== 'none' && row.back !== 'text') {
+    const backSel = row.selectors.back;
+    const els = treeElements(back.gate);
+    const inTree = els.some((e) => matches(backSel, e.view));
+    const evaluate = inTree ? (own) => wordRule(els, (e) => matches(backSel, e.view), own, row.back)
+      : backSel.classes.length === 0 && backSel.attrs.length === 0 ? (own) => wordRuleInRender(back.html(), backSel.name, own)
+        : () => `no ${row.back} in the tree that comes back`;
+    applyWordRule(key, 'back', instances, evaluate, broken);
   }
   return broken;
 }
@@ -347,6 +549,18 @@ function checkImportRow(table, conv, row, dir, bare) {
     else if (wrapsExactly(got.gate, words, false)) broken.to.push(`\`to: text\`, and a node wraps exactly its words ("${words.slice(0, 60)}")`);
   } else if (!enough(countIn(got, row.selectors.to), frame.src ? countIn(frame.src, row.selectors.to) : 0, inFrame)) {
     broken.to.push(`no ${row.to} in the output`);
+  }
+
+  if (row.disposition !== 'none' && row.to !== 'text') {
+    const srcRoot = parseXml(text);
+    const instances = xmlElements(srcRoot, row.selectors.from).map((el) => ownWords(el.wordList, srcRoot.wordList));
+    const toSel = row.selectors.to;
+    const els = treeElements(got.gate);
+    const inTree = els.some((e) => matches(toSel, e.view));
+    const evaluate = inTree ? (own) => wordRule(els, (e) => matches(toSel, e.view), own, row.to)
+      : toSel.classes.length === 0 && toSel.attrs.length === 0 ? (own) => wordRuleInRender(got.html(), toSel.name, own)
+        : () => `no ${row.to} in the imported tree`;
+    applyWordRule(`${table.format} import ${row.id}`, 'to', instances, evaluate, broken);
   }
 
   // choice
@@ -424,9 +638,11 @@ export function run_tests() {
         mkdirSync(dir, { recursive: true });
         writeFileSync(join(dir, 'elephant.png'), PNG);
         let broken;
+        countingPairs = false;
         try {
           broken = f.direction === 'export' ? checkExportRow(table2, conv, row2, dir, bare('export')) : checkImportRow(table2, conv, row2, dir, bare('import'));
         } catch (e) { broken = { [f.check]: [] }; }
+        countingPairs = true;
         falseRows.push({ f, caught: broken[f.check] ?? [] });
       }
 
@@ -468,6 +684,10 @@ export function run_tests() {
       pass: 'PASS: every row of the disposition tables holds when run, or is a registered failure',
     },
   });
+  const listedPairs = Object.values(WORD_RULE_LIST).reduce((n, checks) => n + Object.keys(checks).length, 0);
+  console.log(`word rule: ${WORD_RULE_SEEN.size} (row, to or back) pairs; ${WORD_RULE_HELD.size} held by the rule, ${listedPairs} on its list (held by counting)`);
+  const stale = Object.entries(WORD_RULE_LIST).flatMap(([key, checks]) => Object.keys(checks).map((c) => `${key} ${c}`)).filter((k) => !WORD_RULE_SEEN.has(k));
+  assert.ok(stale.length === 0, `interchange rows: a pair on the word rule's list is no longer one the guard holds to the rule; delete it from the list: ${stale.join('; ')}`);
   const missed = falseRows.filter((x) => x.caught.length === 0).map((x) => `${x.f.label} (${x.f.format} ${x.f.direction} ${x.f.id}: ${x.f.what})`);
   assert.ok(missed.length === 0, `interchange rows: a row changed to something false passes the guard: ${missed.join('; ')}`);
   console.log(`PASS: ${falseRows.length} rows changed to something false each fail the guard, naming the row`);

@@ -596,7 +596,7 @@ export function run() {
     const { html, hast } = runPipeline(src);
     const marks = html.match(/<tag-error>\?\?tag: &#x3C;[a-z-]+> — [^<]*<\/tag-error>/g) ?? [];
     assert.equal(marks.length, 5, `doc78: five marks (bold, italic, three notes) — ${marks.join(' | ')}`);
-    assert.ok(html.includes('<tag-error>??tag: &#x3C;b> — holds 3 paragraphs: a closing > may be missing??</tag-error>bold text whose closer was forgotten.'),
+    assert.ok(html.includes('<tag-error>??tag: &#x3C;b> — holds 3 paragraphs, which it may not hold??</tag-error>bold text whose closer was forgotten.'),
       'doc78: the forgotten closer is flagged where the bold opens');
     const line = '<tag-error>??tag: &#x3C;note> — may not hold a heading; it is shown as a line??</tag-error>A heading in a note</p>';
     assert.equal(html.split(line).length - 1, 2, 'doc78: both spellings of the heading in a note are the same line');

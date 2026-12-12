@@ -141,7 +141,7 @@
                               "children": [
                                 {
                                   "type": "text",
-                                  "value": "??tag: <b> — holds 3 paragraphs: a closing > may be missing??",
+                                  "value": "??tag: <b> — holds 3 paragraphs, which it may not hold??",
                                   "data": {
                                     "verbatim": true
                                   }
@@ -318,7 +318,7 @@
                               "children": [
                                 {
                                   "type": "text",
-                                  "value": "??tag: <i> — holds 2 paragraphs and a list: a closing > may be missing??",
+                                  "value": "??tag: <i> — holds 2 paragraphs and a list, which it may not hold??",
                                   "data": {
                                     "verbatim": true
                                   }

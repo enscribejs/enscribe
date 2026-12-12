@@ -34,32 +34,32 @@ export function run() {
   // ── A. A tag that holds only words, holding blocks (#571) ──────────────────────────────────
   {
     const r = flagsOnce('<b | one\n\ntwo>\n', 'bold of two paragraphs');
-    assert.ok(r.html.includes(`<b><p>${mark('b', 'holds 2 paragraphs: a closing > may be missing')}one</p><p>two</p></b>`),
+    assert.ok(r.html.includes(`<b><p>${mark('b', 'holds 2 paragraphs, which it may not hold')}one</p><p>two</p></b>`),
       `the mark leads the first paragraph, and the bold keeps both — ${r.html}`);
     assert.equal(r.warnings[0].reason,
-      '<b> holds 2 paragraphs, but it holds only words within one paragraph. A closing > is probably missing: the tag ran on to the next >, where this range ends.');
+      '<b> holds 2 paragraphs, which it may not hold: it holds only words. A closing > is probably missing: the tag ran on to the next >, where this range ends.');
     assert.equal(place(r.warnings[0]), '1:1-3:5', 'the warning is located at the tag, opener to closer');
     console.log('PASS: content-model — a bold of two paragraphs is flagged in the page and on the stream, and keeps them');
   }
   {
     const src = 'Some <b | bold text with the closer forgotten.\n\nSecond paragraph.\n\nThird paragraph, where 3 > 2 holds.\n\nFourth paragraph.\n';
     const r = flagsOnce(src, 'a forgotten >');
-    assert.ok(r.html.includes(`<b><p>${mark('b', 'holds 3 paragraphs: a closing > may be missing')}bold text with the closer forgotten.</p>`), r.html);
+    assert.ok(r.html.includes(`<b><p>${mark('b', 'holds 3 paragraphs, which it may not hold')}bold text with the closer forgotten.</p>`), r.html);
     assert.equal(place(r.warnings[0]), '1:6-5:27', 'the range ends at the stray > that closed the tag');
     console.log('PASS: content-model — a forgotten > closed by a later > is flagged where the tag opens; the range ends at the stray >');
   }
   {
     const r = flagsOnce('Start <i | a list:\n\n- one\n- two\n\nend> here.\n', 'italic holding a list');
-    assert.ok(r.html.includes(mark('i', 'holds 2 paragraphs and a list: a closing > may be missing')), r.html);
+    assert.ok(r.html.includes(mark('i', 'holds 2 paragraphs and a list, which it may not hold')), r.html);
     const l = flagsOnce('A <b | <list>\n<li> x\n<li> y\n</list>> b.\n', 'bold holding a <list>');
-    assert.ok(l.html.includes(`<b>${mark('b', 'holds a list: a closing > may be missing')}<ul>`), `a mark stands before a list — ${l.html}`);
+    assert.ok(l.html.includes(`<b>${mark('b', 'holds a list, which it may not hold')}<ul>`), `a mark stands before a list — ${l.html}`);
     assert.ok(l.html.includes('<li>x</li>') && l.html.includes('<li>y</li>'), 'the list still renders');
     console.log('PASS: content-model — an italic holding a list, and a bold holding a <list> (lowered first), are flagged');
   }
   {
     const r = flagsOnce('A <b | <sub-section | x>> b.\n', 'bold holding a heading on one line');
     assert.ok(r.html.includes(mark('b', 'holds a heading, which it may not hold')), r.html);
-    assert.equal(r.warnings[0].reason.split('.')[0], '<b> holds a heading, but it holds only words within one paragraph');
+    assert.equal(r.warnings[0].reason.split('.')[0], '<b> holds a heading, which it may not hold: it holds only words');
     console.log('PASS: content-model — within one line no > is blamed');
   }
   // ── Positions: inside a tag's content, in a book, in a table cell, in a minipage ─────────────
@@ -167,6 +167,27 @@ export function run() {
     const box = flagsNothing('<aside>\nBox.\n\n#### Deep head\n</aside>\n', '#### in an aside');
     assert.ok(/<h4>Deep head<\/h4>/.test(box.html), 'an aside may hold a heading: it stays <h4>');
     console.log('PASS: content-model — a heading of depth 4 to 6 in a note is a line; at the top level and in an aside it stays');
+  }
+
+  // ── The page mark depends only on what the tag holds; the cause is on the stream (review) ──
+  {
+    const one = flagsOnce('<b | ## Head h>\n', 'a heading in a bold, on one line');
+    const two = flagsOnce('<b>\n<sub-section | Head h>\n</b>\n', 'the same, as lift writes it back');
+    assert.deepEqual(marks(one.html), marks(two.html), 'the same mark whatever the form and the line breaks');
+    const pipe = flagsOnce('<b | one\n\ntwo>\n', 'a pipe form across lines');
+    const long = flagsOnce('<b>\nalpha\n\nbeta\n</b>\n', 'a long form across lines');
+    assert.ok(/A closing > is probably missing/.test(pipe.warnings[0].reason), 'a pipe form that ran on names the likely missing >');
+    assert.ok(!/closing >/.test(long.warnings[0].reason), `a long form closes at its own closing tag: no > is blamed — ${long.warnings[0].reason}`);
+    const odd = flagsOnce('A <b | one\n\n<$$ x $$>\n\n> b.\n', 'a paragraph beside a display');
+    assert.ok(odd.warnings[0].reason.startsWith('<b> holds a paragraph, which it may not hold: it holds only words.'), odd.warnings[0].reason);
+    console.log('PASS: content-model — the mark is the same for every form and layout; only a pipe form that ran on is told of a missing >');
+  }
+  {
+    const r = flagsOnce('Line one.\n\nSome *alpha <## Head h ##> beta* after.\n', 'emphasis holding a heading');
+    assert.ok(r.warnings[0].place && r.warnings[0].place.start.line === 3, `a tag with no range of its own is located at what it may not hold — ${JSON.stringify(r.warnings[0].place)}`);
+    const empty = flagsOnce('A<note | x\n\n##\n\ny> b.\n', 'a heading with no words in a note');
+    assert.ok(empty.warnings[0].reason.includes('A heading with no words is shown as an ordinary line'), empty.warnings[0].reason);
+    console.log('PASS: content-model — a warning always has a place; a heading with no words is named so');
   }
 
 }

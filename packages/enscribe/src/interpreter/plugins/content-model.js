@@ -102,15 +102,19 @@ function sectionAsLine(section) {
   return { line, givenBack: nested ? own.slice(1) : [], text: extractPlainText(words) };
 }
 
+// The headings shown as lines, quoted; a heading with no words is named so.
 const quoted = (texts) => {
-  const q = texts.map((t) => `"${t}"`);
-  return q.length === 1 ? q[0] : `${q.slice(0, -1).join(', ')} and ${q.at(-1)}`;
+  const q = texts.map((t) => (t ? `"${t}"` : 'a heading with no words'));
+  const joined = q.length === 1 ? q[0] : `${q.slice(0, -1).join(', ')} and ${q.at(-1)}`;
+  return joined.charAt(0).toUpperCase() + joined.slice(1);
 };
 
 /**
  * The one wording of a flag: what the page mark says and what the warning says, made together.
- * `spansLines` names a missing `>` only when the tag ran across lines: a forgotten `>` is the only
- * way a tag that holds words comes to hold blocks across lines. `lines` are the words of the
+ * The page words depend only on what the tag holds, never on its form or line breaks, so a document
+ * written back (which may re-lay both) shows the same mark. The likely cause goes on the stream: a
+ * tag in its pipe form that runs across lines closes at a `>`, and a forgotten `>` is how it comes
+ * to hold paragraphs; a long form closes at its own closing tag. `lines` are the words of the
  * headings shown as lines.
  */
 function wording(holder, things, allowed, lines) {
@@ -120,15 +124,12 @@ function wording(holder, things, allowed, lines) {
     : ` ${quoted(lines)} ${lines.length === 1 ? 'is shown as an ordinary line' : 'are shown as ordinary lines'}`;
   if (!allowed.has('block')) {
     const pos = holder.position;
-    const spansLines = !!pos && pos.end.line > pos.start.line;
-    const said = `${name} holds ${what}, but it holds only words within one paragraph.`;
-    const shown = linesSentence ? `${linesSentence}.` : '';
-    return spansLines
-      ? {
-          page: `holds ${what}: a closing > may be missing`,
-          stream: `${said} A closing > is probably missing: the tag ran on to the next >, where this range ends.${shown}`,
-        }
-      : { page: `holds ${what}, which it may not hold`, stream: `${said}${shown}` };
+    const ranOn = holder.form === 'short' && !!pos && pos.end.line > pos.start.line;
+    const cause = ranOn ? ' A closing > is probably missing: the tag ran on to the next >, where this range ends.' : '';
+    return {
+      page: `holds ${what}, which it may not hold`,
+      stream: `${name} holds ${what}, which it may not hold: it holds only words.${cause}${linesSentence ? `${linesSentence}.` : ''}`,
+    };
   }
   const one = things.length === 1;
   return {
@@ -159,7 +160,29 @@ function flag({ holder, things, allowed }, file) {
   const mark = { type: 'enscribeTagError', source: `<${holder.tagname}>`, error: page, warnedAs: CONTENT_MODEL_RULE };
   if (first.type === 'paragraph' && Array.isArray(first.children)) first.children.unshift(mark);
   else holder.content.splice(holder.content.indexOf(first), 0, mark);
-  file?.message?.(stream, holder.position ?? undefined, CONTENT_MODEL_RULE);
+  file?.message?.(stream, placeOf(holder, things), CONTENT_MODEL_RULE);
+}
+
+/** The first source range in a node or its descendants, or undefined. */
+function firstPosition(node) {
+  if (!node || typeof node !== 'object') return undefined;
+  if (node.position) return node.position;
+  for (const c of [...(Array.isArray(node.content) ? node.content : []), ...(node.children ?? [])]) {
+    const p = firstPosition(c);
+    if (p) return p;
+  }
+  return undefined;
+}
+
+/** Where the warning stands: the tag's own range; a tag the gate made from a Markdown idiom has none,
+ *  so the range of the first thing it may not hold. */
+function placeOf(holder, things) {
+  if (holder.position) return holder.position;
+  for (const t of things) {
+    const p = firstPosition(t);
+    if (p) return p;
+  }
+  return undefined;
 }
 
 /**

@@ -60,9 +60,9 @@ stretch begins.
 
 A tag that holds words within one paragraph, such as a bold or an italic, is flagged
 when it holds more than that. Where it opens, a mark says how many paragraphs it
-holds and that a closing `>` may be missing; the build prints the same, with the
-lines where the tag opens and where the `>` that closed it stands. The bold still
-shows how far it ran:
+holds. The build prints a warning with the lines where the tag opens and where the
+`>` that closed it stands, and says that a closing `>` is probably missing. The bold
+still shows how far it ran:
 
 <code-block #code:tal-runs-on>
 Some <b | bold text whose closer was forgotten.

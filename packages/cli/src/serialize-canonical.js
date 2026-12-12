@@ -795,11 +795,13 @@ const reader = () => (READER ??= buildEnscribePipeline({}).freeze());
 
 /**
  * TOLERATED STOPGAP (coding-conventions.md §7: a third party's fixed behaviour). mdast-util-math
- * (3.0.0, the latest) declares its `$` pattern as `{ character: '$', after: undefined, … }`
- * when a single `$` opens math, and the writer's safe() asks `'after' in pattern`. So it takes
- * `$` for a character escaped only because of the one after it, and skips its escape when that
- * one is escaped anyway: `$_` is written `$\_`, which opens inline math. A key whose value is
- * undefined states no condition, so it is dropped here. Goes when the upstream pattern drops it.
+ * (3.0.0) declares its `$` pattern as `{ character: '$', after: undefined, … }` when a single
+ * `$` opens math, and the writer's safe() in mdast-util-to-markdown before 2.2.2 asks
+ * `'after' in pattern`. So it takes `$` for a character escaped only because of the one after
+ * it, and skips its escape when that one is escaped anyway: `$_` is written `$\_`, which opens
+ * inline math. A key whose value is undefined states no condition, so it is dropped here.
+ * Goes when the installed mdast-util-to-markdown is 2.2.2 or later: its safe() reads
+ * `Boolean(pattern.after)`. The copy installed is 2.1.2, shared with remark-stringify.
  */
 function withoutUndefinedKeys(extension) {
   const defined = (pattern) => Object.fromEntries(Object.entries(pattern).filter(([, v]) => v !== undefined));

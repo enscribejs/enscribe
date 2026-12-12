@@ -248,10 +248,13 @@ export function run_tests() {
       console.log(`PASS: #506 — a phrase alone between a glossary's tags is its whole title (${KEPT.length + PINNED.length} phrases); its lifted source renders the same document, except a lone formatting construct (${PINNED.length}, pinned for #483)`);
     });
 
-    // ── A title, subtitle, author or <meta> written in a long form is gathered, as on main (the third review's 1, 2) ──
+    // ── A title, subtitle, author or <meta> written in a long form is gathered, as on main (the third review's 1, 2;
+    // the fourth review's 1, 4) ──
     // Metadata written in a tag's own content is not title text: it goes to the part's <meta> (a written <title> is
-    // its title, an <author> its author), for chapters, appendices and glossaries alike. Pinned to main's bytes
-    // (fixtures/untitled-book-part/written-titles-main-surfaces.json, main at 66c0016d).
+    // its title, an <author> its author), for chapters, appendices and glossaries alike, and the ASCII space that
+    // separated it from the rest goes with it — on its own line or on one line with the title (`<title | T> <author |
+    // A>`, `Origins <author | A>`); a comment beside a plain title is not title text either. Pinned to main's bytes
+    // (fixtures/untitled-book-part/written-titles-main-surfaces.json, main at be41ee5f).
     block('A title or author written in a long form is gathered as on main', () => {
       const INPUTS = {
         "gl-title": "<meta type=book title=\"Written Titles\">\n</meta>\n\n<config number-sections />\n\n<chapter #ch:one | One>\n\nText about <ref @gl:terms>.\n\n<glossary #gl:terms>\n<title | Terms>\n</glossary>\n\n<glossary-entry #term:alpha>\n<dt | Alpha>\n<dd | The first letter.>\n</glossary-entry>\n",
@@ -262,23 +265,56 @@ export function run_tests() {
         "ch-title": "<meta type=book title=\"Written Titles\">\n</meta>\n\n<config number-sections />\n\n<chapter #ch:a>\n<title | Origins>\n</chapter>\n\nChapter words.\n\n<chapter #ch:b | Next>\n\nMore.\n",
         "ch-meta": "<meta type=book title=\"Written Titles\">\n</meta>\n\n<config number-sections />\n\n<chapter #ch:a>\n<meta>\n<title | Origins>\n<author | Ann Author>\n</meta>\n</chapter>\n\nChapter words.\n\n<chapter #ch:b | Next>\n\nMore.\n",
         "article-appendix-title": "<config number-sections />\n\n# Body\n\nText.\n\n<appendix #app:a>\n<title | Notation>\n</appendix>\n\nAppendix words.\n",
-        "chapterfile-gl-title": "<meta type=book-part title=\"A Chapter File\" />\n\nText.\n\n<glossary #gl:terms>\n<title | Terms>\n</glossary>\n\n<glossary-entry #term:alpha>\n<dt | Alpha>\n<dd | The first letter.>\n</glossary-entry>\n"
+        "chapterfile-gl-title": "<meta type=book-part title=\"A Chapter File\" />\n\nText.\n\n<glossary #gl:terms>\n<title | Terms>\n</glossary>\n\n<glossary-entry #term:alpha>\n<dt | Alpha>\n<dd | The first letter.>\n</glossary-entry>\n",
+        // The fourth review's findings 1 and 4: metadata on one line with the title, or beside a plain title; a comment.
+        "ch-title-author-one-line": "<meta type=book title=\"Written Titles\">\n</meta>\n\n<config number-sections />\n\n<chapter #ch:a>\n<title | Origins> <author | Ann Author>\n</chapter>\n\nChapter words.\n\n<chapter #ch:b | Next>\n\nMore.\n",
+        "ch-title-subtitle-one-line": "<meta type=book title=\"Written Titles\">\n</meta>\n\n<config number-sections />\n\n<chapter #ch:a>\n<title | Origins> <subtitle | A Beginning>\n</chapter>\n\nChapter words.\n\n<chapter #ch:b | Next>\n\nMore.\n",
+        "ch-phrase-author": "<meta type=book title=\"Written Titles\">\n</meta>\n\n<config number-sections />\n\n<chapter #ch:a>\nOrigins <author | Ann Author>\n</chapter>\n\nChapter words.\n\n<chapter #ch:b | Next>\n\nMore.\n",
+        "ch-pipe-author": "<meta type=book title=\"Written Titles\">\n</meta>\n\n<config number-sections />\n\n<chapter #ch:a | Origins <author | Ann Author>>\n\nChapter words.\n\n<chapter #ch:b | Next>\n\nMore.\n",
+        "ch-phrase-comment": "<meta type=book title=\"Written Titles\">\n</meta>\n\n<config number-sections />\n\n<chapter #ch:a>\nOrigins <!-- a note to self -->\n</chapter>\n\nChapter words.\n\n<chapter #ch:b | Next>\n\nMore.\n",
+        "gl-title-author-one-line": "<meta type=book title=\"Written Titles\">\n</meta>\n\n<config number-sections />\n\n<chapter #ch:one | One>\n\nText about <ref @gl:terms>.\n\n<glossary #gl:terms>\n<title | Terms> <author | Ann Author>\n</glossary>\n\n<glossary-entry #term:alpha>\n<dt | Alpha>\n<dd | The first letter.>\n</glossary-entry>\n",
+        "gl-author-subtitle-one-line": "<meta type=book title=\"Written Titles\">\n</meta>\n\n<config number-sections />\n\n<chapter #ch:one | One>\n\nText about <ref @gl:terms>.\n\n<glossary #gl:terms>\n<author | Ann Author> <subtitle | Of Terms>\n</glossary>\n\n<glossary-entry #term:alpha>\n<dt | Alpha>\n<dd | The first letter.>\n</glossary-entry>\n",
+        "gl-phrase-comment": "<meta type=book title=\"Written Titles\">\n</meta>\n\n<config number-sections />\n\n<chapter #ch:one | One>\n\nText about <ref @gl:terms>.\n\n<glossary #gl:terms>\nGlossary <!-- a note to self -->\n</glossary>\n\n<glossary-entry #term:alpha>\n<dt | Alpha>\n<dd | The first letter.>\n</glossary-entry>\n",
+        "article-appendix-title-author-one-line": "<config number-sections />\n\n# Body\n\nText.\n\n<appendix #app:a>\n<title | Notation> <author | Ann Author>\n</appendix>\n\nAppendix words.\n"
       };
+      // main turned the space between two metadata tags on one line into an empty paragraph of the JATS body;
+      // that paragraph is not kept (the fourth review's finding 1). Every other byte is main's.
+      const MAIN_STRAY_JATS_PARAGRAPH = /\n[ \t]*<p> <\/p>/;
+      const STRAY_IN_MAIN = new Set(['ch-title-author-one-line', 'ch-title-subtitle-one-line', 'gl-title-author-one-line',
+        'gl-author-subtitle-one-line', 'article-appendix-title-author-one-line']);
       const golden = JSON.parse(readFileSync(WRITTEN_GOLDEN, 'utf8'));
       for (const [name, src] of Object.entries(INPUTS)) {
         const got = surfacesOf(name, src);
         for (const key of Object.keys(golden[name])) {
-          assert.deepStrictEqual(got[key], golden[name][key], `written title ${name}: the ${key} surface differs from main`);
+          const want = key === 'jats' && STRAY_IN_MAIN.has(name) ? golden[name].jats.replace(MAIN_STRAY_JATS_PARAGRAPH, '') : golden[name][key];
+          if (key === 'jats' && STRAY_IN_MAIN.has(name)) assert.ok(MAIN_STRAY_JATS_PARAGRAPH.test(golden[name].jats), `${name}: the stored main JATS holds the stray paragraph`);
+          assert.deepStrictEqual(got[key], want, `written title ${name}: the ${key} surface differs from main`);
         }
-        if (name === 'gl-author' || name === 'gl-subtitle') {
+        if (name === 'gl-author' || name === 'gl-subtitle' || name === 'gl-author-subtitle-one-line') {
           // No title written: main named the page and rail entry from the whole text (#506); now its id, and "Untitled".
           assert.deepEqual(Object.keys(got.pages), ['gl-terms.html', 'index.html', 'one.html'], `${name}: the glossary page is named from its id`);
           assert.ok(squash(got.pages['one.html']).includes('<a href="gl-terms.html">Untitled</a>'), `${name}: the rail names it "Untitled"`);
         }
+        // Not asserted for the two comment inputs: lift writes the comment into the pipe form, whose `-->` closes the
+        // tag, so the lifted source is broken — the same on main (#482, AUD-C7's third shape). Their lift bytes are
+        // still pinned to main's above.
+        if (name === 'ch-phrase-comment' || name === 'gl-phrase-comment') continue;
         const lifted = write(`${name}.lifted.emd`, got.lift);
         assert.equal(stripAssets(invoke(['render', lifted, '--fragment', '--no-embed']).out), got.document, `${name}: the lifted source renders the same document`);
       }
-      console.log('PASS: #506 — a title, subtitle, author or <meta> written in a long form is gathered as on main (chapters, an appendix, glossaries, a single-file chapter)');
+      // Where the rule and main part: main titled only the leading plain text. Now the rest, once the metadata is
+      // set aside, is the title by the ordinary rule, with one space where the tag stood.
+      const RULED = {
+        "ch-phrase-author-between": "<meta type=book title=\"Written Titles\">\n</meta>\n\n<config number-sections />\n\n<chapter #ch:a>\nOrigins <author | Ann Author> Revisited\n</chapter>\n\nChapter words.\n\n<chapter #ch:b | Next>\n\nMore.\n",
+        "gl-author-then-phrase": "<meta type=book title=\"Written Titles\">\n</meta>\n\n<config number-sections />\n\n<chapter #ch:one | One>\n\nText about <ref @gl:terms>.\n\n<glossary #gl:terms>\n<author | Ann Author> Glossary\n</glossary>\n\n<glossary-entry #term:alpha>\n<dt | Alpha>\n<dd | The first letter.>\n</glossary-entry>\n"
+      };
+      const between = squash(surfacesOf('ch-phrase-author-between', RULED['ch-phrase-author-between']).document);
+      assert.ok(between.includes('<book-part id="ch:a" book-part-type="chapter"><meta><book-part-title><h2><section-number>1</section-number>Origins Revisited</h2></book-part-title><author>Ann Author</author></meta>'),
+        'ch-phrase-author-between: the text on both sides of the author is the title, one space between, and the author is gathered');
+      const authorFirst = squash(surfacesOf('gl-author-then-phrase', RULED['gl-author-then-phrase']).document);
+      assert.ok(authorFirst.includes('<book-part id="gl:terms" book-part-type="glossary"><meta><book-part-title><h2>Glossary</h2></book-part-title><author>Ann Author</author></meta>'),
+        'gl-author-then-phrase: the phrase after the author is the glossary\'s title, with no space before it');
+      console.log('PASS: #506 — a title, subtitle, author or <meta> written in a long form is gathered as on main (chapters, an appendix, glossaries, a single-file chapter), on its own line or on one line with the title; the space it stood in goes with it');
     });
 
     // ── Every spelling: the chapter gets one title element, holding its number and the title written ──

@@ -139,16 +139,76 @@ function takeOwnTitle(bookPart) {
   const own = Array.isArray(bookPart.content) ? bookPart.content : [];
   // Metadata written in the tag's own content — a <title>, <subtitle> or <author>, or a whole <meta> —
   // is not title text: it stays, and restructureBookPart gathers it into the part's <meta> (a written
-  // <title> is the part's title), as for a title tag written after the tag. Only the rest is the own
-  // content the title rule reads.
+  // <title> is the part's title), as for a title tag written after the tag, and the space that
+  // separated it from the rest goes with it (ownContentBesides). Only the rest is the own content the
+  // title rule reads — except that whether a glossary's long form is a phrase is the parser's record
+  // of the WHOLE own content (interpreter.md §3.3.5).
   const written = own.filter((child) => isMetaBearing(child) || isEnscribeTag(child, 'meta'));
-  const rest = own.filter((child) => !written.includes(child));
+  const rest = ownContentBesides(own, written);
   const ownPart = { ...bookPart, content: rest };
   if (!ownContentIsTitle(ownPart)) {
     bookPart.content = own;
     return;
   }
   bookPart.content = rest.length > 0 ? [titleFromOwnContent(ownPart), ...written] : written;
+}
+
+// ASCII whitespace only. A no-break or ideographic space is title text the author wrote, and stays
+// (Ariel's ruling D2); ASCII whitespace at a title's ends is not, as markdown already drops it at
+// the ends of a paragraph.
+const ASCII_SPACE_START = /^[ \t\n\r\f]+/;
+const ASCII_SPACE_END = /[ \t\n\r\f]+$/;
+const isText = (node) => node?.type === 'text';
+const isComment = (node) => node?.type === 'html' && /^\s*<!--/.test(node.value ?? '');
+
+/**
+ * What is left of a book part's own content once the metadata written in it is set aside (the
+ * fourth review's findings 1 and 4). The ASCII whitespace that separated a set-aside tag from its
+ * neighbours goes with it: `<title | T> <author | A>` on one line leaves nothing (so the written
+ * title is the title), `Origins <author | A>` leaves "Origins", and two pieces the tag stood between
+ * keep one space. ASCII whitespace at the ends is then trimmed, passing over comments, so
+ * `Origins <!-- note -->` is titled "Origins". Content written with no metadata and no comment at
+ * its ends is returned as it is (the parser has already trimmed its ends).
+ *
+ * @param {Array} own - the tag's own content
+ * @param {Array} written - the metadata tags in it, set aside
+ * @returns {Array} new array; text nodes it trims are copied, never changed in place
+ */
+function ownContentBesides(own, written) {
+  const rest = [];
+  let setAside = false;
+  for (const child of own) {
+    if (written.includes(child)) { setAside = true; continue; }
+    if (setAside && rest.length > 0) {
+      const before = rest[rest.length - 1];
+      const spaced = (isText(before) && ASCII_SPACE_END.test(before.value)) ||
+        (isText(child) && ASCII_SPACE_START.test(child.value));
+      if (isText(before)) rest[rest.length - 1] = { ...before, value: before.value.replace(ASCII_SPACE_END, '') };
+      let next = isText(child) ? { ...child, value: child.value.replace(ASCII_SPACE_START, '') } : child;
+      if (spaced) {
+        const last = rest[rest.length - 1];
+        if (isText(last)) rest[rest.length - 1] = { ...last, value: `${last.value} ` };
+        else if (isText(next)) next = { ...next, value: ` ${next.value}` };
+        else rest.push({ type: 'text', value: ' ' });
+      }
+      rest.push(next);
+    } else {
+      rest.push(child);
+    }
+    setAside = false;
+  }
+  // The ends, passing over comments.
+  const firstIndex = rest.findIndex((n) => !isComment(n));
+  if (firstIndex >= 0 && isText(rest[firstIndex])) {
+    rest[firstIndex] = { ...rest[firstIndex], value: rest[firstIndex].value.replace(ASCII_SPACE_START, '') };
+  }
+  const lastIndex = rest.findLastIndex((n) => !isComment(n));
+  if (lastIndex >= 0 && isText(rest[lastIndex])) {
+    rest[lastIndex] = { ...rest[lastIndex], value: rest[lastIndex].value.replace(ASCII_SPACE_END, '') };
+  }
+  // Nothing but emptied text and comments is no own content.
+  const kept = rest.filter((n) => !(isText(n) && n.value === ''));
+  return kept.some((n) => !isComment(n)) ? kept : [];
 }
 
 function isBackMatter(node) {

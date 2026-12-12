@@ -718,8 +718,14 @@ body text. For a book part, metadata written inside its own content — a
 `<title>`, `<subtitle>` or `<author>`, or a whole `<meta>` — is not
 title text: it is gathered into the part's `<meta>` (a written `<title>`
 is its title, an `<author>` its author), so `<chapter>\n<title | Origins>\n</chapter>`
-is titled "Origins"; only the rest of the own content is read by the
-rule above.
+is titled "Origins", and the ASCII space that separated a metadata tag
+from the rest goes with it (`<title | Origins> <author | Ann>` on one
+line leaves nothing; ASCII space at a title's ends is not title text).
+Only the rest of the own content is read by the rule above — except
+where a glossary's long form asks whether it is a phrase, which the
+parser records for the whole own content: metadata on a line of its own
+beside a phrase makes that content two blocks, so it is the body, as on
+`main`.
 
 **Which tags' own content is a title, and when a glossary's is a body.**
 The own content of the three section depths and of every book part is its
@@ -734,7 +740,12 @@ Until #483 is built, a title that is one formatting construct alone
 (`*Terms*`, `**Terms**`, `` `code` ``) does not survive `lift`: the lifted
 source writes it as a lone tag on a line of its own, which reads back as
 the glossary's body (pinned in `packages/cli/test/untitled-book-part.test.js`;
-this sentence goes when those pins flip).
+this sentence goes when those pins flip). Until #483 is built, too, the
+parser reads a line of tags as running text whatever the tags are, so a
+glossary whose long form holds only tags written several to a line —
+`<dt | A> <dd | Alpha.>`, or two entries on one line — is titled by them
+(`recursive-content-spec.md`, "One paragraph, as the parser reads it");
+entries written one to a line, as usual, are its body.
 A long form that holds a phrase and entries together is a body: the
 phrase is a loose paragraph before the entries and the glossary has no
 title; nothing marks this yet (#571, a tag given something it may not

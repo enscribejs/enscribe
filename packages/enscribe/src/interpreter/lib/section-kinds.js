@@ -110,8 +110,10 @@ for (const type of BODY_ENCLOSING_BOOK_PARTS) {
  * book part, except a book part written in the LONG form of a body-enclosing type (a glossary): there a
  * phrase alone between the tags is its title (`<glossary>Glossary</glossary>`), and anything else —
  * entries, a definition list, paragraphs, a figure — is its body (Ariel's ruling 19-8). "A phrase" is
- * the parser's own record: the content was one paragraph of running text, which recursive content
- * unwrapped (`paragraphUnwrapped`; recursive-content-spec.md), so no element is named here. Reads the
+ * the parser's own record: the content was one paragraph of running text, as the parser reads it,
+ * which recursive content unwrapped (`paragraphUnwrapped`; recursive-content-spec.md, "One paragraph,
+ * as the parser reads it" — tags written several to a line count, until #483), so no element is
+ * named here. Reads the
  * parser's recorded form and that record, so call it before any body is absorbed.
  */
 export function ownContentIsTitle(node) {

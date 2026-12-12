@@ -16,8 +16,8 @@
 // the emission source, per class.
 //
 // The allowlist is the boundary-checker pattern: each entry NAMES the page, the exact message
-// kind and count, and WHY it is a legitimate survivor. Zero entries is the ideal; the one entry
-// today is a deliberate documentation demonstration (a failure the docs SHOW, per
+// kind and count, and WHY it is a legitimate survivor. Zero entries is the ideal; an entry is
+// a deliberate documentation demonstration (a failure the docs SHOW, per
 // documentation.md rule 7). A count that drifts — up OR down — is a failure: an unexplained new
 // warning, or a justified survivor that silently changed, both demand a look.
 //
@@ -61,7 +61,8 @@ const MASTER = join(ROOT, 'docs-source/index.emd');
 export const ANONYMOUS_PAGE = '(input)';
 
 // ── The allowlist — every deliberate survivor, individually justified ────────────────────────
-// Keyed by the page path relative to docs-source/ (the summary reports the master vfile path).
+// A message is keyed by its source page's path relative to docs-source/ (the summary reports the
+// master vfile path); a mark by its built page's path (`….html`).
 // { page → { kind → { count, why } } }. Ideal: empty. Each present entry is a documented choice.
 const ALLOWLIST = {
   'authoring-guide/tags-across-lines.html': {
@@ -84,8 +85,8 @@ const ALLOWLIST = {
         'The #395 "When citation resolution fails" passage (quotation-and-sourcing chapter, ' +
         'documentation.md rule 7) DELIBERATELY cites an unknown key (bateson1904) to demonstrate ' +
         'the visible ??cite:…?? failure marker live on the page. The unresolved-key diagnostic is ' +
-        'intrinsic to that demonstration — the docs teach the failure by showing it. This is the ' +
-        'one class of deliberate survivor; it renders exactly one cite-resolution message.',
+        'intrinsic to that demonstration — the docs teach the failure by showing it. It renders ' +
+        'exactly one cite-resolution message.',
     },
   },
 };

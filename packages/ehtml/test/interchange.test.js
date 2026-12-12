@@ -9,8 +9,7 @@
 //      JATS table with both lists, and the vocabulary's `jats_counterpart` field agrees with the
 //      main export rows, or the element is on the list of known differences.
 //
-// This file is run from the end of data.test.js: the package's test script runs that file, and
-// this slice may change the package manifest only for its export line.
+// The package's test script runs this file, after data.test.js.
 
 import { VOCABULARY } from '../src/index.js';
 import { INTERCHANGE } from '../src/interchange.js';

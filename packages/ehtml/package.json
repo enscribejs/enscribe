@@ -40,7 +40,7 @@
   "scripts": {
     "build": "node build/generate-data-module.js",
     "pretest": "node build/check-data-fresh.js",
-    "test": "node test/data.test.js && node test/cross-refs.test.js",
+    "test": "node test/data.test.js && node test/interchange.test.js && node test/cross-refs.test.js",
     "verify": "npm test"
   },
   "devDependencies": {

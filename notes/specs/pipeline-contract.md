@@ -126,7 +126,7 @@ noted. "Set by" / "Read by" name the plugins (see the roster for their sources).
 | `enscribeDocType` | `'article' \| 'book' \| 'book-part' \| 'website'` | `enscribeDocTypeResolve` (#200) | `enscribeArticleStructuring`, `enscribeBookStructuring`, `enscribeWebsiteStructuring`, `enscribeNormalizeToCanonical` |
 | `enscribeConfig` | `Map<string, string>` | `enscribeConfigDiscovery` | `enscribeCitationIndex`, `enscribeNumbering`, `enscribeApplyNumbers`, `enscribeRefResolution`, `enscribeNotePlacement`, `enscribeBibliography`, `enscribeHtmlTableCells`, the book/ToC scaffold, the compiler, the website builder |
 | `enscribeNavModel` | `{ entries: [...] }` (page/group tree) | `enscribeWebsiteStructuring` (#246) | the live-website render |
-| `enscribeCitations` | `{ cite, order, style }` | `enscribeCitationIndex` | `enscribeCiteResolution`, `enscribeBibliography` |
+| `enscribeCitations` | `{ cite, order, style, incomplete }` | `enscribeCitationIndex` | `enscribeCiteResolution`, `enscribeBibliography` |
 | `enscribeAssets` | `Map<id, { format, base64 }>` | `enscribeAssetIndex` (#190) | `enscribeAssetResolution` |
 | `enscribeLoadedSources` | `{ [src]: { content } \| { error } }` | the caller (browser / CLI) via `processSync` data (#133 — pre-loaded `<library src>` / `<table src>`) | `enscribeCitationIndex`, `enscribeHtmlTableCells`, the compiler |
 | `enscribeRegistry` | registry object | first `ensureRegistry(file)` call (read-through variants seeded for minipage / site runs) | `enscribeNotes`, `enscribeNumbering`, `enscribeApplyNumbers`, `enscribeRefResolution`, `harvestCrossRefRegistry` |
@@ -144,8 +144,10 @@ Initialization semantics (per-key, not part of the set/read contract above):
   has no `<config>` blocks.
 - `enscribeRegistry` is created lazily on the first `ensureRegistry(file)` call —
   `enscribeNotes` is typically first.
-- `enscribeCitations` is set only when at least one `<data>` / `<library>` block
-  is found and successfully parsed.
+- `enscribeCitations` is set whenever at least one `<library>` is declared inside a
+  `<data>` block, whether or not it loaded (#539): unset means none is declared, so
+  `cite-resolution`'s "no `<library>` in scope" is true whenever it prints. `incomplete`
+  is true when a declared source, or an entry of one, was not read.
 
 ---
 

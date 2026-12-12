@@ -228,8 +228,11 @@ end-of-run summary. Nothing Pandoc says goes straight to the terminal. The same 
 said again is one message with a count (`… (N times)`), and the summary counts it once:
 a looping input can repeat one warning without end. The run's file keeps the messages in
 the order of their first appearance; the terminal's reporter sorts messages that have no
-position by their text. When a limit stopped Pandoc mid-write, a last line with no line
-ending is cut, and is dropped. A run that finished imported a document, and its warnings
+position by their text. Pandoc ends every line it writes, so a last line with no line
+ending was cut by a kill, and is dropped, whatever the ending. On a memory ending,
+Pandoc's runtime writes its own lines (`pandoc: Heap exhausted; …`), which can land on
+the line Pandoc was cut in the middle of: what stands before them on that line is the
+cut line, and is dropped. A run that finished imported a document, and its warnings
 are the account of what did not translate: every different message is listed, each with
 its count. A run that did not finish imported nothing: the author needs the one line that
 says why, and enough of what Pandoc said before it to find the cause, so the first 20

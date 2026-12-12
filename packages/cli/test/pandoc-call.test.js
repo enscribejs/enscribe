@@ -19,7 +19,8 @@
 //   repeated      a warning Pandoc repeats without end is one message with a count, and the run ends
 //                 at its limit (or Pandoc's own report of the loop) with the one line;
 //   bounded       a run that did not finish lists the first 20 different warnings, then how many
-//                 more; a run that finished lists every different warning.
+//                 more; a run that finished lists every different warning;
+//   cut line      a line the memory limit cut in the middle is not reported as a warning.
 //
 // Each case drives `enscribe import` in process (run(), as cli.test.js does). The inputs are under
 // test/pandoc-call/, not test/fixtures/: the import guard asks every importable file under
@@ -259,6 +260,22 @@ export function run_tests() {
     assert.equal(r.lines.filter((l) => /Could not load include file missing-part-\d\d\.tex/.test(l)).length, 25, `all 25 listed:\n${r.err}`);
     assert.ok(!/more different warning/.test(r.err), `none left out:\n${r.err}`);
     assert.match(r.err, /25 × pandoc-import:pandoc-warning/, `and counted in the summary:\n${r.err}`);
+  });
+
+  check('a line the memory limit cut in the middle is not reported', true, () => {
+    // At a small heap, the runtime's own "pandoc: Heap exhausted;" often lands on the line Pandoc was
+    // writing: before the fix, 4 runs of 12 reported that cut line as a second warning, so ten runs
+    // all clean by chance is about a 2% event.
+    const input = join(INPUTS, 'endless-include.tex');
+    let atMemory = 0;
+    for (let run = 1; run <= 10; run++) {
+      const r = invoke(['import', input, '--emd', '--pandoc-memory', '16m', '--pandoc-time', '15']);
+      const warnings = r.lines.filter((l) => /^\s*warning\s/.test(l));
+      assert.ok(warnings.length === 1 && /nowhere-to-be-found\.tex at endless-include\.tex line 4 column 1/.test(warnings[0]),
+        `run ${run}: only the counted warning:\n${warnings.join('\n')}`);
+      if (r.lines[r.lines.length - 1] === memoryLine(input, '16m')) atMemory++;
+    }
+    return `Pandoc ${version}: ${atMemory} of 10 runs ended at the memory limit`;
   });
 
   for (const name of passed) console.log(`PASS: pandoc-call — ${name}`);

@@ -99,6 +99,10 @@ function endingOf(run) {
 // Pandoc prints each of its messages as one stderr line, `[WARNING] <text>` (the level in brackets).
 const MESSAGE_LINE = /^\[([A-Z]+)\] (.*)$/;
 
+// When Pandoc's heap reaches its limit, GHC's runtime writes its own lines, which begin with the
+// program's name: `pandoc`, as the one place starts it.
+const HEAP_EXHAUSTED = 'pandoc: Heap exhausted;';
+
 /**
  * Pandoc's stderr, read: its messages, and (when the run failed) its error on one line. Pandoc prints
  * its error last, with no level in brackets, so on a failed run every other line is the error. Under a
@@ -107,16 +111,22 @@ const MESSAGE_LINE = /^\[([A-Z]+)\] (.*)$/;
  * succeeded, a line with no level continues the message above it.
  *
  * A message is `{ level, text, count }`: the same message said again is one message with a count, in
- * the order of its first appearance, because a looping input can repeat one warning without end. A run
- * that ended at a limit was killed mid-write, so a last line with no line ending is cut; it is dropped.
+ * the order of its first appearance, because a looping input can repeat one warning without end.
+ * Pandoc ends every line it writes, so a last line with no line ending was cut by a kill, and is dropped,
+ * whatever the ending. On a memory ending the runtime's own text can land on the line Pandoc was cut in
+ * the middle of: what stands before it on that line is the cut line, and is dropped.
  * On a run that finished, every different message is listed; on one that did not, the first
  * UNFINISHED_MESSAGES_LISTED, then one message saying how many more (an include whose file name grows
  * each turn makes Pandoc warn with a new text every time).
  */
 function readStderr(stderr, end) {
-  const text = String(stderr ?? '');
+  let text = String(stderr ?? '');
+  if (end?.limit === 'memory') {
+    const at = text.lastIndexOf(HEAP_EXHAUSTED);
+    if (at > 0) text = text.slice(0, text.lastIndexOf('\n', at - 1) + 1) + text.slice(at);
+  }
   const lines = text.split(/\r?\n/);
-  if (end?.ending === 'limit' && !text.endsWith('\n')) lines.pop();
+  if (!text.endsWith('\n')) lines.pop();
   const messages = [];
   const seen = new Map();
   let said = null; // the message being read: its continuation lines may follow

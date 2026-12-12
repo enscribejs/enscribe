@@ -171,6 +171,7 @@ A construct is named the way the tables name it: an element, then a test of its 
 | `example` |  | `statement[content-type=example]` | maps |  | `example` (maps) |
 | `remark` |  | `statement[content-type=remark]` | maps |  | `remark` (maps) |
 | `proof` |  | `statement[content-type=proof]` | maps |  | `proof` (maps) |
+| `theorem` | holding display math | `statement[content-type=theorem]` | maps |  | `theorem` (maps) |
 | `theorem[name]` |  | `statement` | maps |  | `theorem[name]` (maps) |
 | `proof[name]` |  | `statement` | maps |  | `proof[name]` (maps) |
 | `theorem[id]` |  | `statement[id]` | maps |  | `theorem[id]` (maps) |

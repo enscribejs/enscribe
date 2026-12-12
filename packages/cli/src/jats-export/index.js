@@ -823,13 +823,16 @@ function emitBodyChildren(children, indent) {
 
 // ─── Blocks inside an element that admits only some (#591) ───────────────
 //
-// Three JATS elements hold a narrow set of blocks directly. Every other block they hold is written
+// Four JATS elements hold a narrow set of blocks directly. Every other block they hold is written
 // inside a <p> of its own: in both DTDs a <p> holds the lists, formulas, figures, tables, quotations,
 // boxes, statements and code this exporter writes (p-elements: JATS-archivecustom-models1-3.ent:962,
-// BITS-bookcustom-models2.ent:601). The one statement of the three, each entry from its line of the
-// bundled DTDs (packages/cli/dtd; `%just-para.class;` is "p": JATS-default-classes1-3.ent:1394 and
-// JATS-default-classes1.ent:1085; `%list.class;` is "def-list | list": JATS-default-classes1-3.ent:1348
-// and JATS-default-classes1.ent:1041). notes/specs/pipeline.md, Stage 4′.
+// BITS-bookcustom-models2.ent:601). Each model also requires at least one block (`(…)+`), so an
+// element that would hold none is written with one empty <p/>. The one statement of the four, each
+// entry from its line of the bundled DTDs (packages/cli/dtd; `%just-para.class;` is "p":
+// JATS-default-classes1-3.ent:1394 and JATS-default-classes1.ent:1085; `%list.class;` is
+// "def-list | list": JATS-default-classes1-3.ent:1348 and JATS-default-classes1.ent:1041;
+// `%statement.class;` is "statement": JATS-default-classes1-3.ent:1409 and JATS-default-classes1.ent:1100).
+// notes/specs/pipeline.md, Stage 4′.
 //
 // LIFESPAN: #496 — the slice that makes the exporter read its targets from the disposition table
 // (packages/ehtml/interchange/jats.yaml) decides whether this table moves there.
@@ -841,11 +844,15 @@ const BLOCKS_ADMITTED = {
   // list-item-model "(label?, title?, (%just-para.class; | %list.class;)+ )": JATS-list1-3.ent:646;
   // BITS, JATS-list1.ent:477.
   'list-item': new Set(['p', 'list', 'def-list']),
+  // statement-model "(label?, title?, …, (%just-para.class; | %statement.class;)+, …)":
+  // JATS-para1-3.ent:578; BITS, BITS-bookcustom-models2.ent:1134 (which replaces JATS-para1.ent:412).
+  statement: new Set(['p', 'statement']),
 };
 
 /**
  * Emit `children` as the content of the JATS element `parent` (a key of BLOCKS_ADMITTED): each block
- * `parent` does not admit directly is written inside a `<p>` of its own (#591). The block is emitted
+ * `parent` does not admit directly is written inside a `<p>` of its own (#591), and an element that
+ * would hold no block gets one empty `<p/>` (every model in the table is `(…)+`). The block is emitted
  * once, and its own bytes are kept: the `<p>` opens on its first line and closes on its last, so no
  * whitespace is added inside the paragraph and none inside a `<preformat>`.
  */
@@ -860,7 +867,7 @@ function emitBodyChildrenInto(parent, children, indent) {
       ? block
       : `${pad}<p>${block.slice(pad.length).replace(/\n$/, '')}</p>\n`;
   }
-  return out;
+  return out === '' ? `${pad}<p/>\n` : out;
 }
 
 /**
@@ -1670,9 +1677,9 @@ function emitStatementJats(node, indent) {
   if (name) {
     out += `${pad}  <title>${escapeXmlText(String(name))}</title>\n`;
   }
-  // Body — uses emitBodyChildren for paragraph-aware emission.
+  // Body: a statement holds only paragraphs and statements directly (#591, BLOCKS_ADMITTED).
   const body = Array.isArray(node.content) ? node.content : [];
-  out += emitBodyChildren(body, indent + 2);
+  out += emitBodyChildrenInto('statement', body, indent + 2);
   out += `${pad}</statement>\n`;
   return out;
 }

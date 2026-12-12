@@ -5568,6 +5568,41 @@ export const INTERCHANGE = deepFreeze({
           },
         },
         {
+          "id": "theorem-holding-display-math",
+          "from": "theorem",
+          "variant": "holding display math",
+          "example": "<theorem>\nStated words.\n\n<$$ x^2 + y^2 $$>\n</theorem>",
+          "disposition": "maps",
+          "to": "statement[content-type=theorem]",
+          "back": "theorem",
+          "round-trip": "maps",
+          "note": "JATS holds a block in a statement, other than a paragraph or a statement, inside a `<p>` (#591).",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "theorem",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "statement",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "content-type",
+                  "op": "=",
+                  "value": "theorem",
+                },
+              ],
+            },
+            "back": {
+              "name": "theorem",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
           "id": "theorem-name",
           "from": "theorem[name]",
           "example": "<theorem name=\"Pythagoras\" | In a right triangle the squares add.>",

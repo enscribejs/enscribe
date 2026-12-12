@@ -126,16 +126,18 @@ projection, `master-document.md` §Outputs) and a tree whose root is none of the
 three. The command prints the refusal in one line, exits 1, writes nothing and
 reports nothing of the run; the library throws it.
 
-**Stage 4′ (JATS): a block inside an element that admits only some (#591).** Three
+**Stage 4′ (JATS): a block inside an element that admits only some (#591).** Four
 JATS elements hold a narrow set of blocks directly: `<fn>` and `<def>` hold only
-`<p>`, and `<list-item>` holds `<p>`, `<list>` and `<def-list>` (the same in the
-JATS 1.3 and the BITS 2.0 DTDs). A `<p>` holds the lists, formulas, figures,
-tables, quotations, boxes, statements and code the exporter writes. So a
-footnote, a definition or a list item that holds any other block writes that
+`<p>`, `<list-item>` holds `<p>`, `<list>` and `<def-list>`, and `<statement>` (a
+theorem, a lemma, a proof, …) holds `<p>` and `<statement>` (the same in the JATS
+1.3 and the BITS 2.0 DTDs). A `<p>` holds the lists, formulas, figures, tables,
+quotations, boxes, statements and code the exporter writes. So a footnote, a
+definition, a list item or a statement that holds any other block writes that
 block inside a `<p>` of its own, the form JATS gives it:
-`<fn><label>1</label><p>First words.</p><p><list>…</list></p></fn>`. The
-exporter states the three in one table, each entry beside the line of the
-bundled DTD it comes from. A footnote and a definition can hold no heading: the
+`<fn><label>1</label><p>First words.</p><p><list>…</list></p></fn>`. Each of the
+four requires at least one block, so one that holds nothing (an empty note, an
+empty list item) is written with an empty `<p/>`. The exporter states the four in
+one table, each entry beside the line of the bundled DTD it comes from. A footnote and a definition can hold no heading: the
 content-model check makes one an ordinary line before the exporter sees it
 (#590).
 

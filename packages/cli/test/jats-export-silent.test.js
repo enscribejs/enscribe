@@ -10,8 +10,9 @@
 // nothing, so a book or an article whose only back matter it was has no back region, on the page or in
 // the export, and in a book it does not end the chapter it is written in.
 //
-// #591: a footnote, a definition and a list item hold only some blocks directly in JATS; every other
-// block they hold is written inside a <p> of its own (pipeline.md, Stage 4′).
+// #591: a footnote, a definition, a list item and a statement hold only some blocks directly in JATS;
+// every other block they hold is written inside a <p> of its own, and one that holds none gets an empty
+// <p/> (pipeline.md, Stage 4′).
 //
 // #496 (`untitled-book-part`'s item): a chapter kept as its own file exports as BITS's
 // <book-part-wrapper>; what the exporter cannot export it refuses in one line (pipeline.md, Stage 4′,
@@ -205,7 +206,7 @@ export function run_tests() {
 
     // ── #591: a block inside a footnote, a definition or a list item ──
 
-    block('#591: every block a footnote, a definition or a list item holds exports valid JATS, inside a <p> of its own', () => {
+    block('#591: every block a footnote, a definition, a list item or a statement holds exports valid JATS, inside a <p> of its own', () => {
       const note = (block) => `Alpha.\n\n<note>\nFirst words.\n\n${block}\n</note>\n\nOmega.\n`;
       const CASES = [
         // [name, source, the narrow element, the element of the block it holds]
@@ -223,6 +224,8 @@ export function run_tests() {
         ['li-display-math', '<list>\n<li> Item words.\n\n<$$ x^2 $$>\n<li> Second item.\n</list>\n', 'list-item', 'disp-formula'],
         ['li-figure', '<list>\n<-> Item words.\n\n<fig src=a.png | Cap.>\n<-> Second item.\n</list>\n', 'list-item', 'fig'],
         ['md-li-display-math', '- one\n\n  <$$ x^2 $$>\n- two\n', 'list-item', 'disp-formula'],
+        ['theorem-list', '<theorem>\nStated words.\n\n- one\n- two\n</theorem>\n', 'statement', 'list'],
+        ['proof-display-math', '<proof>\nProof words.\n\n<$$ x^2 $$>\n</proof>\n', 'statement', 'disp-formula'],
       ];
       for (const [name, src, parent, element] of CASES) {
         const j = invoke(['export-jats', write(`${name}.emd`, src), '--quiet']);
@@ -232,12 +235,22 @@ export function run_tests() {
         const inParent = (x.match(new RegExp(`<${parent}\\b[^>]*>.*?</${parent}>`)) ?? [''])[0];
         assert.ok(new RegExp(`<p><${element}\\b`).test(inParent), `${name}: the <${element}> is inside a <p> of the <${parent}>:\n${inParent}`);
       }
+      // Each of the four needs at least one block: one that holds none gets an empty <p/>.
+      for (const [name, src, parent] of [
+        ['empty-note', 'Kestrels<note | >.\n', 'fn'],
+        ['empty-dd', '<dl>\n<dt | Term>\n<dd | >\n</dl>\n', 'def'],
+        ['empty-li', '- \n- filled\n', 'list-item'],
+      ]) {
+        const j = invoke(['export-jats', write(`${name}.emd`, src), '--quiet']);
+        validXml(name, j.out);
+        assert.ok(new RegExp(`<${parent}\\b[^>]*>(<label>[^<]*</label>)?<p/></${parent}>`).test(squash(j.out)), `${name}: the empty <${parent}> holds one empty <p/>:\n${squash(j.out)}`);
+      }
       // What each already admits is written as before: a footnote of paragraphs, a list item holding a list.
       const plain = squash(invoke(['export-jats', write('note-plain.emd', note('Second words.')), '--quiet']).out);
       assert.ok(plain.includes('<fn id="note-1"><label>1</label><p>First words.</p><p>Second words.</p></fn>'), `a footnote of paragraphs is unchanged:\n${plain}`);
       const nested = squash(invoke(['export-jats', write('li-list.emd', '- one\n  - inner\n- two\n'), '--quiet']).out);
       assert.ok(/<list-item><p>one<\/p><list list-type="bullet">/.test(nested), `a list item holding a list is unchanged:\n${nested}`);
-      console.log(`PASS: #591 — ${CASES.length} blocks in a footnote, a definition or a list item export valid JATS, each inside a <p> of its own; what the element admits is unchanged`);
+      console.log(`PASS: #591 — ${CASES.length} blocks in a footnote, a definition, a list item or a statement export valid JATS, each inside a <p> of its own; an empty one holds an empty <p/>; what the element admits is unchanged`);
     });
 
     // ── #496: a chapter kept as its own file ──

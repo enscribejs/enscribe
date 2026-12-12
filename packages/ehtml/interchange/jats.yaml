@@ -2233,6 +2233,20 @@ export:
     to: statement[content-type=proof]
     back: proof
     round-trip: maps
+  - id: theorem-holding-display-math
+    from: theorem
+    variant: holding display math
+    example: |-
+      <theorem>
+      Stated words.
+
+      <$$ x^2 + y^2 $$>
+      </theorem>
+    disposition: maps
+    to: statement[content-type=theorem]
+    back: theorem
+    round-trip: maps
+    note: "JATS holds a block in a statement, other than a paragraph or a statement, inside a `<p>` (#591)."
   - id: theorem-name
     from: theorem[name]
     example: <theorem name="Pythagoras" | In a right triangle the squares add.>

@@ -386,6 +386,15 @@ function pipeContentInsideAParagraphHoldsBlocks() {
     const back = findTag(liftToCanonicalMdast(written), 'note');
     assert.deepEqual(back?.content?.map((n) => n.type), ['paragraph', 'paragraph'], `…and it reads back as the note's two paragraphs (target ${target}): ${JSON.stringify(written)}`);
   }
+  // A single block that is not a paragraph is written as that block, not as phrasing.
+  const code = makeTag('note', [{ type: 'code', lang: null, value: 'x = 1' }]);
+  const one = { type: 'root', children: [{ type: 'paragraph', children: [{ type: 'text', value: 'A claim.' }, code, { type: 'text', value: ' More text.' }] }] };
+  for (const target of TARGETS) {
+    const written = serializeCanonical(one, { target });
+    assert.ok(!written.includes('??serializer'), `one code block in pipe content has a source form (target ${target}): ${JSON.stringify(written)}`);
+    const back = findTag(liftToCanonicalMdast(written), 'note');
+    assert.deepEqual(back?.content?.map((n) => n.type), ['code'], `…and it reads back as the note's code block (target ${target}): ${JSON.stringify(written)}`);
+  }
 }
 
 // An error node is written as the source it was read from: both shapes (core/error-nodes.js),

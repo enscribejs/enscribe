@@ -42,7 +42,8 @@ The second paragraph of the note.> The sentence goes on.
 </minipage>
 
 A tag inside a block quote or a list item ends with it at the latest: a new list
-item, or a blank line without the quote's `>`, closes the container first.
+item, or a blank line without the quote's `>`, closes the container first. After a
+blank line, so does a line without the quote's `>` or the item's indentation.
 
 # When a `>` is left out
 
@@ -53,7 +54,8 @@ out in bold or italic, or ends up inside a note, look for a missing `>` where th
 stretch begins.
 
 A tag that is never closed is flagged where it opens, and the rest of the document
-renders after the flag:
+renders after the flag. Inside another tag's content, such as an `<aside>`, the rest
+of that content renders after the flag:
 
 <code-block #code:tal-unclosed>
 Some text <b | that is never closed

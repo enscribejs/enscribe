@@ -11,15 +11,22 @@
 //
 // THE RECOVERY: each unclosed error is split into
 //     [ the flagged opener , ...reparse(swallowed content) ]
-// The marker keeps the inline `<tag-error>` flag and shows the opener alone. The swallowed content is
-// read again as ordinary document flow and spliced in after it, carrying its places in the document
-// (the error records where its content began: `contentStart`). For an error inside a paragraph (a
-// short-form tag opened in running text), the paragraph keeps what stood before the tag and the
-// marker; the first recovered paragraph is the rest of the opener's own line, so it joins them.
-// Recurses, so an unclosed tag inside the recovered content is recovered too. Runs after strict-mode
-// resolution and before recursive-content, so the recovered flow is processed by the rest of the
-// pipeline exactly as top-level flow is. (An unclosed tag inside another tag's content is found only
-// by recursive content, after this pass; its marker keeps its whole source.)
+// The marker keeps the inline `<tag-error>` flag and shows the opener alone; its position ends where
+// the opener ends. The swallowed content is read again as ordinary document flow and spliced in after
+// it, carrying its places in the document (the error records where its content began: `contentStart`).
+// For an error inside a paragraph (a short-form tag opened in running text), the paragraph keeps what
+// stood before the tag and the marker; the first recovered paragraph joins them when it continues the
+// opener's paragraph, that is when no blank line stands between them. Recurses, so an unclosed tag
+// inside the recovered content is recovered too.
+//
+// The split is made only where blocks may stand: in the document, a block quote, a list item or a
+// footnote definition. Elsewhere (a heading, a table cell) the tag could only run to the end of its
+// line, and the flag stands alone with its whole source, as for any other parse error.
+//
+// Runs after strict-mode resolution and before recursive-content, so the recovered flow is processed
+// by the rest of the pipeline exactly as top-level flow is. An unclosed tag inside another tag's
+// content is found only when recursive content reads that content; it calls `recoverUnclosed` on
+// each tree it parses (plugins/recursive-content.js, option `recover`).
 
 import { visit } from 'unist-util-visit';
 import { ENSCRIBE_STRICT_MODE } from '../../core/file-data-keys.js';
@@ -44,7 +51,7 @@ export default function remarkRecoverUnclosedTags({ processor, processorSigil, p
       mode === 'canonical' && processorCanonical ? processorCanonical :
       mode === 'sigil' && processorSigil ? processorSigil :
       processor;
-    recover(tree, active);
+    recoverUnclosed(tree, active);
   };
 }
 
@@ -57,41 +64,65 @@ function isUnclosed(node) {
     && node.content.length > 0;
 }
 
-/** Walk `tree.children` in place, splitting each unclosed error into marker + recovered flow. */
-function recover(tree, processor) {
+/** The nodes whose children are blocks: only there can recovered flow be spliced in. */
+const FLOW_PARENTS = new Set(['root', 'blockquote', 'listItem', 'footnoteDefinition']);
+
+/** A blank line: what separates two paragraphs. */
+const BLANK_LINE = /\r?\n[ \t]*\r?\n/;
+
+/**
+ * Split each unclosed error in `tree` into marker + recovered flow, in place, at every depth.
+ * @param {object} tree - an mdast tree, or a node of one
+ * @param {import('unified').Processor} processor - parses the swallowed content as document flow
+ */
+export function recoverUnclosed(tree, processor) {
   if (!tree || !Array.isArray(tree.children)) return;
+  const flow = FLOW_PARENTS.has(tree.type);
   for (let i = 0; i < tree.children.length; i++) {
     const child = tree.children[i];
-    if (isUnclosed(child)) {
+    if (flow && isUnclosed(child)) {
       // At block position: the flagged opener, then the recovered blocks.
-      const flow = reparse(child, processor);
-      tree.children.splice(i, 1, marker(child), ...flow);
-      i += flow.length; // skip the just-spliced (already-recovered) flow
-    } else if (child?.type === 'paragraph' && isUnclosed(child.children?.[child.children.length - 1])) {
+      const { blocks } = reparse(child, processor);
+      tree.children.splice(i, 1, marker(child), ...blocks);
+      i += blocks.length; // skip the just-spliced (already-recovered) flow
+    } else if (flow && child?.type === 'paragraph' && isUnclosed(child.children?.[child.children.length - 1])) {
       // Inside a paragraph: the tag ran to the end of the paragraph, so it is its last child.
       const error = child.children[child.children.length - 1];
-      const flow = reparse(error, processor);
-      const head = { ...child, children: [...child.children.slice(0, -1), marker(error)] };
-      if (flow[0]?.type === 'paragraph') {
-        const rest = flow.shift();
-        if (/^\s/.test(error.content)) head.children.push({ type: 'text', value: ' ' });
+      const { blocks, gap } = reparse(error, processor);
+      const flag = marker(error);
+      const head = { ...child, children: [...child.children.slice(0, -1), flag] };
+      if (head.position && flag.position) head.position = { ...head.position, end: flag.position.end };
+      if (gap !== undefined) {
+        const rest = blocks.shift();
+        if (gap) head.children.push({ type: 'text', value: /\n/.test(gap) ? '\n' : ' ' });
         head.children.push(...rest.children);
         if (head.position && rest.position) head.position = { ...head.position, end: rest.position.end };
       }
-      tree.children.splice(i, 1, head, ...flow);
-      i += flow.length;
+      tree.children.splice(i, 1, head, ...blocks);
+      i += blocks.length;
     } else {
-      recover(child, processor); // descend into normal containers
+      recoverUnclosed(child, processor); // descend: a list holds list items, a list item blocks
     }
   }
 }
 
-/** The swallowed content, read again as document flow, recovered in turn, placed in the document. */
+/**
+ * The swallowed content, read again as document flow, recovered in turn, placed in the document.
+ * `gap` is set when the first block is a paragraph that continues the opener's own: what stands
+ * between the opener and it (spaces, or one line ending), with no blank line.
+ */
 function reparse(error, processor) {
   const reparsed = processor.parse(error.content);
-  recover(reparsed, processor);
+  recoverUnclosed(reparsed, processor);
+  const blocks = Array.isArray(reparsed.children) ? reparsed.children : [];
+  const first = blocks[0];
+  let gap;
+  if (first?.type === 'paragraph' && typeof first.position?.start?.offset === 'number') {
+    const before = error.content.slice(0, first.position.start.offset);
+    if (!BLANK_LINE.test(before)) gap = before;
+  }
   if (error.contentStart) place(reparsed, error.contentStart);
-  return Array.isArray(reparsed.children) ? reparsed.children : [];
+  return { blocks, gap };
 }
 
 /**
@@ -119,14 +150,18 @@ function place(tree, start) {
 
 /**
  * The flagged opener left where the unclosed tag stood. A short-form error's `source` is its whole
- * span, opener and swallowed content; the marker shows the opener alone. The content is dropped from
- * the marker: it no longer holds the rest of the document.
+ * span, opener and swallowed content; the marker shows the opener alone, and its position ends where
+ * the opener ends. The content is dropped from the marker: it no longer holds the rest of the
+ * document.
  */
 function marker(error) {
   const flagged = { ...error, content: '' };
   delete flagged.contentStart;
   if (error.form === 'short' && typeof error.source === 'string') {
     flagged.source = error.source.slice(0, error.source.length - error.content.length);
+  }
+  if (error.position && error.contentStart) {
+    flagged.position = { start: error.position.start, end: { ...error.contentStart } };
   }
   return flagged;
 }

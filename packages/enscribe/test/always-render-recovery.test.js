@@ -89,6 +89,24 @@ export function run() {
     const sigil = render('Before <$$ x = 1\n\nAfter.\n');
     assert.match(markers(sigil)[0] ?? '', /&#x3C;\$\$ — sigil has no closing `\$\$>`/, `a sigil names its own closer — ${markers(sigil)[0]}`);
     assert.ok(outside(sigil).includes('After.'), 'the rest renders');
+    // Only the rest of the opener's own line joins the flag's paragraph; a paragraph after a blank
+    // line stays a paragraph of its own.
+    const parted = render('Text <b |\n\nPara two.\n\nPara three.\n');
+    assert.match(parted, /<p>Text <tag-error>[\s\S]*?<\/tag-error><\/p>\s*<p>Para two\.<\/p>\s*<p>Para three\.<\/p>/, `three paragraphs — ${parted}`);
+
+    // Inside a long-form container's content (read by recursive content), the same recovery runs.
+    const inAside = render('<aside>\nText <b | x\n\nSecond para.\n\n## Heading\n\nThird para.\n</aside>\n\nAfter.\n');
+    assert.equal(markers(inAside).length, 1, 'one flag in the aside');
+    assert.ok(markers(inAside)[0].includes('&#x3C;b | —'), `the flag shows the opener alone — ${markers(inAside)[0]}`);
+    for (const words of ['Second para.', 'Heading', 'Third para.', 'After.']) {
+      assert.ok(outside(inAside).includes(words), `"${words}" renders outside the flag, in or after the aside`);
+    }
+
+    // Where the parent holds no blocks (a heading, a table cell), the flag stands alone, as before.
+    const heading = render('# Title <b | x\n\nPara.\n');
+    assert.ok(!/<h2>[\s\S]*<p>[\s\S]*<\/h2>/.test(heading), `no paragraph inside the heading — ${heading}`);
+    const cell = render('| A | B |\n|---|---|\n| 1 | <$ x |\n');
+    assert.ok(!/<td>[^]*?<p>[^]*?<\/td>/.test(cell), `no paragraph inside the table cell — ${cell}`);
     console.log('PASS: #562 — an unclosed short-form tag flags at its opener, and what it swallowed renders after the flag');
   }
 
@@ -127,9 +145,12 @@ export function run() {
     const find = (tree, type) => { let hit; visit(tree, type, (n) => { hit ??= n; }); return hit; };
 
     const shortSrc = 'Line one.\n\nStart <b | one\nLine four.\n\n# Heading six\n';
-    const h1 = find(recovered(shortSrc), 'heading');
+    const shortTree = recovered(shortSrc);
+    const h1 = find(shortTree, 'heading');
     assert.deepEqual([h1.position.start.line, h1.position.start.column, h1.position.start.offset],
       [6, 1, shortSrc.indexOf('# Heading six')], 'short form: the recovered heading is on line 6');
+    const flag = find(shortTree, 'enscribeTagError');
+    assert.deepEqual([flag.position.end.line, flag.position.end.offset], [3, shortSrc.indexOf('<b |') + 4], 'the flag ends where its opener ends');
 
     const longSrc = 'Para.\n\n<aside>\nx\n\n# Heading six\n';
     const h2 = find(recovered(longSrc), 'heading');

@@ -290,9 +290,10 @@ function serializeTag(node, block) {
   const content = node.content;
   if (content === '') return `${opener(node)} |>`; // raw-text content that is empty
   if (isPipeContent(content, block)) {
-    // Pipe content that holds blocks (inside a paragraph: a note of two paragraphs, #562) is
-    // written as its blocks, a blank line between them; any other is one run of phrasing.
-    const blocks = content.length > 1 && content.some((n) => BLOCK_TYPES.has(n?.type));
+    // Pipe content that holds blocks (inside a paragraph: a note of two paragraphs, or of one code
+    // block, #562) is written as its blocks, a blank line between them; one paragraph, or phrasing,
+    // is one run of phrasing.
+    const blocks = content.some((n) => BLOCK_TYPES.has(n?.type)) && !(content.length === 1 && content[0].type === 'paragraph');
     return `${opener(node)} | ${blocks ? serializeBlocks(content) : serializeInline(unwrapParagraph(content))}>`;
   }
   return `${opener(node)}>\n${serializeBlocks(content)}\n</${tag}>`;

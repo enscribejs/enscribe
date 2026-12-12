@@ -1,5 +1,5 @@
 /**
- * @import {Code, Construct, Effects, Point, State, TokenizeContext, Tokenizer} from 'micromark-util-types'
+ * @import {Code, Construct, Point, State, TokenizeContext, Tokenizer} from 'micromark-util-types'
  */
 
 // The held paragraph (#562, root A of #482): Markdown's paragraph, holding its lines while a tag
@@ -21,24 +21,26 @@
 //     one at the next line start, and no code here writes it:
 //       `held` (concrete) while a tag is open: no question is asked, no container starts;
 //       `free` otherwise: it asks the library's own question (`tokenizeContinuation`).
-//   - Whether a tag is open is answered by the inline step itself: a child text tokenizer of the
-//     parser, written one line at a time, as micromark's document tokenizer writes its child flow
-//     tokenizer. A tag is open when the last Enscribe tag token the child entered has not been
-//     exited and its content has begun (`_enscribeContent`, set by the finder in syntax.js). Each
-//     line is written once. Each paragraph that holds a `<` is so read twice in all; reading it
-//     once is #582.
+//   - Whether a tag is open is answered by the library's own steps: a child content tokenizer of
+//     the parser (which takes link definitions off the paragraph's start) and a child text
+//     tokenizer written the paragraph text it leaves, each one line at a time, as micromark's
+//     document tokenizer writes its child flow tokenizer and as `subtokenize` would write them. A
+//     tag is open when the last Enscribe tag token the text tokenizer entered has not been exited
+//     and its content has begun (`_enscribeContent`, set by the finder in syntax.js). Each line is
+//     read once; each paragraph that holds a `<` is so read twice in all (reading once: #582).
 //
-// GFM's table is the one flow construct that reads a second line before it answers: it takes a
-// line as a possible table head and waits for the next one, the delimiter row. While it waits it is
-// the current construct, not concrete, and the document decides the containers of that next line.
-// So the held paragraph comes before it in two places:
-//   - At the start of a paragraph: it is registered under `null` ahead of the table, and claims the
-//     paragraph if a tag is open at the end of its first line (else it declines, the table and the
-//     other constructs are tried, and it is tried again last).
-//   - In the question asked about the next line: when that line ends inside a tag (a table row
-//     cannot hold one: #562, as for a head row), only the constructs keyed on its first character
-//     are asked, which answer from that line alone; the `null` constructs, the table among them,
-//     are not.
+// GFM's table reads a line as a possible table head and waits for the next one, its delimiter
+// row, before it answers. While it waits it is the current construct, not concrete, and the
+// document decides the containers of that next line. A row is cut at its pipes before any tag in
+// it is read (#478), so the table must still be asked; where the line it is asked about ends
+// inside a tag, it is asked under `gate`, a concrete construct that holds the next line's block
+// quotes and list items while it decides:
+//   - At the start of a paragraph: `firstLineHeld` is registered under `null` ahead of the table.
+//     If a tag is open at the end of the paragraph's first line, it asks the other `null`
+//     constructs (the table) under the gate, and claims the paragraph unless one takes the lines;
+//     otherwise it declines, and the table and the paragraph after it are tried as usual.
+//   - In the question asked about the next line: when that line ends inside a tag, the constructs
+//     keyed on its first character are asked as usual, and the `null` ones under the gate.
 // Both need Enscribe's syntax combined after the Markdown extensions (enscribeParser,
 // parser/index.js): micromark tries a later extension's constructs first.
 //
@@ -64,14 +66,53 @@ const TAB_SIZE = 4 // micromark's `constants.tabSize`: the indent of an indented
  */
 export function makeHeldParagraph({ opensConstruct, enscribeFlow }) {
   /** @type {Construct} */
-  const endsHere = { tokenize: tokenizeEndsHere, partial: true }
-  /** @type {Construct} */
   const openerAhead = { tokenize: tokenizeOpenerAhead, partial: true }
+  /** Asked at a paragraph's start: do the other `null` constructs take these lines? */
+  const gateAtStart = { tokenize: makeGate(false), concrete: true }
+  /** Asked about the next line: does another `null` construct interrupt the paragraph there? */
+  const gateInQuestion = { tokenize: makeGate(true), concrete: true }
 
-  return {
+  const own = {
     atTag: { tokenize: makeTokenizer({ atTag: true, onlyIfHeld: false }), resolve: markdownContent.resolve },
     firstLineHeld: { tokenize: makeTokenizer({ atTag: false, onlyIfHeld: true }), resolve: markdownContent.resolve },
     anywhere: { tokenize: makeTokenizer({ atTag: false, onlyIfHeld: false }), resolve: markdownContent.resolve, add: 'after' },
+  }
+  const ownConstructs = new Set(Object.values(own))
+  /** @type {WeakMap<object, Array<Construct>>} */
+  const othersCache = new WeakMap()
+  return own
+
+  /**
+   * The constructs under `null` other than this paragraph's own — GFM's table — as partial
+   * constructs, so that asking them does not make them the current construct.
+   * @param {any} flow
+   * @returns {Array<Construct>}
+   */
+  function othersUnderNull(flow) {
+    let others = othersCache.get(flow)
+    if (!others) {
+      const all = flow.null ? (Array.isArray(flow.null) ? flow.null : [flow.null]) : []
+      others = all.filter((construct) => !ownConstructs.has(construct)).map((construct) => ({ ...construct, partial: true }))
+      othersCache.set(flow, others)
+    }
+    return others
+  }
+
+  /**
+   * A concrete construct that consumes nothing: it asks the other `null` constructs and answers
+   * `ok` if one takes the lines. Being current while they look ahead, it holds the containers of the
+   * line after.
+   * @param {boolean} interrupting
+   * @returns {Tokenizer}
+   */
+  function makeGate(interrupting) {
+    return function tokenizeGate(effects, ok, nok) {
+      const others = othersUnderNull(this.parser.constructs.flow)
+      return function start(code) {
+        if (others.length === 0) return nok(code)
+        return (interrupting ? effects.interrupt : effects.check)(others, ok, nok)(code)
+      }
+    }
   }
 
   /**
@@ -85,7 +126,7 @@ export function makeHeldParagraph({ opensConstruct, enscribeFlow }) {
       const self = this
       /** @type {any} */ let previous
       let firstLine = true
-      const reader = makeReader(self)
+      let reader = makeReader(self)
       /** @type {Construct} */
       const held = { tokenize: tokenizeHeld, concrete: true }
       /** @type {Construct} */
@@ -99,9 +140,29 @@ export function makeHeldParagraph({ opensConstruct, enscribeFlow }) {
       function start(code) {
         // A paragraph never interrupts anything.
         if (self.interrupt) return nok(code)
-        // Where a Markdown table continues, the table reads the line: a row is cut at its pipes
-        // before any tag in it is read (#478).
-        if (onlyIfHeld && continuesTable(self)) return nok(code)
+        // Where a Markdown table continues, the table reads the line (#478), a body row that
+        // begins with a tag included; the paragraph tried after the table takes what it declines.
+        if ((atTag || onlyIfHeld) && continuesTable(self)) return nok(code)
+        if (onlyIfHeld) {
+          const lineStart = self.now()
+          return effects.check({ tokenize: lineEndsInsideTag(lineStart), partial: true }, firstLineOpen, decline)(code)
+        }
+        return begin(code)
+      }
+
+      /** The first line ends inside a tag: claim the paragraph, unless the table takes the lines. @type {State} */
+      function firstLineOpen(code) {
+        return effects.attempt(gateAtStart, decline, begin)(code)
+      }
+
+      /** Declined. What was read of the first line is left for the paragraph tried after. @type {State} */
+      function decline(code) {
+        self.parser._enscribeHeldFirstLine = { offset: self.now().offset, reader }
+        return nok(code)
+      }
+
+      /** @type {State} */
+      function begin(code) {
         effects.enter('content')
         previous = effects.enter('chunkContent', { contentType: 'content' })
         if (atTag) {
@@ -119,7 +180,7 @@ export function makeHeldParagraph({ opensConstruct, enscribeFlow }) {
 
       /** @type {State} */
       function chunkInside(code) {
-        if (code === null) return firstLine && onlyIfHeld ? nok(code) : contentEnd(code)
+        if (code === null) return contentEnd(code)
         if (markdownLineEnding(code)) return lineEnd(code)
         effects.consume(code)
         return chunkInside
@@ -127,15 +188,14 @@ export function makeHeldParagraph({ opensConstruct, enscribeFlow }) {
 
       /** @type {State} */
       function lineEnd(code) {
-        if (firstLine && !onlyIfHeld) reader.takeOver(previous.start)
-        const open = reader.readLine(previous.start, code)
-        if (firstLine && onlyIfHeld && !open) {
-          // Declined. What was read of this line is left for the paragraph construct that will be
-          // tried at this same place, so the line is read once.
-          reader.leave(previous.start)
-          return nok(code)
+        if (firstLine && !onlyIfHeld) {
+          // The first-line construct tried before this one at the same place read this line.
+          const left = self.parser._enscribeHeldFirstLine
+          self.parser._enscribeHeldFirstLine = undefined
+          if (left && left.offset === previous.start.offset) reader = left.reader
         }
         firstLine = false
+        const open = reader.readLine(previous.start, code)
         return effects.attempt(open ? held : free, nextChunk, contentEnd)(code)
       }
 
@@ -155,11 +215,9 @@ export function makeHeldParagraph({ opensConstruct, enscribeFlow }) {
 
       /** A line ending while a tag is open: concrete. @type {Tokenizer} */
       function tokenizeHeld(effects, ok, nok) {
-        return start
-
-        /** @type {State} */
-        function start(code) {
-          return effects.check(endsHere, nok, consumeEol)(code)
+        return function start(code) {
+          const lineBlank = self.now().offset === previous.start.offset
+          return effects.check({ tokenize: endsHere(lineBlank), partial: true }, nok, consumeEol)(code)
         }
 
         /** @type {State} */
@@ -172,10 +230,7 @@ export function makeHeldParagraph({ opensConstruct, enscribeFlow }) {
 
       /** A line ending while no tag is open: Markdown's question. @type {Tokenizer} */
       function tokenizeFree(effects, ok, nok) {
-        return start
-
-        /** @type {State} */
-        function start(code) {
+        return function start(code) {
           return effects.check(continuation, consumeEol, nok)(code)
         }
 
@@ -193,8 +248,8 @@ export function makeHeldParagraph({ opensConstruct, enscribeFlow }) {
        *   - a line that begins with an Enscribe opener is Enscribe's: it ends the paragraph only if
        *     an Enscribe flow construct takes the whole line as a block; Markdown's HTML block is not
        *     asked about it;
-       *   - a line that ends inside a tag is asked about only by the constructs keyed on its first
-       *     character (see the head of this file).
+       *   - when the line asked about ends inside a tag, the `null` constructs (GFM's table) are
+       *     asked under the gate (see the head of this file).
        * test/held-paragraph.test.js holds the rest to the library's behaviour.
        * @this {TokenizeContext}
        * @type {Tokenizer}
@@ -210,8 +265,18 @@ export function makeHeldParagraph({ opensConstruct, enscribeFlow }) {
           effects.enter('lineEnding')
           effects.consume(code)
           effects.exit('lineEnding')
+          return lineBegins
+        }
+
+        /**
+         * The next line's first character. Its start is taken here, not at the line ending: only
+         * once the document has written the line does the point skip its container prefixes, and
+         * the paragraph's chunk for the line starts there.
+         * @type {State}
+         */
+        function lineBegins(code) {
           lineStart = context.now()
-          return factorySpace(effects, prefixed, 'linePrefix')
+          return factorySpace(effects, prefixed, 'linePrefix')(code)
         }
 
         /** @type {State} */
@@ -226,72 +291,63 @@ export function makeHeldParagraph({ opensConstruct, enscribeFlow }) {
           ) {
             return ok(code)
           }
-          return effects.check({ tokenize: lineEndsInsideTag(lineStart), partial: true }, keyedOnly, everyConstruct)(code)
+          if (code === LT) return effects.check(openerAhead, enscribeLine, ordinaryLine)(code)
+          return ordinaryLine(code)
         }
 
         /** @type {State} */
-        function keyedOnly(code) {
-          return ask(code, keyed(context.parser.constructs.flow))
+        function enscribeLine(code) {
+          return effects.interrupt(enscribeFlow, nok, ok)(code)
         }
 
         /** @type {State} */
-        function everyConstruct(code) {
-          return ask(code, context.parser.constructs.flow)
+        function ordinaryLine(code) {
+          return effects.check({ tokenize: lineEndsInsideTag(lineStart), partial: true }, heldQuestion, markdownQuestion)(code)
         }
 
-        /**
-         * @param {Code} code
-         * @param {any} flow
-         * @returns {State | undefined}
-         */
-        function ask(code, flow) {
-          if (code === LT) {
-            return effects.check(openerAhead, enscribeLine, markdownLine)(code)
-          }
-          return markdownLine(code)
+        /** @type {State} */
+        function markdownQuestion(code) {
+          return effects.interrupt(context.parser.constructs.flow, nok, ok)(code)
+        }
 
-          /** @type {State} */
-          function enscribeLine(code) {
-            return effects.interrupt(enscribeFlow, nok, ok)(code)
-          }
+        /** @type {State} */
+        function heldQuestion(code) {
+          return effects.interrupt(keyed(context.parser.constructs.flow), nok, underGate)(code)
+        }
 
-          /** @type {State} */
-          function markdownLine(code) {
-            return effects.interrupt(flow, nok, ok)(code)
-          }
+        /** @type {State} */
+        function underGate(code) {
+          return effects.attempt(gateInQuestion, nok, ok)(code)
         }
       }
 
       /**
-       * Does the line about to be asked about, which begins at `lineStart`, end inside a tag? Read
-       * it into the paragraph's child tokenizer (the paragraph will not read it again) and ask. A
-       * last line that the end of the document ends is not asked: nothing follows it.
+       * Does the line that begins at `lineStart` end inside a tag? Read it with the paragraph's
+       * reader (the paragraph will not read it again) and ask. A line that the end of the document
+       * ends is not asked: nothing follows it.
        * @param {Point} lineStart
        * @returns {Tokenizer}
        */
       function lineEndsInsideTag(lineStart) {
         return function tokenizeLineEndsInsideTag(effects, ok, nok) {
-        return start
-
-        /** @type {State} */
-        function start(code) {
-          effects.enter('enscribeLineAhead')
-          return inside(code)
-        }
-
-        /** @type {State} */
-        function inside(code) {
-          if (code === null) {
-            effects.exit('enscribeLineAhead')
-            return nok(code)
+          return function start(code) {
+            effects.enter('enscribeLineAhead')
+            return inside(code)
           }
-          if (markdownLineEnding(code)) {
-            effects.exit('enscribeLineAhead')
-            return reader.readLine(lineStart, code) ? ok(code) : nok(code)
+
+          /** @type {State} */
+          function inside(code) {
+            if (code === null) {
+              effects.exit('enscribeLineAhead')
+              return nok(code)
+            }
+            if (markdownLineEnding(code)) {
+              effects.exit('enscribeLineAhead')
+              return reader.readLine(lineStart, code) ? ok(code) : nok(code)
+            }
+            effects.consume(code)
+            return inside
           }
-          effects.consume(code)
-          return inside
-        }
         }
       }
     }
@@ -300,38 +356,44 @@ export function makeHeldParagraph({ opensConstruct, enscribeFlow }) {
   /**
    * Does the paragraph end at this line ending although a tag is open? At the end of the document,
    * past any blank lines there (a paragraph never ends with blank lines); and where a container
-   * ends: a blank line that does not continue the block quote or list item the paragraph is in. A
-   * blank line is never a lazy continuation, so the container's own rule decides where it ends,
-   * and the open tag is cut there.
-   * @this {TokenizeContext}
-   * @type {Tokenizer}
+   * ends: a blank line that does not continue the block quote or list item the paragraph is in,
+   * or, after a blank line, a line that does not continue it (a lazy line continues only a
+   * paragraph's own lines). The container's own rules decide where it ends, and the open tag is
+   * cut there.
+   * @param {boolean} lineBlank — the line this line ending ends is blank
+   * @returns {Tokenizer}
    */
-  function tokenizeEndsHere(effects, ok, nok) {
-    const self = this
-    return lineEnding
+  function endsHere(lineBlank) {
+    return function tokenizeEndsHere(effects, ok, nok) {
+      const self = this
+      let afterBlank = lineBlank
+      return lineEnding
 
-    /** @type {State} */
-    function lineEnding(code) {
-      effects.enter('lineEnding')
-      effects.consume(code)
-      effects.exit('lineEnding')
-      return after
-    }
+      /** @type {State} */
+      function lineEnding(code) {
+        effects.enter('lineEnding')
+        effects.consume(code)
+        effects.exit('lineEnding')
+        return after
+      }
 
-    /** @type {State} */
-    function after(code) {
-      if (code === null) return ok(code)
-      if (markdownLineEnding(code)) return self.parser.lazy[self.now().line] ? ok(code) : lineEnding(code)
-      return nok(code)
+      /** @type {State} */
+      function after(code) {
+        if (code === null) return ok(code)
+        const lazy = self.parser.lazy[self.now().line]
+        if (markdownLineEnding(code)) {
+          if (lazy) return ok(code)
+          afterBlank = true
+          return lineEnding(code)
+        }
+        return afterBlank && lazy ? ok(code) : nok(code)
+      }
     }
   }
 
   /** @type {Tokenizer} */
   function tokenizeOpenerAhead(effects, ok, nok) {
-    return start
-
-    /** @type {State} */
-    function start(code) {
+    return function start(code) {
       effects.enter('enscribeOpenerAhead')
       effects.consume(code)
       return after
@@ -346,22 +408,29 @@ export function makeHeldParagraph({ opensConstruct, enscribeFlow }) {
 }
 
 /**
- * The paragraph's reader: a child text tokenizer of the parser, written one line at a time, and
- * what it has been given. It is made at the first line that holds a `<`, and is first written the
- * lines before it: a code span or a math span opened earlier decides what a later `<` is.
+ * The paragraph's reader. A child content tokenizer of the parser is written the paragraph's
+ * lines, one at a time; it takes link definitions off the paragraph's start, as Markdown's content
+ * step does, and the text chunks it then leaves are written, as they are finished, to a child text
+ * tokenizer — the inline step's own. Both are made at the first line that holds a `<`, and are
+ * first written the lines before it: a code span or a math span opened earlier decides what a
+ * later `<` is.
  * @param {TokenizeContext} self — the flow tokenizer the paragraph runs in
  */
 function makeReader(self) {
-  /** @type {any} */ let probe
+  /** @type {any} */ let content
+  /** @type {any} */ let text
   /** @type {Array<{start: Point, stream: Array<any>}>} */ let unread = []
-  let readTo = -1   // the offset of the start of the last line written
-  let open = false  // whether a tag is open at the end of that line
+  let readTo = -1      // the offset of the start of the last line read
+  let open = false     // whether a tag is open at the end of that line
+  let textTo = -1      // the offset of the start of the last text chunk written to `text`
+  let scanned = 0      // how many of `content`'s events have been looked at
+  /** @type {any} */ let lastScanned
 
-  return { readLine, leave, takeOver }
+  return { readLine }
 
   /**
-   * Write the line that begins at `start`, with its line ending `eol` (it ends at the current
-   * point), unless it was written already; is a tag open at its end?
+   * Read the line that begins at `start` and ends at the current point with the line ending
+   * `eol`, unless it was read already; is a tag open at its end?
    * @param {Point} start
    * @param {Code} eol
    * @returns {boolean}
@@ -373,32 +442,34 @@ function makeReader(self) {
     const stream = end.offset > start.offset ? self.sliceStream({ start, end }) : []
     stream.push(eol)
     readTo = start.offset
-    if (!probe) {
+    if (!content) {
       unread.push({ start, stream })
       if (!stream.some((chunk) => typeof chunk === 'string' && chunk.includes('<'))) return (open = false)
-      probe = self.parser.text(unread[0].start)
+      content = self.parser.content(unread[0].start)
       unread.forEach((line, index) => {
-        if (index) probe.defineSkip(line.start)
-        probe.write(line.stream)
+        if (index) content.defineSkip(line.start)
+        content.write(line.stream)
       })
       unread = []
     } else {
-      probe.defineSkip(start)
-      probe.write(stream)
+      content.defineSkip(start)
+      content.write(stream)
     }
-    return (open = enscribeTagOpen(probe))
-  }
-
-  /** The first-line construct declines: leave what it read for the construct tried after it. */
-  function leave(start) {
-    self.parser._enscribeHeldFirstLine = { offset: start.offset, probe, unread, readTo, open }
-  }
-
-  /** The paragraph construct tried after it at the same place takes what it left. */
-  function takeOver(start) {
-    const left = self.parser._enscribeHeldFirstLine
-    self.parser._enscribeHeldFirstLine = undefined
-    if (left && left.offset === start.offset) ({ probe, unread, readTo, open } = left)
+    // The text chunks the content tokenizer has finished, in order. A definition attempt that
+    // failed rewinds its events; then they are looked at again, and a chunk is written only once.
+    const events = content.events
+    if (scanned > events.length || (scanned > 0 && events[scanned - 1] !== lastScanned)) scanned = 0
+    for (let index = scanned; index < events.length; index++) {
+      const [kind, token] = events[index]
+      if (kind !== 'exit' || token.type !== 'chunkText' || token.start.offset <= textTo) continue
+      if (!text) text = self.parser.text(token.start)
+      else text.defineSkip(token.start)
+      text.write(content.sliceStream(token))
+      textTo = token.start.offset
+    }
+    scanned = events.length
+    lastScanned = events[events.length - 1]
+    return (open = text ? enscribeTagOpen(text) : false)
   }
 }
 

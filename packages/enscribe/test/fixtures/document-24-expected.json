@@ -313,9 +313,9 @@
                       "offset": 766
                     },
                     "end": {
-                      "line": 23,
-                      "column": 1,
-                      "offset": 949
+                      "line": 19,
+                      "column": 9,
+                      "offset": 774
                     }
                   }
                 },

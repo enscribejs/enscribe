@@ -176,8 +176,11 @@ function exitEnscribeTag(token) {
   // shortcut (handled above by the source[0] === '^' branch) is unaffected.
   const parseSource = source.startsWith('<^') ? '<note |' + source.slice(2) : source;
 
-  // A tag the finder ran to the end of its input without its closer (#562). The grammar could
-  // only fail on it, after reading all of it, so the error is made here. It keeps the whole span as
+  // A tag the finder ran to the end of its input without its closer (#562). The error is made
+  // here, without the grammar: the grammar would read all of it to fail on it, or, for a sigil
+  // whose shorter closer ends the span (`a <$$ x $>`), read it as the shorter sigil, which a
+  // sigil's mirrored closer does not allow (main did so only where that closer ended the
+  // paragraph; elsewhere it failed). It keeps the whole span as
   // `source` (an error writes back as typed) and, as `content`, what followed the opener, with the
   // point where that began: the always-render recovery reads it again as document flow
   // (plugins/recover-unclosed-tags.js).

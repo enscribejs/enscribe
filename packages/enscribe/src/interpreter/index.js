@@ -114,7 +114,7 @@ import { enscribeParser } from '../parser/index.js';
 // Relative path import: @enscribejs/enscribe/parser does not re-export this module via
 // its package exports field; we access it directly within the workspace.
 import remarkRecursiveContent from '../parser/recursive-content.js';
-import remarkRecoverUnclosedTags from './plugins/recover-unclosed-tags.js';
+import remarkRecoverUnclosedTags, { recoverUnclosed } from './plugins/recover-unclosed-tags.js';
 import { FLOW_TAGNAMES } from './lib/content-model.js';
 import { toHast } from 'mdast-util-to-hast';
 import { toHtml } from 'hast-util-to-html';
@@ -661,9 +661,10 @@ export function enscribeInterpreter(options = {}) {
   // (byte-identical).
   this.use(resolveStrictMode, { sigilProcessor, canonicalProcessor, option: options.strictMode });
 
-  // 0.5 (always-render). Recover an unclosed long-form tag: the finder consumes everything after an
-  // unclosed `<tag>` to EOF and from-markdown flags it as ONE error whose handler drops the content —
-  // so the rest of the document vanishes. Split each such error into the flagged opener marker + the
+  // 0.5 (always-render). Recover an unclosed tag: the finder consumes everything after an unclosed
+  // `<tag>`, `<tag | …` or `<$$ …` to EOF and from-markdown flags it as ONE error whose handler
+  // drops the content — so the rest of the document vanishes. Split each such error into the
+  // flagged opener marker + the
   // swallowed content re-parsed as document flow (siblings), so malformed input flags inline and the
   // rest still renders. The recovery re-parse mirrors the TOP-LEVEL document parse (remarkParse +
   // enscribeParser()), so recovered blocks parse identically to top-level flow;
@@ -674,7 +675,9 @@ export function enscribeInterpreter(options = {}) {
   // 1. Parse pipe-content strings into mdast children. In sigil/canonical mode the
   //    inner processor is the matching registers-off one (the register(s) stay off
   //    inside pipe bodies too); recursive-content selects it via the file.data mode.
-  this.use(remarkRecursiveContent, { processor: innerProcessor, processorSigil: sigilProcessor, processorCanonical: canonicalProcessor, flowTagnames: FLOW_TAGNAMES });
+  //    Each content it parses is recovered as the document was (step 0.5): an unclosed tag inside
+  //    a tag's content flags at its opener and the rest of that content renders (#562).
+  this.use(remarkRecursiveContent, { processor: innerProcessor, processorSigil: sigilProcessor, processorCanonical: canonicalProcessor, flowTagnames: FLOW_TAGNAMES, recover: recoverUnclosed });
 
   // 1.2 (#408): the universal child-relative src rebase. Runs after recursive-content
   //     (a child's nested tags exist as nodes) and before the gate (nothing downstream

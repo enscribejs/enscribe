@@ -507,8 +507,11 @@ function contentBegins(context, tagToken) {
  * Builds a sigil-tag tokenizer.
  *
  * @param {{ multiLine: boolean }} opts
- *   multiLine: if true, line endings extend the scan (flow position).
- *              if false, a line ending produces an enscribeTagError (text position).
+ *   multiLine: true in flow position, where only spaces may follow the closer on its line
+ *              (`endAtCloser`); false in text position. In both, a line ending extends the scan
+ *              (in text position the paragraph holds its lines while the tag is open: #562,
+ *              parser/held-paragraph.js), and a tag whose input ends before its closer is marked
+ *              unclosed (`_enscribeUnclosed`).
  * @returns {Tokenizer}
  */
 function makeSigilTagTokenizer({ multiLine }) {

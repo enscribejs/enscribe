@@ -45,7 +45,7 @@ not hand-copied, so they cannot drift either.
 ### Preserved hand-authored chapters (the one exception)
 
 A generated book may carry a **preserved hand-authored chapter** — narrative the per-element
-template cannot express, sitting inside a generated book as a real chapter. Three exist today: the
+template cannot express, sitting inside a generated book as a real chapter. They are the
 Enscribe Vocabulary's **Showcase**, and the Authoring Guide's **Tags across lines** (how far any tag
 reaches — lines, blank lines, a missing `>`; #562) and **Multi-file documents** (the `src` /
 `<include>` transclusion path — a conceptual model, not a per-element reference). The mechanism is

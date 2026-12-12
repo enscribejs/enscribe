@@ -60,7 +60,7 @@ const L = (...lines) => lines.join('\n') + '\n';
 // the line after it, during which the document decides that line's containers. A line that ends
 // inside a tag is asked about only by the constructs keyed on its first character.
 {
-  for (const third of ['> two> end.', '- two> end.', '1. two> end.', '|---|---|', '$$ two> end.']) {
+  for (const third of ['> two> end.', '- two> end.', '1. two> end.', '$$ two> end.']) {
     const tree = parse(L('Plain line.', 'Start <b | one', third, 'four> end.'));
     assert.deepEqual(types(tree), ['paragraph'], `a tag opened on line 2, then ${JSON.stringify(third)}: one paragraph — ${JSON.stringify(types(tree))}`);
     assert.deepEqual(tagsIn(tree.children[0]), ['b'], `${JSON.stringify(third)}: the paragraph holds the tag`);
@@ -68,6 +68,9 @@ const L = (...lines) => lines.join('\n') + '\n';
   assert.deepEqual(types(parse(L('Plain line.', 'Middle line.', 'Start <b | one', '> two> end.'))), ['paragraph'], 'opened on line 3');
   // With no tag open, a table head on the next line still interrupts the paragraph, as in Markdown.
   assert.deepEqual(types(parse(L('Plain line.', '| A | B |', '|---|---|', '| 1 | 2 |'))), ['paragraph', 'table'], 'a table after a paragraph line');
+  // A line that would end inside a tag is still asked whether it heads a table: a row is cut at
+  // its pipes before any tag in it is read (#478), so with a delimiter row after it, it does.
+  assert.deepEqual(types(parse(L('Plain line.', 'Start <b | one', '|---|---|', '| 1 | 2 |'))), ['paragraph', 'table'], 'a table head with a `<` in it, after a paragraph line');
   console.log('PASS: a tag opened on a later line holds the paragraph too; a table head still interrupts where no tag is open');
 }
 
@@ -166,6 +169,13 @@ const L = (...lines) => lines.join('\n') + '\n';
   assert.deepEqual(types(quote.children[0]), ['paragraph'], 'no nested quote while the tag is open: the `>` closes it');
   const items = parse(L('- Start <b | one', '- two> end.')).children[0].children;
   assert.equal(items.length, 2, 'two items');
+  // A line that does not continue the container after a blank line ends it: laziness is for a
+  // paragraph's own continuation lines, not for lines after a blank one.
+  for (const [src, want] of [
+    [L('- a <b | x', '', 'Para one.', '', '# Heading'), ['list', 'paragraph', 'heading']],
+    [L('- a <b | x', '', 'two> end.'), ['list', 'paragraph']],
+    [L('> a <b | x', '>', 'Para one.'), ['blockquote', 'paragraph']],
+  ]) assert.deepEqual(types(parse(src)), want, `after a blank line, a line outside the container: ${JSON.stringify(src)}`);
   console.log('PASS: a paragraph does not outlive its block quote or list item');
 }
 
@@ -179,12 +189,23 @@ const L = (...lines) => lines.join('\n') + '\n';
 }
 
 // ─── Markdown tables read their own rows ─────────────────────────────────────────────────
+//
+// A row is cut at its pipes before any tag in it is read (#478). Where a line would end inside a
+// tag, the table is still asked whether that line heads a table; the next line's block quotes and
+// list items are held meanwhile, so the answer cannot cut an open tag.
 {
-  const body_ = parse(L('| A | B |', '|---|---|', '| 1 | <b | 2 |'));
-  assert.deepEqual(types(body_), ['table'], 'a body row with a tag open at its end stays a row (#478)');
-  const head = parse(L('| A | <b | B |', '|---|---|', '| 1 | 2 |'));
-  assert.deepEqual(types(head), ['paragraph'], 'a head row with a tag open at its end is not a table head');
-  console.log('PASS: a table reads its own rows; a head row cannot hold an open tag');
+  assert.deepEqual(types(parse(L('| A | B |', '|---|---|', '| 1 | <b | 2 |'))), ['table'], 'a body row with a tag open at its end stays a row (#478)');
+  assert.deepEqual(types(parse(L('| A | <b | B |', '|---|---|---|', '| 1 | 2 | 3 |'))), ['table'], 'a head row cut at its pipes: a table');
+  assert.deepEqual(types(parse(L('| A | <b | B |', '|---|---|', '| 1 | 2 |'))), ['paragraph'], 'a head row whose cells do not match its delimiter row is no table, as in Markdown');
+  assert.deepEqual(types(parse(L('| T<Tc | phase |', '|---|---|', '| 1 | solid |'))), ['table'], 'a comparison in a head cell: a table');
+  assert.deepEqual(types(parse(L('Plain line.', '| T<Tc | phase |', '|---|---|', '| 1 | solid |'))), ['paragraph', 'table'], '…after a paragraph line too');
+  assert.deepEqual(types(parse(L('See the counts for n<m', '| n | m |', '|---|---|', '| 1 | 2 |', '', 'After.'))), ['paragraph', 'table', 'paragraph'],
+    'an attribute section at a line end holds nothing: the table after it is a table');
+  assert.deepEqual(types(parse(L('| A | B |', '|---|---|', '<b | x> | y |'))), ['table'], 'a body row that begins with a tag is a row, as in Markdown');
+  // While the table decides, the line after is held: a list marker there is paragraph text.
+  assert.deepEqual(types(parse(L('| A | <b | B |', '- item', 'more>'))), ['paragraph'], 'a possible head row, then a list line: one paragraph');
+  assert.deepEqual(types(parse(L('Plain line.', '| A | <b | B |', '- item', 'more>'))), ['paragraph'], '…after a paragraph line too');
+  console.log('PASS: a table reads its own rows, its head included; the next line\'s containers are held while it decides');
 }
 
 // ─── The strict modes ────────────────────────────────────────────────────────────────────
@@ -198,6 +219,17 @@ const L = (...lines) => lines.join('\n') + '\n';
   assert.deepEqual(types(canonical), ['paragraph'], 'canonical: a paragraph');
   assert.deepEqual(tagsIn(canonical.children[0]), [], 'canonical: no tag read');
   console.log('PASS: the strict modes: an opener line is Enscribe\'s; canonical has no sigil openers');
+}
+
+// ─── A link definition is not paragraph text ─────────────────────────────────────────────
+//
+// Markdown takes link definitions off the start of a paragraph's text before the inline step
+// reads it, so a `<` in a definition's title opens no tag.
+{
+  assert.deepEqual(types(parse(L('[x]: https://e.com "Price <$5"', '# Heading', '', 'See [x].'))), ['definition', 'heading', 'paragraph'], 'a title holding `<$`');
+  assert.deepEqual(types(parse(L('[x]: https://e.com "a <b | c"', '> quote'))), ['definition', 'blockquote'], 'a title holding `<b |`');
+  assert.deepEqual(types(parse(L('See [a] and [b].', '', '[a]: https://a.com "Under <$5"', '', '[b]: https://b.com'))), ['paragraph', 'definition', 'definition'], 'definitions at the end');
+  console.log('PASS: a `<` in a link definition opens no tag');
 }
 
 // ─── A paragraph that opens with a link definition ───────────────────────────────────────

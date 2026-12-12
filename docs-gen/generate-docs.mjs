@@ -315,7 +315,7 @@ function buildInterchangeEmd() {
   out += '<subtitle | Every construct, format by format: what it becomes, and what is lost>\n';
   out += '<author | Generated from the disposition tables (docs-gen/generate-docs.mjs)>\n</meta>\n\n';
   out += '<config toc toc-location=right number-tables=false />\n\n';
-  out += 'Import and export do not aim at complete fidelity. They aim at a practical level of function, and an honest list of what does not translate. This page is that list. It is generated from the disposition tables, one per format, and every row of them is run through its converter by a test that fails when the row is not true.\n\n';
+  out += 'Import and export do not aim at complete fidelity. They aim at a practical level of function, and an honest list of what does not translate. This page is that list. It is generated from the disposition tables, one per format, and a test runs every row of them through its converter.\n\n';
   out += mdTable(['Disposition', 'What it means'], [
     ['maps', 'One construct here, one there.'],
     ['maps with a choice', 'Several targets are reasonable. The row names the one Enscribe writes today.'],

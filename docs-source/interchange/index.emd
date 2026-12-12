@@ -6,7 +6,7 @@
 
 <config toc toc-location=right number-tables=false />
 
-Import and export do not aim at complete fidelity. They aim at a practical level of function, and an honest list of what does not translate. This page is that list. It is generated from the disposition tables, one per format, and every row of them is run through its converter by a test that fails when the row is not true.
+Import and export do not aim at complete fidelity. They aim at a practical level of function, and an honest list of what does not translate. This page is that list. It is generated from the disposition tables, one per format, and a test runs every row of them through its converter.
 
 | Disposition | What it means |
 |---|---|

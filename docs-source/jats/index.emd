@@ -36,13 +36,13 @@ are validated against the JATS (and BITS) DTD with `xmllint`.
 What each construct becomes in JATS, and what is lost, is listed construct by
 construct, in both directions, on <a interchange | What translates>. That list
 is generated from the JATS disposition table, and a test runs every row of the
-table through the exporter and the importer, so the list says what they do.
+table through the exporter and the importer.
 
 One construct that maps **with a caveat** is the embedded DSL block — Mermaid
 diagrams, ABC music. JATS has no element for "a Mermaid diagram," so Enscribe
-preserves the *source* rather than inventing a rendering: a `<mermaid>` block
-exports as a `<fig>` carrying a `<preformat content-type="mermaid-source">` with
-the verbatim diagram source and a `specific-use="enscribe-dsl-mermaid"` marker.
+preserves the *source* rather than inventing a rendering: the diagram is exported
+as its verbatim source, inside a `<fig>` that marks which language it is written
+in (the `diagram` rows of <a interchange | What translates> name the elements).
 Nothing is lost — a downstream consumer that understands the marker can render
 it — but the diagram travels as source, not as a finished image.<note | This is
 the honest choice. The alternative, rasterising every diagram at export time,

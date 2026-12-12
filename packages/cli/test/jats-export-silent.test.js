@@ -213,7 +213,10 @@ export function run_tests() {
     // ── #591: a block inside a footnote, a definition or a list item ──
 
     block('#591: every block a footnote, a definition, a list item or a statement holds exports valid JATS, inside a <p> of its own', () => {
-      const note = (block) => `Alpha.\n\n<note>\nFirst words.\n\n${block}\n</note>\n\nOmega.\n`;
+      // A footnote stands in a sentence: the pipe form, opened in the sentence, its closer on a
+      // line of its own, the sentence going on after it (how the multi-line long form on lines of
+      // its own reads is #596's).
+      const note = (block) => `Alpha, with a claim<note | First words.\n\n${block}\n> and more words.\n\nOmega.\n`;
       const CASES = [
         // [name, source, the narrow element, the element of the block it holds]
         ['note-list', note('- one\n- two'), 'fn', 'list'],

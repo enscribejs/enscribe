@@ -2040,14 +2040,11 @@ export:
     from: note
     variant: holding a list
     example: |-
-      Alpha.
-
-      <note>
-      First words.
+      Alpha, with a claim<note | First words.
 
       - one
       - two
-      </note>
+      > and more words.
 
       Omega.
     disposition: maps
@@ -2059,13 +2056,9 @@ export:
     from: note
     variant: holding display math
     example: |-
-      Alpha.
+      Alpha, with a claim<note | First words.
 
-      <note>
-      First words.
-
-      <$$ x^2 + y^2 $$>
-      </note>
+      <$$ x^2 + y^2 $$>> and more words.
 
       Omega.
     disposition: maps
@@ -2077,15 +2070,12 @@ export:
     from: note
     variant: holding a table
     example: |-
-      Alpha.
-
-      <note>
-      First words.
+      Alpha, with a claim<note | First words.
 
       | a | b |
       |---|---|
       | 1 | 2 |
-      </note>
+      > and more words.
 
       Omega.
     disposition: maps
@@ -2097,13 +2087,9 @@ export:
     from: note
     variant: holding a figure
     example: |-
-      Alpha.
+      Alpha, with a claim<note | First words.
 
-      <note>
-      First words.
-
-      <fig src=a.png | A caption.>
-      </note>
+      <fig src=a.png | A caption.>> and more words.
 
       Omega.
     disposition: maps
@@ -2115,13 +2101,9 @@ export:
     from: note
     variant: holding a quotation
     example: |-
-      Alpha.
+      Alpha, with a claim<note | First words.
 
-      <note>
-      First words.
-
-      <blockquote | Quoted words.>
-      </note>
+      <blockquote | Quoted words.>> and more words.
 
       Omega.
     disposition: maps
@@ -2133,15 +2115,11 @@ export:
     from: note
     variant: holding a code block
     example: |-
-      Alpha.
-
-      <note>
-      First words.
+      Alpha, with a claim<note | First words.
 
       <code-block python |
       print(1)
-      >
-      </note>
+      >> and more words.
 
       Omega.
     disposition: maps

@@ -39,70 +39,200 @@ export const INTERCHANGE = deepFreeze({
         },
       },
       "choices": {
-        "untitled": {
-          "default": "untitled",
-          "options": {
-            "untitled": "the word \"Untitled\" as the article title, since JATS requires one",
-            "refuse": "refuse the export, and say that the document has no title",
-            "first-heading": "the words of the first heading as the title",
-          },
-        },
         "author-name": {
           "default": "string-name",
           "options": {
-            "string-name": "the name whole, in `<string-name>`",
-            "name": "the name split into `<surname>` and `<given-names>`, in `<name>`",
+            "string-name": {
+              "description": "the name whole, in `<string-name>`",
+              "writes": "string-name",
+              "selectors": {
+                "writes": {
+                  "name": "string-name",
+                  "classes": [],
+                  "attrs": [],
+                },
+              },
+            },
+            "name": {
+              "description": "the name split into `<surname>` and `<given-names>`, in `<name>`",
+              "writes": "name",
+              "selectors": {
+                "writes": {
+                  "name": "name",
+                  "classes": [],
+                  "attrs": [],
+                },
+              },
+            },
           },
         },
         "affiliation": {
           "default": "inside",
           "options": {
-            "inside": "`<aff>` inside the author's `<contrib>`",
-            "linked": "`<aff id>` beside the contributors, linked from each `<contrib>` by `<xref ref-type=\"aff\">`",
+            "inside": {
+              "description": "`<aff>` inside the author's `<contrib>`",
+              "writes": "aff",
+              "selectors": {
+                "writes": {
+                  "name": "aff",
+                  "classes": [],
+                  "attrs": [],
+                },
+              },
+            },
+            "linked": {
+              "description": "`<aff id>` beside the contributors, linked from each `<contrib>` by `<xref ref-type=\"aff\">`",
+              "writes": "xref[ref-type=aff]",
+              "selectors": {
+                "writes": {
+                  "name": "xref",
+                  "classes": [],
+                  "attrs": [
+                    {
+                      "name": "ref-type",
+                      "op": "=",
+                      "value": "aff",
+                    },
+                  ],
+                },
+              },
+            },
           },
         },
         "math": {
           "default": "tex",
           "options": {
-            "tex": "TeX, in `<tex-math>`",
-            "mathml": "MathML",
-            "both": "TeX and MathML, in `<alternatives>`",
+            "tex": {
+              "description": "TeX, in `<tex-math>`",
+              "writes": "tex-math",
+              "selectors": {
+                "writes": {
+                  "name": "tex-math",
+                  "classes": [],
+                  "attrs": [],
+                },
+              },
+            },
+            "mathml": {
+              "description": "MathML",
+              "writes": "mml:math",
+              "selectors": {
+                "writes": {
+                  "name": "mml:math",
+                  "classes": [],
+                  "attrs": [],
+                },
+              },
+            },
+            "both": {
+              "description": "TeX and MathML, in `<alternatives>`",
+              "writes": "alternatives",
+              "selectors": {
+                "writes": {
+                  "name": "alternatives",
+                  "classes": [],
+                  "attrs": [],
+                },
+              },
+            },
           },
         },
         "margin-notes": {
           "default": "boxed-text",
           "options": {
-            "boxed-text": "an inline `<boxed-text content-type=\"marginnote\">` where the note stands",
-            "fn": "an ordinary footnote: `<fn>` in the back, and an `<xref ref-type=\"fn\">` where the note stands",
-          },
-        },
-        "bibliography": {
-          "default": "cited",
-          "options": {
-            "cited": "the entries the document cites",
-            "library": "every entry of the library, as the HTML render lists them",
+            "boxed-text": {
+              "description": "an inline `<boxed-text content-type=\"marginnote\">` where the note stands",
+              "writes": "boxed-text[content-type=marginnote]",
+              "selectors": {
+                "writes": {
+                  "name": "boxed-text",
+                  "classes": [],
+                  "attrs": [
+                    {
+                      "name": "content-type",
+                      "op": "=",
+                      "value": "marginnote",
+                    },
+                  ],
+                },
+              },
+            },
+            "fn": {
+              "description": "an ordinary footnote: `<fn>` in the back, and an `<xref ref-type=\"fn\">` where the note stands",
+              "writes": "fn",
+              "selectors": {
+                "writes": {
+                  "name": "fn",
+                  "classes": [],
+                  "attrs": [],
+                },
+              },
+            },
           },
         },
         "citation-form": {
           "default": "element-citation",
           "options": {
-            "element-citation": "a structured `<element-citation>`",
-            "mixed-citation": "a `<mixed-citation>` holding the formatted reference",
-          },
-        },
-        "svg": {
-          "default": "data-uri",
-          "options": {
-            "data-uri": "a `<graphic>` whose `xlink:href` is the SVG as a base64 data URI",
-            "file": "a `<graphic>` pointing at an SVG file written beside the XML",
+            "element-citation": {
+              "description": "a structured `<element-citation>`",
+              "writes": "element-citation",
+              "selectors": {
+                "writes": {
+                  "name": "element-citation",
+                  "classes": [],
+                  "attrs": [],
+                },
+              },
+            },
+            "mixed-citation": {
+              "description": "a `<mixed-citation>` holding the formatted reference",
+              "writes": "mixed-citation",
+              "selectors": {
+                "writes": {
+                  "name": "mixed-citation",
+                  "classes": [],
+                  "attrs": [],
+                },
+              },
+            },
           },
         },
         "diagram": {
           "default": "source",
           "options": {
-            "source": "the diagram's source, in `<preformat>`, in a `<fig>` marked with its engine",
-            "graphic": "a rendered picture, in `<graphic>`",
-            "both": "the picture and the source",
+            "source": {
+              "description": "the diagram's source, in `<preformat>`, in a `<fig>` marked with its engine",
+              "writes": "preformat",
+              "selectors": {
+                "writes": {
+                  "name": "preformat",
+                  "classes": [],
+                  "attrs": [],
+                },
+              },
+            },
+            "graphic": {
+              "description": "a rendered picture, in `<graphic>`",
+              "writes": "graphic",
+              "selectors": {
+                "writes": {
+                  "name": "graphic",
+                  "classes": [],
+                  "attrs": [],
+                },
+              },
+            },
+            "both": {
+              "description": "the picture and the source",
+              "writes": "graphic",
+              "selectors": {
+                "writes": {
+                  "name": "graphic",
+                  "classes": [],
+                  "attrs": [],
+                },
+              },
+            },
           },
         },
       },
@@ -140,9 +270,9 @@ export const INTERCHANGE = deepFreeze({
           "example": "<section #sec:one | One>\n\nText.\n\n<section | Two>\n\nSee <a href=#sec:one | section one> now.",
           "disposition": "maps",
           "to": "xref",
-          "back": "text",
-          "round-trip": "degrades",
-          "note": "The `<xref>` has no `ref-type`, so the importer keeps its words and not the link.",
+          "back": "a",
+          "round-trip": "maps",
+          "note": "JATS's `<xref>` needs no `ref-type`.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -158,6 +288,11 @@ export const INTERCHANGE = deepFreeze({
             },
             "to": {
               "name": "xref",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "a",
               "classes": [],
               "attrs": [],
             },
@@ -195,14 +330,24 @@ export const INTERCHANGE = deepFreeze({
           "id": "abbr",
           "from": "abbr",
           "example": "The <abbr title=\"Document Object Model\" | DOM> is an API.",
-          "disposition": "degrades",
-          "to": "text",
-          "message": "`<abbr>` and its expansion (`title`) are not written; its words are kept.",
-          "back": "text",
-          "round-trip": "degrades",
+          "disposition": "maps",
+          "to": "abbrev",
+          "back": "abbr",
+          "round-trip": "maps",
+          "note": "JATS has `<abbrev>`.",
           "frame": "body",
           "selectors": {
             "from": {
+              "name": "abbr",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "abbrev",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
               "name": "abbr",
               "classes": [],
               "attrs": [],
@@ -628,14 +773,30 @@ export const INTERCHANGE = deepFreeze({
           "id": "term",
           "from": "term",
           "example": "An <term | eigenvector> is a non-zero vector.",
-          "disposition": "degrades",
-          "to": "text",
-          "message": "`<term>` is not written; its words are kept.",
-          "back": "text",
-          "round-trip": "degrades",
+          "disposition": "maps",
+          "to": "named-content[content-type=term]",
+          "back": "term",
+          "round-trip": "maps",
+          "note": "The vocabulary gives `<named-content>`; a term is `<named-content content-type=\"term\">`.",
           "frame": "body",
           "selectors": {
             "from": {
+              "name": "term",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "named-content",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "content-type",
+                  "op": "=",
+                  "value": "term",
+                },
+              ],
+            },
+            "back": {
               "name": "term",
               "classes": [],
               "attrs": [],
@@ -809,11 +970,11 @@ export const INTERCHANGE = deepFreeze({
           "id": "code-block",
           "from": "code-block",
           "example": "Alpha.\n\n<code-block python>\nprint(\"hello, world\")\nprint(2)\n</code-block>\n\nBravo.",
-          "disposition": "degrades",
-          "to": "p",
-          "message": "A code block is written as a paragraph: its language is not written, and its lines run together.",
-          "back": "p",
-          "round-trip": "degrades",
+          "disposition": "maps",
+          "to": "code",
+          "back": "code-block",
+          "round-trip": "maps",
+          "note": "JATS has `<code>`, with its `language`.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -822,12 +983,12 @@ export const INTERCHANGE = deepFreeze({
               "attrs": [],
             },
             "to": {
-              "name": "p",
+              "name": "code",
               "classes": [],
               "attrs": [],
             },
             "back": {
-              "name": "p",
+              "name": "code-block",
               "classes": [],
               "attrs": [],
             },
@@ -838,11 +999,11 @@ export const INTERCHANGE = deepFreeze({
           "from": "code-block",
           "variant": "written as the sigil, with a language",
           "example": "Alpha.\n\n<``` python | print(\"hello, world\")\nprint(2) ```>\n\nBravo.",
-          "disposition": "degrades",
-          "to": "p",
-          "message": "A code block is written as a paragraph: its language is not written, and its lines run together.",
-          "back": "p",
-          "round-trip": "degrades",
+          "disposition": "maps",
+          "to": "code",
+          "back": "code-block",
+          "round-trip": "maps",
+          "note": "As `code-block`.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -851,12 +1012,12 @@ export const INTERCHANGE = deepFreeze({
               "attrs": [],
             },
             "to": {
-              "name": "p",
+              "name": "code",
               "classes": [],
               "attrs": [],
             },
             "back": {
-              "name": "p",
+              "name": "code-block",
               "classes": [],
               "attrs": [],
             },
@@ -868,9 +1029,10 @@ export const INTERCHANGE = deepFreeze({
           "variant": "with an id and a caption",
           "example": "<code-block #code:hello python caption=\"Hello\">\nprint(\"hello\")\n</code-block>",
           "disposition": "degrades",
-          "to": "p",
-          "message": "A code block is written as a paragraph: its id, caption and language are not written.",
-          "back": "p",
+          "to": "code[id]",
+          "message": "The caption of a code block is not written: JATS's `<code>` has none.",
+          "limit": "format",
+          "back": "code-block",
           "round-trip": "degrades",
           "frame": "body",
           "selectors": {
@@ -880,12 +1042,17 @@ export const INTERCHANGE = deepFreeze({
               "attrs": [],
             },
             "to": {
-              "name": "p",
+              "name": "code",
               "classes": [],
-              "attrs": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "present",
+                },
+              ],
             },
             "back": {
-              "name": "p",
+              "name": "code-block",
               "classes": [],
               "attrs": [],
             },
@@ -896,13 +1063,24 @@ export const INTERCHANGE = deepFreeze({
           "from": "code-block",
           "variant": "written as a Markdown fence",
           "example": "Alpha.\n\n```python\nprint(\"hello, world\")\nprint(2)\n```\n\nBravo.",
-          "disposition": "none",
-          "message": "A code block written as a Markdown fence is not written; its code is lost.",
-          "round-trip": "none",
-          "note": "The gate does not yet make a fence a `<code-block>` (#480).",
+          "disposition": "maps",
+          "to": "code",
+          "back": "code-block",
+          "round-trip": "maps",
+          "note": "A fence is a code block written in Markdown; it goes as `code-block` does.",
           "frame": "body",
           "selectors": {
             "from": {
+              "name": "code-block",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "code",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
               "name": "code-block",
               "classes": [],
               "attrs": [],
@@ -1122,11 +1300,11 @@ export const INTERCHANGE = deepFreeze({
           "from": "author[corresponding=true]",
           "frame": "meta",
           "example": "<author +corresponding | Jane Goodall>",
-          "disposition": "degrades",
-          "to": "contrib[contrib-type=author]",
-          "message": "`+corresponding` is not written.",
-          "back": "author",
-          "round-trip": "degrades",
+          "disposition": "maps",
+          "to": "contrib[corresp=yes]",
+          "back": "author[corresponding=true]",
+          "round-trip": "maps",
+          "note": "JATS has `corresp=\"yes\"` on `<contrib>`.",
           "selectors": {
             "from": {
               "name": "author",
@@ -1144,16 +1322,22 @@ export const INTERCHANGE = deepFreeze({
               "classes": [],
               "attrs": [
                 {
-                  "name": "contrib-type",
+                  "name": "corresp",
                   "op": "=",
-                  "value": "author",
+                  "value": "yes",
                 },
               ],
             },
             "back": {
               "name": "author",
               "classes": [],
-              "attrs": [],
+              "attrs": [
+                {
+                  "name": "corresponding",
+                  "op": "=",
+                  "value": "true",
+                },
+              ],
             },
           },
         },
@@ -1373,11 +1557,11 @@ export const INTERCHANGE = deepFreeze({
           "from": "date[type=submission]",
           "frame": "meta",
           "example": "<date type=submission | 2023-11-01>",
-          "disposition": "degrades",
-          "to": "pub-date",
-          "message": "The `type` of a date is not written: a submission date is written as the publication date.",
-          "back": "date",
-          "round-trip": "degrades",
+          "disposition": "maps",
+          "to": "date[date-type=received]",
+          "back": "date[type=submission]",
+          "round-trip": "maps",
+          "note": "JATS writes a submission date as `<date date-type=\"received\">` in `<history>`.",
           "selectors": {
             "from": {
               "name": "date",
@@ -1391,14 +1575,26 @@ export const INTERCHANGE = deepFreeze({
               ],
             },
             "to": {
-              "name": "pub-date",
+              "name": "date",
               "classes": [],
-              "attrs": [],
+              "attrs": [
+                {
+                  "name": "date-type",
+                  "op": "=",
+                  "value": "received",
+                },
+              ],
             },
             "back": {
               "name": "date",
               "classes": [],
-              "attrs": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "submission",
+                },
+              ],
             },
           },
         },
@@ -1411,7 +1607,7 @@ export const INTERCHANGE = deepFreeze({
           "to": "pub-date",
           "back": "date",
           "round-trip": "degrades",
-          "note": "The date is written whole, not split into `<year>`, `<month>` and `<day>`, so the XML is not valid (#496).",
+          "note": "JATS splits a date into `<day>`, `<month>` and `<year>`.",
           "selectors": {
             "from": {
               "name": "publication-date",
@@ -1437,8 +1633,9 @@ export const INTERCHANGE = deepFreeze({
           "example": "<doi | 10.1234/example.2024>",
           "disposition": "maps",
           "to": "article-id",
-          "round-trip": "none",
-          "note": "Written with no `pub-id-type`, after `<title-group>`, so the XML is not valid (#496). The importer drops `<article-id>` (#513).",
+          "back": "doi",
+          "round-trip": "maps",
+          "note": "JATS writes it as `<article-id pub-id-type=\"doi\">`, before `<title-group>`.",
           "selectors": {
             "from": {
               "name": "doi",
@@ -1447,6 +1644,11 @@ export const INTERCHANGE = deepFreeze({
             },
             "to": {
               "name": "article-id",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "doi",
               "classes": [],
               "attrs": [],
             },
@@ -1459,8 +1661,9 @@ export const INTERCHANGE = deepFreeze({
           "example": "<keywords | elephants, conservation, climate>",
           "disposition": "maps",
           "to": "kwd-group",
-          "round-trip": "none",
-          "note": "Written as bare text with no `<kwd>`, so the XML is not valid (#496).",
+          "back": "keywords",
+          "round-trip": "maps",
+          "note": "JATS writes each keyword in a `<kwd>` of its own.",
           "selectors": {
             "from": {
               "name": "keywords",
@@ -1469,6 +1672,11 @@ export const INTERCHANGE = deepFreeze({
             },
             "to": {
               "name": "kwd-group",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "keywords",
               "classes": [],
               "attrs": [],
             },
@@ -1482,7 +1690,8 @@ export const INTERCHANGE = deepFreeze({
           "example": "<meta type=article keywords=\"elephants, conservation\">\n<title | Probe>\n</meta>\n\nAlpha bravo.\n",
           "disposition": "maps",
           "to": "kwd-group",
-          "round-trip": "none",
+          "back": "keywords",
+          "round-trip": "maps",
           "note": "As for `<keywords>`.",
           "selectors": {
             "from": {
@@ -1495,6 +1704,11 @@ export const INTERCHANGE = deepFreeze({
               "classes": [],
               "attrs": [],
             },
+            "back": {
+              "name": "keywords",
+              "classes": [],
+              "attrs": [],
+            },
           },
         },
         {
@@ -1502,12 +1716,29 @@ export const INTERCHANGE = deepFreeze({
           "from": "lang",
           "frame": "meta",
           "example": "<lang | fr-CA>",
-          "disposition": "none",
-          "message": "The language is not written: the exporter writes it under a tag whose name is a sentence, so the file is not XML.",
-          "round-trip": "none",
-          "note": "#496, item 1.",
+          "disposition": "maps",
+          "to": "article[xml:lang=fr-CA]",
+          "back": "lang",
+          "round-trip": "maps",
+          "note": "The language is the `xml:lang` of `<article>`.",
           "selectors": {
             "from": {
+              "name": "lang",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "article",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "xml:lang",
+                  "op": "=",
+                  "value": "fr-CA",
+                },
+              ],
+            },
+            "back": {
               "name": "lang",
               "classes": [],
               "attrs": [],
@@ -1519,11 +1750,11 @@ export const INTERCHANGE = deepFreeze({
           "from": "license",
           "frame": "meta",
           "example": "<license href=\"https://creativecommons.org/licenses/by/4.0/\" | CC BY 4.0>",
-          "disposition": "degrades",
+          "disposition": "maps",
           "to": "license",
-          "message": "The `href` of a licence is not written, and its text is not in a `<license-p>`.",
-          "round-trip": "none",
-          "note": "The XML is not valid (#496).",
+          "back": "license",
+          "round-trip": "maps",
+          "note": "JATS has `<license xlink:href>` holding `<license-p>`, in `<permissions>`.",
           "selectors": {
             "from": {
               "name": "license",
@@ -1531,6 +1762,11 @@ export const INTERCHANGE = deepFreeze({
               "attrs": [],
             },
             "to": {
+              "name": "license",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
               "name": "license",
               "classes": [],
               "attrs": [],
@@ -1544,8 +1780,9 @@ export const INTERCHANGE = deepFreeze({
           "example": "<subject | Ecology of large mammals>",
           "disposition": "maps",
           "to": "subject",
-          "round-trip": "none",
-          "note": "Written directly in `<article-meta>`, where the DTD does not allow it (#496).",
+          "back": "subject",
+          "round-trip": "maps",
+          "note": "JATS writes it in `<article-categories><subj-group>`.",
           "selectors": {
             "from": {
               "name": "subject",
@@ -1557,6 +1794,11 @@ export const INTERCHANGE = deepFreeze({
               "classes": [],
               "attrs": [],
             },
+            "back": {
+              "name": "subject",
+              "classes": [],
+              "attrs": [],
+            },
           },
         },
         {
@@ -1564,12 +1806,23 @@ export const INTERCHANGE = deepFreeze({
           "from": "version",
           "frame": "meta",
           "example": "<version | 1.0.0>",
-          "disposition": "none",
-          "message": "The version is not written: the exporter writes it under a tag whose name is a sentence, so the file is not XML.",
-          "round-trip": "none",
-          "note": "#496, item 1.",
+          "disposition": "maps",
+          "to": "article-version",
+          "back": "version",
+          "round-trip": "maps",
+          "note": "JATS has `<article-version>`.",
           "selectors": {
             "from": {
+              "name": "version",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "article-version",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
               "name": "version",
               "classes": [],
               "attrs": [],
@@ -1609,9 +1862,10 @@ export const INTERCHANGE = deepFreeze({
           "variant": "written outside `<meta>`",
           "example": "<abstract |\nThis paper presents new evidence about elephants.\n>\n\nAlpha bravo.",
           "disposition": "degrades",
-          "to": "p",
-          "message": "An `<abstract>` outside `<meta>` is written as a paragraph of the body.",
-          "back": "p",
+          "to": "abstract",
+          "message": "An `<abstract>` outside `<meta>` is written in `<article-meta>`: JATS has no abstract in the body.",
+          "limit": "format",
+          "back": "abstract",
           "round-trip": "degrades",
           "frame": "body",
           "selectors": {
@@ -1621,12 +1875,12 @@ export const INTERCHANGE = deepFreeze({
               "attrs": [],
             },
             "to": {
-              "name": "p",
+              "name": "abstract",
               "classes": [],
               "attrs": [],
             },
             "back": {
-              "name": "p",
+              "name": "abstract",
               "classes": [],
               "attrs": [],
             },
@@ -1637,9 +1891,10 @@ export const INTERCHANGE = deepFreeze({
           "from": "abstract[type=structured]",
           "example": "<abstract type=structured |\n**Background:** Populations have declined.\n\n**Methods:** We surveyed fifty sites.\n>\n\nAlpha bravo.",
           "disposition": "degrades",
-          "to": "p",
-          "message": "A structured abstract outside `<meta>` is written as one paragraph of the body, its paragraphs run together.",
-          "back": "p",
+          "to": "abstract",
+          "message": "A structured `<abstract>` outside `<meta>` is written in `<article-meta>`: JATS has no abstract in the body.",
+          "limit": "format",
+          "back": "abstract",
           "round-trip": "degrades",
           "frame": "body",
           "selectors": {
@@ -1655,12 +1910,12 @@ export const INTERCHANGE = deepFreeze({
               ],
             },
             "to": {
-              "name": "p",
+              "name": "abstract",
               "classes": [],
               "attrs": [],
             },
             "back": {
-              "name": "p",
+              "name": "abstract",
               "classes": [],
               "attrs": [],
             },
@@ -1771,12 +2026,11 @@ export const INTERCHANGE = deepFreeze({
           "variant": "with no `<title>`",
           "frame": "whole",
           "example": "Alpha bravo.\n",
-          "disposition": "choice",
-          "choice": "untitled",
+          "disposition": "maps",
           "to": "article-title",
           "back": "article",
           "round-trip": "degrades",
-          "note": "It comes back with the title \"Untitled\".",
+          "note": "It comes back with the title \"Untitled\". Other targets, which cannot be selected yet (`quarto-choices`): refuse the export, and say that the document has no title; or take the words of the first heading as the title.",
           "selectors": {
             "from": {
               "name": "article",
@@ -1883,8 +2137,8 @@ export const INTERCHANGE = deepFreeze({
           "example": "<chapter | Origins>\n\nContent of the chapter.",
           "disposition": "maps",
           "to": "book",
-          "round-trip": "none",
-          "note": "Written as BITS 2.0. `import-jats` refuses a book.",
+          "back": "book",
+          "round-trip": "maps",
           "selectors": {
             "from": {
               "name": "book",
@@ -1892,6 +2146,11 @@ export const INTERCHANGE = deepFreeze({
               "attrs": [],
             },
             "to": {
+              "name": "book",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
               "name": "book",
               "classes": [],
               "attrs": [],
@@ -1905,7 +2164,8 @@ export const INTERCHANGE = deepFreeze({
           "example": "<chapter | Origins>\n\nContent of the chapter.",
           "disposition": "maps",
           "to": "book-title",
-          "round-trip": "none",
+          "back": "book-title",
+          "round-trip": "maps",
           "selectors": {
             "from": {
               "name": "book-title",
@@ -1913,6 +2173,11 @@ export const INTERCHANGE = deepFreeze({
               "attrs": [],
             },
             "to": {
+              "name": "book-title",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
               "name": "book-title",
               "classes": [],
               "attrs": [],
@@ -1926,7 +2191,8 @@ export const INTERCHANGE = deepFreeze({
           "example": "<meta type=book>\n<title | Probe Book>\n<subtitle | A Second Line>\n</meta>\n\n<chapter | Origins>\n\nContent of the chapter.\n",
           "disposition": "maps",
           "to": "subtitle",
-          "round-trip": "none",
+          "back": "book-subtitle",
+          "round-trip": "maps",
           "selectors": {
             "from": {
               "name": "book-subtitle",
@@ -1935,6 +2201,11 @@ export const INTERCHANGE = deepFreeze({
             },
             "to": {
               "name": "subtitle",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "book-subtitle",
               "classes": [],
               "attrs": [],
             },
@@ -1947,7 +2218,8 @@ export const INTERCHANGE = deepFreeze({
           "example": "<preface | Preface>\n\nBefore the book.\n\n<chapter | Origins>\n\nContent of the chapter.",
           "disposition": "maps",
           "to": "front-matter",
-          "round-trip": "none",
+          "back": "book-front",
+          "round-trip": "maps",
           "selectors": {
             "from": {
               "name": "book-front",
@@ -1956,6 +2228,11 @@ export const INTERCHANGE = deepFreeze({
             },
             "to": {
               "name": "front-matter",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "book-front",
               "classes": [],
               "attrs": [],
             },
@@ -1968,7 +2245,8 @@ export const INTERCHANGE = deepFreeze({
           "example": "<chapter | Origins>\n\nContent of the chapter.",
           "disposition": "maps",
           "to": "book-body",
-          "round-trip": "none",
+          "back": "book-body",
+          "round-trip": "maps",
           "selectors": {
             "from": {
               "name": "book-body",
@@ -1976,6 +2254,11 @@ export const INTERCHANGE = deepFreeze({
               "attrs": [],
             },
             "to": {
+              "name": "book-body",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
               "name": "book-body",
               "classes": [],
               "attrs": [],
@@ -1989,7 +2272,8 @@ export const INTERCHANGE = deepFreeze({
           "example": "<chapter | Origins>\n\nContent of the chapter.\n\n<appendix | Notation>\n\nAfter the book.",
           "disposition": "maps",
           "to": "book-back",
-          "round-trip": "none",
+          "back": "book-back",
+          "round-trip": "maps",
           "selectors": {
             "from": {
               "name": "book-back",
@@ -1997,6 +2281,11 @@ export const INTERCHANGE = deepFreeze({
               "attrs": [],
             },
             "to": {
+              "name": "book-back",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
               "name": "book-back",
               "classes": [],
               "attrs": [],
@@ -2010,7 +2299,8 @@ export const INTERCHANGE = deepFreeze({
           "example": "<chapter | Origins>\n\nContent of the chapter.",
           "disposition": "maps",
           "to": "book-part[book-part-type=chapter]",
-          "round-trip": "none",
+          "back": "book-part",
+          "round-trip": "maps",
           "selectors": {
             "from": {
               "name": "book-part",
@@ -2028,6 +2318,11 @@ export const INTERCHANGE = deepFreeze({
                 },
               ],
             },
+            "back": {
+              "name": "book-part",
+              "classes": [],
+              "attrs": [],
+            },
           },
         },
         {
@@ -2038,7 +2333,8 @@ export const INTERCHANGE = deepFreeze({
           "example": "<part | Part I>\n<chapter | First>\n\nContent one.\n\n<chapter | Second>\n\nContent two.",
           "disposition": "maps",
           "to": "book-part[book-part-type=part]",
-          "round-trip": "none",
+          "back": "book-part",
+          "round-trip": "maps",
           "selectors": {
             "from": {
               "name": "book-part",
@@ -2056,6 +2352,11 @@ export const INTERCHANGE = deepFreeze({
                 },
               ],
             },
+            "back": {
+              "name": "book-part",
+              "classes": [],
+              "attrs": [],
+            },
           },
         },
         {
@@ -2066,7 +2367,8 @@ export const INTERCHANGE = deepFreeze({
           "example": "<chapter | Origins>\n\nContent.\n\n<appendix | Notation>\n\nAfter the book.",
           "disposition": "maps",
           "to": "book-part[book-part-type=appendix]",
-          "round-trip": "none",
+          "back": "book-part",
+          "round-trip": "maps",
           "selectors": {
             "from": {
               "name": "book-part",
@@ -2084,6 +2386,11 @@ export const INTERCHANGE = deepFreeze({
                 },
               ],
             },
+            "back": {
+              "name": "book-part",
+              "classes": [],
+              "attrs": [],
+            },
           },
         },
         {
@@ -2094,7 +2401,8 @@ export const INTERCHANGE = deepFreeze({
           "example": "<preface | Preface>\n\nBefore the book.\n\n<chapter | Origins>\n\nContent.",
           "disposition": "maps",
           "to": "preface",
-          "round-trip": "none",
+          "back": "book-part",
+          "round-trip": "maps",
           "selectors": {
             "from": {
               "name": "book-part",
@@ -2103,6 +2411,11 @@ export const INTERCHANGE = deepFreeze({
             },
             "to": {
               "name": "preface",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "book-part",
               "classes": [],
               "attrs": [],
             },
@@ -2116,7 +2429,8 @@ export const INTERCHANGE = deepFreeze({
           "example": "<foreword | Foreword>\n\nBy someone else.\n\n<chapter | Origins>\n\nContent.",
           "disposition": "maps",
           "to": "foreword",
-          "round-trip": "none",
+          "back": "book-part",
+          "round-trip": "maps",
           "selectors": {
             "from": {
               "name": "book-part",
@@ -2125,6 +2439,11 @@ export const INTERCHANGE = deepFreeze({
             },
             "to": {
               "name": "foreword",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "book-part",
               "classes": [],
               "attrs": [],
             },
@@ -2138,7 +2457,8 @@ export const INTERCHANGE = deepFreeze({
           "example": "<dedication | Dedication>\n\nTo the elephants.\n\n<chapter | Origins>\n\nContent.",
           "disposition": "maps",
           "to": "dedication",
-          "round-trip": "none",
+          "back": "book-part",
+          "round-trip": "maps",
           "selectors": {
             "from": {
               "name": "book-part",
@@ -2147,6 +2467,11 @@ export const INTERCHANGE = deepFreeze({
             },
             "to": {
               "name": "dedication",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "book-part",
               "classes": [],
               "attrs": [],
             },
@@ -2159,9 +2484,9 @@ export const INTERCHANGE = deepFreeze({
           "example": "<section | Main>\n\nSee <ref @app:a>.\n\n<appendix #app:a | Extra>\n\nAppendix text.",
           "disposition": "maps",
           "to": "app",
-          "back": "section",
-          "round-trip": "degrades",
-          "note": "The reference is written with no `ref-type` (#496), and the appendix comes back as a section with no id.",
+          "back": "book-part",
+          "round-trip": "maps",
+          "note": "A reference to it is `<xref ref-type=\"app\">`.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -2175,7 +2500,7 @@ export const INTERCHANGE = deepFreeze({
               "attrs": [],
             },
             "back": {
-              "name": "section",
+              "name": "book-part",
               "classes": [],
               "attrs": [],
             },
@@ -2188,7 +2513,8 @@ export const INTERCHANGE = deepFreeze({
           "example": "<chapter | Origins>\n\nContent of the chapter.",
           "disposition": "maps",
           "to": "title",
-          "round-trip": "none",
+          "back": "book-part-title",
+          "round-trip": "maps",
           "selectors": {
             "from": {
               "name": "book-part-title",
@@ -2197,6 +2523,11 @@ export const INTERCHANGE = deepFreeze({
             },
             "to": {
               "name": "title",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "book-part-title",
               "classes": [],
               "attrs": [],
             },
@@ -2209,7 +2540,8 @@ export const INTERCHANGE = deepFreeze({
           "example": "<chapter | Origins>\n<book-part-subtitle | Where it began>\n\nContent of the chapter.",
           "disposition": "maps",
           "to": "subtitle",
-          "round-trip": "none",
+          "back": "book-part-subtitle",
+          "round-trip": "maps",
           "selectors": {
             "from": {
               "name": "book-part-subtitle",
@@ -2218,6 +2550,11 @@ export const INTERCHANGE = deepFreeze({
             },
             "to": {
               "name": "subtitle",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "book-part-subtitle",
               "classes": [],
               "attrs": [],
             },
@@ -2347,11 +2684,11 @@ export const INTERCHANGE = deepFreeze({
           "id": "section-unnumbered",
           "from": "section[numbered=false]",
           "example": "<section -numbered | Acknowledgments>\n\nThanks.",
-          "disposition": "degrades",
+          "disposition": "maps",
           "to": "sec",
-          "message": "`-numbered` is not written: nothing in the output says that the section is unnumbered.",
-          "back": "section",
-          "round-trip": "degrades",
+          "back": "section[numbered=false]",
+          "round-trip": "maps",
+          "note": "JATS writes an unnumbered section with no `<label>`.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -2373,7 +2710,13 @@ export const INTERCHANGE = deepFreeze({
             "back": {
               "name": "section",
               "classes": [],
-              "attrs": [],
+              "attrs": [
+                {
+                  "name": "numbered",
+                  "op": "=",
+                  "value": "false",
+                },
+              ],
             },
           },
         },
@@ -2780,11 +3123,11 @@ export const INTERCHANGE = deepFreeze({
           "id": "display-math-unnumbered",
           "from": "display-math[numbered=false]",
           "example": "Alpha.\n\n<$$ -numbered | a = b $$>\n\n<$$ c = d $$>\n\nBravo.",
-          "disposition": "degrades",
+          "disposition": "maps",
           "to": "disp-formula",
-          "message": "`-numbered` is not written: nothing in the output says that the equation is unnumbered, so it comes back numbered and every later number moves.",
-          "back": "display-math",
-          "round-trip": "degrades",
+          "back": "display-math[numbered=false]",
+          "round-trip": "maps",
+          "note": "JATS writes an unnumbered equation with no `<label>`.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -2806,7 +3149,13 @@ export const INTERCHANGE = deepFreeze({
             "back": {
               "name": "display-math",
               "classes": [],
-              "attrs": [],
+              "attrs": [
+                {
+                  "name": "numbered",
+                  "op": "=",
+                  "value": "false",
+                },
+              ],
             },
           },
         },
@@ -2987,10 +3336,12 @@ export const INTERCHANGE = deepFreeze({
           "from": "p.lead[id]",
           "example": "<p #p:one .lead | A simple paragraph.>",
           "disposition": "degrades",
-          "to": "p",
-          "message": "The id and the class of a paragraph are not written.",
+          "to": "p[id]",
+          "message": "The class of a paragraph is not written: JATS has no class.",
+          "limit": "format",
           "back": "p",
           "round-trip": "degrades",
+          "note": "JATS's `<p>` has an id.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -3008,7 +3359,12 @@ export const INTERCHANGE = deepFreeze({
             "to": {
               "name": "p",
               "classes": [],
-              "attrs": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "present",
+                },
+              ],
             },
             "back": {
               "name": "p",
@@ -3151,8 +3507,8 @@ export const INTERCHANGE = deepFreeze({
           "disposition": "maps",
           "to": "boxed-text",
           "back": "aside",
-          "round-trip": "degrades",
-          "note": "The title is written in `<caption><title>`; the importer does not read it back (#513).",
+          "round-trip": "maps",
+          "note": "The title is written in `<caption><title>`.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -3177,11 +3533,11 @@ export const INTERCHANGE = deepFreeze({
           "from": "aside",
           "variant": "with `caption=` (lifted to a `<caption>` child)",
           "example": "<aside caption=\"A boxed remark\" | The body of the box.>",
-          "disposition": "degrades",
+          "disposition": "maps",
           "to": "boxed-text",
-          "message": "The caption of an `<aside>` is written as a last paragraph of the box.",
           "back": "aside",
-          "round-trip": "degrades",
+          "round-trip": "maps",
+          "note": "JATS has `<caption>` on `<boxed-text>`.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -3205,11 +3561,11 @@ export const INTERCHANGE = deepFreeze({
           "id": "aside-numbered",
           "from": "aside[numbered=true]",
           "example": "<aside #box:one +numbered caption=\"A boxed remark\" | The body of the box.>\n\nSee <ref @box:one>.",
-          "disposition": "degrades",
+          "disposition": "maps",
           "to": "boxed-text[id]",
-          "message": "A reference to a numbered `<aside>` is written with no `ref-type`, and the box's caption as a last paragraph.",
-          "back": "aside",
-          "round-trip": "degrades",
+          "back": "aside[numbered=true]",
+          "round-trip": "maps",
+          "note": "JATS has `ref-type=\"boxed-text\"`, and `<caption>` on `<boxed-text>`.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -3236,7 +3592,13 @@ export const INTERCHANGE = deepFreeze({
             "back": {
               "name": "aside",
               "classes": [],
-              "attrs": [],
+              "attrs": [
+                {
+                  "name": "numbered",
+                  "op": "=",
+                  "value": "true",
+                },
+              ],
             },
           },
         },
@@ -3362,13 +3724,24 @@ export const INTERCHANGE = deepFreeze({
           "from": "blockquote",
           "variant": "written as a Markdown `>` quotation",
           "example": "> A short quotation.",
-          "disposition": "none",
-          "message": "A block quotation written with `>` is not written; its words are lost.",
-          "round-trip": "none",
-          "note": "The gate does not yet make a `>` quotation a `<blockquote>` (#480).",
+          "disposition": "maps",
+          "to": "disp-quote",
+          "back": "blockquote",
+          "round-trip": "maps",
+          "note": "A `>` quotation is a block quotation written in Markdown; it goes as `blockquote` does.",
           "frame": "body",
           "selectors": {
             "from": {
+              "name": "blockquote",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "disp-quote",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
               "name": "blockquote",
               "classes": [],
               "attrs": [],
@@ -3379,11 +3752,11 @@ export const INTERCHANGE = deepFreeze({
           "id": "quote",
           "from": "quote",
           "example": "<quote | A short quotation.>",
-          "disposition": "degrades",
-          "to": "p",
-          "message": "The alias `<quote>` is written as a paragraph, not as a quotation.",
-          "back": "p",
-          "round-trip": "degrades",
+          "disposition": "maps",
+          "to": "disp-quote",
+          "back": "blockquote",
+          "round-trip": "maps",
+          "note": "The alias goes as `<blockquote>` does.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -3392,12 +3765,12 @@ export const INTERCHANGE = deepFreeze({
               "attrs": [],
             },
             "to": {
-              "name": "p",
+              "name": "disp-quote",
               "classes": [],
               "attrs": [],
             },
             "back": {
-              "name": "p",
+              "name": "blockquote",
               "classes": [],
               "attrs": [],
             },
@@ -3408,9 +3781,10 @@ export const INTERCHANGE = deepFreeze({
           "from": "quote[cite]",
           "example": "<quote cite=https://example.com/source |\nA longer quotation.\n\nIts second paragraph.\n>",
           "disposition": "degrades",
-          "to": "p",
-          "message": "The alias `<quote>` is written as one paragraph, its paragraphs run together; its `cite` is not written.",
-          "back": "p",
+          "to": "disp-quote",
+          "message": "The `cite` of a quotation is not written: JATS's `<disp-quote>` has no source address.",
+          "limit": "format",
+          "back": "blockquote",
           "round-trip": "degrades",
           "frame": "body",
           "selectors": {
@@ -3425,12 +3799,12 @@ export const INTERCHANGE = deepFreeze({
               ],
             },
             "to": {
-              "name": "p",
+              "name": "disp-quote",
               "classes": [],
               "attrs": [],
             },
             "back": {
-              "name": "p",
+              "name": "blockquote",
               "classes": [],
               "attrs": [],
             },
@@ -3520,12 +3894,24 @@ export const INTERCHANGE = deepFreeze({
           "id": "hr",
           "from": "hr",
           "example": "Alpha.\n\n<hr />\n\nBravo.",
-          "disposition": "none",
-          "message": "A thematic break is not written.",
-          "round-trip": "none",
+          "disposition": "maps",
+          "to": "hr",
+          "back": "hr",
+          "round-trip": "maps",
+          "note": "JATS 1.3 has `<hr>`, inside a paragraph.",
           "frame": "body",
           "selectors": {
             "from": {
+              "name": "hr",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "hr",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
               "name": "hr",
               "classes": [],
               "attrs": [],
@@ -3536,9 +3922,12 @@ export const INTERCHANGE = deepFreeze({
           "id": "hr-type",
           "from": "hr[type=scene-break]",
           "example": "Alpha.\n\n<hr type=scene-break />\n\nBravo.",
-          "disposition": "none",
-          "message": "A thematic break is not written.",
-          "round-trip": "none",
+          "disposition": "degrades",
+          "to": "hr",
+          "message": "The `type` of a thematic break is not written: JATS's `<hr>` has none.",
+          "limit": "format",
+          "back": "hr",
+          "round-trip": "degrades",
           "frame": "body",
           "selectors": {
             "from": {
@@ -3552,6 +3941,16 @@ export const INTERCHANGE = deepFreeze({
                 },
               ],
             },
+            "to": {
+              "name": "hr",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "hr",
+              "classes": [],
+              "attrs": [],
+            },
           },
         },
         {
@@ -3559,13 +3958,24 @@ export const INTERCHANGE = deepFreeze({
           "from": "hr",
           "variant": "written as Markdown `---`",
           "example": "Alpha.\n\n---\n\nBravo.",
-          "disposition": "none",
-          "message": "A thematic break is not written.",
-          "round-trip": "none",
-          "note": "The gate does not yet make `---` an `<hr>` (#480).",
+          "disposition": "maps",
+          "to": "hr",
+          "back": "hr",
+          "round-trip": "maps",
+          "note": "A `---` break is a thematic break written in Markdown; it goes as `hr` does.",
           "frame": "body",
           "selectors": {
             "from": {
+              "name": "hr",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "hr",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
               "name": "hr",
               "classes": [],
               "attrs": [],
@@ -3576,11 +3986,11 @@ export const INTERCHANGE = deepFreeze({
           "id": "minipage",
           "from": "minipage",
           "example": "<minipage | Two panels side by side.>",
-          "disposition": "degrades",
-          "to": "p",
-          "message": "A `<minipage>` is written as a paragraph.",
-          "back": "p",
+          "disposition": "maps",
+          "to": "boxed-text",
+          "back": "aside",
           "round-trip": "degrades",
+          "note": "The vocabulary gives `<boxed-text>`. It comes back as an `<aside>`.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -3589,12 +3999,12 @@ export const INTERCHANGE = deepFreeze({
               "attrs": [],
             },
             "to": {
-              "name": "p",
+              "name": "boxed-text",
               "classes": [],
               "attrs": [],
             },
             "back": {
-              "name": "p",
+              "name": "aside",
               "classes": [],
               "attrs": [],
             },
@@ -3605,11 +4015,11 @@ export const INTERCHANGE = deepFreeze({
           "from": "minipage",
           "variant": "holding two figures, with a caption",
           "example": "<minipage #mp:compare caption=\"Side-by-side comparison\" |\n<fig #fig:left src=elephant.png | Left panel.>\n\n<fig #fig:right src=elephant.png | Right panel.>\n>",
-          "disposition": "degrades",
-          "to": "p",
-          "message": "A `<minipage>` is written as a paragraph holding the source text of its figures; the figures are lost.",
-          "back": "p",
+          "disposition": "maps",
+          "to": "boxed-text",
+          "back": "aside",
           "round-trip": "degrades",
+          "note": "Its figures are written inside the `<boxed-text>`. It comes back as an `<aside>`.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -3618,12 +4028,12 @@ export const INTERCHANGE = deepFreeze({
               "attrs": [],
             },
             "to": {
-              "name": "p",
+              "name": "boxed-text",
               "classes": [],
               "attrs": [],
             },
             "back": {
-              "name": "p",
+              "name": "aside",
               "classes": [],
               "attrs": [],
             },
@@ -3634,9 +4044,10 @@ export const INTERCHANGE = deepFreeze({
           "from": "frame",
           "example": "<frame | A short callout.>",
           "disposition": "maps",
-          "to": "fig",
-          "round-trip": "none",
-          "note": "Written as a `<fig>` holding its text; an empty `<fig>` comes back, and the text does not.",
+          "to": "boxed-text",
+          "back": "aside",
+          "round-trip": "degrades",
+          "note": "The vocabulary gives `<boxed-text>`. It comes back as an `<aside>`.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -3645,7 +4056,12 @@ export const INTERCHANGE = deepFreeze({
               "attrs": [],
             },
             "to": {
-              "name": "fig",
+              "name": "boxed-text",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "aside",
               "classes": [],
               "attrs": [],
             },
@@ -3655,10 +4071,11 @@ export const INTERCHANGE = deepFreeze({
           "id": "frame-type-title",
           "from": "frame[type=note]",
           "example": "<frame type=note title=\"Important\" |\nMake sure to read this carefully.\n>",
-          "disposition": "degrades",
-          "to": "fig",
-          "message": "The `type` of a `<frame>` is not written; the frame is written as a `<fig>` whose caption is its title.",
-          "round-trip": "none",
+          "disposition": "maps",
+          "to": "boxed-text[content-type=note]",
+          "back": "aside",
+          "round-trip": "degrades",
+          "note": "As `frame`; its `type` is the box's `content-type`.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -3673,7 +4090,18 @@ export const INTERCHANGE = deepFreeze({
               ],
             },
             "to": {
-              "name": "fig",
+              "name": "boxed-text",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "content-type",
+                  "op": "=",
+                  "value": "note",
+                },
+              ],
+            },
+            "back": {
+              "name": "aside",
               "classes": [],
               "attrs": [],
             },
@@ -4040,11 +4468,11 @@ export const INTERCHANGE = deepFreeze({
           "from": "dl",
           "variant": "a term with two definitions, one of them two paragraphs",
           "example": "<dl>\n<dt | enscribe>\n<dd | First meaning.>\n<dd>\nSecond meaning.\n\nIts second paragraph.\n</dd>\n</dl>",
-          "disposition": "degrades",
+          "disposition": "maps",
           "to": "def-list",
-          "message": "The second definition of a term is not written.",
           "back": "dl",
-          "round-trip": "degrades",
+          "round-trip": "maps",
+          "note": "JATS's `<def-item>` holds more than one `<def>`.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -4123,10 +4551,10 @@ export const INTERCHANGE = deepFreeze({
           "from": "glossary",
           "example": "<glossary #project-terms>\n<glossary-entry>\n<dt | enscribe>\n<dd | An academic publishing system.>\n</glossary-entry>\n</glossary>",
           "disposition": "maps",
-          "to": "def-list",
-          "back": "dl",
-          "round-trip": "degrades",
-          "note": "Written as `<def-list content-type=\"glossary\">`; the DTD declares no `content-type` on `<def-list>`, so the XML is not valid (#496).",
+          "to": "glossary",
+          "back": "glossary",
+          "round-trip": "maps",
+          "note": "JATS has `<glossary>`.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -4135,12 +4563,12 @@ export const INTERCHANGE = deepFreeze({
               "attrs": [],
             },
             "to": {
-              "name": "def-list",
+              "name": "glossary",
               "classes": [],
               "attrs": [],
             },
             "back": {
-              "name": "dl",
+              "name": "glossary",
               "classes": [],
               "attrs": [],
             },
@@ -4150,11 +4578,11 @@ export const INTERCHANGE = deepFreeze({
           "id": "glossary-entry",
           "from": "glossary-entry",
           "example": "<glossary>\n<glossary-entry #term:enscribe>\n<dt | enscribe>\n<dd | An academic publishing system.>\n</glossary-entry>\n</glossary>",
-          "disposition": "degrades",
-          "to": "def-item",
-          "message": "The id of a glossary entry is not written.",
-          "back": "dt",
-          "round-trip": "degrades",
+          "disposition": "maps",
+          "to": "def-item[id]",
+          "back": "glossary-entry",
+          "round-trip": "maps",
+          "note": "JATS's `<def-item>` has an id.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -4165,10 +4593,15 @@ export const INTERCHANGE = deepFreeze({
             "to": {
               "name": "def-item",
               "classes": [],
-              "attrs": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "present",
+                },
+              ],
             },
             "back": {
-              "name": "dt",
+              "name": "glossary-entry",
               "classes": [],
               "attrs": [],
             },
@@ -4209,8 +4642,8 @@ export const INTERCHANGE = deepFreeze({
           "disposition": "maps",
           "to": "fn",
           "back": "note",
-          "round-trip": "degrades",
-          "note": "In `<fn-group content-type=\"footnotes\">`. The importer does not read the group's type, so it comes back an end note.",
+          "round-trip": "maps",
+          "note": "In `<fn-group content-type=\"footnotes\">`.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -4400,8 +4833,9 @@ export const INTERCHANGE = deepFreeze({
           "example": "Some text<note | A note.> and more.\n\n<endnotes />\n\nAfter the notes.",
           "disposition": "maps",
           "to": "fn-group",
-          "round-trip": "none",
-          "note": "The `<fn-group>` is written inside `<body>`, where the DTD does not allow it (#496); the note text does not come back.",
+          "back": "endnotes",
+          "round-trip": "maps",
+          "note": "JATS puts a group of notes in `<back>`.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -4411,6 +4845,11 @@ export const INTERCHANGE = deepFreeze({
             },
             "to": {
               "name": "fn-group",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "endnotes",
               "classes": [],
               "attrs": [],
             },
@@ -4800,11 +5239,11 @@ export const INTERCHANGE = deepFreeze({
           "id": "theorem-unnumbered",
           "from": "theorem[numbered=false]",
           "example": "<theorem -numbered | The sum of two even integers is even.>",
-          "disposition": "degrades",
+          "disposition": "maps",
           "to": "statement",
-          "message": "`-numbered` is not written: nothing in the output says that the theorem is unnumbered.",
-          "back": "theorem",
-          "round-trip": "degrades",
+          "back": "theorem[numbered=false]",
+          "round-trip": "maps",
+          "note": "JATS writes an unnumbered statement with no `<label>`.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -4826,7 +5265,13 @@ export const INTERCHANGE = deepFreeze({
             "back": {
               "name": "theorem",
               "classes": [],
-              "attrs": [],
+              "attrs": [
+                {
+                  "name": "numbered",
+                  "op": "=",
+                  "value": "false",
+                },
+              ],
             },
           },
         },
@@ -4834,12 +5279,11 @@ export const INTERCHANGE = deepFreeze({
           "id": "cite",
           "from": "cite",
           "example": "Supported by data <cite @goodall2024>.\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {The Effect of Elephants on Climate},\n  journal = {Nature},\n  year = {2024}\n}\n@book{darwin1859,\n  author = {Darwin, Charles},\n  title = {On the Origin of Species},\n  publisher = {John Murray},\n  year = {1859}\n}\n</library>\n</data>",
-          "disposition": "degrades",
+          "disposition": "maps",
           "to": "xref[ref-type=bibr]",
-          "message": "A citation is written as an `<xref ref-type=\"bibr\">` holding its bare key; the formatted citation is not written.",
           "back": "cite",
-          "round-trip": "degrades",
-          "note": "The key comes back with a new prefix (`ref-`).",
+          "round-trip": "maps",
+          "note": "JATS's `<xref ref-type=\"bibr\">` holds the formatted citation.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -4870,11 +5314,11 @@ export const INTERCHANGE = deepFreeze({
           "from": "cite",
           "variant": "a bare key (the legacy form)",
           "example": "Supported by data <cite goodall2024>.\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {The Effect of Elephants on Climate},\n  journal = {Nature},\n  year = {2024}\n}\n@book{darwin1859,\n  author = {Darwin, Charles},\n  title = {On the Origin of Species},\n  publisher = {John Murray},\n  year = {1859}\n}\n</library>\n</data>",
-          "disposition": "degrades",
+          "disposition": "maps",
           "to": "xref[ref-type=bibr]",
-          "message": "A citation is written as an `<xref ref-type=\"bibr\">` holding its bare key; the formatted citation is not written.",
           "back": "cite",
-          "round-trip": "degrades",
+          "round-trip": "maps",
+          "note": "JATS's `<xref ref-type=\"bibr\">` holds the formatted citation.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -4905,11 +5349,11 @@ export const INTERCHANGE = deepFreeze({
           "from": "cite",
           "variant": "two keys",
           "example": "Sources agree <cite @goodall2024; @darwin1859>.\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {The Effect of Elephants on Climate},\n  journal = {Nature},\n  year = {2024}\n}\n@book{darwin1859,\n  author = {Darwin, Charles},\n  title = {On the Origin of Species},\n  publisher = {John Murray},\n  year = {1859}\n}\n</library>\n</data>",
-          "disposition": "degrades",
+          "disposition": "maps",
           "to": "xref[ref-type=bibr]",
-          "message": "A citation is written as an `<xref ref-type=\"bibr\">` holding its bare key; the formatted citation is not written. Two keys are two `<xref>`.",
           "back": "cite",
-          "round-trip": "degrades",
+          "round-trip": "maps",
+          "note": "JATS's `<xref ref-type=\"bibr\">` holds the formatted citation. Two keys are two `<xref>`.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -4940,11 +5384,11 @@ export const INTERCHANGE = deepFreeze({
           "from": "cite",
           "variant": "with a locator",
           "example": "See <cite @goodall2024, p. 42> for details.\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {The Effect of Elephants on Climate},\n  journal = {Nature},\n  year = {2024}\n}\n@book{darwin1859,\n  author = {Darwin, Charles},\n  title = {On the Origin of Species},\n  publisher = {John Murray},\n  year = {1859}\n}\n</library>\n</data>",
-          "disposition": "degrades",
+          "disposition": "maps",
           "to": "xref[ref-type=bibr]",
-          "message": "A citation is written as an `<xref ref-type=\"bibr\">` holding its bare key; the formatted citation is not written. Its locator is not written.",
           "back": "cite",
-          "round-trip": "degrades",
+          "round-trip": "maps",
+          "note": "JATS's `<xref ref-type=\"bibr\">` holds the formatted citation. The locator is part of that text.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -4975,11 +5419,11 @@ export const INTERCHANGE = deepFreeze({
           "from": "cite",
           "variant": "with a prefix and a page range",
           "example": "See also <cite cf. @goodall2024, pp. 42-45>.\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {The Effect of Elephants on Climate},\n  journal = {Nature},\n  year = {2024}\n}\n@book{darwin1859,\n  author = {Darwin, Charles},\n  title = {On the Origin of Species},\n  publisher = {John Murray},\n  year = {1859}\n}\n</library>\n</data>",
-          "disposition": "degrades",
+          "disposition": "maps",
           "to": "xref[ref-type=bibr]",
-          "message": "A citation is written as an `<xref ref-type=\"bibr\">` holding its bare key; the formatted citation is not written. Its prefix and locator are not written.",
           "back": "cite",
-          "round-trip": "degrades",
+          "round-trip": "maps",
+          "note": "JATS's `<xref ref-type=\"bibr\">` holds the formatted citation. The prefix and the locator are part of that text.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -5009,11 +5453,11 @@ export const INTERCHANGE = deepFreeze({
           "id": "cite-narrative",
           "from": "cite[style=narrative]",
           "example": "As <cite style=narrative @goodall2024> showed, the effect holds.\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {The Effect of Elephants on Climate},\n  journal = {Nature},\n  year = {2024}\n}\n@book{darwin1859,\n  author = {Darwin, Charles},\n  title = {On the Origin of Species},\n  publisher = {John Murray},\n  year = {1859}\n}\n</library>\n</data>",
-          "disposition": "degrades",
+          "disposition": "maps",
           "to": "xref[ref-type=bibr]",
-          "message": "A citation is written as an `<xref ref-type=\"bibr\">` holding its bare key; the formatted citation is not written. Its `style` is not written.",
           "back": "cite",
-          "round-trip": "degrades",
+          "round-trip": "maps",
+          "note": "JATS's `<xref ref-type=\"bibr\">` holds the formatted citation. The narrative form is that text.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -5049,11 +5493,11 @@ export const INTERCHANGE = deepFreeze({
           "id": "cite-suppress-author",
           "from": "cite[style=suppress-author]",
           "example": "Goodall showed this in <cite style=suppress-author @goodall2024>.\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {The Effect of Elephants on Climate},\n  journal = {Nature},\n  year = {2024}\n}\n@book{darwin1859,\n  author = {Darwin, Charles},\n  title = {On the Origin of Species},\n  publisher = {John Murray},\n  year = {1859}\n}\n</library>\n</data>",
-          "disposition": "degrades",
+          "disposition": "maps",
           "to": "xref[ref-type=bibr]",
-          "message": "A citation is written as an `<xref ref-type=\"bibr\">` holding its bare key; the formatted citation is not written. Its `style` is not written.",
           "back": "cite",
-          "round-trip": "degrades",
+          "round-trip": "maps",
+          "note": "JATS's `<xref ref-type=\"bibr\">` holds the formatted citation. The form without the author is that text.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -5120,11 +5564,11 @@ export const INTERCHANGE = deepFreeze({
           "from": "bibliography",
           "example": "Supported by data <cite @goodall2024>.\n\n<bibliography />\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {The Effect of Elephants on Climate},\n  journal = {Nature},\n  year = {2024}\n}\n@book{darwin1859,\n  author = {Darwin, Charles},\n  title = {On the Origin of Species},\n  publisher = {John Murray},\n  year = {1859}\n}\n</library>\n</data>",
           "disposition": "choice",
-          "choice": "bibliography",
+          "choice": "citation-form",
           "to": "ref-list",
           "back": "bibliography",
           "round-trip": "degrades",
-          "note": "It comes back with a library holding the cited entries only, under new keys.",
+          "note": "It comes back with a library holding the cited entries only, under new keys. Other target, which cannot be selected yet (`quarto-choices`): every entry of the library, as the HTML render lists them.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -5150,10 +5594,11 @@ export const INTERCHANGE = deepFreeze({
           "variant": "no marker: generated at the end",
           "example": "Supported by data <cite @goodall2024>.\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {The Effect of Elephants on Climate},\n  journal = {Nature},\n  year = {2024}\n}\n@book{darwin1859,\n  author = {Darwin, Charles},\n  title = {On the Origin of Species},\n  publisher = {John Murray},\n  year = {1859}\n}\n</library>\n</data>",
           "disposition": "choice",
-          "choice": "bibliography",
+          "choice": "citation-form",
           "to": "ref-list",
           "back": "bibliography",
           "round-trip": "degrades",
+          "note": "Other target, which cannot be selected yet (`quarto-choices`): every entry of the library, as the HTML render lists them.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -5182,7 +5627,7 @@ export const INTERCHANGE = deepFreeze({
           "to": "ref",
           "back": "library",
           "round-trip": "degrades",
-          "note": "Made from a cited library entry by the pipeline. It comes back as a BibTeX entry keyed `ref-KEY`; a second trip makes it `ref-ref-KEY` (#491, GAP-J7).",
+          "note": "Made from a cited library entry by the pipeline.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -5368,84 +5813,11 @@ export const INTERCHANGE = deepFreeze({
           "from": "ref",
           "variant": "to a table whose id has another prefix",
           "example": "<table #tbl:prices csv caption=\"Prices\">\nname,price\nfoo,1\n</table>\n\nSee <ref @tbl:prices>.",
-          "disposition": "degrades",
-          "to": "xref",
-          "message": "A reference to a table whose id does not start with `tab:` is written with no `ref-type`.",
-          "back": "text",
-          "round-trip": "degrades",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "ref",
-              "classes": [],
-              "attrs": [],
-            },
-            "to": {
-              "name": "xref",
-              "classes": [],
-              "attrs": [],
-            },
-          },
-        },
-        {
-          "id": "ref-remark",
-          "from": "ref",
-          "variant": "to a remark (`rem:`)",
-          "example": "<remark #rem:one | The converse does not hold.>\n\nBy <ref @rem:one> we stop.",
-          "disposition": "degrades",
-          "to": "xref",
-          "message": "A reference to a remark is written with no `ref-type`.",
-          "back": "text",
-          "round-trip": "degrades",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "ref",
-              "classes": [],
-              "attrs": [],
-            },
-            "to": {
-              "name": "xref",
-              "classes": [],
-              "attrs": [],
-            },
-          },
-        },
-        {
-          "id": "ref-box",
-          "from": "ref",
-          "variant": "to a numbered aside (`box:`)",
-          "example": "<aside #box:one +numbered | The body of the box.>\n\nSee <ref @box:one>.",
-          "disposition": "degrades",
-          "to": "xref",
-          "message": "A reference to a numbered aside is written with no `ref-type`.",
-          "back": "text",
-          "round-trip": "degrades",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "ref",
-              "classes": [],
-              "attrs": [],
-            },
-            "to": {
-              "name": "xref",
-              "classes": [],
-              "attrs": [],
-            },
-          },
-        },
-        {
-          "id": "ref-code",
-          "from": "ref",
-          "variant": "to a code block (`code:`)",
-          "example": "<code-block #code:hello python caption=\"Hello\">\nprint(\"hello\")\n</code-block>\n\nSee <ref @code:hello>.",
-          "disposition": "degrades",
-          "to": "xref[ref-type=fig]",
-          "message": "A reference to a code block points at nothing: the code block is written as a paragraph with no id.",
+          "disposition": "maps",
+          "to": "xref[ref-type=table]",
           "back": "ref",
-          "round-trip": "degrades",
-          "note": "The `rid` names no id, so the XML is not valid (#496).",
+          "round-trip": "maps",
+          "note": "JATS has `ref-type=\"table\"`.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -5460,9 +5832,108 @@ export const INTERCHANGE = deepFreeze({
                 {
                   "name": "ref-type",
                   "op": "=",
-                  "value": "fig",
+                  "value": "table",
                 },
               ],
+            },
+            "back": {
+              "name": "ref",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "ref-remark",
+          "from": "ref",
+          "variant": "to a remark (`rem:`)",
+          "example": "<remark #rem:one | The converse does not hold.>\n\nBy <ref @rem:one> we stop.",
+          "disposition": "maps",
+          "to": "xref[ref-type=statement]",
+          "back": "ref",
+          "round-trip": "maps",
+          "note": "JATS has `ref-type=\"statement\"`.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "ref",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "xref",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "ref-type",
+                  "op": "=",
+                  "value": "statement",
+                },
+              ],
+            },
+            "back": {
+              "name": "ref",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "ref-box",
+          "from": "ref",
+          "variant": "to a numbered aside (`box:`)",
+          "example": "<aside #box:one +numbered | The body of the box.>\n\nSee <ref @box:one>.",
+          "disposition": "maps",
+          "to": "xref[ref-type=boxed-text]",
+          "back": "ref",
+          "round-trip": "maps",
+          "note": "JATS has `ref-type=\"boxed-text\"`.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "ref",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "xref",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "ref-type",
+                  "op": "=",
+                  "value": "boxed-text",
+                },
+              ],
+            },
+            "back": {
+              "name": "ref",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "ref-code",
+          "from": "ref",
+          "variant": "to a code block (`code:`)",
+          "example": "<code-block #code:hello python caption=\"Hello\">\nprint(\"hello\")\n</code-block>\n\nSee <ref @code:hello>.",
+          "disposition": "maps",
+          "to": "xref",
+          "back": "ref",
+          "round-trip": "maps",
+          "note": "JATS's `<code>` has the id a reference points at.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "ref",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "xref",
+              "classes": [],
+              "attrs": [],
             },
             "back": {
               "name": "ref",
@@ -5478,9 +5949,8 @@ export const INTERCHANGE = deepFreeze({
           "example": "A claim<note #note:one | A note.> and more.\n\nSee <ref @note:one>.",
           "disposition": "maps",
           "to": "xref[ref-type=fn]",
-          "back": "note",
-          "round-trip": "degrades",
-          "note": "The importer reads it as a note marker, so a second copy of the note comes back where the reference stood (#513).",
+          "back": "ref",
+          "round-trip": "maps",
           "frame": "body",
           "selectors": {
             "from": {
@@ -5500,7 +5970,7 @@ export const INTERCHANGE = deepFreeze({
               ],
             },
             "back": {
-              "name": "note",
+              "name": "ref",
               "classes": [],
               "attrs": [],
             },
@@ -5545,7 +6015,7 @@ export const INTERCHANGE = deepFreeze({
           "to": "xref[ref-type=fig]",
           "back": "ref",
           "round-trip": "degrades",
-          "note": "The `<xref>` holds the number alone. The importer does not read an `<xref>`'s text, so `format` does not come back, and the reference reads \"Figure figure 1\" (#513).",
+          "note": "The `<xref>` holds the number alone. JATS's `<xref>` has no attribute for the form of a reference, only its text, so `format` does not come back, and the reference reads \"Figure figure 1\".",
           "frame": "body",
           "selectors": {
             "from": {
@@ -5636,11 +6106,11 @@ export const INTERCHANGE = deepFreeze({
           "id": "fig-alt",
           "from": "fig[alt]",
           "example": "<fig #fig:elephant src=elephant.png alt=\"A photograph of an elephant\" | An adult African elephant.>",
-          "disposition": "degrades",
+          "disposition": "maps",
           "to": "fig[id]",
-          "message": "The alt text of a figure is not written.",
-          "back": "fig",
-          "round-trip": "degrades",
+          "back": "fig[alt]",
+          "round-trip": "maps",
+          "note": "JATS has `<alt-text>`.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -5666,7 +6136,12 @@ export const INTERCHANGE = deepFreeze({
             "back": {
               "name": "fig",
               "classes": [],
-              "attrs": [],
+              "attrs": [
+                {
+                  "name": "alt",
+                  "op": "present",
+                },
+              ],
             },
           },
         },
@@ -5678,8 +6153,8 @@ export const INTERCHANGE = deepFreeze({
           "disposition": "maps",
           "to": "fig",
           "back": "fig",
-          "round-trip": "degrades",
-          "note": "The title and the caption come back joined as one caption (#513).",
+          "round-trip": "maps",
+          "note": "JATS has a title and a caption, in `<caption>`.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -5703,11 +6178,11 @@ export const INTERCHANGE = deepFreeze({
           "id": "fig-unnumbered",
           "from": "fig[numbered=false]",
           "example": "<fig -numbered src=elephant.png | An adult African elephant.>",
-          "disposition": "degrades",
+          "disposition": "maps",
           "to": "fig",
-          "message": "`-numbered` is not written: nothing in the output says that the figure is unnumbered.",
-          "back": "fig",
-          "round-trip": "degrades",
+          "back": "fig[numbered=false]",
+          "round-trip": "maps",
+          "note": "JATS writes an unnumbered figure with no `<label>`.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -5729,7 +6204,13 @@ export const INTERCHANGE = deepFreeze({
             "back": {
               "name": "fig",
               "classes": [],
-              "attrs": [],
+              "attrs": [
+                {
+                  "name": "numbered",
+                  "op": "=",
+                  "value": "false",
+                },
+              ],
             },
           },
         },
@@ -5767,8 +6248,8 @@ export const INTERCHANGE = deepFreeze({
           "example": "<fig #fig:rev type=table |\n<table>\n  <tr><th>Quarter</th><th>Revenue</th></tr>\n  <tr><td>Q1</td><td>100</td></tr>\n</table>\nQuarterly revenue.\n>",
           "disposition": "maps",
           "to": "fig",
-          "round-trip": "none",
-          "note": "An empty `<fig>` comes back: the table and the caption do not.",
+          "back": "fig",
+          "round-trip": "maps",
           "frame": "body",
           "selectors": {
             "from": {
@@ -5783,6 +6264,11 @@ export const INTERCHANGE = deepFreeze({
               ],
             },
             "to": {
+              "name": "fig",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
               "name": "fig",
               "classes": [],
               "attrs": [],
@@ -5821,12 +6307,11 @@ export const INTERCHANGE = deepFreeze({
           "id": "svg",
           "from": "svg",
           "example": "<svg #fig:circle viewBox=\"0 0 100 100\" caption=\"A simple circle\" |\n  <circle cx=\"50\" cy=\"50\" r=\"40\" />\n>",
-          "disposition": "choice",
-          "choice": "svg",
+          "disposition": "maps",
           "to": "graphic",
           "back": "fig",
           "round-trip": "degrades",
-          "note": "It comes back as an image, a `<fig>` whose `src` is the data URI.",
+          "note": "It comes back as an image, a `<fig>` whose `src` is the data URI. Other target, which cannot be selected yet (`quarto-choices`): a `<graphic>` pointing at an SVG file written beside the XML.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -5850,12 +6335,11 @@ export const INTERCHANGE = deepFreeze({
           "id": "svg-unnumbered",
           "from": "svg[numbered=false]",
           "example": "<svg -numbered viewBox=\"0 0 100 100\" width=200 height=200 |\n  <circle cx=\"50\" cy=\"50\" r=\"40\" fill=\"blue\" />\n>",
-          "disposition": "choice",
-          "choice": "svg",
+          "disposition": "maps",
           "to": "graphic",
           "back": "fig",
           "round-trip": "degrades",
-          "note": "It comes back as an image, and numbered.",
+          "note": "It comes back as an image, and numbered. Other target, which cannot be selected yet (`quarto-choices`): a `<graphic>` pointing at an SVG file written beside the XML.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -5962,8 +6446,8 @@ export const INTERCHANGE = deepFreeze({
           "disposition": "maps",
           "to": "table-wrap",
           "back": "table",
-          "round-trip": "degrades",
-          "note": "The header row is written in `<tbody>`; it comes back with no header cells, and with the id `tab:revenue`.",
+          "round-trip": "maps",
+          "note": "JATS has `<caption>` and `<thead>`.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -5992,6 +6476,7 @@ export const INTERCHANGE = deepFreeze({
           "to": "table-wrap",
           "back": "table",
           "round-trip": "maps",
+          "note": "The `format` does not come back: JATS keeps a table's cells, not the form it was written in. The table renders the same.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -6026,7 +6511,7 @@ export const INTERCHANGE = deepFreeze({
           "to": "table-wrap",
           "back": "table",
           "round-trip": "maps",
-          "note": "Re-recorded on 2026-12-11: since #478 it exports its rows.",
+          "note": "The `format` does not come back: JATS keeps a table's cells, not the form it was written in. The table renders the same.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -6059,8 +6544,7 @@ export const INTERCHANGE = deepFreeze({
           "disposition": "maps",
           "to": "table-wrap[id]",
           "back": "table",
-          "round-trip": "degrades",
-          "note": "The id comes back changed (`tab:tbl:prices`).",
+          "round-trip": "maps",
           "frame": "body",
           "selectors": {
             "from": {
@@ -6133,6 +6617,7 @@ export const INTERCHANGE = deepFreeze({
           "to": "table-wrap",
           "back": "table",
           "round-trip": "maps",
+          "note": "The `format` does not come back: JATS keeps a table's cells, not the form it was written in. The table renders the same.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -6166,6 +6651,7 @@ export const INTERCHANGE = deepFreeze({
           "to": "table-wrap",
           "back": "table",
           "round-trip": "maps",
+          "note": "`parse-text` does not come back: JATS keeps the cells as they were parsed, not how. The table renders the same.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -6200,11 +6686,11 @@ export const INTERCHANGE = deepFreeze({
           "id": "table-unnumbered",
           "from": "table[numbered=false]",
           "example": "<table -numbered csv>\nname,price\nfoo,1\n</table>",
-          "disposition": "degrades",
+          "disposition": "maps",
           "to": "table-wrap",
-          "message": "`-numbered` is not written: nothing in the output says that the table is unnumbered.",
-          "back": "table",
-          "round-trip": "degrades",
+          "back": "table[numbered=false]",
+          "round-trip": "maps",
+          "note": "JATS writes an unnumbered table with no `<label>`.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -6226,7 +6712,13 @@ export const INTERCHANGE = deepFreeze({
             "back": {
               "name": "table",
               "classes": [],
-              "attrs": [],
+              "attrs": [
+                {
+                  "name": "numbered",
+                  "op": "=",
+                  "value": "false",
+                },
+              ],
             },
           },
         },
@@ -6458,9 +6950,8 @@ export const INTERCHANGE = deepFreeze({
           "from": "contrib[corresp=yes]",
           "frame": "meta",
           "example": "      <contrib-group>\n        <contrib contrib-type=\"author\" corresp=\"yes\"><name><surname>Goodall</surname><given-names>Jane</given-names></name></contrib>\n      </contrib-group>",
-          "disposition": "degrades",
-          "to": "author",
-          "message": "`corresp=\"yes\"` is not read: the author is not marked as the corresponding author.",
+          "disposition": "maps",
+          "to": "author[corresponding=true]",
           "selectors": {
             "from": {
               "name": "contrib",
@@ -6476,7 +6967,13 @@ export const INTERCHANGE = deepFreeze({
             "to": {
               "name": "author",
               "classes": [],
-              "attrs": [],
+              "attrs": [
+                {
+                  "name": "corresponding",
+                  "op": "=",
+                  "value": "true",
+                },
+              ],
             },
           },
         },
@@ -6548,12 +7045,17 @@ export const INTERCHANGE = deepFreeze({
           "variant": "at article-meta level, linked by `<xref ref-type=\"aff\">`",
           "frame": "meta",
           "example": "      <contrib-group>\n        <contrib contrib-type=\"author\"><name><surname>Goodall</surname><given-names>Jane</given-names></name><xref ref-type=\"aff\" rid=\"aff1\">1</xref></contrib>\n      </contrib-group>\n      <aff id=\"aff1\"><label>1</label>Gombe Stream Research Centre</aff>",
-          "disposition": "none",
-          "message": "A linked affiliation is not imported.",
-          "note": "Ruled 2026-12-11: not publishing metadata, since the vocabulary has `<affiliation>`; open work on #513.",
+          "disposition": "maps",
+          "to": "affiliation",
+          "note": "Ruled 2026-12-11: not publishing metadata, since the vocabulary has `<affiliation>`.",
           "selectors": {
             "from": {
               "name": "aff",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "affiliation",
               "classes": [],
               "attrs": [],
             },
@@ -6659,14 +7161,25 @@ export const INTERCHANGE = deepFreeze({
           "from": "history",
           "frame": "meta",
           "example": "      <history>\n        <date date-type=\"received\"><day>01</day><month>11</month><year>2023</year></date>\n      </history>",
-          "disposition": "none",
-          "message": "The history dates (received, accepted) are not imported.",
-          "report": "summary",
+          "disposition": "maps",
+          "to": "date[type=submission]",
+          "note": "The vocabulary has `<date type=submission>` (and `acceptance`, `revision`), so these are not publishing metadata, by the reason of the ruling of 2026-12-11.",
           "selectors": {
             "from": {
               "name": "history",
               "classes": [],
               "attrs": [],
+            },
+            "to": {
+              "name": "date",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "submission",
+                },
+              ],
             },
           },
         },
@@ -6716,8 +7229,9 @@ export const INTERCHANGE = deepFreeze({
           "from": "abstract[abstract-type=summary]",
           "frame": "meta",
           "example": "      <abstract><p>The main abstract.</p></abstract>\n      <abstract abstract-type=\"summary\"><title>Plain-language summary</title><p>Elephants matter.</p></abstract>",
-          "disposition": "none",
-          "message": "A second abstract is not imported.",
+          "disposition": "maps",
+          "to": "abstract",
+          "note": "Enscribe holds more than one `<abstract>`, each with a `type`.",
           "selectors": {
             "from": {
               "name": "abstract",
@@ -6729,6 +7243,11 @@ export const INTERCHANGE = deepFreeze({
                   "value": "summary",
                 },
               ],
+            },
+            "to": {
+              "name": "abstract",
+              "classes": [],
+              "attrs": [],
             },
           },
         },
@@ -6753,9 +7272,8 @@ export const INTERCHANGE = deepFreeze({
           "from": "kwd-group",
           "frame": "meta",
           "example": "      <kwd-group><kwd>elephants</kwd><kwd>conservation</kwd></kwd-group>",
-          "disposition": "degrades",
-          "to": "p",
-          "message": "Keywords are imported as a paragraph of the body, not as `<keywords>`.",
+          "disposition": "maps",
+          "to": "keywords",
           "selectors": {
             "from": {
               "name": "kwd-group",
@@ -6763,7 +7281,7 @@ export const INTERCHANGE = deepFreeze({
               "attrs": [],
             },
             "to": {
-              "name": "p",
+              "name": "keywords",
               "classes": [],
               "attrs": [],
             },
@@ -6776,8 +7294,9 @@ export const INTERCHANGE = deepFreeze({
           "frame": "meta",
           "example": "      <kwd-group kwd-group-type=\"author\"><title>Keywords</title><kwd>elephants</kwd></kwd-group>\n      <kwd-group kwd-group-type=\"MeSH\"><kwd>Loxodonta</kwd></kwd-group>",
           "disposition": "degrades",
-          "to": "p",
-          "message": "Two keyword groups are imported as one paragraph; a group's title is not imported.",
+          "to": "keywords",
+          "message": "A keyword group's title is not imported, and two groups become one: Enscribe's `<keywords>` has neither.",
+          "limit": "language",
           "selectors": {
             "from": {
               "name": "kwd-group",
@@ -6785,7 +7304,7 @@ export const INTERCHANGE = deepFreeze({
               "attrs": [],
             },
             "to": {
-              "name": "p",
+              "name": "keywords",
               "classes": [],
               "attrs": [],
             },
@@ -6855,12 +7374,17 @@ export const INTERCHANGE = deepFreeze({
           "from": "article-id",
           "frame": "pre",
           "example": "      <article-id pub-id-type=\"doi\">10.1234/example.2024</article-id>",
-          "disposition": "none",
-          "message": "The DOI is not imported.",
-          "note": "Ruled 2026-12-11: not publishing metadata, since the vocabulary has `<doi>`; open work on #513.",
+          "disposition": "maps",
+          "to": "doi",
+          "note": "Ruled 2026-12-11: not publishing metadata, since the vocabulary has `<doi>`.",
           "selectors": {
             "from": {
               "name": "article-id",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "doi",
               "classes": [],
               "attrs": [],
             },
@@ -6871,12 +7395,17 @@ export const INTERCHANGE = deepFreeze({
           "from": "article-version",
           "frame": "pre",
           "example": "      <article-version>1.0.0</article-version>",
-          "disposition": "none",
-          "message": "The article's version is not imported.",
-          "report": "summary",
+          "disposition": "maps",
+          "to": "version",
+          "note": "The vocabulary has `<version>`, so it is not publishing metadata, by the reason of the ruling of 2026-12-11.",
           "selectors": {
             "from": {
               "name": "article-version",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "version",
               "classes": [],
               "attrs": [],
             },
@@ -6887,12 +7416,17 @@ export const INTERCHANGE = deepFreeze({
           "from": "article-categories",
           "frame": "pre",
           "example": "      <article-categories><subj-group subj-group-type=\"heading\"><subject>Ecology of large mammals</subject></subj-group></article-categories>",
-          "disposition": "none",
-          "message": "The subject categories are not imported.",
-          "report": "summary",
+          "disposition": "maps",
+          "to": "subject",
+          "note": "The vocabulary has `<subject>`, so it is not publishing metadata, by the reason of the ruling of 2026-12-11.",
           "selectors": {
             "from": {
               "name": "article-categories",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "subject",
               "classes": [],
               "attrs": [],
             },
@@ -6968,12 +7502,19 @@ export const INTERCHANGE = deepFreeze({
           "from": "permissions",
           "frame": "meta",
           "example": "      <permissions>\n        <copyright-statement>© 2024 Jane Goodall</copyright-statement>\n        <license license-type=\"open-access\" xlink:href=\"https://creativecommons.org/licenses/by/4.0/\"><license-p>CC BY 4.0</license-p></license>\n      </permissions>",
-          "disposition": "none",
-          "message": "The copyright statement and the licence are not imported.",
-          "note": "Ruled 2026-12-11: not publishing metadata, since the vocabulary has `<license>`; open work on #513.",
+          "disposition": "degrades",
+          "to": "license",
+          "message": "The copyright statement is not imported: Enscribe has no element for it.",
+          "limit": "language",
+          "note": "Ruled 2026-12-11: not publishing metadata, since the vocabulary has `<license>`.",
           "selectors": {
             "from": {
               "name": "permissions",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "license",
               "classes": [],
               "attrs": [],
             },
@@ -7083,9 +7624,8 @@ export const INTERCHANGE = deepFreeze({
           "id": "p-id",
           "from": "p[id]",
           "example": "    <p id=\"p1\">Alpha bravo.</p>",
-          "disposition": "degrades",
-          "to": "p",
-          "message": "The id of a paragraph is not imported.",
+          "disposition": "maps",
+          "to": "p[id]",
           "frame": "body",
           "selectors": {
             "from": {
@@ -7101,7 +7641,12 @@ export const INTERCHANGE = deepFreeze({
             "to": {
               "name": "p",
               "classes": [],
-              "attrs": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "present",
+                },
+              ],
             },
           },
         },
@@ -7129,9 +7674,9 @@ export const INTERCHANGE = deepFreeze({
           "id": "sec-type",
           "from": "sec[sec-type]",
           "example": "    <sec sec-type=\"methods\"><label>2</label><title>Methods</title><p>Text.</p></sec>",
-          "disposition": "degrades",
-          "to": "section",
-          "message": "The `sec-type` and the printed label of a section are not imported.",
+          "disposition": "maps",
+          "to": "section[sec-type=methods]",
+          "note": "The vocabulary has `sec-type` on `<section>`; the printed label is Enscribe's own numbering.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -7147,7 +7692,13 @@ export const INTERCHANGE = deepFreeze({
             "to": {
               "name": "section",
               "classes": [],
-              "attrs": [],
+              "attrs": [
+                {
+                  "name": "sec-type",
+                  "op": "=",
+                  "value": "methods",
+                },
+              ],
             },
           },
         },
@@ -7277,9 +7828,9 @@ export const INTERCHANGE = deepFreeze({
           "id": "list-alpha",
           "from": "list[list-type=alpha-lower]",
           "example": "    <list list-type=\"alpha-lower\"><list-item><p>alpha</p></list-item><list-item><p>bravo</p></list-item></list>",
-          "disposition": "degrades",
-          "to": "list",
-          "message": "A lettered list is imported as a bullet list.",
+          "disposition": "maps",
+          "to": "list[marker=lower-alpha]",
+          "note": "`notes/specs/lists.md` gives a list its `marker`.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -7296,7 +7847,13 @@ export const INTERCHANGE = deepFreeze({
             "to": {
               "name": "list",
               "classes": [],
-              "attrs": [],
+              "attrs": [
+                {
+                  "name": "marker",
+                  "op": "=",
+                  "value": "lower-alpha",
+                },
+              ],
             },
           },
         },
@@ -7472,9 +8029,8 @@ export const INTERCHANGE = deepFreeze({
           "id": "fig",
           "from": "fig",
           "example": "    <fig id=\"f1\"><label>Figure 1</label><caption><title>The elephant</title><p>An adult African elephant.</p></caption><alt-text>A photograph</alt-text><graphic xlink:href=\"elephant.png\"/></fig>",
-          "disposition": "degrades",
-          "to": "fig",
-          "message": "The alt text of a figure is not imported, and its caption's title and text are joined.",
+          "disposition": "maps",
+          "to": "fig[alt]",
           "frame": "body",
           "selectors": {
             "from": {
@@ -7485,7 +8041,12 @@ export const INTERCHANGE = deepFreeze({
             "to": {
               "name": "fig",
               "classes": [],
-              "attrs": [],
+              "attrs": [
+                {
+                  "name": "alt",
+                  "op": "present",
+                },
+              ],
             },
           },
         },
@@ -7840,8 +8401,9 @@ export const INTERCHANGE = deepFreeze({
           "id": "code",
           "from": "code",
           "example": "    <code language=\"python\">print(\"hello\")</code>",
-          "disposition": "none",
-          "message": "`<code>` is not imported; a marker stands in its place.",
+          "disposition": "maps",
+          "to": "code-block",
+          "note": "The vocabulary gives `<code>` as the counterpart of `<code-block>`.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -7849,21 +8411,54 @@ export const INTERCHANGE = deepFreeze({
               "classes": [],
               "attrs": [],
             },
+            "to": {
+              "name": "code-block",
+              "classes": [],
+              "attrs": [],
+            },
           },
         },
         {
           "id": "unknown-block",
-          "from": "verse-group",
-          "example": "    <verse-group><verse-line>Roses are red</verse-line></verse-group>",
+          "from": "chem-struct-wrap",
+          "example": "<chem-struct-wrap><chem-struct>H<sub>2</sub>O</chem-struct></chem-struct-wrap>\n",
           "disposition": "none",
-          "message": "A block the importer does not know is not imported; a marker stands in its place.",
-          "note": "Any block the importer does not name goes this way; `<verse-group>` is the example.",
+          "message": "A chemical structure is not imported: Enscribe has no element for it. A marker stands in its place.",
+          "limit": "language",
+          "note": "Any block the importer does not name goes this way; `<chem-struct-wrap>` is the example.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "chem-struct-wrap",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "verse-group",
+          "from": "verse-group",
+          "example": "<verse-group><verse-line>Roses are red</verse-line><verse-line>Violets are blue</verse-line></verse-group>\n",
+          "disposition": "maps",
+          "to": "blockquote[type=verse]",
+          "note": "The vocabulary has `<blockquote type=verse>`.",
           "frame": "body",
           "selectors": {
             "from": {
               "name": "verse-group",
               "classes": [],
               "attrs": [],
+            },
+            "to": {
+              "name": "blockquote",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "verse",
+                },
+              ],
             },
           },
         },
@@ -8042,10 +8637,11 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "named-content",
           "from": "named-content",
-          "example": "    <p>Alpha <named-content content-type=\"term\">eigenvector</named-content> bravo.</p>",
+          "example": "<p>The <named-content content-type=\"gene\">BRCA1</named-content> locus.</p>\n",
           "disposition": "degrades",
           "to": "text",
-          "message": "`<named-content>` and its `content-type` are not imported; the words are kept.",
+          "message": "`<named-content>` and its `content-type` are not imported: Enscribe has no element for an arbitrary named phrase. The words are kept.",
+          "limit": "language",
           "frame": "body",
           "selectors": {
             "from": {
@@ -8056,18 +8652,54 @@ export const INTERCHANGE = deepFreeze({
           },
         },
         {
+          "id": "named-content-term",
+          "from": "named-content[content-type=term]",
+          "example": "<p>Alpha <named-content content-type=\"term\">eigenvector</named-content> bravo.</p>\n",
+          "disposition": "maps",
+          "to": "term",
+          "note": "The export of `<term>` writes this form.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "named-content",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "content-type",
+                  "op": "=",
+                  "value": "term",
+                },
+              ],
+            },
+            "to": {
+              "name": "term",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
           "id": "abbrev",
           "from": "abbrev",
           "example": "    <p>Alpha <abbrev alt=\"Document Object Model\">DOM</abbrev> bravo.</p>",
-          "disposition": "degrades",
-          "to": "text",
-          "message": "The expansion of an abbreviation is not imported; the words are kept.",
+          "disposition": "maps",
+          "to": "abbr[title]",
           "frame": "body",
           "selectors": {
             "from": {
               "name": "abbrev",
               "classes": [],
               "attrs": [],
+            },
+            "to": {
+              "name": "abbr",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "title",
+                  "op": "present",
+                },
+              ],
             },
           },
         },
@@ -8165,15 +8797,26 @@ export const INTERCHANGE = deepFreeze({
           "id": "xref",
           "from": "xref",
           "example": "    <sec id=\"s1\"><title>One</title><p>See <xref rid=\"s1\">here</xref>.</p></sec>",
-          "disposition": "degrades",
-          "to": "text",
-          "message": "A cross-reference with no `ref-type` is not imported as a reference; its words are kept.",
+          "disposition": "maps",
+          "to": "a[href^=#]",
+          "note": "An `<xref>` with no `ref-type` is an internal link.",
           "frame": "body",
           "selectors": {
             "from": {
               "name": "xref",
               "classes": [],
               "attrs": [],
+            },
+            "to": {
+              "name": "a",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "href",
+                  "op": "^=",
+                  "value": "#",
+                },
+              ],
             },
           },
         },
@@ -8392,9 +9035,8 @@ export const INTERCHANGE = deepFreeze({
           "id": "xref-app",
           "from": "xref[ref-type=app]",
           "example": "    <p>See <xref ref-type=\"app\" rid=\"a1\">Appendix A</xref>.</p>",
-          "disposition": "degrades",
-          "to": "text",
-          "message": "A reference to an appendix is not imported as a reference; its words are kept.",
+          "disposition": "maps",
+          "to": "ref",
           "frame": "body",
           "selectors": {
             "from": {
@@ -8407,6 +9049,11 @@ export const INTERCHANGE = deepFreeze({
                   "value": "app",
                 },
               ],
+            },
+            "to": {
+              "name": "ref",
+              "classes": [],
+              "attrs": [],
             },
           },
         },
@@ -8538,11 +9185,17 @@ export const INTERCHANGE = deepFreeze({
           "variant": "that no `<xref>` points at",
           "frame": "back",
           "example": "    <fn-group><fn id=\"fn1\"><label>1</label><p>A footnote.</p></fn></fn-group>",
-          "disposition": "none",
-          "message": "A footnote that no marker points at is not imported (#119).",
+          "disposition": "maps",
+          "to": "note",
+          "note": "An end note needs no marker.",
           "selectors": {
             "from": {
               "name": "fn",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "note",
               "classes": [],
               "attrs": [],
             },
@@ -8574,9 +9227,9 @@ export const INTERCHANGE = deepFreeze({
           "from": "app",
           "frame": "back",
           "example": "    <app-group><app id=\"app1\"><title>Extra</title><p>Appendix text.</p></app></app-group>",
-          "disposition": "degrades",
-          "to": "section",
-          "message": "An appendix is imported as an ordinary section, without its id.",
+          "disposition": "maps",
+          "to": "book-part",
+          "note": "An appendix is an Enscribe `<appendix>`, a part.",
           "selectors": {
             "from": {
               "name": "app",
@@ -8584,7 +9237,7 @@ export const INTERCHANGE = deepFreeze({
               "attrs": [],
             },
             "to": {
-              "name": "section",
+              "name": "book-part",
               "classes": [],
               "attrs": [],
             },
@@ -8595,9 +9248,8 @@ export const INTERCHANGE = deepFreeze({
           "from": "glossary",
           "frame": "back",
           "example": "    <glossary><title>Glossary</title><def-list><def-item><term>enscribe</term><def><p>A publishing system.</p></def></def-item></def-list></glossary>",
-          "disposition": "degrades",
-          "to": "section",
-          "message": "A glossary is imported as an ordinary section holding a definition list.",
+          "disposition": "maps",
+          "to": "glossary",
           "selectors": {
             "from": {
               "name": "glossary",
@@ -8605,7 +9257,7 @@ export const INTERCHANGE = deepFreeze({
               "attrs": [],
             },
             "to": {
-              "name": "section",
+              "name": "glossary",
               "classes": [],
               "attrs": [],
             },
@@ -8712,10 +9364,15 @@ export const INTERCHANGE = deepFreeze({
           "from": "book",
           "frame": "whole",
           "example": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<book dtd-version=\"2.0\" xml:lang=\"en\"><book-meta><book-title-group><book-title>Probe Book</book-title></book-title-group></book-meta><book-body><book-part book-part-type=\"chapter\"><book-part-meta><title-group><title>Origins</title></title-group></book-part-meta><body><p>Content.</p></body></book-part></book-body></book>\n",
-          "disposition": "none",
-          "message": "A book (BITS) is not imported: `import-jats` refuses it.",
+          "disposition": "maps",
+          "to": "book",
           "selectors": {
             "from": {
+              "name": "book",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
               "name": "book",
               "classes": [],
               "attrs": [],

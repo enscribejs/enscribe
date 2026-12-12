@@ -116,7 +116,7 @@ but supports attributes.*
 
 <sub-section | Specification>
 
-`category` `code` · eHTML `<code-block>` · JATS `p` (degrades) · `content` `empty` → `<children>`
+`category` `code` · eHTML `<code-block>` · JATS `code` (maps), not working yet (#496) · `content` `empty` → `<children>`
 
 | attribute | kind | values / default | notes |
 |---|---|---|---|

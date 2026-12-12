@@ -21,18 +21,17 @@ enscribe shorthand tags appear as `enscribeTag` nodes. The interpreter takes
 that tree and produces a standalone HTML document.
 
 The interpreter is implemented as a unified plugin, `enscribeInterpreter`,
-in `packages/enscribe/src/interpreter/`. It is used with `unified`, `remark-parse`,
-and `@enscribejs/enscribe/parser`:
+in `packages/enscribe/src/interpreter/`. It is used with `unified` and `remark-parse`;
+it registers the parser's registers itself (`enscribeParser()`, from
+`@enscribejs/enscribe/parser`), in their one order:
 
 ```js
 import { unified } from 'unified';
 import remarkParse from 'remark-parse';
-import remarkEnscribe from '@enscribejs/enscribe/parser';
 import { enscribeInterpreter } from '@enscribejs/enscribe';
 
 const result = await unified()
   .use(remarkParse)
-  .use(remarkEnscribe)
   .use(enscribeInterpreter)
   .process(source);
 
@@ -43,10 +42,13 @@ Internally, `enscribeInterpreter` registers — on the unified processor — the
 recursive-content plugin, the normalization pass, the discovery and structural
 plugins, the semantic-processing plugins (notes, numbering, apply-numbers,
 ref-resolution, cite-resolution, note-placement, bibliography), and a custom
-compiler. (It also registers `remarkMath` and `remarkGfm` on the outer
-processor itself, so bare `$x$` math and bare GFM pipe tables are tokenized —
-see §2 for the full plugin order and §3.1 for how the same two extensions
-are added to the inner processor.) The compiler converts the final mdast tree to hast using
+compiler. (It also registers the parser's registers on the outer processor
+itself — `enscribeParser()`: remark-math, remark-gfm, then `remarkEnscribe`, in
+that one order — so bare `$x$` math and bare GFM pipe tables are tokenized;
+see §2 for the full plugin order and §3.1 for how the same statement is used by
+the inner processor. A caller does not register `remarkEnscribe` as well: it would
+be combined ahead of the Markdown extensions, so the interpreter refuses that setup,
+with a message that says to remove it.) The compiler converts the final mdast tree to hast using
 `mdast-util-to-hast` directly (not via `remark-rehype`, which is not
 installed), then formats and serializes the hast to an HTML string.
 
@@ -91,9 +93,10 @@ node has surfaced before the rewrite walk. Configuration discovery (step 2)
 then runs on a tree whose math and pipe-table nodes are already canonical
 `enscribeTag` nodes — so it never has to know about two representations.
 
-`remarkMath` and `remarkGfm` (steps 0a / 0b) are parser-level extensions,
-not mdast transforms, and they affect tokenization during the parse pass;
-they're listed here so the wiring is visible in one place. The **fractional
+`enscribeParser` (step 0a) registers parser-level extensions — remark-math,
+remark-gfm, then Enscribe's own syntax, in that one order — not mdast
+transforms; they affect tokenization during the parse pass, and are listed here
+so the wiring is visible in one place. The **fractional
 step numbers** — `1.5` (`enscribeNormalizeToCanonical`), and likewise `0c`
 (`resolveStrictMode`), `2.5` (`enscribeBookStructuring`), `4.5`
 (`enscribeListStructuring`), `5.5` (`enscribeTableCellParse`), and `5.6`
@@ -159,12 +162,12 @@ package exports).
 **Purpose:** After the parser runs, each `enscribeTag` node's `content`
 field holds a raw string — the text between `|` and `>` in the shorthand
 syntax. This plugin feeds those strings through an inner parser pipeline
-(`remarkParse` + `remarkEnscribe`) to produce structured mdast arrays. After
+(`remarkParse` + `enscribeParser()`) to produce structured mdast arrays. After
 this step, `node.content` is `Node[]` instead of a string.
 
-**Inner processor:** An independent `unified` instance with the four parsing
-plugins `remarkParse`, `remarkEnscribe`, `remarkMath`, and `remarkGfm` —
-no structural or compile steps. It is created by `enscribeInterpreter` and
+**Inner processor:** An independent `unified` instance with `remarkParse` and
+the parser's registers, `enscribeParser()` (remark-math, remark-gfm, then
+`remarkEnscribe`) — no structural or compile steps. It is created by `enscribeInterpreter` and
 passed to this plugin via the `{ processor }` option. The inner processor
 does not include `remarkRecursiveContent` itself; recursion into nested
 tags is handled by the plugin's own tree walk. It also does not include

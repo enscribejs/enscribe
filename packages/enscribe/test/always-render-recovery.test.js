@@ -12,7 +12,12 @@
 // and it is output-neutral for well-formed documents.
 
 import assert from 'node:assert/strict';
+import { unified } from 'unified';
+import remarkParse from 'remark-parse';
+import { visit } from 'unist-util-visit';
 import { buildEnscribePipeline } from '../src/interpreter/index.js';
+import { enscribeParser } from '../src/parser/index.js';
+import remarkRecoverUnclosedTags from '../src/interpreter/plugins/recover-unclosed-tags.js';
 
 const render = (src) => String(buildEnscribePipeline({ embedResources: false }).processSync(src));
 const flagged = (h) => /<tag-error>/.test(h);
@@ -57,6 +62,125 @@ export function run() {
     assert.ok(!flagged(withRecovery), 'a well-formed document produces no tag-error');
     assert.ok(/<pre><code>/.test(withRecovery) && withRecovery.includes('x = 1'), 'a closed <code-block> renders its content (unaffected)');
     console.log('PASS: the recovery pass is output-neutral for well-formed documents');
+  }
+
+  // ── #562: an unclosed short-form tag recovers the same way, at a line start and inside a paragraph ──
+  //
+  // A paragraph holds its lines while a tag in it is open, so an unclosed `<b | …` runs to the end of
+  // the document. The flag stands at the opener and shows the opener alone; what it swallowed is read
+  // again as document flow, and the rest of its own line joins the flag's paragraph.
+  {
+    const markers = (h) => (h.match(/<tag-error>[\s\S]*?<\/tag-error>/g) || []);
+    const outside = (h) => h.replace(/<tag-error>[\s\S]*?<\/tag-error>/g, '');
+
+    const flow = render('Para before.\n\n<aside | never closed\n\nPara after.\n');
+    assert.equal(markers(flow).length, 1, 'one flag');
+    assert.match(markers(flow)[0], /<tag-error>\?\?tag: &#x3C;aside \| — tag has no closing `>`\?\?<\/tag-error>/, `the flag shows the opener alone — ${markers(flow)[0]}`);
+    assert.ok(outside(flow).includes('never closed') && outside(flow).includes('Para after'), 'the swallowed text renders after the flag');
+
+    const inline = render('Start <b | one\nPlain line two.\n\n# A later section\n\nA later paragraph.\n');
+    assert.equal(markers(inline).length, 1, 'one flag');
+    assert.match(markers(inline)[0], /&#x3C;b \| — tag has no closing `>`/, 'the opener alone');
+    for (const words of ['one', 'Plain line two.', 'A later section', 'A later paragraph.']) {
+      assert.ok(outside(inline).includes(words), `"${words}" renders outside the flag`);
+    }
+    assert.match(inline, /<p>\s*Start <tag-error>[\s\S]*?<\/tag-error> one\s+Plain line two\.\s*<\/p>/, 'the rest of the opener\'s line joins the flag\'s paragraph');
+
+    const sigil = render('Before <$$ x = 1\n\nAfter.\n');
+    assert.match(markers(sigil)[0] ?? '', /&#x3C;\$\$ — sigil has no closing `\$\$>`/, `a sigil names its own closer — ${markers(sigil)[0]}`);
+    assert.ok(outside(sigil).includes('After.'), 'the rest renders');
+    // Only the rest of the opener's own line joins the flag's paragraph; a paragraph after a blank
+    // line stays a paragraph of its own.
+    const parted = render('Text <b |\n\nPara two.\n\nPara three.\n');
+    assert.match(parted, /<p>Text <tag-error>[\s\S]*?<\/tag-error><\/p>\s*<p>Para two\.<\/p>\s*<p>Para three\.<\/p>/, `three paragraphs — ${parted}`);
+
+    // Inside a long-form container's content (read by recursive content), the same recovery runs.
+    const inAside = render('<aside>\nText <b | x\n\nSecond para.\n\n## Heading\n\nThird para.\n</aside>\n\nAfter.\n');
+    assert.equal(markers(inAside).length, 1, 'one flag in the aside');
+    assert.ok(markers(inAside)[0].includes('&#x3C;b | —'), `the flag shows the opener alone — ${markers(inAside)[0]}`);
+    for (const words of ['Second para.', 'Heading', 'Third para.', 'After.']) {
+      assert.ok(outside(inAside).includes(words), `"${words}" renders outside the flag, in or after the aside`);
+    }
+
+    // Where the parent holds no blocks (a heading, a table cell), the flag stands alone, as before.
+    const heading = render('# Title <b | x\n\nPara.\n');
+    assert.ok(!/<h2>[\s\S]*<p>[\s\S]*<\/h2>/.test(heading), `no paragraph inside the heading — ${heading}`);
+    const cell = render('| A | B |\n|---|---|\n| 1 | <$ x |\n');
+    assert.ok(!/<td>[^]*?<p>[^]*?<\/td>/.test(cell), `no paragraph inside the table cell — ${cell}`);
+
+    // What follows the opener on its line is not the start of a line: a fence, a heading, a list
+    // marker, an indent or an HTML comment there are words of the flag's paragraph, and the rest of
+    // the document renders as written.
+    const midLine = {
+      'a fence': ['Write <b | ``` to start a fence.\n\nNext para.\n\n## Heading\n\nLast.\n', /<pre>/, ['to start a fence.', 'Next para.', 'Heading', 'Last.']],
+      'a heading marker': ['Text <b | # x\n\nNext.\n', /<h\d>/, ['# x', 'Next.']],
+      'a list marker': ['Text <b | - item\n\nNext.\n', /<ul>/, ['- item', 'Next.']],
+      'an indent': ['Text <b |     four spaces\n\nNext.\n', /<pre>/, ['four spaces', 'Next.']],
+      'an HTML comment': ['Text <b | <!-- c\n\nNext.\n', /<p>\s*Next\.\s*<\/p>/, ['Next.']],
+    };
+    for (const [what, [src, unwanted, words]] of Object.entries(midLine)) {
+      const page = render(src);
+      assert.equal(markers(page).length, 1, `${what}: one flag`);
+      if (what === 'an HTML comment') assert.match(page, unwanted, `${what}: the next paragraph is a paragraph — ${page}`);
+      else assert.ok(!unwanted.test(page), `${what}: no block made of the rest of the opener's line — ${page}`);
+      for (const w of words) assert.ok(outside(page).includes(w), `${what}: "${w}" renders — ${page}`);
+      assert.match(page, /<p>\s*(Write|Text) <tag-error>[\s\S]*?<\/tag-error> \S/, `${what}: the rest of the line joins the flag's paragraph — ${page}`);
+    }
+    console.log('PASS: #562 — an unclosed short-form tag flags at its opener, and what it swallowed renders after the flag');
+  }
+
+  // ── #562: the always-render property on a long document ──
+  //
+  // 400 generated lines; line 3 opens `<b |` and nothing closes it (no line holds a `>` that is not
+  // part of a balanced tag). Every other line carries a word of its own, and every one renders
+  // outside the flag. Display math is left out: KaTeX splits a word into glyphs.
+  {
+    const lines = ['# Opening w1', '', 'Line three w3 opens <b | an unclosed bold'];
+    for (let n = 4; lines.length < 400; n++) {
+      const k = n % 20;
+      lines.push(k === 0 ? `## A section w${n}` : k === 5 ? `- an item w${n}` : k === 9 ? `1. a numbered item w${n}`
+        : k === 12 ? `<aside | an aside w${n}>` : k === 15 ? '```' : k === 16 ? `code w${n}` : k === 17 ? '```'
+        : n % 3 === 0 ? '' : `Plain text w${n} in a paragraph.`);
+    }
+    const src = lines.join('\n') + '\n';
+    const html = render(src);
+    const errors = html.match(/<tag-error>[\s\S]*?<\/tag-error>/g) || [];
+    assert.equal(errors.length, 1, 'one flag');
+    assert.ok(errors[0].includes('&#x3C;b | —'), `the flag shows the opener alone — ${errors[0].slice(0, 120)}`);
+    const outside = html.replace(/<tag-error>[\s\S]*?<\/tag-error>/g, '');
+    const words = [...src.matchAll(/w(\d+)/g)].map((m) => m[0]).filter((w) => Number(w.slice(1)) >= 4);
+    const missing = words.filter((w) => !new RegExp(`${w}\\b`).test(outside));
+    assert.deepEqual(missing, [], `every word of lines 4–400 renders outside the flag (${words.length} words)`);
+    console.log(`PASS: #562 — an unclosed <b | on line 3 of 400 lines leaves the other ${words.length} words rendered`);
+  }
+
+  // ── #562: recovered nodes carry their places in the document, for both forms ──
+  {
+    const parser = () => unified().use(remarkParse).use(enscribeParser());
+    const recovered = (src) => {
+      const proc = parser().use(remarkRecoverUnclosedTags, { processor: parser() });
+      return proc.runSync(proc.parse(src));
+    };
+    const find = (tree, type) => { let hit; visit(tree, type, (n) => { hit ??= n; }); return hit; };
+
+    const shortSrc = 'Line one.\n\nStart <b | one\nLine four.\n\n# Heading six\n';
+    const shortTree = recovered(shortSrc);
+    const h1 = find(shortTree, 'heading');
+    assert.deepEqual([h1.position.start.line, h1.position.start.column, h1.position.start.offset],
+      [6, 1, shortSrc.indexOf('# Heading six')], 'short form: the recovered heading is on line 6');
+    const flag = find(shortTree, 'enscribeTagError');
+    assert.deepEqual([flag.position.end.line, flag.position.end.offset], [3, shortSrc.indexOf('<b |') + 4], 'the flag ends where its opener ends');
+
+    const longSrc = 'Para.\n\n<aside>\nx\n\n# Heading six\n';
+    const h2 = find(recovered(longSrc), 'heading');
+    assert.deepEqual([h2.position.start.line, h2.position.start.column, h2.position.start.offset],
+      [6, 1, longSrc.indexOf('# Heading six')], 'long form: the recovered heading is on line 6');
+
+    // End to end: a warning raised on a recovered line names that line.
+    const file = buildEnscribePipeline({ embedResources: false }).processSync('Start <b | one\n\n<wibble | x>\n');
+    const unknown = file.messages.find((m) => m.ruleId === 'unknown-tag');
+    assert.equal(unknown?.line, 3, `the warning on a recovered line names line 3 — got ${unknown?.line}`);
+    console.log('PASS: #562 — recovered nodes carry their document positions (short and long form)');
   }
 
   // ── #412: unknown-tag / handler-error warnings ride the vfile when the compiler has one ──

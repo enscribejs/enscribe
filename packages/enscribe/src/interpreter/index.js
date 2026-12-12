@@ -2,14 +2,14 @@
 //
 // Exports the unified plugin `enscribeInterpreter`, which wires together,
 // on the unified processor:
-//   - remarkMath and remarkGfm — parser-level extensions registered on the
-//     outer processor so bare $x$ math and bare GFM pipe tables are tokenized
-//     at parse time (and on the inner processor below for the same reason
-//     inside named-tag content).
+//   - the parser's registers, `enscribeParser()` (parser/index.js): remark-math
+//     and remark-gfm, then Enscribe's own syntax, in that one order, registered
+//     on the outer processor so bare $x$ math and bare GFM pipe tables are
+//     tokenized at parse time (and on the inner processor below for the same
+//     reason inside named-tag content).
 //   - remarkRecursiveContent — re-parses each enscribeTag's pipe-content
 //     string into a mdast subtree, given an inner processor whose plugin set
-//     mirrors the outer parser plugins (remarkParse + remarkEnscribe +
-//     remarkMath + remarkGfm).
+//     mirrors the outer parser plugins (remarkParse + enscribeParser()).
 //   - enscribeNormalizeMarkdown — rewrites delegated-parser nodes
 //     (inlineMath, math, GFM table) to canonical enscribeTag nodes so the
 //     downstream pipeline sees one node type.
@@ -33,15 +33,15 @@
 // This avoids a dependency while keeping the pipeline fully within the unified
 // ecosystem convention (parse → run → compile → process).
 //
-// Consumer usage:
+// Consumer usage (the interpreter registers the parser's registers itself, in their one order;
+// adding remarkEnscribe ahead of it would put Enscribe's syntax first, which is the wrong order —
+// see enscribeParser in parser/index.js):
 //   import { unified } from 'unified';
 //   import remarkParse from 'remark-parse';
-//   import remarkEnscribe from '@enscribejs/enscribe/parser';
 //   import { enscribeInterpreter } from 'enscribe';
 //
 //   const result = await unified()
 //     .use(remarkParse)
-//     .use(remarkEnscribe)
 //     .use(enscribeInterpreter)
 //     .process(source);
 //
@@ -110,13 +110,11 @@ import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
 import { unified } from 'unified';
 import remarkParse from 'remark-parse';
-import remarkEnscribe from '../parser/index.js';
-import remarkMath from 'remark-math';
-import remarkGfm from 'remark-gfm';
+import { enscribeParser } from '../parser/index.js';
 // Relative path import: @enscribejs/enscribe/parser does not re-export this module via
 // its package exports field; we access it directly within the workspace.
 import remarkRecursiveContent from '../parser/recursive-content.js';
-import remarkRecoverUnclosedTags from './plugins/recover-unclosed-tags.js';
+import remarkRecoverUnclosedTags, { recoverUnclosed } from './plugins/recover-unclosed-tags.js';
 import { FLOW_TAGNAMES } from './lib/content-model.js';
 import { toHast } from 'mdast-util-to-hast';
 import { toHtml } from 'hast-util-to-html';
@@ -569,6 +567,29 @@ function replaceDslContractsWithSvg(node, dsl) {
 }
 
 /**
+ * The parser's registers are the interpreter's to state (`enscribeParser`, parser/index.js):
+ * Enscribe's syntax is combined after remark-math and remark-gfm, so that its constructs are tried
+ * first. A caller who also registers remarkEnscribe — ahead of the interpreter, as the package
+ * README once showed, or after it — has unified keep that one registration in the caller's place,
+ * ahead of the Markdown registers, and the page differs with no message. That setup is refused
+ * here, at setup, with a message that says what to remove (ruled 2026-12-11, #562). The order is
+ * read from the statement itself: its last register is Enscribe's.
+ * @param {import('unified').Processor} processor
+ */
+function refuseOwnParser(processor) {
+  const plugins = enscribeParser().plugins.map((entry) => (Array.isArray(entry) ? entry[0] : entry));
+  const at = (plugin) => processor.attachers.findIndex(([attached]) => attached === plugin);
+  const enscribe = at(plugins.at(-1));
+  if (plugins.slice(0, -1).some((markdown) => enscribe < at(markdown))) {
+    throw new Error(
+      'enscribeInterpreter: remove remarkEnscribe from this processor. The interpreter registers Enscribe\'s parser itself, ' +
+      'after remark-math and remark-gfm; registered by the caller as well, it is read ahead of them and the page ' +
+      'comes out different. Use remarkParse and enscribeInterpreter alone, or call buildEnscribePipeline().',
+    );
+  }
+}
+
+/**
  * Unified plugin. Applies the full enscribe pipeline: recursive content
  * parsing, structural plugins, and mdast-to-HTML compilation.
  *
@@ -614,25 +635,21 @@ export function enscribeInterpreter(options = {}) {
   // out. Never touches the canonical AST / `.emd` / JATS (see smart-typography.js).
   const smartTypoOption = options.smartTypography;
 
-  // G3: Register remarkMath on the outer processor so top-level bare $...$ is
-  // tokenized. Must be registered before parse time (here, in the setup phase,
-  // before .process() is called — unified resolves extensions lazily).
-  this.use(remarkMath);
-  // NORM-tables: Register remarkGfm on the outer processor so top-level bare
-  // pipe tables are tokenized. footnotes, strikethrough, autolinks, and
-  // tasklists are also enabled by remark-gfm; none collide with enscribe.
-  // See notes/audit-findings.md AUD-20 for the Option A decision.
-  this.use(remarkGfm);
+  // The parser's registers, in their one order (enscribeParser, parser/index.js): remark-math so
+  // top-level bare $...$ is tokenized (G3), remark-gfm so top-level bare pipe tables are (footnotes,
+  // strikethrough, autolinks and tasklists come with it; AUD-20, Option A), then Enscribe's own
+  // syntax, combined last so that its constructs are tried first. Registered here, in the setup
+  // phase, before parse time (unified resolves extensions lazily). A caller who registers
+  // remarkEnscribe as well is refused (refuseOwnParser, below).
+  this.use(enscribeParser());
+  refuseOwnParser(this);
 
   // Inner processor: used by remarkRecursiveContent to re-parse pipe-content
   // strings. It runs the same parser plugins as the outer processor but does
   // NOT include the structural or compile steps (those only run on the outer
-  // tree, not on recursively-parsed subtrees).
-  // G3: remarkMath added so bare $...$ inside named-tag content is tokenized
-  // on both surfaces (outer and inner). The normalization pass then converts
-  // all resulting inlineMath/math nodes to canonical enscribeTag nodes.
-  // NORM-tables: remarkGfm added so bare pipe tables inside named-tag content
-  // are tokenized and normalized on both surfaces.
+  // tree, not on recursively-parsed subtrees). enscribeParser() gives it the outer processor's
+  // registers in the same order, so bare $...$ math (G3) and bare pipe tables (NORM-tables) inside
+  // named-tag content are tokenized, and normalized, on both surfaces.
   // Slice 4 (#279 replacement): the inner re-parse must NOT treat indented lines as an
   // indented code block. An indented container body (a tab-indented <nav>, an indented
   // <aside>) must re-parse its inner constructs, not get swallowed whole as a code block.
@@ -646,7 +663,7 @@ export function enscribeInterpreter(options = {}) {
     data.micromarkExtensions ??= [];
     data.micromarkExtensions.push({ disable: { null: ['codeIndented'] } });
   };
-  const innerProcessor = unified().use(remarkParse).use(remarkEnscribe).use(remarkMath).use(remarkGfm).use(disableCodeIndented);
+  const innerProcessor = unified().use(remarkParse).use(enscribeParser()).use(disableCodeIndented);
 
   // #36 strict mode: the registers-OFF processors, one per non-`off` rung.
   //   sigilProcessor    — markdown idioms disabled; the enscribe extension intact
@@ -669,20 +686,23 @@ export function enscribeInterpreter(options = {}) {
   // (byte-identical).
   this.use(resolveStrictMode, { sigilProcessor, canonicalProcessor, option: options.strictMode });
 
-  // 0.5 (always-render). Recover an unclosed long-form tag: the finder consumes everything after an
-  // unclosed `<tag>` to EOF and from-markdown flags it as ONE error whose handler drops the content —
-  // so the rest of the document vanishes. Split each such error into the flagged opener marker + the
+  // 0.5 (always-render). Recover an unclosed tag: the finder consumes everything after an unclosed
+  // `<tag>`, `<tag | …` or `<$$ …` to EOF and from-markdown flags it as ONE error whose handler
+  // drops the content — so the rest of the document vanishes. Split each such error into the
+  // flagged opener marker + the
   // swallowed content re-parsed as document flow (siblings), so malformed input flags inline and the
   // rest still renders. The recovery re-parse mirrors the TOP-LEVEL document parse (remarkParse +
-  // remarkEnscribe + remarkMath + remarkGfm), so recovered blocks parse identically to top-level flow;
+  // enscribeParser()), so recovered blocks parse identically to top-level flow;
   // it runs BEFORE recursive-content so the recovered tags get their own content parsed normally.
-  const recoveryProcessor = unified().use(remarkParse).use(remarkEnscribe).use(remarkMath).use(remarkGfm);
+  const recoveryProcessor = unified().use(remarkParse).use(enscribeParser());
   this.use(remarkRecoverUnclosedTags, { processor: recoveryProcessor, processorSigil: sigilProcessor, processorCanonical: canonicalProcessor });
 
   // 1. Parse pipe-content strings into mdast children. In sigil/canonical mode the
   //    inner processor is the matching registers-off one (the register(s) stay off
   //    inside pipe bodies too); recursive-content selects it via the file.data mode.
-  this.use(remarkRecursiveContent, { processor: innerProcessor, processorSigil: sigilProcessor, processorCanonical: canonicalProcessor, flowTagnames: FLOW_TAGNAMES });
+  //    Each content it parses is recovered as the document was (step 0.5): an unclosed tag inside
+  //    a tag's content flags at its opener and the rest of that content renders (#562).
+  this.use(remarkRecursiveContent, { processor: innerProcessor, processorSigil: sigilProcessor, processorCanonical: canonicalProcessor, flowTagnames: FLOW_TAGNAMES, recover: recoverUnclosed });
 
   // 1.2 (#408): the universal child-relative src rebase. Runs after recursive-content
   //     (a child's nested tags exist as nodes) and before the gate (nothing downstream
@@ -1304,7 +1324,7 @@ export function enscribeInterpreter(options = {}) {
  * @returns {import('unified').Processor}
  */
 export function buildEnscribePipeline(options = {}) {
-  return unified().use(remarkParse).use(remarkEnscribe).use(enscribeInterpreter, options);
+  return unified().use(remarkParse).use(enscribeInterpreter, options);
 }
 
 /**
@@ -1332,7 +1352,7 @@ export function buildEnscribePipeline(options = {}) {
 export function liftToCanonicalMdast(source) {
   // Parse once registers-on so applyStrictModeReparse (which runs detectStrictMode) can
   // find <config strict-mode>.
-  const onInner = () => unified().use(remarkParse).use(remarkEnscribe).use(remarkMath).use(remarkGfm);
+  const onInner = () => unified().use(remarkParse).use(enscribeParser());
   const tree = onInner().parse(source);
 
   // The registers-off processors, built like the main compiler's (markdown off; sigils

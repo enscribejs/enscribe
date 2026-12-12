@@ -1,0 +1,70 @@
+A tag does not have to fit on one line. Its content runs from its opener to its
+closing `>`, and every line in between belongs to it: inside a paragraph as much as
+at the start of one.
+
+# A tag may span lines
+
+Inside a paragraph, a tag that is still open at the end of a line keeps the
+paragraph going. The next line is part of the tag even when it would otherwise start
+something else, such as a line that begins with `>`, `#`, `-`, `$$` or three
+backticks:
+
+<code-block #code:tal-span>
+The energy is <$$
+E = m c^2,
+$$> where m is the mass.
+</code-block>
+
+<minipage #mp:tal-span>
+The energy is <$$
+E = m c^2,
+$$> where m is the mass.
+</minipage>
+
+A `>` at the start of a line closes the tag that is open, so a closer can sit on a
+line of its own.
+
+# Blank lines included
+
+An open tag holds its paragraph across a blank line too, so one tag can hold more
+than one paragraph. Here is a footnote of two paragraphs, written inside a sentence:
+
+<code-block #code:tal-blank>
+A claim.<note | The first paragraph of the note.
+
+The second paragraph of the note.> The sentence goes on.
+</code-block>
+
+<minipage #mp:tal-blank>
+A claim.<note | The first paragraph of the note.
+
+The second paragraph of the note.> The sentence goes on.
+</minipage>
+
+A tag inside a block quote or a list item ends with it at the latest: a new list
+item, or a blank line without the quote's `>`, closes the container first. After a
+blank line, so does a line without the quote's `>` or the item's indentation.
+
+# When a `>` is left out
+
+A tag ends at the first `>` that does not close a tag nested inside it. So a `>`
+that is left out is not noticed as missing when another `>` comes later: the tag ends
+there, and everything before it is the tag's content. When a stretch of text comes
+out in bold or italic, or ends up inside a note, look for a missing `>` where the
+stretch begins.
+
+A tag that is never closed is flagged where it opens, and the rest of the document
+renders after the flag. Inside another tag's content, such as an `<aside>`, the rest
+of that content renders after the flag:
+
+<code-block #code:tal-unclosed>
+Some text <b | that is never closed
+
+The next paragraph still renders.
+</code-block>
+
+<minipage #mp:tal-unclosed>
+Some text <b | that is never closed
+
+The next paragraph still renders.
+</minipage>

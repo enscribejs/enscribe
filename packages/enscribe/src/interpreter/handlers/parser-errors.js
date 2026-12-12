@@ -10,11 +10,12 @@
 //     subtype ∈ { 'unknown-escape-sequence', 'empty-shortcut',
 //                 'unterminated-shortcut', 'max-recursion-depth' }
 //
-//   enscribeTagError — produced when a tag opener parses but the closer is
-//     missing (sigil opener that reaches EOF; long-form opener that reaches
-//     EOF). Two variants:
-//       Sigil-opener: { type, source, error, position? }
-//       Long-form:    full enscribeTag fields + `error` (no `source`)
+//   enscribeTagError — produced when the grammar rejects a construct's interior,
+//     or a tag's closer is missing (a short-form or long-form opener that
+//     reaches the end of its input). Variants (shorthand-syntax.md, "Error nodes"):
+//       Grammar error:       { type, source, error, position? }
+//       Unclosed short form: { type, source, form: 'short', content, contentStart, error, position? }
+//       Long-form:           full enscribeTag fields + `error` (no `source`)
 //
 // Before this slice, neither node type had a compile-step handler — they fell
 // through silently in the rendered output. The always-renders guarantee
@@ -27,9 +28,10 @@
 // vocabulary — stripped from any archival export):
 //   enscribeParseError → <parse-error>??parse: SUBTYPE "SOURCE"??</parse-error>
 //   enscribeTagError   → <tag-error>??tag: NAME — ERROR??</tag-error>
-//                         (NAME is `tagname` for the long-form variant,
-//                          or the source-fragment opener for the sigil-opener
-//                          variant where no tagname was ever populated)
+//                         (NAME is `tagname` for the long-form variant, or the
+//                          `source` fragment for the others, where no tagname was
+//                          ever populated; the recovery cuts an unclosed short
+//                          form's `source` to its opener)
 //
 // Both handlers preserve mdast `position` on the emitted hast element so the
 // rendered output carries the source location and the error message.
@@ -60,9 +62,9 @@ export function parseErrorHandler(_state, node) {
 }
 
 /**
- * Handler for enscribeTagError mdast nodes. Branches on the two variants per
- * the error-node spec: sigil-opener (sparse, has `source`) vs long-form
- * (full tag fields + `error`).
+ * Handler for enscribeTagError mdast nodes. Branches on the variants per the
+ * error-node spec: those with `source` (a grammar error, an unclosed short form)
+ * vs long-form (full tag fields + `error`).
  *
  * @param {object} _state - mdast-util-to-hast state (unused — leaf node)
  * @param {object} node   - enscribeTagError node (either variant)
@@ -70,8 +72,8 @@ export function parseErrorHandler(_state, node) {
  */
 export function tagErrorHandler(_state, node) {
   const error = node.error ?? 'parse error';
-  // Long-form variant carries `tagname`; sigil-opener variant carries
-  // `source` (the raw opener fragment).
+  // Long-form variant carries `tagname`; the others carry `source` (the raw
+  // fragment, cut to the opener for an unclosed short form).
   const name = node.tagname
     ? node.tagname
     : (typeof node.source === 'string' ? node.source : 'unknown');

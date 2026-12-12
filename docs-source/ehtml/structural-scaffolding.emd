@@ -267,7 +267,7 @@ in book-body, and the appendix in book-back based on book-part-type.*
 
 <sub-section | Specification>
 
-`category` `block-prose` · eHTML `<hr>` · JATS *(does not translate)* · `content` `empty` → `<children>`
+`category` `block-prose` · eHTML `<hr>` · JATS `hr` (maps), not working yet (#496) · `content` `empty` → `<children>`
 
 | attribute | kind | values / default | notes |
 |---|---|---|---|

@@ -65,7 +65,7 @@ the in-scope &lt;section #section-2&gt; the link targets.*
 
 <sub-section | Specification>
 
-`category` `citations-and-references` · eHTML `<bib-entry>` · JATS `ref` (maps with a choice) · `content` `empty` → `<children>`
+`category` `citations-and-references` · eHTML `<bib-entry>` · JATS `ref` (maps with a choice), not working yet (#544) · `content` `empty` → `<children>`
 
 | attribute | kind | values / default | notes |
 |---|---|---|---|
@@ -155,7 +155,7 @@ the same eHTML output.*
 
 <sub-section | Specification>
 
-`category` `citations-and-references` · eHTML `<cite>` · JATS `xref[ref-type=bibr]` (degrades) · `content` `prose` → `<children>`
+`category` `citations-and-references` · eHTML `<cite>` · JATS `xref[ref-type=bibr]` (maps) · `content` `prose` → `<children>`
 
 | attribute | kind | values / default | notes |
 |---|---|---|---|
@@ -271,7 +271,7 @@ printed as typed.*
 
 <sub-section | Specification>
 
-`category` `metadata` · eHTML `<doi>` · JATS `article-id` (maps) · `content` `prose` → `<children>`
+`category` `metadata` · eHTML `<doi>` · JATS `article-id` (maps), not working yet (#496) · `content` `prose` → `<children>`
 
 *No kwargs or boolean flags.*
 

@@ -36,7 +36,7 @@ pages become generator output. (Prior generators — `gen-reference.js`, `vocab-
 | Home | Sourced (single-source) from `README.md` |
 | Design | Sourced (single-source) from `DESIGN.md` |
 | JATS (import/export) | Custom — hand-authored, not spec-generated |
-| **What translates** (reference) | **Generated** from the disposition tables, `packages/ehtml/interchange/*.yaml` (`notes/specs/interchange.md`) — every row of every format, both directions; the JATS page links to it instead of keeping a mapping table of its own |
+| **What translates** (reference) | **Generated** from the disposition tables, `packages/ehtml/interchange/*.yaml` (`notes/specs/interchange.md`) — every row of every format, both directions — and from the guard's registry of known failures, which marks a row that Enscribe does not do yet; the JATS page links to it instead of keeping a mapping table of its own |
 | Try It | The in-browser editor app, not generated content |
 
 The single-source pages (Home ← README, Design ← DESIGN) are derived from their source file,

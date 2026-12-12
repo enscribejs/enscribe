@@ -37,7 +37,7 @@ export const CLASSES = {
     owner: 'gate-native-blocks (#480)',
   },
   M1: {
-    root: 'packages/cli/src/jats-import — drops, or reads as something else, a JATS shape the vocabulary has a form for: <code>, <abbrev>, <named-content>, `corresp`, a <p> id, <alt-text>, keywords, <glossary>, <app>, a box\'s title, a group\'s type, an unnumbered item (it is numbered), an <xref> with no `ref-type` or one to a note, a second abstract, a `sec-type`, a list\'s `list-type`, a <verse-group>, a term in <named-content>, publishing metadata the vocabulary holds (<history>, <article-version>, <article-categories>, <article-id>, <permissions>, a linked <aff>); and the key of a citation comes back prefixed',
+    root: 'packages/cli/src/jats-import — drops, or reads as something else, a JATS shape the vocabulary has a form for: <code>, <abbrev>, <named-content>, `corresp`, a <p> id, <alt-text>, keywords, <glossary>, <app>, a box\'s title, a group\'s type, an unnumbered item (it is numbered), an <xref> with no `ref-type` or one to a note, a second abstract, a `sec-type`, a list\'s `list-type`, a <verse-group>, a term in <named-content>, publishing metadata the vocabulary holds (<history>, <article-version>, <article-categories>, <article-id>, <permissions>, a linked <aff>), a <list> or a <disp-quote> inside a <p> (it keeps only their words: the form JATS gives a block in a footnote or a definition, #591); and the key of a citation comes back prefixed',
     owner: 'jats-import-gaps (#513)',
   },
   M2: {
@@ -89,6 +89,7 @@ export const KNOWN_FAILURES = {
   'jats export date-type': { to: ['X2'], 'round trip': ['X2', 'M1'], back: ['X2', 'M1'] },
   'jats export display-math-unnumbered': { 'round trip': ['M1'], back: ['M1'] },
   'jats export dl-two-definitions': { 'round trip': ['X2'] },
+  'jats export dd-holding-list': { 'round trip': ['M1'] },
   'jats export doi': { valid: ['X1'], 'round trip': ['X1', 'M1'], back: ['X1', 'M1'] },
   'jats export endnotes': { valid: ['X1'], 'round trip': ['X1'], back: ['X1'] },
   'jats export fig-alt': { 'round trip': ['X2', 'M1'], back: ['X2', 'M1'] },
@@ -106,6 +107,10 @@ export const KNOWN_FAILURES = {
   'jats export minipage': { to: ['X2'], back: ['X2'] },
   'jats export minipage-figs': { to: ['X2'], back: ['X2'] },
   'jats export note-foot': { 'round trip': ['M1'] },
+  // #591 (reply 25, Q2): the export writes each of these as JATS allows, valid; reading it back is another issue's.
+  'jats export note-holding-list': { 'round trip': ['M1'] },
+  'jats export note-holding-blockquote': { 'round trip': ['M1'] },
+  'jats export note-holding-code-block': { 'round trip': ['X2', 'M1'] },
   'jats export p-tag': { to: ['X2'] },
   'jats export publication-date': { valid: ['X1'] },
   'jats export quote': { to: ['X2'], 'round trip': ['X2'], back: ['X2'] },

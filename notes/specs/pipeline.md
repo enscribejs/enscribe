@@ -109,6 +109,19 @@ DTD validation (#136). The book (BITS) branch needs no equivalent: BITS makes
 `<meta type=book>`, so its metadata region is never absent the way an article's
 can be.
 
+**Stage 4′ (JATS): a block inside an element that admits only some (#591).** Three
+JATS elements hold a narrow set of blocks directly: `<fn>` and `<def>` hold only
+`<p>`, and `<list-item>` holds `<p>`, `<list>` and `<def-list>` (the same in the
+JATS 1.3 and the BITS 2.0 DTDs). A `<p>` holds the lists, formulas, figures,
+tables, quotations, boxes, statements and code the exporter writes. So a
+footnote, a definition or a list item that holds any other block writes that
+block inside a `<p>` of its own, the form JATS gives it:
+`<fn><label>1</label><p>First words.</p><p><list>…</list></p></fn>`. The
+exporter states the three in one table, each entry beside the line of the
+bundled DTD it comes from. A footnote and a definition can hold no heading: the
+content-model check makes one an ordinary line before the exporter sees it
+(#590).
+
 The pipeline is wired by the `enscribeInterpreter` unified plugin, which
 registers all stages (2–6) on a single unified processor, together with the
 parser's registers. The consumer provides `remarkParse`:

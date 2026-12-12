@@ -1858,6 +1858,22 @@ export:
     back: list
     round-trip: maps
     vocabulary: "#484: `<list>` and `<li>` get a vocabulary page"
+  - id: list-item-holding-display-math
+    from: list
+    variant: an item holding display math
+    example: |-
+      <list>
+      <li> alpha
+
+      <$$ x^2 $$>
+      <li> bravo
+      </list>
+    disposition: maps
+    to: list-item
+    back: list
+    round-trip: maps
+    vocabulary: "#484: `<list>` and `<li>` get a vocabulary page"
+    note: "JATS holds a block in a list item, other than a list, inside a `<p>` (#591)."
   - id: dl
     from: dl
     example: |-
@@ -1911,6 +1927,24 @@ export:
     to: def
     back: dd
     round-trip: maps
+  - id: dd-holding-list
+    from: dd
+    variant: a definition holding a list
+    example: |-
+      <dl>
+      <dt | enscribe>
+      <dd>
+      An academic publishing system.
+
+      - one
+      - two
+      </dd>
+      </dl>
+    disposition: maps
+    to: def
+    back: dd
+    round-trip: maps
+    note: "JATS holds a block in a definition inside a `<p>`: `<def>` holds only paragraphs (#591)."
   - id: glossary
     from: glossary
     example: |-
@@ -1989,6 +2023,119 @@ export:
     to: fn
     back: note
     round-trip: maps
+  - id: note-holding-list
+    from: note
+    variant: holding a list
+    example: |-
+      Alpha.
+
+      <note>
+      First words.
+
+      - one
+      - two
+      </note>
+
+      Omega.
+    disposition: maps
+    to: fn
+    back: note
+    round-trip: maps
+    note: "JATS holds a block in a footnote inside a `<p>`: `<fn>` holds only paragraphs (#591)."
+  - id: note-holding-display-math
+    from: note
+    variant: holding display math
+    example: |-
+      Alpha.
+
+      <note>
+      First words.
+
+      <$$ x^2 + y^2 $$>
+      </note>
+
+      Omega.
+    disposition: maps
+    to: fn
+    back: note
+    round-trip: maps
+    note: "JATS holds a block in a footnote inside a `<p>`: `<fn>` holds only paragraphs (#591)."
+  - id: note-holding-table
+    from: note
+    variant: holding a table
+    example: |-
+      Alpha.
+
+      <note>
+      First words.
+
+      | a | b |
+      |---|---|
+      | 1 | 2 |
+      </note>
+
+      Omega.
+    disposition: maps
+    to: fn
+    back: note
+    round-trip: maps
+    note: "JATS holds a block in a footnote inside a `<p>`: `<fn>` holds only paragraphs (#591)."
+  - id: note-holding-figure
+    from: note
+    variant: holding a figure
+    example: |-
+      Alpha.
+
+      <note>
+      First words.
+
+      <fig src=a.png | A caption.>
+      </note>
+
+      Omega.
+    disposition: maps
+    to: fn
+    back: note
+    round-trip: maps
+    note: "JATS holds a block in a footnote inside a `<p>`: `<fn>` holds only paragraphs (#591)."
+  - id: note-holding-blockquote
+    from: note
+    variant: holding a quotation
+    example: |-
+      Alpha.
+
+      <note>
+      First words.
+
+      <blockquote | Quoted words.>
+      </note>
+
+      Omega.
+    disposition: maps
+    to: fn
+    back: note
+    round-trip: maps
+    note: "JATS holds a block in a footnote inside a `<p>`: `<fn>` holds only paragraphs (#591)."
+  - id: note-holding-code-block
+    from: note
+    variant: holding a code block
+    example: |-
+      Alpha.
+
+      <note>
+      First words.
+
+      <code-block python |
+      print(1)
+      >
+      </note>
+
+      Omega.
+    disposition: maps
+    to: fn
+    back: note
+    round-trip: maps
+    note: "JATS holds a block in a footnote inside a `<p>`: `<fn>` holds only paragraphs (#591)."
   - id: note-list
     from: note-list
     example: Some text<note | A substantive note about the text.> and more.

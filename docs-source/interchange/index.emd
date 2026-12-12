@@ -77,6 +77,12 @@ A construct is named the way the tables name it: an element, then a test of its 
 | `note` | written as the sigil `<^ … >` | `fn` | maps |  | `note` (maps) |
 | `note` | two notes | `fn` | maps |  | `note` (maps) |
 | `note` | holding inline formatting and math | `fn` | maps |  | `note` (maps) |
+| `note` | holding a list | `fn` | maps |  | `note` (maps); **not working yet (#513)** |
+| `note` | holding display math | `fn` | maps |  | `note` (maps) |
+| `note` | holding a table | `fn` | maps |  | `note` (maps) |
+| `note` | holding a figure | `fn` | maps |  | `note` (maps) |
+| `note` | holding a quotation | `fn` | maps |  | `note` (maps); **not working yet (#513)** |
+| `note` | holding a code block | `fn` | maps |  | `note` (maps); **not working yet (#496, #513)** |
 | `note-list` |  | `fn-group` | maps |  | `note-list` (maps) |
 | `endnotes` |  | `fn-group` | maps; **not working yet (#496)** |  | `endnotes` (maps); **not working yet (#496)** |
 
@@ -154,6 +160,7 @@ A construct is named the way the tables name it: an element, then a test of its 
 | `dl` | a term with two definitions, one of them two paragraphs | `def-list` | maps |  | `dl` (maps); **not working yet (#496)** |
 | `dt` |  | `term` | maps |  | `dt` (maps) |
 | `dd` |  | `def` | maps |  | `dd` (maps) |
+| `dd` | a definition holding a list | `def` | maps |  | `dd` (maps); **not working yet (#513)** |
 | `glossary` |  | `glossary` | maps; **not working yet (#496)** |  | `glossary` (maps); **not working yet (#496, #513)** |
 | `glossary-entry` |  | `def-item[id]` | maps; **not working yet (#496)** |  | `glossary-entry` (maps); **not working yet (#496, #513)** |
 | `theorem` |  | `statement[content-type=theorem]` | maps |  | `theorem` (maps) |
@@ -295,6 +302,7 @@ A construct is named the way the tables name it: an element, then a test of its 
 | `list` | holding a list; no vocabulary file: #484: `<list>` and `<li>` get a vocabulary page | `list` | maps |  | `list` (maps) |
 | `list` | a task list; no vocabulary file: #484: `<list>` and `<li>` get a vocabulary page | `list[list-type=bullet]` | degrades | The boxes of a task list are not written. | `list` (degrades) |
 | `list` | an item holding two paragraphs; no vocabulary file: #484: `<list>` and `<li>` get a vocabulary page | `list-item` | maps |  | `list` (maps) |
+| `list` | an item holding display math; no vocabulary file: #484: `<list>` and `<li>` get a vocabulary page | `list-item` | maps |  | `list` (maps) |
 | `br` | no vocabulary file: #481: a hard break has no vocabulary file; `<br />` becomes one | — | does not translate | A hard line break is not written: the two lines are joined. | nothing (does not translate) |
 | `span` | no vocabulary file: not an element: a tag the vocabulary does not hold (`<span>` left it in #334) | its words only | degrades | A tag the vocabulary does not hold is written as its words. | its words only (degrades) |
 | `comment` | no vocabulary file: not an element: an HTML comment, kept in the source and hidden on render | — | does not translate | A comment is not written. | nothing (does not translate) |

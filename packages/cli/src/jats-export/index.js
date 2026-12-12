@@ -781,6 +781,48 @@ function emitBodyChildren(children, indent) {
   return out;
 }
 
+// ─── Blocks inside an element that admits only some (#591) ───────────────
+//
+// Three JATS elements hold a narrow set of blocks directly. Every other block they hold is written
+// inside a <p> of its own: in both DTDs a <p> holds the lists, formulas, figures, tables, quotations,
+// boxes, statements and code this exporter writes (p-elements: JATS-archivecustom-models1-3.ent:962,
+// BITS-bookcustom-models2.ent:601). The one statement of the three, each entry from its line of the
+// bundled DTDs (packages/cli/dtd; `%just-para.class;` is "p": JATS-default-classes1-3.ent:1394 and
+// JATS-default-classes1.ent:1085; `%list.class;` is "def-list | list": JATS-default-classes1-3.ent:1348
+// and JATS-default-classes1.ent:1041). notes/specs/pipeline.md, Stage 4′.
+//
+// LIFESPAN: #496 — the slice that makes the exporter read its targets from the disposition table
+// (packages/ehtml/interchange/jats.yaml) decides whether this table moves there.
+const BLOCKS_ADMITTED = {
+  // fn-model "(label?, (%just-para.class;)+ )": JATS-link1-3.ent:499; BITS, JATS-link1.ent:311.
+  fn: new Set(['p']),
+  // def-model "((%just-para.class;)+ )": JATS-common1-3.ent:4183; BITS, JATS-common1.ent:3798.
+  def: new Set(['p']),
+  // list-item-model "(label?, title?, (%just-para.class; | %list.class;)+ )": JATS-list1-3.ent:646;
+  // BITS, JATS-list1.ent:477.
+  'list-item': new Set(['p', 'list', 'def-list']),
+};
+
+/**
+ * Emit `children` as the content of the JATS element `parent` (a key of BLOCKS_ADMITTED): each block
+ * `parent` does not admit directly is written inside a `<p>` of its own (#591). The block is emitted
+ * once, and its own bytes are kept: the `<p>` opens on its first line and closes on its last, so no
+ * whitespace is added inside the paragraph and none inside a `<preformat>`.
+ */
+function emitBodyChildrenInto(parent, children, indent) {
+  const admitted = BLOCKS_ADMITTED[parent];
+  const pad = ' '.repeat(indent);
+  let out = '';
+  for (const child of groupInlineRuns(children ?? [])) {
+    const block = emitBlock(child, indent);
+    const element = /^\s*<([A-Za-z][\w.-]*)/.exec(block)?.[1];
+    out += element === undefined || admitted.has(element)
+      ? block
+      : `${pad}<p>${block.slice(pad.length).replace(/\n$/, '')}</p>\n`;
+  }
+  return out;
+}
+
 /**
  * Walk a content array and group consecutive inline-shaped nodes (mdast
  * text, inline enscribeTags from the INLINE_MAP set) into synthetic
@@ -1410,7 +1452,7 @@ function emitMarkdownListJats(node, indent) {
   for (const item of node.children ?? []) {
     if (!item || item.type !== 'listItem') continue;
     out += `${pad}  <list-item>\n`;
-    out += emitBodyChildren(item.children, indent + 4);
+    out += emitBodyChildrenInto('list-item', item.children, indent + 4);
     out += `${pad}  </list-item>\n`;
   }
   out += `${pad}</list>\n`;
@@ -1430,9 +1472,10 @@ function emitListJats(node, indent, listType) {
     if (!isEnscribeTag(child, 'li')) continue;
     out += `${pad}  <list-item>\n`;
     // li content can be inline (single paragraph) or block (nested
-    // lists, multi-paragraph). Use emitBodyChildren so the
-    // groupInlineRuns pre-pass wraps loose inlines into paragraphs.
-    out += emitBodyChildren(child.content, indent + 4);
+    // lists, multi-paragraph). emitBodyChildrenInto's groupInlineRuns
+    // pre-pass wraps loose inlines into paragraphs (#591: and a block a
+    // list item does not admit goes inside a <p>).
+    out += emitBodyChildrenInto('list-item', child.content, indent + 4);
     out += `${pad}  </list-item>\n`;
   }
   out += `${pad}</list>\n`;
@@ -1469,7 +1512,7 @@ function emitDefListJats(node, indent, contentType = null) {
         out += `${pad}    <term>${emitInlines(term.content)}</term>\n`;
         if (def) {
           out += `${pad}    <def>\n`;
-          out += emitBodyChildren(def.content, indent + 6);
+          out += emitBodyChildrenInto('def', def.content, indent + 6);
           out += `${pad}    </def>\n`;
         }
         out += `${pad}  </def-item>\n`;
@@ -1495,7 +1538,7 @@ function emitDefItemFromGlossaryEntry(entry, indent) {
   }
   if (defChildren.length > 0) {
     out += `${pad}  <def>\n`;
-    out += emitBodyChildren(defChildren, indent + 4);
+    out += emitBodyChildrenInto('def', defChildren, indent + 4);
     out += `${pad}  </def>\n`;
   }
   out += `${pad}</def-item>\n`;
@@ -1703,7 +1746,7 @@ function emitFnJats(node, indent) {
   if (number != null) {
     out += `${pad}  <label>${escapeXmlText(String(number))}</label>\n`;
   }
-  out += emitBodyChildren(node.content, indent + 2);
+  out += emitBodyChildrenInto('fn', node.content, indent + 2);
   out += `${pad}</fn>\n`;
   return out;
 }

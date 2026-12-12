@@ -10,6 +10,9 @@
 // nothing, so a book or an article whose only back matter it was has no back region, on the page or in
 // the export, and in a book it does not end the chapter it is written in.
 //
+// #591: a footnote, a definition and a list item hold only some blocks directly in JATS; every other
+// block they hold is written inside a <p> of its own (pipeline.md, Stage 4′).
+//
 // Every input is written here, into a fresh temporary folder.
 
 import assert from 'node:assert';
@@ -190,6 +193,43 @@ export function run_tests() {
       assert.ok(part1.includes('Otters also dive.'), 'in the export too');
       validXml('settings-mid', j.out);
       console.log('PASS: #578 — a settings block inside a book chapter ends nothing: its text stays in the chapter, page and export (valid BITS)');
+    });
+
+    // ── #591: a block inside a footnote, a definition or a list item ──
+
+    block('#591: every block a footnote, a definition or a list item holds exports valid JATS, inside a <p> of its own', () => {
+      const note = (block) => `Alpha.\n\n<note>\nFirst words.\n\n${block}\n</note>\n\nOmega.\n`;
+      const CASES = [
+        // [name, source, the narrow element, the element of the block it holds]
+        ['note-list', note('- one\n- two'), 'fn', 'list'],
+        ['note-ordered-list', note('1. one\n2. two'), 'fn', 'list'],
+        ['note-display-math', note('<$$ x^2 + y^2 $$>'), 'fn', 'disp-formula'],
+        ['note-table', note('| a | b |\n|---|---|\n| 1 | 2 |'), 'fn', 'table-wrap'],
+        ['note-figure', note('<fig src=a.png | A caption.>'), 'fn', 'fig'],
+        ['note-blockquote', note('<blockquote | Quoted words.>'), 'fn', 'disp-quote'],
+        ['note-aside', note('<aside | Boxed words.>'), 'fn', 'boxed-text'],
+        ['note-theorem', note('<theorem | Stated words.>'), 'fn', 'statement'],
+        ['note-dl', note('<dl>\n<dt | Term>\n<dd | Meaning.>\n</dl>'), 'fn', 'def-list'],
+        ['dd-list', '<dl>\n<dt | Term>\n<dd>\nMeaning words.\n\n- one\n- two\n</dd>\n</dl>\n', 'def', 'list'],
+        ['dd-display-math', '<dl>\n<dt | Term>\n<dd>\nMeaning words.\n\n<$$ x^2 $$>\n</dd>\n</dl>\n', 'def', 'disp-formula'],
+        ['li-display-math', '<list>\n<li> Item words.\n\n<$$ x^2 $$>\n<li> Second item.\n</list>\n', 'list-item', 'disp-formula'],
+        ['li-figure', '<list>\n<-> Item words.\n\n<fig src=a.png | Cap.>\n<-> Second item.\n</list>\n', 'list-item', 'fig'],
+        ['md-li-display-math', '- one\n\n  <$$ x^2 $$>\n- two\n', 'list-item', 'disp-formula'],
+      ];
+      for (const [name, src, parent, element] of CASES) {
+        const j = invoke(['export-jats', write(`${name}.emd`, src), '--quiet']);
+        assert.equal(j.code, 0, `${name}: exit 0`);
+        validXml(name, j.out);
+        const x = squash(j.out);
+        const inParent = (x.match(new RegExp(`<${parent}\\b[^>]*>.*?</${parent}>`)) ?? [''])[0];
+        assert.ok(new RegExp(`<p><${element}\\b`).test(inParent), `${name}: the <${element}> is inside a <p> of the <${parent}>:\n${inParent}`);
+      }
+      // What each already admits is written as before: a footnote of paragraphs, a list item holding a list.
+      const plain = squash(invoke(['export-jats', write('note-plain.emd', note('Second words.')), '--quiet']).out);
+      assert.ok(plain.includes('<fn id="note-1"><label>1</label><p>First words.</p><p>Second words.</p></fn>'), `a footnote of paragraphs is unchanged:\n${plain}`);
+      const nested = squash(invoke(['export-jats', write('li-list.emd', '- one\n  - inner\n- two\n'), '--quiet']).out);
+      assert.ok(/<list-item><p>one<\/p><list list-type="bullet">/.test(nested), `a list item holding a list is unchanged:\n${nested}`);
+      console.log(`PASS: #591 — ${CASES.length} blocks in a footnote, a definition or a list item export valid JATS, each inside a <p> of its own; what the element admits is unchanged`);
     });
 
     assert.equal(failures.length, 0, `jats-export-silent: ${failures.length} block(s) failed:\n  ${failures.join('\n  ')}`);

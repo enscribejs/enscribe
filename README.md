@@ -100,6 +100,8 @@ npm install -g @enscribejs/cli
 enscribe render document.emd > document.html
 ```
 
+In a browser, Enscribe needs Safari 16.4 or later, or a current Chrome, Edge or Firefox: a library it is built on uses a kind of text pattern (a regular-expression lookbehind) that older browsers cannot read.
+
 The CLI's `enscribe` command covers `render`, `export-jats`, `import-jats`, `import` (a Pandoc bridge for LaTeX / Quarto / DOCX / …), `lift`, and `lower`.
 
 ## Reading order

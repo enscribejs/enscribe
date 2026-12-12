@@ -246,6 +246,7 @@ import { SCROLL_SPY_JS } from './assets/scroll-spy-asset.js';
 import { BOOK_NAV_NOLEFT_CSS, BOOK_NAV_DEPTH_CSS, BOOK_FLOAT_CSS, COMBINED_NAV_CSS, COMBINED_NAV_JS, resolveBookPlacement } from './assets/book-nav-asset.js';
 
 export { detectStrictMode, buildStrictOffProcessor } from './lib/strict-mode.js';   // #460: registers-off assembly
+export { INLINE_TAGNAMES } from './lib/content-model.js';   // #483: the tags that sit in a line of text
 export { enscribeDocTypeResolve } from './plugins/doc-type.js';
 export { enscribeNormalizeToCanonical, enscribeNormalizeMarkdown, enscribeConfigDiscovery, enscribeArticleStructuring, enscribeBookStructuring, enscribeWebsiteStructuring, enscribeSectionNesting, enscribeListStructuring, enscribeNotes, enscribeNotePlacement, enscribeLibraryLoad, buildCitationIndex, enscribeNumbering, fillNumbering, numberSections, enscribeRefResolution, enscribeCiteResolution, enscribeBibliography, enscribeTagHandler, createEnscribeTagHandler, parseCsv, parseTsv, isMarkdownTableFormat, formatScopedNumber };
 

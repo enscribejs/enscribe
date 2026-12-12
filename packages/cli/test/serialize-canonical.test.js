@@ -376,6 +376,29 @@ function contentHoldingABlockTakesTheLongForm() {
   }
 }
 
+// Content made only of tags (#483; lift-lower-round-trip.md, "Pipe content or the long form"). A
+// tag that sits in a line of text (source_position: inline) is phrasing, so content holding one is
+// pipe content: written one per line, `<kbd | Ctrl>` and `<kbd | V>` would each be a line that is
+// paragraph text, and would read back as paragraphs inside the <dt>. Content made only of block
+// tags still goes one child per line, where a lone block tag reads back as itself.
+function contentOfTagsThatSitInALineIsPipeContent() {
+  const text = (value) => ({ type: 'text', value });
+  const dt = makeTag('dt', [makeTag('kbd', [text('Ctrl')]), makeTag('kbd', [text('V')])]);
+  for (const target of TARGETS) {
+    const written = serializeCanonical({ type: 'root', children: [dt] }, { target });
+    assert.ok(written.includes('<dt | <kbd | Ctrl><kbd | V>>'), `two <kbd> in a <dt> are written as pipe content (target ${target}): ${JSON.stringify(written)}`);
+    const back = findTag(liftToCanonicalMdast(written), 'dt');
+    assert.deepEqual(back?.content?.map((n) => n.tagname ?? n.type), ['kbd', 'kbd'], `…and read back as the <dt>'s two <kbd> (target ${target}): ${JSON.stringify(written)}`);
+  }
+  const dl = makeTag('dl', [makeTag('dt', [text('Term')]), makeTag('dd', [{ type: 'paragraph', children: [text('Meaning.')] }])]);
+  for (const target of TARGETS) {
+    const written = serializeCanonical({ type: 'root', children: [dl] }, { target });
+    assert.ok(/<dl>\n<dt \| Term>\n+<dd \| Meaning\.>\n<\/dl>/.test(written), `a <dl> of block tags is written one child per line (target ${target}): ${JSON.stringify(written)}`);
+    const back = findTag(liftToCanonicalMdast(written), 'dl');
+    assert.deepEqual(back?.content?.map((n) => n.tagname ?? n.type), ['dt', 'dd'], `…and reads back as its <dt> and <dd> (target ${target}): ${JSON.stringify(written)}`);
+  }
+}
+
 // Inside a paragraph a tag's content is pipe content even when it holds blocks (#562): the
 // paragraph is held while the tag is open, across blank lines, and a multi-line long form is read
 // at block position only. A note of two paragraphs inside a sentence is the case Quarto imports.
@@ -744,6 +767,8 @@ export function run_tests() {
   console.log('PASS: a register the document does not read is handed to the caller with what was written (3 strict modes × 3 targets)');
   contentHoldingABlockTakesTheLongForm();
   console.log('PASS: tag content that holds a block is written in the long form');
+  contentOfTagsThatSitInALineIsPipeContent();
+  console.log('PASS: content of tags that sit in a line is written as pipe content; content of block tags, one per line');
   pipeContentInsideAParagraphHoldsBlocks();
   console.log('PASS: inside a paragraph, tag content that holds blocks is written as pipe content, and reads back');
   errorNodesKeepTheirSource();

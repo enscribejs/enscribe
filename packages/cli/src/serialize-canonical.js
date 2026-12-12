@@ -59,8 +59,9 @@ import { parse as parseTag } from '@enscribejs/enscribe/parser/generated/parser'
 // The <cite> interior grammar's own writer (see ARGUMENT_INTERIORS).
 import { citeArgsSource } from '@enscribejs/enscribe/interpreter/lib/cite-items';
 // The document's strict mode: which registers it reads (shortestRegisterRead). The reader's
-// pipeline: the Markdown writer is configured from it (writerExtensions).
-import { detectStrictMode, buildEnscribePipeline } from '@enscribejs/enscribe';
+// pipeline: the Markdown writer is configured from it (writerExtensions). The tags that sit in
+// a line of text, the set the parser is handed (isPipeContent, #483).
+import { detectStrictMode, buildEnscribePipeline, INLINE_TAGNAMES } from '@enscribejs/enscribe';
 // The Markdown half of writing text is the Markdown writer's own escape function (the engine
 // of remark-stringify). See writeText.
 import { toMarkdown } from 'mdast-util-to-markdown';
@@ -651,31 +652,38 @@ function hasNonEmptyContent(node) {
 /**
  * Can this content be the pipe content of one tag (`<tag | …>`), or does it need the long
  * form with each child on its own lines? Read from the content itself and from where the
- * tag sits — no list of "inline" tag names is kept:
+ * tag sits (lift-lower-round-trip.md, "Pipe content or the long form"); no list of tag names
+ * is kept here:
  *   - inside a paragraph it is always pipe content. The paragraph is held while a tag in it
  *     is open, across blank lines (#562; shorthand-syntax.md, "A tag holds its paragraph
  *     open"), and a multi-line long form is read at block position only, so pipe content is
  *     the one form that reads back there, whether it holds blocks or not;
  *   - at block position, one paragraph (or nothing) is pipe content;
  *   - content that holds a block needs the long form, the one form that holds blocks there;
- *   - content that holds phrasing is pipe content;
- *   - what is left holds only nodes that can stand in either place (tags, raw HTML), and at
- *     block position each child goes on its own line, where a lone tag reads back as that
- *     same direct child. (That reading of a lone tag is the one class S12 questions —
- *     test/register-roundtrip.known-failures.js. If it changes, this line changes with it.)
+ *   - content that holds phrasing is pipe content. A tag that sits in a line of text (its
+ *     vocabulary entry declares `source_position: inline`; the set is the vocabulary's,
+ *     derived by the engine as INLINE_TAGNAMES) is phrasing: on a line of its own it would be
+ *     paragraph text, not the same direct child (shorthand-syntax.md, "A tag that sits in a
+ *     line of text", #483);
+ *   - what is left holds only block tags, raw HTML and tag errors, and at block position each
+ *     child goes on its own line, where a lone block tag reads back as that same direct child.
  */
 function isPipeContent(content, atBlockPosition) {
   if (!atBlockPosition) return true;
   if (content.length === 0) return true;
   if (content.length === 1 && content[0].type === 'paragraph') return true;
   if (content.some((n) => BLOCK_TYPES.has(n?.type))) return false;
-  return content.some((n) => PHRASING_TYPES.has(n?.type));
+  return content.some((n) => PHRASING_TYPES.has(n?.type) || sitsInALine(n));
 }
+
+/** A tag that sits in a line of text (`source_position: inline`): phrasing wherever it stands. */
+const sitsInALine = (node) => node?.type === 'enscribeTag' && INLINE_TAGNAMES.has(node.tagname);
 
 // The node types that stand only between paragraphs (blocks), and only inside one
 // (phrasing). A parse error is phrasing: the grammar raises it while it scans pipe
-// content, and its source is an error only there. A tag, raw HTML and a tag error can
-// stand in either place, so they are in neither set.
+// content, and its source is an error only there. A tag that sits in a line of text is
+// phrasing too (sitsInALine). Any other tag, raw HTML and a tag error can stand in either
+// place, so they are in neither set.
 const BLOCK_TYPES = new Set(['paragraph', 'blockquote', 'list', 'code', 'thematicBreak']);
 const PHRASING_TYPES = new Set(['text', 'strong', 'emphasis', 'inlineCode', 'break', 'enscribeParseError']);
 

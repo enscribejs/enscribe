@@ -47,3 +47,20 @@ export const FLOW_TAGNAMES = new Set(
     })
     .map(([tagname]) => tagname),
 );
+
+/**
+ * Tagnames that sit in a line of text — every entry that declares `source_position: inline`
+ * (notes/specs/shape-tokens.md, "Where an element sits"). The one reading of that field (#483):
+ * the parser is handed this set and never makes such a tag a whole-line block, so a line that
+ * holds only one is a paragraph (shorthand-syntax.md, "A tag that sits in a line of text"); the
+ * serializer counts such a tag as phrasing when it chooses pipe content or the long form
+ * (lift-lower-round-trip.md, "Pipe content or the long form"). Derived, never listed: a tag joins
+ * it by declaring the field. Shorthand aliases share their target's spec object.
+ *
+ * @type {ReadonlySet<string>}
+ */
+export const INLINE_TAGNAMES = new Set(
+  Object.entries(VOCABULARY)
+    .filter(([, spec]) => spec?.source_position === 'inline')
+    .map(([tagname]) => tagname),
+);

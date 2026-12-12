@@ -497,9 +497,10 @@ stays the open #24 question. See `DESIGN.md` §"The two axes: host and language"
 **Output:**
 ```js
 file.data.enscribeCitations = {
-  cite: Cite,          // citation-js instance; all entries
+  cite: Cite,          // citation-js instance; all entries (possibly none)
   order: [],           // filled by enscribeCiteResolution
   style: string,       // CSL style (from config or default)
+  incomplete: boolean, // a declared source, or an entry, was not read (#539)
 }
 ```
 
@@ -507,10 +508,12 @@ file.data.enscribeCitations = {
 config). It does **not** require a structuring step to have relocated `<data>`:
 the deep-collect finds `<data>` at root (article) or in `<book-body>` (book).
 
-**No-library case:** If there are no `<data>` nodes, `file.data.enscribeCitations`
-is not set. Bibliography is then a no-op; cite resolution is **not** (#395) — every
-authored `<cite>` renders a visible `__cite-error` marker (always-renders: an
-authored citation never silently renders empty).
+**No-library case:** If no `<library>` is declared inside a `<data>` block,
+`file.data.enscribeCitations` is not set — unset means exactly that (#539). A declared
+library that loaded nothing still sets it (with no entries, and `incomplete: true`).
+Bibliography is then a no-op; cite resolution is **not** (#395) — every authored `<cite>`
+renders a visible `__cite-error` marker (always-renders: an authored citation never
+silently renders empty).
 
 #### 4.4.5 enscribeTableCellParse
 
@@ -1098,8 +1101,8 @@ All three are initialized as needed:
   blocks (the map is just empty).
 - `enscribeRegistry` is created on first `ensureRegistry(file)` call;
   the merged registration walk (4.5+4.6) is typically first.
-- `enscribeCitations` is only set when at least one `<data>/<library>` block
-  is found and successfully parsed.
+- `enscribeCitations` is set whenever at least one `<library>` is declared inside a
+  `<data>` block, whether or not it loaded (#539); unset means none is declared.
 
 ---
 

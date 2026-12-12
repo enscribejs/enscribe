@@ -21,14 +21,22 @@
 // <config>/<meta> renders a visible __library-error block naming the source — it
 // is never silently dropped. A successful <library src> renders nothing visible.
 //
-// Multiple <library> nodes are merged. Their CSL entries are concatenated; a
-// citation key defined in more than one source is last-wins with a visible flag.
+// #539: a payload is read by readLibrary. The entries citation-js can read are kept;
+// each it cannot is skipped and named (the BibTeX entry localizer, a stopgap — #552).
+// Every source that yields nothing is named. Each of these reaches BOTH channels
+// (the page block and a stream message) through the one `flag` helper.
 //
-// file.data.enscribeCitations shape:
+// Multiple <library> nodes are merged. Their CSL entries are concatenated; a
+// citation key defined more than once is last-wins, flagged on both channels as
+// "within" one source or "across" sources (#539).
+//
+// file.data.enscribeCitations shape — set whenever a <library> is declared in a <data>
+// block, loaded or not (#539); unset means none is declared:
 //   {
-//     cite: Cite,                    // citation-js instance with all entries
+//     cite: Cite,                    // citation-js instance with all entries (possibly none)
 //     order: [],                     // keys in first-cited order (filled by cite-resolution)
 //     style: 'chicago-author-date',  // from config or default
+//     incomplete: boolean,           // a declared source, or an entry of one, was not read
 //   }
 
 // Node built-ins for the server/build path. In the browser bundle these are dead
@@ -41,6 +49,7 @@ import { ENSCRIBE_CONFIG, ENSCRIBE_CITATIONS, ENSCRIBE_LOADED_SOURCES } from '..
 import { isEnscribeTag } from '../lib/ast-helpers.js';
 import { makeErrorNode, injectBodyErrors } from '../lib/error-injection.js';
 import { DEFAULT_CITATION_STYLE, KNOWN_CITATION_STYLES } from '../lib/citation-styles.js';
+import { libraryErrorText } from '../handlers/cite.js';
 
 // #133: a src string is "remote" (async-only) when it has a URL scheme. Anything
 // else is a filesystem path (sync-readable on the CLI; in the browser it is
@@ -57,9 +66,109 @@ const URL_SCHEME = /^[a-z][a-z0-9+.-]*:\/\//i;
  *
  * Exported (#411): the minipage guard emits the boxed-library misplacement flag
  * through this same factory, so every library-placement failure is one family.
+ *
+ * `partial` (#539): the source loaded, but some entries could not be read — the
+ * block then must not say "could not load" (handlers/cite.js libraryErrorText).
  */
-export function libraryError(src, message) {
-  return makeErrorNode('__library-error', 'src', src, message);
+export function libraryError(src, message, partial = false) {
+  const node = makeErrorNode('__library-error', 'src', src, message);
+  if (partial) node.kwargs.partial = true;
+  return node;
+}
+
+// ─── Reading a payload (#539) ─────────────────────────────────────────────────
+
+// Rule ids of library-load's stream messages (`source:rule`, as vfile reads an origin).
+const LOAD_FAILED = 'library:load-failed';
+const PARTIAL_LOAD = 'library:partial-load';
+const UNREAD_ENTRY = 'library:unread-entry';
+const UNWIRED_FORMAT = 'library:unwired-format';
+const MISPLACED = 'library:misplaced';
+const DUPLICATE_KEY = 'library:duplicate-key';
+
+// citation-js's BibTeX input types (its own type detection, or forced by the `bibtex` word).
+const BIBTEX_TEXT = /^@bib(?:la)?tex\/text$/;
+
+// STOPGAP (#552) — remove the entry localizer when citation-js recovers per entry.
+// citation-js reads a BibTeX payload whole: one entry its file grammar or its value reader
+// rejects makes it reject the whole payload (plugin-bibtex 0.7.21, unchanged in 0.9.0; its
+// `strict: false` empties the whole input). The localizer knows ONE fact about BibTeX —
+// stated here and in library.md: AN ENTRY BEGINS AT AN `@` THAT STARTS A LINE. It never
+// produces an entry, a field or a value; citation-js stays the one BibTeX reader.
+// "Starts a line": the `@` is the first non-blank character (blank = any whitespace, so a BOM
+// or a no-break space too) after the start of the text or a line end (LF, CRLF or a lone CR).
+// countLines below counts lines by the same line ends, so the line named is the line cut.
+// No lookbehind (the browser bundle targets es2020, and an engine without lookbehind cannot
+// parse a script that holds one): group 1 matches the line end, or the empty start of the
+// text, and the entry's line begins where group 1 ends.
+const ENTRY_START = /(^|\r\n|\r|\n)[^\S\r\n]*@/g;
+
+/** Line ends in `s`: CRLF counts once; a lone CR and a lone LF count once each. */
+const countLines = (s) => {
+  let n = 0;
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i);
+    if (c === 10) n++;
+    else if (c === 13) { n++; if (s.charCodeAt(i + 1) === 10) i++; }
+  }
+  return n;
+};
+
+/** The first line of a reader error, without moo's trailing `at line L col C:` (that position
+ *  is relative to whatever piece of text the reader was given) or a trailing colon. */
+function readerReason(err) {
+  return String(err?.message ?? err).split('\n')[0]
+    .replace(/\s+at line \d+ col \d+:?\s*$/, '')
+    .replace(/:\s*$/, '');
+}
+
+/**
+ * Read one library payload with citation-js. A payload the reader reads whole goes through
+ * the one call it always did (byte-identical output). Only when that call throws, and only
+ * for BibTeX text, the entry localizer runs. Throws when nothing can be read: the caller
+ * fails the library as a whole.
+ *
+ * @param {string} content
+ * @param {string|null} forceType - the citation-js type the format word forces, if any
+ * @returns {{ cite: Cite, unread: Array<{ line: number, reason: string }> }}
+ *   `unread`: each withheld entry — the line (in `content`) where it starts, the reader's reason
+ */
+export function readLibrary(content, forceType = null) {
+  try {
+    return { cite: forceType ? new Cite(content, { forceType }) : new Cite(content), unread: [] };
+  } catch (whole) {
+    const type = forceType ?? Cite.plugins.input.type(content);
+    if (!BIBTEX_TEXT.test(type)) throw whole;
+    return localizeBibtexEntries(content, type);
+  }
+}
+
+/** STOPGAP (#552). Cut `content` at each ENTRY_START; let citation-js read each piece alone;
+ *  replace each piece it rejects with spaces (newlines kept, so lines stay absolute); let
+ *  citation-js read the rest in ONE call, so `@string` macros and crossref still resolve
+ *  across entries. If that final read throws, the throw propagates (the whole library fails). */
+function localizeBibtexEntries(content, type) {
+  const starts = [0];
+  for (const m of content.matchAll(ENTRY_START)) {
+    const lineStart = m.index + m[1].length; // after the line end group 1 matched
+    if (lineStart > 0) starts.push(lineStart);
+  }
+  const unread = [];
+  const kept = [];
+  let line = 1; // the line on which the current piece begins
+  for (let i = 0; i < starts.length; i++) {
+    const piece = content.slice(starts[i], starts[i + 1] ?? content.length);
+    try {
+      new Cite(piece, { forceType: type });
+      kept.push(piece);
+    } catch (err) {
+      // A piece the reader rejects has text in it; name it at its first non-blank line.
+      unread.push({ line: line + countLines(piece.slice(0, Math.max(0, piece.search(/\S/)))), reason: readerReason(err) });
+      kept.push(piece.replace(/[^\n]/g, ' '));
+    }
+    line += countLines(piece);
+  }
+  return { cite: new Cite(kept.join(''), { forceType: type }), unread };
 }
 
 /**
@@ -201,20 +310,25 @@ export function buildCitationIndex(tree, file, options = {}) {
   const loaded = file?.data?.[ENSCRIBE_LOADED_SOURCES] ?? null;
   // Visible always-renders errors collected here, injected into the body at the end.
   const errors = [];
+  // #539: ONE place a library flag reaches both channels (always-renders doctrine, "always
+  // both channels"): the page block, and a stream message saying the same sentence
+  // (libraryErrorText is that sentence's one home), anchored at the <library>.
+  const flag = (node, src, message, ruleId, partial = false) => {
+    errors.push(libraryError(src, message, partial));
+    file?.message?.(`library-load: ${libraryErrorText(src, message, partial)}`, node, ruleId);
+  };
 
   // #410 (was #133): a <library> loads ONLY from inside a <data> block — library.md
   // §Placement is a requirement. Flag every misplaced one visibly; none are loaded.
   // The bare-placement flag carries the document's cite count — the hint Ariel asked
   // for lives HERE, at the true cause, rather than on each ??cite:…?? marker: one
   // visible alert explains all N failing cites, and no new library-load ↔
-  // cite-resolution coupling is needed (the count is a same-plugin tree walk; the
-  // enscribeCitations unset-means-no-library contract stays untouched).
+  // cite-resolution coupling is needed (the count is a same-plugin tree walk). A
+  // misplaced library is not declared in a <data> block, so it does not set the index.
   const misplaced = collectMisplacedLibraries(tree.children ?? []);
   for (const mis of misplaced.apparatus) {
-    errors.push(libraryError(
-      mis.kwargs?.src ?? '',
-      '<library> is not allowed inside <config> or <meta> — place it inside a <data> block',
-    ));
+    flag(mis, mis.kwargs?.src ?? '',
+      '<library> is not allowed inside <config> or <meta> — place it inside a <data> block', MISPLACED);
   }
   if (misplaced.bare.length > 0) {
     const cites = countCites(tree.children ?? []);
@@ -222,10 +336,8 @@ export function buildCitationIndex(tree, file, options = {}) {
       ? `; ${cites} citation${cites === 1 ? '' : 's'} in this document cannot resolve against it`
       : '';
     for (const mis of misplaced.bare) {
-      errors.push(libraryError(
-        mis.kwargs?.src ?? '',
-        `a <library> loads only from inside a <data> block — this one was NOT loaded${hint}. Move the <library> into a <data> block.`,
-      ));
+      flag(mis, mis.kwargs?.src ?? '',
+        `a <library> loads only from inside a <data> block — this one was NOT loaded${hint}. Move the <library> into a <data> block.`, MISPLACED);
     }
   }
 
@@ -236,45 +348,57 @@ export function buildCitationIndex(tree, file, options = {}) {
   const dataNodes = options.dataNodes ?? collectDataNodes(tree.children ?? []);
 
   const citeInstances = [];
+  const citeOrigins = []; // #539: beside each read, its <library> node and src (for the duplicate flag)
+  // #539: <library> nodes declared in a <data> block, loaded or not.
+  let declared = 0;
+  // Every flag raised while reading the <data> libraries says one of them was not read whole.
+  const errorsBeforeData = errors.length;
 
   for (const dataNode of dataNodes) {
     if (!Array.isArray(dataNode.content)) continue;
 
     for (const libraryNode of dataNode.content) {
       if (!isEnscribeTag(libraryNode, 'library')) continue;
+      declared++;
 
+      // #133: an external source ('' for an inline library). With src= the node's own
+      // (empty-body) content is ignored.
+      const src = libraryNode.kwargs?.src ?? '';
+      // An inline library's flags name it (a src-less block shows its message alone).
+      const said = (message) => (src ? message : `the inline <library>: ${message}`);
       let content = null;
+      // Lines an inline payload lost to trimming: its lines are counted from the <library>
+      // tag's line (the untrimmed content's first line), as library.md says.
+      let lineOffset = 0;
 
-      if (libraryNode.kwargs?.src) {
-        // #133: external source. The node's own (empty-body) content is ignored.
-        const src = libraryNode.kwargs.src;
+      if (src) {
         if (loaded && Object.prototype.hasOwnProperty.call(loaded, src)) {
           // Pre-loaded by the async pass (browser renderAsync / CLI render command).
           const entry = loaded[src];
-          if (entry?.error != null) { errors.push(libraryError(src, entry.error)); continue; }
+          if (entry?.error != null) { flag(libraryNode, src, String(entry.error), LOAD_FAILED); continue; }
           content = typeof entry?.content === 'string' ? entry.content : '';
-          if (!content.trim()) { errors.push(libraryError(src, 'loaded source was empty')); continue; }
         } else if (URL_SCHEME.test(src)) {
           // A remote (URL) source cannot be fetched in a synchronous render.
-          errors.push(libraryError(src, 'remote source needs an async render (renderAsync, or the CLI render command); not loaded in a synchronous render'));
+          flag(libraryNode, src, 'remote source needs an async render (renderAsync, or the CLI render command); not loaded in a synchronous render', LOAD_FAILED);
           continue;
         } else {
-          // Filesystem path: synchronous read (CLI / processSync) — unchanged.
+          // Filesystem path: synchronous read (CLI / processSync).
           try {
             content = readFileSync(resolve(assetsDir ?? '.', src), 'utf8');
           } catch (err) {
-            errors.push(libraryError(src, err.message));
+            flag(libraryNode, src, err.message, LOAD_FAILED);
             continue;
           }
         }
       } else if (typeof libraryNode.content === 'string') {
-        const trimmed = libraryNode.content.trim();
-        if (trimmed.length > 0) content = trimmed;
+        const raw = libraryNode.content;
+        content = raw.trim();
+        lineOffset = countLines(raw.slice(0, raw.length - raw.trimStart().length));
       }
 
-      if (!content) {
-        // Neither src= nor non-whitespace inline content. Warn and skip.
-        file?.message?.('library-load: <library> has no src= kwarg and no inline content', libraryNode);
+      // #539 (L6): ONE emptiness check for every path — a source that yields nothing is named.
+      if (!content || !content.trim()) {
+        flag(libraryNode, src, src ? 'loaded source was empty' : 'the inline <library> has no src= and no content: nothing was loaded', LOAD_FAILED);
         continue;
       }
 
@@ -287,25 +411,51 @@ export function buildCitationIndex(tree, file, options = {}) {
       // both channels + skip, rather than a misleading auto-detect. (A wired format — bibtex, ris —
       // is in FORMAT_FORCETYPE and never in UNWIRED_FORMATS.)
       if (format && UNWIRED_FORMATS.has(format)) {
-        errors.push(libraryError(libraryNode.kwargs?.src ?? '', `<library> format "${format}" is accepted but not yet supported (no citation-js parser) — this library was not loaded; convert it to BibTeX or RIS`));
-        file?.message?.(`library-load: <library ${format}> is not yet supported (no citation-js parser); this library was not loaded — use bibtex or ris`, libraryNode, 'library:unwired-format');
+        flag(libraryNode, src, `<library> format "${format}" is accepted but not yet supported (no citation-js parser) — this library was not loaded; convert it to BibTeX or RIS`, UNWIRED_FORMAT);
         continue;
       }
       const forceType = format ? FORMAT_FORCETYPE[format] : null;
+      let read;
       try {
-        citeInstances.push(forceType ? new Cite(content, { forceType }) : new Cite(content));
+        read = readLibrary(content, forceType);
       } catch (err) {
-        // #395 (always-renders): EVERY parse failure is a visible error — src-loaded
-        // (#133) and inline alike. (Supersedes the earlier inline-stays-a-warning
-        // split: with unresolvable cites now rendering ??cite:…?? markers, an invisible
-        // inline parse failure would read as "key missing" when the real failure is
-        // "the library never parsed" — a misleading hint, worse than none.)
-        errors.push(libraryError(libraryNode.kwargs?.src ?? '', `parse failed: ${err.message}`));
+        // #395 (always-renders): a payload that cannot be read at all is a visible error —
+        // src-loaded (#133) and inline alike — and (#539) a warning: both channels. Only the
+        // reader's first line: moo's excerpt under it is drawn at the wrong lines.
+        flag(libraryNode, src, said(`parse failed: ${readerReason(err)}`), LOAD_FAILED);
+        continue;
       }
+
+      // #539: the entries the reader read are kept; each it could not is named. The flag is
+      // the headline (both channels); one more stream message per entry gives its line and
+      // the reader's reason.
+      const { cite, unread } = read;
+      const lines = unread.map((u) => u.line + lineOffset);
+      const linesSaid = lines.length > 0 ? ` (line${lines.length === 1 ? '' : 's'} ${lines.join(', ')})` : '';
+      const loadedCount = cite.data.length;
+      if (loadedCount === 0) {
+        flag(libraryNode, src, said(`no entries could be read from it${linesSaid}`), LOAD_FAILED);
+      } else if (unread.length > 0) {
+        const n = unread.length;
+        flag(libraryNode, src, said(
+          `${n} ${n === 1 ? 'entry' : 'entries'} could not be read and ${n === 1 ? 'was' : 'were'} skipped${linesSaid}; ` +
+          `${loadedCount} ${loadedCount === 1 ? 'entry' : 'entries'} loaded`), PARTIAL_LOAD, true);
+      }
+      unread.forEach((u, i) => {
+        const where = src ? `"${src}" line ${lines[i]}` : `the inline <library>, line ${lines[i]} (counting its tag as line 1)`;
+        file?.message?.(`library-load: ${where}: an entry could not be read and was skipped (${u.reason})`, libraryNode, UNREAD_ENTRY);
+      });
+      citeInstances.push(cite);
+      citeOrigins.push({ node: libraryNode, src });
     }
   }
 
-  if (citeInstances.length > 0) {
+  // #539 (ruling Q3): the index exists whenever a <library> is declared in a <data> block —
+  // even one that loaded nothing — so "unset" means exactly "none declared", and
+  // cite-resolution's "no <library> in scope" is true whenever it prints. `incomplete` lets a
+  // missing key point to the library-load warnings instead.
+  let incomplete = errors.length > errorsBeforeData;
+  if (declared > 0) {
     const allEntries = citeInstances.flatMap(c => c.data);
 
     // #133: deterministic key-collision handling. A citation key defined in more
@@ -318,39 +468,48 @@ export function buildCitationIndex(tree, file, options = {}) {
     const entriesForCite = collided.size === 0
       ? allEntries
       : allEntries.filter((e, i) => lastIndex.get(e.id) === i); // keep the last of each key
+    // #539: the flag says where the definitions are — within one source, or across sources —
+    // on both channels, anchored at the <library> holding the winning (last) definition.
+    const origins = citeInstances.flatMap((c, k) => c.data.map(() => k));
     for (const id of collided) {
-      errors.push(libraryError('', `duplicate citation key "${id}" across <library> sources — last definition wins`));
+      const ks = allEntries.map((e, i) => (e.id === id ? origins[i] : -1)).filter((k) => k >= 0);
+      const { node, src } = citeOrigins[ks[ks.length - 1]];
+      const where = new Set(ks).size === 1
+        ? `within ${src ? `"${src}"` : 'the inline <library>'}`
+        : 'across <library> sources';
+      flag(node, '', `duplicate citation key "${id}" ${where} — last definition wins`, DUPLICATE_KEY);
     }
 
-    let mergedCite = null;
+    let mergedCite;
     try {
       mergedCite = new Cite(entriesForCite);
     } catch (err) {
-      file?.message?.(`library-load: failed to merge citation entries: ${err.message}`);
+      flag(undefined, '', `could not merge the libraries' entries: ${readerReason(err)}`, LOAD_FAILED);
+      mergedCite = new Cite([]); // the index is still set: unset means "none declared" (#539)
+      incomplete = true;
     }
-    if (mergedCite) {
-      const configured = file?.data?.[ENSCRIBE_CONFIG]?.get('citation-style');
-      // C1 (#436): an explicitly-configured style outside the accepted vocabulary is a typo that
-      // otherwise renders a wrong-style bibliography with ZERO warning — the one true silent survivor
-      // of the always-render contract. Warn through the seam like every warned-default (#401) and fall
-      // to the default; the bibliography still renders (always-renders). An unset/default value is
-      // never "wrong", so only an explicit `configured` is checked.
-      if (configured != null && !KNOWN_CITATION_STYLES.has(String(configured))) {
-        file?.message?.(
-          `config: citation-style="${configured}" is not a recognized citation style — ` +
-            `expected one of: ${[...KNOWN_CITATION_STYLES].join(', ')}; the default applies`,
-          undefined, 'cite:unknown-style',
-        );
-      }
-      const style = (configured != null && KNOWN_CITATION_STYLES.has(String(configured)))
-        ? configured : DEFAULT_CITATION_STYLE;
-      file.data = file.data ?? {};
-      file.data[ENSCRIBE_CITATIONS] = {
-        cite: mergedCite,
-        order: [],   // filled by cite-resolution in citation-document order
-        style,
-      };
+    const configured = file?.data?.[ENSCRIBE_CONFIG]?.get('citation-style');
+    // C1 (#436): an explicitly-configured style outside the accepted vocabulary is a typo that
+    // otherwise renders a wrong-style bibliography with ZERO warning — the one true silent survivor
+    // of the always-render contract. Warn through the seam like every warned-default (#401) and fall
+    // to the default; the bibliography still renders (always-renders). An unset/default value is
+    // never "wrong", so only an explicit `configured` is checked.
+    if (configured != null && !KNOWN_CITATION_STYLES.has(String(configured))) {
+      file?.message?.(
+        `config: citation-style="${configured}" is not a recognized citation style — ` +
+          `expected one of: ${[...KNOWN_CITATION_STYLES].join(', ')}; the default applies`,
+        undefined, 'cite:unknown-style',
+      );
     }
+    const style = (configured != null && KNOWN_CITATION_STYLES.has(String(configured)))
+      ? configured : DEFAULT_CITATION_STYLE;
+    file.data = file.data ?? {};
+    file.data[ENSCRIBE_CITATIONS] = {
+      cite: mergedCite,
+      order: [],   // filled by cite-resolution in citation-document order
+      style,
+      incomplete,
+    };
   }
 
   // always-renders: inject any visible load/collision/misplacement errors.

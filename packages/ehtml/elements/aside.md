@@ -49,7 +49,7 @@ enscribe_attributes:
         suppress the outline.
 content:
   shape:
-    contains: [block]
+    contains: [block, section]
   becomes: children
 jats_counterpart:
   element: boxed-text

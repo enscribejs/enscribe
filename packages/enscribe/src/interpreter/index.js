@@ -123,6 +123,7 @@ import { toHtml } from 'hast-util-to-html';
 // them). See lib/format-html.js for the why; block custom elements are unaffected.
 import { formatHtml } from './lib/format-html.js';
 import { splitBlockParagraphs } from './lib/split-block-paragraphs.js';
+import { enscribeContentModel } from './plugins/content-model.js';
 import { smartTypography } from './smart-typography.js';
 
 import { enscribeNormalizeToCanonical, enscribeNormalizeMarkdown } from './plugins/normalize-to-canonical.js';
@@ -755,6 +756,7 @@ export function enscribeInterpreter(options = {}) {
   // lowered (see enscribeHeadingLevelsAndLists' header).
   this.use(enscribeHeadingLevelsAndLists);
 
+
   // 4.9 (#115): minipage no-external guard. A NO-OP on every normal document;
   //     active only on a minipage SEALED sub-run (the deferred phase sets the
   //     ENSCRIBE_MINIPAGE_SUBRUN flag on the child VFile). Runs BEFORE the
@@ -801,6 +803,13 @@ export function enscribeInterpreter(options = {}) {
   //     scope; #105 moves it earlier to bring them in. A no-op for tables without
   //     an opt-in or a grid → byte-identical.)
   this.use(enscribeTableCellParse, { assetsDir });
+
+  // 5.6 (#571, #590): the content-model check. A tag holding a kind its declaration does not allow
+  //     is flagged once in the page and once on the stream (shape-tokens.md, "What a tag may hold
+  //     is checked"). After the cell parse above (a data table's cells hold nodes) and so after the
+  //     list lowering of 4.5 (a `<list>` is the Markdown list a `- item` list is); before numbering.
+  //     Render path only: liftToCanonicalMdast does not run it.
+  this.use(enscribeContentModel);
 
   // 5.8 (#190): Asset resolution: a body <fig src="@id"> pulls in an embedded asset —
   //     rewrite its src to a data: URI and adopt the asset id onto the placed figure

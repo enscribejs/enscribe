@@ -17,7 +17,9 @@
 //   warning       Pandoc's warning about a missing include is in the run's report and its summary.
 //   warning, then stopped   a warning Pandoc gave before it stopped is reported, then the one line;
 //   repeated      a warning Pandoc repeats without end is one message with a count, and the run ends
-//                 at its limit (or Pandoc's own report of the loop) with the one line.
+//                 at its limit (or Pandoc's own report of the loop) with the one line;
+//   bounded       a run that did not finish lists the first 20 different warnings, then how many
+//                 more; a run that finished lists every different warning.
 //
 // Each case drives `enscribe import` in process (run(), as cli.test.js does). The inputs are under
 // test/pandoc-call/, not test/fixtures/: the import guard asks every importable file under
@@ -233,6 +235,30 @@ export function run_tests() {
       assert.ok(end[0].startsWith(stoppedPrefix(input)) && /loop/i.test(end[0].slice(stoppedPrefix(input).length)), `the time limit's line, or Pandoc's own report of the loop: ${end[0]}`);
     }
     return `Pandoc ${version}: ${how}, ${count[1]} times`;
+  });
+
+  check('a run that did not finish lists the first 20 different warnings, then how many more', true, () => {
+    const input = join(INPUTS, 'growing-include.tex');
+    const r = invoke(['import', input, '--emd', '--pandoc-time', '2', '--pandoc-memory', '256m']);
+    const head = `${r.lines.length} lines on stderr, the first:\n${r.lines.slice(0, 4).join('\n').slice(0, 600)}`;
+    assert.equal(r.code, 1, `exits 1 (got ${r.code}); ${head}`);
+    // 20 is the spec's number for a run that did not finish (interchange.md, "What Pandoc says").
+    assert.equal(r.lines.filter((l) => l.includes('Could not load include file')).length, 20, `20 different warnings listed; ${head}`);
+    const more = r.lines.filter((l) => /Pandoc: \d[\d,]* more different warnings?, not listed/.test(l));
+    assert.equal(more.length, 1, `then one message saying how many more; ${head}`);
+    const last = r.lines[r.lines.length - 1];
+    assert.ok(last === timeLine(input, '2') || (last.startsWith(stoppedPrefix(input)) && /loop/i.test(last.slice(stoppedPrefix(input).length))),
+      `and the one line last: ${last.slice(0, 300)}`);
+    return `Pandoc ${version}: ${/(\d[\d,]*) more/.exec(more[0])[1]} more`;
+  });
+
+  check('a run that finished lists every different warning', true, () => {
+    const input = join(INPUTS, 'many-missing.tex');
+    const r = invoke(['import', input, '--emd']);
+    assert.equal(r.code, 0, `exits 0; stderr:\n${r.err}`);
+    assert.equal(r.lines.filter((l) => /Could not load include file missing-part-\d\d\.tex/.test(l)).length, 25, `all 25 listed:\n${r.err}`);
+    assert.ok(!/more different warning/.test(r.err), `none left out:\n${r.err}`);
+    assert.match(r.err, /25 × pandoc-import:pandoc-warning/, `and counted in the summary:\n${r.err}`);
   });
 
   for (const name of passed) console.log(`PASS: pandoc-call — ${name}`);

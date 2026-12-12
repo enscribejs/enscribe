@@ -229,10 +229,14 @@ said again is one message with a count (`… (N times)`), and the summary counts
 a looping input can repeat one warning without end. The run's file keeps the messages in
 the order of their first appearance; the terminal's reporter sorts messages that have no
 position by their text. When a limit stopped Pandoc mid-write, a last line with no line
-ending is cut, and is dropped. Open edge: nothing but the limits and the cap on captured
-output bounds the number of *different* messages, and an input that makes Pandoc warn
-with a different text on every turn (an include whose file name grows each turn) floods
-the report.
+ending is cut, and is dropped. A run that finished imported a document, and its warnings
+are the account of what did not translate: every different message is listed, each with
+its count. A run that did not finish imported nothing: the author needs the one line that
+says why, and enough of what Pandoc said before it to find the cause, so the first 20
+different messages are listed (`UNFINISHED_MESSAGES_LISTED`, beside `PANDOC_LIMITS`),
+then one message saying how many more different warnings Pandoc gave, not listed. An
+input that makes Pandoc warn with a new text on every turn (an include whose file name
+grows each turn) is the case this bounds.
 
 **The two failures an author meets** are each one line, printed after the warnings
 Pandoc gave before it stopped:

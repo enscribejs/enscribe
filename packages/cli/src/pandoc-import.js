@@ -42,6 +42,14 @@ const EXT_TO_FORMAT = {
 export const PANDOC_LIMITS = Object.freeze({ seconds: 120, memory: '2g' });
 
 /**
+ * How many different messages of Pandoc's are listed when its run did not finish (#538). A run that
+ * finished imported a document, and its warnings are the account of what did not translate: all are
+ * listed. A run that did not finish imported nothing; the author needs the one line that says why, and
+ * enough of what Pandoc said before it to find the cause: the first this many, then how many more.
+ */
+export const UNFINISHED_MESSAGES_LISTED = 20;
+
+/**
  * What each limit may be: a whole number of seconds above zero, and a size as Pandoc's runtime reads
  * it (a whole number and k, m or g). The one place below refuses anything else, and the CLI reads its
  * flags with the same forms.
@@ -101,8 +109,9 @@ const MESSAGE_LINE = /^\[([A-Z]+)\] (.*)$/;
  * A message is `{ level, text, count }`: the same message said again is one message with a count, in
  * the order of its first appearance, because a looping input can repeat one warning without end. A run
  * that ended at a limit was killed mid-write, so a last line with no line ending is cut; it is dropped.
- * (Open edge: nothing but the limits and the cap on captured output bounds the number of *different*
- * messages; an include whose file name grows each turn makes Pandoc warn with a new text every time.)
+ * On a run that finished, every different message is listed; on one that did not, the first
+ * UNFINISHED_MESSAGES_LISTED, then one message saying how many more (an include whose file name grows
+ * each turn makes Pandoc warn with a new text every time).
  */
 function readStderr(stderr, end) {
   const text = String(stderr ?? '');
@@ -129,6 +138,11 @@ function readStderr(stderr, end) {
     else said = { level: 'WARNING', text: line.trim() };
   }
   keep();
+  const unlisted = end ? messages.length - UNFINISHED_MESSAGES_LISTED : 0;
+  if (unlisted > 0) {
+    messages.length = UNFINISHED_MESSAGES_LISTED;
+    messages.push({ level: 'WARNING', text: `${unlisted.toLocaleString('en-US')} more different warning${unlisted === 1 ? '' : 's'}, not listed`, count: 1 });
+  }
   while (error.length > 0 && error[error.length - 1] === '') error.pop();
   if (error.length >= 2 && error[error.length - 1] === '^') error.splice(-2);
   return { messages, error: error.filter((line) => line !== '').join(' ').replace(/\.$/, '') };

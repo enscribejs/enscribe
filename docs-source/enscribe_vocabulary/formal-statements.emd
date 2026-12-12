@@ -302,7 +302,7 @@ Text.
 *In a book a glossary is a book part, placed in the back matter, and it
 still holds its entries: what its long form encloses is its body, as in
 an article, except a phrase alone, which is its title. A &lt;title&gt; among
-the entries is its title too, and so is `&lt;glossary | Glossary of Terms&gt;`
+the entries is its title too, and so is `<glossary | Glossary of Terms>`
 followed by its entries. With none of these it has no title.*
 
 <section #sh-glossary-entry | `<glossary-entry>`>

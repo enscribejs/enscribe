@@ -1,6 +1,7 @@
 ---
 semantic_role: inline-code
 category: code
+source_position: inline
 semantic_family: notation
 html_output:
   element: inline-code

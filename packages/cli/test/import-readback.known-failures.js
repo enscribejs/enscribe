@@ -32,17 +32,14 @@ export const CLASSES = {
 
 // KNOWN_FAILURES: input → command → the classes that block it.
 export const KNOWN_FAILURES = {
-  // S12: behind R1 (gate-first).
-  'packages/cli/test/fixtures/import-readback/findings/02-code-cell/t.qmd': { 'import --emd': ['R1', 'S12'] },
+  'packages/cli/test/fixtures/import-readback/findings/02-code-cell/t.qmd': { 'import --emd': ['R1'] },
   'packages/cli/test/fixtures/import-readback/findings/05-raw-tex-equation/t.qmd': { 'import --emd': ['R4'] },
   'packages/cli/test/fixtures/import-readback/findings/12-html-comment/t.qmd': { 'import --emd': ['R2'] },
   'packages/cli/test/fixtures/import-readback/findings/14b-hard-break/t.qmd': { 'import --emd': ['S14'] },
   'packages/cli/test/fixtures/import-readback/findings/14c-autolink/t.qmd': { 'import --emd': ['U5'] },
-  'packages/cli/test/fixtures/import-readback/findings/14d-lone-emphasis/t.qmd': { 'import --emd': ['S12'] },
   'packages/cli/test/fixtures/import-readback/quarto/p03-equations.qmd': { 'import --emd': ['R3', 'R4', 'R6'] },
   'packages/cli/test/fixtures/import-readback/quarto/p11-divs-spans.qmd': { 'import --emd': ['R3'] },
-  // S12: behind R1 (gate-first).
-  'packages/cli/test/fixtures/import-readback/quarto/p12-code.qmd': { 'import --emd': ['R1', 'S12'] },
+  'packages/cli/test/fixtures/import-readback/quarto/p12-code.qmd': { 'import --emd': ['R1'] },
   'packages/cli/test/fixtures/import-readback/quarto/p13-shortcodes.qmd': { 'import --emd': ['R13'] },
   'packages/cli/test/fixtures/import-readback/quarto/p14-raw.qmd': { 'import --emd': ['R2'] },
   'packages/cli/test/fixtures/import-readback/quarto/p15-markdown.qmd': { 'import --emd': ['R1', 'R5', 'R13', 'S14', 'U2', 'U5'] },

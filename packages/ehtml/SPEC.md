@@ -80,6 +80,19 @@ against a loaded bibliography.") instead of the isolated render. Like
 `authoring: generated`, it is a gallery-display hint, not a parser/interpreter
 input.
 
+### Where an element sits (the `source_position` field)
+
+An element that sits in a line of text declares `source_position: inline`.
+It is declared on every element of the `inline-formatting` category, and on
+`inline-code`, `inline-math`, `ref`, `cite` and `note`; on no other element,
+and it has no other value. Unlike the markers above it is a parser input, read
+through the interpreter: a tag that sits in a line of text never changes
+whether a line is a paragraph (`notes/specs/shorthand-syntax.md`, §"A tag that
+sits in a line of text"), and the serializer writes content holding such a tag
+as pipe content. `notes/specs/shape-tokens.md` defines it beside the `contains`
+tokens, which record what an element *holds*. `test/data.test.js` holds every
+`inline-formatting` element to declaring it.
+
 ### Container elements
 
 Three distinct top-level containers, each with front/body/back regions (for articles and books). Following BITS (the JATS sibling for books) precedent, distinct elements are used for distinct structural roles rather than collapsing them under attribute disambiguation.

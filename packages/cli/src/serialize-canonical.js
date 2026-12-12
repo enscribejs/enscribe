@@ -59,8 +59,10 @@ import { parse as parseTag } from '@enscribejs/enscribe/parser/generated/parser'
 // The <cite> interior grammar's own writer (see ARGUMENT_INTERIORS).
 import { citeArgsSource } from '@enscribejs/enscribe/interpreter/lib/cite-items';
 // The document's strict mode: which registers it reads (shortestRegisterRead). The reader's
-// pipeline: the Markdown writer is configured from it (writerExtensions).
-import { detectStrictMode, buildEnscribePipeline } from '@enscribejs/enscribe';
+// pipeline: the Markdown writer is configured from it (writerExtensions). The tags that sit in
+// a line of text, the set the parser is handed, and the tags whose content keeps its one
+// paragraph, the set recursive content is handed (sitsInALine, isPipeContent; #483).
+import { detectStrictMode, buildEnscribePipeline, INLINE_TAGNAMES, FLOW_TAGNAMES } from '@enscribejs/enscribe';
 // The Markdown half of writing text is the Markdown writer's own escape function (the engine
 // of remark-stringify). See writeText.
 import { toMarkdown } from 'mdast-util-to-markdown';
@@ -321,6 +323,13 @@ function serializeTag(node, block, where = PROSE, beside = ON_ITS_OWN_LINE) {
   // canonical/shorthand named form. So does a node the idiom would not read back as
   // (lift-lower-round-trip.md, "A Markdown idiom is used only where it forms"): the reader
   // would not keep its content's errors, or the run would not open and close.
+  // A tag that sits in a line of text and stands bare at block position is what the multi-line long
+  // form makes (#596). On a line of its own it would be paragraph text (#483), so it is written in the
+  // form that made it, the one that reads back as it: no idiom, no pipe or slash form
+  // (lift-lower-round-trip.md, "Pipe content or the long form"). A tag whose content is raw text
+  // keeps its sigil below: its multi-line long form does not read its text back (#490, F1).
+  if (block && sitsInALine(node) && typeof node.content !== 'string') return bareLongForm(node, where);
+
   const marker = emphasisMarker(node, where);
   if (marker) {
     const content = unwrapParagraph(node.content);
@@ -388,7 +397,7 @@ function serializeTag(node, block, where = PROSE, beside = ON_ITS_OWN_LINE) {
   // Content-bearing tag. Pipe form for phrasing content, long form for blocks.
   const content = node.content;
   if (content === '') return `${opener(node)} |>`; // raw-text content that is empty
-  if (isPipeContent(content, block)) {
+  if (isPipeContent(content, block, tag)) {
     // Pipe content that holds blocks (inside a paragraph: a note of two paragraphs, of a paragraph
     // and a list, or of one code block, #562) is written as its blocks, a blank line between them;
     // one paragraph, or phrasing, is one run of phrasing. Either way it stands in tag content
@@ -399,6 +408,19 @@ function serializeTag(node, block, where = PROSE, beside = ON_ITS_OWN_LINE) {
     return `${opener(node)} | ${blocks ? serializeBlocks(content, TAG_CONTENT) : serializeInline(unwrapParagraph(content), TAG_CONTENT)}>`;
   }
   return `${opener(node)}>\n${serializeBlocks(content, where)}\n</${tag}>`;
+}
+
+/**
+ * A tag that sits in a line of text, standing bare at block position: the multi-line long form, its
+ * content between the opener's line and the closer's (#483, #596). Content that holds blocks is
+ * written as its blocks; phrasing, as one paragraph, which the tag's content reads as its own; no
+ * content, as nothing between the two lines.
+ */
+function bareLongForm(node, where) {
+  const content = Array.isArray(node.content) ? node.content : [];
+  const blocks = content.some((n) => BLOCK_TYPES.has(n?.type)) ? content : [{ type: 'paragraph', children: content }];
+  const body = content.length ? `${serializeBlocks(blocks, where)}\n` : '';
+  return `${opener(node)}>\n${body}</${node.tagname}>`;
 }
 
 /**
@@ -651,31 +673,40 @@ function hasNonEmptyContent(node) {
 /**
  * Can this content be the pipe content of one tag (`<tag | …>`), or does it need the long
  * form with each child on its own lines? Read from the content itself and from where the
- * tag sits — no list of "inline" tag names is kept:
+ * tag sits (lift-lower-round-trip.md, "Pipe content or the long form"); no list of tag names
+ * is kept here:
  *   - inside a paragraph it is always pipe content. The paragraph is held while a tag in it
  *     is open, across blank lines (#562; shorthand-syntax.md, "A tag holds its paragraph
  *     open"), and a multi-line long form is read at block position only, so pipe content is
  *     the one form that reads back there, whether it holds blocks or not;
  *   - at block position, one paragraph (or nothing) is pipe content;
  *   - content that holds a block needs the long form, the one form that holds blocks there;
- *   - content that holds phrasing is pipe content;
- *   - what is left holds only nodes that can stand in either place (tags, raw HTML), and at
- *     block position each child goes on its own line, where a lone tag reads back as that
- *     same direct child. (That reading of a lone tag is the one class S12 questions —
- *     test/register-roundtrip.known-failures.js. If it changes, this line changes with it.)
+ *   - content that holds phrasing is pipe content. A tag that sits in a line of text (its
+ *     vocabulary entry declares `source_position: inline`; the set is the vocabulary's,
+ *     derived by the engine as INLINE_TAGNAMES) is phrasing where the parent unwraps its one
+ *     paragraph (`<dt | <kbd | Ctrl><kbd | V>>`), since on a line of its own it would be
+ *     paragraph text (shorthand-syntax.md, "A tag that sits in a line of text", #483). Where the
+ *     parent keeps its one paragraph (FLOW_TAGNAMES, an <aside>), such a tag standing bare is a
+ *     block the multi-line long form made, and is written as one (bareLongForm);
+ *   - what is left holds only block tags, raw HTML and tag errors, and at block position each
+ *     child goes on its own line, where it reads back as that same direct child.
  */
-function isPipeContent(content, atBlockPosition) {
+function isPipeContent(content, atBlockPosition, tag) {
   if (!atBlockPosition) return true;
   if (content.length === 0) return true;
   if (content.length === 1 && content[0].type === 'paragraph') return true;
   if (content.some((n) => BLOCK_TYPES.has(n?.type))) return false;
-  return content.some((n) => PHRASING_TYPES.has(n?.type));
+  return content.some((n) => PHRASING_TYPES.has(n?.type) || (sitsInALine(n) && !FLOW_TAGNAMES.has(tag)));
 }
+
+/** A tag that sits in a line of text (`source_position: inline`): phrasing wherever it stands. */
+const sitsInALine = (node) => node?.type === 'enscribeTag' && INLINE_TAGNAMES.has(node.tagname);
 
 // The node types that stand only between paragraphs (blocks), and only inside one
 // (phrasing). A parse error is phrasing: the grammar raises it while it scans pipe
-// content, and its source is an error only there. A tag, raw HTML and a tag error can
-// stand in either place, so they are in neither set.
+// content, and its source is an error only there. A tag that sits in a line of text is
+// phrasing too (sitsInALine). Any other tag, raw HTML and a tag error can stand in either
+// place, so they are in neither set.
 const BLOCK_TYPES = new Set(['paragraph', 'blockquote', 'list', 'code', 'thematicBreak']);
 const PHRASING_TYPES = new Set(['text', 'strong', 'emphasis', 'inlineCode', 'break', 'enscribeParseError']);
 

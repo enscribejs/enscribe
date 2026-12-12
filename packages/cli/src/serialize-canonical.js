@@ -12,8 +12,8 @@
 // Where the law does not hold today is not hedged here. Every known break is an entry in
 // test/register-roundtrip.known-failures.js, with its class, where that class's root
 // lives and who owns the fix. Some classes have their root in this file and wait for
-// their own work; each is noted at its place below (fence, the markdown idioms in
-// serializeTag). The others are rooted in the parser, the gate or the language.
+// their own work; each is noted at its place below (fence). The others are rooted in the
+// parser, the gate or the language.
 // Nothing in this file compensates for any of them.
 //
 // How a node is written is read from the node wherever the node says it:
@@ -27,7 +27,7 @@
 //   - the section tags (SECTION_TAGS, the interpreter's own list): their content is a title;
 //   - the apparatus containers (BLOCK_CONTAINER_TAGS): always the multi-line long form;
 //   - `b`, `i`, `s`: the tags the gate reads the markdown emphasis idioms as. The gate
-//     exports no table of that pairing, so serializeTag repeats it by hand;
+//     exports no table of that pairing, so EMPHASIS_IDIOMS repeats it by hand;
 //   - `cite`: its arguments are their own language (ARGUMENT_INTERIORS).
 //
 // Not everything is written in named tags, even under 'canonical', because the named form
@@ -67,6 +67,8 @@ import { toMarkdown } from 'mdast-util-to-markdown';
 // Enscribe's half: the characters that start an Enscribe construct, from the parser's own
 // construct table.
 import { enscribeSyntax } from '@enscribejs/enscribe/parser/syntax';
+// The reader's own character classifier, the one its emphasis runs are decided by (runForms).
+import { classifyCharacter } from 'micromark-util-classify-character';
 
 // Structural section tags: title lives in `content`; body is a sibling. Derived from
 // the interpreter's SECTION_TAGNAMES.
@@ -190,6 +192,19 @@ function errorSource(node) {
 }
 
 /**
+ * Run `write` with this call's listener held back: the nodes written as markers are kept and
+ * returned with what was written, not handed on. A writer that writes its nodes out of
+ * document order, or in a form it may still throw away, hands them on itself (handOn), so the
+ * caller hears of each marker written once, in document order.
+ */
+function withMarkersHeld(write) {
+  const markers = [];
+  const written = withCallState(TARGET, (node) => markers.push(node), write);
+  return { written, markers };
+}
+const handOn = (markers) => { for (const node of markers) ON_NO_SOURCE_FORM?.(node); };
+
+/**
  * A node type this serializer has no case for. It is never dropped and never guessed at
  * (principles.md, always-renders: nothing vanishes without a trace): a visible marker is
  * written where the node stood, so the gap shows in the document and breaks the
@@ -220,17 +235,42 @@ export function inlineToCanonicalSource(nodes) {
 /**
  * Serialize an inline node sequence (paragraph children, tag content), standing in `where`
  * (PROSE or TAG_CONTENT, at writeText), with `before` and `after` the characters on either
- * side of the whole sequence. Every node but text is written first: a text is escaped by
- * what stands on either side of it, so its neighbours must be known when it is written.
+ * side of the whole sequence. A text is escaped by what stands on either side of it, and an
+ * emphasis idiom is used only if its run forms between what stands on either side of it, so:
+ * every other node is written first, then the tags that may take an emphasis idiom, then the
+ * texts.
  */
 function serializeInline(nodes, where = PROSE, before = '\n', after = '\n') {
   const list = (nodes ?? []).filter((n) => n != null);
-  const written = list.map((n) => (n.type === 'text' ? null : serializeInlineNode(n, where)));
+  // Written out of document order, so each node's markers are held and handed on in order.
+  const held = list.map(() => []);
+  const writeNode = (i, write) => {
+    const { written, markers } = withMarkersHeld(write);
+    held[i] = markers;
+    return written;
+  };
+  const written = list.map((n, i) => (n.type === 'text' || emphasisMarker(n) ? null : writeNode(i, () => serializeInlineNode(n, where))));
+  // The character on one side of a node, as the reader will see it. A text's own character
+  // stands for its escaped form: no escape turns a letter into anything else, or anything else
+  // into a letter, and a letter or not is all the idiom's rule asks. A tag still to be written
+  // stands as its idiom's marker; as a tag it would start with `<` and end with `>`, also not
+  // letters.
+  const edge = (j, at) => (written[j] ?? emphasisMarker(list[j]) ?? list[j].value ?? '').at(at);
+  const beside = (i, step, at, fallback) => {
+    for (let j = i + step; j >= 0 && j < list.length; j += step) if (edge(j, at) !== undefined) return edge(j, at);
+    return fallback;
+  };
+  list.forEach((n, i) => {
+    if (written[i] === null && n.type !== 'text') {
+      written[i] = writeNode(i, () => serializeTag(n, /* block */ false, where, { before: beside(i, -1, -1, before), after: beside(i, 1, 0, after) }));
+    }
+  });
   let out = '';
   list.forEach((n, i) => {
     if (written[i] !== null) { out += written[i]; return; }
     out += writeText(n.value ?? '', where, out === '' ? before : out.at(-1), firstCharacterAfter(list, written, i) ?? after);
   });
+  for (const markers of held) handOn(markers);
   return out;
 }
 
@@ -257,21 +297,33 @@ function serializeInlineNode(n, where) {
 
 // ─── enscribeTag serialization ───────────────────────────────────────────────
 
-function serializeTag(node, block, where = PROSE) {
+// Where a tag stands at block position: alone on its lines.
+const ON_ITS_OWN_LINE = Object.freeze({ before: '\n', after: '\n' });
+
+/**
+ * Write a tag node. `where` is where it stands (PROSE or TAG_CONTENT); `beside` the characters
+ * on either side of it, which decide whether an emphasis idiom forms there.
+ */
+function serializeTag(node, block, where = PROSE, beside = ON_ITS_OWN_LINE) {
   const tag = node.tagname;
 
   // The 'markdown' target: the inline elements that have a markdown idiom — exactly the tags
   // the gate reads each idiom as (`**x**` → <b>, `*x*` → <i>, `~~x~~` → <s>), so the idiom
   // reads back as the tag it was written for. Only the plain (attribute-free) cases
   // reduce; an id/class/kwarg has no markdown home, so those fall through to the
-  // canonical/shorthand named form. (The idiom is written whatever its content holds. What
-  // that breaks is registered: class S17, test/register-roundtrip.known-failures.js.)
-  if (TARGET === 'markdown' && attrs(node) === '') {
-    // The idiom's content stands where the idiom does, between its markers.
-    const inner = (marker) => serializeInline(unwrapParagraph(node.content), where, marker, marker);
-    if (tag === 'b') return `**${inner('*')}**`;
-    if (tag === 'i') return `*${inner('*')}*`;
-    if (tag === 's') return `~~${inner('~')}~~`;
+  // canonical/shorthand named form. So does a node the idiom would not read back as
+  // (lift-lower-round-trip.md, "A Markdown idiom is used only where it forms"): its content
+  // holds a parse error of its own, or the run would not open and close.
+  const marker = emphasisMarker(node);
+  if (marker) {
+    const content = unwrapParagraph(node.content);
+    // The idiom's content stands where the idiom does, between its markers. It is written
+    // before it is known whether the idiom forms, so its markers are held until it does.
+    const { written: inner, markers } = withMarkersHeld(() => serializeInline(content, where, marker[0], marker[0]));
+    if (!holdsParseError(content) && runForms(inner, beside.before, beside.after)) {
+      handOn(markers);
+      return marker + inner + marker;
+    }
   }
 
   // Raw-text content. The node itself says so — its content is a string, not parsed
@@ -293,16 +345,21 @@ function serializeTag(node, block, where = PROSE) {
 
   // Section tags: the title is in `content` (a paragraph).
   if (SECTION_TAGS.has(tag)) {
-    const title = serializeInline(unwrapParagraph(node.content), TAG_CONTENT);
+    const titleContent = unwrapParagraph(node.content);
+    const title = () => serializeInline(titleContent, TAG_CONTENT); // written once, in the form chosen
     // A section has a shorter form only if the cipher map gives it a sigil.
     if (TARGET !== 'canonical' && Object.hasOwn(TAGNAME_TO_SIGIL, tag)) {
       // markdown heading only when there are no attributes to carry; otherwise the
       // section sigil (which can hold them) is the closest reduction. The markdown
-      // heading marker is the section's sigil itself (`##` ↔ `<## … ##>`).
-      if (TARGET === 'markdown' && attrs(node) === '') return `${TAGNAME_TO_SIGIL[tag]} ${title}`;
-      return sigilForm(node, ` ${title} `);
+      // heading marker is the section's sigil itself (`##` ↔ `<## … ##>`). A heading's title
+      // is read by Markdown alone, so a parse error of its own keeps the sigil, as for the
+      // idioms above.
+      if (TARGET === 'markdown' && attrs(node) === '' && !holdsParseError(titleContent)) {
+        return `${TAGNAME_TO_SIGIL[tag]} ${serializeInline(titleContent, HEADING, ' ', '\n')}`;
+      }
+      return sigilForm(node, ` ${title()} `);
     }
-    return `${opener(node)} | ${title}>`;
+    return `${opener(node)} | ${title()}>`;
   }
 
   // Self-closing / attribute-only tags (no content): cite/ref (via @refs), hr, etc.
@@ -496,6 +553,50 @@ function unwrapParagraph(content) {
   return content ?? [];
 }
 
+// The emphasis idioms by the tag the gate reads each as. The gate exports no table of that
+// pairing (header: `b`, `i`, `s`), so it is repeated here.
+const EMPHASIS_IDIOMS = new Map([['b', '**'], ['i', '*'], ['s', '~~']]);
+
+/** The marker of the emphasis idiom this node may be written in, or undefined. */
+function emphasisMarker(node) {
+  if (TARGET !== 'markdown' || node?.type !== 'enscribeTag' || attrs(node) !== '') return undefined;
+  return EMPHASIS_IDIOMS.get(node.tagname);
+}
+
+/**
+ * Does this phrasing hold a parse error of its own — not one inside a nested tag, whose
+ * content is still read as tag content? A parse error is an error only in tag content; a
+ * Markdown idiom's content is read by Markdown alone, where `\z` is two characters.
+ */
+function holdsParseError(content) {
+  return (content ?? []).some((n) => n?.type === 'enscribeParseError');
+}
+
+/**
+ * Does an emphasis run (`*`, `**` or `~~`) around `inner` open and close, with `before` and
+ * `after` the characters outside it? Both of its ends must (runEndForms).
+ */
+function runForms(inner, before, after) {
+  if (inner === '') return false;
+  return runEndForms(before, inner.codePointAt(0)) && runEndForms(after, [...inner].at(-1).codePointAt(0));
+}
+
+/**
+ * One end of an emphasis run, between the character `outside` it and the code point `inside`
+ * it — CommonMark's flanking rule, which the reader decides with this same classifier
+ * (micromark's attention construct for `*`, GFM's strikethrough for `~`): a letter inside
+ * forms; whitespace inside never does; punctuation inside forms only when what stands outside
+ * is not a letter. (The reader also lets a `*` run open onto another `*`; this rule writes the
+ * tag there instead, which reads back too.)
+ */
+function runEndForms(outside, inside) {
+  const insideGroup = classifyCharacter(inside);
+  if (insideGroup === undefined) return true;
+  if (insideGroup === WHITESPACE_GROUP) return false;
+  return classifyCharacter(outside === undefined ? null : outside.codePointAt(0)) !== undefined;
+}
+const WHITESPACE_GROUP = classifyCharacter(32); // the classifier's group for a space
+
 /** True when a node carries real content to serialize — a non-empty child array or a
  *  non-empty opaque string. A self-closing node with this has gained lifted content
  *  (a caption/title child from a `caption=`/`title=` kwarg) and must not serialize as
@@ -585,6 +686,8 @@ function grammarReads(source, field, expected) {
  */
 const PROSE = Object.freeze({ constructs: ['paragraph', 'phrasing'], tagContent: false });
 const TAG_CONTENT = Object.freeze({ constructs: ['paragraph', 'phrasing'], tagContent: true });
+// A Markdown heading's title (`## x`): in the writer's heading, where a closing `#` run is read.
+const HEADING = Object.freeze({ constructs: ['headingAtx', 'phrasing'], tagContent: false });
 
 /**
  * Write `text` so that every reader at its position reads it back as the same text.

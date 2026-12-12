@@ -621,6 +621,23 @@ function plainTextIsWrittenAsBefore() {
   }
 }
 
+// A Markdown idiom is written only where it reads back as its node (lift-lower-round-trip.md,
+// "A Markdown idiom is used only where it forms").
+function markdownIdiomsOnlyWhereTheyForm() {
+  const sources = {
+    // A parse error is an error only in tag content; inside `**…**` it would be two characters.
+    'a parse error in the content': 'Alpha <b | x \\z y> omega.\n\n<i | x \\z y>\n',
+    // Punctuation inside, a letter outside: the run does not open or close.
+    'a run that does not form': 'a<b | (x)>c and d<i | .y>e and f<s | z!>g.\n',
+    // A closing `#` run ends an ATX heading.
+    'a title ending in #': '## Item \\#\n\nBody.\n',
+    // A heading's title is read by Markdown alone too.
+    'a parse error in a title': '<sub-section | Title \\z here>\n\nBody.\n',
+  };
+  for (const [label, source] of Object.entries(sources)) sourceHolds(source, 'markdown', label);
+  return Object.keys(sources).length;
+}
+
 export function run_tests() {
   const checks = attributeFieldsSurviveEveryForm();
   console.log(`PASS: every tag-node attribute field survives every tag form (${checks} sample × form × target checks)`);
@@ -660,4 +677,6 @@ export function run_tests() {
   console.log(`PASS: escaped text reads back in every position the serializer writes text (${positions} positions)`);
   plainTextIsWrittenAsBefore();
   console.log('PASS: a document with no character to escape is written byte for byte as before (3 targets)');
+  const idioms = markdownIdiomsOnlyWhereTheyForm();
+  console.log(`PASS: a Markdown idiom is written only where it forms (${idioms} cases)`);
 }

@@ -1,0 +1,13 @@
+Tags whose Markdown idiom would not read back as the same node.
+
+Alpha a<b | (x)>c, d<i | .y>e and f<s | z!>g omega.
+
+Alpha <b | x \z y> omega.
+
+<sub-section | Title \z here>
+
+Body.
+
+## Item \#
+
+Body.

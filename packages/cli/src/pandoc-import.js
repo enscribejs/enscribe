@@ -324,6 +324,118 @@ function metaListPaths(metaval) {
   return [];
 }
 
+// ─── Pandoc's tree, as the table of Pandoc's tree reads it ──────────────────
+//
+// Pandoc's schema (pandoc-types 1.23): which part of each kind of node holds blocks, and which
+// inlines. Stated once, here: the guard of the disposition tables walks Pandoc's trees with it, and
+// the mapper reads a node's content with it. It is Pandoc's definition, not a translation: what a
+// kind of node becomes is a row of packages/ehtml/interchange/pandoc.yaml.
+
+const BLOCKS = 'Block';
+const INLINES = 'Inline';
+/** kind → (content) → [[family, nodes]]: each list of nodes the kind holds, with its family. */
+const PANDOC_CONTENT = {
+  Plain: (c) => [[INLINES, c]],
+  Para: (c) => [[INLINES, c]],
+  LineBlock: (c) => c.map((line) => [INLINES, line]),
+  CodeBlock: () => [],
+  RawBlock: () => [],
+  BlockQuote: (c) => [[BLOCKS, c]],
+  OrderedList: (c) => c[1].map((item) => [BLOCKS, item]),
+  BulletList: (c) => c.map((item) => [BLOCKS, item]),
+  DefinitionList: (c) => c.flatMap(([term, defs]) => [[INLINES, term], ...defs.map((d) => [BLOCKS, d])]),
+  Header: (c) => [[INLINES, c[2]]],
+  HorizontalRule: () => [],
+  Table: (c) => {
+    const [, caption, , head, bodies, foot] = c;
+    const cells = (rows) => rows.flatMap((row) => row[1].map((cell) => [BLOCKS, cell[4]]));
+    return [[BLOCKS, caption[1] ?? []], ...cells(head[1]),
+      ...bodies.flatMap((b) => [...cells(b[2]), ...cells(b[3])]), ...cells(foot[1])];
+  },
+  Figure: (c) => [[BLOCKS, c[1][1] ?? []], [BLOCKS, c[2]]],
+  Div: (c) => [[BLOCKS, c[1]]],
+  Str: () => [], Space: () => [], SoftBreak: () => [], LineBreak: () => [],
+  Emph: (c) => [[INLINES, c]], Underline: (c) => [[INLINES, c]], Strong: (c) => [[INLINES, c]],
+  Strikeout: (c) => [[INLINES, c]], Superscript: (c) => [[INLINES, c]], Subscript: (c) => [[INLINES, c]],
+  SmallCaps: (c) => [[INLINES, c]],
+  Quoted: (c) => [[INLINES, c[1]]],
+  Cite: (c) => [...c[0].flatMap((cit) => [[INLINES, cit.citationPrefix], [INLINES, cit.citationSuffix]]), [INLINES, c[1]]],
+  Code: () => [], Math: () => [], RawInline: () => [],
+  Link: (c) => [[INLINES, c[1]]],
+  Image: (c) => [[INLINES, c[1]]],
+  Note: (c) => [[BLOCKS, c]],
+  Span: (c) => [[INLINES, c[1]]],
+};
+
+/** The lists of nodes a metadata value holds, with their family. */
+function metaContent(value) {
+  if (!value || typeof value !== 'object') return [];
+  if (value.t === 'MetaInlines') return [[INLINES, value.c]];
+  if (value.t === 'MetaBlocks') return [[BLOCKS, value.c]];
+  if (value.t === 'MetaList') return value.c.flatMap(metaContent);
+  if (value.t === 'MetaMap') return Object.values(value.c).flatMap(metaContent);
+  return [];
+}
+
+/**
+ * Every node of a Pandoc tree, as `{ node, family }`, in document order: first each entry of the
+ * metadata, as a node `{ t: 'Meta', key, value }` of the family 'Meta', then the blocks. The family
+ * of a block or an inline is where it stands, so a kind Pandoc adds after this schema is still
+ * known as a block or an inline; what it holds is not walked.
+ */
+export function* pandocNodes(tree) {
+  function* walk(family, list) {
+    for (const node of list ?? []) {
+      if (!node || typeof node !== 'object') continue;
+      yield { node, family };
+      const content = PANDOC_CONTENT[node.t];
+      if (content) for (const [f, nodes] of content(node.c)) yield* walk(f, nodes);
+    }
+  }
+  for (const [key, value] of Object.entries(tree?.meta ?? {})) {
+    yield { node: { t: 'Meta', key, value }, family: 'Meta' };
+    for (const [f, nodes] of metaContent(value)) yield* walk(f, nodes);
+  }
+  yield* walk(BLOCKS, tree?.blocks);
+}
+
+/** The kinds of node pandoc-types 1.23 defines (the keys of the schema above). */
+export const PANDOC_KINDS = Object.freeze(Object.keys(PANDOC_CONTENT));
+
+/**
+ * How a selector of the table of Pandoc's tree sees a node: its kind, its classes, and its attributes
+ * (notes/specs/interchange.md, "Selectors"): the id, the key-value attributes, and the fields the
+ * node carries with no attribute syntax. A metadata entry is `Meta`, with the attribute `key`.
+ * Stated once: the guard imports it.
+ */
+export function pandocView(node) {
+  const attrs = new Map();
+  let classes = [];
+  const attr = (a) => {
+    if (!Array.isArray(a)) return;
+    if (a[0]) attrs.set('id', a[0]);
+    classes = a[1] ?? [];
+    for (const [k, v] of a[2] ?? []) attrs.set(k, v);
+  };
+  const c = node?.c;
+  switch (node?.t) {
+    case 'Meta': attrs.set('key', node.key); break;
+    case 'Header': attrs.set('level', String(c[0])); attr(c[1]); break;
+    case 'CodeBlock': case 'Code': case 'Div': case 'Span': case 'Table': case 'Figure': attr(c[0]); break;
+    case 'Link': case 'Image': attr(c[0]); attrs.set('target', c[2][0]); break;
+    case 'Math': case 'Quoted': attrs.set('type', c[0].t); break;
+    case 'RawBlock': case 'RawInline': attrs.set('format', c[0]); break;
+    case 'OrderedList': attrs.set('start', String(c[0][0])); attrs.set('style', c[0][1].t); attrs.set('delim', c[0][2].t); break;
+    case 'Cite': {
+      const modes = new Set((c[0] ?? []).map((cit) => cit.citationMode?.t));
+      if (modes.size === 1) attrs.set('mode', [...modes][0]);
+      break;
+    }
+    default:
+  }
+  return { name: node?.t, classes, attrs };
+}
+
 // ─── AST → Enscribe mdast ───────────────────────────────────────────────────
 
 // Track dropped (unmapped) pandoc node kinds. With a #412 sink installed

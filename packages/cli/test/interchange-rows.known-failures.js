@@ -6,9 +6,10 @@
 // guard").
 //
 // CHECKS: the guard's checks of a row, in the order it runs them. ROUND_TRIP_CHECKS are those about
-// what comes back; the others are about what the converter writes. Defined here, beside the entries
+// what comes back; the others are about what the converter writes. `report` is run only on a table
+// whose converter prints from it (the table of Pandoc's tree). Defined here, beside the entries
 // keyed by them, so that the guard and the generated page "What translates" read one list.
-export const CHECKS = ['from', 'converter', 'valid', 'to', 'choice', 'round trip', 'back'];
+export const CHECKS = ['from', 'converter', 'valid', 'to', 'choice', 'report', 'round trip', 'back'];
 export const ROUND_TRIP_CHECKS = ['round trip', 'back'];
 
 // CLASSES: the root of each kind of failure, where it is, and the issue that removes it.
@@ -42,6 +43,12 @@ export const CLASSES = {
   M2: {
     root: 'packages/cli/src/jats-import — a footnote in <back> that no marker points at is not imported',
     owner: '#119',
+  },
+  // The one class added for the table of Pandoc's tree (reply 21 of pandoc-mapper): every entry
+  // under it leaves by the end of that slice's part 3b.
+  P1: {
+    root: 'packages/cli/src/pandoc-import.js — today\'s mapper (the switch of convertBlock and convertInline) does not read the table: it writes a construct as something else, or leaves out a form Enscribe has (a table cell\'s markup, a citation\'s form, a heading\'s `unnumbered`, a comment, a raw math environment, metadata the vocabulary holds), and it reports a node\'s kind, or nothing, where the row\'s message is due',
+    owner: 'pandoc-mapper (#187, slice 3: parts 3a and 3b)',
   },
 };
 
@@ -143,4 +150,53 @@ export const KNOWN_FAILURES = {
   'jats import list-alpha': { to: ['M1'] },
   'jats import verse-group': { to: ['M1'] },
   'jats import named-content-term': { to: ['M1'] },
+  // The table of Pandoc's tree: what today's importer does not keep (class P1); every entry leaves
+  // by the end of pandoc-mapper's part 3b.
+  'pandoc import meta': { report: ['P1'] },
+  'pandoc import meta-author-map': { to: ['P1'], report: ['P1'] },
+  'pandoc import meta-keywords': { to: ['P1'] },
+  'pandoc import meta-lang': { to: ['P1'] },
+  'pandoc import meta-bibliography': { to: ['P1'] },
+  'pandoc import meta-csl': { report: ['P1'] },
+  'pandoc import meta-nocite': { report: ['P1'] },
+  'pandoc import line-block': { report: ['P1'] },
+  'pandoc import code-block-attributes': { report: ['P1'] },
+  'pandoc import raw-block': { report: ['P1'] },
+  'pandoc import raw-block-comment': { to: ['P1'], report: ['P1'] },
+  'pandoc import raw-block-math-latex': { to: ['P1'], report: ['P1'] },
+  'pandoc import raw-block-math-tex': { to: ['P1'], report: ['P1'] },
+  'pandoc import bullet-list-loose': { report: ['P1'] },
+  'pandoc import ordered-list-one-paren': { report: ['P1'] },
+  'pandoc import ordered-list-two-parens': { report: ['P1'] },
+  'pandoc import ordered-list-example': { report: ['P1'] },
+  'pandoc import header-deep': { report: ['P1'] },
+  'pandoc import header-unnumbered': { to: ['P1'] },
+  'pandoc import header-unlisted': { to: ['P1'] },
+  'pandoc import header-attributes': { report: ['P1'] },
+  'pandoc import table-cell-blocks': { report: ['P1'] },
+  'pandoc import table-layout': { to: ['P1'], report: ['P1'] },
+  'pandoc import table-caption-markup': { report: ['P1'] },
+  'pandoc import table-alignment': { report: ['P1'] },
+  'pandoc import table-foot': { report: ['P1'] },
+  'pandoc import figure-image-attributes': { report: ['P1'] },
+  'pandoc import figure-panels': { report: ['P1'] },
+  'pandoc import figure-no-image': { report: ['P1'] },
+  'pandoc import div': { report: ['P1'] },
+  'pandoc import block': { report: ['P1'] },
+  'pandoc import small-caps': { to: ['P1'], report: ['P1'] },
+  'pandoc import quoted-single': { report: ['P1'] },
+  'pandoc import code-language': { to: ['P1'] },
+  'pandoc import link-attributes': { report: ['P1'] },
+  'pandoc import image-inline': { report: ['P1'] },
+  'pandoc import image-alone': { to: ['P1'] },
+  'pandoc import cite-narrative': { to: ['P1'] },
+  'pandoc import cite-suppress-author': { to: ['P1'] },
+  'pandoc import cite-mixed': { report: ['P1'] },
+  'pandoc import span': { report: ['P1'] },
+  'pandoc import raw-inline': { report: ['P1'] },
+  'pandoc import raw-inline-comment': { to: ['P1'], report: ['P1'] },
+  'pandoc import raw-inline-math-tex': { to: ['P1'], report: ['P1'] },
+  'pandoc import raw-inline-math-latex': { to: ['P1'], report: ['P1'] },
+  'pandoc import line-break': { report: ['P1'] },
+  'pandoc import inline': { report: ['P1'] },
 };

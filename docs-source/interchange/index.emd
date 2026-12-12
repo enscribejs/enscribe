@@ -17,6 +17,8 @@ A row says what the two formats allow. Where Enscribe does not do that yet, the 
 | degrades | It comes through in a weaker form. "What is lost" says how. |
 | does not translate | It is left out. |
 
+A format that Pandoc reads (Markdown, Quarto, R Markdown, LaTeX, Word and the rest) is imported through Pandoc's tree: by the rows of the table of Pandoc's tree, and by those of a table of its own, where it has one.
+
 A construct is named the way the tables name it: an element, then a test of its attributes or classes in brackets. `note[position=margin]` is a `<note>` whose `position` is `margin`; `Div.callout-note` is a node with the class `callout-note`. "After a round trip" is what comes back when the export is imported again: it **maps** only when the same construct comes back and the two documents render the same.
 
 <section | JATS 1.3 (articles) and BITS 2.0 (books)>
@@ -466,3 +468,105 @@ Where several targets are reasonable, the table names a choice. Each is shown he
 | `citation-form` | a `<mixed-citation>` holding the formatted reference |
 | `diagram` | a rendered picture, in `<graphic>` |
 | `diagram` | the picture and the source |
+
+<section | Pandoc's tree (every format Pandoc reads)>
+
+<sub-section | From Pandoc's tree to Enscribe>
+
+"Reported" is how the table says a loss is to be reported. The converters do not print from the table yet.
+
+<sub-sub-section | Front matter>
+
+| Pandoc's tree | Case | Enscribe | Disposition | What is lost | Reported |
+|---|---|---|---|---|---|
+| `Meta` |  | — | does not translate; **not working yet (#187)** | A metadata field with no row of its own is not imported. (a limit of Enscribe) | once per run, in one line |
+| `Meta[key=title]` |  | `title` | maps |  |  |
+| `Meta[key=subtitle]` |  | `subtitle` | maps |  |  |
+| `Meta[key=author]` |  | `author` | maps |  |  |
+| `Meta[key=author]` | an author given as a map of fields | `author` | degrades; **not working yet (#187)** | An author given as a map of fields is imported by its name alone; Pandoc's tree gives its other fields no meaning. (a limit of Pandoc's tree) |  |
+| `Meta[key=date]` |  | `date` | maps |  |  |
+| `Meta[key=abstract]` |  | `abstract` | maps |  |  |
+| `Meta[key=keywords]` |  | `keywords` | maps; **not working yet (#187)** |  |  |
+| `Meta[key=lang]` |  | `lang` | maps; **not working yet (#187)** |  |  |
+| `Meta[key=bibliography]` |  | `library[src]` | maps; **not working yet (#187)** |  |  |
+| `Meta[key=csl]` |  | — | does not translate; **not working yet (#187)** | A citation style given as a CSL file is not imported; Enscribe's `citation-style` takes a style's name. (a limit of Enscribe) | once per run, in one line |
+| `Meta[key=nocite]` |  | — | does not translate; **not working yet (#187)** | `nocite` is not imported: Enscribe has no way to list a work that is not cited. (a limit of Enscribe) | once per run, in one line |
+
+<sub-sub-section | Body>
+
+| Pandoc's tree | Case | Enscribe | Disposition | What is lost | Reported |
+|---|---|---|---|---|---|
+| `Para` |  | `p` | maps |  |  |
+| `Plain` |  | `p` | maps |  |  |
+| `LineBlock` |  | `p` | degrades; **not working yet (#187)** | A line block's line breaks are not kept; its lines join into one paragraph. (a limit of Enscribe) |  |
+| `CodeBlock` |  | `code-block` | maps |  |  |
+| `CodeBlock` | with key-value attributes | `code-block` | degrades; **not working yet (#187)** | A code block's key-value attributes are not kept. (a limit of Enscribe) |  |
+| `RawBlock` |  | — | does not translate; **not working yet (#187)** | Raw content written for one output format is not imported; a marker stands in its place. (a limit of Enscribe) | where it stood |
+| `RawBlock[format=html]` | holding only an HTML comment | `comment` | maps; **not working yet (#187)** |  |  |
+| `RawBlock[format=latex]` | holding one LaTeX math environment | `display-math[environment]` | maps; **not working yet (#187)** |  |  |
+| `RawBlock[format=tex]` | holding one LaTeX math environment | `display-math[environment]` | maps; **not working yet (#187)** |  |  |
+| `BlockQuote` |  | `blockquote` | maps |  |  |
+| `BulletList` |  | `list` | maps |  |  |
+| `BulletList` | loose, with blank lines between its items | `list` | degrades; **not working yet (#187)** | The space between a list's items is not kept. (a limit of Enscribe) |  |
+| `OrderedList` |  | `list[ordered=true]` | maps |  |  |
+| `OrderedList[delim=OneParen]` |  | `list[ordered=true]` | degrades; **not working yet (#187)** | A list's number delimiter, `1)`, is not kept. (a limit of Enscribe) |  |
+| `OrderedList[delim=TwoParens]` |  | `list[ordered=true]` | degrades; **not working yet (#187)** | A list's number delimiter, `(1)`, is not kept. (a limit of Enscribe) |  |
+| `OrderedList[style=Example]` |  | `list[ordered=true]` | degrades; **not working yet (#187)** | An example list's numbering across the document is not kept; the list counts from its own start. (a limit of Enscribe) |  |
+| `DefinitionList` |  | `dl` | maps |  |  |
+| `Header` |  | `section` | maps |  |  |
+| `Header[level=2]` |  | `sub-section` | maps |  |  |
+| `Header[level=3]` |  | `sub-sub-section` | maps |  |  |
+| `Header` | of the fourth, fifth or sixth level | `sub-sub-section` | degrades; **not working yet (#187)** | A heading below the third level is imported as a third-level section. (a limit of Enscribe) |  |
+| `Header.unnumbered` |  | `section[numbered=false]` | maps; **not working yet (#187)** |  |  |
+| `Header.unlisted` |  | `section[listed=false]` | maps; **not working yet (#187)** |  |  |
+| `Header` | with key-value attributes | `section` | degrades; **not working yet (#187)** | A heading's key-value attributes are not kept. (a limit of Enscribe) |  |
+| `HorizontalRule` |  | `hr` | maps |  |  |
+| `Table` |  | `table` | maps |  |  |
+| `Table` | a cell holding a list, a table, an image or more than one paragraph | `table` | degrades; **not working yet (#187)** | A table cell's lists, tables, images and second paragraphs are imported as their words. (a limit of Enscribe) |  |
+| `Table` | one cell holding blocks (a layout) | its words only | degrades; **not working yet (#187)** | A table of one cell holding blocks is a layout; its blocks are imported as they stand, without the table. (a limit of Enscribe) |  |
+| `Table` | with markup in its caption | `table` | degrades; **not working yet (#187)** | The markup in a table's caption is not kept; its words are. (a limit of Enscribe) |  |
+| `Table` | with aligned columns | `table` | degrades; **not working yet (#187)** | A table column's alignment is not kept. (a limit of Enscribe) |  |
+| `Table` | with foot rows | `table` | degrades; **not working yet (#187)** | A table's foot rows are imported as rows of its body. (a limit of Enscribe) |  |
+| `Figure` |  | `fig` | maps |  |  |
+| `Figure` | whose image has a `height` or another attribute than `width` | `fig` | degrades; **not working yet (#187)** | An image's `height` and its other attributes are not kept. (a limit of Enscribe) |  |
+| `Figure` | holding more than one image | `fig` | degrades; **not working yet (#187)** | Only the first image of a figure is kept; Enscribe has no figure of several panels. (a limit of Enscribe) |  |
+| `Figure` | holding no image | `fig` | degrades; **not working yet (#187)** | A figure that holds no image keeps its caption; what it holds is imported as it stands, after it. (a limit of Enscribe) |  |
+| `Div` |  | its words only | degrades; **not working yet (#187)** | A block's id, classes and attributes are not kept; its content is imported as it stands. (a limit of Enscribe) |  |
+| `Emph` |  | `i` | maps |  |  |
+| `Strong` |  | `b` | maps |  |  |
+| `Underline` |  | `u` | maps |  |  |
+| `Strikeout` |  | `s` | maps |  |  |
+| `Superscript` |  | `sup` | maps |  |  |
+| `Subscript` |  | `sub` | maps |  |  |
+| `SmallCaps` |  | its words only | degrades; **not working yet (#187)** | Small capitals are not kept; the words are. (a limit of Enscribe) |  |
+| `Quoted` |  | `q` | maps |  |  |
+| `Quoted[type=SingleQuote]` |  | `q` | degrades; **not working yet (#187)** | Single quotation marks become double; Enscribe's `<q>` sets its own marks. (a limit of Enscribe) |  |
+| `Code` |  | `inline-code` | maps |  |  |
+| `Code` | with a class, its language | `code[language]` | maps; **not working yet (#187)** |  |  |
+| `Math` |  | `inline-math` | maps |  |  |
+| `Math[type=DisplayMath]` |  | `display-math` | maps |  |  |
+| `Math[type=DisplayMath]` | alone in a paragraph or a tight block | `display-math` | maps |  |  |
+| `Math[type=DisplayMath]` | inside emphasis, a span or another inline wrapper | `display-math` | maps |  |  |
+| `Link` |  | `a` | maps |  |  |
+| `Link.uri` |  | `a` | maps |  |  |
+| `Link` | with a class or key-value attributes (other than an autolink's) | `a` | degrades; **not working yet (#187)** | A link's classes and key-value attributes are not kept. (a limit of Enscribe) |  |
+| `Image` |  | `a` | degrades; **not working yet (#187)** | An image in running text is imported as a link to the image; Enscribe has no image inside a line. (a limit of Enscribe) |  |
+| `Image` | alone in a paragraph, with no caption | `fig[numbered=false]` | maps; **not working yet (#187)** |  |  |
+| `Cite` |  | `cite` | maps |  |  |
+| `Cite[mode=AuthorInText]` |  | `cite[style=narrative]` | maps; **not working yet (#187)** |  |  |
+| `Cite[mode=SuppressAuthor]` |  | `cite[style=suppress-author]` | maps; **not working yet (#187)** |  |  |
+| `Cite` | whose items have different forms | `cite` | degrades; **not working yet (#187)** | A citation whose items have different forms takes one form for all of them. (a limit of Enscribe) |  |
+| `Note` |  | `note` | maps |  |  |
+| `Span` |  | its words only | degrades; **not working yet (#187)** | An inline span's id, classes and attributes are not kept; its words are. (a limit of Enscribe) |  |
+| `RawInline` |  | — | does not translate; **not working yet (#187)** | Raw content written for one output format is not imported; a marker stands in its place. (a limit of Enscribe) | where it stood |
+| `RawInline[format=html]` | holding only an HTML comment | `comment` | maps; **not working yet (#187)** |  |  |
+| `RawInline[format=tex]` | holding one LaTeX math environment | `display-math[environment]` | maps; **not working yet (#187)** |  |  |
+| `RawInline[format=latex]` | holding one LaTeX math environment | `display-math[environment]` | maps; **not working yet (#187)** |  |  |
+| `LineBreak` |  | — | does not translate; **not working yet (#187)** | A hard line break is not kept; the two lines join with a space. (a limit of Enscribe) | once per run, in one line |
+
+<sub-sub-section | Any other kind of node>
+
+| Pandoc's tree | Case | Enscribe | Disposition | What is lost | Reported |
+|---|---|---|---|---|---|
+| `Block` |  | — | does not translate; **not working yet (#187)** | A block of a kind this table has no row for is not imported; a marker stands in its place. | where it stood |
+| `Inline` |  | — | does not translate; **not working yet (#187)** | An inline node of a kind this table has no row for is not imported; a marker stands in its place. | where it stood |

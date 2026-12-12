@@ -261,11 +261,12 @@ classes are its classes. On the JATS side they are XML attributes. On Pandoc's s
 they are a node's id, classes and key-value attributes, and the fields the node
 carries with no attribute syntax: `level` (`Header`), `type` (`Math`, `Quoted`),
 `format` (`RawBlock`, `RawInline`), `start`, `style` and `delim` (`OrderedList`),
-`mode` (`Cite`, when every item of the citation has the same one), and `target`
-(`Link`, `Image`). An entry of the document's metadata is a node named `Meta` whose
-attribute `key` is the entry's key (`Meta[key=title]`). The importer exports the one
-function that gives this view of a node (`pandocView`), and the guard imports it, so
-it is stated once. A value is written bare, or in double quotes when it holds a space or
+`mode` (`Cite`, when every item of the citation has the same one), and `target` and
+`title` (`Link`, `Image`; a title that is empty is absent). A field wins over a
+key-value attribute of the same name: `## Methods {level=5}` is seen with `level` 2.
+An entry of the document's metadata is a node named `Meta` whose attribute `key` is
+the entry's key (`Meta[key=title]`). The importer exports the one function that gives
+this view of a node (`pandocView`), and the guard imports it, so it is stated once. A value is written bare, or in double quotes when it holds a space or
 `]`. No value holds a double quote: a quoted value ends at the next one, and no row
 needs one.
 
@@ -291,34 +292,43 @@ parses a selector at runtime.
 A converter that reads a table finds, for each node, every row the node meets: a row
 whose `from` matches the node, and, for a row with a `variant`, whose case holds. The
 case is decided in the converter's code, which names the row by its `id` there, and
-holds no case that names no row. Of the rows a node meets:
+holds no case that names no row. From the rows a node meets, it *takes* some:
 
 - **Rank.** A row with a `variant` ranks above every row without one. Between two rows
   that both have a variant, or both have none, the one whose `from` tests more classes
   and attributes (each `.class` and each `[…]` counts one) ranks higher.
 - **Adding and deciding.** A row *adds* when its `to` names the element its kind's
-  main row names, with every attribute test of the main row's `to`, and perhaps more
-  (`section[numbered=false]` against `section`). It adds those tests to the node's
-  element and does nothing else. Every other row *decides*: it names another element,
-  or other tests, or `text`, or nothing (a `none` row). The main row decides.
-- **The element** is the one the highest-ranked deciding row decides. Each adding row
-  the node meets adds its tests. A test with a value sets that value; a presence test
-  (`code[language]`) takes the value from the node.
-- **Every `degrades` and `none` row the node meets is reported**, whichever row
-  decides.
+  main row names, with every test of a value (`[attr=value]`, `.class`) of the main
+  row's `to`, and perhaps more (`section[numbered=false]` against `section`). A
+  presence test (`code[language]`, `fig[width]`) is not compared: it says that the
+  value is the node's, where the node has one. Every other row *decides*: it names
+  another element, or another value, or `text`, or nothing (a `none` row). The main
+  row decides.
+- **The node takes** the deciding row of highest rank it meets, and every adding row
+  it meets. A deciding row it meets but that is outranked is not taken: neither its
+  element nor its report applies. So a main row is taken only when no more specific
+  deciding row is met, as "The main row" says; and the `Block`, `Inline` and `Meta`
+  defaults of Pandoc's tree only for a node no row of its own takes.
+- **The element** is the one the deciding row it takes decides. Each adding row it
+  takes adds its tests: a test with a value sets that value; a presence test takes the
+  value from the node, as the converter reads that kind. A node's id is the id of the
+  element it becomes, when that element is a tag, whatever row decides.
+- **Every `degrades` and `none` row the node takes is reported**, by its `report`.
 - **A tie fails when the converter loads the table.** Two deciding rows of one kind
   with the same rank that decide differently, or two adding rows that set one
   attribute to different values, are refused, naming both rows, unless their `from`
   selectors exclude each other: both test one attribute with `=` for different values
-  (`Header[level=2]`, `Header[level=3]`).
+  (`Header[level=2]`, `Header[level=3]`). A case cannot be shown to exclude another, so
+  one kind has at most one deciding variant for each element it decides.
 
 So the order is computed from the rows alone. A level-2 heading written
 `## Methods {.unnumbered key="value"}` meets four rows of the table of Pandoc's tree:
 `header` (the main row; it decides `section`), `header-2` (it decides `sub-section`,
 and ranks higher), `header-unnumbered` (it adds `numbered=false`) and
 `header-attributes` (a variant whose `to` is the main row's: it adds nothing, and it
-degrades). The heading becomes a `<sub-section>` with `numbered=false`, and the lost
-attribute is reported once.
+degrades). It takes the last three. The heading becomes a `<sub-section>` with
+`numbered=false`, and the lost attribute is reported once; `header`, outranked, is
+neither applied nor reported.
 
 ### Choices
 
@@ -393,7 +403,8 @@ choices: a choice is a format's, in its own table.
   reader reads it: `html` is read by Pandoc's HTML reader, for a shape Markdown cannot
   make (a table's foot rows, a figure of several images); `tree` is Pandoc's tree
   itself, as JSON, read as it stands, for the two family rows, whose kinds no reader
-  makes; every other frame is read as Markdown. A `tree` frame is valid JSON with its
+  makes, and for a shape only a reader of another format makes (a short caption, which
+  Pandoc's LaTeX reader gives); every other frame is read as Markdown. A `tree` frame is valid JSON with its
   example empty, so a `tree` example is a whole list of blocks.
 - **Pandoc makes each example's tree once,** through the one call to Pandoc, and the
   tree is stored beside the guard (`packages/cli/test/interchange-pandoc-trees.json`)
@@ -482,10 +493,12 @@ would be rows nothing runs. It fails, naming the row, when:
   this check fails, because nothing would hold its default;
 - on an export row: the output is not valid against the format's schema (below);
 - on a row of a table whose converter prints from the table (the Pandoc importer):
-  the run reports something for a node that meets only `maps` rows; or a `degrades`
+  the run reports something for a node that takes only `maps` rows; or a `degrades`
   or `none` row's `message` is not reported as its `report` says: once for each node
-  of the example that meets the row (`each`), or once in the run (`summary`). The
-  bare frame's own reports are set aside first. This is the `report` check.
+  of the example that takes the row (`each`), or once in the run (`summary`). What the
+  run puts on the imported document's file as it writes it (the serializer's account)
+  counts as reported. The bare frame's own reports are set aside first. This is the
+  `report` check.
 
 **The word rule.** A construct's words are the runs of letters and digits in its
 text, case ignored. Its own words are those every occurrence of which, in the framed
@@ -532,10 +545,13 @@ check, go with #513.
 **Pandoc's kinds and the stored trees.** For the table of Pandoc's tree, the guard
 also fails when:
 
-- a kind of node found in any stored tree (the read-back corpus's, and the rows' own)
-  has no row of its own and is not on the list of Pandoc's text (`Str`, `Space`,
-  `SoftBreak`; the list only shrinks). The kinds are read from trees Pandoc made, so
-  the list of kinds is Pandoc's, not a list kept by hand;
+- a kind of node has no row of its own and is not on the list of Pandoc's text
+  (`Str`, `Space`, `SoftBreak`; the list only shrinks): every kind the importer's
+  schema of Pandoc's tree names, and every kind found in any stored tree (the read-back
+  corpus's, and the rows' own). A kind found in a stored tree that the schema does not
+  name also fails, since the importer would not read what it holds. The stored trees
+  are Pandoc's own output, so a kind a newer Pandoc adds shows as soon as a tree that
+  holds it is made;
 - a row framed for a reader has no stored tree, or its stored tree was made from
   another framed example (its hash differs), or a stored tree names no row; and,
   when this machine has the Pandoc that made the trees, that Pandoc gives another

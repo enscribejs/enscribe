@@ -347,6 +347,14 @@ function importRegions(format, table) {
   return IMPORT_REGIONS;
 }
 
+/** How the table says an import row's loss is reported: a degrade each time, a loss where it stood or
+ *  once per run (notes/specs/interchange.md, "The four dispositions"). */
+function reportedOf(r) {
+  if (r.disposition === 'degrades') return 'each time';
+  if (r.disposition !== 'none') return '';
+  return r.report === 'summary' ? 'once per run, in one line' : 'where it stood';
+}
+
 function buildInterchangeEmd() {
   // Messages, variants and option descriptions are written for the page: every tag name in them is in
   // a code span, so they pass through as written (the docs-clean guard fails a stray tag).
@@ -399,7 +407,7 @@ function buildInterchangeEmd() {
         out += `<sub-sub-section | ${title}>\n\n`;
         out += mdTable([formatLabel(format), 'Case', 'Enscribe', 'Disposition', 'What is lost', 'Reported'],
           rows.map((r) => [sel(r.from), cell(r.variant), r.to ? sel(r.to) : '—', marked(DISPOSITION_WORDS[r.disposition], notYet(format, 'import', r, [...OUT_CHECKS, ...BACK_CHECKS])), cell(lost(t, r)),
-            r.disposition === 'none' ? (r.report === 'summary' ? 'once per run, in one line' : 'where it stood') : ''])) + '\n';
+            reportedOf(r)])) + '\n';
       }
     }
     const choices = Object.entries(t.choices ?? {});

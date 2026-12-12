@@ -9937,10 +9937,10 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "code-block",
           "from": "CodeBlock",
-          "example": "```python\nprobe = 1\n```",
+          "example": "```{#probe-code .python}\nprobe = 1\n```",
           "disposition": "maps",
-          "to": "code-block",
-          "note": "Its first class is its language; its id is kept.",
+          "to": "code-block[id]",
+          "note": "Its first class is its language.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -9951,18 +9951,23 @@ export const INTERCHANGE = deepFreeze({
             "to": {
               "name": "code-block",
               "classes": [],
-              "attrs": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "present",
+                },
+              ],
             },
           },
         },
         {
           "id": "code-block-attributes",
           "from": "CodeBlock",
-          "variant": "with key-value attributes",
-          "example": "```{.python key=\"value\"}\nprobe = 1\n```",
+          "variant": "with more classes than its language, or key-value attributes",
+          "example": "```{.python .numberLines key=\"value\"}\nprobe = 1\n```",
           "disposition": "degrades",
           "to": "code-block",
-          "message": "A code block's key-value attributes are not kept.",
+          "message": "A code block's classes after its language, and its key-value attributes, are not kept.",
           "limit": "language",
           "frame": "body",
           "selectors": {
@@ -10281,6 +10286,36 @@ export const INTERCHANGE = deepFreeze({
           },
         },
         {
+          "id": "ordered-list-loose",
+          "from": "OrderedList",
+          "variant": "loose, with blank lines between its items",
+          "example": "1. one\n\n2. two",
+          "disposition": "degrades",
+          "to": "list[ordered=true]",
+          "message": "The space between a list's items is not kept.",
+          "limit": "language",
+          "note": "A flag on `<list>` for it is ruled and not built (#484).",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "OrderedList",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "list",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "ordered",
+                  "op": "=",
+                  "value": "true",
+                },
+              ],
+            },
+          },
+        },
+        {
           "id": "definition-list",
           "from": "DefinitionList",
           "example": "Probe term\n:   The probe's definition.",
@@ -10301,12 +10336,35 @@ export const INTERCHANGE = deepFreeze({
           },
         },
         {
+          "id": "definition-list-loose",
+          "from": "DefinitionList",
+          "variant": "loose, its definitions paragraphs",
+          "example": "Probe term\n\n:   The probe's definition.",
+          "disposition": "degrades",
+          "to": "dl",
+          "message": "The space between a definition list's items is not kept.",
+          "limit": "language",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "DefinitionList",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "dl",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
           "id": "header",
           "from": "Header",
           "example": "# A Probe Heading",
           "disposition": "maps",
-          "to": "section",
-          "note": "A heading of the first level; its id and its classes are kept.",
+          "to": "section[id]",
+          "note": "A heading of the first level. Its id is the section's (Pandoc's Markdown reader gives every heading one).",
           "frame": "body",
           "selectors": {
             "from": {
@@ -10317,7 +10375,12 @@ export const INTERCHANGE = deepFreeze({
             "to": {
               "name": "section",
               "classes": [],
-              "attrs": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "present",
+                },
+              ],
             },
           },
         },
@@ -10374,9 +10437,8 @@ export const INTERCHANGE = deepFreeze({
           },
         },
         {
-          "id": "header-deep",
-          "from": "Header",
-          "variant": "of the fourth, fifth or sixth level",
+          "id": "header-4",
+          "from": "Header[level=4]",
           "example": "#### A Probe Heading",
           "disposition": "degrades",
           "to": "sub-sub-section",
@@ -10387,10 +10449,95 @@ export const INTERCHANGE = deepFreeze({
             "from": {
               "name": "Header",
               "classes": [],
-              "attrs": [],
+              "attrs": [
+                {
+                  "name": "level",
+                  "op": "=",
+                  "value": "4",
+                },
+              ],
             },
             "to": {
               "name": "sub-sub-section",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "header-5",
+          "from": "Header[level=5]",
+          "example": "##### A Probe Heading",
+          "disposition": "degrades",
+          "to": "sub-sub-section",
+          "message": "A heading below the third level is imported as a third-level section.",
+          "limit": "language",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Header",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "level",
+                  "op": "=",
+                  "value": "5",
+                },
+              ],
+            },
+            "to": {
+              "name": "sub-sub-section",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "header-6",
+          "from": "Header[level=6]",
+          "example": "###### A Probe Heading",
+          "disposition": "degrades",
+          "to": "sub-sub-section",
+          "message": "A heading below the third level is imported as a third-level section.",
+          "limit": "language",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Header",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "level",
+                  "op": "=",
+                  "value": "6",
+                },
+              ],
+            },
+            "to": {
+              "name": "sub-sub-section",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "header-nested",
+          "from": "Header",
+          "variant": "inside a block quote, a list item, a definition, a table cell or a note",
+          "example": "> ## A Probe Heading",
+          "disposition": "degrades",
+          "to": "p",
+          "message": "A heading inside a block quote, a list, a table or a note is imported as a paragraph; Enscribe has sections only in the flow of the document.",
+          "limit": "language",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Header",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "p",
               "classes": [],
               "attrs": [],
             },
@@ -10457,11 +10604,11 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "header-attributes",
           "from": "Header",
-          "variant": "with key-value attributes",
-          "example": "# A Probe Heading {key=\"value\"}",
+          "variant": "with classes other than `unnumbered` and `unlisted`, or key-value attributes",
+          "example": "# A Probe Heading {.probe-class key=\"value\"}",
           "disposition": "degrades",
           "to": "section",
-          "message": "A heading's key-value attributes are not kept.",
+          "message": "A heading's classes and key-value attributes are not kept.",
           "limit": "language",
           "frame": "body",
           "selectors": {
@@ -10502,8 +10649,8 @@ export const INTERCHANGE = deepFreeze({
           "from": "Table",
           "example": "| Name | Count |\n|------|-------|\n| *em* | 2     |\n\n: A probe table",
           "disposition": "maps",
-          "to": "table",
-          "note": "Its caption, its header row and its id are kept; a cell's markup is kept, and the columns that hold markup are named in `parse-columns`. A table whose cells span rows or columns is written as HTML rows, which keep the spans.",
+          "to": "table[parse-columns]",
+          "note": "Its caption, its header row and its id are kept; a cell's markup is kept, and the columns that hold markup are named in `parse-columns`. A table whose cells span rows or columns, or that has more than one head row, is written as HTML rows, which keep them.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -10514,14 +10661,19 @@ export const INTERCHANGE = deepFreeze({
             "to": {
               "name": "table",
               "classes": [],
-              "attrs": [],
+              "attrs": [
+                {
+                  "name": "parse-columns",
+                  "op": "present",
+                },
+              ],
             },
           },
         },
         {
           "id": "table-cell-blocks",
           "from": "Table",
-          "variant": "a cell holding a list, a table, an image or more than one paragraph",
+          "variant": "of more than one cell, a cell of which holds a list, a table, an image or more than one paragraph",
           "example": "+-----------+-------------+\n| Name      | Items       |\n+===========+=============+\n| probe     | - one       |\n|           | - two       |\n+-----------+-------------+",
           "disposition": "degrades",
           "to": "table",
@@ -10587,14 +10739,129 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "table-alignment",
           "from": "Table",
-          "variant": "with aligned columns",
+          "variant": "with aligned columns or cells",
           "example": "| A | B |\n|--:|:-:|\n| 1 | 2 |",
           "disposition": "degrades",
           "to": "table",
-          "message": "A table column's alignment is not kept.",
+          "message": "The alignment of a table's columns and cells is not kept.",
           "limit": "language",
           "note": "#514.",
           "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Table",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "table",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "table-widths",
+          "from": "Table",
+          "variant": "with column widths",
+          "example": "+-------+-------+\n| A     | B     |\n+=======+=======+\n| 1     | 2     |\n+-------+-------+",
+          "disposition": "degrades",
+          "to": "table",
+          "message": "A table's column widths are not kept.",
+          "limit": "language",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Table",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "table",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "table-attributes",
+          "from": "Table",
+          "variant": "with classes or key-value attributes on the table, a row or a cell",
+          "frame": "html",
+          "example": "<table class=\"probe\"><tr><td>1</td></tr><tr><td>2</td></tr></table>",
+          "disposition": "degrades",
+          "to": "table",
+          "message": "The classes and key-value attributes of a table, its rows and its cells are not kept.",
+          "limit": "language",
+          "selectors": {
+            "from": {
+              "name": "Table",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "table",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "table-row-heads",
+          "from": "Table",
+          "variant": "with cells that head their row",
+          "frame": "html",
+          "example": "<table><thead><tr><th>A</th><th>B</th></tr></thead><tbody><tr><th>x</th><td>1</td></tr></tbody></table>",
+          "disposition": "degrades",
+          "to": "table",
+          "message": "A cell that heads its row is imported as an ordinary cell.",
+          "limit": "language",
+          "selectors": {
+            "from": {
+              "name": "Table",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "table",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "table-bodies",
+          "from": "Table",
+          "variant": "with more than one body, or head rows inside a body",
+          "frame": "html",
+          "example": "<table><tbody><tr><td>1</td></tr></tbody><tbody><tr><td>2</td></tr></tbody></table>",
+          "disposition": "degrades",
+          "to": "table",
+          "message": "A table's bodies are imported as one, and head rows inside a body as its rows.",
+          "limit": "language",
+          "selectors": {
+            "from": {
+              "name": "Table",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "table",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "table-short-caption",
+          "from": "Table",
+          "variant": "with a short caption",
+          "frame": "tree",
+          "example": "{\"t\":\"Table\",\"c\":[[\"\",[],[]],[[{\"t\":\"Str\",\"c\":\"Short\"}],[{\"t\":\"Plain\",\"c\":[{\"t\":\"Str\",\"c\":\"A\"},{\"t\":\"Space\"},{\"t\":\"Str\",\"c\":\"probe\"},{\"t\":\"Space\"},{\"t\":\"Str\",\"c\":\"table\"}]}]],[[{\"t\":\"AlignDefault\"},{\"t\":\"ColWidthDefault\"}]],[[\"\",[],[]],[[[\"\",[],[]],[[[\"\",[],[]],{\"t\":\"AlignDefault\"},1,1,[{\"t\":\"Plain\",\"c\":[{\"t\":\"Str\",\"c\":\"A\"}]}]]]]]],[[[\"\",[],[]],0,[],[[[\"\",[],[]],[[[\"\",[],[]],{\"t\":\"AlignDefault\"},1,1,[{\"t\":\"Plain\",\"c\":[{\"t\":\"Str\",\"c\":\"1\"}]}]]]]]]],[[\"\",[],[]],[]]]}",
+          "disposition": "degrades",
+          "to": "table",
+          "message": "A table's short caption, for a list of tables, is not kept.",
+          "limit": "language",
           "selectors": {
             "from": {
               "name": "Table",
@@ -10634,9 +10901,9 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "figure",
           "from": "Figure",
-          "example": "![A probe caption](probe.png){width=50%}",
+          "example": "![A probe caption](probe.png){#fig-probe width=50%}",
           "disposition": "maps",
-          "to": "fig",
+          "to": "fig[width]",
           "note": "Its image, its caption, its id and the image's `width` are kept.",
           "frame": "body",
           "selectors": {
@@ -10648,18 +10915,23 @@ export const INTERCHANGE = deepFreeze({
             "to": {
               "name": "fig",
               "classes": [],
-              "attrs": [],
+              "attrs": [
+                {
+                  "name": "width",
+                  "op": "present",
+                },
+              ],
             },
           },
         },
         {
           "id": "figure-image-attributes",
           "from": "Figure",
-          "variant": "whose image has a `height` or another attribute than `width`",
+          "variant": "whose figure or image has classes, or attributes other than an id and the image's `width`",
           "example": "![A probe caption](probe.png){height=2cm}",
           "disposition": "degrades",
           "to": "fig",
-          "message": "An image's `height` and its other attributes are not kept.",
+          "message": "A figure's classes, and its image's `height` and other attributes, are not kept.",
           "limit": "language",
           "frame": "body",
           "selectors": {
@@ -10701,12 +10973,35 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "figure-no-image",
           "from": "Figure",
-          "variant": "holding no image",
+          "variant": "holding blocks other than one image",
           "frame": "html",
           "example": "<figure><p>Words in the probe figure.</p><figcaption>A probe caption</figcaption></figure>",
           "disposition": "degrades",
           "to": "fig",
-          "message": "A figure that holds no image keeps its caption; what it holds is imported as it stands, after it.",
+          "message": "A figure that holds blocks besides one image keeps its caption and its image, if it has one; the other blocks are imported as they stand, after it.",
+          "limit": "language",
+          "selectors": {
+            "from": {
+              "name": "Figure",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "fig",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "figure-short-caption",
+          "from": "Figure",
+          "variant": "with a short caption",
+          "frame": "tree",
+          "example": "{\"t\":\"Figure\",\"c\":[[\"\",[],[]],[[{\"t\":\"Str\",\"c\":\"Short\"}],[{\"t\":\"Plain\",\"c\":[{\"t\":\"Str\",\"c\":\"A\"},{\"t\":\"Space\"},{\"t\":\"Str\",\"c\":\"probe\"},{\"t\":\"Space\"},{\"t\":\"Str\",\"c\":\"caption\"}]}]],[{\"t\":\"Plain\",\"c\":[{\"t\":\"Image\",\"c\":[[\"\",[],[]],[],[\"probe.png\",\"\"]]}]}]]}",
+          "disposition": "degrades",
+          "to": "fig",
+          "message": "A figure's short caption, for a list of figures, is not kept.",
           "limit": "language",
           "selectors": {
             "from": {
@@ -10727,9 +11022,8 @@ export const INTERCHANGE = deepFreeze({
           "example": "::: {.probe-class}\nWords in the block.\n:::",
           "disposition": "degrades",
           "to": "text",
-          "message": "A block's id, classes and attributes are not kept; its content is imported as it stands.",
+          "message": "A block that groups other blocks is not kept, nor its id, classes and attributes; what it holds is imported as it stands.",
           "limit": "language",
-          "note": "A block with no id, class or attribute loses nothing, and nothing is reported for it.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -10962,10 +11256,11 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "code-language",
           "from": "Code",
-          "variant": "with a class, its language",
+          "variant": "with an id or a class",
           "example": "Call `probe()`{.python} here.",
           "disposition": "maps",
           "to": "code[language]",
+          "note": "Its first class is its language; its id is kept.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -10982,6 +11277,29 @@ export const INTERCHANGE = deepFreeze({
                   "op": "present",
                 },
               ],
+            },
+          },
+        },
+        {
+          "id": "code-attributes",
+          "from": "Code",
+          "variant": "with more than one class, or key-value attributes",
+          "example": "Call `probe()`{.python .numberLines} here.",
+          "disposition": "degrades",
+          "to": "inline-code",
+          "message": "Inline code's classes after its language, and its key-value attributes, are not kept.",
+          "limit": "language",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Code",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "inline-code",
+              "classes": [],
+              "attrs": [],
             },
           },
         },
@@ -11067,7 +11385,7 @@ export const INTERCHANGE = deepFreeze({
           "example": "*The probe $$a = b$$ holds.*",
           "disposition": "maps",
           "to": "display-math",
-          "note": "The wrapper is split round the equation, which Enscribe reads only outside one.",
+          "note": "The wrapper is split round the equation. Written inside one, the equation does not read back as the paragraph it stood in.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -11093,7 +11411,7 @@ export const INTERCHANGE = deepFreeze({
           "from": "Link",
           "example": "A [probe link](https://example.org \"A title\") here.",
           "disposition": "maps",
-          "to": "a",
+          "to": "a[title]",
           "note": "Its target and its title are kept.",
           "frame": "body",
           "selectors": {
@@ -11105,7 +11423,12 @@ export const INTERCHANGE = deepFreeze({
             "to": {
               "name": "a",
               "classes": [],
-              "attrs": [],
+              "attrs": [
+                {
+                  "name": "title",
+                  "op": "present",
+                },
+              ],
             },
           },
         },
@@ -11134,11 +11457,34 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "link-attributes",
           "from": "Link",
-          "variant": "with a class or key-value attributes (other than an autolink's)",
+          "variant": "with classes (an autolink's own excepted) or key-value attributes",
           "example": "A [probe link](https://example.org){.external} here.",
           "disposition": "degrades",
           "to": "a",
           "message": "A link's classes and key-value attributes are not kept.",
+          "limit": "language",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Link",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "a",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "link-image",
+          "from": "Link",
+          "variant": "holding an image",
+          "example": "A [![probe icon](probe.png)](https://example.org) here.",
+          "disposition": "degrades",
+          "to": "a",
+          "message": "An image inside a link is imported as its description, which becomes the link's words; Enscribe has no image inside a line.",
           "limit": "language",
           "frame": "body",
           "selectors": {
@@ -11179,10 +11525,10 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "image-alone",
           "from": "Image",
-          "variant": "alone in a paragraph, with no caption",
-          "example": "![](probe.png)",
+          "variant": "alone in a paragraph or a tight block, with no caption",
+          "example": "![](probe.png){width=40%}",
           "disposition": "maps",
-          "to": "fig[numbered=false]",
+          "to": "fig[numbered=false][width]",
           "note": "Pandoc's Markdown makes a figure of an image with a caption; this is an image without one.",
           "frame": "body",
           "selectors": {
@@ -11200,7 +11546,34 @@ export const INTERCHANGE = deepFreeze({
                   "op": "=",
                   "value": "false",
                 },
+                {
+                  "name": "width",
+                  "op": "present",
+                },
               ],
+            },
+          },
+        },
+        {
+          "id": "image-attributes",
+          "from": "Image",
+          "variant": "with a title, or attributes other than an id and `width`",
+          "example": "Text ![probe icon](probe.png \"A title\") more.",
+          "disposition": "degrades",
+          "to": "a",
+          "message": "An image's title, and its attributes other than `width`, are not kept.",
+          "limit": "language",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Image",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "a",
+              "classes": [],
+              "attrs": [],
             },
           },
         },
@@ -11260,7 +11633,7 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "cite-suppress-author",
           "from": "Cite[mode=SuppressAuthor]",
-          "example": "As shown [-@probe2024].",
+          "example": "As shown [-@probe2024, p. 7].",
           "disposition": "maps",
           "to": "cite[style=suppress-author]",
           "frame": "body",
@@ -11293,7 +11666,7 @@ export const INTERCHANGE = deepFreeze({
           "id": "cite-mixed",
           "from": "Cite",
           "variant": "whose items have different forms",
-          "example": "As shown [-@probe2024; @other2023].",
+          "example": "As shown [-@probe2024, p. 7; @other2023].",
           "disposition": "degrades",
           "to": "cite",
           "message": "A citation whose items have different forms takes one form for all of them.",
@@ -11338,9 +11711,8 @@ export const INTERCHANGE = deepFreeze({
           "example": "Some [probe words]{.probe-class} here.",
           "disposition": "degrades",
           "to": "text",
-          "message": "An inline span's id, classes and attributes are not kept; its words are.",
+          "message": "An inline span is not kept, nor its id, classes and attributes; its words are.",
           "limit": "language",
-          "note": "A span with no id, class or attribute loses nothing, and nothing is reported for it.",
           "frame": "body",
           "selectors": {
             "from": {

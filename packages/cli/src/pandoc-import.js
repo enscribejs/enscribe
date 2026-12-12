@@ -349,10 +349,10 @@ const PANDOC_CONTENT = {
   Table: (c) => {
     const [, caption, , head, bodies, foot] = c;
     const cells = (rows) => rows.flatMap((row) => row[1].map((cell) => [BLOCKS, cell[4]]));
-    return [[BLOCKS, caption[1] ?? []], ...cells(head[1]),
+    return [[INLINES, caption[0] ?? []], [BLOCKS, caption[1] ?? []], ...cells(head[1]),
       ...bodies.flatMap((b) => [...cells(b[2]), ...cells(b[3])]), ...cells(foot[1])];
   },
-  Figure: (c) => [[BLOCKS, c[1][1] ?? []], [BLOCKS, c[2]]],
+  Figure: (c) => [[INLINES, c[1][0] ?? []], [BLOCKS, c[1][1] ?? []], [BLOCKS, c[2]]],
   Div: (c) => [[BLOCKS, c[1]]],
   Str: () => [], Space: () => [], SoftBreak: () => [], LineBreak: () => [],
   Emph: (c) => [[INLINES, c]], Underline: (c) => [[INLINES, c]], Strong: (c) => [[INLINES, c]],
@@ -405,8 +405,8 @@ export const PANDOC_KINDS = Object.freeze(Object.keys(PANDOC_CONTENT));
 /**
  * How a selector of the table of Pandoc's tree sees a node: its kind, its classes, and its attributes
  * (notes/specs/interchange.md, "Selectors"): the id, the key-value attributes, and the fields the
- * node carries with no attribute syntax. A metadata entry is `Meta`, with the attribute `key`.
- * Stated once: the guard imports it.
+ * node carries with no attribute syntax, which win over a key-value attribute of the same name. A
+ * metadata entry is `Meta`, with the attribute `key`. Stated once: the guard imports it.
  */
 export function pandocView(node) {
   const attrs = new Map();
@@ -420,9 +420,13 @@ export function pandocView(node) {
   const c = node?.c;
   switch (node?.t) {
     case 'Meta': attrs.set('key', node.key); break;
-    case 'Header': attrs.set('level', String(c[0])); attr(c[1]); break;
+    case 'Header': attr(c[1]); attrs.set('level', String(c[0])); break;
     case 'CodeBlock': case 'Code': case 'Div': case 'Span': case 'Table': case 'Figure': attr(c[0]); break;
-    case 'Link': case 'Image': attr(c[0]); attrs.set('target', c[2][0]); break;
+    case 'Link': case 'Image':
+      attr(c[0]);
+      attrs.set('target', c[2][0]);
+      if (c[2][1]) attrs.set('title', c[2][1]); else attrs.delete('title');
+      break;
     case 'Math': case 'Quoted': attrs.set('type', c[0].t); break;
     case 'RawBlock': case 'RawInline': attrs.set('format', c[0]); break;
     case 'OrderedList': attrs.set('start', String(c[0][0])); attrs.set('style', c[0][1].t); attrs.set('delim', c[0][2].t); break;

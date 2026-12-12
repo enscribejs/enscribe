@@ -171,22 +171,22 @@ import:
   - id: code-block
     from: CodeBlock
     example: |-
-      ```python
+      ```{#probe-code .python}
       probe = 1
       ```
     disposition: maps
-    to: code-block
-    note: Its first class is its language; its id is kept.
+    to: code-block[id]
+    note: Its first class is its language.
   - id: code-block-attributes
     from: CodeBlock
-    variant: with key-value attributes
+    variant: with more classes than its language, or key-value attributes
     example: |-
-      ```{.python key="value"}
+      ```{.python .numberLines key="value"}
       probe = 1
       ```
     disposition: degrades
     to: code-block
-    message: A code block's key-value attributes are not kept.
+    message: A code block's classes after its language, and its key-value attributes, are not kept.
     limit: language
   - id: raw-block
     from: RawBlock
@@ -286,6 +286,18 @@ import:
     to: list[ordered=true]
     message: An example list's numbering across the document is not kept; the list counts from its own start.
     limit: language
+  - id: ordered-list-loose
+    from: OrderedList
+    variant: loose, with blank lines between its items
+    example: |-
+      1. one
+
+      2. two
+    disposition: degrades
+    to: list[ordered=true]
+    message: The space between a list's items is not kept.
+    limit: language
+    note: A flag on `<list>` for it is ruled and not built (#484).
   - id: definition-list
     from: DefinitionList
     example: |-
@@ -293,12 +305,23 @@ import:
       :   The probe's definition.
     disposition: maps
     to: dl
+  - id: definition-list-loose
+    from: DefinitionList
+    variant: loose, its definitions paragraphs
+    example: |-
+      Probe term
+
+      :   The probe's definition.
+    disposition: degrades
+    to: dl
+    message: The space between a definition list's items is not kept.
+    limit: language
   - id: header
     from: Header
     example: '# A Probe Heading'
     disposition: maps
-    to: section
-    note: A heading of the first level; its id and its classes are kept.
+    to: section[id]
+    note: A heading of the first level. Its id is the section's (Pandoc's Markdown reader gives every heading one).
   - id: header-2
     from: Header[level=2]
     example: '## A Probe Heading'
@@ -309,13 +332,34 @@ import:
     example: '### A Probe Heading'
     disposition: maps
     to: sub-sub-section
-  - id: header-deep
-    from: Header
-    variant: of the fourth, fifth or sixth level
+  - id: header-4
+    from: Header[level=4]
     example: '#### A Probe Heading'
     disposition: degrades
     to: sub-sub-section
     message: A heading below the third level is imported as a third-level section.
+    limit: language
+  - id: header-5
+    from: Header[level=5]
+    example: '##### A Probe Heading'
+    disposition: degrades
+    to: sub-sub-section
+    message: A heading below the third level is imported as a third-level section.
+    limit: language
+  - id: header-6
+    from: Header[level=6]
+    example: '###### A Probe Heading'
+    disposition: degrades
+    to: sub-sub-section
+    message: A heading below the third level is imported as a third-level section.
+    limit: language
+  - id: header-nested
+    from: Header
+    variant: inside a block quote, a list item, a definition, a table cell or a note
+    example: '> ## A Probe Heading'
+    disposition: degrades
+    to: p
+    message: A heading inside a block quote, a list, a table or a note is imported as a paragraph; Enscribe has sections only in the flow of the document.
     limit: language
   - id: header-unnumbered
     from: Header.unnumbered
@@ -331,11 +375,11 @@ import:
     note: At any level, its element is the level's.
   - id: header-attributes
     from: Header
-    variant: with key-value attributes
-    example: '# A Probe Heading {key="value"}'
+    variant: with classes other than `unnumbered` and `unlisted`, or key-value attributes
+    example: '# A Probe Heading {.probe-class key="value"}'
     disposition: degrades
     to: section
-    message: A heading's key-value attributes are not kept.
+    message: A heading's classes and key-value attributes are not kept.
     limit: language
   - id: horizontal-rule
     from: HorizontalRule
@@ -351,11 +395,11 @@ import:
 
       : A probe table
     disposition: maps
-    to: table
-    note: Its caption, its header row and its id are kept; a cell's markup is kept, and the columns that hold markup are named in `parse-columns`. A table whose cells span rows or columns is written as HTML rows, which keep the spans.
+    to: table[parse-columns]
+    note: Its caption, its header row and its id are kept; a cell's markup is kept, and the columns that hold markup are named in `parse-columns`. A table whose cells span rows or columns, or that has more than one head row, is written as HTML rows, which keep them.
   - id: table-cell-blocks
     from: Table
-    variant: a cell holding a list, a table, an image or more than one paragraph
+    variant: of more than one cell, a cell of which holds a list, a table, an image or more than one paragraph
     example: |-
       +-----------+-------------+
       | Name      | Items       |
@@ -393,16 +437,65 @@ import:
     note: '#515.'
   - id: table-alignment
     from: Table
-    variant: with aligned columns
+    variant: with aligned columns or cells
     example: |-
       | A | B |
       |--:|:-:|
       | 1 | 2 |
     disposition: degrades
     to: table
-    message: A table column's alignment is not kept.
+    message: The alignment of a table's columns and cells is not kept.
     limit: language
     note: '#514.'
+  - id: table-widths
+    from: Table
+    variant: with column widths
+    example: |-
+      +-------+-------+
+      | A     | B     |
+      +=======+=======+
+      | 1     | 2     |
+      +-------+-------+
+    disposition: degrades
+    to: table
+    message: A table's column widths are not kept.
+    limit: language
+  - id: table-attributes
+    from: Table
+    variant: with classes or key-value attributes on the table, a row or a cell
+    frame: html
+    example: <table class="probe"><tr><td>1</td></tr><tr><td>2</td></tr></table>
+    disposition: degrades
+    to: table
+    message: The classes and key-value attributes of a table, its rows and its cells are not kept.
+    limit: language
+  - id: table-row-heads
+    from: Table
+    variant: with cells that head their row
+    frame: html
+    example: <table><thead><tr><th>A</th><th>B</th></tr></thead><tbody><tr><th>x</th><td>1</td></tr></tbody></table>
+    disposition: degrades
+    to: table
+    message: A cell that heads its row is imported as an ordinary cell.
+    limit: language
+  - id: table-bodies
+    from: Table
+    variant: with more than one body, or head rows inside a body
+    frame: html
+    example: <table><tbody><tr><td>1</td></tr></tbody><tbody><tr><td>2</td></tr></tbody></table>
+    disposition: degrades
+    to: table
+    message: A table's bodies are imported as one, and head rows inside a body as its rows.
+    limit: language
+  - id: table-short-caption
+    from: Table
+    variant: with a short caption
+    frame: tree
+    example: '{"t":"Table","c":[["",[],[]],[[{"t":"Str","c":"Short"}],[{"t":"Plain","c":[{"t":"Str","c":"A"},{"t":"Space"},{"t":"Str","c":"probe"},{"t":"Space"},{"t":"Str","c":"table"}]}]],[[{"t":"AlignDefault"},{"t":"ColWidthDefault"}]],[["",[],[]],[[["",[],[]],[[["",[],[]],{"t":"AlignDefault"},1,1,[{"t":"Plain","c":[{"t":"Str","c":"A"}]}]]]]]],[[["",[],[]],0,[],[[["",[],[]],[[["",[],[]],{"t":"AlignDefault"},1,1,[{"t":"Plain","c":[{"t":"Str","c":"1"}]}]]]]]]],[["",[],[]],[]]]}'
+    disposition: degrades
+    to: table
+    message: A table's short caption, for a list of tables, is not kept.
+    limit: language
   - id: table-foot
     from: Table
     variant: with foot rows
@@ -414,17 +507,17 @@ import:
     limit: language
   - id: figure
     from: Figure
-    example: '![A probe caption](probe.png){width=50%}'
+    example: '![A probe caption](probe.png){#fig-probe width=50%}'
     disposition: maps
-    to: fig
+    to: fig[width]
     note: Its image, its caption, its id and the image's `width` are kept.
   - id: figure-image-attributes
     from: Figure
-    variant: whose image has a `height` or another attribute than `width`
+    variant: whose figure or image has classes, or attributes other than an id and the image's `width`
     example: '![A probe caption](probe.png){height=2cm}'
     disposition: degrades
     to: fig
-    message: An image's `height` and its other attributes are not kept.
+    message: A figure's classes, and its image's `height` and other attributes, are not kept.
     limit: language
   - id: figure-panels
     from: Figure
@@ -437,12 +530,21 @@ import:
     limit: language
   - id: figure-no-image
     from: Figure
-    variant: holding no image
+    variant: holding blocks other than one image
     frame: html
     example: <figure><p>Words in the probe figure.</p><figcaption>A probe caption</figcaption></figure>
     disposition: degrades
     to: fig
-    message: A figure that holds no image keeps its caption; what it holds is imported as it stands, after it.
+    message: A figure that holds blocks besides one image keeps its caption and its image, if it has one; the other blocks are imported as they stand, after it.
+    limit: language
+  - id: figure-short-caption
+    from: Figure
+    variant: with a short caption
+    frame: tree
+    example: '{"t":"Figure","c":[["",[],[]],[[{"t":"Str","c":"Short"}],[{"t":"Plain","c":[{"t":"Str","c":"A"},{"t":"Space"},{"t":"Str","c":"probe"},{"t":"Space"},{"t":"Str","c":"caption"}]}]],[{"t":"Plain","c":[{"t":"Image","c":[["",[],[]],[],["probe.png",""]]}]}]]}'
+    disposition: degrades
+    to: fig
+    message: A figure's short caption, for a list of figures, is not kept.
     limit: language
   - id: div
     from: Div
@@ -452,9 +554,8 @@ import:
       :::
     disposition: degrades
     to: text
-    message: A block's id, classes and attributes are not kept; its content is imported as it stands.
+    message: A block that groups other blocks is not kept, nor its id, classes and attributes; what it holds is imported as it stands.
     limit: language
-    note: A block with no id, class or attribute loses nothing, and nothing is reported for it.
   - id: block
     from: Block
     frame: tree
@@ -519,10 +620,19 @@ import:
     to: inline-code
   - id: code-language
     from: Code
-    variant: with a class, its language
+    variant: with an id or a class
     example: Call `probe()`{.python} here.
     disposition: maps
     to: code[language]
+    note: Its first class is its language; its id is kept.
+  - id: code-attributes
+    from: Code
+    variant: with more than one class, or key-value attributes
+    example: Call `probe()`{.python .numberLines} here.
+    disposition: degrades
+    to: inline-code
+    message: Inline code's classes after its language, and its key-value attributes, are not kept.
+    limit: language
   - id: math
     from: Math
     example: The probe $a^2$ here.
@@ -547,12 +657,12 @@ import:
     example: '*The probe $$a = b$$ holds.*'
     disposition: maps
     to: display-math
-    note: The wrapper is split round the equation, which Enscribe reads only outside one.
+    note: The wrapper is split round the equation. Written inside one, the equation does not read back as the paragraph it stood in.
   - id: link
     from: Link
     example: A [probe link](https://example.org "A title") here.
     disposition: maps
-    to: a
+    to: a[title]
     note: Its target and its title are kept.
   - id: link-uri
     from: Link.uri
@@ -561,11 +671,19 @@ import:
     to: a
   - id: link-attributes
     from: Link
-    variant: with a class or key-value attributes (other than an autolink's)
+    variant: with classes (an autolink's own excepted) or key-value attributes
     example: A [probe link](https://example.org){.external} here.
     disposition: degrades
     to: a
     message: A link's classes and key-value attributes are not kept.
+    limit: language
+  - id: link-image
+    from: Link
+    variant: holding an image
+    example: A [![probe icon](probe.png)](https://example.org) here.
+    disposition: degrades
+    to: a
+    message: An image inside a link is imported as its description, which becomes the link's words; Enscribe has no image inside a line.
     limit: language
   - id: image-inline
     from: Image
@@ -576,11 +694,19 @@ import:
     limit: language
   - id: image-alone
     from: Image
-    variant: alone in a paragraph, with no caption
-    example: '![](probe.png)'
+    variant: alone in a paragraph or a tight block, with no caption
+    example: '![](probe.png){width=40%}'
     disposition: maps
-    to: fig[numbered=false]
+    to: fig[numbered=false][width]
     note: Pandoc's Markdown makes a figure of an image with a caption; this is an image without one.
+  - id: image-attributes
+    from: Image
+    variant: with a title, or attributes other than an id and `width`
+    example: Text ![probe icon](probe.png "A title") more.
+    disposition: degrades
+    to: a
+    message: An image's title, and its attributes other than `width`, are not kept.
+    limit: language
   - id: cite
     from: Cite
     example: As shown [see @probe2024, p. 33].
@@ -594,13 +720,13 @@ import:
     to: cite[style=narrative]
   - id: cite-suppress-author
     from: Cite[mode=SuppressAuthor]
-    example: As shown [-@probe2024].
+    example: As shown [-@probe2024, p. 7].
     disposition: maps
     to: cite[style=suppress-author]
   - id: cite-mixed
     from: Cite
     variant: whose items have different forms
-    example: As shown [-@probe2024; @other2023].
+    example: As shown [-@probe2024, p. 7; @other2023].
     disposition: degrades
     to: cite
     message: A citation whose items have different forms takes one form for all of them.
@@ -615,9 +741,8 @@ import:
     example: Some [probe words]{.probe-class} here.
     disposition: degrades
     to: text
-    message: An inline span's id, classes and attributes are not kept; its words are.
+    message: An inline span is not kept, nor its id, classes and attributes; its words are.
     limit: language
-    note: A span with no id, class or attribute loses nothing, and nothing is reported for it.
   - id: raw-inline
     from: RawInline
     example: Text `<b>raw</b>`{=html} more.

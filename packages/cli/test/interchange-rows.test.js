@@ -59,7 +59,7 @@ import { INTERCHANGE } from '@enscribejs/ehtml/interchange';
 import { liftToCanonicalMdast } from '@enscribejs/enscribe';
 import { VFile } from 'vfile';
 import { run, writeImported } from '../src/cli.js';
-import { convertPandoc, findBibtex, pandocView, pandocNodes, pandocVersion } from '../src/pandoc-import.js';
+import { convertPandoc, findBibtex, pandocView, pandocNodes, pandocVersion, PANDOC_KINDS } from '../src/pandoc-import.js';
 import { readRowTrees, rowTreeJobs, readerOfFrame, framedPandocExample, makeTextTree, textSha256, storedTrees, TREE_SUFFIX } from './make-pandoc-trees.mjs';
 import { THREW, judgeRegistry } from './round-trip-law.js';
 import { validateFile } from './xmllint.js';
@@ -72,7 +72,7 @@ import { CHECKS, CLASSES, KNOWN_FAILURES } from './interchange-rows.known-failur
 const WORD_RULE_REASONS = {
   W1: 'the construct has no words of its own (a link, a citation, a cross-reference, a figure with no caption, the place of a generated list)',
   W2: 'its words reach the output only further than one element inside its target (a figure\'s caption, a book part\'s title group, the article\'s metadata, a note in a note group)',
-  W3: 'its target\'s words are generated (the title "Untitled"; the number of a cross-reference; a citation\'s text, from the library)',
+  W3: 'its target\'s words are generated (the title "Untitled"; the number of a cross-reference)',
   W4: 'the Enscribe tree keeps a section flat, so the body of the section the shape becomes is not inside it',
   W5: 'its words are markup the output carries encoded (an SVG drawing, written as a data URI)',
   W6: 'its target is where a list is placed; the entries\' words are in another element (the library of a bibliography)',
@@ -137,10 +137,6 @@ const WORD_RULE_LIST = {
   // The table of Pandoc's tree (#187 slice 3).
   'pandoc import horizontal-rule': { to: 'W1' },
   'pandoc import image-alone': { to: 'W1' },
-  'pandoc import cite': { to: 'W3' },
-  'pandoc import cite-narrative': { to: 'W3' },
-  'pandoc import cite-suppress-author': { to: 'W3' },
-  'pandoc import cite-mixed': { to: 'W3' },
 };
 const WORD_RULE_SEEN = new Set();
 const WORD_RULE_HELD = new Set();
@@ -718,11 +714,39 @@ function pandocTreeOf(table, row, example) {
   return rec.tree;
 }
 
-/** A node of a Pandoc tree meets a `from` selector: by its view; `Block` / `Inline` meet a node of
- *  that family whose kind has no row and is not Pandoc's text. */
-function meetsPandoc(sel, { node, family }, kinds) {
+/** The tests of a selector that set a value (`.class`, `[attr=value]`); a presence test is not one. */
+const valueTests = (sel) => [...sel.classes.map((c) => `.${c}`), ...sel.attrs.filter((a) => a.op === '=').map((a) => `[${a.name}=${a.value}]`)];
+const isMainRow = (r) => r.selectors.from.classes.length === 0 && r.selectors.from.attrs.length === 0 && r.variant === undefined;
+
+/**
+ * Whether a row decides the element of a node of its kind, or adds to the main row's
+ * (notes/specs/interchange.md, "How rows combine on one node").
+ */
+function decides(row, main) {
+  if (row === main) return true;
+  if (!row.to || !main.to) return true;
+  if (row.to === 'text' || main.to === 'text') return row.to !== main.to;
+  const a = row.selectors.to;
+  const b = main.selectors.to;
+  if (!sameName(a.name, b.name)) return true;
+  const mine = new Set(valueTests(a));
+  return !valueTests(b).every((t) => mine.has(t));
+}
+
+/**
+ * A node of a Pandoc tree meets a row's `from` selector, by its view. A main row is met only by a node no
+ * more specific deciding row of its kind meets (a variant's case is decided by the importer, so here
+ * only rows without one: part 3a counts the cases); `Block` / `Inline` meet a node of that family
+ * whose kind has no row and is not Pandoc's text.
+ */
+function meetsPandoc(row, { node, family }, kinds, table) {
+  const sel = row.selectors.from;
   if (sel.name === 'Block' || sel.name === 'Inline') return family === sel.name && !kinds.has(node.t) && !TEXT_KINDS[node.t];
-  return matches(sel, pandocView(node));
+  const view = pandocView(node);
+  if (!matches(sel, view)) return false;
+  if (!isMainRow(row)) return true;
+  const rows = (table.import ?? []).filter((r) => r.selectors.from.name === sel.name);
+  return !rows.some((r) => r.id !== row.id && r.variant === undefined && decides(r, row) && matches(r.selectors.from, view));
 }
 
 /** The words of a Pandoc node, or of a whole tree. */
@@ -754,7 +778,11 @@ function pandocRun(table, row, example, dir) {
   const reports = [];
   const tree = convertPandoc(structuredClone(ast), { bibtex: findBibtex(input, ast.meta), onDropped: (what) => reports.push(String(what)) });
   const out = join(dir, 'back.emd');
-  writeFileSync(out, writeImported(tree, new VFile({ path: input }), null));
+  const file = new VFile({ path: input });
+  writeFileSync(out, writeImported(tree, file, null));
+  // What the run puts on the file as it writes (the serializer's account) is reported too: a loss
+  // there is a loss no row's words say.
+  for (const m of file.messages) reports.push(`${m.ruleId ?? m.source ?? 'message'}: ${m.reason}`);
   return { ast, src: source(out), reports };
 }
 
@@ -766,9 +794,9 @@ function checkPandocRow(table, row, dir, bare) {
   // from
   const fromSel = row.selectors.from;
   const ast = pandocTreeOf(table, row, row.example);
-  const nodes = [...pandocNodes(ast)].filter((x) => meetsPandoc(fromSel, x, kinds));
+  const nodes = [...pandocNodes(ast)].filter((x) => meetsPandoc(row, x, kinds, table));
   if (nodes.length === 0) { broken.from.push(`the example holds no ${row.from}`); return broken; }
-  const inFrameN = [...pandocNodes(frame.ast)].filter((x) => meetsPandoc(fromSel, x, kinds)).length;
+  const inFrameN = [...pandocNodes(frame.ast)].filter((x) => meetsPandoc(row, x, kinds, table)).length;
   const inFrame = inFrameN > 0;
 
   // converter
@@ -794,7 +822,15 @@ function checkPandocRow(table, row, dir, bare) {
     const toSel = row.selectors.to;
     const els = treeElements(got.gate);
     const inTree = els.some((e) => matches(toSel, e.view));
-    const evaluate = inTree ? (own) => wordRule(els, (e) => matches(toSel, e.view), own, row.to)
+    // A target whose words the render generates (a citation prints from the library, with the item's
+    // prefix and locator) holds none of them in the tree: there its render is read, for the rule's
+    // first half.
+    const inTreeRule = (own) => {
+      const why = wordRule(els, (e) => matches(toSel, e.view), own, row.to);
+      if (why === null || !why.startsWith("none of the construct's own words")) return why;
+      return wordRuleInRender(got.html(), toSel.name, own) === null ? null : why;
+    };
+    const evaluate = inTree ? inTreeRule
       : toSel.classes.length === 0 && toSel.attrs.length === 0 ? (own) => wordRuleInRender(got.html(), toSel.name, own)
         : () => `no ${row.to} in the imported tree`;
     applyWordRule(`${table.format} import ${row.id}`, 'to', instances, evaluate, broken);
@@ -842,6 +878,9 @@ function checkPandocTrees(table) {
   }
 
   const kinds = rowKinds(table);
+  for (const kind of PANDOC_KINDS) {
+    if (!kinds.has(kind) && !TEXT_KINDS[kind]) problems.push(`the kind ${kind} of Pandoc's schema has no row of the table of Pandoc's tree, and is not Pandoc's text`);
+  }
   const seen = new Map();
   const sources = [
     ...storedTrees().map((path) => [path.slice(path.indexOf('fixtures/'), -TREE_SUFFIX.length), JSON.parse(readFileSync(path, 'utf8')).tree]),
@@ -850,6 +889,7 @@ function checkPandocTrees(table) {
   for (const [where, tree] of sources) for (const { node } of pandocNodes(tree)) if (!seen.has(node.t)) seen.set(node.t, where);
   for (const [kind, where] of seen) {
     if (!kinds.has(kind) && !TEXT_KINDS[kind]) problems.push(`the kind ${kind} (in ${where}) has no row of the table of Pandoc's tree, and is not Pandoc's text`);
+    if (kind !== 'Meta' && !PANDOC_KINDS.includes(kind)) problems.push(`the kind ${kind} (in ${where}) is not in the importer's schema of Pandoc's tree (PANDOC_CONTENT in pandoc-import.js): what it holds is not read`);
   }
   for (const [kind, reason] of Object.entries(TEXT_KINDS)) {
     if (!TEXT_KINDS_REASONS[reason]) problems.push(`${kind}: the reason ${reason} is not one of TEXT_KINDS_REASONS`);
@@ -857,7 +897,7 @@ function checkPandocTrees(table) {
     if (!seen.has(kind)) problems.push(`${kind} is in no stored tree: delete it from TEXT_KINDS`);
   }
   const withRow = [...seen.keys()].filter((k) => kinds.has(k)).length;
-  console.log(`pandoc's kinds: ${seen.size} kinds of node in ${sources.length} stored trees; ${withRow} with a row, ${seen.size - withRow} Pandoc's text (${Object.keys(TEXT_KINDS).join(', ')})`);
+  console.log(`pandoc's kinds: ${PANDOC_KINDS.length} in the schema, ${seen.size} in ${sources.length} stored trees (with the metadata's); ${withRow} found with a row, ${seen.size - withRow} Pandoc's text (${Object.keys(TEXT_KINDS).join(', ')})`);
   return problems;
 }
 

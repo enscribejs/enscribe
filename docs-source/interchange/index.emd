@@ -311,16 +311,16 @@ A construct is named the way the tables name it: an element, then a test of its 
 | `trans-title-group` |  | — | does not translate | A translated title is not imported. | once per run, in one line |
 | `contrib` |  | `author` | maps |  |  |
 | `contrib` | holding a `<string-name>` | `author` | maps |  |  |
-| `contrib` | holding a `<collab>` | `author` | degrades | A group author is imported as an `<author>`, with nothing that says it is a group. |  |
+| `contrib` | holding a `<collab>` | `author` | degrades | A group author is imported as an `<author>`, with nothing that says it is a group. | each time |
 | `contrib[contrib-type=editor]` |  | `editor` | maps |  |  |
-| `contrib[contrib-type=translator]` |  | `author` | degrades | A contributor who is not an author or an editor is imported as an author; the role is lost. |  |
+| `contrib[contrib-type=translator]` |  | `author` | degrades | A contributor who is not an author or an editor is imported as an author; the role is lost. | each time |
 | `contrib[corresp=yes]` |  | `author[corresponding=true]` | maps; **not working yet (#513)** |  |  |
 | `contrib-id` |  | `orcid` | maps |  |  |
 | `email` | inside a `<contrib>` | `email` | maps |  |  |
 | `aff` |  | `affiliation` | maps |  |  |
 | `aff` | at article-meta level, linked by `<xref ref-type="aff">` | `affiliation` | maps; **not working yet (#513)** |  |  |
 | `bio` |  | — | does not translate | A biography is not imported. | once per run, in one line |
-| `author-notes` |  | `section` | degrades | Author notes are imported as a section at the end of the body, with no link from a note to its author. |  |
+| `author-notes` |  | `section` | degrades | Author notes are imported as a section at the end of the body, with no link from a note to its author. | each time |
 | `pub-date` |  | `date` | maps |  |  |
 | `pub-date` | a second `<pub-date>` | — | does not translate | Only the first `<pub-date>` is imported. | where it stood |
 | `pub-date` | holding a `<string-date>` | `date` | maps |  |  |
@@ -330,9 +330,9 @@ A construct is named the way the tables name it: an element, then a test of its 
 | `abstract[abstract-type=summary]` |  | `abstract` | maps; **not working yet (#513)** |  |  |
 | `trans-abstract` |  | — | does not translate | A translated abstract is not imported. | once per run, in one line |
 | `kwd-group` |  | `keywords` | maps; **not working yet (#513)** |  |  |
-| `kwd-group` | two groups, one with a title | `keywords` | degrades; **not working yet (#513)** | A keyword group's title is not imported, and two groups become one: Enscribe's `<keywords>` has neither. (a limit of Enscribe) |  |
-| `funding-group` |  | `section` | degrades | A funding statement is imported as a section at the end of the body. |  |
-| `funding-group` | holding an `<award-group>` | `section` | degrades | An award is imported as a section whose text runs the funder and the award number together. |  |
+| `kwd-group` | two groups, one with a title | `keywords` | degrades; **not working yet (#513)** | A keyword group's title is not imported, and two groups become one: Enscribe's `<keywords>` has neither. (a limit of Enscribe) | each time |
+| `funding-group` |  | `section` | degrades | A funding statement is imported as a section at the end of the body. | each time |
+| `funding-group` | holding an `<award-group>` | `section` | degrades | An award is imported as a section whose text runs the funder and the award number together. | each time |
 | `journal-meta` |  | — | does not translate | The journal's metadata (id, title, ISSN, publisher) is not imported. | once per run, in one line |
 | `article-id` |  | `doi` | maps; **not working yet (#513)** |  |  |
 | `article-version` |  | `version` | maps; **not working yet (#513)** |  |  |
@@ -341,7 +341,7 @@ A construct is named the way the tables name it: an element, then a test of its 
 | `elocation-id` |  | — | does not translate | The electronic location is not imported. | once per run, in one line |
 | `isbn` |  | — | does not translate | The ISBN is not imported. | once per run, in one line |
 | `supplementary-material` |  | — | does not translate | Supplementary material named in the metadata is not imported. | once per run, in one line |
-| `permissions` |  | `license` | degrades; **not working yet (#513)** | The copyright statement is not imported: Enscribe has no element for it. (a limit of Enscribe) |  |
+| `permissions` |  | `license` | degrades; **not working yet (#513)** | The copyright statement is not imported: Enscribe has no element for it. (a limit of Enscribe) | each time |
 | `self-uri` |  | — | does not translate | The link to the article itself is not imported. | once per run, in one line |
 | `related-article` |  | — | does not translate | The link to a related article is not imported. | once per run, in one line |
 | `conference` |  | — | does not translate | The conference is not imported. | once per run, in one line |
@@ -356,34 +356,34 @@ A construct is named the way the tables name it: an element, then a test of its 
 | `p[id]` |  | `p[id]` | maps; **not working yet (#513)** |  |  |
 | `sec` |  | `section` | maps |  |  |
 | `sec[sec-type]` |  | `section[sec-type=methods]` | maps; **not working yet (#513)** |  |  |
-| `sec` | nested four deep | `sub-sub-section` | degrades | A fourth level of section is imported as a sibling of the third. |  |
-| `sec` | with no `<title>` | `section` | degrades | A section with no title is imported as a section with an empty title. |  |
+| `sec` | nested four deep | `sub-sub-section` | degrades | A fourth level of section is imported as a sibling of the third. | each time |
+| `sec` | with no `<title>` | `section` | degrades | A section with no title is imported as a section with an empty title. | each time |
 | `list` |  | `list` | maps |  |  |
 | `list[list-type=bullet]` |  | `list` | maps |  |  |
 | `list[list-type=order]` |  | `list[ordered=true]` | maps |  |  |
 | `list[list-type=alpha-lower]` |  | `list[marker=lower-alpha]` | maps; **not working yet (#513)** |  |  |
-| `list[list-type=simple]` |  | `list` | degrades | A list's title and its item labels are not imported; it is imported as a bullet list. |  |
+| `list[list-type=simple]` |  | `list` | degrades | A list's title and its item labels are not imported; it is imported as a bullet list. | each time |
 | `disp-quote` |  | `blockquote` | maps |  |  |
-| `disp-quote` | with an `<attrib>` | `blockquote` | degrades | The attribution of a quotation is not imported; a marker stands in its place. |  |
+| `disp-quote` | with an `<attrib>` | `blockquote` | degrades | The attribution of a quotation is not imported; a marker stands in its place. | each time |
 | `disp-formula` |  | `display-math` | maps |  |  |
 | `disp-formula` | with MathML only | `display-math` | maps |  |  |
 | `disp-formula` | with `<alternatives>` (TeX and MathML) | `display-math` | maps |  |  |
 | `disp-formula` | holding only a `<graphic>` | — | does not translate | An equation given only as an image is not imported; `(math)` stands in its place. | where it stood |
 | `inline-formula` |  | `inline-math` | maps |  |  |
 | `fig` |  | `fig[alt]` | maps; **not working yet (#513)** |  |  |
-| `fig` | with no `<graphic>` | `fig` | degrades | A figure with no `<graphic>` is imported with its caption and no body. |  |
+| `fig` | with no `<graphic>` | `fig` | degrades | A figure with no `<graphic>` is imported with its caption and no body. | each time |
 | `fig[specific-use=enscribe-dsl-mermaid]` |  | `diagram` | maps |  |  |
-| `fig-group` |  | `fig` | degrades | A figure group is unwrapped: its caption becomes a paragraph, and the group and its id are not imported. |  |
+| `fig-group` |  | `fig` | degrades | A figure group is unwrapped: its caption becomes a paragraph, and the group and its id are not imported. | each time |
 | `table-wrap` |  | `table` | maps |  |  |
 | `table-wrap` | with `colspan` and `rowspan` | `table` | maps |  |  |
-| `table-wrap` | with a `<table-wrap-foot>` | `table` | degrades | A table's footnote is not imported. |  |
+| `table-wrap` | with a `<table-wrap-foot>` | `table` | degrades | A table's footnote is not imported. | each time |
 | `table-wrap` | holding a graphic and no `<table>` | — | does not translate | A table given only as an image is not imported; a marker stands in its place. | where it stood |
-| `statement` |  | `theorem` | degrades | A statement of no known kind is imported as a `<theorem>`. |  |
+| `statement` |  | `theorem` | degrades | A statement of no known kind is imported as a `<theorem>`. | each time |
 | `statement[content-type=theorem]` |  | `theorem` | maps |  |  |
-| `statement[content-type=conjecture]` |  | `theorem` | degrades | A statement of a kind Enscribe has no element for is imported as a `<theorem>`. |  |
+| `statement[content-type=conjecture]` |  | `theorem` | degrades | A statement of a kind Enscribe has no element for is imported as a `<theorem>`. | each time |
 | `def-list` |  | `dl` | maps |  |  |
 | `boxed-text` |  | `aside` | maps |  |  |
-| `boxed-text[content-type=warning]` |  | `aside[type=warning]` | degrades | The title of a box is not imported. |  |
+| `boxed-text[content-type=warning]` |  | `aside[type=warning]` | degrades | The title of a box is not imported. | each time |
 | `boxed-text[content-type=marginnote]` |  | `note[position=margin]` | maps |  |  |
 | `preformat` |  | `code-block` | maps |  |  |
 | `code` |  | `code-block` | maps; **not working yet (#513)** |  |  |
@@ -397,8 +397,8 @@ A construct is named the way the tables name it: an element, then a test of its 
 | `sup` |  | `sup` | maps |  |  |
 | `sub` |  | `sub` | maps |  |  |
 | `monospace` |  | `inline-code` | maps |  |  |
-| `sc` |  | its words only | degrades | Small capitals are not imported; the words are kept. |  |
-| `named-content` |  | its words only | degrades | `<named-content>` and its `content-type` are not imported: Enscribe has no element for an arbitrary named phrase. The words are kept. (a limit of Enscribe) |  |
+| `sc` |  | its words only | degrades | Small capitals are not imported; the words are kept. | each time |
+| `named-content` |  | its words only | degrades | `<named-content>` and its `content-type` are not imported: Enscribe has no element for an arbitrary named phrase. The words are kept. (a limit of Enscribe) | each time |
 | `named-content[content-type=term]` |  | `term` | maps; **not working yet (#513)** |  |  |
 | `abbrev` |  | `abbr[title]` | maps; **not working yet (#513)** |  |  |
 | `ext-link` |  | `a` | maps |  |  |
@@ -414,7 +414,7 @@ A construct is named the way the tables name it: an element, then a test of its 
 | `xref[ref-type=disp-formula]` |  | `ref` | maps |  |  |
 | `xref[ref-type=statement]` |  | `ref` | maps |  |  |
 | `xref[ref-type=app]` |  | `ref` | maps; **not working yet (#513)** |  |  |
-| `xref[ref-type=supplementary-material]` |  | its words only | degrades | A reference to supplementary material is not imported as a reference; its words are kept. |  |
+| `xref[ref-type=supplementary-material]` |  | its words only | degrades | A reference to supplementary material is not imported as a reference; its words are kept. | each time |
 
 <sub-sub-section | Back matter>
 
@@ -422,13 +422,13 @@ A construct is named the way the tables name it: an element, then a test of its 
 |---|---|---|---|---|---|
 | `ref-list` |  | `bibliography` | maps |  |  |
 | `ref` |  | `library` | maps |  |  |
-| `ref` | holding a `<mixed-citation>` | `library` | degrades | The author of a `<mixed-citation>`, which is untagged text, is not imported. |  |
+| `ref` | holding a `<mixed-citation>` | `library` | degrades | The author of a `<mixed-citation>`, which is untagged text, is not imported. | each time |
 | `ref` | holding a note, not a citation | — | does not translate | A reference that holds a note, not a citation, is not imported. | where it stood |
 | `fn` | that no `<xref>` points at | `note` | maps; **not working yet (#119)** |  |  |
-| `ack` |  | `section` | degrades | Acknowledgments are imported as an ordinary section. |  |
+| `ack` |  | `section` | degrades | Acknowledgments are imported as an ordinary section. | each time |
 | `app` |  | `book-part` | maps; **not working yet (#513)** |  |  |
 | `glossary` |  | `glossary` | maps; **not working yet (#513)** |  |  |
-| `notes` |  | `section` | degrades | A `<notes>` block is imported as an ordinary section; its `notes-type` is not imported. |  |
+| `notes` |  | `section` | degrades | A `<notes>` block is imported as an ordinary section; its `notes-type` is not imported. | each time |
 | `sec` | in `<back>` | `section` | maps |  |  |
 | `bio` | in `<back>` | — | does not translate | A biography is not imported. | once per run, in one line |
 | `sig-block` |  | — | does not translate | An element of the back matter that the importer does not know is not imported. | where it stood |
@@ -483,7 +483,7 @@ Where several targets are reasonable, the table names a choice. Each is shown he
 | `Meta[key=title]` |  | `title` | maps |  |  |
 | `Meta[key=subtitle]` |  | `subtitle` | maps |  |  |
 | `Meta[key=author]` |  | `author` | maps |  |  |
-| `Meta[key=author]` | an author given as a map of fields | `author` | degrades; **not working yet (#187)** | An author given as a map of fields is imported by its name alone; Pandoc's tree gives its other fields no meaning. (a limit of Pandoc's tree) |  |
+| `Meta[key=author]` | an author given as a map of fields | `author` | degrades; **not working yet (#187)** | An author given as a map of fields is imported by its name alone; Pandoc's tree gives its other fields no meaning. (a limit of Pandoc's tree) | each time |
 | `Meta[key=date]` |  | `date` | maps |  |  |
 | `Meta[key=abstract]` |  | `abstract` | maps |  |  |
 | `Meta[key=keywords]` |  | `keywords` | maps; **not working yet (#187)** |  |  |
@@ -498,66 +498,78 @@ Where several targets are reasonable, the table names a choice. Each is shown he
 |---|---|---|---|---|---|
 | `Para` |  | `p` | maps |  |  |
 | `Plain` |  | `p` | maps |  |  |
-| `LineBlock` |  | `p` | degrades; **not working yet (#187)** | A line block's line breaks are not kept; its lines join into one paragraph. (a limit of Enscribe) |  |
-| `CodeBlock` |  | `code-block` | maps |  |  |
-| `CodeBlock` | with key-value attributes | `code-block` | degrades; **not working yet (#187)** | A code block's key-value attributes are not kept. (a limit of Enscribe) |  |
+| `LineBlock` |  | `p` | degrades; **not working yet (#187)** | A line block's line breaks are not kept; its lines join into one paragraph. (a limit of Enscribe) | each time |
+| `CodeBlock` |  | `code-block[id]` | maps; **not working yet (#187)** |  |  |
+| `CodeBlock` | with more classes than its language, or key-value attributes | `code-block` | degrades; **not working yet (#187)** | A code block's classes after its language, and its key-value attributes, are not kept. (a limit of Enscribe) | each time |
 | `RawBlock` |  | — | does not translate; **not working yet (#187)** | Raw content written for one output format is not imported; a marker stands in its place. (a limit of Enscribe) | where it stood |
 | `RawBlock[format=html]` | holding only an HTML comment | `comment` | maps; **not working yet (#187)** |  |  |
 | `RawBlock[format=latex]` | holding one LaTeX math environment | `display-math[environment]` | maps; **not working yet (#187)** |  |  |
 | `RawBlock[format=tex]` | holding one LaTeX math environment | `display-math[environment]` | maps; **not working yet (#187)** |  |  |
 | `BlockQuote` |  | `blockquote` | maps |  |  |
 | `BulletList` |  | `list` | maps |  |  |
-| `BulletList` | loose, with blank lines between its items | `list` | degrades; **not working yet (#187)** | The space between a list's items is not kept. (a limit of Enscribe) |  |
+| `BulletList` | loose, with blank lines between its items | `list` | degrades; **not working yet (#187)** | The space between a list's items is not kept. (a limit of Enscribe) | each time |
 | `OrderedList` |  | `list[ordered=true]` | maps |  |  |
-| `OrderedList[delim=OneParen]` |  | `list[ordered=true]` | degrades; **not working yet (#187)** | A list's number delimiter, `1)`, is not kept. (a limit of Enscribe) |  |
-| `OrderedList[delim=TwoParens]` |  | `list[ordered=true]` | degrades; **not working yet (#187)** | A list's number delimiter, `(1)`, is not kept. (a limit of Enscribe) |  |
-| `OrderedList[style=Example]` |  | `list[ordered=true]` | degrades; **not working yet (#187)** | An example list's numbering across the document is not kept; the list counts from its own start. (a limit of Enscribe) |  |
+| `OrderedList[delim=OneParen]` |  | `list[ordered=true]` | degrades; **not working yet (#187)** | A list's number delimiter, `1)`, is not kept. (a limit of Enscribe) | each time |
+| `OrderedList[delim=TwoParens]` |  | `list[ordered=true]` | degrades; **not working yet (#187)** | A list's number delimiter, `(1)`, is not kept. (a limit of Enscribe) | each time |
+| `OrderedList[style=Example]` |  | `list[ordered=true]` | degrades; **not working yet (#187)** | An example list's numbering across the document is not kept; the list counts from its own start. (a limit of Enscribe) | each time |
+| `OrderedList` | loose, with blank lines between its items | `list[ordered=true]` | degrades; **not working yet (#187)** | The space between a list's items is not kept. (a limit of Enscribe) | each time |
 | `DefinitionList` |  | `dl` | maps |  |  |
-| `Header` |  | `section` | maps |  |  |
+| `DefinitionList` | loose, its definitions paragraphs | `dl` | degrades; **not working yet (#187)** | The space between a definition list's items is not kept. (a limit of Enscribe) | each time |
+| `Header` |  | `section[id]` | maps |  |  |
 | `Header[level=2]` |  | `sub-section` | maps |  |  |
 | `Header[level=3]` |  | `sub-sub-section` | maps |  |  |
-| `Header` | of the fourth, fifth or sixth level | `sub-sub-section` | degrades; **not working yet (#187)** | A heading below the third level is imported as a third-level section. (a limit of Enscribe) |  |
+| `Header[level=4]` |  | `sub-sub-section` | degrades; **not working yet (#187)** | A heading below the third level is imported as a third-level section. (a limit of Enscribe) | each time |
+| `Header[level=5]` |  | `sub-sub-section` | degrades; **not working yet (#187)** | A heading below the third level is imported as a third-level section. (a limit of Enscribe) | each time |
+| `Header[level=6]` |  | `sub-sub-section` | degrades; **not working yet (#187)** | A heading below the third level is imported as a third-level section. (a limit of Enscribe) | each time |
+| `Header` | inside a block quote, a list item, a definition, a table cell or a note | `p` | degrades; **not working yet (#187)** | A heading inside a block quote, a list, a table or a note is imported as a paragraph; Enscribe has sections only in the flow of the document. (a limit of Enscribe) | each time |
 | `Header.unnumbered` |  | `section[numbered=false]` | maps; **not working yet (#187)** |  |  |
 | `Header.unlisted` |  | `section[listed=false]` | maps; **not working yet (#187)** |  |  |
-| `Header` | with key-value attributes | `section` | degrades; **not working yet (#187)** | A heading's key-value attributes are not kept. (a limit of Enscribe) |  |
+| `Header` | with classes other than `unnumbered` and `unlisted`, or key-value attributes | `section` | degrades; **not working yet (#187)** | A heading's classes and key-value attributes are not kept. (a limit of Enscribe) | each time |
 | `HorizontalRule` |  | `hr` | maps |  |  |
-| `Table` |  | `table` | maps |  |  |
-| `Table` | a cell holding a list, a table, an image or more than one paragraph | `table` | degrades; **not working yet (#187)** | A table cell's lists, tables, images and second paragraphs are imported as their words. (a limit of Enscribe) |  |
-| `Table` | one cell holding blocks (a layout) | its words only | degrades; **not working yet (#187)** | A table of one cell holding blocks is a layout; its blocks are imported as they stand, without the table. (a limit of Enscribe) |  |
-| `Table` | with markup in its caption | `table` | degrades; **not working yet (#187)** | The markup in a table's caption is not kept; its words are. (a limit of Enscribe) |  |
-| `Table` | with aligned columns | `table` | degrades; **not working yet (#187)** | A table column's alignment is not kept. (a limit of Enscribe) |  |
-| `Table` | with foot rows | `table` | degrades; **not working yet (#187)** | A table's foot rows are imported as rows of its body. (a limit of Enscribe) |  |
-| `Figure` |  | `fig` | maps |  |  |
-| `Figure` | whose image has a `height` or another attribute than `width` | `fig` | degrades; **not working yet (#187)** | An image's `height` and its other attributes are not kept. (a limit of Enscribe) |  |
-| `Figure` | holding more than one image | `fig` | degrades; **not working yet (#187)** | Only the first image of a figure is kept; Enscribe has no figure of several panels. (a limit of Enscribe) |  |
-| `Figure` | holding no image | `fig` | degrades; **not working yet (#187)** | A figure that holds no image keeps its caption; what it holds is imported as it stands, after it. (a limit of Enscribe) |  |
-| `Div` |  | its words only | degrades; **not working yet (#187)** | A block's id, classes and attributes are not kept; its content is imported as it stands. (a limit of Enscribe) |  |
+| `Table` |  | `table[parse-columns]` | maps; **not working yet (#187)** |  |  |
+| `Table` | of more than one cell, a cell of which holds a list, a table, an image or more than one paragraph | `table` | degrades; **not working yet (#187)** | A table cell's lists, tables, images and second paragraphs are imported as their words. (a limit of Enscribe) | each time |
+| `Table` | one cell holding blocks (a layout) | its words only | degrades; **not working yet (#187)** | A table of one cell holding blocks is a layout; its blocks are imported as they stand, without the table. (a limit of Enscribe) | each time |
+| `Table` | with markup in its caption | `table` | degrades; **not working yet (#187)** | The markup in a table's caption is not kept; its words are. (a limit of Enscribe) | each time |
+| `Table` | with aligned columns or cells | `table` | degrades; **not working yet (#187)** | The alignment of a table's columns and cells is not kept. (a limit of Enscribe) | each time |
+| `Table` | with column widths | `table` | degrades; **not working yet (#187)** | A table's column widths are not kept. (a limit of Enscribe) | each time |
+| `Table` | with classes or key-value attributes on the table, a row or a cell | `table` | degrades; **not working yet (#187)** | The classes and key-value attributes of a table, its rows and its cells are not kept. (a limit of Enscribe) | each time |
+| `Table` | with cells that head their row | `table` | degrades; **not working yet (#187)** | A cell that heads its row is imported as an ordinary cell. (a limit of Enscribe) | each time |
+| `Table` | with more than one body, or head rows inside a body | `table` | degrades; **not working yet (#187)** | A table's bodies are imported as one, and head rows inside a body as its rows. (a limit of Enscribe) | each time |
+| `Table` | with foot rows | `table` | degrades; **not working yet (#187)** | A table's foot rows are imported as rows of its body. (a limit of Enscribe) | each time |
+| `Figure` |  | `fig[width]` | maps; **not working yet (#187)** |  |  |
+| `Figure` | whose figure or image has classes, or attributes other than an id and the image's `width` | `fig` | degrades; **not working yet (#187)** | A figure's classes, and its image's `height` and other attributes, are not kept. (a limit of Enscribe) | each time |
+| `Figure` | holding more than one image | `fig` | degrades; **not working yet (#187)** | Only the first image of a figure is kept; Enscribe has no figure of several panels. (a limit of Enscribe) | each time |
+| `Figure` | holding blocks other than one image | `fig` | degrades; **not working yet (#187)** | A figure that holds blocks besides one image keeps its caption and its image, if it has one; the other blocks are imported as they stand, after it. (a limit of Enscribe) | each time |
+| `Div` |  | its words only | degrades; **not working yet (#187)** | A block that groups other blocks is not kept, nor its id, classes and attributes; what it holds is imported as it stands. (a limit of Enscribe) | each time |
 | `Emph` |  | `i` | maps |  |  |
 | `Strong` |  | `b` | maps |  |  |
 | `Underline` |  | `u` | maps |  |  |
 | `Strikeout` |  | `s` | maps |  |  |
 | `Superscript` |  | `sup` | maps |  |  |
 | `Subscript` |  | `sub` | maps |  |  |
-| `SmallCaps` |  | its words only | degrades; **not working yet (#187)** | Small capitals are not kept; the words are. (a limit of Enscribe) |  |
+| `SmallCaps` |  | its words only | degrades; **not working yet (#187)** | Small capitals are not kept; the words are. (a limit of Enscribe) | each time |
 | `Quoted` |  | `q` | maps |  |  |
-| `Quoted[type=SingleQuote]` |  | `q` | degrades; **not working yet (#187)** | Single quotation marks become double; Enscribe's `<q>` sets its own marks. (a limit of Enscribe) |  |
+| `Quoted[type=SingleQuote]` |  | `q` | degrades; **not working yet (#187)** | Single quotation marks become double; Enscribe's `<q>` sets its own marks. (a limit of Enscribe) | each time |
 | `Code` |  | `inline-code` | maps |  |  |
-| `Code` | with a class, its language | `code[language]` | maps; **not working yet (#187)** |  |  |
+| `Code` | with an id or a class | `code[language]` | maps; **not working yet (#187)** |  |  |
+| `Code` | with more than one class, or key-value attributes | `inline-code` | degrades; **not working yet (#187)** | Inline code's classes after its language, and its key-value attributes, are not kept. (a limit of Enscribe) | each time |
 | `Math` |  | `inline-math` | maps |  |  |
 | `Math[type=DisplayMath]` |  | `display-math` | maps |  |  |
 | `Math[type=DisplayMath]` | alone in a paragraph or a tight block | `display-math` | maps |  |  |
 | `Math[type=DisplayMath]` | inside emphasis, a span or another inline wrapper | `display-math` | maps |  |  |
-| `Link` |  | `a` | maps |  |  |
+| `Link` |  | `a[title]` | maps; **not working yet (#187)** |  |  |
 | `Link.uri` |  | `a` | maps |  |  |
-| `Link` | with a class or key-value attributes (other than an autolink's) | `a` | degrades; **not working yet (#187)** | A link's classes and key-value attributes are not kept. (a limit of Enscribe) |  |
-| `Image` |  | `a` | degrades; **not working yet (#187)** | An image in running text is imported as a link to the image; Enscribe has no image inside a line. (a limit of Enscribe) |  |
-| `Image` | alone in a paragraph, with no caption | `fig[numbered=false]` | maps; **not working yet (#187)** |  |  |
-| `Cite` |  | `cite` | maps |  |  |
+| `Link` | with classes (an autolink's own excepted) or key-value attributes | `a` | degrades; **not working yet (#187)** | A link's classes and key-value attributes are not kept. (a limit of Enscribe) | each time |
+| `Link` | holding an image | `a` | degrades; **not working yet (#187)** | An image inside a link is imported as its description, which becomes the link's words; Enscribe has no image inside a line. (a limit of Enscribe) | each time |
+| `Image` |  | `a` | degrades; **not working yet (#187)** | An image in running text is imported as a link to the image; Enscribe has no image inside a line. (a limit of Enscribe) | each time |
+| `Image` | alone in a paragraph or a tight block, with no caption | `fig[numbered=false][width]` | maps; **not working yet (#187)** |  |  |
+| `Image` | with a title, or attributes other than an id and `width` | `a` | degrades; **not working yet (#187)** | An image's title, and its attributes other than `width`, are not kept. (a limit of Enscribe) | each time |
+| `Cite` |  | `cite` | maps; **not working yet (#187)** |  |  |
 | `Cite[mode=AuthorInText]` |  | `cite[style=narrative]` | maps; **not working yet (#187)** |  |  |
 | `Cite[mode=SuppressAuthor]` |  | `cite[style=suppress-author]` | maps; **not working yet (#187)** |  |  |
-| `Cite` | whose items have different forms | `cite` | degrades; **not working yet (#187)** | A citation whose items have different forms takes one form for all of them. (a limit of Enscribe) |  |
+| `Cite` | whose items have different forms | `cite` | degrades; **not working yet (#187)** | A citation whose items have different forms takes one form for all of them. (a limit of Enscribe) | each time |
 | `Note` |  | `note` | maps |  |  |
-| `Span` |  | its words only | degrades; **not working yet (#187)** | An inline span's id, classes and attributes are not kept; its words are. (a limit of Enscribe) |  |
+| `Span` |  | its words only | degrades; **not working yet (#187)** | An inline span is not kept, nor its id, classes and attributes; its words are. (a limit of Enscribe) | each time |
 | `RawInline` |  | — | does not translate; **not working yet (#187)** | Raw content written for one output format is not imported; a marker stands in its place. (a limit of Enscribe) | where it stood |
 | `RawInline[format=html]` | holding only an HTML comment | `comment` | maps; **not working yet (#187)** |  |  |
 | `RawInline[format=tex]` | holding one LaTeX math environment | `display-math[environment]` | maps; **not working yet (#187)** |  |  |
@@ -568,5 +580,7 @@ Where several targets are reasonable, the table names a choice. Each is shown he
 
 | Pandoc's tree | Case | Enscribe | Disposition | What is lost | Reported |
 |---|---|---|---|---|---|
+| `Table` | with a short caption | `table` | degrades; **not working yet (#187)** | A table's short caption, for a list of tables, is not kept. (a limit of Enscribe) | each time |
+| `Figure` | with a short caption | `fig` | degrades; **not working yet (#187)** | A figure's short caption, for a list of figures, is not kept. (a limit of Enscribe) | each time |
 | `Block` |  | — | does not translate; **not working yet (#187)** | A block of a kind this table has no row for is not imported; a marker stands in its place. | where it stood |
 | `Inline` |  | — | does not translate; **not working yet (#187)** | An inline node of a kind this table has no row for is not imported; a marker stands in its place. | where it stood |

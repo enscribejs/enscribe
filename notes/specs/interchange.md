@@ -215,8 +215,11 @@ name that starts with `-` is never read as an option. The rule: **a path the cal
 gives is read from the caller's folder; a path inside the document is read from the
 input's folder.** The caller gives two: the input's own path, and a custom reader's
 (by Pandoc's rule, a reader whose name, before any `+ext` / `-ext`, ends in `.lua`).
-A custom reader found from the caller's folder is given to Pandoc whole; one not found
-there is passed as given, so Pandoc's own lookup still applies: from its working folder,
+A custom reader found from the caller's folder is given to Pandoc by its path relative
+to the input's folder, computed between real paths (so a symlinked folder still
+resolves): Pandoc names the reader in its messages by the path it was given, and a home
+path the author did not type does not reach them, or a page. One not found there is
+passed as given, so Pandoc's own lookup still applies: from its working folder,
 which is the input's, then in its data folder. In that case alone a reader beside the
 input is found too.
 

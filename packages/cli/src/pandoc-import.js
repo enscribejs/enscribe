@@ -16,8 +16,8 @@
 // text (a documented limitation), not Enscribe `<ref>`s.
 
 import { spawnSync } from 'node:child_process';
-import { readFileSync, existsSync, readdirSync } from 'node:fs';
-import { dirname, join, extname, basename, resolve, isAbsolute } from 'node:path';
+import { readFileSync, existsSync, readdirSync, realpathSync } from 'node:fs';
+import { dirname, join, extname, basename, resolve, isAbsolute, relative } from 'node:path';
 import { makeTag, makeOpaqueTag } from '@enscribejs/enscribe/core/tag';
 import { SECTION_TAGNAMES } from '@enscribejs/enscribe/interpreter/lib/section-kinds';
 import { escapeHtml } from '@enscribejs/enscribe/core/escape-html'; // #263: shared 3-entity element-text escaper
@@ -244,15 +244,17 @@ export function detectFormat(inputPath, override) {
 const CUSTOM_READER = /^(.+\.lua)((?:[+-][A-Za-z0-9_]+)*)$/;
 
 /**
- * The reader as the caller meant it. Pandoc runs in the input's folder, so a custom reader's relative
- * path that is found from the caller's folder is given to Pandoc whole; one not found there is passed
- * as given, so that Pandoc's own lookup still applies (from its working folder, the input's, then in
- * its data folder).
+ * The reader as the caller meant it, for Pandoc running in `folder` (the input's). A custom reader's
+ * relative path that is found from the caller's folder is given to Pandoc relative to `folder`,
+ * computed between real paths so that a symlinked folder still resolves: Pandoc names the reader in
+ * its messages by the path it was given, and a home path the author did not type must not reach them,
+ * or a page. One not found from the caller's folder is passed as given, so that Pandoc's own lookup
+ * still applies (from its working folder, the input's, then in its data folder).
  */
-function readerFromCaller(fromFormat) {
+function readerFromCaller(fromFormat, folder) {
   const m = CUSTOM_READER.exec(fromFormat);
   if (!m || isAbsolute(m[1]) || !existsSync(m[1])) return fromFormat;
-  return resolve(m[1]) + m[2];
+  return relative(realpathSync(folder), realpathSync(m[1])) + m[2];
 }
 
 /**
@@ -268,7 +270,8 @@ function readerFromCaller(fromFormat) {
  * PandocError when Pandoc stopped (`ending: 'stopped'`) or reached a limit (`ending: 'limit'`).
  */
 export function runPandoc(inputPath, fromFormat, { limits = PANDOC_LIMITS, onMessage = messagesToConsole } = {}) {
-  const run = startPandoc(['-f', readerFromCaller(fromFormat), '-t', 'json', '--', basename(inputPath)], { cwd: dirname(resolve(inputPath)), limits });
+  const folder = dirname(resolve(inputPath));
+  const run = startPandoc(['-f', readerFromCaller(fromFormat, folder), '-t', 'json', '--', basename(inputPath)], { cwd: folder, limits });
   if (run.error?.code === 'ENOENT') throw new PandocMissingError();
   const end = endingOf(run);
   const { messages, error } = readStderr(run.stderr, end);

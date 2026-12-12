@@ -13,7 +13,8 @@
 //   unreadable    a document Pandoc cannot read: one line, Pandoc's reason in it once (also when
 //                 Pandoc's error points at a blank line);
 //   folder        `\input{sections/intro}` resolves against the input's folder, not this process's;
-//   reader        a custom reader named by a relative path is read from the caller's folder;
+//   reader        a custom reader named by a relative path is read from the caller's folder, and
+//                 Pandoc is given it relative to the input's folder (no home path in its messages);
 //   warning       Pandoc's warning about a missing include is in the run's report and its summary.
 //   warning, then stopped   a warning Pandoc gave before it stopped is reported, then the one line;
 //   repeated      a warning Pandoc repeats without end is one message with a count, and the run ends
@@ -33,7 +34,8 @@
 import assert from 'node:assert';
 import { fileURLToPath } from 'node:url';
 import { dirname, isAbsolute, join, relative, sep } from 'node:path';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { run } from '../src/cli.js';
 import * as pandocImport from '../src/pandoc-import.js';
 
@@ -197,6 +199,25 @@ export function run_tests() {
     assert.equal(r.code, 0, `exits 0; stderr:\n${r.err}`);
     // Pandoc's Markdown reader would make the two lines one paragraph; this reader makes each its own.
     assert.match(r.out, /first line\n\nsecond line/, `the custom reader read the input, two paragraphs:\n${r.out}`);
+  });
+
+  check('Pandoc names a custom reader by its path from the input\'s folder, not by a home path', true, () => {
+    const reader = relative(process.cwd(), join(INPUTS, 'reader', 'warn-then-read.lua'));
+    const named = (r) => r.lines.filter((l) => /^\s*warning\s/.test(l)).map((w) => /Scripting warning at (\S+) line/.exec(w)?.[1]);
+    const r = invoke(['import', join(INPUTS, 'reader', 'text', 'two-lines.txt'), '--emd', '--from', reader]);
+    assert.equal(r.code, 0, `exits 0:\n${r.err}`);
+    assert.deepEqual([...new Set(named(r))], ['../warn-then-read.lua'], `the reader as Pandoc names it:\n${r.err}`);
+    // Through a symlinked folder: the path is computed between real paths, so Pandoc, which runs in the
+    // folder's real path, still finds the reader.
+    const dir = mkdtempSync(join(tmpdir(), 'enscribe-pandoc-call-'));
+    try {
+      symlinkSync(join(INPUTS, 'reader', 'text'), join(dir, 'linked'));
+      const viaLink = invoke(['import', join(dir, 'linked', 'two-lines.txt'), '--emd', '--from', reader]);
+      assert.equal(viaLink.code, 0, `through a symlinked folder, exits 0:\n${viaLink.err}`);
+      assert.deepEqual([...new Set(named(viaLink))], ['../warn-then-read.lua'], `the same name:\n${viaLink.err}`);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   check('Pandoc\'s warning is in the run\'s report and its summary', true, () => {

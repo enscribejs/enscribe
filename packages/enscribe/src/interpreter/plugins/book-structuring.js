@@ -45,7 +45,7 @@
 // doesn't match).
 
 import { makeTag } from '../../core/tag.js';
-import { titleFromOwnContent } from '../lib/section-kinds.js';   // #506: the title rule's builder
+import { titleFromOwnContent, ownContentIsTitle } from '../lib/section-kinds.js';   // #506: the title rule
 import { isEnscribeTag, findTag } from '../lib/ast-helpers.js';
 import { ENSCRIBE_DOC_TYPE, ENSCRIBE_CONFIG } from '../../core/file-data-keys.js';
 import { readConfigBool } from '../lib/config-helpers.js';   // #439: read the `cover` display flag
@@ -132,9 +132,15 @@ export function bookPartType(node) {
  * part's own content — what follows the pipe, or what the long form encloses — becomes its title
  * element, whatever it holds (formatting, a no-break space). A part with no own content is left
  * with none: restructureBookPart then takes a title tag written for it, or makes an empty one.
+ * The one exception is the vocabulary's (ownContentIsTitle): the long form of a body-enclosing
+ * type — `<glossary>…</glossary>` — encloses its body (its entries), which stays as it is.
  */
 function takeOwnTitle(bookPart) {
   const own = Array.isArray(bookPart.content) ? bookPart.content : [];
+  if (!ownContentIsTitle(bookPart)) {
+    bookPart.content = own;
+    return;
+  }
   bookPart.content = own.length > 0 ? [titleFromOwnContent(bookPart)] : [];
 }
 
@@ -207,11 +213,23 @@ export function restructureBookPart(bookPartNode) {
   // Find the part's <meta>, if one was written for it.
   let metaNode = findTag(content, 'meta');
 
+  // A part whose own content is its title always has a title element, so it
+  // always gets a <meta> to hold it; a part whose own content is its body (a
+  // glossary's long form) has a title only when one is written for it, as
+  // JATS's <glossary> has `title?` and an article has a title only from its
+  // <meta>.
+  const titled = ownContentIsTitle(bookPartNode);
+
   if (!metaNode) {
     // No <meta>: synthesize one holding the part's meta-bearing tags (its
     // title, subtitle, authors) in source order, ahead of the body.
-    metaNode = makeTag('meta', content.filter(isMetaBearing));
-    bookPartNode.content = [metaNode, ...content.filter((child) => !isMetaBearing(child))];
+    const metaBearing = content.filter(isMetaBearing);
+    if (metaBearing.length > 0 || titled) {
+      metaNode = makeTag('meta', metaBearing);
+      bookPartNode.content = [metaNode, ...content.filter((child) => !isMetaBearing(child))];
+    } else {
+      bookPartNode.content = content;
+    }
   } else {
     // Existing meta. Move any title-shaped or author tags still at top
     // level into it (this is the edited-volume case: `<chapter |
@@ -241,14 +259,16 @@ export function restructureBookPart(bookPartNode) {
     bookPartNode.content = stillContent;
   }
 
-  // Promote titles inside <meta> to book-part-scoped names.
-  if (!Array.isArray(metaNode.content)) metaNode.content = [];
-  promoteTitles(metaNode, 'book-part');
+  if (metaNode) {
+    // Promote titles inside <meta> to book-part-scoped names.
+    if (!Array.isArray(metaNode.content)) metaNode.content = [];
+    promoteTitles(metaNode, 'book-part');
 
-  // The title rule: a part with no title written for it gets an empty one,
-  // which is where its number appears.
-  if (!metaNode.content.some((c) => isEnscribeTag(c, 'book-part-title'))) {
-    metaNode.content.unshift(makeTag('book-part-title'));
+    // The title rule: a part whose own content is its title, with no title
+    // written for it, gets an empty one, which is where its number appears.
+    if (titled && !metaNode.content.some((c) => isEnscribeTag(c, 'book-part-title'))) {
+      metaNode.content.unshift(makeTag('book-part-title'));
+    }
   }
 
   // Nested book parts: each one's content is all its own, so its title is

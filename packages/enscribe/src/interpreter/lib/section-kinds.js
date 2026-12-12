@@ -81,6 +81,39 @@ for (const title of TITLE_TAGNAME_MAP.values()) {
   }
 }
 
+// The book-part types whose LONG FORM encloses their body, not their title (#506 D1). Ariel,
+// 2026-12-11: "A glossary in a book should work the same way it does in LaTeX or quarto or JATS" —
+// in all three a glossary HOLDS its entries (JATS/BITS `<glossary>` contains its `title?` and its
+// `<def-list>`; LaTeX's `theglossary` environment; Pandoc's one DefinitionList block). Chapters and
+// sections are LaTeX heading commands, whose text follows them; a glossary is an environment. The
+// fact is the vocabulary's: a book-part type that is also an element of its own, with its own
+// content model (`glossary` holds a sequence of <glossary-entry>). Derived, so a new such type joins
+// by its vocabulary page alone. Its pipe content is still its title, as for every book part.
+export const BODY_ENCLOSING_BOOK_PARTS = new Set(
+  (VOCABULARY['book-part']?.enscribe_attributes?.kwargs?.type?.values ?? [])
+    .filter((type) => VOCABULARY[type]?.content?.shape),
+);
+
+// Guard (#506 D1): each such type's own element is a CONTAINER — its content model names the child
+// elements it holds — so a book-part type that later gains a vocabulary page of a different kind
+// (a phrasing element, say) fails at load rather than silently turning its long form into a body.
+for (const type of BODY_ENCLOSING_BOOK_PARTS) {
+  const shape = VOCABULARY[type].content.shape;
+  if (!Array.isArray(shape) || !shape.every((s) => typeof s?.element === 'string')) {
+    throw new Error(`section-kinds (#506): <${type}> is a book-part type with its own element, but its content model is not a list of child elements — decide whether its long form encloses a body.`);
+  }
+}
+
+/**
+ * Whether a structural tag's own content is its TITLE (the title rule) — true for every section
+ * and book part, except a book part written in the LONG form of a body-enclosing type (a glossary's
+ * `<glossary>…</glossary>`), whose own content is its body. Reads the parser's recorded form.
+ */
+export function ownContentIsTitle(node) {
+  return !(node?.tagname === 'book-part' && node.form === 'long'
+    && BODY_ENCLOSING_BOOK_PARTS.has(node.kwargs?.type));
+}
+
 /**
  * The title element made from a section's or book part's own content (already parsed by
  * recursive-content). Paragraph wrappers are removed — a lone paragraph's children are the title's

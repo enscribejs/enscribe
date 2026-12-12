@@ -573,7 +573,9 @@ share one array.
 
 **The book part's title and `<meta>`:** `restructureBookPart` gives
 every book part a `<meta>` (the one written for it, or a synthesized
-one) holding its `<book-part-title>`. The title is the one made from
+one) holding its `<book-part-title>` — except a glossary written in the
+long form, which encloses its body and has a `<meta>` and a title only
+when a title is written for it (§3.4). The title is the one made from
 the tag's own content. When the tag has no own content, a title tag
 written for the part — `<title>` or `<book-part-title>`, in its
 `<meta>` or anywhere at the top level of its body — is its title; with neither, the
@@ -702,6 +704,26 @@ rails (`toc-and-numbering.md` §"Scope and links"), a separate-pages
 chapter's file name and `<title>` (`render-quality.md` RQ-BOOK-M8), a
 cross-reference, and JATS. Nothing names an untitled element from its
 body text.
+
+**Which tags' own content is a title, and the one whose is a body.** The
+own content of the three section depths and of every book part is its
+title — these tags are delimiters, LaTeX's heading commands — with one
+exception: the **long form of a glossary**, `<glossary>…</glossary>`,
+encloses its entries, its body, in a book as in an article. A glossary
+is an environment, not a heading: it works as in LaTeX (the
+`theglossary` environment holds the entries), Quarto (one definition
+list) and JATS (`<glossary>` contains its `title?` and its entries) —
+Ariel's ruling of 2026-12-11. The fact is the vocabulary's: a book-part
+type that is also an element of its own with a content model of child
+elements (`glossary.md`: a sequence of `<glossary-entry>`), derived in
+`lib/section-kinds.js` (`BODY_ENCLOSING_BOOK_PARTS`, read through
+`ownContentIsTitle`, which also reads the parser's recorded form). Such
+a part has a title element only when a title is written for it — its
+pipe content (`<glossary | Glossary of Terms>`, followed by its
+entries) or a `<title>` among its entries — as JATS's `<glossary>`
+has an optional title and an article has a title only from its
+`<meta>`; with neither, it has no title element (a glossary is never
+numbered, so no number needs a home), and lists name it "Untitled".
 
 | tagname | title element |
 |---------|---------------|

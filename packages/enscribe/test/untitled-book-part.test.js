@@ -18,6 +18,7 @@ import { VFile } from 'vfile';
 import { buildEnscribePipeline, buildLiveBook } from '../src/interpreter/index.js';
 import { assembleBookPartContents, restructureBookPart } from '../src/interpreter/plugins/book-structuring.js';
 import { makeTag } from '../src/core/tag.js';
+import { BODY_ENCLOSING_BOOK_PARTS, ownContentIsTitle } from '../src/interpreter/lib/section-kinds.js';
 
 const text = (value) => ({ type: 'text', value });
 const para = (value) => ({ type: 'paragraph', children: [text(value)] });
@@ -94,6 +95,24 @@ export function run() {
     assert.ok(html.includes('<section><section-title><h2></h2></section-title><p>More.</p></section>'), 'slash form: an empty title');
   });
 
+  block('a glossary holds its entries: its long form encloses its body, its pipe content is its title', () => {
+    // Ariel's ruling D1: the fact is the vocabulary's (a book-part type that is also a container element).
+    assert.deepEqual([...BODY_ENCLOSING_BOOK_PARTS], ['glossary'], 'glossary is the one book-part type with a container element of its own');
+    const entry = makeTag('glossary-entry', [makeTag('dt', [text('Alpha')])]);
+    const longGlossary = { ...makeTag('book-part', [entry], { kwargs: { type: 'glossary' } }), form: 'long' };
+    assert.equal(ownContentIsTitle(longGlossary), false, 'the long form of a glossary encloses its body');
+    assert.equal(ownContentIsTitle({ ...longGlossary, form: 'short' }), true, 'its pipe content is its title');
+    assert.equal(ownContentIsTitle({ ...longGlossary, kwargs: { type: 'chapter' } }), true, 'a chapter\'s long form is its title');
+    const [out] = assembleBookPartContents([longGlossary], null);
+    restructureBookPart(out);
+    assert.deepEqual(out.content, [entry], 'an untitled long-form glossary keeps its entries as its body, with no <meta>');
+    const titled = { ...makeTag('book-part', [makeTag('title', [text('Terms')]), entry], { kwargs: { type: 'glossary' } }), form: 'long' };
+    const [t] = assembleBookPartContents([titled], null);
+    restructureBookPart(t);
+    assert.deepEqual(titleOf(t)[0].content, [text('Terms')], 'a <title> among its entries is its title');
+    assert.deepEqual(t.content.slice(1), [entry], 'and the entries stay its body');
+  });
+
   block('the live book reads the same title element: number, label, page stem', () => {
     const src = '<meta type=book title="B">\n</meta>\n\n<config number-sections />\n\n<chapter #ch:a />\n\nFirst.\n\n' +
       '<chapter />\n\nSecond.\n\n<chapter | Third>\n\nThird words.\n';
@@ -107,5 +126,5 @@ export function run() {
   });
 
   assert.equal(failures.length, 0, `#506/#510 (book structuring): ${failures.length} block(s) failed:\n  ${failures.join('\n  ')}`);
-  console.log('PASS: #506/#510 — a book part always has one title element, made from its own content before its body is absorbed (or a written title, or empty); the live book reads it');
+  console.log('PASS: #506/#510 — a book part has one title element, made from its own content before its body is absorbed (or a written title, or empty); a glossary\'s long form encloses its entries; the live book reads it');
 }

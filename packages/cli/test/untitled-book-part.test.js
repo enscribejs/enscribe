@@ -21,6 +21,7 @@ import { run } from '../src/cli.js';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const FIXTURES = join(__dirname, 'fixtures');
 const TITLED_GOLDEN = join(FIXTURES, 'untitled-book-part', 'titled-surfaces.json');
+const GLOSSARY_GOLDEN = join(FIXTURES, 'untitled-book-part', 'glossary-main-surfaces.json');
 
 function sink() {
   let text = '';
@@ -100,6 +101,58 @@ export function run_tests() {
         }
       }
       console.log('PASS: #506 — a book whose chapters have plain-text titles is byte-identical on every surface (body, rails, pages, JATS, lift, lower)');
+    });
+
+    // ── A glossary holds its entries: its long form is unchanged from main ──
+    // Ariel's ruling D1 (2026-12-11): "A glossary in a book should work the same way it does in LaTeX or
+    // quarto or JATS" — it HOLDS its entries. `<glossary>…</glossary>` encloses its body, in a book as in an
+    // article (section-kinds.js BODY_ENCLOSING_BOOK_PARTS / ownContentIsTitle); `<glossary | Title>` keeps
+    // its title. The stored "before" is main at cf97ef3a (fixtures/untitled-book-part/glossary-main-surfaces.json):
+    // every surface must give main's bytes — except the separate pages of `book-long`, where main named the
+    // glossary's page and rail entry from its whole text (the #506 defect); there the #506 rule is pinned.
+    block('A glossary holds its entries: unchanged from main', () => {
+      const BOOK = "<meta type=book title=\"Glossed Book\">\n</meta>\n\n<config number-sections />\n\n<chapter #ch:one | One>\n\nText about <ref @term:alpha> and <ref @gl:terms>.\n\n";
+      const ENTRIES = "<glossary-entry #term:alpha>\n<dt | Alpha>\n<dd | The first letter.>\n</glossary-entry>\n<glossary-entry #term:beta>\n<dt | Beta>\n<dd | The second letter.>\n</glossary-entry>\n";
+      const ART = "<meta type=article>\n<title | Glossed Article>\n</meta>\n\n# Body\n\nText about <ref @term:alpha>.\n\n";
+      const INPUTS = {
+        'article-long': ART + '<glossary #gl:terms>\n' + ENTRIES + '</glossary>\n',
+        'article-pipe': ART + '<glossary #gl:terms | Glossary of Terms>\n\n' + ENTRIES,
+        'book-long': BOOK + '<glossary #gl:terms>\n' + ENTRIES + '</glossary>\n',
+        'book-long-titletag': BOOK + '<glossary #gl:terms>\n<title | Terms Used>\n' + ENTRIES + '</glossary>\n',
+        'book-pipe': BOOK + '<glossary #gl:terms | Glossary of Terms>\n\n' + ENTRIES,
+        'chapterfile-long': '<meta type=book-part title="A Chapter File" />\n\n<config number-sections />\n\nText about <ref @term:alpha>.\n\n<glossary #gl:terms>\n' + ENTRIES + '</glossary>\n',
+      };
+      const glossarySurfaces = (name, src) => {
+        const p = write(`${name}.emd`, src);
+        const s = {
+          document: stripAssets(invoke(['render', p, '--fragment', '--no-embed']).out),
+          tocDocument: stripAssets(invoke(['render', p, '--fragment', '--no-embed', '--toc']).out),
+          jats: invoke(['export-jats', p]).out,
+          lift: invoke(['lift', p]).out,
+          lower: invoke(['lower', p]).out,
+        };
+        if (/<meta type=book[\s>]/.test(src)) {
+          const site = join(dir, `${name}-site`);
+          invoke(['build', p, '-o', site]);
+          s.pages = Object.fromEntries(readdirSync(site).sort().map((f) => [f, stripAssets(readFileSync(join(site, f), 'utf8'))]));
+        }
+        return s;
+      };
+      const golden = JSON.parse(readFileSync(GLOSSARY_GOLDEN, 'utf8'));
+      for (const [name, src] of Object.entries(INPUTS)) {
+        const got = glossarySurfaces(name, src);
+        for (const key of Object.keys(golden[name])) {
+          assert.deepStrictEqual(got[key], golden[name][key], `glossary ${name}: the ${key} surface differs from main`);
+        }
+        if (name === 'book-long') {
+          // main: `alphathe-first-letter-betathe-second-letter.html` and the rail label "AlphaThe first
+          // letter.BetaThe second letter." — names invented from the body (#506). Now: its id, and "Untitled".
+          assert.deepEqual(Object.keys(got.pages), ['gl-terms.html', 'index.html', 'one.html'], 'book-long: the glossary page is named from its id');
+          assert.ok(got.pages['gl-terms.html'].includes('<glossary-entry id="term:alpha">'), 'book-long: its page holds its entries');
+          assert.ok(squash(got.pages['one.html']).includes('<a href="gl-terms.html">Untitled</a>'), 'book-long: the rail names it "Untitled", as the single-scroll rail does on main');
+        }
+      }
+      console.log('PASS: #506 — a glossary holds its entries: long form, pipe form, a title inside, article and single-file chapter — unchanged from main');
     });
 
     // ── Every spelling: the chapter gets one title element, holding its number and the title written ──

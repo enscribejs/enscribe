@@ -260,6 +260,8 @@ The chapter content begins here.
 
 is a chapter **titled** "The chapter content begins here." with nothing in its body.
 
+**A glossary is the exception: it holds its entries.** In a book `<glossary>` is a book part (placed in the back matter), but it is an environment, not a heading — as in LaTeX, Quarto and JATS — so `<glossary>…</glossary>` encloses its entries, exactly as in an article. Give it a title with the pipe form, `<glossary | Glossary of Terms>` followed by its entries, or a `<title>` among the entries of the long form; a long-form glossary with neither has no title. See `glossary.md`.
+
 **A structural tag marks where a part of the document starts and carries its title. It does not enclose its body. The body is what follows, up to the next tag of the same or a higher level. The long form `<chapter>Title</chapter>` is a second spelling of `<chapter | Title>` and nothing more.** (Ariel, 2026-12-11: these tags "are delimiters as in latex, not containers. The containers are implicit.") Sections follow the same rule, and the hierarchy follows from the order of the tags, as LaTeX's `\part`, `\chapter`, `\section` imply it: a part holds the chapters that follow it, until the next part or the back matter, as a chapter holds the sections that follow it. (Not yet built: a part holding the chapters after it, and a mark plus a warning when text is wrapped in a structural tag — #572.)
 
 ## A chapter with no title
@@ -273,7 +275,7 @@ Write the tag with nothing in it, and the chapter's text after it:
 The chapter content begins here.
 ```
 
-The chapter gets an empty title. With numbering on, its number is its whole heading, and the rails, contents and prev/next links list it by its number alone; with numbering off, they list it as "Untitled". `<chapter | >` and `<chapter></chapter>` mean the same as `<chapter />`. Every kind of book part works the same way (`<part />`, `<appendix />`, `<preface />`).
+The chapter gets an empty title. With numbering on, its number is its whole heading, and the rails, contents and prev/next links list it by its number alone; with numbering off, they list it as "Untitled". `<chapter | >` and `<chapter></chapter>` mean the same as `<chapter />`. The other kinds of book part work the same way (`<part />`, `<appendix />`, `<preface />`), except a glossary: its long form encloses its entries (see the next paragraph).
 
 In a separate-pages build its page is named from its id (`#ch:start` gives `ch-start.html`), or, with no id, from its type — `chapter.html`, then `chapter-2.html`, `appendix.html`, `preface.html` — so a chapter with neither an id nor a title changes address when an untitled chapter is added or removed before it. **An author who wants a stable address gives the chapter an id or a title.** Titled chapters are named first, so a titled chapter's address never depends on its untitled neighbours, and `index.html` is always the cover: a chapter whose name would be `index` (its id, its title or its type) takes the next free name.
 

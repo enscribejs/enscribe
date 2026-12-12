@@ -69,6 +69,24 @@ export function run_tests() {
     rmSync(out, { recursive: true, force: true });
   }
 
+  {
+    const dir = mkdtempSync(join(tmpdir(), 'enscribe-live-nested-'));
+    try {
+      const master = join(dir, 'book.emd');
+      const outDir = join(dir, 'out');
+      mkdirSync(join(dir, 'ch'));
+      writeFileSync(master, '<meta type=book title="B" />\n\n<chapter src=ch/one.emd />\n');
+      writeFileSync(join(dir, 'ch/one.emd'), '<meta title="One" />\n\n<section src=sub.emd />\n');
+      writeFileSync(join(dir, 'ch/sub.emd'), 'Section words.\n');
+      const { children } = buildLiveFolder({ master, outDir, delivery: 'cdn' });
+      assert.deepStrictEqual(children, ['ch/one.emd', 'ch/sub.emd']);
+      assert.strictEqual(readFileSync(join(outDir, 'ch/sub.emd'), 'utf8'), 'Section words.\n');
+      console.log('PASS: #620 — the live folder carries a chapter’s relative section source');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
+
   // ── #228: the shell <title> defaults to the document's own <title>, then the filename ──────────
   // Build to a temp dir and return the emitted shell's <title> text.
   const shellTitleFor = (opts) => {

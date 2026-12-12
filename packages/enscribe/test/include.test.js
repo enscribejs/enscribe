@@ -73,6 +73,36 @@ export function run() {
     passed++;
   }
 
+  // #620: a chapter can supply a section from a file beside it, just like the master.
+  {
+    const warnings = [], reads = [];
+    const html = render({
+      'master.emd': '<meta type=book title="Two" />\n\n<chapter src=ch/ch1.emd />\n',
+      'ch/ch1.emd': '<meta title="Chapter One" />\n\n<section src=sub.emd />\n\nAfter the section file.\n',
+      'ch/sub.emd': '<meta title="Sub Section" />\n\nSub section words.\n\n<include src=more.emd />\n',
+      'ch/more.emd': 'More words.\n',
+    }, 'master.emd', warnings, reads);
+    assert.deepEqual(reads, ['ch/ch1.emd', 'ch/sub.emd', 'ch/more.emd']);
+    assert.match(html, /<section>[\s\S]*?<h3>Sub Section<\/h3>[\s\S]*?Sub section words\.[\s\S]*?More words\.[\s\S]*?After the section file\.[\s\S]*?<\/section>/);
+    assert.deepEqual(warnings, []);
+    console.log('PASS: #620 — a chapter splices its sourced section and inner include in place');
+    passed++;
+  }
+
+  {
+    const warnings = [];
+    const html = render({
+      'master.emd': '<meta type=article title="T" />\n\n<include src=part.emd />\n',
+      'part.emd': '<section src=./part.emd />\n\n<section src=missing.emd | Still here>\n\nAfter.\n',
+    }, 'master.emd', warnings);
+    assert.match(html, /include cycle: part\.emd → part\.emd/);
+    assert.match(html, /Still here[\s\S]*?enscribe-master-src-error[\s\S]*?After\./);
+    assert.ok(warnings.some((m) => m.includes('cycle detected')));
+    assert.ok(warnings.some((m) => m.includes('could not load <section src="missing.emd">')));
+    console.log('PASS: #620 — a nested cycle or missing section is visible and assembly continues');
+    passed++;
+  }
+
   // ── structure crosses the boundary: deepest-open-container ──────────────────
   {
     // chapter1.emd ends with an OPEN sub-section (the spec's own example): master
@@ -248,5 +278,5 @@ export function run() {
     passed++;
   }
 
-  console.log(`include (#424, #426): ${passed}/10 passed`);
+  console.log(`include (#424, #426, #620): ${passed} passed`);
 }

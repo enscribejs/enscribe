@@ -500,9 +500,8 @@ function readPreloadedChild(loaded, src) {
  * synchronous pipeline (which structures it as an article or book per `<meta type>`).
  * The async-fetch-then-sync-assemble handoff mirrors renderAsync's <library src> pre-load.
  *
- * SINGLE-LEVEL, by design: like the assembler (and the CLI path), only the master's
- * own `src` children are loaded — a `src` entry inside a child rides through
- * unresolved. This keeps browser output byte-identical to the CLI build.
+ * Each child file may itself name structural sources or includes. Fetch those
+ * recursively, relative to the file declaring them, before synchronous assembly.
  *
  * always-renders: a child that fails to fetch (404 / network / CORS) renders a
  * visible "(could not load … source …)" note in place; the document still renders.
@@ -512,8 +511,7 @@ function readPreloadedChild(loaded, src) {
  * Scope: the master's `src` children AND its own `<library src>` bibliography are
  * pre-loaded together in one fetch pass (#197 folded the library into this loader) —
  * the structure children are stitched in by the assembler, the library sources ride to
- * the pipeline on `file.data[ENSCRIBE_LOADED_SOURCES]`. A `src` entry inside a CHILD
- * still rides through unresolved (single-level, per the design note above).
+ * the pipeline on `file.data[ENSCRIBE_LOADED_SOURCES]`.
  *
  * @param {string} source - the master document's enscribe source.
  * @param {object} [options] - pipeline options (see render()).
@@ -575,26 +573,23 @@ async function loadAndAssembleMaster(proc, source, childSrcs, loadSource, selfSr
     [...childSrcs, ...librarySrcs, ...tableSrcs],
     load,
   );
-  // #424: transitive include closure. A fetched file (a chapter child or an included
-  // file) may itself carry <include> entries the initial discovery cannot see; scan each
-  // fetched source for them (paths composed file-relative, per §Path resolution) and
-  // fetch what is missing, iterating to closure. Already-fetched paths are skipped, so a
-  // cyclic graph terminates here too — the assembler renders the visible cycle marker at
-  // splice time; this loop only guarantees the sources are present.
-  {
-    const scanned = new Set();
-    for (;;) {
-      const pending = [];
-      for (const [src, entry] of Object.entries(loaded)) {
-        if (scanned.has(src) || entry?.error != null || typeof entry?.content !== 'string') continue;
-        scanned.add(src);
-        for (const inc of collectIncludeSrcs(proc.parse(entry.content), src)) {
-          if (!(inc in loaded)) pending.push(inc);
-        }
+  // Follow both includes and structural sources in each fetched document (#424, #620).
+  // Only parse documents here, not table or library data fetched in the same batch.
+  const scanned = new Set();
+  let wave = childSrcs;
+  while (wave.length) {
+    const pending = new Set();
+    for (const src of wave) {
+      const entry = loaded[src];
+      if (scanned.has(src) || entry?.error != null || typeof entry?.content !== 'string') continue;
+      scanned.add(src);
+      for (const child of collectIncludeSrcs(proc.parse(entry.content), src, { structural: true })) {
+        if (!scanned.has(child)) pending.add(child);
       }
-      if (pending.length === 0) break;
-      Object.assign(loaded, await preloadSources([...new Set(pending)], load));
     }
+    wave = [...pending];
+    const missing = wave.filter((src) => !(src in loaded));
+    if (missing.length) Object.assign(loaded, await preloadSources(missing, load));
   }
   const tree = assembleMasterDocument({
     source,

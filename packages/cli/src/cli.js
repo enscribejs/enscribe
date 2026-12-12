@@ -560,9 +560,18 @@ function writeSource(tree, file, diag, target) {
  * on `file`, as on the HTML path, whose pipeline runs the same gate. The guards of the read-back law
  * and of the disposition tables call it, so they hold the command line's own path. It changes the
  * tree it is given.
+ *
+ * When the gate throws, `file` still goes to the seam, as when the write throws (writeSource):
+ * the importer's messages already on it are not lost.
  */
 export function writeImported(tree, file, diag) {
-  return writeSource(canonicalizeTree(tree, file), file, diag);
+  try {
+    canonicalizeTree(tree, file);
+  } catch (err) {
+    diag?.report(file);
+    throw err;
+  }
+  return writeSource(tree, file, diag);
 }
 
 /**

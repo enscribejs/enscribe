@@ -63,7 +63,7 @@ parser builds, before the gate (inline code as a Markdown code span, not the gat
 `inline-code` tag): the render pipeline takes those as its input. With `--emd`, both
 import commands then run the gate's steps over the tree and write it with the
 serializer, in one place (`writeImported`); the read-back law holds the two paths
-together (`notes/specs/lift-lower-round-trip.md`, "Imported trees").
+together (`notes/specs/lift-lower-round-trip.md`, "Imported trees: the read-back law").
 
 ## Import loss accounting (#412 — placeholders + the complete account)
 

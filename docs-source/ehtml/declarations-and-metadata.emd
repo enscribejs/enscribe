@@ -4,7 +4,7 @@ Statements about the work, not part of its discourse — titles, contributors, p
 
 <sub-section | Specification>
 
-`category` `metadata` · eHTML `<abstract>` · JATS `<abstract>` · `content` `structured` → `<children>`
+`category` `metadata` · eHTML `<abstract>` · JATS `abstract` (maps) · `content` `structured` → `<children>`
 
 | attribute | kind | values / default | notes |
 |---|---|---|---|
@@ -77,7 +77,7 @@ This paper presents...
 
 <sub-section | Specification>
 
-`category` `metadata` · eHTML `<affiliation>` · JATS `<aff>` · `content` `prose` → `<children>`
+`category` `metadata` · eHTML `<affiliation>` · JATS `aff` (maps with a choice) · `content` `prose` → `<children>`
 
 *No kwargs or boolean flags.*
 
@@ -134,7 +134,7 @@ self-closing tag. JATS exporter generates the appropriate
 
 <sub-section | Specification>
 
-`category` `metadata` · eHTML `<article-subtitle>` · JATS *(no direct JATS counterpart)* · `content` `prose` → `<children>`
+`category` `metadata` · eHTML `<article-subtitle>` · JATS `subtitle` (maps) · `content` `prose` → `<children>`
 
 *No kwargs or boolean flags.*
 
@@ -144,7 +144,7 @@ Produced by: canonical `<article-subtitle>`.
 
 <sub-section | Specification>
 
-`category` `metadata` · eHTML `<article-title>` · JATS *(no direct JATS counterpart)* · `content` `prose` → `<children>`
+`category` `metadata` · eHTML `<article-title>` · JATS `article-title` (maps) · `content` `prose` → `<children>`
 
 *No kwargs or boolean flags.*
 
@@ -154,7 +154,7 @@ Produced by: canonical `<article-title>`.
 
 <sub-section | Specification>
 
-`category` `structured-data-containers` · eHTML `<author>` · JATS `<contrib contrib-type="author">` · `content` `empty` → `<children>`
+`category` `structured-data-containers` · eHTML `<author>` · JATS `contrib[contrib-type=author]` (maps with a choice) · `content` `empty` → `<children>`
 
 | attribute | kind | values / default | notes |
 |---|---|---|---|
@@ -240,7 +240,7 @@ as &lt;contrib-group&gt;.*
 
 <sub-section | Specification>
 
-`category` `metadata` · eHTML `<book-part-subtitle>` · JATS *(no direct JATS counterpart)* · `content` `prose` → `<children>`
+`category` `metadata` · eHTML `<book-part-subtitle>` · JATS `subtitle` (maps) · `content` `prose` → `<children>`
 
 *No kwargs or boolean flags.*
 
@@ -250,7 +250,7 @@ Produced by: canonical `<book-part-subtitle>`.
 
 <sub-section | Specification>
 
-`category` `metadata` · eHTML `<book-part-title>` · JATS *(no direct JATS counterpart)* · `content` `prose` → `<children>`
+`category` `metadata` · eHTML `<book-part-title>` · JATS `title` (maps) · `content` `prose` → `<children>`
 
 *No kwargs or boolean flags.*
 
@@ -260,7 +260,7 @@ Produced by: canonical `<book-part-title>`.
 
 <sub-section | Specification>
 
-`category` `metadata` · eHTML `<book-subtitle>` · JATS *(no direct JATS counterpart)* · `content` `prose` → `<children>`
+`category` `metadata` · eHTML `<book-subtitle>` · JATS `subtitle` (maps) · `content` `prose` → `<children>`
 
 *No kwargs or boolean flags.*
 
@@ -270,7 +270,7 @@ Produced by: canonical `<book-subtitle>`.
 
 <sub-section | Specification>
 
-`category` `metadata` · eHTML `<book-title>` · JATS *(no direct JATS counterpart)* · `content` `prose` → `<children>`
+`category` `metadata` · eHTML `<book-title>` · JATS `book-title` (maps) · `content` `prose` → `<children>`
 
 *No kwargs or boolean flags.*
 
@@ -280,7 +280,7 @@ Produced by: canonical `<book-title>`.
 
 <sub-section | Specification>
 
-`category` `configuration` · eHTML `<config>` · JATS *(no direct JATS counterpart)* · `content` `empty` → `<children>`
+`category` `configuration` · eHTML `<config>` · JATS *(does not translate)* · `content` `empty` → `<children>`
 
 | attribute | kind | values / default | notes |
 |---|---|---|---|
@@ -330,7 +330,7 @@ numbering key takes `labeled`; the rule is in notes/specs/interpreter.md §3.7.*
 
 <sub-section | Specification>
 
-`category` `metadata` · eHTML `<date>` · JATS `<pub-date or date (in history)>` · `content` `prose` → `<children>`
+`category` `metadata` · eHTML `<date>` · JATS `pub-date` (maps) · `content` `prose` → `<children>`
 
 | attribute | kind | values / default | notes |
 |---|---|---|---|
@@ -396,7 +396,7 @@ machine readability and for predictable JATS export.*
 
 <sub-section | Specification>
 
-`category` `structured-data-containers` · eHTML `<editor>` · JATS `<contrib contrib-type="editor">` · `content` `empty` → `<children>`
+`category` `structured-data-containers` · eHTML `<editor>` · JATS `contrib[contrib-type=editor]` (maps) · `content` `empty` → `<children>`
 
 | attribute | kind | values / default | notes |
 |---|---|---|---|
@@ -437,7 +437,7 @@ attribute (data-role) — the one field that differs from &lt;author&gt;.*
 
 <sub-section | Specification>
 
-`category` `metadata` · eHTML `<email>` · JATS `<email>` · `content` `prose` → `<children>`
+`category` `metadata` · eHTML `<email>` · JATS `email` (maps) · `content` `prose` → `<children>`
 
 *No kwargs or boolean flags.*
 
@@ -467,7 +467,7 @@ kwarg on &lt;author&gt;).*
 
 <sub-section | Specification>
 
-`category` `metadata` · eHTML `<keywords>` · JATS `<kwd-group>` · `content` `prose` → `<children>`
+`category` `metadata` · eHTML `<keywords>` · JATS `kwd-group` (maps) · `content` `prose` → `<children>`
 
 *No kwargs or boolean flags.*
 
@@ -504,7 +504,7 @@ authoring form. The exporter splits on commas when emitting JATS.*
 
 <sub-section | Specification>
 
-`category` `metadata` · eHTML `<lang>` · JATS `<(no direct element; maps to xml:lang attribute)>` · `content` `prose` → `<children>`
+`category` `metadata` · eHTML `<lang>` · JATS *(does not translate)* · `content` `prose` → `<children>`
 
 *No kwargs or boolean flags.*
 
@@ -542,7 +542,7 @@ the render-mode lowering) project it where each format expects.*
 
 <sub-section | Specification>
 
-`category` `metadata` · eHTML `<license>` · JATS `<license>` · `content` `prose` → `<children>`
+`category` `metadata` · eHTML `<license>` · JATS `license` (degrades) · `content` `prose` → `<children>`
 
 | attribute | kind | values / default | notes |
 |---|---|---|---|
@@ -581,7 +581,7 @@ form at the normalize-to-canonical gate.*
 
 <sub-section | Specification>
 
-`category` `structured-data-containers` · eHTML `<meta>` · JATS `<article-meta, book-meta, or book-part-meta>` · `content` `empty` → `<children>`
+`category` `structured-data-containers` · eHTML `<meta>` · JATS `article-meta` (maps) · `content` `empty` → `<children>`
 
 | attribute | kind | values / default | notes |
 |---|---|---|---|
@@ -645,7 +645,7 @@ wrapper.*
 
 <sub-section | Specification>
 
-`category` `metadata` · eHTML `<name>` · JATS `<string-name>` · `content` `prose` → `<children>`
+`category` `metadata` · eHTML `<name>` · JATS `string-name` (maps with a choice) · `content` `prose` → `<children>`
 
 *No kwargs or boolean flags.*
 
@@ -685,7 +685,7 @@ scalar marker, not a structured field).*
 
 <sub-section | Specification>
 
-`category` `metadata` · eHTML `<orcid>` · JATS `<contrib-id>` · `content` `prose` → `<children>`
+`category` `metadata` · eHTML `<orcid>` · JATS `contrib-id[contrib-id-type=orcid]` (maps) · `content` `prose` → `<children>`
 
 *No kwargs or boolean flags.*
 
@@ -729,7 +729,7 @@ Produced by: canonical `<orcid>`.
 
 <sub-section | Specification>
 
-`category` `metadata` · eHTML `<publication-date>` · JATS `<pub-date>` · `content` `prose` → `<children>`
+`category` `metadata` · eHTML `<publication-date>` · JATS `pub-date` (maps) · `content` `prose` → `<children>`
 
 | attribute | kind | values / default | notes |
 |---|---|---|---|
@@ -772,7 +772,7 @@ for predictable JATS export and machine readability.*
 
 <sub-section | Specification>
 
-`category` `metadata` · eHTML `<section-subtitle>` · JATS *(no direct JATS counterpart)* · `content` `prose` → `<children>`
+`category` `metadata` · eHTML `<section-subtitle>` · JATS `p` (degrades) · `content` `prose` → `<children>`
 
 *No kwargs or boolean flags.*
 
@@ -782,7 +782,7 @@ Produced by: canonical `<section-subtitle>`.
 
 <sub-section | Specification>
 
-`category` `metadata` · eHTML `<section-title>` · JATS *(no direct JATS counterpart)* · `content` `prose` → `<children>`
+`category` `metadata` · eHTML `<section-title>` · JATS `title` (maps) · `content` `prose` → `<children>`
 
 *No kwargs or boolean flags.*
 
@@ -792,7 +792,7 @@ Produced by: canonical `<section-title>`.
 
 <sub-section | Specification>
 
-`category` `metadata` · eHTML `<sub-section-subtitle>` · JATS *(no direct JATS counterpart)* · `content` `prose` → `<children>`
+`category` `metadata` · eHTML `<sub-section-subtitle>` · JATS `p` (degrades) · `content` `prose` → `<children>`
 
 *No kwargs or boolean flags.*
 
@@ -802,7 +802,7 @@ Produced by: canonical `<sub-section-subtitle>`.
 
 <sub-section | Specification>
 
-`category` `metadata` · eHTML `<sub-section-title>` · JATS *(no direct JATS counterpart)* · `content` `prose` → `<children>`
+`category` `metadata` · eHTML `<sub-section-title>` · JATS `title` (maps) · `content` `prose` → `<children>`
 
 *No kwargs or boolean flags.*
 
@@ -812,7 +812,7 @@ Produced by: canonical `<sub-section-title>`.
 
 <sub-section | Specification>
 
-`category` `metadata` · eHTML `<sub-sub-section-subtitle>` · JATS *(no direct JATS counterpart)* · `content` `prose` → `<children>`
+`category` `metadata` · eHTML `<sub-sub-section-subtitle>` · JATS `p` (degrades) · `content` `prose` → `<children>`
 
 *No kwargs or boolean flags.*
 
@@ -822,7 +822,7 @@ Produced by: canonical `<sub-sub-section-subtitle>`.
 
 <sub-section | Specification>
 
-`category` `metadata` · eHTML `<sub-sub-section-title>` · JATS *(no direct JATS counterpart)* · `content` `prose` → `<children>`
+`category` `metadata` · eHTML `<sub-sub-section-title>` · JATS `title` (maps) · `content` `prose` → `<children>`
 
 *No kwargs or boolean flags.*
 
@@ -832,7 +832,7 @@ Produced by: canonical `<sub-sub-section-title>`.
 
 <sub-section | Specification>
 
-`category` `metadata` · eHTML `<subject>` · JATS `<subject>` · `content` `prose` → `<children>`
+`category` `metadata` · eHTML `<subject>` · JATS `subject` (maps) · `content` `prose` → `<children>`
 
 | attribute | kind | values / default | notes |
 |---|---|---|---|
@@ -878,7 +878,7 @@ generates the appropriate &lt;subj-group subj-group-type="..."&gt; wrapper.*
 
 <sub-section | Specification>
 
-`category` `metadata` · eHTML `<subtitle>` · JATS `<subtitle>` · `content` `prose` → `<children>`
+`category` `metadata` · eHTML `<subtitle>` · JATS `subtitle` (maps) · `content` `prose` → `<children>`
 
 *No kwargs or boolean flags.*
 
@@ -904,7 +904,7 @@ Produced by: canonical `<subtitle>`.
 
 <sub-section | Specification>
 
-`category` `metadata` · eHTML `<title>` · JATS `<article-title or book-title (inside title-group inside article-meta or book-meta)>` · `content` `prose` → `<children>`
+`category` `metadata` · eHTML `<title>` · JATS `article-title` (maps) · `content` `prose` → `<children>`
 
 *No kwargs or boolean flags.*
 
@@ -963,7 +963,7 @@ handles nested constructs.*
 
 <sub-section | Specification>
 
-`category` `metadata` · eHTML `<version>` · JATS `<(no direct standard element; uncertain — may map to article-version or custom-meta)>` · `content` `prose` → `<children>`
+`category` `metadata` · eHTML `<version>` · JATS *(does not translate)* · `content` `prose` → `<children>`
 
 *No kwargs or boolean flags.*
 

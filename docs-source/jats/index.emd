@@ -27,38 +27,22 @@ That gap is the whole point of contact with Enscribe. Enscribe is an authoring l
 Enscribe's canonical form — eHTML, the semantic-HTML representation every
 Enscribe document compiles to — is deliberately shaped to be JATS-aligned (see
 the <a design | Design article> for why). Because the vocabulary was
-designed against the JATS tag set, the export is mostly a set of one-to-one
-element renames rather than a lossy transformation. The exporter emits **JATS 1.3
-Archiving** XML, with the correct DOCTYPE and
-`dtd-version="1.3"`. That correctness is checked, not assumed: the export's test
-fixtures are validated against the JATS (and BITS) DTD with `xmllint`, so the
-exporter is held to *valid* JATS — measured against the schema, not merely
-plausible to the eye.
+designed against the JATS tag set, most of the export is a set of one-to-one
+element renames. It is not lossless: some constructs reach JATS in a weaker form,
+and some do not reach it at all. The exporter emits **JATS 1.3 Archiving** XML,
+with the correct DOCTYPE and `dtd-version="1.3"`, and the export's test fixtures
+are validated against the JATS (and BITS) DTD with `xmllint`.
 
-What maps cleanly — that is, structure-for-structure, no information lost:
+What each construct becomes in JATS, and what is lost, is listed construct by
+construct, in both directions, on <a interchange | What translates>. That list
+is generated from the JATS disposition table, and a test runs every row of the
+table through the exporter and the importer.
 
-<table #tab:map csv caption="How Enscribe's eHTML elements map to JATS." |
-Enscribe (eHTML),JATS
-sections / sub-sections,nested <sec> with <title>
-bold / italic / inline code,<bold> / <italic> / <monospace>
-title / subtitle / authors,<article-title> / <subtitle> / <contrib><string-name>
-figures,<fig> with <caption> and <graphic>
-tables,<table-wrap>
-inline and display math,<inline-formula> / <disp-formula> (TeX preserved)
-footnotes,<fn> in a <fn-group>
-cross-references,<xref> with the right ref-type
-citations,<xref ref-type="bibr"> plus a <ref-list> of <element-citation>
->
-
-The table is a sample, not the full scope: the export also carries links
-(`<a>` → `<ext-link>`), inline `<svg>` (→ a self-contained `<graphic>`), and the
-theorem family, the external-DSL blocks, and code listings.
-
-The one place that maps **with a caveat** is embedded DSL blocks — Mermaid
+One construct that maps **with a caveat** is the embedded DSL block — Mermaid
 diagrams, ABC music. JATS has no element for "a Mermaid diagram," so Enscribe
-preserves the *source* rather than inventing a rendering: a `<mermaid>` block
-exports as a `<fig>` carrying a `<preformat content-type="mermaid-source">` with
-the verbatim diagram source and a `specific-use="enscribe-dsl-mermaid"` marker.
+preserves the *source* rather than inventing a rendering: the diagram is exported
+as its verbatim source, inside a `<fig>` that marks which language it is written
+in (the `diagram` rows of <a interchange | What translates> name the elements).
 Nothing is lost — a downstream consumer that understands the marker can render
 it — but the diagram travels as source, not as a finished image.<note | This is
 the honest choice. The alternative, rasterising every diagram at export time,
@@ -88,7 +72,8 @@ its shorthand and eHTML, which are the same document in two notations.) The
 importer maps what maps — structure, inline formatting, math, citations, figures,
 tables, cross-references, footnotes, and the theorem family — preserves
 reader-facing apparatus such as abstracts, keywords, and acknowledgments, and
-drops pure publishing metadata, warning about anything it does not recognize.
+drops pure publishing metadata. What it does with each JATS element is listed on
+<a interchange | What translates>.
 
 Import lets a published article — otherwise locked in JATS at a publisher or an
 archive — be pulled back into editable Enscribe source: to correct an erratum, to
@@ -188,8 +173,10 @@ export you can reason about, instead of a conversion you submit to and hope for.
 <# So, can I submit? #>
 
 Yes. If a venue accepts JATS 1.3 (or BITS 2.0 for books) — and the major archives
-and a growing list of publishers do — an Enscribe document exports to a valid,
-structure-faithful deposit, with the apparatus a real article needs intact. And
+and a growing list of publishers do — an Enscribe document exports to a
+structure-faithful deposit for the constructs a research article usually holds.
+<a interchange | What translates> lists, construct by construct, what reaches JATS
+in a weaker form, and what does not reach it. And
 the reverse direction now works too: `enscribe import-jats` brings published JATS
 back into Enscribe (lossily, as an on-ramp from the literature). Both halves of
 the bridge — your work *into* the scholarly record, and the record back *into*

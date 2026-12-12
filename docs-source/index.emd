@@ -12,6 +12,7 @@
 		<item src="enscribe_vocabulary" | Enscribe Shorthand Vocabulary>
 		<item src="ehtml" | eHTML Vocabulary>
 		<item src="jats" | JATS Import and Export>
+		<item src="interchange" | What Translates>
 		</nav-group>
 	<item src="theming" | Theming>
 	<item src="try-it" | Try It!>

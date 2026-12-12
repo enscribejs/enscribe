@@ -42,7 +42,7 @@ import { makeTag } from '../core/tag.js';
 import {
   collectBookParts,
   assignSlugStems,
-  COVER_STEM,
+  COVER_PAGE_STEM,
   assignIds,
   findBook,
   bookTitleOf,
@@ -217,7 +217,7 @@ function bookBodyHtml(rail, content, prevNext, onThisPage, bookNav, arrows = '')
 
 // The cover/landing page's filename — the single source for both the index map key and
 // the return-to-cover masthead href (#206), so they can never drift apart.
-const INDEX_PAGE = `${COVER_STEM}.html`;   // the cover's page; book-scaffold reserves its stem (#506)
+const INDEX_PAGE = `${COVER_PAGE_STEM}.html`;   // the cover's page; book-scaffold reserves its stem (#506)
 
 /** Render one chapter page's BODY FRAGMENT: renderChapter content (cross-page refs
  *  rewritten) inside the three-column chrome (chapter rail → page URLs with the current

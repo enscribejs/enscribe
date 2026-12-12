@@ -249,6 +249,7 @@ function collectBookParts(bookEl) {
       const { glued, number, clean: cleanTitle } = titleParts(child);
       parts.push({
         el: child,
+        type: child.properties?.['book-part-type'] ?? 'other',
         region: regionKey,
         glued,
         number,
@@ -266,13 +267,15 @@ function collectBookParts(bookEl) {
  *  / the on-this-page script / prev-next links) resolves them. */
 function assignBookIds(parts, used) {
   const slugOf = (e) => e.clean;
+  const setId = (p, id) => { p.id = id; p.el.properties = p.el.properties ?? {}; p.el.properties.id = id; };
   for (const p of parts) {
-    if (!p.id) {
-      p.id = uniqueId(slugify(p.clean), used);
-      p.el.properties = p.el.properties ?? {};
-      p.el.properties.id = p.id;
-    }
+    if (!p.id && p.clean) setId(p, uniqueId(slugify(p.clean), used));
     assignIds(p.sections, used, slugOf);
+  }
+  // An untitled part is anchored from its type, last, so it never takes a titled entry's anchor — the
+  // same rule as book-scaffold.js assignIds for the separate pages (#506).
+  for (const p of parts) {
+    if (!p.id) setId(p, uniqueId(slugify(p.type), used));
   }
 }
 

@@ -308,6 +308,30 @@ export function run_tests() {
       console.log('PASS: #506 — page names: index.html stays the cover (id, title or type); a titled chapter is named before untitled ones');
     });
 
+    // ── Names and anchors keep titled entries where main put them (the second review's 3, 4, 7) ──
+    block('Names and anchors: titled entries keep main\'s; untitled ones never displace them', () => {
+      const pagesHolding = (pages, words) => Object.keys(pages).filter((f) => f !== 'index.html' && pages[f].includes(words));
+      // 4: only the chapter main lost under the cover moves; "Index 2" keeps index-2.html, as on main.
+      const twoIndexes = build(write('index-and-index2.emd', HEAD + '<chapter | Index>\n\nWords of Index.\n\n<chapter | Index 2>\n\nWords of Index 2.\n'), 'index-and-index2');
+      assert.deepEqual(pagesHolding(twoIndexes.pages, 'Words of Index 2.'), ['index-2.html'], '"Index 2" keeps index-2.html, as on main');
+      assert.deepEqual(pagesHolding(twoIndexes.pages, 'Words of Index.'), ['index-3.html'], '"Index" takes the next free name');
+      const cases = build(write('index-cases.emd', HEAD + '<chapter | INDEX>\n\nUpper.\n\n<chapter | index>\n\nLower.\n'), 'index-cases');
+      assert.deepEqual(pagesHolding(cases.pages, 'Lower.'), ['index-2.html'], 'the second "index" keeps index-2.html, as on main');
+      assert.deepEqual(pagesHolding(cases.pages, 'Upper.'), ['index-3.html'], 'the one main lost under the cover takes the next free name');
+      // 7: an untitled chapter with an id is named from it, before untitled chapters named from their type.
+      const idVsType = build(write('id-vs-type.emd', HEAD + '<chapter />\n\nTyped.\n\n<chapter #chapter />\n\nWith an id.\n'), 'id-vs-type');
+      assert.deepEqual(pagesHolding(idVsType.pages, 'With an id.'), ['chapter.html'], 'the chapter with the id `chapter` is chapter.html');
+      assert.deepEqual(pagesHolding(idVsType.pages, 'Typed.'), ['chapter-2.html'], 'the untitled chapter with no id takes the next name of its type');
+      // 3: an anchorless untitled part is anchored from its type, after titled parts and sections, on both paths.
+      const src = write('anchor.emd', HEAD + '<chapter | Two>\n\nTwo words.\n\n<section | Section>\n\nSection words.\n\n<glossary>\n<glossary-entry #term:a>\n<dt | A>\n<dd | Aye.>\n</glossary-entry>\n</glossary>\n');
+      const site = build(src, 'anchor');
+      assert.ok(site.pages['two.html'].includes('<section id="sec:section"'), 'separate pages: the titled section keeps sec:section, as on main');
+      assert.ok(site.pages['glossary.html'].includes('<book-part id="sec:glossary"'), 'separate pages: the untitled glossary is anchored from its type');
+      const scroll = render(src, '--toc').out;
+      assert.ok(scroll.includes('<section id="sec:section"') && /<book-part [^>]*id="sec:glossary"/.test(scroll), 'single scroll: the same anchors as the separate pages');
+      console.log('PASS: #506 — names and anchors: a titled entry keeps main\'s; an id names an untitled chapter before its type does; an untitled part is anchored from its type, last');
+    });
+
     // ── An article's lists follow the same rule ──
     block('An article\'s lists follow the same rule', () => {
       const side = render(write('article-side.emd', '<section | Named>\n\nText.\n\n<section />\n\nMore.\n'), '--toc');

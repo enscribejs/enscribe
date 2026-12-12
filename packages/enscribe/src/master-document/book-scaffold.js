@@ -113,9 +113,10 @@ export function collectBookParts(bookEl) {
   return parts;
 }
 
-/** The cover's stem — the book's landing page (`index.html` on the static paths). Reserved:
- *  assignSlugStems never gives it to a chapter. */
-export const COVER_STEM = 'index';
+/** The cover page's stem — the book's landing page (`index.html` on the static paths). Reserved:
+ *  assignSlugStems never leaves a chapter on it. (Not live-book.js's COVER_STEM, the live router's
+ *  key for the cover view.) */
+export const COVER_PAGE_STEM = 'index';
 
 /** Assign each chapter a deterministic, collision-deduped slug STEM from its TITLE —
  *  `counting-elephants`, `field-data-sheets`, `about-this-book`. An untitled chapter's stem is its
@@ -127,15 +128,21 @@ export const COVER_STEM = 'index';
  *  rail/label render it). The NEUTRAL stem: P1 appends `.html` for a page URL, the live path prepends
  *  `#` for a hash route. */
 export function assignSlugStems(parts) {
-  // `index` is the cover's page (COVER_STEM): no chapter takes it, whether its name would come from
-  // its title, its id or its type — a chapter there would be overwritten by the cover and lost (#506).
-  const used = new Set([COVER_STEM]);
+  const used = new Set();
   const nameOf = (p) => p.clean || p.node.id || bookPartType(p.node);
-  // Titled chapters are named first, so a titled chapter's address never depends on its untitled
-  // siblings (a `<chapter | Chapter>` after untitled chapters is still `chapter.html`).
-  for (const p of [...parts.filter((q) => q.clean), ...parts.filter((q) => !q.clean)]) {
-    p.stem = uniqueId(slugify(nameOf(p)).replace(/^sec:/, ''), used);
-  }
+  // Titled chapters are named first, then untitled ones with an id, then untitled ones named from
+  // their type: a titled chapter's address never depends on its untitled siblings, and an id names
+  // its chapter before a type can take that name (`<chapter #chapter />` is `chapter.html`).
+  const order = [
+    ...parts.filter((q) => q.clean),
+    ...parts.filter((q) => !q.clean && q.node.id),
+    ...parts.filter((q) => !q.clean && !q.node.id),
+  ];
+  for (const p of order) p.stem = uniqueId(slugify(nameOf(p)).replace(/^sec:/, ''), used);
+  // `index` is the cover's page (COVER_PAGE_STEM). A chapter whose name came out as `index` — from its
+  // title, its id or its type — would be overwritten by the cover and lost (#506), so it alone moves,
+  // last, to the next free name; every other chapter keeps the name it was given above.
+  for (const p of order) if (p.stem === COVER_PAGE_STEM) p.stem = uniqueId(COVER_PAGE_STEM, used);
 }
 
 /** Collect every colon-id already present in a tree, so generated slugs never
@@ -166,11 +173,17 @@ export function assignIds(parts, bookEl) {
       assignSections(s.children);
     }
   };
+  // Titled parts first, then the sections, then untitled parts — anchored from their type
+  // (`sec:glossary`, `sec:chapter`), as their page is named, and last, so an untitled part never takes
+  // a titled entry's anchor (#506). toc.js assignBookIds does the same for the single-scroll book.
   for (const p of parts) {
-    if (!p.node.id) p.node.id = uniqueId(slugify(p.clean), used);
-    p.id = p.node.id;
+    if (!p.node.id && p.clean) p.node.id = uniqueId(slugify(p.clean), used);
   }
   for (const p of parts) assignSections(p.sections);
+  for (const p of parts) {
+    if (!p.node.id) p.node.id = uniqueId(slugify(bookPartType(p.node)), used);
+    p.id = p.node.id;
+  }
 }
 
 // ─── Shared cover content (#209) ──────────────────────────────────────────────

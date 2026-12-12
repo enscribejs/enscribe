@@ -250,7 +250,7 @@ decides the case.
 
 ### Selectors
 
-A selector names a node and tests its attributes. It has five forms, on every side:
+A selector names a node and tests its attributes. It has six forms, on every side:
 
 | Form | Tests | Example |
 |---|---|---|
@@ -259,6 +259,7 @@ A selector names a node and tests its attributes. It has five forms, on every si
 | `[attr]` | the attribute is present | `fig[alt]` |
 | `[attr=value]` | it has this value | `note[position=margin]`, `fig[numbered=false]` |
 | `[attr^=value]` | its value starts with this | `Cite[id^=fig-]` |
+| `[attr>=number]` | the value is a whole number, and at least this | `Header[level>=4]` |
 
 On the Enscribe side the attributes are an element's kwargs, its boolean flags
 (`true` or `false`), its named positionals (`table[format=csv]`) and `id`; its
@@ -275,6 +276,12 @@ this view of a node (`pandocView`), and the guard imports it, so it is stated on
 `]`. No value holds a double quote: a quoted value ends at the next one, and no row
 needs one.
 
+The sixth form is for a field that is a number, where a rule holds from one value on:
+a heading below the third level is one fact, so it is one row, `Header[level>=4]`,
+whatever depth a reader goes to. Its value is a whole number (`0`, `1`, `2`, …), and a
+node whose value is not one does not match it. There is no other comparison: no `<=`,
+`>`, `<` and no range.
+
 A selector does not test what a node holds or where it sits. Those cases are
 variants.
 
@@ -287,10 +294,13 @@ meaning: `Div.callout-note` and `boxed-text[content-type=marginnote]` are not
 Enscribe tags, and a JATS attribute such as `xlink:href` is not a kwarg.
 
 The parser is the language package's own, in its generator. The package has no
-runtime dependency, and a general CSS parser accepts far more than these five forms,
+runtime dependency, and a general CSS parser accepts far more than these six forms,
 all of which would have to be refused. Selectors are parsed when the table is
 compiled. The compiled module holds each one both as written and parsed, so nothing
-parses a selector at runtime.
+parses a selector at runtime. It also exports what the forms test, once: whether a
+node meets a parsed selector (`meetsSelector`), and whether two selectors exclude each
+other ("How rows combine on one node"; `excludeEachOther`). Every converter that reads
+a table, and the guard, use these two, so a node is tested the same way everywhere.
 
 ### How rows combine on one node
 
@@ -331,7 +341,10 @@ holds no case that names no row. From the rows a node meets, it *takes* some:
   give another disposition. Two deciding rows of one kind with the same rank that decide
   differently, or two adding rows that set one attribute to different values, are
   refused, naming both rows, unless their `from` selectors exclude each other: both test
-  one attribute with `=` for different values (`Header[level=2]`, `Header[level=3]`). A
+  one attribute with `=` for different values (`Header[level=2]`, `Header[level=3]`), or
+  one tests it with `>=` and the other with `=` for a value that is not a whole number of
+  at least that one (`Header[level>=4]`, `Header[level=3]`). A `>=` test does not exclude
+  an `=` test at or above its number (`Header[level=5]`), nor another `>=` test. A
   case cannot be shown to exclude another, so two variants of one kind that decide
   differently must have `from` selectors that exclude each other, whatever their ranks.
   Classes never exclude each other: a node can carry both. So which row a node takes
@@ -458,7 +471,8 @@ choices: a choice is a format's, in its own table.
 The generator refuses to write the module, naming the file and the row, when:
 
 1. a top-level key or a row field is not one of those above, a value is not one of
-   its listed values, a selector is not made of the five forms, or a choice's option
+   its listed values, a selector is not made of the six forms (a `>=` test whose value
+   is not a whole number is not), or a choice's option
    has anything but a `description` and a `writes`;
 2. two rows of one list have the same `id` (the two lists are keyed from opposite
    sides, and each reader reads one of them);

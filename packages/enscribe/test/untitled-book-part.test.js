@@ -102,6 +102,7 @@ export function run() {
     const longGlossary = { ...makeTag('book-part', [entry], { kwargs: { type: 'glossary' } }), form: 'long' };
     assert.equal(ownContentIsTitle(longGlossary), false, 'the long form of a glossary encloses its body');
     assert.equal(ownContentIsTitle({ ...longGlossary, form: 'short' }), true, 'its pipe content is its title');
+    assert.equal(ownContentIsTitle({ ...longGlossary, content: [text('Glossary')] }), true, 'a long form holding only a phrase (none of the children it declares) is its title, as on main');
     assert.equal(ownContentIsTitle({ ...longGlossary, kwargs: { type: 'chapter' } }), true, 'a chapter\'s long form is its title');
     const [out] = assembleBookPartContents([longGlossary], null);
     restructureBookPart(out);

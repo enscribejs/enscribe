@@ -126,6 +126,11 @@ export function run_tests() {
         'book-emptypipe': BOOK + '<glossary #gl:terms | >\n\n' + ENTRIES,
         'book-emptylong': BOOK + '<glossary #gl:terms></glossary>\n\nAfter the empty glossary.\n',
         'glossary-file': '<meta type=book-part book-part-type=glossary />\n\n' + ENTRIES,
+        // A long form that holds only a phrase is the glossary's title, as on main (Ariel's ruling 19-7, the
+        // second review's findings 1 and 2): in a book, in its canonical spelling, and in a single-file chapter.
+        'book-phrase': BOOK + '<glossary #gl:terms>Glossary</glossary>\n\n' + ENTRIES,
+        'book-canonical-phrase': BOOK + '<book-part #gl:terms type=glossary>Glossary</book-part>\n\n' + ENTRIES,
+        'chapterfile-phrase': '<meta type=book-part title="A Chapter File" />\n\n<config number-sections />\n\nText about <ref @term:alpha>.\n\n<glossary #gl:terms>Glossary</glossary>\n\n' + ENTRIES,
       };
       // main named an untitled glossary's separate page and rail entry from its whole text (#506);
       // these are pinned to the #506 rule instead (its id, and "Untitled").
@@ -163,7 +168,7 @@ export function run_tests() {
         const lifted = write(`${name}.lifted.emd`, got.lift);
         assert.equal(stripAssets(invoke(['render', lifted, '--fragment', '--no-embed']).out), got.document, `${name}: the lifted source renders the same document`);
       }
-      console.log('PASS: #506 — a glossary holds its entries and has a title only when one is written: long, pipe, slash and empty forms, a title inside, article and single-file chapter — unchanged from main; lift keeps the meaning');
+      console.log('PASS: #506 — a glossary holds its entries and has a title only when one is written: long (entries or a phrase), pipe, slash and empty forms, a title inside, canonical, article and single-file chapter — unchanged from main; lift keeps the meaning');
     });
 
     // ── Every spelling: the chapter gets one title element, holding its number and the title written ──

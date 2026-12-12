@@ -104,14 +104,26 @@ for (const type of BODY_ENCLOSING_BOOK_PARTS) {
   }
 }
 
+// Each body-enclosing type's declared children — the elements its own vocabulary entry says it
+// holds (`glossary` → `glossary-entry`): read off the same content model, so no name is written here.
+const DECLARED_CHILDREN = new Map(
+  [...BODY_ENCLOSING_BOOK_PARTS].map((type) => [type, new Set(VOCABULARY[type].content.shape.map((s) => s.element))]),
+);
+
 /**
- * Whether a structural tag's own content is its TITLE (the title rule) — true for every section
- * and book part, except a book part written in the LONG form of a body-enclosing type (a glossary's
- * `<glossary>…</glossary>`), whose own content is its body. Reads the parser's recorded form.
+ * Whether a structural tag's own content is its TITLE (the title rule). True for every section and
+ * book part, except a book part written in the LONG form of a body-enclosing type whose own content
+ * holds at least one child that type declares — `<glossary>` with a `<glossary-entry>` inside — which
+ * encloses them as its body. A long form holding none of them (`<glossary>Glossary</glossary>`, only a
+ * phrase) is its title by the ordinary rule, as on main (Ariel's ruling, 2026-12-11). Reads the
+ * parser's recorded form and the node's own content, so call it before any body is absorbed.
  */
 export function ownContentIsTitle(node) {
-  return !(node?.tagname === 'book-part' && node.form === 'long'
-    && BODY_ENCLOSING_BOOK_PARTS.has(node.kwargs?.type));
+  if (node?.tagname !== 'book-part' || node.form !== 'long') return true;
+  const declared = DECLARED_CHILDREN.get(node.kwargs?.type);
+  if (!declared) return true;
+  const own = Array.isArray(node.content) ? node.content : [];
+  return !own.some((child) => isEnscribeTag(child) && declared.has(child.tagname));
 }
 
 /**

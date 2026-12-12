@@ -1,9 +1,9 @@
 // The normalize-to-canonical gate.
 //
 // This module is the single early pipeline stage that coerces every
-// authored form to its canonical eHTML shape. After this stage runs, no
-// downstream structural, semantic, or interpreter plugin handles a
-// non-canonical form — every node has its canonical tagname / type / shape.
+// authored form to its canonical eHTML shape. By design a later stage meets
+// only canonical nodes; a Markdown form that still reaches one as its own node
+// is a gap here, closed here (notes/specs/idioms.md names the open ones).
 //
 // A NEW AUTHORED FORM IS A NEW RULE HERE — never a new sniff in a
 // downstream plugin. See DESIGN.md §"Lift and lower" and §"The single
@@ -40,10 +40,10 @@
 //     see DESIGN.md §"The <h4>–<h6> exception") with an informative
 //     diagnostic.
 //
-//   Group C — Recursive inline lift. Each mdast inline form is lifted to its
-//     canonical eHTML element, or spliced back as its own literal text where
-//     it is not an idiom. The mapping is listed once, above the Group C rules
-//     ("Group C helper: inline lift table").
+//   Group C — Recursive inline lift of the mdast inline forms. The table
+//     above the Group C rules ("Group C helper: inline lift table") says, once,
+//     which are lifted to a canonical eHTML element, which are spliced back as
+//     their own literal text, and which pass through.
 //
 // Dispatch is first-match. The TERMINAL rules are mutually exclusive by node
 // type and tagname, but the cipher/alias rules (sigil rewrite, figure→fig,

@@ -1,0 +1,38 @@
+Text the parser would read as markup, escaped by its author, in each place the serializer writes text.
+
+Alpha \*b\* \`c\` \$5 and \$6 \~d\~ \&amp; \<b x> a\^{2} b\_{3} e\_f.
+
+\# Not a heading.
+
+\- Not a list.
+
+1\. Not a list.
+
+\> Not a quote.
+
+Alpha
+\- not a list on the second line.
+
+Alpha <b | \*b\*, 1 &lt; 2 &gt; 0, a \| b, \$5 and \$6, C:\\dir, \&amp;> omega.
+
+Alpha <b | 1\. Pick> and <i | \# x> omega.
+
+<aside>
+\*b\* and \$5 and \$6
+
+\# Not a heading.
+</aside>
+
+<list>
+<li> \# Not a heading, \*x\* and \$5 and \$6.
+<li> Two.
+</list>
+
+- \# Not a heading, \*x\*.
+- \[x] Not a task.
+
+Alpha **a \*b\* c** omega.
+
+<## Title with \*stars\*, \$5 and \$6 ##>
+
+Body.

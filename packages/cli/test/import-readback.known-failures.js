@@ -41,7 +41,6 @@ export const KNOWN_FAILURES = {
   'packages/cli/test/fixtures/import-readback/findings/02-code-cell/t.qmd': { 'import --emd': ['R1', 'S12'] },
   'packages/cli/test/fixtures/import-readback/findings/05-raw-tex-equation/t.qmd': { 'import --emd': ['R4'] },
   'packages/cli/test/fixtures/import-readback/findings/12-html-comment/t.qmd': { 'import --emd': ['R2'] },
-  'packages/cli/test/fixtures/import-readback/findings/14a-escapes/t.qmd': { 'import --emd': ['S15'] },
   'packages/cli/test/fixtures/import-readback/findings/14b-hard-break/t.qmd': { 'import --emd': ['S14'] },
   'packages/cli/test/fixtures/import-readback/findings/14c-autolink/t.qmd': { 'import --emd': ['U5'] },
   'packages/cli/test/fixtures/import-readback/findings/14d-lone-emphasis/t.qmd': { 'import --emd': ['S12'] },
@@ -57,7 +56,7 @@ export const KNOWN_FAILURES = {
   'packages/cli/test/fixtures/import-readback/quarto/p12-code.qmd': { 'import --emd': ['R1', 'S12'] },
   'packages/cli/test/fixtures/import-readback/quarto/p13-shortcodes.qmd': { 'import --emd': ['R13'] },
   'packages/cli/test/fixtures/import-readback/quarto/p14-raw.qmd': { 'import --emd': ['R2'] },
-  'packages/cli/test/fixtures/import-readback/quarto/p15-markdown.qmd': { 'import --emd': ['R1', 'R5', 'R13', 'S14', 'S15', 'U2', 'U5'] },
+  'packages/cli/test/fixtures/import-readback/quarto/p15-markdown.qmd': { 'import --emd': ['R1', 'R5', 'R13', 'S14', 'U2', 'U5'] },
   'packages/cli/test/fixtures/import-readback/quarto/p16-rmd.Rmd': { 'import --emd': ['R1', 'R4'] },
   'packages/cli/test/fixtures/import-readback/shapes/bare-url.qmd': { 'import --emd': ['R13'] },
   'packages/cli/test/fixtures/import-readback/shapes/display-math-alone.qmd': { 'import --emd': ['R3'] },
@@ -73,12 +72,11 @@ export const KNOWN_FAILURES = {
   'packages/cli/test/fixtures/document-43-jats-bibliography-dsls.xml': { 'import-jats --emd': ['R1'] },
   'packages/cli/test/fixtures/document-45-jats-svg-figure.xml': { 'import-jats --emd': ['R1'] },
   'packages/cli/test/fixtures/document-55-table-cell-parse.xml': { 'import-jats --emd': ['R1'] },
-  'packages/cli/test/fixtures/document-56-jats-cell-content.xml': { 'import-jats --emd': ['R7'] },
   'packages/cli/test/fixtures/document-57-jats-complex-table.xml': { 'import-jats --emd': ['R7', 'R9'] },
   'packages/cli/test/fixtures/document-75-number-labeled.xml': { 'import-jats --emd': ['R1'] },
   // U4: behind R7 (ws-collapsed).
   'packages/cli/test/fixtures/import-readback/jats/layout-whitespace.xml': { 'import-jats --emd': ['R7', 'U4'] },
   'packages/cli/test/fixtures/import-readback/jats/loss-marker.xml': { 'import-jats --emd': ['R2'] },
-  // S15, U4: behind R7 (ws-collapsed).
-  'packages/cli/test/fixtures/pnas_sample.xml': { 'import-jats --emd': ['R7', 'S15', 'U4'] },
+  // U4: behind R7 (ws-collapsed).
+  'packages/cli/test/fixtures/pnas_sample.xml': { 'import-jats --emd': ['R7', 'U4'] },
 };

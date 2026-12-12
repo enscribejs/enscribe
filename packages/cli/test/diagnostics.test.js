@@ -248,7 +248,8 @@ export async function run_tests() {
     try {
       const linkref = join(dir, 'linkref.emd');
       writeFileSync(linkref, 'Alpha [bravo][lbl] charlie.\n\n[lbl]: https://example.com\n', 'utf8');
-      const WRITTEN = 'Alpha ??serializer: no source form for a "linkReference" node?? charlie.\n\n[lbl]: https://example.com\n';
+      // The definition line is text; it is written with the Markdown writer's escapes (#479).
+      const WRITTEN = 'Alpha ??serializer: no source form for a "linkReference" node?? charlie.\n\n\\[lbl]: https\\://example.com\n';
       for (const argv of REWRITE_COMMANDS) {
         const name = argv.join(' ');
         const { out, err } = runBothWays(argv, linkref, dir);

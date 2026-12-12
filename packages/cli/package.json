@@ -49,6 +49,7 @@
     "@enscribejs/ehtml": "^0.5.0",
     "@enscribejs/enscribe": "^0.5.0",
     "mathml-to-latex": "^1.5.0",
+    "mdast-util-to-markdown": "^2.1.2",
     "remark-parse": "^11.0.0",
     "saxes": "^6.0.0",
     "unified": "^11.0.5",

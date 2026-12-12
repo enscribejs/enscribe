@@ -315,11 +315,14 @@ holds no case that names no row. From the rows a node meets, it *takes* some:
   deciding row is met, as "The main row" says; and the `Block`, `Inline` and `Meta`
   defaults of Pandoc's tree only for a node no row of its own takes.
 - **The element** is the one the deciding row it takes decides. Each adding row it
-  takes adds its tests to that element when it is the element the adding row names (a
-  test with a value sets that value; a presence test takes the value from the node, as
-  the converter reads that kind), and otherwise adds nothing: a heading that becomes a
-  paragraph takes no `numbered=false`. A node's id is the id of the element it becomes,
-  when that element is a tag, whatever row decides.
+  takes adds its tests to that element when the element takes them: when it is the
+  element the adding row names, or when the vocabulary gives it every attribute the
+  adding row tests. A test with a value sets that value; a presence test takes the value
+  from the node, as the converter reads that kind. Otherwise the adding row adds
+  nothing. So a level-2 heading that becomes a `<sub-section>` takes `numbered=false`,
+  since the vocabulary gives `sub-section` the flag; a heading that becomes a paragraph
+  takes none, since `p` has no such attribute. A node's id is the id of the element it
+  becomes, when that element is a tag, whatever row decides.
 - **Every `degrades` and `none` row the node takes is reported**, by its `report`.
 - **A tie fails when the converter loads the table.** Two deciding rows of one kind
   with the same rank that decide differently, or two adding rows that set one

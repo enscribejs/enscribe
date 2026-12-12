@@ -398,6 +398,15 @@ function pipeContentInsideAParagraphHoldsBlocks() {
     const back = findTag(liftToCanonicalMdast(written), 'note');
     assert.deepEqual(back?.content?.map((n) => n.type), ['code'], `…and it reads back as the note's code block (target ${target}): ${JSON.stringify(written)}`);
   }
+  // Its texts are tag content: a `>` in a paragraph of it does not close the note (#479).
+  const brackets = makeTag('note', [paragraph('If a > b, then'), paragraph('b < a > c.')]);
+  const withBrackets = { type: 'root', children: [{ type: 'paragraph', children: [{ type: 'text', value: 'A claim.' }, brackets, { type: 'text', value: ' More text.' }] }] };
+  for (const target of TARGETS) {
+    const written = serializeCanonical(withBrackets, { target });
+    const back = findTag(liftToCanonicalMdast(written), 'note');
+    const texts = back?.content?.map((n) => n.children?.map((c) => c.value).join(''));
+    assert.deepEqual(texts, ['If a > b, then', 'b < a > c.'], `a \`>\` in a paragraph of pipe content reads back as text (target ${target}): ${JSON.stringify(written)}`);
+  }
 }
 
 // An error node is written as the source it was read from: both shapes (core/error-nodes.js),

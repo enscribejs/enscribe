@@ -141,21 +141,21 @@ function shortestRegisterRead(target, strictMode) {
   return SERIALIZER_TARGETS[Math.min(asked, read)];
 }
 
-/** Join block-level nodes with blank lines. */
-function serializeBlocks(nodes) {
+/** Join block-level nodes with blank lines. `where` is where their texts stand (PROSE, or TAG_CONTENT in pipe content). */
+function serializeBlocks(nodes, where = PROSE) {
   const parts = [];
   let previous; // the last node that wrote something: what this one will stand next to
   for (const n of nodes) {
-    const s = serializeBlock(n, previous);
+    const s = serializeBlock(n, previous, where);
     if (s != null && s.length > 0) { parts.push(s); previous = n; }
   }
   return parts.join('\n\n');
 }
 
-function serializeBlock(node, previousSibling) {
+function serializeBlock(node, previousSibling, where = PROSE) {
   switch (node.type) {
-    case 'paragraph':     return serializeInline(node.children ?? [], PROSE);
-    case 'text':          return writeText(node.value ?? '', PROSE, '\n', '\n'); // stray top-level text
+    case 'paragraph':     return serializeInline(node.children ?? [], where);
+    case 'text':          return writeText(node.value ?? '', where, '\n', '\n'); // stray top-level text
     case 'thematicBreak': return '---';
     // A native blockquote is written by the tag writer, as the `<blockquote>` tag it reads
     // back as: one rule for both, so lift is idempotent by construction.
@@ -385,9 +385,11 @@ function serializeTag(node, block, where = PROSE, beside = ON_ITS_OWN_LINE) {
   if (isPipeContent(content, block)) {
     // Pipe content that holds blocks (inside a paragraph: a note of two paragraphs, or of one code
     // block, #562) is written as its blocks, a blank line between them; one paragraph, or phrasing,
-    // is one run of phrasing.
+    // is one run of phrasing. Either way its texts are escaped as tag content (TAG_CONTENT), so a
+    // `>` in them does not close the tag. (A list in it is written as a list is anywhere, its texts
+    // escaped as prose.)
     const blocks = content.some((n) => BLOCK_TYPES.has(n?.type)) && !(content.length === 1 && content[0].type === 'paragraph');
-    return `${opener(node)} | ${blocks ? serializeBlocks(content) : serializeInline(unwrapParagraph(content), TAG_CONTENT)}>`;
+    return `${opener(node)} | ${blocks ? serializeBlocks(content, TAG_CONTENT) : serializeInline(unwrapParagraph(content), TAG_CONTENT)}>`;
   }
   return `${opener(node)}>\n${serializeBlocks(content)}\n</${tag}>`;
 }

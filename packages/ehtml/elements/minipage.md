@@ -101,11 +101,11 @@ shorthand_examples:
       >
     ehtml: '<figure class="frameable-border"><figure><img alt="A panel." src="left.png"><figcaption><p>A panel.</p></figcaption></figure><config></config><figcaption><minipage-label>Minipage 1.</minipage-label></figcaption></figure>'
     notes: |
-      A minipage has its own numbering settings. The document's numbering
-      settings (`number-figures`, `number-equations`, …) do not reach inside the
-      box; a `<config>` written inside the box sets them for the box alone. Here
-      the figure in the box is not numbered, though figures are numbered by
-      default.
+      A minipage numbers its contents by its own numbering settings. The
+      document's numbering settings (`number-figures`, `number-equations`, …) do
+      not reach the contents of a box; a `<config>` written inside the box sets
+      them for its contents alone. Here the figure in the box is not numbered,
+      though figures are numbered by default.
 interpreter_strategy: handler
 handler_module: ./handlers/minipage.js
 handler_responsibilities:

@@ -39,12 +39,15 @@ decision, refined 2026-07-12:
 > *"Only notes local. Both cross-refs and citations (references) follow global. No local `<data>`
 > or `<library>` in a minipage."*
 
+Refined 2026-12-11 (#530): the numbering settings are local to the box too (the table's "Numbering
+settings" row).
+
 | Mechanism | Seal behavior | LaTeX fidelity |
 |---|---|---|
 | **Notes** (`<note>`, `<^ …>`) | **Sealed** — box-local counter, collected at the box's own bottom boundary | Exactly LaTeX (`mpfootnote`, letter marks at box bottom). Deliberate; no change ever intended |
 | **Cross-references** (`<ref>`) | **Read through, outbound** — a box `<ref>` resolves against the document registry; the box's own labels stay private (inbound forbidden) | LaTeX is two-way; enscribe is deliberately **one-way outbound** because box numbering is private (**decided 2026-07-12, #411**). Pointing *at* a box is not done by targeting a label inside it; the box is referenced as a whole through its own outward `<ref @mp:…>` label (the minipage's frameable number) — the box-target escape hatch |
 | **Citations** (`<cite>`) | **Read through** — a box `<cite>` resolves against the DOCUMENT's library (the parent citation index is seeded by reference into the sub-run); boxed cites join the document's first-cited `order`, so they feed the document References (its empty-case gate and any future cited-only rendering read `order` — the contract comment lives at the deferred-phase seeding site in `interpreter/index.js`) | Exactly LaTeX (`\cite` in a minipage resolves globally and its entry joins the bibliography) |
-| **Numbering settings** (`number-equations`, `number-figures`, … in a `<config>`) | **Sealed** — the document's numbering settings do not reach the box's body; a `<config>` written inside the box sets them for the box and reaches nothing outside it. The box's own number is outside its body, so the document's `number-minipages` applies to it. The document's other settings are meant to reach the box and do not yet: #585 | Not taken from LaTeX: it follows from the box's private numbering (Ariel, 2026-12-11, #530) |
+| **Numbering settings** (`number-equations`, `number-figures`, … in a `<config>`) | **Sealed** — the document's numbering settings do not reach the box's body; a `<config>` written inside the box sets them for the box and reaches nothing outside it. A top-level box's own number is outside its body, so the document's `number-minipages` applies to it. The document's other settings are meant to reach the box; most do not yet (the citation style does, through the document's library): #585 | Not taken from LaTeX: it follows from the box's private numbering (Ariel, 2026-12-11, #530) |
 | **Libraries** (`<data>`/`<library>` in the box) | **Prohibited** — never loaded, visibly flagged through the #410 misplacement family with a cite-count hint; one document, one library. A `<bibliography>` marker in a box is removed with a warning (one document, one References) | LaTeX has no box-local bibliography concept — one global cite-key namespace; the prohibition is the honest enscribe rendering of that fact |
 
 ## The one load-bearing subtlety: a one-way registry view

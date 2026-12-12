@@ -4406,7 +4406,7 @@ const _minipage = Object.freeze({
       {
         "source": "<minipage |\n<config number-figures=false />\n\n<fig src=\"left.png\" | A panel.>\n>\n",
         "ehtml": "<figure class=\"frameable-border\"><figure><img alt=\"A panel.\" src=\"left.png\"><figcaption><p>A panel.</p></figcaption></figure><config></config><figcaption><minipage-label>Minipage 1.</minipage-label></figcaption></figure>",
-        "notes": "A minipage has its own numbering settings. The document's numbering\nsettings (`number-figures`, `number-equations`, …) do not reach inside the\nbox; a `<config>` written inside the box sets them for the box alone. Here\nthe figure in the box is not numbered, though figures are numbered by\ndefault.\n",
+        "notes": "A minipage numbers its contents by its own numbering settings. The\ndocument's numbering settings (`number-figures`, `number-equations`, …) do\nnot reach the contents of a box; a `<config>` written inside the box sets\nthem for its contents alone. Here the figure in the box is not numbered,\nthough figures are numbered by default.\n",
       },
     ],
     "interpreter_strategy": "handler",

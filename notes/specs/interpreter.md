@@ -448,7 +448,9 @@ differs, so no `<config>` value silently becomes a wrong default.
 Deeply-nested `<config>` blocks (e.g., a `<config>` inside a
 `<section>`) **are** read: `visitConfigs` recurses through both mdast
 `children` and `enscribeTag` `content` (this closed the formerly-PG-9
-"deeply-nested `<config>` not read" gap).
+"deeply-nested `<config>` not read" gap). A `<config>` inside a `<minipage>`
+is not: the box's body is held opaque and read in the box's own run
+(`minipage.md`, "The seal policy").
 
 ---
 
@@ -1062,8 +1064,8 @@ whose default is on, every element is numbered, as the warning says. For
 `number-boxes`, the boolean read treats an unrecognized word as `true` and
 numbers every box, contrary to the warning: #529.
 
-Inside a `<minipage>` the numbering settings are the box's own, not the
-document's (`minipage.md`, "The seal policy").
+A `<minipage>`'s contents are numbered by the box's own numbering settings, not
+the document's (`minipage.md`, "The seal policy").
 
 **One limit**, open work that the setting does not change: in a scoped book
 (chapter-prefixed numbers), an element inside a table cell is not registered at

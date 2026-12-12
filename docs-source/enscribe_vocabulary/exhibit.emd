@@ -289,11 +289,11 @@ references to the body).*
 >
 </minipage>
 
-*A minipage has its own numbering settings. The document's numbering
-settings (`number-figures`, `number-equations`, …) do not reach inside the
-box; a `&lt;config&gt;` written inside the box sets them for the box alone. Here
-the figure in the box is not numbered, though figures are numbered by
-default.*
+*A minipage numbers its contents by its own numbering settings. The
+document's numbering settings (`number-figures`, `number-equations`, …) do
+not reach the contents of a box; a `&lt;config&gt;` written inside the box sets
+them for its contents alone. Here the figure in the box is not numbered,
+though figures are numbered by default.*
 
 <sub-section | Arguments>
 

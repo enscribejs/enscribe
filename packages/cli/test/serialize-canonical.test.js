@@ -497,9 +497,8 @@ function listsSurviveWhateverTheyCarry() {
 //
 // Text that holds `<`, `>` or `|` must read back as the same text wherever it sits: in pipe
 // content, in nested tags, in a title (named, sigil and markdown forms), in a list item.
-// (One place is left out: a `|` in a section title. In the sigil form the parser takes even
-// an escaped `|` for the attribute separator — a parser root, registered as class U8 with
-// its own fixture in the round-trip guard. The title sample below holds brackets only.)
+// (A `|` in a section title reads back since an escaped pipe is never the attribute
+// separator, #482.)
 function bracketsAndPipesInTextSurvive() {
   const text = (tree) => [...nodesOf(tree)].filter((node) => node.type === 'text').map((node) => node.value).join('');
   const brackets = 'the tag &lt;aside&gt; holds 1 &lt; 2 &gt; 0';
@@ -509,7 +508,7 @@ function bracketsAndPipesInTextSurvive() {
     `<aside | Alpha ${prose}.>\n`,
     `<aside | Alpha <b | ${prose}> bravo.>\n`,
     `<aside>\nAlpha ${prose}.\n\nCharlie <i | ${prose}>.\n</aside>\n`,
-    `<section | Title: ${brackets}>\n\nBody.\n`,
+    `<section | Title: ${prose}>\n\nBody.\n`,
     `<list>\n<li> ${prose}\n<li> two\n</list>\n`,
   ];
   for (const source of sources) {
@@ -647,15 +646,12 @@ function markdownIdiomsOnlyWhereTheyForm() {
     'adjacent idioms of one character': 'x <i | a><i | b>, <b | a><b | b> and <s | a><s | b> y.\n',
     'nested idioms of one character': 'x <b | <i | a>>, <i | <i | a>>, <s | <s | a>> and **a *b* c** y.\n',
     'a run beside an escaped marker': 'a **a*1*.* c\n',
+    // A tag error is read in prose too: the idiom and the heading keep it, and are used.
+    'a tag error in a title': '<sub-section | See <cite @k, pp. 1 - 3> here>\n\nBody.\n',
+    'a tag error in an idiom': 'Alpha <b | See <cite @k, pp. 1 - 3> here> omega.\n',
   };
   for (const [label, source] of Object.entries(sources)) sourceHolds(source, 'markdown', label);
-  // A tag error in a title: the reader would read `## <i | y> ` without it, so the title keeps
-  // its sigil. The sigil form of this title then gains a space on each pass, as it does under
-  // `lower` on main (U4, #482): the error is kept and the page renders the same.
-  const title = '<sub-section | <i | y> >\n\nBody.\n';
-  assert.deepStrictEqual(brokenLaws(liftToCanonicalMdast(title), PROBE_PATH, 'markdown', render(title, PROBE_PATH)), ['not a fixed point'],
-    'a tag error in a title is kept: only U4\'s growth of the sigil form remains');
-  return Object.keys(sources).length + 1;
+  return Object.keys(sources).length;
 }
 
 export function run_tests() {

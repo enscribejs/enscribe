@@ -1,7 +1,7 @@
 // Freshness guard for the generated docs-source/ pages (#373) — the repo-level analogue of
 // packages/ehtml/build/check-data-fresh.js (which guards the committed src/data.js).
 //
-// docs-source/{enscribe_vocabulary,ehtml,authoring_guide}/ is EMITTED by docs-gen/generate-docs.mjs
+// docs-source/{enscribe_vocabulary,ehtml,authoring_guide,interchange}/ is EMITTED by docs-gen/generate-docs.mjs
 // (realizing notes/specs/documentation.md). Those generated pages are committed, which risks the exact
 // drift the generator exists to prevent: a hand-edit — or a spec change committed without regenerating —
 // silently diverges the pages from generator output. This guard, wired into the test/CI sequence, catches
@@ -26,7 +26,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DOCS = join(ROOT, 'docs-source');
 const GENERATOR = join(ROOT, 'docs-gen', 'generate-docs.mjs');
 // The surface dirs generate-docs.mjs emits (kept in sync with the generator's `surfaces`).
-const GENERATED_SURFACES = ['enscribe_vocabulary', 'ehtml', 'authoring_guide'];
+const GENERATED_SURFACES = ['enscribe_vocabulary', 'ehtml', 'authoring_guide', 'interchange'];
 
 /** Recursively snapshot `{ docs-source-relative path: bytes }` for the generated surface dirs.
  *  ONLY `.emd` pages — the generator writes/prunes exactly those; image assets (.png/.jpg) in the

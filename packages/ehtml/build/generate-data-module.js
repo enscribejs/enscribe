@@ -28,16 +28,22 @@
 //
 // Run with: `npm run build` in the `ehtml` package.
 
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { readdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import yaml from 'js-yaml';
+import { compileInterchange } from './interchange.js';
 
 const FRONTMATTER_RE = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/;
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const VOCAB_DIR = join(__dirname, '..', 'elements');
 const OUTPUT_PATH = join(__dirname, '..', 'src', 'data.js');
+// The disposition tables (#491): packages/ehtml/interchange/*.yaml, compiled into a module of their
+// own so that the browser bundle, which imports data.js and never reads the tables, does not carry
+// them. Same generator, same freshness check (check-data-fresh.js).
+const INTERCHANGE_DIR = join(__dirname, '..', 'interchange');
+const INTERCHANGE_OUTPUT_PATH = join(__dirname, '..', 'src', 'interchange.js');
 
 function parseFrontmatter(source) {
   const m = source.match(FRONTMATTER_RE);
@@ -245,6 +251,55 @@ function generate() {
   writeFileSync(OUTPUT_PATH, source, 'utf8');
   // eslint-disable-next-line no-console
   console.log(`[ehtml] generated ${OUTPUT_PATH} (${entries.size} entries, ${aliases.length} aliases)`);
+
+  const vocabulary = Object.fromEntries(entries);
+  for (const { shorthand, expands_to } of aliases) vocabulary[shorthand] = entries.get(expands_to);
+  generateInterchange(vocabulary);
+}
+
+// The disposition tables. A table that fails a check of notes/specs/interchange.md ("The checks,
+// when the tables are compiled") is not written: the build fails, naming every file, row and check.
+function generateInterchange(vocabulary) {
+  const files = {};
+  const names = existsSync(INTERCHANGE_DIR) ? readdirSync(INTERCHANGE_DIR).filter((f) => f.endsWith('.yaml')).sort() : [];
+  for (const name of names) {
+    try {
+      files[name.replace(/\.yaml$/, '')] = yaml.load(readFileSync(join(INTERCHANGE_DIR, name), 'utf8'));
+    } catch (err) {
+      throw new Error(`[ehtml] YAML parse failed in interchange/${name}: ${err.message?.split('\n')[0] ?? err}`);
+    }
+  }
+  const { tables, errors } = compileInterchange(files, vocabulary);
+  if (errors.length > 0) {
+    const list = errors.map((e) => `  interchange/${e.file}.yaml${e.row ? ` row "${e.row}"` : ''} — check ${e.check}: ${e.message}`);
+    throw new Error(`[ehtml] the disposition tables fail ${errors.length} check(s); src/interchange.js is not written:\n${list.join('\n')}`);
+  }
+
+  const lines = [];
+  lines.push('// GENERATED — do not edit.');
+  lines.push('// Regenerated from `packages/ehtml/interchange/*.yaml` by');
+  lines.push('// `packages/ehtml/build/generate-data-module.js`, the generator of data.js, under the');
+  lines.push('// same freshness check. The disposition tables of notes/specs/interchange.md: per');
+  lines.push('// format, every row of both lists, each selector as written and parsed (`selectors`),');
+  lines.push('// and, for a table that `extends` another, the rows it inherits (`inherited`).');
+  lines.push('//');
+  lines.push('// Imported as `@enscribejs/ehtml/interchange`; the package\'s main entry does not');
+  lines.push('// import it, so the browser bundle does not carry it.');
+  lines.push('');
+  lines.push('const deepFreeze = (value) => {');
+  lines.push("  if (value && typeof value === 'object' && !Object.isFrozen(value)) {");
+  lines.push('    Object.freeze(value);');
+  lines.push('    for (const v of Object.values(value)) deepFreeze(v);');
+  lines.push('  }');
+  lines.push('  return value;');
+  lines.push('};');
+  lines.push('');
+  lines.push(`export const INTERCHANGE = deepFreeze(${emitJs(tables)});`);
+  lines.push('');
+  writeFileSync(INTERCHANGE_OUTPUT_PATH, lines.join('\n'), 'utf8');
+  const rows = Object.values(tables).reduce((n, t) => n + (t.export?.length ?? 0) + (t.import?.length ?? 0), 0);
+  // eslint-disable-next-line no-console
+  console.log(`[ehtml] generated ${INTERCHANGE_OUTPUT_PATH} (${Object.keys(tables).length} table(s), ${rows} rows)`);
 }
 
 generate();

@@ -1,0 +1,272 @@
+// #482 — where a tag, its attributes and its content end.
+//
+// One section per class fixed by `parser-tag-boundaries`. Each finding's own input is a test,
+// beside inputs that were right before the fix and must stay right. Two readers decide a tag's
+// extent — the micromark finder (`src/parser/syntax.js`) and the Peggy grammar
+// (`grammar/enscribe.peggy`) — so the tests read through the parser (`parse`) and, where the
+// fault showed only after recursive content, through the full pipeline (`body`).
+
+import assert from 'node:assert/strict';
+import { unified } from 'unified';
+import remarkParse from 'remark-parse';
+import remarkEnscribe from '../src/parser/index.js';
+import { buildEnscribePipeline } from '../src/interpreter/index.js';
+
+const parse = (src) => unified().use(remarkParse).use(remarkEnscribe).parse(src);
+const proc = buildEnscribePipeline({});
+const body = (src) => {
+  const html = String(proc.processSync(src));
+  const m = html.match(/<article-body>([\s\S]*?)<\/article-body>/);
+  return (m ? m[1] : html).replace(/\s*\n\s*/g, ' ').trim();
+};
+const noErrors = (html, what) => {
+  assert.ok(!html.includes('<tag-error>'), `${what}: no tag error — ${html}`);
+  assert.ok(!html.includes('<parse-error>'), `${what}: no parse error — ${html}`);
+};
+
+// ─── C. The edges of a line: a construct's source ends at its closer (U4) ──────────────────
+//
+// In flow position a closer may be followed by spaces or tabs before the line ending (PG-11).
+// That whitespace is not part of the construct, so the grammar never reads it.
+{
+  // Every close site: named tag, sigil, footnote sigil, same-line long form; a space, a tab, both.
+  const lone = [
+    ['<b | x>', 'b'],
+    ['<# Heading #>', '#'],
+    ['<$$ x $$>', '$$'],
+    ['<^ a note>', 'note'],
+    ['<b>x</b>', 'b'],
+  ];
+  for (const [tag, tagname] of lone) {
+    for (const trail of [' ', '\t', ' \t  ']) {
+      const tree = parse(`${tag}${trail}`);
+      assert.equal(tree.children.length, 1, `${JSON.stringify(tag + trail)}: one node`);
+      const node = tree.children[0];
+      assert.equal(node.type, 'enscribeTag', `${JSON.stringify(tag + trail)}: a flow enscribeTag, not ${node.type}`);
+      assert.equal(node.tagname, tagname, `${JSON.stringify(tag + trail)}: tagname`);
+    }
+  }
+  console.log('PASS: C — a lone construct with trailing spaces or tabs is the construct, at every close site');
+}
+
+{
+  // U4 as the register guard met it: a heading title that is one lone tag.
+  const html = body('<# <b | x> #>\n\nBody.');
+  noErrors(html, 'U4 <# <b | x> #>');
+  assert.ok(html.includes('<b>x</b>'), `U4: the title holds the tag — ${html}`);
+
+  // U4 behind R7 (#513): a lone tag with a space before the outer closer.
+  const sub = body('The value <i | S><sub | <i | i> >(<i | t>) changes.');
+  noErrors(sub, 'U4 behind R7');
+  assert.ok(sub.includes('<sub><i>i</i></sub>'), `U4 behind R7: <sub> holds <i> — ${sub}`);
+
+  // The whole-heading form: `<# Heading #>` plus a space was a tag error, not a section.
+  const head = body('<# Heading #> \n\nBody.');
+  noErrors(head, '<# Heading #> + space');
+  assert.ok(/<section>.*Heading.*<p>Body\.<\/p>/.test(head), `<# Heading #> + space is a section — ${head}`);
+  console.log('PASS: C — U4: a lone tag inside a title, behind R7, and a heading with a trailing space');
+}
+
+{
+  // Right before the fix, and still right: no trailing whitespace; text after the closer.
+  const block = parse('<b | x>');
+  assert.equal(block.children[0].type, 'enscribeTag', '<b | x> alone is a flow tag');
+  const para = parse('<b | x> y');
+  assert.equal(para.children[0].type, 'paragraph', '<b | x> y is a paragraph');
+  assert.equal(para.children[0].children[0].type, 'enscribeTag', '… holding the tag inline');
+  const para2 = parse('<# Heading #> trailing');
+  assert.equal(para2.children[0].type, 'paragraph', 'a sigil with text after it is inline');
+  const tabThenText = parse('<b | x>\ty');
+  assert.equal(tabThenText.children[0].type, 'paragraph', 'whitespace then text after the closer is inline');
+  console.log('PASS: C — what was right stays right (no trailing whitespace; text after the closer)');
+}
+
+// ─── D. Which `|` separates: an escaped pipe is never the separator (U8) ───────────────────
+//
+// `\|` in the arguments region is part of the word it stands in, kept as written. So a sigil
+// whose only pipes are escaped has no arguments, and its whole body is its content.
+{
+  const sigil = (src) => parse(src).children.flatMap((n) => (n.type === 'paragraph' ? n.children : [n]))
+    .find((n) => n.type === 'enscribeTag');
+
+  // U8: a hash-sigil title holding an escaped pipe keeps its whole title.
+  const u8 = body('<# A title with a \\| in it #>\n\nBody.');
+  assert.ok(u8.includes('A title with a | in it'), `U8: the whole title — ${u8}`);
+  const u8b = body('<## a \\| b ##>\n\nBody.');
+  assert.ok(u8b.includes('a | b'), `U8 at depth 2 — ${u8b}`);
+
+  // The escaped pipe in a math sigil, in prose: the body reaches the math as written.
+  for (const [src, content] of [
+    ['N <$ \\|x\\| $> end.', ' \\|x\\| '],
+    ['N <$ a \\| b $> end.', ' a \\| b '],
+    ['<$$ \\|x\\| = 1 $$>', ' \\|x\\| = 1 '],
+  ]) {
+    const node = sigil(src);
+    assert.equal(node.content, content, `${src}: the whole body is the content`);
+    assert.deepEqual(node.positional, [], `${src}: no arguments`);
+  }
+  console.log('PASS: D — U8 and the escaped pipe in a math sigil read their whole body');
+}
+
+{
+  // Right before the fix, and still right.
+  const withId = body('<# #s:a | A \\| B #>\n\nBody.');
+  assert.ok(withId.includes('id="s:a"') && withId.includes('A | B'), `id, then an escaped pipe in the title — ${withId}`);
+  const attrs = parse('N <$ #eq:x | \\|x\\| $> end.').children[0].children.find((n) => n.type === 'enscribeTag');
+  assert.equal(attrs.id, 'eq:x', 'arguments before an unescaped pipe still read');
+  assert.equal(attrs.content, ' \\|x\\| ', '… and the content after it');
+  const word = parse('<$$ align | a = b $$>').children[0];
+  assert.deepEqual(word.positional, ['align'], 'a leading word before the separator (#543) is unchanged');
+  const pipeContent = body('Text <aside | x \\| y> end.');
+  assert.ok(pipeContent.includes('x | y'), `an escaped pipe in pipe content — ${pipeContent}`);
+  // In a named tag's arguments, the escaped pipe stays in its word; the next bare `|` separates.
+  const named = parse('<aside a\\|b | text>').children[0];
+  assert.deepEqual(named.positional, ['a\\|b'], 'the escaped pipe is part of the word');
+  assert.equal(named.content, ' text', 'the bare pipe separates');
+  console.log('PASS: D — what was right stays right (arguments before a bare pipe; pipe content)');
+}
+
+// ─── B. One content model for the finder and the grammar ───────────────────────────────────
+//
+// A tag's pipe content is read by one rule (shorthand-syntax.md, "Closing rules — Short form"):
+// `\X` is one unit; an opaque span ($…$, $$…$$, `…`, ``…``) is read whole; a nested math or code
+// sigil is read to its mirrored closer; any other `<` + letter / # / ^ / / opens a nested
+// construct. And an escape in tag content is read once, by the prose parse of the content (Q4).
+{
+  const cases = [
+    // [what, source, a string the body must hold]
+    ['U7: a nested math sigil holding `>`', 'Before.\n\n<aside | Let <$p > 0$> be prime.>\n\nAfter.', '<aside'],
+    ['U7: a code span holding `<^ …>`', 'Before.\n\n<aside | The `<^ x>` sigil.>\n\nAfter.', '<code>&#x3C;^ x></code> sigil.'],
+    ['U7: a nested code sigil holding `>`', 'Before.\n\n<aside | Run <` a > b `> now.>\n\nAfter.', '<code>a > b </code>now.'],
+    ['U7: a nested math sigil holding `<`', 'Before.\n\n<aside | Let <$a<b$> hold.>\n\nAfter.', 'hold.</p>'],
+    ['F3: the escape-rules example', 'Before.\n\n<aside | The tag \\<aside\\> text.>\n\nAfter.', 'The tag &#x3C;aside> text.'],
+    ['F3: an escaped `<` before a letter', 'Before.\n\n<aside | x \\<y z.>\n\nAfter.', 'x &#x3C;y z.'],
+    ['GAP-E-B6: `$x<y$` in pipe content', 'Before.\n\n<abstract | An abstract with $x<y$ math.>\n\nAfter.', 'math.</p>'],
+    ['the LaTeX shape: `<i | … <$p > 0$> …>`', 'Before.\n\n<i | Let <$p > 0$> be prime.>\n\nAfter.', 'be prime.</i>'],
+    ['the LaTeX shape on a `<li>` line', '<list>\n<li> Let <i | <$a<b$> hold>.\n</list>', 'hold</i>.'],
+    ['N1: a footnote sigil nested in pipe content', 'Text <aside | a <^ note> b> end.', 'data-note-id="note-1"'],
+    ['N3 (#553): `\\^{2}` and `\\_one\\_` are literal in tag content', 'Text <aside | x\\^{2} and \\_one\\_ and y^{2}> end.', 'x^{2} and _one_ and y<sup>2</sup>'],
+    ['N4 (#553): `\\\\` is one backslash, then emphasis', 'Text <aside | a\\\\*b* c> end.', 'a\\<i>b</i> c'],
+    ['B12: an escaped tag is text, not a tag', 'Text <aside | the \\<b | x\\> tag> end.', 'the &#x3C;b | x> tag'],
+  ];
+  for (const [what, src, holds] of cases) {
+    const html = body(src);
+    noErrors(html, what);
+    assert.ok(!html.includes('<aside | '), `${what}: not passed through as raw HTML — ${html}`);
+    assert.ok(html.includes(holds), `${what}: holds ${JSON.stringify(holds)} — ${html}`);
+  }
+  console.log(`PASS: B — every root-B finding reads (${cases.length} inputs)`);
+}
+
+{
+  // Right before the fix, and still right.
+  const keep = [
+    ['the spec example `<figure | nested <$ x $>>`', 'Text <aside | nested <$ x $>> end.', null, '<inline-math>'],
+    ['`$p > 0$` in pipe content still closes at `>` (#269)', 'Text <aside | Let $p > 0$ hold.> end.', null, '<p>0$ hold.> end.</p>'],
+    ['a lone currency `$` stays literal', 'Text <aside | costs $5 and <b | x> > more', null, 'costs $5 and <b>x</b>'],
+    ['an escaped pipe in pipe content', 'Text <aside | x \\| y> end.', null, 'x | y'],
+    ['a code span keeps its backslashes', 'Text <aside | see `C:\\new\\folder` here> end.', null, '<code>C:\\new\\folder</code>'],
+    ['an unknown escape is still flagged', 'Text <aside | C:\\new> end.', 'parse', 'unknown-escape-sequence'],
+    ['an escaped brace in a shortcut', 'Text x^{a\\}b} end.', null, '<sup>a}b</sup>'],
+    ['a same-line long form nested in pipe content', 'Text <aside | a <b>x</b> c> end.', null, 'a <b>x</b> c'],
+  ];
+  for (const [what, src, expectError, holds] of keep) {
+    const html = body(src);
+    if (expectError === 'parse') assert.ok(html.includes('<parse-error>'), `${what}: flagged — ${html}`);
+    else noErrors(html, what);
+    assert.ok(html.includes(holds), `${what}: holds ${JSON.stringify(holds)} — ${html}`);
+  }
+  console.log(`PASS: B — what was right stays right (${keep.length} inputs)`);
+}
+
+{
+  // The finder and the grammar read a tag's content to the same extent. For each content, the
+  // tag in `Text <aside | CONTENT> tail.` must come out whole: one enscribeTag (the grammar accepted
+  // the finder's span), and the text after it exactly ` tail.` (the finder ended where it should).
+  const contents = [
+    'plain', 'a \\| b', 'a \\< b', 'a \\> b', 'x \\<y z', 'the \\<b | x\\> tag', 'a\\\\', 'a \\\\<b | x> c',
+    '$x<y$', '$$x<y$$', '`a<b`', '``a<b``', 'a $5 and $6', 'a \\$x<y\\$ b c>d',
+    '<$p > 0$>', '<$$ a > b $$>', '<` a > b `>', '<``` a > b ```>', '<$a<b$>', '<$ |x| $>',
+    '<b | x>', '<b | <i | y>>', '<b | $x<y$>', '<b | <$a>b$>>', 'a <^ n> b', '`<^ x>`', 'a < b',
+    '^{a < b}', '^{$a$}', 'x^{2} y_{i}', '<# h #>', 'a <b>x</b> c',
+    // Found by the slice's review (a fuzzer over random contents): a nested sigil whose longer
+    // closer is missing falls back as the grammar's NestedSigil does, and a `<$` with no closer at
+    // all opens a nested construct whose `$` is part of its opener, not the start of a span.
+    '<$$ a > b $> c', '<``` a > b `> c', '<$ <i $ > x> y', 'a <``> b', '<$$ x $> <` y ``> z',
+  ];
+  for (const content of contents) {
+    const tree = parse(`Text <aside | ${content}> tail.`);
+    const para = tree.children[0];
+    assert.equal(para.type, 'paragraph', `${JSON.stringify(content)}: one paragraph`);
+    const [lead, tag, tail, ...rest] = para.children;
+    assert.equal(lead.value, 'Text ', `${JSON.stringify(content)}: the text before`);
+    assert.equal(tag.type, 'enscribeTag', `${JSON.stringify(content)}: the grammar reads the finder's span (${tag.type}: ${tag.error ?? ''})`);
+    assert.equal(tag.tagname, 'aside', `${JSON.stringify(content)}: the outer tag`);
+    assert.equal(tail?.value, ' tail.', `${JSON.stringify(content)}: the finder ends at the tag's own closer`);
+    assert.equal(rest.length, 0, `${JSON.stringify(content)}: nothing after`);
+  }
+  console.log(`PASS: B — the finder and the grammar agree on where the tag ends (${contents.length} contents)`);
+}
+
+// ─── The interim reading of a raw-text tag's pipe content (#482, Q6 not ruled) ────────────
+//
+// What a raw-text tag's pipe content is (`<code | …>`, `<table md | …>`, `<table csv | …>`) is
+// #482's open Q6. Until it is ruled, the grammar stays the one reader of that content's escapes
+// (the option `rawTextContent`, set by from-markdown.js), so it reads as it did before #482.
+// This block pins that reading. When Q6 is ruled, whichever way, the option is deleted and THIS
+// block is what changes; nothing else should.
+{
+  const pinned = [
+    ['`<code | C:\\\\dir>`: an escaped backslash is one backslash', 'Path <code | C:\\\\dir> here.', '<code>C:\\dir</code>'],
+    ['`<code | a \\| b>`: an escaped pipe is a pipe', 'Use <code | a \\| b> here.', '<code>a | b</code>'],
+    ['`<table md | …>`: `\\\\|` is a pipe in a cell, `\\|` a column boundary', '<table md |\n| A | B |\n|---|---|\n| a \\\\| b | c |\n>', '<td>a | b</td>'],
+  ];
+  // `\>`, an escape only since #482 (Q3), ends no tag; in raw-text content it is kept as written,
+  // for the embedded language (in TeX, `\>` is a medium space).
+  const math = parse('Text <math | a \\> b> end.').children[0].children.find((n) => n.type === 'enscribeTag');
+  assert.equal(math.content, ' a \\> b', '`<math | a \\> b>` keeps `\\>` for TeX');
+  for (const [what, src, holds] of pinned) {
+    const html = body(src);
+    noErrors(html, what);
+    assert.ok(html.includes(holds), `${what}: holds ${JSON.stringify(holds)} — ${html}`);
+  }
+  console.log(`PASS: Q6 pin — a raw-text tag's pipe content reads as before #482 (${pinned.length} inputs)`);
+}
+
+// ─── Inputs one step away, found by the slice's independent review ────────────────────────
+{
+  // C: a long-form opener followed by trailing whitespace, then its line ending, is the
+  // multi-line form (the whitespace is not part of the construct, as at every closer).
+  for (const trail of [' ', '\t', ' \t ']) {
+    const html = body(`<aside>${trail}\nBody.\n</aside>\n\nAfter.`);
+    noErrors(html, `<aside> + ${JSON.stringify(trail)}`);
+    assert.ok(/<aside[^>]*> <p>Body\.<\/p> <\/aside> <p>After\.<\/p>/.test(html), `<aside> + ${JSON.stringify(trail)} holds its body — ${html}`);
+  }
+  const list = body('<list> \n<li> a\n<li> b\n</list>');
+  assert.ok(/<ul> <li>a<\/li> <li>b<\/li> <\/ul>/.test(list), `<list> + space is a list — ${list}`);
+  // Still right: a same-line long form whose content starts with a space.
+  assert.ok(body('Text <b> x</b> end.').includes('<b>x</b>'), 'same-line long form with a leading space');
+  console.log('PASS: review C — a long-form opener with trailing whitespace is the multi-line form');
+}
+
+{
+  // D: `\\` in the arguments region is an escaped backslash, so the pipe after it separates.
+  const b = body('Text <b x\\\\| bold> end.');
+  assert.ok(b.includes('<b>bold</b>'), `<b x\\\\| bold> — ${b}`);
+  const h = body('<# x\\\\| y #>\n\nBody.');
+  assert.ok(/<h2>y<\/h2>/.test(h), `<# x\\\\| y #> has the title y — ${h}`);
+  const named = parse('<aside a\\\\\\|b | text>').children[0];
+  assert.deepEqual(named.positional, ['a\\\\\\|b'], 'an escaped backslash then an escaped pipe, in one word');
+  console.log('PASS: review D — an escaped backslash before a pipe leaves the pipe a separator');
+}
+
+{
+  // B: a minipage's content is Enscribe source, parsed as prose in its own run, so its escapes are
+  // read once, there (not by the grammar as raw text, then again by the sub-document).
+  const mp = body('<minipage | a\\\\*b* and x\\^{2} and \\> q>');
+  noErrors(mp, 'minipage escapes');
+  assert.ok(mp.includes('a\\<i>b</i> and x^{2} and > q'), `minipage: each escape read once — ${mp}`);
+  const gt = body('<minipage |\n\\> not a quote\n>');
+  assert.ok(!gt.includes('<blockquote>') && gt.includes('> not a quote'), `minipage: \\> at a line start is a bracket — ${gt}`);
+  console.log('PASS: review B — a minipage reads its escapes once');
+}

@@ -4,7 +4,7 @@ The running-text unit — the paragraph.
 
 <sub-section | Specification>
 
-`category` `block-prose` · eHTML `<p>` · JATS `<p>` · `content` `prose` → `<children>`
+`category` `block-prose` · eHTML `<p>` · JATS `p` (maps) · `content` `prose` → `<children>`
 
 | attribute | kind | values / default | notes |
 |---|---|---|---|

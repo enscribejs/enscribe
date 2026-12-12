@@ -4,7 +4,7 @@ Foreign formal-language content a DSL owns — mathematics and code, embedded wh
 
 <sub-section | Specification>
 
-`category` `math` · eHTML `<align>` · JATS `<disp-formula>` · `content` `empty` → `<children>`
+`category` `math` · eHTML `<align>` · JATS `disp-formula` (maps with a choice) · `content` `empty` → `<children>`
 
 *No kwargs or boolean flags.*
 
@@ -34,7 +34,7 @@ the `=` sign). Handler wraps in `\begin{aligned}...\end{aligned}`
 
 <sub-section | Specification>
 
-`category` `math` · eHTML `<cases>` · JATS `<disp-formula>` · `content` `empty` → `<children>`
+`category` `math` · eHTML `<cases>` · JATS `disp-formula` (maps with a choice) · `content` `empty` → `<children>`
 
 *No kwargs or boolean flags.*
 
@@ -63,7 +63,7 @@ x^2 & \text{if } x \ge 0 \\
 
 <sub-section | Specification>
 
-`category` `code` · eHTML `<code>` · JATS `<monospace>` · `content` `empty` → `<text-content>`
+`category` `code` · eHTML `<code>` · JATS `monospace` (maps) · `content` `empty` → `<text-content>`
 
 | attribute | kind | values / default | notes |
 |---|---|---|---|
@@ -116,7 +116,7 @@ but supports attributes.*
 
 <sub-section | Specification>
 
-`category` `code` · eHTML `<code-block>` · JATS `<code>` · `content` `empty` → `<children>`
+`category` `code` · eHTML `<code-block>` · JATS `p` (degrades) · `content` `empty` → `<children>`
 
 | attribute | kind | values / default | notes |
 |---|---|---|---|
@@ -155,7 +155,7 @@ extraction.*
 
 <sub-section | Specification>
 
-`category` `math` · eHTML `<display-math>` · JATS `<disp-formula>` · `content` `empty` → `<children>`
+`category` `math` · eHTML `<display-math>` · JATS `disp-formula` (maps with a choice) · `content` `empty` → `<children>`
 
 | attribute | kind | values / default | notes |
 |---|---|---|---|
@@ -197,7 +197,7 @@ form for multi-line source or explicit tag bounds; the sigil for brevity.*
 
 <sub-section | Specification>
 
-`category` `math` · eHTML `<eqnarray>` · JATS `<disp-formula>` · `content` `empty` → `<children>`
+`category` `math` · eHTML `<eqnarray>` · JATS `disp-formula` (maps with a choice) · `content` `empty` → `<children>`
 
 *No kwargs or boolean flags.*
 
@@ -226,7 +226,7 @@ equivalent of LaTeX's `eqnarray`).*
 
 <sub-section | Specification>
 
-`category` `code` · eHTML `<inline-code>` · JATS `<monospace>` · `content` `empty` → `<children>`
+`category` `code` · eHTML `<inline-code>` · JATS `monospace` (maps) · `content` `empty` → `<children>`
 
 *No kwargs or boolean flags.*
 
@@ -263,7 +263,7 @@ the interpreter applies no highlighting itself).*
 
 <sub-section | Specification>
 
-`category` `math` · eHTML `<inline-math>` · JATS `<inline-formula>` · `content` `empty` → `<children>`
+`category` `math` · eHTML `<inline-math>` · JATS `inline-formula` (maps with a choice) · `content` `empty` → `<children>`
 
 *No kwargs or boolean flags.*
 
@@ -287,7 +287,7 @@ attributes — id and classes are not supported for inline math.*
 
 <sub-section | Specification>
 
-`category` `math` · eHTML `<matrix>` · JATS `<disp-formula>` · `content` `empty` → `<children>`
+`category` `math` · eHTML `<matrix>` · JATS `disp-formula` (maps with a choice) · `content` `empty` → `<children>`
 
 *No kwargs or boolean flags.*
 

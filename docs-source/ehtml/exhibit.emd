@@ -4,7 +4,7 @@ Supporting material showcased in isolation — figures, tables, diagrams, and fr
 
 <sub-section | Specification>
 
-`category` `frameables` · eHTML `<caption>` · JATS `<caption>` · `content` `structured` → `<children>`
+`category` `frameables` · eHTML `<caption>` · JATS `caption` (maps) · `content` `structured` → `<children>`
 
 *No kwargs or boolean flags.*
 
@@ -14,7 +14,7 @@ Produced by: canonical `<caption>`.
 
 <sub-section | Specification>
 
-`category` `frameables` · eHTML `<diagram>` · JATS `<(no direct JATS counterpart; exported as <fig specific-use="enscribe-dsl-<engine>"> with the verbatim source in <preformat preformat-type="<engine>-source">)>` · `content` `empty` → `<children>`
+`category` `frameables` · eHTML `<diagram>` · JATS `fig[specific-use=enscribe-dsl-mermaid]` (maps with a choice) · `content` `empty` → `<children>`
 
 | attribute | kind | values / default | notes |
 |---|---|---|---|
@@ -72,7 +72,7 @@ CDEFGABc
 
 <sub-section | Specification>
 
-`category` `frameables` · eHTML `<fig>` · JATS `<fig>` · `content` `structured` → `<figcaption>`
+`category` `frameables` · eHTML `<fig>` · JATS `fig` (maps) · `content` `structured` → `<figcaption>`
 
 | attribute | kind | values / default | notes |
 |---|---|---|---|
@@ -157,7 +157,7 @@ to put the caption text on its own line at the end of the content.*
 
 <sub-section | Specification>
 
-`category` `frameables` · eHTML `<frame>` · JATS `<boxed-text>` · `content` `structured` → `<children>`
+`category` `frameables` · eHTML `<frame>` · JATS `fig` (maps) · `content` `structured` → `<children>`
 
 | attribute | kind | values / default | notes |
 |---|---|---|---|
@@ -221,7 +221,7 @@ Make sure to read this carefully.
 
 <sub-section | Specification>
 
-`category` `frameables` · eHTML `<minipage>` · JATS `<boxed-text>` · `content` `empty` → `<sealed-subdocument>`
+`category` `frameables` · eHTML `<minipage>` · JATS `p` (degrades) · `content` `empty` → `<sealed-subdocument>`
 
 | attribute | kind | values / default | notes |
 |---|---|---|---|
@@ -277,7 +277,7 @@ references to the body).*
 
 <sub-section | Specification>
 
-`category` `frameables` · eHTML `<svg>` · JATS `<graphic>` · `content` `empty` → `<raw-svg-source>`
+`category` `frameables` · eHTML `<svg>` · JATS `graphic` (maps with a choice) · `content` `empty` → `<raw-svg-source>`
 
 | attribute | kind | values / default | notes |
 |---|---|---|---|
@@ -331,7 +331,7 @@ to "Figure N".*
 
 <sub-section | Specification>
 
-`category` `frameables` · eHTML `<table>` · JATS `<table-wrap>` · `content` `empty` → `<children>`
+`category` `frameables` · eHTML `<table>` · JATS `table-wrap` (maps) · `content` `empty` → `<children>`
 
 | attribute | kind | values / default | notes |
 |---|---|---|---|

@@ -73,9 +73,7 @@ export const KNOWN_FAILURES = {
   'packages/cli/test/fixtures/document-55-table-cell-parse.xml': { 'import-jats --emd': ['R1'] },
   'packages/cli/test/fixtures/document-57-jats-complex-table.xml': { 'import-jats --emd': ['R7', 'R9'] },
   'packages/cli/test/fixtures/document-75-number-labeled.xml': { 'import-jats --emd': ['R1'] },
-  // U4: behind R7 (ws-collapsed).
-  'packages/cli/test/fixtures/import-readback/jats/layout-whitespace.xml': { 'import-jats --emd': ['R7', 'U4'] },
+  'packages/cli/test/fixtures/import-readback/jats/layout-whitespace.xml': { 'import-jats --emd': ['R7'] },
   'packages/cli/test/fixtures/import-readback/jats/loss-marker.xml': { 'import-jats --emd': ['R2'] },
-  // U4: behind R7 (ws-collapsed).
-  'packages/cli/test/fixtures/pnas_sample.xml': { 'import-jats --emd': ['R7', 'U4'] },
+  'packages/cli/test/fixtures/pnas_sample.xml': { 'import-jats --emd': ['R7'] },
 };

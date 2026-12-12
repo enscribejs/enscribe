@@ -48,9 +48,12 @@ enscribe_attributes:
         reachable URL (e.g. a GitHub raw link). The reference data is loaded from
         there and parsed exactly as inline content (same formats; never injected
         as markup). With src= the node's own (empty) body is ignored; inline and
-        src libraries are both valid and multiple of either merge. A failed load
-        (unreachable / 404 / CORS-blocked / parse-fail) renders a visible error
-        and never aborts the document (always-renders). Filesystem paths apply on
+        src libraries are both valid and multiple of either merge. A source
+        that yields nothing (unreachable / 404 / CORS-blocked / missing / empty /
+        unreadable) is named on both channels — a visible block and a build
+        warning — and never aborts the document (always-renders). An entry the
+        reader cannot read is skipped and named, and the rest of the source
+        loads (see "An entry the reader cannot read"). Filesystem paths apply on
         the CLI/build; in the browser a relative path resolves against the
         document base URL and is fetched (cross-origin URLs are CORS-limited). A
         URL source needs an async render (the CLI render command / the browser
@@ -218,9 +221,10 @@ block — rather than anywhere a search of the body might have to cover. It serv
 author the same way, by enforcing the organization it promises: sources live with the
 document's other stored data, not interleaved with prose.
 
-A `<library>` anywhere else is **not loaded**, and the rendered page says so: a
-misplaced `<library>` — at body level, or inside `<config>`/`<meta>` — renders a
-visible misplacement flag naming where a library belongs. The body-level flag also
+A `<library>` anywhere else is **not loaded**, and both the rendered page and the
+build warnings say so: a misplaced `<library>` — at body level, or inside
+`<config>`/`<meta>` — renders a visible misplacement flag naming where a library
+belongs, and the same sentence is a build warning. The body-level flag also
 counts the document's citations that cannot resolve against the unloaded library, so
 an author whose every `<cite>` shows a `??cite: …??` marker finds the true cause
 (placement, not keys) from the rendered page alone.
@@ -266,33 +270,55 @@ This means:
 - Library blocks can use different formats (one in BibTeX, another in CSL-JSON).
 - Late additions are easy: add a new library block; the entries are immediately available for citations.
 
-If two entries register under the same id (e.g., both have key `goodall2024`), the later one wins, with a warning.
+If two entries register under the same id (e.g., both have key `goodall2024`), the later one wins. A visible flag and a build warning name the key, and say where the two definitions are: `duplicate citation key "goodall2024" within "refs.bib"` for one source, or `… across <library> sources` for two.
 
 ## Supported formats
 
-The format kwarg can take various values, each requiring a corresponding parser:
+The format word (or the `format=` kwarg) names the parser. Every parser is citation-js's:
 
-| Format value | Parser status |
-|--------------|---------------|
-| `bibtex` | Required for v1 (universal in academic publishing). |
-| `csl-json` | Required for v1 (modern standard, used by Zotero and Pandoc). |
-| `ris` | Future; useful but less essential. |
-| `endnote-xml` | Future; some users export this from EndNote. |
-| `other` | For custom or rare formats; requires a custom parser implementation. |
+| Format value | Parser |
+|--------------|--------|
+| `bibtex` | citation-js's BibTeX reader (forced as `@bibtex/text`). |
+| `csl-json` | citation-js's CSL-JSON reader, found by auto-detect (the word forces no type). |
+| `ris` | citation-js's RIS reader (`@ris/file`); RIS does not auto-detect, so the word is what selects it. |
+| `endnote-xml` | Accepted, but citation-js has no parser for it: the library is not loaded, and the page and the build warnings say so. |
+| `other` | No forced parser: citation-js auto-detects the payload. |
+| *(omitted)* | citation-js auto-detects the payload (reliable for BibTeX and CSL-JSON). |
 
-Adding new formats means writing new parsers, not changing the vocabulary. The format kwarg is open-ended; the resolver dispatches based on the value.
+The accepted words are this closed set. Any other word is warned at the gate (`host:unaccepted-format`), and the payload then falls to auto-detect. A new format joins by wiring a citation-js parser for it and adding its word to the set.
 
 ## Content
 
 The content between `<library format=...>` and `</library>` is opaque source in the specified format. Enscribe does not interpret it as prose. Special characters (braces, ampersands, etc.) appear literally.
 
-The content is processed by the format-specific parser. Parsing failures are reported as warnings (the parser identifies the problem entry, the rest are still registered).
+The content is processed by the format-specific parser.
+
+### An entry the reader cannot read
+
+Enscribe does not parse reference data; citation-js does (the delegation principle). When citation-js cannot read part of a library:
+
+- **The entries it can read are kept.** Their citations resolve, and they appear in the bibliography.
+- **Each entry it cannot read is skipped and named, on both channels.**
+  - The build warnings (stderr, or the browser console) name the source and the line where the entry starts, with the reader's reason: `library-load: "refs.bib" line 7: an entry could not be read and was skipped (expected "label", got "comma")`. For an inline library, the line is counted from the `<library>` tag, which is line 1.
+  - The page shows one block per library, at the top of the body with the other library errors: `⚠ library source "refs.bib": 1 entry could not be read and was skipped (line 7); 2 entries loaded`.
+  - A citation of a skipped entry shows `??cite: key??`. Its build warning says that the library did not load completely, and points to the warnings above, which name the line. It never says that there is no `<library>`.
+- **How the entry is found, for BibTeX only.** citation-js reads a BibTeX library whole, and one entry it rejects makes it reject the whole library (#552 tracks this). So when it rejects a BibTeX library (BibTeX by its own detection, or by the `bibtex` format word), Enscribe relies on one fact about BibTeX: **an entry begins at an `@` that starts a line**, which means the `@` is the first character of its line that is not blank (a BOM or a no-break space counts as blank), and a line ends at LF, CRLF or a lone CR.
+  1. Enscribe cuts the text at each such `@`.
+  2. citation-js reads each piece alone.
+  3. Enscribe withholds the pieces it rejects.
+  4. citation-js reads the rest in one go, so `@string` macros and crossref still work.
+
+  Enscribe never reads an entry itself, and a library that citation-js reads whole is never cut.
+- **The cost of that fact.** It only applies to a file that citation-js rejects as a whole: one with a bad entry, or with an `@` it cannot read. A file that citation-js reads whole is not affected. A *piece* is everything from one such `@` to the next. citation-js judges the whole piece, so anything in it that it rejects withholds the whole piece, which is named once at its first line. This includes an entry, and also text after an entry, such as a `%` comment line that holds an email address: BibTeX reads that address's `@` as the start of an entry.
+  - An `@` at the start of a line *inside* a field cuts that field's entry in two. Both pieces are withheld, and both are named. The exception is when the line inside the field holds a whole entry by itself: then the piece after the cut reads, and it is kept and not named, so it can add an entry or replace one with the same key (#564).
+  - An entry that begins on the line where the one before it ends (`}@Manual{,`) is not cut from it, so the two are one piece. If either is bad, both are withheld. They are named once, at the line where the first one starts, and the count says one entry. Nothing is silent, but the good entry is lost with the bad one.
+- **When nothing can be kept, the library is not loaded, and both channels say so.** This happens when the rest still cannot be read, or when a format other than BibTeX (CSL-JSON, RIS) cannot be read; the message gives the reader's first line. A source that yields nothing is named the same way: a missing file, a failed fetch, an empty or blank file, a source from which no entry could be read, or an inline `<library>` with no content.
 
 ## Attributes
 
-`format` is required. Identifies the parser to use.
+`format` is optional: the leading format word (`<library bibtex | …>`) or the `format=` kwarg names the parser, and when both are omitted citation-js auto-detects the payload. `src` names an external source (see the frontmatter). `id` and `class` identify the element.
 
-The element is a data block, so it doesn't have most of the attributes other elements have (no styling kwargs, no positional args). Just `id` and `class` for identification.
+The element is a data block, so it has none of the styling kwargs other elements have.
 
 ## JATS mapping
 

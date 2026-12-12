@@ -4,20 +4,49 @@
 
 import { markdownLineEnding, markdownSpace } from 'micromark-util-character'
 
-// PG-11 / #264: in flow (multiLine) position, tolerate a single trailing space/tab
-// before the line ending — consume it and re-enter `ok` to re-check the next char;
-// a non-whitespace, non-line-ending char disqualifies (nok). Returns null when the
-// rule does not apply (not flow / EOF / already at a line ending) so the caller
-// proceeds with its normal close. Extracted from three byte-identical tokenizer sites.
-function tolerateTrailingFlowWhitespace(effects, code, multiLine, ok, nok) {
-  if (multiLine && code !== null && !markdownLineEnding(code)) {
-    if (code === 32 || code === 9) {
-      effects.consume(code)
-      return ok
-    }
-    return nok(code)
+/**
+ * The one close rule of every construct the finder claims: its source ends at its closer
+ * (#482, U4). `exitTokens` closes the caller's own tokens; `code` is the char after the closer.
+ *
+ * In text position the construct simply ends. In flow (block) position the closer may be
+ * followed by spaces or tabs before the line ending (PG-11): they are consumed AFTER the
+ * construct's tokens are closed, in a `whitespace` token of their own, so they are never part
+ * of the source the grammar reads. Anything else after the closer on that line rejects the
+ * flow construct (`nok`), so the paragraph forms and the text-position tokenizer claims the
+ * construct inline (the flow-vs-text rule, `shorthand-syntax.md`).
+ *
+ * `markdownSpace`, not a 32/9 test: micromark hands a tab over as virtual-space codes.
+ *
+ * @param {Effects} effects
+ * @param {Code} code
+ * @param {boolean} multiLine - flow position
+ * @param {() => void} exitTokens
+ * @param {State} ok
+ * @param {State} nok
+ * @returns {State | undefined}
+ */
+function endAtCloser(effects, code, multiLine, exitTokens, ok, nok) {
+  if (!multiLine || code === null || markdownLineEnding(code)) {
+    exitTokens()
+    return ok(code)
   }
-  return null
+  if (!markdownSpace(code)) return nok(code)
+  exitTokens()
+  effects.enter('whitespace')
+  return trailingWhitespace(code)
+
+  /** @param {Code} c */
+  function trailingWhitespace(c) {
+    if (markdownSpace(c)) {
+      effects.consume(c)
+      return trailingWhitespace
+    }
+    if (c === null || markdownLineEnding(c)) {
+      effects.exit('whitespace')
+      return ok(c)
+    }
+    return nok(c)
+  }
 }
 
 const LT = 60         // <
@@ -159,6 +188,280 @@ export function enscribeSyntax({ sigils = true } = {}) {
   }
 }
 
+// ─── A tag's content: one reading for the finder and the grammar (#482) ──────────
+//
+// The finder decides where a named tag's pipe content (and the `<^ …>` footnote sigil's
+// content) ends; the grammar then reads the same span (`ContentItem`, `ContentChar`,
+// `NestedSigil`, `OpaqueSpan`, `BraceContentItem` in grammar/enscribe.peggy) and must agree, or
+// the tag becomes an error. Both follow one rule (shorthand-syntax.md, "Closing rules — Short
+// form"):
+//   - `\X` is one unit: X never opens, closes or balances anything;
+//   - an opaque span — `$…$`, `$$…$$`, `` `…` ``, ``` ``…`` ``` — is read whole, never across a
+//     `>`; a delimiter with no closer before the next `>` is literal. Inside a `^{…}` / `_{…}`
+//     shortcut at the top of the content, spans are not recognised (as in the grammar);
+//   - a nested math or code sigil (`<$`, `<$$`, `` <` ``, `` <``` ``) is read to its mirrored
+//     closer, its content opaque;
+//   - any other `<` followed by a letter, `#`, `^` or `/` opens a nested construct, which a `>`
+//     closes.
+// test/tag-boundaries.test.js holds the two readers to the same extent.
+
+const DOLLAR = 36 // $
+const GRAVE = 96  // `
+
+/** A line ending inside a construct's raw span: exit the raw chunk, emit it, re-enter. */
+function lineEndingInRaw(effects, code) {
+  effects.exit('enscribeTagRaw')
+  effects.enter('lineEnding')
+  effects.consume(code)
+  effects.exit('lineEnding')
+  effects.enter('enscribeTagRaw')
+}
+
+/**
+ * An opaque span of `count` delimiters `marker` (`$`, `$$`, `` ` ``, ``` `` ```): the run, then
+ * anything but a `>`, then the first run of the same length — the grammar's `OpaqueSpan`.
+ * @param {number} marker
+ * @param {number} count
+ * @returns {import('micromark-util-types').Construct}
+ */
+function opaqueSpan(marker, count) {
+  return { tokenize: tokenizeOpaqueSpan, partial: true }
+
+  /** @type {Tokenizer} */
+  function tokenizeOpaqueSpan(effects, ok, nok) {
+    let opened = 0
+    return open
+
+    /** @param {Code} code */
+    function open(code) {
+      if (code !== marker) return nok(code)
+      effects.consume(code)
+      opened++
+      return opened === count ? inside : open
+    }
+
+    /** @param {Code} code */
+    function inside(code) {
+      if (code === null || code === GT) return nok(code)
+      if (markdownLineEnding(code)) {
+        lineEndingInRaw(effects, code)
+        return inside
+      }
+      if (code === marker) return effects.attempt({ tokenize: closingRun, partial: true }, ok, insideChar)(code)
+      effects.consume(code)
+      return inside
+    }
+
+    /** @param {Code} code */
+    function insideChar(code) {
+      effects.consume(code)
+      return inside
+    }
+
+    /** @type {Tokenizer} */
+    function closingRun(closeEffects, closeOk, closeNok) {
+      let closed = 0
+      return run
+
+      /** @param {Code} code */
+      function run(code) {
+        if (code !== marker) return closeNok(code)
+        closeEffects.consume(code)
+        closed++
+        return closed === count ? closeOk : run
+      }
+    }
+  }
+}
+
+const SPAN_DOLLAR_2 = opaqueSpan(DOLLAR, 2)
+const SPAN_DOLLAR_1 = opaqueSpan(DOLLAR, 1)
+const SPAN_GRAVE_2 = opaqueSpan(GRAVE, 2)
+const SPAN_GRAVE_1 = opaqueSpan(GRAVE, 1)
+
+/**
+ * After a `<` in content: a nested math or code sigil of exactly `count` markers, read to its
+ * mirrored closer (the same run, then `>`). The finder tries them in the grammar's `NestedSigil`
+ * order — `<$$` then `<$`, ``` <``` ``` then `` <` `` — so that when the longer closer is missing
+ * it falls back as the grammar does (`<$$ a $>` is a `<$` sigil whose body starts with `$`).
+ * @param {number} marker
+ * @param {number} count
+ * @returns {import('micromark-util-types').Construct}
+ */
+function nestedSigil(marker, count) {
+  return { tokenize: tokenizeNestedSigil, partial: true }
+
+  /** @type {Tokenizer} */
+  function tokenizeNestedSigil(effects, ok, nok) {
+    let opened = 0
+    return open
+
+    /** @param {Code} code */
+    function open(code) {
+      if (code !== marker) return nok(code)
+      effects.consume(code)
+      opened++
+      return opened === count ? body : open
+    }
+
+    /** @param {Code} code */
+    function body(code) {
+      if (code === null) return nok(code)
+      if (markdownLineEnding(code)) {
+        lineEndingInRaw(effects, code)
+        return body
+      }
+      if (code === marker) return effects.attempt({ tokenize: mirroredCloser, partial: true }, ok, bodyChar)(code)
+      effects.consume(code)
+      return body
+    }
+
+    /** @param {Code} code */
+    function bodyChar(code) {
+      effects.consume(code)
+      return body
+    }
+
+    /** @type {Tokenizer} */
+    function mirroredCloser(closeEffects, closeOk, closeNok) {
+      let closed = 0
+      return run
+
+      /** @param {Code} code */
+      function run(code) {
+        if (code === marker && closed < count) {
+          closeEffects.consume(code)
+          closed++
+          return run
+        }
+        if (closed === count && code === GT) {
+          closeEffects.consume(code)
+          return closeOk
+        }
+        return closeNok(code)
+      }
+    }
+  }
+}
+
+const NESTED_DOLLAR_2 = nestedSigil(DOLLAR, 2)
+const NESTED_DOLLAR_1 = nestedSigil(DOLLAR, 1)
+const NESTED_GRAVE_3 = nestedSigil(GRAVE, 3)
+const NESTED_GRAVE_1 = nestedSigil(GRAVE, 1)
+
+/**
+ * The content state of a named tag's pipe form and of the footnote sigil, by the one rule above.
+ * Depth counts the nested constructs open; `braces` counts the `^{` / `_{` shortcut braces open
+ * at the top of the content, inside which (as in the grammar's `BraceContentItem`) no opaque span
+ * is recognised.
+ *
+ * @param {Effects} effects
+ * @param {{
+ *   close: State,
+ *   eof: State,
+ *   rejectLineEnding?: State,
+ * }} hooks
+ *   close: entered after the `>` that closes the tag has been consumed;
+ *   eof: at the end of the input inside the content;
+ *   rejectLineEnding: when given, a line ending in the content is handed to it (the footnote
+ *     sigil in text position rejects one); otherwise a line ending is content.
+ * @returns {State}
+ */
+function tagContent(effects, { close, eof, rejectLineEnding }) {
+  let depth = 0
+  let braces = 0
+  return content
+
+  /** @param {Code} code */
+  function content(code) {
+    if (code === null) return eof(code)
+    if (markdownLineEnding(code)) {
+      if (rejectLineEnding) return rejectLineEnding(code)
+      lineEndingInRaw(effects, code)
+      return content
+    }
+    if (code === BACKSLASH) {
+      effects.consume(code)
+      return escaped
+    }
+    if ((code === DOLLAR || code === GRAVE) && !(depth === 0 && braces > 0)) {
+      const [two, one] = code === DOLLAR ? [SPAN_DOLLAR_2, SPAN_DOLLAR_1] : [SPAN_GRAVE_2, SPAN_GRAVE_1]
+      return effects.attempt(two, content, effects.attempt(one, content, literal))(code)
+    }
+    if ((code === CARET || code === UNDERSCORE) && depth === 0) {
+      effects.consume(code)
+      return afterShortcutChar
+    }
+    if (code === CLOSE_BRACE && depth === 0 && braces > 0) {
+      braces--
+      effects.consume(code)
+      return content
+    }
+    if (code === GT) {
+      effects.consume(code)
+      if (depth === 0) return close
+      depth--
+      return content
+    }
+    if (code === LT) {
+      effects.consume(code)
+      return afterLt
+    }
+    effects.consume(code)
+    return content
+  }
+
+  /** @param {Code} code */
+  function literal(code) {
+    effects.consume(code)
+    return content
+  }
+
+  /** @param {Code} code — the char after a backslash: one unit with it */
+  function escaped(code) {
+    if (code === null || markdownLineEnding(code)) return content(code)
+    effects.consume(code)
+    return content
+  }
+
+  /** @param {Code} code — the char after a `^` or `_` at the top of the content */
+  function afterShortcutChar(code) {
+    if (code === OPEN_BRACE) {
+      braces++
+      effects.consume(code)
+      return content
+    }
+    return content(code)
+  }
+
+  /** @param {Code} code — the char after a `<` in content */
+  function afterLt(code) {
+    if (code === DOLLAR) return effects.attempt(NESTED_DOLLAR_2, content, effects.attempt(NESTED_DOLLAR_1, content, nestedConstruct))(code)
+    if (code === GRAVE) return effects.attempt(NESTED_GRAVE_3, content, effects.attempt(NESTED_GRAVE_1, content, nestedConstruct))(code)
+    if (
+      isAsciiAlphaCode(code) ||
+      (code !== null && SIGIL_CHARS.has(code)) ||
+      code === CARET ||   // a nested `<^ …>` footnote sigil (#416) balances like any tag
+      code === SLASH
+    ) {
+      return nestedConstruct(code)
+    }
+    return content(code)
+  }
+
+  /**
+   * A nested construct opens: the char after its `<` is part of its opener, as in the grammar's
+   * `"<" [a-zA-Z#$`/^] ContentChar* ">"` (so a `$` or backtick here, when no mirrored closer
+   * followed, is not read again as the start of a span).
+   * @param {Code} code
+   */
+  function nestedConstruct(code) {
+    effects.consume(code)
+    depth++
+    return content
+  }
+}
+
 // ─── Shared sigil-tag helpers ─────────────────────────────────────────────────
 
 /**
@@ -246,21 +549,15 @@ function makeSigilTagTokenizer({ multiLine }) {
 
     /** @param {Code} code — char immediately after the closing `>` */
     function afterClose(code) {
-      // Issue 2 fix: flow-position tokenizer must reject when non-EOL content
-      // follows on the same line. If we accept here, the tag becomes a block
-      // node and the trailing text becomes a separate paragraph. Rejecting lets
-      // the paragraph form and the text-position tokenizer handle the tag inline.
-      //
-      // PG-11 (2026-05-25): trailing whitespace (space/tab) before the line
-      // ending is tolerated — it does not disqualify flow-position recognition.
-      // Without this, `<# Heading #> ` (trailing space) is silently reclaimed
-      // by the text-position tokenizer as inline, which is rarely what the
-      // author meant.
-      const ws = tolerateTrailingFlowWhitespace(effects, code, multiLine, afterClose, nok)
-      if (ws !== null) return ws
+      // The close rule (endAtCloser): in flow position, text after the closer rejects so the
+      // paragraph forms and the text-position tokenizer claims the tag inline (Issue 2);
+      // trailing whitespace is tolerated (PG-11) and is not part of the tag (#482, U4).
+      return endAtCloser(effects, code, multiLine, exitTag, ok, nok)
+    }
+
+    function exitTag() {
       effects.exit('enscribeTagRaw')
       effects.exit('enscribeTag')
-      return ok(code)
     }
 
     /** @type {Tokenizer} */
@@ -321,7 +618,7 @@ const tokenizeSigilTagText = makeSigilTagTokenizer({ multiLine: false })
  */
 function makeNamedTagTokenizer({ multiLine }) {
   return function tokenizeNamedTag(effects, ok, nok) {
-    let depth = 0
+    const content = tagContent(effects, { close: afterGt, eof: atEof })
 
     return start
 
@@ -370,6 +667,12 @@ function makeNamedTagTokenizer({ multiLine }) {
         effects.consume(code)
         return content
       }
+      if (code === BACKSLASH) {
+        // An escaped pipe is one unit of an argument word, never the separator (#482, U8); the
+        // grammar's `Identifier` reads it the same way.
+        effects.consume(code)
+        return afterAttrBackslash
+      }
       if (code === DQUOTE || code === SQUOTE) {
         const quoteChar = code
         effects.consume(code)
@@ -387,67 +690,31 @@ function makeNamedTagTokenizer({ multiLine }) {
       return attrSection
     }
 
-    /** @param {Code} code */
-    function content(code) {
-      if (code === null) {
-        // EOF without closer: emit what we have; grammar fails; error node set.
-        effects.exit('enscribeTagRaw')
-        effects.exit('enscribeTag')
-        return ok(code)
-      }
-      if (markdownLineEnding(code)) {
-        // Both positions: emit lineEnding sibling and continue.
-        // See makeSigilTagTokenizer body() comment for rationale.
-        effects.exit('enscribeTagRaw')
-        effects.enter('lineEnding')
+    /** @param {Code} code — the char after a backslash in the arguments region */
+    function afterAttrBackslash(code) {
+      // `\|` (an escaped pipe) and `\\` (an escaped backslash) are one unit, as in `Identifier`.
+      if (code === PIPE || code === BACKSLASH) {
         effects.consume(code)
-        effects.exit('lineEnding')
-        effects.enter('enscribeTagRaw')
-        return content
+        return attrSection
       }
-      if (code === GT) {
-        if (depth === 0) {
-          effects.consume(code)
-          return afterGt
-        }
-        effects.consume(code)
-        depth--
-        return content
-      }
-      if (code === LT) {
-        effects.consume(code)
-        return afterContentLt
-      }
-      effects.consume(code)
-      return content
+      return attrSection(code)
     }
 
-    /** @param {Code} code — char immediately after a `<` in content */
-    function afterContentLt(code) {
-      if (
-        isAsciiAlphaCode(code) ||
-        (code !== null && SIGIL_CHARS.has(code)) ||
-        code === CARET ||   // a nested `<^ …>` footnote sigil (#416) balances like any tag
-        code === SLASH
-      ) {
-        depth++
-      }
-      return content(code)
+    /** @param {Code} code — EOF without a closer: emit what we have; the grammar fails; an error node is set */
+    function atEof(code) {
+      exitTag()
+      return ok(code)
     }
 
     /** @param {Code} code — char immediately after the closing `>` */
     function afterGt(code) {
-      // Issue 2 fix: flow-position tokenizer rejects when non-EOL content
-      // follows on the same line, so the paragraph forms and the text-position
-      // tokenizer handles the tag inline.
-      //
-      // PG-11 (2026-05-25): trailing whitespace (space/tab) before the line
-      // ending is tolerated — same reasoning as the sigil afterClose above.
-      const ws = tolerateTrailingFlowWhitespace(effects, code, multiLine, afterGt, nok)
-      if (ws !== null) return ws
+      // The close rule (endAtCloser), as for the sigil tokenizer above.
+      return endAtCloser(effects, code, multiLine, exitTag, ok, nok)
+    }
+
+    function exitTag() {
       effects.exit('enscribeTagRaw')
       effects.exit('enscribeTag')
-      return ok(code)
     }
   }
 }
@@ -471,7 +738,8 @@ function makeNamedTagTokenizer({ multiLine }) {
  */
 function makeCaretTagTokenizer({ multiLine }) {
   return function tokenizeCaretTag(effects, ok, nok) {
-    let depth = 0
+    // The named tag's content rule (tagContent). In text position a line ending rejects.
+    const content = tagContent(effects, { close: afterGt, eof: atEof, rejectLineEnding: multiLine ? undefined : nok })
 
     return start
 
@@ -491,60 +759,20 @@ function makeCaretTagTokenizer({ multiLine }) {
       return content
     }
 
-    /** @param {Code} code — content between `<^` and the closing `>` (depth-aware) */
-    function content(code) {
-      if (code === null) {
-        // EOF without closer: emit what we have; the desugar → grammar fails; error node set.
-        effects.exit('enscribeTagRaw')
-        effects.exit('enscribeTag')
-        return ok(code)
-      }
-      if (markdownLineEnding(code)) {
-        if (!multiLine) return nok(code) // text position: a line ending rejects (mirrors named-tag text)
-        effects.exit('enscribeTagRaw')
-        effects.enter('lineEnding')
-        effects.consume(code)
-        effects.exit('lineEnding')
-        effects.enter('enscribeTagRaw')
-        return content
-      }
-      if (code === GT) {
-        if (depth === 0) {
-          effects.consume(code)
-          return afterGt
-        }
-        effects.consume(code)
-        depth--
-        return content
-      }
-      if (code === LT) {
-        effects.consume(code)
-        return afterContentLt
-      }
-      effects.consume(code)
-      return content
-    }
-
-    /** @param {Code} code — char immediately after a `<` in content */
-    function afterContentLt(code) {
-      if (
-        isAsciiAlphaCode(code) ||
-        (code !== null && SIGIL_CHARS.has(code)) ||
-        code === CARET ||
-        code === SLASH
-      ) {
-        depth++
-      }
-      return content(code)
+    /** @param {Code} code — EOF without a closer: the desugar → grammar fails; an error node is set */
+    function atEof(code) {
+      exitTag()
+      return ok(code)
     }
 
     /** @param {Code} code — char immediately after the closing `>` */
     function afterGt(code) {
-      const ws = tolerateTrailingFlowWhitespace(effects, code, multiLine, afterGt, nok)
-      if (ws !== null) return ws
+      return endAtCloser(effects, code, multiLine, exitTag, ok, nok)
+    }
+
+    function exitTag() {
       effects.exit('enscribeTagRaw')
       effects.exit('enscribeTag')
-      return ok(code)
     }
   }
 }
@@ -902,6 +1130,13 @@ function makeLongFormTokenizer({ multiLine }) {
         return scanOpenAttrs
       }
       if (code === PIPE) return nok(code)
+      if (code === BACKSLASH) {
+        // An escaped pipe is one unit of an argument word, never the separator (#482, U8), so
+        // it does not make the tag a pipe form.
+        effects.consume(code)
+        prevWasSlash = false
+        return afterOpenAttrBackslash
+      }
       if (code === GT) {
         // Self-closing form `<tag ... />`: reject so the named-tag tokenizer
         // claims this construct and the grammar's SelfClosingNamedTag rule
@@ -937,6 +1172,16 @@ function makeLongFormTokenizer({ multiLine }) {
       return scanOpenAttrs
     }
 
+    /** @param {Code} code — the char after a backslash in the opener's arguments */
+    function afterOpenAttrBackslash(code) {
+      // `\|` and `\\` are one unit, as in `Identifier`.
+      if (code === PIPE || code === BACKSLASH) {
+        effects.consume(code)
+        return scanOpenAttrs
+      }
+      return scanOpenAttrs(code)
+    }
+
     /** @param {Code} code — the char AFTER the opening `>` */
     function afterOpenGt(code) {
       if (markdownLineEnding(code)) {
@@ -946,31 +1191,65 @@ function makeLongFormTokenizer({ multiLine }) {
         // tokenizer claims it. Without this guard the inline long-form would
         // scan across line endings and swallow the rest of the document.
         if (!multiLine) return nok(code)
-        // Multi-line path: opener `>` immediately followed by a line ending. Close
-        // detection happens at each subsequent line start.
+        // Multi-line path: opener `>` followed by a line ending. Close detection happens at
+        // each subsequent line start.
         effects.exit('enscribeLongFormOpen')
-        if (!nestable) {
-          return effects.attempt(
-            { tokenize: tokenizeClose, partial: true },
-            afterClose,
-            notClose,
-          )(code)
-        }
-        // A SELF_NESTABLE_CONTAINER must depth-count from its FIRST content line, not only
-        // from the second onward. A nested opener that immediately follows the outer opener —
-        // `<nav-group>` directly inside `<nav-group>` with no item between, the group-in-group
-        // case the `references > eHTML` path (#292) needs — is otherwise consumed as content
-        // un-counted, so the first inner `</tag>` wrongly closes the outer. Route the first line
-        // through the same close/nested-open peek `content` uses below, so depth starts counting
-        // at line one. (Identical to the per-line branch in `content`; the non-nestable path above
-        // is byte-unchanged.)
-        return effects.check(
-          { tokenize: tokenizeClose, partial: true },
-          onCloseLine,
-          onNotCloseLine,
-        )(code)
+        return multiLineContent(code)
       }
       if (code === null) return nok(code)
+      // Spaces or tabs after the opener's `>`, then the line ending: still the multi-line form.
+      // The whitespace is not part of the construct (#482, C — the same rule as at every closer,
+      // endAtCloser); without this, `<aside> ` read as an empty short form and left its body and
+      // its `</aside>` outside it.
+      if (multiLine && markdownSpace(code)) {
+        return effects.check({ tokenize: tokenizeSpacesThenLineEnding, partial: true }, openerTrailingSpace, sameLine)(code)
+      }
+      return sameLine(code)
+    }
+
+    /** @param {Code} code — the opener's trailing spaces/tabs, before its line ending */
+    function openerTrailingSpace(code) {
+      effects.exit('enscribeLongFormOpen')
+      effects.enter('whitespace')
+      return openerTrailingSpaceRun(code)
+    }
+
+    /** @param {Code} code */
+    function openerTrailingSpaceRun(code) {
+      if (markdownSpace(code)) {
+        effects.consume(code)
+        return openerTrailingSpaceRun
+      }
+      effects.exit('whitespace')
+      return multiLineContent(code)
+    }
+
+    /** @param {Code} code — the line ending after the opener: the multi-line content begins */
+    function multiLineContent(code) {
+      if (!nestable) {
+        return effects.attempt(
+          { tokenize: tokenizeClose, partial: true },
+          afterClose,
+          notClose,
+        )(code)
+      }
+      // A SELF_NESTABLE_CONTAINER must depth-count from its FIRST content line, not only
+      // from the second onward. A nested opener that immediately follows the outer opener —
+      // `<nav-group>` directly inside `<nav-group>` with no item between, the group-in-group
+      // case the `references > eHTML` path (#292) needs — is otherwise consumed as content
+      // un-counted, so the first inner `</tag>` wrongly closes the outer. Route the first line
+      // through the same close/nested-open peek `content` uses below, so depth starts counting
+      // at line one. (Identical to the per-line branch in `content`; the non-nestable path above
+      // is byte-unchanged.)
+      return effects.check(
+        { tokenize: tokenizeClose, partial: true },
+        onCloseLine,
+        onNotCloseLine,
+      )(code)
+    }
+
+    /** @param {Code} code — the first char of same-line content */
+    function sameLine(code) {
       // Same-line path: content begins on the opener's line. Scan it for a
       // matching `</tagname>` (see sameLineContent). If none is found before
       // the line ending/EOF, sameLineContent rejects and the named-tag
@@ -978,6 +1257,23 @@ function makeLongFormTokenizer({ multiLine }) {
       effects.exit('enscribeLongFormOpen')
       effects.enter('enscribeLongFormContent')
       return sameLineContent(code)
+    }
+
+    /**
+     * Peek (via effects.check): spaces or tabs, then a line ending.
+     * @type {Tokenizer}
+     */
+    function tokenizeSpacesThenLineEnding(peekEffects, peekOk, peekNok) {
+      return run
+
+      /** @param {Code} code */
+      function run(code) {
+        if (markdownSpace(code)) {
+          peekEffects.consume(code)
+          return run
+        }
+        return markdownLineEnding(code) ? peekOk(code) : peekNok(code)
+      }
     }
 
     /** @param {Code} code — a char of same-line content */
@@ -1004,15 +1300,10 @@ function makeLongFormTokenizer({ multiLine }) {
 
     /** @param {Code} code — the char AFTER the same-line `</tagname>` */
     function afterSameLineClose(code) {
-      // Flow position (multiLine): reject a same-line tag with trailing
-      // non-whitespace content after the close, so the paragraph forms and the
-      // text-position tokenizer claims `<b>bold</b> rest` as a single inline
-      // run. Trailing whitespace before the line ending is tolerated. Mirrors
-      // the named-tag tokenizer's afterGt (Issue 2 fix).
-      const ws = tolerateTrailingFlowWhitespace(effects, code, multiLine, afterSameLineClose, nok)
-      if (ws !== null) return ws
-      effects.exit('enscribeLongFormTag')
-      return ok(code)
+      // The close rule (endAtCloser): in flow position `<b>bold</b> rest` rejects, so the
+      // text-position tokenizer claims it as one inline run; trailing whitespace is tolerated
+      // and is not part of the tag. Mirrors the named-tag tokenizer's afterGt.
+      return endAtCloser(effects, code, multiLine, () => effects.exit('enscribeLongFormTag'), ok, nok)
     }
 
     /** @param {Code} code — the `<` that did not begin a matching close */

@@ -153,5 +153,5 @@ The micromark finder scans a multi-line construct to its closer or, failing that
 
 - Sigil tags' opacity policy is unchanged. Math and code sigils remain opaque regardless of `contentHandler`. Hash sigils are recursively parsed because their semantic role is prose-bearing.
 - DSL tags' opacity policy is unchanged. Their content is the source for an embedded language; the recursive-content plugin skips them based on `contentHandler` not being `"default"`.
-- The escape rules from the previous slice apply uniformly. Escape sequences inside content are processed by the inner parser when the content is recursively parsed; opaque content is not affected by escape rules at the outer level.
+- The escape rules from the previous slice apply uniformly. Escape sequences inside content are processed by the inner parser when the content is recursively parsed, and only there: the outer grammar recognises each `\X` as one unit (to find where the tag ends) and keeps it as written, so an escape is read exactly once (#482, Q4; `escape-rules-spec.md` §"How enscribe and remark cooperate"). Opaque content is not affected by escape rules at the outer level.
 - Multi-line construct support from the previous slice is unchanged; recursive parsing operates on the AST that multi-line parsing produces.

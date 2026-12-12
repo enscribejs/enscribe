@@ -323,7 +323,10 @@ function shorthandSection(name) {
 // ── the disposition tables (#491) ─────────────────────────────────────────────
 
 const DISPOSITION_WORDS = { maps: 'maps', choice: 'maps with a choice', degrades: 'degrades', none: 'does not translate' };
-const LIMIT_WORDS = { format: (t) => `a limit of ${t.format.toUpperCase()}`, reader: () => 'a limit of the outside reader', language: () => 'a limit of Enscribe' };
+// How the page names a format in its headings and columns: a format's own word, else its name in capitals.
+const FORMAT_LABEL = { jats: 'JATS', pandoc: "Pandoc's tree" };
+const formatLabel = (format) => FORMAT_LABEL[format] ?? format.toUpperCase();
+const LIMIT_WORDS = { format: (t) => `a limit of ${formatLabel(t.format)}`, reader: () => 'a limit of the outside reader', language: () => 'a limit of Enscribe' };
 const isMainRow = (r) => !r.variant && r.selectors.from.classes.length === 0 && r.selectors.from.attrs.length === 0;
 
 // The guard's checks of a row, split as the registry's module splits them: what the converter writes,
@@ -354,10 +357,35 @@ function jatsTarget(name) {
 // The legend promises no warning: no converter prints from the table yet (#496, #513).
 const IMPORT_REGIONS = [
   ['Front matter', ['journal', 'pre', 'title', 'meta']],
-  ['Body', ['body']],
+  ['Body', ['body', 'html']],
   ['Back matter', ['back', 'floats']],
   ['Whole documents', ['whole']],
+  // The table of Pandoc's tree: the defaults for a kind of node it has no row for.
+  ['Any other kind of node', ['tree']],
 ];
+/**
+ * The page's parts, each with a table's import rows: a row stands in the part of the document its
+ * frame stands for. A frame no part names would leave its rows off the page with no sign, so the
+ * generator fails on one, naming the table and the frame (notes/specs/interchange.md, "Where the
+ * tables live, and who reads them").
+ */
+function importRegions(format, table) {
+  const named = new Set(IMPORT_REGIONS.flatMap(([, frames]) => frames));
+  const missing = Object.keys(table.frames?.import ?? {}).filter((f) => !named.has(f));
+  if (missing.length) {
+    throw new Error(`[docs-gen] What translates: the ${format} table's import frame${missing.length > 1 ? 's' : ''} ${missing.map((f) => `"${f}"`).join(', ')} ha${missing.length > 1 ? 've' : 's'} no part of the page (IMPORT_REGIONS in docs-gen/generate-docs.mjs); its rows would be left off the page`);
+  }
+  return IMPORT_REGIONS;
+}
+
+/** How the table says an import row's loss is reported: a degrade each time, a loss where it stood or
+ *  once per run (notes/specs/interchange.md, "The four dispositions"). */
+function reportedOf(r) {
+  if (r.disposition === 'degrades') return 'each time';
+  if (r.disposition !== 'none') return '';
+  return r.report === 'summary' ? 'once per run, in one line' : 'where it stood';
+}
+
 function buildInterchangeEmd() {
   // Messages, variants and option descriptions are written for the page: every tag name in them is in
   // a code span, so they pass through as written (the docs-clean guard fails a stray tag).
@@ -381,12 +409,13 @@ function buildInterchangeEmd() {
     ['degrades', 'It comes through in a weaker form. "What is lost" says how.'],
     ['does not translate', 'It is left out.'],
   ]) + '\n';
+  out += 'A format that Pandoc reads (Markdown, Quarto, R Markdown, LaTeX, Word and the rest) is imported through Pandoc\'s tree: by the rows of the table of Pandoc\'s tree, and by those of a table of its own, where it has one.\n\n';
   out += 'A construct is named the way the tables name it: an element, then a test of its attributes or classes in brackets. `note[position=margin]` is a `<note>` whose `position` is `margin`; `Div.callout-note` is a node with the class `callout-note`. "After a round trip" is what comes back when the export is imported again: it **maps** only when the same construct comes back and the two documents render the same.\n\n';
 
   for (const [format, t] of Object.entries(INTERCHANGE)) {
     out += `<section | ${t.name}>\n\n`;
     if (t.export?.length) {
-      out += `<sub-section | From Enscribe to ${format.toUpperCase()}>\n\n`;
+      out += `<sub-section | From Enscribe to ${formatLabel(format)}>\n\n`;
       const famOf = (r) => VOCABULARY[r.selectors.from.name]?.semantic_family ?? null;
       const groups = [...FAMILY_ORDER.map(([fam, title]) => [title, t.export.filter((r) => famOf(r) === fam)]),
         ['Constructs with no vocabulary file', t.export.filter((r) => famOf(r) === null)]];
@@ -395,21 +424,21 @@ function buildInterchangeEmd() {
       for (const [title, rows] of groups) {
         if (!rows.length) continue;
         out += `<sub-sub-section | ${title}>\n\n`;
-        out += mdTable(['Enscribe', 'Case', format.toUpperCase(), 'Disposition', 'What is lost', 'After a round trip'],
+        out += mdTable(['Enscribe', 'Case', formatLabel(format), 'Disposition', 'What is lost', 'After a round trip'],
           rows.map((r) => [sel(r.from), cell(caseOf(r)), r.to ? sel(r.to) : '—', marked(DISPOSITION_WORDS[r.disposition], notYet(format, 'export', r, OUT_CHECKS)), cell(lost(t, r)), backOf(format, r)])) + '\n';
       }
     }
     if (t.import?.length) {
-      out += `<sub-section | From ${format.toUpperCase()} to Enscribe>\n\n`;
+      out += `<sub-section | From ${formatLabel(format)} to Enscribe>\n\n`;
       // Before the groups: after the last group's heading it would read as part of that group.
       out += '"Reported" is how the table says a loss is to be reported. The converters do not print from the table yet.\n\n';
-      for (const [title, frames] of IMPORT_REGIONS) {
+      for (const [title, frames] of importRegions(format, t)) {
         const rows = t.import.filter((r) => frames.includes(r.frame));
         if (!rows.length) continue;
         out += `<sub-sub-section | ${title}>\n\n`;
-        out += mdTable([format.toUpperCase(), 'Case', 'Enscribe', 'Disposition', 'What is lost', 'Reported'],
+        out += mdTable([formatLabel(format), 'Case', 'Enscribe', 'Disposition', 'What is lost', 'Reported'],
           rows.map((r) => [sel(r.from), cell(r.variant), r.to ? sel(r.to) : '—', marked(DISPOSITION_WORDS[r.disposition], notYet(format, 'import', r, [...OUT_CHECKS, ...BACK_CHECKS])), cell(lost(t, r)),
-            r.disposition === 'none' ? (r.report === 'summary' ? 'once per run, in one line' : 'where it stood') : ''])) + '\n';
+            reportedOf(r)])) + '\n';
       }
     }
     const choices = Object.entries(t.choices ?? {});

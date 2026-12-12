@@ -23,6 +23,10 @@ one-way boundary forbids engine code from doing) asserts this document's roster
 table equals `index.js`'s actual `this.use(...)` registration order,
 name for name — a new, removed, or reordered pass fails the suite until this table
 names it (the wave-1 walk-merges slice built the guard this paragraph used to defer).
+It also holds every plugin the other tables name (the `file.data` table's "Set by" /
+"Read by", the internal-node table's "Produced by", and the roster's "after …" /
+"before …" clauses) to the registered steps, so a merged or renamed step cannot
+linger there (#567).
 Its sibling, the `walk-budget` test, pins the shared-walker traversal count — see
 "The walk budget" below.
 
@@ -92,7 +96,7 @@ Two guards enforce the rule mechanically (`packages/enscribe/test/`):
 - **`scripts/check-pipeline-roster.mjs`** (root `check:roster`) — this document's roster table must equal the
   actual registration order, name for name. A new pass fails the suite until the
   roster names it (and the PR diff on this spec is where the justification is
-  reviewed).
+  reviewed). Every plugin the other tables name must be a registered step.
 - **`walk-budget.test.js`** — the four shared walkers (`discover`, `walkReplace`,
   `walkNormalize`, `walkWithScope`) carry an inert once-per-walk tally hook; the
   test pins the exact walk count for a fixed probe document. A walk added inside
@@ -128,7 +132,7 @@ noted. "Set by" / "Read by" name the plugins (see the roster for their sources).
 | `enscribeCitations` | `{ cite, order, style, incomplete }` | `enscribeDataIndexes` (`buildCitationIndex`) | `enscribeCiteResolution`, `enscribeBibliography` |
 | `enscribeAssets` | `Map<id, { format, base64 }>` | `enscribeDataIndexes` (`buildAssetIndex`, #190) | `enscribeAssetResolution` |
 | `enscribeLoadedSources` | `{ [src]: { content } \| { error } }` | the caller (browser / CLI) via `processSync` data (#133 — pre-loaded `<library src>` / `<table src>`) | `enscribeDataIndexes` (`buildCitationIndex`), `enscribeTableCellParse`, the compiler |
-| `enscribeRegistry` | registry object | first `ensureRegistry(file)` call (read-through variants seeded for minipage / site runs) | `enscribeNumbering`, `enscribeApplyNumbers`, `enscribeRefResolution`, `harvestCrossRefRegistry` |
+| `enscribeRegistry` | registry object | first `ensureRegistry(file)` call (read-through variants seeded for minipage / site runs) | `enscribeNumbering`, `enscribeApplyNumbers`, `enscribeMinipageDeferred`, `enscribeRefResolution`, `harvestCrossRefRegistry` |
 | `enscribeNotesPending` | array of `{ node, entry }` | `enscribeNumbering` (`buildNoteRegistration`, in `notes.js`) | `enscribeNotePlacement` |
 | `enscribeNumberingPending` | array of `{ node, entry }` | `enscribeNumbering` | `enscribeApplyNumbers` |
 | `enscribeCounterResetScope` (`ENSCRIBE_COUNTER_RESET_SCOPE`) | scope string (`'none'` default) | `enscribeNumbering` | `enscribeApplyNumbers` |

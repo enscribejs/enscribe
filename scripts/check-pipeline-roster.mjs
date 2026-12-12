@@ -91,7 +91,7 @@ if (actual.length !== roster.length || actual.some((n, i) => n !== roster[i])) {
 // sets …" clauses name outputs, such as `enscribeTag` nodes, and are not checked). Every
 // `enscribe…` name in those places is a registered step, so a step merged into another or
 // renamed in the code fails here, not later in a reader's hands (the citation step was named
-// `enscribeCitationIndex` in four tables long after the code fused it into
+// `enscribeCitationIndex` in three tables and a paragraph long after the code fused it into
 // `enscribeDataIndexes`). Other names in those cells (`buildCitationIndex`, "the compiler")
 // are not plugin names and are not checked.
 const dependencyClauses = (cell) => cell.split(';').filter((c) => /^\s*(after|before)\b/.test(c)).join(';');

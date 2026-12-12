@@ -558,10 +558,9 @@ export function fillNumbering(file) {
 //
 // Optional hierarchical section numbering, computed at build time so the number
 // is REAL content (cross-refs render it, JATS carries it, no-JS/archival readers
-// see it) — not a CSS counter. Gated by the `number-sections` config key:
-// default OFF for articles (preserves byte-identical unnumbered output) and ON
-// for books ("2.1 Methods" is standard). When off, numberSections is a no-op, so
-// nothing is stamped and emission is unchanged.
+// see it) — not a CSS counter. Gated by the `number-sections` config key, which
+// resolveNumberSections (below) reads and whose comment states the default. When
+// off, numberSections is a no-op, so nothing is stamped and emission is unchanged.
 //
 // The number is a dotted hierarchical string ("3.1.2") — the CANONICAL number.
 // Body sections: top component is the section index (articles) or the chapter

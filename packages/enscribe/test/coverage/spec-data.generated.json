@@ -1626,8 +1626,12 @@
       "tagname": "inline-math"
     },
     {
-      "bare": "$$x$$",
+      "bare": "$$ … $$ (each on its own line)",
       "tagname": "display-math"
+    },
+    {
+      "bare": "$$x$$ (on one line)",
+      "tagname": "inline-math"
     },
     {
       "bare": "\\",

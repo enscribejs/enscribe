@@ -94,7 +94,9 @@ code, headerless tables, stale content — cannot recur:
    example whose source needs a *storage-side* document-scope counterpart (a `<data>`
    store, an `@`-src consumer) still shows source only, with a one-line stated reason —
    those pulls remain sealed out. Never a silently-broken preview, and never an
-   unintentional failure marker.
+   unintentional failure marker. The docs-clean guard (`scripts/check-docs-clean.mjs`)
+   holds this: it counts the parser's marks (`<tag-error>`, `<parse-error>`) on every
+   built page against its allowlist of deliberate demonstrations (#556).
 7. **Failure behavior is demonstrated, not just named (#395/D1).** The authoring guide's
    quotation-and-sourcing chapter carries a "When citation resolution fails" passage that
    renders the visible `??cite: …??` markers live: an unknown key (a sealed preview
@@ -135,6 +137,18 @@ code, headerless tables, stale content — cannot recur:
    `<config>` teaching entry (#447; as an unlinked chapter tail it was effectively
    unfindable): the live set grouped by `CONFIG_FAMILIES`, reserved keys omitted and named
    once, one home — the chapter-tail copy is gone, so there is no drift twin.
+
+10. **A fact the engine decides is read from the engine.** Where a page prints a list the
+    engine holds, the generator reads that list: the `<config>` reference from
+    `config-options-doc.js` (rule 9), the math environments from `core/math-environments.js`,
+    and, in the `<ref>` section of both reference surfaces, "The word each kind prints" from
+    `core/ref-prefixes.js` (#559). A spec points to the page or the module instead of copying
+    the list, and the freshness guard holds the page.
+
+11. **A note keeps its code spans.** The generator escapes `<`, `>` and `&` in a note's prose,
+    where an entity reads as its character, and leaves a code span as written, since a code
+    span shows its text as typed. The freshness guard fails on an entity inside a code span of
+    a generated page (#557).
 
 ---
 

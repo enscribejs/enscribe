@@ -46,7 +46,7 @@ shorthand_examples:
       </author>
     notes: |
       The common case. Pipe content becomes the name string.
-  - source: '<author name="Jane Goodall" orcid="0000-0001-2345-6789" +corresponding>'
+  - source: '<author name="Jane Goodall" orcid="0000-0001-2345-6789" +corresponding />'
     ehtml: |
       <author corresponding>
         <name>Jane Goodall</name>

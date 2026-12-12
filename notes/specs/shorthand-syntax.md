@@ -341,6 +341,7 @@ What follows from the rule, each as a line of words would do:
 - Over a line `---` it is a heading's title, as a line of words is, until Setext headings are turned off (#480).
 - Unclosed and starting a line (`<b | Warning.` with no `>`), it is unclosed inside a paragraph: its flag and the words it took are one paragraph (§"A tag holds its paragraph open", "A `>` left out").
 - Holding blocks (`<b | One.⏎⏎Two.>` on a line of its own), it is inside a paragraph in the tree. How a tag that holds blocks renders is the interpreter's.
+- Directly under a table's rows, it is part of the table, as a line of words is: a table holds its lines as a paragraph does, and a row is cut at its pipes before any tag in it is read (#478). So a table followed on the next line by `<note | Source: field survey.>` gets a row of two cells, `<note` and `Source: field survey.>`, and no note (ruled 2026-12-11, #483). This is the rule, not an oversight: to set something apart from a table, the author leaves a blank line first, as after a paragraph. (A row that cuts a tag open is not yet flagged: #612.)
 
 **The multi-line long form is not covered here.** `<b>`, then `Warning.`, then `</b>`, on lines of their own, reads as it always has: the multi-line long form is a block construct (§"Long-form tags"), so the bold stands as a block and its one paragraph is unwrapped into it, with no `<p>` round it. How the multi-line long form is read is being decided on #596.
 

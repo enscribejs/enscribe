@@ -6476,6 +6476,7 @@ export const INTERCHANGE = deepFreeze({
           "to": "table-wrap",
           "back": "table",
           "round-trip": "maps",
+          "note": "The `format` does not come back: JATS keeps a table's cells, not the form it was written in. The table renders the same.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -6510,6 +6511,7 @@ export const INTERCHANGE = deepFreeze({
           "to": "table-wrap",
           "back": "table",
           "round-trip": "maps",
+          "note": "The `format` does not come back: JATS keeps a table's cells, not the form it was written in. The table renders the same.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -6615,6 +6617,7 @@ export const INTERCHANGE = deepFreeze({
           "to": "table-wrap",
           "back": "table",
           "round-trip": "maps",
+          "note": "The `format` does not come back: JATS keeps a table's cells, not the form it was written in. The table renders the same.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -6648,6 +6651,7 @@ export const INTERCHANGE = deepFreeze({
           "to": "table-wrap",
           "back": "table",
           "round-trip": "maps",
+          "note": "`parse-text` does not come back: JATS keeps the cells as they were parsed, not how. The table renders the same.",
           "frame": "body",
           "selectors": {
             "from": {

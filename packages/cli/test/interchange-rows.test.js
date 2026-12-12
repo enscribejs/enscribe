@@ -18,7 +18,8 @@
 //               construct's words and wraps no element round exactly them; a `none` row's words
 //               are not in the output (an output that is not XML holds nothing);
 //   round trip  export rows: `round-trip: maps` needs the two documents to render byte for byte
-//               the same; a `degrades` round trip that gives back the row's own element must
+//               the same (and an attribute of `from` that does not come back is named in the
+//               row's note, where the round trip is not a registered failure); a `degrades` round trip that gives back the row's own element must
 //               render differently; a `none` round trip gives the words back nowhere;
 //   back        `back` is in what comes back, by the same counting as `to`;
 //   to, back    and the word rule holds for each: one of the construct's own words stands inside
@@ -122,6 +123,7 @@ const WORD_RULE_LIST = {
 const WORD_RULE_SEEN = new Set();
 const WORD_RULE_HELD = new Set();
 const WORD_LIST_PROBLEMS = [];
+const NOTE_PROBLEMS = []; // rows whose `from` tests an attribute that does not come back, and whose note does not say so
 const WORD_RULE_FAILING = new Set(); // failing the rule: so every one is a registered failure, or the run fails
 const CHOICES_HELD = new Set(); // "format choice" pairs that reached the choice check on some row
 let countingPairs = true; // false while the false rows run: they are not rows of the table
@@ -566,6 +568,20 @@ function checkExportRow(table, conv, row, dir, bare) {
   }
   const back = source(backPath);
   const same = src.html() === back.html();
+
+  // An attribute that does not come back (notes/specs/interchange.md, "The four dispositions"): on a
+  // row whose `from` tests an attribute or a class and whose round trip maps, "the same construct"
+  // is the same element rendering the same; an attribute that stays behind is named in the row's
+  // note. Checked where the round trip is not a registered failure, so that it is measured.
+  if (rt === 'maps' && countingPairs && !KNOWN_FAILURES[`${table.format} export ${row.id}`]?.['round trip']) {
+    const tests = [...fromSel.attrs.map((a) => ({ label: a.name, sel: { name: fromSel.name, classes: [], attrs: [a] } })),
+      ...fromSel.classes.map((c) => ({ label: c, sel: { name: fromSel.name, classes: [c], attrs: [] } }))];
+    for (const t of tests) {
+      const comesBack = [...walkTree(back.gate)].some((x) => matches(t.sel, enscribeView(x)));
+      const named = new RegExp(`\\b${t.label.replace(/[^\w-]/g, '')}\\b`, 'i').test(row.note ?? '');
+      if (!comesBack && !named) NOTE_PROBLEMS.push(`${table.format} export ${row.id}: \`${t.label}\` of ${row.from} does not come back, and the row's note does not say so`);
+    }
+  }
   const ownElement = row.selectors.back && sameName(row.selectors.back.name, fromSel.name);
   if (rt === 'maps' && !same) broken['round trip'].push('`maps`, and the two documents do not render the same');
   if (rt === 'degrades' && same && ownElement) broken['round trip'].push(`\`degrades\`, and ${row.back} comes back and the two documents render the same`);
@@ -772,6 +788,7 @@ export function run_tests() {
   assert.ok(unheld.length === 0, `interchange rows: a declared choice reaches the choice check on no row, so nothing holds its default: ${unheld.join(', ')}`);
   const listedPairs = Object.values(WORD_RULE_LIST).reduce((n, checks) => n + Object.keys(checks).length, 0);
   console.log(`word rule: ${WORD_RULE_SEEN.size} (row, to or back) pairs; ${WORD_RULE_HELD.size} held by the rule, ${listedPairs} on its list (held by counting), ${WORD_RULE_FAILING.size} failing it (each a registered failure)`);
+  assert.ok(NOTE_PROBLEMS.length === 0, `interchange rows: a round trip that maps leaves an attribute behind, unnamed: ${NOTE_PROBLEMS.join('; ')}`);
   assert.ok(WORD_LIST_PROBLEMS.length === 0, `interchange rows: the word rule's list is wrong: ${WORD_LIST_PROBLEMS.join('; ')}`);
   const stale = Object.entries(WORD_RULE_LIST).flatMap(([key, checks]) => Object.keys(checks).map((c) => `${key} ${c}`)).filter((k) => !WORD_RULE_SEEN.has(k));
   assert.ok(stale.length === 0, `interchange rows: a pair on the word rule's list is no longer one the guard holds to the rule; delete it from the list: ${stale.join('; ')}`);

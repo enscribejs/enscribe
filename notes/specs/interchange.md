@@ -124,9 +124,14 @@ no report, so no row can say "never report".
 
 **A round trip** (export, then import, for a format that has both) **maps** when the
 same construct comes back and the two documents render byte for byte the same. It is
-promised only where the mapping is one to one. A many-to-one mapping maps on export
-and degrades on the round trip: `<em>` and `<i>` both export as JATS `<italic>`, and
-`<i>` comes back. Export reports nothing for it.
+judged by the element that comes back and by the render. For a row whose `from` tests
+an attribute or a class, "the same construct" is the same element, rendering the
+same. An attribute the render does not show may stay behind: a `<table md>` comes
+back as a `<table>` written in another form, and renders the same. Then the round
+trip still maps, and the row's `note` says that the attribute does not come back. The
+round trip is promised only where the mapping is one to one. A many-to-one mapping
+maps on export and degrades on the round trip: `<em>` and `<i>` both export as JATS
+`<italic>`, and `<i>` comes back, a different element. Export reports nothing for it.
 
 ### What a row records
 
@@ -388,6 +393,10 @@ It fails, naming the row, when:
   render the same; `back` is not in what the import gives back (more often than for
   the bare frame); or a `none` round trip gives the words back;
 - the word rule does not hold for `to` or `back` (below);
+- on an export row whose `from` tests an attribute or a class and whose round trip
+  maps: an attribute or class that does not come back is not named in the row's
+  `note`. This is checked only where the round trip is not a registered failure,
+  because otherwise nothing came back to look at;
 - on a row that names a choice: the default's `writes` is not in the output (more
   often than in the bare frame's, or at all where the bare frame holds the
   construct), or another option's is; and a declared choice that no row brings to

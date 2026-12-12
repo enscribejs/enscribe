@@ -241,8 +241,15 @@ in `notes/specs/pipeline.md` §4.0):
 - **Shorthand expansion** via the shared expansion map
   (`lib/shorthand-expansions.js`, `createShorthandRegistry`): the book-part family
   (`<chapter>`→`<book-part book-part-type="chapter">`, book-context-gated) and the
-  DSL shorthand family (`<mermaid>`→`<diagram mermaid>`, `<csv>`→`<table csv>`, …),
-  with later-wins+warn clobber and reserved-name rejection.
+  DSL shorthand family (`<mermaid>`→`<diagram mermaid>`, `<csv>`→`<table csv>`,
+  `<align>`→`<display-math align>`, …), with later-wins+warn clobber and
+  reserved-name rejection.
+- **A host's leading word in canonical form:** `<a>`'s URL positional becomes
+  `href`; display math's environment word loses an explicit default (`equation`,
+  when it is the one positional), and a starred word whose LaTeX form numbers is
+  read as the word with `-numbered` (`align*` → `align -numbered`; with `+numbered`
+  also written, a warning, and the flag decides). See `format-words.md`, "The math
+  environments".
 - **Kwarg → child-tag lifts** for structured-element tags (`<meta>` / `<author>`),
   `<config>`, and frameable tags (`caption` / `title`).
 - **Markdown inline lifts** (`emphasis`→`<i>`, `strong`→`<b>`, …; see
@@ -255,7 +262,7 @@ long-form.
 **Host format-word validation (#85):** as a final, observe-only step (after
 canonicalization, so gate shorthands have already injected their format
 positional), the gate validates each format-word host (`table`, `diagram`,
-`library`) against `HOST_ACCEPT_SETS` (`lib/host-accept-sets.js`). A host whose
+`library`, `display-math`) against `HOST_ACCEPT_SETS` (`lib/host-accept-sets.js`). A host whose
 leading format word is outside its accept-set gets a located `file.message`
 diagnostic and **still renders** — validation never mutates the tree or aborts.
 See `notes/specs/format-words.md` §"The accept-set lives in the host" for the
@@ -991,9 +998,9 @@ runs.
 **Numbered kinds and their settings.** `NUMBERED_TAGNAMES` maps each numbered
 tagname to its registry type, and `CONFIG_KEY` maps each registry type to its
 document setting (`number-equations`, `number-figures`, …). Tagnames that share a
-registry type share its counter and its setting: `matrix`, `cases`, `align` and
-`eqnarray` follow `number-equations` with display math, and `lemma`, `corollary`
-and `proposition` follow `number-theorems`. `remark` and `proof` have no setting.
+registry type share its counter and its setting: `lemma`, `corollary` and
+`proposition` follow `number-theorems`. (Every display is `display-math`, whatever
+its environment word, so all follow `number-equations`.) `remark` and `proof` have no setting.
 
 **Section registration (AUD-09 fix):** `section`, `sub-section`, and
 `sub-sub-section` nodes are registered with `numbered: false`. This makes them
@@ -1665,11 +1672,19 @@ blockquote element.
 
 **Source:** `packages/enscribe/src/interpreter/handlers/math.js`
 
-**Input:** `enscribeTag` with `tagname: '$'` (inline) or `'$$'` (display);
+**Input:** `enscribeTag` with `tagname: 'inline-math'` or `'display-math'` (the
+gate has rewritten the sigils `$` / `$$` and the `<math>` alias);
 `content: string` (opaque LaTeX source); `isOpaqueContent: true`.
 
 **Process:**
-1. Extract and trim the LaTeX source from `node.content`.
+1. Extract and trim the LaTeX source from `node.content`. For display math, the
+   leading word (`node.positional[0]`) is its LaTeX environment: a word in the
+   table of `core/math-environments.js` wraps the source in the environment that
+   table names (`displayMathTex`, the function the JATS exporter also calls: `align`
+   → `\begin{aligned}…\end{aligned}`; no word, no wrap). A word outside the table
+   renders, in place of KaTeX's output, the `enscribe-math-error` block
+   (`format-words.md`, "The math environments"); the display keeps its id and
+   number.
 2. Call `katex.renderToString(latex, { displayMode, throwOnError: false, output: 'html' })`.
    `throwOnError: false` makes KaTeX produce a visible error span rather than
    throwing — documents always render to something.
@@ -2079,7 +2094,9 @@ Some plugins use `file.message()` to attach diagnostics to the unified VFile:
 - `enscribeCiteResolution`: empty `<cite>`, missing keys.
 - `enscribeNormalizeToCanonical` (the gate): a host's leading format word is
   outside its accept-set (`HOST_ACCEPT_SETS`) — e.g. `<table xml>`, `<diagram
-  mermaidx>`. Located on the offending node; the document still renders (#85).
+  mermaidx>`, `<$$ bogus | … $$>`. Located on the offending node; the document
+  still renders (#85). Also a starred environment word written with `+numbered`
+  (`normalize-to-canonical:starred-environment-numbered`, #543).
 
 These messages appear in the `file.messages` array after `process()` resolves.
 They do not appear in the HTML output.

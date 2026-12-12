@@ -1,64 +1,5 @@
 Foreign formal-language content a DSL owns — mathematics and code, embedded when small and exhibited when large.
 
-<section #eh-align | `<align>`>
-
-<sub-section | Specification>
-
-`category` `math` · eHTML `<align>` · JATS `disp-formula` (maps with a choice) · `content` `empty` → `<children>`
-
-*No kwargs or boolean flags.*
-
-Produced by: canonical `<align>`.
-
-<sub-section | Examples>
-
-<code-block #code:eh-align-1>
-<align>
-x^2 + y^2 &= z^2 \\
-a + b &= c
-</align>
-</code-block>
-
-<minipage #mp:eh-align-1>
-<align>
-x^2 + y^2 &= z^2 \\
-a + b &= c
-</align>
-</minipage>
-
-*Two aligned equations. The `&amp;` marks the alignment column (here,
-the `=` sign). Handler wraps in `\begin{aligned}...\end{aligned}`
-(KaTeX-compatible variant of LaTeX's `align`).*
-
-<section #eh-cases | `<cases>`>
-
-<sub-section | Specification>
-
-`category` `math` · eHTML `<cases>` · JATS `disp-formula` (maps with a choice) · `content` `empty` → `<children>`
-
-*No kwargs or boolean flags.*
-
-Produced by: canonical `<cases>`.
-
-<sub-section | Examples>
-
-<code-block #code:eh-cases-1>
-<cases>
-x^2 & \text{if } x \ge 0 \\
--x^2 & \text{if } x < 0
-</cases>
-</code-block>
-
-<minipage #mp:eh-cases-1>
-<cases>
-x^2 & \text{if } x \ge 0 \\
--x^2 & \text{if } x < 0
-</cases>
-</minipage>
-
-*A two-case piecewise definition. Handler wraps in
-`\begin{cases}...\end{cases}`.*
-
 <section #eh-code | `<code>`>
 
 <sub-section | Specification>
@@ -159,6 +100,7 @@ extraction.*
 
 | attribute | kind | values / default | notes |
 |---|---|---|---|
+| `environment` | format-word | `equation` `align` `gather` `alignat` `eqnarray` `cases` `dcases` `rcases` `matrix` `pmatrix` `bmatrix` `Bmatrix` `vmatrix` `Vmatrix` `smallmatrix` | The LaTeX environment whose body the display's content is; no word means `equation`. |
 | `+numbered` / `-numbered` | flag | default on | Whether this equation participates in the document-wide numbered sequence. |
 
 Produced by: canonical `<display-math>`.
@@ -193,34 +135,123 @@ E = mc^2
 sigil, rewritten to canonical `&lt;display-math&gt;` at the gate. Use the long
 form for multi-line source or explicit tag bounds; the sigil for brevity.*
 
-<section #eh-eqnarray | `<eqnarray>`>
+<code #code:eh-display-math-3>
+<$$ align | x &= a + b \\ &= c $$>
+</code>
 
-<sub-section | Specification>
+<minipage #mp:eh-display-math-3>
+<$$ align | x &= a + b \\ &= c $$>
+</minipage>
 
-`category` `math` · eHTML `<eqnarray>` · JATS `disp-formula` (maps with a choice) · `content` `empty` → `<children>`
+*A leading word names the LaTeX environment: here two rows of `align`,
+aligned at their equals signs. One number for the display.*
 
-*No kwargs or boolean flags.*
+<code-block #code:eh-display-math-4>
+<math gather>
+a + b = c \\
+d = e
+</math>
+</code-block>
 
-Produced by: canonical `<eqnarray>`.
+<minipage #mp:eh-display-math-4>
+<math gather>
+a + b = c \\
+d = e
+</math>
+</minipage>
 
-<sub-section | Examples>
+*The long form takes the word the same way. Write an environment's rows in
+the sigil or the long form, which keep `\\` as typed.*
 
-<code-block #code:eh-eqnarray-1>
+<code #code:eh-display-math-5>
+<$$ pmatrix | 1 & 2 \\ 3 & 4 $$>
+</code>
+
+<minipage #mp:eh-display-math-5>
+<$$ pmatrix | 1 & 2 \\ 3 & 4 $$>
+</minipage>
+
+*The matrix and cases families are words too; the `environment` list
+above holds every word.*
+
+<code #code:eh-display-math-6>
+<$$ align* | u &= v \\ &= w $$>
+</code>
+
+<minipage #mp:eh-display-math-6>
+<$$ align* | u &= v \\ &= w $$>
+</minipage>
+
+*A starred environment is the word with `-numbered`: this display is
+`align -numbered`, with no number.*
+
+<code-block #code:eh-display-math-7>
+<align>
+x^2 + y^2 &= z^2 \\
+a + b &= c
+</align>
+</code-block>
+
+<minipage #mp:eh-display-math-7>
+<align>
+x^2 + y^2 &= z^2 \\
+a + b &= c
+</align>
+</minipage>
+
+*The `align` shorthand: the same display as `&lt;math align&gt;`. The rows are
+the environment's body, aligned at their equals signs.*
+
+<code-block #code:eh-display-math-8>
+<cases>
+x^2 & \text{if } x \ge 0 \\
+-x^2 & \text{if } x < 0
+</cases>
+</code-block>
+
+<minipage #mp:eh-display-math-8>
+<cases>
+x^2 & \text{if } x \ge 0 \\
+-x^2 & \text{if } x < 0
+</cases>
+</minipage>
+
+*The `cases` shorthand: a piecewise definition, each case a value and a
+condition.*
+
+<code-block #code:eh-display-math-9>
+<matrix>
+1 & 2 \\
+3 & 4
+</matrix>
+</code-block>
+
+<minipage #mp:eh-display-math-9>
+<matrix>
+1 & 2 \\
+3 & 4
+</matrix>
+</minipage>
+
+*The `matrix` shorthand: a 2×2 matrix with no delimiters (`pmatrix` and
+its kin add them, as words).*
+
+<code-block #code:eh-display-math-10>
 <eqnarray>
 f(x) &=& x^2 \\
 g(x) &=& 2x
 </eqnarray>
 </code-block>
 
-<minipage #mp:eh-eqnarray-1>
+<minipage #mp:eh-display-math-10>
 <eqnarray>
 f(x) &=& x^2 \\
 g(x) &=& 2x
 </eqnarray>
 </minipage>
 
-*Two equations rendered via KaTeX's `aligned` env (the supported
-equivalent of LaTeX's `eqnarray`).*
+*The `eqnarray` shorthand, for LaTeX source that uses it; prefer `align`
+in new documents.*
 
 <section #eh-inline-code | `<inline-code>`>
 
@@ -282,32 +313,3 @@ The identity <$ a^2 + b^2 = c^2 $> holds for right triangles.
 *The `$` sigil. Opaque LaTeX content rendered inline by KaTeX and
 wrapped in &lt;inline-math&gt; for CSS targeting. The sigil carries no
 attributes — id and classes are not supported for inline math.*
-
-<section #eh-matrix | `<matrix>`>
-
-<sub-section | Specification>
-
-`category` `math` · eHTML `<matrix>` · JATS `disp-formula` (maps with a choice) · `content` `empty` → `<children>`
-
-*No kwargs or boolean flags.*
-
-Produced by: canonical `<matrix>`.
-
-<sub-section | Examples>
-
-<code-block #code:eh-matrix-1>
-<matrix>
-1 & 2 \\
-3 & 4
-</matrix>
-</code-block>
-
-<minipage #mp:eh-matrix-1>
-<matrix>
-1 & 2 \\
-3 & 4
-</matrix>
-</minipage>
-
-*A 2×2 matrix. The handler wraps the body in
-`\begin{matrix}...\end{matrix}` before KaTeX renders.*

@@ -529,6 +529,40 @@ export function run() {
     console.log('PASS: integration doc75 (number-*=labeled — only what carries an id is numbered; the tag\'s flag wins)');
   }
 
+  // ── Document 76: a display names its LaTeX environment (#543) ────────────
+  // Every word of the first accept-set, in the sigil and the long form; the default written
+  // out; a starred word (-numbered) and one with +numbered (the flag decides); a word outside
+  // the set; and mathematics that holds a bar. Every display is <display-math>, on the
+  // equation counter; none prints KaTeX's own numbers. The assertions run before the snapshot.
+  {
+    const src = readFileSync(join(FIXTURES_DIR, 'document-76-math-environments.emd'), 'utf8');
+    const { html, hast } = runPipeline(src);
+    const all = (re) => html.match(re) ?? [];
+
+    assert.equal(all(/<display-math[\s>]/g).length, 24, 'doc76: twenty-four displays, each a <display-math>');
+    assert.equal(all(/<(align|gather|alignat|eqnarray|d?r?cases|[pbBvV]?matrix|smallmatrix)[\s>]/g).length, 0,
+      'doc76: a word does not change the element');
+    assert.equal(all(/katex-error/g).length, 0, 'doc76: every accepted word sets without a KaTeX error');
+    assert.equal(all(/eqn-num/g).length, 0, 'doc76: KaTeX prints no number of its own');
+    assert.deepEqual(all(/<equation-number>\((\d+)\)<\/equation-number>/g),
+      Array.from({ length: 23 }, (_, i) => `<equation-number>(${i + 1})</equation-number>`),
+      'doc76: every display is numbered (1)–(23) except align*, which is -numbered');
+    for (const [id, text] of [
+      ['eqn:al', 'equation 1'], ['eqn:ga', 'equation 2'], ['eqn:at', 'equation 3'],
+      ['eqn:st', 'equation 16'], ['eqn:bogus', 'equation 17'],
+    ]) {
+      assert.ok(html.includes(`<a href="#${id}" class="ref">${text}</a>`), `doc76: <ref @${id}> reads "${text}"`);
+    }
+    assert.equal(all(/class="enscribe-math-error"/g).length, 2, 'doc76: two words outside the set, two blocks');
+    assert.ok(html.includes('⚠ "bogus" was read as this display\'s environment, and it is not one'), 'doc76: the bogus block');
+    assert.ok(html.includes('⚠ "P(A" was read as this display\'s environment, and it is not one'), 'doc76: the P(A block');
+    assert.ok(/id="eqn:bogus"[^]*?enscribe-math-error[^]*?<equation-number>\(17\)/.test(html),
+      'doc76: the block sits inside its display, which keeps its id and number');
+
+    snapshotHast('document-76', hast);
+    console.log('PASS: integration doc76 (a display names its LaTeX environment: every word, the default, the star, a word outside the set, a bar)');
+  }
+
   // ── Document 77: the number alone, <ref @id format=number> (#540) ─────────
   // Each kind once without and once with format=number; an equation in parentheses; -link; an
   // unnumbered target (its label's tail); a value that is not accepted (the default text, no
@@ -1308,9 +1342,10 @@ export function run() {
       'doc35: <ref @ex:integers> resolves to "example 1" (own counter)',
     );
 
-    // Math envs share the equation counter; align is equation 1, eqnarray
-    // is equation 2. They get visible equation-number spans (handler-side)
-    // and the cross-reference resolves to "equation 1".
+    // The <align> and <eqnarray> shorthands are display math with their word
+    // (#543), on the equation counter: align is equation 1, eqnarray equation 2.
+    // They get visible equation-number elements and the cross-reference
+    // resolves to "equation 1".
     assert.ok(
       html.includes('equation 1'),
       'doc35: <ref @eqn:pyth> resolves to "equation 1"',

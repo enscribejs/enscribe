@@ -35,6 +35,7 @@
 import { VOCABULARY } from '@enscribejs/ehtml';
 import { mapAttributes } from '@enscribejs/enscribe/core/map-attributes';
 import { parseColonId } from '@enscribejs/enscribe/core/colon-id';
+import { displayMathTex } from '@enscribejs/enscribe/core/math-environments';
 // `formatScopedNumber` (render-quality bug-fix arc, JATS analog of slice
 // B, 2026-05-29): the shared scoped-number formatter. The `<label>`
 // emitters below derive their display number through it so JATS labels
@@ -896,10 +897,6 @@ function emitBlock(node, indent) {
     // Phase 5 slice 5b — math
     case 'display-math':
     case 'math':
-    case 'matrix':
-    case 'cases':
-    case 'align':
-    case 'eqnarray':
       return emitDispFormulaJats(node, indent);
     // Phase 5 slice 5b — theorem family
     case 'theorem':
@@ -1508,26 +1505,20 @@ function emitDefItemFromGlossaryEntry(entry, indent) {
 // ─── Math emission (Phase 5 slice 5b) ─────────────────────────────────────
 
 /**
- * Emit a JATS `<disp-formula>` for display-math, long-form <math>, and
- * the math-environment tags (matrix / cases / align / eqnarray). The
- * TeX source goes verbatim into `<tex-math>`; equation numbers go into
- * `<label>`.
+ * Emit a JATS `<disp-formula>` for display-math (the gate has rewritten
+ * `<math>` and the environment shorthands `<align>` & kin to it). The TeX
+ * goes into `<tex-math>`; equation numbers go into `<label>`.
  *
- * For env tags: the handler's wrap-inside convention (HTML side wraps
- * body in `\begin{<env>}…\end{<env>}` before passing to KaTeX) is
- * mirrored here — we emit the same wrapped LaTeX into `<tex-math>`
- * so JATS consumers see standalone LaTeX rather than env-body
- * fragments.
+ * A display's environment word (#543): displayMathTex, the function the math
+ * handler uses, wraps the body in the environment the table names
+ * (core/math-environments.js), so `<tex-math>` holds the LaTeX KaTeX was
+ * given — standalone LaTeX, not an environment's bare body.
  */
 function emitDispFormulaJats(node, indent) {
   const pad = ' '.repeat(indent);
   const id = node.id ? ` id="${escapeXmlAttr(node.id)}"` : '';
   const rawSource = typeof node.content === 'string' ? node.content.trim() : '';
-  // Apply env wrap for math-env tags (matrix/cases/align/eqnarray).
-  const envWrap = MATH_ENV_NAMES[node.tagname];
-  const texSource = envWrap
-    ? `\\begin{${envWrap}}\n${rawSource}\n\\end{${envWrap}}`
-    : rawSource;
+  const texSource = displayMathTex(node.positional?.[0] ?? null, rawSource);
   const number = node.computedNumber ?? null;
 
   let out = `${pad}<disp-formula${id}>\n`;
@@ -1553,13 +1544,6 @@ function emitInlineFormulaJats(node) {
   const safeTex = rawSource.replace(/]]>/g, ']]]]><![CDATA[>');
   return `<inline-formula><tex-math><![CDATA[${safeTex}]]></tex-math></inline-formula>`;
 }
-
-const MATH_ENV_NAMES = {
-  matrix: 'matrix',
-  cases: 'cases',
-  align: 'aligned',
-  eqnarray: 'aligned',
-};
 
 // ─── Theorem family emission (Phase 5 slice 5b) ───────────────────────────
 

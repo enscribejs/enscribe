@@ -1,7 +1,7 @@
 // GENERATED — do not edit.
 // Regenerated from `packages/ehtml/elements/*.md` by
 // `packages/ehtml/build/generate-data-module.js`.
-// Source files: 107 vocabulary entries.
+// Source files: 103 vocabulary entries.
 //
 // The generator is build-time-only (it uses `fs` / `js-yaml`); the
 // emitted module below is pure data — no `fs`, no dependencies,
@@ -297,56 +297,6 @@ const _affiliation = Object.freeze({
     ],
     "interpreter_strategy": "schema",
     "_sourceFile": "affiliation.md",
-  });
-
-const _align = Object.freeze({
-    "semantic_role": "align",
-    "category": "math",
-    "semantic_family": "notation",
-    "html_output": {
-      "element": "align",
-      "is_html_native": false,
-      "default_attributes": {},
-      "notes": "`html_output.element` is the vocabulary lookup key (must match the\ntagname). Handler emits `<align>` wrapper directly; the schema\nfield is not consulted under `interpreter_strategy: handler`.\n",
-    },
-    "enscribe_attributes": {
-      "id": {
-        "maps_to": {
-          "html": "id",
-        },
-      },
-      "classes": {
-        "maps_to": {
-          "html": "class",
-        },
-      },
-    },
-    "content": {
-      "notes": "Author writes pure environment body (each line `lhs & rhs`,\nterminated by `\\\\`). The handler wraps in\n`\\begin{aligned}...\\end{aligned}` before passing to KaTeX. (KaTeX\nsupports the `aligned` environment for inline-into-disp-mode\ncontexts; the `align` LaTeX environment proper is a top-level\ndocument env that KaTeX does not support standalone. Using\n`aligned` inside KaTeX's displayMode produces the equivalent\nvisual output.)\n",
-    },
-    "jats_counterpart": {
-      "element": "disp-formula",
-      "notes": "JATS does not have a dedicated `<align>` element. The LaTeX math\nenvironment maps to JATS `<disp-formula>` with `<tex-math>`\ncarrying the wrapped LaTeX source.\n",
-    },
-    "shorthand_examples": [
-      {
-        "source": "<align>\nx^2 + y^2 &= z^2 \\\\\na + b &= c\n</align>\n",
-        "ehtml": "<align>(KaTeX-rendered HTML of \\begin{aligned}...\\end{aligned})</align>\n",
-        "notes": "Two aligned equations. The `&` marks the alignment column (here,\nthe `=` sign). Handler wraps in `\\begin{aligned}...\\end{aligned}`\n(KaTeX-compatible variant of LaTeX's `align`).\n",
-      },
-    ],
-    "interpreter_strategy": "handler",
-    "handler_module": "./handlers/math.js",
-    "handler_responsibilities": [
-      "Read the opaque content as LaTeX math-environment body.",
-      "Wrap in `\\begin{aligned}...\\end{aligned}` (KaTeX-supported variant).",
-      {
-        "Render via KaTeX with `displayMode": "true`.",
-      },
-      "Emit an `<align>` wrapper element containing KaTeX's HTML output.",
-      "Apply id / classes from the node.",
-    ],
-    "_sourceFile": "align.md",
   });
 
 const _article_back = Object.freeze({
@@ -1770,56 +1720,6 @@ const _caption = Object.freeze({
     "_sourceFile": "caption.md",
   });
 
-const _cases = Object.freeze({
-    "semantic_role": "cases",
-    "category": "math",
-    "semantic_family": "notation",
-    "html_output": {
-      "element": "cases",
-      "is_html_native": false,
-      "default_attributes": {},
-      "notes": "`html_output.element` is the vocabulary lookup key (must match the\ntagname). Handler emits `<cases>` wrapper directly; the schema\nfield is not consulted under `interpreter_strategy: handler`.\n",
-    },
-    "enscribe_attributes": {
-      "id": {
-        "maps_to": {
-          "html": "id",
-        },
-      },
-      "classes": {
-        "maps_to": {
-          "html": "class",
-        },
-      },
-    },
-    "content": {
-      "notes": "Author writes pure environment body (each case on its own line,\nterminated by `\\\\`, with `&` separating value from condition). The\nhandler wraps in `\\begin{cases}...\\end{cases}` before passing to\nKaTeX.\n",
-    },
-    "jats_counterpart": {
-      "element": "disp-formula",
-      "notes": "JATS does not have a dedicated `<cases>` element. The LaTeX math\nenvironment maps to JATS `<disp-formula>` with `<tex-math>`\ncarrying the wrapped LaTeX source.\n",
-    },
-    "shorthand_examples": [
-      {
-        "source": "<cases>\nx^2 & \\text{if } x \\ge 0 \\\\\n-x^2 & \\text{if } x < 0\n</cases>\n",
-        "ehtml": "<cases>(KaTeX-rendered HTML of \\begin{cases}...\\end{cases})</cases>\n",
-        "notes": "A two-case piecewise definition. Handler wraps in\n`\\begin{cases}...\\end{cases}`.\n",
-      },
-    ],
-    "interpreter_strategy": "handler",
-    "handler_module": "./handlers/math.js",
-    "handler_responsibilities": [
-      "Read the opaque content as LaTeX math-environment body.",
-      "Wrap in `\\begin{cases}...\\end{cases}`.",
-      {
-        "Render via KaTeX with `displayMode": "true`.",
-      },
-      "Emit a `<cases>` wrapper element containing KaTeX's HTML output.",
-      "Apply id / classes from the node.",
-    ],
-    "_sourceFile": "cases.md",
-  });
-
 const _cite = Object.freeze({
     "semantic_role": "cite",
     "category": "citations-and-references",
@@ -2726,6 +2626,29 @@ const _display_math = Object.freeze({
           "html": "class",
         },
       },
+      "positional": [
+        {
+          "name": "environment",
+          "values": [
+            "equation",
+            "align",
+            "gather",
+            "alignat",
+            "eqnarray",
+            "cases",
+            "dcases",
+            "rcases",
+            "matrix",
+            "pmatrix",
+            "bmatrix",
+            "Bmatrix",
+            "vmatrix",
+            "Vmatrix",
+            "smallmatrix",
+          ],
+          "notes": "The LaTeX environment whose body the display's content is; no word means\n`equation`. `<$$ align | x &= a \\\\ &= c $$>` and `<math align>` … `</math>`\nset the content as the body of `align`: `&` aligns and `\\\\` ends a row.\nThe display still has one number, Enscribe's. Each word is handed to KaTeX\nin the form that prints no number of its own (the table says which). A\nstarred word whose LaTeX form numbers is read as the word with `-numbered`\n(`align*` is `align -numbered`). An explicit `equation` is not kept. This\nlist mirrors the table in `core/math-environments.js`, which is where a word\nis added; a load-time check binds the two. A word outside it renders an\nerror block in the display and a warning. See `notes/specs/format-words.md`,\n\"The math environments\" (#543).\n",
+        },
+      ],
       "booleans": {
         "numbered": {
           "handled_by": "handler",
@@ -2743,6 +2666,26 @@ const _display_math = Object.freeze({
         "expands_to": "display-math",
         "notes": "`<math>` is the long-form authoring alias for the canonical\n`<display-math>` — the counterpart of `<$$ … $$>`. It is an ALIAS,\nnot its own element, because the canonical eHTML element cannot be\nnamed `math`: `<math>` is the reserved MathML element, so any HTML\nparser flips into MathML foreign-content mode at that tag and ejects\nthe KaTeX HTML inside it (#466). The normalize-to-canonical gate\nrewrites `<math>`-authored node tagnames to `display-math` before\ndownstream plugins run, so the whole pipeline — handler routing,\nNUMBERED_TAGNAMES, JATS export, lift — sees the single canonical name\nand no HTML-parsed artifact (rendered or archival) ever carries a\nliteral `<math>` tag. Same alias/gate pairing as `figure → fig`.\n(`<mathml>` is reserved for future real-MathML passthrough — see\n`notes/specs/ehtml-naming.md` — which alone would emit a valid `<math>`.)\n",
       },
+      {
+        "shorthand": "align",
+        "expands_to": "display-math align",
+        "notes": "A loadable shorthand of display math with the environment word `align`\n(#543): `<align>` … `</align>` is `<math align>` … `</math>`. The gate\nregisters it from the table in `core/math-environments.js`, which keeps\nthe tags listed here; a load-time check binds this list to it.\n",
+      },
+      {
+        "shorthand": "cases",
+        "expands_to": "display-math cases",
+        "notes": "`<cases>` is `<math cases>`.\n",
+      },
+      {
+        "shorthand": "matrix",
+        "expands_to": "display-math matrix",
+        "notes": "`<matrix>` is `<math matrix>`.\n",
+      },
+      {
+        "shorthand": "eqnarray",
+        "expands_to": "display-math eqnarray",
+        "notes": "`<eqnarray>` is `<math eqnarray>`. KaTeX has no `eqnarray`; the table\nnames what it is set as (#549).\n",
+      },
     ],
     "shorthand_examples": [
       {
@@ -2754,6 +2697,46 @@ const _display_math = Object.freeze({
         "source": "<math>\nE = mc^2\n</math>\n",
         "ehtml": "<display-math><span class=\"katex-display\">…</span><equation-number>(1)</equation-number></display-math>",
         "notes": "The long-form `<math>` alias — semantically identical to the `<$$ … $$>`\nsigil, rewritten to canonical `<display-math>` at the gate. Use the long\nform for multi-line source or explicit tag bounds; the sigil for brevity.\n",
+      },
+      {
+        "source": "<$$ align | x &= a + b \\\\ &= c $$>",
+        "ehtml": "<display-math><span class=\"katex-display\">…</span><equation-number>(1)</equation-number></display-math>",
+        "notes": "A leading word names the LaTeX environment: here two rows of `align`,\naligned at their equals signs. One number for the display.\n",
+      },
+      {
+        "source": "<math gather>\na + b = c \\\\\nd = e\n</math>\n",
+        "ehtml": "<display-math><span class=\"katex-display\">…</span><equation-number>(1)</equation-number></display-math>",
+        "notes": "The long form takes the word the same way. Write an environment's rows in\nthe sigil or the long form, which keep `\\\\` as typed.\n",
+      },
+      {
+        "source": "<$$ pmatrix | 1 & 2 \\\\ 3 & 4 $$>",
+        "ehtml": "<display-math><span class=\"katex-display\">…</span><equation-number>(1)</equation-number></display-math>",
+        "notes": "The matrix and cases families are words too; the `environment` list\nabove holds every word.\n",
+      },
+      {
+        "source": "<$$ align* | u &= v \\\\ &= w $$>",
+        "ehtml": "<display-math><span class=\"katex-display\">…</span></display-math>",
+        "notes": "A starred environment is the word with `-numbered`: this display is\n`align -numbered`, with no number.\n",
+      },
+      {
+        "source": "<align>\nx^2 + y^2 &= z^2 \\\\\na + b &= c\n</align>\n",
+        "ehtml": "<display-math><span class=\"katex-display\">…</span><equation-number>(1)</equation-number></display-math>",
+        "notes": "The `align` shorthand: the same display as `<math align>`. The rows are\nthe environment's body, aligned at their equals signs.\n",
+      },
+      {
+        "source": "<cases>\nx^2 & \\text{if } x \\ge 0 \\\\\n-x^2 & \\text{if } x < 0\n</cases>\n",
+        "ehtml": "<display-math><span class=\"katex-display\">…</span><equation-number>(1)</equation-number></display-math>",
+        "notes": "The `cases` shorthand: a piecewise definition, each case a value and a\ncondition.\n",
+      },
+      {
+        "source": "<matrix>\n1 & 2 \\\\\n3 & 4\n</matrix>\n",
+        "ehtml": "<display-math><span class=\"katex-display\">…</span><equation-number>(1)</equation-number></display-math>",
+        "notes": "The `matrix` shorthand: a 2×2 matrix with no delimiters (`pmatrix` and\nits kin add them, as words).\n",
+      },
+      {
+        "source": "<eqnarray>\nf(x) &=& x^2 \\\\\ng(x) &=& 2x\n</eqnarray>\n",
+        "ehtml": "<display-math><span class=\"katex-display\">…</span><equation-number>(1)</equation-number></display-math>",
+        "notes": "The `eqnarray` shorthand, for LaTeX source that uses it; prefer `align`\nin new documents.\n",
       },
     ],
     "interpreter_strategy": "handler",
@@ -3184,56 +3167,6 @@ const _endnotes = Object.freeze({
       },
     ],
     "_sourceFile": "endnotes.md",
-  });
-
-const _eqnarray = Object.freeze({
-    "semantic_role": "eqnarray",
-    "category": "math",
-    "semantic_family": "notation",
-    "html_output": {
-      "element": "eqnarray",
-      "is_html_native": false,
-      "default_attributes": {},
-      "notes": "`html_output.element` is the vocabulary lookup key (must match the\ntagname). Handler emits `<eqnarray>` wrapper directly; the schema\nfield is not consulted under `interpreter_strategy: handler`.\n",
-    },
-    "enscribe_attributes": {
-      "id": {
-        "maps_to": {
-          "html": "id",
-        },
-      },
-      "classes": {
-        "maps_to": {
-          "html": "class",
-        },
-      },
-    },
-    "content": {
-      "notes": "Author writes pure environment body (each line `lhs & op & rhs`,\nterminated by `\\\\`). The handler wraps in\n`\\begin{aligned}...\\end{aligned}` before passing to KaTeX. KaTeX\ndoes not implement the LaTeX `eqnarray` environment standalone;\n`aligned` is the supported KaTeX equivalent and renders the same\nmulti-line-equation visual output. `<eqnarray>` exists alongside\n`<align>` for LaTeX-source compatibility: an author copying\n`\\begin{eqnarray}...\\end{eqnarray}` source from a LaTeX document\nhas a target enscribe tag whose name matches.\n",
-    },
-    "jats_counterpart": {
-      "element": "disp-formula",
-      "notes": "JATS does not have a dedicated `<eqnarray>` element. Maps to JATS\n`<disp-formula>` with `<tex-math>` carrying the wrapped LaTeX\nsource.\n",
-    },
-    "shorthand_examples": [
-      {
-        "source": "<eqnarray>\nf(x) &=& x^2 \\\\\ng(x) &=& 2x\n</eqnarray>\n",
-        "ehtml": "<eqnarray>(KaTeX-rendered HTML of \\begin{aligned}...\\end{aligned})</eqnarray>\n",
-        "notes": "Two equations rendered via KaTeX's `aligned` env (the supported\nequivalent of LaTeX's `eqnarray`).\n",
-      },
-    ],
-    "interpreter_strategy": "handler",
-    "handler_module": "./handlers/math.js",
-    "handler_responsibilities": [
-      "Read the opaque content as LaTeX math-environment body.",
-      "Wrap in `\\begin{aligned}...\\end{aligned}` (KaTeX-supported equivalent of `eqnarray`).",
-      {
-        "Render via KaTeX with `displayMode": "true`.",
-      },
-      "Emit an `<eqnarray>` wrapper element containing KaTeX's HTML output.",
-      "Apply id / classes from the node.",
-    ],
-    "_sourceFile": "eqnarray.md",
   });
 
 const _example = Object.freeze({
@@ -4272,56 +4205,6 @@ const _license = Object.freeze({
     ],
     "interpreter_strategy": "schema",
     "_sourceFile": "license.md",
-  });
-
-const _matrix = Object.freeze({
-    "semantic_role": "matrix",
-    "category": "math",
-    "semantic_family": "notation",
-    "html_output": {
-      "element": "matrix",
-      "is_html_native": false,
-      "default_attributes": {},
-      "notes": "`html_output.element` is the vocabulary lookup key (must match the\ntagname). Handler emits `<matrix>` wrapper directly; the schema\nfield is not consulted under `interpreter_strategy: handler`.\n",
-    },
-    "enscribe_attributes": {
-      "id": {
-        "maps_to": {
-          "html": "id",
-        },
-      },
-      "classes": {
-        "maps_to": {
-          "html": "class",
-        },
-      },
-    },
-    "content": {
-      "notes": "Author writes pure environment body (rows separated by `\\\\`, cells\nseparated by `&`). The handler wraps in `\\begin{matrix}...\\end{matrix}`\nbefore passing to KaTeX (wrap-inside convention; see DESIGN.md and\nan earlier STATUS milestone).\n",
-    },
-    "jats_counterpart": {
-      "element": "disp-formula",
-      "notes": "JATS does not have a dedicated `<matrix>` element. The LaTeX math\nenvironment (after the handler wraps it) maps to JATS\n`<disp-formula>` with `<tex-math>` carrying the wrapped LaTeX\nsource. The exporter decides whether to also emit MathML.\n",
-    },
-    "shorthand_examples": [
-      {
-        "source": "<matrix>\n1 & 2 \\\\\n3 & 4\n</matrix>\n",
-        "ehtml": "<matrix>(KaTeX-rendered HTML of \\begin{matrix}1 & 2 \\\\ 3 & 4\\end{matrix})</matrix>\n",
-        "notes": "A 2×2 matrix. The handler wraps the body in\n`\\begin{matrix}...\\end{matrix}` before KaTeX renders.\n",
-      },
-    ],
-    "interpreter_strategy": "handler",
-    "handler_module": "./handlers/math.js",
-    "handler_responsibilities": [
-      "Read the opaque content as LaTeX math-environment body.",
-      "Wrap in `\\begin{matrix}...\\end{matrix}`.",
-      {
-        "Render via KaTeX with `displayMode": "true`.",
-      },
-      "Emit a `<matrix>` wrapper element containing KaTeX's HTML output.",
-      "Apply id / classes from the node.",
-    ],
-    "_sourceFile": "matrix.md",
   });
 
 const _meta = Object.freeze({
@@ -6992,7 +6875,6 @@ export const VOCABULARY = Object.freeze({
   "abbr": _abbr,
   "abstract": _abstract,
   "affiliation": _affiliation,
-  "align": _align,
   "article-back": _article_back,
   "article-body": _article_body,
   "article-front": _article_front,
@@ -7015,7 +6897,6 @@ export const VOCABULARY = Object.freeze({
   "book-title": _book_title,
   "book": _book,
   "caption": _caption,
-  "cases": _cases,
   "cite": _cite,
   "code-block": _code_block,
   "code": _code,
@@ -7036,7 +6917,6 @@ export const VOCABULARY = Object.freeze({
   "em": _em,
   "email": _email,
   "endnotes": _endnotes,
-  "eqnarray": _eqnarray,
   "example": _example,
   "fig": _fig,
   "frame": _frame,
@@ -7053,7 +6933,6 @@ export const VOCABULARY = Object.freeze({
   "lemma": _lemma,
   "library": _library,
   "license": _license,
-  "matrix": _matrix,
   "meta": _meta,
   "minipage": _minipage,
   "name": _name,

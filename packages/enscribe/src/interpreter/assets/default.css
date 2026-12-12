@@ -505,22 +505,13 @@ table.table-parse-error {
  * For unnumbered equations (no equation-number sibling), .katex-display fills
  * the full width and the equation is centered by KaTeX's text-align: center.
  *
- * RQ-MATH-S3: the math-environment wrappers (align, cases, matrix, eqnarray)
- * share this layout. Each renders displayMode KaTeX (so each has a
- * .katex-display child) and may carry a single equation-number, so grouping
- * them with display-math makes them render as display blocks with vertical
- * margin and presents any equation number flush-right, consistently with the
- * display-math case. (Per-line align numbering is out of spec — a single
- * number for the whole block is the documented baseline.) The former math
- * element selector is gone (#466): authored math now renders as display-math
- * (the reserved MathML name cannot be a real HTML element), so it is already
- * covered by the display-math selector.
+ * RQ-MATH-S3: no environment has a rule of its own. Every display renders as
+ * display-math whatever its environment word (#543: `<$$ align | … $$>`, and the
+ * shorthands `<align>`, `<cases>`, `<matrix>`, `<eqnarray>`), as authored
+ * `<math>` does (#466), so these rules cover them all. (Numbering the rows of an
+ * aligned display is #541; a display has one number.)
  */
-display-math,
-align,
-cases,
-matrix,
-eqnarray {
+display-math {
   display: flex;
   align-items: center;
   margin: var(--enscribe-space-6) 0;
@@ -529,11 +520,7 @@ eqnarray {
 }
 
 /* KaTeX display block: grows to fill available space; equation centered within. */
-display-math > .katex-display,
-align > .katex-display,
-cases > .katex-display,
-matrix > .katex-display,
-eqnarray > .katex-display {
+display-math > .katex-display {
   flex: 1;
   margin: 0;            /* override KaTeX's default 1em top/bottom margin */
   overflow-x: auto;
@@ -541,11 +528,7 @@ eqnarray > .katex-display {
 }
 
 /* Equation number: does not grow; sits flush right at same vertical centre. */
-display-math > equation-number,
-align > equation-number,
-cases > equation-number,
-matrix > equation-number,
-eqnarray > equation-number {
+display-math > equation-number {
   flex: 0 0 auto;
   min-width: 3em;
   text-align: right;

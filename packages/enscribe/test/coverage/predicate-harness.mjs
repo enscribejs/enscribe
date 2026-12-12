@@ -83,7 +83,18 @@ const S_CHECKS = {
   'RQ-DSL-SOURCE-S1': () => cssHasSelector(/enscribe-source/),
   'RQ-MATH-S1': () => cssRuleHas(/display-math/, /display\s*:\s*flex|margin/),
   'RQ-MATH-S2': () => cssRuleHas(/inline-math/, /display\s*:\s*inline/),
-  'RQ-MATH-S3': () => cssHasSelector(/align|cases|matrix|eqnarray/),
+  // #543: no environment has a rule of its own — every display is presented by display-math's
+  // rules (S1). With the comments removed first (a comment may hold braces), no rule's selectors
+  // name one of the four former elements.
+  'RQ-MATH-S3': () => {
+    const css = CSS.replace(/\/\*[\s\S]*?\*\//g, '');
+    const ruleRe = /([^{}]+)\{[^{}]*\}/g;
+    let m;
+    while ((m = ruleRe.exec(css))) {
+      if (/(^|[\s,>+~])(align|cases|matrix|eqnarray)(?=[\s,>+~:.[]|$)/.test(m[1])) return false;
+    }
+    return cssRuleHas(/display-math/, /display\s*:\s*flex/);
+  },
   'RQ-THM-S1': () => cssRuleHas(/theorem/, /display\s*:\s*block|margin/),
   'RQ-THM-S2': () => cssRuleHas(/-label/, /font-weight\s*:\s*700/),
   'RQ-XREF-S1': () => cssHasSelector(/a\.ref|\.ref\b/) && cssHasSelector(/ref-error/),

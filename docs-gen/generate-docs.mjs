@@ -154,8 +154,27 @@ function mdTable(headers, rows) {
   return [line(headers), '|' + headers.map(() => '---').join('|') + '|', ...rows.map(line)].join('\n') + '\n';
 }
 
-// Escape < > for INLINE PROSE (notes shown as literal text, e.g. &lt;em&gt;), matching the pages.
-const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+// Escape < > & in a note's PROSE, which the page shows as text: there an entity reads as its
+// character (&lt;em&gt; shows <em>). A code span is left as written: it shows its text as typed,
+// so an entity inside one would be shown, not read (#557; docs:check fails on one). A code span is
+// a run of backticks and the next run of the same length, as Markdown reads it; a run with no
+// such closer is text.
+const escText = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+function esc(s) {
+  const str = String(s ?? '');
+  const runs = /`+/g;
+  let out = '';
+  let at = 0;
+  for (let m; (m = runs.exec(str)); ) {
+    const closer = new RegExp(`(?<!\`)${m[0]}(?!\`)`, 'g');
+    closer.lastIndex = m.index + m[0].length;
+    const c = closer.exec(str);
+    if (!c) continue;
+    out += escText(str.slice(at, m.index)) + str.slice(m.index, c.index + m[0].length);
+    at = runs.lastIndex = c.index + m[0].length;
+  }
+  return out + escText(str.slice(at));
+}
 
 // Backtick-inline code, escaping literal backticks is unnecessary for tag forms.
 const code = (s) => '`' + s + '`';

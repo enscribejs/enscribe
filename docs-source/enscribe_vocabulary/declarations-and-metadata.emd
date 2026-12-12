@@ -321,7 +321,7 @@ number-equations, show-source, parse-data-tables, ref-prefix-*).*
 </minipage>
 
 *Number only what carries an id: an equation or figure written with an
-id (`&lt;$$ #eqn:x | … $$&gt;`) is numbered, one with no id is not. Every
+id (`<$$ #eqn:x | … $$>`) is numbered, one with no id is not. Every
 numbering key takes `labeled`; the rule is in notes/specs/interpreter.md §3.7.*
 
 <sub-section | Arguments>

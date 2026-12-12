@@ -207,7 +207,7 @@ See <cite @goodall2024, p. 42> for details.
 </minipage>
 
 *A citation with a page locator (the #409 item grammar; the kwarg long
-form `&lt;cite @goodall2024 page=42&gt;` renders identically). The locator
+form `<cite @goodall2024 page=42>` renders identically). The locator
 flows through the CSL style, which renders alongside the
 citation marker.*
 

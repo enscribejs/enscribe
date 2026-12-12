@@ -131,8 +131,8 @@ E = mc^2
 </math>
 </minipage>
 
-*The long-form `&lt;math&gt;` alias — semantically identical to the `&lt;$$ … $$&gt;`
-sigil, rewritten to canonical `&lt;display-math&gt;` at the gate. Use the long
+*The long-form `<math>` alias — semantically identical to the `<$$ … $$>`
+sigil, rewritten to canonical `<display-math>` at the gate. Use the long
 form for multi-line source or explicit tag bounds; the sigil for brevity.*
 
 <code #code:eh-display-math-3>
@@ -199,7 +199,7 @@ a + b &= c
 </align>
 </minipage>
 
-*The `align` shorthand: the same display as `&lt;math align&gt;`. The rows are
+*The `align` shorthand: the same display as `<math align>`. The rows are
 the environment's body, aligned at their equals signs.*
 
 <code-block #code:eh-display-math-8>

@@ -173,19 +173,30 @@ function assignIds(entries, used, slugOf) {
   }
 }
 
+/**
+ * The label of a listed heading — the ONE rule every list reads (#506;
+ * toc-and-numbering.md §"Scope and links"): its number and its title; an untitled heading
+ * (an empty title element) by its number alone; and "Untitled" only when it has neither, so
+ * no link is ever empty. Read by the contents listing and the rails (bookLink / articleLink),
+ * the prev/next link and arrow, and a separate-pages chapter's `<title>` (publish-pages.js).
+ *
+ * @param {{number?: string, clean?: string}} e - an entry: `number` and the number-less `clean` title
+ * @returns {{number: string, title: string}} either may be '' — never both
+ */
+export function entryLabel(e) {
+  const number = e.number || '';
+  return { number, title: e.clean || (number ? '' : 'Untitled') };
+}
+
 // Link-text builders. The ARTICLE form is the pre-Slice-C bare glued text; the BOOK
-// form un-glues the number into its own span (and reserves a fallback label so a
-// title-less entry never renders an empty, unnavigable anchor).
-const articleLink = (e) => [text(e.glued)];
+// form un-glues the number into its own span. Both name an entry by entryLabel's rule.
+const articleLink = (e) => [text(e.glued || entryLabel(e).title)];
 export const bookLink = (e) => {
-  const title = e.clean || 'Untitled';
-  if (e.number) {
-    return [
-      el('toc-num', {}, [text(e.number)]),
-      el('toc-title', {}, [text(title)]),
-    ];
-  }
-  return [text(title)];
+  const { number, title } = entryLabel(e);
+  const spans = [];
+  if (number) spans.push(el('toc-num', {}, [text(number)]));
+  if (title) spans.push(number ? el('toc-title', {}, [text(title)]) : text(title));
+  return spans;
 };
 
 /** Build a nested `<ul>` of links from an entry tree, using `content` for each link and
@@ -238,6 +249,7 @@ function collectBookParts(bookEl) {
       const { glued, number, clean: cleanTitle } = titleParts(child);
       parts.push({
         el: child,
+        type: child.properties?.['book-part-type'] ?? 'other',
         region: regionKey,
         glued,
         number,
@@ -255,13 +267,15 @@ function collectBookParts(bookEl) {
  *  / the on-this-page script / prev-next links) resolves them. */
 function assignBookIds(parts, used) {
   const slugOf = (e) => e.clean;
+  const setId = (p, id) => { p.id = id; p.el.properties = p.el.properties ?? {}; p.el.properties.id = id; };
   for (const p of parts) {
-    if (!p.id) {
-      p.id = uniqueId(slugify(p.clean), used);
-      p.el.properties = p.el.properties ?? {};
-      p.el.properties.id = p.id;
-    }
+    if (!p.id && p.clean) setId(p, uniqueId(slugify(p.clean), used));
     assignIds(p.sections, used, slugOf);
+  }
+  // An untitled part is anchored from its type, last, so it never takes a titled entry's anchor — the
+  // same rule as book-scaffold.js assignIds for the separate pages (#506).
+  for (const p of parts) {
+    if (!p.id) setId(p, uniqueId(slugify(p.type), used));
   }
 }
 
@@ -412,10 +426,10 @@ export function buildOnThisPage(parts) {
  *  styles them consistently. */
 function chapterLink(dir, part, chapterHref = (p) => `#${p.id}`) {
   const arrow = dir === 'prev' ? '←' : '→';
-  const title = part.clean || 'Untitled';
+  const { number, title } = entryLabel(part);
   const label = [];
-  if (part.number) label.push(el('toc-num', {}, [text(part.number)]));
-  label.push(el('toc-title', {}, [text(title)]));
+  if (number) label.push(el('toc-num', {}, [text(number)]));
+  if (title) label.push(el('toc-title', {}, [text(title)]));
   const arrowSpan = el('chapter-arrow', {}, [text(arrow)]);
   return el('a', {
     className: [`enscribe-chapter-${dir}`],
@@ -457,7 +471,8 @@ export function chapterNavBar(parts, i, chapterHref = (p) => `#${p.id}`) {
  *  same `chapterHref`/`rel` the bottom link uses, so both resolve to the same page. */
 function chapterArrow(dir, part, chapterHref) {
   const glyph = dir === 'prev' ? '‹' : '›';
-  const dest = part.number ? `${part.number} ${part.clean || 'Untitled'}` : (part.clean || 'Untitled');
+  const { number, title } = entryLabel(part);
+  const dest = [number, title].filter(Boolean).join(' ');
   const label = `${dir === 'prev' ? 'Previous' : 'Next'} chapter: ${dest}`;
   const glyphSpan = el('span', { className: ['enscribe-chapter-arrow-glyph'], ariaHidden: 'true' }, [text(glyph)]);
   const labelSpan = el('span', { className: ['enscribe-chapter-arrow-label'] }, [text(dest)]);

@@ -16,8 +16,8 @@
 import { ENSCRIBE_REGISTRY, ENSCRIBE_CROSSREF_REGISTRY } from '../../core/file-data-keys.js';
 import { formatScopedNumber } from './scoped-number.js';
 import { isEnscribeTag } from './ast-helpers.js';
+import { TITLE_TAGNAME_MAP, findTitleNode } from './section-kinds.js';   // #506: the title rule's reader
 
-const TITLE_TAG_RE = /-title$/;
 const clean = (s) => s.replace(/\s+/g, ' ').trim();
 
 /** Concatenated text of an enscribe/mdast node's content (string or inline array). */
@@ -32,22 +32,12 @@ function nodeText(node) {
 /**
  * The title/caption text of a referenceable node, number-free (the section-number
  * is a hast-render artifact added by schemaDispatch, never present in the mdast
- * title). Sections/book-parts: the `*-title` element (a direct child, or inside a
- * synthesized `<meta>`). Floats (fig/table/equation/…): the caption is the node's
- * own pipe content.
+ * title). Sections/book-parts: the text of their title element (the title rule, #506 —
+ * every one has a title element, empty when untitled; never the body text). Floats
+ * (fig/table/equation/…): the caption is the node's own pipe content.
  */
 function titleOf(node) {
-  const kids = Array.isArray(node.content) ? node.content : [];
-  for (const c of kids) {
-    if (isEnscribeTag(c) && TITLE_TAG_RE.test(c.tagname)) return clean(nodeText(c));
-  }
-  for (const c of kids) {
-    if (isEnscribeTag(c, 'meta')) {
-      for (const g of (Array.isArray(c.content) ? c.content : [])) {
-        if (isEnscribeTag(g) && TITLE_TAG_RE.test(g.tagname)) return clean(nodeText(g));
-      }
-    }
-  }
+  if (TITLE_TAGNAME_MAP.has(node.tagname)) return clean(nodeText(findTitleNode(node)));
   return clean(nodeText(node));
 }
 

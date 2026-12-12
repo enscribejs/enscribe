@@ -19,7 +19,7 @@ import { evaluateSummary, ANONYMOUS_PAGE } from '../../../scripts/check-docs-cle
 const __dirname = dirname(fileURLToPath(import.meta.url));
 void __dirname; void join; // (kept for parity with sibling tests that read fixtures)
 
-// The one legitimate survivor the real allowlist carries (the #395 bateson failure demo).
+// A legitimate survivor the real allowlist carries (the #395 bateson failure demo).
 const ALLOWLIST = { 'authoring_guide/index.emd': { 'cite-resolution': { count: 1, why: 'bateson demo' } } };
 
 export function run_tests() {

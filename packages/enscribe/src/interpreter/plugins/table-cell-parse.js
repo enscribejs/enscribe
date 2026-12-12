@@ -12,7 +12,7 @@
 //       +parse-text                 parse all cells
 //       -parse-text                 force all literal (overrides a global default)
 //       parse-columns="a, b"        parse only the named columns
-//     or a doc-wide <config parse-data-tables=true> default (per-table wins).
+//     or a doc-wide <config parse-data-tables=true /> default (per-table wins).
 //
 // Precedence (per-table attribute > global config > kind baseline) falls out of
 // readBoolKwarg's priority (booleans > kwargs > config > default) for the

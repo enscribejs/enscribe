@@ -42,7 +42,7 @@ enscribe_attributes:
         #21: whether ALL cells of a DATA-format table parse as Enscribe inline
         markup. Default false (data-format cells are literal — the safe baseline).
         +parse-text parses every cell; -parse-text forces literal, overriding a
-        document-wide <config parse-data-tables=true> default. A Markdown table
+        document-wide <config parse-data-tables=true /> default. A Markdown table
         (a bare pipe table, or <table md>) always parses its cells and ignores
         this, +parse-text and -parse-text alike. Resolved by the table-cell-parse
         plugin (precedence: this attribute > config default > literal baseline).
@@ -78,7 +78,8 @@ enscribe_attributes:
       maps_to: data-table-type
       values: [data, layout, comparison, schedule, results, other]
       notes: |
-        Optional semantic classification. Affects styling and JATS export.
+        Optional semantic classification. It is meant for styling and for
+        the JATS export, and neither writes it yet (#601).
 content:
   notes: |
     When the format is a data format (csv, tsv, json, yaml), the content is an
@@ -142,8 +143,7 @@ shorthand_examples:
       handler's csv engine. `<csv | ... >` and the qualifying form
       `<table csv | ... >` converge to the same parsed table; only the authoring
       shorthand differs. JSON data uses the qualifying `<table json | ... >` form
-      — there is no standalone `<json>` shorthand. See the `<csv>` vocabulary
-      entry for engine attributes (header control, alignment, etc.).
+      — there is no standalone `<json>` shorthand.
   - source: |
       <table #revenue type=results>
         <caption | Quarterly revenue>
@@ -208,7 +208,7 @@ bar,2
 >
 ```
 
-This is the path used when the data exists as CSV or TSV; the engine handles the conversion to a table. See the `<csv>` vocabulary entry for details on engine-specific attributes (header control, alignment, etc.). The standalone `<csv>` shortcut and the qualifying form `<table csv | name,price\n...>` (see the "Explicit `<table>`" subsection below) converge to the same parsed table — `<csv>` lowers to `<table csv>` — so only the authoring shorthand differs. JSON data uses the qualifying `<table json | ...>` form; there is no standalone `<json>` shorthand.
+This is the path used when the data exists as CSV or TSV; the engine handles the conversion to a table. The standalone `<csv>` shortcut and the qualifying form `<table csv | name,price\n...>` (see the "Explicit `<table>`" subsection below) converge to the same parsed table — `<csv>` lowers to `<table csv>` — so only the authoring shorthand differs. JSON data uses the qualifying `<table json | ...>` form; there is no standalone `<json>` shorthand.
 
 **Explicit `<table>`.**
 
@@ -311,7 +311,7 @@ with explicit opt-in to override:
   - `parse-columns="notes, summary"` — parse only the named columns (by header),
     leaving the data columns literal. The common mixed case.
   - `-parse-text` — force all cells literal (overrides a document-wide default).
-- **Document-wide default** — `<config parse-data-tables=true>` makes data-format
+- **Document-wide default** — `<config parse-data-tables=true />` makes data-format
   tables parse by default for a document with many similar tables. Baseline
   **off**, so literal data is the safe default; data parses only when the author
   opted in somewhere deliberate. Per-table attributes override it.

@@ -323,7 +323,7 @@ number-equations, show-source, parse-data-tables, ref-prefix-*).*
 </minipage>
 
 *Number only what carries an id: an equation or figure written with an
-id (`&lt;$$ #eqn:x | … $$&gt;`) is numbered, one with no id is not. Every
+id (`<$$ #eqn:x | … $$>`) is numbered, one with no id is not. Every
 numbering key takes `labeled`; the rule is in notes/specs/interpreter.md §3.7.*
 
 <section #eh-date | `<date>`>
@@ -668,11 +668,11 @@ Produced by: canonical `<name>`.
 *The common case. Pipe content becomes the name string.*
 
 <code #code:eh-name-2>
-<author name="Jane Goodall" orcid="0000-0001-2345-6789" +corresponding>
+<author name="Jane Goodall" orcid="0000-0001-2345-6789" +corresponding />
 </code>
 
 <minipage #mp:eh-name-2>
-<author name="Jane Goodall" orcid="0000-0001-2345-6789" +corresponding>
+<author name="Jane Goodall" orcid="0000-0001-2345-6789" +corresponding />
 </minipage>
 
 *Kwarg form of &lt;author&gt;. The `name` kwarg lifts to a &lt;name&gt; child

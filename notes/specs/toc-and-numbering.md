@@ -119,9 +119,14 @@ Two consequences for the eHTML reference:
 
 - ToC entries link to their headings.
 - For a book, the contents reflect the assembled whole-book structure; for a single page, that page's
-  headings. Settings declared in a book master apply book-wide. A numbered entry (number-sections is
-  on by default for books) lists its number and title in separate spans — "1 Counting Elephants",
+  headings. Settings declared in a book master apply book-wide. A numbered entry lists its number and
+  title in separate spans — "1 Counting Elephants",
   not "1Counting Elephants".
+- **An untitled heading** (a section or book part whose title element is empty — `interpreter.md`
+  §3.4) is listed by its number alone ("1", "1.1"). Only an entry with neither a number nor a title
+  is listed as "Untitled", so no link is ever empty. One rule, read by every list that names a
+  heading: the contents listing, an article's sidebar, the book's chapter rail, the on-this-page rail,
+  the prev/next links and arrows, and a separate-pages chapter's `<title>` ("1 — Book", "Untitled — Book").
 - `<config toc>` produces the **contents listing** only — for an article or a book. The book
   **reading-interface chrome** (the chapter rail, prev/next, cover) is the separate, deferred
   book-navigation concern (its own spec); a book that sets `<config toc>` gets the listing, and the

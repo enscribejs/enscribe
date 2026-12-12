@@ -39,8 +39,8 @@ graph LR
 </minipage>
 
 *The `mermaid` format word selects the Mermaid engine. The handler
-emits the same `&lt;pre class="mermaid" data-enscribe-dsl="mermaid"&gt;`
-contract as the legacy `&lt;mermaid&gt;` shorthand expands to.*
+emits the same `<pre class="mermaid" data-enscribe-dsl="mermaid">`
+contract as the legacy `<mermaid>` shorthand expands to.*
 
 <code-block #code:sh-diagram-2>
 <diagram abc>
@@ -104,7 +104,7 @@ while the enscribe canonical name follows JATS's shorter &lt;fig&gt;.*
 <figure src=elephant.jpg | An adult African elephant.>
 </minipage>
 
-*`&lt;figure&gt;` is the authoring alias. The normalize-to-canonical gate rewrites the
+*`<figure>` is the authoring alias. The normalize-to-canonical gate rewrites the
 tagname to `fig` early; the rendered output is the same.*
 
 <code #code:sh-fig-3>
@@ -115,8 +115,8 @@ tagname to `fig` early; the rendered output is the same.*
 <fig #elephant src=elephant.jpg align=right alt="A photograph of an elephant" | An adult African elephant photographed in Tanzania.>
 </minipage>
 
-*The `id` enables cross-referencing with `&lt;ref @elephant&gt;` (or the
-canonical `&lt;ref @fig:elephant&gt;` colon-prefix form). Numbered by
+*The `id` enables cross-referencing with `<ref @elephant>` (or the
+canonical `<ref @fig:elephant>` colon-prefix form). Numbered by
 default; the figcaption gets a "Figure N." label span prepended.*
 
 <code-block #code:sh-fig-4>
@@ -267,10 +267,10 @@ A figure here counts privately.
 </minipage>
 
 *Numbered by default (#272). It counts in its own
-"Minipage N" series — `&lt;ref @mp:compare&gt;` resolves to "minipage 1". The two
+"Minipage N" series — `<ref @mp:compare>` resolves to "minipage 1". The two
 inner figures number 1 and 2 in the minipage's PRIVATE figure counter, NOT
 the document's: a document &lt;fig&gt; elsewhere is unaffected, and an outside
-`&lt;ref @fig:left&gt;` is a normal not-found ref-error (the seal forbids inbound
+`<ref @fig:left>` is a normal not-found ref-error (the seal forbids inbound
 references to the body).*
 
 <code-block #code:sh-minipage-3>
@@ -291,7 +291,7 @@ references to the body).*
 
 *A minipage numbers its contents by its own numbering settings. The
 document's numbering settings (`number-figures`, `number-equations`, …) do
-not reach the contents of a box; a &lt;config&gt; written inside the box sets
+not reach the contents of a box; a `<config>` written inside the box sets
 them for its contents alone. Here the figure in the box is not numbered,
 though figures are numbered by default.*
 
@@ -326,7 +326,7 @@ Registers:
 >
 </minipage>
 
-*A lone inline SVG. `&lt;svg&gt;` is numbered by default (it shares the
+*A lone inline SVG. `<svg>` is numbered by default (it shares the
 figure counter), so `-numbered` is what opts out of framing for a
 purely inline graphic. The source is opaque pipe content; the
 attributes pass through to the rendered &lt;svg&gt; element.*
@@ -346,7 +346,7 @@ attributes pass through to the rendered &lt;svg&gt; element.*
 *Captioned and numbered → framed by the ordinary frameable rule: the
 handler wraps the &lt;svg&gt; in a &lt;figure&gt; with the &lt;figcaption&gt; as a
 sibling inside the wrapper (figcaption is not a valid child of &lt;svg&gt;).
-Shares the figure counter with &lt;fig&gt;; `&lt;ref @fig:diagram&gt;` resolves
+Shares the figure counter with &lt;fig&gt;; `<ref @fig:diagram>` resolves
 to "Figure N".*
 
 <sub-section | Arguments>
@@ -408,7 +408,7 @@ other: a column heading can hold emphasis, code or math.*
 </minipage>
 
 *A Markdown table that needs an id or a caption: the same pipe rows inside
-`&lt;table md&gt;…&lt;/table&gt;`. It is the same node as the bare table above, so the
+`<table md>…</table>`. It is the same node as the bare table above, so the
 cells, header cells included, read inline markup the same way. Write the
 long form shown here.*
 
@@ -426,14 +426,13 @@ bar,2
 >
 </minipage>
 
-*The `&lt;csv&gt;` shorthand lowers to `&lt;table csv&gt;` (the standalone `&lt;csv&gt;` /
-`&lt;tsv&gt;` tags were retired to these gate shorthands) and renders today —
+*The `<csv>` shorthand lowers to `<table csv>` (the standalone `<csv>` /
+`<tsv>` tags were retired to these gate shorthands) and renders today —
 the table above is its output, parsed from the CSV source by the table
-handler's csv engine. `&lt;csv | ... &gt;` and the qualifying form
-`&lt;table csv | ... &gt;` converge to the same parsed table; only the authoring
-shorthand differs. JSON data uses the qualifying `&lt;table json | ... &gt;` form
-— there is no standalone `&lt;json&gt;` shorthand. See the `&lt;csv&gt;` vocabulary
-entry for engine attributes (header control, alignment, etc.).*
+handler's csv engine. `<csv | ... >` and the qualifying form
+`<table csv | ... >` converge to the same parsed table; only the authoring
+shorthand differs. JSON data uses the qualifying `<table json | ... >` form
+— there is no standalone `<json>` shorthand.*
 
 <code-block #code:sh-table-4>
 <table #revenue type=results>

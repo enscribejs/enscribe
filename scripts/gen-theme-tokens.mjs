@@ -1,13 +1,13 @@
 // Theme-token contract table generator + freshness guard (#398 slice 1).
 //
-// The published theming contract (notes/specs/themes.md) promises a stable list of
+// The published theming contract (the docs page CONTRACT names, below) promises a stable list of
 // `--enscribe-*` tokens a theme may retune. That list — each token's NAME, its DEFAULT
 // value, and WHICH shipped themes retune it — is drift-prone: it changes whenever
 // default.css or a theme file changes. So it is GENERATED from the stylesheets rather
 // than hand-transcribed, and a freshness guard (regenerate-and-compare, the
 // check-data-fresh pattern) keeps the committed table honest.
 //
-//   node scripts/gen-theme-tokens.mjs           # regenerate the table region in themes.md
+//   node scripts/gen-theme-tokens.mjs           # regenerate the table region in the CONTRACT page
 //   node scripts/gen-theme-tokens.mjs --check    # verify it is fresh; non-zero + diff on drift
 //
 // The one-line MEANING per token is curated here (meanings are stable prose; the generator
@@ -15,7 +15,7 @@
 // Everything else — the token set, defaults, and per-theme retune marks — is read from the CSS.
 
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
-import { join, dirname } from 'node:path';
+import { join, dirname, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 // #398 slice 2: the ROLE of every token — the dark-derivation category (surface/text/
 // accent/border/tint, alias/fixed) — is contract information, single-sourced in the
@@ -33,6 +33,8 @@ const THEMES_DIR = join(ROOT, 'packages/enscribe/src/interpreter/assets/themes')
 const CONTRACT = join(ROOT, 'docs-source/theming/index.emd');
 const BEGIN = '<!-- BEGIN generated: token table (scripts/gen-theme-tokens.mjs) -->';
 const END = '<!-- END generated: token table -->';
+// The contract page's path as the messages print it: from CONTRACT, so it is typed once (#504).
+const CONTRACT_REL = relative(ROOT, CONTRACT);
 
 // One-line meaning per token. Keyed by the token name without the `--enscribe-` prefix.
 // A default.css token with no entry here is a hard error (see below) — meanings ship with tokens.
@@ -163,7 +165,7 @@ const next = render(existing, buildTable());
 
 if (check) {
   if (next !== existing) {
-    console.error('[theme-tokens] notes/specs/themes.md token table is STALE.');
+    console.error(`[theme-tokens] ${CONTRACT_REL} token table is STALE.`);
     console.error('[theme-tokens] Run: node scripts/gen-theme-tokens.mjs');
     process.exit(1);
   }
@@ -171,7 +173,7 @@ if (check) {
 } else {
   if (next !== existing) {
     writeFileSync(CONTRACT, next, 'utf8');
-    console.log('[theme-tokens] regenerated the token table in docs-source/theming/index.emd');
+    console.log(`[theme-tokens] regenerated the token table in ${CONTRACT_REL}`);
   } else {
     console.log('[theme-tokens] token table already fresh');
   }

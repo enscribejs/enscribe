@@ -128,7 +128,7 @@ shorthand_examples:
       Equation references use the "equation" prefix word by default; the
       display equation <$$ #eqn:model … $$> supplies the in-scope target.
       Config override: <config ref-prefix-eqn="Eq."> changes this to "Eq.".
-  - source: '<ref @eqn:missing>'
+  - source: '<ref @eqn:missing />'
     html_output: '<a href="#eqn:missing" class="ref-error">??ref: eqn:missing??</a>'
     notes: |
       Unresolved target renders a visible error anchor. This example is the
@@ -190,7 +190,7 @@ For a labeled element that is numbered, the rendered text is the prefix word fol
 <ref @note:galton>  →  note 1
 ```
 
-The prefix word comes from the built-in prefix dictionary keyed by the id prefix (see [Cross-reference types](#cross-reference-types)). Override per-document with `<config ref-prefix-eqn="Eq.">` to render "Eq. 1" instead of "equation 1".
+The prefix word comes from the built-in prefix dictionary keyed by the id prefix (see [Cross-reference types](#cross-reference-types)). Override per-document with `<config ref-prefix-eqn="Eq." />` to render "Eq. 1" instead of "equation 1".
 
 **Labeled element that is not numbered.**
 
@@ -207,7 +207,7 @@ See <ref @eqn:energy>.  →  energy
 If the target id is not in the registry, the reference renders as a visible error anchor rather than failing silently:
 
 ```
-<ref @eqn:missing>  →  ??ref: eqn:missing??  (rendered as <a class="ref-error">)
+<ref @eqn:missing />  →  ??ref: eqn:missing??  (rendered as <a class="ref-error">)
 ```
 
 Same principle as unresolved citations: the document renders even when there are errors.
@@ -267,21 +267,9 @@ This is rarely needed. The resolver-generated text is usually preferred because 
 
 ## Cross-reference types
 
-`<ref>` resolves by id prefix, not by element type. The built-in prefix dictionary maps id prefixes to display words:
+`<ref>` resolves by id prefix, not by element type: the word a reference prints comes from its target's id prefix, so `eqn:newton` prints "equation 1". The words are one dictionary in the engine, `DEFAULT_PREFIXES` in `packages/enscribe/src/core/ref-prefixes.js`. The reference pages print it under `<ref>`, in "The word each kind prints", generated from that dictionary; it is not copied here.
 
-| Id prefix | Display word | Example id | Example output |
-|-----------|--------------|------------|----------------|
-| `eqn` | equation | `eqn:newton` | "equation 1" |
-| `fig` | figure | `fig:scatter` | "figure 1" |
-| `note` | note | `note:galton` | "note 1" |
-| `tab` | table | `tab:results` | "table 1" |
-| `sec` | section | `sec:methods` | "section 1" |
-| `thm` | theorem | `thm:main` | "theorem 1" |
-| `lem` | lemma | `lem:key` | "lemma 1" |
-| `def` | definition | `def:term` | "definition 1" |
-| `ex` | example | `ex:first` | "example 1" |
-
-Override the display word per-document with `<config ref-prefix-eqn="Eq.">`, which produces "Eq. 1" instead of "equation 1".
+Override the display word per-document with `<config ref-prefix-eqn="Eq." />`, which produces "Eq. 1" instead of "equation 1".
 
 If the id prefix is not in the dictionary (e.g., `custom:thing`), the rendered text is just the number: "3".
 
@@ -314,7 +302,7 @@ In render mode, `<ref>` lowers to `<a href="#id" class="ref">text</a>` for click
 As shown in <ref @eqn:newton>, force equals mass times acceleration.
 ```
 
-Use `<config ref-prefix-eqn="Eq.">` at the document top to render "Eq. 1" instead of "equation 1".
+Use `<config ref-prefix-eqn="Eq." />` at the document top to render "Eq. 1" instead of "equation 1".
 
 **Reference to a figure.**
 
@@ -334,7 +322,7 @@ See <ref @note:galton> for background.
 **Customizing the prefix display word.**
 
 ```
-<config ref-prefix-eqn="Eq.">
+<config ref-prefix-eqn="Eq." />
 See <ref @eqn:newton> for the definition.   →  "Eq. 1"
 ```
 

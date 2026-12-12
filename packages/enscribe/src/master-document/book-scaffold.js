@@ -27,9 +27,9 @@
 // the wrapper in each consumer.
 
 import { isEnscribeTag } from '../interpreter/lib/ast-helpers.js';
-import { findTitleNode } from '../interpreter/plugins/numbering.js';
 import { slugify, uniqueId, readTocConfig } from '../interpreter/lib/toc.js';
-import { isSectionTagname } from '../interpreter/lib/section-kinds.js';
+import { isSectionTagname, findTitleNode } from '../interpreter/lib/section-kinds.js';
+import { bookPartType } from '../interpreter/plugins/book-structuring.js';
 import { BOOK_REGIONS } from '../interpreter/lib/book-regions.js';
 import { escapeHtml } from '../core/escape-html.js';
 import { ENSCRIBE_CONFIG } from '../core/file-data-keys.js';
@@ -46,21 +46,11 @@ function nodeText(node) {
   return kids.map(nodeText).join('');
 }
 
-/** The `*-title` text of a book-part / section node (mdast: title is a direct child,
- *  or inside a synthesized `<meta>`). Number-free (the number is a hast-render span). */
+/** The title text of a book-part / section node: the text of its title element (the title rule,
+ *  #506 — every section and book part has one, empty when untitled), number-free (the number is a
+ *  hast-render span). Never the node's body text: an untitled heading's title text is ''. */
 export function titleTextOf(node) {
-  const kids = Array.isArray(node.content) ? node.content : [];
-  for (const c of kids) {
-    if (isEnscribeTag(c) && /-title$/.test(c.tagname)) return cleanText(nodeText(c));
-  }
-  for (const c of kids) {
-    if (isEnscribeTag(c, 'meta')) {
-      for (const g of (Array.isArray(c.content) ? c.content : [])) {
-        if (isEnscribeTag(g) && /-title$/.test(g.tagname)) return cleanText(nodeText(g));
-      }
-    }
-  }
-  return cleanText(nodeText(node));
+  return cleanText(nodeText(findTitleNode(node)));
 }
 
 /** A section's / book-part's number, or '' when it has none. The numbering pass stamps the
@@ -123,17 +113,39 @@ export function collectBookParts(bookEl) {
   return parts;
 }
 
-/** Assign each chapter a deterministic, collision-deduped slug STEM from its TITLE alone —
- *  `counting-elephants`, `field-data-sheets`, `about-this-book`. The stem is **decoupled from chapter
- *  numbering** (#246/core): a chapter's URL must be stable whether or not section numbering is on, so the
- *  roster number is NOT part of the slug (it is a display concern — the rail/label render it). The NEUTRAL
- *  stem: P1 appends `.html` for a page URL, the live path prepends `#` for a hash route. */
+/** The cover page's stem — the book's landing page (`index.html` on the static paths). Reserved:
+ *  assignSlugStems never leaves a chapter on it. (Not live-book.js's COVER_STEM, the live router's
+ *  key for the cover view.) */
+export const COVER_PAGE_STEM = 'index';
+
+/** Assign each chapter a deterministic, collision-deduped slug STEM from its TITLE —
+ *  `counting-elephants`, `field-data-sheets`, `about-this-book`. An untitled chapter's stem is its
+ *  authored id (`#ch:start` → `ch-start`), or with no id its book-part type (`chapter`, `chapter-2`,
+ *  `appendix`, `preface`) — RQ-BOOK-M8, #506: an author who wants a stable address gives the chapter
+ *  an id or a title. Runs before assignIds, so `p.node.id` is the author's own. The stem is
+ *  **decoupled from chapter numbering** (#246/core): a chapter's URL must be stable whether or not
+ *  section numbering is on, so the roster number is NOT part of the slug (it is a display concern — the
+ *  rail/label render it). The NEUTRAL stem: P1 appends `.html` for a page URL, the live path prepends
+ *  `#` for a hash route. */
 export function assignSlugStems(parts) {
   const used = new Set();
-  for (const p of parts) {
-    const titleSlug = slugify(p.clean).replace(/^sec:/, '');
-    p.stem = uniqueId(titleSlug, used);
-  }
+  // The author's id only: an id assignIds generated (`computedId`) is not a name the author gave, so a
+  // second build on the same tree names every chapter the same (the live-book parity test does that).
+  const authoredId = (p) => (p.node.computedId ? null : p.node.id);
+  const nameOf = (p) => p.clean || authoredId(p) || bookPartType(p.node);
+  // Titled chapters are named first, then untitled ones with an id, then untitled ones named from
+  // their type: a titled chapter's address never depends on its untitled siblings, and an id names
+  // its chapter before a type can take that name (`<chapter #chapter />` is `chapter.html`).
+  const order = [
+    ...parts.filter((q) => q.clean),
+    ...parts.filter((q) => !q.clean && authoredId(q)),
+    ...parts.filter((q) => !q.clean && !authoredId(q)),
+  ];
+  for (const p of order) p.stem = uniqueId(slugify(nameOf(p)).replace(/^sec:/, ''), used);
+  // `index` is the cover's page (COVER_PAGE_STEM). A chapter whose name came out as `index` — from its
+  // title, its id or its type — would be overwritten by the cover and lost (#506), so it alone moves,
+  // last, to the next free name; every other chapter keeps the name it was given above.
+  for (const p of order) if (p.stem === COVER_PAGE_STEM) p.stem = uniqueId(COVER_PAGE_STEM, used);
 }
 
 /** Collect every colon-id already present in a tree, so generated slugs never
@@ -164,11 +176,19 @@ export function assignIds(parts, bookEl) {
       assignSections(s.children);
     }
   };
+  // Titled parts first, then the sections, then untitled parts — anchored from their type
+  // (`sec:glossary`, `sec:chapter`), as their page is named, and last, so an untitled part never takes
+  // a titled entry's anchor (#506). toc.js assignBookIds does the same for the single-scroll book.
+  // A part's generated anchor is stamped `computedId`, so assignSlugStems never reads it as the author's id.
+  const generate = (p, name) => { p.node.id = uniqueId(slugify(name), used); p.node.computedId = true; };
   for (const p of parts) {
-    if (!p.node.id) p.node.id = uniqueId(slugify(p.clean), used);
-    p.id = p.node.id;
+    if (!p.node.id && p.clean) generate(p, p.clean);
   }
   for (const p of parts) assignSections(p.sections);
+  for (const p of parts) {
+    if (!p.node.id) generate(p, bookPartType(p.node));
+    p.id = p.node.id;
+  }
 }
 
 // ─── Shared cover content (#209) ──────────────────────────────────────────────

@@ -103,7 +103,7 @@ shorthand_examples:
     notes: |
       A minipage numbers its contents by its own numbering settings. The
       document's numbering settings (`number-figures`, `number-equations`, …) do
-      not reach the contents of a box; a <config> written inside the box sets
+      not reach the contents of a box; a `<config>` written inside the box sets
       them for its contents alone. Here the figure in the box is not numbered,
       though figures are numbered by default.
 interpreter_strategy: handler

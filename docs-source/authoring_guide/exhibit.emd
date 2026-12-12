@@ -27,8 +27,8 @@ graph LR
 </minipage>
 
 *The `mermaid` format word selects the Mermaid engine. The handler
-emits the same `&lt;pre class="mermaid" data-enscribe-dsl="mermaid"&gt;`
-contract as the legacy `&lt;mermaid&gt;` shorthand expands to.*
+emits the same `<pre class="mermaid" data-enscribe-dsl="mermaid">`
+contract as the legacy `<mermaid>` shorthand expands to.*
 
 <section #ag-fig | `<fig>`>
 
@@ -100,7 +100,7 @@ Compiles to eHTML `<svg>`.
 >
 </minipage>
 
-*A lone inline SVG. `&lt;svg&gt;` is numbered by default (it shares the
+*A lone inline SVG. `<svg>` is numbered by default (it shares the
 figure counter), so `-numbered` is what opts out of framing for a
 purely inline graphic. The source is opaque pipe content; the
 attributes pass through to the rendered &lt;svg&gt; element.*

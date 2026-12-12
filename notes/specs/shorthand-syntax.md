@@ -461,7 +461,7 @@ The parser tracks balanced `<...>` so that the inner `>` doesn't false-close the
 Markdown can also appear in content:
 
 ```
-<aside | This is a *footnote* with **emphasis** and a [link](url).>
+<aside | This is a *footnote* with **emphasis** and `inline code`.>
 ```
 
 Markdown parsing is not the shorthand parser's job — it's done by remark, which the shorthand parser is built as an extension to. The shorthand parser produces nodes that remark then continues to process.
@@ -520,6 +520,8 @@ For tags with opaque content, `content` is the raw string. For tags with parsed 
 `contentHandler` names which handler the interpreter should dispatch to for this node's content. `"default"` is the fallback (returned by `getContentHandler()` for any tag not in the DSL registry) — it applies to every regular eHTML vocabulary tag (`<aside>`, `<note>`, `<blockquote>`, the theorem family, lists, sections, etc.) and means the content is recursively re-parsed through the regular remark pipeline by the recursive-content plugin. DSL-handler entries like `"math"` or `"csv"` name a specific embedded-language handler; non-default handlers keep content opaque. Every named tag is long-form-eligible at the parser level; the field is never absent on long-form nodes.
 
 `isOpaqueContent` is set at parse time by `from-markdown.js`. Prose-bearing nodes (`contentHandler: "default"`) get `false`; their `content` starts as a string and becomes `Node[]` after the recursive-content plugin runs. DSL-handler nodes remain `isOpaqueContent: true` permanently.
+
+`paragraphUnwrapped: true` is added by the recursive-content plugin, and only there, to a prose-bearing tag whose content was one paragraph of running text — one paragraph, as the parser reads it — which it unwrapped to that paragraph's inline children (`recursive-content-spec.md`, "Single-paragraph unwrap"; that section says what the parser reads as one paragraph today). It records what happened to the content, not what the tag is: it is set on any tag alike, in either form, and is absent (never `false`) when nothing was unwrapped — a flow tag that keeps its one `<p>`, content of several blocks, a block alone, or no content. It is not part of the grammar's `makeNode` shape, so, like `marker` on a list item, it is not present on every node, and the serializer does not write it: `lift` and `lower` give the same source with or without it. Its one reader is the title rule of a glossary's long form, where it is what "a phrase alone" means (`interpreter.md` §3.4).
 
 **Error nodes.** Three error-node shapes are produced, depending on what failed.
 

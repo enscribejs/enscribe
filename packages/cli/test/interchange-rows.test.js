@@ -28,11 +28,24 @@
 //   choice      on a row that names a choice, the default's `writes` is in the output, by the same
 //               counting as `to`, and no other option's is (more often than in the bare frame's).
 //
-// Beside the rows: the importer's own lists of what it handles and drops are held to the import
-// rows (each name has a row, or is on NAMES_WITHOUT_ROW with its reason).
+//   report      for a table whose converter prints from it (the table of Pandoc's tree): a node
+//               that takes only `maps` rows reports nothing, a `degrades` / `none` row's message
+//               is reported as its `report` says (once per node, or once in the run), and nothing
+//               is reported that is not a row's message.
 //
-// What running does not check (the spec says so): `message` and `report` are what a converter
-// prints, and no converter prints from the table yet (#496, #513).
+// A ROW OF PANDOC'S TREE (pandoc.yaml, #187 slice 3) is run from the tree Pandoc made of its framed
+// example (interchange-pandoc-trees.json, made by make-pandoc-trees.mjs), which takes the place of
+// the call to Pandoc: through the importer and writeImported, the one function that writes an
+// imported tree as source, as `import --emd` does. So these rows run with no Pandoc.
+//
+// Beside the rows: the importer's own lists of what it handles and drops are held to the import
+// rows (each name has a row, or is on NAMES_WITHOUT_ROW with its reason). Every kind of node found
+// in a stored Pandoc tree has a row of the table of Pandoc's tree, or is Pandoc's text (TEXT_KINDS).
+// The stored trees of that table's rows are held to their framed examples, and, where this machine
+// has the Pandoc that made them, to a fresh run.
+//
+// What running does not check (the spec says so): the JATS converters' `message` and `report`,
+// which they do not print from the table yet (#496, #513).
 //
 // A (row, check) that does not hold and is listed in interchange-rows.known-failures.js is a known
 // failure, held to the rules of round-trip-law.js: the list only shrinks.
@@ -45,7 +58,10 @@ import { SaxesParser } from 'saxes';
 import { VOCABULARY } from '@enscribejs/ehtml';
 import { INTERCHANGE } from '@enscribejs/ehtml/interchange';
 import { liftToCanonicalMdast } from '@enscribejs/enscribe';
-import { run } from '../src/cli.js';
+import { VFile } from 'vfile';
+import { run, writeImported } from '../src/cli.js';
+import { convertPandoc, findBibtex, pandocView, pandocNodes, pandocVersion, PANDOC_KINDS } from '../src/pandoc-import.js';
+import { readRowTrees, rowTreeJobs, readerOfFrame, framedPandocExample, makeTextTree, textSha256, storedTrees, TREE_SUFFIX } from './make-pandoc-trees.mjs';
 import { THREW, judgeRegistry } from './round-trip-law.js';
 import { validateFile } from './xmllint.js';
 import { HANDLED_META, HANDLED_BACK, DROPPED_METADATA } from '../src/jats-import/index.js';
@@ -119,6 +135,9 @@ const WORD_RULE_LIST = {
   'jats export svg-unnumbered': { to: 'W5', back: 'W5' },
   'jats export bibliography-auto': { back: 'W6' },
   'jats import ref-list': { to: 'W6' },
+  // The table of Pandoc's tree (#187 slice 3).
+  'pandoc import horizontal-rule': { to: 'W1' },
+  'pandoc import image-alone': { to: 'W1' },
 };
 const WORD_RULE_SEEN = new Set();
 const WORD_RULE_HELD = new Set();
@@ -180,6 +199,15 @@ const CONVERTERS = {
     exportCommand: 'export-jats', importCommand: 'import-jats', extension: 'xml', validate: validateFile,
     // The importer's own lists of the shapes it handles and drops (#491, Q9), until it reads the table (#513).
     importerLists: { HANDLED_META, HANDLED_BACK, DROPPED_METADATA },
+    checkRow: (table, conv, row, dir, bare, direction) => (direction === 'export' ? checkExportRow : checkImportRow)(table, conv, row, dir, bare),
+    printsFromTable: false,
+  },
+  // The table of Pandoc's tree: import only, each row run from its stored tree (no Pandoc). The
+  // importer prints from the table, so the `report` check is run on its rows.
+  pandoc: {
+    checkRow: (table, conv, row, dir, bare) => checkPandocRow(table, row, dir, bare),
+    bare: (table, row, dir) => pandocRun(table, row, '', dir),
+    printsFromTable: true,
   },
 };
 
@@ -220,6 +248,12 @@ const FALSE_ROWS = [
   { label: 'S3', format: 'jats', direction: 'export', id: 'title-inline', check: 'to', what: '`to: article-meta` on a variant whose frame is only its example', change: withRow({ to: 'article-meta' }, { to: sel('article-meta') }) },
   { label: 'S4', format: 'jats', direction: 'export', id: 'note-margin', check: 'choice', what: 'the margin-notes default changed to `fn`',
     change: (table, row) => [{ ...table, choices: { ...table.choices, 'margin-notes': { ...table.choices['margin-notes'], default: 'fn' } } }, row] },
+  // The table of Pandoc's tree (#187 slice 3): one false row for each of `from`, `to` and `report`.
+  { label: 'P1', format: 'pandoc', direction: 'import', id: 'emph', check: 'to', what: '`to: b` for emphasis', change: withRow({ to: 'b' }, { to: sel('b') }) },
+  { label: 'P2', format: 'pandoc', direction: 'import', id: 'header-2', check: 'from', what: '`from` names a level the example does not have',
+    change: withRow({ from: 'Header[level=3]' }, { from: sel('Header', [{ name: 'level', op: '=', value: '3' }]) }) },
+  { label: 'P3', format: 'pandoc', direction: 'import', id: 'strong', check: 'report', what: 'a mapping said to degrade, with a message nothing prints',
+    change: withRow({ disposition: 'degrades', message: 'Strong words are not kept.' }) },
 ];
 
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
@@ -285,6 +319,9 @@ function enscribeView(node) {
   if (!name) return null;
   const attrs = new Map();
   for (const [k, v] of Object.entries(node)) if (['string', 'number', 'boolean'].includes(typeof v) && k !== 'type' && k !== 'value') attrs.set(k, String(v));
+  // A list's `marker=` is kept as its style (notes/specs/lists.md): read it back as the attribute.
+  const marker = /list-style-type:\s*([\w-]+)/.exec(node.data?.hProperties?.style ?? '');
+  if (node.type === 'list' && marker) attrs.set('marker', marker[1]);
   return { name, classes: [], attrs };
 }
 
@@ -656,6 +693,225 @@ function checkImportRow(table, conv, row, dir, bare) {
   return broken;
 }
 
+// ─── the table of Pandoc's tree ───────────────────────────────────────────────
+
+// PANDOC'S TEXT (notes/specs/interchange.md, "The table of Pandoc's tree"): the kinds of node with no
+// row, each with its reason. The list only shrinks: a kind here that has a row, or that no stored
+// tree holds any more, fails.
+const TEXT_KINDS_REASONS = { T1: "Pandoc's text: the words themselves, as character data is in XML" };
+const TEXT_KINDS = { Str: 'T1', Space: 'T1', SoftBreak: 'T1' };
+
+// The probe's bibliography, written beside each example with the image (as elephant.png is for JATS).
+const PROBE_BIB = '@article{probe2024, title={A Probe}, author={Probe, Ada}, journal={Probes}, year={2024}}\n@article{other2023, title={Another Probe}, author={Other, Bea}, journal={Probes}, year={2023}}\n';
+
+let ROW_TREES = null;
+const rowTrees = () => (ROW_TREES ??= readRowTrees());
+const rowKinds = (table) => new Set((table.import ?? []).map((r) => r.selectors.from.name));
+
+/** The Pandoc tree of a row's framed example (`example` '' for the bare frame): the stored tree,
+ *  or, for a `tree` frame, the frame itself, read as it stands. */
+function pandocTreeOf(table, row, example) {
+  if (readerOfFrame(row.frame) === null) return JSON.parse(framedPandocExample(table, row.frame, example));
+  const key = example === '' ? `frame ${row.frame}` : `row ${row.id}`;
+  const rec = rowTrees()[key];
+  if (!rec) throw new Error(`no stored tree for ${key}: make them with node packages/cli/test/make-pandoc-trees.mjs --rows`);
+  return rec.tree;
+}
+
+/** The tests of a selector that set a value (`.class`, `[attr=value]`); a presence test is not one. */
+const valueTests = (sel) => [...sel.classes.map((c) => `.${c}`), ...sel.attrs.filter((a) => a.op === '=').map((a) => `[${a.name}=${a.value}]`)];
+const isMainRow = (r) => r.selectors.from.classes.length === 0 && r.selectors.from.attrs.length === 0 && r.variant === undefined;
+
+/**
+ * Whether a row decides the element of a node of its kind, or adds to the main row's
+ * (notes/specs/interchange.md, "How rows combine on one node").
+ */
+function decides(row, main) {
+  if (row === main) return true;
+  if (!row.to || !main.to || row.to === 'text' || main.to === 'text') return true;
+  const a = row.selectors.to;
+  const b = main.selectors.to;
+  if (!sameName(a.name, b.name)) return true;
+  const mine = new Set(valueTests(a));
+  return !valueTests(b).every((t) => mine.has(t));
+}
+
+/**
+ * A node of a Pandoc tree meets a row's `from` selector, by its view. A main row is met only by a node no
+ * more specific deciding row of its kind meets (a variant's case is decided by the importer, so here
+ * only rows without one: part 3a counts the cases); `Block` / `Inline` meet a node of that family
+ * whose kind has no row and is not Pandoc's text.
+ */
+function meetsPandoc(row, { node, family }, kinds, table) {
+  const sel = row.selectors.from;
+  if (sel.name === 'Block' || sel.name === 'Inline') return family === sel.name && !kinds.has(node.t) && !TEXT_KINDS[node.t];
+  const view = pandocView(node);
+  if (!matches(sel, view)) return false;
+  if (!isMainRow(row)) return true;
+  const rows = (table.import ?? []).filter((r) => r.selectors.from.name === sel.name);
+  return !rows.some((r) => r.id !== row.id && r.variant === undefined && decides(r, row) && matches(r.selectors.from, view));
+}
+
+/** The words of a Pandoc node, or of a whole tree. */
+function pandocText(x) {
+  if (Array.isArray(x)) return x.map(pandocText).join(' ');
+  if (!x || typeof x !== 'object') return '';
+  switch (x.t) {
+    case 'Str': case 'MetaString': return String(x.c);
+    case 'Space': case 'SoftBreak': case 'LineBreak': return ' ';
+    case 'Code': case 'Math': case 'RawInline': case 'CodeBlock': case 'RawBlock': return String(x.c[1]);
+    case 'Meta': return pandocText(x.value);
+    // A citation's own words are its items' prefixes and suffixes (its locators among them), not its
+    // keys, nor the citation as the reader saw it written, which the pipeline prints again.
+    case 'Cite': return x.c[0].map((cit) => `${pandocText(cit.citationPrefix)} ${pandocText(cit.citationSuffix)}`).join(' ');
+    default:
+  }
+  let out = '';
+  for (const v of Object.values(x.t === undefined ? x : { c: x.c })) if (v && typeof v === 'object') out += ` ${pandocText(v)}`;
+  return out;
+}
+
+/**
+ * A tree through the command line's own path after Pandoc: the importer (with the bibliography the
+ * command finds), then writeImported, what `import --emd` writes. The reports are what the importer
+ * hands the diagnostics seam.
+ */
+function pandocRun(table, row, example, dir) {
+  writeFileSync(join(dir, 'probe.bib'), PROBE_BIB);
+  writeFileSync(join(dir, 'probe.png'), PNG);
+  const ast = pandocTreeOf(table, row, example);
+  const input = join(dir, 'probe.md');
+  const reports = [];
+  const tree = convertPandoc(structuredClone(ast), { bibtex: findBibtex(input, ast.meta), onDropped: (what) => reports.push(String(what)) });
+  const out = join(dir, 'back.emd');
+  const file = new VFile({ path: input });
+  writeFileSync(out, writeImported(tree, file, null));
+  // What the run puts on the file as it writes (the serializer's account) is reported too: a loss
+  // there is a loss no row's words say.
+  for (const m of file.messages) reports.push(`${m.ruleId ?? m.source ?? 'message'}: ${m.reason}`);
+  return { ast, src: source(out), reports };
+}
+
+function checkPandocRow(table, row, dir, bare) {
+  const broken = Object.fromEntries(CHECKS.map((c) => [c, []]));
+  const kinds = rowKinds(table);
+  const frame = bare(row);
+
+  // from
+  const fromSel = row.selectors.from;
+  const ast = pandocTreeOf(table, row, row.example);
+  const nodes = [...pandocNodes(ast)].filter((x) => meetsPandoc(row, x, kinds, table));
+  if (nodes.length === 0) { broken.from.push(`the example holds no ${row.from}`); return broken; }
+  const inFrameN = [...pandocNodes(frame.ast)].filter((x) => meetsPandoc(row, x, kinds, table)).length;
+  const inFrame = inFrameN > 0;
+
+  // converter
+  let run;
+  try { run = pandocRun(table, row, row.example, dir); } catch (e) { broken.converter.push(`the importer threw (${e?.message ?? e})`); return broken; }
+  const got = run.src;
+  const words = norm(pandocText(nodes[0].node));
+  const gotWords = norm(wordsOf(got.gate));
+
+  // to
+  if (row.disposition === 'none') {
+    if (words && gotWords.includes(words)) broken.to.push(`a none row, and its words are in the output ("${words.slice(0, 60)}")`);
+  } else if (row.to === 'text') {
+    if (!words) broken.to.push('`to: text`, and the shape has no words');
+    else if (!gotWords.includes(words)) broken.to.push(`\`to: text\`, and its words are not in the output ("${words.slice(0, 60)}")`);
+    else if (wrapsExactly(got.gate, words, false)) broken.to.push(`\`to: text\`, and a node wraps exactly its words ("${words.slice(0, 60)}")`);
+  } else if (!enough(countIn(got, row.selectors.to), countIn(frame.src, row.selectors.to), inFrame)) {
+    broken.to.push(`no ${row.to} in the output`);
+  }
+  if (row.disposition !== 'none' && row.to !== 'text') {
+    const whole = wordsIn(pandocText(ast));
+    const instances = nodes.map((x) => ownWords(wordsIn(pandocText(x.node)), whole));
+    const toSel = row.selectors.to;
+    const els = treeElements(got.gate);
+    const inTree = els.some((e) => matches(toSel, e.view));
+    // A target that holds no words at all in the canonical tree has its words made by the pipeline (a
+    // citation prints from the library, with its items' prefixes and locators): for it alone, the
+    // rule's first half is read in the render (notes/specs/interchange.md, "The guard").
+    const targets = els.filter((e) => matches(toSel, e.view));
+    const wordless = targets.length > 0 && targets.every((e) => e.words.size === 0);
+    const inTreeRule = (own) => {
+      const why = wordRule(els, (e) => matches(toSel, e.view), own, row.to);
+      if (why === null || !wordless) return why;
+      return wordRuleInRender(got.html(), toSel.name, own) === null ? null : why;
+    };
+    const evaluate = inTree ? inTreeRule
+      : toSel.classes.length === 0 && toSel.attrs.length === 0 ? (own) => wordRuleInRender(got.html(), toSel.name, own)
+        : () => `no ${row.to} in the imported tree`;
+    applyWordRule(`${table.format} import ${row.id}`, 'to', instances, evaluate, broken);
+  }
+
+  // report: what the run reports, the bare frame's reports set aside
+  const own = [...run.reports];
+  for (const r of frame.reports) { const i = own.indexOf(r); if (i >= 0) own.splice(i, 1); }
+  const messages = new Set((table.import ?? []).map((r) => r.message).filter(Boolean));
+  const stray = own.filter((r) => !messages.has(r));
+  if (stray.length && row.disposition !== 'maps') broken.report.push(`the run reports what is no row's message: ${JSON.stringify(stray.slice(0, 2)).slice(0, 140)}`);
+  if (row.disposition === 'maps') {
+    if (own.length) broken.report.push(`a maps row, and the run reports ${JSON.stringify(own.slice(0, 2)).slice(0, 140)}`);
+  } else {
+    const n = own.filter((r) => r === row.message).length;
+    // A variant row's case is decided by the importer's code. LIFESPAN: until the importer names its
+    // cases (part 3a of pandoc-mapper), a variant row's example holds its case once, by construction;
+    // then the guard counts the nodes whose case holds.
+    const want = row.report === 'summary' ? 1 : row.variant !== undefined ? 1 : nodes.length - inFrameN;
+    if (n !== want) broken.report.push(`its message is reported ${n} time${n === 1 ? '' : 's'}, not ${want}${own.length ? `; the run reports ${JSON.stringify(own.slice(0, 2)).slice(0, 140)}` : ''}`);
+  }
+  return broken;
+}
+
+/**
+ * The stored trees of the table of Pandoc's tree, held to its framed examples (and to a fresh run,
+ * where this machine has the Pandoc that made them); and every kind of node in any stored tree
+ * (the read-back corpus's and the rows') held to the rows. The problems, as messages.
+ */
+function checkPandocTrees(table) {
+  const problems = [];
+  const trees = rowTrees();
+  const jobs = rowTreeJobs(table);
+  const here = pandocVersion();
+  const notCompared = {};
+  for (const job of jobs) {
+    const rec = trees[job.key];
+    if (!rec) { problems.push(`${job.key} has no stored tree`); continue; }
+    if (rec['source-sha256'] !== textSha256(job.text)) { problems.push(`${job.key}: its framed example changed after its tree was made`); continue; }
+    if (rec.from !== job.reader) { problems.push(`${job.key}: its tree was read with -f ${rec.from}, and its frame is read with -f ${job.reader}`); continue; }
+    if (rec.pandoc !== here) { notCompared[rec.pandoc] = (notCompared[rec.pandoc] ?? 0) + 1; continue; }
+    if (JSON.stringify(makeTextTree(job.text, job.reader).tree) !== JSON.stringify(rec.tree)) problems.push(`${job.key}: Pandoc ${here} gives another tree now`);
+  }
+  const keys = new Set(jobs.map((j) => j.key));
+  for (const key of Object.keys(trees)) if (!keys.has(key)) problems.push(`${key}: a stored tree for no row or frame of the table`);
+  for (const [version, n] of Object.entries(notCompared)) {
+    console.log(`interchange rows: ${n} stored trees of the table of Pandoc's tree were made with Pandoc ${version}; this machine has ${here ? `Pandoc ${here}` : 'no Pandoc'}: not compared with a fresh run`);
+  }
+
+  const kinds = rowKinds(table);
+  for (const kind of PANDOC_KINDS) {
+    if (!kinds.has(kind) && !TEXT_KINDS[kind]) problems.push(`the kind ${kind} of Pandoc's schema has no row of the table of Pandoc's tree, and is not Pandoc's text`);
+  }
+  const seen = new Map();
+  const sources = [
+    ...storedTrees().map((path) => [path.slice(path.indexOf('fixtures/'), -TREE_SUFFIX.length), JSON.parse(readFileSync(path, 'utf8')).tree]),
+    ...Object.entries(trees).map(([key, rec]) => [key, rec.tree]),
+  ];
+  for (const [where, tree] of sources) for (const { node } of pandocNodes(tree)) if (!seen.has(node.t)) seen.set(node.t, where);
+  for (const [kind, where] of seen) {
+    if (!kinds.has(kind) && !TEXT_KINDS[kind]) problems.push(`the kind ${kind} (in ${where}) has no row of the table of Pandoc's tree, and is not Pandoc's text`);
+    if (kind !== 'Meta' && !PANDOC_KINDS.includes(kind)) problems.push(`the kind ${kind} (in ${where}) is not in the importer's schema of Pandoc's tree (PANDOC_CONTENT in pandoc-import.js): what it holds is not read`);
+  }
+  for (const [kind, reason] of Object.entries(TEXT_KINDS)) {
+    if (!TEXT_KINDS_REASONS[reason]) problems.push(`${kind}: the reason ${reason} is not one of TEXT_KINDS_REASONS`);
+    if (kinds.has(kind)) problems.push(`${kind} has a row of its own now: delete it from TEXT_KINDS`);
+    if (!seen.has(kind)) problems.push(`${kind} is in no stored tree: delete it from TEXT_KINDS`);
+  }
+  const withRow = [...seen.keys()].filter((k) => kinds.has(k)).length;
+  console.log(`pandoc's kinds: ${PANDOC_KINDS.length} in the schema, ${seen.size} in ${sources.length} stored trees (with the metadata's); ${withRow} found with a row, ${seen.size - withRow} Pandoc's text (${Object.keys(TEXT_KINDS).join(', ')})`);
+  return problems;
+}
+
 // ─── the guard ────────────────────────────────────────────────────────────────
 
 export function run_tests() {
@@ -695,7 +951,9 @@ export function run_tests() {
         const dir = join(work, format, 'frames', key.replace(/[ .]/g, '-'));
         mkdirSync(dir, { recursive: true });
         let result;
-        if (direction === 'export') {
+        if (conv.bare) {
+          result = conv.bare(table, row, dir);
+        } else if (direction === 'export') {
           const probe = join(dir, 'probe.emd');
           writeFileSync(probe, framed(table, 'export', row, ''));
           const out = join(dir, `export.${conv.extension}`);
@@ -719,6 +977,12 @@ export function run_tests() {
         return result;
       };
 
+      if (format === 'pandoc') {
+        const problems = checkPandocTrees(table);
+        for (const line of problems) console.error(`  PANDOC TREES: ${line}`);
+        assert.equal(problems.length, 0, `interchange rows: ${problems.length} problem(s) with the stored trees of the table of Pandoc's tree, or its kinds: remake the trees with node packages/cli/test/make-pandoc-trees.mjs --rows, or write the row`);
+      }
+
       for (const f of FALSE_ROWS.filter((x) => x.format === format)) {
         const row0 = (table[f.direction] ?? []).find((r) => r.id === f.id);
         assert.ok(row0, `interchange rows: the false row ${f.label} names a row that is gone (${f.direction} ${f.id})`);
@@ -729,7 +993,7 @@ export function run_tests() {
         let broken;
         countingPairs = false;
         try {
-          broken = f.direction === 'export' ? checkExportRow(table2, conv, row2, dir, bare('export')) : checkImportRow(table2, conv, row2, dir, bare('import'));
+          broken = conv.checkRow(table2, conv, row2, dir, bare(f.direction), f.direction);
         } catch (e) { broken = { [f.check]: [] }; }
         countingPairs = true;
         falseRows.push({ f, caught: broken[f.check] ?? [] });
@@ -742,16 +1006,16 @@ export function run_tests() {
           writeFileSync(join(dir, 'elephant.png'), PNG);
           let results;
           try {
-            const broken = direction === 'export'
-              ? checkExportRow(table, conv, row, dir, bare('export'))
-              : checkImportRow(table, conv, row, dir, bare('import'));
+            const broken = conv.checkRow(table, conv, row, dir, bare(direction), direction);
+            // The `report` check is run only on a table whose converter prints from it.
+            if (!conv.printsFromTable) delete broken.report;
             results = Object.fromEntries(Object.entries(broken).map(([check, list]) => [check, list.map((b) => `${check}: ${b}`)]));
           } catch (e) {
             results = { ...Object.fromEntries(CHECKS.map((c) => [c, []])), [THREW]: [`${THREW}: ${e?.message ?? e}`] };
           }
           records.push({ doc: `${format} ${direction} ${row.id}`, results });
         }
-        counts.push(`${rows.length} ${format} ${direction} rows`);
+        if (rows.length) counts.push(`${rows.length} ${format} ${direction} rows`);
       }
       if (conv.importerLists) {
         const problems = checkImporterLists(format, table, conv.importerLists);

@@ -1,4 +1,4 @@
-// The content-model check (#571, #590): step 4.6 of the plugin roster.
+// The content-model check (#571, #590): step 5.6 of the plugin roster.
 //
 // A tag whose own vocabulary entry declares a list of the three kinds (`contains: [inline]`,
 // `[block]`, `[block, section]`) has its content checked against that list. A tag holding a kind
@@ -6,8 +6,9 @@
 // holds still renders. The rule, the marks and the wording are notes/specs/shape-tokens.md
 // §"What a tag may hold is checked".
 //
-// Where it runs: after enscribeHeadingLevelsAndLists, so a `<list>` is already the Markdown list a
-// `- item` list is (one node type per construct), and before numbering. Render pipeline only: the
+// Where it runs: after enscribeTableCellParse, so a data table's cells hold nodes, and so after
+// enscribeHeadingLevelsAndLists, so a `<list>` is already the Markdown list a `- item` list is (one
+// node type per construct); before numbering. Render pipeline only: the
 // lift path (liftToCanonicalMdast) does not run it, so `lift` and `lower` write back what the author
 // wrote.
 //

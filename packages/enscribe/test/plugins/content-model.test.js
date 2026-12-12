@@ -72,6 +72,13 @@ export function run() {
     assert.equal(marks(box.html).length, 1, `inside a minipage the page is marked (the warning does not reach the stream yet, #583) — ${box.html}`);
     console.log('PASS: content-model — flagged inside a tag\'s content, in a book, in a table cell and in a minipage');
   }
+  {
+    // A data table's cells are parsed at step 5.5; the check runs after, so a cell is checked like body content.
+    const r = render('<table csv +parse-text>\nTerm,Meaning\nA <note | ## Head h>,first\nB <i | <sub-section #sec:cell | Cell head>>,second\n</table>\n');
+    assert.equal(marks(r.html).length, 2, `the note and the italic in data cells are flagged — ${marks(r.html).join(' | ')}`);
+    assert.ok(!/<sub-section/.test(r.html), 'no section survives in a data cell');
+    console.log('PASS: content-model — the cells of a data table that opted in to markup are checked');
+  }
   // ── What must not be flagged ───────────────────────────────────────────────────────────────
   {
     flagsNothing('A claim.<note | First paragraph.\n\nSecond, then a list:\n\n- one\n- two\n\nLast.> More.\n', 'note of paragraphs and a list');

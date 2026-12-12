@@ -62,10 +62,10 @@ const DOC = [
 // one processSync of DOC. Attribution, so a diff names its suspect:
 //   discover (4):        the merged notes+numbering registration walk; the merged
 //                        table-stamp walk (#21/#105 + #108); the gate's host-format
-//                        validation walk; the content-model check (#571/#590, step 4.6:
+//                        validation walk; the content-model check (#571/#590, step 5.6:
 //                        a deliberate new walk — it must follow the list lowering of
-//                        step 4.5, whose walk does not re-enter a lowered list, and the
-//                        walks after it run past numbering).
+//                        4.5 and the cell parse of 5.5, and the walks after it run past
+//                        numbering).
 //   walkNormalize (2):   the gate's merged promote+rule walk; ONE cell sub-walk — the
 //                        GFM table lift re-normalizes each cell that holds markup, in
 //                        the header row as in a body row (DOC has one such cell).

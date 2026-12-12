@@ -6467,7 +6467,7 @@ const _table = Object.freeze({
         "parse-text": {
           "handled_by": "plugin",
           "default": false,
-          "notes": "#21: whether ALL cells of a DATA-format table parse as Enscribe inline\nmarkup. Default false (data-format cells are literal — the safe baseline).\n+parse-text parses every cell; -parse-text forces literal, overriding a\ndocument-wide <config parse-data-tables=true> default. A Markdown table\n(a bare pipe table, or <table md>) always parses its cells and ignores\nthis, +parse-text and -parse-text alike. Resolved by the table-cell-parse\nplugin (precedence: this attribute > config default > literal baseline).\n",
+          "notes": "#21: whether ALL cells of a DATA-format table parse as Enscribe inline\nmarkup. Default false (data-format cells are literal — the safe baseline).\n+parse-text parses every cell; -parse-text forces literal, overriding a\ndocument-wide <config parse-data-tables=true /> default. A Markdown table\n(a bare pipe table, or <table md>) always parses its cells and ignores\nthis, +parse-text and -parse-text alike. Resolved by the table-cell-parse\nplugin (precedence: this attribute > config default > literal baseline).\n",
         },
       },
       "kwargs": {
@@ -6492,7 +6492,7 @@ const _table = Object.freeze({
             "results",
             "other",
           ],
-          "notes": "Optional semantic classification. Affects styling and JATS export.\n",
+          "notes": "Optional semantic classification. It is meant for styling and for\nthe JATS export, and neither writes it yet (#601).\n",
         },
       },
     },
@@ -6520,7 +6520,7 @@ const _table = Object.freeze({
       {
         "source": "<csv | name,price\nfoo,1\nbar,2\n>\n",
         "ehtml": "<table><caption><table-label>Table 1.</table-label></caption><thead><tr><th>name</th><th>price</th></tr></thead><tbody><tr><td>foo</td><td>1</td></tr><tr><td>bar</td><td>2</td></tr></tbody></table>",
-        "notes": "The `<csv>` shorthand lowers to `<table csv>` (the standalone `<csv>` /\n`<tsv>` tags were retired to these gate shorthands) and renders today —\nthe table above is its output, parsed from the CSV source by the table\nhandler's csv engine. `<csv | ... >` and the qualifying form\n`<table csv | ... >` converge to the same parsed table; only the authoring\nshorthand differs. JSON data uses the qualifying `<table json | ... >` form\n— there is no standalone `<json>` shorthand. See the `<csv>` vocabulary\nentry for engine attributes (header control, alignment, etc.).\n",
+        "notes": "The `<csv>` shorthand lowers to `<table csv>` (the standalone `<csv>` /\n`<tsv>` tags were retired to these gate shorthands) and renders today —\nthe table above is its output, parsed from the CSV source by the table\nhandler's csv engine. `<csv | ... >` and the qualifying form\n`<table csv | ... >` converge to the same parsed table; only the authoring\nshorthand differs. JSON data uses the qualifying `<table json | ... >` form\n— there is no standalone `<json>` shorthand.\n",
       },
       {
         "source": "<table #revenue type=results>\n  <caption | Quarterly revenue>\n  <tr><th>Quarter</th><th>Revenue</th></tr>\n  <tr><td>Q1</td><td>$100M</td></tr>\n  <tr><td>Q2</td><td>$120M</td></tr>\n</table>\n",

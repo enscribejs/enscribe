@@ -118,6 +118,9 @@ write their own descent logic; they call the shared helper that matches
 their walk shape (read-only discovery, in-place replacement, in-place
 normalization). Each walk is **single-pass by design** — everything a
 given traversal needs to accomplish is done in one pass over the tree.
+Not every walk follows this yet: some plugins and output generators
+still write their own descent, and #519 names the ones that miss the
+content of a table's cells.
 
 The rationale is maintainability and cohesion. Enscribe trees are not
 plain mdast: an `enscribeTag` node's children live on `.content`, not
@@ -846,7 +849,7 @@ baseline):
   limitation under **Output**.)
 - `-parse-text` — force every cell literal (overrides a global default).
 - `parse-columns="a, b"` — parse only the named columns (matched by header name).
-- `<config parse-data-tables=true>` — a doc-wide default; a per-table flag wins.
+- `<config parse-data-tables=true />` — a doc-wide default; a per-table flag wins.
 
 The all-cells flag goes through `readBoolKwarg` (priority booleans > kwargs >
 config > default); `parse-columns` adds named columns on top.

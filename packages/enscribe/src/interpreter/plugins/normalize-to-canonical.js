@@ -40,11 +40,10 @@
 //     see DESIGN.md §"The <h4>–<h6> exception") with an informative
 //     diagnostic.
 //
-//   Group C — Recursive inline lift. mdast inline forms (emphasis, strong,
-//     delete, inlineCode, link, image, break, raw html) are lifted to their
-//     canonical eHTML elements. linkReference, imageReference, and
-//     footnoteReference are unsupported authoring forms and pass through
-//     unchanged (with a diagnostic where useful).
+//   Group C — Recursive inline lift. Each mdast inline form is lifted to its
+//     canonical eHTML element, or spliced back as its own literal text where
+//     it is not an idiom. The mapping is listed once, above the Group C rules
+//     ("Group C helper: inline lift table").
 //
 // Dispatch is first-match. The TERMINAL rules are mutually exclusive by node
 // type and tagname, but the cipher/alias rules (sigil rewrite, figure→fig,
@@ -570,8 +569,10 @@ function headingToPassThroughHN(node, file) {
 //   strong   → <b>          (stylistic bold; same reasoning vs <strong>)
 //   delete   → <s>          (GFM strikethrough)
 //   inlineCode → <inline-code> with opaque content (the value is the code text)
-//   link     → <a> with href / title kwargs
-//   image    → <img> with src / alt / title kwargs
+//   link     → <a> with href / title kwargs, for an autolink only (a bare URL
+//              or email remark-gfm linked); an explicit [text](url) is not an
+//              idiom and is spliced back as its literal text (liftLink)
+//   image    → its literal text ![alt](url); not an idiom (liftImage)
 //   break    → pass through as a literal <br> (no diagnostic — line breaks
 //              are common; per-occurrence notices would be noise)
 //   html     → pass through with a diagnostic about round-trip non-guarantee
@@ -601,9 +602,10 @@ function liftInlineCode(node) {
   });
 }
 
-// An autolink — `<https://x>`, or a bare URL / email that remark-gfm links —
-// is NOT a removed idiom: it still lifts to `<a>` (so, e.g., an `<email>`
-// value stays a `mailto:` link). It is distinguishable from an explicit
+// An autolink — a bare URL or email that remark-gfm links — is NOT a removed
+// idiom: it still lifts to `<a>` (so, e.g., an `<email>` value stays a
+// `mailto:` link). `<https://x>` is not an autolink in Enscribe: `<` always
+// starts a tag (ruled 2026-12-08). An autolink is distinguishable from an explicit
 // bracket link by structure: an autolink's visible text equals its URL
 // (modulo a `mailto:` / `tel:` scheme), since the author never typed separate
 // link text. (mdast does not otherwise flag the two apart.)

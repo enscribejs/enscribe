@@ -432,8 +432,7 @@ the table above is its output, parsed from the CSV source by the table
 handler's csv engine. `&lt;csv | ... &gt;` and the qualifying form
 `&lt;table csv | ... &gt;` converge to the same parsed table; only the authoring
 shorthand differs. JSON data uses the qualifying `&lt;table json | ... &gt;` form
-— there is no standalone `&lt;json&gt;` shorthand. See the `&lt;csv&gt;` vocabulary
-entry for engine attributes (header control, alignment, etc.).*
+— there is no standalone `&lt;json&gt;` shorthand.*
 
 <code-block #code:eh-table-4>
 <table #revenue type=results>

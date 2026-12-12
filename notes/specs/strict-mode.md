@@ -11,7 +11,7 @@ Most enscribe constructs can be written three ways:
 - **sigil** — a shorthand where one exists: `<# Heading #>`, `<-> item`, `<$ math $>`.
 - **markdown idiom** — the familiar markdown form where one exists: `# Heading`, `- item`, `*italic*`, `> quote`, `` `code` ``.
 
-Strict mode bans the looser registers from the top down. Crucially, **every looser form maps to a canonical one** — the lists work closed the last gap (the bare `-` item and the `<->` sigil both have the canonical `<li>` marker). That completeness is the precondition strict mode waited on: turning a register off loses no expressiveness, because the canonical register covers everything the looser ones do.
+Strict mode bans the looser registers from the top down. It rests on **every looser form mapping to a canonical one**, so that turning a register off loses no expressiveness: the canonical register covers everything the looser ones do. The lists work closed the largest gap (the bare `-` item and the `<->` sigil both have the canonical `<li>` marker). The looser forms that still have no canonical form are recorded as failure classes of the register round-trip guard, in `packages/cli/test/register-roundtrip.known-failures.js`: the classes whose root says a form has no canonical form, and the one for a list's looseness, each naming the issue that owns it. The guard fails when a registered failure starts to hold, so that registry cannot go stale.
 
 ## The three states
 

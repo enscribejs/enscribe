@@ -535,7 +535,7 @@ silently renders empty).
 **What it does:** Opt-in parsing of DATA-format table cells (`<table csv|tsv|json|yaml>`; a
 Markdown table is not one, its cells were read at the gate) as
 Enscribe inline markup — `+parse-text` / `-parse-text` / `parse-columns="…"`, or a
-doc-wide `<config parse-data-tables=true>` (per-table wins). Parsed cells are
+doc-wide `<config parse-data-tables=true />` (per-table wins). Parsed cells are
 stamped on `node._parsedCells`; a no-op otherwise (byte-identical). Runs here —
 after the citation index, **before** notes / numbering / refs — so a cell
 `<note>` / `<ref>` / `<cite>` is tree-resident for the resolution passes (the

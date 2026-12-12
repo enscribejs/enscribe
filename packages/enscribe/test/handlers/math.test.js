@@ -8,12 +8,14 @@ const stubState = {};
 // The handler runs downstream of the normalize-to-canonical gate, so it
 // receives nodes with canonical tagnames ('inline-math' / 'display-math'),
 // not sigil tagnames ('$' / '$$'). This test helper mirrors that contract.
-function makeNode(canonicalTagname, content, { id = null, classes = [] } = {}) {
+function makeNode(canonicalTagname, content, { id = null, classes = [], positional = [], computedNumber = null } = {}) {
   return {
     type: 'enscribeTag',
     tagname: canonicalTagname,
     id,
     classes,
+    positional,
+    computedNumber,
     kwargs: {},
     content,
     isOpaqueContent: true,
@@ -113,5 +115,42 @@ export function run() {
     assert.doesNotThrow(() => { hast = mathHandler(stubState, node); }, 'empty content does not throw');
     assert.equal(hast.tagName, 'inline-math');
     console.log('PASS: math handler: empty content renders without throwing');
+  }
+
+  // ── #543: display math reads its environment word ─────────────────────────
+  // The word is the display's LaTeX environment; the handler sets the body in the
+  // environment the table names (core/math-environments.js), so `align` renders exactly
+  // what `\begin{aligned}` written by hand renders.
+  {
+    const body = 'x &= a + b \\\\ &= c';
+    const withWord = mathHandler(stubState, makeNode('display-math', body, { positional: ['align'] }));
+    const byHand = mathHandler(stubState, makeNode('display-math', `\\begin{aligned}\n${body}\n\\end{aligned}`));
+    assert.equal(withWord.tagName, 'display-math', 'a word does not change the element');
+    assert.deepEqual(withWord, byHand, 'align sets the body as aligned');
+    assert.ok(!JSON.stringify(withWord).includes('katex-error'), 'the rows set without an error');
+    console.log('PASS: math handler: display math sets its body in the word\'s environment');
+  }
+
+  // --- a word outside the table: the error block, in place of KaTeX's output ---
+  {
+    const node = makeNode('display-math', ' B) = 1 ', { id: 'eqn:p', positional: ['P(A'], computedNumber: 3 });
+    const hast = mathHandler(stubState, node);
+    assert.equal(hast.tagName, 'display-math', 'still a display');
+    assert.equal(hast.properties.id, 'eqn:p', 'keeps its id');
+    const [block, number] = hast.children;
+    assert.equal(block.tagName, 'div');
+    assert.deepEqual(block.properties.className, ['enscribe-math-error']);
+    assert.equal(block.properties.role, 'alert');
+    const text = block.children[0].value;
+    assert.ok(text.startsWith('⚠ "P(A" was read as this display\'s environment, and it is not one'), text);
+    assert.ok(text.includes('expected one of: equation, align, gather,'), 'names the accepted words');
+    assert.ok(text.includes('In <$$ … $$>, what stands before the first | is the display\'s attributes'), 'says what the bar does');
+    assert.ok(text.includes('begin with one, <$$ | … $$>, or use the long form, <math> … </math>'), 'says how to write a bar');
+    assert.equal(block.children[1].tagName, 'pre');
+    assert.equal(block.children[1].children[0].value, 'B) = 1', 'shows the display\'s content');
+    assert.ok(!JSON.stringify(block).includes('katex'), 'nothing is handed to KaTeX');
+    assert.equal(number.tagName, 'equation-number', 'keeps its number');
+    assert.equal(number.children[0].value, '(3)');
+    console.log('PASS: math handler: a word outside the table renders the error block, keeps id and number');
   }
 }

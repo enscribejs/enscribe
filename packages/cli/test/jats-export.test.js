@@ -1432,6 +1432,28 @@ ${dateXml}
   validateWithXmllint('jats-package-book', bits);
 }
 
+// ─── #543: a display's environment word reaches JATS through the one table ───────────────
+// The exporter writes the TeX the math handler sets (displayMathTex, core/math-environments.js):
+// the word's environment around the body, nothing for no word or `equation`, the body as
+// written for a word outside the set. A starred word is -numbered, so it has no <label>.
+{
+  const proc = buildEnscribePipeline({ assetsDir: FIXTURES_DIR });
+  const jatsOf = (body) => enscribeToJats(proc.runSync(proc.parse(
+    `<meta type=article>\n<title | Environments>\n</meta>\n\n${body}\n`)));
+  const texOf = (jats) => [...jats.matchAll(/<tex-math><!\[CDATA\[([^]*?)\]\]><\/tex-math>/g)].map((m) => m[1]);
+  const al = jatsOf('<$$ #eqn:a align | x &= a \\\\ &= c $$>');
+  check('#543 JATS: align is a numbered <disp-formula> with its id',
+    al.includes('<disp-formula id="eqn:a">') && al.includes('<label>(1)</label>'));
+  check('#543 JATS: align writes \\begin{aligned}', texOf(al)[0] === '\\begin{aligned}\nx &= a \\\\ &= c\n\\end{aligned}');
+  const ga = jatsOf('<$$ gather* | a \\\\ b $$>');
+  check('#543 JATS: gather* is gathered, with no <label>',
+    texOf(ga)[0] === '\\begin{gathered}\na \\\\ b\n\\end{gathered}' && !ga.includes('<label>'));
+  check('#543 JATS: pmatrix writes its own name',
+    texOf(jatsOf('<$$ pmatrix | 1 & 2 $$>'))[0] === '\\begin{pmatrix}\n1 & 2\n\\end{pmatrix}');
+  check('#543 JATS: equation writes the body alone', texOf(jatsOf('<$$ equation | E = mc^2 $$>'))[0] === 'E = mc^2');
+  check('#543 JATS: a word outside the set writes the body as written', texOf(jatsOf('<$$ bogus | x = y $$>'))[0] === 'x = y');
+}
+
 // ─── Summary ──────────────────────────────────────────────────────────────
 
 console.log('');

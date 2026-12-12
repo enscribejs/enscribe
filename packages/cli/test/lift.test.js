@@ -176,5 +176,31 @@ export function run_tests() {
     console.log('PASS: lift / lower / lower --markdown keep the author\'s spelling labelled (#499)');
   }
 
+  // #543: a display's environment word. The gate puts it in canonical form, so every
+  // writer writes the one form: the default `equation` is not written, a starred word is
+  // written as the word with -numbered, the word survives the long form, and a display
+  // whose own bar stands before the separator is written as it was read.
+  {
+    const cases = [
+      ['<$$ equation | E = mc^2 $$>\n', '<$$ E = mc^2 $$>\n'],
+      ['<$$ align* | x &= a \\\\ &= c $$>\n', '<$$ align -numbered | x &= a \\\\ &= c $$>\n'],
+      ['<$$ #eqn:s align* +numbered | x &= a $$>\n', '<$$ #eqn:s align +numbered | x &= a $$>\n'],
+      ['<math gather>\na \\\\\nb\n</math>\n', '<$$ gather |\na \\\\\nb\n$$>\n'],
+      ['<$$ pmatrix | 1 & 2 $$>\n', '<$$ pmatrix | 1 & 2 $$>\n'],
+      ['<$$ bogus | x $$>\n', '<$$ bogus | x $$>\n'],
+      ['<$$ P(A | B) = 1 $$>\n', '<$$ P(A | B) = 1 $$>\n'],
+      ['<$$ |x| + 1 $$>\n', '<$$ |x| + 1 $$>\n'],
+      ['<$$ x = |y| $$>\n', '<$$ | x = |y| $$>\n'],
+    ];
+    for (const [src, want] of cases) {
+      for (const [command, target] of Object.entries(COMMAND_TARGETS)) {
+        const out = serializeCanonical(liftToCanonicalMdast(src), { target });
+        assert.equal(out, want, `${command} ${JSON.stringify(src)}`);
+      }
+      checkRoundTrip(`#543 ${JSON.stringify(src)}`, src);
+    }
+    console.log('PASS: lift / lower / lower --markdown write a display\'s environment word in its one form (#543)');
+  }
+
   console.log('All lift round-trip tests passed.');
 }

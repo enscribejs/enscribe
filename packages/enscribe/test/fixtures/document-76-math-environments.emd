@@ -1,0 +1,75 @@
+<meta type=article>
+<title | Math environments>
+</meta>
+
+<section | Environment words>
+
+A display names its LaTeX environment as its leading word (#543). The word is
+read in the sigil and in the long form.
+
+<$$ #eqn:al align | x &= a + b \\ &= c $$>
+
+<math #eqn:ga gather>
+a + b = c \\
+d = e
+</math>
+
+<$$ #eqn:at alignat | {2} a &= b & c &= d \\ e &= f & g &= h $$>
+
+<$$ eqnarray | f &=& g \\ h &=& k $$>
+
+See <ref @eqn:al>, <ref @eqn:ga> and <ref @eqn:at>.
+
+<section | The cases and matrix families>
+
+<$$ cases | x & x > 0 \\ -x & \text{otherwise} $$>
+
+<$$ dcases | x & x > 0 \\ -x & \text{otherwise} $$>
+
+<$$ rcases | x & x > 0 \\ -x & \text{otherwise} $$>
+
+<$$ matrix | 1 & 2 \\ 3 & 4 $$>
+
+<$$ pmatrix | 1 & 2 \\ 3 & 4 $$>
+
+<$$ bmatrix | 1 & 2 \\ 3 & 4 $$>
+
+<$$ Bmatrix | 1 & 2 \\ 3 & 4 $$>
+
+<$$ vmatrix | 1 & 2 \\ 3 & 4 $$>
+
+<$$ Vmatrix | 1 & 2 \\ 3 & 4 $$>
+
+<$$ smallmatrix | 1 & 2 \\ 3 & 4 $$>
+
+<section | The default and the star>
+
+<$$ equation | E = mc^2 $$>
+
+<$$ align* | u &= v \\ &= w $$>
+
+<$$ #eqn:st align* +numbered | p &= q $$>
+
+See <ref @eqn:st>.
+
+<section | A word outside the set>
+
+<$$ #eqn:bogus bogus | x = y $$>
+
+See <ref @eqn:bogus>.
+
+<section | Mathematics that holds a bar>
+
+<$$ P(A | B) = 1 $$>
+
+<$$ |x| + 1 $$>
+
+<$$ x = |y| $$>
+
+<$$ | P(A | B) = 1 $$>
+
+<math>
+P(A | B) = 1
+</math>
+
+<$$ cases | x & |x| > 0 \\ 0 & x = 0 $$>

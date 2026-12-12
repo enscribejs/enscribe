@@ -115,7 +115,7 @@ import { enscribeParser } from '../parser/index.js';
 // its package exports field; we access it directly within the workspace.
 import remarkRecursiveContent from '../parser/recursive-content.js';
 import remarkRecoverUnclosedTags, { recoverUnclosed } from './plugins/recover-unclosed-tags.js';
-import { FLOW_TAGNAMES } from './lib/content-model.js';
+import { FLOW_TAGNAMES, languageParser } from './lib/content-model.js';
 import { toHast } from 'mdast-util-to-hast';
 import { toHtml } from 'hast-util-to-html';
 // #117: rehype-format, wrapped to be enscribe-inline-aware (it would otherwise treat custom
@@ -247,6 +247,7 @@ import { SCROLL_SPY_JS } from './assets/scroll-spy-asset.js';
 import { BOOK_NAV_NOLEFT_CSS, BOOK_NAV_DEPTH_CSS, BOOK_FLOAT_CSS, COMBINED_NAV_CSS, COMBINED_NAV_JS, resolveBookPlacement } from './assets/book-nav-asset.js';
 
 export { detectStrictMode, buildStrictOffProcessor } from './lib/strict-mode.js';   // #460: registers-off assembly
+export { INLINE_TAGNAMES, FLOW_TAGNAMES, languageParser } from './lib/content-model.js';   // #483: the tags that sit in a line of text, the parser handed them, and the tags that keep their one paragraph
 export { enscribeDocTypeResolve } from './plugins/doc-type.js';
 export { enscribeNormalizeToCanonical, enscribeNormalizeMarkdown, enscribeConfigDiscovery, enscribeArticleStructuring, enscribeBookStructuring, enscribeWebsiteStructuring, enscribeSectionNesting, enscribeListStructuring, enscribeNotes, enscribeNotePlacement, enscribeLibraryLoad, buildCitationIndex, enscribeNumbering, fillNumbering, numberSections, enscribeRefResolution, enscribeCiteResolution, enscribeBibliography, enscribeTagHandler, createEnscribeTagHandler, parseCsv, parseTsv, isMarkdownTableFormat, formatScopedNumber };
 
@@ -644,7 +645,7 @@ export function enscribeInterpreter(options = {}) {
   // syntax, combined last so that its constructs are tried first. Registered here, in the setup
   // phase, before parse time (unified resolves extensions lazily). A caller who registers
   // remarkEnscribe as well is refused (refuseOwnParser, below).
-  this.use(enscribeParser());
+  this.use(languageParser());
   refuseOwnParser(this);
 
   // Inner processor: used by remarkRecursiveContent to re-parse pipe-content
@@ -666,7 +667,7 @@ export function enscribeInterpreter(options = {}) {
     data.micromarkExtensions ??= [];
     data.micromarkExtensions.push({ disable: { null: ['codeIndented'] } });
   };
-  const innerProcessor = unified().use(remarkParse).use(enscribeParser()).use(disableCodeIndented);
+  const innerProcessor = unified().use(remarkParse).use(languageParser()).use(disableCodeIndented);
 
   // #36 strict mode: the registers-OFF processors, one per non-`off` rung.
   //   sigilProcessor    — markdown idioms disabled; the enscribe extension intact
@@ -697,7 +698,7 @@ export function enscribeInterpreter(options = {}) {
   // rest still renders. The recovery re-parse mirrors the TOP-LEVEL document parse (remarkParse +
   // enscribeParser()), so recovered blocks parse identically to top-level flow;
   // it runs BEFORE recursive-content so the recovered tags get their own content parsed normally.
-  const recoveryProcessor = unified().use(remarkParse).use(enscribeParser());
+  const recoveryProcessor = unified().use(remarkParse).use(languageParser());
   this.use(remarkRecoverUnclosedTags, { processor: recoveryProcessor, processorSigil: sigilProcessor, processorCanonical: canonicalProcessor });
 
   // 1. Parse pipe-content strings into mdast children. In sigil/canonical mode the
@@ -1363,7 +1364,7 @@ export function buildEnscribePipeline(options = {}) {
 export function liftToCanonicalMdast(source) {
   // Parse once registers-on so applyStrictModeReparse (which runs detectStrictMode) can
   // find <config strict-mode>.
-  const onInner = () => unified().use(remarkParse).use(enscribeParser());
+  const onInner = () => unified().use(remarkParse).use(languageParser());
   const tree = onInner().parse(source);
 
   // The registers-off processors, built like the main compiler's (markdown off; sigils

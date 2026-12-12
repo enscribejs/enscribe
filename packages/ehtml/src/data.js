@@ -14,6 +14,7 @@
 const _a = Object.freeze({
     "semantic_role": "a",
     "category": "inline-formatting",
+    "source_position": "inline",
     "semantic_family": "quotation-and-sourcing",
     "html_output": {
       "element": "a",
@@ -95,15 +96,15 @@ const _a = Object.freeze({
       },
       {
         "source": "<a href=https://example.com | the example site>",
-        "ehtml": "<a href=\"https://example.com\">the example site</a>",
+        "ehtml": "<p><a href=\"https://example.com\">the example site</a></p>",
       },
       {
         "source": "<a href=https://example.com target=_blank rel=noopener | external link>",
-        "ehtml": "<a href=\"https://example.com\" target=\"_blank\" rel=\"noopener\">external link</a>",
+        "ehtml": "<p><a href=\"https://example.com\" target=\"_blank\" rel=\"noopener\">external link</a></p>",
       },
       {
         "source": "<a href=#section-2 | jump to Section 2>\n\n<section #section-2 | Section 2>\n",
-        "ehtml": "<a href=\"#section-2\">jump to Section 2</a>\n<section id=\"section-2\"><section-title><h2>Section 2</h2></section-title></section>\n",
+        "ehtml": "<p><a href=\"#section-2\">jump to Section 2</a></p>\n<section id=\"section-2\"><section-title><h2>Section 2</h2></section-title></section>\n",
         "notes": "Internal links use fragment identifiers pointing at element ids — here\nthe in-scope <section #section-2> the link targets.\n",
       },
     ],
@@ -115,6 +116,7 @@ const _a = Object.freeze({
 const _abbr = Object.freeze({
     "semantic_role": "abbr",
     "category": "inline-formatting",
+    "source_position": "inline",
     "semantic_family": "emphasis-and-marking",
     "html_output": {
       "element": "abbr",
@@ -770,6 +772,7 @@ const _author = Object.freeze({
 const _b = Object.freeze({
     "semantic_role": "b",
     "category": "inline-formatting",
+    "source_position": "inline",
     "semantic_family": "emphasis-and-marking",
     "html_output": {
       "element": "b",
@@ -1725,6 +1728,7 @@ const _caption = Object.freeze({
 const _cite = Object.freeze({
     "semantic_role": "cite",
     "category": "citations-and-references",
+    "source_position": "inline",
     "semantic_family": "quotation-and-sourcing",
     "requires-context": "bibliography",
     "html_output": {
@@ -3019,6 +3023,7 @@ const _editor = Object.freeze({
 const _em = Object.freeze({
     "semantic_role": "em",
     "category": "inline-formatting",
+    "source_position": "inline",
     "semantic_family": "emphasis-and-marking",
     "html_output": {
       "element": "em",
@@ -3060,12 +3065,12 @@ const _em = Object.freeze({
       },
       {
         "source": "<em | emphasized>",
-        "ehtml": "<em>emphasized</em>",
+        "ehtml": "<p><em>emphasized</em></p>",
         "notes": "The explicit form is reached for when attributes are needed.\n",
       },
       {
         "source": "<em #key-term .highlighted | distinguishing feature>",
-        "ehtml": "<em id=\"key-term\" class=\"highlighted\">distinguishing feature</em>",
+        "ehtml": "<p><em id=\"key-term\" class=\"highlighted\">distinguishing feature</em></p>",
       },
     ],
     "interpreter_strategy": "schema",
@@ -3642,6 +3647,7 @@ const _hr = Object.freeze({
 const _i = Object.freeze({
     "semantic_role": "i",
     "category": "inline-formatting",
+    "source_position": "inline",
     "semantic_family": "emphasis-and-marking",
     "html_output": {
       "element": "i",
@@ -3712,6 +3718,7 @@ const _i = Object.freeze({
 const _inline_code = Object.freeze({
     "semantic_role": "inline-code",
     "category": "code",
+    "source_position": "inline",
     "semantic_family": "notation",
     "html_output": {
       "element": "inline-code",
@@ -3759,6 +3766,7 @@ const _inline_code = Object.freeze({
 const _inline_math = Object.freeze({
     "semantic_role": "inline-math",
     "category": "math",
+    "source_position": "inline",
     "semantic_family": "notation",
     "html_output": {
       "element": "inline-math",
@@ -3851,6 +3859,7 @@ const _item = Object.freeze({
 const _kbd = Object.freeze({
     "semantic_role": "kbd",
     "category": "inline-formatting",
+    "source_position": "inline",
     "semantic_family": "emphasis-and-marking",
     "html_output": {
       "element": "kbd",
@@ -4650,6 +4659,7 @@ const _note_list = Object.freeze({
 const _note = Object.freeze({
     "semantic_role": "note",
     "category": "block-prose",
+    "source_position": "inline",
     "semantic_family": "aside",
     "html_output": {
       "element": "note",
@@ -4805,6 +4815,7 @@ const _orcid = Object.freeze({
 const _output = Object.freeze({
     "semantic_role": "output",
     "category": "inline-formatting",
+    "source_position": "inline",
     "semantic_family": "emphasis-and-marking",
     "html_output": {
       "element": "output",
@@ -5119,6 +5130,7 @@ const _publication_date = Object.freeze({
 const _q = Object.freeze({
     "semantic_role": "q",
     "category": "inline-formatting",
+    "source_position": "inline",
     "semantic_family": "quotation-and-sourcing",
     "html_output": {
       "element": "q",
@@ -5175,6 +5187,7 @@ const _q = Object.freeze({
 const _ref = Object.freeze({
     "semantic_role": "ref",
     "category": "citations-and-references",
+    "source_position": "inline",
     "semantic_family": "quotation-and-sourcing",
     "html_output": {
       "element": "ref",
@@ -5362,6 +5375,7 @@ const _remark = Object.freeze({
 const _s = Object.freeze({
     "semantic_role": "s",
     "category": "inline-formatting",
+    "source_position": "inline",
     "semantic_family": "emphasis-and-marking",
     "html_output": {
       "element": "s",
@@ -5423,6 +5437,7 @@ const _s = Object.freeze({
 const _samp = Object.freeze({
     "semantic_role": "samp",
     "category": "inline-formatting",
+    "source_position": "inline",
     "semantic_family": "emphasis-and-marking",
     "html_output": {
       "element": "samp",
@@ -5667,6 +5682,7 @@ const _section = Object.freeze({
 const _strong = Object.freeze({
     "semantic_role": "strong",
     "category": "inline-formatting",
+    "source_position": "inline",
     "semantic_family": "emphasis-and-marking",
     "html_output": {
       "element": "strong",
@@ -5707,11 +5723,11 @@ const _strong = Object.freeze({
       },
       {
         "source": "<strong | important>",
-        "ehtml": "<strong>important</strong>",
+        "ehtml": "<p><strong>important</strong></p>",
       },
       {
         "source": "<strong #critical .warning | This is critical.>",
-        "ehtml": "<strong id=\"critical\" class=\"warning\">This is critical.</strong>",
+        "ehtml": "<p><strong id=\"critical\" class=\"warning\">This is critical.</strong></p>",
       },
     ],
     "interpreter_strategy": "schema",
@@ -6098,6 +6114,7 @@ const _sub_sub_section = Object.freeze({
 const _sub = Object.freeze({
     "semantic_role": "sub",
     "category": "inline-formatting",
+    "source_position": "inline",
     "semantic_family": "emphasis-and-marking",
     "html_output": {
       "element": "sub",
@@ -6295,6 +6312,7 @@ const _summary = Object.freeze({
 const _sup = Object.freeze({
     "semantic_role": "sup",
     "category": "inline-formatting",
+    "source_position": "inline",
     "semantic_family": "emphasis-and-marking",
     "html_output": {
       "element": "sup",
@@ -6547,6 +6565,7 @@ const _table = Object.freeze({
 const _term = Object.freeze({
     "semantic_role": "term",
     "category": "inline-formatting",
+    "source_position": "inline",
     "semantic_family": "emphasis-and-marking",
     "html_output": {
       "element": "term",
@@ -6726,6 +6745,7 @@ const _title = Object.freeze({
 const _u = Object.freeze({
     "semantic_role": "u",
     "category": "inline-formatting",
+    "source_position": "inline",
     "semantic_family": "emphasis-and-marking",
     "html_output": {
       "element": "u",
@@ -6786,6 +6806,7 @@ const _u = Object.freeze({
 const _var = Object.freeze({
     "semantic_role": "var",
     "category": "inline-formatting",
+    "source_position": "inline",
     "semantic_family": "emphasis-and-marking",
     "html_output": {
       "element": "var",

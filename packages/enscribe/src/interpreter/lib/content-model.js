@@ -27,6 +27,7 @@
 // `note` is correctly flow here and wraps.
 
 import { VOCABULARY } from '@enscribejs/ehtml';
+import { enscribeParser } from '../../parser/index.js';
 import { NAV_ITEM_TAGNAMES } from './section-kinds.js';
 
 /**
@@ -48,6 +49,40 @@ export const FLOW_TAGNAMES = new Set(
     })
     .map(([tagname]) => tagname),
 );
+
+/**
+ * Tagnames that sit in a line of text — every entry that declares `source_position: inline`
+ * (notes/specs/shape-tokens.md, "Where an element sits"). The one reading of that field (#483):
+ * the parser is handed this set and never makes such a tag a whole-line block, so a line that
+ * holds only one is a paragraph (shorthand-syntax.md, "A tag that sits in a line of text"); the
+ * serializer counts such a tag as phrasing when it chooses pipe content or the long form
+ * (lift-lower-round-trip.md, "Pipe content or the long form"). Derived, never listed: a tag joins
+ * it by declaring the field. Shorthand aliases share their target's spec object.
+ *
+ * @type {ReadonlySet<string>}
+ */
+export const INLINE_TAGNAMES = new Set(
+  Object.entries(VOCABULARY)
+    .filter(([, spec]) => spec?.source_position === 'inline')
+    .map(([tagname]) => tagname),
+);
+
+/**
+ * The parser's registers (`enscribeParser`, parser/index.js), handed the language's facts: the one
+ * function every parser the interpreter assembles goes through (#483) — the outer processor, the
+ * inner (recursive-content), recovery and lift processors (interpreter/index.js), the table-cell
+ * parser (lib/parse-inline.js) and the strict modes' processor (lib/strict-mode.js).
+ * test/parser-assembly.test.js holds each site to it. The fact handed in is INLINE_TAGNAMES, so a
+ * line that holds only a tag which sits in a line of text is a paragraph in every processor alike.
+ * Exported from the package root, so a caller who parses without rendering reads as the
+ * interpreter reads.
+ *
+ * @param {{ markdown?: boolean, sigils?: boolean }} [options] forwarded to enscribeParser.
+ * @returns {import('unified').Preset}
+ */
+export function languageParser(options = {}) {
+  return enscribeParser({ ...options, inlineTags: INLINE_TAGNAMES });
+}
 
 // ─── The content-model check (#571, #590) ────────────────────────────────────────────────────
 //

@@ -1,6 +1,7 @@
 ---
 semantic_role: a
 category: inline-formatting
+source_position: inline
 semantic_family: quotation-and-sourcing
 html_output:
   element: a
@@ -66,15 +67,15 @@ shorthand_examples:
       content is the link text. The most common authoring path. (Markdown
       `[text](url)` is not an enscribe idiom; it renders as literal text.)
   - source: '<a href=https://example.com | the example site>'
-    ehtml: '<a href="https://example.com">the example site</a>'
+    ehtml: '<p><a href="https://example.com">the example site</a></p>'
   - source: '<a href=https://example.com target=_blank rel=noopener | external link>'
-    ehtml: '<a href="https://example.com" target="_blank" rel="noopener">external link</a>'
+    ehtml: '<p><a href="https://example.com" target="_blank" rel="noopener">external link</a></p>'
   - source: |
       <a href=#section-2 | jump to Section 2>
 
       <section #section-2 | Section 2>
     ehtml: |
-      <a href="#section-2">jump to Section 2</a>
+      <p><a href="#section-2">jump to Section 2</a></p>
       <section id="section-2"><section-title><h2>Section 2</h2></section-title></section>
     notes: |
       Internal links use fragment identifiers pointing at element ids — here

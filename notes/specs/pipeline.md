@@ -170,7 +170,19 @@ for the same character (`shorthand-syntax.md`, "Parser architecture"). A
 consumer that adds `remarkEnscribe` itself, ahead of the interpreter or after
 it, would get Enscribe's syntax combined before the Markdown extensions, and a
 different page with no message; the interpreter refuses that setup with a
-message that says to remove it (ruled 2026-12-11, #562). The Markdown extensions let the parser tokenize
+message that says to remove it (ruled 2026-12-11, #562).
+
+**The language's facts, handed in once.** The interpreter does not call
+`enscribeParser` directly: every parser it assembles goes through one function,
+`languageParser()` (`src/interpreter/lib/content-model.js`), which states the
+parser with the facts the vocabulary gives it — today the set of tags that sit in
+a line of text, derived from `source_position` (`INLINE_TAGNAMES`), so that a line
+holding only such a tag is a paragraph (`shorthand-syntax.md`, §"A tag that sits
+in a line of text"). `enscribeParser()` alone is the parser without the
+vocabulary; a consumer that parses without rendering uses `languageParser()`,
+exported from the package root, to read as the interpreter reads.
+
+The Markdown extensions let the parser tokenize
 bare `$x$` / `$$x$$` math and bare GFM pipe tables anywhere in the source —
 both at the top level and inside named-tag content. The resulting
 `inlineMath` / `math` / `table` nodes are then rewritten to canonical
@@ -184,7 +196,7 @@ content; see §4.0.)
 
 ## 2. Stage 1: Source → mdast
 
-**Plugins:** `remarkParse` (consumer-provided), and the parser's registers, `enscribeParser()` — remark-math, remark-gfm, then `remarkEnscribe` — which `enscribeInterpreter` registers.
+**Plugins:** `remarkParse` (consumer-provided), and the parser's registers, `enscribeParser()` — remark-math, remark-gfm, then `remarkEnscribe` — which `enscribeInterpreter` registers through `languageParser()`, handed the set of tags that sit in a line of text (#483).
 
 **Input:** UTF-8 source text.
 

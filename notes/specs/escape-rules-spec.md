@@ -266,7 +266,7 @@ Escape rules do not apply to:
 
 ## Writing text back
 
-The rules above say how a written escape is read. `enscribe lift`, `enscribe lower` and `enscribe import --emd` go the other way: they write a text node so that every reader at its position reads it back as the same text. Prose is read by remark, with its CommonMark, GFM and math constructs and Enscribe's micromark extension. Tag content is read first by the grammar and then by remark (see "How enscribe and remark cooperate").
+The rules above say how a written escape is read. `enscribe lift`, `enscribe lower` and `enscribe import --emd` go the other way: they write a text node so that every reader at its position reads it back as the same text. Prose is read by remark, with its CommonMark, GFM and math constructs and Enscribe's micromark extension. Tag content is read first by the tag finder and the grammar, which find its extent, and then by remark, which reads each escape once (see "How enscribe and remark cooperate").
 
 What is escaped, and where the knowledge comes from:
 
@@ -275,9 +275,9 @@ What is escaped, and where the knowledge comes from:
 | A character that would form a Markdown construct at that position: emphasis, code, math, strikethrough, a character reference; at the start of a line, a heading, list, quote, rule or fence marker; at the end of a heading, a closing `#` | The escape function of the Markdown writer (`mdast-util-to-markdown`, the engine of `remark-stringify`). It is configured with the writer extensions that the reader's own processor carries (remark-math's and remark-gfm's), and it is told which characters stand on either side of the text and whether the text starts a block. Tag content, an `<li>` line and a table cell each start a block, because each is parsed as a document. |
 | A character that starts an Enscribe construct in text: `<`, `^`, `_` | The keys of the parser's construct table (`enscribeSyntax()` in `packages/enscribe/src/parser/syntax.js`), handed to the writer as characters to escape. |
 | `\` | This document: the escape character is escaped as `\\`, in every region. |
-| In tag content (pipe content, a title, the same-line long form `<b>…</b>`), `<` and `>` | Written `&lt;` and `&gt;`. `>` ends tag content (above), and the tag finder does not honour `\<` there (#482, F3). |
+| In tag content (pipe content, a title, the same-line long form `<b>…</b>`), `>` | Tag content ends at its `>` ("Closing rules" in `shorthand-syntax.md`), and an escaped `\>` is a literal bracket there (above), so every `>` is written `\>`. |
 | In a sigil's title (`<## … ##>`), `\|` | The sigil form: the first `\|` of a sigil separates its attributes from its content (`shorthand-syntax.md`). |
 
 The Markdown writer escapes conservatively in the middle of a line. It escapes every `*`, `_`, `` ` ``, `[`, `$` and `~`, whether or not that character would form anything there, so the source carries escapes a reader of it does not need (`snake\_case`; quieter escapes are #555). Every `$` is escaped, and `\$` is the spelling of money (ruled 2026-12-08). One rule holds in every strict mode. An escape a mode does not need still reads as the character, because character escapes are never switched off.
 
-Tag content is written with the same escapes as prose, the spelling this document gives authors (`\_`, `\^`, `\\`). That requires the grammar to read an escape in tag content once, as remark reads it in prose (#553).
+Tag content is written with the same escapes as prose, the spelling this document gives authors (`\_`, `\^`, `\\`, `\<`): an escape in tag content is read once, as in prose (above).

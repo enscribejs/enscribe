@@ -703,49 +703,40 @@ function grammarReads(source, field, expected) {
 
 /**
  * Where a text stands, as writing it needs to know (escape-rules-spec.md, "Writing text back"):
- *   - `constructs`: the Markdown writer's names for the constructs around the text, which its
- *     rules for unsafe characters are keyed on;
- *   - `tagContent`: whether the tag finder and the grammar read the text before Markdown does —
- *     tag content (pipe content, a title, a same-line long form), as against prose.
- * Each place a text is written from starts a block: a paragraph, tag content, an `<li>` line
- * and a table cell are each read as a document, so their first text is at the start of a line.
+ * the Markdown writer's names for the constructs around it, which its rules for unsafe
+ * characters are keyed on. Tag content (pipe content, a title, a same-line long form) is in
+ * Enscribe's construct of its own, where `>` ends the content; a sigil's title in one more,
+ * where the first `|` ends the sigil's attributes (shorthand-syntax.md, the sigil form;
+ * sigilForm). Each place a text is written from starts a block: a paragraph, tag content, an
+ * `<li>` line and a table cell are each read as a document, so their first text is at the
+ * start of a line.
  */
-const PROSE = Object.freeze({ constructs: ['paragraph', 'phrasing'], tagContent: false });
-const TAG_CONTENT = Object.freeze({ constructs: ['paragraph', 'phrasing'], tagContent: true });
-// A sigil's title (`<## x ##>`): tag content in which the first `|` separates the sigil's
-// attributes (shorthand-syntax.md, the sigil form; sigilForm), so a `|` there is escaped.
+const TAG_CONTENT_CONSTRUCT = 'enscribeTagContent';
 const SIGIL_TITLE_CONSTRUCT = 'enscribeSigilTitle';
-const SIGIL_TITLE = Object.freeze({ constructs: ['paragraph', 'phrasing', SIGIL_TITLE_CONSTRUCT], tagContent: true });
+const PROSE = Object.freeze({ constructs: ['paragraph', 'phrasing'] });
+const TAG_CONTENT = Object.freeze({ constructs: ['paragraph', 'phrasing', TAG_CONTENT_CONSTRUCT] });
+const SIGIL_TITLE = Object.freeze({ constructs: [...TAG_CONTENT.constructs, SIGIL_TITLE_CONSTRUCT] });
 // A Markdown heading's title (`## x`): in the writer's heading, where a closing `#` run is read.
-const HEADING = Object.freeze({ constructs: ['headingAtx', 'phrasing'], tagContent: false });
+const HEADING = Object.freeze({ constructs: ['headingAtx', 'phrasing'] });
 
 /**
  * Write `text` so that every reader at its position reads it back as the same text.
  * `before` and `after` are the characters written on either side of it.
  *
- * Enscribe's half writes three characters itself, and the text is split at them:
- *   - `\`, the escape character, as `\\` everywhere (escape-rules-spec.md);
- *   - in tag content, `<` and `>` as `&lt;` and `&gt;` (until #482's F3: see TAG_CONTENT_OWN).
- * Every piece between them goes to the Markdown writer (markdownEscape), told what stands
- * on either side of it.
+ * Enscribe's half writes one character itself: `\`, the escape character, as `\\` everywhere
+ * (escape-rules-spec.md). The text is split at it, and every piece between goes to the
+ * Markdown writer (markdownEscape), told what stands on either side of it.
  */
 function writeText(text, where, before, after) {
-  const pieces = String(text).split(where.tagContent ? TAG_CONTENT_OWN : PROSE_OWN);
+  const pieces = String(text).split('\\');
   let out = '';
   pieces.forEach((piece, i) => {
-    if (i % 2 === 1) { out += OWN_SPELLING[piece]; return; } // a character Enscribe writes itself
-    const next = i + 1 < pieces.length ? OWN_SPELLING[pieces[i + 1]][0] : after;
+    if (i > 0) out += '\\\\';
+    const next = i + 1 < pieces.length ? '\\' : after;
     out += markdownEscape(piece, where, out === '' ? before : out.at(-1), next);
   });
   return out;
 }
-
-const OWN_SPELLING = { '\\': '\\\\', '<': '&lt;', '>': '&gt;' };
-const PROSE_OWN = /(\\)/;
-// TRACKED in #482 (F3): in tag content the brackets are written `&lt;` and `&gt;` because the
-// tag finder does not honour a backslash before them there. This exception goes when F3 is
-// fixed: tag content then writes `\<` and `\>`, the writer's escapes, as prose does.
-const TAG_CONTENT_OWN = /([\\<>])/;
 
 /**
  * The Markdown half: the writer's own escape function (`state.safe`), for one piece of text
@@ -777,8 +768,8 @@ function markdownEscape(piece, where, before, after) {
  *     exactly the Markdown the reader reads;
  *   - Enscribe's: every character that starts an Enscribe construct, read from the keys of
  *     the parser's construct table — in text (`<`, `^`, `_`) anywhere, at the start of a
- *     line those of its block constructs — and in a sigil's title the `|` that would end its
- *     attributes.
+ *     line those of its block constructs — and in tag content the `>` that would end it, in
+ *     a sigil's title the `|` that would end its attributes.
  * Built once, on first use.
  */
 let WRITER_EXTENSIONS;
@@ -791,6 +782,7 @@ function writerExtensions() {
     { unsafe: [
       ...starts(text, { inConstruct: 'phrasing' }),
       ...starts(flow, { atBreak: true }),
+      { character: '>', inConstruct: TAG_CONTENT_CONSTRUCT },
       { character: '|', inConstruct: SIGIL_TITLE_CONSTRUCT },
     ] },
   ];

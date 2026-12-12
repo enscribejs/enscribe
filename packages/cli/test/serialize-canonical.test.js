@@ -529,11 +529,7 @@ function bracketsAndPipesInTextSurvive() {
 // written"; escape-rules-spec.md "Writing text back"). Each check is the law itself, as the
 // round-trip guard states it (round-trip-law.js): the rendered document is the same, the
 // written source is a fixed point, and no error node is added.
-//
-// Not here, because the parser does not yet read them back in tag content: a literal `_x_`,
-// `^{`, or a backslash before punctuation inside a tag. Tag content is read twice today, and
-// the escapes for those three are taken off by the first read (#553). Once #553 is fixed they
-// read back with the escapes written here, and belong in these samples.
+
 const PROBE_PATH = fileURLToPath(new URL('./fixtures/register-roundtrip/escaped-text.emd', import.meta.url));
 
 function lawHolds(tree, rendered, target, label) {
@@ -569,6 +565,12 @@ const POSITION_SAMPLES = {
     'Alpha <b | \\*b\\*, 1 &lt; 2 &gt; 0, a \\| b, \\$5 and \\$6, C:\\\\dir, \\&amp;> omega.\n',
   'the start of tag content':
     'Alpha <b | 1\\. Pick> and <i | \\# x> omega.\n',
+  // An escape in tag content is read once (#553): the escapes of prose hold there too.
+  'escapes read once in tag content':
+    'Alpha <b | \\_x\\_, x\\^{2}, a\\\\*b* and \\<b x\\> or 1 &lt; 2 &gt; 0> omega.\n',
+  // `#>` ends a hash-sigil title; `>` is escaped in tag content.
+  'a bracket in a sigil title':
+    '<## a \\#\\> b and \\<i x\\> ##>\n\nBody.\n',
   'a hash-sigil title':
     '<## Title with \\*stars\\*, \\$5 and \\$6 ##>\n\nBody.\n',
   'long-form content':

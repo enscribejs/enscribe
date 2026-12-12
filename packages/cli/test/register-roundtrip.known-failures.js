@@ -31,6 +31,9 @@ export const CLASSES = {
   U8: { root: 'parser — an escaped | in a hash-sigil title is taken as the attribute separator (escape-rules-spec.md: escapes apply in hash-sigil content)', owner: 'parser-tag-boundaries (#482)' },
   U9: { root: 'parser / gate — a reference-style link (`[text][label]` with its definition) is kept as a markdown linkReference node, though it renders as its literal text; the serializer has no source form for that node and writes its marker', owner: 'gate-rulings (#481)' },
   U10: { root: 'language — a task-list item (`- [ ]`, `- [x]`) has no canonical form: no form of <li> carries the checkbox', owner: 'gate-rulings (#481)' },
+  // Found first by the import read-back guard (#187); the register guard meets it since #479 writes
+  // a definition line as escaped text. Both guards read this table.
+  R13: { root: 'language — a URL in text has no source form as text: autolinking runs after escapes are read, so `https\\://…` is linked too, and `h\\ttps` prints its backslash', owner: 'autolinks (#487)' },
 };
 
 // KNOWN_FAILURES: document → command → the classes that block it.
@@ -44,7 +47,7 @@ export const KNOWN_FAILURES = {
   'packages/cli/test/fixtures/register-roundtrip/fence-in-fence.emd': { 'lift': ['S9'], 'lower': ['S9'], 'lower --markdown': ['S9'] },
   'packages/cli/test/fixtures/register-roundtrip/loose-list.emd': { 'lift': ['U2'], 'lower': ['U2'], 'lower --markdown': ['U2'] },
   'packages/cli/test/fixtures/register-roundtrip/pipe-in-section-title.emd': { 'lower': ['U8'] },
-  'packages/cli/test/fixtures/register-roundtrip/reference-link.emd': { 'lift': ['U9'], 'lower': ['U9'], 'lower --markdown': ['U9'] },
+  'packages/cli/test/fixtures/register-roundtrip/reference-link.emd': { 'lift': ['U9', 'R13'], 'lower': ['U9', 'R13'], 'lower --markdown': ['U9', 'R13'] },
   'packages/cli/test/fixtures/register-roundtrip/task-list.emd': { 'lift': ['U10'], 'lower': ['U10'], 'lower --markdown': ['U10'] },
   'packages/cli/test/fixtures/register-roundtrip/unknown-tag-echo.emd': { 'lift': ['X1'], 'lower': ['X1'], 'lower --markdown': ['X1'] },
   'docs-source/authoring_guide/aside.emd': { 'lift': ['S12'], 'lower': ['S12', 'U4'], 'lower --markdown': ['U4'] },

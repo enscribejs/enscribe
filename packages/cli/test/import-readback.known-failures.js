@@ -31,7 +31,6 @@ export const CLASSES = {
   R9: { root: 'packages/enscribe/src/interpreter/lib/parse-inline.js parseInlineCellToMdast() — it runs recursive content without the flow-tag list the render pipeline passes, so a <note> read in a table cell loses the paragraph the same note keeps in prose; plain .emd shows it too', owner: 'cell-parse-steps (#531)' },
   R10: { root: 'parser — a display-math closer `$$>` that starts a line, with no `$` after it on that line, is read as a markdown `$$` fence (#187 checklist item 1)', owner: 'parser-tag-boundaries (#482)' },
   R11: { root: 'parser — a <note> that holds two paragraphs, written inside a paragraph, does not read back', owner: 'parser-tag-boundaries (#482)' },
-  R13: { root: 'language — a URL in text has no source form as text: autolinking runs after escapes are read, so `https\\://…` is linked too, and `h\\ttps` prints its backslash', owner: 'autolinks (#487)' },
 };
 
 // KNOWN_FAILURES: input → command → the classes that block it.

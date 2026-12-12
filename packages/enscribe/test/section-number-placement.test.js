@@ -112,8 +112,8 @@ const INLINE_CASES = [
   // The heading wrap off: the number is a direct child of the title element.
   ['inline: heading-tags=false',
     '<config number-sections heading-tags=false />\n\n# Alpha\n\nText.\n\n## Beta\n\nMore.\n'],
-  // A numbered chapter with no title has no title element to hold its number (#506).
-  // Half 1 still binds: the number must not appear anywhere else.
+  // A numbered chapter with no title (#506): it has an empty title element, and its number
+  // sits in that title's heading, as every other numbered container's does.
   ['inline: untitled numbered chapter (#506)',
     '<meta type=book title="B">\n</meta>\n\n<config number-sections />\n\n<chapter #ch:untitled />\n\n' +
     'Body.\n\n<section | Named section>\n\nText.\n\n<chapter | Named chapter>\n\nText.\n'],

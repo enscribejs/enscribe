@@ -15,32 +15,13 @@
 //     section to the current parent (or to result if stack empty); push.
 //   - Non-section node: add to the innermost open section, or to result.
 //
-// Title extraction: the section's pipe content (already parsed into an mdast
-// child array by remarkRecursiveContent) is promoted to a <section-title>
-// (or <sub-section-title>, <sub-sub-section-title>) as the first child.
+// Title extraction: the section's own content (pipe or long form, already parsed by
+// remarkRecursiveContent) becomes its <section-title> (or <sub-section-title>,
+// <sub-sub-section-title>) as the first child — the title rule shared with book parts,
+// built by section-kinds.js titleFromOwnContent.
 
-import { makeTag } from '../../core/tag.js';
 import { isEnscribeTag, sectionDepth } from '../lib/ast-helpers.js';
-import { SECTION_TITLE_MAP } from '../lib/section-kinds.js';
-
-/**
- * Extract the title children from a section node's pipe content.
- *
- * After remarkRecursiveContent, the section's content (its pipe text) has been
- * parsed and is an array of mdast nodes — typically a single paragraph wrapping
- * the title text (and any inline enscribeTag nodes like <em>). We unwrap the
- * paragraph to get the raw inline children.
- */
-function extractTitleContent(sectionNode) {
-  const content = sectionNode.content ?? [];
-  if (content.length === 1 && content[0]?.type === 'paragraph') {
-    return content[0].children ?? [];
-  }
-  // Multiple paragraphs or non-paragraph content: flatten paragraphs, keep others.
-  return content.flatMap(n =>
-    n?.type === 'paragraph' ? (n.children ?? []) : [n],
-  );
-}
+import { titleFromOwnContent } from '../lib/section-kinds.js';
 
 /**
  * Restructure a flat array of siblings into a nested section tree.
@@ -57,9 +38,9 @@ function nestSectionArray(siblings) {
     const depth = sectionDepth(child);
 
     if (depth > 0) {
-      // Extract title from the section's existing pipe content.
-      const titleContent = extractTitleContent(child);
-      const titleNode = makeTag(SECTION_TITLE_MAP.get(child.tagname), titleContent);
+      // The title rule (#506, section-kinds.js): the section's own content becomes its title
+      // element — an empty one when it has none — before any body is gathered.
+      const titleNode = titleFromOwnContent(child);
 
       // Replace the section's content with just the title element; body
       // content will be appended as we encounter following siblings.

@@ -142,6 +142,8 @@ The introduction begins here.
 
 The pipe content becomes the children of `<section-title>` — verbatim, after recursive parsing. There is no first-line splitting. Body content (paragraphs, sub-sections, figures) follows the closing `>` and is assigned to the section by the implicit-closing structural plugin.
 
+**A structural tag marks where a part of the document starts and carries its title. It does not enclose its body. The body is what follows, up to the next tag of the same or a higher level. The long form `<section>Title</section>` is a second spelling of `<section | Title>` and nothing more.** (Ariel, 2026-12-11: these tags "are delimiters as in latex, not containers. The containers are implicit.") So text wrapped between `<section>` and `</section>` is the section's title, not its body (flagging that as a mistake is #572). A section with no title is written with nothing in its tag — `<section />` — and gets an empty `<section-title>`, which holds its number when sections are numbered.
+
 The explicit `<section-title>` and `<section-subtitle>` elements are available as alternate authoring forms.
 
 ## Implicit closing
@@ -172,7 +174,7 @@ section, exactly as typed at the call site.*
 
 A section contains:
 
-- An optional `<section-title>` (supplied by title extraction from the pipe, or written explicitly).
+- A `<section-title>`, always: made from the tag's own content (the pipe, or what the long form encloses), and empty for an untitled section.
 - An optional `<section-subtitle>` (a secondary title; written explicitly).
 - Body content: paragraphs, sub-sections, figures, asides, blockquotes, tables, lists.
 

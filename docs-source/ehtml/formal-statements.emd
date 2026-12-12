@@ -283,6 +283,30 @@ Produced by: canonical `<glossary>`.
 for its term and definition (the same shapes &lt;dl&gt; uses), wrapped
 in the entry's own envelope for cross-reference / styling.*
 
+<code-block #code:eh-glossary-2>
+<meta type=book title="A Book" />
+
+<chapter | Origins>
+
+Text.
+
+<glossary #gl:terms>
+<title | Glossary of Terms>
+<glossary-entry #term:alpha>
+<dt | Alpha>
+<dd | The first letter.>
+</glossary-entry>
+</glossary>
+</code-block>
+
+*(Rendered preview omitted — a book (`<meta type=book>` / `<chapter>`) is a whole-document structure, which a sealed preview box cannot host.)*
+
+*In a book a glossary is a book part, placed in the back matter, and it
+still holds its entries: what its long form encloses is its body, as in
+an article, except a phrase alone, which is its title. A &lt;title&gt; among
+the entries is its title too, and so is `&lt;glossary | Glossary of Terms&gt;`
+followed by its entries. With none of these it has no title.*
+
 <section #eh-glossary-entry | `<glossary-entry>`>
 
 <sub-section | Specification>

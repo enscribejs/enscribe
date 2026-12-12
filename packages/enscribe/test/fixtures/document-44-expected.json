@@ -120,7 +120,19 @@
                           "children": [
                             {
                               "type": "text",
-                              "value": "About this Monograph"
+                              "value": "About this Monograph",
+                              "position": {
+                                "start": {
+                                  "line": 1,
+                                  "column": 2,
+                                  "offset": 1
+                                },
+                                "end": {
+                                  "line": 1,
+                                  "column": 22,
+                                  "offset": 21
+                                }
+                              }
                             }
                           ]
                         }
@@ -328,7 +340,19 @@
                             },
                             {
                               "type": "text",
-                              "value": "Foundations"
+                              "value": "Foundations",
+                              "position": {
+                                "start": {
+                                  "line": 1,
+                                  "column": 2,
+                                  "offset": 1
+                                },
+                                "end": {
+                                  "line": 1,
+                                  "column": 13,
+                                  "offset": 12
+                                }
+                              }
                             }
                           ]
                         }
@@ -2218,7 +2242,19 @@
                             },
                             {
                               "type": "text",
-                              "value": "Consonance and Ratios"
+                              "value": "Consonance and Ratios",
+                              "position": {
+                                "start": {
+                                  "line": 1,
+                                  "column": 2,
+                                  "offset": 1
+                                },
+                                "end": {
+                                  "line": 1,
+                                  "column": 23,
+                                  "offset": 22
+                                }
+                              }
                             }
                           ]
                         }
@@ -3905,7 +3941,19 @@
                             },
                             {
                               "type": "text",
-                              "value": "Visual and Aural Structure"
+                              "value": "Visual and Aural Structure",
+                              "position": {
+                                "start": {
+                                  "line": 1,
+                                  "column": 2,
+                                  "offset": 1
+                                },
+                                "end": {
+                                  "line": 1,
+                                  "column": 28,
+                                  "offset": 27
+                                }
+                              }
                             }
                           ]
                         }
@@ -4349,7 +4397,19 @@
                             },
                             {
                               "type": "text",
-                              "value": "Notation and Sources"
+                              "value": "Notation and Sources",
+                              "position": {
+                                "start": {
+                                  "line": 1,
+                                  "column": 2,
+                                  "offset": 1
+                                },
+                                "end": {
+                                  "line": 1,
+                                  "column": 22,
+                                  "offset": 21
+                                }
+                              }
                             }
                           ]
                         }

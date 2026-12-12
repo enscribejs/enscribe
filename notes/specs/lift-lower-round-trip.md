@@ -82,7 +82,7 @@ The laws hold regardless of strict mode. Strict mode adds a stronger requirement
 
 ## Imported trees: the read-back law
 
-`enscribe import` and `enscribe import-jats` each have two paths. With `--emd`, the importer's tree goes through the gate (the steps `lift` runs after recursive content: the document class, normalize-to-canonical, list structuring), and the gate's canonical tree is written as Enscribe source by the serializer; that source is later read by the parser. Without `--emd`, the same importer's tree is rendered straight to HTML, through the whole pipeline, whose gate is the same. The two paths must give the same document. An importer therefore builds the shapes the parser builds, before the gate: the render pipeline takes those as its input, and runs the gate itself.
+`enscribe import` and `enscribe import-jats` each have two paths. With `--emd`, the importer's tree goes through the gate (the steps `lift` runs after recursive content: the document class, normalize-to-canonical, list structuring), and the gate's canonical tree is written as Enscribe source by the serializer; that source is later read by the parser. Without `--emd`, the same importer's tree is rendered straight to HTML, through the whole pipeline, whose gate runs the same steps. (One difference: that gate reads a tagged Markdown table's rows with indented code off, and `lift` and `--emd` read them with it on. No importer writes such a table.) The two paths must give the same document. An importer therefore builds the shapes the parser builds, before the gate: the render pipeline takes those as its input, and runs the gate itself.
 
 **The read-back law.** For an imported tree `t`:
 

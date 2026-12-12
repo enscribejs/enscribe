@@ -1403,8 +1403,9 @@ export function canonicalizeTree(tree, file) {
     // book-context-gated book-part shorthand expansion fires for book documents — the
     // gate reads file.data.docType, which only enscribeDocTypeResolve populates.
     .use(enscribeDocTypeResolve)
-    // The gate reads a tagged Markdown table's rows with the registers-on parser (#478),
-    // as the render pipeline's gate does.
+    // The gate reads a tagged Markdown table's rows with the registers-on parser (#478). The
+    // render pipeline's gate reads them with its inner processor, which also turns indented code
+    // off: the two differ only on an indented line in such a table's rows, which no importer writes.
     .use(enscribeNormalizeToCanonical, { processor: registersOnParser() })
     // Lower `<list>` (and its open markers) to a mdast list so the serializer sees
     // the canonical list shape — and so lift is idempotent (re-parsing the emitted

@@ -295,7 +295,8 @@ load-bearing). The groups — not a number to memorize — fall into these famil
 - **Shorthand expansion** via the shared expansion map
   (`lib/shorthand-expansions.js`, `createShorthandRegistry`): the book-part family
   (`<chapter>`→`<book-part book-part-type="chapter">`, gated on book context) and
-  the DSL shorthand family (`<mermaid>`→`<diagram mermaid>`, `<csv>`→`<table csv>`),
+  the DSL shorthand family (`<mermaid>`→`<diagram mermaid>`, `<csv>`→`<table csv>`,
+  `<align>`→`<display-math align>`),
   with later-wins+warn clobber and reserved-name rejection (conditional shorthands
   — the book-context `<glossary>` — exempt).
 - **A host's leading word in canonical form:** `<a>`'s URL positional becomes

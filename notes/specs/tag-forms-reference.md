@@ -145,10 +145,10 @@ parsed table data, DSL diagram source, or inline SVG.
 | `<inline-math>` | ✓ | — | — | Authored as sigil `<$ ... $>` (canonical name `inline-math`). Opaque LaTeX content. Long form not used; the sigil syntax IS the pipe form structurally. |
 | `<display-math>` | ✓ | — | — | Authored as sigil `<$$ ... $$>`. Opaque LaTeX content. A leading word names its LaTeX environment: `<$$ align \| … $$>` (`format-words.md`, "The math environments"). |
 | `<math>` | — | — | ✓ | Long-form `<math>...</math>` for multi-line display math. Opaque LaTeX content. Takes the environment word too: `<math align>…</math>`. No pipe form: its content would be escaped. |
-| `<matrix>` | — | — | ✓ | Math environment; long form only. KaTeX wrap-inside convention. |
-| `<cases>` | — | — | ✓ | Math environment; long form only. |
-| `<align>` | — | — | ✓ | Math environment; long form only. |
-| `<eqnarray>` | — | — | ✓ | Math environment; long form only (LaTeX-source compatibility). |
+| `<matrix>` | — | — | ✓ | Shorthand for `<math matrix>` (`format-words.md`, "The math environments"); long form only. |
+| `<cases>` | — | — | ✓ | Shorthand for `<math cases>`; long form only. |
+| `<align>` | — | — | ✓ | Shorthand for `<math align>`; long form only. |
+| `<eqnarray>` | — | — | ✓ | Shorthand for `<math eqnarray>`; long form only (LaTeX-source compatibility). |
 
 ### Code
 

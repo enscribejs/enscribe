@@ -241,8 +241,9 @@ in `notes/specs/pipeline.md` §4.0):
 - **Shorthand expansion** via the shared expansion map
   (`lib/shorthand-expansions.js`, `createShorthandRegistry`): the book-part family
   (`<chapter>`→`<book-part book-part-type="chapter">`, book-context-gated) and the
-  DSL shorthand family (`<mermaid>`→`<diagram mermaid>`, `<csv>`→`<table csv>`, …),
-  with later-wins+warn clobber and reserved-name rejection.
+  DSL shorthand family (`<mermaid>`→`<diagram mermaid>`, `<csv>`→`<table csv>`,
+  `<align>`→`<display-math align>`, …), with later-wins+warn clobber and
+  reserved-name rejection.
 - **A host's leading word in canonical form:** `<a>`'s URL positional becomes
   `href`; display math's environment word loses an explicit default (`equation`,
   when it is the one positional), and a starred word whose LaTeX form numbers is
@@ -898,9 +899,9 @@ runs.
 **Numbered kinds and their settings.** `NUMBERED_TAGNAMES` maps each numbered
 tagname to its registry type, and `CONFIG_KEY` maps each registry type to its
 document setting (`number-equations`, `number-figures`, …). Tagnames that share a
-registry type share its counter and its setting: `matrix`, `cases`, `align` and
-`eqnarray` follow `number-equations` with display math, and `lemma`, `corollary`
-and `proposition` follow `number-theorems`. `remark` and `proof` have no setting.
+registry type share its counter and its setting: `lemma`, `corollary` and
+`proposition` follow `number-theorems`. (Every display is `display-math`, whatever
+its environment word, so all follow `number-equations`.) `remark` and `proof` have no setting.
 
 **Section registration (AUD-09 fix):** `section`, `sub-section`, and
 `sub-sub-section` nodes are registered with `numbered: false`. This makes them

@@ -364,10 +364,7 @@ Current registry contents (all are DSLs):
 | `mermaid`        | `"mermaid"`            | Mermaid engine of `<diagram>` (`<mermaid>` is a gate shorthand → `<diagram mermaid>`) |
 | `abc`            | `"abc"`                | ABC engine of `<diagram>` (`<abc>` is a gate shorthand → `<diagram abc>`)             |
 | `diagram`        | `"diagram"`            | Diagram host — engine named by the format-word positional (`mermaid`, `abc`)          |
-| `matrix`         | `"matrix"`             | Math environment (LaTeX-like)                    |
-| `cases`          | `"cases"`              | Piecewise function (LaTeX-like)                  |
-| `align`          | `"align"`              | Aligned equations (LaTeX-like)                   |
-| `eqnarray`       | `"eqnarray"`           | Equation array (LaTeX-like)                      |
+| `matrix`, `cases`, `align`, `eqnarray` | `"math-display"` | Shorthands of display math (`<align>` is a gate shorthand → `<display-math align>`); rows derived from `core/math-environments.js` |
 | `table`          | `"table"`              | Table (a data string in CSV/TSV/JSON/YAML, or Markdown pipe rows) |
 | `library`        | `"library"`            | BibTeX/CSL-JSON source (citation-js)             |
 | `svg`            | `"svg"`                | Inline SVG — first-class frameable element; opaque XML source (passthrough) |
@@ -787,6 +784,8 @@ For every prime $p$, there are infinitely many primes congruent to $1 \pmod{p}$.
   content: "\n1 & 0 \\\\\n0 & 1\n"
 }
 ```
+
+(The gate then reads it as the shorthand it is: `<display-math matrix>`.)
 
 ### Example 18: Cite with flags
 

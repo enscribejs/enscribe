@@ -9,6 +9,7 @@ import { run as runArticleStructuring } from './plugins/article-structuring.test
 import { run as runWebsiteStructuring } from './plugins/website-structuring.test.js';
 import { run as runSectionNesting } from './plugins/section-nesting.test.js';
 import { run as runHeadingLevels } from './plugins/heading-levels.test.js';
+import { run as runContentModel } from './plugins/content-model.test.js';
 import { run as runListStructuring } from './plugins/list-structuring.test.js';
 import { run as runNumbering } from './plugins/numbering.test.js';
 import { run as runRefResolution } from './plugins/ref-resolution.test.js';
@@ -128,6 +129,7 @@ const suites = [
   ['plugins/section-nesting',      runSectionNesting],
   ['untitled-book-part',           runUntitledBookPart],
   ['plugins/heading-levels',       runHeadingLevels],
+  ['plugins/content-model',        runContentModel],
   ['plugins/list-structuring',     runListStructuring],
   ['plugins/numbering',            runNumbering],
   ['plugins/ref-resolution',       runRefResolution],

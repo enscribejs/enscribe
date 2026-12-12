@@ -70,7 +70,13 @@ const DOC = [
 //                        a known candidate if it ever gains a gate); note-placement's
 //                        marker splice.
 //   walkWithScope (0):   scoped numbering — DOC is an unscoped article.
-const BUDGET = { discover: 3, walkNormalize: 2, walkReplace: 3, walkWithScope: 0 };
+//   contentModel (1):    the content-model check (#571/#590, step 5.6): a deliberate new walk
+//                        of its own, not a shared walker — it must see Markdown paragraphs
+//                        (which discover does not visit) and parsed table cells, after the
+//                        list lowering of 4.5 and the cell parse of 5.5 and before numbering,
+//                        so no existing walk sits where it must run. It reports its one entry
+//                        through the same tally hook, so the budget sees it.
+const BUDGET = { discover: 3, walkNormalize: 2, walkReplace: 3, walkWithScope: 0, contentModel: 1 };
 
 export function run() {
   const tally = {};

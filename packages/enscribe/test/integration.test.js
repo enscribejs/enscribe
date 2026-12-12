@@ -793,6 +793,9 @@ export function run() {
       'doc20: type kwarg flows to data-ref-type attribute');
     assert.ok(/data-ref-format="number"/.test(html),
       'doc20: format kwarg flows to data-ref-format attribute');
+    // #540: format=number prints the number alone.
+    assert.ok(html.includes('data-ref-format="number">1</a>'),
+      'doc20: <ref @eqn:newton type=equation format=number> prints "1"');
 
     // Misuse: <config title="..."> with a metadata-shaped kwarg drops it.
     // The fixture source contains "Mis-placed metadata kwarg" as the value;

@@ -494,9 +494,8 @@ function listsSurviveWhateverTheyCarry() {
 //
 // Text that holds `<`, `>` or `|` must read back as the same text wherever it sits: in pipe
 // content, in nested tags, in a title (named, sigil and markdown forms), in a list item.
-// (One place is left out: a `|` in a section title. In the sigil form the parser takes even
-// an escaped `|` for the attribute separator — a parser root, registered as class U8 with
-// its own fixture in the round-trip guard. The title sample below holds brackets only.)
+// (A `|` in a section title reads back since an escaped pipe is never the attribute
+// separator, #482.)
 function bracketsAndPipesInTextSurvive() {
   const text = (tree) => [...nodesOf(tree)].filter((node) => node.type === 'text').map((node) => node.value).join('');
   const brackets = 'the tag &lt;aside&gt; holds 1 &lt; 2 &gt; 0';
@@ -506,7 +505,7 @@ function bracketsAndPipesInTextSurvive() {
     `<aside | Alpha ${prose}.>\n`,
     `<aside | Alpha <b | ${prose}> bravo.>\n`,
     `<aside>\nAlpha ${prose}.\n\nCharlie <i | ${prose}>.\n</aside>\n`,
-    `<section | Title: ${brackets}>\n\nBody.\n`,
+    `<section | Title: ${prose}>\n\nBody.\n`,
     `<list>\n<li> ${prose}\n<li> two\n</list>\n`,
   ];
   for (const source of sources) {

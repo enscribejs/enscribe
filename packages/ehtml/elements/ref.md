@@ -34,21 +34,24 @@ enscribe_attributes:
       values: [auto, figure, table, equation, section, sub-section, note, listing, theorem, other]
       default: auto
       notes: |
-        Author-supplied hint about the intended kind of target. Flows
-        through to a data-ref-type attribute on the rendered anchor,
-        available for CSS/JS to use. The resolver-generated display text
-        is still computed from the id prefix and the DEFAULT_PREFIXES
-        dictionary; this kwarg does not currently override that text.
+        Writes a `data-ref-type` attribute on the rendered link, for a
+        stylesheet or script, and does not change the text the reference
+        prints. That text comes from the target id's prefix and from
+        `format`.
     format:
       maps_to: data-ref-format
-      values: [number, name, full, label-only, default]
+      values: [number, default]
       default: default
       notes: |
-        Author-supplied formatting hint. Flows through to a
-        data-ref-format attribute on the rendered anchor, available for
-        CSS/JS. The resolver-generated display text is still computed
-        from the prefix dictionary; future enhancements may use this
-        attribute to vary the rendered text.
+        `number` prints the target's number alone (`1`, `2.3`, `A`) for a
+        sentence where the author writes the word, and `default` prints the
+        word and the number (`equation 1`). "Equation <ref @eqn:x
+        format=number>" reads "Equation 1". A target with no number prints
+        its title or its label's tail under either value, and with `number`
+        raises one `ref:no-number` warning. Any other value gets one
+        `ref:invalid-format` warning, prints the default text and writes no
+        `data-ref-format`, as if no `format` were written; `name`, `full`
+        and `label-only` are reserved (see "Reserved values" below).
   booleans:
     link:
       handled_by: handler
@@ -104,6 +107,16 @@ shorthand_examples:
       the handler renders an <a> whose text ("figure 1") is computed from the
       target's kind and number. Prefix word is lowercase, from the
       DEFAULT_PREFIXES dictionary keyed by id prefix.
+  - source: |
+      <fig #fig:scatter | A scatter plot of the results.>
+      Figure <ref @fig:scatter format=number> shows the trend.
+    html_output: |
+      <figure id="fig:scatter"><figcaption><figure-label>Figure 1.</figure-label><p>A scatter plot of the results.</p></figcaption></figure>
+      <p>Figure <a href="#fig:scatter" class="ref" data-ref-format="number">1</a> shows the trend.</p>
+    notes: |
+      format=number prints the target's number alone, for a sentence where
+      the author writes the word. The number is the one the figure's own
+      label prints.
   - source: |
       <$$ #eqn:model | y = \beta_0 + \beta_1 x $$>
       As shown in <ref @eqn:model>.
@@ -180,7 +193,7 @@ The prefix word comes from the built-in prefix dictionary keyed by the id prefix
 
 **Labeled element that is not numbered.**
 
-If the target is labeled but authored with `-numbered`, it has no number in the registry. The rendered text is the label-tail — the part of the id after the colon:
+If the target has no number, the rendered text is its title when it has one: a section or book part while section numbering is off, or a front-matter part such as a preface (`<ref @sec:methods>  →  Methods`). Otherwise it is the label-tail, the part of the id after the colon: a float authored with `-numbered`, or a code listing:
 
 ```
 <$$ #eqn:energy -numbered | H = T + V $$>
@@ -198,13 +211,30 @@ If the target id is not in the registry, the reference renders as a visible erro
 
 Same principle as unresolved citations: the document renders even when there are errors.
 
-**`type` kwarg.**
+**The number alone: `format=number`.**
 
-`<ref @fig:scatter type=figure>` flows the kwarg to a `data-ref-type="figure"` attribute on the rendered anchor (available for CSS/JS to use). The resolver-generated display text is still computed from the id prefix and the DEFAULT_PREFIXES dictionary; this kwarg does not currently override that text.
+When the sentence already names the kind, `format=number` prints the target's number alone:
 
-**`format` kwarg.**
+```
+Equation <ref @eqn:newton format=number> follows.   →  Equation 1 follows.
+As Figure <ref @fig:scatter format=number> shows    →  As Figure 1 shows
+```
 
-`<ref @eqn:newton format=number>` flows the kwarg to a `data-ref-format="number"` attribute on the rendered anchor. The resolver-generated display text is still the prefix-dictionary default; future enhancements may use this attribute to vary the rendered text.
+The number is the one the target's own label prints. In a book with section numbering on, that is `3.2` for the second figure of chapter 3, `A` for an appendix and `A.1` for its first section. `format=default`, or no `format`, prints the word and the number. The link, the hover preview and `-link` work as for any `<ref>`, and the rendered link carries `data-ref-format="number"`.
+
+A target with no number prints what it prints without `format` (above), and one `ref:no-number` warning names the reference. A value other than `number` or `default` gets one `ref:invalid-format` warning that names the value and the accepted values; the reference prints the default text and carries no `data-ref-format`, as if no `format` were written. Neither is flagged in the document. The source keeps what the author wrote.
+
+**Reserved values.**
+
+`name`, `full` and `label-only` were given meanings when the vocabulary was first written (2026-05-06). None is built:
+
+| Value | Meaning first given |
+|---|---|
+| `name` | the kind and the number: "Figure 3" |
+| `full` | the kind, the number and the title: "Figure 3: An Adult Elephant" |
+| `label-only` | "3 (without prefix)", not told apart from `number` |
+
+What each means now is open (#558). Until it is built, a reserved value is treated as any value that is not accepted: one `ref:invalid-format` warning, and the default text.
 
 **Boolean flags `+link` / `-link`, `+preview` / `-preview`.**
 
@@ -226,9 +256,7 @@ This is rarely needed. The resolver-generated text is usually preferred because 
 
 ## Attributes
 
-`type` indicates the intended kind of target. Flows to a `data-ref-type` attribute on the rendered anchor; available for CSS/JS. Default: `auto`. The resolver-generated display text continues to come from the id prefix.
-
-`format` indicates the desired text formatting variant. Flows to a `data-ref-format` attribute on the rendered anchor; available for CSS/JS. Default: `default`. The resolver-generated display text continues to come from the prefix dictionary.
+`format` is described under Authoring, above. `type` is described once, in its notes in this file's frontmatter, which the generated Arguments table shows.
 
 `+link` (default) renders the ref as a navigable `<a>` anchor. `-link` renders a `<ref>` instead — useful when the surrounding prose describes a cross-reference rather than invoking it.
 

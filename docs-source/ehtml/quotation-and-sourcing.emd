@@ -347,8 +347,8 @@ The phrase <q cite=https://example.com | to be or not to be> is iconic.
 | attribute | kind | values / default | notes |
 |---|---|---|---|
 | `target` | kwarg |  | The id of the element being referenced. |
-| `type` | kwarg | `auto` `figure` `table` `equation` `section` `sub-section` `note` `listing` `theorem` `other` (default `auto`) | Author-supplied hint about the intended kind of target. |
-| `format` | kwarg | `number` `name` `full` `label-only` `default` (default `default`) | Author-supplied formatting hint. |
+| `type` | kwarg | `auto` `figure` `table` `equation` `section` `sub-section` `note` `listing` `theorem` `other` (default `auto`) | Writes a `data-ref-type` attribute on the rendered link, for a stylesheet or script, and does not change the text the reference prints. |
+| `format` | kwarg | `number` `default` (default `default`) | `number` prints the target's number alone (`1`, `2.3`, `A`) for a sentence where the author writes the word, and `default` prints the word and the number (`equation 1`). |
 | `+link` / `-link` | flag | default on | Controls whether the rendered ref is a navigable hyperlink. |
 | `+preview` / `-preview` | flag | default on | Controls the hover preview that attaches to the rendered ref by default. |
 | `+title` / `-title` | flag | default on | Reserved / unimplemented. |
@@ -376,11 +376,25 @@ target's kind and number. Prefix word is lowercase, from the
 DEFAULT_PREFIXES dictionary keyed by id prefix.*
 
 <code-block #code:eh-ref-2>
+<fig #fig:scatter | A scatter plot of the results.>
+Figure <ref @fig:scatter format=number> shows the trend.
+</code-block>
+
+<minipage #mp:eh-ref-2>
+<fig #fig:scatter | A scatter plot of the results.>
+Figure <ref @fig:scatter format=number> shows the trend.
+</minipage>
+
+*format=number prints the target's number alone, for a sentence where
+the author writes the word. The number is the one the figure's own
+label prints.*
+
+<code-block #code:eh-ref-3>
 <$$ #eqn:model | y = \beta_0 + \beta_1 x $$>
 As shown in <ref @eqn:model>.
 </code-block>
 
-<minipage #mp:eh-ref-2>
+<minipage #mp:eh-ref-3>
 <$$ #eqn:model | y = \beta_0 + \beta_1 x $$>
 As shown in <ref @eqn:model>.
 </minipage>
@@ -389,11 +403,11 @@ As shown in <ref @eqn:model>.
 display equation &lt;$$ #eqn:model … $$&gt; supplies the in-scope target.
 Config override: &lt;config ref-prefix-eqn="Eq."&gt; changes this to "Eq.".*
 
-<code #code:eh-ref-3>
+<code #code:eh-ref-4>
 <ref @eqn:missing>
 </code>
 
-<minipage #mp:eh-ref-3>
+<minipage #mp:eh-ref-4>
 <ref @eqn:missing>
 </minipage>
 

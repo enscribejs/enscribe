@@ -8,10 +8,10 @@
  *
  * Usage:
  *   import remarkRecursiveContent from './recursive-content.js'
- *   const inner = unified().use(remarkParse).use(remarkEnscribe) // ... etc.
+ *   const inner = unified().use(remarkParse).use(enscribeParser())
  *   unified()
  *     .use(remarkParse)
- *     .use(remarkEnscribe)
+ *     .use(enscribeParser())
  *     .use(remarkRecursiveContent, { processor: inner })
  *     .process(source)
  *
@@ -29,7 +29,14 @@
  * `enscribeParseError` with subtype `max-recursion-depth`. In practice,
  * documents never approach this limit; it guards against malformed input.
  *
- * @param {{ processor: import('unified').Processor }} options
+ * Option `recover`: a function `(tree, processor)` run on each tree the inner pipeline parses,
+ * before its nodes are placed. The render pipeline passes the always-render recovery
+ * (interpreter/plugins/recover-unclosed-tags.js `recoverUnclosed`), so an unclosed tag inside a
+ * tag's content flags at its opener and the rest of that content renders after it, as at the top
+ * level (#562). Without it (the lift path), an unclosed tag keeps its whole source, as it is written
+ * back.
+ *
+ * @param {{ processor: import('unified').Processor, recover?: (tree: object, processor: import('unified').Processor) => void }} options
  * @returns {(tree: import('mdast').Root) => void}
  */
 
@@ -39,7 +46,7 @@ import { ENSCRIBE_STRICT_MODE } from '../core/file-data-keys.js'
 const MAX_DEPTH = 10
 
 export default function remarkRecursiveContent(options = {}) {
-  const { processor, processorSigil, processorCanonical, flowTagnames } = options
+  const { processor, processorSigil, processorCanonical, flowTagnames, recover } = options
   if (!processor) {
     throw new Error(
       'remarkRecursiveContent requires a { processor } option — ' +
@@ -57,7 +64,10 @@ export default function remarkRecursiveContent(options = {}) {
       mode === 'canonical' && processorCanonical ? processorCanonical :
       mode === 'sigil' && processorSigil ? processorSigil :
       processor
-    processNodes(tree, proc, 0, flowTagnames)
+    const parser = recover
+      ? { parse: (source) => { const parsed = proc.parse(source); recover(parsed, proc); return parsed } }
+      : proc
+    processNodes(tree, parser, 0, flowTagnames)
   }
 }
 

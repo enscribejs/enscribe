@@ -3,6 +3,7 @@
  */
 
 import { markdownLineEnding, markdownSpace } from 'micromark-util-character'
+import { makeHeldParagraph } from './held-paragraph.js'
 
 /**
  * The one close rule of every construct the finder claims: its source ends at its closer
@@ -103,6 +104,18 @@ function isAsciiAlphaCode(code) {
   return code !== null && ((code >= 65 && code <= 90) || (code >= 97 && code <= 122))
 }
 
+/**
+ * Does `code`, the character after a `<`, begin an Enscribe construct? A letter begins a named tag;
+ * with the sigil register on, `#`, `$` or `` ` `` begins a sigil tag and `^` the footnote sigil.
+ * The held paragraph uses it for a line that begins with `<` (held-paragraph.js).
+ * @param {Code} code
+ * @param {boolean} sigils
+ */
+function opensConstruct(code, sigils) {
+  if (isAsciiAlphaCode(code)) return true
+  return sigils && code !== null && (SIGIL_CHARS.has(code) || code === CARET)
+}
+
 /** @param {Code} code */
 function isTagNameContinueCode(code) {
   return (
@@ -164,6 +177,17 @@ export function enscribeSyntax({ sigils = true } = {}) {
   if (sigils) flowConstructs.push({ tokenize: tokenizeCaretTagFlow, concrete: true })
   flowConstructs.push({ tokenize: tokenizeNamedTagFlow, concrete: true })
 
+  // The held paragraph (#562): a paragraph holds its lines while a tag in it is open. At `<` it is
+  // tried after the whole-line flow tags above and before Markdown's HTML block, so a line that
+  // begins with an Enscribe opener and is not a whole-line block starts a paragraph; under `null`
+  // it is tried first for a paragraph whose first line ends inside a tag, and last for every other
+  // paragraph (held-paragraph.js).
+  const heldParagraph = makeHeldParagraph({
+    opensConstruct: (code) => opensConstruct(code, sigils),
+    enscribeFlow: [...flowConstructs],
+  })
+  flowConstructs.push(heldParagraph.atTag)
+
   // Same-line long-form (`<b>bold</b>`) must be tried before the named-tag
   // tokenizer, which would otherwise claim `<b>` as an empty short-form and leave
   // `bold</b>` as literal text. The text-position long-form tokenizer rejects
@@ -177,7 +201,7 @@ export function enscribeSyntax({ sigils = true } = {}) {
   textConstructs.push({ tokenize: tokenizeNamedTagText })
 
   return {
-    flow: { [LT]: flowConstructs },
+    flow: { [LT]: flowConstructs, null: [heldParagraph.firstLineHeld, heldParagraph.anywhere] },
     text: {
       [LT]: textConstructs,
       // `^{}` / `_{}` sup/sub shortcuts stay live in EVERY mode (incl. canonical):
@@ -356,18 +380,13 @@ const NESTED_GRAVE_1 = nestedSigil(GRAVE, 1)
  * is recognised.
  *
  * @param {Effects} effects
- * @param {{
- *   close: State,
- *   eof: State,
- *   rejectLineEnding?: State,
- * }} hooks
+ * @param {{ close: State, eof: State }} hooks
  *   close: entered after the `>` that closes the tag has been consumed;
- *   eof: at the end of the input inside the content;
- *   rejectLineEnding: when given, a line ending in the content is handed to it (the footnote
- *     sigil in text position rejects one); otherwise a line ending is content.
+ *   eof: at the end of the input inside the content.
+ *   A line ending is content, in every position.
  * @returns {State}
  */
-function tagContent(effects, { close, eof, rejectLineEnding }) {
+function tagContent(effects, { close, eof }) {
   let depth = 0
   let braces = 0
   return content
@@ -376,7 +395,6 @@ function tagContent(effects, { close, eof, rejectLineEnding }) {
   function content(code) {
     if (code === null) return eof(code)
     if (markdownLineEnding(code)) {
-      if (rejectLineEnding) return rejectLineEnding(code)
       lineEndingInRaw(effects, code)
       return content
     }
@@ -462,27 +480,53 @@ function tagContent(effects, { close, eof, rejectLineEnding }) {
   }
 }
 
+// ─── Marks on a tag's own token (#562) ────────────────────────────────────────
+//
+// A tag's content has begun once its opener is read: after `|` for a named tag, after the sigil
+// run for a sigil tag, after `<^` for the footnote sigil. From there the finder is committed: the
+// tag ends at its closer or at the end of its input, never by declining. Two marks on the tag's
+// own token (a micromark token is an object; micromark's own `_tokenizer` and
+// `_isInFirstContentOfListItem` are such fields):
+//   _enscribeContent, _enscribeContentStart — the content has begun, and where. The held paragraph
+//     asks whether a tag is open (held-paragraph.js); an attribute section is not content.
+//   _enscribeUnclosed — the input ended before the closer. from-markdown.js makes the error
+//     without the grammar, and keeps the content for the always-render recovery.
+
+/**
+ * @param {import('micromark-util-types').TokenizeContext} context
+ * @param {any} tagToken
+ */
+function contentBegins(context, tagToken) {
+  tagToken._enscribeContent = true
+  tagToken._enscribeContentStart = context.now()
+}
+
 // ─── Shared sigil-tag helpers ─────────────────────────────────────────────────
 
 /**
  * Builds a sigil-tag tokenizer.
  *
  * @param {{ multiLine: boolean }} opts
- *   multiLine: if true, line endings extend the scan (flow position).
- *              if false, a line ending produces an enscribeTagError (text position).
+ *   multiLine: true in flow position, where only spaces may follow the closer on its line
+ *              (`endAtCloser`); false in text position. In both, a line ending extends the scan
+ *              (in text position the paragraph holds its lines while the tag is open: #562,
+ *              parser/held-paragraph.js), and a tag whose input ends before its closer is marked
+ *              unclosed (`_enscribeUnclosed`).
  * @returns {Tokenizer}
  */
 function makeSigilTagTokenizer({ multiLine }) {
   return function tokenizeSigilTag(effects, ok, nok) {
+    const self = this
     let sigilChar
     let sigilCount = 0
+    /** @type {any} */ let tagToken
 
     return start
 
     /** @param {Code} code */
     function start(code) {
       if (code !== LT) return nok(code)
-      effects.enter('enscribeTag')
+      tagToken = effects.enter('enscribeTag')
       effects.enter('enscribeTagRaw')
       effects.consume(code)
       return afterLt
@@ -504,14 +548,15 @@ function makeSigilTagTokenizer({ multiLine }) {
         sigilCount++
         return countSigils
       }
+      contentBegins(self, tagToken)
       return body(code)
     }
 
     /** @param {Code} code */
     function body(code) {
       if (code === null) {
-        // EOF without closer: emit error. Grammar will fail; from-markdown.js
-        // converts to enscribeTagError.
+        // EOF without closer: from-markdown.js makes the error (#562: without the grammar).
+        tagToken._enscribeUnclosed = true
         effects.exit('enscribeTagRaw')
         effects.exit('enscribeTag')
         return ok(code)
@@ -612,12 +657,15 @@ const tokenizeSigilTagText = makeSigilTagTokenizer({ multiLine: false })
  * Builds a named-tag tokenizer.
  *
  * @param {{ multiLine: boolean }} opts
- *   multiLine: if true, line endings in attr section and content are scanned
- *              across (flow position). If false, a line ending rejects (nok).
+ *   multiLine: flow (block) position. Line endings in the attribute section and in the content
+ *     are crossed in both positions; the position decides only what may follow the closer
+ *     (endAtCloser).
  * @returns {Tokenizer}
  */
 function makeNamedTagTokenizer({ multiLine }) {
   return function tokenizeNamedTag(effects, ok, nok) {
+    const self = this
+    /** @type {any} */ let tagToken
     const content = tagContent(effects, { close: afterGt, eof: atEof })
 
     return start
@@ -625,7 +673,7 @@ function makeNamedTagTokenizer({ multiLine }) {
     /** @param {Code} code */
     function start(code) {
       if (code !== LT) return nok(code)
-      effects.enter('enscribeTag')
+      tagToken = effects.enter('enscribeTag')
       effects.enter('enscribeTagRaw')
       effects.consume(code)
       return afterLt
@@ -665,6 +713,7 @@ function makeNamedTagTokenizer({ multiLine }) {
       }
       if (code === PIPE) {
         effects.consume(code)
+        contentBegins(self, tagToken)
         return content
       }
       if (code === BACKSLASH) {
@@ -700,8 +749,9 @@ function makeNamedTagTokenizer({ multiLine }) {
       return attrSection(code)
     }
 
-    /** @param {Code} code — EOF without a closer: emit what we have; the grammar fails; an error node is set */
+    /** @param {Code} code — EOF without a closer: from-markdown.js makes the error (#562: without the grammar) */
     function atEof(code) {
+      tagToken._enscribeUnclosed = true
       exitTag()
       return ok(code)
     }
@@ -732,21 +782,25 @@ function makeNamedTagTokenizer({ multiLine }) {
  * Registered ONLY when the sigil register is on (like `<# … #>`): in `canonical`
  * strict mode it rejects and `<^ …>` passes through as literal text, flagged.
  *
- * @param {{ multiLine: boolean }} opts — multiLine: flow position (scan across
- *   line endings); false: text position (a bare line ending rejects).
+ * @param {{ multiLine: boolean }} opts — multiLine: flow (block) position. Line endings in the
+ *   content are crossed in both positions (#562); the position decides only what may follow the
+ *   closer (endAtCloser).
  * @returns {Tokenizer}
  */
 function makeCaretTagTokenizer({ multiLine }) {
   return function tokenizeCaretTag(effects, ok, nok) {
-    // The named tag's content rule (tagContent). In text position a line ending rejects.
-    const content = tagContent(effects, { close: afterGt, eof: atEof, rejectLineEnding: multiLine ? undefined : nok })
+    const self = this
+    /** @type {any} */ let tagToken
+    // The named tag's content rule (tagContent), the same in every position (#562): a line
+    // ending is content, as it is for `<note | …>`.
+    const content = tagContent(effects, { close: afterGt, eof: atEof })
 
     return start
 
     /** @param {Code} code */
     function start(code) {
       if (code !== LT) return nok(code)
-      effects.enter('enscribeTag')
+      tagToken = effects.enter('enscribeTag')
       effects.enter('enscribeTagRaw')
       effects.consume(code) // <
       return afterLt
@@ -756,11 +810,13 @@ function makeCaretTagTokenizer({ multiLine }) {
     function afterLt(code) {
       if (code !== CARET) return nok(code)
       effects.consume(code) // ^
+      contentBegins(self, tagToken)
       return content
     }
 
-    /** @param {Code} code — EOF without a closer: the desugar → grammar fails; an error node is set */
+    /** @param {Code} code — EOF without a closer: from-markdown.js makes the error (#562: without the grammar) */
     function atEof(code) {
+      tagToken._enscribeUnclosed = true
       exitTag()
       return ok(code)
     }

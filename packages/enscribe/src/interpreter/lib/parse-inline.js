@@ -17,9 +17,7 @@
 
 import { unified } from 'unified';
 import remarkParse from 'remark-parse';
-import remarkMath from 'remark-math';
-import remarkGfm from 'remark-gfm';
-import remarkEnscribe from '../../parser/index.js';
+import { enscribeParser } from '../../parser/index.js';
 import remarkRecursiveContent from '../../parser/recursive-content.js';
 import { enscribeNormalizeToCanonical } from '../plugins/normalize-to-canonical.js';
 import { unwrapSingleParagraph } from '../../core/paragraph-unwrap.js';
@@ -31,9 +29,9 @@ import { unwrapSingleParagraph } from '../../core/paragraph-unwrap.js';
  * @returns {Array<object>} canonical inline mdast (phrasing) nodes
  */
 export function parseInlineCellToMdast(text) {
-  const inner = unified().use(remarkParse).use(remarkEnscribe).use(remarkMath).use(remarkGfm);
+  const inner = unified().use(remarkParse).use(enscribeParser());
   const tree = unified()
-    .use(remarkParse).use(remarkEnscribe).use(remarkMath).use(remarkGfm)
+    .use(remarkParse).use(enscribeParser())
     .parse(text);
   unified()
     .use(remarkRecursiveContent, { processor: inner })

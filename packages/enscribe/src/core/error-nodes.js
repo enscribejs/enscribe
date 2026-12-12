@@ -11,18 +11,20 @@
 //     `source` is the verbatim fragment.
 //     `position` is added automatically by mdast tooling.
 //
-//   enscribeTagError — two variants per the spec:
-//     - Sigil-opener variant: { type, source, error, position }
-//       Sparse — the parser never populated tag fields because parsing failed
-//       at the opener.
-//     - Long-form variant: full enscribeTag fields + `error`, no `source`.
-//       The opener parsed successfully, then EOF was reached before the close.
-//       Per spec: "the node's type is flipped from enscribeTag to
+//   enscribeTagError — three variants per the spec (shorthand-syntax.md, "Error nodes"):
+//     - Grammar error: { type, source, error, position }
+//       Sparse — the finder found the closer, the grammar rejected the interior,
+//       so no tag fields were populated.
+//     - Unclosed short form: { type, source, form: 'short', content, contentStart,
+//       error, position } — the finder reached the end of its input before the
+//       closer; `content` is what followed the opener, for the recovery (#562).
+//     - Long-form variant: full enscribeTag fields + `error` + `contentStart`, no
+//       `source`. The opener parsed successfully, then EOF was reached before the
+//       close. Per spec: "the node's type is flipped from enscribeTag to
 //       enscribeTagError and an `error` field is added, but the rest of the
 //       node's fields are retained."
-//     Downstream consumers should branch on the presence of `source`
-//     (sigil-opener) vs `form`/`tagname` (long-form) when reading
-//     shape-specific fields.
+//     Downstream consumers should branch on `form` ('long' / 'short': unclosed)
+//     and on `tagname` vs `source` when reading shape-specific fields.
 //
 // Construction sites today are all in-place mutations of an existing node
 // (parser's from-markdown.js stamps the error type onto a node that started

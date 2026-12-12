@@ -96,24 +96,25 @@ The laws hold regardless of strict mode. Strict mode adds a stronger requirement
 
 ## Imported trees: the read-back law
 
-`enscribe import` and `enscribe import-jats` each have two paths. With `--emd`, the importer's tree is written as Enscribe source by the serializer, and that source is later read by the parser. Without `--emd`, the same tree is rendered straight to HTML. The two paths must give the same document.
+`enscribe import` and `enscribe import-jats` each have two paths. With `--emd`, the importer's tree goes through the gate (the steps `lift` runs after recursive content: the document class, normalize-to-canonical, list structuring), and the gate's canonical tree is written as Enscribe source by the serializer; that source is later read by the parser. Without `--emd`, the same importer's tree is rendered straight to HTML, through the whole pipeline, whose gate runs the same steps. (One difference: that gate reads a tagged Markdown table's rows with indented code off, and `lift` and `--emd` read them with it on. No importer writes such a table.) The two paths must give the same document. An importer therefore builds the shapes the parser builds, before the gate: the render pipeline takes those as its input, and runs the gate itself.
 
 **The read-back law.** For an imported tree `t`:
 
 ```
-render(t)  ===  render(parse(serialize(t)))
+render(t)  ===  render(parse(serialize(gate(t))))
 ```
 
 byte for byte. It is the register round-trip law above, applied to a tree an importer built instead of one the parser built.
 
 - `t` is the tree the importer returns, before any transform runs on it.
-- `serialize` is the canonical serializer, which is what `--emd` writes.
+- `gate` is the gate's steps, and `serialize` the canonical serializer: `serialize(gate(t))` is what `--emd` writes (`writeImported` in the CLI, the one place both import commands write an imported tree, and the place the guard calls).
 - `render(t)` is the import's HTML path: the interpreter run over `t`. `render(parse(…))` is what `enscribe render` does with the written `.emd`. The two get the same options, and each gives the eHTML fragment. As above, the oracle is rendered eHTML, compared with no normalization.
 
-Two checks go with it, as with the register laws:
+Three checks go with it: the register laws' two, and one of its own:
 
-- **Fixed point.** `serialize(parse(serialize(t))) == serialize(t)`. The `.emd` an import writes is canonical source, so `lift` leaves it as it is (law 2).
+- **Fixed point.** `serialize(parse(w)) == w`, for `w` the source written, `serialize(gate(t))`. The `.emd` an import writes is canonical source, so `lift` leaves it as it is (law 2).
 - **No new error node.** Reading the `.emd` adds no parse error or tag error that `t` did not already hold.
+- **The vocabulary.** `render(t)` reports no tag the vocabulary does not hold, and no attribute the gate drops: what an importer builds is Enscribe's own.
 
 **What it promises.** Writing an import as `.emd` and rendering it gives the document the direct import gives.
 

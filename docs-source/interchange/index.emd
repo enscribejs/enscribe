@@ -182,7 +182,7 @@ A construct is named the way the tables name it: an element, then a test of its 
 | Enscribe | Case | JATS | Disposition | What is lost | After a round trip |
 |---|---|---|---|---|---|
 | `inline-code` |  | `monospace` | maps |  | `inline-code` (maps) |
-| `inline-code` | the sigil, with a space inside each edge | `monospace` | maps |  | `inline-code` (degrades) |
+| `inline-code` | the sigil, with a space inside each edge | `monospace` | maps |  | `inline-code` (maps) |
 | `code` |  | `monospace` | maps |  | `inline-code` (degrades) |
 | `code-block` |  | `code` | maps; **not working yet (#496)** |  | `code-block` (maps); **not working yet (#496, #513)** |
 | `code-block` | written as the sigil, with a language | `code` | maps; **not working yet (#496)** |  | `code-block` (maps); **not working yet (#496, #513)** |
@@ -509,34 +509,32 @@ Where several targets are reasonable, the table names a choice. Each is shown he
 |---|---|---|---|---|---|
 | `Para` |  | `p` | maps |  |  |
 | `Plain` |  | `p` | maps |  |  |
-| `LineBlock` |  | `p` | degrades; **not working yet (#187)** | A line block's line breaks are not kept; its lines join into one paragraph. (a limit of Enscribe) | each time |
-| `CodeBlock` |  | `code-block[id]` | maps; **not working yet (#187)** |  |  |
-| `CodeBlock` | with more classes than its language, or key-value attributes | `code-block` | degrades; **not working yet (#187)** | A code block's classes after its language, and its key-value attributes, are not kept. (a limit of Enscribe) | each time |
-| `RawBlock` |  | — | does not translate; **not working yet (#187)** | Raw content written for one output format is not imported; a marker stands in its place. (a limit of Enscribe) | where it stood |
-| `RawBlock[format=html]` | holding only an HTML comment | `comment` | maps; **not working yet (#187)** |  |  |
-| `RawBlock[format=latex]` | holding one LaTeX math environment | `display-math[environment]` | maps; **not working yet (#187)** |  |  |
-| `RawBlock[format=tex]` | holding one LaTeX math environment | `display-math[environment]` | maps; **not working yet (#187)** |  |  |
+| `LineBlock` |  | `p` | degrades | A line block's line breaks are not kept; its lines join into one paragraph. (a limit of Enscribe) | each time |
+| `CodeBlock` |  | `code-block[id]` | maps |  |  |
+| `CodeBlock` | with more classes than its language, or key-value attributes | `code-block` | degrades | A code block's classes after its language, and its key-value attributes, are not kept. (a limit of Enscribe) | each time |
+| `RawBlock` |  | — | does not translate | Raw content written for one output format is not imported; a marker stands in its place. (a limit of Enscribe) | where it stood |
+| `RawBlock[format=html]` | holding only an HTML comment | `comment` | maps |  |  |
+| `RawBlock[format=latex]` | holding one LaTeX math environment | `display-math[environment]` | maps |  |  |
+| `RawBlock[format=tex]` | holding one LaTeX math environment | `display-math[environment]` | maps |  |  |
 | `BlockQuote` |  | `blockquote` | maps |  |  |
 | `BulletList` |  | `list` | maps |  |  |
-| `BulletList` | loose, with blank lines between its items | `list` | degrades; **not working yet (#187)** | The space between a list's items is not kept. (a limit of Enscribe) | each time |
+| `BulletList` | loose, with blank lines between its items | `list` | degrades | The space between a list's items is not kept. (a limit of Enscribe) | each time |
 | `OrderedList` |  | `list[ordered=true][start]` | maps |  |  |
-| `OrderedList` | numbered with letters or Roman numerals | `list[ordered=true][marker]` | maps; **not working yet (#187)** |  |  |
-| `OrderedList[delim=OneParen]` |  | `list[ordered=true]` | degrades; **not working yet (#187)** | A list's number delimiter, `1)`, is not kept. (a limit of Enscribe) | each time |
-| `OrderedList[delim=TwoParens]` |  | `list[ordered=true]` | degrades; **not working yet (#187)** | A list's number delimiter, `(1)`, is not kept. (a limit of Enscribe) | each time |
-| `OrderedList[style=Example]` |  | `list[ordered=true]` | degrades; **not working yet (#187)** | An example list's numbering across the document is not kept; the list counts from its own start. (a limit of Enscribe) | each time |
-| `OrderedList` | loose, with blank lines between its items | `list[ordered=true]` | degrades; **not working yet (#187)** | The space between a list's items is not kept. (a limit of Enscribe) | each time |
+| `OrderedList` | numbered with letters or Roman numerals | `list[ordered=true][marker]` | maps |  |  |
+| `OrderedList[delim=OneParen]` |  | `list[ordered=true]` | degrades | A list's number delimiter, `1)`, is not kept. (a limit of Enscribe) | each time |
+| `OrderedList[delim=TwoParens]` |  | `list[ordered=true]` | degrades | A list's number delimiter, `(1)`, is not kept. (a limit of Enscribe) | each time |
+| `OrderedList[style=Example]` |  | `list[ordered=true]` | degrades | An example list's numbering across the document is not kept; the list counts from its own start. (a limit of Enscribe) | each time |
+| `OrderedList` | loose, with blank lines between its items | `list[ordered=true]` | degrades | The space between a list's items is not kept. (a limit of Enscribe) | each time |
 | `DefinitionList` |  | `dl` | maps |  |  |
-| `DefinitionList` | loose, its definitions paragraphs | `dl` | degrades; **not working yet (#187)** | The space between a definition list's items is not kept. (a limit of Enscribe) | each time |
+| `DefinitionList` | loose, its definitions paragraphs | `dl` | degrades | The space between a definition list's items is not kept. (a limit of Enscribe) | each time |
 | `Header` |  | `section[id]` | maps |  |  |
 | `Header[level=2]` |  | `sub-section` | maps |  |  |
 | `Header[level=3]` |  | `sub-sub-section` | maps |  |  |
-| `Header[level=4]` |  | `sub-sub-section` | degrades; **not working yet (#187)** | A heading below the third level is imported as a third-level section. (a limit of Enscribe) | each time |
-| `Header[level=5]` |  | `sub-sub-section` | degrades; **not working yet (#187)** | A heading below the third level is imported as a third-level section. (a limit of Enscribe) | each time |
-| `Header[level=6]` |  | `sub-sub-section` | degrades; **not working yet (#187)** | A heading below the third level is imported as a third-level section. (a limit of Enscribe) | each time |
-| `Header` | inside a block quote, a list item, a definition, a table cell or a note | `p` | degrades; **not working yet (#187)** | A heading inside a block quote, a list, a table or a note is imported as a paragraph; Enscribe has sections only in the flow of the document. (a limit of Enscribe) | each time |
-| `Header.unnumbered` |  | `section[numbered=false]` | maps; **not working yet (#187)** |  |  |
-| `Header.unlisted` |  | `section[listed=false]` | maps; **not working yet (#187)** |  |  |
-| `Header` | with classes other than `unnumbered` and `unlisted`, or key-value attributes | `section` | degrades; **not working yet (#187)** | A heading's classes and key-value attributes are not kept. (a limit of Enscribe) | each time |
+| `Header[level>=4]` |  | `sub-sub-section` | degrades | A heading below the third level is imported as a third-level section. (a limit of Enscribe) | each time |
+| `Header` | inside a block quote, a list item, a definition, a table cell or a note | `p` | degrades | A heading inside a block quote, a list, a table or a note is imported as a paragraph; Enscribe has sections only in the flow of the document. (a limit of Enscribe) | each time |
+| `Header.unnumbered` |  | `section[numbered=false]` | maps |  |  |
+| `Header.unlisted` |  | `section[listed=false]` | maps |  |  |
+| `Header` | with classes other than `unnumbered` and `unlisted`, or key-value attributes | `section` | degrades | A heading's classes and key-value attributes are not kept. (a limit of Enscribe) | each time |
 | `HorizontalRule` |  | `hr` | maps |  |  |
 | `Table` |  | `table[parse-columns][caption]` | maps; **not working yet (#187)** |  |  |
 | `Table` | with a cell spanning rows or columns, or more than one head row | `table` | maps |  |  |
@@ -553,27 +551,27 @@ Where several targets are reasonable, the table names a choice. Each is shown he
 | `Figure` | whose figure or image has classes, or attributes other than an id and the image's `width` | `fig` | degrades; **not working yet (#187)** | A figure's classes, and its image's `height` and other attributes, are not kept. (a limit of Enscribe) | each time |
 | `Figure` | holding more than one image | `fig` | degrades; **not working yet (#187)** | Only the first image of a figure is kept; Enscribe has no figure of several panels. (a limit of Enscribe) | each time |
 | `Figure` | holding a block other than its images, or no image | `fig` | degrades; **not working yet (#187)** | A figure's blocks other than its image are imported as they stand, after it; its caption and its image, if it has one, are kept. (a limit of Enscribe) | each time |
-| `Div` |  | its words only | degrades; **not working yet (#187)** | A block that groups other blocks is not kept, nor its id, classes and attributes; what it holds is imported as it stands. (a limit of Enscribe) | each time |
+| `Div` |  | its words only | degrades | A block that groups other blocks is not kept, nor its id, classes and attributes; what it holds is imported as it stands. (a limit of Enscribe) | each time |
 | `Emph` |  | `i` | maps |  |  |
 | `Strong` |  | `b` | maps |  |  |
 | `Underline` |  | `u` | maps |  |  |
 | `Strikeout` |  | `s` | maps |  |  |
 | `Superscript` |  | `sup` | maps |  |  |
 | `Subscript` |  | `sub` | maps |  |  |
-| `SmallCaps` |  | its words only | degrades; **not working yet (#187)** | Small capitals are not kept; the words are. (a limit of Enscribe) | each time |
+| `SmallCaps` |  | its words only | degrades | Small capitals are not kept; the words are. (a limit of Enscribe) | each time |
 | `Quoted` |  | `q` | maps |  |  |
-| `Quoted[type=SingleQuote]` |  | `q` | degrades; **not working yet (#187)** | Single quotation marks become double; Enscribe's `<q>` sets its own marks. (a limit of Enscribe) | each time |
+| `Quoted[type=SingleQuote]` |  | `q` | degrades | Single quotation marks become double; Enscribe's `<q>` sets its own marks. (a limit of Enscribe) | each time |
 | `Code` |  | `inline-code` | maps |  |  |
-| `Code` | with an id or a class | `code[language]` | maps; **not working yet (#187)** |  |  |
-| `Code` | with more than one class, or key-value attributes | `inline-code` | degrades; **not working yet (#187)** | Inline code's classes after its language, and its key-value attributes, are not kept. (a limit of Enscribe) | each time |
+| `Code` | with an id or a class | `code[language]` | maps |  |  |
+| `Code` | with more than one class, or key-value attributes | `inline-code` | degrades | Inline code's classes after its language, and its key-value attributes, are not kept. (a limit of Enscribe) | each time |
 | `Math` |  | `inline-math` | maps |  |  |
 | `Math[type=DisplayMath]` |  | `display-math` | maps |  |  |
-| `Math[type=DisplayMath]` | alone in a paragraph or a tight block | `display-math` | maps |  |  |
-| `Math[type=DisplayMath]` | inside emphasis, a span or another inline wrapper | `display-math` | maps |  |  |
-| `Link` |  | `a[href][title]` | maps; **not working yet (#187)** |  |  |
+| `Math[type=DisplayMath]` | alone in a paragraph or a tight block, or beside other display equations only | `display-math` | maps |  |  |
+| `Math[type=DisplayMath]` | inside emphasis, a link or another element that wraps it in the line (a span, which is not kept, wraps nothing) | `display-math` | maps |  |  |
+| `Link` |  | `a[href][title]` | maps |  |  |
 | `Link.uri` |  | `a` | maps |  |  |
-| `Link` | with classes (an autolink's own excepted) or key-value attributes | `a` | degrades; **not working yet (#187)** | A link's classes and key-value attributes are not kept. (a limit of Enscribe) | each time |
-| `Link` | holding an image | `a` | degrades; **not working yet (#187)** | An image inside a link is imported as its description, which becomes the link's words; Enscribe has no image inside a line. (a limit of Enscribe) | each time |
+| `Link` | with classes (an autolink's own excepted) or key-value attributes | `a` | degrades | A link's classes and key-value attributes are not kept. (a limit of Enscribe) | each time |
+| `Link` | holding an image | `a` | degrades | An image inside a link is imported as its description, which becomes the link's words; Enscribe has no image inside a line. (a limit of Enscribe) | each time |
 | `Image` |  | `a` | degrades; **not working yet (#187)** | An image in running text is imported as a link to the image; Enscribe has no image inside a line. (a limit of Enscribe) | each time |
 | `Image` | alone in a paragraph or a tight block | `fig[numbered=false][width]` | maps; **not working yet (#187)** |  |  |
 | `Image` | with a title, or attributes other than an id and `width` | `a` | degrades; **not working yet (#187)** | An image's title, and its attributes other than `width`, are not kept. (a limit of Enscribe) | each time |
@@ -583,12 +581,14 @@ Where several targets are reasonable, the table names a choice. Each is shown he
 | `Cite[mode=SuppressAuthor]` |  | `cite[style=suppress-author]` | maps; **not working yet (#187)** |  |  |
 | `Cite` | whose items have different forms | `cite` | degrades; **not working yet (#187)** | A citation whose items have different forms takes one form for all of them. (a limit of Enscribe) | each time |
 | `Note` |  | `note` | maps |  |  |
-| `Span` |  | its words only | degrades; **not working yet (#187)** | An inline span is not kept, nor its id, classes and attributes; its words are. (a limit of Enscribe) | each time |
-| `RawInline` |  | — | does not translate; **not working yet (#187)** | Raw content written for one output format is not imported; a marker stands in its place. (a limit of Enscribe) | where it stood |
-| `RawInline[format=html]` | holding only an HTML comment | `comment` | maps; **not working yet (#187)** |  |  |
-| `RawInline[format=tex]` | holding one LaTeX math environment | `display-math[environment]` | maps; **not working yet (#187)** |  |  |
-| `RawInline[format=latex]` | holding one LaTeX math environment | `display-math[environment]` | maps; **not working yet (#187)** |  |  |
-| `LineBreak` |  | — | does not translate; **not working yet (#187)** | A hard line break is not kept; the two lines join with a space. (a limit of Enscribe) | once per run, in one line |
+| `Span` |  | its words only | degrades | An inline span is not kept, nor its id, classes and attributes; its words are. (a limit of Enscribe) | each time |
+| `RawInline` |  | — | does not translate | Raw content written for one output format is not imported; a marker stands in its place. (a limit of Enscribe) | where it stood |
+| `RawInline[format=html]` | holding only an HTML comment | `comment` | maps |  |  |
+| `RawInline[format=tex]` | holding one LaTeX math environment, not alone in a paragraph or a tight block | `display-math[environment]` | maps |  |  |
+| `RawInline[format=tex]` | holding one LaTeX math environment, alone in a paragraph or a tight block, or beside other display equations only | `display-math[environment]` | maps |  |  |
+| `RawInline[format=latex]` | holding one LaTeX math environment, not alone in a paragraph or a tight block | `display-math[environment]` | maps |  |  |
+| `RawInline[format=latex]` | holding one LaTeX math environment, alone in a paragraph or a tight block, or beside other display equations only | `display-math[environment]` | maps |  |  |
+| `LineBreak` |  | — | does not translate | A hard line break is not kept; the two lines join with a space. (a limit of Enscribe) | once per run, in one line |
 
 <sub-sub-section | Any other kind of node>
 

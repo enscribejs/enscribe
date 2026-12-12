@@ -3,10 +3,13 @@
 // `packages/ehtml/build/generate-data-module.js`, the generator of data.js, under the
 // same freshness check. The disposition tables of notes/specs/interchange.md: per
 // format, every row of both lists, each selector as written and parsed (`selectors`),
-// and, for a table that `extends` another, the rows it inherits (`inherited`).
+// and, for a table that `extends` another, the rows it inherits (`inherited`); and what the
+// forms of a selector test (`meetsSelector`, `excludeEachOther`; src/selector.js).
 //
 // Imported as `@enscribejs/ehtml/interchange`; the package's main entry does not
 // import it, so the browser bundle does not carry it.
+
+export { meetsSelector, excludeEachOther } from './selector.js';
 
 const deepFreeze = (value) => {
   if (value && typeof value === 'object' && !Object.isFrozen(value)) {
@@ -917,8 +920,8 @@ export const INTERCHANGE = deepFreeze({
           "disposition": "maps",
           "to": "monospace",
           "back": "inline-code",
-          "round-trip": "degrades",
-          "note": "The spaces inside the sigil are written into `<monospace>`; on the way back they move outside the code.",
+          "round-trip": "maps",
+          "note": "The spaces inside the sigil are written into `<monospace>`, and come back inside the sigil.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -946,7 +949,7 @@ export const INTERCHANGE = deepFreeze({
           "to": "monospace",
           "back": "inline-code",
           "round-trip": "degrades",
-          "note": "It comes back as inline code in backticks, which renders the same.",
+          "note": "It comes back as inline code, in the sigil, which renders the same.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -10788,8 +10791,8 @@ export const INTERCHANGE = deepFreeze({
           },
         },
         {
-          "id": "header-4",
-          "from": "Header[level=4]",
+          "id": "header-deep",
+          "from": "Header[level>=4]",
           "example": "#### A Probe Heading",
           "disposition": "degrades",
           "to": "sub-sub-section",
@@ -10803,64 +10806,8 @@ export const INTERCHANGE = deepFreeze({
               "attrs": [
                 {
                   "name": "level",
-                  "op": "=",
+                  "op": ">=",
                   "value": "4",
-                },
-              ],
-            },
-            "to": {
-              "name": "sub-sub-section",
-              "classes": [],
-              "attrs": [],
-            },
-          },
-        },
-        {
-          "id": "header-5",
-          "from": "Header[level=5]",
-          "example": "##### A Probe Heading",
-          "disposition": "degrades",
-          "to": "sub-sub-section",
-          "message": "A heading below the third level is imported as a third-level section.",
-          "limit": "language",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "Header",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "level",
-                  "op": "=",
-                  "value": "5",
-                },
-              ],
-            },
-            "to": {
-              "name": "sub-sub-section",
-              "classes": [],
-              "attrs": [],
-            },
-          },
-        },
-        {
-          "id": "header-6",
-          "from": "Header[level=6]",
-          "example": "###### A Probe Heading",
-          "disposition": "degrades",
-          "to": "sub-sub-section",
-          "message": "A heading below the third level is imported as a third-level section.",
-          "limit": "language",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "Header",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "level",
-                  "op": "=",
-                  "value": "6",
                 },
               ],
             },
@@ -11734,7 +11681,7 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "math-display-alone",
           "from": "Math[type=DisplayMath]",
-          "variant": "alone in a paragraph or a tight block",
+          "variant": "alone in a paragraph or a tight block, or beside other display equations only",
           "example": "$$a = b$$",
           "disposition": "maps",
           "to": "display-math",
@@ -11762,11 +11709,11 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "math-display-wrapped",
           "from": "Math[type=DisplayMath]",
-          "variant": "inside emphasis, a span or another inline wrapper",
+          "variant": "inside emphasis, a link or another element that wraps it in the line (a span, which is not kept, wraps nothing)",
           "example": "*The probe $$a = b$$ holds.*",
           "disposition": "maps",
           "to": "display-math",
-          "note": "The wrapper is split round the equation. Written inside one, the equation does not read back as the paragraph it stood in.",
+          "note": "The equation stays inside the wrapper, in the line, as display math.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -12177,8 +12124,8 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "raw-inline-math-tex",
           "from": "RawInline[format=tex]",
-          "variant": "holding one LaTeX math environment",
-          "example": "\\begin{align}\nq &= r\n\\end{align}",
+          "variant": "holding one LaTeX math environment, not alone in a paragraph or a tight block",
+          "example": "Text \\begin{align}q &= r\\end{align} more.",
           "disposition": "maps",
           "to": "display-math[environment]",
           "frame": "body",
@@ -12207,12 +12154,78 @@ export const INTERCHANGE = deepFreeze({
           },
         },
         {
+          "id": "raw-inline-math-tex-alone",
+          "from": "RawInline[format=tex]",
+          "variant": "holding one LaTeX math environment, alone in a paragraph or a tight block, or beside other display equations only",
+          "example": "\\begin{align}\nq &= r\n\\end{align}",
+          "disposition": "maps",
+          "to": "display-math[environment]",
+          "note": "It takes in the paragraph it is alone in, as `math-display-alone` does.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "RawInline",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "format",
+                  "op": "=",
+                  "value": "tex",
+                },
+              ],
+            },
+            "to": {
+              "name": "display-math",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "environment",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
           "id": "raw-inline-math-latex",
           "from": "RawInline[format=latex]",
-          "variant": "holding one LaTeX math environment",
+          "variant": "holding one LaTeX math environment, not alone in a paragraph or a tight block",
           "example": "Text `\\begin{gather}q = r\\end{gather}`{=latex} more.",
           "disposition": "maps",
           "to": "display-math[environment]",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "RawInline",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "format",
+                  "op": "=",
+                  "value": "latex",
+                },
+              ],
+            },
+            "to": {
+              "name": "display-math",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "environment",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "raw-inline-math-latex-alone",
+          "from": "RawInline[format=latex]",
+          "variant": "holding one LaTeX math environment, alone in a paragraph or a tight block, or beside other display equations only",
+          "example": "`\\begin{gather}q = r\\end{gather}`{=latex}",
+          "disposition": "maps",
+          "to": "display-math[environment]",
+          "note": "It takes in the paragraph it is alone in, as `math-display-alone` does.",
           "frame": "body",
           "selectors": {
             "from": {

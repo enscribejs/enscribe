@@ -3,10 +3,11 @@
 // THE LAW is the read-back law of notes/specs/lift-lower-round-trip.md ("Imported trees: the
 // read-back law"), with the two checks that go with it. For a tree `t` an importer returns:
 //
-//     render(t)  ===  render(parse(serialize(t)))
+//     render(t)  ===  render(parse(serialize(gate(t))))
 //
-// `enscribe import --emd` and `enscribe import-jats --emd` write serialize(t); without --emd
-// the same commands render t.
+// `enscribe import --emd` and `enscribe import-jats --emd` write serialize(gate(t)), in one
+// place, writeImported (cli.js), which this guard calls; without --emd the same commands
+// render t.
 //
 // The comparison, and the rules this guard holds its registry
 // (import-readback.known-failures.js) to, are in round-trip-law.js, shared with the register
@@ -33,15 +34,18 @@ import { existsSync, readFileSync } from 'node:fs';
 import { SaxesParser } from 'saxes';
 import { convertPandoc, detectFormat, findBibtex } from '../src/pandoc-import.js';
 import { importJats } from '../src/jats-import/index.js';
-import { THREW, renderTree, brokenLaws, judgeRegistry } from './round-trip-law.js';
+import { VFile } from 'vfile';
+import { writeImported } from '../src/cli.js';
+import { THREW, brokenLaws, judgeRegistry } from './round-trip-law.js';
+import { renderArticleTreeFile } from '../src/render-document.js';
 import { FIXTURES_DIR, TREE_SUFFIX, filesUnder, storedTrees, sourceSha256, pandocVersion, makeTree, treeText } from './make-pandoc-trees.mjs';
 import { CLASSES as REGISTER_CLASSES } from './register-roundtrip.known-failures.js';
 import { CLASSES as READBACK_CLASSES, KNOWN_FAILURES } from './import-readback.known-failures.js';
 
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 
-// The two commands, by the name the registry uses. Both write serialize(t) through the CLI's
-// writeSource, which gives the serializer no target: the canonical register, its default.
+// The two commands, by the name the registry uses. Both write an imported tree through the
+// CLI's writeImported, which gives the serializer no target: the canonical register, its default.
 const PANDOC = 'import --emd';
 const JATS = 'import-jats --emd';
 
@@ -96,6 +100,19 @@ function checkStoredTrees(trees) {
 }
 
 /** One input under the law: its record, as round-trip-law.js's judgeRegistry reads it. */
+/**
+ * The vocabulary check (the decision's second check, #187 slice 3): an imported tree, rendered, holds
+ * no tag the vocabulary does not hold, and the gate drops none of its attributes. The messages that
+ * say so, by their rule.
+ */
+const VOCABULARY_RULES = {
+  'unknown-tag': 'a tag the vocabulary does not hold',
+  'unknown-config-kwarg': 'an attribute the gate drops',
+};
+function vocabularyProblems(file) {
+  return file.messages.filter((m) => VOCABULARY_RULES[m.ruleId]).map((m) => `${VOCABULARY_RULES[m.ruleId]}: ${m.reason}`);
+}
+
 function readBack(path, command, importTree) {
   // The written source is rendered as the `.emd` beside the input, with the input's folder for
   // its assets: what `enscribe render` does with the file the import writes.
@@ -103,7 +120,14 @@ function readBack(path, command, importTree) {
   // A throw is recorded as the input's result, so the run goes on and reports every input.
   try {
     const tree = importTree();
-    return { doc: docName(path), results: { [command]: brokenLaws(tree, emdPath, undefined, renderTree(tree, emdPath)) } };
+    // The source is what the command writes: writeImported changes the tree it is given, so it
+    // is given a copy, and the oracle renders the importer's own tree.
+    const written = writeImported(structuredClone(tree), new VFile({ path: emdPath }), null);
+    // The oracle: the import's HTML path, the interpreter over the importer's own tree. The run changes
+    // the tree it is given, so it is given a copy; its messages are the vocabulary check's.
+    const file = renderArticleTreeFile(structuredClone(tree), { assetsDir: dirname(emdPath) });
+    return { doc: docName(path), vocabulary: vocabularyProblems(file),
+      results: { [command]: brokenLaws(tree, emdPath, undefined, String(file), written) } };
   } catch (err) {
     return { doc: docName(path), results: { [command]: [`${THREW}: ${err?.message ?? err}`] } };
   }
@@ -136,6 +160,13 @@ export function run_tests() {
   }
   checkStoredTrees(storedTrees());
 
+  // The vocabulary check fails on a tag the vocabulary does not hold: held by a tree that has one.
+  const span = { type: 'root', children: [{ type: 'paragraph', children: [
+    { type: 'text', value: 'Some ' }, { type: 'enscribeTag', form: 'short', tagname: 'span', positional: [], booleans: {}, kwargs: {}, id: null, classes: [], atRefs: [],
+      content: [{ type: 'text', value: 'small caps' }], isOpaqueContent: false, contentHandler: 'default', selfClosing: false }] }] };
+  assert.ok(vocabularyProblems(renderArticleTreeFile(span, { assetsDir: FIXTURES_DIR })).length === 1,
+    'import read-back: the vocabulary check does not see a <span>, which the vocabulary does not hold');
+
   const records = runLaw();
   const ran = (command) => records.filter((r) => r.results && command in r.results).length;
   judgeRegistry(records, {
@@ -149,7 +180,12 @@ export function run_tests() {
       summary: ({ tested, skipped, checks, failing }) =>
         `import read-back: ${tested + skipped} inputs, ${tested} imported (${ran(PANDOC)} ${PANDOC}, ${ran(JATS)} ${JATS}; ` +
         `${skipped} JATS books skipped); ${checks - failing} hold, ${failing} registered failures`,
-      pass: 'PASS: import read-back law (render(t) === render(parse(serialize(t))) for import --emd / import-jats --emd)',
+      pass: 'PASS: import read-back law (render(t) === render(parse(serialize(gate(t)))) for import --emd / import-jats --emd)',
     },
   });
+
+  const vocabulary = records.flatMap((r) => (r.vocabulary ?? []).map((v) => `${r.doc}: ${v}`));
+  for (const line of vocabulary) console.error(`  VOCABULARY: ${line}`);
+  assert.equal(vocabulary.length, 0, `import read-back: ${vocabulary.length} imported tree(s) hold what the vocabulary does not, or lose an attribute at the gate`);
+  console.log(`PASS: the vocabulary check: ${records.filter((r) => r.vocabulary).length} imported trees hold only the vocabulary's tags, and the gate drops none of their attributes`);
 }

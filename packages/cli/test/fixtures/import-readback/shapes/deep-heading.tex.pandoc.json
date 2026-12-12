@@ -1,0 +1,159 @@
+{
+ "pandoc": "3.6.3",
+ "from": "latex",
+ "source-sha256": "bdef0336f8ad91a2c934c5cc84f09675a69c5748951436f6995f81edc38633e7",
+ "tree": {
+  "pandoc-api-version": [
+   1,
+   23,
+   1
+  ],
+  "meta": {},
+  "blocks": [
+   {
+    "t": "Header",
+    "c": [
+     1,
+     [
+      "gamma-part",
+      [],
+      []
+     ],
+     [
+      {
+       "t": "Str",
+       "c": "Gamma"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "Part"
+      }
+     ]
+    ]
+   },
+   {
+    "t": "Header",
+    "c": [
+     2,
+     [
+      "delta-chapter",
+      [],
+      []
+     ],
+     [
+      {
+       "t": "Str",
+       "c": "Delta"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "Chapter"
+      }
+     ]
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "Delta"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "words."
+     }
+    ]
+   },
+   {
+    "t": "Header",
+    "c": [
+     3,
+     [
+      "echo-section",
+      [],
+      []
+     ],
+     [
+      {
+       "t": "Str",
+       "c": "Echo"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "Section"
+      }
+     ]
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "Echo"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "words."
+     }
+    ]
+   },
+   {
+    "t": "Header",
+    "c": [
+     7,
+     [
+      "foxtrot-detail",
+      [],
+      []
+     ],
+     [
+      {
+       "t": "Str",
+       "c": "Foxtrot"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "Detail"
+      }
+     ]
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "Foxtrot"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "words."
+     }
+    ]
+   }
+  ]
+ }
+}

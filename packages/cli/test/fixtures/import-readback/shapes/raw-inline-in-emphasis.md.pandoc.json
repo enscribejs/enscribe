@@ -1,0 +1,60 @@
+{
+ "pandoc": "3.6.3",
+ "from": "markdown",
+ "source-sha256": "8103ad42461cd3c2e1cf24ad80bc94668f05e9ae630888090ab31b9910c4075b",
+ "tree": {
+  "pandoc-api-version": [
+   1,
+   23,
+   1
+  ],
+  "meta": {},
+  "blocks": [
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "Alpha"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Emph",
+      "c": [
+       {
+        "t": "Str",
+        "c": "bravo"
+       },
+       {
+        "t": "Space"
+       },
+       {
+        "t": "RawInline",
+        "c": [
+         "html",
+         "<b>charlie</b>"
+        ]
+       },
+       {
+        "t": "Space"
+       },
+       {
+        "t": "Str",
+        "c": "delta"
+       }
+      ]
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "echo."
+     }
+    ]
+   }
+  ]
+ }
+}

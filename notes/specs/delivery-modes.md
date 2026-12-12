@@ -194,7 +194,9 @@ The message texts, with the event's facts filled in:
 
 `import --emd` and `import-jats --emd` write the canonical register through the same writer, so
 `serializer:no-source-form` is reported for them too, on the file that already holds the
-importer's own `dropped` messages. `serializer:register-not-read` cannot arise there: every
+importer's own `dropped` messages. Before the writer they run the gate's steps over the
+importer's tree (`notes/specs/lift-lower-round-trip.md`, "Imported trees: the read-back law"),
+and what the gate reports goes on that same file, as it does when the import renders HTML. `serializer:register-not-read` cannot arise there: every
 document reads the canonical register. One path stands beside the writer: the JATS importer
 writes the content of a table cell through `inlineToCanonicalSource`, which takes no listener,
 so a marker written into a cell is not reported.

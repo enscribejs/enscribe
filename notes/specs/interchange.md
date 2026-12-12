@@ -58,7 +58,12 @@ states them in a table of its own, which names this one with `extends: pandoc`.
 
 The importer reads its rules from the table: its code states no mapping. Where a case
 depends on what a node holds or where it sits, the code decides it and names the row
-by its `id` ("How rows combine on one node", below).
+by its `id` ("How rows combine on one node", below). It builds the node shapes the
+parser builds, before the gate (inline code as a Markdown code span, not the gate's
+`inline-code` tag): the render pipeline takes those as its input. With `--emd`, both
+import commands then run the gate's steps over the tree and write it with the
+serializer, in one place (`writeImported`); the read-back law holds the two paths
+together (`notes/specs/lift-lower-round-trip.md`, "Imported trees: the read-back law").
 
 ## Import loss accounting (#412 — placeholders + the complete account)
 
@@ -245,7 +250,7 @@ decides the case.
 
 ### Selectors
 
-A selector names a node and tests its attributes. It has five forms, on every side:
+A selector names a node and tests its attributes. It has six forms, on every side:
 
 | Form | Tests | Example |
 |---|---|---|
@@ -254,6 +259,7 @@ A selector names a node and tests its attributes. It has five forms, on every si
 | `[attr]` | the attribute is present | `fig[alt]` |
 | `[attr=value]` | it has this value | `note[position=margin]`, `fig[numbered=false]` |
 | `[attr^=value]` | its value starts with this | `Cite[id^=fig-]` |
+| `[attr>=number]` | the value is a whole number, and at least this | `Header[level>=4]` |
 
 On the Enscribe side the attributes are an element's kwargs, its boolean flags
 (`true` or `false`), its named positionals (`table[format=csv]`) and `id`; its
@@ -270,6 +276,12 @@ this view of a node (`pandocView`), and the guard imports it, so it is stated on
 `]`. No value holds a double quote: a quoted value ends at the next one, and no row
 needs one.
 
+The sixth form is for a field that is a number, where a rule holds from one value on:
+a heading below the third level is one fact, so it is one row, `Header[level>=4]`,
+whatever depth a reader goes to. Its value is a whole number (`0`, `1`, `2`, …), and a
+node whose value is not one does not match it. There is no other comparison: no `<=`,
+`>`, `<` and no range.
+
 A selector does not test what a node holds or where it sits. Those cases are
 variants.
 
@@ -282,10 +294,13 @@ meaning: `Div.callout-note` and `boxed-text[content-type=marginnote]` are not
 Enscribe tags, and a JATS attribute such as `xlink:href` is not a kwarg.
 
 The parser is the language package's own, in its generator. The package has no
-runtime dependency, and a general CSS parser accepts far more than these five forms,
+runtime dependency, and a general CSS parser accepts far more than these six forms,
 all of which would have to be refused. Selectors are parsed when the table is
 compiled. The compiled module holds each one both as written and parsed, so nothing
-parses a selector at runtime.
+parses a selector at runtime. It also exports what the forms test, once: whether a
+node meets a parsed selector (`meetsSelector`), and whether two selectors exclude each
+other ("How rows combine on one node"; `excludeEachOther`). Every converter that reads
+a table, and the guard, use these two, so a node is tested the same way everywhere.
 
 ### How rows combine on one node
 
@@ -310,29 +325,43 @@ holds no case that names no row. From the rows a node meets, it *takes* some:
   deciding row is met, as "The main row" says; and the `Block`, `Inline` and `Meta`
   defaults of Pandoc's tree only for a node no row of its own takes.
 - **The element** is the one the deciding row it takes decides. Each adding row it
-  takes adds its tests to that element when it is the element the adding row names (a
-  test with a value sets that value; a presence test takes the value from the node, as
-  the converter reads that kind), and otherwise adds nothing: a heading that becomes a
-  paragraph takes no `numbered=false`. A node's id is the id of the element it becomes,
-  when that element is a tag, whatever row decides.
+  takes adds its tests to that element when the element takes them: when it is the
+  element the adding row names, or when the vocabulary gives it every attribute the
+  adding row tests. A test with a value sets that value; a presence test takes the value
+  from the node, as the converter reads that kind. Otherwise the adding row adds
+  nothing. So a level-2 heading that becomes a `<sub-section>` takes `numbered=false`,
+  since the vocabulary gives `sub-section` the flag; a heading that becomes a paragraph
+  takes none, since `p` has no such attribute. A node's id is the id of the element it
+  becomes, whatever row decides, when the vocabulary gives that element an id: a
+  paragraph that keeps one is the `<p>` tag. The id of a node that becomes `text` is
+  lost, and its row says so.
 - **Every `degrades` and `none` row the node takes is reported**, by its `report`.
-- **A tie fails when the converter loads the table.** Two deciding rows of one kind
-  with the same rank that decide differently, or two adding rows that set one
-  attribute to different values, are refused, naming both rows, unless their `from`
-  selectors exclude each other: both test one attribute with `=` for different values
-  (`Header[level=2]`, `Header[level=3]`). A case cannot be shown to exclude another, so
-  two variants of one kind that decide differently must have `from` selectors that
-  exclude each other. Classes never exclude each other: a node can carry both.
+- **A tie fails when the converter loads the table.** Two deciding rows decide
+  differently when they decide another element, another value, `text` or nothing, or
+  give another disposition. Two deciding rows of one kind with the same rank that decide
+  differently, or two adding rows that set one attribute to different values, are
+  refused, naming both rows, unless their `from` selectors exclude each other: both test
+  one attribute with `=` for different values (`Header[level=2]`, `Header[level=3]`), or
+  one tests it with `>=` and the other with `=` for a value that is not a whole number of
+  at least that one (`Header[level>=4]`, `Header[level=3]`). A `>=` test does not exclude
+  an `=` test at or above its number (`Header[level=5]`), nor another `>=` test. A
+  case cannot be shown to exclude another, so two variants of one kind that decide
+  differently must have `from` selectors that exclude each other, whatever their ranks.
+  Classes never exclude each other: a node can carry both. So which row a node takes
+  never depends on the order of the rows.
 - **What a row takes in.** The element a row decides is built from some of what its
   node holds, and holds the rest as its children. What it is built from takes no row of
   its own, and what it loses there is the row's: a figure's image and caption, a
   table's cells, a citation's items, the content of a `none` row's node, an image a
   link holds when the link takes `link-image`. What it holds as children (a paragraph's
-  inlines, a section's title, a list item's blocks) takes rows of its own. A row whose
-  case is that its node stands alone in a paragraph or a tight block (`math-display-alone`,
-  `image-alone`) takes in that paragraph, which takes no row, and the node stands in its
-  place. Which parts of a kind a builder takes in is stated once, beside the builder,
-  in the converter.
+  inlines, a section's title, a list item's blocks) takes rows of its own. A node that
+  takes a row to `text` makes no element: its content stands in its place, and it wraps
+  nothing. A row whose case is that its node stands alone in a paragraph or a tight block
+  (`math-display-alone`, `image-alone`) takes in that paragraph, which takes no row, and
+  the node stands in its place; "alone" is read on the paragraph as its nodes stand once
+  mapped, so a span round the node does not count. A paragraph that would hold nothing
+  is not made, as the parser makes none. Which parts of a kind a builder takes in is
+  stated once, beside the builder, in the converter.
 
 So the order is computed from the rows alone. A level-2 heading written
 `## Methods {.unnumbered key="value"}` meets four rows of the table of Pandoc's tree:
@@ -411,6 +440,11 @@ choices: a choice is a format's, in its own table.
   character data is in XML; the importer makes them text, one node for each run of
   text, as the parser does. They are named, with that reason, on a list in the guard,
   which only shrinks.
+- **A node a `none` row takes leaves a marker** where it stood, in the reading flow
+  ("Import loss accounting"), and nothing of what it holds. One kind holds nothing to
+  mark: a line break (`LineBreak`, the row `line-break`) leaves the space between its two
+  lines, as a `SoftBreak` is a space. An entry of the metadata stands outside the
+  reading flow, so a `none` row of the metadata leaves no marker.
 - **An example is written in Pandoc's Markdown,** and read by Pandoc's Markdown reader
   (`-f markdown`, the reader `enscribe import` uses for `.md`). The frame says which
   reader reads it: `html` is read by Pandoc's HTML reader, for a shape Markdown cannot
@@ -437,7 +471,8 @@ choices: a choice is a format's, in its own table.
 The generator refuses to write the module, naming the file and the row, when:
 
 1. a top-level key or a row field is not one of those above, a value is not one of
-   its listed values, a selector is not made of the five forms, or a choice's option
+   its listed values, a selector is not made of the six forms (a `>=` test whose value
+   is not a whole number is not), or a choice's option
    has anything but a `description` and a `writes`;
 2. two rows of one list have the same `id` (the two lists are keyed from opposite
    sides, and each reader reads one of them);
@@ -483,8 +518,13 @@ would be rows nothing runs. It fails, naming the row, when:
 - the example, in its frame, does not hold the construct `from` names: for an export
   row, in the canonical tree it reads as, or, for an element the pipeline makes
   (`article-title`, `note-list`), in the eHTML it renders to; for an import row, in
-  its XML, or in its stored tree for a row of Pandoc's tree. The frame counts, because some rows are about a construct of the frame
+  its XML, or in its stored tree for a row of Pandoc's tree. For a row of Pandoc's tree,
+  a node holds it when the importer says the node takes the row (the importer reports
+  the rows each node it maps takes, its cases decided) and the node's view meets the
+  row's `from`. The frame counts, because some rows are about a construct of the frame
   itself (the title of an article);
+- on a main row of Pandoc's tree: its example meets a row with a case of its kind, so
+  no example shows that case not holding;
 - the converter throws, or refuses a row that is not `none`;
 - `to` is not in the output more often than in the output of the bare frame (or at
   all, where the bare frame holds the construct itself, or the frame is only the
@@ -512,6 +552,12 @@ would be rows nothing runs. It fails, naming the row, when:
   run puts on the imported document's file as it writes it (the serializer's account)
   counts as reported. The bare frame's own reports are set aside first. This is the
   `report` check.
+
+Two checks of the Pandoc importer stand apart from the rows. The importer must refuse
+a table with a tie, a row with a case it has no case for, or a case that names no row
+("How rows combine on one node"), each shown it by a table changed to something false.
+And the spec's worked example of how rows combine, run through the importer, must take
+the rows the spec says it takes, become the element it says, and report what it says.
 
 **The word rule.** A construct's words are the runs of letters and digits in its
 text, case ignored. Its own words are those every occurrence of which, in the framed

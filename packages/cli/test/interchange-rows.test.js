@@ -56,11 +56,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { SaxesParser } from 'saxes';
 import { VOCABULARY } from '@enscribejs/ehtml';
-import { INTERCHANGE } from '@enscribejs/ehtml/interchange';
+import { INTERCHANGE, meetsSelector } from '@enscribejs/ehtml/interchange';
+// meetsSelector: the one statement of what each form of a selector tests; the importer tests with it too.
 import { liftToCanonicalMdast } from '@enscribejs/enscribe';
 import { VFile } from 'vfile';
 import { run, writeImported } from '../src/cli.js';
-import { convertPandoc, findBibtex, pandocView, pandocNodes, pandocVersion, PANDOC_KINDS } from '../src/pandoc-import.js';
+import { convertPandoc, findBibtex, pandocView, pandocNodes, pandocVersion, PANDOC_KINDS, loadPandocRows, PANDOC_CASES, PANDOC_KINDS_BY_ROWS } from '../src/pandoc-import.js';
 import { readRowTrees, rowTreeJobs, readerOfFrame, framedPandocExample, makeTextTree, textSha256, storedTrees, TREE_SUFFIX } from './make-pandoc-trees.mjs';
 import { THREW, judgeRegistry } from './round-trip-law.js';
 import { validateFile } from './xmllint.js';
@@ -240,7 +241,8 @@ const FALSE_ROWS = [
   { label: 'F2', format: 'jats', direction: 'export', id: 'item', check: 'converter', what: 'a refused website element said to degrade',
     change: withRow({ disposition: 'degrades', to: 'text', message: 'x', 'round-trip': 'degrades', back: 'text' }) },
   { label: 'F3', format: 'jats', direction: 'export', id: 'sub', check: 'to', what: '`to: sup` for a subscript', change: withRow({ to: 'sup' }, { to: sel('sup') }) },
-  { label: 'F4', format: 'jats', direction: 'export', id: 'inline-code-sigil', check: 'round trip', what: 'a false `round-trip: maps`', change: withRow({ 'round-trip': 'maps' }) },
+  // JATS has one `<bold>` for `<strong>` and `<b>`: `<b>` comes back, and renders differently.
+  { label: 'F4', format: 'jats', direction: 'export', id: 'strong', check: 'round trip', what: 'a false `round-trip: maps`', change: withRow({ 'round-trip': 'maps' }) },
   { label: 'F5', format: 'jats', direction: 'export', id: 'em', check: 'back', what: '`back: em`, where `<i>` comes back', change: withRow({ back: 'em' }, { back: sel('em') }) },
   { label: 'S1', format: 'jats', direction: 'export', id: 'code-block-fence', check: 'to', what: 'a lost fence said to degrade to `<p>`, which the example\'s other paragraphs make',
     change: withRow({ disposition: 'degrades', to: 'p', back: 'p', 'round-trip': 'degrades' }, { to: sel('p'), back: sel('p') }) },
@@ -254,6 +256,10 @@ const FALSE_ROWS = [
     change: withRow({ from: 'Header[level=3]' }, { from: sel('Header', [{ name: 'level', op: '=', value: '3' }]) }) },
   { label: 'P3', format: 'pandoc', direction: 'import', id: 'strong', check: 'report', what: 'a mapping said to degrade, with a message nothing prints',
     change: withRow({ disposition: 'degrades', message: 'Strong words are not kept.' }) },
+  // A main row whose example meets a row with a case of its kind: `header` run on the example of
+  // `header-attributes` (a heading with classes), which only a stored tree can give (treeOf).
+  { label: 'P4', format: 'pandoc', direction: 'import', id: 'header', check: 'from', what: 'a main row whose example holds its kind\'s case',
+    change: withRow({ treeOf: 'header-attributes' }) },
 ];
 
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
@@ -298,7 +304,8 @@ function wordsOf(node) {
   if (node == null) return '';
   if (typeof node === 'string') return node;
   if (Array.isArray(node)) return node.map(wordsOf).join(' ');
-  if (['text', 'inlineCode', 'code', 'math', 'inlineMath'].includes(node.type)) return node.value ?? '';
+  // A comment (`html`) holds its words in its value, as code does.
+  if (['text', 'inlineCode', 'code', 'math', 'inlineMath', 'html'].includes(node.type)) return node.value ?? '';
   let out = typeof node.content === 'string' ? node.content : '';
   for (const key of ['children', 'content']) if (Array.isArray(node[key])) out += ' ' + node[key].map(wordsOf).join(' ');
   return out;
@@ -330,15 +337,6 @@ function sameName(a, b) {
   return a === b || (VOCABULARY[a] !== undefined && VOCABULARY[a] === VOCABULARY[b]);
 }
 
-function matches(sel, view) {
-  if (!view || !sameName(sel.name, view.name)) return false;
-  if (!sel.classes.every((c) => view.classes.includes(c))) return false;
-  return sel.attrs.every(({ name, op, value }) => {
-    if (!view.attrs.has(name)) return false;
-    const v = view.attrs.get(name);
-    return op === 'present' || (op === '=' ? v === value : v.startsWith(value));
-  });
-}
 
 function* walkTree(node) {
   if (!node || typeof node !== 'object') return;
@@ -353,7 +351,7 @@ function* walkTree(node) {
  */
 function countIn(src, sel) {
   let n = 0;
-  for (const x of walkTree(src.gate)) if (matches(sel, enscribeView(x))) n++;
+  for (const x of walkTree(src.gate)) if (meetsSelector(sel, enscribeView(x))) n++;
   if (n > 0 || sel.classes.length > 0 || sel.attrs.length > 0) return n;
   const names = [sel.name, ...Object.keys(VOCABULARY).filter((k) => k !== sel.name && sameName(k, sel.name))];
   for (const name of names) n += (src.html().match(new RegExp(`<${name}[\\s>/]`, 'g')) ?? []).length;
@@ -362,7 +360,7 @@ function countIn(src, sel) {
 
 /** The node of the canonical tree a selector names, for its words (null where only the render has it). */
 function findIn(src, sel) {
-  for (const x of walkTree(src.gate)) if (matches(sel, enscribeView(x))) return x;
+  for (const x of walkTree(src.gate)) if (meetsSelector(sel, enscribeView(x))) return x;
   return null;
 }
 
@@ -401,7 +399,7 @@ function parseXml(xml) {
 }
 function* walkXml(el) { yield el; for (const c of el.children) yield* walkXml(c); }
 const xmlView = (el) => ({ name: el.name, classes: (el.attrs.get('class') ?? '').split(/\s+/).filter(Boolean), attrs: el.attrs });
-const xmlElements = (root, sel) => (root ? [...walkXml(root)].filter((el) => el.name !== '#root' && matches(sel, xmlView(el))) : []);
+const xmlElements = (root, sel) => (root ? [...walkXml(root)].filter((el) => el.name !== '#root' && meetsSelector(sel, xmlView(el))) : []);
 
 // ─── the word rule (notes/specs/interchange.md, "The guard"; the ruling on Q7) ─────
 
@@ -482,7 +480,7 @@ function wordRuleInRender(html, name, own) {
  *  a construct only the pipeline makes, from the render. */
 function exportInstances(src, fromSel) {
   const whole = wordsIn(wordsOf(src.gate));
-  const nodes = [...walkTree(src.gate)].filter((x) => matches(fromSel, enscribeView(x)));
+  const nodes = [...walkTree(src.gate)].filter((x) => meetsSelector(fromSel, enscribeView(x)));
   if (nodes.length > 0) return nodes.map((n) => ownWords(wordsIn(wordsOf(n)), whole));
   if (fromSel.classes.length > 0 || fromSel.attrs.length > 0) return [];
   const html = src.html();
@@ -588,7 +586,7 @@ function checkExportRow(table, conv, row, dir, bare) {
   const instances = exportInstances(src, fromSel);
   if (row.disposition !== 'none' && row.to !== 'text') {
     const els = root ? [...walkXml(root)].filter((e) => e !== root) : [];
-    applyWordRule(key, 'to', instances, (own) => wordRule(els, (e) => matches(row.selectors.to, xmlView(e)), own, row.to), broken);
+    applyWordRule(key, 'to', instances, (own) => wordRule(els, (e) => meetsSelector(row.selectors.to, xmlView(e)), own, row.to), broken);
   }
 
   // choice
@@ -614,7 +612,7 @@ function checkExportRow(table, conv, row, dir, bare) {
     const tests = [...fromSel.attrs.map((a) => ({ label: a.name, sel: { name: fromSel.name, classes: [], attrs: [a] } })),
       ...fromSel.classes.map((c) => ({ label: c, sel: { name: fromSel.name, classes: [c], attrs: [] } }))];
     for (const t of tests) {
-      const comesBack = [...walkTree(back.gate)].some((x) => matches(t.sel, enscribeView(x)));
+      const comesBack = [...walkTree(back.gate)].some((x) => meetsSelector(t.sel, enscribeView(x)));
       const named = new RegExp(`\\b${t.label.replace(/[^\w-]/g, '')}\\b`, 'i').test(row.note ?? '');
       if (!comesBack && !named) NOTE_PROBLEMS.push(`${table.format} export ${row.id}: \`${t.label}\` of ${row.from} does not come back, and the row's note does not say so`);
     }
@@ -633,8 +631,8 @@ function checkExportRow(table, conv, row, dir, bare) {
   if (rt !== 'none' && row.back !== 'text') {
     const backSel = row.selectors.back;
     const els = treeElements(back.gate);
-    const inTree = els.some((e) => matches(backSel, e.view));
-    const evaluate = inTree ? (own) => wordRule(els, (e) => matches(backSel, e.view), own, row.back)
+    const inTree = els.some((e) => meetsSelector(backSel, e.view));
+    const evaluate = inTree ? (own) => wordRule(els, (e) => meetsSelector(backSel, e.view), own, row.back)
       : backSel.classes.length === 0 && backSel.attrs.length === 0 ? (own) => wordRuleInRender(back.html(), backSel.name, own)
         : () => `no ${row.back} in the tree that comes back`;
     applyWordRule(key, 'back', instances, evaluate, broken);
@@ -681,8 +679,8 @@ function checkImportRow(table, conv, row, dir, bare) {
     const instances = xmlElements(srcRoot, row.selectors.from).map((el) => ownWords(el.wordList, srcRoot.wordList));
     const toSel = row.selectors.to;
     const els = treeElements(got.gate);
-    const inTree = els.some((e) => matches(toSel, e.view));
-    const evaluate = inTree ? (own) => wordRule(els, (e) => matches(toSel, e.view), own, row.to)
+    const inTree = els.some((e) => meetsSelector(toSel, e.view));
+    const evaluate = inTree ? (own) => wordRule(els, (e) => meetsSelector(toSel, e.view), own, row.to)
       : toSel.classes.length === 0 && toSel.attrs.length === 0 ? (own) => wordRuleInRender(got.html(), toSel.name, own)
         : () => `no ${row.to} in the imported tree`;
     applyWordRule(`${table.format} import ${row.id}`, 'to', instances, evaluate, broken);
@@ -712,7 +710,8 @@ const rowKinds = (table) => new Set((table.import ?? []).map((r) => r.selectors.
  *  or, for a `tree` frame, the frame itself, read as it stands. */
 function pandocTreeOf(table, row, example) {
   if (readerOfFrame(row.frame) === null) return JSON.parse(framedPandocExample(table, row.frame, example));
-  const key = example === '' ? `frame ${row.frame}` : `row ${row.id}`;
+  // `treeOf`, on a row the guard changed to something false: the stored tree of another row.
+  const key = example === '' ? `frame ${row.frame}` : `row ${row.treeOf ?? row.id}`;
   const rec = rowTrees()[key];
   if (!rec) throw new Error(`no stored tree for ${key}: make them with node packages/cli/test/make-pandoc-trees.mjs --rows`);
   return rec.tree;
@@ -746,10 +745,10 @@ function meetsPandoc(row, { node, family }, kinds, table) {
   const sel = row.selectors.from;
   if (sel.name === 'Block' || sel.name === 'Inline') return family === sel.name && !kinds.has(node.t) && !TEXT_KINDS[node.t];
   const view = pandocView(node);
-  if (!matches(sel, view)) return false;
+  if (!meetsSelector(sel, view)) return false;
   if (!isMainRow(row)) return true;
   const rows = (table.import ?? []).filter((r) => r.selectors.from.name === sel.name);
-  return !rows.some((r) => r.id !== row.id && r.variant === undefined && decides(r, row) && matches(r.selectors.from, view));
+  return !rows.some((r) => r.id !== row.id && r.variant === undefined && decides(r, row) && meetsSelector(r.selectors.from, view));
 }
 
 /** The words of a Pandoc node, or of a whole tree. */
@@ -797,13 +796,36 @@ function checkPandocRow(table, row, dir, bare) {
   const kinds = rowKinds(table);
   const frame = bare(row);
 
-  // from
+  // from: the nodes that take the row. Where the rows map the kind, the importer says which rows each
+  // node takes, its cases decided (convertPandoc's onTaken); LIFESPAN: for the kinds part 3b moves,
+  // the nodes whose view meets the row, its case not decided.
   const fromSel = row.selectors.from;
   const ast = pandocTreeOf(table, row, row.example);
-  const nodes = [...pandocNodes(ast)].filter((x) => meetsPandoc(row, x, kinds, table));
-  if (nodes.length === 0) { broken.from.push(`the example holds no ${row.from}`); return broken; }
-  const inFrameN = [...pandocNodes(frame.ast)].filter((x) => meetsPandoc(row, x, kinds, table)).length;
+  const byRows = PANDOC_KINDS_BY_ROWS.has(fromSel.name);
+  const taking = (tree) => {
+    if (!byRows) return [...pandocNodes(tree)].filter((x) => meetsPandoc(row, x, kinds, table));
+    const out = [];
+    convertPandoc(structuredClone(tree), { onDropped: () => {},
+      onTaken: (node, t) => {
+        // The importer says which rows the node takes; the row's `from`, as given, must also see it.
+        if ((t.deciding.id === row.id || t.adding.some((r) => r.id === row.id)) && meetsSelector(fromSel, pandocView(node))) out.push({ node });
+      } });
+    return out;
+  };
+  const nodes = taking(ast);
+  if (nodes.length === 0) { broken.from.push(`the example holds no ${row.from}${row.variant ? ` whose case holds ("${row.variant}")` : ' that takes the row'}`); return broken; }
+  const inFrameN = taking(frame.ast).length;
   const inFrame = inFrameN > 0;
+  // A main row's example meets no row with a case of its kind, so every case has an example on which
+  // it does not hold (notes/specs/interchange.md, "The table of Pandoc's tree").
+  if (byRows && isMainRow(row)) {
+    const cased = new Set();
+    convertPandoc(structuredClone(ast), { onDropped: () => {}, onTaken: (node, t) => {
+      if (node.t !== fromSel.name) return;
+      for (const r of [t.deciding, ...t.adding]) if (r.variant !== undefined) cased.add(r.id);
+    } });
+    if (cased.size) broken.from.push(`the main row's example meets ${[...cased].join(', ')}, a row with a case of its kind`);
+  }
 
   // converter
   let run;
@@ -827,14 +849,14 @@ function checkPandocRow(table, row, dir, bare) {
     const instances = nodes.map((x) => ownWords(wordsIn(pandocText(x.node)), whole));
     const toSel = row.selectors.to;
     const els = treeElements(got.gate);
-    const inTree = els.some((e) => matches(toSel, e.view));
+    const inTree = els.some((e) => meetsSelector(toSel, e.view));
     // A target that holds no words at all in the canonical tree has its words made by the pipeline (a
     // citation prints from the library, with its items' prefixes and locators): for it alone, the
     // rule's first half is read in the render (notes/specs/interchange.md, "The guard").
-    const targets = els.filter((e) => matches(toSel, e.view));
+    const targets = els.filter((e) => meetsSelector(toSel, e.view));
     const wordless = targets.length > 0 && targets.every((e) => e.words.size === 0);
     const inTreeRule = (own) => {
-      const why = wordRule(els, (e) => matches(toSel, e.view), own, row.to);
+      const why = wordRule(els, (e) => meetsSelector(toSel, e.view), own, row.to);
       if (why === null || !wordless) return why;
       return wordRuleInRender(got.html(), toSel.name, own) === null ? null : why;
     };
@@ -854,10 +876,9 @@ function checkPandocRow(table, row, dir, bare) {
     if (own.length) broken.report.push(`a maps row, and the run reports ${JSON.stringify(own.slice(0, 2)).slice(0, 140)}`);
   } else {
     const n = own.filter((r) => r === row.message).length;
-    // A variant row's case is decided by the importer's code. LIFESPAN: until the importer names its
-    // cases (part 3a of pandoc-mapper), a variant row's example holds its case once, by construction;
-    // then the guard counts the nodes whose case holds.
-    const want = row.report === 'summary' ? 1 : row.variant !== undefined ? 1 : nodes.length - inFrameN;
+    // Each node that takes the row says it once; a `summary` row once a run. LIFESPAN: for the kinds
+    // part 3b moves, a variant row's case is not decided yet, and its example holds it once.
+    const want = row.report === 'summary' ? 1 : !byRows && row.variant !== undefined ? 1 : nodes.length - inFrameN;
     if (n !== want) broken.report.push(`its message is reported ${n} time${n === 1 ? '' : 's'}, not ${want}${own.length ? `; the run reports ${JSON.stringify(own.slice(0, 2)).slice(0, 140)}` : ''}`);
   }
   return broken;
@@ -914,7 +935,99 @@ function checkPandocTrees(table) {
 
 // ─── the guard ────────────────────────────────────────────────────────────────
 
+/**
+ * The importer's checks on loading the table of Pandoc's tree (notes/specs/interchange.md, "How rows
+ * combine on one node" and "The table of Pandoc's tree"), each held by a table changed to something
+ * false: the importer must refuse it, naming the rows. The real table loads, or the importer could not
+ * be imported at all.
+ */
+function checkImporterLoad() {
+  const rows = INTERCHANGE.pandoc.import;
+  const kinds = new Set(rows.filter((r) => r.variant !== undefined && PANDOC_CASES[r.id]).map((r) => r.selectors.from.name));
+  const row = (id) => rows.find((r) => r.id === id);
+  const refuses = (label, table, cases, names) => {
+    let message = null;
+    try { loadPandocRows(table, cases, kinds); } catch (e) { message = e.message; }
+    assert.ok(message !== null, `interchange rows: the importer loads a table with ${label}`);
+    for (const n of names) assert.ok(message.includes(n), `interchange rows: the importer refuses ${label}, but does not name ${n}: ${message}`);
+  };
+  // Two deciding rows of one rank, deciding differently, whose selectors do not exclude each other.
+  const header2 = row('header-2');
+  refuses('a tie between two deciding rows', [...rows, { ...header2, id: 'header-2-false', to: 'sub-sub-section',
+    selectors: { ...header2.selectors, to: { name: 'sub-sub-section', classes: [], attrs: [] } } }], PANDOC_CASES, ['header-2', 'header-2-false']);
+  // Two rows with cases, of different ranks, deciding differently: a case cannot be shown to exclude another.
+  const nested = row('header-nested');
+  refuses('two rows with cases that decide differently', [...rows, { ...nested, id: 'header-probe-false', from: 'Header.probe', to: 'hr',
+    selectors: { from: { name: 'Header', classes: ['probe'], attrs: [] }, to: { name: 'hr', classes: [], attrs: [] } } }],
+  { ...PANDOC_CASES, 'header-probe-false': () => true }, ['header-nested', 'header-probe-false']);
+  // Two rows of one rank deciding one element with different dispositions: the order would decide whether a loss is reported.
+  refuses('two rows of one rank with different dispositions', [...rows, { ...nested, id: 'header-nested-false', disposition: 'maps', message: undefined }],
+    { ...PANDOC_CASES, 'header-nested-false': () => true }, ['header-nested', 'header-nested-false']);
+  // Two adding rows setting one attribute to different values.
+  const unnumbered = row('header-unnumbered');
+  refuses('two adding rows that set one attribute differently', [...rows, { ...unnumbered, id: 'header-numbered-false', from: 'Header.numbered',
+    to: 'section[numbered=true]', selectors: { from: { name: 'Header', classes: ['numbered'], attrs: [] },
+      to: { name: 'section', classes: [], attrs: [{ name: 'numbered', op: '=', value: 'true' }] } } }], PANDOC_CASES, ['header-unnumbered', 'header-numbered-false']);
+  // A row with a case the importer has none for; a case that names no such row.
+  const { 'header-nested': _nested, ...withoutNested } = PANDOC_CASES;
+  refuses('a row with a case the importer does not have', rows, withoutNested, ['header-nested']);
+  refuses('a case that names no row', rows, { ...PANDOC_CASES, 'header-sideways': () => true }, ['header-sideways']);
+  // `[level>=4]` does not exclude `[level=5]`, nor another `>=`: two rows of one rank deciding
+  // differently from header-deep tie.
+  const deep = row('header-deep');
+  const deciding = (id, from, attr) => ({ ...header2, id, from, to: 'sub-section',
+    selectors: { from: { name: 'Header', classes: [], attrs: [attr] }, to: { name: 'sub-section', classes: [], attrs: [] } } });
+  assert.ok(deep && deep.selectors.from.attrs[0]?.op === '>=', 'interchange rows: the table has the row header-deep, Header[level>=4]');
+  refuses('a row of `[level=5]` beside `[level>=4]`, deciding differently', [...rows, deciding('header-5-false', 'Header[level=5]', { name: 'level', op: '=', value: '5' })],
+    PANDOC_CASES, ['header-deep', 'header-5-false']);
+  refuses('a row of `[level>=6]` beside `[level>=4]`, deciding differently', [...rows, deciding('header-6-false', 'Header[level>=6]', { name: 'level', op: '>=', value: '6' })],
+    PANDOC_CASES, ['header-deep', 'header-6-false']);
+  // Selectors that exclude each other do not tie: the real table loads, with header-2 (`=2`), header-3
+  // (`=3`) and header-deep (`>=4`) of one rank, each deciding differently from the others.
+  const decisionOf = (r) => `${r.to} ${r.disposition}`;
+  assert.ok(new Set([row('header-2'), row('header-3'), deep].map(decisionOf)).size === 3,
+    'interchange rows: header-2, header-3 and header-deep decide three different things, so only their selectors keep them from tying');
+  loadPandocRows(rows, PANDOC_CASES, kinds);
+  console.log('PASS: the importer refuses a table of Pandoc\'s tree with a tie (of one rank, between cases, of dispositions, or of `>=` beside `=` at or above it and beside another `>=`), a missing case or a stray case, naming the rows; `>=4` excludes `=2` and `=3`');
+}
+
+/**
+ * How rows combine on one node, run (notes/specs/interchange.md, "How rows combine on one node"): the
+ * spec's worked example, `## Methods {.unnumbered key="value"}`, meets four rows and takes three; the
+ * same heading inside a block quote becomes a paragraph, which takes no `numbered`.
+ */
+function checkCombination() {
+  const message = (id) => INTERCHANGE.pandoc.import.find((r) => r.id === id).message;
+  const heading = { t: 'Header', c: [2, ['methods', ['unnumbered'], [['key', 'value']]], [{ t: 'Str', c: 'Methods' }]] };
+  const run = (blocks) => {
+    const reports = [];
+    const taken = [];
+    const tree = convertPandoc({ meta: {}, blocks }, { onDropped: (m) => reports.push(m),
+      onTaken: (node, t) => { if (node.t === 'Header') taken.push([t.deciding.id, ...t.adding.map((r) => r.id).sort()]); } });
+    return { tree, reports, taken };
+  };
+  const flow = run([heading]);
+  assert.deepEqual(flow.taken, [['header-2', 'header-attributes', 'header-unnumbered']],
+    'interchange rows: the worked example takes header-2, header-unnumbered and header-attributes, and not header');
+  const el = flow.tree.children[0];
+  assert.ok(el.type === 'enscribeTag' && el.tagname === 'sub-section' && el.booleans.numbered === false && el.id === 'methods',
+    `interchange rows: the worked example is a <sub-section numbered=false> with its id: ${JSON.stringify(el).slice(0, 200)}`);
+  assert.deepEqual(flow.reports, [message('header-attributes')], 'interchange rows: the worked example reports its lost attribute once, and nothing else');
+  const quoted = run([{ t: 'BlockQuote', c: [heading] }]);
+  assert.deepEqual(quoted.taken, [['header-nested', 'header-attributes', 'header-unnumbered']],
+    'interchange rows: inside a block quote, header-nested decides');
+  const p = quoted.tree.children[0].children[0];
+  // It keeps its id, so it is the `<p>` tag, a paragraph that can hold one; it takes no `numbered`.
+  assert.ok(p.type === 'enscribeTag' && p.tagname === 'p' && p.id === 'methods' && p.booleans?.numbered === undefined,
+    `interchange rows: a heading inside a block quote is a paragraph keeping its id, with no numbered: ${JSON.stringify(p).slice(0, 200)}`);
+  assert.deepEqual(quoted.reports, [message('header-nested'), message('header-attributes')].sort((a, b) => quoted.reports.indexOf(a) - quoted.reports.indexOf(b)),
+    'interchange rows: a heading inside a block quote reports header-nested and header-attributes, once each');
+  console.log('PASS: how rows combine, run: the worked example takes three of the four rows it meets; inside a quotation, a paragraph');
+}
+
 export function run_tests() {
+  checkImporterLoad();
+  checkCombination();
   // A table must exist to be read: deleting the JATS table fails here.
   assert.ok(INTERCHANGE.jats?.export?.length > 0 && INTERCHANGE.jats?.import?.length > 0,
     'interchange rows: the JATS table, with an export list and an import list, is not in @enscribejs/ehtml/interchange');

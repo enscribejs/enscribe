@@ -12,7 +12,7 @@
 // The package's test script runs this file, after data.test.js.
 
 import { VOCABULARY } from '../src/index.js';
-import { INTERCHANGE } from '../src/interchange.js';
+import { INTERCHANGE, meetsSelector, excludeEachOther } from '../src/interchange.js';
 import { compileInterchange, parseSelector } from '../build/interchange.js';
 
 let pass = 0;
@@ -119,7 +119,9 @@ provoke('`format` that is not the file\'s name', 1, (f) => { f.alpha.format = 'b
 provoke('a selector with a descendant test', 1, (f) => { row(f, 'export', 'b').from = 'p b'; }, { row: 'b' });
 provoke('a selector with a pseudo-class', 1, (f) => { row(f, 'export', 'b').from = 'b:nth-child(1)'; }, { row: 'b' });
 provoke('a selector with an id test', 1, (f) => { row(f, 'export', 'b').to = 'strong#x'; }, { row: 'b' });
-provoke('a selector with an attribute operator outside the five forms', 1, (f) => { row(f, 'export', 'b-keyword').from = 'b[type*=key]'; }, { row: 'b-keyword' });
+provoke('a selector with an attribute operator outside the six forms', 1, (f) => { row(f, 'export', 'b-keyword').from = 'b[type*=key]'; }, { row: 'b-keyword' });
+provoke('a `>=` test whose value is not a whole number', 1, (f) => { row(f, 'import', 'xref-fig').from = 'xref[level>=four]'; }, { row: 'xref-fig' });
+provoke('a comparison other than `>=` (`<=`)', 1, (f) => { row(f, 'import', 'xref-fig').from = 'xref[level<=4]'; }, { row: 'xref-fig' });
 
 // 2 — ids unique in their list; the two lists are separate.
 provoke('two rows of one list with one id', 2, (f) => { row(f, 'export', 'b-keyword').id = 'b'; }, { row: 'b' });
@@ -155,7 +157,7 @@ provoke('a default that is not an option', 7, (f) => { f.alpha.choices.notes.def
 provoke('an option that writes what the default writes', 7, (f) => { f.alpha.choices.notes.options.box.writes = 'fn'; });
 provoke('an option that is a sentence, not a description and a selector', 1, (f) => { f.alpha.choices.notes.options.box = 'a box'; });
 provoke('an option with no `writes`', 1, (f) => { delete f.alpha.choices.notes.options.box.writes; });
-provoke('an option whose `writes` is not a selector of the five forms', 1, (f) => { f.alpha.choices.notes.options.box.writes = 'div > p'; });
+provoke('an option whose `writes` is not a selector of the six forms', 1, (f) => { f.alpha.choices.notes.options.box.writes = 'div > p'; });
 provoke('a row naming an undeclared choice', 7, (f) => { row(f, 'export', 'note').choice = 'placement'; }, { row: 'note' });
 provoke('`choice` without `disposition: choice`', 7, (f) => { row(f, 'export', 'b').choice = 'notes'; }, { row: 'b' });
 provoke('`disposition: choice` without `choice`', 7, (f) => { delete row(f, 'export', 'note-two').choice; }, { row: 'note-two' });
@@ -200,7 +202,7 @@ provoke('`extends` naming a file that itself extends', 12, (f) => { f.base.exten
     rows.some((r) => r.id === 'raw') && rows.some((r) => r.id === 'header-deep') && rows.some((r) => r.id === 'callout'));
 }
 
-// The selector parser: exactly the five forms, and the parsed form the module carries.
+// The selector parser: exactly the six forms, and the parsed form the module carries.
 {
   const s = parseSelector('Cite.a.b[id^=fig-][x][y="two words"]');
   check('a selector parses to its name, classes and attribute tests',
@@ -213,10 +215,67 @@ provoke('`extends` naming a file that itself extends', 12, (f) => { f.base.exten
   // or a pseudo-element, is still refused.
   const m = parseSelector('mml:math');
   check('a name may carry a namespace prefix', m.name === 'mml:math' && m.classes.length === 0 && m.attrs.length === 0);
-  for (const bad of ['', '[x]', 'a b', 'a>b', 'a,b', 'a::before', 'a:nth-child(2)', 'a:b:c', ':x', '*', 'a#id', 'a[x~=y]', 'a[x$=y]', 'a[x|=y]', 'a[x', 'a[=y]']) {
+  const h = parseSelector('Header[level>=4]');
+  check('`[attr>=number]` parses to the `>=` test with its number',
+    h.name === 'Header' && JSON.stringify(h.attrs) === JSON.stringify([{ name: 'level', op: '>=', value: '4' }]));
+  // Only `>=`, and only a whole number: no other comparison, no range, no sign, no fraction.
+  for (const bad of ['', '[x]', 'a b', 'a>b', 'a,b', 'a::before', 'a:nth-child(2)', 'a:b:c', ':x', '*', 'a#id', 'a[x~=y]', 'a[x$=y]', 'a[x|=y]', 'a[x', 'a[=y]',
+    'a[x>=y]', 'a[x>=-1]', 'a[x>=1.5]', 'a[x>="1 2"]', 'a[x>=]', 'a[x<=1]', 'a[x>1]', 'a[x<1]', 'a[x>=1..3]']) {
     let threw = false;
     try { parseSelector(bad); } catch { threw = true; }
     check(`the selector parser refuses ${JSON.stringify(bad)}`, threw);
+  }
+}
+
+// What each form tests: one table of cases for the one function every converter that reads a table,
+// and the guard, test a node with (src/selector.js, exported by the compiled module).
+{
+  const view = (name, classes, attrs) => ({ name, classes, attrs: new Map(Object.entries(attrs)) });
+  const H = (level) => view('Header', ['unnumbered'], { level: String(level), id: 'sec-a' });
+  const CASES = [
+    ['Header', H(2), true],
+    ['Header', view('Para', [], {}), false],
+    ['Header.unnumbered', H(2), true],
+    ['Header.unlisted', H(2), false],
+    ['Header[id]', H(2), true],
+    ['Header[title]', H(2), false],
+    ['Header[level=2]', H(2), true],
+    ['Header[level=2]', H(3), false],
+    ['Header[id^=sec-]', H(2), true],
+    ['Header[id^=fig-]', H(2), false],
+    ['Header[level>=4]', H(3), false],
+    ['Header[level>=4]', H(4), true],
+    ['Header[level>=4]', H(7), true],
+    ['Header[level>=4]', H(9), true],
+    ['Header[level>=4]', H(12), true],
+    ['Header[level>=4]', view('Header', [], { level: 'four' }), false],
+    ['Header[level>=4]', view('Header', [], {}), false],
+    ['Header[level>=10]', H(9), false],
+    ['Header[level>=10]', H(12), true],
+    // An alias counts as its target: `quote` is `blockquote`.
+    ['quote', view('blockquote', [], {}), true],
+  ];
+  for (const [text, v, want] of CASES) {
+    check(`${text} ${want ? 'meets' : 'does not meet'} ${v.name}${v.classes.map((c) => `.${c}`).join('')} ${JSON.stringify(Object.fromEntries(v.attrs))}`,
+      meetsSelector(parseSelector(text), v) === want);
+  }
+  // Which two selectors no node meets both (the tie rule, "How rows combine on one node").
+  const EXCLUDE = [
+    ['Header[level=2]', 'Header[level=3]', true],
+    ['Header[level=2]', 'Header[level=2]', false],
+    ['Header[level>=4]', 'Header[level=2]', true],
+    ['Header[level>=4]', 'Header[level=3]', true],
+    ['Header[level=3]', 'Header[level>=4]', true],
+    ['Header[level>=4]', 'Header[level=4]', false],
+    ['Header[level>=4]', 'Header[level=5]', false],
+    ['Header[level>=4]', 'Header[level>=6]', false],
+    ['Header[level>=4]', 'Header[level=four]', true],
+    ['Header[level>=4]', 'Header[id=x]', false],
+    ['Header.a', 'Header.b', false],
+    ['Header[id^=a]', 'Header[id^=b]', false],
+  ];
+  for (const [a, b, want] of EXCLUDE) {
+    check(`${a} and ${b} ${want ? 'exclude' : 'do not exclude'} each other`, excludeEachOther(parseSelector(a), parseSelector(b)) === want);
   }
 }
 

@@ -2622,7 +2622,7 @@
    ]
   }
  },
- "row header-4": {
+ "row header-deep": {
   "pandoc": "3.6.3",
   "from": "markdown",
   "source-sha256": "3bbaaafb10a828661e521867648b063134024dd7400df7ac70ebad8be138afe4",
@@ -2654,162 +2654,6 @@
      "t": "Header",
      "c": [
       4,
-      [
-       "a-probe-heading",
-       [],
-       []
-      ],
-      [
-       {
-        "t": "Str",
-        "c": "A"
-       },
-       {
-        "t": "Space"
-       },
-       {
-        "t": "Str",
-        "c": "Probe"
-       },
-       {
-        "t": "Space"
-       },
-       {
-        "t": "Str",
-        "c": "Heading"
-       }
-      ]
-     ]
-    },
-    {
-     "t": "Para",
-     "c": [
-      {
-       "t": "Str",
-       "c": "Charlie"
-      },
-      {
-       "t": "Space"
-      },
-      {
-       "t": "Str",
-       "c": "delta."
-      }
-     ]
-    }
-   ]
-  }
- },
- "row header-5": {
-  "pandoc": "3.6.3",
-  "from": "markdown",
-  "source-sha256": "e846ac202126705688f512fcdd1635f4117fde38c26c8f184618463cc5308c07",
-  "tree": {
-   "pandoc-api-version": [
-    1,
-    23,
-    1
-   ],
-   "meta": {},
-   "blocks": [
-    {
-     "t": "Para",
-     "c": [
-      {
-       "t": "Str",
-       "c": "Alpha"
-      },
-      {
-       "t": "Space"
-      },
-      {
-       "t": "Str",
-       "c": "bravo."
-      }
-     ]
-    },
-    {
-     "t": "Header",
-     "c": [
-      5,
-      [
-       "a-probe-heading",
-       [],
-       []
-      ],
-      [
-       {
-        "t": "Str",
-        "c": "A"
-       },
-       {
-        "t": "Space"
-       },
-       {
-        "t": "Str",
-        "c": "Probe"
-       },
-       {
-        "t": "Space"
-       },
-       {
-        "t": "Str",
-        "c": "Heading"
-       }
-      ]
-     ]
-    },
-    {
-     "t": "Para",
-     "c": [
-      {
-       "t": "Str",
-       "c": "Charlie"
-      },
-      {
-       "t": "Space"
-      },
-      {
-       "t": "Str",
-       "c": "delta."
-      }
-     ]
-    }
-   ]
-  }
- },
- "row header-6": {
-  "pandoc": "3.6.3",
-  "from": "markdown",
-  "source-sha256": "e0fcdaaa6b17165f1a667029ac20dbce77f47282212a8d1ab7a038096a634500",
-  "tree": {
-   "pandoc-api-version": [
-    1,
-    23,
-    1
-   ],
-   "meta": {},
-   "blocks": [
-    {
-     "t": "Para",
-     "c": [
-      {
-       "t": "Str",
-       "c": "Alpha"
-      },
-      {
-       "t": "Space"
-      },
-      {
-       "t": "Str",
-       "c": "bravo."
-      }
-     ]
-    },
-    {
-     "t": "Header",
-     "c": [
-      6,
       [
        "a-probe-heading",
        [],
@@ -9059,6 +8903,79 @@
  "row raw-inline-math-tex": {
   "pandoc": "3.6.3",
   "from": "markdown",
+  "source-sha256": "09f910a1ecfe1cbce73ed2882816ee0e5ae94625f3f1def6f1f86625b71f4ccb",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1
+   ],
+   "meta": {},
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Alpha"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "bravo."
+      }
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Text"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "RawInline",
+       "c": [
+        "tex",
+        "\\begin{align}q &= r\\end{align}"
+       ]
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "more."
+      }
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Charlie"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "delta."
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "row raw-inline-math-tex-alone": {
+  "pandoc": "3.6.3",
+  "from": "markdown",
   "source-sha256": "a0a06f4c30b2f47334c2fe8cf239ea2b4a2f77bc55298e5088e2260b0dba7b26",
   "tree": {
    "pandoc-api-version": [
@@ -9166,6 +9083,65 @@
       {
        "t": "Str",
        "c": "more."
+      }
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Charlie"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "delta."
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "row raw-inline-math-latex-alone": {
+  "pandoc": "3.6.3",
+  "from": "markdown",
+  "source-sha256": "4f1dd018700f17ccbd17dea79eaa0a9d204b3559c9bfb533b29ed88d9aff5893",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1
+   ],
+   "meta": {},
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Alpha"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "bravo."
+      }
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "RawInline",
+       "c": [
+        "latex",
+        "\\begin{gather}q = r\\end{gather}"
+       ]
       }
      ]
     },

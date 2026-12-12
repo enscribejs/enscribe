@@ -375,7 +375,9 @@ export function run_tests() {
     assert.ok(emd.out.includes('<note | An imported footnote.>'), '--emd → inlined footnote');
     assert.ok(emd.out.includes('<theorem #thm:main name="Main Result"'), '--emd → canonical theorem');
     assert.ok(emd.out.includes('<ref @thm:main>'), '--emd → theorem cross-reference');
-    assert.ok(emd.out.includes('<mermaid #fig:fig-flow'), '--emd → DSL block with preserved source');
+    // The gate writes the diagram in its canonical tag, the engine its leading word (#187: --emd
+    // runs the gate before the serializer).
+    assert.ok(emd.out.includes('<diagram #fig:fig-flow mermaid'), '--emd → DSL block with preserved source');
     console.log('PASS: import-jats → HTML and --emd');
   }
 

@@ -18,7 +18,7 @@
 import { readFileSync, writeFileSync, existsSync, mkdirSync, copyFileSync, cpSync } from 'node:fs';
 import { dirname, resolve, join, basename, extname } from 'node:path';
 import { createRequire } from 'node:module';
-import { buildEnscribePipeline, liftToCanonicalMdast, collectLibrarySources, collectTableSources, preloadSources, ENSCRIBE_LOADED_SOURCES, publishBookPages, extractDocumentTitle, extractTitleFromTree, suppressMessagesIfQuiet } from '@enscribejs/enscribe';
+import { buildEnscribePipeline, liftToCanonicalMdast, canonicalizeTree, collectLibrarySources, collectTableSources, preloadSources, ENSCRIBE_LOADED_SOURCES, publishBookPages, extractDocumentTitle, extractTitleFromTree, suppressMessagesIfQuiet } from '@enscribejs/enscribe';
 import { ENSCRIBE_CONFIG } from '@enscribejs/enscribe/core/file-data-keys';
 import { emitDocumentShell } from '@enscribejs/enscribe/shell/document-shell.js';
 import { escapeHtmlAttr } from '@enscribejs/enscribe/core/escape-html';
@@ -556,13 +556,23 @@ function writeSource(tree, file, diag, target) {
 
 /**
  * Write an imported tree as Enscribe source: what `import --emd` and `import-jats --emd` write.
- * THE one place where both import commands hand a tree to the writer (#187, slice 3). The guards of
- * the read-back law and of the disposition tables call it, so they hold the command line's own path.
+ * THE one place where both import commands hand a tree to the writer (#187, slice 3). An importer
+ * builds the parser's shapes; the gate's steps make them canonical, and the serializer writes the
+ * canonical tree (notes/specs/lift-lower-round-trip.md, "Imported trees: the read-back law"). What the gate says goes
+ * on `file`, as on the HTML path, whose pipeline runs the same gate. The guards of the read-back law
+ * and of the disposition tables call it, so they hold the command line's own path. It changes the
+ * tree it is given.
  *
- * LIFESPAN: today this is writeSource alone. Part 2 of pandoc-mapper runs the gate here, before the
- * writer (notes/specs/interchange.md, "Pandoc's tree"), once #562 is on main.
+ * When the gate throws, `file` still goes to the seam, as when the write throws (writeSource):
+ * the importer's messages already on it are not lost.
  */
 export function writeImported(tree, file, diag) {
+  try {
+    canonicalizeTree(tree, file);
+  } catch (err) {
+    diag?.report(file);
+    throw err;
+  }
   return writeSource(tree, file, diag);
 }
 
@@ -619,6 +629,22 @@ function doImportJats(opts, diag) {
   });
 }
 
+/**
+ * What an import loses, in the table's words (#187, slice 3; notes/specs/interchange.md, "Import loss
+ * accounting"): the importer hands each loss to `onDropped`, and `report` puts each message on the
+ * file once, with its count, as Pandoc's own warnings are said (Pandoc's tree carries no position
+ * that would tell two apart).
+ */
+export function lossAccount() {
+  const said = new Map();
+  return {
+    onDropped: (message) => said.set(message, (said.get(message) ?? 0) + 1),
+    report: (file) => {
+      for (const [text, count] of said) file.message(`pandoc-import: ${pandocSaid({ text, count })}`, undefined, 'pandoc-import:dropped');
+    },
+  };
+}
+
 function doImport(opts, diag) {
   if (!opts.input) throw new CliError('no input file given (a .tex / .qmd / .docx / … to import)');
   if (!existsSync(opts.input)) throw new CliError(`input file not found: ${opts.input}`);
@@ -644,10 +670,9 @@ function doImport(opts, diag) {
   }
   const bibtex = findBibtex(opts.input, ast.meta, (miss) => file.message(`pandoc-import: ${miss}`, undefined, 'pandoc-import:bibliography'));
   return withQuiet(opts.quiet, () => {
-    const tree = convertPandoc(ast, {
-      bibtex,
-      onDropped: (name) => file.message(`pandoc-import: dropped ${name}`, undefined, 'pandoc-import:dropped'),
-    });
+    const losses = lossAccount();
+    const tree = convertPandoc(ast, { bibtex, onDropped: losses.onDropped });
+    losses.report(file);
     if (opts.emd) return writeImported(tree, file, diag);
     const embedResources = opts.embed ?? true;
     const proc = buildEnscribePipeline({ embedResources, dslMode: standaloneDslMode(opts, embedResources) });

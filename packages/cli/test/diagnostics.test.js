@@ -18,8 +18,9 @@ import { dirname, join, basename } from 'node:path';
 import { writeFileSync, mkdtempSync, rmSync, readFileSync, mkdirSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { VFile } from 'vfile';
-import { buildEnscribePipeline } from '@enscribejs/enscribe';
-import { run, COMMAND_TARGETS } from '../src/cli.js';
+import { buildEnscribePipeline, canonicalizeTree } from '@enscribejs/enscribe';
+import { run, COMMAND_TARGETS, writeImported, lossAccount } from '../src/cli.js';
+import { convertPandoc } from '../src/pandoc-import.js';
 import { createDiagnostics, diagnosticsScript, messageKind } from '../src/diagnostics.js';
 import { importJats } from '../src/jats-import/index.js';
 import { serializeCanonical } from '../src/serialize-canonical.js';
@@ -311,8 +312,9 @@ export async function run_tests() {
     const PNAS = join(FIXTURES, 'pnas_sample.xml');
     const { code, out, err } = invoke(['import-jats', '--emd', PNAS]);
     assert.equal(code, 0, 'import-jats --emd exits 0');
-    assert.equal(out, serializeCanonical(importJats(readFileSync(PNAS, 'utf8'), { onDropped: () => {} })),
-      'import-jats --emd: standard output is the serializer\'s bytes');
+    const gated = canonicalizeTree(importJats(readFileSync(PNAS, 'utf8'), { onDropped: () => {} }), new VFile({ path: PNAS }));
+    assert.equal(out, serializeCanonical(gated),
+      'import-jats --emd: standard output is the serializer\'s bytes, written from the gate\'s tree');
     assert.ok(err.includes('jats-import: dropped') && err.includes('× jats-import:dropped'),
       `import-jats --emd: the importer's dropped-element messages reach channels 1+2: ${err}`);
     const quiet = invoke(['import-jats', '--emd', '--quiet', PNAS]);
@@ -326,6 +328,50 @@ export async function run_tests() {
     assert.equal((cliSource.match(/serializeCanonical\(/g) || []).length, 1,
       'cli.js: one call to serializeCanonical( — every command that writes source goes through the one writer');
     console.log('PASS: diagnostics — import-jats --emd: the importer\'s messages still arrive; one writer for every source-writing command');
+  }
+
+  // ── import: each loss in the table's words, said once with its count (#187, slice 3) ──
+  // notes/specs/interchange.md, "Import loss accounting": the same message said again is printed
+  // once with its count, as Pandoc's own warnings are; a row reported once a run (`summary`) is
+  // said once. The tree is built by hand, so no Pandoc runs.
+  {
+    const lines = (n) => ({ t: 'LineBlock', c: Array.from({ length: n }, (_, i) => [{ t: 'Str', c: `line${i}` }]) });
+    const ast = { meta: {}, blocks: [lines(2), lines(2), lines(2),
+      { t: 'Para', c: [{ t: 'Str', c: 'a' }, { t: 'LineBreak' }, { t: 'Str', c: 'b' }, { t: 'LineBreak' }, { t: 'Str', c: 'c' }] }] };
+    const account = lossAccount();
+    convertPandoc(ast, { onDropped: account.onDropped });
+    const file = new VFile({ path: 'losses.md' });
+    account.report(file);
+    assert.deepEqual(file.messages.map((m) => `${m.source}:${m.ruleId} ${m.reason}`), [
+      "pandoc-import:dropped pandoc-import: A line block's line breaks are not kept; its lines join into one paragraph. (3 times)",
+      'pandoc-import:dropped pandoc-import: A hard line break is not kept; the two lines join with a space.',
+    ], 'import: each loss said once, in its row\'s words, with its count');
+    console.log('PASS: diagnostics — import: each loss is said once in the table\'s words, with its count');
+  }
+
+  // ── writeImported: the gate runs before the writer, on the same file (#187, slice 3) ──
+  // No corpus input makes the gate speak on an import, so these trees are built by hand. What
+  // the gate reports lands on the file that holds the importer's messages, and the file goes
+  // to the seam once. When the gate throws (a malformed tree: an importer's bug), the file
+  // still goes to the seam, as when the write throws (delivery-modes.md, "Commands that write
+  // source"): the importer's messages on it are not lost.
+  {
+    const reported = [];
+    const diag = { report: (file) => reported.push(file) };
+    const deep = new VFile({ path: 'deep.emd' });
+    deep.message('pandoc-import: dropped Probe', undefined, 'pandoc-import:dropped');
+    writeImported({ type: 'root', children: [{ type: 'heading', depth: 5, children: [{ type: 'text', value: 'Deep' }] }] }, deep, diag);
+    assert.deepEqual(reported, [deep], 'writeImported: the file goes to the seam once');
+    assert.deepEqual(deep.messages.map((m) => `${m.source}:${m.ruleId}`),
+      ['pandoc-import:dropped', 'normalize-to-canonical:heading-depth-out-of-range'],
+      'writeImported: the gate\'s message lands on the file that holds the importer\'s');
+
+    reported.length = 0;
+    const broken = new VFile({ path: 'broken.emd' });
+    broken.message('pandoc-import: dropped Probe', undefined, 'pandoc-import:dropped');
+    assert.throws(() => writeImported({ type: 'root', children: [null] }, broken, diag), 'writeImported: a malformed tree throws');
+    assert.deepEqual(reported, [broken], 'writeImported: when the gate throws, the file still goes to the seam, once');
+    console.log('PASS: diagnostics — writeImported: the gate\'s messages join the importer\'s on one file; a throw in the gate loses none');
   }
 
   // ── Tier 2 (opportunistic): the recap script in a REAL browser console ───────

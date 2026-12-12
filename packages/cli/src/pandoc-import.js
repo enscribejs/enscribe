@@ -105,10 +105,12 @@ const HEAP_EXHAUSTED = 'pandoc: Heap exhausted;';
 
 /**
  * Pandoc's stderr, read: its messages, and (when the run failed) its error on one line. Pandoc prints
- * its error last, with no level in brackets, so on a failed run every other line is the error. Under a
- * parser error Pandoc copies the source line (which may be blank) and points at the column with a
- * caret; its first line already names the line and column, so those two are left out. On a run that
- * succeeded, a line with no level continues the message above it.
+ * its error last, with no level in brackets: it starts at the first line that is neither a message nor
+ * indented, and the rest of stderr is the error. Until then, an indented line continues the message
+ * above it (Pandoc indents a warning's later lines), on a failed run as on one that finished; on a run
+ * that finished, any line with no level continues the message above it. Under a parser error Pandoc
+ * copies the source line (which may be blank) and points at the column with a caret; its first line
+ * already names the line and column, so those two are left out.
  *
  * A message is `{ level, text, count }`: the same message said again is one message with a count, in
  * the order of its first appearance, because a looping input can repeat one warning without end.
@@ -140,11 +142,12 @@ function readStderr(stderr, end) {
   };
   const error = [];
   for (const line of lines) {
+    if (error.length > 0) { error.push(line.trim()); continue; } // Pandoc's error has started: the rest is it
     const m = MESSAGE_LINE.exec(line);
     if (m) { keep(); said = { level: m[1], text: m[2] }; }
-    else if (end) error.push(line.trim());
     else if (line.trim() === '') continue;
-    else if (said) said.text += ` ${line.trim()}`;
+    else if (said && (!end || /^\s/.test(line))) said.text += ` ${line.trim()}`;
+    else if (end) error.push(line.trim());
     else said = { level: 'WARNING', text: line.trim() };
   }
   keep();

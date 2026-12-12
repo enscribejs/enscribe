@@ -20,7 +20,9 @@
 //                 at its limit (or Pandoc's own report of the loop) with the one line;
 //   bounded       a run that did not finish lists the first 20 different warnings, then how many
 //                 more; a run that finished lists every different warning;
-//   cut line      a line the memory limit cut in the middle is not reported as a warning.
+//   cut line      a line the memory limit cut in the middle is not reported as a warning;
+//   continued     a warning of several lines stays one message, on a run that failed as on one
+//                 that finished, and the one line holds only the error.
 //
 // Each case drives `enscribe import` in process (run(), as cli.test.js does). The inputs are under
 // test/pandoc-call/, not test/fixtures/: the import guard asks every importable file under
@@ -276,6 +278,28 @@ export function run_tests() {
       if (r.lines[r.lines.length - 1] === memoryLine(input, '16m')) atMemory++;
     }
     return `Pandoc ${version}: ${atMemory} of 10 runs ended at the memory limit`;
+  });
+
+  check('a warning of several lines stays one message, on a run that failed as on one that finished', true, () => {
+    const input = join(INPUTS, 'reader', 'text', 'two-lines.txt');
+    // Each reader warns twenty times, `first line` then an indented `second A` or `second B`.
+    const twoKinds = (r) => {
+      const warnings = r.lines.filter((l) => /^\s*warning\s/.test(l));
+      assert.equal(warnings.length, 2, `two different warnings:\n${warnings.join('\n')}`);
+      for (const kind of ['A', 'B']) {
+        assert.ok(warnings.some((w) => new RegExp(`first line second ${kind} \\(10 times\\)`).test(w)), `"second ${kind}" ten times:\n${warnings.join('\n')}`);
+      }
+    };
+    const failed = invoke(['import', input, '--emd', '--pandoc-time', '20', '--pandoc-memory', '256m',
+      '--from', relative(process.cwd(), join(INPUTS, 'reader', 'warn-then-fail.lua'))]);
+    assert.equal(failed.code, 1, `the failing reader exits 1:\n${failed.err}`);
+    twoKinds(failed);
+    const [line] = failed.lines.filter((l) => l.startsWith('enscribe: '));
+    assert.ok(line.startsWith(stoppedPrefix(input)) && line.includes('the reader stops here') && !line.includes('second'), `the one line holds only the error: ${line}`);
+    const finished = invoke(['import', input, '--emd', '--pandoc-time', '20', '--pandoc-memory', '256m',
+      '--from', relative(process.cwd(), join(INPUTS, 'reader', 'warn-then-read.lua'))]);
+    assert.equal(finished.code, 0, `the reading reader exits 0:\n${finished.err}`);
+    twoKinds(finished);
   });
 
   for (const name of passed) console.log(`PASS: pandoc-call — ${name}`);

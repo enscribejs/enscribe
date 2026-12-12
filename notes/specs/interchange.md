@@ -224,8 +224,11 @@ input is found too.
 diagnostics seam on the run's file, in Pandoc's words (`pandoc-import:pandoc-warning`,
 with no position: Pandoc's text holds it, and it may name an included file). They are
 printed with the run's other messages and, when the run completes, counted in the
-end-of-run summary. Nothing Pandoc says goes straight to the terminal. The same message
-said again is one message with a count (`… (N times)`), and the summary counts it once:
+end-of-run summary. Nothing Pandoc says goes straight to the terminal. A warning of
+several lines stays one message: Pandoc indents its later lines, and until Pandoc's error
+starts (at its first line that is neither a message nor indented) an indented line
+continues the message above it, on a run that failed as on one that finished; the one
+line then holds only the error. The same message said again is one message with a count (`… (N times)`), and the summary counts it once:
 a looping input can repeat one warning without end. The run's file keeps the messages in
 the order of their first appearance; the terminal's reporter sorts messages that have no
 position by their text. Pandoc ends every line it writes, so a last line with no line

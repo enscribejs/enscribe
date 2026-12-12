@@ -18,11 +18,10 @@
 import { readFileSync, writeFileSync, existsSync, mkdirSync, copyFileSync, cpSync } from 'node:fs';
 import { dirname, resolve, join, basename, extname } from 'node:path';
 import { createRequire } from 'node:module';
-import { buildEnscribePipeline, liftToCanonicalMdast, collectLibrarySources, collectTableSources, preloadSources, ENSCRIBE_LOADED_SOURCES, publishBookPages, extractDocumentTitle, extractTitleFromTree } from '@enscribejs/enscribe';
+import { buildEnscribePipeline, liftToCanonicalMdast, collectLibrarySources, collectTableSources, preloadSources, ENSCRIBE_LOADED_SOURCES, publishBookPages, extractDocumentTitle, extractTitleFromTree, suppressMessagesIfQuiet } from '@enscribejs/enscribe';
 import { ENSCRIBE_CONFIG } from '@enscribejs/enscribe/core/file-data-keys';
 import { emitDocumentShell } from '@enscribejs/enscribe/shell/document-shell.js';
 import { escapeHtmlAttr } from '@enscribejs/enscribe/core/escape-html';
-import { classifyDocType } from '@enscribejs/enscribe/interpreter/lib/classify-doc-type';
 import { VFile } from 'vfile';
 import { renderArticleFile, runArticleFile, assembleAndNumber } from './render-document.js';
 import { createDiagnostics, diagnosticsScript } from './diagnostics.js';
@@ -826,6 +825,9 @@ function doExportJats(opts, diag) {
       }
       return xml;
     } finally {
+      // The export is a phase of its own: it ends with the clear a <config quiet> document gets at
+      // the run's and the compiler's tails, so its own two events obey the document too.
+      suppressMessagesIfQuiet(file);
       diag?.report(file);
     }
   });
@@ -873,6 +875,7 @@ function doExportJatsPackage(opts, diag) {
       }
       return { outDir, xmlName, referenced: pkg.byName.size, copied, missing };
     } finally {
+      suppressMessagesIfQuiet(file);   // as in doExportJats
       diag?.report(file);
     }
   });

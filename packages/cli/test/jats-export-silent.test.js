@@ -4,7 +4,8 @@
 // Class A (#576, #496 gap 1): `export-jats` reads its document by the route `render` takes
 // (runArticleFile, packages/cli/src/render-document.js), and its file goes to the diagnostics seam
 // (notes/specs/delivery-modes.md §Diagnostics, "The JATS export"). So a master's children are
-// assembled, the document's strict mode is applied, and every warning `render` prints is printed.
+// assembled, the document's strict mode is applied, and every warning the run makes is printed. (A
+// warning only the page's writer makes, after the run — an unknown tag — is the page's: #615.)
 //
 // #578: a settings block is in no region (interpreter.md §3.3, "Region classification"): it renders
 // nothing, so a book or an article whose only back matter it was has no back region, on the page or in
@@ -87,7 +88,7 @@ export function run_tests() {
       console.log('PASS: #576 — a multi-file article exports its sections and an included file, and reports a missing one');
     });
 
-    block('#496 gap 1: export-jats prints the warnings render prints, through the same seam', () => {
+    block('#496 gap 1: export-jats prints the warnings the run makes, as render does, through the same seam', () => {
       const p = write('two-warnings.emd', 'A <cite @nokey> and <ref @fig:none>.\n');
       const r = invoke(['render', p, '--fragment', '--no-embed']);
       const j = invoke(['export-jats', p]);
@@ -103,7 +104,7 @@ export function run_tests() {
       assert.equal(k.code, 0);
       assert.ok(existsSync(join(pkg, 'two-warnings.xml')), '--package writes its XML');
       assert.equal(k.err, r.err, '--package prints the same warnings');
-      console.log('PASS: #496 gap 1 — export-jats prints the warnings render prints (lone file and --package); --quiet silences them');
+      console.log('PASS: #496 gap 1 — export-jats prints the warnings the run makes, as render does (lone file and --package); --quiet silences them');
     });
 
     block('#576: a document that sets strict mode exports the text its page shows', () => {
@@ -153,7 +154,12 @@ export function run_tests() {
       assert.ok(/asset-not-copied/.test(k.err) && /gull\.png/.test(k.err), `the file that could not be copied is reported through the seam:\n${k.err}`);
       assert.ok(!/dangling-asset/.test(k.err), 'a package reports no dangling reference');
       assert.equal(invoke(['export-jats', p, '--package', '-o', join(dir, 'figures-pkg-q'), '--quiet']).err, '', '--quiet silences it');
-      console.log('PASS: the export\'s own warnings go on the file (jats-export:dangling-asset, jats-export:asset-not-copied); --quiet silences them');
+      // A document that opts out of its own messages (<config quiet />) opts out of these too: the export
+      // phase ends with the same clear the run's and the compiler's phases end with.
+      const quietDoc = write('figures-quiet.emd', '<config quiet />\n\nWords.\n\n<fig #fig:tern src=tern.png | A tern.>\n\n<fig #fig:gull src=gull.png | A gull.>\n');
+      assert.equal(invoke(['export-jats', quietDoc]).err, '', '<config quiet />: the lone file prints nothing');
+      assert.equal(invoke(['export-jats', quietDoc, '--package', '-o', join(dir, 'figures-pkg-cq')]).err, '', '<config quiet />: --package prints nothing');
+      console.log('PASS: the export\'s own warnings go on the file (jats-export:dangling-asset, jats-export:asset-not-copied); --quiet and <config quiet /> silence them');
     });
 
     // ── #578: a settings block is in no region ──

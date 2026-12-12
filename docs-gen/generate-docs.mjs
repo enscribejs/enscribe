@@ -327,6 +327,21 @@ const IMPORT_REGIONS = [
   ['Back matter', ['back', 'floats']],
   ['Whole documents', ['whole']],
 ];
+/**
+ * The page's parts, each with a table's import rows: a row stands in the part of the document its
+ * frame stands for. A frame no part names would leave its rows off the page with no sign, so the
+ * generator fails on one, naming the table and the frame (notes/specs/interchange.md, "Where the
+ * tables live, and who reads them").
+ */
+function importRegions(format, table) {
+  const named = new Set(IMPORT_REGIONS.flatMap(([, frames]) => frames));
+  const missing = Object.keys(table.frames?.import ?? {}).filter((f) => !named.has(f));
+  if (missing.length) {
+    throw new Error(`[docs-gen] What translates: the ${format} table's import frame${missing.length > 1 ? 's' : ''} ${missing.map((f) => `"${f}"`).join(', ')} ha${missing.length > 1 ? 've' : 's'} no part of the page (IMPORT_REGIONS in docs-gen/generate-docs.mjs); its rows would be left off the page`);
+  }
+  return IMPORT_REGIONS;
+}
+
 function buildInterchangeEmd() {
   // Messages, variants and option descriptions are written for the page: every tag name in them is in
   // a code span, so they pass through as written (the docs-clean guard fails a stray tag).
@@ -372,7 +387,7 @@ function buildInterchangeEmd() {
       out += `<sub-section | From ${format.toUpperCase()} to Enscribe>\n\n`;
       // Before the groups: after the last group's heading it would read as part of that group.
       out += '"Reported" is how the table says a loss is to be reported. The converters do not print from the table yet.\n\n';
-      for (const [title, frames] of IMPORT_REGIONS) {
+      for (const [title, frames] of importRegions(format, t)) {
         const rows = t.import.filter((r) => frames.includes(r.frame));
         if (!rows.length) continue;
         out += `<sub-sub-section | ${title}>\n\n`;

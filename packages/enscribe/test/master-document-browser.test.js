@@ -153,6 +153,19 @@ export async function run() {
     restoreStubs(orig);
   }
 
+  const nested = installStubs({
+    'ch1.emd': '<meta title="One" />\n\n<section src=sub.emd | Override>\n',
+    'sub.emd': '<meta title="Fallback" />\n\nSub section words.\n',
+  });
+  try {
+    const book = await renderMasterAsync('<meta type=book title="Two" />\n\n<chapter src=ch1.emd />\n');
+    assert.match(book, /<h3>Override<\/h3>[\s\S]*?Sub section words\./);
+    assert.ok(!book.includes('Fallback'));
+    console.log('PASS: #620 — the live loader fetches a chapter’s own section source');
+  } finally {
+    restoreStubs(nested);
+  }
+
   // ── Slice B: a BOOK master rendered live assembles into one <book> ───────────
   // The browser discovery now recognizes book-part `src` entries (not just
   // `<section src>`); the assembled tree carries `<meta type=book>` into the same

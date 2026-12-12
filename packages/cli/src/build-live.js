@@ -122,7 +122,7 @@ function srcChildrenOf(tree) {
 }
 
 /** #424: the TRANSITIVE source closure a live folder must carry — the structural `<… src>`
- *  children plus every `<include src>` target, closed over includes found in any referenced
+ *  children plus every `<include src>` target, closed over both forms in any referenced
  *  file (an included file may include further files; a chapter file may include). Paths are
  *  composed file-relative (the including-file rule), which is exactly the master-relative
  *  path the live shell fetches at runtime. Cycle-safe (`seen`); a missing file is skipped
@@ -135,7 +135,7 @@ function transitiveSrcsOf(proc, tree, readRel) {
     const src = queue.shift();
     let sub;
     try { sub = proc.parse(readRel(src)); } catch { continue; }
-    for (const inc of collectIncludeSrcs(sub, src)) {
+    for (const inc of collectIncludeSrcs(sub, src, { structural: true })) {
       if (!seen.has(inc)) { seen.add(inc); out.push(inc); queue.push(inc); }
     }
   }

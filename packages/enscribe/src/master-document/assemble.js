@@ -59,6 +59,10 @@ export function isIncludeEntry(node) {
   return isEnscribeTag(node, 'include') && node.kwargs?.src != null;
 }
 
+function isSourceEntry(node) {
+  return isMasterSrcEntry(node) || isIncludeEntry(node);
+}
+
 /**
  * The assembly gate (#426): does this PARSED document carry an actual src-bearing entry —
  * a structural `<section/chapter/… src>` or an `<include src>` — at the level the assembler
@@ -82,7 +86,7 @@ export function isIncludeEntry(node) {
  * assembleMasterDocument on the src path).
  */
 export function hasMasterSrcEntries(tree) {
-  return (tree?.children ?? []).some((n) => isMasterSrcEntry(n) || isIncludeEntry(n));
+  return (tree?.children ?? []).some(isSourceEntry);
 }
 
 /**
@@ -95,20 +99,30 @@ export function composeRel(baseSrc, src) {
   if (!src || src.startsWith('/') || /^[a-z][a-z0-9+.-]*:/i.test(src)) return src;
   const slash = baseSrc.lastIndexOf('/');
   const dir = slash >= 0 ? baseSrc.slice(0, slash) : '';
-  return dir ? `${dir}/${src}` : src;
+  const composed = dir ? `${dir}/${src}` : src;
+  // Keep master lookup keys and absolute bases intact. For nested relative files, a
+  // spelling like ch/./one.emd must match ch/one.emd in both the chain and the fetch set.
+  if (!baseSrc || composed.startsWith('/') || /^[a-z][a-z0-9+.-]*:/i.test(composed)) return composed;
+  const parts = [];
+  for (const part of composed.split('/')) {
+    if (part === '.') continue;
+    if (part === '..' && parts.length && parts.at(-1) !== '..') parts.pop();
+    else parts.push(part);
+  }
+  return parts.join('/');
 }
 
 /**
  * The `<include src>` targets of a parsed tree's top level, composed against the
  * file's own (master-relative) path — the discovery primitive the browser's
- * transitive prefetch and the live-folder copy closure share (#424). Deduped,
- * document order.
+ * transitive prefetch and the live-folder copy closure share (#424). When following
+ * a child, include structural sources in the same walk (#620). Deduped, document order.
  */
-export function collectIncludeSrcs(tree, baseSrc = '') {
+export function collectIncludeSrcs(tree, baseSrc = '', { structural = false } = {}) {
   return [
     ...new Set(
       (tree.children ?? [])
-        .filter(isIncludeEntry)
+        .filter(structural ? isSourceEntry : isIncludeEntry)
         .map((n) => composeRel(baseSrc, n.kwargs.src)),
     ),
   ];
@@ -155,48 +169,8 @@ export function assembleMasterDocument({ source, readFile, resolve, parse, warn 
   const out = [];
 
   for (const node of master.children ?? []) {
-    // A `src` structure entry — `<section src>` / `<chapter src>` / `<preface src>`
-    // / … : content comes from the child file.
-    if (isMasterSrcEntry(node)) {
-      const src = node.kwargs.src;
-      // The pipe title keeps what the author wrote, as an inline chapter's does (#506, Ariel's ruling D2:
-      // nothing is trimmed): only the ASCII spacing around the raw pipe text goes, as the parser drops it
-      // for an inline tag — JS trim() would also strip a no-break or an ideographic space.
-      const pipeTitle = typeof node.content === 'string' ? node.content.replace(/^[ \t\r\n]+|[ \t\r\n]+$/g, '') : '';
-
-      let childBody;
-      let childMetaTitle = '';
-      try {
-        const loaded = loadFileBody(src, [...rootChain, src], ctx, { chapterScopeBibs: true });
-        childBody = loaded.body;
-        childMetaTitle = loaded.metaTitle;
-      } catch (err) {
-        // Always-renders (#413 S1): a missing/unreadable child NEVER crashes the build. BOTH channels:
-        // (1) the warn() below → file.message → CLI stderr + recap / browser console (already wired);
-        // (2) a visible FLAGGED placeholder in the error family (the ⚠ role=alert block), replacing the
-        // former bare unstyled paragraph that read like content. The chapter marker is still emitted
-        // below, so the chapter keeps its number/title and renders this placeholder as its body.
-        warn(`master: could not load <${node.tagname} src="${src}">: ${err.message}`);
-        childBody = [masterSrcErrorNode(src, `could not load ${node.tagname} source "${src}": ${err.message}`)];
-      }
-
-      // Title precedence (spec): inline pipe override > child file title > "Title Missing".
-      const title = pipeTitle || childMetaTitle || 'Title Missing';
-
-      // Emit a structure marker carrying the resolved title (the tagname is
-      // preserved, so a `<chapter src>` stays `<chapter>` for the gate to expand
-      // into a `<book-part>`), then the child body as following siblings — the flat
-      // shape enscribeSectionNesting / enscribeBookStructuring absorb.
-      out.push({ ...node, kwargs: stripSrc(node.kwargs), content: title });
-      out.push(...childBody);
-      continue;
-    }
-
-    // The `<include>` primitive (#424): splice the file's content at the call site,
-    // as if typed there — no marker node, no structure. Chain starts empty (the
-    // master is the unnamed origin of every include chain).
-    if (isIncludeEntry(node)) {
-      out.push(...spliceInclude(node, '', rootChain, ctx));
+    if (isSourceEntry(node)) {
+      out.push(...spliceSource(node, '', rootChain, ctx));
       continue;
     }
 
@@ -223,7 +197,7 @@ export function assembleMasterDocument({ source, readFile, resolve, parse, warn 
  * Load a file and prepare its top-level body for splicing (#190 structural children,
  * #424 includes — one loader, so the sugar and the primitive cannot diverge):
  * strip the file's own <meta>/<config> (document-wide apparatus only the master
- * declares), hoist + rebase its <data>, resolve its own `<include>` entries
+ * declares), hoist + rebase its <data>, resolve its own source entries
  * recursively (paths composed file-relative — §Path resolution), and stamp every
  * body node with the file's directory for the #408 src-rebase pass.
  *
@@ -259,9 +233,8 @@ function loadFileBody(src, chain, ctx, { chapterScopeBibs = false } = {}) {
       continue;
     }
     if (isEnscribeTag(c) && CHILD_STRIP_APPARATUS.has(c.tagname)) continue;
-    // A nested `<include>` inside this file: splice it here, file-relative (#424).
-    if (isIncludeEntry(c)) {
-      body.push(...spliceInclude(c, src, chain, ctx));
+    if (isSourceEntry(c)) {
+      body.push(...spliceSource(c, src, chain, ctx));
       continue;
     }
     let node = c;
@@ -282,19 +255,11 @@ function loadFileBody(src, chain, ctx, { chapterScopeBibs = false } = {}) {
   return { body, metaTitle };
 }
 
-/**
- * Splice one `<include src=…>` entry (#424): resolve the target file-relative to the
- * including file, detect cycles against the chain, and return the spliced body nodes
- * (or the visible cycle/load-failure degrade — always-renders, never a silent drop).
- *
- * @param {object}   node    - the include entry node
- * @param {string}   baseSrc - the including file's master-relative path ('' = the master)
- * @param {string[]} chain   - master-relative paths currently being spliced (ancestors)
- * @param {object}   ctx     - { readFile, resolve, parse, warn }
- * @returns {object[]} the nodes to splice in
- */
-function spliceInclude(node, baseSrc, chain, ctx) {
+// A structural source is a title marker followed by the same file-relative splice as
+// an include. Both forms can occur in any loaded file and share one ancestor chain.
+function spliceSource(node, baseSrc, chain, ctx) {
   const composed = composeRel(baseSrc, node.kwargs.src);
+  const structural = isMasterSrcEntry(node);
 
   // Cycle detection (§Recursion and cycles): the chain of including files is
   // tracked; re-entering a file already being spliced is the one prohibited
@@ -308,12 +273,24 @@ function spliceInclude(node, baseSrc, chain, ctx) {
     return [includeErrorNode(node.kwargs.src, `include cycle: ${display}`)];
   }
 
+  let body, metaTitle;
   try {
-    return loadFileBody(composed, [...chain, composed], ctx).body;
+    ({ body, metaTitle } = loadFileBody(composed, [...chain, composed], ctx, { chapterScopeBibs: structural }));
   } catch (err) {
-    ctx.warn(`include: could not load <include src="${node.kwargs.src}"> (resolved "${composed}"): ${err.message}`);
-    return [includeErrorNode(node.kwargs.src, `could not load "${composed}": ${err.message}`)];
+    if (!structural) {
+      ctx.warn(`include: could not load <include src="${node.kwargs.src}"> (resolved "${composed}"): ${err.message}`);
+      return [includeErrorNode(node.kwargs.src, `could not load "${composed}": ${err.message}`)];
+    }
+    // #413 S1: keep the structural marker (and hence its number/title) even on a failed read.
+    ctx.warn(`master: could not load <${node.tagname} src="${composed}">: ${err.message}`);
+    body = [masterSrcErrorNode(composed, `could not load ${node.tagname} source "${composed}": ${err.message}`)];
   }
+  if (!structural) return body;
+
+  // #506: trim ASCII spacing only, never a no-break or ideographic space in a pipe title.
+  const pipeTitle = typeof node.content === 'string' ? node.content.replace(/^[ \t\r\n]+|[ \t\r\n]+$/g, '') : '';
+  const title = pipeTitle || metaTitle || 'Title Missing';
+  return [{ ...node, kwargs: stripSrc(node.kwargs), content: title }, ...body];
 }
 
 // A visible `__include-error` marker node (rendered by includeErrorHandler as a

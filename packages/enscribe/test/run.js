@@ -21,6 +21,7 @@ import { run as runCodeBlockHandler } from './handlers/code-block.test.js';
 import { run as runInlineCodeHandler } from './handlers/inline-code.test.js';
 import { run as runTableHandler } from './handlers/table.test.js';
 import { run as runKatexCss } from './katex-css.test.js';
+import { run as runCaseTransformGuard } from './case-transform-guard.test.js';
 import { run as runInterpretPlugin } from './interpret-plugin.test.js';
 import { run as runRegistry } from './lib/registry.test.js';
 import { run as runWalkNormalize } from './lib/walk-normalize.test.js';
@@ -137,6 +138,7 @@ const suites = [
   ['handlers/inline-code',         runInlineCodeHandler],
   ['handlers/table',               runTableHandler],
   ['katex-css',                    runKatexCss],
+  ['case-transform-guard',         runCaseTransformGuard],
   ['interpret-plugin',             runInterpretPlugin],
   ['map-attributes',               runMapAttributes],
   ['dsl-registry',                 runDslRegistry],

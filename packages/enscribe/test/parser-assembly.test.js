@@ -15,7 +15,8 @@ import remarkParse from 'remark-parse';
 import remarkMath from 'remark-math';
 import remarkGfm from 'remark-gfm';
 import remarkEnscribe, { enscribeParser } from '../src/parser/index.js';
-import { buildEnscribePipeline } from '../src/interpreter/index.js';
+import { unified } from 'unified';
+import { buildEnscribePipeline, enscribeInterpreter } from '../src/interpreter/index.js';
 import { buildStrictOffProcessor } from '../src/interpreter/lib/strict-mode.js';
 
 const SRC = join(dirname(fileURLToPath(import.meta.url)), '..', 'src');
@@ -84,4 +85,22 @@ const SRC = join(dirname(fileURLToPath(import.meta.url)), '..', 'src');
     'interpreter/lib/strict-mode.js': 1,
   }, 'the parser assemblies in src/');
   console.log('PASS: every parser assembly in src/ uses enscribeParser() (7 sites, named)');
+}
+
+// ─── A caller's own remarkEnscribe is refused ─────────────────────────────────────────────
+//
+// The interpreter registers the parser itself. A caller who also registers remarkEnscribe — the way
+// the package README showed before #562, ahead of the interpreter, or after it — has Enscribe's
+// syntax combined before remark-math and remark-gfm, and gets a different page with no message.
+// The interpreter refuses that setup with a plain message (ruled 2026-12-11).
+{
+  const src = '| A | <b | B |\n- item\nmore>\n';
+  const refused = /remove remarkEnscribe from this processor/;
+  assert.throws(() => unified().use(remarkParse).use(remarkEnscribe).use(enscribeInterpreter).processSync(src), refused,
+    'the README\'s old setup, remarkEnscribe ahead of the interpreter, is refused at setup');
+  assert.throws(() => unified().use(remarkParse).use(enscribeInterpreter).use(remarkEnscribe).processSync(src), refused,
+    '…and remarkEnscribe after the interpreter, which combines it ahead of the Markdown registers too');
+  assert.doesNotThrow(() => unified().use(remarkParse).use(enscribeInterpreter).processSync(src), 'the interpreter alone sets up');
+  assert.doesNotThrow(() => buildEnscribePipeline({}).processSync(src), 'buildEnscribePipeline sets up');
+  console.log('PASS: a caller\'s own remarkEnscribe, ahead of the Markdown registers, is refused at setup');
 }

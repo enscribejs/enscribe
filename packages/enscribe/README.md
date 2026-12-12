@@ -26,16 +26,24 @@ three packages — `@enscribejs/core`, `@enscribejs/remark`, and
 ```js
 import { unified } from 'unified';
 import remarkParse from 'remark-parse';
-import remarkEnscribe from '@enscribejs/enscribe/parser';
 import { enscribeInterpreter } from '@enscribejs/enscribe';
 
 const result = await unified()
   .use(remarkParse)
-  .use(remarkEnscribe)
   .use(enscribeInterpreter)
   .process(source);
 
 console.log(String(result)); // HTML string
+```
+
+The interpreter registers Enscribe's parser itself, after remark-math and
+remark-gfm, in the order it needs. Do not add `remarkEnscribe` as well: the
+interpreter refuses that setup with a message saying so. To parse without
+rendering, use the same registers:
+
+```js
+import { enscribeParser } from '@enscribejs/enscribe/parser';
+const tree = unified().use(remarkParse).use(enscribeParser()).parse(source);
 ```
 
 Or the one-call helper:

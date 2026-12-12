@@ -46,7 +46,9 @@ compiler. (It also registers the parser's registers on the outer processor
 itself — `enscribeParser()`: remark-math, remark-gfm, then `remarkEnscribe`, in
 that one order — so bare `$x$` math and bare GFM pipe tables are tokenized;
 see §2 for the full plugin order and §3.1 for how the same statement is used by
-the inner processor.) The compiler converts the final mdast tree to hast using
+the inner processor. A caller does not register `remarkEnscribe` as well: it would
+be combined ahead of the Markdown extensions, so the interpreter refuses that setup,
+with a message that says to remove it.) The compiler converts the final mdast tree to hast using
 `mdast-util-to-hast` directly (not via `remark-rehype`, which is not
 installed), then formats and serializes the hast to an HTML string.
 

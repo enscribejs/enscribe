@@ -4,8 +4,12 @@
  * Wires the micromark boundary finder (syntax.js) and the fromMarkdown
  * delegator (from-markdown.js) into the remark processor.
  *
- * Usage:
- *   unified().use(remarkParse).use(remarkEnscribe).parse(source)
+ * Usage: through `enscribeParser()` below, which combines it after remark-math and remark-gfm, the
+ * order Enscribe reads in:
+ *   unified().use(remarkParse).use(enscribeParser()).parse(source)
+ * Alone (`enscribeParser({ markdown: false })`) it reads Enscribe's syntax without the Markdown
+ * extensions, as the strict modes do. With the interpreter, it is not registered at all: the
+ * interpreter registers it.
  *
  * Options: `{ sigils = true }`. Forwarded to `enscribeSyntax`. With `sigils:
  * false` the SIGIL register is dropped from the finder (the `<# #>` / `<$ $>` /

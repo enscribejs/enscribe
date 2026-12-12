@@ -567,6 +567,29 @@ function replaceDslContractsWithSvg(node, dsl) {
 }
 
 /**
+ * The parser's registers are the interpreter's to state (`enscribeParser`, parser/index.js):
+ * Enscribe's syntax is combined after remark-math and remark-gfm, so that its constructs are tried
+ * first. A caller who also registers remarkEnscribe — ahead of the interpreter, as the package
+ * README once showed, or after it — has unified keep that one registration in the caller's place,
+ * ahead of the Markdown registers, and the page differs with no message. That setup is refused
+ * here, at setup, with a message that says what to remove (ruled 2026-12-11, #562). The order is
+ * read from the statement itself: its last register is Enscribe's.
+ * @param {import('unified').Processor} processor
+ */
+function refuseOwnParser(processor) {
+  const plugins = enscribeParser().plugins.map((entry) => (Array.isArray(entry) ? entry[0] : entry));
+  const at = (plugin) => processor.attachers.findIndex(([attached]) => attached === plugin);
+  const enscribe = at(plugins.at(-1));
+  if (plugins.slice(0, -1).some((markdown) => enscribe < at(markdown))) {
+    throw new Error(
+      'enscribeInterpreter: remove remarkEnscribe from this processor. The interpreter registers Enscribe\'s parser itself, ' +
+      'after remark-math and remark-gfm; registered by the caller as well, it is read ahead of them and the page ' +
+      'comes out different. Use remarkParse and enscribeInterpreter alone, or call buildEnscribePipeline().',
+    );
+  }
+}
+
+/**
  * Unified plugin. Applies the full enscribe pipeline: recursive content
  * parsing, structural plugins, and mdast-to-HTML compilation.
  *
@@ -616,8 +639,10 @@ export function enscribeInterpreter(options = {}) {
   // top-level bare $...$ is tokenized (G3), remark-gfm so top-level bare pipe tables are (footnotes,
   // strikethrough, autolinks and tasklists come with it; AUD-20, Option A), then Enscribe's own
   // syntax, combined last so that its constructs are tried first. Registered here, in the setup
-  // phase, before parse time (unified resolves extensions lazily).
+  // phase, before parse time (unified resolves extensions lazily). A caller who registers
+  // remarkEnscribe as well is refused (refuseOwnParser, below).
   this.use(enscribeParser());
+  refuseOwnParser(this);
 
   // Inner processor: used by remarkRecursiveContent to re-parse pipe-content
   // strings. It runs the same parser plugins as the outer processor but does

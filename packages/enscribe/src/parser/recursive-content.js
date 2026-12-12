@@ -8,10 +8,10 @@
  *
  * Usage:
  *   import remarkRecursiveContent from './recursive-content.js'
- *   const inner = unified().use(remarkParse).use(remarkEnscribe) // ... etc.
+ *   const inner = unified().use(remarkParse).use(enscribeParser())
  *   unified()
  *     .use(remarkParse)
- *     .use(remarkEnscribe)
+ *     .use(enscribeParser())
  *     .use(remarkRecursiveContent, { processor: inner })
  *     .process(source)
  *

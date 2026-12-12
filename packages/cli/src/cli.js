@@ -553,6 +553,18 @@ function writeSource(tree, file, diag, target) {
 }
 
 /**
+ * Write an imported tree as Enscribe source: what `import --emd` and `import-jats --emd` write.
+ * THE one place where both import commands hand a tree to the writer (#187, slice 3). The guards of
+ * the read-back law and of the disposition tables call it, so they hold the command line's own path.
+ *
+ * LIFESPAN: today this is writeSource alone. Part 2 of pandoc-mapper runs the gate here, before the
+ * writer (notes/specs/interchange.md, "Pandoc's tree"), once #562 is on main.
+ */
+export function writeImported(tree, file, diag) {
+  return writeSource(tree, file, diag);
+}
+
+/**
  * The commands that rewrite a document's source, as an author types them, and the serializer
  * target each one writes. THE one statement of that map (#489, finding F24): doRewrite reads
  * it, and the register round-trip guard (test/register-roundtrip.test.js) runs its law over
@@ -588,7 +600,7 @@ function doImportJats(opts, diag) {
       onDropped: (name, line) =>
         file.message(`jats-import: dropped ${name}`, line != null ? { line, column: 1 } : undefined, 'jats-import:dropped'),
     });
-    if (opts.emd) return writeSource(tree, file, diag);
+    if (opts.emd) return writeImported(tree, file, diag);
     // HTML: run the imported mdast tree through the interpreter transforms
     // (.runSync) and the HTML compiler (.stringify), self-contained by default.
     const embedResources = opts.embed ?? true;
@@ -634,7 +646,7 @@ function doImport(opts, diag) {
       bibtex,
       onDropped: (name) => file.message(`pandoc-import: dropped ${name}`, undefined, 'pandoc-import:dropped'),
     });
-    if (opts.emd) return writeSource(tree, file, diag);
+    if (opts.emd) return writeImported(tree, file, diag);
     const embedResources = opts.embed ?? true;
     const proc = buildEnscribePipeline({ embedResources, dslMode: standaloneDslMode(opts, embedResources) });
     // #414: same standalone-by-default + --fragment/--css/--title surface as render

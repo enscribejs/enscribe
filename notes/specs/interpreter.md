@@ -95,9 +95,9 @@ node has surfaced before the rewrite walk. Configuration discovery (step 2)
 then runs on a tree whose math and pipe-table nodes are already canonical
 `enscribeTag` nodes — so it never has to know about two representations.
 
-`enscribeParser` (step 0a) registers parser-level extensions — remark-math,
-remark-gfm, then Enscribe's own syntax, in that one order — not mdast
-transforms; they affect tokenization during the parse pass, and are listed here
+`languageParser` (step 0a) registers parser-level extensions — `enscribeParser`'s
+remark-math, remark-gfm, then Enscribe's own syntax, in that one order, handed the
+set of tags that sit in a line of text (#483) — not mdast transforms; they affect tokenization during the parse pass, and are listed here
 so the wiring is visible in one place. The **fractional
 step numbers** — `1.5` (`enscribeNormalizeToCanonical`), and likewise `0c`
 (`resolveStrictMode`), `2.5` (`enscribeBookStructuring`), `4.5`

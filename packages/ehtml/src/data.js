@@ -96,15 +96,15 @@ const _a = Object.freeze({
       },
       {
         "source": "<a href=https://example.com | the example site>",
-        "ehtml": "<a href=\"https://example.com\">the example site</a>",
+        "ehtml": "<p><a href=\"https://example.com\">the example site</a></p>",
       },
       {
         "source": "<a href=https://example.com target=_blank rel=noopener | external link>",
-        "ehtml": "<a href=\"https://example.com\" target=\"_blank\" rel=\"noopener\">external link</a>",
+        "ehtml": "<p><a href=\"https://example.com\" target=\"_blank\" rel=\"noopener\">external link</a></p>",
       },
       {
         "source": "<a href=#section-2 | jump to Section 2>\n\n<section #section-2 | Section 2>\n",
-        "ehtml": "<a href=\"#section-2\">jump to Section 2</a>\n<section id=\"section-2\"><section-title><h2>Section 2</h2></section-title></section>\n",
+        "ehtml": "<p><a href=\"#section-2\">jump to Section 2</a></p>\n<section id=\"section-2\"><section-title><h2>Section 2</h2></section-title></section>\n",
         "notes": "Internal links use fragment identifiers pointing at element ids — here\nthe in-scope <section #section-2> the link targets.\n",
       },
     ],
@@ -3058,12 +3058,12 @@ const _em = Object.freeze({
       },
       {
         "source": "<em | emphasized>",
-        "ehtml": "<em>emphasized</em>",
+        "ehtml": "<p><em>emphasized</em></p>",
         "notes": "The explicit form is reached for when attributes are needed.\n",
       },
       {
         "source": "<em #key-term .highlighted | distinguishing feature>",
-        "ehtml": "<em id=\"key-term\" class=\"highlighted\">distinguishing feature</em>",
+        "ehtml": "<p><em id=\"key-term\" class=\"highlighted\">distinguishing feature</em></p>",
       },
     ],
     "interpreter_strategy": "schema",
@@ -5710,11 +5710,11 @@ const _strong = Object.freeze({
       },
       {
         "source": "<strong | important>",
-        "ehtml": "<strong>important</strong>",
+        "ehtml": "<p><strong>important</strong></p>",
       },
       {
         "source": "<strong #critical .warning | This is critical.>",
-        "ehtml": "<strong id=\"critical\" class=\"warning\">This is critical.</strong>",
+        "ehtml": "<p><strong id=\"critical\" class=\"warning\">This is critical.</strong></p>",
       },
     ],
     "interpreter_strategy": "schema",

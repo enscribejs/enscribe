@@ -4,6 +4,8 @@
 
 import { markdownLineEnding, markdownSpace } from 'micromark-util-character'
 import { makeHeldParagraph } from './held-paragraph.js'
+import { SIGIL_TO_TAGNAME } from '../core/tagname-sigil-map.js'
+import { FOOTNOTE_SIGIL_TAGNAME } from './from-markdown.js'
 
 /**
  * The one close rule of every construct the finder claims: its source ends at its closer
@@ -49,6 +51,9 @@ function endAtCloser(effects, code, multiLine, exitTokens, ok, nok) {
     return nok(c)
   }
 }
+
+/** No tag sits in a line of text: the parser's reading without the vocabulary (#483). */
+const NO_TAGS = new Set()
 
 const LT = 60         // <
 const GT = 62         // >
@@ -157,10 +162,17 @@ function isTagNameContinueCode(code) {
  * bug fix. Every named tag is long-form-eligible at the parser level; the three
  * forms (pipe / slash / long) are disambiguated by local grammar, not registry.)
  *
- * @param {{ sigils?: boolean }} [options]
+ * Option `inlineTags` (#483): the names of the tags that sit in a line of text, which the
+ * interpreter derives from the vocabulary (`source_position: inline`) and hands in. Every
+ * whole-line flow construct declines such a tag once it has read the tag's name, so a line that
+ * holds only one is paragraph text, read by the held paragraph and the text constructs
+ * (shorthand-syntax.md, "A tag that sits in a line of text"). The parser knows none of these
+ * names; without the set every tag that fills its line is a block.
+ *
+ * @param {{ sigils?: boolean, inlineTags?: ReadonlySet<string> }} [options]
  * @returns {import('micromark-util-types').Extension}
  */
-export function enscribeSyntax({ sigils = true } = {}) {
+export function enscribeSyntax({ sigils = true, inlineTags = NO_TAGS } = {}) {
   // Open list-item markers, tried FIRST so `<li>` is claimed as a marker ahead of
   // the long-form tokenizer and micromark's HTML-block construct. The marker
   // tokenizer requires `>` immediately after the marker char(s), so `<list>` and
@@ -169,13 +181,14 @@ export function enscribeSyntax({ sigils = true } = {}) {
   // false` it admits only `<li>` (canonical); the `<->`/`<*>` sigil markers reject.
   const flowConstructs = [
     { tokenize: makeItemMarkerTokenizer({ sigils }), concrete: true },
-    { tokenize: makeLongFormTokenizer({ multiLine: true }), concrete: true },
+    { tokenize: makeLongFormTokenizer({ multiLine: true, inlineTags }), concrete: true },
   ]
   // Sigil tags `<# #>` / `<$ $>` / `` <` `> `` and the `<^ …>` footnote sigil (#416)
-  // — admitted only when the sigil register is on.
-  if (sigils) flowConstructs.push({ tokenize: tokenizeSigilTagFlow, concrete: true })
-  if (sigils) flowConstructs.push({ tokenize: tokenizeCaretTagFlow, concrete: true })
-  flowConstructs.push({ tokenize: tokenizeNamedTagFlow, concrete: true })
+  // — admitted only when the sigil register is on. Each whole-line construct is made with the set
+  // of tags that sit in a line of text, which it declines (#483).
+  if (sigils) flowConstructs.push({ tokenize: makeSigilTagTokenizer({ multiLine: true, inlineTags }), concrete: true })
+  if (sigils) flowConstructs.push({ tokenize: makeCaretTagTokenizer({ multiLine: true, inlineTags }), concrete: true })
+  flowConstructs.push({ tokenize: makeNamedTagTokenizer({ multiLine: true, inlineTags }), concrete: true })
 
   // The held paragraph (#562): a paragraph holds its lines while a tag in it is open. At `<` it is
   // tried after the whole-line flow tags above and before Markdown's HTML block, so a line that
@@ -506,15 +519,17 @@ function contentBegins(context, tagToken) {
 /**
  * Builds a sigil-tag tokenizer.
  *
- * @param {{ multiLine: boolean }} opts
+ * @param {{ multiLine: boolean, inlineTags?: ReadonlySet<string> }} opts
  *   multiLine: true in flow position, where only spaces may follow the closer on its line
  *              (`endAtCloser`); false in text position. In both, a line ending extends the scan
  *              (in text position the paragraph holds its lines while the tag is open: #562,
  *              parser/held-paragraph.js), and a tag whose input ends before its closer is marked
  *              unclosed (`_enscribeUnclosed`).
+ *   inlineTags: in flow position, the sigil is declined when the tag it spells (the
+ *              tagname↔sigil map's name for it) sits in a line of text (#483).
  * @returns {Tokenizer}
  */
-function makeSigilTagTokenizer({ multiLine }) {
+function makeSigilTagTokenizer({ multiLine, inlineTags = NO_TAGS }) {
   return function tokenizeSigilTag(effects, ok, nok) {
     const self = this
     let sigilChar
@@ -548,6 +563,8 @@ function makeSigilTagTokenizer({ multiLine }) {
         sigilCount++
         return countSigils
       }
+      // A sigil whose tag sits in a line of text is never a whole-line block (#483).
+      if (multiLine && inlineTags.has(SIGIL_TO_TAGNAME[String.fromCharCode(sigilChar).repeat(sigilCount)])) return nok(code)
       contentBegins(self, tagToken)
       return body(code)
     }
@@ -640,12 +657,6 @@ function makeSigilTagTokenizer({ multiLine }) {
 }
 
 /**
- * Flow-position sigil-tag tokenizer: scans across line endings.
- * @type {Tokenizer}
- */
-const tokenizeSigilTagFlow = makeSigilTagTokenizer({ multiLine: true })
-
-/**
  * Text-position sigil-tag tokenizer: crosses soft line breaks in a paragraph.
  * @type {Tokenizer}
  */
@@ -656,17 +667,20 @@ const tokenizeSigilTagText = makeSigilTagTokenizer({ multiLine: false })
 /**
  * Builds a named-tag tokenizer.
  *
- * @param {{ multiLine: boolean }} opts
+ * @param {{ multiLine: boolean, inlineTags?: ReadonlySet<string> }} opts
  *   multiLine: flow (block) position. Line endings in the attribute section and in the content
  *     are crossed in both positions; the position decides only what may follow the closer
  *     (endAtCloser).
+ *   inlineTags: in flow position, a tag whose name is in it is declined once the name is read: it
+ *     sits in a line of text, so a line holding only it is paragraph text (#483).
  * @returns {Tokenizer}
  */
-function makeNamedTagTokenizer({ multiLine }) {
+function makeNamedTagTokenizer({ multiLine, inlineTags = NO_TAGS }) {
   return function tokenizeNamedTag(effects, ok, nok) {
     const self = this
     /** @type {any} */ let tagToken
     const content = tagContent(effects, { close: afterGt, eof: atEof })
+    /** @type {number[]} */ const nameCodes = []
 
     return start
 
@@ -688,9 +702,12 @@ function makeNamedTagTokenizer({ multiLine }) {
     /** @param {Code} code */
     function consumeTagName(code) {
       if (isTagNameContinueCode(code)) {
+        if (multiLine) nameCodes.push(code)
         effects.consume(code)
         return consumeTagName
       }
+      // A tag that sits in a line of text is never a whole-line block (#483).
+      if (multiLine && inlineTags.has(String.fromCharCode(...nameCodes).toLowerCase())) return nok(code)
       return attrSection(code)
     }
 
@@ -782,12 +799,14 @@ function makeNamedTagTokenizer({ multiLine }) {
  * Registered ONLY when the sigil register is on (like `<# … #>`): in `canonical`
  * strict mode it rejects and `<^ …>` passes through as literal text, flagged.
  *
- * @param {{ multiLine: boolean }} opts — multiLine: flow (block) position. Line endings in the
- *   content are crossed in both positions (#562); the position decides only what may follow the
- *   closer (endAtCloser).
+ * @param {{ multiLine: boolean, inlineTags?: ReadonlySet<string> }} opts — multiLine: flow (block)
+ *   position. Line endings in the content are crossed in both positions (#562); the position
+ *   decides only what may follow the closer (endAtCloser). inlineTags: in flow position the sigil is
+ *   declined when the tag it means (FOOTNOTE_SIGIL_TAGNAME, the desugar's own statement) sits in a
+ *   line of text (#483).
  * @returns {Tokenizer}
  */
-function makeCaretTagTokenizer({ multiLine }) {
+function makeCaretTagTokenizer({ multiLine, inlineTags = NO_TAGS }) {
   return function tokenizeCaretTag(effects, ok, nok) {
     const self = this
     /** @type {any} */ let tagToken
@@ -809,6 +828,9 @@ function makeCaretTagTokenizer({ multiLine }) {
     /** @param {Code} code — char after `<` */
     function afterLt(code) {
       if (code !== CARET) return nok(code)
+      // The footnote sigil means a note, which may sit in a line of text: then never a whole-line
+      // block (#483).
+      if (multiLine && inlineTags.has(FOOTNOTE_SIGIL_TAGNAME)) return nok(code)
       effects.consume(code) // ^
       contentBegins(self, tagToken)
       return content
@@ -833,7 +855,6 @@ function makeCaretTagTokenizer({ multiLine }) {
   }
 }
 
-const tokenizeCaretTagFlow = makeCaretTagTokenizer({ multiLine: true })
 const tokenizeCaretTagText = makeCaretTagTokenizer({ multiLine: false })
 
 // ─── List item-marker tokenizer (flow only) ───────────────────────────────────
@@ -921,12 +942,6 @@ function makeItemMarkerTokenizer({ sigils = true } = {}) {
   }
   } // end returned tokenizeItemMarker
 }
-
-/**
- * Flow-position named-tag tokenizer: scans across line endings.
- * @type {Tokenizer}
- */
-const tokenizeNamedTagFlow = makeNamedTagTokenizer({ multiLine: true })
 
 /**
  * Text-position named-tag tokenizer: single-line only.
@@ -1080,13 +1095,17 @@ function tokenizeShortcutTag(effects, ok, nok) {
  * free — the inner `<i>…</i>` is captured verbatim as content and re-parsed
  * downstream by remarkRecursiveContent. See DESIGN.md §"Tag forms".
  *
- * @param {{ multiLine: boolean }} opts
+ * @param {{ multiLine: boolean, inlineTags?: ReadonlySet<string> }} opts
  *   multiLine: flow position (true) rejects a same-line tag with trailing
  *              non-whitespace content after the close, so the paragraph forms
  *              and the text-position tokenizer (false) claims it inline.
+ *   inlineTags: in flow position the same-line form of a tag that sits in a line of
+ *              text is declined once its content is seen to begin on the opener's
+ *              line, so `<b>Warning.</b>` alone is paragraph text (#483). The
+ *              multi-line form is a block form and is not declined (#596).
  * @returns {Tokenizer}
  */
-function makeLongFormTokenizer({ multiLine }) {
+function makeLongFormTokenizer({ multiLine, inlineTags = NO_TAGS }) {
   return function tokenizeLongFormTag(effects, ok, nok) {
     /** @type {number[]} */
     const tagNameCodes = []
@@ -1107,6 +1126,8 @@ function makeLongFormTokenizer({ multiLine }) {
     // `</tag>` closes it).
     let nestable = false
     let depth = 0
+    // The opener's name, for the decline of a same-line tag that sits in a line of text (#483).
+    let openName = ''
 
     return start
 
@@ -1163,6 +1184,7 @@ function makeLongFormTokenizer({ multiLine }) {
       // not greedily scan to EOF for a closer that cannot exist. Tag names are ASCII; lowercase to
       // match the canonical (lowercase) vocabulary names.
       const tagName = String.fromCharCode(...tagNameCodes).toLowerCase()
+      openName = tagName
       if (VOID_ELEMENTS.has(tagName)) return nok(code)
       // Same-name nesting is depth-counted only for the SELF_NESTABLE_CONTAINERS (`<list>`,
       // `<nav-group>`): a nested `<tag>…</tag>` balances below so the inner `</tag>` binds to the
@@ -1306,6 +1328,8 @@ function makeLongFormTokenizer({ multiLine }) {
 
     /** @param {Code} code — the first char of same-line content */
     function sameLine(code) {
+      // A same-line long form of a tag that sits in a line of text is never a whole-line block (#483).
+      if (multiLine && inlineTags.has(openName)) return nok(code)
       // Same-line path: content begins on the opener's line. Scan it for a
       // matching `</tagname>` (see sameLineContent). If none is found before
       // the line ending/EOF, sameLineContent rejects and the named-tag

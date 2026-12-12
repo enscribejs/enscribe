@@ -32,11 +32,11 @@ shorthand_examples:
       visual <i>, not the semantic <em> — markdown emphasis maps to the visual
       tag. <em> is reached only by the explicit form.
   - source: '<em | emphasized>'
-    ehtml: '<em>emphasized</em>'
+    ehtml: '<p><em>emphasized</em></p>'
     notes: |
       The explicit form is reached for when attributes are needed.
   - source: '<em #key-term .highlighted | distinguishing feature>'
-    ehtml: '<em id="key-term" class="highlighted">distinguishing feature</em>'
+    ehtml: '<p><em id="key-term" class="highlighted">distinguishing feature</em></p>'
 interpreter_strategy: schema
 ---
 

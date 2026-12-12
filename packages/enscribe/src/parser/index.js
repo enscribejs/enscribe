@@ -11,7 +11,9 @@
  * extensions, as the strict modes do. With the interpreter, it is not registered at all: the
  * interpreter registers it.
  *
- * Options: `{ sigils = true }`. Forwarded to `enscribeSyntax`. With `sigils:
+ * Options: `{ sigils = true, inlineTags }`. Forwarded to `enscribeSyntax`. `inlineTags` is the
+ * set of tags that sit in a line of text (#483): the interpreter hands it in through
+ * `languageParser()` (interpreter/lib/content-model.js); without it, no tag does. With `sigils:
  * false` the SIGIL register is dropped from the finder (the `<# #>` / `<$ $>` /
  * `` <` `> `` sigil tags and the `<->` / `<*>` item markers pass through as
  * literal text; canonical named tags, `<li>`, long-form, and `^{}`/`_{}`
@@ -22,13 +24,16 @@
  * bug fix removed the registry gate. The historical `dslRegistry` option was
  * removed in that fix; no caller passed it.)
  *
- * @param {{ sigils?: boolean }} [options]
+ * @param {{ sigils?: boolean, inlineTags?: ReadonlySet<string> }} [options]
  */
 
 import remarkMath from 'remark-math'
 import remarkGfm from 'remark-gfm'
 import { enscribeSyntax } from './syntax.js'
 import { enscribeFromMarkdown } from './from-markdown.js'
+
+/** No tag sits in a line of text: the parser's reading without the vocabulary (#483). */
+const NO_TAGS = new Set()
 
 /**
  * The parser's registers, in the one order every parser Enscribe assembles uses (#562).
@@ -46,24 +51,26 @@ import { enscribeFromMarkdown } from './from-markdown.js'
  * The interpreter registers it on the outer processor; the inner, recovery, lift, table-cell and
  * strict-mode processors use it too (test/parser-assembly.test.js holds each of them to it).
  *
- * @param {{ markdown?: boolean, sigils?: boolean }} [options]
+ * @param {{ markdown?: boolean, sigils?: boolean, inlineTags?: ReadonlySet<string> }} [options]
  *   markdown: the Markdown register's extensions (remark-math, remark-gfm). The strict modes'
  *     processors leave them out (lib/strict-mode.js).
  *   sigils: forwarded to remarkEnscribe.
+ *   inlineTags: the tags that sit in a line of text (#483), forwarded to remarkEnscribe. The
+ *     interpreter passes the vocabulary's set through `languageParser()`; without it, none.
  * @returns {import('unified').Preset}
  */
-export function enscribeParser({ markdown = true, sigils = true } = {}) {
+export function enscribeParser({ markdown = true, sigils = true, inlineTags = NO_TAGS } = {}) {
   return {
     plugins: [
       ...(markdown ? [remarkMath, remarkGfm] : []),
-      [remarkEnscribe, { sigils }],
+      [remarkEnscribe, { sigils, inlineTags }],
     ],
   }
 }
 
 /**
  * @this {import('unified').Processor}
- * @param {{ sigils?: boolean }} [options]
+ * @param {{ sigils?: boolean, inlineTags?: ReadonlySet<string> }} [options]
  * @returns {undefined}
  */
 export default function remarkEnscribe(options = {}) {
@@ -72,6 +79,6 @@ export default function remarkEnscribe(options = {}) {
   if (!data.micromarkExtensions) data.micromarkExtensions = []
   if (!data.fromMarkdownExtensions) data.fromMarkdownExtensions = []
 
-  data.micromarkExtensions.push(enscribeSyntax({ sigils: options.sigils !== false }))
+  data.micromarkExtensions.push(enscribeSyntax({ sigils: options.sigils !== false, inlineTags: options.inlineTags }))
   data.fromMarkdownExtensions.push(enscribeFromMarkdown())
 }

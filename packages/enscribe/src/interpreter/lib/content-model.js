@@ -27,6 +27,7 @@
 // `note` is correctly flow here and wraps.
 
 import { VOCABULARY } from '@enscribejs/ehtml';
+import { enscribeParser } from '../../parser/index.js';
 
 /**
  * Tagnames whose content model is flow (a <p> is valid inside, a bare inline
@@ -64,3 +65,20 @@ export const INLINE_TAGNAMES = new Set(
     .filter(([, spec]) => spec?.source_position === 'inline')
     .map(([tagname]) => tagname),
 );
+
+/**
+ * The parser's registers (`enscribeParser`, parser/index.js), handed the language's facts: the one
+ * function every parser the interpreter assembles goes through (#483) — the outer processor, the
+ * inner (recursive-content), recovery and lift processors (interpreter/index.js), the table-cell
+ * parser (lib/parse-inline.js) and the strict modes' processor (lib/strict-mode.js).
+ * test/parser-assembly.test.js holds each site to it. The fact handed in is INLINE_TAGNAMES, so a
+ * line that holds only a tag which sits in a line of text is a paragraph in every processor alike.
+ * Exported from the package root, so a caller who parses without rendering reads as the
+ * interpreter reads.
+ *
+ * @param {{ markdown?: boolean, sigils?: boolean }} [options] forwarded to enscribeParser.
+ * @returns {import('unified').Preset}
+ */
+export function languageParser(options = {}) {
+  return enscribeParser({ ...options, inlineTags: INLINE_TAGNAMES });
+}

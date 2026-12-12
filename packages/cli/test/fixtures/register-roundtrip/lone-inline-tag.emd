@@ -1,0 +1,50 @@
+<data>
+<library |
+@book{knuth84, author = {Knuth, Donald E.}, title = {The TeXbook}, publisher = {Addison-Wesley}, year = 1984}
+>
+</data>
+
+<section #sec:alone | A tag alone on its line>
+
+Each tag below stands on a line of its own. A tag that sits in a line of text never
+changes whether a line is a paragraph: only a blank line starts a new one (#483).
+
+<b | Warning.>
+
+<i type=foreign | Caveat lector.>
+
+<em>An emphasised line.</em>
+
+*The same line, written with stars.*
+
+<`x = 1`>
+
+<$ x^2 + y^2 $>
+
+<ref @sec:alone />
+
+<cite @knuth84 />
+
+<a href=https://example.org | The example site.>
+
+This was first shown by
+<cite @knuth84 />
+and later confirmed by two other groups.
+
+The result holds for every prime.
+<note | Proved in the appendix.>
+
+A paragraph that stands alone.
+
+<^ A footnote on a line of its own.>
+
+> <b | Quoted and bold.>
+
+- <strong | An item in bold.>
+- A plain item.
+
+<aside | <b | Boxed and bold.>>
+
+<aside>
+<i | A long-form box, holding one italic line.>
+</aside>

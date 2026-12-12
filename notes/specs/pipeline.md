@@ -158,7 +158,7 @@ content; see §4.0.)
 
 ## 2. Stage 1: Source → mdast
 
-**Plugins:** `remarkParse` (consumer-provided), and the parser's registers, `enscribeParser()` — remark-math, remark-gfm, then `remarkEnscribe` — which `enscribeInterpreter` registers.
+**Plugins:** `remarkParse` (consumer-provided), and the parser's registers, `enscribeParser()` — remark-math, remark-gfm, then `remarkEnscribe` — which `enscribeInterpreter` registers through `languageParser()`, handed the set of tags that sit in a line of text (#483).
 
 **Input:** UTF-8 source text.
 

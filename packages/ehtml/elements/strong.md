@@ -28,9 +28,9 @@ shorthand_examples:
       visual <b>, not the semantic <strong> — markdown emphasis maps to the
       visual tag. <strong> is reached only by the explicit form.
   - source: '<strong | important>'
-    ehtml: '<strong>important</strong>'
+    ehtml: '<p><strong>important</strong></p>'
   - source: '<strong #critical .warning | This is critical.>'
-    ehtml: '<strong id="critical" class="warning">This is critical.</strong>'
+    ehtml: '<p><strong id="critical" class="warning">This is critical.</strong></p>'
 interpreter_strategy: schema
 ---
 

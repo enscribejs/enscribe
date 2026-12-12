@@ -132,6 +132,23 @@ export function run_tests() {
       console.log(`PASS: #506 — every spelling (${CASES.length}) gives the chapter one title element holding its number; formatted and mixed titles are whole; whitespace stays in the title`);
     });
 
+    // ── A title keeps what the author wrote, outer whitespace included ──
+    // Ariel's ruling D2 (interpreter.md §3.4; #511: "Don't override the author's choice"): nothing is
+    // trimmed. A chapter title that ends in a no-break or an ideographic space keeps it, in the heading
+    // and in JATS, as a section's title always has.
+    block('A title keeps the outer whitespace the author wrote', () => {
+      const src = write('ws-title.emd', HEAD + NUMBERED +
+        '<chapter #ch:a | Title\u00a0>\n\nWords.\n\n<chapter #ch:b | \u7b2c\u4e00\u7ae0\u3000\u59cb\u307e\u308a\u3000>\n\nMore.\n');
+      const html = decodeNbsp(squash(render(src).out));
+      assert.ok(html.includes('<h2><section-number>1</section-number>Title\u00a0</h2>'), 'the heading keeps a trailing no-break space');
+      assert.ok(html.includes('<h2><section-number>2</section-number>\u7b2c\u4e00\u7ae0\u3000\u59cb\u307e\u308a\u3000</h2>'),
+        'the heading keeps a trailing ideographic space');
+      const jats = decodeNbsp(squash(invoke(['export-jats', src]).out));
+      assert.ok(jats.includes('<title>Title\u00a0</title>') && jats.includes('<title>\u7b2c\u4e00\u7ae0\u3000\u59cb\u307e\u308a\u3000</title>'),
+        `JATS keeps both — got:\n${jats.slice(jats.indexOf('<book-body>'), jats.indexOf('<book-body>') + 600)}`);
+      console.log('PASS: #506 — a chapter title keeps the outer whitespace the author wrote (heading and JATS)');
+    });
+
     // ── Every surface, for a numbered chapter with no title ──
     block('Every surface, for a numbered chapter with no title', () => {
       const src = write('surfaces.emd', book('<chapter #ch:a />'));

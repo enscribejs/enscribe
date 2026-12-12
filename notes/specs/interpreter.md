@@ -569,7 +569,7 @@ every book part a `<meta>` (the one written for it, or a synthesized
 one) holding its `<book-part-title>`. The title is the one made from
 the tag's own content. When the tag has no own content, a title tag
 written for the part — `<title>` or `<book-part-title>`, in its
-`<meta>` or at the top of its body — is its title; with neither, the
+`<meta>` or anywhere at the top level of its body — is its title; with neither, the
 `<book-part-title>` is empty. The same `<meta>` gathers any `<author>`
 at the top of the part (the edited-volume case where a chapter has its
 own author distinct from the book-level author). A book part nested in
@@ -705,7 +705,10 @@ body text.
 
 The title content is the own content with paragraph wrappers removed: a
 single paragraph's children are used directly, and several paragraphs'
-children are run together. A structural tag marks where a part of the
+children are run together. The title keeps exactly what the author
+wrote, a no-break or ideographic space at its start or end included:
+nothing is trimmed (Ariel's ruling on #511, "Don't override the author's
+choice"). A structural tag marks where a part of the
 document starts and carries its title; it does not enclose its body,
 which is what follows up to the next tag of the same or a higher level
 (Ariel, 2026-12-11: such tags "are delimiters as in latex, not

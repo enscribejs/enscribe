@@ -390,7 +390,7 @@ The general form `<category language | content>` lets a structural tag declare i
 
 <code python | print("hello")>
 
-<math tex | E = mc^2 >
+<$$ align | x &= a \\ &= c $$>
 
 <diagram mermaid | graph TD; A-->B >
 ```

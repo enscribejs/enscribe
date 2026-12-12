@@ -1,6 +1,7 @@
 ---
 semantic_role: ref
 category: citations-and-references
+source_position: inline
 semantic_family: quotation-and-sourcing
 html_output:
   element: ref

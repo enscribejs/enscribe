@@ -1,0 +1,5 @@
+A tag that holds words within one paragraph, given two paragraphs, is flagged where it opens and keeps what it holds (#571).
+
+Start <u | the first paragraph of the underline
+
+the second paragraph of the underline> end.

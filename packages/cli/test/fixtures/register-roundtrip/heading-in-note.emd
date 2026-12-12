@@ -1,0 +1,13 @@
+A heading inside a footnote is not a section: it is flagged and shown as an ordinary line of the note, the same whichever way it is written (#590).
+
+Alpha <note | First line of the note.
+
+## A heading written with hashes
+
+Last line of the note.> bravo.
+
+Charlie <note | First line of the note.
+
+<sub-section | A heading written as a tag>
+
+Last line of the note.> delta.

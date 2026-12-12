@@ -30,6 +30,8 @@ export const KNOWN_FAILURES = {
   'packages/cli/test/fixtures/import-readback/quarto/p14-raw.qmd': { 'import --emd': ['R2'] },
   'packages/cli/test/fixtures/import-readback/quarto/p15-markdown.qmd': { 'import --emd': ['R13', 'U5'] },
   'packages/cli/test/fixtures/import-readback/shapes/bare-url.qmd': { 'import --emd': ['R13'] },
+  // A raw inline inside emphasis: the marker's written form ends the `<i>` at its `>` (#187 item 15).
+  'packages/cli/test/fixtures/import-readback/shapes/raw-inline-in-emphasis.md': { 'import --emd': ['R2'] },
   'packages/cli/test/fixtures/document-41-jats-refs-notes-tables.xml': { 'import-jats --emd': ['R2'] },
   'packages/cli/test/fixtures/document-57-jats-complex-table.xml': { 'import-jats --emd': ['R7', 'R9'] },
   'packages/cli/test/fixtures/import-readback/jats/layout-whitespace.xml': { 'import-jats --emd': ['R7'] },

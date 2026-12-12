@@ -21,6 +21,7 @@ import { discover } from '../../core/walkers/discover.js';
 import { allowedKinds, CHECKED_TAGNAMES, tagKind } from '../lib/content-model.js';
 import { SECTION_TITLE_MAP } from '../lib/section-kinds.js';
 import { extractPlainText } from '../lib/ast-helpers.js';
+import { isPassThroughHeading } from './normalize-to-canonical.js';
 
 /** The warning's origin, `<source>:<ruleId>`; the mark carries it as `warnedAs` (#512). */
 export const CONTENT_MODEL_RULE = 'content-model:not-allowed';
@@ -42,6 +43,9 @@ function kindOf(node) {
     case 'enscribeTag':
       return tagKind(node.tagname);
     default:
+      // A Markdown heading of depth 4 to 6 is a heading too; the gate says which paragraph is one.
+      // LIFESPAN: #481 (see isPassThroughHeading).
+      if (isPassThroughHeading(node)) return 'section';
       return phrasing(node) ? 'inline' : 'block';
   }
 }
@@ -81,6 +85,11 @@ function describe(things) {
  * absorbed) gives those blocks back, after the line.
  */
 function sectionAsLine(section) {
+  if (isPassThroughHeading(section)) {   // a heading of depth 4 to 6: the same words, as a plain line
+    const line = { type: 'paragraph', children: section.children ?? [] };
+    if (section.position) line.position = section.position;
+    return { line, givenBack: [], text: extractPlainText(line.children) };
+  }
   const own = Array.isArray(section.content) ? section.content : [];
   const head = own[0];
   const nested = head?.type === 'enscribeTag' && head.tagname === SECTION_TITLE_MAP.get(section.tagname);

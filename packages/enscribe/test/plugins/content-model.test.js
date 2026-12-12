@@ -148,4 +148,18 @@ export function run() {
     console.log('PASS: content-model — a heading in an aside stays a section');
   }
 
+  // ── C. A heading of depth 4 to 6 (#590, reply 22 question 6a) ──────────────────────────────
+  {
+    const r = flagsOnce('Alpha <note | First.\n\n#### Deep head\n\nLast.> omega.\n', 'note holding ####');
+    assert.ok(r.html.includes(`<p>${mark('note', 'may not hold a heading; it is shown as a line')}Deep head</p>`), `the deep heading is a line — ${r.html}`);
+    assert.ok(!/<h4>/.test(r.html), 'no <h4> inside the note');
+    assert.equal(r.warnings[0].reason,
+      '<note> may not hold a heading. "Deep head" is shown as an ordinary line, with no number and no entry in the contents.');
+    const top = flagsNothing('#### Deep head\n\nText.\n', '#### at the top level');
+    assert.ok(/<h4>Deep head<\/h4>/.test(top.html), 'at the top level it stays <h4>, as the gate passes it through');
+    const box = flagsNothing('<aside>\nBox.\n\n#### Deep head\n</aside>\n', '#### in an aside');
+    assert.ok(/<h4>Deep head<\/h4>/.test(box.html), 'an aside may hold a heading: it stays <h4>');
+    console.log('PASS: content-model — a heading of depth 4 to 6 in a note is a line; at the top level and in an aside it stays');
+  }
+
 }

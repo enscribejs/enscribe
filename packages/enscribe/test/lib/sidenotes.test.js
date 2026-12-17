@@ -6,6 +6,8 @@
 // unchanged; the bottom <note-list> stays as the below-breakpoint fallback.
 
 import assert from 'node:assert';
+import { JSDOM } from 'jsdom';
+import { noteListItemHandler } from '../../src/interpreter/handlers/notes.js';
 import { buildEnscribePipeline } from '../../src/interpreter/index.js';
 
 const SRC =
@@ -24,6 +26,47 @@ const markersOf = (h) =>
 export async function run() {
   const bottom = html({});
   const margin = html({ notePosition: 'margin' });
+
+  // #816: place the markers inside the real rendered paragraphs, without
+  // turning the margin copy into blocks, and keep the inline-only fallback.
+  const layoutSource = [
+    '# Footnotes', '',
+    'One<note | Short *note*> here. Two<note',
+    '| Long first paragraph with *emphasis*.', '',
+    'Second paragraph with [a link](https://example.org/).',
+    '> here.', '',
+    '| Item |',
+    '| --- |',
+    '| Cell<note>Table note</note> |',
+  ].join('\n');
+  const parsed = new JSDOM(String(buildEnscribePipeline({
+    notePosition: 'margin',
+  }).processSync(layoutSource))).window.document;
+  const [single, multi, cell] = parsed.querySelectorAll('note-list > ol > li');
+  assert.deepStrictEqual([...single.children].map((e) => e.tagName), ['P']);
+  assert.equal(single.querySelector('p > sup:first-child').textContent, '1');
+  assert.equal(single.querySelector('p > a.note-backref:last-child').getAttribute('href'), '#noteref-1');
+  assert.equal(single.querySelector('i').textContent, 'note');
+  assert.deepStrictEqual([...multi.children].map((e) => e.tagName), ['P', 'P']);
+  assert.equal(multi.querySelector('p:first-child > sup:first-child').textContent, '2');
+  assert.equal(multi.querySelector('p:last-child > a.note-backref:last-child').getAttribute('href'), '#noteref-2');
+  assert.deepStrictEqual([...cell.children].map((e) => e.tagName), ['P']);
+  assert.match(cell.textContent, /Table note/);
+  const [singleCopy, multiCopy] = parsed.querySelectorAll('sidenote');
+  assert.equal(singleCopy.querySelector('sup').textContent, '1');
+  assert.equal(multiCopy.querySelector('sup').textContent, '2');
+  assert.equal(multiCopy.querySelectorAll('br').length, 2);
+  assert.equal(multiCopy.querySelector('a').getAttribute('href'), 'https://example.org/');
+  assert.equal(parsed.querySelector('sidenote p, sidenote .note-backref, sidenote .note-number'), null);
+  const inline = { type: 'text', value: 'Inline cell content' };
+  const inlineItem = noteListItemHandler({ one: () => inline }, {
+    id: 'note-cell',
+    kwargs: { number: 4, refId: 'noteref-cell' },
+    content: [inline],
+  });
+  assert.deepStrictEqual(inlineItem.children.map((child) => child.tagName ?? child.value),
+    ['sup', ' ', 'Inline cell content', ' ', 'a']);
+  console.log('PASS: note list paragraphs, inline-only fallback, and phrasing-only margin copy');
 
   // ── default (bottom) mode: no sidenote spans, no margin layout ──────────────
   assert.ok(!bottom.includes('<sidenote>'), 'default mode emits no sidenote spans');

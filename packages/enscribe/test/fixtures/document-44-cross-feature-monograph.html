@@ -1731,6 +1731,21 @@ note-list li {
   }
 })();
 </script><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.47/dist/katex.min.css"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,600;0,700;1,400;1,700&#x26;family=Source+Code+Pro:wght@400&#x26;display=swap">
+<style>
+/* Paragraph notes keep their prose at the same edge on every line. */
+note-list > ol > li {
+  position: relative;
+}
+
+note-list > ol > li > p {
+  text-indent: 0;
+}
+
+note-list > ol > li > p > .note-number {
+  position: absolute;
+  inset-inline-start: 0;
+}
+</style>
 <book>
   <book-front>
     <meta data-document-type="book">
@@ -1753,8 +1768,8 @@ note-list li {
       </p>
       <note-list class="endnotes">
         <ol>
-          <li id="note-1"><sup>1</sup>
-            <p>A preface footnote — it collects at the end of the preface book-part under the book’s default note-scope=chapter.</p><a href="#noteref-1" class="note-backref" aria-label="back to text">↩</a>
+          <li id="note-1">
+            <p><sup class="note-number">1</sup> A preface footnote — it collects at the end of the preface book-part under the book’s default note-scope=chapter. <a href="#noteref-1" class="note-backref" aria-label="back to text">↩</a></p>
           </li>
         </ol>
       </note-list>
@@ -1794,8 +1809,8 @@ note-list li {
       </figure>
       <note-list class="endnotes">
         <ol>
-          <li id="note-2"><sup>2</sup>
-            <p>A foundations footnote, collected at the end of chapter 1.</p><a href="#noteref-2" class="note-backref" aria-label="back to text">↩</a>
+          <li id="note-2">
+            <p><sup class="note-number">2</sup> A foundations footnote, collected at the end of chapter 1. <a href="#noteref-2" class="note-backref" aria-label="back to text">↩</a></p>
           </li>
         </ol>
       </note-list>
@@ -1855,8 +1870,8 @@ note-list li {
       </p>
       <note-list class="endnotes">
         <ol>
-          <li id="note-3"><sup>3</sup>
-            <p>A consonance footnote, collected at the end of chapter 2.</p><a href="#noteref-3" class="note-backref" aria-label="back to text">↩</a>
+          <li id="note-3">
+            <p><sup class="note-number">3</sup> A consonance footnote, collected at the end of chapter 2. <a href="#noteref-3" class="note-backref" aria-label="back to text">↩</a></p>
           </li>
         </ol>
       </note-list>
@@ -1891,8 +1906,8 @@ C C G G | A A G2 | F F E E | D D C2 |</pre>
       </p>
       <note-list class="endnotes">
         <ol>
-          <li id="note-4"><sup>4</sup>
-            <p>A structure footnote, collected at the end of chapter 3.</p><a href="#noteref-4" class="note-backref" aria-label="back to text">↩</a>
+          <li id="note-4">
+            <p><sup class="note-number">4</sup> A structure footnote, collected at the end of chapter 3. <a href="#noteref-4" class="note-backref" aria-label="back to text">↩</a></p>
           </li>
         </ol>
       </note-list>
@@ -1911,8 +1926,8 @@ C C G G | A A G2 | F F E E | D D C2 |</pre>
       </p>
       <note-list class="endnotes">
         <ol>
-          <li id="note-5"><sup>5</sup>
-            <p>An appendix footnote, collected at the end of the appendix book-part.</p><a href="#noteref-5" class="note-backref" aria-label="back to text">↩</a>
+          <li id="note-5">
+            <p><sup class="note-number">5</sup> An appendix footnote, collected at the end of the appendix book-part. <a href="#noteref-5" class="note-backref" aria-label="back to text">↩</a></p>
           </li>
         </ol>
       </note-list>

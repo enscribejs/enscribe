@@ -1889,6 +1889,21 @@ note-list li {
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
 })();</script>
+<style>
+/* Paragraph notes keep their prose at the same edge on every line. */
+note-list > ol > li {
+  position: relative;
+}
+
+note-list > ol > li > p {
+  text-indent: 0;
+}
+
+note-list > ol > li > p > .note-number {
+  position: absolute;
+  inset-inline-start: 0;
+}
+</style>
 <style>/* Margin column (#33) — margin notes relocated beside their markers; injected only when used. */
 
 /* ── Default / narrow (the mobile fallback) ────────────────────────────────── */
@@ -2060,8 +2075,8 @@ sidenote { display: none; }
           </sub-section>
           <note-list class="endnotes">
             <ol>
-              <li id="note-2"><sup>2</sup>
-                <p>An ordinary chapter-end note, collected inside this book-part.</p><a href="#noteref-2" class="note-backref" aria-label="back to text">↩</a>
+              <li id="note-2">
+                <p><sup class="note-number">2</sup> An ordinary chapter-end note, collected inside this book-part. <a href="#noteref-2" class="note-backref" aria-label="back to text">↩</a></p>
               </li>
             </ol>
           </note-list>
@@ -2088,11 +2103,11 @@ sidenote { display: none; }
       <book-back>
         <note-list class="notes">
           <ol>
-            <li id="note-1" class="sidenote-fallback in-margin"><sup>1</sup>
-              <p>This margin note’s body lives in the document-level residual note-list, outside this book-part, yet its side note must reach this chapter page (#467).</p><a href="#noteref-1" class="note-backref" aria-label="back to text">↩</a>
+            <li id="note-1" class="sidenote-fallback in-margin">
+              <p><sup class="note-number">1</sup> This margin note’s body lives in the document-level residual note-list, outside this book-part, yet its side note must reach this chapter page (#467). <a href="#noteref-1" class="note-backref" aria-label="back to text">↩</a></p>
             </li>
-            <li id="note-3" class="sidenote-fallback in-margin"><sup>3</sup>
-              <p>A second residual-routed margin note, owned by chapter two.</p><a href="#noteref-3" class="note-backref" aria-label="back to text">↩</a>
+            <li id="note-3" class="sidenote-fallback in-margin">
+              <p><sup class="note-number">3</sup> A second residual-routed margin note, owned by chapter two. <a href="#noteref-3" class="note-backref" aria-label="back to text">↩</a></p>
             </li>
           </ol>
         </note-list>

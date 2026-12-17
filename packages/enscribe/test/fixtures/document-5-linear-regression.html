@@ -1714,6 +1714,21 @@ note-list li {
   }
 })();
 </script><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.47/dist/katex.min.css"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,600;0,700;1,400;1,700&#x26;family=Source+Code+Pro:wght@400&#x26;display=swap">
+<style>
+/* Paragraph notes keep their prose at the same edge on every line. */
+note-list > ol > li {
+  position: relative;
+}
+
+note-list > ol > li > p {
+  text-indent: 0;
+}
+
+note-list > ol > li > p > .note-number {
+  position: absolute;
+  inset-inline-start: 0;
+}
+</style>
 <style>/* Margin column (#33) — margin notes relocated beside their markers; injected only when used. */
 
 /* ── Default / narrow (the mobile fallback) ────────────────────────────────── */
@@ -1937,11 +1952,11 @@ score = r2_score(y_true, y_pred)
           </p>
           <note-list class="footnotes">
             <ol>
-              <li id="note-3"><sup>3</sup>
+              <li id="note-3">
                 <p>
-                  <inline-math><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0077em;">R</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span></span></span></span></inline-math> can be negative when the model
-                  fits worse than a horizontal line, e.g., when evaluated on a held-out test set.
-                </p><a href="#noteref-3" class="note-backref" aria-label="back to text">↩</a>
+                  <sup class="note-number">3</sup> <inline-math><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0077em;">R</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span></span></span></span></inline-math> can be negative when the model
+                  fits worse than a horizontal line, e.g., when evaluated on a held-out test set. <a href="#noteref-3" class="note-backref" aria-label="back to text">↩</a>
+                </p>
               </li>
             </ol>
           </note-list>
@@ -1950,17 +1965,17 @@ score = r2_score(y_true, y_pred)
       <article-back>
         <note-list class="notes">
           <ol>
-            <li id="note-1"><sup>1</sup>
+            <li id="note-1">
               <p>
-                The term “regression” was coined by Galton (1886) in his study
-                of parent-child height relationships.
-              </p><a href="#noteref-1" class="note-backref" aria-label="back to text">↩</a>
+                <sup class="note-number">1</sup> The term “regression” was coined by Galton (1886) in his study
+                of parent-child height relationships. <a href="#noteref-1" class="note-backref" aria-label="back to text">↩</a>
+              </p>
             </li>
-            <li id="note-2" class="sidenote-fallback in-margin"><sup>2</sup>
+            <li id="note-2" class="sidenote-fallback in-margin">
               <p>
-                The error term is typically assumed i.i.d. with
-                mean zero: <inline-math><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">ε</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∼</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.0641em;vertical-align:-0.25em;"></span><span class="mord mathcal" style="margin-right:0.1474em;">N</span><span class="mopen">(</span><span class="mord">0</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">σ</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mclose">)</span></span></span></span></inline-math>.
-              </p><a href="#noteref-2" class="note-backref" aria-label="back to text">↩</a>
+                <sup class="note-number">2</sup> The error term is typically assumed i.i.d. with
+                mean zero: <inline-math><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">ε</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∼</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.0641em;vertical-align:-0.25em;"></span><span class="mord mathcal" style="margin-right:0.1474em;">N</span><span class="mopen">(</span><span class="mord">0</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">σ</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mclose">)</span></span></span></span></inline-math>. <a href="#noteref-2" class="note-backref" aria-label="back to text">↩</a>
+              </p>
             </li>
           </ol>
         </note-list>

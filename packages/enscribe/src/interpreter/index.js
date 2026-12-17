@@ -217,6 +217,7 @@ import { readConfigBool } from './lib/config-helpers.js';
 // existing fixtures — stay byte-identical.
 import { applySidenotes, markMarginLayout } from './lib/sidenotes.js';
 import { MARGIN_CSS } from './assets/margin-css.js';
+import { NOTE_LIST_CSS } from './assets/note-list-css.js';
 // #218: the config-driven contents-listing CSS — injected as a scoped <style> only when a
 // `<config toc>` listing is rendered (additive; non-ToC docs stay byte-identical), the same
 // opt-in injection model as MARGIN_CSS. Reuses default.css's base `.enscribe-layout--toc`.
@@ -1255,6 +1256,7 @@ export function enscribeInterpreter(options = {}) {
     if (!readConfigBool(configMap, 'heading-links', true)) dropUnlistedAddresses(hast, file?.data?.[ENSCRIBE_LISTED_ADDRESSES], tocType === 'book');
 
     injectMarginLayout(hast, assets, configMap, file);
+    if (assets.notes) hast.children.unshift(makeStyleElement(NOTE_LIST_CSS));
 
     injectStrictFlag(hast, file);
 

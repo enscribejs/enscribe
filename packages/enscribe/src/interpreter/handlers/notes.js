@@ -79,15 +79,10 @@ export function noteListHandler(state, node) {
 
 /**
  * Note list-item handler.
- * Produces:
- *   <li id="ID" [class="sidenote-fallback"]>
- *     <sup>N</sup> content...
- *     <a href="#noteref-N" class="note-backref" aria-label="back to text">↩</a>
- *   </li>
+ * Number and backlink share the boundary paragraphs when present. An inline-only
+ * note (such as a table-cell note) keeps its markers directly in the list item.
  *
- * When kwargs.sidenote is true, adds class="sidenote-fallback" to the <li>.
- * This marks items originally authored as placement=side, allowing future
- * margin-positioning themes to extract and reposition them.
+ * When kwargs.sidenote is true, flag the entry for margin projection.
  *
  * @param {object} state
  * @param {object} node - enscribeTag with tagname '__note-list-item'
@@ -100,30 +95,38 @@ export function noteListItemHandler(state, node) {
   const props = { id: node.id };
   if (sidenote) props.className = ['sidenote-fallback'];
 
-  return {
+  const space = () => ({ type: 'text', value: ' ' });
+  const numberMarker = {
     type: 'element',
-    tagName: 'li',
-    properties: props,
-    children: [
-      {
-        type: 'element',
-        tagName: 'sup',
-        properties: {},
-        children: [{ type: 'text', value: String(number) }],
-      },
-      { type: 'text', value: ' ' },
-      ...contentChildren,
-      { type: 'text', value: ' ' },
-      {
-        type: 'element',
-        tagName: 'a',
-        properties: {
-          href: `#${refId}`,
-          className: ['note-backref'],
-          ariaLabel: 'back to text',
-        },
-        children: [{ type: 'text', value: '↩' }],
-      },
-    ],
+    tagName: 'sup',
+    properties: {},
+    children: [{ type: 'text', value: String(number) }],
   };
+  const backlink = {
+    type: 'element',
+    tagName: 'a',
+    properties: {
+      href: `#${refId}`,
+      className: ['note-backref'],
+      ariaLabel: 'back to text',
+    },
+    children: [{ type: 'text', value: '↩' }],
+  };
+  const isParagraph = (child) => child?.type === 'element' && child.tagName === 'p';
+  const children = [...contentChildren];
+  if (isParagraph(children[0])) {
+    numberMarker.properties.className = ['note-number'];
+    const first = children[0];
+    children[0] = { ...first, children: [numberMarker, space(), ...first.children] };
+  } else {
+    children.unshift(numberMarker, space());
+  }
+  if (isParagraph(children.at(-1))) {
+    const last = children.at(-1);
+    children[children.length - 1] = { ...last, children: [...last.children, space(), backlink] };
+  } else {
+    children.push(space(), backlink);
+  }
+
+  return { type: 'element', tagName: 'li', properties: props, children };
 }

@@ -60,7 +60,7 @@ function containsPCloser(nodes) {
  * Make a note's copied content legal PHRASING content, so the inline clone survives a
  * real HTML parse: unwrap each direct-child <p> to its inline children, joining
  * consecutive paragraphs with a double <br> (the visual paragraph break, phrasing-legal).
- * A prose note renders as <sup>N</sup><p>inline…</p> in the bottom list, so this is a
+ * A prose note renders as <p><sup>N</sup> inline…</p> in the bottom list, so this is a
  * total transform for a note of prose — and it also
  * restores the Tufte line (the number runs into the note text, not a block below it).
  */
@@ -77,6 +77,23 @@ function phrasingSafe(content) {
     }
   }
   return out;
+}
+
+/** Copy the note without its generated trailing backlink, inside or outside a paragraph. */
+function copyNoteContent(li) {
+  const children = (li.children ?? []).map(clone);
+  const last = children.at(-1);
+  const container = last?.tagName === 'p' ? last.children : children;
+  const backref = container.at(-1);
+  if (backref?.tagName === 'a' && hasClass(backref, 'note-backref')) container.pop();
+
+  // The margin number is inline, not in the list's hanging gutter.
+  const first = children[0];
+  const numberMarker = first?.tagName === 'p' ? first.children[0] : first;
+  if (numberMarker?.tagName === 'sup' && hasClass(numberMarker, 'note-number')) {
+    delete numberMarker.properties.className;
+  }
+  return children;
 }
 
 /**
@@ -100,11 +117,7 @@ function collectNotes(node, entries, all, warn) {
         // after the unwrap (a list, a code block) cannot be
         // projected without a real parser destroying the paragraph — skip relocating it
         // (its content stays in the bottom note-list) and say so, never silently.
-        const content = phrasingSafe(
-          (li.children ?? [])
-            .filter((c) => !(c.type === 'element' && c.tagName === 'a' && hasClass(c, 'note-backref')))
-            .map(clone),
-        );
+        const content = phrasingSafe(copyNoteContent(li));
         if (containsPCloser(content)) {
           warn?.(
             `note "${li.properties.id}": its body carries block content that cannot be projected ` +

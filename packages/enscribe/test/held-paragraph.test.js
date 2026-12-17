@@ -29,7 +29,10 @@ const body = (src, options) => {
 const notes = (src) => {
   const html = String(render(src));
   const m = html.match(/<note-list[\s\S]*?<\/note-list>/);
-  return (m ? m[0] : '').replace(/\s*\n\s*/g, ' ');
+  return (m ? m[0] : '')
+    .replace(/<sup class="note-number">\d+<\/sup> /g, '')
+    .replace(/ <a href="[^"]+" class="note-backref" aria-label="back to text">↩<\/a>/g, '')
+    .replace(/\s*\n\s*/g, ' ');
 };
 const noErrors = (html, what) => {
   assert.ok(!html.includes('<tag-error>'), `${what}: no tag error — ${html}`);

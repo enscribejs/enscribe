@@ -1714,6 +1714,21 @@ note-list li {
   }
 })();
 </script><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,600;0,700;1,400;1,700&#x26;family=Source+Code+Pro:wght@400&#x26;display=swap">
+<style>
+/* Paragraph notes keep their prose at the same edge on every line. */
+note-list > ol > li {
+  position: relative;
+}
+
+note-list > ol > li > p {
+  text-indent: 0;
+}
+
+note-list > ol > li > p > .note-number {
+  position: absolute;
+  inset-inline-start: 0;
+}
+</style>
 <article>
   <article-front>
     <meta data-document-type="article">
@@ -1737,14 +1752,14 @@ note-list li {
       </sub-section>
       <note-list class="footnotes">
         <ol>
-          <li id="note-1"><sup>1</sup>
-            <p>First footnote — in the first top-level section.</p><a href="#noteref-1" class="note-backref" aria-label="back to text">↩</a>
+          <li id="note-1">
+            <p><sup class="note-number">1</sup> First footnote — in the first top-level section. <a href="#noteref-1" class="note-backref" aria-label="back to text">↩</a></p>
           </li>
-          <li id="note-2"><sup>2</sup>
-            <p>Second footnote — also in the first section.</p><a href="#noteref-2" class="note-backref" aria-label="back to text">↩</a>
+          <li id="note-2">
+            <p><sup class="note-number">2</sup> Second footnote — also in the first section. <a href="#noteref-2" class="note-backref" aria-label="back to text">↩</a></p>
           </li>
-          <li id="note-3"><sup>3</sup>
-            <p>Third footnote — authored in a nested sub-section. Outermost-collection means it should appear in the FIRST SECTION’s per-section note-list, not in any nested sub-section list.</p><a href="#noteref-3" class="note-backref" aria-label="back to text">↩</a>
+          <li id="note-3">
+            <p><sup class="note-number">3</sup> Third footnote — authored in a nested sub-section. Outermost-collection means it should appear in the FIRST SECTION’s per-section note-list, not in any nested sub-section list. <a href="#noteref-3" class="note-backref" aria-label="back to text">↩</a></p>
           </li>
         </ol>
       </note-list>
@@ -1756,8 +1771,8 @@ note-list li {
       <p>A footnote in the second top-level section.<sup id="noteref-4" data-note-id="note-4"><a href="#note-4">4</a></sup> Note 4.</p>
       <note-list class="footnotes">
         <ol>
-          <li id="note-4"><sup>4</sup>
-            <p>Fourth footnote — in the second top-level section. Note 4.</p><a href="#noteref-4" class="note-backref" aria-label="back to text">↩</a>
+          <li id="note-4">
+            <p><sup class="note-number">4</sup> Fourth footnote — in the second top-level section. Note 4. <a href="#noteref-4" class="note-backref" aria-label="back to text">↩</a></p>
           </li>
         </ol>
       </note-list>
@@ -1773,8 +1788,8 @@ note-list li {
   <article-back>
     <note-list class="endnotes">
       <ol>
-        <li id="note-5"><sup>5</sup>
-          <p>Fifth note — an endnote. Goes to article-back. Note 5.</p><a href="#noteref-5" class="note-backref" aria-label="back to text">↩</a>
+        <li id="note-5">
+          <p><sup class="note-number">5</sup> Fifth note — an endnote. Goes to article-back. Note 5. <a href="#noteref-5" class="note-backref" aria-label="back to text">↩</a></p>
         </li>
       </ol>
     </note-list>

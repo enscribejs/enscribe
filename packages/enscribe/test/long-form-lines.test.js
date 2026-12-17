@@ -47,6 +47,10 @@ function ok(cond, what) {
 }
 
 const LIBRARY = L('<data>', '<library |', '@book{knuth84, author = {Knuth, Donald E.}, title = {The TeXbook}, publisher = {Addison-Wesley}, year = 1984}', '>', '</data>');
+// Parse tests care about note prose, not display-only list markers.
+const noteProse = (src) => region(src, 'note-list')
+  .replace(/<sup class="note-number">\d+<\/sup> /g, '')
+  .replace(/ <a href="[^"]+" class="note-backref" aria-label="back to text">↩<\/a>/g, '');
 const NOTE_MARK = '<sup id="noteref-1" data-note-id="note-1"><a href="#note-1">1</a></sup>';
 
 // ─── At block position: a tag that does not sit in a line ─────────────────────────────────────
@@ -81,7 +85,7 @@ check('the bold on lines of its own inside a paragraph stays in that paragraph',
 check('a footnote on lines of its own between paragraphs, holding a blank line: a paragraph holding its marker', () => {
   const src = L('<meta type=article>', '<title | Probe>', '</meta>', '', 'Alpha.', '', '<note>', 'First words.', '', '<$$ x^2 + y^2 $$>', '</note>', '', 'Omega.');
   equal(body(src), `<p>Alpha.</p><p>${NOTE_MARK}</p><p>Omega.</p>`, 'the page');
-  const notes = region(src, 'note-list');
+  const notes = noteProse(src);
   ok(notes.includes('<p>First words.</p>') && notes.includes('<display-math>'), `the note holds its words and its equation: ${notes}`);
 });
 check('words after the closer go on with the paragraph', () => {
@@ -140,7 +144,7 @@ check('a wrapped long form pairs as the same words on one line do (the first clo
 check('a tag left without its closer in a line does not hold its paragraph: a note after it keeps both its paragraphs', () => {
   const src = L('See <a https://x.org>', 'and a note<note | one', '', 'two> end.');
   equal(body(src), `<p>See <a href="https://x.org">https://x.org</a> and a note${NOTE_MARK} end.</p>`, 'the page');
-  const notes = region(src, 'note-list');
+  const notes = noteProse(src);
   ok(notes.includes('<p>one</p>') && notes.includes('<p>two</p>'), `the note holds both paragraphs: ${notes}`);
 });
 check('in a line, a closer after a blank line is not reached (#669)', () => {

@@ -26,6 +26,16 @@ A **document-level render option**, `note-position` — set as the `notePosition
 - **A page lists every note it marks,** a chapter's page and a book's cover alike. The book itself lists some of them elsewhere: a chapter's margin notes, and with `note-scope=document` or `section` others too. On the page they join the page's own list, in the order of their numbers, or make one at its end. This is display only: in the book, and so in eHTML and JATS, the notes stand where the author asked. A reference to a note leads to the chapter that marks it.
 - **A note that cannot stand in the margin is in the list:** one whose body holds a block (a list, a code block), and one in a table's cell, since a table is a box of its own that scrolls.
 
+## Bottom-list paragraphs
+
+In the rendered HTML list, a note's number is part of its opening paragraph and
+the back-reference ends its closing paragraph. If a boundary is not a paragraph,
+its marker stays at that edge of the list item; an inline-only table note keeps
+both markers inline. The stylesheet hangs the number in the gutter so wrapped
+text and subsequent paragraphs start at the same edge. This is HTML presentation
+only. The margin copy drops the backlink, unwraps paragraphs, and keeps its
+number inline with the prose.
+
 ## Mobile
 
 Below a breakpoint, sidenotes **fall back to the existing bottom-of-document footnote rendering** — notes return to the bottom, reusing the rendering that already exists. No new mobile UI.

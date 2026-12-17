@@ -1714,6 +1714,21 @@ note-list li {
   }
 })();
 </script><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,600;0,700;1,400;1,700&#x26;family=Source+Code+Pro:wght@400&#x26;display=swap">
+<style>
+/* Paragraph notes keep their prose at the same edge on every line. */
+note-list > ol > li {
+  position: relative;
+}
+
+note-list > ol > li > p {
+  text-indent: 0;
+}
+
+note-list > ol > li > p > .note-number {
+  position: absolute;
+  inset-inline-start: 0;
+}
+</style>
 <book>
   <book-front>
     <meta data-document-type="book">
@@ -1758,11 +1773,11 @@ note-list li {
       </section>
       <note-list class="endnotes">
         <ol>
-          <li id="note-1"><sup>1</sup>
-            <p>The steps are described in the sections below.</p><a href="#noteref-1" class="note-backref" aria-label="back to text">↩</a>
+          <li id="note-1">
+            <p><sup class="note-number">1</sup> The steps are described in the sections below. <a href="#noteref-1" class="note-backref" aria-label="back to text">↩</a></p>
           </li>
-          <li id="note-2"><sup>2</sup>
-            <p>The plan names the pilot and the observers.</p><a href="#noteref-2" class="note-backref" aria-label="back to text">↩</a>
+          <li id="note-2">
+            <p><sup class="note-number">2</sup> The plan names the pilot and the observers. <a href="#noteref-2" class="note-backref" aria-label="back to text">↩</a></p>
           </li>
         </ol>
       </note-list>

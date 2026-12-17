@@ -1714,6 +1714,21 @@ note-list li {
   }
 })();
 </script><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,600;0,700;1,400;1,700&#x26;family=Source+Code+Pro:wght@400&#x26;display=swap">
+<style>
+/* Paragraph notes keep their prose at the same edge on every line. */
+note-list > ol > li {
+  position: relative;
+}
+
+note-list > ol > li > p {
+  text-indent: 0;
+}
+
+note-list > ol > li > p > .note-number {
+  position: absolute;
+  inset-inline-start: 0;
+}
+</style>
 <style>/* Margin column (#33) — margin notes relocated beside their markers; injected only when used. */
 
 /* ── Default / narrow (the mobile fallback) ────────────────────────────────── */
@@ -1856,14 +1871,14 @@ sidenote { display: none; }
       <article-back>
         <note-list class="notes">
           <ol>
-            <li id="note-1" class="in-margin"><sup>1</sup>
-              <p>This numbered note renders in the margin as a side note. The note in the tree, its marker, its number, and its JATS are all unchanged — only the HTML projection moves to the margin.</p><a href="#noteref-1" class="note-backref" aria-label="back to text">↩</a>
+            <li id="note-1" class="in-margin">
+              <p><sup class="note-number">1</sup> This numbered note renders in the margin as a side note. The note in the tree, its marker, its number, and its JATS are all unchanged — only the HTML projection moves to the margin. <a href="#noteref-1" class="note-backref" aria-label="back to text">↩</a></p>
             </li>
-            <li id="note-2" class="in-margin"><sup>2</sup>
-              <p>A second side note. Below the margin breakpoint, side notes hide and the ordinary footnote list at the foot of the document shows instead — the mobile fallback.</p><a href="#noteref-2" class="note-backref" aria-label="back to text">↩</a>
+            <li id="note-2" class="in-margin">
+              <p><sup class="note-number">2</sup> A second side note. Below the margin breakpoint, side notes hide and the ordinary footnote list at the foot of the document shows instead — the mobile fallback. <a href="#noteref-2" class="note-backref" aria-label="back to text">↩</a></p>
             </li>
-            <li id="note-3" class="sidenote-fallback in-margin"><sup>3</sup>
-              <p>Whether the whole document sets note-position=margin or a single note sets position=margin, a margin note is the same numbered note, projected into the one margin column.</p><a href="#noteref-3" class="note-backref" aria-label="back to text">↩</a>
+            <li id="note-3" class="sidenote-fallback in-margin">
+              <p><sup class="note-number">3</sup> Whether the whole document sets note-position=margin or a single note sets position=margin, a margin note is the same numbered note, projected into the one margin column. <a href="#noteref-3" class="note-backref" aria-label="back to text">↩</a></p>
             </li>
           </ol>
         </note-list>

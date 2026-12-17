@@ -1268,8 +1268,8 @@ export function run() {
     // Verify all five numbers appear in the rendered output.
     for (const num of [1, 2, 3, 4, 5]) {
       assert.ok(
-        html.includes(`<sup>${num}</sup>`),
-        `doc33: note ${num} appears as <sup>${num}</sup>`,
+        html.includes(`<sup class="note-number">${num}</sup>`),
+        `doc33: note ${num} appears as a list number`,
       );
     }
 
@@ -1321,7 +1321,7 @@ export function run() {
     // All four notes appear in the output.
     for (const num of [1, 2, 3, 4]) {
       assert.ok(
-        html.includes(`<sup>${num}</sup>`),
+        html.includes(`<sup class="note-number">${num}</sup>`),
         `doc34: note ${num} appears as <sup>${num}</sup>`,
       );
     }

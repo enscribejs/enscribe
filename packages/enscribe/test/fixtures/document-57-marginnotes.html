@@ -1714,6 +1714,21 @@ note-list li {
   }
 })();
 </script><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,600;0,700;1,400;1,700&#x26;family=Source+Code+Pro:wght@400&#x26;display=swap">
+<style>
+/* Paragraph notes keep their prose at the same edge on every line. */
+note-list > ol > li {
+  position: relative;
+}
+
+note-list > ol > li > p {
+  text-indent: 0;
+}
+
+note-list > ol > li > p > .note-number {
+  position: absolute;
+  inset-inline-start: 0;
+}
+</style>
 <style>/* Margin column (#33) — margin notes relocated beside their markers; injected only when used. */
 
 /* ── Default / narrow (the mobile fallback) ────────────────────────────────── */
@@ -1848,8 +1863,8 @@ sidenote { display: none; }
           <p>Position is a per-note choice, independent of the document <code>note-position</code> default. A footnote collects to the foot of the document instead.<sup id="noteref-3" data-note-id="note-3"><a href="#note-3">3</a></sup> The two differ only in position; both are numbered notes.</p>
           <note-list class="footnotes">
             <ol>
-              <li id="note-3"><sup>3</sup>
-                <p>This is an ordinary footnote — position=foot, numbered and collected at the foot of the document.</p><a href="#noteref-3" class="note-backref" aria-label="back to text">↩</a>
+              <li id="note-3">
+                <p><sup class="note-number">3</sup> This is an ordinary footnote — position=foot, numbered and collected at the foot of the document. <a href="#noteref-3" class="note-backref" aria-label="back to text">↩</a></p>
               </li>
             </ol>
           </note-list>
@@ -1864,14 +1879,14 @@ sidenote { display: none; }
       <article-back>
         <note-list class="notes">
           <ol>
-            <li id="note-1" class="sidenote-fallback in-margin"><sup>1</sup>
-              <p>A margin note is numbered and collected like any note; its content is also projected into the margin beside its marker.</p><a href="#noteref-1" class="note-backref" aria-label="back to text">↩</a>
+            <li id="note-1" class="sidenote-fallback in-margin">
+              <p><sup class="note-number">1</sup> A margin note is numbered and collected like any note; its content is also projected into the margin beside its marker. <a href="#noteref-1" class="note-backref" aria-label="back to text">↩</a></p>
             </li>
-            <li id="note-2" class="sidenote-fallback in-margin"><sup>2</sup>
-              <p>Inline markup works here: <i>emphasis</i>, <code>code</code>, and other inline elements all interpret normally.</p><a href="#noteref-2" class="note-backref" aria-label="back to text">↩</a>
+            <li id="note-2" class="sidenote-fallback in-margin">
+              <p><sup class="note-number">2</sup> Inline markup works here: <i>emphasis</i>, <code>code</code>, and other inline elements all interpret normally. <a href="#noteref-2" class="note-backref" aria-label="back to text">↩</a></p>
             </li>
-            <li id="note-4" class="sidenote-fallback in-margin"><sup>4</sup>
-              <p>Resize the window narrow to see this margin note fall back to the bottom list.</p><a href="#noteref-4" class="note-backref" aria-label="back to text">↩</a>
+            <li id="note-4" class="sidenote-fallback in-margin">
+              <p><sup class="note-number">4</sup> Resize the window narrow to see this margin note fall back to the bottom list. <a href="#noteref-4" class="note-backref" aria-label="back to text">↩</a></p>
             </li>
           </ol>
         </note-list>

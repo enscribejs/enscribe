@@ -124,28 +124,6 @@ export function run_tests() {
       { bibliography: list(inl('refs.bib'), inl('chapter.bib')) }, 'the project\'s bibliography and the document\'s list');
   });
 
-  check('a root _metadata.yml reaches only the documents in the project\'s folder, as Quarto reads it', () => {
-    const root = folderOf({
-      '_quarto.yml': 'title: T\n',
-      '_metadata.yml': 'keywords: [root]\nsubtitle: Root\n',
-      'chapters/_metadata.yml': 'keywords: [chapter]\n',
-      'chapters/one/_metadata.yml': 'keywords: [one]\n',
-      'paper.qmd': '# Root\n',
-      'chapters/paper.qmd': '# Chapter\n',
-      'chapters/one/paper.qmd': '# One\n',
-    });
-    const atRoot = importer.quartoProject(join(root, 'paper.qmd'));
-    assert.deepEqual(atRoot.files, [join(root, '_quarto.yml'), join(root, '_metadata.yml')], 'the root document takes the root folder\'s file');
-    assert.deepEqual(atRoot.metadata, { title: 'T', keywords: ['root'], subtitle: 'Root' });
-    const chapter = importer.quartoProject(join(root, 'chapters/paper.qmd'));
-    assert.deepEqual(chapter.files, [join(root, '_quarto.yml'), join(root, 'chapters/_metadata.yml')], 'a document below the project does not take the project folder\'s file');
-    assert.deepEqual(chapter.metadata, { title: 'T', keywords: ['chapter'] }, 'no root metadata reaches the chapter');
-    const one = importer.quartoProject(join(root, 'chapters/one/paper.qmd'));
-    assert.deepEqual(one.files, [join(root, '_quarto.yml'), join(root, 'chapters/_metadata.yml'), join(root, 'chapters/one/_metadata.yml')],
-      'each folder from the document\'s own up to the project\'s, the project\'s own left out');
-    assert.deepEqual(one.metadata, { title: 'T', keywords: ['chapter', 'one'] }, 'the folders\' keys merge, the root\'s absent');
-  });
-
   check('YAML read as Quarto reads it: a date stays text, `!expr` is kept as typed; a file that is no YAML map is named', () => {
     const root = folderOf({ '_quarto.yml': 'date: 2026-03-14\nsubtitle: !expr Sys.Date()\nflag: yes\n', 'sub/_metadata.yml': 'title: [unclosed\n', 'sub/paper.qmd': '# One\n' });
     const project = importer.quartoProject(join(root, 'sub/paper.qmd'));

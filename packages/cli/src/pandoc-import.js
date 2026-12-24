@@ -2002,10 +2002,11 @@ function quartoMerge(a, b) {
 
 /**
  * The Quarto project a document belongs to: the nearest folder, from the document's own up, that holds the project's
- * file (PROJECT_FILES); null where none does. `metadata`: that file without `project:`, then each folder's
- * `_metadata.yml` from the project's down to the document's own, merged as Quarto merges them (quartoMerge), a path
- * (PATH_ENTRIES) read from the folder of the file that names it and written from the document's; `files`, the files
- * merged, in that order; `unread`, the project's files the import does not read, from the document's folder: a
+ * file (PROJECT_FILES); null where none does. `metadata`: that file without `project:`, then the `_metadata.yml` of the
+ * document's folder and each folder between it and the project's, and the project folder's own only for a document
+ * in that folder, as Quarto's `directoryMetadataForInputFile` reads them, merged as Quarto merges them (quartoMerge);
+ * a path (PATH_ENTRIES) read from the folder of the file that names it and written from the document's; `files`, the
+ * files merged, in that order; `unread`, the project's files the import does not read, from the document's folder: a
  * `_quarto.yml.local`, a profile's `_quarto-<name>.yml`, a `_variables.yml`, the files a `metadata-files:` entry names,
  * and a file that is no YAML map.
  */
@@ -2023,7 +2024,10 @@ export function quartoProject(inputPath) {
   const root = folders[0];
   const unread = new Set(readdirSync(root).filter((name) => /^_quarto(-[^.]+)?\.ya?ml(\.local)?$/.test(name) && !PROJECT_FILES.includes(name)
     || name === '_variables.yml' || name === '_variables.yaml').map((name) => fromDocument(join(root, name))));
-  const files = [projectFile, ...folders.map((f) => FOLDER_FILES.map((name) => join(f, name)).find(isPlainFile)).filter(Boolean)];
+  // Quarto reads a folder's `_metadata.yml` for a document in that folder and in each folder below it, never the
+  // project folder's own for a document below it (quarto-cli, `directoryMetadataForInputFile`).
+  const metadataFolders = folders.length === 1 ? folders : folders.slice(1);
+  const files = [projectFile, ...metadataFolders.map((f) => FOLDER_FILES.map((name) => join(f, name)).find(isPlainFile)).filter(Boolean)];
   let metadata = {};
   for (const file of files) {
     let data;

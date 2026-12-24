@@ -2214,9 +2214,11 @@ fence and a shortcode are; what each becomes is a row of the Quarto table.
   1. **Finds the project:** the nearest folder, from the document's own up, that holds
      `_quarto.yml` (or `_quarto.yaml`), as Quarto looks for it, up to the top of the disk.
      With none, there is no project, and nothing more is read. It reads that file, then the
-     `_metadata.yml` (or `_metadata.yaml`) of each folder from the project's down to the
-     document's own. Each is read as Quarto reads YAML: JSON's schema, so a date stays the
-     text it is, with Quarto's tag `!expr`, whose value is kept as typed.
+     `_metadata.yml` (or `_metadata.yaml`) of the document's own folder and each folder
+     between it and the project's, and the project folder's own only for a document in that
+     folder, as Quarto's `directoryMetadataForInputFile` does (a root `_metadata.yml` does
+     not reach a document in a subfolder). Each is read as Quarto reads YAML: JSON's schema,
+     so a date stays the text it is, with Quarto's tag `!expr`, whose value is kept as typed.
   2. **Leaves out what Quarto keeps from Pandoc:** `project:`, `website:` and `about:`,
      which Quarto removes before Pandoc reads the metadata, and `metadata-files:` and
      `metadata-file:`, which name more files (below). It keeps `format:`, whose numbering

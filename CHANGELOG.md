@@ -313,6 +313,10 @@ and the date. The commit log is the record of every change.
   them. Before, the import read the document's own file alone, and said nothing: such a paper came in with no title,
   and every citation showed the missing-work mark. The import names the project's files it does not read, such as a
   profile's `_quarto-<name>.yml`.
+- A `_metadata.yml` in a Quarto project's own folder reaches only the documents in that folder; a document in a
+  subfolder takes the `_metadata.yml` of its own folder and of each folder between it and the project's, as Quarto
+  does. Before, the project folder's file reached every document below it, so a subfolder document came in with
+  metadata that Quarto does not give it.
 - A note, an id or a link in a table's cell inside a minipage leads where it should: the box renames it with its
   other ids. Before, a note's mark in such a cell led nowhere, and a link to a row's anchor there found nothing.
 - An article with its contents on the right (`toc-location=right`) and its notes in the margin shows its text, its

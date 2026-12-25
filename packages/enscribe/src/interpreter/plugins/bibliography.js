@@ -27,7 +27,7 @@
 // preview shows; failing that, the work's first entry on the page, by its key (`data-csl-entry-id`).
 
 import { makeTag, makeInternalMarker } from '../../core/tag.js';
-import { ENSCRIBE_CITATIONS, ENSCRIBE_CITING, ENSCRIBE_CONFIG, ENSCRIBE_MINIPAGE_SUBRUN } from '../../core/file-data-keys.js';
+import { ENSCRIBE_CITATIONS, ENSCRIBE_CITING, ENSCRIBE_CONFIG, ENSCRIBE_MINIPAGE_SUBRUN, ENSCRIBE_PLACES } from '../../core/file-data-keys.js';
 import { plugins } from '../lib/citation-js.js';
 import { isEnscribeTag } from '../lib/ast-helpers.js';
 import { escapeHtmlAttr } from '../../core/escape-html.js';
@@ -35,6 +35,8 @@ import { findOrCreateBackMatter } from '../lib/back-matter.js'; // #264: shared 
 import { descendCarried } from '../../core/walkers/cell-descent.js';
 import { markMadeFrom } from '../../core/emd-from.js';
 import { isFrameable } from '../../core/frameable-elements.js';
+import { addressOf } from '../lib/section-kinds.js';
+import { uniqueId } from '../lib/slugs.js';
 
 // The bibliography heading override (#23) is emitted as a raw hast node
 // (cite.js bibliographyHandler), so author-supplied text is HTML-escaped to avoid
@@ -72,9 +74,10 @@ const EMPTY_BIB_BODY = '<p><em>No citations resolved.</em></p>';
  * (`bibBodyHtml`, a placeholder where there are none), and the JATS path reads their fields (`cslEntries`), so
  * both list the same works. `full` says on the page that the list holds every work (`data-bibliography-type`).
  */
-function makeBibliographyNode(headingHtml, { cite, style, cslById }, works, { chapterScoped = false, full = false, copy = false, idOf } = {}) {
+function makeBibliographyNode(heading, headingHtml, { cite, style, cslById }, works, { chapterScoped = false, full = false, copy = false, idOf } = {}) {
   return makeInternalMarker('__bibliography', {
     kwargs: {
+      heading, // the heading's words: a list outside every chapter of a book cut into pages is named and titled by them (#764)
       headingHtml, // "References" heading HTML (may be overridden later)
       bibBodyHtml: works.length ? formatBibliography(cite, style, works, idOf) : EMPTY_BIB_BODY,
       cslEntries: works.map((key) => cslById.get(key)), // structured CSL-JSON entries (JATS path)
@@ -145,7 +148,7 @@ function findListMarkers(treeChildren) {
   const visit = (arr, unit, inBook) => {
     for (const [index, child] of arr.entries()) {
       if (!child || typeof child !== 'object') continue;
-      if (isEnscribeTag(child, 'bibliography')) { out.push({ parent: arr, index, unit }); continue; }
+      if (isEnscribeTag(child, 'bibliography')) { out.push({ parent: arr, index, unit, inBook }); continue; }
       if (isFrameable(child.tagname)) continue;
       const within = unit ?? (inBook && isEnscribeTag(child, 'book-part') ? child : null);
       for (const held of [child.content, child.children]) if (Array.isArray(held)) visit(held, within, inBook || isEnscribeTag(child, 'book'));
@@ -294,7 +297,30 @@ export function enscribeBibliography() {
       }
       const ids = new Map();   // this list's entries: key → id
       const idOf = (key) => { const id = entryId(key); ids.set(key, id); return id; };
-      return { node: makeBibliographyNode(headingAt(level), registry, works, { chapterScoped, full, copy, idOf }), works, ids };
+      return { node: makeBibliographyNode(headingText, headingAt(level), registry, works, { chapterScoped, full, copy, idOf }), works, ids };
+    };
+    // Each list's entries are places of the part that holds it (#764; spec-internal-links.md, "Where the places come
+    // from"), learned here as the list is made, of the kind a heading's address is: Enscribe made them. A chapter's list
+    // is the chapter's; a list of an article, or of a chapter file built alone, the document's (null). In a book, a list
+    // outside every part is a part of its own (book-navigation.md, "Pagination"), known by its own id, which moves to it
+    // from the book's places, else by a key made for it here (`unitKey`), unique among the run's places and never
+    // written on the page.
+    const places = file?.data?.[ENSCRIBE_PLACES];
+    const used = new Set([...(places?.values() ?? [])].flatMap((held) => [...held.keys()]));
+    const scopeOf = (list, unit, inBook) => {
+      if (unit != null) return addressOf(unit);
+      if (!inBook) return null;
+      if (list.id == null) return (list.unitKey = uniqueId('bibliography', used));
+      places.get(null)?.delete(list.id);
+      return list.id;
+    };
+    const learnPlaces = (list, unit, inBook, ids) => {
+      if (!places) return;
+      const scope = scopeOf(list, unit, inBook);
+      if (!places.has(scope)) places.set(scope, new Map());
+      const held = places.get(scope);
+      if (list.id != null && !held.has(list.id)) held.set(list.id, 'id');
+      for (const id of ids.values()) if (!held.has(id)) held.set(id, 'address');
     };
     // Where a citation goes (interpreter.md, "Placement", Links; Q2): the first list of each part, and of the whole
     // document (null), that holds a work, by the work's key.
@@ -309,7 +335,7 @@ export function enscribeBibliography() {
     // document's. JATS writes one <ref-list>: not a part's list, nor a second list of the whole document (Q4).
     const listed = new Set();
     let documentLists = 0;
-    for (const { parent, index, unit } of markers) {
+    for (const { parent, index, unit, inBook } of markers) {
       const marker = parent[index];
       // A list outside every part is headed at the level it stands at (#521); a part's list keeps its h2.
       const { node, works, ids } = listFor(marker, unit ? worksOf(groups.get(unit)) : cited,
@@ -318,6 +344,7 @@ export function enscribeBibliography() {
       keep(unit, ids);
       for (const key of works) listed.add(key);
       replaceMarker(parent, index, node);
+      learnPlaces(parent[index], unit, inBook, ids);
     }
 
     // The document's list at the end, holding every work cited, where a cited work would otherwise stand in no list
@@ -331,6 +358,7 @@ export function enscribeBibliography() {
       keep(null, ids);
       const back = findOrCreateBackMatter(tree.children);
       if (back) back.content.push(list); else tree.children.push(list);
+      learnPlaces(list, null, tree.children.some((c) => isEnscribeTag(c, 'book')), ids);
     }
 
     // Each citation names the entry it goes to, for each work it cites (`refs`, aligned with `keys`): in its own part's

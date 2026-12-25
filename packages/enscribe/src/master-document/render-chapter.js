@@ -88,14 +88,15 @@ export function isMarginBook(numbered, file) {
 
 /**
  * Extract the OUTERMOST `<book-part>…</book-part>` fragment from rendered HTML,
- * matching nested book-parts (a <part> containing <chapter>s) correctly.
+ * matching nested book-parts (a <part> containing <chapter>s) correctly; with `element`, the outermost of that
+ * element (a list of references' `<bibliography>`, #764).
  */
-export function extractBookPart(html) {
+export function extractBookPart(html, element = 'book-part') {
   let start = -1;
   let depth = 0;
   for (const m of html.matchAll(TAGS)) {
     const [tag, , close, name] = m;
-    if (name !== 'book-part' || (start < 0 && close)) continue;
+    if (name !== element || (start < 0 && close)) continue;
     if (start < 0) start = m.index;
     depth += close ? -1 : 1;
     if (depth === 0) return html.slice(start, m.index + tag.length);
@@ -106,6 +107,8 @@ export function extractBookPart(html) {
 /**
  * Render one chapter (a <book-part> from the numbered runSync tree) to its HTML
  * content fragment: the in-context full-render fragment, with the notes the book lists elsewhere.
+ * A list of references that stands outside every chapter is a unit of the book too (#764; book-scaffold.js
+ * collectBookParts): its `__bibliography` node renders the same way, to its `<bibliography>` fragment.
  *
  * @param {object} bookPartNode - a `<book-part>` node from the numbered tree
  * @param {Map} registry - the harvested cross-reference registry (L3 plumbing; not needed
@@ -127,7 +130,8 @@ export function renderChapter(bookPartNode, registry, opts = {}) {
     throw new Error('renderChapter: opts.proc must be a configured pipeline (buildEnscribePipeline(options))');
   }
 
-  const part = numbered ? { ...bookPartNode, content: withItsNotes(bookPartNode.content, numbered) } : bookPartNode;
+  const list = isEnscribeTag(bookPartNode, '__bibliography');   // a list marks no note
+  const part = numbered && !list ? { ...bookPartNode, content: withItsNotes(bookPartNode.content, numbered) } : bookPartNode;
 
   // Wrap at the in-context nesting depth so rehype-format indents identically. extractBookPart
   // strips the wrappers — only the depth matters. For a margin book (Problem B) the full render
@@ -142,5 +146,5 @@ export function renderChapter(bookPartNode, registry, opts = {}) {
       }]
     : [book];
   const html = String(proc.stringify({ type: 'root', children: rootChildren }, file));
-  return extractBookPart(html);
+  return extractBookPart(html, list ? 'bibliography' : 'book-part');
 }

@@ -77,13 +77,20 @@ export function bookTitleOf(bookEl) {
 /** Collect book-parts in reading order (front → body → back) with their region,
  *  roster number, title, and sub-sections. Read off the numbered mdast — no recompile.
  *  `src` is the file the part is written in, null for the master's own (assemble.js `_srcFile`).
- *  `id` is the heading's address (#643). `stem` starts null: assignSlugStems fills it. */
+ *  `id` is the heading's address (#643). `stem` starts null: assignSlugStems fills it.
+ *  A list of references that stands outside every part is a unit too, in its place (`list: true`; #764,
+ *  book-navigation.md "Pagination"): named and titled by its heading's words, known by its own id, else by the key the
+ *  list's step made for it (bibliography.js `unitKey`), under which its places are kept. */
 export function collectBookParts(bookEl) {
   const parts = [];
   for (const region of (bookEl.content ?? [])) {
     if (!isEnscribeTag(region) || !(region.tagname in BOOK_REGIONS)) continue;
     const regionKey = BOOK_REGIONS[region.tagname];
     for (const child of (Array.isArray(region.content) ? region.content : [])) {
+      if (isEnscribeTag(child, '__bibliography')) {
+        parts.push({ node: child, region: regionKey, number: '', clean: child.kwargs?.heading ?? '', src: null, id: child.id ?? child.unitKey ?? null, stem: null, sections: [], list: true });
+        continue;
+      }
       if (!isEnscribeTag(child, 'book-part')) continue;
       parts.push({
         node: child,
@@ -121,12 +128,16 @@ export const COVER_PAGE_STEM = 'index';
 export function assignSlugStems(parts, kept = new Map()) {
   const used = new Set(kept.values());
   const inFile = new Map();
+  let lists = 0;
+  // A list outside every part is counted on its own (`list1 `, `list2 `), so a list added or taken away moves no
+  // chapter's address; it is written in no chapter's file, so fileOfChapter gives null for it, as for the main file's own.
   const keyOf = new Map(parts.map((p) => {
+    if (p.list) return [p, `list${++lists} `];
     inFile.set(p.src, (inFile.get(p.src) ?? 0) + 1);
     return [p, `${inFile.get(p.src)} ${p.src ?? ''}`];
   }));
   const authoredId = (p) => p.node.id;
-  const nameOf = (p) => p.clean || authoredId(p) || bookPartType(p.node);
+  const nameOf = (p) => p.clean || authoredId(p) || (p.list ? 'bibliography' : bookPartType(p.node));
   // Titled chapters are named first, then untitled ones with an id, then untitled ones named from
   // their type: a titled chapter's address never depends on its untitled siblings, and an id names
   // its chapter before a type can take that name (`<chapter #chapter />` is `chapter.html`).
@@ -193,6 +204,9 @@ export function coverBodyHtml(bookTitle, contentsHtml = '', frontHtml = '', { ch
   return `<book-title>${escapeHtml(bookTitle)}</book-title>${lede ? `<p class="enscribe-book-index-lede">${lede}</p>` : ''}${frontHtml}${contentsHtml}`;
 }
 
+/** Whether a book has a part of any kind: its lists of references (#764) are no parts. */
+export const hasChapters = (parts) => parts.some((p) => !p.list);
+
 /**
  * A book with no part of any kind yet is built as its cover alone, on every surface (principles.md, "Structure never fails
  * the build"; #931). The cover is shown even when the book's `cover` setting is off, since there is no page
@@ -205,7 +219,7 @@ export function coverBodyHtml(bookTitle, contentsHtml = '', frontHtml = '', { ch
  * @param {object} bookEl - the book element (findBook)
  */
 export function coverWhenNoChapters(parts, bookNav, file, bookEl) {
-  if (parts.length > 0) return;
+  if (hasChapters(parts)) return;
   bookNav.cover = true;
   file?.message?.('the book has no chapters yet: its pages are its cover alone', bookDeclaration(bookEl), 'book-navigation:no-chapters');
 }

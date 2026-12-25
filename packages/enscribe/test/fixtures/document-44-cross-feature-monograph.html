@@ -1015,6 +1015,14 @@ td {
   vertical-align: top;
 }
 
+/* A cell's alignment, its `align` attribute: a Markdown table's column's (the colons of its alignment row) or
+ * a cell's written in HTML (#514). A browser reads the attribute as a style below every rule of the page, so the
+ * rule above would beat it: these rules, more specific, show it. */
+:is(th, td)[align="left" i] { text-align: left; }
+:is(th, td)[align="center" i] { text-align: center; }
+:is(th, td)[align="right" i] { text-align: right; }
+:is(th, td)[align="justify" i] { text-align: justify; }
+
 th {
   background: var(--enscribe-bg-subtle);
   font-weight: 700;
@@ -1112,7 +1120,8 @@ bibliography {
   margin-top: var(--enscribe-space-6);
 }
 
-bibliography h2 {
+/* The list's heading, at the level it stands at (#521): an h3 among subsections looks as the h2 at the end does. */
+bibliography > :is(h2, h3, h4, h5, h6) {
   font-family: var(--enscribe-font-heading);
   font-size: var(--enscribe-h3-size);
   font-weight: var(--enscribe-weight-heading);
@@ -1381,20 +1390,27 @@ chapter-arrow {
  * scroll-spy (left) and the on-this-page script (right); JS off → no highlight.
  */
 
-/* Number + title in a rail link: a fixed number gutter so titles align ("1" / "2.1"
- * / "A" all start the title at the same x). These <toc-num> elements are emitted by
- * the BOOK path only (lib/toc.js bookLink); the article ToC keeps its glued link text,
- * so an article ToC — numbered or not — is byte-identical to pre-Slice-C. */
+/* Number + title in a list link: a fixed number gutter so titles align ("1" / "2.1"
+ * / "A" all start the title at the same x). These <toc-num> elements are written by
+ * lib/toc.js bookLink, for a book's lists and an article's <config toc> list, and by
+ * chapterLink for the foot links; the older --toc list of an article keeps its glued
+ * link text (#965). A space stands
+ * after the number whatever its width (toc-and-numbering.md, "Scope and links"; #509): the
+ * padding is inside the gutter, so a short number's title keeps its place, and a number
+ * that fills the gutter widens it by the padding. */
 toc-num {
   display: inline-block;
   min-width: 1.6em;
+  padding-inline-end: var(--enscribe-space-1);
   color: var(--enscribe-text-muted);
   font-variant-numeric: tabular-nums;
 }
 
+/* The chapter list's separator stands midway: the number's space (padding, above) follows it, so its own margin
+ * before it is the same space, and the list keeps its width (#509). */
 .enscribe-chapter-rail .enscribe-rail-item toc-num::after {
   content: "·";
-  margin-left: var(--enscribe-space-2);
+  margin-inline-start: var(--enscribe-space-1);
   color: var(--enscribe-border-strong);
 }
 
@@ -1709,11 +1725,11 @@ note-list > ol > li {
   margin: 0;
 }
 
+/* The cells are aligned as on the page: default.css puts every cell on the left, and a cell with `align` where it says (#514). */
 .tippy-box table th,
 .tippy-box table td {
   border: 1px solid var(--enscribe-border);   /* #438: dark-aware (was hardcoded #ccc) */
   padding: 0.3em 0.6em;
-  text-align: left;
 }
 
 .tippy-box table caption {

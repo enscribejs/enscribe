@@ -436,7 +436,8 @@ columns of its own, which need not line up from one author to the next.
 - **`RQ-META-M1`** — each author renders as an `<author>` element; multiple
   authors are sibling `<author>` elements inside the `<title-block>`. Each
   author's first child is its `<name>`, whichever way the name was written
-  (`author.md`, "The author's own words are its name"; #976).
+  and wherever it stood (`author.md`, "The author's own words are its name",
+  "The name stands first"; #976).
 - **`RQ-META-M2`** — a per-author `+corresponding` flag normalises to a bare
   boolean `corresponding` attribute on the `<author>` element
   (`<author corresponding>`), the idiomatic HTML boolean-attribute form.

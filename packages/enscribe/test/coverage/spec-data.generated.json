@@ -143,7 +143,7 @@
       "id": "RQ-META-M1",
       "area": "RQ-META",
       "kind": "M",
-      "asserts": "each author renders as an `<author>` element; multiple authors are sibling `<author>` elements inside the `<title-block>`. Each author's first child is its `<name>`, whichever way the name was written (`author.md`, \"The author's own words are its name\"; #976)."
+      "asserts": "each author renders as an `<author>` element; multiple authors are sibling `<author>` elements inside the `<title-block>`. Each author's first child is its `<name>`, whichever way the name was written and wherever it stood (`author.md`, \"The author's own words are its name\", \"The name stands first\"; #976)."
     },
     {
       "id": "RQ-META-M2",

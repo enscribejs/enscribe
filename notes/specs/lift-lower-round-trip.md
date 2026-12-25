@@ -39,10 +39,13 @@ Law 4 holds for both: the attribute and the child are one thing in the tree.
 
 An author's own words are its name: the gate puts them into a `<name>` child (`author.md`, "The
 author's own words are its name"; #976). `lift` writes that child, `<author>` with `<name | Jane
-Goodall>` on a line of its own. `lower` writes an author that holds its name and nothing else, no
-other field and no attribute on the name, in the pipe form, `<author | Jane Goodall>`, which the
-gate reads back as the same author (law 6). The writer asks the registry of structured elements
-which field an element's own words are; it names no tag.
+Goodall>` on a line of its own. `lower` writes an author that holds its name and nothing else, with no
+attribute on the name, in the pipe form, `<author | Jane Goodall>`, where the gate reads that back
+as the same author (law 6). The writer asks the gate: it hands the name's content to the gate's own
+step, `wordsInField`, as the author's words, and writes the pipe form only when the step gives back
+the one name holding the same nodes. A name of two paragraphs is such a name; a name that holds a
+field (`<name | <affiliation | …>>`) is not, and keeps its tag. The writer asks the registry of
+structured elements which field an element's own words are; it names no tag.
 
 ## The laws
 

@@ -83,10 +83,10 @@ jats_counterpart:
     <email>).
 shorthand_examples:
   - source: '<editor | The Editor>'
-    ehtml: '<editor>The Editor</editor>'
+    ehtml: '<editor><name>The Editor</name></editor>'
     notes: |
-      Casual form — the pipe content is the editor's name (text content,
-      not lifted to a <name> child), mirroring <author | ...>.
+      Casual form — the pipe content is the editor's name: the gate puts
+      it into a <name> child, as it does an author's.
   - source: '<editor role=series-editor name="Jane Goodall" affiliation="Cambridge University" />'
     ehtml: '<editor data-role="series-editor"><name>Jane Goodall</name><affiliation>Cambridge University</affiliation></editor>'
     notes: |

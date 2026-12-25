@@ -3156,8 +3156,8 @@ const _editor = Object.freeze({
     "shorthand_examples": [
       {
         "source": "<editor | The Editor>",
-        "ehtml": "<editor>The Editor</editor>",
-        "notes": "Casual form — the pipe content is the editor's name (text content,\nnot lifted to a <name> child), mirroring <author | ...>.\n",
+        "ehtml": "<editor><name>The Editor</name></editor>",
+        "notes": "Casual form — the pipe content is the editor's name: the gate puts\nit into a <name> child, as it does an author's.\n",
       },
       {
         "source": "<editor role=series-editor name=\"Jane Goodall\" affiliation=\"Cambridge University\" />",

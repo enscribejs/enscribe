@@ -17,6 +17,9 @@
 // the name. A document written in HTML is read the same way: <emd-author>Tarun Banerjee</emd-author> has a <name>.
 // `lift` writes the <name> child; `lower` writes an author that holds only its name in the pipe form
 // (lift-lower-round-trip.md, "Captions, titles and names").
+//
+// An editor takes the author's rules (reply 71 to session 39; editor.md, "On the page"): its words are its <name>, and
+// its row is an author's, in the same columns.
 
 import assert from 'node:assert/strict';
 import { join, dirname } from 'node:path';
@@ -46,10 +49,12 @@ const CASES = {
   // The review: a long name and an email with no place to break, on a phone.
   'a long name and email': ARTICLE('<author>\n<name | Bartholomew Montgomery-Fitzwilliam Ravenscroft-Underhill>\n<affiliation | University of Leeds>\n'
     + '<email | bartholomewmontgomeryfitzwilliamravenscroftunderhill@exampleuniversity.org>\n</author>'),
+  // An editor's row is an author's.
+  'an author and two editors': ARTICLE(`${FARROW}\n<editor | Grace Hopper>\n<editor role=series-editor>\n<name | Ada Okafor>\n<affiliation | University of Lagos>\n</editor>`),
 };
 // How many parts beside the name each case's authors hold, in order.
 const PARTS = { 'one author': [1], 'two authors': [1, 0], 'an author with two affiliations': [3, 1], 'an author with none': [0], 'a long name and email': [2],
-  'a name beside an attribute': [1], 'a name with markup and a note': [0] };
+  'a name beside an attribute': [1], 'a name with markup and a note': [0], 'an author and two editors': [1, 0, 1] };
 
 // The boxes of a title block: the title, each author with its name (or its words) and its other parts, the date, the
 // keywords, and what each author's ::before and the keywords' ::before write. Reads the flat tree, compartments included.
@@ -73,7 +78,8 @@ function measure() {
   const title = named('article-title')[0] ?? named('book-title')[0];
   return {
     title: box(title),
-    authors: named('author').map((a) => {
+    // Each author's and each editor's row, in the order of the page.
+    authors: all.filter((e) => ['author', 'editor'].includes(e.tagName.toLowerCase())).map((a) => {
       const parts = partsOf(a);
       const name = parts.find((p) => p.tagName.toLowerCase() === 'name');
       return {
@@ -170,7 +176,8 @@ export async function run_tests() {
     const parts = (n) => (Array.isArray(n.content) ? n.content : n.children ?? []);
     const authorsOf = (tree) => {
       const out = [];
-      const walk = (n) => { if (n?.type === 'enscribeTag' && n.tagname === 'author') out.push(n); for (const c of parts(n)) walk(c); };
+      // An author or an editor: the editor takes the author's rules.
+      const walk = (n) => { if (n?.type === 'enscribeTag' && ['author', 'editor'].includes(n.tagname)) out.push(n); for (const c of parts(n)) walk(c); };
       walk(tree);
       return out;
     };
@@ -195,6 +202,10 @@ export async function run_tests() {
       ['<author | Jane Goodall<br />Jr>', ['<name>'], 'Jane GoodallJr'],
       ['<author affiliation="University of Leeds">\n<name | Ada Okafor>\n</author>', ['<name>', '<affiliation>'], 'Ada Okafor'],
       ['<author>\n<!-- checked -->\n<affiliation | University of Leeds>\n</author>', ['html', '<affiliation>'], null],
+      // An editor's words are its name too.
+      ['<editor | Grace Hopper>', ['<name>'], 'Grace Hopper'],
+      ['<editor role=series-editor | Ada Okafor>', ['<name>'], 'Ada Okafor'],
+      ['<editor affiliation="University of Lagos" | Ada Okafor>', ['<name>', '<affiliation>'], 'Ada Okafor'],
     ];
     for (const [author, expected, name] of AUTHORS) {
       const file = new VFile({ path: 'case.emd' });
@@ -216,16 +227,19 @@ export async function run_tests() {
     const htmlFile = new VFile({ path: 'paper.html' });
     const fromHtml = authorsOf(canonicalizeTree(readHtmlDocument('<!DOCTYPE html>\n<html lang="en">\n<head><meta charset="utf-8"><title>Moths</title></head>\n<body>\n'
       + '<emd-article>\n<emd-meta>\n<emd-title>Moths and lights</emd-title>\n<emd-author>Tarun Banerjee</emd-author>\n'
-      + '<emd-author>Ada <i>Okafor</i><emd-affiliation>University of Lagos</emd-affiliation></emd-author>\n</emd-meta>\n<p>Words.</p>\n</emd-article>\n</body>\n</html>\n',
+      + '<emd-author>Ada <i>Okafor</i><emd-affiliation>University of Lagos</emd-affiliation></emd-author>\n<emd-editor>Grace Hopper</emd-editor>\n</emd-meta>\n<p>Words.</p>\n</emd-article>\n</body>\n</html>\n',
     { file: htmlFile }).tree, htmlFile));
-    assert.deepEqual(fromHtml.map(shapes), [['<name>'], ['<name>', '<affiliation>']], 'in a document written in HTML, a bare <emd-author>\'s words are its <name>');
-    assert.deepEqual(fromHtml.map((a) => words(parts(a)[0])), ['Tarun Banerjee', 'Ada Okafor'], 'each <name> holds the author\'s words');
+    assert.deepEqual(fromHtml.map(shapes), [['<name>'], ['<name>', '<affiliation>'], ['<name>']], 'in a document written in HTML, the words of a bare <emd-author> or <emd-editor> are its <name>');
+    assert.deepEqual(fromHtml.map((a) => words(parts(a)[0])), ['Tarun Banerjee', 'Ada Okafor', 'Grace Hopper'], 'each <name> holds the author\'s or the editor\'s words');
     console.log('PASS: title-block-look — in a document written in HTML, <emd-author>Tarun Banerjee</emd-author> is an author whose <name> holds "Tarun Banerjee"');
 
     // `lift` writes the <name> child; `lower` writes an author that holds only its name in the pipe form.
     const write = (command, src, markdown = false) => rewriteSource(src, { command, markdown, file: new VFile({ path: 'case.emd' }) });
     const WRITTEN = [
       ['lower', '<author | Tarun Banerjee>', '<author | Tarun Banerjee>'],
+      ['lower', '<editor | Grace Hopper>', '<editor | Grace Hopper>'],
+      ['lower', '<editor role=series-editor | Ada Okafor>', '<editor role=series-editor | Ada Okafor>'],
+      ['lift', '<editor | Grace Hopper>', '<editor>\n<name | Grace Hopper>\n</editor>'],
       // The review: what lower writes reads back as the same author, and lower writes it again the same.
       ['lower', '<author | Jane <`x`> Goodall>', '<author | Jane <`x`> Goodall>'],
       ['lower', '<author | Jane <$x^2$> Goodall>', '<author | Jane <$x^2$> Goodall>'],

@@ -264,6 +264,21 @@ export async function run() {
     assert.deepEqual(worksIn(part), [['Ash']], 'the part\'s list, at the end of its own text');
     assert.deepEqual(worksIn(one), [['Birch']], 'One\'s own list');
     assert.deepEqual(worksIn(two), [['Cedar']], 'the list Enscribe adds to Two');
+    const { file } = run1('<meta type=book title="Waters" />\n\n<config citation-style=apa />\n\n<part | Rivers>\n\nThe part cites <cite @ash2001>.\n\n'
+      + '<chapter | One>\n\nOne cites <cite @birch2002>.\n\n<bibliography />\n\n<chapter | Two>\n\nTwo cites <cite @cedar2003>.\n\n' + LIBRARY);
+    assert.deepEqual(file.messages.filter((m) => /this part cites/.test(m.reason)).map((m) => m.reason),
+      ['bibliography: this part cites works but holds no list of references of its own. Other parts of the book hold their own lists, so Enscribe adds a list of this part\'s works at the end of its own text.'],
+      'the run says what it added, and where');
+  });
+
+  check('a chapter\'s list is headed at its chapter\'s level: h3 in a part, h2 outside every part', () => {
+    const html = pageOf('<meta type=book title="Waters" />\n\n<config citation-style=apa />\n\n<chapter | Opening>\n\nIt cites <cite @ash2001>.\n\n<bibliography />\n\n'
+      + '<part | Rivers>\n\n<chapter | One>\n\nOne cites <cite @birch2002>.\n\n<bibliography />\n\n<chapter | Two>\n\nTwo cites <cite @cedar2003>.\n\n' + LIBRARY);
+    const [, opening, , one, two] = html.split(/<book-part[ >]/);
+    const listLevel = (h) => Number(/<bibliography[^>]*>\s*<h(\d)/.exec(h)?.[1] ?? 0);
+    assert.deepEqual([levelOf(opening, 'Opening'), listLevel(opening)], [2, 2], 'a chapter outside every part, and its list');
+    assert.deepEqual([levelOf(one, 'One'), listLevel(one)], [3, 3], 'a chapter in a part, and its own list');
+    assert.deepEqual([levelOf(two, 'Two'), listLevel(two)], [3, 3], 'a chapter in a part, and the list Enscribe adds to it');
   });
 
   check('a list that ends the book, written in a part\'s last chapter, is the book\'s: it stands after the part and holds every work', () => {

@@ -76,14 +76,15 @@ function withDir(files, fn) {
 }
 
 const resolves = (html, key, text) =>
-  assert.ok(html.includes(`data-keys="${key}">${text}</cite>`), `"${key}" resolves to ${text}`);
+  assert.ok(html.includes(`data-keys="${key}" data-refs="ref-${key}">${text}</cite>`), `"${key}" resolves to ${text}`);
 
 export async function run() {
   // ── 1. A library with no bad entry: identical to the byte (ruling Q1, condition 1) ──
   // clean-expected-article.html is the <article> element — from `<article>` to `</article>`,
   // nothing else — of the page the code BEFORE #539 (main 07a26fff) rendered from CLEAN_DOC: cut
   // from that render, never re-rendered, but for one entry taken out of its list: `proc2001`, which
-  // nothing cites, since a list holds the works cited (#155). Only the <article> is pinned: the page's other bytes
+  // nothing cites, since a list holds the works cited (#155), and each citation's `data-refs`, the entry it goes to
+  // (#989; only that attribute differs). Only the <article> is pinned: the page's other bytes
   // (the tooltip library, its stylesheet, the hover script) have nothing to do with a library.
   // The fixture covers what the localizer must never disturb: @string, @comment, @preamble,
   // crossref, non-ASCII, parenthesised entries, an inline BibTeX library and a CSL-JSON one.
@@ -378,7 +379,7 @@ export async function run() {
       const partial = render('<cite @broken> <cite @knuth1984> <cite @nosuch>\n\n<data>\n<library src=refs.bib />\n</data>\n', { assetsDir: dir });
       assert.ok(partial.stream.includes(`cite-resolution: key not found in library: "broken"${INCOMPLETE}`), `the lost key points to the library — got ${JSON.stringify(partial.stream)}`);
       assert.ok(partial.stream.includes(`cite-resolution: key not found in library: "nosuch"${INCOMPLETE}`), 'so does any missing key');
-      assert.ok(partial.html.includes('??cite: broken??') && partial.html.includes('data-keys="knuth1984">(Knuth, 1984)'), 'the page markers are unchanged');
+      assert.ok(partial.html.includes('??cite: broken??') && partial.html.includes('data-keys="knuth1984" data-refs="ref-knuth1984">(Knuth, 1984)'), 'the page markers are unchanged');
       assert.equal(partial.data.enscribeCitations.incomplete, true, 'incomplete is set');
       // a complete library: a missing key is said as before
       const complete = render('A <cite @nosuch>.\n\n<data>\n<library src=good.bib />\n</data>\n', { assetsDir: dir });

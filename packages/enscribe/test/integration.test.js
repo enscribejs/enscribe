@@ -1668,7 +1668,7 @@ export function run() {
     // land in book-back. Before the fix the cite rendered as an empty
     // <cite></cite> and no <bibliography> was emitted.
     assert.ok(
-      html.includes('<cite class="cite" data-keys="Benson2007">'),
+      html.includes('<cite class="cite" data-keys="Benson2007" data-refs="'),
       'doc44: <cite @Benson2007> resolves in a book (empty <cite></cite> before the fix)',
     );
     assert.ok(

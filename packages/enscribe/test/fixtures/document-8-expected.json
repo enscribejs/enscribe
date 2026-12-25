@@ -88,7 +88,8 @@
                         "className": [
                           "cite"
                         ],
-                        "dataKeys": "Pellicano2014"
+                        "dataKeys": "Pellicano2014",
+                        "dataRefs": "ref-Pellicano2014"
                       },
                       "children": [
                         {
@@ -155,7 +156,8 @@
                         "className": [
                           "cite"
                         ],
-                        "dataKeys": "Loomes2017"
+                        "dataKeys": "Loomes2017",
+                        "dataRefs": "ref-Loomes2017"
                       },
                       "children": [
                         {
@@ -276,7 +278,8 @@
                         "className": [
                           "cite"
                         ],
-                        "dataKeys": "Mantzalas2022"
+                        "dataKeys": "Mantzalas2022",
+                        "dataRefs": "ref-Mantzalas2022"
                       },
                       "children": [
                         {
@@ -343,7 +346,8 @@
                         "className": [
                           "cite"
                         ],
-                        "dataKeys": "CaldwellHarris2023"
+                        "dataKeys": "CaldwellHarris2023",
+                        "dataRefs": "ref-CaldwellHarris2023"
                       },
                       "children": [
                         {
@@ -464,7 +468,8 @@
                         "className": [
                           "cite"
                         ],
-                        "dataKeys": "GillespieLynch2017"
+                        "dataKeys": "GillespieLynch2017",
+                        "dataRefs": "ref-GillespieLynch2017"
                       },
                       "children": [
                         {
@@ -531,7 +536,8 @@
                         "className": [
                           "cite"
                         ],
-                        "dataKeys": "Mantzalas2022,Pellicano2014"
+                        "dataKeys": "Mantzalas2022,Pellicano2014",
+                        "dataRefs": "ref-Mantzalas2022,ref-Pellicano2014"
                       },
                       "children": [
                         {

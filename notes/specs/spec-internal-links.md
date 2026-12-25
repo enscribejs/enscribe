@@ -91,7 +91,12 @@ on another.
   page that holds the marker, when a page lists a note it does not mark (a book's Notes chapter, with
   `note-scope=document` or `section`; #793). That page is the chapter that marks the note, or the cover for a note
   marked before the first chapter. The book learns where each marker stands from its numbered tree, as a page learns
-  which notes it marks. A heading inside a box (a figure, an aside) has no address
+  which notes it marks, in one walk: the cross-reference registry's (`harvestXrefRegistry`), which goes into what a
+  node carries, a table's cells and the parts read from its attributes, as every walk that must see them does. From
+  the chapter that holds each marker come the way back and the chapter of the note's own entry in the registry, so a
+  note's number and a reference to the note (`<xref @note:dawn>`) lead to the page that holds the note: the chapter
+  that marks it. That holds also when the book lists the note before its marker (an `<endnotes />` on the cover) and
+  when the marker stands in a table's cell (#999). A heading inside a box (a figure, an aside) has no address
   (`toc-and-numbering.md`). What stands in a minipage is a document of its own, read in its own run, whose ids the box
   renames for the page (`minipage.md`, "DOM id namespace"): they are not the page's places. A link inside the box to
   one of them is renamed with it, as an in-box cross-reference is, and lands in the box unchecked; a link inside the

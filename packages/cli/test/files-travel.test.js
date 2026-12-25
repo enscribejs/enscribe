@@ -9,6 +9,8 @@
 //     carried once; never "self-contained", never "load from the web"
 //   - a paper kept in several files is carried whole and opens read-only, and the run says so
 //   - a book's chapter, with its own library and table beside it, travels in the live folder
+//   - a name is a web address (#625): `%20` is a space and a `?…` or `#…` tail is no part of the file, on every
+//     surface; a name that starts with `/` is read from the computer's root, for an include as for a library
 //
 // The live pages are mounted with the real browser entry in jsdom; files are served by their full
 // path, so a file the folder lacks is a 404.
@@ -40,6 +42,19 @@ const MULTI = [
   '<meta type=article>', '<title | M>', '</meta>', '',
   'Main words.', '',
   '<include src=parts/app.emd />', '',
+].join('\n');
+
+// #625: each file named by a web address — a `#…` tail, a `?…` tail, a `%20` for a space.
+const ADDRESSED = [
+  '<meta type=article>', '<title | A>', '</meta>', '',
+  '<section src="sec.emd#part" | One>', '',
+  '<include src="inc.emd?v=2" />', '',
+  '<section src="my%20file.emd" | Three>', '',
+  '<fig #fig:a src="my%20pic.png" | A spaced picture.>', '',
+  '<fig #fig:b src="pic.png?v=1" | A picture with a tail.>', '',
+  '<table #tab:t csv src="my%20data.csv" caption="Readings." />', '',
+  'Cites <cite @k1>.', '',
+  '<data>', '<library src="my%20refs.bib" />', '</data>', '',
 ].join('\n');
 
 function writeTree(dir, files) {
@@ -221,6 +236,99 @@ export async function run_tests() {
       assert.ok(article.said.includes(`names ${name}, which is outside its folder`), `the live folder says it does not hold ${name}:\n${article.said}`);
     }
     assert.match(website.said, /\.\.\/elsewhere, which is outside its folder/, `the website's live folder says it does not hold the page:\n${website.said}`);
+  });
+
+  // #625: a name is a web address (delivery-modes.md, "A name is a web address"). Every surface reads the file the
+  // address names, as the live page does.
+  kase('a name is a web address: %20 is a space, and a ?… or #… tail is no part of the file (#625)', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'enscribe-travel-'));
+    writeTree(dir, {
+      'a.emd': ADDRESSED,
+      'sec.emd': 'Section words.\n', 'inc.emd': 'Included words.\n', 'my file.emd': 'Spaced words.\n',
+      'my pic.png': PNG, 'pic.png': PNG, 'my data.csv': CSV, 'my refs.bib': BIB,
+    });
+    const WORDS = ['Section words.', 'Included words.', 'Spaced words.', 'Doe'];
+    // The command line reads each file.
+    const render = enscribe(dir, ['render', 'a.emd', '--fragment', '--no-embed']);
+    assert.equal(render.code, 0, render.said);
+    for (const words of WORDS) assert.ok(render.said.includes(words), `render shows "${words}":\n${render.said}`);
+    assert.match(render.said, /<td>82<\/td>/, 'render shows the table\'s rows');
+    assert.doesNotMatch(render.said, /could not load|not found/, `render reads every file:\n${render.said}`);
+    // A live folder holds each file at the name a server finds it by: the page reads nothing the folder lacks.
+    const live = enscribe(dir, ['build', 'a.emd', '--live', '--assets', 'cdn', '-o', 'live']);
+    assert.equal(live.code, 0, live.said);
+    assert.doesNotMatch(live.said, /not found/, `the live folder finds every file:\n${live.said}`);
+    for (const f of ['sec.emd', 'inc.emd', 'my file.emd', 'my pic.png', 'pic.png', 'my data.csv', 'my refs.bib']) {
+      assert.ok(existsSync(join(dir, 'live', f)), `the live folder holds ${f}`);
+    }
+    const shell = await withPage(serveFolder(join(dir, 'live')), () => mountLiveShell('#enscribe-book-root', 'a.emd', {}));
+    assert.deepEqual(shell.missed, [], 'the live page reads nothing the folder lacks');
+    for (const words of WORDS) assert.ok(page(shell.root).includes(words), `the live page shows "${words}"`);
+    assert.match(shell.root.innerHTML, /<td>82<\/td>/, 'the live page shows the table\'s rows');
+    // A one-file page carries each file the page reads and shows, and fetches nothing.
+    const one = enscribe(dir, ['build', 'a.emd', '--single-file', '--assets', 'cdn', '-o', 'a.html']);
+    assert.equal(one.code, 0, one.said);
+    assert.doesNotMatch(one.said, /not found/, `the one-file page finds every file:\n${one.said}`);
+    const { source, files } = readOneFilePage(readFileSync(join(dir, 'a.html'), 'utf8'));
+    const carried = await withPage(() => null, (el) => mountLiveDocument(el, source, { masterName: 'a.emd', files }));
+    assert.deepEqual(carried.missed, [], 'the one-file page fetches nothing');
+    for (const words of WORDS) assert.ok(page(carried.root).includes(words), `the one-file page shows "${words}"`);
+    assert.equal([...carried.root.querySelectorAll('img')].filter((i) => i.getAttribute('src').startsWith('data:image/png;base64,')).length, 2,
+      'the one-file page shows both carried pictures');
+    // A page built into another folder has each picture it shows beside it, at the name a browser asks for.
+    mkdirSync(join(dir, 'out'));
+    const built = enscribe(dir, ['build', 'a.emd', '-o', join('out', 'a.html')]);
+    assert.equal(built.code, 0, built.said);
+    for (const f of ['my pic.png', 'pic.png']) assert.ok(existsSync(join(dir, 'out', f)), `the built page has ${f} beside it`);
+    assert.ok(readFileSync(join(dir, 'out', 'a.html'), 'utf8').includes('Spaced words.'), 'the built page holds the section\'s words');
+  });
+
+  kase('a name that starts with / is read from the computer\'s root, for an include as for a library (#625)', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'enscribe-travel-'));
+    const fromRoot = '/enscribe-625-folder-top.emd';
+    assert.ok(!existsSync(fromRoot), `this test needs no file ${fromRoot} at the computer's root`);
+    const full = join(root, 'shared', 'full.emd');
+    const bib = join(root, 'shared', 'full.bib');
+    writeTree(root, {
+      'shared/full.emd': 'Full-path words.\n', 'shared/full.bib': BIB,
+      'site/enscribe-625-folder-top.emd': 'Folder-top words.\n',
+      'site/art.emd': `<meta type=article>\n<title | S>\n</meta>\n\n<include src=${fromRoot} />\n\n<include src=${full} />\n\nCites <cite @k1>.\n\n<data>\n<library src=${bib} />\n</data>\n`,
+    });
+    const site = join(root, 'site');
+    const render = enscribe(site, ['render', 'art.emd', '--fragment', '--no-embed']);
+    assert.equal(render.code, 0, render.said);
+    assert.ok(render.said.includes('Full-path words.'), `an include named by its full path is read:\n${render.said}`);
+    assert.match(render.said, /Doe/, 'a library named by its full path is read');
+    assert.ok(!render.said.includes('Folder-top words.'), `a name from the root is not read from the document's folder:\n${render.said}`);
+    assert.ok(render.said.includes(`could not load <include src=${fromRoot}>: file not found`), `the name from the root is said not found:\n${render.said}`);
+    const live = enscribe(site, ['build', 'art.emd', '--live', '--assets', 'cdn', '-o', join(root, 'build', 'live')]);
+    assert.equal(live.code, 0, live.said);
+    for (const name of [full, bib]) assert.ok(live.said.includes(`names ${name}, which is outside its folder`), `the live folder says it does not hold ${name}:\n${live.said}`);
+    assert.ok(live.said.includes(`names ${fromRoot}: file not found`), `the live folder looks for the name at the computer's root:\n${live.said}`);
+    assert.deepEqual(readdirSync(join(root, 'build')), ['live'], 'nothing is written beside the live folder');
+  });
+
+  kase('a website\'s page reads and shows files by their web addresses (#625)', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'enscribe-travel-'));
+    writeTree(root, {
+      'site/index.emd': '<meta type=website>\n<title | S>\n</meta>\n\n<nav>\n<item src="home.emd" | Home>\n<item src="birds" | Birds>\n</nav>\n',
+      'site/home.emd': '<meta type=article>\n<title | H>\n</meta>\n\n<include src="inc.emd?v=2" />\n\n<fig #fig:s src="my%20pic.png" | Spaced.>\n',
+      'site/inc.emd': 'Included words.\n', 'site/my pic.png': PNG,
+      'site/birds/index.emd': '<meta type=article>\n<title | B>\n</meta>\n\n<section src="my%20file.emd" | Part>\n\n<fig #fig:h src="my%20heron.png" | Heron.>\n',
+      'site/birds/my file.emd': 'Spaced words.\n', 'site/birds/my heron.png': PNG,
+    });
+    const site = join(root, 'site');
+    const built = enscribe(site, ['build', 'index.emd', '-o', join(root, 'out')]);
+    assert.equal(built.code, 0, built.said);
+    assert.doesNotMatch(built.said, /not found|will 404/, `the website build finds every file:\n${built.said}`);
+    assert.ok(existsSync(join(root, 'out', 'my pic.png')), 'the site holds the home page\'s picture at the name a browser asks for');
+    assert.ok(existsSync(join(root, 'out', 'b', 'my heron.png')), 'and the bird page\'s, beside that page');
+    assert.ok(readFileSync(join(root, 'out', 'index.html'), 'utf8').includes('Included words.'), 'the home page holds the included words');
+    assert.ok(readFileSync(join(root, 'out', 'b', 'index.html'), 'utf8').includes('Spaced words.'), 'the bird page holds the section\'s words');
+    const live = enscribe(site, ['build', 'index.emd', '--live', '--assets', 'cdn', '-o', join(root, 'live')]);
+    assert.equal(live.code, 0, live.said);
+    assert.doesNotMatch(live.said, /not found|outside/, `the live website finds every file:\n${live.said}`);
+    for (const f of ['home.emd/inc.emd', 'birds/my file.emd']) assert.ok(existsSync(join(root, 'live', f)), `the live website holds ${f}`);
   });
 
   for (const [name, fn] of cases) {

@@ -35,7 +35,7 @@ const article = (config) => `<meta type=article>\n<title | An article>\n</meta>\
 const KINDS = {
   'a book with both lists': { file: 'both.emd', source: book(''), page: 'both/the-second-chapter.html', left: LIST, right: LIST },
   'a book with no list': { file: 'none.emd', source: book('chapter-nav=false on-this-page=false'), page: 'none/the-second-chapter.html', left: LIST, right: LIST },
-  'a book with margin notes': { file: 'notes.emd', source: book('note-position=margin'), page: 'notes/the-second-chapter.html', left: LIST, right: NOTES, notes: true },
+  'a book with margin notes': { file: 'with-notes.emd', source: book('note-position=margin'), page: 'with-notes/the-second-chapter.html', left: LIST, right: NOTES, notes: true },
   'an article with contents': { file: 'contents.emd', source: article('toc toc-location=left'), page: 'contents.html', left: LIST, right: 0 },
   'an article with contents on the right': { file: 'contents-right.emd', source: article('toc toc-location=right'), page: 'contents-right.html', left: 0, right: LIST },
   'an article with margin notes': { file: 'anotes.emd', source: article('note-position=margin'), page: 'anotes.html', left: 0, right: NOTES, notes: true },

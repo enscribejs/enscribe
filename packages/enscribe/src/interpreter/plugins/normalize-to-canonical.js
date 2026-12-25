@@ -76,6 +76,7 @@ import {
 } from '../lib/apparatus-allowlists.js';
 import { createShorthandRegistry } from '../lib/shorthand-expansions.js';
 import { FLOW_TAGNAMES, INLINE_TAGNAMES, CONTENT_ATTRIBUTES } from '../lib/content-model.js';
+import { isComment } from '../lib/back-matter.js';
 import { hostAcceptsLanguage, HOST_ACCEPT_SETS } from '../lib/host-accept-sets.js';
 import { DEFAULT_MATH_ENVIRONMENT, MATH_ENVIRONMENT_TAGS, starredMathEnvironment } from '../../core/math-environments.js';
 import { isMarkdownTableFormat, MARKDOWN_TABLE_FORMAT, MARKDOWN_TABLE_SRC } from '../handlers/table.js';
@@ -1038,6 +1039,9 @@ function liftStructuredKwargs(node, file) {
     while (lead < existingContent.length && isEnscribeTag(existingContent[lead]) && read.has(existingContent[lead].tagname)) lead++;
     node.content = [...existingContent.slice(0, lead), ...liftedChildren, ...existingContent.slice(lead)];
   }
+  // The tag's own words are one of its fields (`spec.wordsAre`: an author's are its name; author.md, "The author's own
+  // words are its name", "The name stands first"; #976).
+  if (spec.wordsAre && Array.isArray(node.content)) node.content = wordsInField(node.content, spec);
 
   // Optional child-tag validation. Opt-in per spec.validateChildren — off for
   // <meta> (behavior-preserving with the pre-migration code, which never
@@ -1063,6 +1067,44 @@ function liftStructuredKwargs(node, file) {
   }
 
   return node;
+}
+
+/**
+ * A structured tag's content with its own words in its field (`spec.wordsAre`; an author's are its name: author.md, "The
+ * author's own words are its name", "The name stands first"; #976), and that field first. The same nodes, in a new
+ * array; the tag is not changed.
+ *
+ * The words are everything the tag holds that is not one of its fields, in the order written: words, markup, a note, a
+ * formula, any tag, whatever its name, so the gate may ask before its walk has given the tags their names. White space
+ * and comments at either end stay where they stand. Words that are only white space, comments and error marks make no
+ * field. One paragraph of words (the long form's line) gives its words; more than one block goes in as it is, and the
+ * page marks what the field may not hold (the content-model check). A tag that holds the field already keeps its other
+ * words where they stand.
+ *
+ * The gate calls it on each such tag; the writer of `lower` calls it to ask whether the field's words, written as the
+ * tag's own, read back as that field (lift-lower-round-trip.md, "Captions, titles and names").
+ */
+export function wordsInField(content, spec) {
+  const field = spec.wordsAre;
+  let out = content;
+  if (!content.some((n) => isEnscribeTag(n, field))) {
+    const isField = (n) => isEnscribeTag(n) && spec.childAllowlist.has(n.tagname);
+    const blank = (n) => n?.type === 'text' && n.value.trim() === '';
+    const aside = (n) => blank(n) || isComment(n);
+    const others = content.filter((n) => !isField(n));
+    let first = 0;
+    let end = others.length;
+    while (first < end && aside(others[first])) first++;
+    while (end > first && aside(others[end - 1])) end--;
+    const words = others.slice(first, end);
+    const makesAName = words.some((n) => !aside(n) && n?.type !== 'enscribeTagError' && n?.type !== 'enscribeParseError');
+    if (makesAName) {
+      const inner = words.length === 1 && words[0].type === 'paragraph' ? words[0].children : words;
+      out = [makeTag(field, inner), ...content.filter((n) => !words.includes(n))];
+    }
+  }
+  const at = out.findIndex((n) => isEnscribeTag(n, field));
+  return at > 0 ? [out[at], ...out.slice(0, at), ...out.slice(at + 1)] : out;
 }
 
 // ─── Group D2 helper: a frameable's caption, settled ─────────────────────────

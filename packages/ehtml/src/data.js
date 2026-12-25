@@ -589,12 +589,12 @@ const _article = Object.freeze({
     "shorthand_examples": [
       {
         "source": "<meta type=article>\n  <title | The Effect of Elephants on Climate>\n  <author | Jane Goodall>\n  <date | 2024-03-15>\n</meta>\n\n<section | Introduction>\nThe paper begins here.\n\n<section | Conclusion>\nThe paper concludes here.\n",
-        "ehtml": "<article>\n  <article-front>\n    <title-block data-document-type=\"article\">\n      <article-title><h1>The Effect of Elephants on Climate</h1></article-title>\n      <author>Jane Goodall</author>\n      <date>2024-03-15</date>\n    </title-block>\n  </article-front>\n  <article-body>\n    <section>\n      <section-title><h2>Introduction</h2></section-title>\n      <p>The paper begins here.</p>\n    </section>\n    <section>\n      <section-title><h2>Conclusion</h2></section-title>\n      <p>The paper concludes here.</p>\n    </section>\n  </article-body>\n</article>\n",
+        "ehtml": "<article>\n  <article-front>\n    <title-block data-document-type=\"article\">\n      <article-title><h1>The Effect of Elephants on Climate</h1></article-title>\n      <author><name>Jane Goodall</name></author>\n      <date>2024-03-15</date>\n    </title-block>\n  </article-front>\n  <article-body>\n    <section>\n      <section-title><h2>Introduction</h2></section-title>\n      <p>The paper begins here.</p>\n    </section>\n    <section>\n      <section-title><h2>Conclusion</h2></section-title>\n      <p>The paper concludes here.</p>\n    </section>\n  </article-body>\n</article>\n",
         "notes": "Typical authoring path: <meta type=article> at the top with no\n<article> wrapper. The structural plugin generates the <article>\ncontainer and the three region wrappers. <title> in <meta> is\npromoted to <article-title>; <meta> itself survives inside\n<article-front>.\n",
       },
       {
         "source": "<article | The Effect of Elephants on Climate>\n<meta>\n  <author | Jane Goodall>\n</meta>\n\n<section | Introduction>\nThe paper begins here.\n",
-        "ehtml": "<article>\n  <article-front>\n    <title-block>\n      <article-title><h1>The Effect of Elephants on Climate</h1></article-title>\n      <author>Jane Goodall</author>\n    </title-block>\n  </article-front>\n  <article-body>\n    <section>\n      <section-title><h2>Introduction</h2></section-title>\n      <p>The paper begins here.</p>\n    </section>\n  </article-body>\n</article>\n",
+        "ehtml": "<article>\n  <article-front>\n    <title-block>\n      <article-title><h1>The Effect of Elephants on Climate</h1></article-title>\n      <author><name>Jane Goodall</name></author>\n    </title-block>\n  </article-front>\n  <article-body>\n    <section>\n      <section-title><h2>Introduction</h2></section-title>\n      <p>The paper begins here.</p>\n    </section>\n  </article-body>\n</article>\n",
         "notes": "Explicit-form escape hatch: <article | Title>. The structural plugin\nrespects the explicit wrapper. Pipe content from <article> becomes\n<article-title>, placed as the first child of <meta> (creating\n<meta> if absent, or appending if present).\n",
       },
       {
@@ -781,7 +781,7 @@ const _author = Object.freeze({
           "multiple": true,
         },
       ],
-      "notes": "<author> is a structured-data-container tag (parallel to <meta>;\nsee DESIGN.md §\"Structured-data-container tags\"). It accepts two\nequivalent authoring forms: kwargs (scalar fields) and child tags\n(structured fields). The normalize-to-canonical gate lifts the\nkwarg form to the canonical child-tag form per this element's lift\nspec (the shared mechanism: DESIGN.md §\"Structured-data-container\ntags\"). The eHTML canonical shape carries child tags plus the\n+corresponding boolean kwarg.\n\nAn unrecognized child tag inside <author> produces an informative\ndiagnostic (warn, not error — the always-renders pattern).\n",
+      "notes": "<author> is a structured-data-container tag (parallel to <meta>;\nsee DESIGN.md §\"Structured-data-container tags\"). It accepts two\nequivalent authoring forms: kwargs (scalar fields) and child tags\n(structured fields). The normalize-to-canonical gate lifts the\nkwarg form to the canonical child-tag form per this element's lift\nspec (the shared mechanism: DESIGN.md §\"Structured-data-container\ntags\"). The eHTML canonical shape carries child tags plus the\n+corresponding boolean kwarg.\n\nAn author's own words are its name: everything it holds that is not\none of its fields (pipe content, `<author | Jane Goodall>`, or a\nparagraph of words in the long form). The gate puts them into a\n<name> child, as it does with name=, so every author's name is a\n<name>, whichever way it was written (#976, reply 71 to session\n39). The name stands first. An author that holds a <name> already\nkeeps any other words where they stand.\n\nAn unrecognized child tag inside <author> produces an informative\ndiagnostic (warn, not error — the always-renders pattern).\n",
     },
     "jats_counterpart": {
       "element": "contrib contrib-type=\"author\"",
@@ -790,8 +790,8 @@ const _author = Object.freeze({
     "shorthand_examples": [
       {
         "source": "<author | Jane Goodall>",
-        "ehtml": "<author>Jane Goodall</author>\n",
-        "notes": "Backward-compatible casual form (carried forward from before the\nstructured-interface reconciliation). The pipe content sits as\ntext content of <author>; it is NOT lifted to a <name> child —\nauthors who want the structured shape use the kwarg form below\nor the child-tag form. JATS export reads the name string either\nway.\n",
+        "ehtml": "<author><name>Jane Goodall</name></author>\n",
+        "notes": "The casual form. The pipe content is the author's name: the gate\nputs it into a <name> child, as it does with name=, so this form\ngives the same <author> as the child-tag form below. `enscribe\nlower` writes an author that holds only its name back in this\nform.\n",
       },
       {
         "source": "<author name=\"Jane Goodall\" orcid=\"0000-0001-2345-6789\" affiliation=\"Cambridge University\" +corresponding />",
@@ -805,7 +805,7 @@ const _author = Object.freeze({
       },
       {
         "source": "<meta>\n  <author | Jane Goodall>\n  <author | David Attenborough>\n  <author +corresponding | Charles Darwin>\n</meta>\n",
-        "ehtml": "<title-block><author>Jane Goodall</author><author>David Attenborough</author><author corresponding>Charles Darwin</author></title-block>",
+        "ehtml": "<title-block><author><name>Jane Goodall</name></author><author><name>David Attenborough</name></author><author corresponding><name>Charles Darwin</name></author></title-block>",
         "notes": "Multiple authors are sibling <author> elements inside <meta>.\nThe third is the corresponding author. JATS export groups them\nas <contrib-group>.\n",
       },
     ],
@@ -1734,12 +1734,12 @@ const _book = Object.freeze({
     "shorthand_examples": [
       {
         "source": "<meta type=book>\n  <title | A Natural History of Elephants>\n  <author | Jane Goodall>\n</meta>\n\n<chapter | Origins>\n<section | Early ancestors>\nContent here.\n\n<chapter | Modern populations>\n<section | African elephants>\nContent here.\n",
-        "ehtml": "<book>\n  <book-front>\n    <title-block data-document-type=\"book\">\n      <book-title><h1>A Natural History of Elephants</h1></book-title>\n      <author>Jane Goodall</author>\n    </title-block>\n  </book-front>\n  <book-body>\n    <book-part book-part-type=\"chapter\">\n      <title-block>\n        <book-part-title><h2>Origins</h2></book-part-title>\n      </title-block>\n      <section>\n        <section-title><h3>Early ancestors</h3></section-title>\n        <p>Content here.</p>\n      </section>\n    </book-part>\n    <book-part book-part-type=\"chapter\">\n      <title-block>\n        <book-part-title><h2>Modern populations</h2></book-part-title>\n      </title-block>\n      <section>\n        <section-title><h3>African elephants</h3></section-title>\n        <p>Content here.</p>\n      </section>\n    </book-part>\n  </book-body>\n</book>\n",
+        "ehtml": "<book>\n  <book-front>\n    <title-block data-document-type=\"book\">\n      <book-title><h1>A Natural History of Elephants</h1></book-title>\n      <author><name>Jane Goodall</name></author>\n    </title-block>\n  </book-front>\n  <book-body>\n    <book-part book-part-type=\"chapter\">\n      <title-block>\n        <book-part-title><h2>Origins</h2></book-part-title>\n      </title-block>\n      <section>\n        <section-title><h3>Early ancestors</h3></section-title>\n        <p>Content here.</p>\n      </section>\n    </book-part>\n    <book-part book-part-type=\"chapter\">\n      <title-block>\n        <book-part-title><h2>Modern populations</h2></book-part-title>\n      </title-block>\n      <section>\n        <section-title><h3>African elephants</h3></section-title>\n        <p>Content here.</p>\n      </section>\n    </book-part>\n  </book-body>\n</book>\n",
         "notes": "Typical authoring path: <meta type=book> at the top with no <book>\nwrapper. The structural plugin generates <book> + the three region\nwrappers. Each book-part contains its own <meta> with the promoted\n<book-part-title>; no <book-part-meta> wrapper.\n",
       },
       {
         "source": "<meta type=book>\n  <title | The Comprehensive Guide>\n  <author | Author Name>\n</meta>\n\n<part | Part I: Foundations>\n<chapter | First Principles>\nContent.\n\n<chapter | Background>\nContent.\n\n<part | Part II: Applications>\n<chapter | Practical Examples>\nContent.\n",
-        "ehtml": "<book><book-front><title-block data-document-type=\"book\"><book-title><h1>The Comprehensive Guide</h1></book-title><author>Author Name</author></title-block></book-front><book-body><book-part book-part-type=\"part\"><title-block><book-part-title><h2>Part I: Foundations</h2></book-part-title></title-block></book-part><book-part book-part-type=\"chapter\"><title-block><book-part-title><h2>First Principles</h2></book-part-title></title-block><p>Content.</p></book-part><book-part book-part-type=\"chapter\"><title-block><book-part-title><h2>Background</h2></book-part-title></title-block><p>Content.</p></book-part><book-part book-part-type=\"part\"><title-block><book-part-title><h2>Part II: Applications</h2></book-part-title></title-block></book-part><book-part book-part-type=\"chapter\"><title-block><book-part-title><h2>Practical Examples</h2></book-part-title></title-block><p>Content.</p></book-part></book-body></book>",
+        "ehtml": "<book><book-front><title-block data-document-type=\"book\"><book-title><h1>The Comprehensive Guide</h1></book-title><author><name>Author Name</name></author></title-block></book-front><book-body><book-part book-part-type=\"part\"><title-block><book-part-title><h2>Part I: Foundations</h2></book-part-title></title-block></book-part><book-part book-part-type=\"chapter\"><title-block><book-part-title><h2>First Principles</h2></book-part-title></title-block><p>Content.</p></book-part><book-part book-part-type=\"chapter\"><title-block><book-part-title><h2>Background</h2></book-part-title></title-block><p>Content.</p></book-part><book-part book-part-type=\"part\"><title-block><book-part-title><h2>Part II: Applications</h2></book-part-title></title-block></book-part><book-part book-part-type=\"chapter\"><title-block><book-part-title><h2>Practical Examples</h2></book-part-title></title-block><p>Content.</p></book-part></book-body></book>",
       },
     ],
     "interpreter_strategy": "schema",
@@ -1893,32 +1893,32 @@ const _cite = Object.freeze({
       },
       {
         "source": "See <cite @goodall2024, p. 42> for details.",
-        "ehtml": "<p>See <cite class=\"cite\" data-keys=\"goodall2024\">(Goodall, 2024, p. 42)</cite> for details.</p>",
+        "ehtml": "<p>See <cite class=\"cite\" data-keys=\"goodall2024\" data-refs=\"ref-goodall2024\">(Goodall, 2024, p. 42)</cite> for details.</p>",
         "notes": "A citation with a page locator (the #409 item grammar; the kwarg long\nform `<cite @goodall2024 page=42>` renders identically). The locator\nflows through the CSL style, which renders alongside the\ncitation marker.\n",
       },
       {
         "source": "See also <cite cf. @goodall2024, pp. 42-45>.",
-        "ehtml": "<p>See also <cite class=\"cite\" data-keys=\"goodall2024\">(cf. Goodall, 2024, pp. 42–45)</cite>.</p>",
+        "ehtml": "<p>See also <cite class=\"cite\" data-keys=\"goodall2024\" data-refs=\"ref-goodall2024\">(cf. Goodall, 2024, pp. 42–45)</cite>.</p>",
         "notes": "Citation with a positional prefix and a page range (Pandoc grammar).\n",
       },
       {
         "source": "As <cite style=narrative @goodall2024> showed, the effect holds.",
-        "ehtml": "<p>As <cite class=\"cite\" data-keys=\"goodall2024\" data-citation-style=\"narrative\">Goodall (2024)</cite> showed, the effect holds.</p>",
+        "ehtml": "<p>As <cite class=\"cite\" data-keys=\"goodall2024\" data-refs=\"ref-goodall2024\" data-citation-style=\"narrative\">Goodall (2024)</cite> showed, the effect holds.</p>",
         "notes": "The narrative form (#418) — author-in-text, LaTeX \\citet, APA's\n\"narrative citation\". The author name joins the sentence; the year\nstays parenthetical. Composed from citeproc's author-only +\nsuppress-author parts, so the CSL style still owns punctuation. A\nstyle that prints no names, a numbered one, takes the author part\nfrom apa (#863).\n",
       },
       {
         "source": "Goodall showed this in <cite style=suppress-author @goodall2024>.",
-        "ehtml": "<p>Goodall showed this in <cite class=\"cite\" data-keys=\"goodall2024\" data-citation-style=\"suppress-author\">(2024)</cite>.</p>",
+        "ehtml": "<p>Goodall showed this in <cite class=\"cite\" data-keys=\"goodall2024\" data-refs=\"ref-goodall2024\" data-citation-style=\"suppress-author\">(2024)</cite>.</p>",
         "notes": "The suppress-author form (#418) — the year alone, for when the\nauthor is already named in the prose. Zotero's Suppress Author,\nPandoc's [-@key], citeproc's own per-item flag.\n",
       },
       {
         "source": "As <cite style=narrative @goodall2024, p. 42> notes, context matters.",
-        "ehtml": "<p>As <cite class=\"cite\" data-keys=\"goodall2024\" data-citation-style=\"narrative\">Goodall (2024, p. 42)</cite> notes, context matters.</p>",
+        "ehtml": "<p>As <cite class=\"cite\" data-keys=\"goodall2024\" data-refs=\"ref-goodall2024\" data-citation-style=\"narrative\">Goodall (2024, p. 42)</cite> notes, context matters.</p>",
         "notes": "A form composes with a #409 locator: the page rides the\nparenthetical part of the narrative composite.\n",
       },
       {
         "source": "The point recurs <cite @goodall2024, pp. 85, 110, 120--125>.",
-        "ehtml": "<p>The point recurs <cite class=\"cite\" data-keys=\"goodall2024\">(Goodall, 2024, pp. 85, 110, 120–125)</cite>.</p>",
+        "ehtml": "<p>The point recurs <cite class=\"cite\" data-keys=\"goodall2024\" data-refs=\"ref-goodall2024\">(Goodall, 2024, pp. 85, 110, 120–125)</cite>.</p>",
         "notes": "A locator value may be a list, and may hold ranges (#492 — Pandoc's\nreading): every number after the term belongs to the locator, and\n`--` is read as an en dash. Text after the value is the suffix: it\nkeeps its own comma or space, and gets the page's typography.\n",
       },
     ],
@@ -3147,7 +3147,7 @@ const _editor = Object.freeze({
           "multiple": true,
         },
       ],
-      "notes": "<editor> is a structured-data-container tag, unified to <author>'s\nshape (#338): one structured contributor type, differentiated only by\nthe role label. It accepts two equivalent authoring forms — kwargs\n(scalar fields) and child tags (structured fields). The\nnormalize-to-canonical gate lifts the kwarg form (name / affiliation /\norcid / email) to the canonical child-tag form; role stays a scalar\nattribute. The name is a single <name> child — no given/family split\n(a separate, later question, per the decision).\n",
+      "notes": "<editor> is a structured-data-container tag, unified to <author>'s\nshape (#338): one structured contributor type, differentiated only by\nthe role label. It accepts two equivalent authoring forms — kwargs\n(scalar fields) and child tags (structured fields). The\nnormalize-to-canonical gate lifts the kwarg form (name / affiliation /\norcid / email) to the canonical child-tag form; role stays a scalar\nattribute. The name is a single <name> child — no given/family split\n(a separate, later question, per the decision).\n\nAn editor's own words are its name, as an author's are (author.md,\n\"The author's own words are its name\"): everything it holds that is\nnot one of its fields goes into a <name> child, and the name stands\nfirst (#976; reply 71 to session 39).\n",
     },
     "jats_counterpart": {
       "element": "contrib contrib-type=\"editor\"",
@@ -3156,8 +3156,8 @@ const _editor = Object.freeze({
     "shorthand_examples": [
       {
         "source": "<editor | The Editor>",
-        "ehtml": "<editor>The Editor</editor>",
-        "notes": "Casual form — the pipe content is the editor's name (text content,\nnot lifted to a <name> child), mirroring <author | ...>.\n",
+        "ehtml": "<editor><name>The Editor</name></editor>",
+        "notes": "Casual form — the pipe content is the editor's name: the gate puts\nit into a <name> child, as it does an author's.\n",
       },
       {
         "source": "<editor role=series-editor name=\"Jane Goodall\" affiliation=\"Cambridge University\" />",
@@ -3640,7 +3640,7 @@ const _frame = Object.freeze({
       },
       {
         "source": "<frame type=note title=\"Important\" |\nMake sure to read this carefully.\n>\n",
-        "ehtml": "<figure class=\"frameable-border\" data-frame-type=\"note\"><figcaption class=\"title\">Important</figcaption><p>Make sure to read this carefully.</p></figure>",
+        "ehtml": "<figure class=\"frameable-border\" data-frame-type=\"note\"><p class=\"title\">Important</p><p>Make sure to read this carefully.</p></figure>",
         "notes": "With a title rendered at the top.\n",
       },
       {
@@ -4478,16 +4478,17 @@ const _license = Object.freeze({
     "shorthand_examples": [
       {
         "source": "<meta>\n  <license href=\"https://creativecommons.org/licenses/by/4.0/\" | CC BY 4.0>\n</meta>\n",
-        "ehtml": "<title-block>\n  <license href=\"https://creativecommons.org/licenses/by/4.0/\">CC BY 4.0</license>\n</title-block>\n",
-        "notes": "License name with canonical URL.\n",
+        "ehtml": "<article>\n  <article-front><title-block></title-block></article-front>\n  <article-back>\n    <license href=\"https://creativecommons.org/licenses/by/4.0/\"><a rel=\"license\" href=\"https://creativecommons.org/licenses/by/4.0/\">CC BY 4.0</a></license>\n  </article-back>\n</article>\n",
+        "notes": "License name with canonical URL. On the page the licence ends the\nback matter, under \"Reuse\", its name a link marked rel=\"license\";\nthe title block does not show it.\n",
       },
       {
         "source": "<meta license=\"MIT License\" />",
-        "ehtml": "<title-block>\n  <license>MIT License</license>\n</title-block>\n",
-        "notes": "Kwarg-form authoring (license name only) lifts to the child-tag\nform at the normalize-to-canonical gate.\n",
+        "ehtml": "<article>\n  <article-front><title-block></title-block></article-front>\n  <article-back>\n    <license>MIT License</license>\n  </article-back>\n</article>\n",
+        "notes": "Kwarg-form authoring (license name only) lifts to the child-tag\nform at the normalize-to-canonical gate. With no href, the page\nshows the name alone, at the end of the back matter.\n",
       },
     ],
-    "interpreter_strategy": "schema",
+    "interpreter_strategy": "handler",
+    "handler_module": "./handlers/license.js",
     "_sourceFile": "license.md",
   });
 
@@ -4783,12 +4784,12 @@ const _meta = Object.freeze({
     "shorthand_examples": [
       {
         "source": "<meta type=article>\n  <title | The Effect of Elephants on Climate>\n  <author | Jane Goodall>\n  <date | 2024-03-15>\n</meta>\n\n<section | Introduction>\nThe paper begins.\n",
-        "ehtml": "<article>\n  <article-front>\n    <title-block data-document-type=\"article\">\n      <article-title><h1>The Effect of Elephants on Climate</h1></article-title>\n      <author>Jane Goodall</author>\n      <date>2024-03-15</date>\n    </title-block>\n  </article-front>\n  <article-body>\n    <section>\n      <section-title><h2>Introduction</h2></section-title>\n      <p>The paper begins.</p>\n    </section>\n  </article-body>\n</article>\n",
+        "ehtml": "<article>\n  <article-front>\n    <title-block data-document-type=\"article\">\n      <article-title><h1>The Effect of Elephants on Climate</h1></article-title>\n      <author><name>Jane Goodall</name></author>\n      <date>2024-03-15</date>\n    </title-block>\n  </article-front>\n  <article-body>\n    <section>\n      <section-title><h2>Introduction</h2></section-title>\n      <p>The paper begins.</p>\n    </section>\n  </article-body>\n</article>\n",
         "notes": "Author writes <meta type=article> at the top with no <article>\nwrapper. The structural plugin reads type=article and generates:\n  - the <article> container\n  - <article-front> wrapping the original <meta>\n  - <article-body> wrapping the section content\n<title> is promoted to <article-title> as the first child of <meta>.\n<meta> itself survives in the output, inside <article-front>; the page\nwrites it as <title-block>.\n",
       },
       {
         "source": "<meta type=book>\n  <title | A Natural History of Elephants>\n  <author | Jane Goodall>\n</meta>\n\n<chapter | Origins>\nContent.\n",
-        "ehtml": "<book>\n  <book-front>\n    <title-block data-document-type=\"book\">\n      <book-title><h1>A Natural History of Elephants</h1></book-title>\n      <author>Jane Goodall</author>\n    </title-block>\n  </book-front>\n  <book-body>\n    <book-part book-part-type=\"chapter\">\n      <title-block>\n        <book-part-title><h2>Origins</h2></book-part-title>\n      </title-block>\n      <p>Content.</p>\n    </book-part>\n  </book-body>\n</book>\n",
+        "ehtml": "<book>\n  <book-front>\n    <title-block data-document-type=\"book\">\n      <book-title><h1>A Natural History of Elephants</h1></book-title>\n      <author><name>Jane Goodall</name></author>\n    </title-block>\n  </book-front>\n  <book-body>\n    <book-part book-part-type=\"chapter\">\n      <title-block>\n        <book-part-title><h2>Origins</h2></book-part-title>\n      </title-block>\n      <p>Content.</p>\n    </book-part>\n  </book-body>\n</book>\n",
         "notes": "type=book generates the book-shaped wrapper instead. Changing the\nsingle kwarg switches the entire output structure. Each book-part\ncontains its own <meta> with <book-part-title>; no <book-part-meta>\nwrapper.\n",
       },
     ],
@@ -4923,7 +4924,7 @@ const _name = Object.freeze({
         ],
       },
       "becomes": "children",
-      "notes": "Inside a statement (a theorem, a lemma, …, a proof), `<name>` is the\nstatement's name, not a person's: its content (`name=\"Bound on $x$\"`\nis read as it, #850), written in the head as `<theorem-name>` (one per\nkind, as `<theorem-label>` is) and as the `<statement>`'s `<title>` in\nJATS. Everywhere else it is a person's:\nThe author's name as a single string (e.g. \"Jane Goodall\"). No\nsurname/given-name decomposition at eHTML — the value passes\nthrough verbatim. The JATS exporter is the boundary that splits\na Western-style name into <surname>/<given-names> if required by\nthe target JATS schema; cultures with non-Western name ordering\n(surname-first, mononym) are preserved as-is at eHTML and\ntreated specially at export.\n",
+      "notes": "Inside a statement (a theorem, a lemma, …, a proof), `<name>` is the\nstatement's name, not a person's: its content (`name=\"Bound on $x$\"`\nis read as it, #850), written in the head as `<theorem-name>` (one per\nkind, as `<theorem-label>` is) and as the `<statement>`'s `<title>` in\nJATS. Everywhere else it is a person's. An author's own words are\nits name too: `<author | Jane Goodall>` holds a <name> (author.md,\n\"The author's own words are its name\"; #976).\nThe author's name as a single string (e.g. \"Jane Goodall\"). No\nsurname/given-name decomposition at eHTML — the value passes\nthrough verbatim. The JATS exporter is the boundary that splits\na Western-style name into <surname>/<given-names> if required by\nthe target JATS schema; cultures with non-Western name ordering\n(surname-first, mononym) are preserved as-is at eHTML and\ntreated specially at export.\n",
     },
     "jats_counterpart": {
       "element": "string-name",

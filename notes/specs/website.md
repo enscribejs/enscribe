@@ -180,7 +180,12 @@ of per-page discovery/social metadata so a shared link unfurls richly rather tha
 - a **`<title>` suffixed with the site name** — `"<page> — <site>"`, except the home page, which is
   the **bare site name** (not `"Home — <site>"`). The site name is the master document's `<meta><title>`.
 - a **`<meta name="description">`** derived from the page's **first prose paragraph** (tags stripped,
-  whitespace collapsed, truncated at a word boundary); omitted when the page has no paragraph.
+  whitespace collapsed, truncated at a word boundary); omitted when the page has no paragraph. A paragraph
+  inside an exhibit is the exhibit's, not the page's prose: a figure's title or words, a box's, a table's
+  (the elements an exhibit stands in, `EXHIBIT_WRAPPERS` in `lib/frameable.js`). So a page that opens with a
+  titled figure is described by the paragraph after it, not by the figure's title (#992). Quarto skips them
+  too: it takes the first paragraph that stands in the page's content or in one of its sections
+  (`findDescription`, `src/project/types/website/util/discover-meta.ts`).
 - **icon links** — for each icon file the site has: `favicon.svg` (an SVG icon), `favicon.ico` (its fallback) and
   `apple-touch-icon.png`, in the site's own `assets/` folder (beside its main file; the build copies that folder
   whole). Their hrefs are **depth-relative** to `assets/` (the same relative scheme every other intra-site URL

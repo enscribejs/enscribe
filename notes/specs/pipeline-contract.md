@@ -150,6 +150,7 @@ noted. "Set by" / "Read by" name the plugins (see the roster for their sources).
 | `enscribeListedAddresses` (`ENSCRIBE_LISTED_ADDRESSES`) | `Set<address>` | a website's builder, static or live: the places the site's links name on the page (compose-site.js `linkedOn`, #915); the book scaffold adds its lists and its chapters' links, where a book is cut into pages or live and `heading-links` is off (#643) | the compiler: a heading not in it, and in no list of the page, loses its computed address |
 | `enscribeLinkedPlaces` (`ENSCRIBE_LINKED_PLACES`) | `Map<page \| null, Set<address>>` | the address pass (heading-addresses.js): the places the author's links name, by the page each names (null: the run's own, `#place`; a page's name: `<a page#place>`) | the book scaffold (the run's own) and a website's first pass (compose-site.js: the page each link lands on); #915 |
 | `enscribePageLinkResolver` | `(slug, { empty }) => { href, label } \| { broken, label }` | the website builder, static / live (#318) | the compiler (last hast mutation before serialization) |
+| `enscribeSiteLook` (`ENSCRIBE_SITE_LOOK`) | `{ theme, variant, textWidth?, wide? }` | the static website builder, on each page's run; the editor on a built page and a one-file copy of a page, from the look they carry (browser.js `siteLinks`); not yet the live website (#993) | `readWide` (`lib/page-layout.js`), which the compiler's `ensurePageLayout` and `resolveBookNavConfig` call: the site's `wide` under a page's own (`page-columns.md`, "The text's width") |
 
 Initialization semantics (per-key, not part of the set/read contract above):
 
@@ -178,7 +179,7 @@ authored directly, and are dispatched **before** the vocabulary lookup.
 | `__note-list-item` | `enscribeNotePlacement` | `noteListItemHandler` | `<li id="ID">…</li>` (inner `<sup>` number + `<a class="note-backref">↩</a>` back-reference) |
 | `__xref-marker` | `enscribeXrefResolution` | `xrefMarkerHandler` | `<a href="#ID" class="xref" [data-xref-type] [data-xref-format]>TEXT</a>`; in `-link` mode `<xref [data-xref-type] [data-xref-format]>TEXT</xref>` |
 | `__xref-error` | `enscribeXrefResolution` | `xrefErrorHandler` | `<a href="#ID" class="xref-error">??xref: ID??</a>` |
-| `__cite-marker` | `enscribeCiteResolution` | `citeMarkerHandler` | `<cite class="cite" data-keys="...">FORMATTED HTML</cite>` |
+| `__cite-marker` | `enscribeCiteResolution` | `citeMarkerHandler` | `<cite class="cite" data-keys="..." data-refs="...">FORMATTED HTML</cite>` (`data-refs`: the entry each work goes to) |
 | `__cite-error` | `enscribeCiteResolution` | `citeErrorHandler` | `<cite class="cite-error" data-keys="...">??cite: KEY??</cite>` |
 | `__bibliography` | `enscribeBibliography` | `bibliographyHandler` | `<bibliography>HEADING + BIB HTML</bibliography>` |
 | `__library-error` | `enscribeDataIndexes` (`buildCitationIndex`, in `library-load.js`) | `libraryErrorHandler` | `<div class="enscribe-library-error" role="alert">⚠ …</div>` (#133 — a `<library src>` that could not load) |

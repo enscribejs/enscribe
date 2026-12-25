@@ -114,8 +114,12 @@
   box-sizing: border-box;
 }
 
+/* The browser's own text size is the base (#855; settings.md, the reader tier): a reader who sets a larger size in the
+ * browser's settings gets it, and every size in rem follows; at the browser's default (16px) nothing changes. A media
+ * query measures its em in that same size, so every width at which a page changes its layout is written in em, and the
+ * columns written in rem always fit them: 46.75em is 748px at the default size, 30em is 480px. */
 html {
-  font-size: 16px;
+  font-size: 100%;
   -webkit-text-size-adjust: 100%;
 }
 
@@ -180,20 +184,84 @@ article-subtitle {
   margin-bottom: var(--enscribe-space-4);
 }
 
-/* Individual author element. Multiple <author> elements render as a run. */
-author {
-  display: inline;
+/* The authors (RQ-META-S1, #976; design-title-block-look-1.md, as Quarto's default title block sets them). Each author
+ * is a row: its name in the first column, and each of its other parts (an affiliation, an email, an ORCID) in the
+ * second, one to a line. The columns set an author's parts apart, not the white space between their tags, so a title
+ * block written with no space between its tags looks the same; and nothing is written between two authors.
+ *
+ * A title block that holds an author is the grid of its authors: every child of it a whole row, each author a row of
+ * that grid (subgrid), so the second column starts at the same place for every author. In a document written in HTML
+ * each tag is a compartment: their boxes do take part in the title block's layout (a compartment's host steps aside),
+ * but no selector sees through the title block's slot to its authors, so there the title block is no grid, and each
+ * author sets its parts in two columns of its own (the rules on `author`, `name` and the parts, which hold in every
+ * compartment). Either column may shrink, and a long word in a part breaks, so a phone's page is never wider than the
+ * phone. An editor takes the author's rules (reply 71 to session 39; editor.md, "On the page"): its row is an
+ * author's, in the same columns. */
+title-block:has(> :is(author, editor)) {
+  display: grid;
+  grid-template-columns: fit-content(50%) minmax(0, 1fr);
+  column-gap: var(--enscribe-space-6);
+  row-gap: var(--enscribe-space-1);
+  align-items: baseline;
+}
+
+title-block:has(> :is(author, editor)) > * {
+  grid-column: 1 / -1;
+}
+
+author,
+editor {
+  display: grid;
+  grid-template-columns: fit-content(50%) minmax(0, 1fr);
+  column-gap: var(--enscribe-space-6);
+  row-gap: var(--enscribe-space-1);
+  align-items: baseline;
   font-family: var(--enscribe-font-sans);
   font-size: var(--enscribe-text-sm);
   color: var(--enscribe-text-secondary);
 }
 
-author + author::before {
-  content: ", ";
+title-block:has(> :is(author, editor)) > :is(author, editor) {
+  grid-template-columns: subgrid;
 }
 
-/* Wrap all authors in a block display. Achieved by making article-front a
- * flex column or by wrapping the author run with a display:block pseudo. */
+name {
+  grid-column: 1;
+}
+
+affiliation,
+email,
+orcid {
+  grid-column: 2;
+}
+
+name,
+affiliation,
+email,
+orcid {
+  overflow-wrap: anywhere;
+}
+
+/* The date and the keywords of a title block (RQ-META-S2): each a line of its own under the authors, in their type; the
+ * keywords after the word "Keywords:", which the stylesheet writes. A date written elsewhere (in a paragraph) keeps its
+ * place. In a document written in HTML the two are the title block's slotted compartments, whose type their content
+ * takes in. */
+title-block > :is(date, keywords),
+title-block > slot::slotted(:is(emd-date, emd-keywords)) {
+  display: block;
+  font-family: var(--enscribe-font-sans);
+  font-size: var(--enscribe-text-sm);
+  color: var(--enscribe-text-secondary);
+}
+
+title-block > date:first-of-type {
+  margin-top: var(--enscribe-space-2);
+}
+
+keywords::before {
+  content: "Keywords: ";
+  font-weight: 600;
+}
 
 /* RQ-DOC-S9 (#829): words hidden from the eye, and from nothing else. A one-pixel box out of the flow
  * that clips what it holds: it takes no room and draws nothing, yet it stays in the page's text, its
@@ -825,14 +893,17 @@ table-label
   margin-right: var(--enscribe-space-1);
 }
 
-/* RQ-FRM-S5 (#70): the frameable TITLE — <figcaption class="title"> (figure
- * family), <caption class="title"> (table family), or <p class="title"> (boxed
- * prose / aside) — is rendered ABOVE the body and must read as a prominent
- * title, visually distinct from the bottom caption (which is small + secondary).
- * Without this rule a title <figcaption class="title"> would inherit the plain
- * figcaption look and be indistinguishable from the caption. This shared `.title`
- * hook styles all three element forms uniformly across the frameable families. */
-.title {
+/* RQ-FRM-S5 (#70): the frameable TITLE — <p class="title"> (figure family and
+ * boxed prose / aside, #992) or <caption class="title"> (table family) — is
+ * rendered ABOVE the body and must read as a prominent title, visually distinct
+ * from the bottom caption (which is small + secondary). Without this rule a
+ * <p class="title"> would read as body text and a <caption class="title"> as the
+ * plain caption. This shared `.title` hook styles both element forms uniformly
+ * across the frameable families. A title keeps its space below where it is the
+ * last element of what holds it (an exhibit that holds only its title, a title's
+ * part of a document written in HTML), where `p:last-child` would take it away. */
+.title,
+p.title:last-child {
   font-size: var(--enscribe-text-base);
   font-weight: 700;
   color: var(--enscribe-text-primary);
@@ -1113,8 +1184,10 @@ bibliography {
   margin-top: var(--enscribe-space-6);
 }
 
-/* The list's heading, at the level it stands at (#521): an h3 among subsections looks as the h2 at the end does. */
-bibliography > :is(h2, h3, h4, h5, h6) {
+/* The list's heading, at the level it stands at (#521): an h3 among subsections looks as the h2 at the end does. The word
+ * "Reuse" the stylesheet writes before the document's licence (#921, below) looks the same, as Quarto's does. */
+bibliography > :is(h2, h3, h4, h5, h6),
+:is(article-back, book-back) > license:first-of-type::before {
   font-family: var(--enscribe-font-heading);
   font-size: var(--enscribe-h3-size);
   font-weight: var(--enscribe-weight-heading);
@@ -1125,6 +1198,26 @@ bibliography > :is(h2, h3, h4, h5, h6) {
 
 .csl-bib-body {
   font-size: var(--enscribe-text-sm);
+}
+
+/* ─── The licence (#921) ────────────────────────────────────────────────────── */
+
+/* The document's licence ends the back matter (render-quality.md §4, "The licence"; RQ-META-S3), each a line of its
+ * own, under the word "Reuse", which no element carries, as "Notes" heads the list of notes: Quarto's page sets the
+ * licence named in its metadata so. Its name is a link marked rel="license" (handlers/license.js). */
+:is(article-back, book-back) > license {
+  display: block;
+  margin-top: var(--enscribe-space-6);
+  font-size: var(--enscribe-text-sm);
+}
+
+:is(article-back, book-back) > license + license {
+  margin-top: var(--enscribe-space-1);
+}
+
+:is(article-back, book-back) > license:first-of-type::before {
+  content: "Reuse";
+  display: block;
 }
 
 .csl-entry {
@@ -1152,7 +1245,7 @@ bibliography > :is(h2, h3, h4, h5, h6) {
  * Here are the values the page starts from, one column, and beside them the values of three columns. The margins the
  * page keeps are worked out below, in one place and one order. The block that scripts/gen-columns-switch.mjs makes from
  * all of these (further below) gives each page the values of three columns from the width its kept margins and the
- * smallest text need, in px.
+ * smallest text need, in em (a media query's em is the page's rem: the page's root follows the browser's text size).
  */
 body:has(.enscribe-layout--columns) {
   max-width: none;
@@ -1264,7 +1357,7 @@ body:has(.enscribe-layout--columns) {
 }
 
 /* ── BEGIN generated: where a page has its three columns (scripts/gen-columns-switch.mjs) — do not edit; made from the widths, the kept margins and the values of three columns above. ── */
-@media (min-width: 748px) {
+@media (min-width: 46.75em) {
   .enscribe-layout--columns:is(
     :not(.enscribe-layout--book:where(:not(.enscribe-layout--wide))):has(> .enscribe-margin-box--left):not(:has(> .enscribe-margin-box--right)):not(.enscribe-layout--margin),
     :not(.enscribe-layout--book:where(:not(.enscribe-layout--wide))):not(:has(> .enscribe-margin-box--left)):has(> .enscribe-margin-box--right):not(.enscribe-layout--margin)
@@ -1284,7 +1377,7 @@ body:has(.enscribe-layout--columns) {
     --enscribe-arrows-display: var(--enscribe-three-arrows-display);
   }
 }
-@media (min-width: 812px) {
+@media (min-width: 50.75em) {
   .enscribe-layout--columns:is(
     :not(.enscribe-layout--book:where(:not(.enscribe-layout--wide))):not(:has(> .enscribe-margin-box--left)):not(:has(> .enscribe-margin-box--right)).enscribe-layout--margin,
     :not(.enscribe-layout--book:where(:not(.enscribe-layout--wide))):not(:has(> .enscribe-margin-box--left)):has(> .enscribe-margin-box--right).enscribe-layout--margin
@@ -1304,7 +1397,7 @@ body:has(.enscribe-layout--columns) {
     --enscribe-arrows-display: var(--enscribe-three-arrows-display);
   }
 }
-@media (min-width: 1020px) {
+@media (min-width: 63.75em) {
   .enscribe-layout--columns:is(
     .enscribe-layout--book:where(:not(.enscribe-layout--wide)):not(:has(> .enscribe-margin-box--left)):not(:has(> .enscribe-margin-box--right)):not(.enscribe-layout--margin),
     .enscribe-layout--book:where(:not(.enscribe-layout--wide)):has(> .enscribe-margin-box--left):not(:has(> .enscribe-margin-box--right)):not(.enscribe-layout--margin),
@@ -1327,7 +1420,7 @@ body:has(.enscribe-layout--columns) {
     --enscribe-arrows-display: var(--enscribe-three-arrows-display);
   }
 }
-@media (min-width: 1084px) {
+@media (min-width: 67.75em) {
   .enscribe-layout--columns:is(
     .enscribe-layout--book:where(:not(.enscribe-layout--wide)):not(:has(> .enscribe-margin-box--left)):not(:has(> .enscribe-margin-box--right)).enscribe-layout--margin,
     :not(.enscribe-layout--book:where(:not(.enscribe-layout--wide))):has(> .enscribe-margin-box--left):not(:has(> .enscribe-margin-box--right)).enscribe-layout--margin,
@@ -1534,15 +1627,16 @@ chapter-arrow {
  * (`.enscribe-margin-box`), around the reading column (the page's columns, above;
  * book-navigation.md, "The columns"). The rails and the `.enscribe-layout--book`
  * wrapper appear ONLY in a book (lib/toc.js, book-nav-asset.js) — so an ARTICLE ToC
- * (`.enscribe-layout--toc` without `--book`) keeps its own look. Highlight hooks (`.enscribe-toc-active`) are set at runtime by
+ * (`.enscribe-layout--toc` without `--book`) keeps its own look. The number and title of a list
+ * link (<toc-num>, below) are not scoped: every contents list writes them, an article's
+ * included (#965). Highlight hooks (`.enscribe-toc-active`) are set at runtime by
  * scroll-spy (left) and the on-this-page script (right); JS off → no highlight.
  */
 
 /* Number + title in a list link: a fixed number gutter so titles align ("1" / "2.1"
  * / "A" all start the title at the same x). These <toc-num> elements are written by
- * lib/toc.js bookLink, for a book's lists and an article's <config toc> list, and by
- * chapterLink for the foot links; the older --toc list of an article keeps its glued
- * link text (#965). A space stands
+ * lib/toc.js entryLink, for every list (a book's lists, an article's <config toc> list and
+ * its --toc sidebar; #965), and by chapterLink for the foot links. A space stands
  * after the number whatever its width (toc-and-numbering.md, "Scope and links"; #509): the
  * padding is inside the gutter, so a short number's title keeps its place, and a number
  * that fills the gutter widens it by the padding. */
@@ -1668,7 +1762,7 @@ emd-note
 
 /* ─── Responsive ────────────────────────────────────────────────────────────── */
 
-@media (max-width: 480px) {
+@media (max-width: 30em) {
   body {
     margin: var(--enscribe-space-6) auto;
     padding: 0 var(--enscribe-space-4);

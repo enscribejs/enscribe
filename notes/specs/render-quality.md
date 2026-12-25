@@ -199,7 +199,7 @@ accounted for as one of three dispositions.
 | Disposition | Elements | Section |
 |---|---|---|
 | Specified — document structure | `article`, `article-front/body/back`, `article-title`, `article-subtitle`, `section`/`sub-section`/`sub-sub-section` (+ `-title`/`-subtitle`), `title`, `subtitle` | §3 |
-| Specified — author & meta | `author`, `name` | §4 |
+| Specified — author & meta | `author`, `editor`, `name`, `affiliation`, `email`, `date`, `keywords`, `license` | §4 |
 | Specified — block prose | `blockquote`, `hr`, `list`, `li` (a list's item) | §6 |
 | Specified — inline prose | `em`, `strong` | §7 |
 | Specified — frameables | `fig`(`figure`), `img`, `table`, `csv`, `tsv`, `svg`, `frame`, `aside` (boxed prose), `caption` (frameable caption surface), `minipage` (sealed boxed frameable) | §8 |
@@ -215,7 +215,7 @@ accounted for as one of three dispositions.
 | No-output | `meta`, `config`, `data`, `library`, `bib-entry` | §4.3, §14 |
 | No-output — footnote placement | `endnotes` | §13 |
 | No-output — website navigation | `nav`, `nav-group`, `item` | §15.5 |
-| Specified with deferred presentation | `affiliation`, `orcid`, `email`, `date`, `publication-date`, `doi`, `license`, `lang`, `keywords`, `subject`, `version`, `editor` | §4 |
+| Specified with deferred presentation | `orcid`, `publication-date`, `doi`, `lang`, `subject`, `version` | §4 |
 | Specified with deferred presentation | `abstract`, `glossary`, `glossary-entry` | §6.3 |
 | Specified with deferred presentation | `code-block` | §6 |
 | Specified with deferred presentation | `term` | §7.3 |
@@ -336,7 +336,8 @@ page; section titles form a visibly descending heading hierarchy.
   `sub-section-title` = `--enscribe-h3-size`, `sub-sub-section-title` =
   `--enscribe-h4-size`), forming a visible hierarchy.
 - **`RQ-DOC-S4`** — `<title-block>` is `display: contents`, so its children flow
-  as direct descendants of `<article-front>` for layout.
+  as direct descendants of `<article-front>` for layout. A title block that holds an
+  author is the exception: it is the grid of its authors (`RQ-META-S1`).
 - **`RQ-DOC-S5`** (#397) — `default.css` neutralizes browser heading defaults
   inside the outline title elements so the RQ-DOC-M4 wrap is visually inert:
   a rule selecting the native headings as children of the title elements
@@ -412,34 +413,82 @@ title/subtitle (promoted to `<article-title>`/`<article-subtitle>`, §3), one or
 more `<author>` elements, and secondary fields (`affiliation`, `email`,
 `orcid`, `date`, `keywords`, …).
 
-**Intended rendering.** Authors render as a byline — a run of names below the
-title block. On the page `<meta>` is written `<title-block>` (`RQ-DOC-M2`), and that
-container itself is invisible (it only groups).
+**Intended rendering.** On the page `<meta>` is written `<title-block>` (`RQ-DOC-M2`).
+Its authors stand under the title as Quarto's default title block sets them
+(design-title-block-look-1.md, accepted in reply 70 to session 39; Ariel, 2026-12-24:
+"Quarto way is fine."; #976): each author is a row, its name in the first column and
+what else the author holds (each affiliation, an email, an ORCID) in the second, one to
+a line, the second column starting at the same place for every author. Every author's name
+is a `<name>`, whichever way it was written (`author.md`, "The author's own words are its
+name"), so one rule sets it in the first column, with its markup and its note. An editor is
+set as an author is, its name a `<name>` too (`editor.md`, "On the page"; reply 71 to session
+39). The date and the
+keywords each stand on a line of their own, in the authors' type, the keywords after the
+word "Keywords:", which the stylesheet writes, as it once wrote the comma between
+authors. The columns set an author's parts apart, not the white space between their
+tags: a title block written with no space between its tags looks the same. Either
+column may shrink and a long word in a part breaks, so a phone's page is never wider
+than the phone. A title block with no author and no editor keeps `display: contents` (it only
+groups). In a document written in HTML each tag is a compartment, and no selector sees
+through the title block's slot to its authors: there each author sets its parts in two
+columns of its own, which need not line up from one author to the next.
+
+**The licence.** A `<license>` in the document's `<meta>` does not stand in the title
+block. It stands at the end of the document, after its list of notes and its list of
+references, under the word "Reuse", as Quarto's page sets the licence named in its
+metadata (Quarto 1.11.9, measured with a `.qmd` of our own: a section headed "Reuse" at
+the end of the page holding `<a rel="license" href="…">CC BY 4.0</a>`; reply 71 to
+session 39; #921). Its name is a link to its `href`, marked `rel="license"`; a licence
+with no `href` shows its name alone. The stylesheet writes the word "Reuse" above the
+first licence, in the look of the references' heading, as it writes "Keywords:". The page
+places the licence (`interpreter.md` §4.1a): the document keeps it in its `<meta>`, so the
+JATS export writes it in the article's metadata, as before. A book's licence stands at the
+end of the book's back matter, where a book on one page ends. A book cut into pages shows
+no back matter on its pages yet, its references neither, so it shows no licence. A book
+part's own licence, and a box's, stay in their title block. (Quarto shows no licence in a book, measured: neither from the project's file, nor the
+book's options, nor a chapter's front matter. LaTeX's standard classes have no field for one.)
 
 **Markup predicates:**
 
 - **`RQ-META-M1`** — each author renders as an `<author>` element; multiple
-  authors are sibling `<author>` elements inside the `<title-block>`.
+  authors are sibling `<author>` elements inside the `<title-block>`. Each
+  author's first child is its `<name>`, whichever way the name was written
+  and wherever it stood (`author.md`, "The author's own words are its name",
+  "The name stands first"; #976). So is each editor's (`editor.md`).
 - **`RQ-META-M2`** — a per-author `+corresponding` flag normalises to a bare
   boolean `corresponding` attribute on the `<author>` element
   (`<author corresponding>`), the idiomatic HTML boolean-attribute form.
+- **`RQ-META-M4`** — the document's `<license>` is not in the document's
+  `<title-block>`: it is the last child of the document's back region
+  (`<article-back>`, `<book-back>`), and one with an `href` holds its name inside
+  `<a rel="license" href="…">`.
 
 **Stylesheet predicates:**
 
-- **`RQ-META-S1`** — `<author>` renders `display: inline`, sans, in the
-  secondary text colour; consecutive authors are separated by a comma-space via
-  `author + author::before { content: ", " }`, producing a comma-separated
-  byline.
+- **`RQ-META-S1`** — a `<title-block>` that holds an `<author>` or an `<editor>` is a
+  grid of two columns (`title-block:has(> :is(author, editor))`), and every child of it
+  spans both; each `<author>` and `<editor>` is a row of it (`display: grid;
+  grid-template-columns: subgrid`), sans, in the secondary text colour; its `<name>`
+  stands in the first column and each of its other parts in the second. No rule writes
+  a separator between authors.
+- **`RQ-META-S2`** — a title block's `<date>` and `<keywords>` are each a block of
+  their own (a line under the authors), in the authors' type
+  (`title-block > :is(date, keywords)`, and their slotted compartments in a document
+  written in HTML); `keywords::before` writes "Keywords: ". A `<date>` written in a
+  paragraph keeps its place in the line.
+- **`RQ-META-S3`** — each `<license>` of a back region is a line of its own
+  (`display: block`); the first writes "Reuse" before it as a block, in the look of the
+  bibliography's heading (`:is(article-back, book-back) > license:first-of-type::before`);
+  a licence after another writes no word.
 
-**Out of spec — deferred presentation.** The pipeline emits the secondary meta
-fields (`affiliation`, `email`, `orcid`, `date`, `publication-date`, `doi`,
-`license`, `keywords`, `subject`, `version`, `editor`) as their eHTML
-elements, but the default theme provides **no dedicated rule** for them and no
-link behaviour (an `<email>` is not rendered as a `mailto:` anchor; a `<doi>` or
-`<orcid>` is not rendered as a hyperlink). Under `title-block { display: contents }`
-they flow inline alongside the byline. Dedicated presentation of these fields —
-a structured author block with affiliations, linked identifiers — is theme and
-future work. This boundary is deliberate: it is named here so a fixture that
+**Out of spec — deferred presentation.** The pipeline emits the other meta fields
+(`orcid`, `publication-date`, `doi`, `subject`, `version`) as
+their eHTML elements, but the default theme provides **no dedicated rule** for them
+and no link behaviour (a `<doi>` or an `<orcid>` is not rendered as a hyperlink; an
+`<email>` is a `mailto:` link). An `<orcid>` stands in its author's second column
+(`RQ-META-S1`). In a title block with an author or an editor, each other field is a row
+of the grid, a line of its own; in one with neither they flow inline under
+`title-block { display: contents }`. Linked identifiers are theme and future work. This boundary is deliberate: it is named here so a fixture that
 includes a realistic author block does not silently imply these fields are
 styled.
 
@@ -582,8 +631,8 @@ styling), and the external DSLs (§9, which share the figure counter).
 - **`RQ-FRM-M1`** — a figure renders `<figure>` wrapping an optional
   `<img src alt>` (when `src` is given) and a `<figcaption>`. When numbered, the
   caption begins with `<figure-label>Figure N.</figure-label>` followed by
-  a space, then the caption text. A `name`/title adds a separate
-  `<figcaption class="title">` above the body.
+  a space, then the caption text. A title adds a `<p class="title">` above the
+  body; the `<figcaption>` is the figure's only one (#992).
 - **`RQ-FRM-M2`** — a table renders `<table>` with a `<caption>`; when numbered
   the caption begins `<table-label>Table N.</table-label>`. Headers render
   `<thead><tr><th>`, body rows `<tbody><tr><td>`. A `csv`/`tsv` block renders a
@@ -596,14 +645,14 @@ styling), and the external DSLs (§9, which share the figure counter).
 - **`RQ-FRM-M4`** — a `frame` renders `<figure class="frameable-border">` — a
   bordered callout reusing the shared frameable `<figure>` wrapper, not the
   deprecated HTML `<frame>` frameset element. A title renders as a leading
-  `<figcaption class="title">`; a caption renders `<figcaption>`.
+  `<p class="title">`; a caption renders `<figcaption>`.
 - **`RQ-FRM-M5`** — the `+border` flag adds the `frameable-border` class to the
   frameable's wrapper element; figures and tables share one figure/table counter
   respectively with the DSLs and `svg`.
 - **`RQ-FRM-M6`** (title/caption ordering) — when present, the **title** is the
   **first child** of the wrapper (rendered above the body) and carries the class
-  `title`: `<figcaption class="title">` (figure family), `<caption class="title">`
-  (table family), or `<p class="title">` (boxed prose / `aside`). The **caption**
+  `title`: `<p class="title">` (figure family and boxed prose / `aside`, #992) or
+  `<caption class="title">` (table family). The **caption**
   is the **last child** (after the body) for the figure and boxed-prose families;
   for `<table>` the `<caption>` is emitted as the table's first child (HTML
   requires `<caption>` to precede the rows), and its place there keeps it
@@ -682,20 +731,21 @@ styling), and the external DSLs (§9, which share the figure counter).
   (`RQ-FRM-M6`) are blocks of the box, as wide as the column, so they read whole
   above the rows without scrolling. Inside the box the rows still lay out as a
   table, and assistive technology still meets a table, with its rows, header
-  cells and cells. On a narrow screen (at most 480px wide) a table's text is one
+  cells and cells. On a narrow screen (at most 30em wide: 480 pixels at the browser's default text size) a table's text is one
   step smaller (`--enscribe-text-xs`). `th`/`td` are bordered
   (`border-collapse`); `th` is header-styled (subtle background, sans, accent
   colour); `thead th` carries a heavier bottom border.
 - **`RQ-FRM-S4`** — the `frameable-border` class renders a visible outline box
   around the frameable (a `border` on `.frameable-border`), setting the bordered
   callout off from the body text around it.
-- **`RQ-FRM-S5`** — `.title` (the shared title hook for `<figcaption class="title">`
-  / `<caption class="title">` / `<p class="title">`) renders **visually distinct
+- **`RQ-FRM-S5`** — `.title` (the shared title hook for `<p class="title">` /
+  `<caption class="title">`) renders **visually distinct
   from the bottom caption**: `font-weight: 700`, body-size (`--enscribe-text-base`),
   primary text colour, with bottom margin separating it from the body. Without
-  this the title would inherit the small/secondary caption look (`RQ-FRM-S2`) and
-  be indistinguishable from the caption — so the spec's "title top, caption
-  bottom, visually distinct" promise depends on this `S` predicate.
+  this a `<p class="title">` would read as body text, and a table's
+  `<caption class="title">` would inherit the small/secondary caption look
+  (`RQ-FRM-S2`) and be indistinguishable from the caption — so the spec's "title
+  top, caption bottom, visually distinct" promise depends on this `S` predicate.
 - **`RQ-FRM-S6`** — `.caption` (the boxed-prose bottom caption, `<p class="caption">`)
   renders at the same small size and secondary colour as `figcaption`/`caption`,
   so the `aside`-family caption reads as a caption rather than as body prose.
@@ -1237,8 +1287,8 @@ cross-references, and edited-volume (per-chapter) authorship.
   byte-identical static≡live; the highlighting/visibility is post-render
   enhancement): a LEFT chapter rail (`<nav class="enscribe-toc enscribe-chapter-rail">`)
   listing chapters only — in reading order, region-grouped (front / body / back),
-  with the chapter number and title in SEPARATE spans (`enscribe-toc-num` /
-  `enscribe-toc-title`, so "1 Introduction" is never glued "1Introduction"); static
+  with the chapter number and title in SEPARATE elements (`<toc-num>` /
+  `<toc-title>`, so "1 Introduction" is never glued "1Introduction"); static
   prev/next chapter links (`<nav class="enscribe-chapter-nav">`) at each chapter's
   foot, in reading order; and a RIGHT "on this page" rail
   (`<nav class="enscribe-onthispage">`) with one section group per chapter, each

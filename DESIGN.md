@@ -460,7 +460,7 @@ The interface for every structured-data container is uniform: the tag accepts kw
 
 ### Infrastructure
 
-The structured-data-container registry is **`STRUCTURED_ELEMENTS`** in `packages/enscribe/src/core/structured-elements.js`. Each entry is a per-tag spec recording its accepted kwargs, the subset that lifts to child tags, boolean-marker kwargs, the child allowlist, an opt-in child-tag-validation flag, and an optional misuse-feedback partner pointer. The registry is **separate from `DSL_REGISTRY`** by design — `DSL_REGISTRY` is the handler-dispatch list for DSLs (foreign-language tags like `<math>` / `<mermaid>` / `<csv>` interpreted by an external processor); `STRUCTURED_ELEMENTS` is the kwarg/child-tag interface registry. Neither registry gates parser-time long-form admission — every named tag is long-form-eligible (see §"Tag forms" above) — so the two registries are independent and serve unrelated downstream concerns.
+The structured-data-container registry is **`STRUCTURED_ELEMENTS`** in `packages/enscribe/src/core/structured-elements.js`. Each entry is a per-tag spec recording its accepted kwargs, the subset that lifts to child tags, boolean-marker kwargs, the child allowlist, an opt-in child-tag-validation flag, an optional misuse-feedback partner pointer, and, for a tag whose own words are one of its fields, which field they are (an author's words are its name, and an editor's). The registry is **separate from `DSL_REGISTRY`** by design — `DSL_REGISTRY` is the handler-dispatch list for DSLs (foreign-language tags like `<math>` / `<mermaid>` / `<csv>` interpreted by an external processor); `STRUCTURED_ELEMENTS` is the kwarg/child-tag interface registry. Neither registry gates parser-time long-form admission — every named tag is long-form-eligible (see §"Tag forms" above) — so the two registries are independent and serve unrelated downstream concerns.
 
 The lift gate consumes the spec generically in `normalize-to-canonical.js`'s `liftStructuredKwargs(node, file)`. Adding a new structured-data container is a registry-entry edit plus (when the tag is new) a vocabulary entry — no gate-code change.
 
@@ -484,7 +484,7 @@ Authored child-tag form (equivalent after lift):
 </author>
 ```
 
-Both reduce to the same canonical eHTML shape. Multiple authors are sibling `<author>` elements inside `<meta>`. The `+corresponding` and `corresponding=true` surface forms both normalize to a `corresponding="true"` attribute on the canonical eHTML node — the gate promotes the `+`-form from the parser's `node.booleans` surface into `node.kwargs` so the schema renderer's attribute mapping fires uniformly.
+Both reduce to the same canonical eHTML shape. So does the casual form, `<author | Jane Goodall>`: an author's own words are its name, and the gate puts them into a `<name>` child, first, as it does with `name=` (#976; `author.md`, "The author's own words are its name"). Multiple authors are sibling `<author>` elements inside `<meta>`. The `+corresponding` and `corresponding=true` surface forms both normalize to a `corresponding="true"` attribute on the canonical eHTML node — the gate promotes the `+`-form from the parser's `node.booleans` surface into `node.kwargs` so the schema renderer's attribute mapping fires uniformly.
 
 (`<author>` is not itself document-apparatus in the apparatus-positioning sense — it lives as a child of `<meta>`, not at the document edges — so it is not subject to the apparatus-positioning rule. It shares the interface principle, not the positioning principle.)
 

@@ -48,6 +48,7 @@ import {
   bookTitleOf,
   coverBodyHtml,
   coverWhenNoChapters,
+  hasChapters,
   resolveBookNavConfig,
   resolveBookContentsConfig,
 } from './book-scaffold.js';
@@ -340,7 +341,7 @@ export function renderLiveCoverView(model, ctx) {
   const front = renderLiveFrontLoose(model, ctx);
   const { prevNext, arrows } = livePageLinks(model, null);
   return composeBookBody({
-    rail, content: coverBodyHtml(bookTitle, contentsHtml, front, { chapters: parts.length > 0, listed: Boolean(rail || contentsHtml) }),
+    rail, content: coverBodyHtml(bookTitle, contentsHtml, front, { chapters: hasChapters(parts), listed: Boolean(rail || contentsHtml) }),
     prevNext, arrows,
     backToTop: bookNav.backToTop ? BACK_TO_TOP_HTML : '',
     bookNav,   // #459 — the cover's chapter rail stands in its side's box too (static≡live, #952)

@@ -191,6 +191,12 @@ from there; none keeps a list of its own, and nothing parses a file only to find
 - **A book's chapter knows the file it is written in.** Assembly says it on the chapter, as it says the
   folder for pictures, and the book editor opens that file (#696). A chapter written in the main file
   has no file of its own to open.
+- **A book written in one file opens live** as one of several files does (#783): every chapter is
+  written in the main file, so none has a file of its own to edit. A document of one file is read as
+  it is, not through assembly, live and built alike (`renderLoaded`, `loadAndAssembleMaster`,
+  `assembleAndNumber`), so a placement marker it holds (`<endnotes />`) stands where the author put it
+  and is not replaced by the placeholder assembly leaves for one in a master. Its one-file page opens
+  read-only, and the run says so (`delivery-modes.md`, "Editable when the document is one file").
 
 **Each place says its file (#619).** Assembly writes each file's one name into every place of what
 it read from that file (`recursive-content-spec.md`, "Where a node stands"), as it reads the file. A
@@ -400,9 +406,9 @@ Site chrome is minimal and mostly metadata:
   `RQ-FRM-S8`; #829). One way to say "this is a one-colour mark".
 - `<footer src="footer.emd">` is the **site-wide** footer, declared once in the master (like the nav, it is
   not per-page).
-- The **top bar** stays at the top of the window while the page scrolls in a wide window, 900 px and up, where
-  a page's lists may stand beside it too (from the page's own switch, `page-columns.md`); so what stands below it
-  asks how tall it is (#782), and the page says so
+- The **top bar** stays at the top of the window while the page scrolls in a wide window, 56.25em and up (900 px at
+  the browser's default text size), where a page's lists may stand beside it too (from the page's own switch,
+  `page-columns.md`); so what stands below it asks how tall it is (#782), and the page says so
   once: `--enscribe-site-nav-height` on the page's root (`:root:has(.enscribe-site)`). The bar is measured,
   whatever its name, its menu and its corner make of it, and its height is written there; before that, and where
   scripts do not run, the website's stylesheet (`WEBSITE_NAV_CSS`) gives the height of a bar of one row, the one
@@ -413,7 +419,7 @@ Site chrome is minimal and mostly metadata:
   the element the address names, if it now stands under the bar, is brought below it again. The bar itself is as
   it always was: it takes as many rows as its name, menu and corner need. The measuring is one function, `bindBarHeight`
   in `website-nav-asset.js`, delivered as the dropdown's dismissal is: the live site calls it once its chrome
-  stands, and a static page runs it as an inline script (`BAR_HEIGHT_JS`). In a narrower window, below 900 px, the
+  stands, and a static page runs it as an inline script (`BAR_HEIGHT_JS`). In a narrower window, below 56.25em, the
   bar does not stay in place: it scrolls away with the page (ruled 2026-12-18, #782), so nothing covers a heading
   opened by its address, which stands at the top of the window, and the page has the whole screen; a reader
   scrolls to the top for the menu. Nothing reads the height there.
@@ -479,7 +485,7 @@ When the same `@key` is defined in more than one merged source, the last definit
 Two deliberately distinct mechanisms:
 
 - **Cross-references are page-implicit.** `<xref @fig:elephant>` resolves to wherever the target lives across the project, with project numbering ("Figure 3.2") — matching enscribe's existing colon-id resolution and Quarto's `@`-reference behavior. The author never names the page, so references survive a page being renamed or moved. This requires ids to be unique project-wide. *(Realized by the static separate-pages book build (publishing, P1): the cross-reference registry records which chapter owns each anchor, and a cross-chapter cross-reference is emitted as `owner-chapter-page#anchor` at publish time — the author still names only the target, never the page. The live app-shell book render (the editing-surface track's read-only foundation, L2) realizes the same resolution at **navigate** time rather than publish time: under one mount a bare `#anchor` routes to its owning chapter via the same registry, so no per-file href rewrite is needed — the static and live paths share one ownership model, projected to a page URL or a hash route respectively.)*
-- **A link to a place is page-implicit too** (`spec-internal-links.md`, "A link to a place"; reply 16 to session 41). In a book cut into pages, `<a href=#place>` to a place in another chapter goes to that chapter's page, as a cross-reference does: the book's harvest learns every chapter's places (ids and heading addresses), not only the targets a cross-reference can name. Built as one page, every place is on the page. A place no chapter holds warns once.
+- **A link to a place is page-implicit too** (`spec-internal-links.md`, "A link to a place"; reply 16 to session 41). In a book cut into pages, `<a href=#place>` to a place in another chapter goes to that chapter's page, as a cross-reference does: the book's harvest learns every chapter's places (ids, heading addresses, and the entries of its lists), not only the targets a cross-reference can name. Built as one page, every place is on the page. A place no chapter holds warns once.
 - **Raw links are page-explicit.** The `#/page-title/anchor` form is the escape hatch for arbitrary links, parallel to Quarto's `[text](page#anchor)`. *(Not yet implemented.)*
 
 ## `<config>`

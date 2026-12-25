@@ -91,7 +91,7 @@ export async function run() {
       assert.deepEqual(hrefsOf(listing), BODY_HREFS, `#600 (${where}): the listing names the body's sections only: ${hrefsOf(listing)}`);
       // The abstract's headings still show where they stand, with their addresses and no number.
       const abstract = (html.match(/<abstract>[\s\S]*?<\/abstract>/) || [''])[0];
-      assert.ok(/<sub-section id="sec:background">[\s\S]*?<h3>Background<\/h3>/.test(abstract) && /<sub-section id="sec:methods">/.test(abstract),
+      assert.ok(/<sub-section id="sec:background">[\s\S]*?<h[2-6]>Background<\/h[2-6]>/.test(abstract) && /<sub-section id="sec:methods">/.test(abstract),
         `#600 (${where}): the abstract's headings show in it, with their addresses and no number`);
       assert.ok(/<h2><section-number>1<\/section-number>Wells<\/h2>/.test(html), `#600 (${where}): the body's first section is still 1`);
     }

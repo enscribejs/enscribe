@@ -256,7 +256,7 @@ import { BOOK_NAV_DEPTH_CSS, COMBINED_NAV_CSS, COMBINED_NAV_JS } from './assets/
 export { detectStrictMode, buildStrictOffProcessor, resolveAssemblyStrict } from './lib/strict-mode.js';   // #460: registers-off assembly
 export { INLINE_TAGNAMES, FLOW_TAGNAMES, BLOCK_SHOWING_TAGNAMES, showsParagraphBare, tagsShownBare, paragraphShowsBare, languageParser } from './lib/content-model.js';
 export { sourceConstructs } from './lib/source-constructs.js';   // the source's parts, for its colours (#815)
-export { readLinkTarget, contentAttributesOf, languageOf } from './plugins/normalize-to-canonical.js';   // the gate's own step: a link's first word is where it leads; the writer asks it too; a code's language, which the exporter asks (#17)
+export { readLinkTarget, contentAttributesOf, languageOf, ownWords } from './plugins/normalize-to-canonical.js';   // the gate's own step: a link's first word is where it leads; the writer asks it too; a code's language, which the exporter asks (#17)
 export { leadingChildOf } from './plugins/normalize-to-canonical.js';   // the child a body may open with (an exhibit's <caption>); the writer asks it too
 export { libraryErrorText } from './handlers/cite.js';   // the one sentence for a library that cannot be loaded: `enscribe import --emd` says it too   // #483: the tags that sit in a line of text, the parser handed them, and the tags that keep their one paragraph
 export { enscribeDocTypeResolve } from './plugins/doc-type.js';

@@ -217,7 +217,11 @@ const M_CHECKS = {
   'RQ-DOC-M4': (h) => /<article-title[^>]*>\s*<h1[\s>]/.test(h) && /<section-title[^>]*>\s*<h2[\s>]/.test(h),
   // #643: a heading's address, and the empty link to it beside the native heading.
   'RQ-DOC-M5': (h) => /<section id="([^"]+)"[^>]*>\s*<section-title[^>]*>\s*<h2>[\s\S]*?<\/h2>\s*<a class="enscribe-heading-link" href="#\1" aria-label="Link to this heading: [^"]*"><\/a>/.test(h),
-  'RQ-META-M1': (h) => /<author[\s>]/.test(h),
+  // Each author holds its name as its first child, a <name>, whichever way it was written (#976).
+  'RQ-META-M1': {
+    each: (h) => opened(h, 'author').every((m) => /^\s*<name[\s>]/.test(h.slice(m.index + m[0].length))),
+    some: (h) => /<author[\s>]/.test(h),
+  },
   'RQ-META-M2': (h) => /<author[^>]*\scorresponding[\s>]/.test(h),
   'RQ-FRM-M1': (h) => /<figure[^>]*>/.test(h) && /<figcaption/.test(h) && /figure-label/.test(h),
   'RQ-FRM-M2': (h) => /<table>/.test(h) && /<caption/.test(h) && /table-label/.test(h),

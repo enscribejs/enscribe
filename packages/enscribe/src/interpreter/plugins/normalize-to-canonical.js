@@ -76,6 +76,7 @@ import {
 } from '../lib/apparatus-allowlists.js';
 import { createShorthandRegistry } from '../lib/shorthand-expansions.js';
 import { FLOW_TAGNAMES, INLINE_TAGNAMES, CONTENT_ATTRIBUTES } from '../lib/content-model.js';
+import { phrasing } from 'mdast-util-phrasing';
 import { hostAcceptsLanguage, HOST_ACCEPT_SETS } from '../lib/host-accept-sets.js';
 import { DEFAULT_MATH_ENVIRONMENT, MATH_ENVIRONMENT_TAGS, starredMathEnvironment } from '../../core/math-environments.js';
 import { isMarkdownTableFormat, MARKDOWN_TABLE_FORMAT, MARKDOWN_TABLE_SRC } from '../handlers/table.js';
@@ -1012,6 +1013,17 @@ function liftStructuredKwargs(node, file) {
   }
 
   node.kwargs = newKwargs;
+  // The tag's own words are one of its fields (`spec.wordsAre`: an author's are its name; author.md, "The author's own
+  // words are its name"; #976). They go into a child of that name, first, as the field's attribute does, unless the
+  // tag holds that child already, written or lifted: then the words stay where they stand.
+  const field = spec.wordsAre;
+  if (field && Array.isArray(node.content) && ![...liftedChildren, ...node.content].some((c) => isEnscribeTag(c, field))) {
+    const words = ownWords(node.content, spec);
+    if (words.length > 0) {
+      liftedChildren.unshift(makeTag(field, words.flatMap((n) => (n.type === 'paragraph' ? n.children : [n]))));
+      node.content = node.content.filter((n) => !words.includes(n));
+    }
+  }
   // Prepend lifted children so they appear before any author-supplied child
   // tags (preserving the author's child-tag ordering for those they wrote
   // directly).
@@ -1049,6 +1061,28 @@ function liftStructuredKwargs(node, file) {
   }
 
   return node;
+}
+
+/**
+ * A structured tag's own words (`wordsAre`): what it holds that is not one of its fields and sits in a line of text,
+ * in order. The gate puts them into the field's child; the writer of `lower` asks it whether a field's content would
+ * be read back into the field, as words written as the tag's own (lift-lower-round-trip.md, "Captions, titles and
+ * names"). Words are text, Markdown's phrasing (emphasis, inline code, …), a tag that sits in a line of text (italics,
+ * a note, a citation), an error mark and raw HTML, which stand where the words do, and a paragraph that holds only
+ * words (the long form's line of words). Text that is only white space is a word between two words, and nothing at
+ * either end: in the long form it stands between the fields. Anything else (a field, a tag that is a block) is not.
+ */
+export function ownWords(content, spec) {
+  const isWord = (n) => {
+    if (isEnscribeTag(n)) return !spec.childAllowlist.has(n.tagname) && INLINE_TAGNAMES.has(n.tagname);
+    if (n?.type === 'paragraph') return n.children.every(isWord);
+    return n?.type === 'text' || n?.type === 'enscribeParseError' || n?.type === 'enscribeTagError' || n?.type === 'html' || phrasing(n);
+  };
+  const isBlank = (n) => n?.type === 'text' && n.value.trim() === '';
+  const words = content.filter(isWord);
+  while (words.length && isBlank(words[0])) words.shift();
+  while (words.length && isBlank(words.at(-1))) words.pop();
+  return words;
 }
 
 // ─── Group D2 helper: a frameable's caption, settled ─────────────────────────

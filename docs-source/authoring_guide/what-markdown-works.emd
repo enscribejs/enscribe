@@ -35,7 +35,7 @@ This chapter shows what Enscribe does with each Markdown form an author is likel
 | `~~struck~~` | struck through |
 | `https://example.com`, `www.example.com` or `me@example.com` in a sentence | a link |
 | `$E = mc^2$` | mathematics in the line |
-| `$$` on lines of their own, the formula between | mathematics on a line of its own |
+| `$$` before and after the formula, on lines of their own or in a sentence | mathematics set apart, in its paragraph |
 | `"Quoted"`, `--`, `---`, `...` | curly quotes, an en dash, an em dash, an ellipsis |
 | `<sub>`, `<sup>`, `<kbd>`, `<details>` | the same, as Enscribe has these tags |
 </table>

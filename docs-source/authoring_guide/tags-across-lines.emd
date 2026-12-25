@@ -6,7 +6,7 @@ at the start of one.
 
 Inside a paragraph, a tag that is still open at the end of a line keeps the
 paragraph going. The next line is part of the tag even when it would otherwise start
-something else, such as a line that begins with <`>`>, <`#`>, <`-`>, <`$$`> or three
+something else, such as a line that begins with <`>`>, <`#`>, <`-`> or three
 backticks:
 
 <``` #code:tal-span enscribe |

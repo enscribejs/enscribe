@@ -29,11 +29,11 @@ export const CLASSES = {
   // today's converter does otherwise is a known failure here, under the issue that removes it.
   X1: {
     root: 'packages/cli/src/jats-export — writes output the DTD refuses, or that is not XML: a tag whose name is a sentence (<lang>, <version>); metadata out of place or missing its required children (<pub-date>, <article-id>, <kwd-group>, <license>, <subject>); `content-type` on <def-list>; a footnote group in <body>; a reference to an id nothing has',
-    owner: 'jats-export-gaps (#496, items 1 to 3 of the comment of 2026-12-09)',
+    owner: knownProblem('jats-export-gaps'),   // #496, items 1 to 3 of the comment of 2026-12-09; closed as not planned (reply 29-113)
   },
   X2: {
     root: 'packages/cli/src/jats-export — writes a construct as something else, or leaves out a part JATS has a form for: a code block as a paragraph, an abbreviation or a term as its words, a box\'s or a table\'s caption, a header row in <tbody>, alt text, a second definition, a reference\'s `ref-type`, a corresponding author, a submission date, the formatted citation, an abstract outside <meta>, a quotation alias, a <minipage> or <frame> as other than <boxed-text>, a thematic break (JATS 1.3 has <hr>)',
-    owner: 'jats-export-gaps (#496: items 4 to 7, AUD-E17, AUD-C12, GAP-J3)',
+    owner: knownProblem('jats-export-gaps'),   // #496: items 4 to 7, AUD-E17, AUD-C12, GAP-J3; closed as not planned (reply 29-113)
   },
   X3: {
     root: 'packages/cli/src/jats-import — `import-jats` refuses a book (BITS), so no book construct comes back',
@@ -49,11 +49,11 @@ export const CLASSES = {
   },
   M1: {
     root: 'packages/cli/src/jats-import — drops, or reads as something else, a JATS shape the vocabulary has a form for: <code>, <abbrev>, <named-content>, `corresp`, a <p> id, <alt-text>, keywords, <glossary>, <app>, a box\'s title, a group\'s type, an unnumbered item (it is numbered), an <xref> with no `ref-type` or one to a note, a second abstract, a `sec-type`, a list\'s `list-type`, a <verse-group>, a term in <named-content>, publishing metadata the vocabulary holds (<history>, <article-version>, <article-categories>, <article-id>, <permissions>, a linked <aff>), a <list> or a <disp-quote> inside a <p> (it keeps only their words: the form JATS gives a block in a footnote or a definition, #591); and the key of a citation comes back prefixed',
-    owner: 'jats-import-gaps (#513)',
+    owner: knownProblem('jats-import-gaps'),   // #513, closed as not planned (reply 29-113)
   },
   M2: {
     root: 'packages/cli/src/jats-import — a footnote in <back> that no marker points at is not imported',
-    owner: '#119',
+    owner: knownProblem('jats-author-notes'),   // #119, closed as not planned (reply 29-113)
   },
 };
 

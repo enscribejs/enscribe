@@ -12,58 +12,62 @@
 <script src="../../../../node_modules/@popperjs/core/dist/umd/popper.min.js"></script>
 <script src="../../../../node_modules/tippy.js/dist/tippy.umd.min.js"></script>
 <script src="page-files/hover-preview.js"></script><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.47/dist/katex.min.css"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,600;0,700;1,400;1,700&#x26;family=Source+Code+Pro:wght@400&#x26;display=swap">
-<article>
-  <article-front>
-    <title-block data-document-type="article">
-      <article-title>
-        <h1>The number alone: format=number (#540)</h1>
-      </article-title>
-    </title-block>
-  </article-front>
-  <article-body>
-    <section id="sec:model">
-      <section-title>
-        <h2><section-number>1</section-number>The model</h2><a class="enscribe-heading-link" href="#sec:model" aria-label="Link to this heading: The model"></a>
-      </section-title>
-      <p>A reference prints the kind of its target and the target’s number. When the sentence already names the kind, the author writes the word and asks for the number alone.</p>
-      <display-math id="eqn:model"><span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">y</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0528em;">β</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0528em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0528em;">β</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0528em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mord mathnormal">x</span></span></span></span></span><equation-number>(1)</equation-number></display-math>
-      <display-math id="eqn:aside"><span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.044em;">z</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0</span></span></span></span></span></display-math>
-      <figure id="fig:scatter">
-        <img src="chart.png" alt="A scatter plot of the results.">
-        <figcaption><figure-label>Figure 1.</figure-label> A scatter plot of the results.</figcaption>
-      </figure>
-      <table id="tab:data">
-        <caption><table-label>Table 1.</table-label> The data.</caption>
-        <thead>
-          <tr>
-            <th>x</th>
-            <th>y</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>1</td>
-            <td>2</td>
-          </tr>
-        </tbody>
-      </table>
-      <theorem id="thm:main"><theorem-label>Theorem 1.</theorem-label>
-        <p>The estimate is unbiased.</p>
-      </theorem>
-    </section>
-    <section id="sec:refs">
-      <section-title>
-        <h2><section-number>2</section-number>References</h2><a class="enscribe-heading-link" href="#sec:refs" aria-label="Link to this heading: References"></a>
-      </section-title>
-      <p>Without a format, each reference names its kind: <a href="#eqn:model" class="xref">equation 1</a>, <a href="#fig:scatter" class="xref">figure 1</a>, <a href="#tab:data" class="xref">table 1</a>, <a href="#thm:main" class="xref">theorem 1</a> and <a href="#sec:model" class="xref">section 1</a>.</p>
-      <p>With format=number the author writes the word: Equation <a href="#eqn:model" class="xref" data-xref-format="number">1</a>, Figure <a href="#fig:scatter" class="xref" data-xref-format="number">1</a>, Table <a href="#tab:data" class="xref" data-xref-format="number">1</a>, Theorem <a href="#thm:main" class="xref" data-xref-format="number">1</a> and Section <a href="#sec:model" class="xref" data-xref-format="number">1</a>.</p>
-      <p>An equation in parentheses: (<a href="#eqn:model" class="xref" data-xref-format="number">1</a>).</p>
-      <p>Without a link: Equation <xref data-xref-format="number">1</xref>.</p>
-      <p>A target with no number prints its label’s tail: <a href="#eqn:aside" class="xref" data-xref-format="number">aside</a>.</p>
-      <p>A value that is not accepted prints the default text: <a href="#eqn:model" class="xref">equation 1</a>.</p>
-    </section>
-  </article-body>
-</article>
+<div class="enscribe-layout enscribe-layout--columns">
+  <main class="enscribe-body">
+    <article>
+      <article-front>
+        <title-block data-document-type="article">
+          <article-title>
+            <h1>The number alone: format=number (#540)</h1>
+          </article-title>
+        </title-block>
+      </article-front>
+      <article-body>
+        <section id="sec:model">
+          <section-title>
+            <h2><section-number>1</section-number>The model</h2><a class="enscribe-heading-link" href="#sec:model" aria-label="Link to this heading: The model"></a>
+          </section-title>
+          <p>A reference prints the kind of its target and the target’s number. When the sentence already names the kind, the author writes the word and asks for the number alone.</p>
+          <display-math id="eqn:model"><span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">y</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0528em;">β</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0528em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0528em;">β</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0528em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mord mathnormal">x</span></span></span></span></span><equation-number>(1)</equation-number></display-math>
+          <display-math id="eqn:aside"><span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.044em;">z</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0</span></span></span></span></span></display-math>
+          <figure id="fig:scatter">
+            <img src="chart.png" alt="A scatter plot of the results.">
+            <figcaption><figure-label>Figure 1.</figure-label> A scatter plot of the results.</figcaption>
+          </figure>
+          <table id="tab:data">
+            <caption><table-label>Table 1.</table-label> The data.</caption>
+            <thead>
+              <tr>
+                <th>x</th>
+                <th>y</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>1</td>
+                <td>2</td>
+              </tr>
+            </tbody>
+          </table>
+          <theorem id="thm:main"><theorem-label>Theorem 1.</theorem-label>
+            <p>The estimate is unbiased.</p>
+          </theorem>
+        </section>
+        <section id="sec:refs">
+          <section-title>
+            <h2><section-number>2</section-number>References</h2><a class="enscribe-heading-link" href="#sec:refs" aria-label="Link to this heading: References"></a>
+          </section-title>
+          <p>Without a format, each reference names its kind: <a href="#eqn:model" class="xref">equation 1</a>, <a href="#fig:scatter" class="xref">figure 1</a>, <a href="#tab:data" class="xref">table 1</a>, <a href="#thm:main" class="xref">theorem 1</a> and <a href="#sec:model" class="xref">section 1</a>.</p>
+          <p>With format=number the author writes the word: Equation <a href="#eqn:model" class="xref" data-xref-format="number">1</a>, Figure <a href="#fig:scatter" class="xref" data-xref-format="number">1</a>, Table <a href="#tab:data" class="xref" data-xref-format="number">1</a>, Theorem <a href="#thm:main" class="xref" data-xref-format="number">1</a> and Section <a href="#sec:model" class="xref" data-xref-format="number">1</a>.</p>
+          <p>An equation in parentheses: (<a href="#eqn:model" class="xref" data-xref-format="number">1</a>).</p>
+          <p>Without a link: Equation <xref data-xref-format="number">1</xref>.</p>
+          <p>A target with no number prints its label’s tail: <a href="#eqn:aside" class="xref" data-xref-format="number">aside</a>.</p>
+          <p>A value that is not accepted prints the default text: <a href="#eqn:model" class="xref">equation 1</a>.</p>
+        </section>
+      </article-body>
+    </article>
+  </main>
+</div>
 
 </body>
 </html>

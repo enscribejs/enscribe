@@ -400,7 +400,8 @@ function jatsTarget(name) {
 // generated so that it cannot say more than the table, which the guard holds to the converters.
 // The legend says which converters print a loss from the table: the Pandoc importer does (#187), for
 // the table of Pandoc's tree and every table that extends it, whose rows it reads (the Quarto table);
-// the JATS converters do not yet (#496, #513). notes/specs/interchange.md, "What running does not check".
+// the JATS converters do not, a known problem of JATS (#496 and #513, closed as not planned; reply 29-113).
+// notes/specs/interchange.md, "What running does not check".
 const PRINTS_FROM_TABLE = new Set(['pandoc']);
 const IMPORT_REGIONS = [
   ['Front matter', ['journal', 'pre', 'title', 'meta', 'preamble', 'unnumbered']],
@@ -611,8 +612,9 @@ function partTables(headers, rows) {
 // The known problems of each format's import and export (reply 29-86; notes/specs/documentation.md, "What translates"):
 // hand-written in docs-gen/known-problems.json, one plain line each, in a reader's words and with no issue number. Each
 // format's list closes its section; the list `all` stands in a section of its own after the formats. Each list stands
-// as two short lists, by each line's group, in this order (reply 29-100). A line's `upstream`, the outside program at
-// fault (replies 29-103 and 29-104), is for the people who keep the file: the page does not print it.
+// as two short lists, by each line's group, in this order (reply 29-100). A line's `upstream`, the program its fault
+// comes from, Enscribe's own code included (replies 29-103, 29-104 and 29-113), is for the people who keep the file: the
+// page does not print it, so the line's words say whose fault it is.
 const KNOWN_PROBLEMS = JSON.parse(readFileSync(new URL('./known-problems.json', import.meta.url), 'utf8'));
 const PROBLEM_GROUPS = [['basic', 'Basic things that do not work'], ['rare', 'Rare cases']];
 for (const [key, lines] of Object.entries(KNOWN_PROBLEMS)) {
@@ -663,7 +665,7 @@ function buildInterchangeEmd() {
   out += 'Import and export do not aim at complete fidelity. They aim at a practical level of function, and an honest list of what does not translate. This page is that list. It is generated from the disposition tables, one per format, and a test runs every row of them through its converter.\n\n';
   // Why something did not come in or go out (replies 29-101 and 29-103; notes/specs/documentation.md, "What translates").
   out += 'If something in your file did not come in, or did not go out: Enscribe reads LaTeX, Markdown, Quarto and Word through Pandoc, and writes LaTeX and Quarto through it, so it goes as far as Pandoc goes. What Pandoc does not read or write is not planned. The problems known today are listed at the end of each format\'s section, the basic ones first. JATS is different: Enscribe reads and writes it with its own code.\n\n';
-  out += 'A row says what the two formats allow. Where Enscribe does not do that yet, the row names the issue that will make it work, in the column "Not working yet"; on an export, the mark **not working yet** beside "After a round trip" is about what comes back.\n\n';
+  out += 'A row says what the two formats allow. Where Enscribe does not do that yet, the row names the issue that will make it work, in the column "Not working yet", or says "a known problem" where no open issue will, and the list of known problems at the end of the format\'s section says what happens; on an export, the mark **not working yet** beside "After a round trip" is about what comes back.\n\n';
   out += 'In each part, the rows stand in a table for each disposition, in this order, each under its label:\n\n';
   out += mdTable(['Label', 'What it means'], DISPOSITIONS.map((d) => [labelOf(d.key), d.means])) + '\n';
   out += 'A format that Pandoc reads (Markdown, Quarto, R Markdown, LaTeX, Word and the rest) is imported through Pandoc\'s tree: by the rows of the table of Pandoc\'s tree, and by those of a table of its own, where it has one.\n\n';
@@ -737,7 +739,7 @@ function buildInterchangeEmd() {
       // Before the groups: after the last group's heading it would read as part of that group.
       out += (compiled.chain ?? [format]).some((f) => PRINTS_FROM_TABLE.has(f))
         ? '"Reported" is how the table says a loss is reported: the importer prints each loss in its row\'s own words, once for each node, or once in the run; what a reader leaves out of its tree, once for each name, with where it stood.\n\n'
-        : '"Reported" is how the table says a loss is to be reported. The converters do not print from the table yet.\n\n';
+        : '"Reported" is how the table says a loss is to be reported. The converters do not print from the table, a known problem listed at the end of this section.\n\n';
       for (const [title, frames] of importRegions(format, t)) {
         const rows = t.import.filter((r) => frames.includes(r.frame));
         if (!rows.length) continue;
@@ -1038,9 +1040,10 @@ function familyChapter(fam, title, sectionFn, extraSection, { keep = null, intro
   // #411: a chapter whose previews cite needs the docs example library on the page —
   // the sealed previews resolve against it through the seal's citation read-through.
   // (Multiple <data> libraries on a page merge into one registry, so this coexists
-  // with a library a chapter carries of its own.)
+  // with a library a chapter carries of its own.) It ends with its own list of the works
+  // its previews cite, as a book whose chapters hold lists asks (documentation.md; reply 29-112).
   if (/<minipage[^>]*>[\s\S]*?<cite\b[\s\S]*?<\/minipage>/.test(out)) {
-    out += `\n${DOCS_EXAMPLE_LIBRARY}\n`;
+    out += `\n<bibliography />\n\n${DOCS_EXAMPLE_LIBRARY}\n`;
   }
   return out;
 }

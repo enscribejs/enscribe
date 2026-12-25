@@ -8,113 +8,117 @@
 </head>
 <body>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,600;0,700;1,400;1,700&#x26;family=Source+Code+Pro:wght@400&#x26;display=swap">
-<article>
-  <article-front>
-    <title-block data-document-type="article">
-      <article-title>
-        <h1>CSV/TSV handlers + &#x3C;code> long-form fixture (Phase 2 slice 2a)</h1>
-      </article-title>
-    </title-block>
-  </article-front>
-  <article-body>
-    <section id="sec:standalone-csv">
-      <section-title>
-        <h2>Standalone CSV</h2><a class="enscribe-heading-link" href="#sec:standalone-csv" aria-label="Link to this heading: Standalone CSV"></a>
-      </section-title>
-      <p>
-        The <code>&#x3C;csv></code> tag parses its content as comma-separated values and renders
-        a real HTML <code>&#x3C;table></code>. The handler reuses <code>table.js</code>’s <code>parseCsv</code> parser
-        and <code>renderParsedTable</code> builder, so <code>&#x3C;csv></code> and <code>&#x3C;table csv | …></code> produce
-        equivalent output for the same data.
-      </p>
-      <table id="csv:demo">
-        <caption><table-label>Table 1.</table-label></caption>
-        <thead>
-          <tr>
-            <th>name</th>
-            <th>age</th>
-            <th>city</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>Alice</td>
-            <td>30</td>
-            <td>Boston</td>
-          </tr>
-          <tr>
-            <td>Bob</td>
-            <td>25</td>
-            <td>Seattle</td>
-          </tr>
-          <tr>
-            <td>Carol</td>
-            <td>42</td>
-            <td>Austin</td>
-          </tr>
-        </tbody>
-      </table>
-      <p>A CSV block with the default header-row treatment.</p>
-    </section>
-    <section id="sec:standalone-tsv">
-      <section-title>
-        <h2>Standalone TSV</h2><a class="enscribe-heading-link" href="#sec:standalone-tsv" aria-label="Link to this heading: Standalone TSV"></a>
-      </section-title>
-      <p>The <code>&#x3C;tsv></code> tag is the tab-separated counterpart.</p>
-      <table>
-        <thead>
-          <tr>
-            <th>fruit</th>
-            <th>color</th>
-            <th>count</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>apple</td>
-            <td>red</td>
-            <td>7</td>
-          </tr>
-          <tr>
-            <td>banana</td>
-            <td>yellow</td>
-            <td>12</td>
-          </tr>
-        </tbody>
-      </table>
-    </section>
-    <section id="sec:the-code-long-form-bug-fix">
-      <section-title>
-        <h2>The <code>&#x3C;code></code> long-form bug fix</h2><a class="enscribe-heading-link" href="#sec:the-code-long-form-bug-fix" aria-label="Link to this heading: The <code> long-form bug fix"></a>
-      </section-title>
-      <p>
-        Phase 0 of the Phase 2 handler bundle (commit <code>af7a0a3</code>) surfaced a
-        latent bug: <code>&#x3C;code></code> long-form was registered as
-        <code>interpreter_strategy: schema</code> while its DSL_REGISTRY entry made
-        content opaque. The schema dispatch dropped opaque content at
-        <code>convertContent</code>, so <code>&#x3C;code | body></code> rendered as an empty
-        <code>&#x3C;code>&#x3C;/code></code> element with the pipe content silently lost. Phase 2
-        slice 2a added <code>handlers/code.js</code> (parallel to the existing
-        <code>inline-code.js</code>) and switched the vocab to handler dispatch. The
-        content now renders correctly:
-      </p><code class="language-python">def factorial(n): return 1 if n == 0 else n * factorial(n - 1)</code>
-      <p>
-        Two more <code>&#x3C;code></code> forms to confirm the handler covers the natural
-        shapes:
-      </p><code>x = 42</code>
-      <p>
-        The short-form-with-pipe-content above renders as a plain <code>&#x3C;code></code>
-        with no language class.
-      </p>
-      <p><code class="language-javascript">const sum = (a, b) =</code> a + b></p>
-      <p>
-        And the language kwarg flows through to a <code>language-X</code> class on the
-        rendered <code>&#x3C;code></code> element, same as the inline-code sigil
-        <code>&#x3C;`language … `></code>.
-      </p>
-    </section>
-  </article-body>
-</article>
+<div class="enscribe-layout enscribe-layout--columns">
+  <main class="enscribe-body">
+    <article>
+      <article-front>
+        <title-block data-document-type="article">
+          <article-title>
+            <h1>CSV/TSV handlers + &#x3C;code> long-form fixture (Phase 2 slice 2a)</h1>
+          </article-title>
+        </title-block>
+      </article-front>
+      <article-body>
+        <section id="sec:standalone-csv">
+          <section-title>
+            <h2>Standalone CSV</h2><a class="enscribe-heading-link" href="#sec:standalone-csv" aria-label="Link to this heading: Standalone CSV"></a>
+          </section-title>
+          <p>
+            The <code>&#x3C;csv></code> tag parses its content as comma-separated values and renders
+            a real HTML <code>&#x3C;table></code>. The handler reuses <code>table.js</code>’s <code>parseCsv</code> parser
+            and <code>renderParsedTable</code> builder, so <code>&#x3C;csv></code> and <code>&#x3C;table csv | …></code> produce
+            equivalent output for the same data.
+          </p>
+          <table id="csv:demo">
+            <caption><table-label>Table 1.</table-label></caption>
+            <thead>
+              <tr>
+                <th>name</th>
+                <th>age</th>
+                <th>city</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Alice</td>
+                <td>30</td>
+                <td>Boston</td>
+              </tr>
+              <tr>
+                <td>Bob</td>
+                <td>25</td>
+                <td>Seattle</td>
+              </tr>
+              <tr>
+                <td>Carol</td>
+                <td>42</td>
+                <td>Austin</td>
+              </tr>
+            </tbody>
+          </table>
+          <p>A CSV block with the default header-row treatment.</p>
+        </section>
+        <section id="sec:standalone-tsv">
+          <section-title>
+            <h2>Standalone TSV</h2><a class="enscribe-heading-link" href="#sec:standalone-tsv" aria-label="Link to this heading: Standalone TSV"></a>
+          </section-title>
+          <p>The <code>&#x3C;tsv></code> tag is the tab-separated counterpart.</p>
+          <table>
+            <thead>
+              <tr>
+                <th>fruit</th>
+                <th>color</th>
+                <th>count</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>apple</td>
+                <td>red</td>
+                <td>7</td>
+              </tr>
+              <tr>
+                <td>banana</td>
+                <td>yellow</td>
+                <td>12</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+        <section id="sec:the-code-long-form-bug-fix">
+          <section-title>
+            <h2>The <code>&#x3C;code></code> long-form bug fix</h2><a class="enscribe-heading-link" href="#sec:the-code-long-form-bug-fix" aria-label="Link to this heading: The <code> long-form bug fix"></a>
+          </section-title>
+          <p>
+            Phase 0 of the Phase 2 handler bundle (commit <code>af7a0a3</code>) surfaced a
+            latent bug: <code>&#x3C;code></code> long-form was registered as
+            <code>interpreter_strategy: schema</code> while its DSL_REGISTRY entry made
+            content opaque. The schema dispatch dropped opaque content at
+            <code>convertContent</code>, so <code>&#x3C;code | body></code> rendered as an empty
+            <code>&#x3C;code>&#x3C;/code></code> element with the pipe content silently lost. Phase 2
+            slice 2a added <code>handlers/code.js</code> (parallel to the existing
+            <code>inline-code.js</code>) and switched the vocab to handler dispatch. The
+            content now renders correctly:
+          </p><code class="language-python">def factorial(n): return 1 if n == 0 else n * factorial(n - 1)</code>
+          <p>
+            Two more <code>&#x3C;code></code> forms to confirm the handler covers the natural
+            shapes:
+          </p><code>x = 42</code>
+          <p>
+            The short-form-with-pipe-content above renders as a plain <code>&#x3C;code></code>
+            with no language class.
+          </p>
+          <p><code class="language-javascript">const sum = (a, b) =</code> a + b></p>
+          <p>
+            And the language kwarg flows through to a <code>language-X</code> class on the
+            rendered <code>&#x3C;code></code> element, same as the inline-code sigil
+            <code>&#x3C;`language … `></code>.
+          </p>
+        </section>
+      </article-body>
+    </article>
+  </main>
+</div>
 
 </body>
 </html>

@@ -12,120 +12,124 @@
 <script src="../../../../node_modules/@popperjs/core/dist/umd/popper.min.js"></script>
 <script src="../../../../node_modules/tippy.js/dist/tippy.umd.min.js"></script>
 <script src="page-files/hover-preview.js"></script><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,600;0,700;1,400;1,700&#x26;family=Source+Code+Pro:wght@400&#x26;display=swap">
-<article>
-  <article-front>
-    <title-block data-document-type="article">
-      <article-title>
-        <h1>Minipage: a sealed frameable (#115)</h1>
-      </article-title>
-    </title-block>
-  </article-front>
-  <article-body>
-    <section id="sec:private-numbering-and-inbound-references">
-      <section-title>
-        <h2>Private numbering and inbound references</h2><a class="enscribe-heading-link" href="#sec:private-numbering-and-inbound-references" aria-label="Link to this heading: Private numbering and inbound references"></a>
-      </section-title>
-      <p>A document figure outside any box, on the document figure counter:</p>
-      <figure id="fig:doc">
-        <img src="doc.png" alt="A document figure.">
-        <figcaption><figure-label>Figure 1.</figure-label> A document figure.</figcaption>
-      </figure>
-      <p>
-        A sealed minipage holding its own private figure. The figure inside counts
-        in the box’s PRIVATE figure registry, so it is “Figure 1” even though a
-        document figure already exists — the document counter is untouched:
-      </p>
-      <figure id="mp:numbering" class="frameable-border">
-        <p>The inner figure resolves within the box: <a href="#mp-numbering-fig:inner" class="xref">figure 1</a>.</p>
-        <figure id="mp-numbering-fig:inner">
-          <img src="inner.png" alt="An inner figure, numbered privately.">
-          <figcaption><figure-label>Figure 1.</figure-label> An inner figure, numbered privately.</figcaption>
-        </figure>
-        <figcaption><minipage-label>Minipage 1.</minipage-label> A sealed box with a private figure</figcaption>
-      </figure>
-      <p>
-        The document figure is <a href="#fig:doc" class="xref">figure 1</a>. An inbound reference to the box’s
-        inner figure does not resolve — the body’s labels never entered the
-        document registry, so it is a normal not-found xref-error: <a href="#fig:inner" class="xref-error">??xref: fig:inner??</a>.
-      </p>
-    </section>
-    <section id="sec:cross-referencing-minipages">
-      <section-title>
-        <h2>Cross-referencing minipages</h2><a class="enscribe-heading-link" href="#sec:cross-referencing-minipages" aria-label="Link to this heading: Cross-referencing minipages"></a>
-      </section-title>
-      <p>
-        A minipage gets its own outward label in the “Minipage N” series, so it is
-        itself cross-referenceable and one minipage’s label can be referenced
-        alongside another’s:
-      </p>
-      <figure id="mp:a" class="frameable-border">
-        <p>First sealed box.</p>
-        <figcaption><minipage-label>Minipage 2.</minipage-label> The first box</figcaption>
-      </figure>
-      <figure id="mp:b" class="frameable-border">
-        <p>Second sealed box.</p>
-        <figcaption><minipage-label>Minipage 3.</minipage-label> The second box</figcaption>
-      </figure>
-      <p>The boxes are <a href="#mp:a" class="xref">minipage 2</a> and <a href="#mp:b" class="xref">minipage 3</a>.</p>
-    </section>
-    <section id="sec:box-local-footnotes">
-      <section-title>
-        <h2>Box-local footnotes</h2><a class="enscribe-heading-link" href="#sec:box-local-footnotes" aria-label="Link to this heading: Box-local footnotes"></a>
-      </section-title>
-      <p>
-        A footnote authored inside a minipage is collected at the box’s own bottom
-        boundary (the LaTeX bottom-of-minipage behavior), not hoisted to the
-        document’s notes:
-      </p>
-      <figure id="mp:notes" class="frameable-border">
-        <p>This box has a footnote.<sup id="mp-notes-noteref-1" data-note-id="mp-notes-note-1"><a href="#mp-notes-note-1">1</a></sup></p>
-        <note-list class="endnotes">
-          <ol>
-            <li id="mp-notes-note-1">
-              <p><sup>1</sup> The footnote is collected at the box bottom. <a href="#mp-notes-noteref-1" class="note-backref" aria-label="back to text">↩</a></p>
-            </li>
-          </ol>
-        </note-list>
-        <figcaption><minipage-label>Minipage 4.</minipage-label> A box with a footnote</figcaption>
-      </figure>
-    </section>
-    <section id="sec:nested-minipages">
-      <section-title>
-        <h2>Nested minipages</h2><a class="enscribe-heading-link" href="#sec:nested-minipages" aria-label="Link to this heading: Nested minipages"></a>
-      </section-title>
-      <p>
-        A minipage inside a minipage recurses within the deferred phase; each level
-        numbers in its own private registry:
-      </p>
-      <figure id="mp:outer" class="frameable-border">
-        <p>Outer content.</p>
-        <figure id="mp-outer-mp:inner" class="frameable-border">
-          <p>Inner content with its own private figure:</p>
-          <figure id="mp-outer-mp-inner-fig:nested">
-            <img src="nested.png" alt="Nested figure.">
-            <figcaption><figure-label>Figure 1.</figure-label> Nested figure.</figcaption>
+<div class="enscribe-layout enscribe-layout--columns">
+  <main class="enscribe-body">
+    <article>
+      <article-front>
+        <title-block data-document-type="article">
+          <article-title>
+            <h1>Minipage: a sealed frameable (#115)</h1>
+          </article-title>
+        </title-block>
+      </article-front>
+      <article-body>
+        <section id="sec:private-numbering-and-inbound-references">
+          <section-title>
+            <h2>Private numbering and inbound references</h2><a class="enscribe-heading-link" href="#sec:private-numbering-and-inbound-references" aria-label="Link to this heading: Private numbering and inbound references"></a>
+          </section-title>
+          <p>A document figure outside any box, on the document figure counter:</p>
+          <figure id="fig:doc">
+            <img src="doc.png" alt="A document figure.">
+            <figcaption><figure-label>Figure 1.</figure-label> A document figure.</figcaption>
           </figure>
-          <figcaption><minipage-label>Minipage 1.</minipage-label> Inner box</figcaption>
-        </figure>
-        <figcaption><minipage-label>Minipage 5.</minipage-label> Outer box</figcaption>
-      </figure>
-    </section>
-    <section id="sec:external-pulls-are-forbidden">
-      <section-title>
-        <h2>External pulls are forbidden</h2><a class="enscribe-heading-link" href="#sec:external-pulls-are-forbidden" aria-label="Link to this heading: External pulls are forbidden"></a>
-      </section-title>
-      <p>
-        A minipage is self-contained: an <code>@src</code>/<code>&#x3C;data></code> external asset pull inside
-        the body is rejected with a visible error, never resolved:
-      </p>
-      <figure id="mp:guard" class="frameable-border">
-        <p>This box tries to pull an external asset:</p>
-        <div class="enscribe-asset-error" role="alert" data-ref="@logo">⚠ could not resolve asset reference @logo: external assets (@src / &#x3C;data>) are not allowed inside a minipage</div>
-        <figcaption><minipage-label>Minipage 6.</minipage-label></figcaption>
-      </figure>
-    </section>
-  </article-body>
-</article>
+          <p>
+            A sealed minipage holding its own private figure. The figure inside counts
+            in the box’s PRIVATE figure registry, so it is “Figure 1” even though a
+            document figure already exists — the document counter is untouched:
+          </p>
+          <figure id="mp:numbering" class="frameable-border">
+            <p>The inner figure resolves within the box: <a href="#mp-numbering-fig:inner" class="xref">figure 1</a>.</p>
+            <figure id="mp-numbering-fig:inner">
+              <img src="inner.png" alt="An inner figure, numbered privately.">
+              <figcaption><figure-label>Figure 1.</figure-label> An inner figure, numbered privately.</figcaption>
+            </figure>
+            <figcaption><minipage-label>Minipage 1.</minipage-label> A sealed box with a private figure</figcaption>
+          </figure>
+          <p>
+            The document figure is <a href="#fig:doc" class="xref">figure 1</a>. An inbound reference to the box’s
+            inner figure does not resolve — the body’s labels never entered the
+            document registry, so it is a normal not-found xref-error: <a href="#fig:inner" class="xref-error">??xref: fig:inner??</a>.
+          </p>
+        </section>
+        <section id="sec:cross-referencing-minipages">
+          <section-title>
+            <h2>Cross-referencing minipages</h2><a class="enscribe-heading-link" href="#sec:cross-referencing-minipages" aria-label="Link to this heading: Cross-referencing minipages"></a>
+          </section-title>
+          <p>
+            A minipage gets its own outward label in the “Minipage N” series, so it is
+            itself cross-referenceable and one minipage’s label can be referenced
+            alongside another’s:
+          </p>
+          <figure id="mp:a" class="frameable-border">
+            <p>First sealed box.</p>
+            <figcaption><minipage-label>Minipage 2.</minipage-label> The first box</figcaption>
+          </figure>
+          <figure id="mp:b" class="frameable-border">
+            <p>Second sealed box.</p>
+            <figcaption><minipage-label>Minipage 3.</minipage-label> The second box</figcaption>
+          </figure>
+          <p>The boxes are <a href="#mp:a" class="xref">minipage 2</a> and <a href="#mp:b" class="xref">minipage 3</a>.</p>
+        </section>
+        <section id="sec:box-local-footnotes">
+          <section-title>
+            <h2>Box-local footnotes</h2><a class="enscribe-heading-link" href="#sec:box-local-footnotes" aria-label="Link to this heading: Box-local footnotes"></a>
+          </section-title>
+          <p>
+            A footnote authored inside a minipage is collected at the box’s own bottom
+            boundary (the LaTeX bottom-of-minipage behavior), not hoisted to the
+            document’s notes:
+          </p>
+          <figure id="mp:notes" class="frameable-border">
+            <p>This box has a footnote.<sup id="mp-notes-noteref-1" data-note-id="mp-notes-note-1"><a href="#mp-notes-note-1">1</a></sup></p>
+            <note-list class="endnotes">
+              <ol>
+                <li id="mp-notes-note-1">
+                  <p><sup>1</sup> The footnote is collected at the box bottom. <a href="#mp-notes-noteref-1" class="note-backref" aria-label="back to text">↩</a></p>
+                </li>
+              </ol>
+            </note-list>
+            <figcaption><minipage-label>Minipage 4.</minipage-label> A box with a footnote</figcaption>
+          </figure>
+        </section>
+        <section id="sec:nested-minipages">
+          <section-title>
+            <h2>Nested minipages</h2><a class="enscribe-heading-link" href="#sec:nested-minipages" aria-label="Link to this heading: Nested minipages"></a>
+          </section-title>
+          <p>
+            A minipage inside a minipage recurses within the deferred phase; each level
+            numbers in its own private registry:
+          </p>
+          <figure id="mp:outer" class="frameable-border">
+            <p>Outer content.</p>
+            <figure id="mp-outer-mp:inner" class="frameable-border">
+              <p>Inner content with its own private figure:</p>
+              <figure id="mp-outer-mp-inner-fig:nested">
+                <img src="nested.png" alt="Nested figure.">
+                <figcaption><figure-label>Figure 1.</figure-label> Nested figure.</figcaption>
+              </figure>
+              <figcaption><minipage-label>Minipage 1.</minipage-label> Inner box</figcaption>
+            </figure>
+            <figcaption><minipage-label>Minipage 5.</minipage-label> Outer box</figcaption>
+          </figure>
+        </section>
+        <section id="sec:external-pulls-are-forbidden">
+          <section-title>
+            <h2>External pulls are forbidden</h2><a class="enscribe-heading-link" href="#sec:external-pulls-are-forbidden" aria-label="Link to this heading: External pulls are forbidden"></a>
+          </section-title>
+          <p>
+            A minipage is self-contained: an <code>@src</code>/<code>&#x3C;data></code> external asset pull inside
+            the body is rejected with a visible error, never resolved:
+          </p>
+          <figure id="mp:guard" class="frameable-border">
+            <p>This box tries to pull an external asset:</p>
+            <div class="enscribe-asset-error" role="alert" data-ref="@logo">⚠ could not resolve asset reference @logo: external assets (@src / &#x3C;data>) are not allowed inside a minipage</div>
+            <figcaption><minipage-label>Minipage 6.</minipage-label></figcaption>
+          </figure>
+        </section>
+      </article-body>
+    </article>
+  </main>
+</div>
 
 </body>
 </html>

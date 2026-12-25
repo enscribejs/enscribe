@@ -1035,9 +1035,10 @@ function emitBlock(node, indent) {
     // <element-citation> children built from the CSL-JSON entries
     // threaded through by `bibliography.js`.
     // #190 split_bib: a per-chapter (chapterScoped) bibliography is HTML-only; JATS keeps
-    // a single document-wide <ref-list> (per-chapter JATS ref-lists are deferred), so skip it.
+    // a single document-wide <ref-list> (per-chapter JATS ref-lists are deferred), so skip it, and a second list of the
+    // whole document's works (`copy`, #989) too: JATS writes the first (reply 29-109, Q4).
     case '__bibliography':
-      return node.kwargs?.chapterScoped ? '' : emitRefListJats(node, indent);
+      return node.kwargs?.chapterScoped || node.kwargs?.copy ? '' : emitRefListJats(node, indent);
     default: {
       // Unknown / out-of-scope-for-5b block — emit as <p> with the
       // node's text so the document still renders something.

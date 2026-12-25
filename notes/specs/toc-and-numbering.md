@@ -70,14 +70,10 @@ render as a sticky sidebar instead, and the top placement does not apply.
 (Explicit in-body placement via a `<toc>` marker — for an author who wants the contents somewhere other
 than the top — is deferred, not part of this spec.)
 
-**The columns.** Above the breakpoint, a page with a contents sidebar is a grid, and each of its columns has a name
-for what it holds: `contents` (an article's sidebar), `text`, and, with margin notes, `notes` (`sidenotes.md`,
-"Beside a contents sidebar"). Each part takes its column by its name, never by where it stands in the page's HTML.
-One rule places every part, and each layout only orders the names, with one column for each. The contents stand on
-the side the author chose (`toc-location`). A book's page is the same kind of grid, with its columns named for their
-place: `left-margin`, `text`, `right-margin`. Each side's lists stand in one box, which takes its side's column, and
-a margin with no list stays empty, at its width, so the text has one width and one place on every page of a book
-(`book-navigation.md`, "The columns"; #952).
+**The columns.** A page with a contents sidebar is laid out by the rule of every page (`page-columns.md`): the
+contents list stands in a box in the margin of the side the author chose (`toc-location`), and that margin is a
+list's width. The text keeps the text width. With margin notes as well, the notes stand in the right margin; a
+contents list on the right stands in that margin too, over the notes, which pass behind it.
 
 ## Per-heading overrides
 

@@ -693,9 +693,10 @@ styling), and the external DSLs (§9, which share the figure counter).
   `<caption class="title">`) renders **visually distinct
   from the bottom caption**: `font-weight: 700`, body-size (`--enscribe-text-base`),
   primary text colour, with bottom margin separating it from the body. Without
-  this the title would inherit the small/secondary caption look (`RQ-FRM-S2`) and
-  be indistinguishable from the caption — so the spec's "title top, caption
-  bottom, visually distinct" promise depends on this `S` predicate.
+  this a `<p class="title">` would read as body text, and a table's
+  `<caption class="title">` would inherit the small/secondary caption look
+  (`RQ-FRM-S2`) and be indistinguishable from the caption — so the spec's "title
+  top, caption bottom, visually distinct" promise depends on this `S` predicate.
 - **`RQ-FRM-S6`** — `.caption` (the boxed-prose bottom caption, `<p class="caption">`)
   renders at the same small size and secondary colour as `figcaption`/`caption`,
   so the `aside`-family caption reads as a caption rather than as body prose.

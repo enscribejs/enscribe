@@ -37,6 +37,8 @@
 // nesting comparison cannot see it; HTML allows a <figure> one <figcaption>, as its first or its last
 // child. The gate reads each page's figures and checks that too (figureCaptionFaults). A titled figure
 // held two before #992: its title was a <figcaption class="title">, and is now a <p class="title">.
+// It counts elements only, so it does not see words written after a figure's <figcaption>, nor a figure
+// inside a <template> (a built file's compartments) or an SVG's <foreignObject>; Enscribe writes none.
 //
 // Proven on this corpus: 0 false-positives (see the slice report's stress matrix —
 // tables ±tbody, lists, nested frameables, svg/math foreign content, code/script/comments,

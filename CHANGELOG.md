@@ -87,6 +87,12 @@ and the date. The commit log is the record of every change.
   longer has `data-name`. A caption of one paragraph has no `<p>` inside its `<figcaption>` or `<caption>`. A note in
   the list of notes is one `<p>` holding its number, its words and its arrow back. A stylesheet or a script that
   relies on the old shapes needs changing.
+- In the HTML Enscribe writes, the title of a figure, a frame, a drawing, a diagram or a minipage is a
+  `<p class="title">`, as a box's is, so the figure holds one `<figcaption>`, its caption, as HTML allows. Before, the
+  title was a second `<figcaption class="title">`, and a screen reader could take the title for the figure's caption.
+  The page looks the same. In a link's preview, the figure's title now looks as a box's title does there, bold and at
+  the size of the page's words; before, it was small and grey, like the caption. A stylesheet that names
+  `figcaption.title` needs `figure > .title` instead.
 - In the HTML Enscribe writes, the title block of a document or a book part is `<title-block>`. Before, it was
   `<meta>`, which a browser ends at once, so the title stood outside it. A stylesheet that names
   `meta[data-document-type]` needs `title-block` instead.
@@ -359,10 +365,6 @@ and the date. The commit log is the record of every change.
   drawing. Before, the caption came after the diagram with no `<figure>` around the two, which HTML does not allow, so
   a screen reader could not tell which diagram it belongs to. A captioned diagram now has a figure's space above and
   below it, and a tune drawn at build time shrinks to fit a narrow column.
-- A figure, a frame, a drawing, a diagram or a minipage with a title writes its title as `<p class="title">`, as a box
-  does, so the figure holds one `<figcaption>`, its caption, as HTML allows. Before, the title was a second
-  `<figcaption class="title">`, and a screen reader could take the title for the figure's caption. The page looks the
-  same; a stylesheet that names `figcaption.title` needs `figure > .title` instead.
 - In the live editor, a file you name while typing, in an `<include>` or a `<section src>`, is fetched after the pause,
   and the page shows its text: in a book, an article and a page of a live website. Before, the page showed "child
   source not preloaded" in its place until it was loaded again.

@@ -311,7 +311,7 @@
       "id": "RQ-FRM-S5",
       "area": "RQ-FRM",
       "kind": "S",
-      "asserts": "`.title` (the shared title hook for `<p class=\"title\">` / `<caption class=\"title\">`) renders **visually distinct from the bottom caption**: `font-weight: 700`, body-size (`--enscribe-text-base`), primary text colour, with bottom margin separating it from the body. Without this the title would inherit the small/secondary caption look (`RQ-FRM-S2`) and be indistinguishable from the caption — so the spec's \"title top, caption bottom, visually distinct\" promise depends on this `S` predicate."
+      "asserts": "`.title` (the shared title hook for `<p class=\"title\">` / `<caption class=\"title\">`) renders **visually distinct from the bottom caption**: `font-weight: 700`, body-size (`--enscribe-text-base`), primary text colour, with bottom margin separating it from the body. Without this a `<p class=\"title\">` would read as body text, and a table's `<caption class=\"title\">` would inherit the small/secondary caption look (`RQ-FRM-S2`) and be indistinguishable from the caption — so the spec's \"title top, caption bottom, visually distinct\" promise depends on this `S` predicate."
     },
     {
       "id": "RQ-FRM-S6",

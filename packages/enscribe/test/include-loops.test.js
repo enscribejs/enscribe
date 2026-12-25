@@ -374,5 +374,5 @@ export async function run() {
     passed++;
   }
 
-  console.log(`include-loops (#630): ${passed}/11 passed`);
+  console.log(`include-loops (#630): ${passed}/14 passed`);
 }

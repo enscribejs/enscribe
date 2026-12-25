@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { VFile } from 'vfile';
 import { buildEnscribePipeline } from '../src/interpreter/index.js';
 import { assembleMasterDocument } from '../src/master-document/assemble.js';
+import { publishBookPages, buildLiveBook, renderLiveChapterView } from '../src/interpreter/index.js';
 
 const LIBRARY = `<data>
 <library format=bibtex>
@@ -141,6 +142,52 @@ export function run() {
     });
     assert.deepEqual(lists(h), [['ref-otter2020:otter2020'], ['ref-otter2020-2:otter2020']], `the chapter's, then the book's: ${JSON.stringify(lists(h))}`);
     assert.ok(/<book-back[\s>][\s\S]*<bibliography/.test(h), 'the book\'s list in the back');
+  });
+
+  // A book cut into pages: a list outside every chapter is a page of its own (#764; book-navigation.md, "Pagination").
+  const pagesOf = (source, assemble) => {
+    const proc = buildEnscribePipeline({ embedResources: false });
+    const file = new VFile({ path: 'book.emd' });
+    const tree = assemble ? assemble(proc) : proc.parse(source);
+    const numbered = proc.runSync(tree, file);
+    return { pages: publishBookPages({ numbered, file, proc, defaultCss: '' }), numbered, file, proc };
+  };
+  const ONE_FILE = `<meta type=book title=B />\n\n<chapter | One>\n\nOtters fish <cite @otter2020>.\n\n<chapter | Two>\n\nHerons fish <cite @heron2019>.\n\n${LIBRARY}`;
+  check('#764: the book\'s list at the end is a page of its own, after the last chapter, in the rail', () => {
+    const { pages } = pagesOf(ONE_FILE);
+    const listPage = [...pages].find(([name, html]) => name !== 'index.html' && /<bibliography/.test(html) && !/<book-part/.test(html));
+    assert.ok(listPage, `a page holds the list: ${[...pages.keys()].join(', ')}`);
+    const [name, html] = listPage;
+    assert.equal(name, 'references.html', 'the page is named by its heading');
+    assert.ok(/<title>[^<]*References/.test(html), 'and titled by it');
+    assert.ok(pages.get('index.html').includes(`href="${name}"`), 'the rail lists it');
+    assert.deepEqual([...pages.keys()].filter((n) => n !== 'index.html'), ['one.html', 'two.html', 'references.html'], 'it comes after the last chapter');
+    assert.deepEqual(lists(html), [['ref-heron2019:heron2019', 'ref-otter2020:otter2020']], `it holds every work: ${JSON.stringify(lists(html))}`);
+    const two = [...pages].find(([n, h]) => n !== name && /Herons fish/.test(h))[1];
+    assert.ok(two.includes(`href="${name}"`), `chapter two leads to it: ${name}`);
+    const refs = [...two.matchAll(/data-refs="([^"]*)"/g)].map((m) => m[1]);
+    assert.ok(refs.length && refs.every((r) => html.includes(`id="${r}"`)), `its citations name entries the page holds: ${JSON.stringify(refs)}`);
+  });
+  check('#764: a list the master writes between two chapter files is a page between them', () => {
+    const files = {
+      'c1.emd': '<meta type=book-part title="One" />\n\nOtters fish <cite @otter2020>.\n',
+      'c2.emd': '<meta type=book-part title="Two" />\n\nHerons fish <cite @heron2019>.\n',
+    };
+    const master = `<meta type=book title=B />\n\n<chapter src=c1.emd />\n\n<bibliography />\n\n<chapter src=c2.emd />\n\n${LIBRARY}`;
+    const { pages } = pagesOf(null, (proc) => assembleMasterDocument({ source: master, readFile: (f) => files[f], resolve: (r) => r, parse: (src) => proc.parse(src) }));
+    const names = [...pages.keys()];
+    const listName = names.find((n) => n !== 'index.html' && /<bibliography/.test(pages.get(n)) && !/<book-part/.test(pages.get(n)));
+    assert.ok(listName, `a page holds the list: ${names.join(', ')}`);
+    const one = names.find((n) => /Otters fish/.test(pages.get(n)));
+    assert.ok(pages.get(one).includes(`href="${listName}"`), 'chapter one leads to the list');
+    assert.ok(/Herons fish/.test(pages.get(listName)) === false && pages.get(listName).includes('href="two.html"'), 'the list leads to chapter two');
+  });
+  check('#764: the live book has a view of the list', () => {
+    const { numbered, file, proc } = pagesOf(ONE_FILE);
+    const model = buildLiveBook({ numbered, file });
+    const at = model.parts.findIndex((p) => p.list);
+    assert.ok(at >= 0, `a unit of the live book is the list: ${model.parts.map((p) => p.stem).join(', ')}`);
+    assert.ok(/<bibliography/.test(renderLiveChapterView(model, at, { proc, file })), 'its view shows the list');
   });
 
   assert.equal(failures.length, 0, `reference-lists: ${failures.length} case(s) failed`);

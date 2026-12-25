@@ -1804,6 +1804,10 @@ work's place in a list cannot disagree.
   them apart ("J. Smith"). Every other citation, the narrative form's number part included, takes its words from
   the document style's run, which leaves the author parts out. So the number is the one a plain citation in that
   place takes: "Goodall (1)".
+- **The list's addresses (#492, E10).** citeproc writes a DOI or a web address of an entry as a link when its
+  engine's `wrap_url_and_doi` option is on. `formatBibliography` turns it on, on the engine citation-js keeps for
+  the style, before citation-js formats the list with that engine. So the list's addresses are links, as a Quarto
+  page and LaTeX with `hyperref` make them, and Enscribe writes no link of its own into the list.
 - **A format error.** If citeproc throws for a group, each citation of the group shows `??cite-error: …??`, and one
   message (`cite:format-error`) names the group's first citation. The step does not format each citation alone
   again: with the data cleaned as above, no citation is known that fails in a group and not in the list, and such a

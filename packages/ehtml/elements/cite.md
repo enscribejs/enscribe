@@ -391,6 +391,11 @@ form prints in the same document. It takes the number from the document's style,
 citation does. So `<cite style=narrative @goodall2024>` in `vancouver` renders `Goodall (1)`. The
 same holds for any style whose citation prints no names, such as one whose citations are labels.
 
+**The list's addresses are links (#492, E10).** A DOI or a web address that the list of references
+prints is a link to it, as a Quarto page and LaTeX with `hyperref` print them (measured on 24
+December: Quarto 1.11.9, and biblatex with `hyperref`). Which of the two an entry prints is the
+style's: `apa` prints the DOI, and the address only when there is no DOI.
+
 ## Resolution
 
 The citation resolver looks up each key against the document's citation registry. The registry is built from:

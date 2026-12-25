@@ -12,8 +12,8 @@
 // document").
 //
 // It visits Enscribe's elements and the HTML a document's text holds as written (a drawing, a table written in HTML) as
-// one page: in that HTML it reads each tag by the one pattern of written HTML (core/html-tag.js) and writes the value of
-// its `src="…"` or `href="…"`. It writes nothing in code (`pre`, `code`), a script or a style. An element of a document
+// one page: in that HTML it reads each tag by the one pattern of written HTML (core/html-tag.js), and each of its
+// attributes as HTML spells it, and writes the value of its `src` or `href`. It writes nothing in code (`pre`, `code`), a script or a style. An element of a document
 // written in HTML that is not one of Enscribe's tags is the author's own (htmlElementHandler marks it): the step leaves
 // its addresses as written, and lists a name of it that is not from `/`, which a browser reads beside the page.
 
@@ -87,26 +87,46 @@ export function writePageAddresses(tree, place = {}) {
   return names;
 }
 
-/** The same step over HTML written as text: each tag's `src="…"` and `href="…"`, outside code, a script and a style. */
+// An attribute of a tag written as text, as HTML writes one: the space before it, its name, and its value, in double
+// quotes, in single quotes or in none. Read one after another from the tag's name on, so the words of one attribute's
+// value (`alt="a src='x'"`) are never read as another attribute.
+const ATTRIBUTE = /(\s+)([^\s"'>\/=]+)(?:(\s*=\s*)("[^"]*"|'[^']*'|[^\s"'=<>`]+))?/g;
+const valueOf = (written) => decodeAttr(/^["']/.test(written) ? written.slice(1, -1) : written);
+
+/**
+ * The same step over HTML written as text: each tag's `src` and `href`, as HTML spells them (any space before them,
+ * either quote or none, any case), outside code, a script and a style. A value the step writes anew is written in double
+ * quotes; every other part of the tag stays as written.
+ */
 function writeWrittenHtml(html, placeOf, list, names) {
   let out = '';
   let at = 0;
   let code = 0;
   for (const m of html.matchAll(TAGS)) {
     const [tag, , close, element] = m;
-    if (element === 'pre' || element === 'code') code += close ? -1 : 1;
-    if (!element || code > 0) continue;
-    const written = tag.replace(/ (src|href)="([^"]+)"/g, (all, attr, v) => {
-      const value = decodeAttr(v);
-      if (!namesAFile(value)) return all;
-      const name = list(attr, value);
-      const pdf = attr === 'src' ? / data-enscribe-pdf="([^"]+)"/.exec(tag)?.[1] : undefined;
-      if (pdf) names.pdfs.set(name, untailed(decodeAttr(pdf)));
+    const name = element?.toLowerCase();
+    if (name === 'pre' || name === 'code') code += close ? -1 : 1;
+    if (!element || close || code > 0) continue;
+    const head = 1 + element.length;   // `<` and the tag's name
+    const rest = tag.slice(head);
+    const attributes = [...rest.matchAll(ATTRIBUTE)].filter((a) => a[4] !== undefined);
+    const pdf = attributes.find((a) => a[2].toLowerCase() === 'data-enscribe-pdf');
+    let written = '';
+    let last = 0;
+    for (const a of attributes) {
+      const attr = a[2].toLowerCase();
+      if (attr !== 'src' && attr !== 'href') continue;
+      const value = valueOf(a[4]);
+      if (!namesAFile(value)) continue;
+      const listedAs = list(attr, value);
+      if (attr === 'src' && pdf) names.pdfs.set(listedAs, untailed(valueOf(pdf[4])));
       const address = addressOf(value, placeOf[attr]);
-      return address === value ? all : ` ${attr}="${encodeAttr(address)}"`;
-    });
-    if (written === tag) continue;
-    out += html.slice(at, m.index) + written;
+      if (address === value) continue;
+      written += `${rest.slice(last, a.index)}${a[1]}${a[2]}${a[3]}"${encodeAttr(address)}"`;
+      last = a.index + a[0].length;
+    }
+    if (last === 0) continue;
+    out += html.slice(at, m.index) + tag.slice(0, head) + written + rest.slice(last);
     at = m.index + tag.length;
   }
   return at === 0 ? html : out + html.slice(at);

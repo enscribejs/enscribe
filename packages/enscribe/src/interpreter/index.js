@@ -1368,11 +1368,6 @@ export function enscribeRendering(options = {}) {
       replaceDslContractsWithSvg(hast, dsl);
     }
 
-    // #318: resolve authored `<a {slug}>` internal page links — but ONLY when a website builder injected a
-    // resolver on file.data (a standalone document has none, so its `<a data-page-slug>` marker is left
-    // untouched, byte-identical to before). LAST hast mutation before serialization, so every other pass
-    // (smartTypography, asset injection, formatHtml) saw the unmodified markers exactly as before; the one
-    // mechanism the static build and the live SPA both call, the URL scheme being the resolver's (no parse5).
     // #625 (master-document.md §Path resolution, "A name from `/`", the fourth place): each file the page shows or links
     // to is given its address from the page's place, and the run keeps the names of this page, the files every build
     // copies, carries or makes for it (delivery-modes.md §"What travels with a document"). Before the website's links to
@@ -1381,6 +1376,12 @@ export function enscribeRendering(options = {}) {
     const names = writePageAddresses(hast, file?.data?.[ENSCRIBE_PAGE_PLACE] ?? {});
     if (file?.data) file.data[ENSCRIBE_PAGE_NAMES] = names;
 
+    // #318: resolve authored `<a {slug}>` internal page links — but ONLY when a website builder injected a
+    // resolver on file.data (a standalone document has none, so its `<a data-page-slug>` marker is left
+    // untouched, byte-identical to before). LAST hast mutation before serialization, so every other pass
+    // (smartTypography, asset injection, formatHtml, the page writer's addresses) saw the unmodified markers exactly
+    // as before; the one mechanism the static build and the live SPA both call, the URL scheme being the resolver's
+    // (no parse5).
     const pageLinkResolver = file?.data?.[ENSCRIBE_PAGE_LINK_RESOLVER];
     if (pageLinkResolver) resolvePageSlugLinksInTree(hast, pageLinkResolver);
 

@@ -1114,12 +1114,13 @@ function isExternalFileHref(src) {
 
 /**
  * The xlink:href to emit for a figure's `src` (#313 asset packaging). With no asset
- * package (every library caller) or a non-file src, returns `src` unchanged — the
- * pre-#313 behavior. With an asset package and an external file src, registers the asset
+ * package (every library caller) or a non-file src, returns the address the page writer
+ * gives the name from a page at the project's top (`addressOf`, #625: a relative name as
+ * written, `/img/a.png` as `img/a.png`). With an asset package and an external file src, registers the asset
  * under a package-unique name (its basename; a basename collision between two DIFFERENT
  * srcs is disambiguated with a `-N` suffix) and, in rewrite mode (the package
  * deliverable), returns `assets/<name>`; in collect-only mode (lone-file export) returns
- * `src` unchanged so the CLI can warn the reference will dangle. Identical srcs dedupe to
+ * that address too, so the CLI can warn the reference will dangle. Identical srcs dedupe to
  * one asset. Pure string work (no fs/path — this module is browser-safe): the CLI
  * resolves each registered src against the input dir and copies it into `assets/`.
  *

@@ -358,8 +358,8 @@ export function buildLiveFolder({ master, outDir, title, edit = false, delivery 
 
       // #352: co-located page assets (figure images, data files) are deployed PER-FOLDER under the page's
       // own `<src>/` — mirroring the static tree AND the source, NOT flattened to the outDir root. A
-      // `<fig src=elephant.jpg>` renders `<img src="elephant.jpg">`, which the live SPA now resolves against
-      // the page's `<src>/` (browser.js `resolveWebsitePageAssets`), so the per-folder copy is exactly where
+      // `<fig src=elephant.jpg>` is written `<img src="<src>/elephant.jpg">` by the live page's page writer (the page
+      // stands at the live folder's top; lib/page-addresses.js, #625), so the per-folder copy is exactly where
       // it looks. This keeps two books' same-named DISTINCT assets distinct (retiring the last-wins flatten
       // collision) and holds live≡static parity on the terms render-parity.md states (display number +
       // scheme-normalized owner, never the raw href). pageDirAssets with destPrefix=`${src}/` yields the

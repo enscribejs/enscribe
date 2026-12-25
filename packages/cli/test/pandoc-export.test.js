@@ -1540,6 +1540,8 @@ function thePagesOrder() {
   const exportOrder = (source, table) => nodesNamed(exportOf(source, 'probe.emd', table).tree, 'Header').map((h) => named(textOf(h.c[2]))).filter(Boolean);
   const ORDERINGS = {
     'a list before an appendix': 'Cite <cite @g24>.\n\n# Alpha\n\nText.\n\n<bibliography />\n\n<appendix | Bravo>\n\nThe tables.',
+    // #983: a list written between two sections stays there, as on the page.
+    'a list between two sections': 'Cite <cite @g24>.\n\n# Alpha\n\nText.\n\n<bibliography />\n\n# Bravo\n\nMore.',
     'a list after an appendix': 'Cite <cite @g24>.\n\n# Alpha\n\n<appendix | Bravo>\n\nThe tables.\n\n<bibliography />',
     'a section after a list after an appendix': 'Cite <cite @g24>.\n\n# Alpha\n\n<appendix | Bravo>\n\nThe tables.\n\n<bibliography />\n\n# Charlie\n\nMore.',
     'two lists': 'Cite <cite @g24>.\n\n# Alpha\n\n<bibliography />\n\n# Bravo\n\nMore.\n\n<bibliography />\n\n<appendix | Charlie>\n\nThe tables.',

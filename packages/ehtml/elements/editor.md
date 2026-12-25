@@ -65,6 +65,11 @@ content:
     orcid / email) to the canonical child-tag form; role stays a scalar
     attribute. The name is a single <name> child — no given/family split
     (a separate, later question, per the decision).
+
+    An editor's own words are its name, as an author's are (author.md,
+    "The author's own words are its name"): everything it holds that is
+    not one of its fields goes into a <name> child, and the name stands
+    first (#976; reply 71 to session 39).
 jats_counterpart:
   element: 'contrib contrib-type="editor"'
   notes: |
@@ -167,9 +172,9 @@ Same structured fields as `<author>`: `name`, `affiliation`, `orcid`, `email` �
 
 Identical to `<author>`'s mapping (see [`<author>`](author.md)), except the contrib-type carries the editorial role.
 
-## Render-mode lowering
+## On the page
 
-In render mode, `<editor>` lowers to a `<span class="editor">` or similar, with role and affiliation displayed as appropriate.
+The page sets an editor as it sets an author (reply 71 to session 39: "`<editor>` taking the author's rules"): a row under the title, its `<name>` in the first column, each other field in the second, one to a line, the second column the same for every author and editor (`render-quality.md`, §4, `RQ-META-S1`). Its role stays the attribute `data-role`; the page writes no word for it.
 
 ## See also
 

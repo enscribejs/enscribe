@@ -3147,7 +3147,7 @@ const _editor = Object.freeze({
           "multiple": true,
         },
       ],
-      "notes": "<editor> is a structured-data-container tag, unified to <author>'s\nshape (#338): one structured contributor type, differentiated only by\nthe role label. It accepts two equivalent authoring forms — kwargs\n(scalar fields) and child tags (structured fields). The\nnormalize-to-canonical gate lifts the kwarg form (name / affiliation /\norcid / email) to the canonical child-tag form; role stays a scalar\nattribute. The name is a single <name> child — no given/family split\n(a separate, later question, per the decision).\n",
+      "notes": "<editor> is a structured-data-container tag, unified to <author>'s\nshape (#338): one structured contributor type, differentiated only by\nthe role label. It accepts two equivalent authoring forms — kwargs\n(scalar fields) and child tags (structured fields). The\nnormalize-to-canonical gate lifts the kwarg form (name / affiliation /\norcid / email) to the canonical child-tag form; role stays a scalar\nattribute. The name is a single <name> child — no given/family split\n(a separate, later question, per the decision).\n\nAn editor's own words are its name, as an author's are (author.md,\n\"The author's own words are its name\"): everything it holds that is\nnot one of its fields goes into a <name> child, and the name stands\nfirst (#976; reply 71 to session 39).\n",
     },
     "jats_counterpart": {
       "element": "contrib contrib-type=\"editor\"",

@@ -1154,7 +1154,8 @@ bibliography > :is(h2, h3, h4, h5, h6) {
  * is as wide as what stands in it, with the gap beside the text, or has no width with nothing in it. A page has its
  * three columns only where its text keeps the smallest width (`--enscribe-text-min-width`, 66 characters of the
  * default text); narrower than that it is one column: the left box above the text, the right box below it, the
- * margin notes in the page's list. A plain page keeps no margin, and is one column at every width.
+ * margin notes in the page's list. A plain page keeps no margin, and is one column at every width. With `wide`, the
+ * text column also takes each margin nothing stands in (page-columns.md, "The text's width").
  *
  * Here are the values the page starts from, one column, and beside them the values of three columns. The margins the
  * page keeps are worked out below, in one place and one order. The block that scripts/gen-columns-switch.mjs makes from
@@ -1174,6 +1175,10 @@ body:has(.enscribe-layout--columns) {
   --enscribe-text-min-width: 26.75rem;
   --enscribe-keep-left: 0px;
   --enscribe-keep-right: 0px;
+  /* The margins `wide` gives to the text (below), and the text's column: the text width and those margins. */
+  --enscribe-free-left: 0px;
+  --enscribe-free-right: 0px;
+  --enscribe-text-column: calc(var(--enscribe-content-width) + var(--enscribe-free-left) + var(--enscribe-free-right));
   --enscribe-box-top: var(--enscribe-space-8);
   --enscribe-box-bottom: var(--enscribe-space-8);
   /* One column: no margin in force, the parts one under the other, a box in the flow with its lists' summary toggles,
@@ -1206,9 +1211,9 @@ body:has(.enscribe-layout--columns) {
   --enscribe-three-note-entry-display: none;
   --enscribe-three-note-list-display: none;
   --enscribe-three-arrows-display: flex;
-  --enscribe-page-width: calc(var(--enscribe-margin-left) + var(--enscribe-content-width) + var(--enscribe-margin-right));
+  --enscribe-page-width: calc(var(--enscribe-margin-left) + var(--enscribe-text-column) + var(--enscribe-margin-right));
   display: grid;
-  grid-template-columns: var(--enscribe-margin-left) minmax(0, var(--enscribe-content-width)) var(--enscribe-margin-right);
+  grid-template-columns: var(--enscribe-margin-left) minmax(0, var(--enscribe-text-column)) var(--enscribe-margin-right);
   grid-template-areas: var(--enscribe-areas);
   margin: 0 auto;
   padding: 0 var(--enscribe-content-padding);
@@ -1217,10 +1222,12 @@ body:has(.enscribe-layout--columns) {
 
 /* The margins a page keeps, here and only here, in this order. A book's page with its lists keeps both margins, one
  * for each list, also for a list turned off or one the page has nothing for (book-navigation.md, "The columns"); any
- * other page keeps only the margins its boxes and notes use. A box keeps its margin a list's width. Margin notes keep
- * the right margin the notes' width, whatever else stands in it: a box there stands over them (book-navigation.md,
- * "The stacking rule"). Each rule stands alone, so a browser without :has() still gives a book its margins. */
-.enscribe-layout--columns.enscribe-layout--book {
+ * other page, and a book with `wide`, keeps only the margins its boxes and notes use. A box keeps its margin a list's
+ * width. Margin notes keep the right margin the notes' width, whatever else stands in it: a box there stands over them
+ * (book-navigation.md, "The stacking rule"). Each rule stands alone, so a browser without :has() still gives a book its
+ * margins. The rules weigh the same, so their order decides, as scripts/gen-columns-switch.mjs reads them: the book's
+ * condition on `wide` is in :where(), which adds no weight. */
+.enscribe-layout--columns.enscribe-layout--book:where(:not(.enscribe-layout--wide)) {
   --enscribe-keep-left: calc(var(--enscribe-list-width) + var(--enscribe-space-12));
   --enscribe-keep-right: calc(var(--enscribe-list-width) + var(--enscribe-space-12));
 }
@@ -1237,11 +1244,26 @@ body:has(.enscribe-layout--columns) {
   --enscribe-keep-right: calc(var(--enscribe-margin-notes-width) + var(--enscribe-space-12));
 }
 
+/* With `wide` (page-columns.md, "The text's width"), the text also takes each margin of a book's page in which nothing
+ * stands: a list's width with its gap. Such a page keeps only the margins its boxes and notes use, and a book's page
+ * has a box on each side its settings put a list on, so a side with no box (and on the right, no notes) is free on
+ * every page of the book. A free side has no gap beside the text, so no chapter arrow stands there
+ * (book-nav-asset.js, CHAPTER_ARROWS_CSS). The margins a page keeps, and so where it switches, stay as above. */
+.enscribe-layout--columns.enscribe-layout--wide:not(:has(> .enscribe-margin-box--left)) {
+  --enscribe-free-left: calc(var(--enscribe-list-width) + var(--enscribe-space-12));
+  --enscribe-left-arrow: none;
+}
+
+.enscribe-layout--columns.enscribe-layout--wide:not(:has(> .enscribe-margin-box--right)):not(.enscribe-layout--margin) {
+  --enscribe-free-right: calc(var(--enscribe-list-width) + var(--enscribe-space-12));
+  --enscribe-right-arrow: none;
+}
+
 /* ── BEGIN generated: where a page has its three columns (scripts/gen-columns-switch.mjs) — do not edit; made from the widths, the kept margins and the values of three columns above. ── */
 @media (min-width: 748px) {
   .enscribe-layout--columns:is(
-    :not(.enscribe-layout--book):has(> .enscribe-margin-box--left):not(:has(> .enscribe-margin-box--right)):not(.enscribe-layout--margin),
-    :not(.enscribe-layout--book):not(:has(> .enscribe-margin-box--left)):has(> .enscribe-margin-box--right):not(.enscribe-layout--margin)
+    :not(.enscribe-layout--book:where(:not(.enscribe-layout--wide))):has(> .enscribe-margin-box--left):not(:has(> .enscribe-margin-box--right)):not(.enscribe-layout--margin),
+    :not(.enscribe-layout--book:where(:not(.enscribe-layout--wide))):not(:has(> .enscribe-margin-box--left)):has(> .enscribe-margin-box--right):not(.enscribe-layout--margin)
   ) {
     --enscribe-margin-left: var(--enscribe-three-margin-left);
     --enscribe-margin-right: var(--enscribe-three-margin-right);
@@ -1260,8 +1282,8 @@ body:has(.enscribe-layout--columns) {
 }
 @media (min-width: 812px) {
   .enscribe-layout--columns:is(
-    :not(.enscribe-layout--book):not(:has(> .enscribe-margin-box--left)):not(:has(> .enscribe-margin-box--right)).enscribe-layout--margin,
-    :not(.enscribe-layout--book):not(:has(> .enscribe-margin-box--left)):has(> .enscribe-margin-box--right).enscribe-layout--margin
+    :not(.enscribe-layout--book:where(:not(.enscribe-layout--wide))):not(:has(> .enscribe-margin-box--left)):not(:has(> .enscribe-margin-box--right)).enscribe-layout--margin,
+    :not(.enscribe-layout--book:where(:not(.enscribe-layout--wide))):not(:has(> .enscribe-margin-box--left)):has(> .enscribe-margin-box--right).enscribe-layout--margin
   ) {
     --enscribe-margin-left: var(--enscribe-three-margin-left);
     --enscribe-margin-right: var(--enscribe-three-margin-right);
@@ -1280,11 +1302,11 @@ body:has(.enscribe-layout--columns) {
 }
 @media (min-width: 1020px) {
   .enscribe-layout--columns:is(
-    .enscribe-layout--book:not(:has(> .enscribe-margin-box--left)):not(:has(> .enscribe-margin-box--right)):not(.enscribe-layout--margin),
-    .enscribe-layout--book:has(> .enscribe-margin-box--left):not(:has(> .enscribe-margin-box--right)):not(.enscribe-layout--margin),
-    .enscribe-layout--book:not(:has(> .enscribe-margin-box--left)):has(> .enscribe-margin-box--right):not(.enscribe-layout--margin),
-    :not(.enscribe-layout--book):has(> .enscribe-margin-box--left):has(> .enscribe-margin-box--right):not(.enscribe-layout--margin),
-    .enscribe-layout--book:has(> .enscribe-margin-box--left):has(> .enscribe-margin-box--right):not(.enscribe-layout--margin)
+    .enscribe-layout--book:where(:not(.enscribe-layout--wide)):not(:has(> .enscribe-margin-box--left)):not(:has(> .enscribe-margin-box--right)):not(.enscribe-layout--margin),
+    .enscribe-layout--book:where(:not(.enscribe-layout--wide)):has(> .enscribe-margin-box--left):not(:has(> .enscribe-margin-box--right)):not(.enscribe-layout--margin),
+    .enscribe-layout--book:where(:not(.enscribe-layout--wide)):not(:has(> .enscribe-margin-box--left)):has(> .enscribe-margin-box--right):not(.enscribe-layout--margin),
+    :not(.enscribe-layout--book:where(:not(.enscribe-layout--wide))):has(> .enscribe-margin-box--left):has(> .enscribe-margin-box--right):not(.enscribe-layout--margin),
+    .enscribe-layout--book:where(:not(.enscribe-layout--wide)):has(> .enscribe-margin-box--left):has(> .enscribe-margin-box--right):not(.enscribe-layout--margin)
   ) {
     --enscribe-margin-left: var(--enscribe-three-margin-left);
     --enscribe-margin-right: var(--enscribe-three-margin-right);
@@ -1303,12 +1325,12 @@ body:has(.enscribe-layout--columns) {
 }
 @media (min-width: 1084px) {
   .enscribe-layout--columns:is(
-    .enscribe-layout--book:not(:has(> .enscribe-margin-box--left)):not(:has(> .enscribe-margin-box--right)).enscribe-layout--margin,
-    :not(.enscribe-layout--book):has(> .enscribe-margin-box--left):not(:has(> .enscribe-margin-box--right)).enscribe-layout--margin,
-    .enscribe-layout--book:has(> .enscribe-margin-box--left):not(:has(> .enscribe-margin-box--right)).enscribe-layout--margin,
-    .enscribe-layout--book:not(:has(> .enscribe-margin-box--left)):has(> .enscribe-margin-box--right).enscribe-layout--margin,
-    :not(.enscribe-layout--book):has(> .enscribe-margin-box--left):has(> .enscribe-margin-box--right).enscribe-layout--margin,
-    .enscribe-layout--book:has(> .enscribe-margin-box--left):has(> .enscribe-margin-box--right).enscribe-layout--margin
+    .enscribe-layout--book:where(:not(.enscribe-layout--wide)):not(:has(> .enscribe-margin-box--left)):not(:has(> .enscribe-margin-box--right)).enscribe-layout--margin,
+    :not(.enscribe-layout--book:where(:not(.enscribe-layout--wide))):has(> .enscribe-margin-box--left):not(:has(> .enscribe-margin-box--right)).enscribe-layout--margin,
+    .enscribe-layout--book:where(:not(.enscribe-layout--wide)):has(> .enscribe-margin-box--left):not(:has(> .enscribe-margin-box--right)).enscribe-layout--margin,
+    .enscribe-layout--book:where(:not(.enscribe-layout--wide)):not(:has(> .enscribe-margin-box--left)):has(> .enscribe-margin-box--right).enscribe-layout--margin,
+    :not(.enscribe-layout--book:where(:not(.enscribe-layout--wide))):has(> .enscribe-margin-box--left):has(> .enscribe-margin-box--right).enscribe-layout--margin,
+    .enscribe-layout--book:where(:not(.enscribe-layout--wide)):has(> .enscribe-margin-box--left):has(> .enscribe-margin-box--right).enscribe-layout--margin
   ) {
     --enscribe-margin-left: var(--enscribe-three-margin-left);
     --enscribe-margin-right: var(--enscribe-three-margin-right);
@@ -1807,6 +1829,11 @@ pre:has(> code.language-enscribe), code.language-enscribe { background: var(--en
   /* fixed children → no in-flow foot row; drawn only while the page has its three columns, as there is no gap beside
      the text in one column (default.css, "The page's columns": --enscribe-arrows-display), where the foot links lead on */
   .enscribe-chapter-arrows { margin-top: 0; display: var(--enscribe-arrows-display, none); }
+  /* A chevron stands in the gap between the text and a margin. A margin that `wide` gives to the text has no gap, so
+     no chevron stands on its side (default.css, "The page's columns": --enscribe-left-arrow, --enscribe-right-arrow;
+     page-columns.md, "The text's width"); the chapter's foot links lead on. */
+  .enscribe-chapter-arrow--prev { display: var(--enscribe-left-arrow, inline-flex); }
+  .enscribe-chapter-arrow--next { display: var(--enscribe-right-arrow, inline-flex); }
   .enscribe-layout--book {
     /* The chevron centers in the gap (--enscribe-space-12, the part of each margin's width beside the text;
        default.css, "The page's columns") between the text and a margin. Its diameter is therefore < the gap,

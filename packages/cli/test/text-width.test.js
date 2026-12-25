@@ -261,6 +261,10 @@ export async function run_tests() {
       for (const [name, k] of Object.entries(BOOKS)) {
         const rel = stemOf(name);
         const seen = [];
+        // A book on a website takes the site's width, as it takes the site's theme (page-columns.md, "The text's
+        // width"): its own text-width is measured on its other surfaces.
+        const onSite = k.text ? { ...k, text: undefined } : k;
+        const seenOnSite = [];
         for (const [page, chapterStem] of Object.entries(PAGES)) {
           const urls = {
             'on its own pages': pathToFileURL(join(dir, rel, 'own', `${chapterStem ?? 'index'}.html`)).href,
@@ -274,10 +278,13 @@ export async function run_tests() {
             const where = `${name}, ${page}, ${surface}`;
             const between = chapterStem === 'the-second-chapter' && surface !== 'on one page';
             // The cover holds no note; each chapter marks one.
-            seen.push([where, check(`${where}, ${width} px`, k, width, await p.eval(measure), { arrows: between, noted: chapterStem !== null })]);
+            const kind = surface === 'on a website' ? onSite : k;
+            const group = kind === k ? seen : seenOnSite;
+            group.push([where, check(`${where}, ${width} px`, kind, width, await p.eval(measure), { arrows: between, noted: chapterStem !== null })]);
           }
         }
         onePlace(name, width, seen);
+        if (seenOnSite.length) onePlace(`${name}, on a website`, width, seenOnSite);
       }
     }
 

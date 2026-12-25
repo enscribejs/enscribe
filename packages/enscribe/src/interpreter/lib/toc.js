@@ -28,7 +28,7 @@
 import { NAV_ITEM_TAGNAMES } from './section-kinds.js';
 import { BOOK_REGIONS } from './book-regions.js';
 import { readConfigBool } from './config-helpers.js';
-import { resolveBookPlacement } from '../assets/book-nav-asset.js';   // #459 — the shared nav-placement rule (pure module, no cycle)
+import { resolveBookPlacement, bookListSides } from '../assets/book-nav-asset.js';   // #459 — the shared nav-placement rule (pure module, no cycle)
 import { pageLayout, textElement } from './page-layout.js';   // the page's layout (notes/specs/page-columns.md)
 
 // Section-like elements that become ToC entries. `book-part` (a chapter/part) is
@@ -535,14 +535,15 @@ function applyBookToc(hast, docIdx, bookEl, toc, bookNav = {}) {
   if (pageNavigation) appendChapterNav(parts);
 
   // Every page of a book is the page's layout (notes/specs/page-columns.md; book-navigation.md, "The columns"), built
-  // here as composeBookBody builds it for the other three surfaces (resolveBookPlacement is the ONE shared placement
-  // rule): a box for each side's navs, the chapter rail first, around the text. A side with no nav has no box; a book
-  // keeps its margin all the same (default.css).
+  // here as composeBookBody builds it for the other three surfaces (resolveBookPlacement and bookListSides are the ONE
+  // shared placement rule): a box for each side's navs, the chapter rail first, around the text. A side the book's
+  // settings put a list on has a box even when it holds nothing (a book with no sections); any other side has none.
   const { chapterNavSide, onThisPageSide } = resolveBookPlacement(bookNav ?? {});
   const side = (s) => [chapterNavSide === s ? chapterRail : null, onThisPageSide === s ? onThisPage : null];
   hast.children[docIdx] = pageLayout({
     text: textElement(bookEl), left: side('left'), right: side('right'),
     kinds: ['enscribe-layout--toc', 'enscribe-layout--book'],
+    kept: bookListSides(bookNav ?? {}),
   });
   return 'book';
 }

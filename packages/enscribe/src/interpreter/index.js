@@ -173,11 +173,13 @@ import {
 } from './assets/hover-preview-assets.js';
 // KNOWN_THEMES + getThemeCss live in a swappable module pair (Node fs-read / browser build-inlined via
 // tsup `define`) so a live `<config theme=…>` render never fs-reads in the bundle (the C4 crash, #430).
-import { KNOWN_THEMES, getThemeCss } from './assets/theme-css.js';
+import { KNOWN_THEMES } from './assets/theme-css.js';
+import { documentTokensCss } from './lib/document-tokens.js';   // a document's theme and text width, one <style>
 // #452: re-exported so the static-website build can inject the site MASTER's `<config theme>` into every
 // page's universal head (site-wide, the same way it threads theme-variant / repo) — the CLI is a first-class
 // consumer of the theme tokens, like composeWebsiteShellPage.
 export { KNOWN_THEMES, getThemeCss } from './assets/theme-css.js';
+export { documentTokensCss } from './lib/document-tokens.js';
 // DSL render registry (internal): drives live-mode asset emission for external
 // DSLs (mermaid, abc). Distinct concern from @enscribejs/enscribe/core's vocabulary
 // registry imported immediately below.
@@ -1145,31 +1147,28 @@ export function enscribeRendering(options = {}) {
     }
   }
 
-  // Theme CSS, after the fonts so its `:root` overrides win the cascade. The `theme`
-  // option wins over <config theme=…>. Unknown theme → warn + fall back to default (no
-  // silent drop, no injection). The nested guard is exact: outer (set, non-default),
-  // inner (known → inject, else warn).
+  // The document's own token values, after the fonts so its `:root` overrides win the cascade: its theme, then its
+  // text's width (lib/document-tokens.js; page-columns.md, "The text's width"). The `theme` option wins over
+  // <config theme=…>. Unknown theme → warn + fall back to default (no silent drop, no injection of it).
   function injectTheme(hast, configMap, file) {
     const themeName = resolveOption(options, 'theme', configMap, 'theme', 'default');
-    if (themeName && themeName !== 'default') {
-      if (KNOWN_THEMES.has(themeName)) {
-        hast.children.unshift(makeStyleElement(getThemeCss(themeName)));
-      } else {
-        // Unknown theme → fall back to default, no injection. Route the warning through the
-        // vfile message stream like every other diagnostic — it was a raw console.warn, the
-        // one theme diagnostic OFF the message channel, so it carried no provenance and
-        // <config quiet> could not govern it. On-stream it gains file provenance (the #402
-        // reporting seam) and the #450 two-phase clear suppresses it under quiet (the compiler
-        // tail runs suppressMessagesIfQuiet after this). Reachable via the `--theme` render
-        // option (no config node → no source position) only: an unknown `<config theme=…>` value
-        // is caught, positioned, by config-discovery's value validation (#401) and never reaches
-        // here, since a warned value is no setting (#529).
-        file?.message?.(
-          `unknown theme '${themeName}'; rendering with the default ` +
-            `(available: ${[...KNOWN_THEMES].join(', ')}).`,
-          undefined, 'theme:unknown',
-        );
-      }
+    const css = documentTokensCss(configMap, themeName);
+    if (css) hast.children.unshift(makeStyleElement(css));
+    if (themeName && themeName !== 'default' && !KNOWN_THEMES.has(themeName)) {
+      // Unknown theme → fall back to default, no injection. Route the warning through the
+      // vfile message stream like every other diagnostic — it was a raw console.warn, the
+      // one theme diagnostic OFF the message channel, so it carried no provenance and
+      // <config quiet> could not govern it. On-stream it gains file provenance (the #402
+      // reporting seam) and the #450 two-phase clear suppresses it under quiet (the compiler
+      // tail runs suppressMessagesIfQuiet after this). Reachable via the `--theme` render
+      // option (no config node → no source position) only: an unknown `<config theme=…>` value
+      // is caught, positioned, by config-discovery's value validation (#401) and never reaches
+      // here, since a warned value is no setting (#529).
+      file?.message?.(
+        `unknown theme '${themeName}'; rendering with the default ` +
+          `(available: ${[...KNOWN_THEMES].join(', ')}).`,
+        undefined, 'theme:unknown',
+      );
     }
   }
 
@@ -1312,7 +1311,8 @@ export function enscribeRendering(options = {}) {
 
     // Every document stands in the page's layout (notes/specs/page-columns.md): the contents list or the margin notes
     // built it above; a plain document gets it here, with both margins at no width. AFTER both, so they built theirs.
-    ensurePageLayout(hast);
+    // `<config wide>` marks it here, whoever built it ("The text's width").
+    ensurePageLayout(hast, { wide: readConfigBool(configMap, 'wide', false) });
 
     injectStrictFlag(hast, file);
 

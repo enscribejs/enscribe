@@ -41736,10 +41736,10 @@ export const INTERCHANGE = deepFreeze({
           "from": "bibliography",
           "example": "<config bibliography-heading=\"Works cited\" />\n\nSupported by data <cite @goodall2024>.\n\n<bibliography #references />\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
           "disposition": "maps",
-          "to": "Header[level=1].unnumbered",
+          "to": "Header.unnumbered",
           "back": "bibliography",
           "round-trip": "maps",
-          "note": "The heading the page gives the list, unnumbered, with the list's id (`# Works cited {#references .unnumbered}`), then the empty block Quarto fills, `::: {#refs}`, where the page shows the list; never the heading inside the block, which reads back as two headings.",
+          "note": "The heading the page gives the list, at the level the page gives it (a list among subsections heads like one), unnumbered, with the list's id (`# Works cited {#references .unnumbered}`), then the empty block Quarto fills, `::: {#refs}`, where the page shows the list; never the heading inside the block, which reads back as two headings.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -41752,13 +41752,7 @@ export const INTERCHANGE = deepFreeze({
               "classes": [
                 "unnumbered",
               ],
-              "attrs": [
-                {
-                  "name": "level",
-                  "op": "=",
-                  "value": "1",
-                },
-              ],
+              "attrs": [],
             },
             "back": {
               "name": "bibliography",
@@ -41772,7 +41766,7 @@ export const INTERCHANGE = deepFreeze({
           "from": "bibliography[type=full]",
           "example": "Read on.\n\n<bibliography #references type=full />\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
           "disposition": "maps",
-          "to": "Header[level=1].unnumbered",
+          "to": "Header.unnumbered",
           "back": "bibliography[type=full]",
           "round-trip": "maps",
           "note": "A list that asks for every work: the list's heading and block, and the metadata's entry `nocite: \"@*\"`, Quarto's own request.",
@@ -41794,13 +41788,7 @@ export const INTERCHANGE = deepFreeze({
               "classes": [
                 "unnumbered",
               ],
-              "attrs": [
-                {
-                  "name": "level",
-                  "op": "=",
-                  "value": "1",
-                },
-              ],
+              "attrs": [],
             },
             "back": {
               "name": "bibliography",

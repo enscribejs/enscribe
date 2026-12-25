@@ -2028,8 +2028,8 @@ Where several of Quarto's prefixes give one of Enscribe's (<`fig:`>, <`box:`>), 
 |---|---|---|---|
 | `xref` | to a statement Quarto numbers (a theorem, lemma, corollary, proposition, definition or example the page numbers) | `Cite` | `xref` (degrades) |
 | `xref` | to any other element Quarto numbers as the page does (a numbered equation, figure or table with its label, a section where the document numbers its sections) | `Cite` | `xref` (degrades) |
-| `bibliography` |  | `Header[level=1].unnumbered` | `bibliography` (maps) |
-| `bibliography[type=full]` |  | `Header[level=1].unnumbered` | `bibliography[type=full]` (maps) |
+| `bibliography` |  | `Header.unnumbered` | `bibliography` (maps) |
+| `bibliography[type=full]` |  | `Header.unnumbered` | `bibliography[type=full]` (maps) |
 </table>
 
 <b | Comes across changed (degrades)>

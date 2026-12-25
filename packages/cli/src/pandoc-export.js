@@ -416,10 +416,11 @@ function contentOf(n, at) {
   }
   // A statement's name is its head's, not its body's (#850).
   if (n.type === 'enscribeTag' && isStatement(n)) return children(n).filter((c) => !isTagNamed(c, 'name'));
-  // A list of references holds the heading the page gives it, unnumbered (the list is Pandoc's).
+  // A list of references holds the heading the page gives it, unnumbered, at the page's level (`listLevel`, #983; the list
+  // is Pandoc's).
   if (n.type === 'enscribeTag' && n.tagname === 'bibliography') {
     const heading = at.doc.headingOf(n);
-    return heading === null ? [] : [{ type: 'enscribeTag', tagname: 'section-title', positional: [], kwargs: {}, booleans: {}, classes: ['unnumbered'], id: null, content: [{ type: 'text', value: heading }] }];
+    return heading === null ? [] : [{ type: 'enscribeTag', tagname: 'section-title', listLevel: at.doc.levelOf(n), positional: [], kwargs: {}, booleans: {}, classes: ['unnumbered'], id: null, content: [{ type: 'text', value: heading }] }];
   }
   // Content held as text (a sealed box's, `<minipage>`) is not children: a builder that reads children
   // would lose it in silence, so the export stops instead. LIFESPAN of the word "yet": pandoc-export
@@ -668,6 +669,10 @@ function refusePartMeta(n, part, at) {
   }
 }
 
+/** An appendix of an article: a part of the type `appendix`, which ends the body (inPageOrder) and before which LaTeX
+ *  prints no list (listsBeforeAppendix). */
+const isAppendix = (x) => x?.type === 'enscribeTag' && x.tagname === 'book-part' && x.kwargs?.type === 'appendix';
+
 /**
  * An article's top-level content in the order the page sets it (the render's article structuring:
  * article-structuring.js, with book-structuring's assembleBookPartContents): the body, then the back
@@ -684,11 +689,11 @@ function inPageOrder(children) {
   // The document's `<meta>` (the first; a later one written after an appendix is the appendix's).
   const metaNode = (children ?? []).find((node) => tagOf(node) === 'meta');
   let inAppendix = false;
-  const isAppendix = (node) => tagOf(node) === 'book-part' && node.kwargs?.type === 'appendix';
   for (const [i, node] of (children ?? []).entries()) {
     const tag = tagOf(node);
     if (isAppendix(node)) { inAppendix = true; back.push(node); continue; }
-    // The page's own rule for a list (article-structuring.js asks the same, on the same sequence).
+    // The page's own rule for a list: article-structuring.js asks it too, and gets the same answer. It asks on its own
+    // sequence, where an appendix holds what follows it; a list after an appendix stays out of the body in both.
     if (tag === 'bibliography' && listStandsInBody(children, i, isAppendix)) { body.push(node); continue; }
     if (BACK_MATTER_TAGS.has(tag)) { inAppendix = false; back.push(node); continue; }
     if (node === metaNode) inAppendix = false;
@@ -1310,11 +1315,11 @@ const BUILDERS = {
     if (n.tagname === 'bibliography') {
       // The block carries `refs`, which the format needs: an author's id `refs` is the block's alone.
       const own = attr(a);
-      const heading = { t: 'Header', c: [Number(a.fields.level ?? 1), own[0] === 'refs' ? ['', own[1], own[2]] : own, textInlines(at.doc.headingOf(n) ?? '')] };
+      const heading = { t: 'Header', c: [Number(at.doc.levelOf(n) ?? a.fields.level ?? 1), own[0] === 'refs' ? ['', own[1], own[2]] : own, textInlines(at.doc.headingOf(n) ?? '')] };
       LIST_HEADINGS.add(heading);
       return [heading, { t: 'Div', c: [['refs', [], []], []] }];
     }
-    return { t: 'Header', c: [sectionLevel(n, at, Number(a.fields.level ?? 1)), attr(a), lineOf(n, at)] };
+    return { t: 'Header', c: [sectionLevel(n, at, Number(n.listLevel ?? a.fields.level ?? 1)), attr(a), lineOf(n, at)] };
   },
   Emph: wrap('Emph'), Strong: wrap('Strong'), Underline: wrap('Underline'), Strikeout: wrap('Strikeout'),
   Superscript: wrap('Superscript'), Subscript: wrap('Subscript'), SmallCaps: wrap('SmallCaps'),
@@ -1968,6 +1973,7 @@ export function exportPandocTree(source, path, { table = 'pandoc', outDir, name,
   })(canonical, false);
   // The lists of references the page shows, in order, each with its heading (the render's run).
   const headings = [];
+  const levels = [];
   let everyWork = false; // whether the list the export writes asks for every work of the libraries (`type=full`)
   (function walk(x) {
     if (!x || typeof x !== 'object') return;
@@ -1975,6 +1981,9 @@ export function exportPandocTree(source, path, { table = 'pandoc', outDir, name,
       // The export writes one list, the first the page shows (below): the request for every work is that list's.
       if (headings.length === 0) everyWork = x.kwargs?.type === 'full';
       headings.push(textOfHtml(String(x.kwargs?.headingHtml ?? '')));
+      // The level the page heads it at (`<hN>`, the level of the section it is written in, plus one): N - 1 (#983).
+      const h = /^\s*<h([1-6])\b/.exec(String(x.kwargs?.headingHtml ?? ''));
+      levels.push(h ? Number(h[1]) - 1 : null);
     }
     for (const k of ['children', 'content']) if (Array.isArray(x[k])) x[k].forEach(walk);
   })(rendered);
@@ -2001,6 +2010,8 @@ export function exportPandocTree(source, path, { table = 'pandoc', outDir, name,
     },
     publicationDate: (canonical.children ?? []).some((c) => c.type === 'enscribeTag' && c.tagname === 'meta' && children(c).some((x) => x.type === 'enscribeTag' && x.tagname === 'publication-date')),
     headingOf: (n) => (n.auto ? headings[headings.length - 1] : headings[lists.indexOf(n)]) ?? null,
+    // The level of a list's heading on the page (#983): a list among subsections heads like one.
+    levelOf: (n) => (n.auto ? levels[levels.length - 1] : levels[lists.indexOf(n)]) ?? null,
     librarySource: (n) => sources.find((x) => x.node?.position && placeOf(x.node) === placeOf(n)) ?? null,
     outDir: resolve(outDir ?? process.cwd()),
     rendered: renderedOf,
@@ -2089,7 +2100,6 @@ export function exportPandocTree(source, path, { table = 'pandoc', outDir, name,
   // appendices stand where the page puts them.
   const ordered = { ...canonical, children: type === 'book' ? inBookOrder(canonical.children, config) : inPageOrder(canonical.children) };
   // The lists of references that stand before an appendix, which LaTeX prints after it.
-  const isAppendix = (x) => x?.type === 'enscribeTag' && x.tagname === 'book-part' && x.kwargs?.type === 'appendix';
   const flat = ordered.children.flatMap((x) => (BOOK_REGION_TAGS.has(x?.tagname) ? x.content : [x]));
   doc.listsBeforeAppendix = new Set(flat.filter((x, i) => x?.type === 'enscribeTag' && x.tagname === 'bibliography' && flat.slice(i + 1).some(isAppendix)));
   // What Quarto numbers, and how, in the order the export writes the document.

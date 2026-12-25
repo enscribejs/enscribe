@@ -13,7 +13,8 @@
 // - a website's main file sets `text-width` for its pages, a page can set its own, and a page's own theme leaves the
 //   site's width as it is;
 // - a website's main file sets `wide` for its pages, and a page's own `<config>` can say otherwise (an article's own
-//   file, a book's main file); a one-file copy of a page has the page's width (reply 76).
+//   file, a book's main file); a one-file copy of a page has the page's width (reply 76);
+// - the live copy of a website takes its main file's theme, width and `wide`, as the built site does (#993).
 //
 // Skipped, by the one rule for a test with no browser (#874; delivery-browser.mjs, browserToUse).
 
@@ -197,6 +198,16 @@ export async function run_tests() {
     writeFileSync(join(widthSite, 'site.emd'), '<meta type=website>\n<title | A site>\n</meta>\n\n<config text-width=40rem />\n\n<nav>\n'
       + '<item src="plain" +homepage | Plain>\n<item src="own" | Own>\n<item src="themed" | Themed>\n</nav>\n', 'utf8');
     build(widthSite, ['site.emd', '-o', 'out']);
+    build(widthSite, ['site.emd', '--live', '-o', 'live']);
+
+    // A website whose main file sets only a theme: its pages, built and live, have the theme's width (#993).
+    const themeSite = join(dir, 'theme-site');
+    mkdirSync(themeSite);
+    writeFileSync(join(themeSite, 'plain.emd'), `<meta title="plain" />\n\n${words('page', 20)}\n`, 'utf8');
+    writeFileSync(join(themeSite, 'site.emd'), '<meta type=website>\n<title | A site>\n</meta>\n\n<config theme=compact />\n\n<nav>\n'
+      + '<item src="plain" +homepage | Plain>\n</nav>\n', 'utf8');
+    build(themeSite, ['site.emd', '-o', 'out']);
+    build(themeSite, ['site.emd', '--live', '-o', 'live']);
 
     // A website whose main file sets `wide`: each page takes it, unless its own `<config>` says otherwise; a book's own
     // is in its main file. Two sites, as a site holds one book: one whose book says nothing, one whose book turns it off.
@@ -223,6 +234,7 @@ export async function run_tests() {
       // A one-file copy of a page that takes the site's `wide`, and of one that turns it off.
       const copies = articles ? ['--one-file', 'plain', '--one-file', 'narrow', '--site-url', 'https://example.org/site/'] : [];
       build(wideSite, ['site.emd', '-o', 'out', ...copies]);
+      build(wideSite, ['site.emd', '--live', '-o', 'live']);
     }
 
     server = await serve(dir);
@@ -355,11 +367,21 @@ export async function run_tests() {
 
     // A website's main file sets the width of its pages; a page's own width wins on that page, and a page's own theme
     // does not change the site's width.
-    for (const [page, want] of [['plain', 640], ['own', 480], ['themed', 640]]) {
-      await p.goto(pathToFileURL(join(widthSite, 'out', page === 'plain' ? 'index.html' : join(page, 'index.html'))).href);
-      const m = await p.eval(measure);
-      looked++;
-      if (!m.text || !near(m.text.right - m.text.left, want)) faults.push(`a website with text-width=40rem in its main file, the page ${page}: the text is ${m.text ? px(m.text.right - m.text.left) : 'not'} px wide, not ${want}`);
+    // The same, and a website that sets only a theme, in the live copy too (#993).
+    const sitePages = [
+      ['a website with text-width=40rem in its main file', 'width-site', [['plain', 640], ['own', 480], ['themed', 640]]],
+      ['a website with theme=compact in its main file', 'theme-site', [['plain', 640 - 2 * PAD]]],
+    ];
+    for (const [name, folder, pages] of sitePages) {
+      for (const [page, want] of pages) {
+        for (const live of [false, true]) {
+          await open(live ? `http://127.0.0.1:${port}/${folder}/live/?page=${page}`
+            : pathToFileURL(join(dir, folder, 'out', page === 'plain' ? 'index.html' : join(page, 'index.html'))).href, live, 'Words of the page');
+          const m = await p.eval(measure);
+          looked++;
+          if (!m.text || !near(m.text.right - m.text.left, want)) faults.push(`${name}, the page ${page}${live ? ', live' : ''}: the text is ${m.text ? px(m.text.right - m.text.left) : 'not'} px wide, not ${want}`);
+        }
+      }
     }
 
     // A website's main file sets `wide` for its pages; a page's own `<config>` says otherwise on that page.
@@ -373,9 +395,17 @@ export async function run_tests() {
         'the page listed, with a contents list on the left': [pathToFileURL(join(out, 'listed', 'index.html')).href, { left: LIST, right: 0, free: LIST }],
         [`a chapter of the book, with <config ${WIDE_SITE[folder].bookConfig}>`]: [pathToFileURL(join(out, 'a-book', 'the-second-chapter.html')).href, book],
       };
-      for (const [page, [url, k, live]] of Object.entries(pages)) {
+      // The live copy of the site (#993).
+      const live = `http://127.0.0.1:${port}/${folder}/live/`;
+      Object.assign(pages, {
+        'the page plain, live': [`${live}?page=plain`, { left: 0, right: 0, free: 2 * LIST }, true],
+        'the page narrow, with wide=false, live': [`${live}?page=narrow`, { left: 0, right: 0, free: 0 }, true],
+        'the page listed, with a contents list on the left, live': [`${live}?page=listed`, { left: LIST, right: 0, free: LIST }, true],
+        [`a chapter of the book, with <config ${WIDE_SITE[folder].bookConfig}>, live`]: [`${live}?page=a-book&chapter=the-second-chapter`, book, true],
+      });
+      for (const [page, [url, k, isLive]] of Object.entries(pages)) {
         if (folder !== 'wide-site' && !page.startsWith('a chapter')) continue;
-        await open(url, live, live ? 'Words of the page' : '');
+        await open(url, isLive, !isLive ? '' : page.startsWith('a chapter') ? 'Words of the second chapter' : page.includes('listed') ? 'Words of the article' : 'Words of the page');
         check(`a website with wide in its main file (${folder}), ${page}, 1600 px`, k, 1600, await p.eval(measure));
       }
     }

@@ -228,7 +228,10 @@ working package never prints it.
 is direct: the engine's public render façades (`render`, `renderAsync`, `renderInto`,
 `renderIntoAsync`, `renderMasterAsync`, `renderMasterIntoAsync`) route the completed run's
 messages to the browser console in the same one-line shape
-(`lib/diagnostics-format.js`). The live-shell **mount/edit-loop** paths (chapter routers, the
+(`lib/diagnostics-format.js`), a document of several files as one of a single file: each run is given a
+run file of its own (a `VFile`), so the messages on it are the ones the run made (#973). A live page prints
+the messages of the run that loads it, once: an article's, a split one's included (`readMaster`), and a
+book's (`mountLiveBook`). The live-shell **router/edit-loop** paths (chapter routers, the
 debounced editor re-render) are deliberately not yet wired: a per-keystroke re-render would
 re-print the stream on every edit, so their routing needs a dedup/refresh design — scoped out
 on #402.

@@ -238,6 +238,31 @@ orcid {
   overflow-wrap: anywhere;
 }
 
+/* An editor's row says its role (RQ-META-S4; editor.md, "On the page"; reply 73 to session 39), so that no reader takes
+ * an editor for a co-author: the word stands last in the editor's second column, after its other parts, as "Keywords:"
+ * stands before the keywords. The role is the attribute data-role, which the <editor> of a compartment carries too. No
+ * role, `editor` and `other` say "Editor"; each other role of editor.md's list has its words here. */
+editor::after {
+  content: "Editor";
+  grid-column: 2;
+}
+
+editor[data-role="co-editor"]::after {
+  content: "Co-editor";
+}
+
+editor[data-role="series-editor"]::after {
+  content: "Series editor";
+}
+
+editor[data-role="volume-editor"]::after {
+  content: "Volume editor";
+}
+
+editor[data-role="guest-editor"]::after {
+  content: "Guest editor";
+}
+
 /* The date and the keywords of a title block (RQ-META-S2): each a line of its own under the authors, in their type; the
  * keywords after the word "Keywords:", which the stylesheet writes. A date written elsewhere (in a paragraph) keeps its
  * place. In a document written in HTML the two are the title block's slotted compartments, whose type their content

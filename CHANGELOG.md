@@ -104,6 +104,10 @@ and the date. The commit log is the record of every change.
   box's title does there, bold and at the size of the page's words; before, it was small and grey, like the caption. A
   box that holds only its title now has the space below its title that every title has. A stylesheet that names
   `figcaption.title` needs `figure > .title` instead.
+- In the HTML Enscribe writes, the title of a table is a `<p class="title">` inside the table's one `<caption>`, and
+  the label and caption follow it there in a `<div>`. Before, the title was a second `<caption class="title">`, which
+  HTML does not allow either. The page looks the same; in a link's preview the title now looks as a figure's does. A
+  stylesheet that names `caption.title` needs `caption > .title` instead.
 - In the HTML Enscribe writes, the title block of a document or a book part is `<title-block>`. Before, it was
   `<meta>`, which a browser ends at once, so the title stood outside it. A stylesheet that names
   `meta[data-document-type]` needs `title-block` instead.

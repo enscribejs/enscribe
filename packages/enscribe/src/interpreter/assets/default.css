@@ -893,15 +893,15 @@ table-label
   margin-right: var(--enscribe-space-1);
 }
 
-/* RQ-FRM-S5 (#70): the frameable TITLE — <p class="title"> (figure family and
- * boxed prose / aside, #992) or <caption class="title"> (table family) — is
- * rendered ABOVE the body and must read as a prominent title, visually distinct
- * from the bottom caption (which is small + secondary). Without this rule a
- * <p class="title"> would read as body text and a <caption class="title"> as the
- * plain caption. This shared `.title` hook styles both element forms uniformly
- * across the frameable families. A title keeps its space below where it is the
- * last element of what holds it (an exhibit that holds only its title, a title's
- * part of a document written in HTML), where `p:last-child` would take it away. */
+/* RQ-FRM-S5 (#70): the frameable TITLE — a <p class="title"> in every exhibit
+ * (#992), the first part of a table's one <caption> (#1004) — is rendered ABOVE
+ * the body and must read as a prominent title, visually distinct from the
+ * caption (which is small + secondary). Without this rule a <p class="title">
+ * would read as body text, or in a table's <caption> as the plain caption. This
+ * shared `.title` hook styles it uniformly across the frameable families. A title
+ * keeps its space below where it is the last element of what holds it (an exhibit
+ * that holds only its title, a title's part of a document written in HTML), where
+ * `p:last-child` would take it away. */
 .title,
 p.title:last-child {
   font-size: var(--enscribe-text-base);

@@ -209,8 +209,7 @@ text, names the file the run was given. So does a message with no place, and a m
 itself (a list of notes, a contents list, a number): such a piece stands in no file, and the message
 gives no line. The terminal lists each file's messages under that file's name, and the summary counts
 each file on its own line, with the messages of every run about it. In the browser, a file the page was
-given with no name is named by the place's one name alone (the live page of a document written over
-several files prints no messages today, #973).
+given with no name is named by the place's one name alone ("Live surfaces", below).
 
 **A message names no issue** (ruled 2026-12-13, replies 32-13 and 32-15). An author reading a run,
 a build or the browser's console does not know one; an issue number goes in a comment beside the
@@ -228,7 +227,13 @@ working package never prints it.
 is direct: the engine's public render façades (`render`, `renderAsync`, `renderInto`,
 `renderIntoAsync`, `renderMasterAsync`, `renderMasterIntoAsync`) route the completed run's
 messages to the browser console in the same one-line shape
-(`lib/diagnostics-format.js`). The live-shell **mount/edit-loop** paths (chapter routers, the
+(`lib/diagnostics-format.js`), a document of several files as one of a single file: each run is given a
+run file of its own (a `VFile`), so the messages on it are the ones the run made (#973). (A minipage's box
+is read in a run whose file is thrown away on purpose: its marks show on the page, #427.) A live page
+prints the messages of the run that loads it, once: an article's, a split one's included (`readMaster`),
+and a book's reading of its whole text (`mountLiveBook`). What drawing a book's chapter says (an unknown
+tag, the tip on an HTML tag) waits, with the routers, for #402. A live website prints none yet (#995).
+The live-shell **router/edit-loop** paths (chapter routers, the
 debounced editor re-render) are deliberately not yet wired: a per-keystroke re-render would
 re-print the stream on every edit, so their routing needs a dedup/refresh design — scoped out
 on #402.

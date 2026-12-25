@@ -164,6 +164,17 @@ check('a formula tag opened in a line holds its paragraph to its closer, as $$ d
   const open = body(L('Words <display-math> x', '', 'Next paragraph.'));
   ok(open.includes('<tag-error>') && open.includes('<p>Next paragraph.</p>'), `never closed: a flag, then the next paragraph: ${open}`);
   ok(body(L('Words <display-math>', 'x', '', 'y', '</display-math> after.')).includes('<tag-error>'), 'a blank line inside: unclosed');
+  // The review's cases (#967): an opener that ends its paragraph is unclosed too; the words after an unclosed opener go
+  // on with its line, as after an unclosed short form; in a heading or a table's cell they stay, after the flag.
+  for (const end of [L('Words <display-math>', '', 'Next.'), L('Words <display-math>')]) {
+    ok(body(end).includes('<tag-error>'), `an opener that ends its paragraph is flagged: ${body(end)}`);
+  }
+  for (const rest of ['- a', '# a', '> a']) {
+    const page = body(L(`Words <display-math> ${rest}`, '', 'Next.'));
+    ok(page.startsWith('<p>Words <tag-error>') && page.includes(`</tag-error> ${rest}</p>`) && page.endsWith('<p>Next.</p>'), `the words after the opener stay on its line: ${page}`);
+  }
+  const heading = render(L('# The <math> x term in context', '', 'Words.'));
+  ok(heading.includes('id="sec:the-x-term-in-context"') && /<\/tag-error> x term in context<\/h2>/.test(squash(heading)), `a heading keeps its words and its address: ${squash(heading).slice(0, 300)}`);
   // Other tags in a line keep their rule: code across lines, code whose words come from a dataset, a bold.
   equal(body(L('a <code>x', '  y', 'z</code> b')), '<p>a <code>x y z</code> b</p>', 'code across lines, as before');
   ok(body(L('Before <b>some', '- text</b> after.')).includes('<ul>'), 'a bold opened in a line keeps the rule for tags in a line');

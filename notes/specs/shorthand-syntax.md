@@ -626,10 +626,13 @@ One unclosed tag is not flagged: the long form of a tag that sits in a line of t
   isOpaqueContent: true,   // or false, per the tag's content handler
   contentHandler: "csv",   // the resolved handler for the opener's tag name
   error: "long-form tag has no closing tag",
+  opener: "<csv>",         // the opening tag as typed (#967)
   contentPlaces: [{ at: 0, line, column, offset }, …],  // where `content` stands in the document (#562, #524)
   position: { ... }
 }
 ```
+
+The recovery reads a long form's content as it stands, on the lines after its opener, unless words follow its opener on its line, as after a formula tag opened in a line (#967): then it reads them behind the opener, as typed (`opener`), as it reads a short form's, so they go on with the opener's line. Where no block may stand (a heading, a table's cell), such a long form is not split: its flag stands at its opener, and the words it took follow it as words, as typed, so the heading's text and its address keep them.
 
 There is no `source` field on the long-form error node — the long-form path does not go through the catch block that sets it. Downstream consumers should branch on `form` (`"long"` or `"short"`, an unclosed tag) and on `tagname` versus `source` when they need to read shape-specific fields.
 

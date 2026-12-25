@@ -100,9 +100,9 @@ The license name passes through as text content; downstream tooling matches agai
 
 The exporter wraps the license text in `<license-p>` and places the result inside `<permissions>` inside `<article-meta>`.
 
-## Render-mode lowering
+## On the page
 
-In render mode, the license typically displays in the article footer or sidebar as a hyperlink to the canonical URL when one is supplied.
+The page shows the licence at the end of the document, as Quarto's page does: after the list of notes and the list of references, under the word "Reuse", which the stylesheet writes (`render-quality.md`, §4, "The licence"; #921). The title block does not show it. Its name is a link to its `href`, marked `rel="license"`: `<license href="https://creativecommons.org/licenses/by/4.0/"><a rel="license" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></license>`. The link is made when the page is rendered, as an email's is; the document itself holds the name and the address. A licence with no `href` shows its name alone. A book's licence stands at the end of the book's back matter.
 
 ## See also
 

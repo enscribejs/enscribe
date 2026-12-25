@@ -152,6 +152,12 @@
       "asserts": "a per-author `+corresponding` flag normalises to a bare boolean `corresponding` attribute on the `<author>` element (`<author corresponding>`), the idiomatic HTML boolean-attribute form."
     },
     {
+      "id": "RQ-META-M4",
+      "area": "RQ-META",
+      "kind": "M",
+      "asserts": "the document's `<license>` is not in the `<title-block>`: it is the last child of the document's back region (`<article-back>`, `<book-back>`), and one with an `href` holds its name inside `<a rel=\"license\" href=\"…\">`."
+    },
+    {
       "id": "RQ-META-S1",
       "area": "RQ-META",
       "kind": "S",
@@ -162,6 +168,12 @@
       "area": "RQ-META",
       "kind": "S",
       "asserts": "a title block's `<date>` and `<keywords>` are each a block of their own (a line under the authors), in the authors' type (`title-block > :is(date, keywords)`, and their slotted compartments in a document written in HTML); `keywords::before` writes \"Keywords: \". A `<date>` written in a paragraph keeps its place in the line."
+    },
+    {
+      "id": "RQ-META-S3",
+      "area": "RQ-META",
+      "kind": "S",
+      "asserts": "the first `<license>` of a back region writes \"Reuse\" before it as a block, in the look of the bibliography's heading (`:is(article-back, book-back) > license::before`); a licence after another writes no word. Each licence is a line of its own."
     },
     {
       "id": "RQ-META-M3",
@@ -933,7 +945,7 @@
     },
     "license": {
       "area": "RQ-META",
-      "disposition": "deferred-presentation"
+      "disposition": "specified"
     },
     "list": {
       "area": "RQ-BLK",

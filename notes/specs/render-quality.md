@@ -199,7 +199,7 @@ accounted for as one of three dispositions.
 | Disposition | Elements | Section |
 |---|---|---|
 | Specified — document structure | `article`, `article-front/body/back`, `article-title`, `article-subtitle`, `section`/`sub-section`/`sub-sub-section` (+ `-title`/`-subtitle`), `title`, `subtitle` | §3 |
-| Specified — author & meta | `author`, `name`, `affiliation`, `email`, `date`, `keywords` | §4 |
+| Specified — author & meta | `author`, `name`, `affiliation`, `email`, `date`, `keywords`, `license` | §4 |
 | Specified — block prose | `blockquote`, `hr`, `list`, `li` (a list's item) | §6 |
 | Specified — inline prose | `em`, `strong` | §7 |
 | Specified — frameables | `fig`(`figure`), `img`, `table`, `csv`, `tsv`, `svg`, `frame`, `aside` (boxed prose), `caption` (frameable caption surface), `minipage` (sealed boxed frameable) | §8 |
@@ -215,7 +215,7 @@ accounted for as one of three dispositions.
 | No-output | `meta`, `config`, `data`, `library`, `bib-entry` | §4.3, §14 |
 | No-output — footnote placement | `endnotes` | §13 |
 | No-output — website navigation | `nav`, `nav-group`, `item` | §15.5 |
-| Specified with deferred presentation | `orcid`, `publication-date`, `doi`, `license`, `lang`, `subject`, `version`, `editor` | §4 |
+| Specified with deferred presentation | `orcid`, `publication-date`, `doi`, `lang`, `subject`, `version`, `editor` | §4 |
 | Specified with deferred presentation | `abstract`, `glossary`, `glossary-entry` | §6.3 |
 | Specified with deferred presentation | `code-block` | §6 |
 | Specified with deferred presentation | `term` | §7.3 |
@@ -431,6 +431,18 @@ groups). In a document written in HTML each tag is a compartment, and no selecto
 through the title block's slot to its authors: there each author sets its parts in two
 columns of its own, which need not line up from one author to the next.
 
+**The licence.** A `<license>` in the document's `<meta>` does not stand in the title
+block. It stands at the end of the document, after its list of notes and its list of
+references, under the word "Reuse", as Quarto's page sets the licence named in its
+metadata (Quarto 1.11.9, measured with a `.qmd` of our own: a section headed "Reuse" at
+the end of the page holding `<a rel="license" href="…">CC BY 4.0</a>`; reply 71 to
+session 39; #921). Its name is a link to its `href`, marked `rel="license"`; a licence
+with no `href` shows its name alone. The stylesheet writes the word "Reuse" above the
+first licence, in the look of the back matter's headings, as it writes "Keywords:". A
+book's licence stands at the end of the book's back matter, where a book on one page
+ends. (Quarto shows no licence in a book, measured: neither from the project's file, nor the
+book's options, nor a chapter's front matter. LaTeX's standard classes have no field for one.)
+
 **Markup predicates:**
 
 - **`RQ-META-M1`** — each author renders as an `<author>` element; multiple
@@ -441,6 +453,9 @@ columns of its own, which need not line up from one author to the next.
 - **`RQ-META-M2`** — a per-author `+corresponding` flag normalises to a bare
   boolean `corresponding` attribute on the `<author>` element
   (`<author corresponding>`), the idiomatic HTML boolean-attribute form.
+- **`RQ-META-M4`** — the document's `<license>` is not in the `<title-block>`: it is
+  the last child of the document's back region (`<article-back>`, `<book-back>`), and
+  one with an `href` holds its name inside `<a rel="license" href="…">`.
 
 **Stylesheet predicates:**
 
@@ -454,9 +469,13 @@ columns of its own, which need not line up from one author to the next.
   (`title-block > :is(date, keywords)`, and their slotted compartments in a document
   written in HTML); `keywords::before` writes "Keywords: ". A `<date>` written in a
   paragraph keeps its place in the line.
+- **`RQ-META-S3`** — the first `<license>` of a back region writes "Reuse" before it
+  as a block, in the look of the bibliography's heading
+  (`:is(article-back, book-back) > license::before`); a licence after another writes
+  no word. Each licence is a line of its own.
 
 **Out of spec — deferred presentation.** The pipeline emits the other meta fields
-(`orcid`, `publication-date`, `doi`, `license`, `subject`, `version`, `editor`) as
+(`orcid`, `publication-date`, `doi`, `subject`, `version`, `editor`) as
 their eHTML elements, but the default theme provides **no dedicated rule** for them
 and no link behaviour (a `<doi>` or an `<orcid>` is not rendered as a hyperlink; an
 `<email>` is a `mailto:` link). An `<orcid>` stands in its author's second column

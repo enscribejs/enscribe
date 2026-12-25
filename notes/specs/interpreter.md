@@ -1858,6 +1858,22 @@ emitted as a raw hast node).
 
 ---
 
+### 3.12a enscribeLicensePlacement
+
+**Source:** `packages/enscribe/src/interpreter/plugins/license-placement.js`
+
+**Purpose:** Move the document's licence to the end of the page (`render-quality.md` §4, "The licence"; #921). Each
+`<license>` of the document's `<meta>`, in `<article-front>` or `<book-front>`, leaves the title block and goes to the
+end of the back region, `<article-back>` or `<book-back>`, which `findOrCreateBackMatter` finds or makes. A book part's
+own `<meta>` keeps its licence.
+
+**When it runs:** After `enscribeBibliography`, so the licence follows the list of notes and the list of references,
+as Quarto's "Reuse" follows its footnotes and references.
+
+**What it does not do:** It makes no link and writes no word. The licence's handler (`handlers/license.js`) makes the
+link to its `href`, marked `rel="license"`, as the email's makes its `mailto:` link; the stylesheet writes "Reuse".
+The exports read the document's `<meta>` and do not run this step.
+
 ## 4. The compile step
 
 The compile step is registered as `this.compiler` in unified (the standard API
@@ -2747,6 +2763,7 @@ packages/enscribe/src/interpreter/
     xref-resolution.js           enscribeXrefResolution
     cite-resolution.js          enscribeCiteResolution
     bibliography.js             enscribeBibliography
+    license-placement.js        enscribeLicensePlacement (#921)
   handlers/
     math.js                     mathHandler (KaTeX rendering)
     figure.js                   figureHandler

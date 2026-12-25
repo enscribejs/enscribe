@@ -212,6 +212,8 @@ and the date. The commit log is the record of every change.
   exports keep the PDF. A live page whose SVG no build has made shows the picture's words and says what makes it shown.
 
 ### Changed
+- An export to LaTeX writes an apostrophe or a closing quotation mark right after a citation as the page shows it:
+  `\textcite{reed2015}'s`, and `` ``\autocite{reed2015}'' ``. Before, it wrote an opening mark there.
 - With the heading signs turned off (`heading-links=false`), a link the author writes to a heading lands on it: on the
   same page, from another chapter of a book cut into pages, and from another page of a website, built or live. Before,
   the heading had no address and the browser did not move.

@@ -1778,9 +1778,17 @@ function pandocChildren(x) {
   return out;
 }
 
+/**
+ * The words the format prints for a citation, which the tree does not hold: to the rule they count as a word, as the
+ * page's citation does (#964), so a mark right after them reads as after a word (#988; interchange.md, "Quotation
+ * marks and dashes"). One object, never changed: the rule only reads its kind.
+ */
+const CITED_WORDS = Object.freeze({ t: 'CitedWords' });
+
 /** What a node of Pandoc's tree is to the render's rule (educateTree); words in `literal` are as typed. */
 const pandocTypography = (literal) => ({
   kindOf(x) {
+    if (x === CITED_WORDS) return 'literal';
     if (x.t === 'Str') return literal.has(x) ? 'literal' : 'text';
     if (x.t === 'Space' || x.t === 'SoftBreak' || x.t === 'LineBreak') return 'space';
     if (x.t === 'Code') return 'verbatim-inline';
@@ -1793,9 +1801,9 @@ const pandocTypography = (literal) => ({
   },
   childrenOf(x) {
     if (x.t === 'Pandoc') return [...Object.values(x.meta), ...x.blocks];
-    // A citation's words are its prefix and suffix; what it holds besides is Pandoc's fallback, which
-    // the writers do not print.
-    if (x.t === 'Cite') return x.c[0].flatMap((it) => [...it.citationPrefix, ...it.citationSuffix]);
+    // A citation is what the format prints for each of its works: the prefix, the citation's own words, then the
+    // suffix. What it holds besides is Pandoc's fallback, which the writers do not print.
+    if (x.t === 'Cite') return x.c[0].flatMap((it) => [...it.citationPrefix, CITED_WORDS, ...it.citationSuffix]);
     // A term of a definition list is a line of its own, as on the page (`<dt>`).
     if (x.t === 'DefinitionList') return x.c.flatMap(([term, defs]) => [{ t: 'Plain', c: term }, ...defs.flat()]);
     if (x.t === 'MetaMap') return Object.values(x.c);

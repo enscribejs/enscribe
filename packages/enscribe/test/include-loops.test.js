@@ -19,6 +19,7 @@ import { JSDOM, VirtualConsole } from 'jsdom';
 import { buildEnscribePipeline, composeRel } from '../src/interpreter/index.js';
 import { addressOf } from '../src/core/paths.js';
 import { fileAt } from '../src/core/file-at.js';
+import { writePageAddresses } from '../src/interpreter/lib/page-addresses.js';
 import { assembleMasterDocument } from '../src/master-document/assemble.js';
 import { renderMasterAsync, mountLiveShell, mountLiveBook, mountLiveArticle } from '../src/interpreter/browser.js';
 import { emitSingleFileShell } from '../src/shell/emit-shell.js';
@@ -167,6 +168,29 @@ export async function run() {
       assert.equal(addressOf(name, place), want, `addressOf(${JSON.stringify(name)}, ${JSON.stringify(place)})`);
     }
     console.log('PASS: #625 — the page writes a name from `/` from its place to the top, any other name from its place to the name\'s folder, a carried file as its bytes');
+    passed++;
+  }
+
+  // ── the page writer over HTML written as text: a drawing, a table written in HTML (#625, #352) ──────────
+  {
+    const page = (value) => ({ type: 'root', children: [{ type: 'raw', value }] });
+    const cases = [
+      // [HTML written as text, the page's place, as the page is written]
+      ['<image\n  href=\'heron.png\' width="10"/>', { here: 'birds' }, '<image\n  href="birds/heron.png" width="10"/>'],
+      ['<image HREF="/img/a.png"/>', { top: '../' }, '<image HREF="../img/a.png"/>'],
+      ['<img src=pic.png alt="a src=\'no.png\'">', { here: 'b' }, '<img src="b/pic.png" alt="a src=\'no.png\'">'],
+      ['<IMG SRC="/x.png">', {}, '<IMG SRC="x.png">'],
+      ['<a href="#x">x</a> <a href="?page=p">p</a> <a href="https://e.org/a">a</a>', { here: 'b', top: '../' }, '<a href="#x">x</a> <a href="?page=p">p</a> <a href="https://e.org/a">a</a>'],
+      ['<pre><img src="/x.png"></pre><code>src="/y.png"</code>', { top: '../' }, '<pre><img src="/x.png"></pre><code>src="/y.png"</code>'],
+    ];
+    for (const [html, place, want] of cases) {
+      const tree = page(html);
+      writePageAddresses(tree, place);
+      assert.equal(tree.children[0].value, want, `writePageAddresses(${JSON.stringify(html)}, ${JSON.stringify(place)})`);
+    }
+    const listed = writePageAddresses(page('<image\n href=\'a.png\'/><img SRC=/b.png><a HREF="c.pdf">c</a>'));
+    assert.deepEqual([listed.shown, listed.linked], [['/b.png'], ['a.png', 'c.pdf']], 'each name is listed, however its attribute is written');
+    console.log('PASS: #625 — the page writer reads each attribute of HTML written as text as HTML spells it: any space before it, either quote or none, any case');
     passed++;
   }
 

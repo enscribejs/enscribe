@@ -6,9 +6,7 @@
 // names the page, the line and the box's first line.
 //
 // A page is read as the page itself reads it: with the reading stage (readSource), as the check of signs reads it,
-// which reads a tag's words again with the engine's inner reader. The lift is not used: it reads a tag's words with a
-// reader of its own, in which an indented line is code (#486), so it would find two boxes on the site's main file,
-// whose `<meta>` and `<nav>` are indented, that the page does not have. Every spelling of a box counts: `<code-block>`
+// which reads a tag's words again with the engine's inner reader. Every spelling of a box counts: `<code-block>`
 // and the code sign (<``` … ```>), whose language is asked as the gate reads it (`languageOf`: the argument the
 // vocabulary marks `role: language`), and a Markdown fence and an indented code block, whose language is asked as the
 // gate reads a fence's first line (`fenceLanguage`; an indented block has none). An example's box holds its body as

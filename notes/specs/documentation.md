@@ -143,8 +143,7 @@ A reader who presses Edit on a page sees the notation the pages teach.
 - **Five pages were not rewritten by `lower`.** Try It!, Tables, Citations and Cross-references
   were written in signs by hand, and `lower` would change what their authors chose: it writes
   `#558` as `\#558`, takes the quotes off `src="@harvest"`, and moves `name=eHTML` into a
-  `<name>` tag. The site's main file, `docs-source/index.emd`, contains no Markdown, and `lower`
-  would make its indented menu a code block.
+  `<name>` tag. The site's main file, `docs-source/index.emd`, contains no Markdown.
 - **What `lower` writes that no reader needs.** A backslash before `#` at the start of a link's
   words (`\#147`), a backslash before `_` inside a word (`html\_output`), and `toc=true` for `toc`.
   Ariel accepted them (2026-12-22): a page looks the same with them. They go when the writer is
@@ -226,10 +225,8 @@ often a name (a format word, a file, a setting), and colour inside a line of tex
 `DESIGN.md`, which the Design page copies, names the same languages on its fences.
 
 **The check.** `docs-gen/check-code-languages.mjs`, in `docs:check`, reads each page as the page
-itself reads it: with the reading stage (`readSource`), as the check of signs does. It does not use
-the lift, which reads a tag's words with a reader of its own, in which an indented line is code
-(#486): on the site's main file, whose `<meta>` and `<nav>` are indented, the lift sees two boxes
-that the page does not have. The check asks each box's language as the gate reads it: for
+itself reads it: with the reading stage (`readSource`), as the check of signs does. The check asks each box's
+language as the gate reads it: for
 `<code-block>` and the code sign, the argument the vocabulary marks `role: language`
 (`languageOf`); for a Markdown fence, its first line read as the code sign's opener
 (`fenceLanguage`); an indented code block has none. It fails on a box that names no language, and

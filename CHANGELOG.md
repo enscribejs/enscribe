@@ -322,6 +322,13 @@ and the date. The commit log is the record of every change.
   an empty place on the page and in exports. A tag that runs over three or more lines inside a sentence no longer
   stops the whole document. `lift`, `lower` and the imports keep code and mathematics whole, and what no form can
   hold is marked, with a message that names the place.
+- Words indented inside a tag, such as a `<title>` line indented inside a `<meta>`, are read as the page reads them
+  by `lift`, `lower`, the Pandoc export and the step that finds a document's title: as words, not as code. A
+  website whose `<title>` line is indented has its own name in its bar and its pages' titles; before, a built one
+  said "Enscribe" and a live one showed no name. A website's page whose `<title>` line is indented takes its address
+  and its title from that title, as a page with the line not indented does, so its address may change. `enscribe
+  render` and `build --live` give such a page its title in the browser's tab, not its file's name. `lift` keeps an
+  indented `<aside>` body, and a `<table md>` in one, as words and a table; before, it wrote them as a code block.
 - Code in a sentence that is too long for a line of its own breaks at the edge of the column. Before, on a phone,
   a long path or address ran past the edge, and the page slid sideways.
 - A value after `=` can begin with `-`, `+` or `@` without quotes, as in `href=-notes.pdf`. Before, the link or the

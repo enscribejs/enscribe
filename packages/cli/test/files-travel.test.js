@@ -308,10 +308,31 @@ export async function run_tests() {
     assert.deepEqual(readdirSync(join(root, 'build')), ['live'], 'nothing is written beside the live folder');
   });
 
+  kase('a name that addresses no file on this computer is not found; a link to the folder itself is a folder (#625)', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'enscribe-travel-'));
+    writeTree(root, {
+      'doc/a.emd': '<meta type=article>\n<title | A>\n</meta>\n\n<include src="a%00b.emd" />\n\n<include src="a%2Fb.emd" />\n\nSee <a href="./" | the folder>.\n',
+      'doc/a/b.emd': 'Under words.\n',
+      'site/index.emd': '<meta type=website>\n<title | S>\n</meta>\n\n<nav>\n<item src="home.emd" | Home>\n</nav>\n',
+      'site/home.emd': '<meta type=article>\n<title | H>\n</meta>\n\nWords.\n\n<include src="https://example.invalid/x.emd" />\n',
+    });
+    const render = enscribe(join(root, 'doc'), ['render', 'a.emd', '--fragment', '--no-embed']);
+    assert.equal(render.code, 0, render.said);
+    for (const name of ['a%00b.emd', 'a%2Fb.emd']) assert.ok(render.said.includes(`could not load <include src=${name}>: file not found`), `${name} is not found, in those words:\n${render.said}`);
+    assert.ok(!render.said.includes('Under words.'), 'an escaped / is no folder');
+    const live = enscribe(join(root, 'doc'), ['build', 'a.emd', '--live', '--assets', 'cdn', '-o', join(root, 'live')]);
+    assert.equal(live.code, 0, live.said);
+    assert.match(live.said, /links to \.\/, a folder: the live folder does not copy it/, `a link to the folder itself is said as a folder:\n${live.said}`);
+    // A live website leaves a page's include by URL to the live page, which fetches it, as an article's live folder does.
+    const site = enscribe(join(root, 'site'), ['build', 'index.emd', '--live', '--assets', 'cdn', '-o', join(root, 'site-live')]);
+    assert.equal(site.code, 0, site.said);
+    assert.doesNotMatch(site.said, /example\.invalid/, `the live website says nothing of the URL:\n${site.said}`);
+  });
+
   kase('a website\'s page reads and shows files by their web addresses (#625)', async () => {
     const root = mkdtempSync(join(tmpdir(), 'enscribe-travel-'));
     writeTree(root, {
-      'site/index.emd': '<meta type=website>\n<title | S>\n</meta>\n\n<nav>\n<item src="home.emd" | Home>\n<item src="birds" | Birds>\n</nav>\n',
+      'site/index.emd': '<meta type=website>\n<title | S>\n</meta>\n\n<config editable />\n\n<nav>\n<item src="home.emd" | Home>\n<item src="birds" | Birds>\n</nav>\n',
       'site/home.emd': '<meta type=article>\n<title | H>\n</meta>\n\n<include src="inc.emd?v=2" />\n\n<fig #fig:s src="my%20pic.png" | Spaced.>\n',
       'site/inc.emd': 'Included words.\n', 'site/my pic.png': PNG,
       'site/birds/index.emd': '<meta type=article>\n<title | B>\n</meta>\n\n<section src="my%20file.emd" | Part>\n\n<fig #fig:h src="my%20heron.png" | Heron.>\n',
@@ -325,6 +346,8 @@ export async function run_tests() {
     assert.ok(existsSync(join(root, 'out', 'b', 'my heron.png')), 'and the bird page\'s, beside that page');
     assert.ok(readFileSync(join(root, 'out', 'index.html'), 'utf8').includes('Included words.'), 'the home page holds the included words');
     assert.ok(readFileSync(join(root, 'out', 'b', 'index.html'), 'utf8').includes('Spaced words.'), 'the bird page holds the section\'s words');
+    const edited = JSON.parse(readFileSync(join(root, 'out', 'b', 'enscribe-source.json'), 'utf8'));
+    assert.equal(edited.files['my%20file.emd'], 'Spaced words.\n', `the page's editor is given the section's file:\n${JSON.stringify(edited).slice(0, 400)}`);
     const live = enscribe(site, ['build', 'index.emd', '--live', '--assets', 'cdn', '-o', join(root, 'live')]);
     assert.equal(live.code, 0, live.said);
     assert.doesNotMatch(live.said, /not found|outside/, `the live website finds every file:\n${live.said}`);

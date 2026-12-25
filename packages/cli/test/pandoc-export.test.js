@@ -381,10 +381,11 @@ function stepTwoA() {
     assert.deepEqual(images(tree.blocks)[0].c[2], ['../doc/pictures/missing.png', '']);
   });
   check('a picture named by its web address is the file it names (#625): %20 is a space, a ?… tail is no part of it', () => {
-    const { tree, said } = inFolder(ARTICLE('<fig #fig:s src="my%20elephant.png" | Spaced.>\n\n<fig #fig:t src="elephant.png?v=2" | Tailed.>'),
-      { 'my elephant.png': 'x', 'elephant.png': 'x' });
+    const { tree, said } = inFolder(ARTICLE('<fig #fig:s src="my%20elephant.png" | Spaced.>\n\n<fig #fig:t src="elephant.png?v=2" | Tailed.>\n\n<fig #fig:p src="100%25.png" | Full.>'),
+      { 'my elephant.png': 'x', 'elephant.png': 'x', '100%.png': 'x' });
     assert.deepEqual(said, [], JSON.stringify(said));
-    assert.deepEqual(images(tree.blocks).map((i) => i.c[2][0]), ['../doc/my elephant.png', '../doc/elephant.png'], 'each address, from the output\'s folder');
+    // Pandoc reads the address as a web address too: a `%` in the file's name is written `%25`.
+    assert.deepEqual(images(tree.blocks).map((i) => i.c[2][0]), ['../doc/my elephant.png', '../doc/elephant.png', '../doc/100%25.png'], 'each address, from the output\'s folder');
   });
   check('a picture the document holds is a file beside the output; its first placement carries its id; the asset is said once', () => {
     const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';

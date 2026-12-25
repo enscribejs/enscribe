@@ -301,15 +301,22 @@ export function run_tests() {
       const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
       writeFileSync(join(dir, 'my pic.png'), png);
       writeFileSync(join(dir, 'pic.png'), png);
-      writeFileSync(join(dir, 'a.emd'), '<meta type=article>\n<title | A>\n</meta>\n\n<fig #fig:s src="my%20pic.png" | Spaced.>\n\n<fig #fig:t src="pic.png?v=1" | Tailed.>\n');
+      mkdirSync(join(dir, 'a')); mkdirSync(join(dir, 'b'));
+      writeFileSync(join(dir, 'a', 'x.png'), 'one');
+      writeFileSync(join(dir, 'b', 'x.png'), 'two');
+      writeFileSync(join(dir, 'a.emd'), '<meta type=article>\n<title | A>\n</meta>\n\n<fig #fig:s src="my%20pic.png" | Spaced.>\n\n<fig #fig:t src="pic.png?v=1" | Tailed.>\n\n'
+        + '<fig #fig:x src="a/x.png" | One.>\n\n<fig #fig:y src="b/x.png?v=2" | Two.>\n');
       const outDir = join(dir, 'pkg');
       const { code, err } = invoke(['export-jats', join(dir, 'a.emd'), '--package', '-o', outDir]);
       assert.equal(code, 0, `export-jats --package exits 0:\n${err}`);
       assert.doesNotMatch(err, /could not copy/, `each picture is found:\n${err}`);
       const xml = readFileSync(join(outDir, 'a.xml'), 'utf8');
-      assert.ok(xml.includes('<graphic xlink:href="assets/my%20pic.png"/>') && xml.includes('<graphic xlink:href="assets/pic.png?v=1"/>'),
-        'the hrefs keep each name as written, under assets/');
-      assert.deepEqual(readdirSync(join(outDir, 'assets')).sort(), ['my pic.png', 'pic.png'], 'each copy stands where its href leads');
+      for (const href of ['assets/my%20pic.png', 'assets/pic.png', 'assets/x.png', 'assets/x-2.png']) {
+        assert.ok(xml.includes(`<graphic xlink:href="${href}"/>`), `the package links ${href}:\n${xml.match(/<graphic[^>]*>/g)}`);
+      }
+      assert.deepEqual(readdirSync(join(outDir, 'assets')).sort(), ['my pic.png', 'pic.png', 'x-2.png', 'x.png'], 'each copy stands where its href leads');
+      assert.equal(readFileSync(join(outDir, 'assets', 'x.png'), 'utf8'), 'one', 'two files of one name are two copies');
+      assert.equal(readFileSync(join(outDir, 'assets', 'x-2.png'), 'utf8'), 'two', 'the second under its own name');
       console.log('PASS: export-jats --package → a picture named by its web address is copied where its href leads (#625)');
     } finally {
       rmSync(dir, { recursive: true, force: true });

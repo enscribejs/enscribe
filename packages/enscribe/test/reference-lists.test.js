@@ -201,6 +201,33 @@ export function run() {
     assert.equal(said(file, 'bibliography:list-added').length, 1, `one message, for chapter one: ${JSON.stringify(said(file, 'bibliography:list-added'))}`);
   });
 
+  // Links (reply 29-109, Q2): a citation names the entry it goes to, in its own part's list first.
+  const refsOf = (h) => [...h.matchAll(/<cite class="cite"[^>]*data-refs="([^"]*)"/g)].map((m) => m[1]);
+  check('links: a chapter\'s citation goes to its own chapter\'s copy of the entry', () => {
+    const h = book(`<meta type=book title=B />\n\n<chapter src=c1.emd />\n<chapter src=c2.emd />\n\n${LIBRARY}`, {
+      'c1.emd': '<meta type=book-part title="One" />\n\nOtters fish <cite @otter2020>.\n\n<bibliography />\n',
+      'c2.emd': '<meta type=book-part title="Two" />\n\nOtters again <cite @otter2020>.\n\n<bibliography />\n',
+    });
+    assert.deepEqual(refsOf(h), ['ref-otter2020', 'ref-otter2020-2'], `each citation names its chapter's entry: ${JSON.stringify(refsOf(h))}`);
+  });
+  check('links: in an article with two lists, a citation goes to the first list; a chapter with no list, to the book\'s', () => {
+    const a = article('<# Alpha #>\n\nOtters fish <cite @otter2020>.\n\n<bibliography />\n\n<# Bravo #>\n\nMore.\n\n<bibliography />');
+    assert.deepEqual(refsOf(a), ['ref-otter2020'], `the first list: ${JSON.stringify(refsOf(a))}`);
+    const h = book(`<meta type=book title=B />\n\n<chapter src=c1.emd />\n<chapter src=c2.emd />\n\n${LIBRARY}`, {
+      'c1.emd': '<meta type=book-part title="One" />\n\nOtters fish <cite @otter2020>.\n\n<bibliography />\n',
+      'c2.emd': '<meta type=book-part title="Two" />\n\nOtters <cite @otter2020> and herons <cite @heron2019>.\n',
+    });
+    assert.deepEqual(refsOf(h), ['ref-otter2020', 'ref-otter2020-2', 'ref-heron2019'], `chapter two's citations go to the book's list: ${JSON.stringify(refsOf(h))}`);
+  });
+
+  check('links, rule 2: a citation whose part holds no list goes to the list Enscribe adds at its part\'s end (reply 29-112)', () => {
+    const h = book(`<meta type=book title=B />\n\n<chapter src=c1.emd />\n<chapter src=c2.emd />\n\n${LIBRARY}`, {
+      'c1.emd': '<meta type=book-part title="One" />\n\nOtters fish <cite @otter2020>.\n\n<bibliography />\n',
+      'c2.emd': '<meta type=book-part title="Two" />\n\nOtters again <cite @otter2020>.\n',
+    });
+    assert.deepEqual(refsOf(h), ['ref-otter2020', 'ref-otter2020-2'], `chapter two's citation goes to its own list: ${JSON.stringify(refsOf(h))}`);
+  });
+
   // A book's list stands where it is written (#628; reply 29-110, (d)).
   check('#628: a list in a one-file book\'s chapter stands in it, and the chapter goes on after it', () => {
     const h = oneFile(`<chapter | One>\n\nOtters fish <cite @otter2020>.\n\n<bibliography />\n\nMore words of chapter one.\n\n<chapter | Two>\n\nHerons fish <cite @heron2019>.\n\n<bibliography />`);

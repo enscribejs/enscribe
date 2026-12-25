@@ -13,7 +13,9 @@ and the date. The commit log is the record of every change.
 ### Breaking changes
 
 - A work that stands in two lists of references has an address in each: `ref-KEY` in the first, `ref-KEY-2` in the
-  next. Before, only the first list was filled, and every entry was `ref-KEY`.
+  next. Before, only the first list was filled, and every entry was `ref-KEY`. Each citation names the entry it goes
+  to in a new attribute, `data-refs`: the one in its own chapter's list, where the chapter has one. The preview shown
+  when the reader points at a citation is that entry; before, it was the work's first entry on the page.
 - `<$ … $>` and `<$$ … $$>` take no settings: everything between the two signs is the formula, a `|` included, so
   `<$ |x| $>` shows |x|. A label, a class, a flag or an environment word is written in the tag:
   `<display-math #eq:mass>` … `</display-math>`, `<math align>` … `</math>`, `<inline-math .key>` … `</inline-math>`.

@@ -177,7 +177,7 @@ authored directly, and are dispatched **before** the vocabulary lookup.
 | `__note-list-item` | `enscribeNotePlacement` | `noteListItemHandler` | `<li id="ID">…</li>` (inner `<sup>` number + `<a class="note-backref">↩</a>` back-reference) |
 | `__xref-marker` | `enscribeXrefResolution` | `xrefMarkerHandler` | `<a href="#ID" class="xref" [data-xref-type] [data-xref-format]>TEXT</a>`; in `-link` mode `<xref [data-xref-type] [data-xref-format]>TEXT</xref>` |
 | `__xref-error` | `enscribeXrefResolution` | `xrefErrorHandler` | `<a href="#ID" class="xref-error">??xref: ID??</a>` |
-| `__cite-marker` | `enscribeCiteResolution` | `citeMarkerHandler` | `<cite class="cite" data-keys="...">FORMATTED HTML</cite>` |
+| `__cite-marker` | `enscribeCiteResolution` | `citeMarkerHandler` | `<cite class="cite" data-keys="..." data-refs="...">FORMATTED HTML</cite>` (`data-refs`: the entry each work goes to) |
 | `__cite-error` | `enscribeCiteResolution` | `citeErrorHandler` | `<cite class="cite-error" data-keys="...">??cite: KEY??</cite>` |
 | `__bibliography` | `enscribeBibliography` | `bibliographyHandler` | `<bibliography>HEADING + BIB HTML</bibliography>` |
 | `__library-error` | `enscribeDataIndexes` (`buildCitationIndex`, in `library-load.js`) | `libraryErrorHandler` | `<div class="enscribe-library-error" role="alert">⚠ …</div>` (#133 — a `<library src>` that could not load) |

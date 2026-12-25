@@ -1974,7 +1974,8 @@
                         "className": [
                           "cite"
                         ],
-                        "dataKeys": "Benson2007"
+                        "dataKeys": "Benson2007",
+                        "dataRefs": "ref-Benson2007"
                       },
                       "children": [
                         {
@@ -3799,7 +3800,8 @@
                         "className": [
                           "cite"
                         ],
-                        "dataKeys": "Sethares1993"
+                        "dataKeys": "Sethares1993",
+                        "dataRefs": "ref-Sethares1993"
                       },
                       "children": [
                         {

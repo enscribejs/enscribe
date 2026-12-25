@@ -92,7 +92,7 @@ check('words after the closer go on with the paragraph', () => {
 });
 check('a citation alone on a line, with no closer, is the citation in a paragraph', () => {
   equal(body(L('A sentence first.', '', '<cite @knuth84>', '', 'A sentence after.', '', LIBRARY)),
-    '<p>A sentence first.</p><p><cite class="cite" data-keys="knuth84">(Knuth, 1984)</cite></p><p>A sentence after.</p>', 'the page');
+    '<p>A sentence first.</p><p><cite class="cite" data-keys="knuth84" data-refs="ref-knuth84">(Knuth, 1984)</cite></p><p>A sentence after.</p>', 'the page');
 });
 check('a citation alone on a line, with no closer, reads its arguments as it does in a line of text', () => {
   const alone = body(L('<cite @knuth84, p. 42>', '', LIBRARY));
@@ -102,7 +102,7 @@ check('a citation alone on a line, with no closer, reads its arguments as it doe
 });
 check('a citation alone on a line inside a sentence, with no closer, stays in the sentence', () => {
   equal(body(L('This was first shown by', '<cite @knuth84>', 'and later confirmed.', '', LIBRARY)),
-    '<p>This was first shown by <cite class="cite" data-keys="knuth84">(Knuth, 1984)</cite> and later confirmed.</p>', 'one paragraph');
+    '<p>This was first shown by <cite class="cite" data-keys="knuth84" data-refs="ref-knuth84">(Knuth, 1984)</cite> and later confirmed.</p>', 'one paragraph');
 });
 check('a link with no text alone on a line is the link, showing its address', () => {
   equal(body(L('<a https://example.org>')), '<p><a href="https://example.org">https://example.org</a></p>', 'the page');

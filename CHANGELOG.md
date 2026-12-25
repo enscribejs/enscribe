@@ -246,9 +246,11 @@ and the date. The commit log is the record of every change.
 - In a book with its notes in the margin, the arrows to the next and the previous chapter are not drawn beside the
   text on a wide screen, as in a book whose lists float; the links at the chapter's foot lead on. Before, the arrows
   covered the text and its notes.
-- A book built with `--chapter-nav`, which shows one chapter at a time, shows that chapter's own links to the previous
-  and the next chapter, "← 1 Wells", once. Before, a second bar stood under them, each number touching its title and a
-  note in the title adding its number ("← 1Wells1"), and it stayed with `page-navigation=false`.
+- A book built as one page with `--toc --chapter-nav`, which shows one chapter at a time, shows that chapter's own
+  links to the previous and the next chapter once: "← 1 Wells". Before, a second bar stood under them, each number
+  touching its title and a note in the title adding its number ("← 1Wells1"). With `page-navigation=false` the
+  paging view now shows no such links, as a book does everywhere else; with `chapter-nav=false` too, the book is not
+  paged.
 - A book's text keeps one width and one place on every page, whichever lists the book shows and on whichever side:
   a list turned off or moved leaves its margin empty, and margin notes widen the right margin, not the text. The text
   is as wide as an article's, and the arrows to the next and the previous chapter stand beside it in every book.

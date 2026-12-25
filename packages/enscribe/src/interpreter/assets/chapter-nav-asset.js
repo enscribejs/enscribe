@@ -11,7 +11,7 @@
 // swappable.
 //
 // It is a progressive enhancement: if it never runs, the book renders as one
-// long page. When it runs it shows one <book-part> at a time, with the ToC as
+// long page. When it runs it shows one <book-part> (a chapter, a preface, an appendix) at a time, with the ToC as
 // the chapter selector, ←/→ keys, URL-hash deep links (with working
 // back/forward), and a "show whole book" toggle. Cross-chapter links (a <xref>
 // in one chapter pointing at a figure in another) work: any in-page link
@@ -28,6 +28,10 @@ export const CHAPTER_NAV_JS = `(function () {
   function init() {
   var parts = Array.prototype.slice.call(document.querySelectorAll('book-part'));
   if (parts.length < 2) return; // 0 or 1 chapter — nothing to navigate
+  // Paging hides every part but one, so the page must offer a way to the others: the chapter rail or a contents
+  // list (.enscribe-toc), or the chapters' own foot links (.enscribe-chapter-nav). With neither (chapter-nav=false and
+  // page-navigation=false) it does not page, and the book stays one scroll (book-navigation.md; #996).
+  if (!document.querySelector('.enscribe-toc, .enscribe-chapter-nav')) return;
   var ids = parts.map(function (p) { return p.id; });
   var showAll = false;
 

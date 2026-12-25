@@ -208,9 +208,13 @@ paper.emd
   same exemptions (code, math, raw content, and the words of a link that shows its
   own address, which the `<a>` handler's own test names: `keepAddressAsTyped`) and the
   same reading of where a quotation opens. A citation is, to the rule, what the format
-  prints for it: its prefix, the citation's own words, which count as a word, as the
-  page's citation does (#964), then its suffix; so right after a citation a mark reads
-  as after a word, in the export as on the page (#988). When reading the shorthand makes these
+  prints for it: for each work its prefix, the work's own words, which count as a word,
+  then its suffix; and it ends as a word, since the format closes it (a bracket, or the
+  citation's own words), as the page's citation, one word to the rule, does (#964). So
+  right after a citation a mark reads as after a word, in the export as on the page,
+  whatever its suffix ends with (#988). A later work's prefix is read after the earlier
+  work's words; no citation can hold a quotation mark there today, since the tag's own
+  grammar refuses one. When reading the shorthand makes these
   characters (`ehtml-spelling.md`, "Quotes and dashes"), the tree holds them and this
   step finds nothing left to change. The module holds the rule once; what a node of each tree is to it (text, a
   line, a block, a verbatim span) is said beside each tree. Each writer then writes the

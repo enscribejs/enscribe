@@ -7,8 +7,8 @@
 // `<book>` with front/body/back regions (the `<chapter src>` / `<preface src>` /
 // `<appendix src>` book master, Slice B). Cross-file numbering and cross-references
 // resolve over the one assembled tree; per-chapter numbering falls out for books.
-// Deferred: cross-file citation/bibliography registry merge, marker placement
-// (toc/endnotes), the website type.
+// Deferred: the placement of a master-scope <toc>. (Cross-file citations and the <bibliography>
+// and <endnotes> markers are built, and checked below; a website is static-website.test.js's.)
 import assert from 'node:assert';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';

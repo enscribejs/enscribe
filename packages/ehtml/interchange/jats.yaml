@@ -553,8 +553,8 @@ export:
     choice: author-name
     to: contrib[contrib-type=author]
     back: author
-    round-trip: degrades
-    note: It comes back as the string form, with no `<name>` child.
+    round-trip: maps
+    note: It comes back as the string form, whose words the gate puts into a `<name>` child (author.md, "The author's own words are its name").
   - id: author-corresponding
     from: author[corresponding=true]
     frame: meta
@@ -585,9 +585,9 @@ export:
     disposition: choice
     choice: author-name
     to: string-name
-    back: author
-    round-trip: degrades
-    note: Its words come back as the content of `<author>`; the `<name>` element does not.
+    back: name
+    round-trip: maps
+    note: Its words come back as the content of `<author>`, which the gate puts into a `<name>` (author.md, "The author's own words are its name").
   - id: affiliation
     from: affiliation
     frame: meta

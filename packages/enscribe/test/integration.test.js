@@ -947,9 +947,9 @@ export function run() {
     assert.match(html, /<article-title>\s*<h1>Equivalent metadata via kwarg form<\/h1>\s*<\/article-title>/,
       'doc21: kwarg title lifts to child <title> then promotes to <article-title>');
 
-    // <author> child created from the author= kwarg.
-    assert.ok(html.includes('<author>Ariel Balter</author>'),
-      'doc21: kwarg author lifts to child <author>');
+    // <author> child created from the author= kwarg; its words are its <name> (author.md, #976).
+    assert.match(html, /<author>\s*<name>Ariel Balter<\/name>\s*<\/author>/,
+      'doc21: kwarg author lifts to child <author>, its words in a <name>');
 
     snapshotHast('document-21', hast);
     console.log('PASS: integration doc21 (<meta> kwarg form lifts to canonical child-tag form)');

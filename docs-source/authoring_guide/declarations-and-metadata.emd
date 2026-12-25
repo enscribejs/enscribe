@@ -64,12 +64,11 @@ Compiles to eHTML <`<author>`>.
 <author | Jane Goodall>
 </minipage>
 
-<i | Backward-compatible casual form (carried forward from before the
-structured-interface reconciliation). The pipe content sits as
-text content of \<author\>; it is NOT lifted to a \<name\> child —
-authors who want the structured shape use the kwarg form below
-or the child-tag form. JATS export reads the name string either
-way.>
+<i | The casual form. The pipe content is the author's name: the gate
+puts it into a \<name\> child, as it does with name=, so this form
+gives the same \<author\> as the child-tag form below. <`enscribe
+lower`> writes an author that holds only its name back in this
+form.>
 
 <# #ag-book-part-subtitle | <`<book-part-subtitle>`> #>
 
@@ -134,8 +133,8 @@ Compiles to eHTML <`<editor>`>.
 <editor | The Editor>
 </minipage>
 
-<i | Casual form — the pipe content is the editor's name (text content,
-not lifted to a \<name\> child), mirroring \<author | ...\>.>
+<i | Casual form — the pipe content is the editor's name: the gate puts
+it into a \<name\> child, as it does an author's.>
 
 <# #ag-email | <`<email>`> #>
 
@@ -214,7 +213,9 @@ Compiles to eHTML <`<license>`>.
 </meta>
 </minipage>
 
-<i | License name with canonical URL.>
+<i | License name with canonical URL. On the page the licence ends the
+back matter, under "Reuse", its name a link marked rel="license";
+the title block does not show it.>
 
 <# #ag-meta | <`<meta>`> #>
 

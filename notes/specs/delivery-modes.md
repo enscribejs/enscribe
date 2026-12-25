@@ -779,12 +779,11 @@ chrome's corner, **View**, **Edit**, **Side by side**, the one in force filled i
     mode within the pause draws the page at once, and the colours still come at the pause's end.
 - **Between two pauses the colours move with the text.** What was typed since the last pause takes no colour of its own
   until the next.
-- **The colours change how the text looks, never the text (#986).** What the author types goes in where the cursor
-  stands, and no other character changes. That holds on an empty line inside a part written over several lines (a tag
-  written over lines, a code box, a fence), which is also the line the editor tints as the current line. The program
-  that draws the editor (CodeMirror's `@codemirror/view`) had a fault there: typing on such a line joined it to the
-  next line and wrote the next line twice. The engine's package declares a release of it that does not have the fault
-  (`packages/enscribe/package.json`), and the editor's test types on such a line.
+- **The colours change how the text looks, never the text (#986).** A key typed in the editor goes in where the
+  cursor stands. No other character changes. That holds on every line, an empty line inside a part written over
+  several lines included, such as a tag, a code box or a fence. The engine's package declares the release of
+  CodeMirror's `@codemirror/view` it needs for this (`packages/enscribe/package.json`): an older one joined such a line
+  to the next and wrote the next line twice.
 - **A tag left open is coloured as the page reads it** (`recursive-content-spec.md`, "Error recovery"): its opening is
   an error, and what follows is read as the page reads it, so it never takes the colour of a tag's words, and nothing
   below it changes colour while the author writes the tag to its end.

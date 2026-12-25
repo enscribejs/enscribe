@@ -145,6 +145,29 @@ check('a long form opened in a line may run over any number of lines (three made
   equal(body(L('a <code>x', '  y', 'z</code> b')), '<p>a <code>x y z</code> b</p>', 'raw text');
   ok(/one two three/.test(region(L('A<note>one', 'two', 'three</note> b.'), 'note-list')), 'a note');
 });
+check('a formula tag opened in a line holds its paragraph to its closer, as $$ does; a blank line ends it (#967)', () => {
+  // The formula's words, as the tree holds them: a formula tag's content is kept as typed.
+  const formula = (src) => {
+    let words = null;
+    (function walk(n) { if (n?.type === 'enscribeTag' && n.tagname === 'display-math') words ??= n.content; for (const c of n?.children ?? (Array.isArray(n?.content) ? n.content : [])) walk(c); })(liftToCanonicalMdast(src));
+    return typeof words === 'string' ? words : null;
+  };
+  const oneParagraph = (page) => /^<p>Words <display-math[\s\S]*<\/display-math> (after|end)\.<\/p>$/.test(page) && !page.includes('<ul>') && !page.includes('<tag-error>');
+  // The issue's input: the row that begins with + is the formula's, and the words after the closer go on.
+  const issue = L('Words <display-math gather>', 'a \\\\', '+ c', '</display-math> after.');
+  ok(oneParagraph(body(issue)), `the issue's input, one paragraph holding the display: ${body(issue)}`);
+  ok(/\+ c/.test(formula(issue) ?? ''), `the + row is the formula's: ${formula(issue)}`);
+  // Words after the opener, and an environment tag with a row that begins with -.
+  ok(oneParagraph(body(L('Words <display-math gather> a \\\\', '+ c', '</display-math> after.'))), 'words after the opener');
+  ok(oneParagraph(body(L('Words <align>', 'a &= b \\\\', '- c', '</align> end.'))), 'an environment tag, a row that begins with -');
+  // Never closed: flagged where it opens, and the next paragraph as before. A blank line ends it, as it ends a $$.
+  const open = body(L('Words <display-math> x', '', 'Next paragraph.'));
+  ok(open.includes('<tag-error>') && open.includes('<p>Next paragraph.</p>'), `never closed: a flag, then the next paragraph: ${open}`);
+  ok(body(L('Words <display-math>', 'x', '', 'y', '</display-math> after.')).includes('<tag-error>'), 'a blank line inside: unclosed');
+  // Other tags in a line keep their rule: code across lines, code whose words come from a dataset, a bold.
+  equal(body(L('a <code>x', '  y', 'z</code> b')), '<p>a <code>x y z</code> b</p>', 'code across lines, as before');
+  ok(body(L('Before <b>some', '- text</b> after.')).includes('<ul>'), 'a bold opened in a line keeps the rule for tags in a line');
+});
 check('in a quotation, an italic opened in a line closes on its next line', () => {
   equal(body(L('> A quoted <i>paragraph whose italic', '> wraps</i> and ends.')),
     '<blockquote><p>A quoted <i>paragraph whose italic wraps</i> and ends.</p></blockquote>', 'the page');

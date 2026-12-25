@@ -87,6 +87,35 @@ export function run() {
     assert.deepEqual(lists(h), [['ref-otter2020:otter2020'], ['ref-heron2019:heron2019']], `each chapter's list, no more: ${JSON.stringify(lists(h))}`);
   });
 
+  // A book's list stands where it is written (#628; reply 29-110, (d)).
+  const oneFile = (body) => article(`<meta type=book title=B />\n\n${body}`);
+  /** The book's chapters, in order: each one's title, then "LIST" for each list in it, and "words" for its text. */
+  const chapterParts = (h) => h.split(/<book-part[ >]/).slice(1).map((c) => c.slice(0, c.search(/<\/book-part>|$/)));
+  check('#628: a list in a one-file book\'s chapter stands in it, and the chapter goes on after it', () => {
+    const h = oneFile(`<chapter | One>\n\nOtters fish <cite @otter2020>.\n\n<bibliography />\n\nMore words of chapter one.\n\n<chapter | Two>\n\nHerons fish <cite @heron2019>.\n\n<bibliography />`);
+    const [one, two] = chapterParts(h);
+    assert.ok(/<bibliography/.test(one) && /More words of chapter one/.test(one), `chapter one holds its list and the words after it:\n${one.slice(0, 600)}`);
+    assert.deepEqual(lists(h), [['ref-otter2020:otter2020'], ['ref-heron2019:heron2019']], `each chapter's list, its own works: ${JSON.stringify(lists(h))}`);
+    assert.ok(!/<book-back[\s>][\s\S]*<bibliography/.test(h), 'no list in the book\'s back');
+  });
+  check('(d): a list the master writes between two chapter files stands between them, as the book\'s', () => {
+    const h = book(`<meta type=book title=B />\n\n<chapter src=c1.emd />\n\n<bibliography />\n\n<chapter src=c2.emd />\n\n${LIBRARY}`, {
+      'c1.emd': '<meta type=book-part title="One" />\n\nOtters fish <cite @otter2020>.\n',
+      'c2.emd': '<meta type=book-part title="Two" />\n\nHerons fish <cite @heron2019>.\n',
+    });
+    const at = (s) => h.indexOf(s);
+    assert.ok(at('Otters fish') < at('<bibliography') && at('<bibliography') < at('Herons fish'), 'the list stands between the two chapters');
+    assert.ok(!/<book-back[\s>][\s\S]*<bibliography/.test(h), 'not in the book\'s back');
+    assert.deepEqual(lists(h), [['ref-heron2019:heron2019', 'ref-otter2020:otter2020']], `the book's list, every work: ${JSON.stringify(lists(h))}`);
+  });
+  check('(d): a list the master writes after the last chapter file is the book\'s, at the end', () => {
+    const h = book(`<meta type=book title=B />\n\n<chapter src=c1.emd />\n\n<bibliography />\n\n${LIBRARY}`, {
+      'c1.emd': '<meta type=book-part title="One" />\n\nOtters fish <cite @otter2020>.\n\n<bibliography />\n',
+    });
+    assert.deepEqual(lists(h), [['ref-otter2020:otter2020'], ['ref-otter2020-2:otter2020']], `the chapter's, then the book's: ${JSON.stringify(lists(h))}`);
+    assert.ok(/<book-back[\s>][\s\S]*<bibliography/.test(h), 'the book\'s list in the back');
+  });
+
   assert.equal(failures.length, 0, `reference-lists: ${failures.length} case(s) failed`);
   console.log('PASS: reference-lists — every list is filled by its part, its entries keep one id each, and a work in no list is in the book\'s (#989, #617)');
 }

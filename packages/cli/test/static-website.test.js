@@ -176,6 +176,29 @@ export async function run_tests() {
     console.log('PASS: static-website — shell frames book/article (top nav in body, #295 gone), pretty depth-relative URLs, no /index.html / absolute / ?page=');
   }
 
+  // ── #1010: a group whose title gives no slug (no Latin letter or digit) adds no folder (website.md, "URL schemes and
+  //    the parity contract"): its page stands where a page outside any group stands, and every link to it and from it
+  //    counts the folders it stands in. A group with a Latin title beside it keeps its folder.
+  {
+    const dir = mkdtempSync(join(tmpdir(), 'enscribe-group-1010-'));
+    mkdirSync(join(dir, 'heron'));
+    writeFileSync(join(dir, 'index.emd'), '<meta type=website>\n<title | Birds>\n</meta>\n\n<nav>\n<item src="home.emd" | Home>\n'
+      + '<nav-group title="Ελληνικά">\n<item src="heron" | Heron>\n</nav-group>\n<nav-group title="Shore">\n<item src="gull.emd" | Gull>\n</nav-group>\n</nav>\n');
+    writeFileSync(join(dir, 'home.emd'), '<meta type=article>\n<title | Home>\n</meta>\n\nWelcome.\n');
+    writeFileSync(join(dir, 'heron', 'index.emd'), '<meta type=article slug=heron>\n<title | Heron>\n</meta>\n\nHeron words.\n');
+    writeFileSync(join(dir, 'gull.emd'), '<meta type=article slug=gull>\n<title | Gull>\n</meta>\n\nGull words.\n');
+    const { pages: built } = buildStaticWebsite({ masterSource: readFileSync(join(dir, 'index.emd'), 'utf8'), masterDir: dir, defaultCss: '' });
+    assert.deepEqual([...built.keys()].sort(), ['heron/index.html', 'index.html', 'shore/gull/index.html'], 'the page under the Greek group stands at heron/');
+    const home = built.get('index.html');
+    const heron = built.get('heron/index.html');
+    assert.ok(home.includes('href="heron/"'), 'home links the page as heron/');
+    assert.ok(!/href="\/(?!\/)/.test(home + heron), 'no link starts at the server\'s root');
+    assert.ok(heron.includes('href="../"') && !heron.includes('href="../../"'), 'the page links home as ../, one folder up');
+    assert.ok(heron.includes('href="../shore/gull/"'), 'and the other group\'s page as ../shore/gull/');
+    assert.ok(!/href="[^"]*[^:]\/\//.test(home + heron), 'no link holds an empty folder (//)');
+    console.log('PASS: static-website (#1010) — a group whose title gives no slug adds no folder; the links count the folders a page stands in');
+  }
+
   // ── #298: a page that holds external-DSL diagrams loads each used DSL's LIVE runtime from its pinned CDN
   //    (once per page, added by the shell), keeps the diagram SOURCE verbatim, and NEVER inlines the
   //    library. The mermaid diagram lives in a BOOK chapter (whose body-injected runtime extractBookPart

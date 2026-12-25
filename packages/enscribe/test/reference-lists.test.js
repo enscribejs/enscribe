@@ -42,9 +42,31 @@ export function run() {
     const h = article('<meta type=book-part title="One" />\n\nOtters fish <cite @otter2020>.\n\n<bibliography />');
     assert.deepEqual(lists(h), [['ref-otter2020:otter2020']], `the chapter's list: ${JSON.stringify(lists(h))}`);
   });
-  check('#617: a chapter file built alone with no list gets one at its end', () => {
+  check('#617: a chapter file built alone with no list gets one at its end, after its text', () => {
     const h = article('<meta type=book-part title="One" />\n\nOtters fish <cite @otter2020>.');
     assert.deepEqual(lists(h), [['ref-otter2020:otter2020']], `a list at the chapter's end: ${JSON.stringify(lists(h))}`);
+    assert.ok(h.indexOf('Otters fish') < h.indexOf('<bibliography'), 'the list stands after the chapter\'s text');
+  });
+  check('#617, review: a chapter file built alone is the whole document: a work cited in a note is in its one list', () => {
+    const h = article('<meta type=book-part title="One" />\n\nOtters fish <cite @otter2020>.<note | Herons too <cite @heron2019>.>\n\n<bibliography />');
+    assert.deepEqual(lists(h), [['ref-heron2019:heron2019', 'ref-otter2020:otter2020']], `one list, both works: ${JSON.stringify(lists(h))}`);
+  });
+  check('review: a chapter\'s list keeps its h2 heading, wherever in the chapter it stands', () => {
+    const h = book(`<meta type=book title=B />\n\n<chapter src=c1.emd />\n\n${LIBRARY}`, {
+      'c1.emd': '<meta type=book-part title="One" />\n\n# A section\n\nOtters fish <cite @otter2020>.\n\n<bibliography />\n',
+    });
+    assert.match(h, /<bibliography[^>]*>\s*<h2>References<\/h2>/, `the chapter's list is headed h2: ${(h.match(/<bibliography[^>]*>\s*<h\d>/) ?? [''])[0]}`);
+  });
+  check('review: two lists in one chapter each hold the chapter\'s works, with one id each', () => {
+    const h = book(`<meta type=book title=B />\n\n<chapter src=c1.emd />\n\n${LIBRARY}`, {
+      'c1.emd': '<meta type=book-part title="One" />\n\nOtters fish <cite @otter2020>.\n\n<bibliography />\n\nMore words.\n\n<bibliography />\n',
+    });
+    assert.deepEqual(lists(h), [['ref-otter2020:otter2020'], ['ref-otter2020-2:otter2020']], `both of the chapter's lists: ${JSON.stringify(lists(h))}`);
+  });
+  check('review: a copy\'s id is never the id of another work whose key ends in a number', () => {
+    const lib = LIBRARY.replace('</library>', '@book{otter2020-2, author = {Rivera, Ana}, title = {Otters Again}, publisher = {River Press}, year = {2021}}\n</library>');
+    const h = String(buildEnscribePipeline({ embedResources: false }).processSync(`Otters <cite @otter2020> and <cite @otter2020-2>.\n\n<bibliography />\n\n<# Later #>\n\nMore.\n\n<bibliography />\n\n${lib}`));
+    assert.deepEqual(repeated(h), [], `no two elements share an id: ${JSON.stringify(repeated(h))}`);
   });
 
   check('Q1: where a chapter has no list, the book\'s list is added at the end, holding every work', () => {

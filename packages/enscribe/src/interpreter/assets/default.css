@@ -1268,7 +1268,7 @@ body:has(.enscribe-layout--columns) {
 }
 
 /* ── BEGIN generated: where a page has its three columns (scripts/gen-columns-switch.mjs) — do not edit; made from the widths, the kept margins and the values of three columns above. ── */
-@media (min-width: 748px) {
+@media (min-width: 46.75em) {
   .enscribe-layout--columns:is(
     :not(.enscribe-layout--book:where(:not(.enscribe-layout--wide))):has(> .enscribe-margin-box--left):not(:has(> .enscribe-margin-box--right)):not(.enscribe-layout--margin),
     :not(.enscribe-layout--book:where(:not(.enscribe-layout--wide))):not(:has(> .enscribe-margin-box--left)):has(> .enscribe-margin-box--right):not(.enscribe-layout--margin)
@@ -1288,7 +1288,7 @@ body:has(.enscribe-layout--columns) {
     --enscribe-arrows-display: var(--enscribe-three-arrows-display);
   }
 }
-@media (min-width: 812px) {
+@media (min-width: 50.75em) {
   .enscribe-layout--columns:is(
     :not(.enscribe-layout--book:where(:not(.enscribe-layout--wide))):not(:has(> .enscribe-margin-box--left)):not(:has(> .enscribe-margin-box--right)).enscribe-layout--margin,
     :not(.enscribe-layout--book:where(:not(.enscribe-layout--wide))):not(:has(> .enscribe-margin-box--left)):has(> .enscribe-margin-box--right).enscribe-layout--margin
@@ -1308,7 +1308,7 @@ body:has(.enscribe-layout--columns) {
     --enscribe-arrows-display: var(--enscribe-three-arrows-display);
   }
 }
-@media (min-width: 1020px) {
+@media (min-width: 63.75em) {
   .enscribe-layout--columns:is(
     .enscribe-layout--book:where(:not(.enscribe-layout--wide)):not(:has(> .enscribe-margin-box--left)):not(:has(> .enscribe-margin-box--right)):not(.enscribe-layout--margin),
     .enscribe-layout--book:where(:not(.enscribe-layout--wide)):has(> .enscribe-margin-box--left):not(:has(> .enscribe-margin-box--right)):not(.enscribe-layout--margin),
@@ -1331,7 +1331,7 @@ body:has(.enscribe-layout--columns) {
     --enscribe-arrows-display: var(--enscribe-three-arrows-display);
   }
 }
-@media (min-width: 1084px) {
+@media (min-width: 67.75em) {
   .enscribe-layout--columns:is(
     .enscribe-layout--book:where(:not(.enscribe-layout--wide)):not(:has(> .enscribe-margin-box--left)):not(:has(> .enscribe-margin-box--right)).enscribe-layout--margin,
     :not(.enscribe-layout--book:where(:not(.enscribe-layout--wide))):has(> .enscribe-margin-box--left):not(:has(> .enscribe-margin-box--right)).enscribe-layout--margin,

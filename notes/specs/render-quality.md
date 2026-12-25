@@ -1311,8 +1311,8 @@ interface, `RQ-BOOK-M7`, is the single-page projection of the same book.)*
 ## 15.5 Table-of-contents sidebar and scroll-spy — `RQ-TOC`
 
 **What it is.** With the `toc` render option on (`true`, or `auto` past a few
-top-level sections) the renderer wraps the document in a two-column layout with a
-`<nav class="enscribe-toc">` sidebar of links to the section ids. The links work
+top-level sections) the renderer lays the page out with a `<nav class="enscribe-toc">`
+sidebar of links to the section ids, in a box in the left margin (`page-columns.md`). The links work
 with no JavaScript — the ToC navigates by plain in-page anchors.
 
 **Scroll-spy (#20).** When the ToC sidebar is rendered, the renderer injects an

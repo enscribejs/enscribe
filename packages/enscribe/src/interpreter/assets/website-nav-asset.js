@@ -201,17 +201,18 @@ body:has(.enscribe-site) { max-width: none; margin: 0; padding: 0; }
   border-top: 1px solid var(--enscribe-border, #d8dee4);
   font-size: 0.85rem; color: var(--enscribe-text-muted, #57606a);
 }
-@media (min-width: 900px) {
+@media (min-width: 56.25em) {
   /* #782, #459: the top bar's height, said once (master-document.md, the site chrome). The bar stays at the top of
-     the window while the page scrolls, so what stands below it asks how tall it is. In a wide window, where the
-     rails stay beside the page too, the page's root says so: bindBarHeight (below) measures the bar, whatever its
+     the window while the page scrolls, so what stands below it asks how tall it is. In a wide window, where a
+     page's lists may stand beside it too (from the page's own switch, page-columns.md), the page's root says so: bindBarHeight (below) measures the bar, whatever its
      name, menu and corner make of it, and writes its height here; the value below is a one-row bar's, for the time
      before that and where scripts do not run. The rails, the sidebar and the boxes of a book's lists stick below it,
      and the page, the element that scrolls, keeps that much clear at its top, so a heading opened by its address
      (a contents list, a # link, another page) stands below the bar. On the root and not on .enscribe-site: scroll
      padding counts only on the element that scrolls, and what reads the height inherits it from the root as from
      .enscribe-site. A standalone book has no .enscribe-site, and no bar to clear.
-     The bar keeps its own layout. It stays in place only here, in the wide window: below 900 px it scrolls away with
+     The bar keeps its own layout. It stays in place only here, in the wide window: below 56.25em (900 px at the
+     browser's default text size) it scrolls away with
      the page (ruled 2026-12-18), so nothing covers a heading opened by its address and nothing reads the height. */
   .enscribe-site-header { position: sticky; top: 0; }
   :root:has(.enscribe-site) {
@@ -301,7 +302,7 @@ export function buildWebsiteSidebar(entries) {
  *  full-width `.content` block. route() swaps ONLY `[data-enscribe-content]`; the bar/sidebar/footer
  *  survive a page swap. */
 export function composeWebsiteShell({ topBar = '', sidebar = '', footer = '' }) {
-  const content = `<main class="content" data-enscribe-content></main>`;
+  const content = `<div class="content" data-enscribe-content></div>`;   // the page's text is its <main> (page-columns.md), as on the static site
   const body = sidebar
     ? `<div class="enscribe-site-withsidebar">${sidebar}${content}</div>`
     : content;
@@ -430,7 +431,7 @@ export const WEBSITE_DROPDOWN_JS = `(${bindWebsiteDropdowns.toString()})();`;
 // A ResizeObserver keeps it true as the window or the bar changes; a bar the page no longer holds stops it. The bar
 // can grow after the page went to a heading's address (its corner's controls appear once the page's editor is ready,
 // a font arrives): then the element the address names, if it now stands under the bar, is brought below it again —
-// only where the page keeps a top clear (its computed scroll-padding-top; below 900 px it keeps none). The same dual
+// only where the page keeps a top clear (its computed scroll-padding-top; below 56.25em it keeps none). The same dual
 // delivery as bindWebsiteDropdowns: the live shell calls this once its chrome stands; a static page runs
 // BAR_HEIGHT_JS, the IIFE form, inline, right after the bar. Idempotent per bar.
 export function bindBarHeight() {

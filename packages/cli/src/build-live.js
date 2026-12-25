@@ -30,6 +30,7 @@ import { writeFileGuarded, copyFileGuarded, mkdirGuarded } from './lib/safe-writ
 import { pdfSayings, pdfSvg, makePdfPicture, pdfLines } from './pdf-pictures.js';
 import { resolvePageSource, pageDirAssets, pageFileNames } from './static-website.js';
 import { renderArticleFile } from './render-document.js';
+import { landsOutside, leavesFolder } from './lib/folder-names.js';
 
 const require = createRequire(import.meta.url);
 
@@ -192,10 +193,9 @@ function documentFiles(masterPath, given = null) {
 
 const isFileOn = (path) => { try { return statSync(path).isFile(); } catch { return false; } };
 const existsOn = (path) => { try { statSync(path); return true; } catch { return false; } };
-// A name that leaves the document's folder: a path from the computer's root, or one that climbs above
-// the folder. It is read where it is; a folder that holds the document's files cannot hold it at its
-// name without writing outside itself (#625).
-const leavesFolder = (name) => name.startsWith('/') || name === '..' || name.startsWith('../');
+// A name that leaves the document's folder (`leavesFolder`, lib/folder-names.js): a path from the computer's root, or one
+// that climbs out of the folder, however it is spelled. It is read where it is; a folder that holds the document's files
+// cannot hold it at its name without writing outside itself (#625).
 
 // The words a build says of a document's files, in one place (plain words; no issue numbers).
 const listFiles = (names) => (names.length === 1 ? `the file it names: ${names[0]}` : `the ${names.length} files it names: ${names.join(', ')}`);
@@ -306,6 +306,12 @@ export function buildLiveFolder({ master, outDir, title, edit = false, delivery 
       console.warn(`enscribe build (--live): could not load "${src}": ${FILE_NOT_FOUND} — skipped`);
       continue;
     }
+    // A page the main file names outside the site's folder is not held: its folder would stand outside the live folder
+    // (#910, #625). The live page shows it as a page that could not be loaded.
+    if (isWebsite && landsOutside(src)) {
+      console.warn(`${masterName} names the page ${src}, which is outside its folder: the live folder does not hold it`);
+      continue;
+    }
     const pageSourcePath = resolved ? resolved.sourcePath : join(masterDir, src);
     // #331: a WEBSITE page is deployed in its OWN directory — the master at `<src>/index.emd`, its book
     // children BESIDE it at `<src>/<childSrc>` — so two books' same-named chapters (frameables.emd, code.emd,
@@ -327,6 +333,10 @@ export function buildLiveFolder({ master, outDir, title, edit = false, delivery 
     if (isWebsite) {
       const pageFiles = filesAssemblyReads(proc, readFileSync(pageSourcePath, 'utf8'), resolved.pageDir);
       for (const childSrc of pageFiles.read) {
+        if (landsOutside(join(src, childSrc))) {
+          console.warn(`the page ${src} names ${childSrc}, which is outside the site's folder: the live folder does not hold it`);
+          continue;
+        }
         copyInto(join(resolved.pageDir, childSrc), join(src, childSrc));
       }
 
@@ -403,8 +413,10 @@ const FILE_MIME = {
  * is each file the document names that is not there.
  *
  * EDITABILITY GATE (scope C): the document is editable IFF it is one file — no `<… src>` entry (the
- * structural gate `hasMasterSrcEntries`, #426) — and not a website (whose `<item src>` pages are not
- * carried). A document kept in several files is carried whole and opens read-only, and that is said.
+ * structural gate `hasMasterSrcEntries`, #426) — and an article: not a website (whose `<item src>` pages are
+ * not carried), and not a book, whose editor edits a chapter's own file, which a book written in one file
+ * has none of (#783). A document kept in several files is carried whole and opens read-only; so does a
+ * book written in one file; each is said.
  *
  * @param {object} opts
  * @param {string} opts.master - path to the master `.emd`.
@@ -415,9 +427,9 @@ const FILE_MIME = {
  *   (default) references the pinned jsDelivr package; `inlined` embeds engine + CSS + display assets in
  *   the file so it opens from `file://` with no network (a diagram's library still loads from the web). `siblings` is invalid for a single file
  *   (there are no siblings) and throws.
- * @param {object|null} [opts.site] - a one-file copy of a website's page (#824): `{slug, base, references, theme, variant}`,
- *   the page's name, where the site is published, its references (each page's place and each target's) and its look; the
- *   files the page links to are the site's
+ * @param {object|null} [opts.site] - a one-file copy of a website's page (#824): `{slug, base, references, look}`,
+ *   the page's name, where the site is published, its references (each page's place and each target's) and its look
+ *   (`{theme, variant, textWidth, wide}`, static-website.js); the files the page links to are the site's
  * @param {(msg:string)=>void} [opts.warn=console.warn] - warning sink (the CLI silences it under --quiet).
  * @param {object|null} [opts.given] - the files the command fetched, by address (#944, readFetching): the run reads
  *   with them, and the page carries each one the run read. `file` (returned) is the run's file, whose record says
@@ -443,7 +455,8 @@ export function buildSingleFile({ master, title, edit = false, assetBase, delive
   const tree = proc.parse(masterSource);
   const type = classifyDocType(tree).type;
   const websitePages = type === 'website' ? discoverWebsitePages(masterSource) : [];
-  const editable = !hasMasterSrcEntries(tree) && websitePages.length === 0;
+  const several = hasMasterSrcEntries(tree);
+  const editable = !several && type !== 'book' && websitePages.length === 0;
 
   // #626: the files the document reads and shows are carried; a file it only links to is not.
   const doc = type === 'website' ? null : documentFiles(masterPath, given);
@@ -488,8 +501,10 @@ export function buildSingleFile({ master, title, edit = false, assetBase, delive
   for (const name of linked) warn(`${masterName} links to ${name}, which is not inside the page: the link works where that file sits beside the page`);
   if (websitePages.length > 0) {
     warn(`${masterName} is a website: the page holds one document, and its ${websitePages.length} pages are not inside it (it opens read-only)`);
-  } else if (!editable) {
+  } else if (several) {
     warn(`${masterName} is kept in ${1 + (doc?.documents.length ?? 0)} files: the page holds them all and opens read-only (the editor edits one file)`);
+  } else if (!editable) {
+    warn(`${masterName} is a book written in one file: its chapters have no file of their own, so the page opens read-only (the editor edits a chapter's file)`);
   }
 
   const fileTitle = title ?? (extractDocumentTitle(masterSource) || masterName);

@@ -76,14 +76,15 @@ function withDir(files, fn) {
 }
 
 const resolves = (html, key, text) =>
-  assert.ok(html.includes(`data-keys="${key}">${text}</cite>`), `"${key}" resolves to ${text}`);
+  assert.ok(html.includes(`data-keys="${key}" data-refs="ref-${key}">${text}</cite>`), `"${key}" resolves to ${text}`);
 
 export async function run() {
   // ── 1. A library with no bad entry: identical to the byte (ruling Q1, condition 1) ──
   // clean-expected-article.html is the <article> element — from `<article>` to `</article>`,
   // nothing else — of the page the code BEFORE #539 (main 07a26fff) rendered from CLEAN_DOC: cut
   // from that render, never re-rendered, but for one entry taken out of its list: `proc2001`, which
-  // nothing cites, since a list holds the works cited (#155). Only the <article> is pinned: the page's other bytes
+  // nothing cites, since a list holds the works cited (#155), and each citation's `data-refs`, the entry it goes to
+  // (#989; only that attribute differs). Only the <article> is pinned: the page's other bytes
   // (the tooltip library, its stylesheet, the hover script) have nothing to do with a library.
   // The fixture covers what the localizer must never disturb: @string, @comment, @preamble,
   // crossref, non-ASCII, parenthesised entries, an inline BibTeX library and a CSL-JSON one.
@@ -93,7 +94,13 @@ export async function run() {
     const article = page.slice(page.indexOf('<article>'), page.indexOf('</article>') + '</article>'.length);
     assert.equal(page.split('<article>').length, 2, 'the page holds one <article>');
     const expected = readFileSync(join(FIX, 'clean-expected-article.html'), 'utf8');
-    assert.equal(article, expected, 'a library with no bad entry renders its <article> byte-identically to the pre-#539 output');
+    // The page now puts the article in its layout (notes/specs/page-columns.md), deeper than the pinned page did, and the
+    // formatter indents it by that depth: the article is compared at the pinned depth, every other byte as it is.
+    const depth = (s) => /\n( *)<\/article>$/.exec(s)?.[1].length ?? 0;
+    const [now, then] = [depth(article), depth(expected)];
+    const atPinnedDepth = article.split('\n')
+      .map((l, i) => (i > 0 && l.startsWith(' '.repeat(now)) ? ' '.repeat(then) + l.slice(now) : l)).join('\n');
+    assert.equal(atPinnedDepth, expected, 'a library with no bad entry renders its <article> byte-identically to the pre-#539 output');
     assert.deepEqual(file.messages.map((m) => String(m.reason)), [], 'and says nothing on the stream');
     console.log('PASS: #539 — a library with no bad entry: its <article> is byte-identical to its pre-#539 render, with no message');
   }
@@ -378,7 +385,7 @@ export async function run() {
       const partial = render('<cite @broken> <cite @knuth1984> <cite @nosuch>\n\n<data>\n<library src=refs.bib />\n</data>\n', { assetsDir: dir });
       assert.ok(partial.stream.includes(`cite-resolution: key not found in library: "broken"${INCOMPLETE}`), `the lost key points to the library — got ${JSON.stringify(partial.stream)}`);
       assert.ok(partial.stream.includes(`cite-resolution: key not found in library: "nosuch"${INCOMPLETE}`), 'so does any missing key');
-      assert.ok(partial.html.includes('??cite: broken??') && partial.html.includes('data-keys="knuth1984">(Knuth, 1984)'), 'the page markers are unchanged');
+      assert.ok(partial.html.includes('??cite: broken??') && partial.html.includes('data-keys="knuth1984" data-refs="ref-knuth1984">(Knuth, 1984)'), 'the page markers are unchanged');
       assert.equal(partial.data.enscribeCitations.incomplete, true, 'incomplete is set');
       // a complete library: a missing key is said as before
       const complete = render('A <cite @nosuch>.\n\n<data>\n<library src=good.bib />\n</data>\n', { assetsDir: dir });

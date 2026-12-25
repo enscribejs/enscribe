@@ -88,14 +88,10 @@ render as a sticky sidebar instead, and the top placement does not apply.
 (Explicit in-body placement via a `<toc>` marker — for an author who wants the contents somewhere other
 than the top — is deferred, not part of this spec.)
 
-**The columns.** Above the breakpoint, a page with a contents sidebar is a grid, and each of its columns has a name
-for what it holds: `contents` (an article's sidebar), `text`, and, with margin notes, `notes` (`sidenotes.md`,
-"Beside a contents sidebar"). Each part takes its column by its name, never by where it stands in the page's HTML.
-One rule places every part, and each layout only orders the names, with one column for each. The contents stand on
-the side the author chose (`toc-location`). A book's page is the same kind of grid, with its columns named for their
-place: `left-margin`, `text`, `right-margin`. Each side's lists stand in one box, which takes its side's column, and
-a margin with no list stays empty, at its width, so the text has one width and one place on every page of a book
-(`book-navigation.md`, "The columns"; #952).
+**The columns.** A page with a contents sidebar is laid out by the rule of every page (`page-columns.md`): the
+contents list stands in a box in the margin of the side the author chose (`toc-location`), and that margin is a
+list's width. The text keeps the text width. With margin notes as well, the notes stand in the right margin; a
+contents list on the right stands in that margin too, over the notes, which pass behind it.
 
 ## Per-heading overrides
 
@@ -162,7 +158,8 @@ heading's section or book part.
 - **A heading with no letter or digit in its title, or with no title,** is named by what it is (`sec:section`,
   `sec:chapter`, `sec:glossary`), after all the others, so it never takes the address of a heading that has words.
 - **A heading in a box has none** (a figure, a frame, an aside, a minipage): what stands there is an example or a
-  document of its own, and the contents list leaves it out for the same reason.
+  document of its own, and the contents list leaves it out for the same reason. Nor has a heading in an abstract,
+  which no list names either (#600; "Scope and links").
 
 **One step makes it,** and records it beside the tree's own `id`, never as it (`computedAddress`;
 `pipeline-contract.md`, step 5.8). Every contents list, rail and page of a book only reads it. So an address does not
@@ -197,17 +194,28 @@ title, an export. A preview of a section leaves it out.
 | `heading-links` | boolean | on | Show the sign, and give every heading its address on the page. |
 
 With `<config heading-links=false />` there is no sign, and a heading has an `id` on the page only where the author
-wrote one or a list on the page links to it. A chapter of a book that is read chapter by chapter (cut into pages, live,
-or one page with the reading interface) counts as listed: its page knows it by its address. The id is the one the
-heading has with the switch on.
+wrote one, a list on the page links to it, or a link the author wrote names it (#915): on the same page
+(`<a href=#sec:methods | …>`, in any spelling a browser tries, `%` escapes read), or, in a book read chapter by chapter
+(cut into pages or live), in any part of the book, a table's cell included. The address pass, which walks the whole
+document for its ids, records the places these links name (except in a minipage, whose body it does not read). A chapter of a book that is read
+chapter by chapter (cut into pages, live, or one page with the reading interface) counts as listed: its page knows it by
+its address. The id is the one the heading has with the switch on.
+
+On a website, a link from another page names the place too (#915): `<a methods-page#sec:methods | …>`, or
+`<a href=#sec:methods | …>` where the place lands on that other page (spec-internal-links.md, "A link to a place"). The
+site's first pass learns, with each page's places, the places each page's links name and the page each lands on
+(website.md, Phase 1), and each page keeps the addresses that the other pages' links name on it. The static website and
+the live one share that pass.
 
 ## Scope and links
 
 - ToC entries link to their headings, by the address above.
 - For a book, the contents reflect the assembled whole-book structure; for a single page, that page's
   headings. Settings declared in a book master apply book-wide. A numbered entry lists its number and
-  title in separate spans — "1 Counting Elephants",
-  not "1Counting Elephants". The number stands in a column of its own, so that short numbers' titles line up,
+  title in separate elements, `<toc-num>` and `<toc-title>` — "1 Counting Elephants",
+  not "1Counting Elephants" — in every contents list (the contents listing, the sidebar `--toc` puts beside an
+  article (#965), and the book's two rails) and in the links at a chapter's foot. The number
+  stands in a column of its own, so that short numbers' titles line up,
   and a space stands after it whatever its width: "1.1 Aerial Transects", not "1.1Aerial Transects" (#509).
 - **An untitled heading** (a section or book part whose title element is empty — `interpreter.md`
   §3.4) is listed by its number alone ("1", "1.1"). Only an entry with neither a number nor a title
@@ -218,6 +226,14 @@ heading has with the switch on.
   out (`frameable.md`, "A caption's plain words") and a reference to an unnumbered heading prints
   it. A heading written `A heading<note | …>` is listed as "A heading", without the note's number,
   wherever its note is placed. Every list above names it so.
+- **A heading inside a box or an abstract is not listed** (#223, #246; the abstract by Ariel's ruling of
+  2026-12-11, #600). A box is a figure, a frame, an aside or a minipage. Such a heading shows as a heading where it
+  stands, and no list names it: not the contents listing, an article's sidebar, a book's rails, or a book's pages.
+  Nor does it count toward the three sections past which `--toc=auto` shows the sidebar. A structured abstract's
+  Background, Methods and Results are the abstract's own headings, not sections of the paper. A heading in an
+  abstract takes no number, as before. Like a box's heading, it has no address and no sign (§"A heading's
+  address"), because the address is made for a heading that a list names. An id its author writes stays its id, so a
+  reference reaches it.
 - `<config toc>` produces the **contents listing** only — for an article or a book. The book
   **reading-interface chrome** (the chapter rail, prev/next, cover) is the separate, deferred
   book-navigation concern (its own spec); a book that sets `<config toc>` gets the listing, and the

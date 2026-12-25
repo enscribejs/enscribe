@@ -82,11 +82,17 @@ on another.
   of its numbered tree, a table row's anchor (`<a #id />` in a cell) and the id a placed asset gives its figure
   (`<fig src="@fig:map">`) included; a book's are kept by chapter. The walk that makes the heading addresses learns
   them (`heading-addresses.js`), after the assets are placed, so no page is read a second time, and no walk is added.
+  The entries of a list of references are places too (#764): the pass that makes the lists (`bibliography.js`) learns
+  each entry's id (`ref-KEY`, `ref-KEY-2`: `interpreter.md`, "Placement") as it makes it, a place of the part that
+  holds the list, of the kind a heading's address is (Enscribe made it; no author wrote it). In a book cut into pages a
+  list outside every chapter is a part of its own (`book-navigation.md`, "Pagination"), so a link to one of its
+  entries goes to its page; the list's own id, where its author wrote one, is its page's place too.
   The page being rendered knows its own places from its own run; the other pages', from the website's Phase 1. (The
   live surface's editors keep only a page's HTML, so they still route by what Phase 1 learned of the page being
   edited: #920.) `#` and `#top` are a place on every page: a browser goes to the page's top for them.
 - **What is not a place.** What the render makes after the places are learned: a note's link and its way back
-  (`#note-1`, `#noteref-1`), which stay on their page. A heading inside a box (a figure, an aside) has no address
+  (`#note-1`, `#noteref-1`), which stay on their page. (A list's entries are made before the render, and their pass
+  learns them: above.) A heading inside a box (a figure, an aside) has no address
   (`toc-and-numbering.md`). What stands in a minipage is a document of its own, read in its own run, whose ids the box
   renames for the page (`minipage.md`, "DOM id namespace"): they are not the page's places. A link inside the box to
   one of them is renamed with it, as an in-box cross-reference is, and lands in the box unchecked; a link inside the
@@ -110,9 +116,9 @@ on another.
   for each link, as it says a cross-reference to a missing target: "the link to `#place` (on the page `page`) finds no
   such place" (`link:place-missing`). The same warning for both forms: a place missing on another page and a place
   missing on this one. The render says it, where it renders the link, so it stands among the page's own messages.
-- **Limitation.** With the heading signs off (`<config heading-links=false />`), a heading keeps its address only where
-  a list of contents links to it: a link to it from the page's words, or from another page, finds the address among
-  the places, but the page does not carry it, and the browser does not move (#915).
+- **With the heading signs off** (`<config heading-links=false />`), a heading keeps its address where a list of
+  contents or a link names it: a link on the same page, in another chapter of a book cut into pages, or on another page
+  of a website (toc-and-numbering.md, "The sign that shows it"; #915).
 - **A lone document** (not a website, not a book cut into pages) has only its own places: a link to a place it does not
   hold warns. A link to a page by its name, `<a page>` or `<a page#place>`, gets no address off a website: a page has
   a name only on a website. Its words stay as they are, a link that goes nowhere, and the render says so, once for each
@@ -131,9 +137,10 @@ on another.
 ## Output URLs — path-style, from nav position
 The source tree stays **flat** (one directory per page); the *output* mirrors the nav
 hierarchy. Each page is written at its nav-path location: a page under groups
-"References → eHTML" with slug `export` is emitted at `references/eHTML/export/index.html`
-and addressed as `/references/eHTML/export/`. Group path segments are the slugified group
-titles; the final segment is the page's slug. URLs end in a trailing slash (`/…/`; the server
+"References → eHTML" with slug `export` is emitted at `references/ehtml/export/index.html`,
+and the home page links it as `references/ehtml/export/` (each link is written from the page that
+holds it). Group path segments are the slugified group titles (a group whose title gives no slug
+adds none, #1010); the final segment is the page's slug. URLs end in a trailing slash (`/…/`; the server
 serves `index.html`) — so the site needs an HTTP server, not `file://`.
 
 Consequence (accepted): a page's URL mirrors its menu position, so moving it in the nav changes

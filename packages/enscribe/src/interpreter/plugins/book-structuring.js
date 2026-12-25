@@ -53,7 +53,7 @@ import { readConfigBool } from '../lib/config-helpers.js';   // #439: read the `
 // the back-matter tag set are single sources of truth in lib/. numbering.js
 // derives its chapter-counter gate from the same book-regions sets (F4).
 import { BOOK_PART_FRONT_TYPES, BOOK_PART_BACK_TYPES, COVER_OFF_LEAD_REGIONS, PART_DIVISION_TYPE, joinsAPart } from '../lib/book-regions.js';
-import { BACK_MATTER_TAGS, isComment, takeOutConfiguration } from '../lib/back-matter.js';
+import { BACK_MATTER_TAGS, eachList, isComment, listStandsInBody, showsSomethingAfter, takeOutConfiguration } from '../lib/back-matter.js';
 import { VOCABULARY } from '@enscribejs/ehtml';
 import { markMadeFrom } from '../../core/emd-from.js';
 
@@ -69,6 +69,19 @@ const BOOK_PART_TYPES = new Set(
 
 export function isBookPartTag(node) {
   return isEnscribeTag(node) && node.tagname === 'book-part';
+}
+
+/** A part of the book's back (an appendix, a glossary), by book-regions.js. */
+const isBackPart = (node) => isBookPartTag(node) && BOOK_PART_BACK_TYPES.has(bookPartType(node));
+
+/**
+ * A list from a named file stands at the book's level (#620; reply 29-112, (b)): it loses the mark that keeps it in its
+ * chapter (`chapter-scoped`, assemble.js), and so routes as back matter.
+ */
+function standsAtBookLevel(list) {
+  if (!list.kwargs?.['chapter-scoped']) return;
+  const { 'chapter-scoped': _standsInPlace, ...kwargs } = list.kwargs;
+  list.kwargs = kwargs;
 }
 
 /**
@@ -96,13 +109,19 @@ export function isBookPartTag(node) {
  *
  * @param {Array} children — root.children (flat list from the parser)
  * @param {object|null} metaNode — the <meta> tag (kept at root)
+ * @param {{ inBook?: boolean }} [options] — `inBook`: the parts are a book's, whose chapters keep the lists written in
+ *   them (#628), and whose closing list is the book's when no part holds another (reply 29-112, (b)); an article's
+ *   appendices keep the article's rule, where a list after an appendix is back matter (#521)
  * @returns {Array} new children list with book-parts absorbing their body
  */
-export function assembleBookPartContents(children, metaNode) {
+export function assembleBookPartContents(children, metaNode, { inBook = false } = {}) {
   const out = [];
   let currentBookPart = null;
   let openPart = null;   // the part the parts of the body after it go into (#684)
-  for (const node of children) {
+  // The lists that close the book (below), each kept in the part it is written in, as every list is: each with that part
+  // (`holder`) and the part at the book's level that holds it (`top`: a part around its chapter, #684, or the chapter).
+  const closing = new Map();
+  for (const [index, node] of children.entries()) {
     if (node === metaNode) {
       out.push(node);
       currentBookPart = null;
@@ -120,14 +139,23 @@ export function assembleBookPartContents(children, metaNode) {
       currentBookPart = node;
       continue;
     }
+    // A list stands in the chapter it is written in, a one-file book's too (#628); the chapter goes on after it. A
+    // chapter written as `<chapter src=… />` is a part closed at the end of its file (`_srcFile`, assemble.js): a list
+    // its file holds is marked `chapter-scoped`, and one its master writes after it is the book's, below (reply 29-110,
+    // (d); interpreter.md, "Book placement").
+    if (inBook && currentBookPart && isEnscribeTag(node, 'bibliography') && (node.kwargs?.['chapter-scoped'] || currentBookPart._srcFile == null)) {
+      // A list written at the level of a part of the book's own file, typed or pulled in by an <include>, closes the
+      // book when the book shows nothing after it but its back parts. A chapter file's list is that chapter's whatever
+      // follows it (reply 29-110, (d)).
+      if (currentBookPart._srcFile == null && !showsSomethingAfter(children, index, isBackPart)) closing.set(node, { holder: currentBookPart, top: openPart ?? currentBookPart });
+      currentBookPart.content.push(node);
+      continue;
+    }
     // A `<bibliography>` from a named file is marked to stand where it is spliced (assemble.js;
     // master-document.md §Citations): inside a chapter it is that chapter's list. One that stands
     // outside every chapter — before the first, or after a back-matter boundary — stands at book
     // level, so it is the book's list: the mark is dropped and it routes as back-matter (#620).
-    if (!currentBookPart && isEnscribeTag(node) && node.kwargs?.['chapter-scoped']) {
-      const { 'chapter-scoped': _standsInPlace, ...kwargs } = node.kwargs;
-      node.kwargs = kwargs;
-    }
+    if (!currentBookPart && isEnscribeTag(node) && node.kwargs?.['chapter-scoped']) standsAtBookLevel(node);
     if (isBackMatter(node)) {
       out.push(node);
       currentBookPart = null;
@@ -141,6 +169,22 @@ export function assembleBookPartContents(children, metaNode) {
       currentBookPart.content.push(node);   // an array since takeOwnTitle
     } else {
       out.push(node);
+    }
+  }
+  // (b), reply 29-112 (interpreter.md, "The list that closes a book"): where every list the parts hold, found by the
+  // walk the bibliography step fills them by (eachList), closes the book, the closing lists are the book's, as in LaTeX
+  // and Quarto. Each stands at the book's level after the part it was written in, and the partition below sets it in
+  // <book-back>, where it is written. Where a part holds another list, they stay in their parts, as every list does
+  // (LaTeX's refsection). A list in a chapter of a part stands after the part (#684). Taken last to first, each list
+  // goes in right after its part, so the lists keep their order.
+  const parts = out.filter(isBookPartTag);
+  const held = [];
+  eachList(parts, (parent, index) => held.push(parent[index]));
+  if (closing.size > 0 && held.every((list) => closing.has(list))) {
+    for (const [list, { holder, top }] of [...closing].reverse()) {
+      holder.content.splice(holder.content.indexOf(list), 1);
+      standsAtBookLevel(list);
+      out.splice(out.indexOf(top) + 1, 0, list);
     }
   }
   return out;
@@ -405,8 +449,9 @@ export function enscribeBookStructuring() {
           'book-structuring:unknown-book-part-type',
         );
       }
-      // The same gathering pass as a book's (#684): a chapter written in the file takes the text after it.
-      const bookPart = makeTag('book-part', assembleBookPartContents(rest, metaNode));
+      // The same gathering pass as a book's (#684): a chapter written in the file takes the text after it, and keeps a
+      // list written in it (#628); a list that ends the file stands after its last chapter, the part's own.
+      const bookPart = makeTag('book-part', assembleBookPartContents(rest, metaNode, { inBook: true }));
       // The #176 meta kwarg is read above as `book-part-type` (on <meta>, `type` is the
       // document class); the generated <book-part> wrapper carries the canonical `type`.
       bookPart.kwargs = { type: rawType ?? 'chapter' };
@@ -433,7 +478,7 @@ export function enscribeBookStructuring() {
     // following paragraphs / sections / figures sit as siblings at the
     // root level. We need to move them into the book-part's content
     // (after the title) so the structural model matches the authoring.
-    const assembledChildren = assembleBookPartContents(rest, metaNode);
+    const assembledChildren = assembleBookPartContents(rest, metaNode, { inBook: true });
 
     const frontContent = []; // book-meta + front-matter book-parts
     const bodyContent  = []; // chapter/part/etc. book-parts
@@ -457,7 +502,10 @@ export function enscribeBookStructuring() {
     }
 
     let seenBookPart = false;
-    for (const node of assembledChildren) {
+    // A list at the book's level stands where it is written, by the rule of an article's list (lib/back-matter.js
+    // listStandsInBody): between two body parts it stays in the body; after the last, or once a back part has begun,
+    // it is back matter (reply 29-109, Q3; interpreter.md, "Book placement").
+    for (const [index, node] of assembledChildren.entries()) {
       if (node === metaNode) continue;
 
       if (isBookPartTag(node)) {
@@ -473,7 +521,8 @@ export function enscribeBookStructuring() {
           bodyContent.push(node);
         }
       } else if (isBackMatter(node)) {
-        backContent.push(node);
+        if (seenBookPart && isEnscribeTag(node, 'bibliography') && listStandsInBody(assembledChildren, index, isBackPart)) bodyContent.push(node);
+        else backContent.push(node);
       } else if (!seenBookPart) {
         // #404/#406: content BEFORE the first structural part has no preceding part to join, so it
         // belongs to the book's FRONT region (the parent region), NOT book-body (master-document.md

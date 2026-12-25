@@ -714,7 +714,9 @@ export function run() {
     const metaNode = tree.children[0];
     const authorChild = metaNode.content.find(n => n.tagname === 'author');
     assert.ok(authorChild, '<author> child created from author kwarg');
-    assert.equal(authorChild.content[0].value, 'Ariel', 'author content carried through');
+    // An author's own words are its name (author.md, "The author's own words are its name"; #976).
+    assert.equal(authorChild.content[0].tagname, 'name', 'the author\'s words are its <name>');
+    assert.equal(authorChild.content[0].content[0].value, 'Ariel', 'author content carried through, in its <name>');
     assert.equal(metaNode.kwargs.author, undefined, 'author kwarg removed after lift');
 
     const meta = liftToCanonicalMdast('<meta title="The *Document*" author="Ariel" />\n').children.find((n) => n.tagname === 'meta');

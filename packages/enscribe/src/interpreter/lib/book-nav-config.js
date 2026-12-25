@@ -6,7 +6,7 @@
 // (live-book.js), AND the compiler's single-scroll interface (index.js injectToc → lib/toc.js
 // applyBookToc). It used to live in master-document/book-scaffold.js, but book-scaffold imports from
 // interpreter/lib/toc.js — so the compiler importing it from there would be a cycle. It lives at the
-// interpreter/lib layer (its only deps — readConfigBool, ENSCRIBE_CONFIG — already live here), and
+// interpreter/lib layer (its deps — readConfigBool, ENSCRIBE_CONFIG, readWide — live here too), and
 // book-scaffold RE-EXPORTS it so publish-pages/live-book keep their existing imports unchanged.
 //
 // One reader, three surfaces: a book-nav key added here (or its default) reaches every book shape at
@@ -17,6 +17,7 @@
 
 import { readConfigBool } from './config-helpers.js';
 import { ENSCRIBE_CONFIG } from '../../core/file-data-keys.js';
+import { readWide } from './page-layout.js';
 
 const SPLIT_BY_VALUES = new Set(['chapter', 'section', 'none']);
 // #459 part 1: the two nav-placement enums. A bad value never reaches here: config discovery warns
@@ -42,7 +43,7 @@ const readNavSide = (configMap, key, dflt) => {
  *   (#454; reconciles book-navigation.md's "split-by=none deferred" note with the single-page render).
  * @returns {{chapterNav:boolean, chapterNavDepth:number, chapterNavSide:string,
  *           pageNavigation:boolean, cover:boolean, backToTop:boolean, onThisPage:boolean,
- *           onThisPageSide:string, combined:boolean, splitBy:string}}
+ *           onThisPageSide:string, combined:boolean, wide:boolean, splitBy:string}}
  */
 export function resolveBookNavConfig(file, { paginated = true } = {}) {
   const configMap = file?.data?.[ENSCRIBE_CONFIG] ?? null;
@@ -76,6 +77,10 @@ export function resolveBookNavConfig(file, { paginated = true } = {}) {
     onThisPage:     readConfigBool(configMap, 'on-this-page', true),
     onThisPageSide: readNavSide(configMap, 'on-this-page-side', 'right'),   // #459 part 1
     combined:       readConfigBool(configMap, 'combined-nav', false),   // #459 part 2
+    // The book's text also takes each margin no list and no note uses, on every page (page-columns.md, "The text's
+    // width"). Not navigation, but the book's page composer reads its settings here, as it reads the lists' sides. The
+    // book's main file says it, else the website the book is a page of.
+    wide:           readWide(file),
     splitBy,
   };
 }

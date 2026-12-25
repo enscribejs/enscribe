@@ -127,7 +127,10 @@ states how the website build applies them.
 ## URL schemes and the parity contract
 
 A slug maps to a **nav-path** (the slugified group titles it nests under, then its own slug) and
-thence to a URL. **The first nav page is the home page** — by position, the first page entry in the
+thence to a URL. A group whose title gives no slug adds no folder to it (#1010): a slug keeps only the letters
+a to z and the digits, so `Ελληνικά`, `日本語`, `É` and `—` give none, and neither does a group with no title
+(which letters a slug keeps is #588's question). Its pages stand where they would stand outside it, and every
+link to them and from them counts the folders they stand in. **The first nav page is the home page** — by position, the first page entry in the
 nav tree, *not* a flag — and it maps to the **empty** nav-path: the dist root statically, the default
 route live. Every other page maps to its own nav-path. The two render surfaces realize a nav-path
 into a URL through **different schemes, by design**, selected by a scheme hook injected into the one
@@ -177,7 +180,12 @@ of per-page discovery/social metadata so a shared link unfurls richly rather tha
 - a **`<title>` suffixed with the site name** — `"<page> — <site>"`, except the home page, which is
   the **bare site name** (not `"Home — <site>"`). The site name is the master document's `<meta><title>`.
 - a **`<meta name="description">`** derived from the page's **first prose paragraph** (tags stripped,
-  whitespace collapsed, truncated at a word boundary); omitted when the page has no paragraph.
+  whitespace collapsed, truncated at a word boundary); omitted when the page has no paragraph. A paragraph
+  inside an exhibit is the exhibit's, not the page's prose: a figure's title or words, a box's, a table's
+  (the elements an exhibit stands in, `EXHIBIT_WRAPPERS` in `lib/frameable.js`). So a page that opens with a
+  titled figure is described by the paragraph after it, not by the figure's title (#992). Quarto skips them
+  too: it takes the first paragraph that stands in the page's content or in one of its sections
+  (`findDescription`, `src/project/types/website/util/discover-meta.ts`).
 - **icon links** — for each icon file the site has: `favicon.svg` (an SVG icon), `favicon.ico` (its fallback) and
   `apple-touch-icon.png`, in the site's own `assets/` folder (beside its main file; the build copies that folder
   whole). Their hrefs are **depth-relative** to `assets/` (the same relative scheme every other intra-site URL
@@ -257,6 +265,15 @@ lands"): an id this page's author wrote, an id another page's author wrote (the 
 first), an address this page made from a heading's words, an address another page made. Both surfaces ask it; the live one, and a built page's editor,
 which reads the places from the site's references file (`enscribe-references.json`, its `places`). A link to a place
 that its page does not hold, or that no page holds, warns once for each link, and still goes to the page (or stays).
+
+Phase 1 also learns, from each page's address pass, the places the page's links name, `<a page#place>` and `#place`
+written on it, and the page each lands on: the page the link names, or, for `#place`, the page the order of
+spec-internal-links.md ("A link to a place") gives, which is the one Phase 2 writes the link's address by
+(`siteOwnerOf`). Phase 2 gives each page the addresses the other pages' links name on it, as the addresses something
+outside the page names (`ENSCRIBE_LISTED_ADDRESSES`), so that a page with its heading signs off keeps them
+(toc-and-numbering.md, "The sign that shows it"; #915). A built page's editor and a one-file copy of a page read them from the references file too (its `linked`). A live
+website learns them when it reads the site: a link an author adds while editing keeps its place on another page once
+the site is read again, as a new place does.
 
 ## The routing invariant (all multi-page projections)
 

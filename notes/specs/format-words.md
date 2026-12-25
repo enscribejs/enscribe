@@ -70,7 +70,7 @@ Why:
   does not.
 - **Sigils keep their niche.** Inline/display math and code are single-language
   and read best as terse sigils; the rule leaves them be. A code sign carries a
-  format word like any opener (`` <` js | … `> ``). A math sign carries none: its
+  format word like any opener, right after its back-tick (`` <`js | … `> ``). A math sign carries none: its
   whole body is the formula, and an environment word is written on the named tag,
   `<math align>` (#482, ruled 2026-12-24).
 
@@ -294,7 +294,7 @@ The display has one number, Enscribe's, on the equation counter, decided by
 each word is handed to KaTeX, and written into JATS's `<tex-math>`, in the
 math-mode form that prints no number of its own: `align` as `aligned`, `gather` as
 `gathered`, `alignat` as `alignedat`, and every other word under its own name.
-Numbering the rows of a display as LaTeX does is #541. An environment's arguments
+Enscribe does not number the rows of a display as LaTeX does: a known problem of the LaTeX import (#541, closed as not planned; reply 29-113). An environment's arguments
 open the body, as they follow `\begin{…}` in LaTeX: `<math alignat>{2} … </math>`.
 
 **The words, stated once.** One table states every word and what it means:

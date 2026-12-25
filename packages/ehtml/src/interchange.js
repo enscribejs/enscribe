@@ -597,7 +597,7 @@ export const INTERCHANGE = deepFreeze({
           "message": "A loss mark (`<lost>`) is not written as a mark; its words are written as text.",
           "back": "text",
           "round-trip": "degrades",
-          "note": "JATS has no loss mark. The exporter writes the mark's words in the running text, and does not say so yet (#496).",
+          "note": "JATS has no loss mark. The exporter writes the mark's words in the running text, and does not say so, a known problem of the JATS export.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -947,7 +947,7 @@ export const INTERCHANGE = deepFreeze({
           "to": "monospace",
           "back": "inline-code",
           "round-trip": "maps",
-          "note": "The spaces inside the sigil are written into `<monospace>`, and come back inside the sigil.",
+          "note": "One space inside each edge is the sign's own, as a Markdown code span's is, so `<monospace>` holds the code without it.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -1298,8 +1298,8 @@ export const INTERCHANGE = deepFreeze({
           "choice": "author-name",
           "to": "contrib[contrib-type=author]",
           "back": "author",
-          "round-trip": "degrades",
-          "note": "It comes back as the string form, with no `<name>` child.",
+          "round-trip": "maps",
+          "note": "It comes back as the string form, whose words the gate puts into a `<name>` child (author.md, \"The author's own words are its name\").",
           "selectors": {
             "from": {
               "name": "author",
@@ -1412,9 +1412,9 @@ export const INTERCHANGE = deepFreeze({
           "disposition": "choice",
           "choice": "author-name",
           "to": "string-name",
-          "back": "author",
-          "round-trip": "degrades",
-          "note": "Its words come back as the content of `<author>`; the `<name>` element does not.",
+          "back": "name",
+          "round-trip": "maps",
+          "note": "Its words come back as the content of `<author>`, which the gate puts into a `<name>` (author.md, \"The author's own words are its name\").",
           "selectors": {
             "from": {
               "name": "name",
@@ -1427,7 +1427,7 @@ export const INTERCHANGE = deepFreeze({
               "attrs": [],
             },
             "back": {
-              "name": "author",
+              "name": "name",
               "classes": [],
               "attrs": [],
             },
@@ -6789,7 +6789,7 @@ export const INTERCHANGE = deepFreeze({
           "limit": "format",
           "back": "fig",
           "round-trip": "degrades",
-          "note": "The page draws the picture at that share of the column (render-quality RQ-FRM-S9, #832); the JATS file holds the picture at its own size. The exporter does not print this row's words yet (#496, #513).",
+          "note": "The page draws the picture at that share of the column (render-quality RQ-FRM-S9, #832); the JATS file holds the picture at its own size. The exporter does not print this row's words: a known problem of the JATS export.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -6824,7 +6824,7 @@ export const INTERCHANGE = deepFreeze({
           "limit": "format",
           "back": "fig",
           "round-trip": "degrades",
-          "note": "The exporter does not print this row's words yet (#496, #513).",
+          "note": "The exporter does not print this row's words: a known problem of the JATS export.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -8732,7 +8732,7 @@ export const INTERCHANGE = deepFreeze({
           "example": "    <table-wrap id=\"t1\"><label>Table 1</label><caption><p>Prices</p></caption><table><thead><tr><th>name</th><th>price</th></tr></thead><tbody><tr><td>foo</td><td>1</td></tr></tbody></table></table-wrap>",
           "disposition": "maps",
           "to": "table",
-          "note": "A column whose body cells hold markup is read as Enscribe source (`parse-columns`), and every body cell of it is written as source, a plain one too, so that its text reads back as it is (`2*3*4` stays `2*3*4`), as in the table of Pandoc's tree. A head row that holds markup takes the grid form a table with spans takes (`table-wrap-span`), since a data table never reads its head row as markup.",
+          "note": "A column whose body cells hold markup is read as Enscribe source (`parse-columns`), and every body cell of it is written as source, a plain one too, so that its text reads back as it is (`2*3*4` stays `2*3*4`), as in the table of Pandoc's tree. A head row that holds markup takes the grid form a table with spans takes (`table-wrap-span`), since a data table that names its columns in `parse-columns` reads its head row as typed.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -11914,9 +11914,9 @@ export const INTERCHANGE = deepFreeze({
           "example": "<author>\n<name | Jane Goodall>\n</author>",
           "disposition": "maps",
           "to": "Meta[key=author]",
-          "back": "author",
-          "round-trip": "degrades",
-          "note": "The author's name is the item; `<author | …>` comes back.",
+          "back": "name",
+          "round-trip": "maps",
+          "note": "The author's name is the item; `<author | …>` comes back, and the gate puts its words into a `<name>` (author.md, \"The author's own words are its name\").",
           "selectors": {
             "from": {
               "name": "name",
@@ -11935,7 +11935,7 @@ export const INTERCHANGE = deepFreeze({
               ],
             },
             "back": {
-              "name": "author",
+              "name": "name",
               "classes": [],
               "attrs": [],
             },
@@ -19556,7 +19556,7 @@ export const INTERCHANGE = deepFreeze({
           "example": "+-------+-------+\n| Wide heading  |\n+=======+=======+\n| one   | two   |\n+-------+-------+",
           "disposition": "maps",
           "to": "table",
-          "note": "Written as a table of HTML rows, which keep the spans and the head rows, and read the markup of every cell (a CSV table reads its head row as words).",
+          "note": "Written as a table of HTML rows, which keep the spans and the head rows, and read the markup of every cell (a CSV table that names its columns in `parse-columns` reads its head row as typed).",
           "frame": "body",
           "selectors": {
             "from": {
@@ -21396,7 +21396,7 @@ export const INTERCHANGE = deepFreeze({
           "to": "display-math",
           "message": "LaTeX numbers each row of this display; Enscribe gives the display one number.",
           "limit": "language",
-          "note": "The loss is tracked as #541.",
+          "note": "The loss is a known problem of the LaTeX import.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -24886,9 +24886,9 @@ export const INTERCHANGE = deepFreeze({
           "example": "<author>\n<name | Jane Goodall>\n</author>",
           "disposition": "maps",
           "to": "Meta[key=author]",
-          "back": "author",
-          "round-trip": "degrades",
-          "note": "The author's name is the item; `<author | …>` comes back.",
+          "back": "name",
+          "round-trip": "maps",
+          "note": "The author's name is the item; `<author | …>` comes back, and the gate puts its words into a `<name>` (author.md, \"The author's own words are its name\").",
           "selectors": {
             "from": {
               "name": "name",
@@ -24907,7 +24907,7 @@ export const INTERCHANGE = deepFreeze({
               ],
             },
             "back": {
-              "name": "author",
+              "name": "name",
               "classes": [],
               "attrs": [],
             },
@@ -31931,7 +31931,7 @@ export const INTERCHANGE = deepFreeze({
           "example": "+-------+-------+\n| Wide heading  |\n+=======+=======+\n| one   | two   |\n+-------+-------+",
           "disposition": "maps",
           "to": "table",
-          "note": "Written as a table of HTML rows, which keep the spans and the head rows, and read the markup of every cell (a CSV table reads its head row as words).",
+          "note": "Written as a table of HTML rows, which keep the spans and the head rows, and read the markup of every cell (a CSV table that names its columns in `parse-columns` reads its head row as typed).",
           "frame": "body",
           "selectors": {
             "from": {
@@ -35375,9 +35375,9 @@ export const INTERCHANGE = deepFreeze({
           "example": "<author>\n<name | Jane Goodall>\n</author>",
           "disposition": "maps",
           "to": "Meta[key=author]",
-          "back": "author",
-          "round-trip": "degrades",
-          "note": "The author's name is the item; `<author | …>` comes back.",
+          "back": "name",
+          "round-trip": "maps",
+          "note": "The author's name is the item; `<author | …>` comes back, and the gate puts its words into a `<name>` (author.md, \"The author's own words are its name\").",
           "selectors": {
             "from": {
               "name": "name",
@@ -35396,7 +35396,7 @@ export const INTERCHANGE = deepFreeze({
               ],
             },
             "back": {
-              "name": "author",
+              "name": "name",
               "classes": [],
               "attrs": [],
             },
@@ -43455,7 +43455,7 @@ export const INTERCHANGE = deepFreeze({
           "example": "+-------+-------+\n| Wide heading  |\n+=======+=======+\n| one   | two   |\n+-------+-------+",
           "disposition": "maps",
           "to": "table",
-          "note": "Written as a table of HTML rows, which keep the spans and the head rows, and read the markup of every cell (a CSV table reads its head row as words).",
+          "note": "Written as a table of HTML rows, which keep the spans and the head rows, and read the markup of every cell (a CSV table that names its columns in `parse-columns` reads its head row as typed).",
           "frame": "body",
           "selectors": {
             "from": {
@@ -48692,7 +48692,7 @@ export const INTERCHANGE = deepFreeze({
           "example": "+-------+-------+\n| Wide heading  |\n+=======+=======+\n| one   | two   |\n+-------+-------+",
           "disposition": "maps",
           "to": "table",
-          "note": "Written as a table of HTML rows, which keep the spans and the head rows, and read the markup of every cell (a CSV table reads its head row as words).",
+          "note": "Written as a table of HTML rows, which keep the spans and the head rows, and read the markup of every cell (a CSV table that names its columns in `parse-columns` reads its head row as typed).",
           "frame": "body",
           "selectors": {
             "from": {
@@ -54477,7 +54477,7 @@ export const INTERCHANGE = deepFreeze({
           "example": "+-------+-------+\n| Wide heading  |\n+=======+=======+\n| one   | two   |\n+-------+-------+",
           "disposition": "maps",
           "to": "table",
-          "note": "Written as a table of HTML rows, which keep the spans and the head rows, and read the markup of every cell (a CSV table reads its head row as words).",
+          "note": "Written as a table of HTML rows, which keep the spans and the head rows, and read the markup of every cell (a CSV table that names its columns in `parse-columns` reads its head row as typed).",
           "frame": "body",
           "selectors": {
             "from": {

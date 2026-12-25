@@ -190,12 +190,11 @@ In HTML: <`<emd-author>`>. Its settings are attributes of the same names.
 <author | Jane Goodall>
 </minipage>
 
-<i | Backward-compatible casual form (carried forward from before the
-structured-interface reconciliation). The pipe content sits as
-text content of \<author\>; it is NOT lifted to a \<name\> child —
-authors who want the structured shape use the kwarg form below
-or the child-tag form. JATS export reads the name string either
-way.>
+<i | The casual form. The pipe content is the author's name: the gate
+puts it into a \<name\> child, as it does with name=, so this form
+gives the same \<author\> as the child-tag form below. <`enscribe
+lower`> writes an author that holds only its name back in this
+form.>
 
 <code #code:eh-author-2 language=enscribe>
 <author name="Jane Goodall" orcid="0000-0001-2345-6789" affiliation="Cambridge University" +corresponding />
@@ -455,8 +454,8 @@ In HTML: <`<emd-editor>`>. Its settings are attributes of the same names.
 <editor | The Editor>
 </minipage>
 
-<i | Casual form — the pipe content is the editor's name (text content,
-not lifted to a \<name\> child), mirroring \<author | ...\>.>
+<i | Casual form — the pipe content is the editor's name: the gate puts
+it into a \<name\> child, as it does an author's.>
 
 <code #code:eh-editor-2 language=enscribe>
 <editor role=series-editor name="Jane Goodall" affiliation="Cambridge University" />
@@ -517,7 +516,7 @@ the same mailto: link.>
 
 <## Specification ##>
 
-<`category`> <`metadata`> · eHTML <`<keywords>`> · JATS <`kwd-group`> (maps), not working yet (#496) · <`content`> <`prose`> → <`<children>`>
+<`category`> <`metadata`> · eHTML <`<keywords>`> · JATS <`kwd-group`> (maps), not working yet (a known problem) · <`content`> <`prose`> → <`<children>`>
 
 <i | No kwargs or boolean flags.>
 
@@ -556,7 +555,7 @@ authoring form. The exporter splits on commas when emitting JATS.>
 
 <## Specification ##>
 
-<`category`> <`metadata`> · eHTML <`<lang>`> · JATS <`article[xml:lang=fr-CA]`> (maps), not working yet (#496) · <`content`> <`prose`> → <`<children>`>
+<`category`> <`metadata`> · eHTML <`<lang>`> · JATS <`article[xml:lang=fr-CA]`> (maps), not working yet (a known problem) · <`content`> <`prose`> → <`<children>`>
 
 <i | No kwargs or boolean flags.>
 
@@ -596,7 +595,7 @@ the render-mode lowering) project it where each format expects.>
 
 <## Specification ##>
 
-<`category`> <`metadata`> · eHTML <`<license>`> · JATS <`license`> (maps), not working yet (#496) · <`content`> <`prose`> → <`<children>`>
+<`category`> <`metadata`> · eHTML <`<license>`> · JATS <`license`> (maps), not working yet (a known problem) · <`content`> <`prose`> → <`<children>`>
 
 <table md>
 | attribute | kind | values / default | notes |
@@ -622,7 +621,9 @@ In HTML: <`<emd-license>`>. Its settings are attributes of the same names.
 </meta>
 </minipage>
 
-<i | License name with canonical URL.>
+<i | License name with canonical URL. On the page the licence ends the
+back matter, under "Reuse", its name a link marked rel="license";
+the title block does not show it.>
 
 <code #code:eh-license-2 language=enscribe>
 <meta license="MIT License" />
@@ -633,7 +634,8 @@ In HTML: <`<emd-license>`>. Its settings are attributes of the same names.
 </minipage>
 
 <i | Kwarg-form authoring (license name only) lifts to the child-tag
-form at the normalize-to-canonical gate.>
+form at the normalize-to-canonical gate. With no href, the page
+shows the name alone, at the end of the back matter.>
 
 <# #eh-meta | <`<meta>`> #>
 
@@ -801,7 +803,7 @@ In HTML: <`<emd-orcid>`>.
 
 <## Specification ##>
 
-<`category`> <`metadata`> · eHTML <`<publication-date>`> · JATS <`pub-date`> (maps), not working yet (#496) · <`content`> <`prose`> → <`<children>`>
+<`category`> <`metadata`> · eHTML <`<publication-date>`> · JATS <`pub-date`> (maps), not working yet (a known problem) · <`content`> <`prose`> → <`<children>`>
 
 <table md>
 | attribute | kind | values / default | notes |
@@ -920,7 +922,7 @@ In HTML: an author does not write it. Enscribe makes it.
 
 <## Specification ##>
 
-<`category`> <`metadata`> · eHTML <`<subject>`> · JATS <`subject`> (maps), not working yet (#496) · <`content`> <`prose`> → <`<children>`>
+<`category`> <`metadata`> · eHTML <`<subject>`> · JATS <`subject`> (maps), not working yet (a known problem) · <`content`> <`prose`> → <`<children>`>
 
 <table md>
 | attribute | kind | values / default | notes |
@@ -1059,7 +1061,7 @@ handles nested constructs.>
 
 <## Specification ##>
 
-<`category`> <`metadata`> · eHTML <`<version>`> · JATS <`article-version`> (maps), not working yet (#496) · <`content`> <`prose`> → <`<children>`>
+<`category`> <`metadata`> · eHTML <`<version>`> · JATS <`article-version`> (maps), not working yet (a known problem) · <`content`> <`prose`> → <`<children>`>
 
 <i | No kwargs or boolean flags.>
 

@@ -8,6 +8,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { readSourceConstructs, liftToCanonicalMdast } from '../src/interpreter/index.js';
+import { isKnownTag } from '../src/interpreter/lib/known-tags.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const constructsOf = (text, strictMode) => readSourceConstructs(text, strictMode ? { strictMode } : {});
@@ -279,6 +280,26 @@ export async function run() {
       assert.ok(got.some((p) => p.startsWith('md-code:') && p.includes('<b | bold>')), `${what}: its code is code (${got.join(' / ')})`);
       assert.ok(!got.includes('tag-name:b'), `${what}: nothing in it is read (${got.join(' / ')})`);
     }
+    // A fence's code is its body: from its first line after the opening fence to where its closing fence begins, or to
+    // its end. The word after the opening fence names the language and is no code; the body's line endings and blank
+    // lines are, so the editor's help that closes a tag stays out of all of it (#881, and its review).
+    for (const [what, text, code] of [
+      ['a language word', '```python\nx = 1\ny = 2\n```\n', 'x = 1\ny = 2\n'],
+      ['no word', '```\nx = 1\n```\n', 'x = 1\n'],
+      ['a blank last line', '```html\n<p>hi</p>\n\n```\n', '<p>hi</p>\n\n'],
+      ['a body that is one blank line', '```html\n\n```\n', '\n'],
+      ['in a quotation', '> ```python\n> x = 1\n> ```\n', 'x = 1\n> '],
+      ['in a list item', '- An item:\n\n  ```py\n  x\n  ```\n', 'x\n  '],
+      ['with no closer yet', 'Before.\n\n```js\nlet a = 1\n', 'let a = 1\n'],
+      ['tildes and settings', '~~~ ruby startline=3\nputs 1\n~~~\n', 'puts 1\n'],
+    ]) {
+      const got = parts(text, kinds).filter((p) => p.startsWith('md-code:'));
+      assert.deepEqual(got, [`md-code:${code}`], `${what}: the code is the fence's body (${got.join(' / ')})`);
+    }
+    for (const text of ['```python\n```\n', 'Before.\n\n```js\n']) {
+      assert.deepEqual(parts(text, kinds).filter((p) => p.startsWith('md-code:')), [], `a fence with no line after its opening holds no code: ${JSON.stringify(text)}`);
+    }
+    console.log('PASS: source-constructs — a fence\'s code is its body, without the word that names its language (#881)');
     console.log('PASS: source-constructs — an example in a fence marked enscribe is read where its lines stand; a fence with no word, or another language\'s, holds code');
   }
 
@@ -309,6 +330,32 @@ export async function run() {
     assert.deepEqual(parts('<list>\n<li> one\n</list>\n', kinds), [], 'list is known, by its entry in the vocabulary');
     assert.deepEqual(parts('A <bogus | x>.\n', kinds), ['warning:bogus'], 'a tag nothing knows still is not');
     console.log('PASS: source-constructs — include is known by the step that reads it, and list by its entry in the vocabulary');
+  }
+
+  // ── A tag is known as the page's run knows it, in its kind of document (#875) ──
+  {
+    const kinds = new Set(['warning']);
+    const warnings = (text, options = {}) => readSourceConstructs(text, options).filter((c) => kinds.has(c.kind)).map((c) => `${c.kind}:${text.slice(c.from, c.to)}`);
+    const article = '<meta type=article>\n</meta>\n\n<chapter | A chapter>\n\nWords.\n';
+    assert.deepEqual(warnings(article), ['warning:chapter'], 'in an article, <chapter> is a tag Enscribe does not know, as the page says');
+    assert.deepEqual(warnings(article.replace('type=article', 'type=book')), [], 'in a book it is a book\'s part');
+    assert.deepEqual(warnings('<meta type=article>\n</meta>\n\n<appendix | An appendix>\n'), [], 'an appendix is known in an article too');
+    assert.deepEqual(warnings('<meta type=article>\n</meta>\n\n<glossary>\n<term | Otter>\nAn animal.\n</glossary>\n'), [], 'a glossary is a tag of its own in an article');
+    // A book's chapter file has no <meta type> of its own: the page reads it as part of the book.
+    const chapterFile = '<meta title="One" />\n\n<chapter | Inside>\n';
+    assert.deepEqual(warnings(chapterFile), ['warning:chapter'], 'read alone, a file with no type is an article');
+    assert.deepEqual(warnings(chapterFile, { documentType: 'book' }), [], 'read as a book\'s chapter, as the page gives it');
+    // A book part counts as a book, as the gate reads it (isBookDocType).
+    assert.deepEqual(warnings('<meta type=book-part>\n</meta>\n\n<chapter | A chapter>\n'), [], 'in a book part it is a book\'s part');
+    // A minipage's box is a document of its own, read in its own kind, as the page's run of the box reads it: in a
+    // book, a <chapter> in a box with no <meta type=book> of its own is a tag Enscribe does not know.
+    const boxed = '<meta type=book>\n</meta>\n\n<chapter | Outer>\n\nWords.\n\n<minipage>\n<chapter | Inside a box>\n\nBox words.\n</minipage>\n';
+    assert.deepEqual(warnings(boxed), ['warning:chapter'], 'the box\'s <chapter> is unknown, the book\'s own is not');
+    assert.equal(boxed.lastIndexOf('chapter | Inside'), readSourceConstructs(boxed).find((c) => c.kind === 'warning').from, 'the warning is on the box\'s <chapter>');
+    // Asked with no kind, a tag is read as in an article.
+    assert.equal(isKnownTag('chapter'), false, 'with no kind, <chapter> is not known');
+    assert.equal(isKnownTag('chapter', { isBook: true }), true, 'in a book it is');
+    console.log('PASS: source-constructs — a tag is known as the page\'s run knows it, in its kind of document: a book part counts as a book, a box is read in its own kind (#875)');
   }
 
   // ── A tag's words as the gate reads the tag as written (the second review, hand-over 4) ──

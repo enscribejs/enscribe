@@ -159,15 +159,26 @@ A list holds the works the document cites. `type=full` asks for every work of th
 document's libraries instead, as LaTeX's `\nocite{*}` does: for a reading list, or a
 list of one's own publications. Such a list needs no citation in the text.
 
-A document has at most one rendering `<bibliography>`. *Where reference data comes
-from* is the job of `<library>` (inline or `src`), never `<bibliography>`.
+A document may hold several `<bibliography>`: each shows a list where it is written, holding the works cited in the
+part it stands in (a chapter, or the whole document), and the same work in two lists has an id in each (#989). *Where
+reference data comes from* is the job of `<library>` (inline or `src`), never `<bibliography>`.
 
 ## Auto-placement
 
-If no explicit `<bibliography>` is written for rendering, the assembly plugin places one automatically. The default location:
+Where a cited work would stand in no list, the assembly plugin places the document's list automatically, holding every
+work cited: when no `<bibliography>` is written (reply 29-109, Q1). The default location:
 
 - For articles: at the end of `<article-back>`, after any other back-matter elements.
 - For books: at the end of `<book-back>`.
+- For a chapter file built alone: at the end of the document (#617).
+
+In a book whose chapters hold lists of their own, as in LaTeX with `refsection`, each other chapter that cites gets a
+list of its own at its end, and the run says so. The works cited outside every chapter get a list at the end of the
+book, unless the book's own list stands at its level. That list, the whole book's, is the author's to write: in the
+master, after the last chapter file (reply 29-112).
+
+In a book of one file, a list after which the book shows nothing more but its appendices is the book's list, holding
+every work, when no chapter holds another list (reply 29-112).
 
 Authors who want different placement write an explicit empty `<bibliography>` at the desired location.
 

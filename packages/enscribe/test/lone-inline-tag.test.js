@@ -85,7 +85,7 @@ const spellings = [
   ['arguments', '<b type=lead | Warning.>', 'b'],
   ['a link with its text', '<a href=https://example.org | the example site>', 'a'],
   ['the inline code sigil', '<`x = 1`>', 'inline-code'],
-  ['the inline code sigil with a language', '<` python | factorial(n) `>', 'inline-code'],
+  ['the inline code sigil with a language', '<`python | factorial(n) `>', 'inline-code'],
   ['the inline math sigil', '<$ x^2 $>', 'inline-math'],
   ['a cross-reference', '<xref @sec-a />', 'xref'],
   ['a citation', '<cite @knuth84 />', 'cite'],
@@ -149,6 +149,30 @@ check('a link written with no text, alone on a line, is the link showing its add
 check('the multi-line long form is a paragraph holding the tag, as its one-line spellings are (#596)', () => {
   equal(lifted(L('<b>', 'Warning.', '</b>')), 'p[<b>["Warning."]]', 'the tree');
   equal(body(L('<b>', 'Warning.', '</b>')), '<p><b>Warning.</b></p>', 'the page');
+});
+check('a formula between $$ lines is read as the sign alone on its line is, wherever it stands (#1009)', () => {
+  // `blocks`: the place holds blocks, so the formula stands in a paragraph of its own there. A tag that holds only
+  // words drops the paragraph of a formula alone in it, in either spelling.
+  const places = [
+    ['a document', (f) => L(...f), true],
+    ['a box', (f) => L('<aside>', ...f, '</aside>'), true],
+    ['a box with its words after |', (f) => L('<aside |', ...f, '>'), true],
+    ['a frame', (f) => L('<frame |', ...f, '>'), true],
+    ['a quotation', (f) => L(...f.map((line) => `> ${line}`)), true],
+    ['a list item', (f) => L(`- ${f[0]}`, ...f.slice(1).map((line) => `  ${line}`)), true],
+    ['a note', (f) => L('Words.<note |', ...f, '>'), true],
+    ['a bold', (f) => L('<b>', ...f, '</b>'), false],
+    ['a theorem\'s name', (f) => L('<theorem>', '<name>', ...f, '</name>', 'Words.', '</theorem>'), false],
+    ['the document\'s title', (f) => L('<meta type=article>', '<title>', ...f, '</title>', '</meta>', '', 'Words.'), false],
+    ['a term of a definition list', (f) => L('<dl>', '<dt>', ...f, '</dt>', '<dd | Words.>', '</dl>'), false],
+    ['the summary of a details', (f) => L('<details>', '<summary>', ...f, '</summary>', 'Words.', '</details>'), false],
+  ];
+  for (const [where, put, blocks] of places) {
+    const lines = lifted(put(['$$', 'x^2', '$$'])), sign = lifted(put(['<$$x^2$$>']));
+    equal(lines, sign, `${where}: the tree of $$ lines, beside the sign's`);
+    if (blocks) ok(lines.includes('p[<display-math>]'), `${where}: a paragraph holding the display: ${lines}`);
+    equal(body(put(['$$', 'x^2', '$$'])), body(put(['<$$x^2$$>'])), `${where}: the page of $$ lines, beside the sign's`);
+  }
 });
 check('the parser alone, without the set, reads a lone tag as a block (the vocabulary-free reading)', () => {
   const tree = unified().use(remarkParse).use(enscribeParser()).parse(L('<b | Warning.>'));

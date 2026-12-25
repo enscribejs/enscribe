@@ -630,6 +630,15 @@ silently. The warn-and-skip code path remains as a safety net for the
 case where book-structuring somehow didn't fire (e.g. a future test
 that disables it).
 
+**An appendix at the root (#100, #618).** In an article, `<appendix>` lowers to a root
+`<book-part book-part-type="appendix">`, which this plugin structures into `<article-back>`; so
+the early check does not count such a book part as book-structuring's wrapper. That holds only
+in an article. In a book the root `<book>`, and in a book part the root `<book-part>`, is the
+wrapper book-structuring made, an appendix's too: an appendix kept as its own file
+(`<meta type=book-part book-part-type=appendix>`) is already wrapped, and the plugin skips it
+silently, as it skips a chapter's file. The document's class (`file.data`, resolved upstream)
+says which.
+
 ---
 
 ### 3.3.5 enscribeBookStructuring
@@ -1066,6 +1075,15 @@ If that final read throws, the library fails as a whole. Any other format re-thr
 first error and fails as a whole. The localizer never produces an entry: every entry
 comes from citation-js.
 
+**An entry's addresses (#492, E10).** When the libraries' entries are merged into the document's index, a `"` in
+an entry's `URL` or `DOI` is written `%22` (`withAddressQuotesEncoded`). A web address holds no `"`: RFC 3986 writes
+it `%22`, and a browser writes it so when it follows the link. citeproc writes the address into the list's link,
+`href="…"`, and escapes only `&`, `<` and `>`, so a `"` would end the attribute, and the rest of the address would be
+read as the link's attributes (§3.12, "The list's addresses"). citation-js's BibTeX reader already writes a `"` in a
+`url` field as `%22`. It does not for a `doi` field, and its CSL-JSON reader does not for either. An entry with such a
+`"` is copied into the index, so each library's own entries (`sources`, which the Pandoc export reads) keep what was
+read.
+
 **Flags (always both channels).** Every flag `buildCitationIndex` raises goes through one
 local helper. The helper pushes the page block (`libraryError` → `__library-error`,
 injected at the top of the body) and makes a `file.message` with the same sentence, which
@@ -1172,7 +1190,9 @@ its cells (§3.1.5). A table with no format word and no file is the HTML escape 
 3. **The rows**, carried as `node._parsedCells = { headers, rows, flags }`, the shape a Markdown table
    carries. A cell is `{ text }` (literal) or `{ inline }` (parsed: the opt-in, `+parse-text`,
    `parse-columns`, `<config parse-data-tables>`; precedence per-table attribute > config >
-   literal). Header cells are always `{ text }` (#516). Opted-in cells are parsed here, before the
+   literal). Header cells are parsed when every cell is (`+parse-text`, `<config parse-data-tables>`),
+   and are `{ text }` otherwise: under `parse-columns` alone they stay as typed, since the author names
+   each column there by the words of its heading (#516). Opted-in cells are parsed here, before the
    resolution passes, so a `<note>`, `<xref>` or `<cite>` in a cell resolves as in the body.
 4. **The checks**, each said twice by one function (`reportTableProblem`): a flag in
    `_parsedCells.flags`, which the handler draws as a row across the table, and a `file.message` at
@@ -1217,7 +1237,9 @@ the table arrives as an opaque string with **no** `_htmlTable` stamp (the
 importer's in-memory stamp does not survive serialization), so the handler's raw
 branch would emit literal source. This plugin re-parses the grid, decodes each
 cell's source, parses it to canonical inline mdast (the same
-`parseInlineCellToMdast` as §3.5.5), and stamps `_htmlTable` — so the shared
+`parseInlineCellToMdast` as §3.5.5, which reads a cell as the words of one
+line, so a cell that begins like a heading, a list item or a quotation shows
+as typed, #990), and stamps `_htmlTable` — so the shared
 walkers descend it and both render channels emit it, with no handler changes. It
 also makes a hand-authored raw-HTML `<table>` whose cells carry Enscribe inline
 first-class (`<td>see <cite @k></td>` resolves).
@@ -1799,22 +1821,50 @@ holds the cited ones, then the rest of the registry, and carries
 other value (`hybrid`, which is planned) lists the cited works, with a message. A marker
 the page does not fill (one inside a box) still says what the list the page adds holds.
 
+**The list's addresses (#492, E10).** `formatBibliography` asks citation-js for each list with `hyperlinks: true`.
+That option of citation-js turns on citeproc's option `wrap_url_and_doi`, and citeproc writes each DOI or web address
+the list prints as a link. The option lasts one list: citation-js turns it off each time it hands out its engine
+(`prepareEngine`), so the citations, which take their words from the same engine, are not changed by it. Enscribe
+writes no link of its own into the list. citeproc writes the address into the link's `href` as the index holds it,
+and the index holds no `"` in one (§3.5, "An entry's addresses").
+
+**A citation is not yet a link to its entry (#492, E10).** A Quarto page and LaTeX with `hyperref` both make one
+(measured on 24 December 2026: Quarto 1.11.9 linked the authors and year of a citation in brackets and the year
+alone of a narrative one; biblatex linked the year). citeproc can write the link: its `sys.wrapCitationEntry`, with
+the engine's `apply_citation_wrapper` turned on. citation-js turns neither on and has no option for them.
+Setting both on citation-js's engine after it was built gave no link, and `apa`'s citations lost their brackets (a
+probe on 24 December 2026). So the link needs an engine Enscribe builds itself, with citeproc as a direct dependency
+of Enscribe.
+
 **The citations' words (#763).** This step formats the citations of the run's record (`enscribeCiting`, written by
 enscribeCiteResolution in citing order) and makes the lists from the same record, so a citation's number and its
 work's place in a list cannot disagree.
 
-- **The groups.** A chapter that keeps a list of its own (split_bib) is a group: the records whose markers stand in
-  the chapter now, after the notes have moved, in citing order. Its numbering starts again with that chapter's list,
-  its citations take their words from it, and its list holds the group's works in that order. A note the page
-  collects at the book's end leaves the chapter, so its citation is in no chapter's group. The document's list holds
-  every work the document cites, in `order`, so the document's group is every record, and a citation in no chapter's
-  group takes its words from it. A list never walks the tree for its order.
+- **The groups.** A chapter that keeps a list of its own (split_bib), one its author wrote or one Enscribe adds at its
+  end ("Placement"), is a group: the records whose markers stand in the chapter now, after the notes have moved, in
+  citing order. Its numbering starts again with that chapter's list, its citations take their words from it, and its
+  list holds the group's works in that order. A note the page collects at the book's end leaves the chapter, so its
+  citation is in no chapter's group. The document's list holds every work the document cites, in `order`, so the
+  document's group is every record, and a citation in no chapter's group takes its words from it. Where the book's
+  chapters keep lists and no list stands at the book's level, the list Enscribe adds at the end holds only the works
+  cited outside every chapter, and its group is those records. A list never walks the tree for its order.
 - **Formatting.** Citation-js's own engine formats a group: `plugins.config.get('@csl').engine(data, style, 'en-US',
   'html')`, from `lib/citation-js.js`, the engine its `citation` output uses, over the data `Cite#format` gives every
-  output, `plugins.input.util.clean(cite.data)`. One `rebuildProcessorState` formats a group, and each marker takes
+  output, `plugins.input.util.clean(cite.data)`. One `rebuildProcessorState` formats a group (and a second, for a style
+  that prints no names: the next item), and each marker takes
   its words (the narrative form's two, joined by a space). So a numbered style numbers each work where it is first
   cited, an author-date style tells two works of one author and year apart (2020a, 2020b) as the list does, and
   Enscribe keeps no counter beside citeproc's.
+- **The narrative form's authors in a style with none (#863).** A numbered style prints no names in a citation,
+  so citeproc prints `[NO_PRINTED_FORM]` for the narrative form's author part. The bibliography step asks citeproc
+  once for each style whether the style prints the authors alone: citeproc formats a made-up work's authors with
+  it, and the words must hold the made-up author's name (`printsAuthorsAlone`, `lib/citation-styles.js`). A style
+  file is asked in the same way whether it prints a citation at all. For a style that does not print the authors,
+  the default style, `apa`, formats the whole group in a second run, and the author parts take their words from
+  it. So the names are those `apa`'s own narrative form prints in the same document, told apart as `apa` tells
+  them apart ("J. Smith"). Every other citation, the narrative form's number part included, takes its words from
+  the document style's run, which leaves the author parts out. So the number is the one a plain citation in that
+  place takes: "Goodall (1)".
 - **A format error.** If citeproc throws for a group, each citation of the group shows `??cite-error: …??`, and one
   message (`cite:format-error`) names the group's first citation. The step does not format each citation alone
   again: with the data cleaned as above, no citation is known that fails in a group and not in the list, and such a
@@ -1841,28 +1891,98 @@ when the libraries are: it needs no citation in the text.
   place, after the last section, or among the back matter) is back matter, as before,
   and JATS keeps its `<ref-list>` in `<back>`. Either is found where it stands and
   replaced in place with a `__bibliography` internal node.
-- Otherwise: the back-matter region is found or created — `<article-back>` for
-  an article, `<book-back>` for a book — and `__bibliography` is appended
-  (`push`) to its content, after notes (which used `unshift`).
+- **Every list the author writes is filled** (#989; Ariel, 2026-12-24: "Whatever the author asks for unless it would
+  cause an error"). One walk finds every marker in document order, not inside a box (a marker in a box is an example,
+  #521), and replaces each where it stands. A list written twice shows twice.
+- **What a list holds: the works cited in the part it stands in.** The part is the innermost book part that holds the
+  list (a chapter, a preface, an appendix). A chapter a part holds is a part of its own: its works are not the part's,
+  and a list in the part's own text holds the works that text cites (#684, "A part holds the chapters after it").
+  Outside every part, the whole document: an article, a book's own list, and a chapter file built alone, which is one
+  part and the whole of its document (#617). `type=full` adds every other work of the registry after them.
+- **A list Enscribe adds** (reply 29-112, which follows what LaTeX and Quarto do, measured in
+  design-reference-lists-book-end-1.md). One question decides it: does a book part hold a list its author wrote?
+  - **No** (an article, a chapter file built alone, a book whose lists stand at its level). Where a cited work would
+    stand in no list, which happens when no list is written, the document's list is added at the end, holding every
+    work cited (reply 29-109, Q1). The back-matter region is found or created — `<article-back>` for an article,
+    `<book-back>` for a book — and `__bibliography` is appended (`push`) to its content, after notes (which used
+    `unshift`); a chapter file built alone has no back matter, and the list ends the part.
+  - **Yes** (a book whose parts keep lists of their own; LaTeX's `refsection`). Every other part that cites works gets
+    a list of its own, at the end of the part's own content (before the chapters a `<part>` holds, where its notes
+    stand), holding the part's works, and the run says so once
+    for that part (`bibliography:list-added`, at the part's tag). The works cited outside every part (on the cover, or in
+    a note the page collects at the book's end) go in a list appended to `<book-back>`, holding those works only, with
+    one message too, unless a list the author wrote stands at the book's level: that list holds every work. Enscribe
+    adds no list of every work here: the whole book's list is the author's extra step, a list the master writes after
+    the last chapter file (#997 asks for a way in a book of one file).
+  - Under either answer, Enscribe writes each list it adds as a `<bibliography>` where an author would write it, and
+    then fills every list, its own and the author's, in document order, by one rule: so the first list that holds a
+    work gives its entry the first id ("Ids").
+- **Ids** (reply 29-109, Q2). Each entry's id is `ref-{KEY}` in the first list, in document order, that holds the
+  work, and `ref-{KEY}-2`, `ref-{KEY}-3` in each later list that holds it, so that no two elements share an id. A list
+  takes only the id its author gave its marker.
+- **Links** (reply 29-109, Q2). Each citation names, for each work it cites, the entry it goes to: the work's entry in
+  the first list of the citation's own part that holds it (its part where it stands once the notes have moved, #763),
+  else in the first list outside every part that holds it. Every cited work stands in one of the two (reply 29-112): a
+  part that cites keeps a list, written or added, wherever the book's parts keep lists, and a list outside every part,
+  written or added, holds the works cited outside them ("A list Enscribe adds"). The step that fills the lists knows
+  both, so it writes the targets on the citation's marker (`refs`, aligned with `keys`), and the page writes them as
+  `data-refs`, `-` for a work no list holds (a key the libraries lack). The hover preview shows each target where the
+  page holds it, and otherwise the work's first entry on the page.
+- **Places** (#764). Each list's entries are places, and the step that fills the lists records them as it makes them
+  (`spec-internal-links.md`, "Where the places come from"), under the chapter around the list, the innermost book part,
+  as a heading's address is: a chapter's list, the chapter's; a list of an article or of a chapter file built alone, the
+  document's. In a book, a list that stands directly in the book's body or back (where book structuring puts a list at
+  the book's level, and the list at the end goes) is a part of its own (`book-navigation.md`, "Pagination"): its places
+  are kept under its own id, where its author wrote one (the id moves there from the book's), else under a key the step
+  makes for it (`unitKey`, `bibliography`, `bibliography-2`, unique among the run's places). The key names the list's
+  page in the book's maps; it is never written on the page. A list elsewhere outside every part (in a `<div>` before
+  the first chapter, which the cover shows) is the book's, as any content there is.
+- **JATS** writes one `<ref-list>` (reply 29-109, Q4): the first list outside every part. A part's list and a second
+  list of the whole document are not written (`chapterScoped`, `copy`), a known problem: a work that only a part's list
+  holds is not in the export, though its citations point to it.
 
-**Book placement (design decision, 2026-05-29):** a book gets a **single
-document-wide bibliography** placed at the end of `<book-back>`, mirroring the
-article path. book-structuring creates `<book-back>` only when there is
-back-matter (appendix/glossary); if none exists, bibliography creates one and
-appends it to the `<book>`. A `<bibliography>` that stands inside a chapter of
-a multi-file book — written in any file the master names, by any route — is that
-chapter's list instead: the assembler marks it `chapter-scoped`, book structuring
-keeps it in its book-part, and this plugin fills it with the references that
-chapter cites (`master-document.md` §Citations).
+**Book placement:** a list that stands in a book part is that part's list, holding the works the part cites; a list
+outside every part is the book's, holding every work the book cites. Book structuring keeps a list in the chapter it
+stands in, whether the chapter is in the book's one file or in a file of its own (#628; Ariel, 2026-12-24: "References
+by page or chapter as chosen by the author"); the chapter goes on after it. A chapter written as `<chapter src=… />` is
+a part closed at the end of its file (reply 29-110, (d)): a list its file holds, by any route, is the chapter's (the
+assembler marks it `chapter-scoped`), and a list the master writes after it stands at the book's level. A list at the
+book's level stands where it is written (`listStandsInBody`, the rule of an article's list): between two body parts,
+it stays in `<book-body>` there; after the last, or after a back part has begun, in `<book-back>`. One written before
+the first part, where the cover stands, goes to `<book-back>` as well (#620; the include test's case): the cover shows
+no list. A list in a `<div>` before the first part stays in the `<div>`, which the cover shows ("Places").
+
+**The list that closes a book** (reply 29-112, (b)). A list written at a part's own level in the book's own file,
+typed there or pulled in by an `<include>`, closes the book when the book shows nothing after it but its back parts
+(`BOOK_PART_BACK_TYPES`: an appendix, a glossary) or nothing at all. When every list the parts hold closes the book,
+the closing lists are the book's: each stands at the book's level, in `<book-back>` where it is written, and holds
+every work. One written in the last chapter of a `<part>` stands after the part, at the book's level, as one written in
+a chapter that no part holds stands after the chapter (#684). What shows nothing is the fact an article's list reads (`showsSomethingAfter`, lib/back-matter.js): a
+comment, an apparatus tag (a store, a library, settings) and back matter. LaTeX and Quarto both list every work there,
+on the last line (design-reference-lists-book-end-1.md, case 1) and before the appendices
+(slice-report-reference-lists-stack-1.md). Where a part holds any other list, by any route and at any depth, not in a
+box, the closing lists stay in the parts they are written in, as every list does, and hold their parts' works (LaTeX
+with `refsection`). A list a chapter file holds (`<chapter src=… />`) never closes the book, whatever follows it
+(reply 29-110, (d)): the master writes the book's list. A list nested in another tag (a quotation, a `<div>`) stands in
+that tag, in its part, as an article's does (#521). Book structuring decides it once the parts are assembled
+(`assembleBookPartContents`), and a closing list goes to `<book-back>` by the rule above. It finds the parts' lists
+with the walk enscribeBibliography finds every list with (`eachList`, lib/back-matter.js), on the same parts, so the
+two steps give one answer.
+
+A list Enscribe adds at the book's level goes to `<book-back>`; book-structuring creates `<book-back>` only when there
+is back-matter (appendix/glossary); if none exists, bibliography creates one and appends it to the `<book>`. A list
+Enscribe adds to a part stands at the end of the part.
 
 **HTML generation:** citation-js `format('bibliography', ...)` with
 `style`, `format: 'html'`, `lang: 'en-US'`. Each `.csl-entry` div
-gets `id="ref-{KEY}"` injected alongside its existing `data-csl-entry-id`
-attribute. This gives the hover-preview JavaScript something to look up via
+gets its id (`ref-{KEY}`, or a later list's `ref-{KEY}-N`, above; a copy's number passes by one that would give
+another work's id) injected alongside its existing `data-csl-entry-id` attribute. The hover preview finds an entry by
+that key, the first on the page. This gives the hover-preview JavaScript something to look up via
 `document.getElementById('ref-KEY')`.
 
-**`__bibliography` kwargs:** `{ headingHtml, bibBodyHtml }`. The heading is
-`<h2>{text}</h2>`, or, for an article's list in the body, a heading of the level it stands at, which the
+**`__bibliography` kwargs:** `{ headingHtml, bibBodyHtml, cslEntries }`, with `type: 'full'`, `chapterScoped` (a
+part's list) and `copy` (a second list of the whole document) where they apply. The heading is
+`<h2>{text}</h2>`, or, for a list outside every part, a heading of the level it stands at, which the
 heading-level step stamps on the marker (`listHeadingLevel`, #521), where `{text}` is the `bibliography-heading` config value when
 set, else `References`. The author-supplied text is HTML-escaped (the heading is
 emitted as a raw hast node).
@@ -1892,6 +2012,17 @@ escaped to literal text (no HTML passthrough), and an HTML comment
 the interpreter's own injected raw nodes (KaTeX output, citation HTML, table
 raw mode) emit verbatim — it does not re-enable passthrough of author HTML,
 which the `html` handler has already converted.
+
+### 4.1a The licence's place on the page
+
+Where the document's licence stands is the page's choice, not the document's (`render-quality.md` §4, "The licence";
+#921). So it is made on the page, after `toHast`, by a pass that changes only the page, as the split of blocks out of
+paragraphs and smart typography do (`lib/license-place.js`, `placeLicense`). Each `<license>` of the document's title
+block (`<article>` or `<book>` > its front > `<title-block>`) goes to the end of the document's back region
+(`<article-back>`, `<book-back>`), which the pass makes when the page has none. The tree keeps the licence in `<meta>`,
+so every reader of the tree, the JATS export among them, finds it there. A book part's title block and a box's
+(`<minipage>`) keep theirs: Quarto shows no licence for a chapter. The licence's handler (`handlers/license.js`) makes
+the link to its `href`, marked `rel="license"`, as the email's makes its `mailto:` link; the stylesheet writes "Reuse".
 
 ### 4.2 Asset injection
 
@@ -2323,7 +2454,7 @@ Visible in the rendered output. Authors see unresolved cross-references immediat
 
 **`citeMarkerHandler`** (`__cite-marker` → resolved citation):
 ```html
-<cite class="cite" data-keys="Smith2020">(Smith, 2020)</cite>
+<cite class="cite" data-keys="Smith2020" data-refs="ref-Smith2020">(Smith, 2020)</cite>
 ```
 The citation HTML from citation-js is emitted as a raw node to preserve any
 markup citation-js produces (e.g., `<i>` for journal names). The typography step
@@ -2333,7 +2464,10 @@ handed them: the resolver (`cite-resolution.js`, where it builds each citeproc i
 applies the same rule to each, as one run of prose (`educateProse`), unless the
 pipeline's `smartTypography` is `false` (`cite.md`, "A prefix and a suffix are words
 of the sentence"; #492). The style engine keeps the curled quotes it is handed. The
-reader (`cite-items.js`) keeps the prefix and the suffix as typed.
+reader (`cite-items.js`) keeps the prefix and the suffix as typed. `citeMarkerHandler`
+marks the citation's raw node verbatim (`data.verbatim`), as an inline literal's text is
+marked. To the typography step a marked node is a word of its line: a mark typed right
+after the citation (`'s`, a closing quote) curls as it does after a word (#964).
 
 **`citeErrorHandler`** (`__cite-error` → missing citation key):
 ```html
@@ -2441,7 +2575,7 @@ does not use its feature, so a default document stays byte-identical.
    `tocType` or a #218 config sidebar).
 5. **`injectFonts`** — document fonts (§10.0), every document unless `'skip'`.
 6. **`injectTheme`** — theme `:root` overrides, injected after the fonts so they
-   win the cascade; an unknown theme warns and falls back to default (no injection).
+   win the cascade; `default` injects nothing; an unknown theme warns and falls back to default (no injection).
 7. **`injectKaTeX`** — KaTeX CSS (§10.1), when the document uses math.
 8. **`injectHoverPreview`** — hover-preview JS+CSS (§10.2), when the document has
    note / cross-reference / cite markers.
@@ -2573,7 +2707,7 @@ All warnings use the prefix `[enscribe] warning:`.
 | `warnHandlerError(tagname, err)` | A handler threw an exception |
 | `warnValidation(tagname, msg)` | Vocabulary validation failure |
 | `warnTitlePrecedence()` | Both `<meta>` title and pipe title found |
-| `warnSkippedDocType(type)` | `book` / `book-part` doc type not handled |
+| `warnSkippedDocType(type)` | a `book` / `book-part` document that book-structuring did not wrap (a safety net, §3.3) |
 
 ### 11.2 Visible error markers currently emitted
 
@@ -2675,8 +2809,8 @@ and no gap remains open.
 | `assetsDir` | `string \| null` | `null` | Base directory for resolving `src=` paths in `<library src=...>` and `<table src=...>` |
 | `dslMode` | `'skip' \| 'live-inline' \| 'live-link' \| 'static'` | `'skip'` | External-DSL (mermaid/abc) render mode for all DSLs (see `render-quality.md` §9) |
 | `mermaidMode` / `abcMode` | same value space (`mermaidMode` excludes `'static'`) | falls back to `dslMode` | Per-DSL override of `dslMode` |
-| `toc` | `boolean \| 'auto'` | `false` | Table-of-contents sidebar: `true` always, `'auto'` past three top-level sections, `false` none. Layout CSS in `default.css` (`.enscribe-layout--toc`) |
-| `theme` | `'default' \| 'modern' \| 'compact'` | `'default'` | Inject a theme's `:root` token overrides inline; also settable via `<config theme=…>` (the option wins) |
+| `toc` | `boolean \| 'auto'` | `false` | Table-of-contents sidebar: `true` always, `'auto'` past three top-level sections, `false` none. The sidebar stands in the left margin's box of the page's layout (`page-columns.md`; `default.css`, "The page's columns") |
+| `theme` | `'default' \| 'modern' \| 'compact' \| 'tufte'` | `'default'` | Inject a theme's `:root` token overrides inline; also settable via `<config theme=…>` (the option wins). `default`, which injects nothing, is a theme like the others, in the option and in `<config theme=default>` alike, so a later `<config theme=default />` puts back the default theme; the words `<config theme>` takes are `default` and the shipped themes, read from the one list (`KNOWN_THEMES`, `assets/theme-css.js`; #978) |
 | `chapterNav` | `boolean` | off (opt-in) | Opt-in single-chapter PAGING view for a book with a ToC. The default book + ToC renders as one scrolling document with chapter-navigation chrome (the reading interface, `RQ-BOOK-M7`); `chapterNav: true` swaps in the paging script (one chapter at a time). Ignored for articles and books without a ToC |
 
 `'inline'` modes produce self-contained HTML; `'link'` modes are leaner but

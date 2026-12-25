@@ -145,7 +145,7 @@ function spellings({ tag, attr, child, entry }, words) {
 }
 /** A figure's caption (or title) from the same words, as the child: what an attribute on a body kept as written must give. */
 const figureFrom = (child, words) => `<fig #fig:same src=same.png>\n<${child} | ${words}>\n</fig>\n`;
-const CAPTION_ELEMENTS = { caption: ['figcaption', 'caption', 'p class="caption"'], title: ['figcaption class="title"', 'caption class="title"', 'p class="title"'] };
+const CAPTION_ELEMENTS = { caption: ['figcaption', 'caption', 'p class="caption"'], title: ['p class="title"', 'caption class="title"'] };
 function captionHtml(html, child) {
   for (const open of CAPTION_ELEMENTS[child] ?? []) {
     const name = open.split(' ')[0];

@@ -51,6 +51,17 @@ const FILES = {
   // another article and a heading in a book's second chapter, by both forms.
   'pl-from': '<meta type=article slug=from>\n<title | From>\n</meta>\n\nSee <a to#row-pdf | the row>, <a href=#row-pdf | the same row>, <a href=#sec:second | the second section> and <a bi-book#sec:second | it again>.\n',
   'pl-to': '<meta type=article slug=to>\n<title | To>\n</meta>\n\n| What | Today |\n|---|---|\n| <a #row-pdf />PDF | Works. |\n',
+  // #629: files the author names while editing a page, read next to it.
+  'tide-gauges.emd': 'Words about tide gauges, from a file of their own.\n',
+  'harbour-marks.emd': 'Words about harbour marks, from a file named just before leaving.\n',
+  // #995: a website whose menu, footer and pages each hold one mistake, for the console. Two pages are given as a file
+  // (`marsh-sources.emd`) and two as a folder (`marsh-birds`, `marsh-book`: each read from its `index.emd`).
+  'marsh-site.emd': '<meta type=website>\n<title | Marsh Notes>\n</meta>\n\n<nav>\n<item src="home.emd" | Home>\n<item src="marsh-sources.emd" | Sources>\n<item src="marsh-birds" | Birds>\n<item src="marsh-book" | Book>\n<nav-group | Shore>\n</nav>\n\n<footer src="marsh-footer.emd" />\n',
+  'marsh-footer.emd': 'Drawn from <xref @fig:nofooter>.\n',
+  'marsh-sources.emd': 'A reference to a figure nobody drew: <xref @fig:nowhere>.\n',
+  'marsh-birds': 'Herons <heronish | wade> in the shallows.\n',
+  'marsh-book': '<meta type=book slug=marsh-book>\n<title | Marsh Book>\n</meta>\n\n<chapter src=marsh-spring.emd | Spring>\n',
+  'marsh-spring.emd': 'A chart nobody drew: <xref @fig:nochart>.\n',
 };
 
 function installDom(url = 'https://example.com/site/') {
@@ -308,6 +319,68 @@ export async function run() {
     }
   }
 
+  // ── #995: a live website prints the messages of the runs that load it, once each (delivery-modes.md, "Live
+  //    surfaces"): its menu's and its footer's as it loads, each page's the first time the page is drawn to be read
+  //    (the first page at once; an article page and a book page alike), each naming the file it is about (a page given
+  //    as a folder is read from its index.emd); a page shown again prints nothing more, and neither does the editor ──
+  {
+    const { dom, orig } = installDom();
+    const warned = [];
+    const consoleWarn = console.warn;
+    console.warn = (...a) => { warned.push(a.join(' ')); };
+    try {
+      const root = await mountLiveWebsite('#root', FILES['marsh-site.emd'], { masterName: 'marsh-site.emd' });
+      const lines = (re) => warned.filter((w) => re.test(w));
+      const MENU = /nav-group/, FOOTER = /fig:nofooter/, HOME = /sec:install/, SOURCES = /fig:nowhere/, BIRDS = /unknown tag <heronish>/, BOOK = /fig:nochart/;
+      const counts = () => [MENU, FOOTER, HOME, SOURCES, BIRDS, BOOK].map((re) => lines(re).length);
+      const show = async (slug, words) => {
+        popTo(dom, `?page=${slug}`);
+        for (let i = 0; i < 200 && !root.querySelector('[data-enscribe-content]').textContent.includes(words); i++) await tick(10);
+        assert.ok(root.querySelector('[data-enscribe-content]').textContent.includes(words), `the page ${slug} is shown`);
+      };
+      assert.deepEqual(counts(), [1, 1, 1, 0, 0, 0], `as it loads, the menu's, the footer's and the first page's warnings: ${JSON.stringify(warned)}`);
+      assert.match(lines(MENU)[0], /marsh-site\.emd/, "the menu's names the site's main file");
+      assert.match(lines(FOOTER)[0], /marsh-footer\.emd:1:/, "the footer's names its file and line");
+      assert.match(lines(HOME)[0], /home\.emd:3:/, "the first page's names its file and line");
+      await show('sources', 'figure nobody drew');
+      await show('birds', 'Herons');
+      await show('marsh-book', 'Marsh Book');
+      await show('marsh-book&chapter=spring', 'chart nobody drew');
+      assert.deepEqual(counts(), [1, 1, 1, 1, 1, 1], `each page's warning, once, when it is first shown: ${JSON.stringify(warned)}`);
+      assert.match(lines(SOURCES)[0], /marsh-sources\.emd:1:38/, "an article page given as a file names it, and the line");
+      assert.match(lines(BIRDS)[0], /marsh-birds\/index\.emd:1:8/, "an article page given as a folder names its index.emd");
+      assert.match(lines(BOOK)[0], /marsh-book\/marsh-spring\.emd:1:/, "a book page given as a folder names its chapter's file, in the folder");
+      await show('sources', 'figure nobody drew');
+      await show('marsh-book', 'Marsh Book');
+      await show('home', 'Welcome to the site');
+      assert.deepEqual(counts(), [1, 1, 1, 1, 1, 1], `a page shown again prints nothing more: ${JSON.stringify(warned)}`);
+      const ISSUE = /(?:^|[\s(\[])#\d+/;
+      assert.deepEqual(warned.filter((w) => ISSUE.test(w)), [], 'no console warning names an issue');
+    } finally {
+      console.warn = consoleWarn;
+      restoreDom(orig);
+    }
+    // The editor's draws print nothing: a page opened to edit prints its warning once, as it is first drawn, and a
+    // change typed in the editor, holding another mistake, prints nothing.
+    const { orig: orig2 } = installDom('https://example.com/site/?page=sources');
+    const warned2 = [];
+    console.warn = (...a) => { warned2.push(a.join(' ')); };
+    try {
+      const stub = makeEditorStub();
+      const root = await mountLiveWebsite('#root', FILES['marsh-site.emd'], { masterName: 'marsh-site.emd', editor: stub.editor, editDebounceMs: 0 });
+      assert.ok(stub.last && /figure nobody drew/.test(stub.last.value), 'the page opens in the editor');
+      stub.last.onChange('An edited page, with <xref @fig:edited>.\n');
+      await tick();
+      assert.ok(root.querySelector('[data-edit-pane="preview"]').textContent.includes('An edited page'), 'the change is drawn');
+      assert.equal(warned2.filter((w) => /fig:nowhere/.test(w)).length, 1, `the page's warning, once: ${JSON.stringify(warned2)}`);
+      assert.deepEqual(warned2.filter((w) => /fig:edited/.test(w)), [], "the editor's draw prints nothing");
+    } finally {
+      console.warn = consoleWarn;
+      restoreDom(orig2);
+    }
+    console.log('PASS: #995 — a live website prints its menu\'s and footer\'s warnings as it loads, and each page\'s (the first at once; an article page and a book page, given as a file or a folder) the first time it is shown, naming its file; once each; the editor\'s draws print nothing');
+  }
+
   // ── #246/core: a website is UNNUMBERED by default (section numbering off for ALL types) ──
   // Section headings carry no number; the per-page numbering MACHINERY stays intact, proven by the FLOAT
   // counters (they still reset per page); a cross-page cross-reference to an unnumbered section shows its TITLE.
@@ -384,6 +457,41 @@ export async function run() {
         'the chrome (top bar) is the SAME element across the edit-mode nav (persistent)');
       console.log('PASS: S2c — nav-while-editing swaps the page source; chrome + editor adapter persist');
     } finally { restoreDom(orig); }
+  }
+
+  // ── #629: a file named while editing a page is fetched, next to the page, and its text shown ─────
+  // As in a book and an article (master-document.md, "The files assembly reads"): after the pause the page fetches the
+  // file with its own reader, and shows its text, with no flagged box. A change left before its pause (the author goes
+  // to another page at once) is read as the editor closes: back on the page, the file's text is there.
+  {
+    const { dom, orig } = installDom();
+    const fetched = [];
+    const serve = global.fetch;
+    global.fetch = async (u) => { fetched.push(String(u).split('?')[0]); return serve(u); };
+    const preview = () => document.querySelector('[data-edit-pane="preview"]')?.innerHTML ?? '';
+    const until = async (seen, what) => {
+      for (let i = 0; i < 500 && !seen(); i++) await tick(10);
+      assert.ok(seen(), `${what}: ${preview()}`);
+    };
+    const FLAGGED = /not preloaded|not fetched yet|enscribe-include-error/;
+    try {
+      const stub = makeEditorStub();
+      const root = await mountLiveWebsite('#root', MASTER, { editor: stub.editor, editDebounceMs: 0 });
+      const home = stub.last.value;
+      stub.last.onChange(`${home}\n\n<include src=tide-gauges.emd />\n`);
+      await until(() => preview().includes('tide gauges, from a file of their own'), "the page shows the included file's text");
+      assert.ok(!FLAGGED.test(preview()), `no flagged box: ${preview()}`);
+      assert.ok(fetched.some((u) => u.endsWith('/home.emd/tide-gauges.emd')), `the file is fetched next to the page: ${fetched.join(', ')}`);
+      // A change left before its pause: name a file, go to another page at once, come back.
+      stub.last.onChange(`${home}\n\n<include src=harbour-marks.emd />\n`);
+      clickLink(dom, root, '?page=guide');
+      await until(() => fetched.some((u) => u.endsWith('/home.emd/harbour-marks.emd')), 'the file named before leaving is fetched');
+      await tick(20);
+      clickLink(dom, root, '?page=home');
+      await until(() => preview().includes('harbour marks, from a file named just before leaving'), 'back on the page, the file named before leaving is shown');
+      assert.ok(!FLAGGED.test(preview()), `no flagged box back on the page: ${preview()}`);
+    } finally { restoreDom(orig); }
+    console.log('PASS: #629 — a file named while editing a website page is fetched next to it and shown; a change left before its pause is read as the editor closes');
   }
 
   // ── #434: the document tier reaches the WEBSITE editor (theme picker rewrites <config>) ──

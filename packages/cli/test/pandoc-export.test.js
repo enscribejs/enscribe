@@ -730,11 +730,13 @@ function theSecondReviewsCases() {
     for (const id of ['tbl-a', 'lnk', 'refs']) assert.equal(seen.filter((i) => i === id).length, 1, `${id}: ${JSON.stringify(seen)}`);
     void reports;
   });
-  check('10. smaller: a split mark holds no space at its ends; the list stands at the end; a lost mark\'s words as typed; a table\'s dataset said in the render\'s words', () => {
+  check('10. smaller: a split mark holds no space at its ends; the list stands where the page puts it; a lost mark\'s words as typed; a table\'s dataset said in the render\'s words', () => {
     const split = inDir(ARTICLE('<b | bold <aside | In bold.> after>')).tree;
     for (const s of all(split, 'Strong')) assert.ok(s.c.length && s.c[0].t !== 'Space' && s.c[s.c.length - 1].t !== 'Space', JSON.stringify(s));
     const list = inDir(ARTICLE(`Cite <cite @g24>.\n\n<bibliography />\n\nAfter the list.\n\n${LIB}`));
-    assert.equal(list.tree.blocks[list.tree.blocks.length - 1].c?.[0]?.[0], 'refs', 'the list where the page puts it: at the end');
+    // The page keeps a list with words after it where it is written (listStandsInBody, #521, #983).
+    const at = list.tree.blocks.findIndex((b) => b.t === 'Div' && b.c?.[0]?.[0] === 'refs');
+    assert.ok(at >= 0 && textOf(list.tree.blocks[at + 1]?.c ?? []).includes('After the list.'), 'the list where the page puts it: before the words after it');
     const latex = inDir(ARTICLE(`Cite <cite @g24>.\n\n<bibliography #mylist />\n\nAfter the list.\n\n${LIB}`), {}, 'latex');
     assert.ok(!latex.reports.some((r) => /after what follows it/.test(r)), JSON.stringify(latex.reports));
     assert.ok(latex.reports.includes(INTERCHANGE.latex.export.find((r) => r.id === 'bibliography-id')?.message ?? '(no row)'), JSON.stringify(latex.reports));
@@ -1213,7 +1215,8 @@ function quartoForms() {
   check('the list of references written before an appendix stands before it, as on the page; one written after it stands where it is', () => {
     const shape = (tree) => tree.blocks.map((b) => (b.t === 'Header' ? `H:${textOf(b.c[2]).trim()}` : b.t === 'RawBlock' ? b.c[1] : b.t === 'Div' ? `Div:${b.c[0][0]}` : b.t));
     const before = quarto(`<config bibliography-heading="Works cited" />\n\nCite <cite @g24>.\n\n<bibliography #references />\n\nAfter the list.\n\n<appendix | Data>\n\nThe tables.\n\n${LIBRARY}`).tree;
-    assert.deepEqual(shape(before), ['Para', 'Para', 'H:Works cited', 'Div:refs', '\\appendix', 'H:Data', 'Para']);
+    // Words after it keep it in the body where it is written, as on the page (#983).
+    assert.deepEqual(shape(before), ['Para', 'H:Works cited', 'Div:refs', 'Para', '\\appendix', 'H:Data', 'Para']);
     // What follows a list is the body's again, written before the appendices (the review's case 2).
     const after = quarto(`<config bibliography-heading="Works cited" />\n\nCite <cite @g24>.\n\n<appendix | Data>\n\nThe tables.\n\n<bibliography #references />\n\nThe end.\n\n${LIBRARY}`).tree;
     assert.deepEqual(shape(after), ['Para', 'Para', '\\appendix', 'H:Data', 'Para', 'H:Works cited', 'Div:refs']);
@@ -1237,7 +1240,7 @@ function theReviewOfQuartoForms() {
     assert.deepEqual(shape(own), ['Para', 'H1:Works cited', 'Div:refs']);
     assert.deepEqual(idsOf(own).filter((i) => i === 'refs'), ['refs']);
     const section = quarto(`<section #refs | Sources>\n\nCite <cite @g24>.\n\n<bibliography />\n\nMore.\n\n${LIBRARY}`).tree;
-    assert.deepEqual(shape(section), ['H1:Sources', 'Para', 'Para', 'H1:References', 'Div:refs']);
+    assert.deepEqual(shape(section), ['H1:Sources', 'Para', 'H1:References', 'Div:refs', 'Para'], 'where the page puts it: before the words after it (#983)');
   });
   check('2. a section after a list that follows an appendix is the body\'s, before the appendix, at its own level', () => {
     const { tree } = quarto(`<config bibliography-heading="Works cited" />\n\nCite <cite @g24>.\n\n<appendix | Data>\n\nThe tables.\n\n<bibliography #references />\n\n# Afterword\n\nClosing.\n\n${LIBRARY}`);

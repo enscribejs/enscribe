@@ -30,9 +30,12 @@ const CASES = {
   'an author with two affiliations': ARTICLE('<author>\n<name | Imogen Farrow>\n<affiliation | School of Biology, University of Leeds, Leeds, United Kingdom>\n'
     + '<affiliation | Butterfly Conservation>\n<email | i.farrow@example.org>\n</author>\n<author name="Ada Okafor" affiliation="University of Lagos" />'),
   'an author with none': ARTICLE('<author | Tarun Banerjee>'),
+  // The review: a long name and an email with no place to break, on a phone.
+  'a long name and email': ARTICLE('<author>\n<name | Bartholomew Montgomery-Fitzwilliam Ravenscroft-Underhill>\n<affiliation | University of Leeds>\n'
+    + '<email | bartholomewmontgomeryfitzwilliamravenscroftunderhill@exampleuniversity.org>\n</author>'),
 };
 // How many parts beside the name each case's authors hold, in order.
-const PARTS = { 'one author': [1], 'two authors': [1, 0], 'an author with two affiliations': [3, 1], 'an author with none': [0] };
+const PARTS = { 'one author': [1], 'two authors': [1, 0], 'an author with two affiliations': [3, 1], 'an author with none': [0], 'a long name and email': [2] };
 
 // The boxes of a title block: the title, each author with its name (or its words) and its other parts, the date, the
 // keywords, and what each author's ::before and the keywords' ::before write. Reads the flat tree, compartments included.
@@ -135,11 +138,15 @@ export async function run_tests() {
     // A document written in HTML: each tag a compartment.
     const htmlSrc = join(dir, 'paper.html');
     writeFileSync(htmlSrc, '<!DOCTYPE html>\n<html lang="en">\n<head><meta charset="utf-8"><title>Moths and lights</title></head>\n<body>\n<emd-article>\n<emd-meta>\n'
-      + '<emd-title>Moths and lights</emd-title>\n<emd-author><emd-name>Imogen Farrow</emd-name><emd-affiliation>University of Leeds</emd-affiliation></emd-author>'
+      + '<emd-title>Moths and lights</emd-title>\n<emd-author><emd-name>Bartholomew Montgomery-Fitzwilliam Ravenscroft</emd-name><emd-affiliation>University of Leeds</emd-affiliation></emd-author>'
       + '<emd-author>Tarun Banerjee</emd-author><emd-date>2025-03-04</emd-date><emd-keywords>moths, street lighting, counting</emd-keywords>\n</emd-meta>\n'
       + '<p>Words of the paper\'s first paragraph.</p>\n</emd-article>\n</body>\n</html>\n');
     mkdirSync(join(dir, 'built'));
     const htmlDoc = build(htmlSrc, join(dir, 'built', 'paper.html'));
+    // A date written in a paragraph is no title block's (the review): it keeps the paragraph's line and type.
+    const prose = join(dir, 'prose.emd');
+    writeFileSync(prose, '<meta type=article>\n<title | Moths and lights>\n</meta>\n\nWords with a date <date | 2024-01-01> in a line.\n');
+    const prosePage = build(prose, join(dir, 'prose.html'), '--single-page');
 
     // ── Tier 1: the stylesheet writes no separator between authors ──
     const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../../enscribe/src/interpreter/assets/default.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
@@ -167,6 +174,14 @@ export async function run_tests() {
         assert.deepEqual(close.authors, wide.authors, `${width} px: with no space between the title block's tags, the authors' boxes are the same`);
         holds(await at(book, width), `a book on one page, ${width} px`, [1, 0]);
         holds(await at(htmlDoc, width), `a document written in HTML, ${width} px`, [1, 0], { aligned: false });
+        await pg.setViewport({ width, height: 900 });
+        await pg.goto(pathToFileURL(prosePage).href);
+        const inProse = await pg.eval(() => {
+          const d = document.querySelector('p date');
+          const p = d.closest('p');
+          return { display: getComputedStyle(d).display, font: getComputedStyle(d).fontFamily === getComputedStyle(p).fontFamily };
+        });
+        assert.deepEqual(inProse, { display: 'inline', font: true }, `${width} px: a date in a paragraph stays in its line, in the paragraph's type`);
       }
       console.log('PASS: title-block-look — at 1200 px and on a phone, each author is a row, its name in the first column and its other parts in the second, one to a line, the same column for every author; the date and the keywords ("Keywords:") on lines of their own; no comma; the same with no space between the tags; in a book\'s head; and, each author in its own columns, in a document written in HTML (Tier 2)');
     } finally {

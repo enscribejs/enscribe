@@ -330,9 +330,9 @@ and the date. The commit log is the record of every change.
 - Every warning about a missing picture, dataset or file is printed in the terminal too. Before, some were marked on
   the page only. A warning about something inside a tag, a setting, a table row or a library entry names its own line
   and column in the file. Before, it named the tag's line, or counted from the tag.
-- `enscribe build` prints the warnings `enscribe render` prints for the same file. Before, building an article, a book
-  on one page or a document written in HTML printed no warning made while its page was written: a tag Enscribe does
-  not know, an item outside a list, a link to a place that is not there. The page's record held them.
+- `enscribe build` of an article, a book on one page or a document written in HTML prints every warning made while
+  its page is made: a tag Enscribe does not know, an item outside a list, a link to a place that is not there. Before,
+  it printed none of these, though `enscribe render` did. An article's or a book's page held them in its record.
 - `<config theme=default />` is the default theme, as the list of settings says, and gives no warning. Before, it was
   warned about as a theme Enscribe does not know, though the page showed the default theme all the same.
 - On a website, a heading opened by its address stands below the top bar in a window 900 pixels wide or more, and in

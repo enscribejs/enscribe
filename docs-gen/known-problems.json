@@ -544,6 +544,11 @@
    "issue": 983,
    "line": "An export to Quarto or LaTeX writes the list of references after the last section, even where the author placed it between two sections, and prints no warning.",
    "group": "rare"
+  },
+  {
+   "issue": 989,
+   "line": "An export to Quarto or LaTeX writes one list of references, the first of the document: a list written a second time is left out.",
+   "group": "rare"
   }
  ]
 }

@@ -1953,12 +1953,13 @@ export function exportPandocTree(source, path, { table = 'pandoc', outDir, name,
   })(canonical, false);
   // The lists of references the page shows, in order, each with its heading (the render's run).
   const headings = [];
-  let everyWork = false; // whether one asks for every work of the libraries (`type=full`)
+  let everyWork = false; // whether the list the export writes asks for every work of the libraries (`type=full`)
   (function walk(x) {
     if (!x || typeof x !== 'object') return;
     if (x.type === 'enscribeTag' && x.tagname === '__bibliography') {
+      // The export writes one list, the first the page shows (below): the request for every work is that list's.
+      if (headings.length === 0) everyWork = x.kwargs?.type === 'full';
       headings.push(textOfHtml(String(x.kwargs?.headingHtml ?? '')));
-      everyWork ||= x.kwargs?.type === 'full';
     }
     for (const k of ['children', 'content']) if (Array.isArray(x[k])) x[k].forEach(walk);
   })(rendered);
@@ -2079,11 +2080,12 @@ export function exportPandocTree(source, path, { table = 'pandoc', outDir, name,
   // What Quarto numbers, and how, in the order the export writes the document.
   doc.quartoNumbers = renamed ? quartoNumbering(ordered, doc) : new Map();
   const blocks = asBlocks(mapNode(ordered, top));
-  // A list the page leaves empty (one after the first) is nothing, as on the page (interchange.md, "A
-  // citation"), with the heading it is written under (Quarto's).
+  // The export writes one list, the first, with the heading it is written under (Quarto's): a list after it is
+  // nothing (interchange.md, "A citation"). The page fills every list since #989; the export, on hold, writes one, as
+  // before, and that it does is a known problem.
   const listAt = blocks.findIndex((b) => LIST_BLOCKS.has(b));
   for (let i = blocks.length - 1; i > listAt && listAt >= 0; i--) {
-    if (LIST_BLOCKS.has(blocks[i]) && !textOfBlocks(blocks[i])) {
+    if (LIST_BLOCKS.has(blocks[i])) {
       const from = LIST_HEADINGS.has(blocks[i - 1]) ? i - 1 : i;
       blocks.splice(from, i - from + 1);
       i = from;

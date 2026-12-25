@@ -191,6 +191,11 @@ from there; none keeps a list of its own, and nothing parses a file only to find
 - **A book's chapter knows the file it is written in.** Assembly says it on the chapter, as it says the
   folder for pictures, and the book editor opens that file (#696). A chapter written in the main file
   has no file of its own to open.
+- **A book written in one file opens live** as one of several files does (#783): every chapter is
+  written in the main file, so none has a file of its own to edit. A document of one file is read as
+  it is, not through assembly, as the render reads it (`renderLoaded`), so a placement marker it holds
+  (`<toc>`) stands where the author put it and is not replaced by the placeholder assembly leaves for
+  one in a master.
 
 **Each place says its file (#619).** Assembly writes each file's one name into every place of what
 it read from that file (`recursive-content-spec.md`, "Where a node stands"), as it reads the file. A

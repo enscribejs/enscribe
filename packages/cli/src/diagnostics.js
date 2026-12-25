@@ -20,7 +20,9 @@
 //      stream into the emitted page as a <script data-enscribe-diagnostics> block that
 //      recapitulates each message to the browser console when the document is viewed, with
 //      as much provenance as the producer supplied (file, line:column, kind/rule, message —
-//      Ariel's #412 principle). Zero messages ⇒ zero bytes (no empty script blocks).
+//      Ariel's #412 principle), but no path the author did not write (#574): the file by the
+//      name the document gives it, and an outside program's words left to the terminal.
+//      Zero messages ⇒ zero bytes (no empty script blocks).
 //      --fragment output carries no script (the shell furniture belongs to the host page).
 //
 // The commands that write source, not a page (lift, lower, the importers' --emd), use channels
@@ -36,7 +38,7 @@
 
 import { reporter } from 'vfile-reporter';
 import { VFile } from 'vfile';
-import { messageFile } from '@enscribejs/enscribe/core/message-file';
+import { messageFile, messageFileName } from '@enscribejs/enscribe/core/message-file';
 
 /**
  * A run's messages by the file each is about (#619; delivery-modes.md, "A message names its own file"): one file
@@ -117,8 +119,9 @@ export function createDiagnostics({ quiet = false, err = process.stderr } = {}) 
 
 /**
  * Channel 3 (#415): serialize a message stream into the emitted page. Returns '' for an
- * empty stream (zero bytes — no empty script blocks). The payload carries every provenance
- * field the producer supplied; the inline recap prints each to the viewer's console
+ * empty stream (zero bytes — no empty script blocks). The payload carries the provenance fields
+ * the producer supplied, the file by the name the document gives it and, for a message that carries an outside
+ * program's words, the program in place of the words (#574); the inline recap prints each to the viewer's console
  * (console.error for a fatal message, console.warn otherwise) in the same
  * "[enscribe] file:line:col — message [kind]" shape the browser engine uses live.
  * Escape-safe: every `<` in the JSON is emitted as <, so `</script>` and `<!--`
@@ -129,9 +132,12 @@ export function createDiagnostics({ quiet = false, err = process.stderr } = {}) 
  */
 export function diagnosticsScript(messages) {
   const list = (messages ?? []).map((m) => {
-    const o = { message: String(m.reason ?? m.message ?? m) };
-    const file = messageFile(m);
-    if (file) o.file = String(file);
+    // #574 (delivery-modes.md, channel 3): a message that carries an outside program's words keeps its kind, its line
+    // and the program; its words, which name files by the paths the program opened, stay in the terminal.
+    const o = { message: m.program ? `${m.program} warned while reading this file. The command prints what it said, unless it runs with --quiet.` : String(m.reason ?? m.message ?? m) };
+    // The file by the name the document gives it, never the path the command was given (#574).
+    const file = messageFileName(m);
+    if (file) o.file = file;
     if (m.line != null) o.line = m.line;
     if (m.column != null) o.column = m.column;
     const kind = m.source ? (m.ruleId ? `${m.source}:${m.ruleId}` : m.source) : m.ruleId;
@@ -139,6 +145,7 @@ export function diagnosticsScript(messages) {
     if (m.fatal) o.fatal = true;
     // A note (a message with no `fatal`, as `file.info` makes): shown as information, not as a warning (#944).
     else if (m.fatal == null) o.info = true;
+    if (m.program) o.program = String(m.program);
     return o;
   });
   if (list.length === 0) return '';

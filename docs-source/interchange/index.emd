@@ -2491,7 +2491,6 @@ Word is read through Pandoc's tree (every format Pandoc reads and writes): every
 <list>
 <li> Enscribe does not keep the alignment of a table's columns, such as numbers set to the right, on import from a format read through Pandoc, though Pandoc reads it. Meanwhile, write the table as a Markdown table, whose second row sets each column's alignment (<`|---|--:|`>).
 <li> An export to Quarto or LaTeX keeps whether sections are numbered, but not how many levels of headings get numbers.
-<li> A web page Enscribe writes keeps the warnings of its run inside it, and these can name folders on the author's computer, including their user name.
 <li> Enscribe's export stops on a document that holds a minipage, a sealed box with its own numbering and notes, and writes nothing to LaTeX or Quarto. Meanwhile, export a copy of the document without the minipage.
 <li> Enscribe gives a labelled sub-figure in a Quarto or LaTeX paper a figure number of its own, so later figure numbers differ from the author's, and no warning is shown. Meanwhile, take the labels off the sub-figures in the Enscribe file, and refer to the whole figure instead.
 </list>

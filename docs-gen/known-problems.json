@@ -522,11 +522,6 @@
    "upstream": "pandoc"
   },
   {
-   "issue": 574,
-   "line": "A web page Enscribe writes keeps the warnings of its run inside it, and these can name folders on the author's computer, including their user name.",
-   "group": "basic"
-  },
-  {
    "issue": 670,
    "line": "Enscribe's export stops on a document that holds a minipage, a sealed box with its own numbering and notes, and writes nothing to LaTeX or Quarto. Meanwhile, export a copy of the document without the minipage.",
    "group": "basic",

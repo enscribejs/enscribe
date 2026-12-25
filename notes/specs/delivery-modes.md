@@ -193,9 +193,10 @@ at one seam (`packages/cli/src/diagnostics.js`); no pipeline plugin knows channe
 3. **Carried into the rendered document (#415).** Build-time diagnostics are serialized into the
    emitted page as a `<script data-enscribe-diagnostics>` block that recapitulates each message
    to the browser console when the document is viewed — the author who ignored (or never saw)
-   the terminal finds the messages *at the artifact*. Each entry carries every provenance field
-   the producer supplied: `message`, `file`, `line`, `column`, `kind`, `fatal` (#412's
-   as-much-provenance-as-possible principle). Console shape:
+   the terminal finds the messages *at the artifact*. Each entry carries the provenance fields
+   the producer supplied: `message`, `file`, `line`, `column`, `kind`, `fatal` or `info`, and `program`
+   (#412's as-much-provenance-as-possible principle), with `message` and `file` as the next rule
+   writes them. Console shape:
    `[enscribe] file:line:col — message [kind]` (console.error when fatal, console.info for a note, a
    message with no `fatal`, and console.warn otherwise). **Zero messages ⇒ zero bytes** (no empty script blocks). Escape-safe: every `<`
    in the JSON payload is emitted as `\u003c`, so `</script>`/`<!--` cannot occur in the block.
@@ -205,10 +206,39 @@ at one seam (`packages/cli/src/diagnostics.js`); no pipeline plugin knows channe
    separate-pages book, every page carries the document's stream (any page is an entry point);
    a website page carries its own page-scoped stream.
 
+   **A page's record names no path the author did not write** (#574; the ruling on #538; reply
+   29-115). An author publishes the page, and whoever opens it can read the record.
+   - Each entry's `file` is the file a message is about, by the name the document gives it
+     (`core/message-file.js`, `messageFileName`): the place's one name, which assembly writes relative to
+     the folder of the file the run was given (`ch1.emd`, `parts/ch2.emd`, `../shared/ch.emd`), else the
+     given file's own name (`master.emd`). It is never the path the command was given, and it is read
+     with no path functions and no current folder, so it is the same on any computer. The terminal and
+     the summary keep the command's path, since the terminal is the author's own.
+   - A message that carries the words of an outside program that Enscribe runs on the author's files names
+     files by the paths that program opened. Pandoc is such a program, and so is a reader or filter that
+     Pandoc runs. Such a message is marked with the program's name (`program`: `Pandoc`) where its words
+     are read: the call to Pandoc marks each sentence it reads from Pandoc, and a sentence of Enscribe's
+     that quotes Pandoc's own error (the second reading that did not finish) carries the mark too. A
+     sentence of Enscribe's that the call hands on with Pandoc's (a file of the Quarto project not read,
+     a caption not read as Markdown) is Enscribe's own and keeps its words. A program that runs inside
+     Enscribe on text it is handed (KaTeX, citation-js, csv-parse) opens no file and carries no mark.
+   - The page's record keeps such a message's kind and program, and its line where it has one. In
+     place of the program's words it says "Pandoc warned while reading this file. The command prints
+     what it said, unless it runs with --quiet." The terminal prints the program's words whole, as it
+     prints every message. A run with `--quiet` prints nothing, so its program's words reach no one; the
+     page says so.
+   - The writer of the record reads the mark and nothing else of a message's words. It holds no list of
+     programs and reads no sentence. Rewriting a program's words (a path in them) was tried and taken
+     out on #538: it chased the shapes of each program's sentences.
+   - Enscribe's own words name a file as the document wrote it (a library, a table's file, a file that
+     cannot be read), or by its own name (the reader a Quarto file is read with).
+
 **A message names its own file (#619).** A book or an article may be written over several files, and
 each place in the tree says the file it stands in (`recursive-content-spec.md`, "Where a node stands").
 One function (`core/message-file.js`) says which file a message is about, and every channel asks it:
-the terminal, the summary, the page's record and the browser's console. A message whose place says a
+the terminal, the summary, the page's record and the browser's console. The terminal and the summary
+name the file by the path the command was given, as below; the page's record names it by the place's
+one name alone (#574, above). A message whose place says a
 file names that file, by its one name joined to the folder of the file the run was given, as the
 command spelled it: for `enscribe build book/master.emd`, a warning about a place in `ch1.emd` names
 `book/ch1.emd`. A website's page runs on a file of its own, given the page's file, whether the page is

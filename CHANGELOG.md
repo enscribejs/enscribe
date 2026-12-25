@@ -35,7 +35,7 @@ and the date. The commit log is the record of every change.
   the file the command was given: `enscribe build book/master.emd` names `book/ch1.emd`. Before, it named the main file
   with the other file's line and column. The terminal lists each file's messages under that file's name, the summary
   counts each file on its own line, and each page's record (`data-enscribe-diagnostics`) and the browser's console give
-  that file. The message about a duplicate id names the first one's file when it is another file (`first declared at
+  that file, the record by its name from the main file's folder (`ch1.emd`). The message about a duplicate id names the first one's file when it is another file (`first declared at
   book/ch1.emd:7:1`), and the tip for a Markdown form or an HTML tag is given once in each file, not once in the whole
   document.
 - On a website, a link or a cross-reference to an id that its own page's author wrote stays on that page, also when
@@ -234,6 +234,10 @@ and the date. The commit log is the record of every change.
   the chapter. A list after which the book shows nothing more, or only its appendices, is still the book's list, with
   every work, when no chapter has a list of its own. A list a book's master writes between two chapter files stands
   between them.
+- The record of warnings a page carries (`data-enscribe-diagnostics`) names no folder of the author's computer. Each
+  warning names its file as the document names it (`ch1.emd`). A warning made of Pandoc's words, such as a reader's,
+  says on the page only that Pandoc warned; the command prints Pandoc's words, unless it runs with `--quiet`. Before,
+  a warning named the path given on the command line, and the page carried Pandoc's words with the paths they name.
 - With the heading signs turned off (`heading-links=false`), a link the author writes to a heading lands on it: on the
   same page, from another chapter of a book cut into pages, and from another page of a website, built or live. Before,
   the heading had no address and the browser did not move.

@@ -3510,9 +3510,10 @@ to the input's folder, computed between real folders (so a symlinked folder stil
 resolves), with the file name it was given. Pandoc's words name files by the paths
 Pandoc opened: a reader by that path, which can climb through the home folder, or by a
 path in its data folder, and a file the reader loads by its path from the input's
-folder. They reach the run's report, and a written page, as Pandoc wrote them; keeping a
-path the author did not put in the document off a written page is the page boundary's
-rule, for every message whoever produced it (#574), not the call's. One not found there is
+folder. They reach the run's report as Pandoc wrote them. The call marks each of them as
+Pandoc's (`program`), and a written page keeps only that Pandoc warned, not its words
+(`delivery-modes.md`, channel 3; #574): keeping a path the author did not put in the
+document off a written page is the page boundary's rule, not the call's. One not found there is
 passed as given, so Pandoc's own lookup still applies: from its working folder,
 which is the input's, then in its data folder. In that case alone a reader beside the
 input is found too.

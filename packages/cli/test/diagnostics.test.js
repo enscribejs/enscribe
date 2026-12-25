@@ -159,6 +159,43 @@ export async function run_tests() {
     console.log('PASS: diagnostics — diagnosticsScript provenance, zero-bytes rule, escape safety');
   }
 
+  // ── #574: the page's record names no path the author did not write (delivery-modes.md, channel 3; reply 29-115). Each
+  //    entry's file is written from the folder of the file the run was given; a message that carries an outside
+  //    program's words keeps its kind, its line and the program, and the terminal prints the words whole. ──
+  {
+    const file = new VFile({ path: '/home/someone/My Drive/papers/note.emd' });
+    file.message('Reference target not found: sec:missing', { line: 1, column: 37 });
+    file.message('Reference target not found: fig:x', { start: { line: 3, column: 2, file: 'ch/one.emd' }, end: { line: 3, column: 9, file: 'ch/one.emd' } });
+    const said = file.message('pandoc-import: Pandoc: Scripting warning at ../My Drive/readers/r.lua line 2 column 1: from the reader', undefined, 'pandoc-import:pandoc-warning');
+    said.program = 'Pandoc';
+    const script = diagnosticsScript(file.messages);
+    assert.ok(!script.includes('My Drive') && !script.includes('/home/someone'), `#574: the record names no folder of the author's computer:\n${script}`);
+    assert.ok(script.includes('"file":"note.emd","line":1'), `#574: the document's own message names its file from its folder:\n${script}`);
+    assert.ok(script.includes('"file":"ch/one.emd","line":3'), `#574: a message about an included file names it from the document's folder:\n${script}`);
+    assert.ok(script.includes('"message":"Pandoc warned while reading this file. The command prints what it said, unless it runs with --quiet."')
+      && script.includes('"program":"Pandoc"') && script.includes('"kind":"pandoc-import:pandoc-warning"'),
+      `#574: an outside program's message keeps its kind and program, and says where its words are:\n${script}`);
+    const err = sink();
+    createDiagnostics({ err }).report(file);
+    assert.ok(err.text.includes('Scripting warning at ../My Drive/readers/r.lua line 2 column 1: from the reader'),
+      `#574: the terminal prints the program's words whole:\n${err.text}`);
+    console.log('PASS: diagnostics (#574) — the page\'s record names files from the document\'s folder, and leaves an outside program\'s words to the terminal');
+  }
+
+  // ── #574, review: a message with no mark keeps its words on the page; the record names a file the same way on any
+  //    computer, by the place's one name or the given file's own name, with no path functions. ──
+  {
+    const file = new VFile({ path: 'D:\\Drive\\book\\master.emd' });
+    file.message('Reference target not found: sec:missing', { line: 2, column: 5 });
+    file.message('Reference target not found: fig:x', { start: { line: 4, column: 1, file: 'parts/ch2.emd' }, end: { line: 4, column: 8, file: 'parts/ch2.emd' } });
+    const script = diagnosticsScript(file.messages);
+    assert.ok(script.includes('"message":"Reference target not found: sec:missing","file":"master.emd","line":2'),
+      `#574, review: an unmarked message keeps its words, and a Windows path names the file by its own name:\n${script}`);
+    assert.ok(script.includes('"file":"parts/ch2.emd","line":4') && !script.includes('Drive'),
+      `#574, review: a chapter's file by the place's one name, with no folder of the computer:\n${script}`);
+    console.log('PASS: diagnostics (#574, review) — an unmarked message keeps its words; the file\'s name is the same on any computer');
+  }
+
   // ── CLI: render — all three channels ─────────────────────────────────────────
   {
     const { code, out, err } = invoke(['render', WARNS]);
@@ -239,8 +276,9 @@ export async function run_tests() {
         `#619: the summary counts each file on its own line:\n${err}`);
       for (const page of readdirSync(outDir).filter((f) => f.endsWith('.html'))) {
         const html = readFileSync(join(outDir, page), 'utf8');
-        assert.ok(html.includes(`"file":${JSON.stringify(one)},"line":3`) && html.includes(`"file":${JSON.stringify(two)},"line":5`),
-          `#619: the page's record names each chapter's file (${page})`);
+        // #574: the record writes each file from the folder of the file the run was given.
+        assert.ok(html.includes('"file":"ch1.emd","line":3') && html.includes('"file":"parts/ch2.emd","line":5') && !html.includes(dir),
+          `#619, #574: the page's record names each chapter's file, from the main file's folder (${page})`);
       }
       // The name follows the path as the command was given it.
       process.chdir(dir);
@@ -266,6 +304,45 @@ export async function run_tests() {
       console.log('PASS: diagnostics (#619) — a message about a chapter names its file: terminal, summary and record');
     } finally {
       process.chdir(cwd);
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
+
+  // ── #574: an import read by a reader in another folder. Pandoc names the reader by the path it opened; the page's
+  //    record keeps that the reader warned, not its words, and names the file from the document's folder. ──
+  {
+    const dir = mkdtempSync(join(tmpdir(), 'enscribe-574-'));
+    try {
+      mkdirSync(join(dir, 'My Drive', 'readers'), { recursive: true });
+      mkdirSync(join(dir, 'papers'), { recursive: true });
+      writeFileSync(join(dir, 'My Drive', 'readers', 'r.lua'), 'function Reader(input)\n  warn("from the reader")\n  return pandoc.Pandoc({pandoc.Para(pandoc.Str(tostring(input)))})\nend\n');
+      writeFileSync(join(dir, 'papers', 'doc.txt'), 'A line of text.\n');
+      const page = join(dir, 'papers', 'page.html');
+      const { code, err } = invoke(['import', join(dir, 'papers', 'doc.txt'), '--from', join(dir, 'My Drive', 'readers', 'r.lua'), '-o', page]);
+      assert.equal(code, 0, `#574: the import exits 0:\n${err}`);
+      assert.ok(err.includes('from the reader'), `#574: the terminal prints the reader's words:\n${err}`);
+      const record = readFileSync(page, 'utf8').match(/<script data-enscribe-diagnostics>[\s\S]*?<\/script>/)?.[0] ?? '';
+      assert.ok(record.includes('Pandoc warned while reading this file. The command prints what it said, unless it runs with --quiet.'), `#574: the record says Pandoc warned:\n${record}`);
+      assert.ok(!record.includes('My Drive') && !record.includes(dir), `#574: the record names no folder of the author's computer:\n${record}`);
+      assert.ok(record.includes('"file":"doc.txt"'), `#574: the record names the file from its folder:\n${record}`);
+      // --quiet: the command prints nothing, and the page's sentence still says where the words are.
+      const quietPage = join(dir, 'papers', 'quiet.html');
+      const quiet = invoke(['import', '--quiet', join(dir, 'papers', 'doc.txt'), '--from', join(dir, 'My Drive', 'readers', 'r.lua'), '-o', quietPage]);
+      assert.equal(quiet.err, '', '#574: --quiet prints nothing');
+      assert.ok(readFileSync(quietPage, 'utf8').includes('unless it runs with --quiet'), '#574: under --quiet the page says where the words would be');
+      // Enscribe's own sentence on the same channel keeps its words: a file of a Quarto project the import does not read.
+      mkdirSync(join(dir, 'project'), { recursive: true });
+      writeFileSync(join(dir, 'project', '_quarto.yml'), 'project:\n  type: default\n');
+      writeFileSync(join(dir, 'project', '_quarto-pdf.yml'), 'format:\n  pdf: default\n');
+      writeFileSync(join(dir, 'project', 'doc.qmd'), '# Kettles\n\nA lid makes the kettle boil sooner.\n');
+      const projectPage = join(dir, 'project', 'page.html');
+      const project = invoke(['import', join(dir, 'project', 'doc.qmd'), '-o', projectPage]);
+      assert.equal(project.code, 0, `#574: the Quarto import exits 0:\n${project.err}`);
+      const projectRecord = readFileSync(projectPage, 'utf8').match(/<script data-enscribe-diagnostics>[\s\S]*?<\/script>/)?.[0] ?? '';
+      assert.ok(projectRecord.includes('A file of the Quarto project is not read') && !projectRecord.includes('"program"'),
+        `#574, review: Enscribe's own sentence keeps its words, with no mark:\n${projectRecord}`);
+      console.log('PASS: diagnostics (#574) — an import\'s page keeps that a reader warned, not its words or its folders');
+    } finally {
       rmSync(dir, { recursive: true, force: true });
     }
   }

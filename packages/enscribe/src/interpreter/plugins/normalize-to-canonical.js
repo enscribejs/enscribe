@@ -1306,18 +1306,12 @@ const NORMALIZATIONS = [
 
   // remark-math: display math
   // remark-math produces: { type: 'math', meta: null|string, value: '<LaTeX>' }
-  // Canonical target: a paragraph holding the enscribeTag 'display-math', each where the `$$` lines stand. A display
-  // sits in a line of text, so every spelling of one is a paragraph holding it: the sign `<$$ … $$>` alone on its line
-  // is, and Markdown's `$$` lines are too, as Pandoc reads them (shorthand-syntax.md, "A tag that sits in a line of
-  // text"; #1009). Where that paragraph ends is Markdown's: remark-math's display ends the paragraph before it, and
-  // the line after it starts one (#1011).
+  // Canonical target: enscribeTag with tagname 'display-math'.
   // Note: math.meta has no canonical analog and is discarded — correct.
   {
     predicate: (node) => node.type === 'math',
-    normalize: (node) => standingWhere(node, {
-      type: 'paragraph',
-      children: [standingWhere(node, makeOpaqueTag('display-math', node.value, { contentHandler: _mathDisplayHandler }))],
-    }),
+    normalize: (node) =>
+      standingWhere(node, makeOpaqueTag('display-math', node.value, { contentHandler: _mathDisplayHandler })),
   },
 
   // Markdown: fenced (and indented) code → the code block, its first line read as the sign's opener (#480).

@@ -398,7 +398,9 @@ export function run_tests() {
   {
     const { html: book, warnings } = renderBibBook();
     const bibs = [...book.matchAll(/<bibliography>[\s\S]*?<\/bibliography>/g)].map((m) => m[0]);
-    const keysOf = (b) => [...b.matchAll(/id="ref-([A-Za-z0-9]+)"/g)].map((m) => m[1]);
+    // The works a list holds, by each entry's key: a work's id is `ref-KEY` in the first list that holds it and
+    // `ref-KEY-2` in a later one (#989), so the key is read from `data-csl-entry-id`, which every copy keeps.
+    const keysOf = (b) => [...b.matchAll(/data-csl-entry-id="([^"]+)"/g)].map((m) => m[1]);
 
     // TWO chapter bibs + ONE book-level bib. (Without split_bib these collapse into a
     // single document-wide bib — count === 1 — so 3 is the proof the slicing happened.)

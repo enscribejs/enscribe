@@ -5,7 +5,7 @@
 
 import assert from 'node:assert/strict';
 import { VFile } from 'vfile';
-import { buildEnscribePipeline } from '../../src/interpreter/index.js';
+import { buildEnscribePipeline, extractDocumentTitle, liftToCanonicalMdast } from '../../src/interpreter/index.js';
 import { ENSCRIBE_NAV_MODEL } from '../../src/core/file-data-keys.js';
 
 function buildModel(src) {
@@ -149,6 +149,26 @@ export function run() {
       '#279: indented nav-group nests its child (its indented closer is recognized)');
   }
   console.log('PASS: website-structuring — indented nav body parses all entries (#279)');
+
+  // #991: an indented <title> line in the <meta> is the site's title on the lift path too (liftToCanonicalMdast, which
+  // extractDocumentTitle and a website's build read): a tag's words are read again with no code by indentation, as the
+  // render reads them (shorthand-syntax.md; innerReader). Inputs written for this test.
+  {
+    for (const indent of ['\t', '    ', '  ']) {
+      const src = `<meta type=website>\n${indent}<title>Field Notes on Rivers</title>\n</meta>\n\n<nav>\n<item src="water.emd" | Where the Water Comes From>\n</nav>`;
+      assert.equal(extractDocumentTitle(src), 'Field Notes on Rivers', `an indented <title> (${JSON.stringify(indent)}) is the website's title`);
+    }
+    const kinds = [];
+    (function walk(nodes) {
+      for (const n of nodes ?? []) {
+        kinds.push(n.type);
+        walk(n.content);
+        walk(n.children);
+      }
+    })(liftToCanonicalMdast('<aside>\n\tThe wells *rise* in spring.\n</aside>').children);
+    assert.ok(!kinds.includes('code') && kinds.includes('emphasis'), `the lift path reads an indented aside's words, not a code block: ${kinds}`);
+  }
+  console.log('PASS: website-structuring — an indented <title> in the <meta> is the title on the lift path; its indented bodies read as the render reads them (#991)');
 
   // #279 safety net: a <nav> with content but zero recognized entries warns (never silent-empty).
   {

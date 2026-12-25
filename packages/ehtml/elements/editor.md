@@ -86,13 +86,17 @@ shorthand_examples:
     ehtml: '<editor><name>The Editor</name></editor>'
     notes: |
       Casual form — the pipe content is the editor's name: the gate puts
-      it into a <name> child, as it does an author's.
+      it into a <name> child, as it does an author's. On the page the
+      editor's row says "Editor" after its name, a word the stylesheet
+      writes, so that no reader takes the editor for an author.
   - source: '<editor role=series-editor name="Jane Goodall" affiliation="Cambridge University" />'
     ehtml: '<editor data-role="series-editor"><name>Jane Goodall</name><affiliation>Cambridge University</affiliation></editor>'
     notes: |
       Kwarg form. name / affiliation / orcid / email lift to child tags at
       the gate (unified to <author>'s shape, #338); role stays a scalar
       attribute (data-role) — the one field that differs from <author>.
+      On the page the row ends with the role's words, "Series editor",
+      under the affiliation; a role not in the list says "Editor".
 interpreter_strategy: schema
 ---
 

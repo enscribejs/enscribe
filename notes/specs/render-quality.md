@@ -484,10 +484,12 @@ book's options, nor a chapter's front matter. LaTeX's standard classes have no f
   a licence after another writes no word.
 - **`RQ-META-S4`** — each `<editor>` writes the word for its role after its other parts,
   in its second column: `editor::after` writes "Editor" (`grid-column: 2`), and
-  `editor[data-role="…"]::after` writes the words of each role of `editor.md`'s list
-  but `editor` and `other` ("Co-editor", "Series editor", "Volume editor", "Guest
-  editor"); no rule writes a word after an `<author>`. In a document written in HTML the
-  compartment's `<editor>` carries `data-role`, so the same rules hold there.
+  `editor[data-role="…"]::after` writes the words of each other role of `editor.md`'s
+  list, as `editor.md`'s table ("On the page") gives them; no rule writes a word after an
+  `<author>`. In a document written in HTML the compartment's `<editor>` carries
+  `data-role`, so the same rules hold there. (The harness checks that each role has its
+  rule; the browser test of the title block measures each word and its place, and that an
+  author has none.)
 
 **Out of spec — deferred presentation.** The pipeline emits the other meta fields
 (`orcid`, `publication-date`, `doi`, `subject`, `version`) as

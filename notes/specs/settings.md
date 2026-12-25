@@ -32,6 +32,11 @@ There are exactly two places a person changes display settings, and they are dif
   (`--enscribe-text-base` / `--enscribe-line-height` / `--enscribe-content-width`), which beat every
   stylesheet `:root`; the light/dark switch stamps `data-theme-variant` on the root directly. Because
   it is an inline root override, the reader tier **wins over the document tier by construction**.
+- **The browser's own text size is the base.** A reader who sets a larger text size once, in the
+  browser's settings, gets it on every page Enscribe makes: the stylesheet sets no fixed size on the
+  page's root (`html { font-size: 100% }`), so every size written in `rem` follows the browser's, and
+  the gear's text size applies on top of it. A reader who keeps the browser's default sees what they
+  saw before (#855).
 
 ### 2. The document tier — document-level appearance, for the author
 

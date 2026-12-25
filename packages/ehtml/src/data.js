@@ -1561,21 +1561,21 @@ const _book_part = Object.freeze({
     ],
     "shorthand_examples": [
       {
-        "source": "<chapter | Origins>\nContent of the chapter.\n",
-        "ehtml": "<book-part book-part-type=\"chapter\">\n  <title-block>\n    <book-part-title><h2>Origins</h2></book-part-title>\n  </title-block>\n  <p>Content of the chapter.</p>\n</book-part>\n",
+        "source": "<meta type=book />\n\n<chapter | Origins>\nContent of the chapter.\n",
+        "ehtml": "<book>\n  <book-front>\n    <title-block data-document-type=\"book\"></title-block>\n  </book-front>\n  <book-body>\n    <book-part book-part-type=\"chapter\">\n      <title-block>\n        <book-part-title>\n          <h2>Origins</h2>\n        </book-part-title>\n      </title-block>\n      <p>Content of the chapter.</p>\n    </book-part>\n  </book-body>\n</book>\n",
       },
       {
-        "source": "<part | Part I: Foundations>\n<chapter | First Chapter>\nContent.\n\n<chapter | Second Chapter>\nContent.\n",
-        "ehtml": "<book-part book-part-type=\"part\">\n  <title-block>\n    <book-part-title><h2>Part I: Foundations</h2></book-part-title>\n  </title-block>\n  <book-part book-part-type=\"chapter\">\n    <title-block>\n      <book-part-title>First Chapter</book-part-title>\n    </title-block>\n    <p>Content.</p>\n  </book-part>\n  <book-part book-part-type=\"chapter\">\n    <title-block>\n      <book-part-title>Second Chapter</book-part-title>\n    </title-block>\n    <p>Content.</p>\n  </book-part>\n</book-part>\n",
+        "source": "<meta type=book />\n\n<part | Part I: Foundations>\n<chapter | First Chapter>\nContent.\n\n<chapter | Second Chapter>\nContent.\n",
+        "ehtml": "<book>\n  <book-front>\n    <title-block data-document-type=\"book\"></title-block>\n  </book-front>\n  <book-body>\n    <book-part book-part-type=\"part\">\n      <title-block>\n        <book-part-title>\n          <h2>Part I: Foundations</h2>\n        </book-part-title>\n      </title-block>\n    </book-part>\n    <book-part book-part-type=\"chapter\">\n      <title-block>\n        <book-part-title>\n          <h2>First Chapter</h2>\n        </book-part-title>\n      </title-block>\n      <p>Content.</p>\n    </book-part>\n    <book-part book-part-type=\"chapter\">\n      <title-block>\n        <book-part-title>\n          <h2>Second Chapter</h2>\n        </book-part-title>\n      </title-block>\n      <p>Content.</p>\n    </book-part>\n  </book-body>\n</book>\n",
       },
       {
-        "source": "<preface | A Note from the Author>\nI wrote this book because...\n\n<chapter | Chapter One>\nBody content.\n\n<appendix | Notation>\nNotation conventions used in this book.\n",
-        "ehtml": "<book-part book-part-type=\"preface\">\n  <title-block>\n    <book-part-title>A Note from the Author</book-part-title>\n  </title-block>\n  <p>I wrote this book because...</p>\n</book-part>\n\n<book-part book-part-type=\"chapter\">\n  <title-block>\n    <book-part-title>Chapter One</book-part-title>\n  </title-block>\n  <p>Body content.</p>\n</book-part>\n\n<book-part book-part-type=\"appendix\">\n  <title-block>\n    <book-part-title>Notation</book-part-title>\n  </title-block>\n  <p>Notation conventions used in this book.</p>\n</book-part>\n",
+        "source": "<meta type=book />\n\n<preface | A Note from the Author>\nI wrote this book because...\n\n<chapter | Chapter One>\nBody content.\n\n<appendix | Notation>\nNotation conventions used in this book.\n",
+        "ehtml": "<book>\n  <book-front>\n    <title-block data-document-type=\"book\"></title-block>\n    <book-part book-part-type=\"preface\">\n      <title-block>\n        <book-part-title>\n          <h2>A Note from the Author</h2>\n        </book-part-title>\n      </title-block>\n      <p>I wrote this book because…</p>\n    </book-part>\n  </book-front>\n  <book-body>\n    <book-part book-part-type=\"chapter\">\n      <title-block>\n        <book-part-title>\n          <h2>Chapter One</h2>\n        </book-part-title>\n      </title-block>\n      <p>Body content.</p>\n    </book-part>\n  </book-body>\n  <book-back>\n    <book-part book-part-type=\"appendix\">\n      <title-block>\n        <book-part-title>\n          <h2>Notation</h2>\n        </book-part-title>\n      </title-block>\n      <p>Notation conventions used in this book.</p>\n    </book-part>\n  </book-back>\n</book>\n",
         "notes": "The structural plugin places the preface in book-front, the chapter\nin book-body, and the appendix in book-back based on book-part-type.\n",
       },
       {
-        "source": "<chapter #ch:start />\nThe chapter content begins here.\n",
-        "ehtml": "<book-part id=\"ch:start\" book-part-type=\"chapter\">\n  <title-block>\n    <book-part-title><h2></h2></book-part-title>\n  </title-block>\n  <p>The chapter content begins here.</p>\n</book-part>\n",
+        "source": "<meta type=book />\n\n<chapter #ch:start />\nThe chapter content begins here.\n",
+        "ehtml": "<book>\n  <book-front>\n    <title-block data-document-type=\"book\"></title-block>\n  </book-front>\n  <book-body>\n    <book-part id=\"ch:start\" book-part-type=\"chapter\">\n      <title-block>\n        <book-part-title>\n          <h2></h2>\n        </book-part-title>\n      </title-block>\n      <p>The chapter content begins here.</p>\n    </book-part>\n  </book-body>\n</book>\n",
         "notes": "A chapter with no title. The tag holds nothing; the chapter's text\nfollows it, because a chapter tag never encloses the chapter (its long\nform encloses the title, as the pipe does). The chapter gets an empty\ntitle, and with number-sections on, its number is its heading.\n",
       },
     ],
@@ -5204,7 +5204,7 @@ const _note = Object.freeze({
       },
       {
         "source": "A definition<note position=margin | A margin note.>.",
-        "ehtml": "<div class=\"enscribe-layout enscribe-layout--margin\"><main class=\"enscribe-body\"><article><article-body><p>A definition<sup data-note-id=\"note-1\" id=\"noteref-1\"><a href=\"#note-1\">1</a></sup><sidenote><sup>1</sup> A margin note.</sidenote>.</p></article-body><article-back><note-list class=\"notes\"><ol><li class=\"sidenote-fallback in-margin\" id=\"note-1\"><p><sup>1</sup> A margin note. <a aria-label=\"back to text\" class=\"note-backref\" href=\"#noteref-1\">↩</a></p></li></ol></note-list></article-back></article></main></div>",
+        "ehtml": "<article><article-body><p>A definition<sup data-note-id=\"note-1\" id=\"noteref-1\"><a href=\"#note-1\">1</a></sup><sidenote><sup>1</sup> A margin note.</sidenote>.</p></article-body><article-back><note-list class=\"notes\"><ol><li class=\"sidenote-fallback in-margin\" id=\"note-1\"><p><sup>1</sup> A margin note. <a aria-label=\"back to text\" class=\"note-backref\" href=\"#noteref-1\">↩</a></p></li></ol></note-list></article-back></article>",
       },
     ],
     "related_plugins": [
@@ -6886,7 +6886,7 @@ const _table = Object.freeze({
         "parse-text": {
           "handled_by": "plugin",
           "default": false,
-          "notes": "#21: whether ALL cells of a DATA-format table parse as Enscribe inline\nmarkup. Default false (data-format cells are literal — the safe baseline).\n+parse-text parses every cell; -parse-text forces literal, overriding a\ndocument-wide <config parse-data-tables=true /> default. A Markdown table\n(a bare pipe table, or <table md>) always parses its cells and ignores\nthis, +parse-text and -parse-text alike. Resolved by the one read of a\ndata table (precedence: this attribute > config default > literal\nbaseline), whether its rows are written in the table, loaded from a file\nor taken from a dataset (#517).\n",
+          "notes": "#21: whether ALL cells of a DATA-format table parse as Enscribe inline\nmarkup. Default false (data-format cells are literal — the safe baseline).\n+parse-text parses every cell, the header row's too (#516);\n-parse-text forces literal, overriding a\ndocument-wide <config parse-data-tables=true /> default. A Markdown table\n(a bare pipe table, or <table md>) always parses its cells and ignores\nthis, +parse-text and -parse-text alike. Resolved by the one read of a\ndata table (precedence: this attribute > config default > literal\nbaseline), whether its rows are written in the table, loaded from a file\nor taken from a dataset (#517).\n",
         },
       },
       "kwargs": {

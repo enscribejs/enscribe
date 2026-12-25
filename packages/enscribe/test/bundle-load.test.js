@@ -109,8 +109,11 @@ export async function run() {
   const editorCode = readFileSync(editorPath, 'utf8');
   assert.ok(!/esm\.sh/.test(editorCode),
     'bundle-load(editor): no esm.sh URL in the shipped editor asset (CodeMirror is bundled, not CDN-loaded)');
-  assert.ok(!/\bimport\(\s*["']codemirror["']\s*\)/.test(editorCode),
-    'bundle-load(editor): no unbundled bare import("codemirror") remains (CodeMirror is inlined, not external)');
+  // A browser resolves no bare module name, so the asset imports none: not `codemirror`, and not a package declared
+  // for its lowest release, such as `@codemirror/view` (#986), which tsup would leave outside the bundle.
+  const bare = [...new Set(editorCode.match(/(?:\bimport\s*\(\s*|\bfrom\s*|\bimport\s*)(["'])(?![./])[^"']+\1/g) ?? [])];
+  assert.deepEqual(bare, [],
+    'bundle-load(editor): the asset imports no bare module name (CodeMirror is inlined, not external)');
   assert.ok(/EditorView/.test(editorCode) && /basicSetup/.test(editorCode),
     'bundle-load(editor): the bundled asset contains CodeMirror (EditorView + basicSetup inlined)');
   assert.ok(editorCode.length > 100_000,

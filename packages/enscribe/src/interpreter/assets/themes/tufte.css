@@ -46,8 +46,8 @@
   --enscribe-link-hover:     #6b0000;
   --enscribe-link-visited:   #1a1a1a;
 
-  /* Generous leading and a classic reading measure. The margin-notes layout adds an 18rem
-     gutter to this width, so keeping the body measure classic leaves room for the margin. */
+  /* Generous leading and a classic reading measure. Margin notes add an 18rem right margin
+     and its gap to this width, so keeping the body measure classic leaves room for the margin. */
   --enscribe-line-height:    1.72;
   --enscribe-content-width:  42rem;               /* ~672px — a Tufte reading measure */
 

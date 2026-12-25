@@ -64,10 +64,10 @@ const ON_THIS_PAGE = '<nav class="enscribe-onthispage"';   // #248: the per-chap
 // #459 part 1 / #952 — every page of a book is one layout (book-navigation.md, "The columns"): the book's wrapper with
 // no variant of its own, and a box for each side's navs. A variant class (the old three-column, no-left and floating
 // layouts) appears nowhere, not even in the stylesheet.
-const BOOK_LAYOUT = '<div class="enscribe-layout enscribe-layout--toc enscribe-layout--book">';
+const BOOK_LAYOUT = '<div class="enscribe-layout enscribe-layout--columns enscribe-layout--toc enscribe-layout--book">';
 const NO_VARIANT = 'enscribe-layout--book-';
-const DOCK_LEFT = '<div class="enscribe-book-dock enscribe-book-dock--left">';
-const DOCK_RIGHT = '<div class="enscribe-book-dock enscribe-book-dock--right">';
+const DOCK_LEFT = '<div class="enscribe-margin-box enscribe-margin-box--left">';
+const DOCK_RIGHT = '<div class="enscribe-margin-box enscribe-margin-box--right">';
 // #459 part 2 — the combined expanding nav markers. The combined rail carries the `--combined` class;
 // the CURRENT chapter's <li> is statically `--open`; a chapter with sections gets a (hidden) caret.
 const COMBINED_RAIL = 'enscribe-chapter-rail enscribe-chapter-rail--combined"';
@@ -234,11 +234,11 @@ export async function run() {
     const html = String(buildEnscribePipeline({ embedResources: false, toc: true }).processSync(BOOK));
     assert.ok(html.includes('<sidenote>'), 'book margin: note content projected into the margin (single-scroll)');
     assert.ok(html.includes('enscribe-layout--book') && html.includes('enscribe-layout--margin'), 'book margin: the wrapper carries BOTH --book and --margin');
-    // the book+margin section (its selector proves the phantom combined grid is scoped away from books)
-    assert.ok(html.includes('.enscribe-layout--toc.enscribe-layout--margin:not(.enscribe-layout--book)'),
-      'book margin: the article combined grid is scoped :not(--book) — the two-grid conflict is gone');
-    assert.ok(html.includes('.enscribe-layout--book.enscribe-layout--margin { --enscribe-book-margin-right: var(--enscribe-margin-notes-width); }'),
-      'book margin: the notes widen the right margin to their own width, in one place');
+    // One layout for every page (page-columns.md): no grid of an article's own that a book could fall into, and the
+    // notes widen the right margin of any page, in one place.
+    assert.ok(!html.includes(':not(.enscribe-layout--book)'), 'book margin: no article grid scoped away from books — there is one layout');
+    assert.ok(DEFAULT_CSS.split('.enscribe-layout--columns.enscribe-layout--margin {').length === 2 && !html.includes('--enscribe-margin-right:'),
+      'book margin: the notes widen the right margin to their own width, in one place (default.css, not the notes\' stylesheet)');
     console.log('PASS: #459 book + note-position=margin — projected notes + layering CSS, conflict resolved (single-scroll)');
   }
 

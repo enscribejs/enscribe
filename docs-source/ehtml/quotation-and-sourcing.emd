@@ -349,7 +349,7 @@ keeps its own comma or space, and gets the page's typography.>
 
 <## Specification ##>
 
-<`category`> <`metadata`> · eHTML <`<doi>`> · JATS <`article-id`> (maps), not working yet (#496) · <`content`> <`prose`> → <`<children>`>
+<`category`> <`metadata`> · eHTML <`<doi>`> · JATS <`article-id`> (maps), not working yet (a known problem) · <`content`> <`prose`> → <`<children>`>
 
 <i | No kwargs or boolean flags.>
 
@@ -529,6 +529,8 @@ A reference prints the word for its target's id prefix, then the number: <`<xref
 | `app:` | appendix |
 | `part:` | part |
 </table>
+
+<bibliography />
 
 <data>
 <library bibtex>

@@ -181,6 +181,37 @@ export async function run_tests() {
 
     console.log('PASS: editor-colours — #815: in the real editor, light and dark: each character drawn with the parts the parse gives; the theme\'s looks; the parts move with the text between pauses, also across a switch of mode; the help that closes a tag closes one only where its < starts a word, and keeps out of code, mathematics and data the last pause read (Tier 2)');
 
+    // #986: the colours change how the text looks, never the text. On an empty line inside a part written over several
+    // lines, the line the cursor stands on (which the editor tints), a key typed goes in and nothing else changes; so does
+    // one typed after the next pause. CodeMirror's view before 6.43.6 joined the line to the next and wrote that line
+    // twice (`A` / `xBB`), and the next change threw inside it.
+    const EMPTY_LINES = [
+      ['a tag written over lines', ['Words.', '', '<aside>', 'A', '', 'B', '</aside>']],
+      ['a code box', ['Words.', '', '<code-block>', 'A', '', 'B', '</code-block>']],
+      ['a fence', ['Words.', '', '```html', 'A', '', 'B', '```']],
+      ['a fence whose last line is empty', ['Words.', '', '```html', 'A', '', '```']],
+    ];
+    const q = await browser.page(true);   // a page of its own: the one above holds changes, which keep it from leaving
+    await q.setViewport({ width: 1400, height: 1000 });
+    await q.goto(pathToFileURL(file).href);
+    await q.waitFor('article', 8000);
+    await q.click('button[data-enscribe-mode="edit"]'); await q.waitFor('.cm-content', 8000);
+    for (const [what, lines] of EMPTY_LINES) {
+      const at = lines.indexOf('', 2);   // the empty line inside the part
+      const text = `${lines.join('\n')}\n`;
+      const from = lines.slice(0, at).join('\n').length + 1;
+      assert.notEqual(engineKinds(text)[from], '', `${what}: the empty line stands inside a part the engine gives`);
+      await q.eval((t) => { const c = document.querySelector('.cm-content'); const v = c.cmView?.view ?? c.cmTile?.view; v.dispatch({ changes: { from: 0, to: v.state.doc.length, insert: t } }); }, text);
+      await wait(500);   // the pause: the parts are given, one of them over the empty line
+      await q.eval((n) => { const c = document.querySelector('.cm-content'); const v = c.cmView?.view ?? c.cmTile?.view; v.focus(); v.dispatch({ selection: { anchor: v.state.doc.line(n).from } }); }, at + 1);
+      const typed = async (keys) => { await q.type('.cm-content', keys); return q.eval(() => { const c = document.querySelector('.cm-content'); const v = c.cmView?.view ?? c.cmTile?.view; return v.state.doc.toString(); }); };
+      const want = (word) => `${lines.map((l, i) => (i === at ? word : l)).join('\n')}\n`;
+      assert.equal(await typed('x'), want('x'), `${what}: a key typed on its empty line goes in, and nothing else changes`);
+      await wait(500);
+      assert.equal(await typed('y'), want('xy'), `${what}: and so does one typed after the next pause`);
+    }
+    console.log('PASS: editor-colours — #986: typed on an empty line inside a tag, a code box or a fence written over lines, a key goes in where it is typed and no other character changes, before the pause and after it (Tier 2)');
+
     // A chapter is read in the strict mode of its book's main file (as assembly reads it), and so are its colours: in a
     // book whose main file turns Markdown off, a chapter's `*x*` is words on the page and in the editor. Its file's lines
     // end in CR LF, as the page has them from the file: the editor holds them with its own line endings, and the parts

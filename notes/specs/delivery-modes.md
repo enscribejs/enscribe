@@ -578,7 +578,9 @@ folder (`placeOf`, `packages/cli/src/lib/folder-names.js`): a live folder holds 
 where a server finds it. A file outside the document's folder (a name from the root, or one that climbs above the
 folder) is read where it is: a one-file page carries it by its name, but a live folder cannot hold it without writing
 outside itself, so it does not, and the run says so. The live page fetches such a name from its server, which does not
-hold it there either, and shows the file missing. A website's live folder holds each page in a folder named for it: a
+hold it there either, and shows the file missing. A picture or a link whose name starts with `/` is not on the list of
+the files a page shows or links to: it is the page's address on the server it is published on, as in any HTML page, so
+no surface copies or carries it, and no run names it. A website's live folder holds each page in a folder named for it: a
 page the main file names outside the site's folder (`<item src="../elsewhere">`), or a file a page reads from outside,
 is not held either, and the run says so. The names of a website's pages, in its main file, follow a rule of their own
 (a folder or a `.emd` file, `resolvePageSource`): they are joined to the site's folder as written.
@@ -587,7 +589,7 @@ is not held either, and the run says so. The names of a website's pages, in its 
 
 | Surface | Files read | Files shown | Files linked to |
 |---|---|---|---|
-| A live folder (`build --live`) | copied, each to its name | copied | copied |
+| A live folder (`build --live`) | copied, each to the place its name addresses | copied | copied |
 | A one-file page (`build --single-file`) | carried inside the page | carried | not carried; the run names each |
 | A page built into another folder (`render -o`, `build -o`) | baked into the page | copied beside it | not copied; the run names each |
 | A website | each page's own folder, as `website.md` and §Mode: Live state | | |

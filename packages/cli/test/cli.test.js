@@ -229,7 +229,7 @@ export function run_tests() {
         assert.ok(out.out.includes(`<library src=${here('refs.bib')} />`), `to standard output, relative to the current folder: ${out.out}`);
         // The HTML path: the citations resolve, and the missing file is said once.
         const page = invoke(['import', paper, '--fragment']);
-        assert.ok(page.out.includes('data-keys="probe2024">(Probe, 2024)') && page.out.includes('data-keys="other2023">(Other, 2023)'), 'the HTML path resolves the citations');
+        assert.ok(page.out.includes('data-keys="probe2024" data-refs="ref-probe2024">(Probe, 2024)') && page.out.includes('data-keys="other2023" data-refs="ref-other2023">(Other, 2023)'), 'the HTML path resolves the citations');
         assert.ok(page.out.includes('enscribe-library-error') && page.out.includes('gone.bib'), 'the page shows the engine\'s box for the file it could not load');
         assert.equal(said(page), 1, `the missing file is said once on the HTML path too: ${page.err}`);
         assert.ok(engineWords(page, 'gone.bib'), `in the engine's words: ${page.err}`);

@@ -86,7 +86,8 @@ With it:
   fetched and run at once, after the page is shown; it then goes into the reader's state in one step. Files that cannot be had leave the page as it is, in View, and the status says so; the
   next press tries again. A page opened from a folder on the disk cannot fetch them, and the status says that.
 - **It is the one control and the one editor.** The page's own content moves beside the source, as it stands. A
-  changed page is rendered as a live website renders it, and its links are written as the built site's addresses.
+  changed page is rendered as a live website renders it, with the look the site's main file sets (its `wide`,
+  `page-columns.md`, "The text's width"), and its links are written as the built site's addresses.
   So a change that is undone gives back the page as it was built, the words about a file that was not there
   included: both say the reason in plain words, with no folder of the author's computer (principles.md).
 - **A change stays in the browser tab (#469).** The tab's own storage holds one entry for each changed page, under the
@@ -516,7 +517,8 @@ instead of fetch) and forecloses the server.
   says where the site is published (`--site-url`: the folder its home page stands in), and every address the build
   writes uses it, the shared picture of the pages' link previews too; without it a copy cannot be made, and the
   pages name no shared picture (`website.md`, "Page head metadata": no default address, #727). The copy carries what the site holds of the page: the site's references (each page's place and each
-  target's, as the editor on a built page reads them) and its look (its theme, its light or dark). A downloaded copy has
+  target's, as the editor on a built page reads them) and its look (its theme, its light or dark, its text width and
+  `wide`). A downloaded copy has
   no site around it, so in it a link written by a page's name (`<a design>`) and a reference to another page lead to
   that page on the published site, and a link to a file beside the page leads to that file there; the run names no
   such file. Everything else is as in any one-file page, and the run says what it wrote in the same words. The docs

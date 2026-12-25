@@ -461,9 +461,9 @@ const FILE_MIME = {
  *   (default) references the pinned jsDelivr package; `inlined` embeds engine + CSS + display assets in
  *   the file so it opens from `file://` with no network (a diagram's library still loads from the web). `siblings` is invalid for a single file
  *   (there are no siblings) and throws.
- * @param {object|null} [opts.site] - a one-file copy of a website's page (#824): `{slug, base, references, theme, variant}`,
- *   the page's name, where the site is published, its references (each page's place and each target's) and its look; the
- *   files the page links to are the site's
+ * @param {object|null} [opts.site] - a one-file copy of a website's page (#824): `{slug, base, references, look}`,
+ *   the page's name, where the site is published, its references (each page's place and each target's) and its look
+ *   (`{theme, variant, textWidth, wide}`, static-website.js); the files the page links to are the site's
  * @param {(msg:string)=>void} [opts.warn=console.warn] - warning sink (the CLI silences it under --quiet).
  * @param {object|null} [opts.given] - the files the command fetched, by address (#944, readFetching): the run reads
  *   with them, and the page carries each one the run read. `file` (returned) is the run's file, whose record says

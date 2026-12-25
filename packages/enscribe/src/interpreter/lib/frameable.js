@@ -111,8 +111,8 @@ const KIND_META = new Map([
   ['abc',     { prefix: 'Figure', captionEl: 'figcaption', layout: 'inside-figure' }],
   // boxed prose (#31) — <p class="title"> / <p class="caption"> inside the
   // element's own wrapper (<aside>). NOT <figcaption> (invalid outside <figure>);
-  // the .title / .caption classes are the same styling hooks the figure family
-  // uses. `prefix: 'Box'` is the own "Box N" counter label (config key
+  // the title is a <p class="title"> as a figure's is (#992), and .caption gives
+  // the caption a figure caption's look. `prefix: 'Box'` is the own "Box N" counter label (config key
   // number-boxes, xref-prefix box), numbered by the one rule (interpreter.md §3.7).
   ['aside',   { prefix: 'Box',    captionEl: 'p',          layout: 'boxed-prose' }],
   // minipage (#115) — a sealed sub-document in a <figure> wrapper. Its own
@@ -122,6 +122,22 @@ const KIND_META = new Map([
   // <figure>, like fig/svg/frame.
   ['minipage', { prefix: 'Minipage', captionEl: 'figcaption', layout: 'inside-figure' }],
 ]);
+
+/**
+ * The element an exhibit of each layout stands in: a table's `<table>`, a figure's `<figure>`, a box's `<aside>`. The
+ * one place that says it: renderFrameable builds each wrapper by it when a handler names none, and EXHIBIT_WRAPPERS is
+ * made from it.
+ */
+const LAYOUT_WRAPPERS = Object.freeze({ 'inside-table': 'table', 'inside-figure': 'figure', 'boxed-prose': 'aside' });
+
+/**
+ * Every element an exhibit stands in (KIND_META's layouts, through LAYOUT_WRAPPERS). What stands inside one is the
+ * exhibit's: a website page's description is its first paragraph outside them (static-website.js; website.md, "Page
+ * head metadata"; #992).
+ *
+ * @type {ReadonlyArray<string>}
+ */
+export const EXHIBIT_WRAPPERS = Object.freeze([...new Set([...KIND_META.values()].map((meta) => LAYOUT_WRAPPERS[meta.layout]))].sort());
 
 /**
  * Every label element formatLabel makes, one for each word the exhibits label with (KIND_META's `prefix`): the one
@@ -289,21 +305,19 @@ function buildCaptionEl(captionEl, labelSpan, captionHast, captionClass = null) 
 }
 
 /**
- * Build a hast title element when titleHast is present. Always
- * <figcaption class="title"> for the figure-family layout (the inside-
- * figure idiom uses figcaption for both title and caption, distinguished
- * by the `title` class); a class-less <caption class="title"> for the
- * table layout. Returns null when titleHast is empty/null.
+ * Build a hast title element, `<tagName class="title">`, when titleHast is present: a `<p class="title">` in a
+ * figure and in an aside, a `<caption class="title">` in a table (renderFrameable chooses). Returns null when
+ * titleHast is empty/null.
  */
-function buildTitleEl(captionEl, titleHast) {
+function buildTitleEl(tagName, titleHast) {
   if (!titleHast || titleHast.length === 0) return null;
   return {
     type: 'element',
-    tagName: captionEl,
+    tagName,
     properties: { className: ['title'] },
-    // #464: same as buildCaptionEl — a `<p>`-hosted (boxed-prose) title must hold phrasing,
-    // not a nested `<p>`. A <figcaption>/<caption> host keeps any nested `<p>` (byte-identical).
-    children: captionEl === 'p' ? unwrapParagraphs(titleHast) : titleHast,
+    // #464: same as buildCaptionEl — a `<p>`-hosted title must hold phrasing, not a nested `<p>`.
+    // A <caption> host keeps any nested `<p>` (byte-identical).
+    children: tagName === 'p' ? unwrapParagraphs(titleHast) : titleHast,
   };
 }
 
@@ -481,7 +495,10 @@ export function renderFrameable(opts) {
   // The caption and title elements are made from the exhibit's caption and title, and carry their links (core/emd-from.js).
   const { caption, title } = captionAndTitleOf(node);
   const captionEl = markMadeFrom(buildCaptionEl(meta.captionEl, labelSpan, captionHast, captionClass), caption);
-  const titleEl = markMadeFrom(buildTitleEl(meta.captionEl, titleHast), title);
+  // A title is a paragraph, <p class="title">, in every exhibit whose wrapper can hold one: a figure, a frame, a
+  // drawing, a diagram, a minipage and an aside alike, so a figure's one <figcaption> is its caption (#992, option B,
+  // reply 47; frameable.md, "Rendering and the build"). A <table> cannot hold a <p>: a table's title is a <caption>.
+  const titleEl = markMadeFrom(buildTitleEl(meta.layout === 'inside-table' ? 'caption' : 'p', titleHast), title);
 
   if (meta.layout === 'inside-table') {
     // <table> [<caption class="title">title</caption>] [<caption>label + caption</caption>] body
@@ -491,21 +508,21 @@ export function renderFrameable(opts) {
     children.push(...bodyHast);
     return {
       type: 'element',
-      tagName: wrapperEl ?? 'table',
+      tagName: wrapperEl ?? LAYOUT_WRAPPERS[meta.layout],
       properties: finalWrapperProps,
       children,
     };
   }
 
   if (meta.layout === 'inside-figure') {
-    // <figure> [<figcaption class="title">title</figcaption>] body [<figcaption>label + caption</figcaption>]
+    // <figure> [<p class="title">title</p>] body [<figcaption>label + caption</figcaption>]
     const children = [];
     if (titleEl) children.push(titleEl);
     children.push(...bodyHast);
     if (captionEl) children.push(captionEl);
     return {
       type: 'element',
-      tagName: wrapperEl ?? 'figure',
+      tagName: wrapperEl ?? LAYOUT_WRAPPERS[meta.layout],
       properties: finalWrapperProps,
       children,
     };
@@ -513,16 +530,16 @@ export function renderFrameable(opts) {
 
   if (meta.layout === 'boxed-prose') {
     // <aside> [<p class="title">title</p>] body [<p class="caption">label + caption</p>]
-    // Keeps the element's own semantic wrapper (e.g. <aside>); title/caption are
-    // <p> with the .title / .caption classes — NOT <figcaption> (invalid outside
-    // <figure>), so the figure family's CSS hooks apply uniformly (#31).
+    // Keeps the element's own semantic wrapper (e.g. <aside>); its caption is a
+    // <p class="caption"> — NOT <figcaption> (invalid outside <figure>) — which
+    // the .caption class gives a figure's caption look (#31).
     const children = [];
     if (titleEl) children.push(titleEl);
     children.push(...bodyHast);
     if (captionEl) children.push(captionEl);
     return {
       type: 'element',
-      tagName: wrapperEl ?? 'aside',
+      tagName: wrapperEl ?? LAYOUT_WRAPPERS[meta.layout],
       properties: finalWrapperProps,
       children,
     };

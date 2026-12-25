@@ -8,39 +8,43 @@
 </head>
 <body>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,600;0,700;1,400;1,700&#x26;family=Source+Code+Pro:wght@400&#x26;display=swap">
-<article>
-  <article-body>
-    <section id="sec:fig-svg-border-kwarg-form-250">
-      <section-title>
-        <h2>Fig / svg border kwarg form (#250)</h2><a class="enscribe-heading-link" href="#sec:fig-svg-border-kwarg-form-250" aria-label="Link to this heading: Fig / svg border kwarg form (#250)"></a>
-      </section-title>
-      <p>
-        These exercise the <code>border=true|false</code> kwarg on <code>&#x3C;fig></code> and <code>&#x3C;svg></code> — the form
-        <code>&#x3C;frame></code> / <code>&#x3C;aside></code> already honored via #186, but which <code>&#x3C;fig></code> / <code>&#x3C;svg></code>
-        formerly ignored (they read only <code>+border</code> / <code>-border</code>). Both default border OFF;
-        the kwarg now toggles it, via the shared <code>readFrameableBorder</code> helper.
-      </p>
-      <figure class="frameable-border">
-        <img src="chart.png" alt="A figure with border=true — framed.">
-        <figcaption>A figure with border=true — framed.</figcaption>
-      </figure>
-      <figure>
-        <img src="chart.png" alt="A figure with quoted border=&#x22;false&#x22; — unframed.">
-        <figcaption>A figure with quoted border=”false” — unframed.</figcaption>
-      </figure>
-      <figure>
-        <img src="chart.png" alt="A figure with no border kwarg — unframed (the fig default).">
-        <figcaption>A figure with no border kwarg — unframed (the fig default).</figcaption>
-      </figure>
-      <figure class="frameable-border">
-        <img src="chart.png" alt="A figure with +border — framed (the boolean form, unchanged).">
-        <figcaption>A figure with +border — framed (the boolean form, unchanged).</figcaption>
-      </figure>
-      <svg> <rect width="20" height="20" fill="teal" /></svg>
-      <svg> <rect width="20" height="20" fill="teal" /></svg>
-    </section>
-  </article-body>
-</article>
+<div class="enscribe-layout enscribe-layout--columns">
+  <main class="enscribe-body">
+    <article>
+      <article-body>
+        <section id="sec:fig-svg-border-kwarg-form-250">
+          <section-title>
+            <h2>Fig / svg border kwarg form (#250)</h2><a class="enscribe-heading-link" href="#sec:fig-svg-border-kwarg-form-250" aria-label="Link to this heading: Fig / svg border kwarg form (#250)"></a>
+          </section-title>
+          <p>
+            These exercise the <code>border=true|false</code> kwarg on <code>&#x3C;fig></code> and <code>&#x3C;svg></code> — the form
+            <code>&#x3C;frame></code> / <code>&#x3C;aside></code> already honored via #186, but which <code>&#x3C;fig></code> / <code>&#x3C;svg></code>
+            formerly ignored (they read only <code>+border</code> / <code>-border</code>). Both default border OFF;
+            the kwarg now toggles it, via the shared <code>readFrameableBorder</code> helper.
+          </p>
+          <figure class="frameable-border">
+            <img src="chart.png" alt="A figure with border=true — framed.">
+            <figcaption>A figure with border=true — framed.</figcaption>
+          </figure>
+          <figure>
+            <img src="chart.png" alt="A figure with quoted border=&#x22;false&#x22; — unframed.">
+            <figcaption>A figure with quoted border=”false” — unframed.</figcaption>
+          </figure>
+          <figure>
+            <img src="chart.png" alt="A figure with no border kwarg — unframed (the fig default).">
+            <figcaption>A figure with no border kwarg — unframed (the fig default).</figcaption>
+          </figure>
+          <figure class="frameable-border">
+            <img src="chart.png" alt="A figure with +border — framed (the boolean form, unchanged).">
+            <figcaption>A figure with +border — framed (the boolean form, unchanged).</figcaption>
+          </figure>
+          <svg> <rect width="20" height="20" fill="teal" /></svg>
+          <svg> <rect width="20" height="20" fill="teal" /></svg>
+        </section>
+      </article-body>
+    </article>
+  </main>
+</div>
 
 </body>
 </html>

@@ -42,7 +42,7 @@ import {
   buildShellActions,
   composeWebsiteShellPage,
   KNOWN_THEMES,
-  getThemeCss,
+  documentTokensCss,
   collectDslNames,
   buildWebsiteDslHead,
   slugifyPage,
@@ -87,7 +87,12 @@ function buildNavPaths(entries, homeSlug) {
   const map = new Map();
   const walk = (nodes, prefix) => {
     for (const e of nodes ?? []) {
-      if (e?.kind === 'group') walk(e.children, [...prefix, slugifyPage(e.title)]);
+      if (e?.kind === 'group') {
+        // A group whose title gives no slug (no letter a to z and no digit: `Ελληνικά`; or no title) adds no folder (#1010;
+        // website.md, "URL schemes and the parity contract"), so a nav-path never holds an empty folder.
+        const folder = slugifyPage(e.title);
+        walk(e.children, folder ? [...prefix, folder] : prefix);
+      }
       else if (e?.kind === 'page') map.set(e.slug, e.slug === homeSlug ? '' : [...prefix, e.slug].join('/'));
     }
   };
@@ -713,7 +718,9 @@ export function buildStaticWebsite({ masterSource, masterDir, defaultCss, siteBa
   // own `<config theme>` still renders in its content and overrides locally (the same page-local escape the
   // per-page pipeline already gives).
   const siteTheme = navFile.data?.[ENSCRIBE_CONFIG]?.get?.('theme');
-  const siteThemeCss = KNOWN_THEMES.has(siteTheme) ? getThemeCss(siteTheme) : '';
+  // The site's text width rides with its theme, on every page (page-columns.md, "The text's width"); a page's own
+  // `<config text-width>` renders in its content and wins there, as its own theme does.
+  const siteThemeCss = documentTokensCss(navFile.data?.[ENSCRIBE_CONFIG]);
   // #430: the settings gear joins the corner (reader tier — always available on a static website page;
   // the SETTINGS_PANEL_JS inline script wires it). The document tier is the editor's to put in. With the gear always
   // present, the corner renders even on a repo-less site (the empty-corner case retires).
@@ -961,6 +968,8 @@ export function buildStaticWebsite({ masterSource, masterDir, defaultCss, siteBa
   };
   if (files.size > 0) files.set(REFERENCES_FILE, JSON.stringify(references));
   const sourceOf = new Map(pageData.map((d) => [d.slug, d.page?.src != null ? d.resolved?.sourcePath ?? null : null]));
-  const look = { theme: KNOWN_THEMES.has(siteTheme) ? siteTheme : null, variant: themeVariant };
+  // A one-file copy of a page carries the site's look; the width set in the main file only when there is one.
+  const siteTextWidth = navFile.data?.[ENSCRIBE_CONFIG]?.get?.('text-width');
+  const look = { theme: KNOWN_THEMES.has(siteTheme) ? siteTheme : null, variant: themeVariant, ...(siteTextWidth && { textWidth: siteTextWidth }) };
   return { pages: pageMap, files, editable: files.size > 0, assets, siteAssets: siteAssets.dir, warnings, site: { references, sourceOf, look } };
 }

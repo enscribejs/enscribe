@@ -1052,7 +1052,7 @@ import:
     to: display-math
     message: LaTeX numbers each row of this display; Enscribe gives the display one number.
     limit: language
-    note: "The loss is tracked as #541."
+    note: "The loss is a known problem of the LaTeX import."
 
   # ── References: the command and the label, as Pandoc hands them over ───────────────────────────────
   # Pandoc gives each reference link its command (`reference-type`) and its label (`reference`). The rows

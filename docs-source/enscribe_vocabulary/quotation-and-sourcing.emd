@@ -548,6 +548,8 @@ A reference prints the word for its target's id prefix, then the number: <`<xref
 | `part:` | part |
 </table>
 
+<bibliography />
+
 <data>
 <library bibtex>
 @book{goodall2024,   author={Goodall, Jane},    title={Reflections on Primatology}, publisher={Field Press},   year={2024}}

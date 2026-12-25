@@ -174,7 +174,12 @@ at one seam (`packages/cli/src/diagnostics.js`); no pipeline plugin knows channe
 
 1. **Terminal, as they occur.** Each document's messages print to stderr when that document's
    run completes — per-document granularity (once for a single document; per page as a website
-   builds). Format: **vfile-reporter** (the unified ecosystem's terminal formatter — delegation
+   builds). A run completes when its pages are made. Some messages are made only while a page is made:
+   a tag Enscribe does not know, an item outside a list, a link to a place that is not there. So
+   `render` and `build` print a document's messages once, after they have made its pages (#1002). A
+   build of one page prints the messages `render` prints for the same file. A book cut into pages can
+   add warnings of its own. A build that stops while it makes the pages prints the messages made before
+   it stopped. Format: **vfile-reporter** (the unified ecosystem's terminal formatter — delegation
    principle; one convention authors already know from remark/rehype tooling).
 2. **End-of-run summary.** Grouped by file, then by kind (the producer's `source[:ruleId]`, else
    the `producer:` message-prefix convention), with counts. **Silent when there is nothing to
@@ -189,9 +194,10 @@ at one seam (`packages/cli/src/diagnostics.js`); no pipeline plugin knows channe
 3. **Carried into the rendered document (#415).** Build-time diagnostics are serialized into the
    emitted page as a `<script data-enscribe-diagnostics>` block that recapitulates each message
    to the browser console when the document is viewed — the author who ignored (or never saw)
-   the terminal finds the messages *at the artifact*. Each entry carries every provenance field
-   the producer supplied: `message`, `file`, `line`, `column`, `kind`, `fatal` (#412's
-   as-much-provenance-as-possible principle). Console shape:
+   the terminal finds the messages *at the artifact*. Each entry carries the provenance fields
+   the producer supplied: `message`, `file`, `line`, `column`, `kind`, `fatal` or `info`, and `program`
+   (#412's as-much-provenance-as-possible principle), with `message` and `file` as the next rule
+   writes them. Console shape:
    `[enscribe] file:line:col — message [kind]` (console.error when fatal, console.info for a note, a
    message with no `fatal`, and console.warn otherwise). **Zero messages ⇒ zero bytes** (no empty script blocks). Escape-safe: every `<`
    in the JSON payload is emitted as `\u003c`, so `</script>`/`<!--` cannot occur in the block.
@@ -201,10 +207,39 @@ at one seam (`packages/cli/src/diagnostics.js`); no pipeline plugin knows channe
    separate-pages book, every page carries the document's stream (any page is an entry point);
    a website page carries its own page-scoped stream.
 
+   **A page's record names no path the author did not write** (#574; the ruling on #538; reply
+   29-115). An author publishes the page, and whoever opens it can read the record.
+   - Each entry's `file` is the file a message is about, by the name the document gives it
+     (`core/message-file.js`, `messageFileName`): the place's one name, which assembly writes relative to
+     the folder of the file the run was given (`ch1.emd`, `parts/ch2.emd`, `../shared/ch.emd`), else the
+     given file's own name (`master.emd`). It is never the path the command was given, and it is read
+     with no path functions and no current folder, so it is the same on any computer. The terminal and
+     the summary keep the command's path, since the terminal is the author's own.
+   - A message that carries the words of an outside program that Enscribe runs on the author's files names
+     files by the paths that program opened. Pandoc is such a program, and so is a reader or filter that
+     Pandoc runs. Such a message is marked with the program's name (`program`: `Pandoc`) where its words
+     are read: the call to Pandoc marks each sentence it reads from Pandoc, and a sentence of Enscribe's
+     that quotes Pandoc's own error (the second reading that did not finish) carries the mark too. A
+     sentence of Enscribe's that the call hands on with Pandoc's (a file of the Quarto project not read,
+     a caption not read as Markdown) is Enscribe's own and keeps its words. A program that runs inside
+     Enscribe on text it is handed (KaTeX, citation-js, csv-parse) opens no file and carries no mark.
+   - The page's record keeps such a message's kind and program, and its line where it has one. In
+     place of the program's words it says "Pandoc warned while reading this file. The command prints
+     what it said, unless it runs with --quiet." The terminal prints the program's words whole, as it
+     prints every message. A run with `--quiet` prints nothing, so its program's words reach no one; the
+     page says so.
+   - The writer of the record reads the mark and nothing else of a message's words. It holds no list of
+     programs and reads no sentence. Rewriting a program's words (a path in them) was tried and taken
+     out on #538: it chased the shapes of each program's sentences.
+   - Enscribe's own words name a file as the document wrote it (a library, a table's file, a file that
+     cannot be read), or by its own name (the reader a Quarto file is read with).
+
 **A message names its own file (#619).** A book or an article may be written over several files, and
 each place in the tree says the file it stands in (`recursive-content-spec.md`, "Where a node stands").
 One function (`core/message-file.js`) says which file a message is about, and every channel asks it:
-the terminal, the summary, the page's record and the browser's console. A message whose place says a
+the terminal, the summary, the page's record and the browser's console. The terminal and the summary
+name the file by the path the command was given, as below; the page's record names it by the place's
+one name alone (#574, above). A message whose place says a
 file names that file, by its one name joined to the folder of the file the run was given, as the
 command spelled it: for `enscribe build book/master.emd`, a warning about a place in `ch1.emd` names
 `book/ch1.emd`. A website's page runs on a file of its own, given the page's file, whether the page is
@@ -215,8 +250,7 @@ text, names the file the run was given. So does a message with no place, and a m
 itself (a list of notes, a contents list, a number): such a piece stands in no file, and the message
 gives no line. The terminal lists each file's messages under that file's name, and the summary counts
 each file on its own line, with the messages of every run about it. In the browser, a file the page was
-given with no name is named by the place's one name alone (the live page of a document written over
-several files prints no messages today, #973).
+given with no name is named by the place's one name alone ("Live surfaces", below).
 
 **A message names no issue** (ruled 2026-12-13, replies 32-13 and 32-15). An author reading a run,
 a build or the browser's console does not know one; an issue number goes in a comment beside the
@@ -234,7 +268,22 @@ working package never prints it.
 is direct: the engine's public render façades (`render`, `renderAsync`, `renderInto`,
 `renderIntoAsync`, `renderMasterAsync`, `renderMasterIntoAsync`) route the completed run's
 messages to the browser console in the same one-line shape
-(`lib/diagnostics-format.js`). The live-shell **mount/edit-loop** paths (chapter routers, the
+(`lib/diagnostics-format.js`), a document of several files as one of a single file: each run is given a
+run file of its own (a `VFile`), so the messages on it are the ones the run made (#973). (A minipage's box
+is read in a run whose file is thrown away on purpose: its marks show on the page, #427.) A live page
+prints the messages of the run that loads it, once: an article's, a split one's included (`readMaster`),
+and a book's reading of its whole text (`mountLiveBook`). What drawing a book's chapter says (an unknown
+tag, the tip on an HTML tag) waits, with the routers, for #402. A live website prints the messages of
+the runs that load it, once each (#995). The site reads its menu and its footer as it loads, so the
+messages of those runs print then. A page's messages print the first time the page is drawn to be read: an
+article page's run, and a book page's reading of its whole text. A page drawn again prints nothing more, and
+neither do the editor's draws. The pass that numbers every page to collect the site's ids prints nothing: it
+reads each page without the other pages' ids, so a reference to another page is not found there. Each run is
+named for the file it reads, and a page given as a folder is read from its `index.emd`. So each line names the
+file it is about. The menu's run also reads a page written in the site's main file, and text written after
+an item, without the other pages' ids. So it can warn of a reference that the page finds; the build prints
+the same line (#974).
+The live-shell **router/edit-loop** paths (chapter routers, the
 debounced editor re-render) are deliberately not yet wired: a per-keystroke re-render would
 re-print the stream on every edit, so their routing needs a dedup/refresh design — scoped out
 on #402.
@@ -798,6 +847,11 @@ chrome's corner, **View**, **Edit**, **Side by side**, the one in force filled i
     mode within the pause draws the page at once, and the colours still come at the pause's end.
 - **Between two pauses the colours move with the text.** What was typed since the last pause takes no colour of its own
   until the next.
+- **The colours change how the text looks, never the text (#986).** A key typed in the editor goes in where the
+  cursor stands. No other character changes. That holds on every line, an empty line inside a part written over
+  several lines included, such as a tag, a code box or a fence. The engine's package declares the release of
+  CodeMirror's `@codemirror/view` it needs for this (`packages/enscribe/package.json`): an older one joined such a line
+  to the next and wrote the next line twice.
 - **A tag left open is coloured as the page reads it** (`recursive-content-spec.md`, "Error recovery"): its opening is
   an error, and what follows is read as the page reads it, so it never takes the colour of a tag's words, and nothing
   below it changes colour while the author writes the tag to its end.

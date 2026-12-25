@@ -14,147 +14,151 @@
 <script src="../../../../node_modules/@popperjs/core/dist/umd/popper.min.js"></script>
 <script src="../../../../node_modules/tippy.js/dist/tippy.umd.min.js"></script>
 <script src="page-files/hover-preview.js"></script><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,600;0,700;1,400;1,700&#x26;family=Source+Code+Pro:wght@400&#x26;display=swap">
-<article>
-  <article-front>
-    <title-block data-document-type="article">
-      <article-title>
-        <h1>Frameable build fixture (Phase 3 slice 3b)</h1>
-      </article-title>
-    </title-block>
-  </article-front>
-  <article-body>
-    <section id="sec:the-frameable-class">
-      <section-title>
-        <h2>The frameable class</h2><a class="enscribe-heading-link" href="#sec:the-frameable-class" aria-label="Link to this heading: The frameable class"></a>
-      </section-title>
-      <p>
-        Phase 3 slice 3b builds the frameable shared capability. Three new vocab
-        entries (<code>&#x3C;fig></code>, <code>&#x3C;svg></code>, <code>&#x3C;frame></code>) join the existing handlers
-        (<code>&#x3C;table></code>, <code>&#x3C;csv></code>, <code>&#x3C;tsv></code>, <code>&#x3C;mermaid></code>, <code>&#x3C;abc></code>) in the frameable
-        class. They share a frameable surface (id, title, caption, border,
-        numbered) and the same <code>formatLabel</code> primitive for their number-label
-        rendering.
-      </p>
-      <sub-section id="sec:the-fig-canonical-form">
-        <sub-section-title>
-          <h3>The <code>&#x3C;fig></code> canonical form</h3><a class="enscribe-heading-link" href="#sec:the-fig-canonical-form" aria-label="Link to this heading: The <fig> canonical form"></a>
-        </sub-section-title>
-        <p>
-          <code>&#x3C;fig></code> is the canonical eHTML name; <code>&#x3C;figure></code> is an authoring alias
-          that rewrites to <code>&#x3C;fig></code> at the normalize-to-canonical gate.
-        </p>
-        <figure id="fig:elephant">
-          <img src="elephant.jpg" alt="An African elephant.">
-          <figcaption><figure-label>Figure 1.</figure-label> An African elephant.</figcaption>
-        </figure>
-        <p>The alias form:</p>
-        <figure id="fig:zebra">
-          <img src="zebra.jpg" alt="A zebra in the savanna.">
-          <figcaption><figure-label>Figure 2.</figure-label> A zebra in the savanna.</figcaption>
-        </figure>
-        <p>
-          Both render as HTML-native <code>&#x3C;figure></code> elements. The handler decides the
-          output tagname; the vocab key (and the AST tagname after the gate
-          rewrite) is <code>fig</code> regardless.
-        </p>
-      </sub-section>
-      <sub-section id="sec:dsl-counter-assignments">
-        <sub-section-title>
-          <h3>DSL counter assignments</h3><a class="enscribe-heading-link" href="#sec:dsl-counter-assignments" aria-label="Link to this heading: DSL counter assignments"></a>
-        </sub-section-title>
-        <p>
-          Slice 3a wired the math envs into the equation counter. Slice 3b
-          extends NUMBERED_TAGNAMES with the DSL handlers’ counter assignments:
-          <code>&#x3C;csv></code> and <code>&#x3C;tsv></code> share the <code>table</code> counter with <code>&#x3C;table></code>; <code>&#x3C;mermaid></code>
-          and <code>&#x3C;abc></code> share the <code>figure</code> counter with <code>&#x3C;fig></code>.
-        </p>
-        <p>A standalone CSV with a table cross-reference:</p>
-        <table id="tab:salaries">
-          <caption><table-label>Table 1.</table-label> Software engineer salary by level</caption>
-          <thead>
-            <tr>
-              <th>level</th>
-              <th>median</th>
-              <th>p90</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>junior</td>
-              <td>90000</td>
-              <td>120000</td>
-            </tr>
-            <tr>
-              <td>senior</td>
-              <td>160000</td>
-              <td>210000</td>
-            </tr>
-            <tr>
-              <td>staff</td>
-              <td>260000</td>
-              <td>340000</td>
-            </tr>
-          </tbody>
-        </table>
-        <p>A mermaid diagram on the figure counter:</p>
-        <figure>
-          <pre class="mermaid" data-enscribe-dsl="mermaid" id="fig:flow">graph LR
+<div class="enscribe-layout enscribe-layout--columns">
+  <main class="enscribe-body">
+    <article>
+      <article-front>
+        <title-block data-document-type="article">
+          <article-title>
+            <h1>Frameable build fixture (Phase 3 slice 3b)</h1>
+          </article-title>
+        </title-block>
+      </article-front>
+      <article-body>
+        <section id="sec:the-frameable-class">
+          <section-title>
+            <h2>The frameable class</h2><a class="enscribe-heading-link" href="#sec:the-frameable-class" aria-label="Link to this heading: The frameable class"></a>
+          </section-title>
+          <p>
+            Phase 3 slice 3b builds the frameable shared capability. Three new vocab
+            entries (<code>&#x3C;fig></code>, <code>&#x3C;svg></code>, <code>&#x3C;frame></code>) join the existing handlers
+            (<code>&#x3C;table></code>, <code>&#x3C;csv></code>, <code>&#x3C;tsv></code>, <code>&#x3C;mermaid></code>, <code>&#x3C;abc></code>) in the frameable
+            class. They share a frameable surface (id, title, caption, border,
+            numbered) and the same <code>formatLabel</code> primitive for their number-label
+            rendering.
+          </p>
+          <sub-section id="sec:the-fig-canonical-form">
+            <sub-section-title>
+              <h3>The <code>&#x3C;fig></code> canonical form</h3><a class="enscribe-heading-link" href="#sec:the-fig-canonical-form" aria-label="Link to this heading: The <fig> canonical form"></a>
+            </sub-section-title>
+            <p>
+              <code>&#x3C;fig></code> is the canonical eHTML name; <code>&#x3C;figure></code> is an authoring alias
+              that rewrites to <code>&#x3C;fig></code> at the normalize-to-canonical gate.
+            </p>
+            <figure id="fig:elephant">
+              <img src="elephant.jpg" alt="An African elephant.">
+              <figcaption><figure-label>Figure 1.</figure-label> An African elephant.</figcaption>
+            </figure>
+            <p>The alias form:</p>
+            <figure id="fig:zebra">
+              <img src="zebra.jpg" alt="A zebra in the savanna.">
+              <figcaption><figure-label>Figure 2.</figure-label> A zebra in the savanna.</figcaption>
+            </figure>
+            <p>
+              Both render as HTML-native <code>&#x3C;figure></code> elements. The handler decides the
+              output tagname; the vocab key (and the AST tagname after the gate
+              rewrite) is <code>fig</code> regardless.
+            </p>
+          </sub-section>
+          <sub-section id="sec:dsl-counter-assignments">
+            <sub-section-title>
+              <h3>DSL counter assignments</h3><a class="enscribe-heading-link" href="#sec:dsl-counter-assignments" aria-label="Link to this heading: DSL counter assignments"></a>
+            </sub-section-title>
+            <p>
+              Slice 3a wired the math envs into the equation counter. Slice 3b
+              extends NUMBERED_TAGNAMES with the DSL handlers’ counter assignments:
+              <code>&#x3C;csv></code> and <code>&#x3C;tsv></code> share the <code>table</code> counter with <code>&#x3C;table></code>; <code>&#x3C;mermaid></code>
+              and <code>&#x3C;abc></code> share the <code>figure</code> counter with <code>&#x3C;fig></code>.
+            </p>
+            <p>A standalone CSV with a table cross-reference:</p>
+            <table id="tab:salaries">
+              <caption><table-label>Table 1.</table-label> Software engineer salary by level</caption>
+              <thead>
+                <tr>
+                  <th>level</th>
+                  <th>median</th>
+                  <th>p90</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>junior</td>
+                  <td>90000</td>
+                  <td>120000</td>
+                </tr>
+                <tr>
+                  <td>senior</td>
+                  <td>160000</td>
+                  <td>210000</td>
+                </tr>
+                <tr>
+                  <td>staff</td>
+                  <td>260000</td>
+                  <td>340000</td>
+                </tr>
+              </tbody>
+            </table>
+            <p>A mermaid diagram on the figure counter:</p>
+            <figure>
+              <pre class="mermaid" data-enscribe-dsl="mermaid" id="fig:flow">graph LR
   A[Source] --> B[Parser]
   B --> C[AST]
   C --> D[HTML]</pre>
-          <figcaption><figure-label>Figure 3.</figure-label> Compilation flow</figcaption>
-        </figure>
-        <p>
-          Cross-references resolve with the right prefixes — <a href="#tab:salaries" class="xref">table 1</a>
-          resolves to “table 3” (1: the <code>&#x3C;fig src=elephant.jpg></code> aliased above
-          counts as a <code>&#x3C;fig></code> registration; 2: the zebra; … actually wait,
-          the table counter is independent — this is “table 1”). And
-          <a href="#fig:flow" class="xref">figure 3</a> resolves to “figure 3” (1: elephant, 2: zebra, 3: flow).
-        </p>
-      </sub-section>
-      <sub-section id="sec:theorem-family-label-rendering">
-        <sub-section-title>
-          <h3>Theorem-family label rendering</h3><a class="enscribe-heading-link" href="#sec:theorem-family-label-rendering" aria-label="Link to this heading: Theorem-family label rendering"></a>
-        </sub-section-title>
-        <p>
-          Slice 3b’s theorem-family handler renders the “Theorem N (Name).” label
-          spans that slice 3a left deferred (the registry-side numbering landed in
-          3a; the visible labels in 3b).
-        </p>
-        <theorem id="thm:fundamental"><theorem-label>Theorem 1 (<theorem-name>Fundamental Theorem of Arithmetic</theorem-name>).</theorem-label>
-          <p>
-            Every integer greater than 1 either is prime itself or is the product
-            of prime numbers, and that this product is unique up to ordering.
-          </p>
-        </theorem>
-        <lemma id="lem:subset"><lemma-label>Lemma 2.</lemma-label>
-          <p>Every nonempty subset of the natural numbers has a least element.</p>
-        </lemma>
-        <proof><proof-label>Proof.</proof-label>
-          <p>By induction on the size of the subset.</p>
-        </proof>
-        <p>Cross-reference to <a href="#thm:fundamental" class="xref">theorem 1</a> resolves to “theorem 1”.</p>
-      </sub-section>
-      <sub-section id="sec:the-border-frameable-surface">
-        <sub-section-title>
-          <h3>The +border frameable surface</h3><a class="enscribe-heading-link" href="#sec:the-border-frameable-surface" aria-label="Link to this heading: The +border frameable surface"></a>
-        </sub-section-title>
-        <p>
-          The <code>+border</code> flag opts a <code>&#x3C;fig></code> into the frameable-border class. Off
-          by default for <code>&#x3C;fig></code>.
-        </p>
-        <figure class="frameable-border">
-          <img src="plot.png" alt="A plot with a frame around it.">
-          <figcaption>A plot with a frame around it.</figcaption>
-        </figure>
-        <p>
-          The class flows through to the rendered <code>&#x3C;figure></code> so theme stylesheets
-          can target it.
-        </p>
-      </sub-section>
-    </section>
-  </article-body>
-</article>
+              <figcaption><figure-label>Figure 3.</figure-label> Compilation flow</figcaption>
+            </figure>
+            <p>
+              Cross-references resolve with the right prefixes — <a href="#tab:salaries" class="xref">table 1</a>
+              resolves to “table 3” (1: the <code>&#x3C;fig src=elephant.jpg></code> aliased above
+              counts as a <code>&#x3C;fig></code> registration; 2: the zebra; … actually wait,
+              the table counter is independent — this is “table 1”). And
+              <a href="#fig:flow" class="xref">figure 3</a> resolves to “figure 3” (1: elephant, 2: zebra, 3: flow).
+            </p>
+          </sub-section>
+          <sub-section id="sec:theorem-family-label-rendering">
+            <sub-section-title>
+              <h3>Theorem-family label rendering</h3><a class="enscribe-heading-link" href="#sec:theorem-family-label-rendering" aria-label="Link to this heading: Theorem-family label rendering"></a>
+            </sub-section-title>
+            <p>
+              Slice 3b’s theorem-family handler renders the “Theorem N (Name).” label
+              spans that slice 3a left deferred (the registry-side numbering landed in
+              3a; the visible labels in 3b).
+            </p>
+            <theorem id="thm:fundamental"><theorem-label>Theorem 1 (<theorem-name>Fundamental Theorem of Arithmetic</theorem-name>).</theorem-label>
+              <p>
+                Every integer greater than 1 either is prime itself or is the product
+                of prime numbers, and that this product is unique up to ordering.
+              </p>
+            </theorem>
+            <lemma id="lem:subset"><lemma-label>Lemma 2.</lemma-label>
+              <p>Every nonempty subset of the natural numbers has a least element.</p>
+            </lemma>
+            <proof><proof-label>Proof.</proof-label>
+              <p>By induction on the size of the subset.</p>
+            </proof>
+            <p>Cross-reference to <a href="#thm:fundamental" class="xref">theorem 1</a> resolves to “theorem 1”.</p>
+          </sub-section>
+          <sub-section id="sec:the-border-frameable-surface">
+            <sub-section-title>
+              <h3>The +border frameable surface</h3><a class="enscribe-heading-link" href="#sec:the-border-frameable-surface" aria-label="Link to this heading: The +border frameable surface"></a>
+            </sub-section-title>
+            <p>
+              The <code>+border</code> flag opts a <code>&#x3C;fig></code> into the frameable-border class. Off
+              by default for <code>&#x3C;fig></code>.
+            </p>
+            <figure class="frameable-border">
+              <img src="plot.png" alt="A plot with a frame around it.">
+              <figcaption>A plot with a frame around it.</figcaption>
+            </figure>
+            <p>
+              The class flows through to the rendered <code>&#x3C;figure></code> so theme stylesheets
+              can target it.
+            </p>
+          </sub-section>
+        </section>
+      </article-body>
+    </article>
+  </main>
+</div>
 
 </body>
 </html>

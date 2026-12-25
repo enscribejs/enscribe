@@ -3,10 +3,10 @@
 // win over its defaults; the reader's own settings, set on the page's root element, still win over them.
 //
 // Every surface that gives a page its document's theme gives it through this function, so the width goes wherever the
-// theme goes: the compiler (index.js, injectTheme), a book's own pages (publish-pages.js), a website's pages and the
-// one-file copy of one (static-website.js, from the site's main file), and a live book, a live website or a one-file
-// copy (browser.js, applyDocumentTheme). siteLook reads, from the same settings of a website's main file, the look each
-// page's run is given (its `wide` with the rest); the head's tokens are this function's, of those settings.
+// theme goes: the compiler (index.js, injectTheme), a book's own pages (publish-pages.js) and a live book (browser.js,
+// applyDocumentTheme). On a website a page's look is decided by pageLook (the page's own, else the site's, read by
+// siteLook), and every surface writes it in the page's head with lookTokensCss: the built site (static-website.js), and
+// the live site, the editor on a built page and a one-file copy at each draw (browser.js, showRunLook).
 
 import { KNOWN_THEMES, getThemeCss } from '../assets/theme-css.js';
 import { textWidth } from './text-width.js';
@@ -54,9 +54,9 @@ export function siteLook(configMap) {
 /**
  * The look of a page (page-columns.md, "Where it is built"; reply 77: "the author's own setting holds, for all three"):
  * the document's own theme, text width and `wide`, an article's in its own file and a book's in its main file, else the
- * look of the website it is a page of. On a website, light or dark is the site's (settings.md, "Read mode"). Off a
- * website (`site` absent) the document's own alone. The one place that decides it: `readWide`, and every surface that
- * writes a book's page of a website.
+ * look of the website it is a page of. `theme=default` is the document's own choice, no theme, and holds as any other.
+ * On a website, light or dark is the site's (settings.md, "Read mode"). Off a website (`site` absent) the document's
+ * own alone. The one place that decides it: `readWide`, and every surface that writes a page of a website.
  *
  * @param {{theme, variant, textWidth?, wide?}|null|undefined} site - the website's look (siteLook)
  * @param {Map<string, string>|null|undefined} configMap - the document's own settings
@@ -66,7 +66,8 @@ export function pageLook(site, configMap) {
   const own = siteLook(configMap);
   const width = own.textWidth ?? site?.textWidth;
   return {
-    theme: own.theme ?? site?.theme ?? null, variant: site ? site.variant : own.variant,
+    theme: configMap?.get?.('theme') === 'default' ? null : own.theme ?? site?.theme ?? null,
+    variant: site ? site.variant : own.variant,
     ...(width && { textWidth: width }), ...(readConfigBool(configMap, 'wide', site?.wide === true) && { wide: true }),
   };
 }

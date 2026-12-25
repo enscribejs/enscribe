@@ -335,6 +335,13 @@ function applyDocumentTheme(configMap) {
   showTokens(documentTokensCss(configMap));
 }
 
+/**
+ * A page of a website shows its look in the head (pageLook; page-columns.md, "Where it is built"), from the run that drew
+ * it: the page's own settings and the site's look its run was given. Each draw calls it, so a theme the author changes
+ * in the editor shows at once.
+ */
+const showRunLook = (run) => showTokens(lookTokensCss(pageLook(run.data[ENSCRIBE_SITE_LOOK], run.data[ENSCRIBE_CONFIG])));
+
 /** The head's one `#enscribe-doc-theme` style, holding `css` (a look's tokens: lookTokensCss), or none when it is ''. */
 function showTokens(css) {
   if (typeof document === 'undefined') return;
@@ -1380,7 +1387,7 @@ export async function mountLiveArticle(target, source, options = {}) {
   // The article stands: the place its address names is there now (#734).
   if (!control) { goToAddress(); return root; }
   const proc = getPipeline(pipelineOptions);
-  const render = (edited, reader) => links.finish(renderLoaded({ proc, source: edited, masterName, loaded, data: links.data, reader }));
+  const render = (edited, reader) => links.finish(renderLoaded({ proc, source: edited, masterName, loaded, data: links.data, reader, said: site ? showRunLook : undefined }));
   const changes = pageChanges(() => source);
   const shown = control.show({
     region: root, changes,
@@ -1624,7 +1631,7 @@ export async function editBuiltPage({ page, source, references, mode, kept = nul
     await showSiteArticle({
       ...shown, file, proc, siteVariant: page.look.variant, showOwnVariant: false,
       // What draws the diagrams comes after the words (#717), as a chapter's view has it.
-      render: (edited) => { const html = finish(renderLoaded({ ...book, source: edited, data: links.data(page.slug) })); return html + diagramScripts(html); },
+      render: (edited) => { const html = finish(renderLoaded({ ...book, source: edited, data: links.data(page.slug), said: showRunLook })); return html + diagramScripts(html); },
     });
   } else {
     await liveBook({
@@ -1905,8 +1912,8 @@ export async function mountLiveWebsite(target, source, options = {}) {
   // switch is the visitor's local override on top).
   const masterConfigMap = navFile.data[ENSCRIBE_CONFIG];
   // The site's look is its main file's, on every page, as on the built site (settings.md, "Read mode"; #993): light or
-  // dark on the root, the theme and the width in the head, and `wide` in each page's run (siteLinks, below). A book's
-  // page has its own look in the head instead (pageLook; renderPageInto, below). Here the theme's <style> stands before
+  // dark on the root, the theme and the width in the head, and `wide` in each page's run (siteLinks, below). A page that
+  // sets its own has its own look in the head instead, from its draw (showRunLook). Here the theme's <style> stands before
   // the chrome's, where a built page has it after; no chrome stylesheet sets what a theme sets (theming, "The chrome is
   // the shell's, not the theme's"), so the order changes nothing.
   const look = siteLook(masterConfigMap);
@@ -2145,17 +2152,24 @@ export async function mountLiveWebsite(target, source, options = {}) {
     // A page written in the main file reads that file. `said` is given by a reading draw only: the editor's draws print
     // nothing (delivery-modes.md, "Live surfaces").
     const path = pd.inline ? siteMasterName : pageFileName(src);
-    const draw = (source, reader, said) => links.finish(pd.inline ? renderTree(proc, pd.tree, links.data(pd.slug), '', null, { path, said }) : renderLoaded({
-      proc, source, masterName: pageMasterName(src), loaded, trailing: pd.trailing, data: links.data(pd.slug), reader, path, said,   // #404 marker 7: `trailing`
-    }), pd.slug);
+    // Each draw shows the page's look in the head (showRunLook) and keeps it with the page, for a draw from the cache.
+    const draw = (source, reader, said) => {
+      let tokens = siteTokens;
+      const ran = (run) => { tokens = lookTokensCss(pageLook(run.data[ENSCRIBE_SITE_LOOK], run.data[ENSCRIBE_CONFIG])); said?.(run); };
+      const html = links.finish(pd.inline ? renderTree(proc, pd.tree, links.data(pd.slug), '', null, { path, said: ran }) : renderLoaded({
+        proc, source, masterName: pageMasterName(src), loaded, trailing: pd.trailing, data: links.data(pd.slug), reader, path, said: ran,   // #404 marker 7: `trailing`
+      }), pd.slug);
+      showTokens(tokens);
+      return { html, tokens };
+    };
     // Read and edited alike, so the page a reader comes back to is the page they left. A render is of its source and
     // of the files in hand: one fetched since (#629) makes it again, and one that lacked a file is not kept.
     const render = (source, reader, said) => {
       const files = Object.keys(loaded).length;
       const kept = articleCache.get(pd.slug);
-      if (kept && kept.source === source && kept.files === files) return kept.html;
-      const html = draw(source, reader, said);
-      if (!reader?.lacks()) articleCache.set(pd.slug, { source, files, html });
+      if (kept && kept.source === source && kept.files === files) { showTokens(kept.tokens); return kept.html; }
+      const { html, tokens } = draw(source, reader, said);
+      if (!reader?.lacks()) articleCache.set(pd.slug, { source, files, html, tokens });
       return html;
     };
     const file = pageMasterName(src);
@@ -2194,8 +2208,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
     const file = new VFile({ path: pageFileName(src), data: { ...data, [ENSCRIBE_LOADED_SOURCES]: loaded, ...fileData() } });   // #973
     tree.children = spliceBookInterstitial(tree.children, pd.bookTrailing);   // the same splice Phase 1 harvested
     const numbered = proc.runSync(tree, file);
-    // The book keeps its own theme and width on the site, as on the built site (pageLook; reply 77).
-    showTokens(lookTokensCss(pageLook(look, file.data[ENSCRIBE_CONFIG])));
+    showRunLook(file);   // the book's look in the head (pageLook), as on the built site
     tell(pd.slug, file);   // the book's reading of its whole text, the first time the page is shown (#995)
     currentBook = liveBook({
       region: contentRegion, proc, source: pd.source, masterName: pageMasterName(src),
@@ -2216,7 +2229,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
     let shown;                                                     // resolves once the page is in its mode (#718)
     if (slug !== currentSlug) {
       currentBook = null;                                          // leaving any prior page (book or article)
-      showTokens(siteTokens);                                      // the site's look, until a book's page shows its own
+      showTokens(siteTokens);                                      // the site's look, until the page's draw shows its own
       const pd = pageBySlug.get(slug);
       if (dest.notFound || slug == null || pd?.isError) {
         // Nothing of the reader's to show, so nothing to edit: the not-found view; an empty site; #405: the page
@@ -2336,11 +2349,11 @@ export async function mountLiveDocument(target, source, options = {}) {
     // inject the token theme into the head here (the static separate-pages book does the same in pageShell).
     // Article-only surfaces keep their theme from their own render, so this is scoped to the book.
     // #824: a one-file copy of a website's page looks as the page does on the site: the site's light or dark, and in the
-    // head the page's look (pageLook): the site's theme and width, or a book's own (reply 77); its `wide` through the run
-    // (linksOfCopy).
+    // head the page's look (pageLook): its own theme and width, else the site's (reply 77); its `wide` through the run
+    // (linksOfCopy). An edit of an article's copy shows its look again at each draw (showRunLook).
     if (site) {
       stampRootVariant(site.look.variant);
-      showTokens(lookTokensCss(type === 'book' ? pageLook(site.look, readMasterConfig(proc, source)) : site.look));
+      showTokens(lookTokensCss(pageLook(site.look, readMasterConfig(proc, source))));
     } else {
       const own = readMasterConfig(proc, source);
       applyDocumentThemeVariant(own);

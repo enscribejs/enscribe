@@ -707,15 +707,11 @@ export function buildStaticWebsite({ masterSource, masterDir, defaultCss, siteBa
   // page's root, and `wide` reaches the page through its run (ENSCRIBE_SITE_LOOK); a one-file copy of a page carries it.
   const look = siteLook(siteConfig);
   const themeVariant = look.variant;
-  // #452: the site's document-tier token THEME — `<config theme=…>` on the website MASTER, read the SAME
-  // site-wide way as theme-variant above (a website's look is the master's, uniform across every page). The
-  // compiler injects a theme only when a PAGE carries its own `<config theme>`; the MASTER theme reached no
-  // page. Inject the master theme's tokens into every page's universal head (composeWebsiteShellPage), so a
-  // `<config theme=tufte>` master themes the whole site. Unknown/absent → '' → head byte-unchanged. A page's
-  // own `<config theme>` still renders in its content and overrides locally (the same page-local escape the
-  // per-page pipeline already gives).
-  // The site's text width rides with its theme, on every page (page-columns.md, "The text's width"); a page's own
-  // `<config text-width>` renders in its content and wins there, as its own theme does.
+  // #452, reply 77: each page's head holds its look (pageLook): the page's own theme and text width, an article's in its
+  // own file and a book's in its main file, else the master's, so a `<config theme=tufte>` master themes every page
+  // that sets none, and a page that sets its own shows it alone (page-columns.md, "Where it is built"). Written per page
+  // below; this is the master's, for a page that has no settings of its own (a not-found or failed page's view).
+  // Unknown/absent → '' → head byte-unchanged.
   const siteThemeCss = documentTokensCss(siteConfig);
   // #430: the settings gear joins the corner (reader tier — always available on a static website page;
   // the SETTINGS_PANEL_JS inline script wires it). The document tier is the editor's to put in. With the gear always
@@ -813,8 +809,7 @@ export function buildStaticWebsite({ masterSource, masterDir, defaultCss, siteBa
         onRun?.(file);
         diagnostics?.report(file);
         const bookRecap = diagnosticsScript(file.messages);
-        // A book keeps its own theme and width on the site (pageLook; page-columns.md, "Where it is built"): they are
-        // lost where its pages are cut from it, so each of its pages has its look in the head, as on the book's own pages.
+        // Each of the book's pages has the book's look in its head (pageLook: its own theme and width, else the site's).
         const bookThemeCss = lookTokensCss(pageLook(look, file.data[ENSCRIBE_CONFIG]));
         // A chapter can be edited when the file it is written in is a chapter's, and is there (#719). The book's source
         // is published for those: a book written wholly in its main file keeps it.
@@ -883,7 +878,8 @@ export function buildStaticWebsite({ masterSource, masterDir, defaultCss, siteBa
         // A page written in the website's main file has no source of its own to show (#719).
         const editor = editable && page.src != null ? { slug, chapter: null, mark: markOf(content, resolved.pageDir) } : null;
         if (editor) publishSource(data, sourceFiles(data, pageFile), { trailing: page.body?.length ? page.body : undefined });
-        rendered.push({ outPath, slug, title: page.title, content: content + diagnosticsScript(pageFile.messages), editor });
+        rendered.push({ outPath, slug, title: page.title, content: content + diagnosticsScript(pageFile.messages), editor,
+          themeCss: lookTokensCss(pageLook(look, pageFile.data[ENSCRIBE_CONFIG])) });   // the page's look in its head
         assets.push(...auditReferencedAssets(content, resolved.pageDir, destPrefix, shippedAssetDests, warnings, slug));
       }
     } catch (err) {
@@ -947,7 +943,7 @@ export function buildStaticWebsite({ masterSource, masterDir, defaultCss, siteBa
         files: { engine: `${up}${EDITOR_FILES.engine}`, editor: `${up}${EDITOR_FILES.editor}`, styles: `${up}${EDITOR_FILES.styles}`, source: SOURCE_FILE, references: `${up}${REFERENCES_FILE}` },
       },
       themeVariant, sidebar: siteSidebar,
-      themeCss,   // the site's look; a book's page, its own (above)
+      themeCss,   // the page's look (above); the site's for a view with no settings of its own
     });
     pageMap.set(outPath, staticize(html, outPath));
   }

@@ -1762,7 +1762,8 @@ function mapNodes(nodes, at) {
 // tree as it runs over the page. What a node of Pandoc's tree is to it is said here, beside the tree,
 // as the page's adapter says it of the page's: Pandoc's text, its opaque spans and blocks (code, math,
 // raw content, a picture, whose words are its alt text, an attribute on the page), its inline
-// elements, its blocks, and a note, whose text the page sets apart from its line.
+// elements, its blocks, a note, whose text the page sets apart from its line, and a citation, whose
+// own words count as a word (#988).
 
 const TYPOGRAPHY_INLINE = new Set(['Emph', 'Strong', 'Underline', 'Strikeout', 'Superscript', 'Subscript', 'SmallCaps', 'Quoted', 'Span', 'Link', 'Cite']);
 const TYPOGRAPHY_META = new Set(['MetaInlines', 'MetaBlocks', 'MetaList', 'MetaMap']);
@@ -1801,9 +1802,11 @@ const pandocTypography = (literal) => ({
   },
   childrenOf(x) {
     if (x.t === 'Pandoc') return [...Object.values(x.meta), ...x.blocks];
-    // A citation is what the format prints for each of its works: the prefix, the citation's own words, then the
-    // suffix. What it holds besides is Pandoc's fallback, which the writers do not print.
-    if (x.t === 'Cite') return x.c[0].flatMap((it) => [...it.citationPrefix, CITED_WORDS, ...it.citationSuffix]);
+    // A citation is what the format prints for it: for each work the prefix, the work's own words, then the suffix;
+    // and it ends as a word, since the format closes it (a bracket, or its own words), as the page's citation, one
+    // word to the rule, does (#964). What it holds besides is Pandoc's fallback, which the writers print
+    // only in a heading's PDF bookmark (LaTeX's `\texorpdfstring`).
+    if (x.t === 'Cite') return [...x.c[0].flatMap((it) => [...it.citationPrefix, CITED_WORDS, ...it.citationSuffix]), CITED_WORDS];
     // A term of a definition list is a line of its own, as on the page (`<dt>`).
     if (x.t === 'DefinitionList') return x.c.flatMap(([term, defs]) => [{ t: 'Plain', c: term }, ...defs.flat()]);
     if (x.t === 'MetaMap') return Object.values(x.c);

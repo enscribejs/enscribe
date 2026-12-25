@@ -190,6 +190,29 @@ export function run() {
     assert.ok(/<bibliography/.test(renderLiveChapterView(model, at, { proc, file })), 'its view shows the list');
   });
 
+  // A list's entries are places of the part that holds it (#764; spec-internal-links.md, "Where the places come from").
+  check('places: in an article, a link to an entry of the list finds its place', () => {
+    const file = new VFile({ path: 'a.emd', value: `<meta type=article title=A />\n\nOtters fish <cite @otter2020>. See <a href=#ref-otter2020 | its entry>.\n\n${LIBRARY}` });
+    String(buildEnscribePipeline({ embedResources: false }).processSync(file));
+    const lost = file.messages.filter((m) => /finds no such place/.test(m.reason));
+    assert.deepEqual(lost.map((m) => m.reason), []);
+  });
+  check('places: a link to an entry of the book\'s list goes to the list\'s page', () => {
+    const src = `<meta type=book title=B />\n\n<chapter | One>\n\nOtters fish <cite @otter2020>. See <a href=#ref-otter2020 | its entry>.\n\n<chapter | Two>\n\nHerons fish <cite @heron2019>.\n\n${LIBRARY}`;
+    const { pages } = pagesOf(src);
+    assert.ok(pages.get('one.html').includes('href="references.html#ref-otter2020"'), (pages.get('one.html').match(/<a [^>]*>its entry/) ?? ['no link'])[0]);
+  });
+  check('places: a link to the list\'s own id goes to its page; a link to a chapter\'s list, to that chapter', () => {
+    const files = {
+      'c1.emd': '<meta type=book-part title="One" />\n\nOtters fish <cite @otter2020>. See <a href=#refs | the list>.\n\n<bibliography />\n',
+      'c2.emd': '<meta type=book-part title="Two" />\n\nHerons fish <cite @heron2019>. See <a href=#ref-otter2020 | the first entry>.\n',
+    };
+    const master = `<meta type=book title=B />\n\n<chapter src=c1.emd />\n\n<bibliography #refs />\n\n<chapter src=c2.emd />\n\n${LIBRARY}`;
+    const { pages } = pagesOf(null, (proc) => assembleMasterDocument({ source: master, readFile: (f) => files[f], resolve: (r) => r, parse: (src) => proc.parse(src) }));
+    assert.ok(pages.get('one.html').includes('href="references.html#refs"'), (pages.get('one.html').match(/<a [^>]*>the list/) ?? ['no link'])[0]);
+    assert.ok(pages.get('two.html').includes('href="one.html#ref-otter2020"'), (pages.get('two.html').match(/<a [^>]*>the first entry/) ?? ['no link'])[0]);
+  });
+
   assert.equal(failures.length, 0, `reference-lists: ${failures.length} case(s) failed`);
   console.log('PASS: reference-lists — every list is filled by its part, its entries keep one id each, and a work in no list is in the book\'s (#989, #617)');
 }

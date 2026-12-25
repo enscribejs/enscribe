@@ -131,9 +131,10 @@ on another.
 ## Output URLs — path-style, from nav position
 The source tree stays **flat** (one directory per page); the *output* mirrors the nav
 hierarchy. Each page is written at its nav-path location: a page under groups
-"References → eHTML" with slug `export` is emitted at `references/eHTML/export/index.html`
-and addressed as `/references/eHTML/export/`. Group path segments are the slugified group
-titles; the final segment is the page's slug. URLs end in a trailing slash (`/…/`; the server
+"References → eHTML" with slug `export` is emitted at `references/ehtml/export/index.html`,
+and the home page links it as `references/ehtml/export/` (each link is written from the page that
+holds it). Group path segments are the slugified group titles (a group whose title gives no slug
+adds none, #1010); the final segment is the page's slug. URLs end in a trailing slash (`/…/`; the server
 serves `index.html`) — so the site needs an HTTP server, not `file://`.
 
 Consequence (accepted): a page's URL mirrors its menu position, so moving it in the nav changes

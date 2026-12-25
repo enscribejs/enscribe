@@ -311,7 +311,7 @@ title, and with number-sections on, its number is its heading.>
 
 <## Specification ##>
 
-<`category`> <`block-prose`> · eHTML <`<hr>`> · JATS <`hr`> (maps), not working yet (#496) · <`content`> <`empty`> → <`<children>`>
+<`category`> <`block-prose`> · eHTML <`<hr>`> · JATS <`hr`> (maps), not working yet (a known problem) · <`content`> <`empty`> → <`<children>`>
 
 <table md>
 | attribute | kind | values / default | notes |

@@ -236,7 +236,7 @@ be the caption.>
 
 <## Specification ##>
 
-<`category`> <`frameables`> · eHTML <`<frame>`> · JATS <`boxed-text`> (maps), not working yet (#496) · <`content`> <`structured`> → <`<children>`>
+<`category`> <`frameables`> · eHTML <`<frame>`> · JATS <`boxed-text`> (maps), not working yet (a known problem) · <`content`> <`structured`> → <`<children>`>
 
 <table md>
 | attribute | kind | values / default | notes |
@@ -483,7 +483,7 @@ further down is a part of the SVG, kept as written.>
 
 <## Specification ##>
 
-<`category`> <`frameables`> · eHTML <`<table>`> · JATS <`table-wrap`> (maps), not working yet (#496) · <`content`> <`empty`> → <`<children>`>
+<`category`> <`frameables`> · eHTML <`<table>`> · JATS <`table-wrap`> (maps), not working yet (a known problem) · <`content`> <`empty`> → <`<children>`>
 
 <table md>
 | attribute | kind | values / default | notes |

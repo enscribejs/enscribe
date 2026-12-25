@@ -623,7 +623,7 @@ function refuseOwnParser(processor) {
  * @param {boolean|'auto'} [options.toc=false] Build-time table-of-contents sidebar. true always; 'auto' past three top-level sections; false (default) none. Where the sidebar stands is default.css's page's columns (consumer-supplied; notes/specs/page-columns.md).
  * @param {'default'|'modern'|'compact'|'tufte'} [options.theme='default'] Inject a theme's token overrides (and, for a full-selector theme like `tufte`, its structural rules) inline, after the document's base default.css. 'default' (or unset) injects nothing. Also settable per-document via `<config theme=…>`; the option wins.
  * @param {'bottom'|'margin'} [options.notePosition='bottom'] Note render position (#33). 'bottom' (default) keeps numbered notes at the foot of the document; 'margin' projects each note's content into a wide margin column beside its marker (Tufte-style sidenotes) and injects the scoped sidenote CSS, falling back to the bottom rendering below a breakpoint. Display-only — markers, numbering, the note tree, and JATS are unchanged, and bottom-mode output (default) is byte-identical. Also settable per-document via `<config note-position=…>`; the option wins.
- * @param {boolean} [options.chapterNav] Opt-in single-chapter PAGING view (Slice C made the one-scroll reading interface the book default). When `true`, a book rendered with a ToC also gets the progressive-enhancement paging script that shows one chapter at a time (ToC as selector, prev/next, ←/→ keys, hash deep links, "show whole book"). Defaults OFF — the default book + ToC renders as one scrolling document with chapter-navigation chrome (left chapter rail, per-chapter prev/next, right "on this page" rail). Ignored for articles and for books without a ToC.
+ * @param {boolean} [options.chapterNav] Opt-in single-chapter PAGING view (Slice C made the one-scroll reading interface the book default). When `true`, a book rendered with a ToC also gets the progressive-enhancement paging script that shows one chapter at a time (ToC as selector, ←/→ keys, hash deep links, "show whole book"; the chapter's own prev/next links, which `page-navigation` places). Defaults OFF — the default book + ToC renders as one scrolling document with chapter-navigation chrome (left chapter rail, per-chapter prev/next, right "on this page" rail). Ignored for articles and for books without a ToC.
  * @param {string|null} [options.assetsDir=null] Base directory for resolving `src=` paths in `<library src=…>` and `<table src=…>` (server-side only).
  * @param {boolean} [options.smartTypography=true] Smart typography (#54): curly quotes, en/em dashes, and ellipses in prose display output. A display-projection on the HTML side only — never the canonical AST / `.emd` / JATS. `false` disables it.
  * @param {'off'|'sigil'|'canonical'} [options.strictMode='off'] Strictness register switch (#36). Each value names the loosest register still interpreted. 'off' (default) interprets all three registers — today's behavior, byte-identical. 'sigil' turns the markdown register off: `*`, `#`, `-`, `>`, `` ` ``, `[](…)`, `$…$` pass through as literal characters (no escaping) while canonical tags and sigils stay live everywhere, including inside tag pipe bodies; would-be-markdown text is flagged with a visible lint. 'canonical' turns markdown AND sigils off (`<# #>`, `<$ $>`, `<->`, `<*>` also literal), leaving only canonical named tags — the canonical `<li>` and the `^{}`/`_{}` shortcuts stay live; would-be-markdown and would-be-sigil text is flagged. The flag CSS is injected only for a non-`off` rung. Native inferences (blank-line→paragraph, section nesting) stay on in all states. eHTML / JATS are unaffected. Also settable per-document via `<config strict-mode=…>`; the option wins.
@@ -1537,9 +1537,9 @@ const registersOnParser = () => unified().use(remarkParse).use(languageParser())
  * `<xref>`/`<cite>`/`<note>` remain as authorable tags). This is the input the
  * `enscribe lift` CLI command serializes back to canonical source.
  *
- * It reuses the same parse + recursive-content + normalize assembly that
- * `enscribeInterpreter` opens with (steps 1 and 1.5), so it cannot drift from
- * the real pipeline's lift behavior.
+ * It reads with the render's readers (enscribeReading): the top-level parse, and `innerReader` for a tag's words
+ * and a tagged Markdown table's rows (#991). It is still assembled here by hand, not built from the reading
+ * stage; #486 holds the rest of that.
  *
  * #36: lift honors the document's `<config strict-mode>`. A sigil/canonical
  * document re-parses with the matching register(s) off, so a literal `# H` /
@@ -1570,16 +1570,19 @@ export function liftToCanonicalMdast(source, { recover = false, file } = {}) {
   const { mode, reparsedTree } = applyStrictModeReparse(tree, source, undefined, sigilProcessor, canonicalProcessor);
 
   let outerTree = tree;
-  const registersOn = registersOnParser();
-  let inner = registersOn;
+  // The render's two readers (enscribeReading): the top-level parse, which reads again what an unclosed tag took, and
+  // the inner reader, which reads a tag's words with no code by indentation (#991; shorthand-syntax.md). In a
+  // strict mode both are the mode's registers-off processor, as in the render.
+  let topLevel = registersOnParser();
+  let inner = innerReader();
   if (reparsedTree) {
     outerTree = reparsedTree;
-    inner = buildStrictOffProcessor(mode);
+    topLevel = inner = buildStrictOffProcessor(mode);
   }
   // `recover`: the tree the page reads, an unclosed tag split into its flagged opener and what it took,
   // read again as flow (the render's always-render recovery, recover-unclosed-tags.js). `lift` writes
   // source back, so it keeps the tag as typed; the Pandoc export (#536) writes what the page shows.
-  if (recover) recoverUnclosed(outerTree, inner);
+  if (recover) recoverUnclosed(outerTree, topLevel);
   unified()
     .use(remarkRecursiveContent, { processor: inner, flowTagnames: FLOW_TAGNAMES, inlineTags: INLINE_TAGNAMES, contentAttributesOf, leadingChildOf, ...(recover ? { recover: recoverUnclosed } : {}) })
     .runSync(outerTree);
@@ -1607,26 +1610,13 @@ export function canonicalizeTree(tree, file) {
     // book-context-gated book-part shorthand expansion fires for book documents — the
     // gate reads file.data.docType, which only enscribeDocTypeResolve populates.
     .use(enscribeDocTypeResolve)
-    // The gate reads a tagged Markdown table's rows with the registers-on parser (#478). The
-    // render pipeline's gate reads them with its inner processor, which also turns indented code
-    // off: the two differ only on an indented line in such a table's rows, which no importer writes.
-    .use(enscribeNormalizeToCanonical, { processor: registersOnParser(), contentAttributesOf })
+    // The gate reads a tagged Markdown table's rows with the inner reader, as the render's gate does: no code by
+    // indentation, so the rows of a `<table md>` in an indented container are its rows (#478, #991).
+    .use(enscribeNormalizeToCanonical, { processor: innerReader(), contentAttributesOf })
     .runSync(tree, file);
   return tree;
 }
 
-/**
- * #133: discover every external `<library src="…">` source string in a document,
- * deduped, in document order. Used by the async pre-load (browser renderAsync /
- * the command line's commands that read a document) to know what to fetch before the synchronous render.
- *
- * Reuses `liftToCanonicalMdast` (parse + recursive-content + normalize) so the
- * `<library>` nodes inside `<data>` are revealed exactly as the real pipeline
- * sees them — no separate parser, no regex over the source.
- *
- * @param {string} source - enscribe/markdown source text.
- * @returns {string[]} the unique `src` strings.
- */
 // #133: re-exported so the command line's commands can run the same load-then-fill
 // pre-load (the browser uses them directly from this module).
 export { preloadSources } from './lib/preload-library-sources.js';

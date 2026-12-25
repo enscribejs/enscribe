@@ -8,44 +8,48 @@
 </head>
 <body>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,600;0,700;1,400;1,700&#x26;family=Source+Code+Pro:wght@400&#x26;display=swap">
-<article>
-  <article-front>
-    <title-block data-document-type="article">
-      <article-title>
-        <h1>Multi-File Demo</h1>
-      </article-title>
-      <author>
-        <name>Test Author</name>
-      </author>
-    </title-block>
-  </article-front>
-  <article-body>
-    <section id="sec:introduction">
-      <section-title>
-        <h2>Introduction</h2><a class="enscribe-heading-link" href="#sec:introduction" aria-label="Link to this heading: Introduction"></a>
-      </section-title>
-      <p>The introduction body, authored in its own child file.</p>
-      <sub-section id="sec:background">
-        <sub-section-title>
-          <h3>Background</h3><a class="enscribe-heading-link" href="#sec:background" aria-label="Link to this heading: Background"></a>
-        </sub-section-title>
-        <p>Background content nested inside the introduction.</p>
-      </sub-section>
-    </section>
-    <section id="sec:methods-override">
-      <section-title>
-        <h2>Methods Override</h2><a class="enscribe-heading-link" href="#sec:methods-override" aria-label="Link to this heading: Methods Override"></a>
-      </section-title>
-      <p>We describe the methods here, in a second child file.</p>
-    </section>
-    <section id="sec:discussion">
-      <section-title>
-        <h2>Discussion</h2><a class="enscribe-heading-link" href="#sec:discussion" aria-label="Link to this heading: Discussion"></a>
-      </section-title>
-      <p>An inline section authored directly in the master document.</p>
-    </section>
-  </article-body>
-</article>
+<div class="enscribe-layout enscribe-layout--columns">
+  <main class="enscribe-body">
+    <article>
+      <article-front>
+        <title-block data-document-type="article">
+          <article-title>
+            <h1>Multi-File Demo</h1>
+          </article-title>
+          <author>
+            <name>Test Author</name>
+          </author>
+        </title-block>
+      </article-front>
+      <article-body>
+        <section id="sec:introduction">
+          <section-title>
+            <h2>Introduction</h2><a class="enscribe-heading-link" href="#sec:introduction" aria-label="Link to this heading: Introduction"></a>
+          </section-title>
+          <p>The introduction body, authored in its own child file.</p>
+          <sub-section id="sec:background">
+            <sub-section-title>
+              <h3>Background</h3><a class="enscribe-heading-link" href="#sec:background" aria-label="Link to this heading: Background"></a>
+            </sub-section-title>
+            <p>Background content nested inside the introduction.</p>
+          </sub-section>
+        </section>
+        <section id="sec:methods-override">
+          <section-title>
+            <h2>Methods Override</h2><a class="enscribe-heading-link" href="#sec:methods-override" aria-label="Link to this heading: Methods Override"></a>
+          </section-title>
+          <p>We describe the methods here, in a second child file.</p>
+        </section>
+        <section id="sec:discussion">
+          <section-title>
+            <h2>Discussion</h2><a class="enscribe-heading-link" href="#sec:discussion" aria-label="Link to this heading: Discussion"></a>
+          </section-title>
+          <p>An inline section authored directly in the master document.</p>
+        </section>
+      </article-body>
+    </article>
+  </main>
+</div>
 
 </body>
 </html>

@@ -39,16 +39,6 @@
 }
 .enscribe-contents a:hover { color: var(--enscribe-link); }
 
-/* Right-sidebar variant: the text's column first, then the contents'. Each part takes its
- * column by its name (default.css; toc-and-numbering.md, "The columns"), so only the order of
- * the names changes. Same total width as the left variant. */
-@media (min-width: 900px) {
-  .enscribe-layout--toc-right {
-    grid-template-columns: minmax(0, var(--enscribe-content-width)) 14rem;
-    grid-template-areas: "text contents";
-  }
-}
-
 /* Collapsible sidebar (toc-expand): the per-parent nested <details> stay interactive on
  * desktop — their summaries keep the native disclosure marker, unlike the always-open top
  * summary (hidden on desktop). The initial open/closed state is baked at build time from
@@ -60,76 +50,80 @@
 }
 .enscribe-toc--collapsible .enscribe-toc-sub-summary a { display: inline; }
 </style>
-<article>
-  <article-front>
-    <title-block data-document-type="article">
-      <article-title>
-        <h1>Bare boolean authoring forms (#219)</h1>
-      </article-title>
-      <author>
-        <name>The Enscribe Team</name>
-      </author>
-    </title-block>
-  </article-front>
-  <article-body>
-    <nav class="enscribe-contents" aria-label="Contents">
-      <p class="enscribe-contents-heading">Contents</p>
-      <ul>
-        <li><a href="#sec:introduction"><toc-num>1</toc-num><toc-title>Introduction</toc-title></a>
+<div class="enscribe-layout enscribe-layout--columns">
+  <main class="enscribe-body">
+    <article>
+      <article-front>
+        <title-block data-document-type="article">
+          <article-title>
+            <h1>Bare boolean authoring forms (#219)</h1>
+          </article-title>
+          <author>
+            <name>The Enscribe Team</name>
+          </author>
+        </title-block>
+      </article-front>
+      <article-body>
+        <nav class="enscribe-contents" aria-label="Contents">
+          <p class="enscribe-contents-heading">Contents</p>
           <ul>
-            <li><a href="#sec:background"><toc-num>1.1</toc-num><toc-title>Background</toc-title></a></li>
+            <li><a href="#sec:introduction"><toc-num>1</toc-num><toc-title>Introduction</toc-title></a>
+              <ul>
+                <li><a href="#sec:background"><toc-num>1.1</toc-num><toc-title>Background</toc-title></a></li>
+              </ul>
+            </li>
+            <li><a href="#sec:a-note-on-method">A Note on Method</a></li>
+            <li><a href="#sec:methods"><toc-num>3</toc-num><toc-title>Methods</toc-title></a></li>
           </ul>
-        </li>
-        <li><a href="#sec:a-note-on-method">A Note on Method</a></li>
-        <li><a href="#sec:methods"><toc-num>3</toc-num><toc-title>Methods</toc-title></a></li>
-      </ul>
-    </nav>
-    <p>
-      A bare boolean attribute means <code>true</code>, the same as the <code>=true</code> / <code>+flag</code> forms — and it is the
-      canonical HTML / eHTML spelling. <code>&#x3C;config toc number-sections></code> ≡ <code>&#x3C;config toc=true
+        </nav>
+        <p>
+          A bare boolean attribute means <code>true</code>, the same as the <code>=true</code> / <code>+flag</code> forms — and it is the
+          canonical HTML / eHTML spelling. <code>&#x3C;config toc number-sections></code> ≡ <code>&#x3C;config toc=true
 number-sections=true></code>. Only a <i>known</i> boolean promotes; a bare typo stays unrecognized.
-    </p>
-    <section id="sec:introduction">
-      <section-title>
-        <h2><section-number>1</section-number>Introduction</h2><a class="enscribe-heading-link" href="#sec:introduction" aria-label="Link to this heading: Introduction"></a>
-      </section-title>
-      <p>A numbered section (1).</p>
-      <sub-section id="sec:background">
-        <sub-section-title>
-          <h3><section-number>1.1</section-number>Background</h3><a class="enscribe-heading-link" href="#sec:background" aria-label="Link to this heading: Background"></a>
-        </sub-section-title>
-        <p>A numbered sub-section (1.1).</p>
-      </sub-section>
-    </section>
-    <section listed="false" id="sec:colophon">
-      <section-title>
-        <h2><section-number>2</section-number>Colophon</h2><a class="enscribe-heading-link" href="#sec:colophon" aria-label="Link to this heading: Colophon"></a>
-      </section-title>
-      <p>
-        <code>listed</code> defaults on, so its opt-out is the signed <code>-listed</code> — kept out of the contents listing, but
-        still <b>numbered</b> (2) and rendered. (<code>listed</code> is listing-only; it does not affect numbering.)
-      </p>
-    </section>
-    <section numbered="false" id="sec:a-note-on-method">
-      <section-title>
-        <h2>A Note on Method</h2><a class="enscribe-heading-link" href="#sec:a-note-on-method" aria-label="Link to this heading: A Note on Method"></a>
-      </section-title>
-      <p>
-        <code>numbered</code> defaults on, so its opt-out is <code>-numbered</code> — outside the numbered sequence: no number,
-        and the counter does not advance. (<code>numbered</code> is numbering-only; it is still <i>listed</i>.)
-      </p>
-    </section>
-    <section id="sec:methods">
-      <section-title>
-        <h2><section-number>3</section-number>Methods</h2><a class="enscribe-heading-link" href="#sec:methods" aria-label="Link to this heading: Methods"></a>
-      </section-title>
-      <p>
-        A numbered section (3) — Colophon took 2 (a -listed section is still numbered); the -numbered note
-        did not advance the counter.
-      </p>
-    </section>
-  </article-body>
-</article>
+        </p>
+        <section id="sec:introduction">
+          <section-title>
+            <h2><section-number>1</section-number>Introduction</h2><a class="enscribe-heading-link" href="#sec:introduction" aria-label="Link to this heading: Introduction"></a>
+          </section-title>
+          <p>A numbered section (1).</p>
+          <sub-section id="sec:background">
+            <sub-section-title>
+              <h3><section-number>1.1</section-number>Background</h3><a class="enscribe-heading-link" href="#sec:background" aria-label="Link to this heading: Background"></a>
+            </sub-section-title>
+            <p>A numbered sub-section (1.1).</p>
+          </sub-section>
+        </section>
+        <section listed="false" id="sec:colophon">
+          <section-title>
+            <h2><section-number>2</section-number>Colophon</h2><a class="enscribe-heading-link" href="#sec:colophon" aria-label="Link to this heading: Colophon"></a>
+          </section-title>
+          <p>
+            <code>listed</code> defaults on, so its opt-out is the signed <code>-listed</code> — kept out of the contents listing, but
+            still <b>numbered</b> (2) and rendered. (<code>listed</code> is listing-only; it does not affect numbering.)
+          </p>
+        </section>
+        <section numbered="false" id="sec:a-note-on-method">
+          <section-title>
+            <h2>A Note on Method</h2><a class="enscribe-heading-link" href="#sec:a-note-on-method" aria-label="Link to this heading: A Note on Method"></a>
+          </section-title>
+          <p>
+            <code>numbered</code> defaults on, so its opt-out is <code>-numbered</code> — outside the numbered sequence: no number,
+            and the counter does not advance. (<code>numbered</code> is numbering-only; it is still <i>listed</i>.)
+          </p>
+        </section>
+        <section id="sec:methods">
+          <section-title>
+            <h2><section-number>3</section-number>Methods</h2><a class="enscribe-heading-link" href="#sec:methods" aria-label="Link to this heading: Methods"></a>
+          </section-title>
+          <p>
+            A numbered section (3) — Colophon took 2 (a -listed section is still numbered); the -numbered note
+            did not advance the counter.
+          </p>
+        </section>
+      </article-body>
+    </article>
+  </main>
+</div>
 
 </body>
 </html>

@@ -8,41 +8,45 @@
 </head>
 <body>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,600;0,700;1,400;1,700&#x26;family=Source+Code+Pro:wght@400&#x26;display=swap">
-<article>
-  <article-front>
-    <title-block data-document-type="article">
-      <article-title>
-        <h1>Multi-paragraph tag content fixture</h1>
-      </article-title>
-      <author>
-        <name>Test Author</name>
-      </author>
-    </title-block>
-  </article-front>
-  <article-body>
-    <section id="sec:aside-with-blank-line-in-content">
-      <section-title>
-        <h2>Aside with blank line in content</h2><a class="enscribe-heading-link" href="#sec:aside-with-blank-line-in-content" aria-label="Link to this heading: Aside with blank line in content"></a>
-      </section-title>
-      <p>
-        The aside below contains a blank line in its content. Under Option A
-        (decided 2026-05-26), a blank line inside an open tag is a paragraph
-        break, not a terminator — the tag remains open until its explicit
-        closing <code>></code>. The aside must produce two paragraph children.
-      </p>
-      <aside class="frameable-border">
-        <p>First paragraph of the aside.</p>
-        <p>Second paragraph of the aside, after a blank line.</p>
-      </aside>
-      <p>
-        This fixture pins Option A’s allow-multi-paragraph-tag-content half
-        against regression. RC-6 in <code>packages/enscribe/test/test-recursive.js</code>
-        covers this at the parser level; this fixture covers the full
-        integration pipeline end-to-end.
-      </p>
-    </section>
-  </article-body>
-</article>
+<div class="enscribe-layout enscribe-layout--columns">
+  <main class="enscribe-body">
+    <article>
+      <article-front>
+        <title-block data-document-type="article">
+          <article-title>
+            <h1>Multi-paragraph tag content fixture</h1>
+          </article-title>
+          <author>
+            <name>Test Author</name>
+          </author>
+        </title-block>
+      </article-front>
+      <article-body>
+        <section id="sec:aside-with-blank-line-in-content">
+          <section-title>
+            <h2>Aside with blank line in content</h2><a class="enscribe-heading-link" href="#sec:aside-with-blank-line-in-content" aria-label="Link to this heading: Aside with blank line in content"></a>
+          </section-title>
+          <p>
+            The aside below contains a blank line in its content. Under Option A
+            (decided 2026-05-26), a blank line inside an open tag is a paragraph
+            break, not a terminator — the tag remains open until its explicit
+            closing <code>></code>. The aside must produce two paragraph children.
+          </p>
+          <aside class="frameable-border">
+            <p>First paragraph of the aside.</p>
+            <p>Second paragraph of the aside, after a blank line.</p>
+          </aside>
+          <p>
+            This fixture pins Option A’s allow-multi-paragraph-tag-content half
+            against regression. RC-6 in <code>packages/enscribe/test/test-recursive.js</code>
+            covers this at the parser level; this fixture covers the full
+            integration pipeline end-to-end.
+          </p>
+        </section>
+      </article-body>
+    </article>
+  </main>
+</div>
 
 </body>
 </html>

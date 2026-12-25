@@ -12,164 +12,168 @@
 <script src="../../../../node_modules/@popperjs/core/dist/umd/popper.min.js"></script>
 <script src="../../../../node_modules/tippy.js/dist/tippy.umd.min.js"></script>
 <script src="page-files/hover-preview.js"></script><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.47/dist/katex.min.css"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,600;0,700;1,400;1,700&#x26;family=Source+Code+Pro:wght@400&#x26;display=swap">
-<article>
-  <article-front>
-    <title-block data-document-type="article">
-      <article-title>
-        <h1>Bare pipe table normalization fixture</h1>
-      </article-title>
-      <author>
-        <name>Test Author</name>
-      </author>
-    </title-block>
-  </article-front>
-  <article-body>
-    <section id="sec:top-level-bare-pipe-table">
-      <section-title>
-        <h2>Top-level bare pipe table</h2><a class="enscribe-heading-link" href="#sec:top-level-bare-pipe-table" aria-label="Link to this heading: Top-level bare pipe table"></a>
-      </section-title>
-      <p>A bare GFM pipe table in top-level prose, normalized to a canonical table node:</p>
-      <table>
-        <thead>
-          <tr>
-            <th>Symbol</th>
-            <th>Meaning</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>F</td>
-            <td>Force</td>
-          </tr>
-          <tr>
-            <td>m</td>
-            <td>Mass</td>
-          </tr>
-          <tr>
-            <td>a</td>
-            <td>Acceleration</td>
-          </tr>
-        </tbody>
-      </table>
-    </section>
-    <section id="sec:aligned-columns">
-      <section-title>
-        <h2>Aligned columns</h2><a class="enscribe-heading-link" href="#sec:aligned-columns" aria-label="Link to this heading: Aligned columns"></a>
-      </section-title>
-      <p>A table with explicit column alignment:</p>
-      <table>
-        <thead>
-          <tr>
-            <th align="left">Left</th>
-            <th align="right">Right</th>
-            <th align="center">Center</th>
-            <th>Default</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td align="left">A</td>
-            <td align="right">B</td>
-            <td align="center">C</td>
-            <td>D</td>
-          </tr>
-          <tr>
-            <td align="left">1</td>
-            <td align="right">2</td>
-            <td align="center">3</td>
-            <td>4</td>
-          </tr>
-        </tbody>
-      </table>
-    </section>
-    <section id="sec:markup-cells">
-      <section-title>
-        <h2>Inline markup in cells</h2><a class="enscribe-heading-link" href="#sec:markup-cells" aria-label="Link to this heading: Inline markup in cells"></a>
-      </section-title>
-      <p>
-        Bare GFM pipe-table body cells preserve inline markup — emphasis, inline code, and
-        inline math — instead of flattening to plain text (#280). A cross-reference in a cell
-        resolves like any other (the carried cell mdast is reached by the resolution passes):
-      </p>
-      <table>
-        <thead>
-          <tr>
-            <th>Construct</th>
-            <th>Example</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>Emphasis</td>
-            <td><i>stressed</i> and <b>strong</b></td>
-          </tr>
-          <tr>
-            <td>Inline code</td>
-            <td><code>f(x)</code></td>
-          </tr>
-          <tr>
-            <td>Inline math</td>
-            <td><inline-math><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord mathnormal">m</span><span class="mord"><span class="mord mathnormal">c</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span></span></span></span></inline-math></td>
-          </tr>
-          <tr>
-            <td>Reference</td>
-            <td>see <a href="#sec:markup-cells" class="xref">Inline markup in cells</a></td>
-          </tr>
-        </tbody>
-      </table>
-      <p>A header cell is an ordinary cell, so header markup is kept as well (#478):</p>
-      <table>
-        <thead>
-          <tr>
-            <th><i>Header markup is kept</i></th>
-            <th>Plain header</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>body</td>
-            <td>cells</td>
-          </tr>
-        </tbody>
-      </table>
-    </section>
-    <section id="sec:table-inside-named-tag-content">
-      <section-title>
-        <h2>Table inside named-tag content</h2><a class="enscribe-heading-link" href="#sec:table-inside-named-tag-content" aria-label="Link to this heading: Table inside named-tag content"></a>
-      </section-title>
-      <p>A bare pipe table inside a named tag’s pipe-content (inner processor path):</p>
-      <p>
-        <sup id="noteref-1" data-note-id="note-1"><a href="#note-1">1</a></sup>
-        &#x3C;/content>
-      </p>
-      <note-list class="footnotes">
-        <ol>
-          <li id="note-1">
-            <p><sup>1</sup> Here is a note with a table:</p>
-            <table>
-              <thead>
-                <tr>
-                  <th>Key</th>
-                  <th>Value</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td>x</td>
-                  <td>1</td>
-                </tr>
-                <tr>
-                  <td>y</td>
-                  <td>2</td>
-                </tr>
-              </tbody>
-            </table><a href="#noteref-1" class="note-backref" aria-label="back to text">↩</a>
-          </li>
-        </ol>
-      </note-list>
-    </section>
-  </article-body>
-</article>
+<div class="enscribe-layout enscribe-layout--columns">
+  <main class="enscribe-body">
+    <article>
+      <article-front>
+        <title-block data-document-type="article">
+          <article-title>
+            <h1>Bare pipe table normalization fixture</h1>
+          </article-title>
+          <author>
+            <name>Test Author</name>
+          </author>
+        </title-block>
+      </article-front>
+      <article-body>
+        <section id="sec:top-level-bare-pipe-table">
+          <section-title>
+            <h2>Top-level bare pipe table</h2><a class="enscribe-heading-link" href="#sec:top-level-bare-pipe-table" aria-label="Link to this heading: Top-level bare pipe table"></a>
+          </section-title>
+          <p>A bare GFM pipe table in top-level prose, normalized to a canonical table node:</p>
+          <table>
+            <thead>
+              <tr>
+                <th>Symbol</th>
+                <th>Meaning</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>F</td>
+                <td>Force</td>
+              </tr>
+              <tr>
+                <td>m</td>
+                <td>Mass</td>
+              </tr>
+              <tr>
+                <td>a</td>
+                <td>Acceleration</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+        <section id="sec:aligned-columns">
+          <section-title>
+            <h2>Aligned columns</h2><a class="enscribe-heading-link" href="#sec:aligned-columns" aria-label="Link to this heading: Aligned columns"></a>
+          </section-title>
+          <p>A table with explicit column alignment:</p>
+          <table>
+            <thead>
+              <tr>
+                <th align="left">Left</th>
+                <th align="right">Right</th>
+                <th align="center">Center</th>
+                <th>Default</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td align="left">A</td>
+                <td align="right">B</td>
+                <td align="center">C</td>
+                <td>D</td>
+              </tr>
+              <tr>
+                <td align="left">1</td>
+                <td align="right">2</td>
+                <td align="center">3</td>
+                <td>4</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+        <section id="sec:markup-cells">
+          <section-title>
+            <h2>Inline markup in cells</h2><a class="enscribe-heading-link" href="#sec:markup-cells" aria-label="Link to this heading: Inline markup in cells"></a>
+          </section-title>
+          <p>
+            Bare GFM pipe-table body cells preserve inline markup — emphasis, inline code, and
+            inline math — instead of flattening to plain text (#280). A cross-reference in a cell
+            resolves like any other (the carried cell mdast is reached by the resolution passes):
+          </p>
+          <table>
+            <thead>
+              <tr>
+                <th>Construct</th>
+                <th>Example</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Emphasis</td>
+                <td><i>stressed</i> and <b>strong</b></td>
+              </tr>
+              <tr>
+                <td>Inline code</td>
+                <td><code>f(x)</code></td>
+              </tr>
+              <tr>
+                <td>Inline math</td>
+                <td><inline-math><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord mathnormal">m</span><span class="mord"><span class="mord mathnormal">c</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span></span></span></span></inline-math></td>
+              </tr>
+              <tr>
+                <td>Reference</td>
+                <td>see <a href="#sec:markup-cells" class="xref">Inline markup in cells</a></td>
+              </tr>
+            </tbody>
+          </table>
+          <p>A header cell is an ordinary cell, so header markup is kept as well (#478):</p>
+          <table>
+            <thead>
+              <tr>
+                <th><i>Header markup is kept</i></th>
+                <th>Plain header</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>body</td>
+                <td>cells</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+        <section id="sec:table-inside-named-tag-content">
+          <section-title>
+            <h2>Table inside named-tag content</h2><a class="enscribe-heading-link" href="#sec:table-inside-named-tag-content" aria-label="Link to this heading: Table inside named-tag content"></a>
+          </section-title>
+          <p>A bare pipe table inside a named tag’s pipe-content (inner processor path):</p>
+          <p>
+            <sup id="noteref-1" data-note-id="note-1"><a href="#note-1">1</a></sup>
+            &#x3C;/content>
+          </p>
+          <note-list class="footnotes">
+            <ol>
+              <li id="note-1">
+                <p><sup>1</sup> Here is a note with a table:</p>
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Key</th>
+                      <th>Value</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>x</td>
+                      <td>1</td>
+                    </tr>
+                    <tr>
+                      <td>y</td>
+                      <td>2</td>
+                    </tr>
+                  </tbody>
+                </table><a href="#noteref-1" class="note-backref" aria-label="back to text">↩</a>
+              </li>
+            </ol>
+          </note-list>
+        </section>
+      </article-body>
+    </article>
+  </main>
+</div>
 
 </body>
 </html>

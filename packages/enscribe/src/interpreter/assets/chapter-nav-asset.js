@@ -11,11 +11,14 @@
 // swappable.
 //
 // It is a progressive enhancement: if it never runs, the book renders as one
-// long page. When it runs it shows one <book-part> at a time, with the ToC as
-// the chapter selector, a prev/next bar, ←/→ keys, URL-hash deep links (with
-// working back/forward), and a "show whole book" toggle. Cross-chapter links (a
-// <xref> in one chapter pointing at a figure in another) work: any in-page link
-// reveals its target's chapter before scrolling.
+// long page. When it runs it shows one <book-part> (a chapter, a preface, an appendix) at a time, with the ToC as
+// the chapter selector, ←/→ keys, URL-hash deep links (with working
+// back/forward), and a "show whole book" toggle. Cross-chapter links (a <xref>
+// in one chapter pointing at a figure in another) work: any in-page link
+// reveals its target's chapter before scrolling. The chapter shown keeps its own
+// prev/next links, which the build writes at its foot (lib/toc.js, chapterLink;
+// `page-navigation`): this script adds none of its own, so they name each
+// chapter as every list does (book-navigation.md, "The opt-in paging view"; #996).
 //
 // Highlighting the active chapter in the ToC is left to the scroll-spy script
 // (the SOLE highlighter, #20 / Slice C) — this script no longer writes its own
@@ -25,12 +28,12 @@ export const CHAPTER_NAV_JS = `(function () {
   function init() {
   var parts = Array.prototype.slice.call(document.querySelectorAll('book-part'));
   if (parts.length < 2) return; // 0 or 1 chapter — nothing to navigate
+  // Paging hides every part but one, so the page must offer a way to the others: the chapter rail or a contents
+  // list (.enscribe-toc), or the chapters' own foot links (.enscribe-chapter-nav). With neither (chapter-nav=false and
+  // page-navigation=false) it does not page, and the book stays one scroll (book-navigation.md; #996).
+  if (!document.querySelector('.enscribe-toc, .enscribe-chapter-nav')) return;
   var ids = parts.map(function (p) { return p.id; });
   var showAll = false;
-
-  var bar = document.createElement('nav');
-  bar.className = 'enscribe-chapter-nav';
-  bar.setAttribute('aria-label', 'Chapter navigation');
 
   function indexOfId(id) { return ids.indexOf(id); }
   function activeIndex() {
@@ -46,20 +49,6 @@ export const CHAPTER_NAV_JS = `(function () {
     }
     return null;
   }
-  function chapterTitle(i) {
-    var t = parts[i].querySelector('book-part-title');
-    return t ? t.textContent.replace(/\\s+/g, ' ').trim() : 'Chapter ' + (i + 1);
-  }
-  function makeLink(cls, id, text) {
-    var a = document.createElement('a');
-    a.className = cls; a.href = '#' + id; a.textContent = text;
-    return a;
-  }
-  function buildBar(idx) {
-    bar.textContent = '';
-    if (idx > 0) bar.appendChild(makeLink('enscribe-chapter-prev', ids[idx - 1], '\\u2190 ' + chapterTitle(idx - 1)));
-    if (idx < parts.length - 1) bar.appendChild(makeLink('enscribe-chapter-next', ids[idx + 1], chapterTitle(idx + 1) + ' \\u2192'));
-  }
   // Show one chapter; optionally scroll to a specific element within it. The ToC
   // highlight is the scroll-spy script's job (the sole highlighter), so this no
   // longer writes its own active class onto ToC links.
@@ -67,8 +56,6 @@ export const CHAPTER_NAV_JS = `(function () {
     var idx = indexOfId(activeId);
     if (idx < 0) { idx = 0; activeId = ids[0]; }
     parts.forEach(function (p, i) { p.classList.toggle('chapter-hidden', i !== idx); });
-    buildBar(idx);
-    parts[idx].appendChild(bar);
     var el = scrollTarget ? document.getElementById(scrollTarget) : parts[idx];
     if (el && el.scrollIntoView) el.scrollIntoView({ block: 'start' });
   }
@@ -129,7 +116,6 @@ export const CHAPTER_NAV_JS = `(function () {
       btn.textContent = showAll ? 'Read by chapter' : 'Show whole book';
       if (showAll) {
         parts.forEach(function (p) { p.classList.remove('chapter-hidden'); });
-        if (bar.parentNode) bar.parentNode.removeChild(bar);
       } else {
         resolveHash(true);
       }

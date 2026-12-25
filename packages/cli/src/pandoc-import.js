@@ -195,11 +195,13 @@ function readStderr(stderr, end) {
   for (const line of lines) {
     if (error.length > 0) { error.push(line.trim()); continue; } // Pandoc's error has started: the rest is it
     const m = MESSAGE_LINE.exec(line);
-    if (m) { keep(); said = { level: m[1], text: m[2] }; }
+    // Pandoc's own words, marked as Pandoc's where they are read: a page keeps that Pandoc warned, not the paths they
+    // name (#574; delivery-modes.md, channel 3).
+    if (m) { keep(); said = { level: m[1], text: m[2], program: 'Pandoc' }; }
     else if (line.trim() === '') continue;
     else if (said && (!end || /^\s/.test(line))) said.text += ` ${line.trim()}`;
     else if (end) error.push(line.trim());
-    else said = { level: 'WARNING', text: line.trim() };
+    else said = { level: 'WARNING', text: line.trim(), program: 'Pandoc' };
   }
   keep();
   const unlisted = end ? messages.length - UNFINISHED_MESSAGES_LISTED : 0;
@@ -710,7 +712,7 @@ function withPiecesRead(tree, { inputPath, folder, own, limits, onMessage, table
   const loadable = quarto && existsSync(isAbsolute(readerFile) ? readerFile : join(folder, readerFile));
   const markdown = loadable ? markdownTextsOf(tree) : [];
   if (quarto && !loadable && markdownTextsOf(tree).length) {
-    onMessage({ level: 'WARNING', text: `The captions and titles written in attributes were not read as Markdown: the reader \`${readerFile}\` was not found by its path; each keeps its words as typed`, count: 1 });
+    onMessage({ level: 'WARNING', text: `The captions and titles written in attributes were not read as Markdown: the reader \`${basename(readerFile)}\` was not found by its path; each keeps its words as typed`, count: 1 });
   }
   // A piece that holds an expression knitr or Jupyter runs first (`r n`) is LaTeX only once that run has replaced it,
   // which the import does not make: it stays the marker it was.
@@ -771,7 +773,8 @@ function withPiecesRead(tree, { inputPath, folder, own, limits, onMessage, table
     tree.blocks = blocks.slice(0, first);
     const what = [found.length ? 'the LaTeX written in the document as LaTeX' : '', markdown.length ? 'the captions and titles written in attributes as Markdown' : ''].filter(Boolean).join(', nor ');
     const kept = [found.length ? 'each piece of LaTeX stays a marker' : '', markdown.length ? 'each caption and title keeps its words as typed' : ''].filter(Boolean).join(', and ');
-    onMessage({ level: 'WARNING', text: `The second reading did not read ${what}: ${reasonOf(run, error)}; ${kept}`, count: 1 });
+    // It quotes Pandoc's error, so it carries Pandoc's words (#574).
+    onMessage({ level: 'WARNING', text: `The second reading did not read ${what}: ${reasonOf(run, error)}; ${kept}`, count: 1, program: 'Pandoc' });
     return tree;
   }
   const read = JSON.parse(run.stdout);

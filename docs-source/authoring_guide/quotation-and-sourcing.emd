@@ -110,6 +110,8 @@ the handler renders an \<a\> whose text ("figure 1") is computed from the
 target's kind and number. Prefix word is lowercase, from the
 DEFAULT\_PREFIXES dictionary keyed by id prefix.>
 
+<bibliography />
+
 <data>
 <library bibtex>
 @book{goodall2024,   author={Goodall, Jane},    title={Reflections on Primatology}, publisher={Field Press},   year={2024}}

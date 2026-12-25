@@ -12,7 +12,7 @@ Import and export do not aim at complete fidelity. They aim at a practical level
 
 If something in your file did not come in, or did not go out: Enscribe reads LaTeX, Markdown, Quarto and Word through Pandoc, and writes LaTeX and Quarto through it, so it goes as far as Pandoc goes. What Pandoc does not read or write is not planned. The problems known today are listed at the end of each format's section, the basic ones first. JATS is different: Enscribe reads and writes it with its own code.
 
-A row says what the two formats allow. Where Enscribe does not do that yet, the row names the issue that will make it work, in the column "Not working yet"; on an export, the mark <b | not working yet> beside "After a round trip" is about what comes back.
+A row says what the two formats allow. Where Enscribe does not do that yet, the row names the issue that will make it work, in the column "Not working yet", or says "a known problem" where no open issue will, and the list of known problems at the end of the format's section says what happens; on an export, the mark <b | not working yet> beside "After a round trip" is about what comes back.
 
 In each part, the rows stand in a table for each disposition, in this order, each under its label:
 
@@ -40,50 +40,50 @@ One row for each construct both sides have. A cell says what the plain case does
 <table md>
 | Construct | JATS to Enscribe | Enscribe to JATS | Enscribe, to JATS, and back | JATS, to Enscribe, and back |
 |---|---|---|---|---|
-| <xref @sec:sh-list> | maps; of its 5 cases, 1 degrades; **not working yet** in some cases (<a href="https://github.com/enscribejs/enscribe/issues/513" \| #513>) | maps; of its 9 cases, 3 degrade | maps; of its 9 cases, 3 degrade | not measured yet |
-| <xref @sec:sh-p> | maps; **not working yet** in some cases (<a href="https://github.com/enscribejs/enscribe/issues/513" \| #513>) | maps; of its 2 cases, 1 degrades; **not working yet** in some cases (<a href="https://github.com/enscribejs/enscribe/issues/496" \| #496>) | maps; of its 2 cases, 1 degrades | not measured yet |
-| <xref @sec:sh-abbr> | maps; **not working yet** in some cases (<a href="https://github.com/enscribejs/enscribe/issues/513" \| #513>) | maps; **not working yet** in some cases (<a href="https://github.com/enscribejs/enscribe/issues/496" \| #496>) | maps; **not working yet** in some cases (<a href="https://github.com/enscribejs/enscribe/issues/496" \| #496>, <a href="https://github.com/enscribejs/enscribe/issues/513" \| #513>) | not measured yet |
+| <xref @sec:sh-list> | maps; of its 5 cases, 1 degrades; **not working yet** in some cases (a known problem) | maps; of its 9 cases, 3 degrade | maps; of its 9 cases, 3 degrade | not measured yet |
+| <xref @sec:sh-p> | maps; **not working yet** in some cases (a known problem) | maps; of its 2 cases, 1 degrades; **not working yet** in some cases (a known problem) | maps; of its 2 cases, 1 degrades | not measured yet |
+| <xref @sec:sh-abbr> | maps; **not working yet** in some cases (a known problem) | maps; **not working yet** in some cases (a known problem) | maps; **not working yet** in some cases (a known problem) | not measured yet |
 | <xref @sec:sh-b> | maps | maps; of its 3 cases, 1 degrades | maps; of its 3 cases, 1 degrades | not measured yet |
 | <xref @sec:sh-i> | maps | maps; of its 3 cases, 1 degrades | maps; of its 3 cases, 1 degrades | not measured yet |
 | <xref @sec:sh-s> | maps | maps | maps | not measured yet |
 | <xref @sec:sh-sub> | maps | maps | maps | not measured yet |
 | <xref @sec:sh-sup> | maps | maps | maps | not measured yet |
-| <xref @sec:sh-term> | maps; **not working yet** in some cases (<a href="https://github.com/enscribejs/enscribe/issues/513" \| #513>) | maps; **not working yet** in some cases (<a href="https://github.com/enscribejs/enscribe/issues/496" \| #496>) | maps; **not working yet** in some cases (<a href="https://github.com/enscribejs/enscribe/issues/496" \| #496>, <a href="https://github.com/enscribejs/enscribe/issues/513" \| #513>) | not measured yet |
+| <xref @sec:sh-term> | maps; **not working yet** in some cases (a known problem) | maps; **not working yet** in some cases (a known problem) | maps; **not working yet** in some cases (a known problem) | not measured yet |
 | <xref @sec:sh-u> | maps | maps; of its 2 cases, 1 degrades | maps; of its 2 cases, 1 degrades | not measured yet |
-| <xref @sec:sh-aside> | maps; of its 2 cases, 1 degrades | maps; of its 7 cases, 1 degrades | maps; of its 7 cases, 1 degrades; **not working yet** in some cases (<a href="https://github.com/enscribejs/enscribe/issues/496" \| #496>, <a href="https://github.com/enscribejs/enscribe/issues/513" \| #513>) | not measured yet |
-| <xref @sec:sh-note> | maps; **not working yet** in some cases (<a href="https://github.com/enscribejs/enscribe/issues/119" \| #119>) | maps | maps; **not working yet** in some cases (<a href="https://github.com/enscribejs/enscribe/issues/496" \| #496>, <a href="https://github.com/enscribejs/enscribe/issues/513" \| #513>) | not measured yet |
-| <xref @sec:sh-a> | maps; **not working yet** in some cases (<a href="https://github.com/enscribejs/enscribe/issues/513" \| #513>) | maps | maps; **not working yet** in some cases (<a href="https://github.com/enscribejs/enscribe/issues/513" \| #513>) | not measured yet |
+| <xref @sec:sh-aside> | maps; of its 2 cases, 1 degrades | maps; of its 7 cases, 1 degrades | maps; of its 7 cases, 1 degrades; **not working yet** in some cases (a known problem) | not measured yet |
+| <xref @sec:sh-note> | maps; **not working yet** in some cases (a known problem) | maps | maps; **not working yet** in some cases (a known problem) | not measured yet |
+| <xref @sec:sh-a> | maps; **not working yet** in some cases (a known problem) | maps | maps; **not working yet** in some cases (a known problem) | not measured yet |
 | <xref @sec:sh-bibliography> | maps | maps with a choice | degrades | not measured yet |
-| <xref @sec:sh-blockquote> | maps; of its 3 cases, 1 degrades; **not working yet** in some cases (<a href="https://github.com/enscribejs/enscribe/issues/513" \| #513>) | maps; of its 4 cases, 1 degrades; **not working yet** in some cases (<a href="https://github.com/enscribejs/enscribe/issues/480" \| #480>) | maps; of its 4 cases, 1 degrades; **not working yet** in some cases (<a href="https://github.com/enscribejs/enscribe/issues/480" \| #480>) | not measured yet |
-| <xref @sec:sh-cite> | maps | maps; of its 8 cases, 1 degrades | maps; of its 8 cases, 5 degrade; **not working yet** in some cases (<a href="https://github.com/enscribejs/enscribe/issues/496" \| #496>, <a href="https://github.com/enscribejs/enscribe/issues/513" \| #513>) | not measured yet |
-| <xref @sec:sh-doi> | maps; **not working yet** in some cases (<a href="https://github.com/enscribejs/enscribe/issues/513" \| #513>) | maps; **not working yet** in some cases (<a href="https://github.com/enscribejs/enscribe/issues/496" \| #496>) | maps; **not working yet** in some cases (<a href="https://github.com/enscribejs/enscribe/issues/496" \| #496>, <a href="https://github.com/enscribejs/enscribe/issues/513" \| #513>) | not measured yet |
-| <xref @sec:sh-xref> | maps; **not working yet** in some cases (<a href="https://github.com/enscribejs/enscribe/issues/513" \| #513>) | maps; of its 10 cases, 1 degrades; **not working yet** in some cases (<a href="https://github.com/enscribejs/enscribe/issues/496" \| #496>) | maps; of its 10 cases, 2 degrade; **not working yet** in some cases (<a href="https://github.com/enscribejs/enscribe/issues/496" \| #496>, <a href="https://github.com/enscribejs/enscribe/issues/513" \| #513>) | not measured yet |
+| <xref @sec:sh-blockquote> | maps; of its 3 cases, 1 degrades; **not working yet** in some cases (a known problem) | maps; of its 4 cases, 1 degrades; **not working yet** in some cases (<a href="https://github.com/enscribejs/enscribe/issues/480" \| #480>) | maps; of its 4 cases, 1 degrades; **not working yet** in some cases (<a href="https://github.com/enscribejs/enscribe/issues/480" \| #480>) | not measured yet |
+| <xref @sec:sh-cite> | maps | maps; of its 8 cases, 1 degrades | maps; of its 8 cases, 5 degrade; **not working yet** in some cases (a known problem) | not measured yet |
+| <xref @sec:sh-doi> | maps; **not working yet** in some cases (a known problem) | maps; **not working yet** in some cases (a known problem) | maps; **not working yet** in some cases (a known problem) | not measured yet |
+| <xref @sec:sh-xref> | maps; **not working yet** in some cases (a known problem) | maps; of its 10 cases, 1 degrades; **not working yet** in some cases (a known problem) | maps; of its 10 cases, 2 degrade; **not working yet** in some cases (a known problem) | not measured yet |
 | <xref @sec:sh-diagram> | maps | maps with a choice | maps | not measured yet |
-| <xref @sec:sh-fig> | maps; of its 4 cases, 2 degrade; **not working yet** in some cases (<a href="https://github.com/enscribejs/enscribe/issues/513" \| #513>) | maps; of its 8 cases, 2 degrade | maps; of its 8 cases, 2 degrade; **not working yet** in some cases (<a href="https://github.com/enscribejs/enscribe/issues/496" \| #496>, <a href="https://github.com/enscribejs/enscribe/issues/513" \| #513>) | not measured yet |
-| <xref @sec:sh-table> | maps; of its 3 cases, 1 degrades | maps; **not working yet** in some cases (<a href="https://github.com/enscribejs/enscribe/issues/496" \| #496>) | maps; **not working yet** in some cases (<a href="https://github.com/enscribejs/enscribe/issues/496" \| #496>, <a href="https://github.com/enscribejs/enscribe/issues/513" \| #513>) | not measured yet |
-| <xref @sec:sh-dl> | maps | maps | maps; **not working yet** in some cases (<a href="https://github.com/enscribejs/enscribe/issues/496" \| #496>) | not measured yet |
-| <xref @sec:sh-glossary> | maps; **not working yet** in some cases (<a href="https://github.com/enscribejs/enscribe/issues/513" \| #513>) | maps; **not working yet** in some cases (<a href="https://github.com/enscribejs/enscribe/issues/496" \| #496>) | maps; **not working yet** in some cases (<a href="https://github.com/enscribejs/enscribe/issues/496" \| #496>, <a href="https://github.com/enscribejs/enscribe/issues/513" \| #513>) | not measured yet |
-| <xref @sec:sh-theorem> | maps; of its 3 cases, 2 degrade | maps | maps; **not working yet** in some cases (<a href="https://github.com/enscribejs/enscribe/issues/513" \| #513>) | not measured yet |
-| <xref @sec:sh-code-block> | maps; **not working yet** in some cases (<a href="https://github.com/enscribejs/enscribe/issues/513" \| #513>) | maps; of its 4 cases, 1 degrades; **not working yet** in some cases (<a href="https://github.com/enscribejs/enscribe/issues/496" \| #496>) | maps; of its 4 cases, 1 degrades; **not working yet** in some cases (<a href="https://github.com/enscribejs/enscribe/issues/496" \| #496>, <a href="https://github.com/enscribejs/enscribe/issues/513" \| #513>) | not measured yet |
-| <xref @sec:sh-display-math> | maps | maps with a choice | maps; **not working yet** in some cases (<a href="https://github.com/enscribejs/enscribe/issues/513" \| #513>) | not measured yet |
+| <xref @sec:sh-fig> | maps; of its 4 cases, 2 degrade; **not working yet** in some cases (a known problem) | maps; of its 8 cases, 2 degrade | maps; of its 8 cases, 2 degrade; **not working yet** in some cases (a known problem) | not measured yet |
+| <xref @sec:sh-table> | maps; of its 3 cases, 1 degrades | maps; **not working yet** in some cases (a known problem) | maps; **not working yet** in some cases (a known problem) | not measured yet |
+| <xref @sec:sh-dl> | maps | maps | maps; **not working yet** in some cases (a known problem) | not measured yet |
+| <xref @sec:sh-glossary> | maps; **not working yet** in some cases (a known problem) | maps; **not working yet** in some cases (a known problem) | maps; **not working yet** in some cases (a known problem) | not measured yet |
+| <xref @sec:sh-theorem> | maps; of its 3 cases, 2 degrade | maps | maps; **not working yet** in some cases (a known problem) | not measured yet |
+| <xref @sec:sh-code-block> | maps; **not working yet** in some cases (a known problem) | maps; of its 4 cases, 1 degrades; **not working yet** in some cases (a known problem) | maps; of its 4 cases, 1 degrades; **not working yet** in some cases (a known problem) | not measured yet |
+| <xref @sec:sh-display-math> | maps | maps with a choice | maps; **not working yet** in some cases (a known problem) | not measured yet |
 | <xref @sec:sh-inline-code> | maps | maps | maps | not measured yet |
 | <xref @sec:sh-inline-math> | maps | maps with a choice | maps | not measured yet |
 | <xref @sec:sh-library> | maps; of its 2 cases, 1 degrades | does not translate | does not come back | not measured yet |
-| <xref @sec:sh-abstract> | maps; **not working yet** in some cases (<a href="https://github.com/enscribejs/enscribe/issues/513" \| #513>) | maps; of its 3 cases, 2 degrade; **not working yet** in some cases (<a href="https://github.com/enscribejs/enscribe/issues/496" \| #496>) | maps; of its 3 cases, 2 degrade; **not working yet** in some cases (<a href="https://github.com/enscribejs/enscribe/issues/496" \| #496>) | not measured yet |
-| <xref @sec:sh-affiliation> | maps; **not working yet** in some cases (<a href="https://github.com/enscribejs/enscribe/issues/513" \| #513>) | maps with a choice | maps | not measured yet |
-| <xref @sec:sh-author> | maps; of its 5 cases, 2 degrade; **not working yet** in some cases (<a href="https://github.com/enscribejs/enscribe/issues/513" \| #513>) | maps with a choice; **not working yet** in some cases (<a href="https://github.com/enscribejs/enscribe/issues/496" \| #496>) | maps; **not working yet** in some cases (<a href="https://github.com/enscribejs/enscribe/issues/496" \| #496>, <a href="https://github.com/enscribejs/enscribe/issues/513" \| #513>) | not measured yet |
-| <xref @sec:sh-date> | maps; **not working yet** in some cases (<a href="https://github.com/enscribejs/enscribe/issues/513" \| #513>) | maps; **not working yet** in some cases (<a href="https://github.com/enscribejs/enscribe/issues/496" \| #496>) | maps; **not working yet** in some cases (<a href="https://github.com/enscribejs/enscribe/issues/496" \| #496>, <a href="https://github.com/enscribejs/enscribe/issues/513" \| #513>) | not measured yet |
+| <xref @sec:sh-abstract> | maps; **not working yet** in some cases (a known problem) | maps; of its 3 cases, 2 degrade; **not working yet** in some cases (a known problem) | maps; of its 3 cases, 2 degrade; **not working yet** in some cases (a known problem) | not measured yet |
+| <xref @sec:sh-affiliation> | maps; **not working yet** in some cases (a known problem) | maps with a choice | maps | not measured yet |
+| <xref @sec:sh-author> | maps; of its 5 cases, 2 degrade; **not working yet** in some cases (a known problem) | maps with a choice; **not working yet** in some cases (a known problem) | maps; **not working yet** in some cases (a known problem) | not measured yet |
+| <xref @sec:sh-date> | maps; **not working yet** in some cases (a known problem) | maps; **not working yet** in some cases (a known problem) | maps; **not working yet** in some cases (a known problem) | not measured yet |
 | <xref @sec:sh-editor> | maps | maps | maps | not measured yet |
 | <xref @sec:sh-email> | maps | maps | maps | not measured yet |
-| <xref @sec:sh-keywords> | maps; of its 2 cases, 1 degrades; **not working yet** in some cases (<a href="https://github.com/enscribejs/enscribe/issues/513" \| #513>) | maps; **not working yet** in some cases (<a href="https://github.com/enscribejs/enscribe/issues/496" \| #496>) | maps; **not working yet** in some cases (<a href="https://github.com/enscribejs/enscribe/issues/496" \| #496>, <a href="https://github.com/enscribejs/enscribe/issues/513" \| #513>) | not measured yet |
-| <xref @sec:sh-license> | degrades; **not working yet** in some cases (<a href="https://github.com/enscribejs/enscribe/issues/513" \| #513>) | maps; **not working yet** in some cases (<a href="https://github.com/enscribejs/enscribe/issues/496" \| #496>) | maps; **not working yet** in some cases (<a href="https://github.com/enscribejs/enscribe/issues/496" \| #496>, <a href="https://github.com/enscribejs/enscribe/issues/513" \| #513>) | not measured yet |
+| <xref @sec:sh-keywords> | maps; of its 2 cases, 1 degrades; **not working yet** in some cases (a known problem) | maps; **not working yet** in some cases (a known problem) | maps; **not working yet** in some cases (a known problem) | not measured yet |
+| <xref @sec:sh-license> | degrades; **not working yet** in some cases (a known problem) | maps; **not working yet** in some cases (a known problem) | maps; **not working yet** in some cases (a known problem) | not measured yet |
 | <xref @sec:sh-orcid> | maps | maps | maps | not measured yet |
-| <xref @sec:sh-subject> | maps; **not working yet** in some cases (<a href="https://github.com/enscribejs/enscribe/issues/513" \| #513>) | maps; **not working yet** in some cases (<a href="https://github.com/enscribejs/enscribe/issues/496" \| #496>) | maps; **not working yet** in some cases (<a href="https://github.com/enscribejs/enscribe/issues/496" \| #496>, <a href="https://github.com/enscribejs/enscribe/issues/513" \| #513>) | not measured yet |
+| <xref @sec:sh-subject> | maps; **not working yet** in some cases (a known problem) | maps; **not working yet** in some cases (a known problem) | maps; **not working yet** in some cases (a known problem) | not measured yet |
 | <xref @sec:sh-title> | maps | maps | maps | not measured yet |
-| <xref @sec:sh-version> | maps; **not working yet** in some cases (<a href="https://github.com/enscribejs/enscribe/issues/513" \| #513>) | maps; **not working yet** in some cases (<a href="https://github.com/enscribejs/enscribe/issues/496" \| #496>) | maps; **not working yet** in some cases (<a href="https://github.com/enscribejs/enscribe/issues/496" \| #496>, <a href="https://github.com/enscribejs/enscribe/issues/513" \| #513>) | not measured yet |
+| <xref @sec:sh-version> | maps; **not working yet** in some cases (a known problem) | maps; **not working yet** in some cases (a known problem) | maps; **not working yet** in some cases (a known problem) | not measured yet |
 | <xref @sec:sh-book> | maps; **not working yet** in some cases (a known problem) | maps | maps; **not working yet** in some cases (a known problem) | not measured yet |
-| <xref @sec:sh-book-part> | maps; **not working yet** in some cases (<a href="https://github.com/enscribejs/enscribe/issues/513" \| #513>) | maps | maps; **not working yet** in some cases (<a href="https://github.com/enscribejs/enscribe/issues/496" \| #496>, <a href="https://github.com/enscribejs/enscribe/issues/513" \| #513>, a known problem) | not measured yet |
-| <xref @sec:sh-section> | maps; of its 9 cases, 6 degrade; **not working yet** in some cases (<a href="https://github.com/enscribejs/enscribe/issues/513" \| #513>) | maps | maps; **not working yet** in some cases (<a href="https://github.com/enscribejs/enscribe/issues/513" \| #513>) | not measured yet |
+| <xref @sec:sh-book-part> | maps; **not working yet** in some cases (a known problem) | maps | maps; **not working yet** in some cases (a known problem) | not measured yet |
+| <xref @sec:sh-section> | maps; of its 9 cases, 6 degrade; **not working yet** in some cases (a known problem) | maps | maps; **not working yet** in some cases (a known problem) | not measured yet |
 | <xref @sec:sh-sub-sub-section> | degrades | maps | maps | not measured yet |
 </table>
 
@@ -111,7 +111,7 @@ One row for each construct both sides have. A cell says what the plain case does
 <table md>
 | Enscribe | Case | JATS | Not working yet | What is lost | After a round trip |
 |---|---|---|---|---|---|
-| `p.lead[id]` |  | `p[id]` | <a href="https://github.com/enscribejs/enscribe/issues/496" \| #496> | The class of a paragraph is not written: JATS has no class. (a limit of JATS) | `p` (degrades) |
+| `p.lead[id]` |  | `p[id]` | a known problem | The class of a paragraph is not written: JATS has no class. (a limit of JATS) | `p` (degrades) |
 | `list[ordered=true]` | starting at 3 | `list[list-type=order]` |  | The start number of a list is not written. | `list` (degrades) |
 | `list` | with `marker=square` | `list[list-type=bullet]` |  | The marker of a list is not written. | `list` (degrades) |
 | `list[ordered=true]` | reversed | `list[list-type=order]` |  | `reversed` is not written: the list counts up. | `list` (degrades) |
@@ -124,7 +124,7 @@ One row for each construct both sides have. A cell says what the plain case does
 <table md>
 | Enscribe | Case | JATS | Not working yet | After a round trip |
 |---|---|---|---|---|
-| `abbr` |  | `abbrev` | <a href="https://github.com/enscribejs/enscribe/issues/496" \| #496> | `abbr` (maps); **not working yet (<a href="https://github.com/enscribejs/enscribe/issues/496" \| #496>, <a href="https://github.com/enscribejs/enscribe/issues/513" \| #513>)** |
+| `abbr` |  | `abbrev` | a known problem | `abbr` (maps); **not working yet (a known problem)** |
 | `b` |  | `bold` |  | `b` (maps) |
 | `b` | written as the Markdown idiom `**…**` | `bold` |  | `b` (maps) |
 | `em` |  | `italic` |  | `i` (degrades) |
@@ -135,7 +135,7 @@ One row for each construct both sides have. A cell says what the plain case does
 | `strong` |  | `bold` |  | `b` (degrades) |
 | `sub` |  | `sub` |  | `sub` (maps) |
 | `sup` |  | `sup` |  | `sup` (maps) |
-| `term` |  | `named-content[content-type=term]` | <a href="https://github.com/enscribejs/enscribe/issues/496" \| #496> | `term` (maps); **not working yet (<a href="https://github.com/enscribejs/enscribe/issues/496" \| #496>, <a href="https://github.com/enscribejs/enscribe/issues/513" \| #513>)** |
+| `term` |  | `named-content[content-type=term]` | a known problem | `term` (maps); **not working yet (a known problem)** |
 | `u` |  | `underline` |  | `u` (maps) |
 </table>
 
@@ -163,23 +163,23 @@ One row for each construct both sides have. A cell says what the plain case does
 |---|---|---|---|---|
 | `aside` |  | `boxed-text[content-type=aside]` |  | `aside` (maps) |
 | `aside[type=note]` |  | `boxed-text[content-type=note]` |  | `aside[type=note]` (maps) |
-| `aside` | with `title=` (lifted to a `<title>` child) | `boxed-text` |  | `aside` (maps); **not working yet (<a href="https://github.com/enscribejs/enscribe/issues/513" \| #513>)** |
-| `aside` | with `caption=` (lifted to a `<caption>` child) | `boxed-text` |  | `aside` (maps); **not working yet (<a href="https://github.com/enscribejs/enscribe/issues/496" \| #496>)** |
-| `aside[numbered=true]` |  | `boxed-text[id]` |  | `aside[numbered=true]` (maps); **not working yet (<a href="https://github.com/enscribejs/enscribe/issues/496" \| #496>)** |
+| `aside` | with `title=` (lifted to a `<title>` child) | `boxed-text` |  | `aside` (maps); **not working yet (a known problem)** |
+| `aside` | with `caption=` (lifted to a `<caption>` child) | `boxed-text` |  | `aside` (maps); **not working yet (a known problem)** |
+| `aside[numbered=true]` |  | `boxed-text[id]` |  | `aside[numbered=true]` (maps); **not working yet (a known problem)** |
 | `aside` | two paragraphs | `boxed-text` |  | `aside` (maps) |
 | `note` |  | `fn` |  | `note` (maps) |
-| `note[placement=foot]` |  | `fn` |  | `note` (maps); **not working yet (<a href="https://github.com/enscribejs/enscribe/issues/513" \| #513>)** |
+| `note[placement=foot]` |  | `fn` |  | `note` (maps); **not working yet (a known problem)** |
 | `note` | written as the sigil `<^ … >` | `fn` |  | `note` (maps) |
 | `note` | two notes | `fn` |  | `note` (maps) |
 | `note` | holding inline formatting and math | `fn` |  | `note` (maps) |
-| `note` | holding a list | `fn` |  | `note` (maps); **not working yet (<a href="https://github.com/enscribejs/enscribe/issues/513" \| #513>)** |
+| `note` | holding a list | `fn` |  | `note` (maps); **not working yet (a known problem)** |
 | `note` | holding display math | `fn` |  | `note` (maps) |
 | `note` | holding a table | `fn` |  | `note` (maps) |
 | `note` | holding a figure | `fn` |  | `note` (maps) |
-| `note` | holding a quotation | `fn` |  | `note` (maps); **not working yet (<a href="https://github.com/enscribejs/enscribe/issues/513" \| #513>)** |
-| `note` | holding a code block | `fn` |  | `note` (maps); **not working yet (<a href="https://github.com/enscribejs/enscribe/issues/496" \| #496>, <a href="https://github.com/enscribejs/enscribe/issues/513" \| #513>)** |
+| `note` | holding a quotation | `fn` |  | `note` (maps); **not working yet (a known problem)** |
+| `note` | holding a code block | `fn` |  | `note` (maps); **not working yet (a known problem)** |
 | `note-list` |  | `fn-group` |  | `note-list` (maps) |
-| `endnotes` |  | `fn-group` | <a href="https://github.com/enscribejs/enscribe/issues/496" \| #496> | `endnotes` (maps); **not working yet (<a href="https://github.com/enscribejs/enscribe/issues/496" \| #496>)** |
+| `endnotes` |  | `fn-group` | a known problem | `endnotes` (maps); **not working yet (a known problem)** |
 </table>
 
 <b | Comes across whole, in one of several forms (maps with a choice)>
@@ -209,16 +209,16 @@ One row for each construct both sides have. A cell says what the plain case does
 | Enscribe | Case | JATS | Not working yet | After a round trip |
 |---|---|---|---|---|
 | `a` |  | `ext-link` |  | `a` (maps) |
-| `a[href^=#]` |  | `xref` |  | `a` (maps); **not working yet (<a href="https://github.com/enscribejs/enscribe/issues/513" \| #513>)** |
+| `a[href^=#]` |  | `xref` |  | `a` (maps); **not working yet (a known problem)** |
 | `a` | a URL with no text | `ext-link` |  | `a` (maps) |
-| `doi` |  | `article-id` | <a href="https://github.com/enscribejs/enscribe/issues/496" \| #496> | `doi` (maps); **not working yet (<a href="https://github.com/enscribejs/enscribe/issues/496" \| #496>, <a href="https://github.com/enscribejs/enscribe/issues/513" \| #513>)** |
+| `doi` |  | `article-id` | a known problem | `doi` (maps); **not working yet (a known problem)** |
 | `blockquote` |  | `disp-quote` |  | `blockquote` (maps) |
 | `blockquote` | two paragraphs, in the long form | `disp-quote` |  | `blockquote` (maps) |
 | `blockquote` | written as a Markdown `>` quotation | `disp-quote` | <a href="https://github.com/enscribejs/enscribe/issues/480" \| #480> | `blockquote` (maps); **not working yet (<a href="https://github.com/enscribejs/enscribe/issues/480" \| #480>)** |
-| `quote` |  | `disp-quote` | <a href="https://github.com/enscribejs/enscribe/issues/496" \| #496> | `blockquote` (maps); **not working yet (<a href="https://github.com/enscribejs/enscribe/issues/496" \| #496>)** |
-| `cite` |  | `xref[ref-type=bibr]` |  | `cite` (maps); **not working yet (<a href="https://github.com/enscribejs/enscribe/issues/496" \| #496>, <a href="https://github.com/enscribejs/enscribe/issues/513" \| #513>)** |
-| `cite` | a bare key (the legacy form) | `xref[ref-type=bibr]` |  | `cite` (maps); **not working yet (<a href="https://github.com/enscribejs/enscribe/issues/496" \| #496>, <a href="https://github.com/enscribejs/enscribe/issues/513" \| #513>)** |
-| `cite` | two keys | `xref[ref-type=bibr]` |  | `cite` (maps); **not working yet (<a href="https://github.com/enscribejs/enscribe/issues/496" \| #496>, <a href="https://github.com/enscribejs/enscribe/issues/513" \| #513>)** |
+| `quote` |  | `disp-quote` | a known problem | `blockquote` (maps); **not working yet (a known problem)** |
+| `cite` |  | `xref[ref-type=bibr]` |  | `cite` (maps); **not working yet (a known problem)** |
+| `cite` | a bare key (the legacy form) | `xref[ref-type=bibr]` |  | `cite` (maps); **not working yet (a known problem)** |
+| `cite` | two keys | `xref[ref-type=bibr]` |  | `cite` (maps); **not working yet (a known problem)** |
 | `cite` | with a locator | `xref[ref-type=bibr]` |  | `cite` (degrades) |
 | `cite` | with a prefix and a page range | `xref[ref-type=bibr]` |  | `cite` (degrades) |
 | `cite[style=narrative]` |  | `xref[ref-type=bibr]` |  | `cite` (degrades) |
@@ -226,11 +226,11 @@ One row for each construct both sides have. A cell says what the plain case does
 | `xref` |  | `xref[ref-type=fig]` |  | `xref` (maps) |
 | `xref` | to a section | `xref[ref-type=sec]` |  | `xref` (maps) |
 | `xref` | to a table whose id has the `tab:` prefix | `xref[ref-type=table]` |  | `xref` (maps) |
-| `xref` | to a table whose id has another prefix | `xref[ref-type=table]` | <a href="https://github.com/enscribejs/enscribe/issues/496" \| #496> | `xref` (maps); **not working yet (<a href="https://github.com/enscribejs/enscribe/issues/496" \| #496>)** |
-| `xref` | to a remark (`rem:`) | `xref[ref-type=statement]` | <a href="https://github.com/enscribejs/enscribe/issues/496" \| #496> | `xref` (maps); **not working yet (<a href="https://github.com/enscribejs/enscribe/issues/496" \| #496>)** |
-| `xref` | to a numbered aside (`box:`) | `xref[ref-type=boxed-text]` | <a href="https://github.com/enscribejs/enscribe/issues/496" \| #496> | `xref` (maps); **not working yet (<a href="https://github.com/enscribejs/enscribe/issues/496" \| #496>)** |
-| `xref` | to a code block (`code:`) | `xref` | <a href="https://github.com/enscribejs/enscribe/issues/496" \| #496> | `xref` (maps); **not working yet (<a href="https://github.com/enscribejs/enscribe/issues/496" \| #496>)** |
-| `xref` | to a note (`note:`) | `xref[ref-type=fn]` |  | `xref` (maps); **not working yet (<a href="https://github.com/enscribejs/enscribe/issues/513" \| #513>)** |
+| `xref` | to a table whose id has another prefix | `xref[ref-type=table]` | a known problem | `xref` (maps); **not working yet (a known problem)** |
+| `xref` | to a remark (`rem:`) | `xref[ref-type=statement]` | a known problem | `xref` (maps); **not working yet (a known problem)** |
+| `xref` | to a numbered aside (`box:`) | `xref[ref-type=boxed-text]` | a known problem | `xref` (maps); **not working yet (a known problem)** |
+| `xref` | to a code block (`code:`) | `xref` | a known problem | `xref` (maps); **not working yet (a known problem)** |
+| `xref` | to a note (`note:`) | `xref[ref-type=fn]` |  | `xref` (maps); **not working yet (a known problem)** |
 | `xref[format=number]` | the number alone (`format=number`) | `xref[ref-type=fig]` |  | `xref` (degrades) |
 </table>
 
@@ -252,7 +252,7 @@ One row for each construct both sides have. A cell says what the plain case does
 |---|---|---|---|---|---|
 | `q` |  | its words only |  | `<q>` is not written, and no quotation marks are added; its words are kept. | its words only (degrades) |
 | `blockquote[type=epigraph]` |  | `disp-quote` |  | The `type` of a block quotation is not written: an epigraph is written as `<disp-quote>`, not as `<epigraph>`. | `blockquote` (degrades) |
-| `quote[cite]` |  | `disp-quote` | <a href="https://github.com/enscribejs/enscribe/issues/496" \| #496> | The `cite` of a quotation is not written: JATS's `<disp-quote>` has no source address. (a limit of JATS) | `blockquote` (degrades); **not working yet (<a href="https://github.com/enscribejs/enscribe/issues/496" \| #496>)** |
+| `quote[cite]` |  | `disp-quote` | a known problem | The `cite` of a quotation is not written: JATS's `<disp-quote>` has no source address. (a limit of JATS) | `blockquote` (degrades); **not working yet (a known problem)** |
 | `cite` | a key that is not in the library | `italic[specific-use=cite-error]` |  | A citation that does not resolve is written as its error marker, in italics. | its words only (degrades) |
 | `xref` | to an id that does not exist | `italic[specific-use=xref-error]` |  | A reference that does not resolve is written as its error marker, in italics. | its words only (degrades) |
 </table>
@@ -266,26 +266,26 @@ One row for each construct both sides have. A cell says what the plain case does
 |---|---|---|---|---|
 | `minipage` |  | `boxed-text` |  | `aside` (degrades) |
 | `minipage` | holding two figures, with a caption | `boxed-text` |  | `aside` (degrades) |
-| `frame` |  | `boxed-text` | <a href="https://github.com/enscribejs/enscribe/issues/496" \| #496> | `aside` (degrades); **not working yet (<a href="https://github.com/enscribejs/enscribe/issues/496" \| #496>)** |
-| `frame[type=note]` |  | `boxed-text[content-type=note]` | <a href="https://github.com/enscribejs/enscribe/issues/496" \| #496> | `aside` (degrades); **not working yet (<a href="https://github.com/enscribejs/enscribe/issues/496" \| #496>)** |
+| `frame` |  | `boxed-text` | a known problem | `aside` (degrades); **not working yet (a known problem)** |
+| `frame[type=note]` |  | `boxed-text[content-type=note]` | a known problem | `aside` (degrades); **not working yet (a known problem)** |
 | `fig` |  | `fig` |  | `fig` (maps) |
 | `figure` |  | `fig` |  | `fig` (maps) |
-| `fig[alt]` |  | `fig[id]` |  | `fig[alt]` (maps); **not working yet (<a href="https://github.com/enscribejs/enscribe/issues/496" \| #496>, <a href="https://github.com/enscribejs/enscribe/issues/513" \| #513>)** |
-| `fig` | with a title and a caption | `fig` |  | `fig` (maps); **not working yet (<a href="https://github.com/enscribejs/enscribe/issues/513" \| #513>)** |
-| `fig[numbered=false]` |  | `fig` |  | `fig[numbered=false]` (maps); **not working yet (<a href="https://github.com/enscribejs/enscribe/issues/513" \| #513>)** |
+| `fig[alt]` |  | `fig[id]` |  | `fig[alt]` (maps); **not working yet (a known problem)** |
+| `fig` | with a title and a caption | `fig` |  | `fig` (maps); **not working yet (a known problem)** |
+| `fig[numbered=false]` |  | `fig` |  | `fig[numbered=false]` (maps); **not working yet (a known problem)** |
 | `fig` | with no caption | `fig` |  | `fig` (maps) |
-| `fig[type=table]` |  | `fig` |  | `fig` (maps); **not working yet (<a href="https://github.com/enscribejs/enscribe/issues/513" \| #513>)** |
+| `fig[type=table]` |  | `fig` |  | `fig` (maps); **not working yet (a known problem)** |
 | `caption` |  | `caption` |  | `fig` (degrades) |
 | `svg` |  | `graphic` |  | `fig` (degrades) |
 | `svg[numbered=false]` |  | `graphic` |  | `fig` (degrades) |
-| `table` |  | `table-wrap` | <a href="https://github.com/enscribejs/enscribe/issues/496" \| #496> | `table` (maps); **not working yet (<a href="https://github.com/enscribejs/enscribe/issues/496" \| #496>, <a href="https://github.com/enscribejs/enscribe/issues/513" \| #513>)** |
+| `table` |  | `table-wrap` | a known problem | `table` (maps); **not working yet (a known problem)** |
 | `table[format=md]` | a Markdown pipe table | `table-wrap` |  | `table` (maps) |
 | `table[format=md]` | written as `<table md>` | `table-wrap` |  | `table` (maps) |
-| `table[format=csv]` |  | `table-wrap[id]` |  | `table` (maps); **not working yet (<a href="https://github.com/enscribejs/enscribe/issues/513" \| #513>)** |
+| `table[format=csv]` |  | `table-wrap[id]` |  | `table` (maps); **not working yet (a known problem)** |
 | `table[format=csv]` | written as the `<csv \| …>` shorthand | `table-wrap` |  | `table` (maps) |
 | `table[format=tsv]` |  | `table-wrap` |  | `table` (maps) |
 | `table[format=csv][parse-text=true]` |  | `table-wrap` |  | `table` (maps) |
-| `table[numbered=false]` |  | `table-wrap` |  | `table[numbered=false]` (maps); **not working yet (<a href="https://github.com/enscribejs/enscribe/issues/513" \| #513>)** |
+| `table[numbered=false]` |  | `table-wrap` |  | `table[numbered=false]` (maps); **not working yet (a known problem)** |
 </table>
 
 <b | Comes across whole, in one of several forms (maps with a choice)>
@@ -314,12 +314,12 @@ One row for each construct both sides have. A cell says what the plain case does
 | Enscribe | Case | JATS | Not working yet | After a round trip |
 |---|---|---|---|---|
 | `dl` |  | `def-list` |  | `dl` (maps) |
-| `dl` | a term with two definitions, one of them two paragraphs | `def-list` |  | `dl` (maps); **not working yet (<a href="https://github.com/enscribejs/enscribe/issues/496" \| #496>)** |
+| `dl` | a term with two definitions, one of them two paragraphs | `def-list` |  | `dl` (maps); **not working yet (a known problem)** |
 | `dt` |  | `term` |  | `dt` (maps) |
 | `dd` |  | `def` |  | `dd` (maps) |
-| `dd` | a definition holding a list | `def` |  | `dd` (maps); **not working yet (<a href="https://github.com/enscribejs/enscribe/issues/513" \| #513>)** |
-| `glossary` |  | `glossary` | <a href="https://github.com/enscribejs/enscribe/issues/496" \| #496> | `glossary` (maps); **not working yet (<a href="https://github.com/enscribejs/enscribe/issues/496" \| #496>, <a href="https://github.com/enscribejs/enscribe/issues/513" \| #513>)** |
-| `glossary-entry` |  | `def-item[id]` | <a href="https://github.com/enscribejs/enscribe/issues/496" \| #496> | `glossary-entry` (maps); **not working yet (<a href="https://github.com/enscribejs/enscribe/issues/496" \| #496>, <a href="https://github.com/enscribejs/enscribe/issues/513" \| #513>)** |
+| `dd` | a definition holding a list | `def` |  | `dd` (maps); **not working yet (a known problem)** |
+| `glossary` |  | `glossary` | a known problem | `glossary` (maps); **not working yet (a known problem)** |
+| `glossary-entry` |  | `def-item[id]` | a known problem | `glossary-entry` (maps); **not working yet (a known problem)** |
 | `theorem` |  | `statement[content-type=theorem]` |  | `theorem` (maps) |
 | `lemma` |  | `statement[content-type=lemma]` |  | `lemma` (maps) |
 | `corollary` |  | `statement[content-type=corollary]` |  | `corollary` (maps) |
@@ -332,7 +332,7 @@ One row for each construct both sides have. A cell says what the plain case does
 | `theorem[name]` |  | `statement` |  | `theorem[name]` (maps) |
 | `proof[name]` |  | `statement` |  | `proof[name]` (maps) |
 | `theorem[id]` |  | `statement[id]` |  | `theorem[id]` (maps) |
-| `theorem[numbered=false]` |  | `statement` |  | `theorem[numbered=false]` (maps); **not working yet (<a href="https://github.com/enscribejs/enscribe/issues/513" \| #513>)** |
+| `theorem[numbered=false]` |  | `statement` |  | `theorem[numbered=false]` (maps); **not working yet (a known problem)** |
 </table>
 
 <### Notation ###>
@@ -345,10 +345,10 @@ One row for each construct both sides have. A cell says what the plain case does
 | `inline-code` |  | `monospace` |  | `inline-code` (maps) |
 | `inline-code` | the sigil, with a space inside each edge | `monospace` |  | `inline-code` (maps) |
 | `code` |  | `monospace` |  | `inline-code` (degrades) |
-| `code-block` |  | `code` | <a href="https://github.com/enscribejs/enscribe/issues/496" \| #496> | `code-block` (maps); **not working yet (<a href="https://github.com/enscribejs/enscribe/issues/496" \| #496>, <a href="https://github.com/enscribejs/enscribe/issues/513" \| #513>)** |
-| `code-block` | written as the sigil, with a language | `code` | <a href="https://github.com/enscribejs/enscribe/issues/496" \| #496> | `code-block` (maps); **not working yet (<a href="https://github.com/enscribejs/enscribe/issues/496" \| #496>, <a href="https://github.com/enscribejs/enscribe/issues/513" \| #513>)** |
-| `code-block` | written as a Markdown fence | `code` | <a href="https://github.com/enscribejs/enscribe/issues/496" \| #496> | `code-block` (maps); **not working yet (<a href="https://github.com/enscribejs/enscribe/issues/496" \| #496>, <a href="https://github.com/enscribejs/enscribe/issues/513" \| #513>)** |
-| `display-math[numbered=false]` |  | `disp-formula` |  | `display-math[numbered=false]` (maps); **not working yet (<a href="https://github.com/enscribejs/enscribe/issues/513" \| #513>)** |
+| `code-block` |  | `code` | a known problem | `code-block` (maps); **not working yet (a known problem)** |
+| `code-block` | written as the sigil, with a language | `code` | a known problem | `code-block` (maps); **not working yet (a known problem)** |
+| `code-block` | written as a Markdown fence | `code` | a known problem | `code-block` (maps); **not working yet (a known problem)** |
+| `display-math[numbered=false]` |  | `disp-formula` |  | `display-math[numbered=false]` (maps); **not working yet (a known problem)** |
 </table>
 
 <b | Comes across whole, in one of several forms (maps with a choice)>
@@ -376,7 +376,7 @@ One row for each construct both sides have. A cell says what the plain case does
 <table md>
 | Enscribe | Case | JATS | Not working yet | What is lost | After a round trip |
 |---|---|---|---|---|---|
-| `code-block` | with an id and a caption | `code[id]` | <a href="https://github.com/enscribejs/enscribe/issues/496" \| #496> | The caption of a code block is not written: JATS's `<code>` has none. (a limit of JATS) | `code-block` (degrades); **not working yet (<a href="https://github.com/enscribejs/enscribe/issues/496" \| #496>, <a href="https://github.com/enscribejs/enscribe/issues/513" \| #513>)** |
+| `code-block` | with an id and a caption | `code[id]` | a known problem | The caption of a code block is not written: JATS's `<code>` has none. (a limit of JATS) | `code-block` (degrades); **not working yet (a known problem)** |
 </table>
 
 <### Stores ###>
@@ -410,20 +410,20 @@ One row for each construct both sides have. A cell says what the plain case does
 | `article-title` |  | `article-title` |  | `article-title` (maps) |
 | `subtitle` |  | `subtitle` |  | `subtitle` (maps) |
 | `article-subtitle` |  | `subtitle` |  | `article-subtitle` (maps) |
-| `author[corresponding=true]` |  | `contrib[corresp=yes]` | <a href="https://github.com/enscribejs/enscribe/issues/496" \| #496> | `author[corresponding=true]` (maps); **not working yet (<a href="https://github.com/enscribejs/enscribe/issues/496" \| #496>, <a href="https://github.com/enscribejs/enscribe/issues/513" \| #513>)** |
+| `author[corresponding=true]` |  | `contrib[corresp=yes]` | a known problem | `author[corresponding=true]` (maps); **not working yet (a known problem)** |
 | `author` | two authors | `contrib[contrib-type=author]` |  | `author` (maps) |
 | `email` |  | `email` |  | `email` (maps) |
 | `orcid` |  | `contrib-id[contrib-id-type=orcid]` |  | `orcid` (maps) |
 | `editor` |  | `contrib[contrib-type=editor]` |  | `editor` (maps) |
 | `date` |  | `pub-date` |  | `date` (maps) |
-| `date[type=submission]` |  | `date[date-type=received]` | <a href="https://github.com/enscribejs/enscribe/issues/496" \| #496> | `date[type=submission]` (maps); **not working yet (<a href="https://github.com/enscribejs/enscribe/issues/496" \| #496>, <a href="https://github.com/enscribejs/enscribe/issues/513" \| #513>)** |
-| `publication-date` |  | `pub-date` | <a href="https://github.com/enscribejs/enscribe/issues/496" \| #496> | `date` (degrades) |
-| `keywords` |  | `kwd-group` | <a href="https://github.com/enscribejs/enscribe/issues/496" \| #496> | `keywords` (maps); **not working yet (<a href="https://github.com/enscribejs/enscribe/issues/496" \| #496>, <a href="https://github.com/enscribejs/enscribe/issues/513" \| #513>)** |
-| `keywords` | written as a `keywords=` kwarg on `<meta>` | `kwd-group` | <a href="https://github.com/enscribejs/enscribe/issues/496" \| #496> | `keywords` (maps); **not working yet (<a href="https://github.com/enscribejs/enscribe/issues/496" \| #496>, <a href="https://github.com/enscribejs/enscribe/issues/513" \| #513>)** |
-| `lang` |  | `article[xml:lang=fr-CA]` | <a href="https://github.com/enscribejs/enscribe/issues/496" \| #496> | `lang` (maps); **not working yet (<a href="https://github.com/enscribejs/enscribe/issues/496" \| #496>)** |
-| `license` |  | `license` | <a href="https://github.com/enscribejs/enscribe/issues/496" \| #496> | `license` (maps); **not working yet (<a href="https://github.com/enscribejs/enscribe/issues/496" \| #496>, <a href="https://github.com/enscribejs/enscribe/issues/513" \| #513>)** |
-| `subject` |  | `subject` | <a href="https://github.com/enscribejs/enscribe/issues/496" \| #496> | `subject` (maps); **not working yet (<a href="https://github.com/enscribejs/enscribe/issues/496" \| #496>, <a href="https://github.com/enscribejs/enscribe/issues/513" \| #513>)** |
-| `version` |  | `article-version` | <a href="https://github.com/enscribejs/enscribe/issues/496" \| #496> | `version` (maps); **not working yet (<a href="https://github.com/enscribejs/enscribe/issues/496" \| #496>, <a href="https://github.com/enscribejs/enscribe/issues/513" \| #513>)** |
+| `date[type=submission]` |  | `date[date-type=received]` | a known problem | `date[type=submission]` (maps); **not working yet (a known problem)** |
+| `publication-date` |  | `pub-date` | a known problem | `date` (degrades) |
+| `keywords` |  | `kwd-group` | a known problem | `keywords` (maps); **not working yet (a known problem)** |
+| `keywords` | written as a `keywords=` kwarg on `<meta>` | `kwd-group` | a known problem | `keywords` (maps); **not working yet (a known problem)** |
+| `lang` |  | `article[xml:lang=fr-CA]` | a known problem | `lang` (maps); **not working yet (a known problem)** |
+| `license` |  | `license` | a known problem | `license` (maps); **not working yet (a known problem)** |
+| `subject` |  | `subject` | a known problem | `subject` (maps); **not working yet (a known problem)** |
+| `version` |  | `article-version` | a known problem | `version` (maps); **not working yet (a known problem)** |
 | `abstract` |  | `abstract` |  | `abstract` (maps) |
 | `meta` |  | `article-meta` |  | `meta` (maps) |
 | `book-title` |  | `book-title` |  | `book-title` (maps); **not working yet (a known problem)** |
@@ -452,8 +452,8 @@ One row for each construct both sides have. A cell says what the plain case does
 <table md>
 | Enscribe | Case | JATS | Not working yet | What is lost | After a round trip |
 |---|---|---|---|---|---|
-| `abstract` | written outside `<meta>` | `abstract` | <a href="https://github.com/enscribejs/enscribe/issues/496" \| #496> | An `<abstract>` outside `<meta>` is written in `<article-meta>`: JATS has no abstract in the body. (a limit of JATS) | `abstract` (degrades); **not working yet (<a href="https://github.com/enscribejs/enscribe/issues/496" \| #496>)** |
-| `abstract[type=structured]` |  | `abstract` | <a href="https://github.com/enscribejs/enscribe/issues/496" \| #496> | A structured `<abstract>` outside `<meta>` is written in `<article-meta>`: JATS has no abstract in the body. (a limit of JATS) | `abstract` (degrades); **not working yet (<a href="https://github.com/enscribejs/enscribe/issues/496" \| #496>)** |
+| `abstract` | written outside `<meta>` | `abstract` | a known problem | An `<abstract>` outside `<meta>` is written in `<article-meta>`: JATS has no abstract in the body. (a limit of JATS) | `abstract` (degrades); **not working yet (a known problem)** |
+| `abstract[type=structured]` |  | `abstract` | a known problem | A structured `<abstract>` outside `<meta>` is written in `<article-meta>`: JATS has no abstract in the body. (a limit of JATS) | `abstract` (degrades); **not working yet (a known problem)** |
 | `section-subtitle` |  | `p` |  | A section's subtitle is written as a paragraph at the top of the section. | `p` (degrades) |
 | `sub-section-subtitle` |  | `p` |  | A section's subtitle is written as a paragraph at the top of the section. | `p` (degrades) |
 | `sub-sub-section-subtitle` |  | `p` |  | A section's subtitle is written as a paragraph at the top of the section. | `p` (degrades) |
@@ -491,16 +491,16 @@ One row for each construct both sides have. A cell says what the plain case does
 | `book-part` | a preface | `preface` |  | `book-part` (maps); **not working yet (a known problem)** |
 | `book-part` | a foreword | `foreword` |  | `book-part` (maps); **not working yet (a known problem)** |
 | `book-part` | a dedication | `dedication` |  | `book-part` (maps); **not working yet (a known problem)** |
-| `book-part` | an appendix of an article, with a reference to it | `app` |  | `book-part` (maps); **not working yet (<a href="https://github.com/enscribejs/enscribe/issues/496" \| #496>, <a href="https://github.com/enscribejs/enscribe/issues/513" \| #513>)** |
+| `book-part` | an appendix of an article, with a reference to it | `app` |  | `book-part` (maps); **not working yet (a known problem)** |
 | `book-part` | a chapter kept as its own file | `book-part-wrapper` |  | `book-part` (maps); **not working yet (a known problem)** |
 | `section` |  | `sec` |  | `section` (maps) |
 | `section[id]` |  | `sec[id]` |  | `section[id]` (maps) |
-| `section[numbered=false]` |  | `sec` |  | `section[numbered=false]` (maps); **not working yet (<a href="https://github.com/enscribejs/enscribe/issues/513" \| #513>)** |
+| `section[numbered=false]` |  | `sec` |  | `section[numbered=false]` (maps); **not working yet (a known problem)** |
 | `section` | written as a Markdown `#` heading | `sec` |  | `section` (maps) |
 | `sub-section` |  | `sec` |  | `sub-section` (maps) |
 | `sub-sub-section` |  | `sec` |  | `sub-sub-section` (maps) |
-| `hr` |  | `hr` | <a href="https://github.com/enscribejs/enscribe/issues/496" \| #496> | `hr` (maps); **not working yet (<a href="https://github.com/enscribejs/enscribe/issues/496" \| #496>, <a href="https://github.com/enscribejs/enscribe/issues/513" \| #513>)** |
-| `hr` | written as Markdown `---` | `hr` | <a href="https://github.com/enscribejs/enscribe/issues/480" \| #480>, <a href="https://github.com/enscribejs/enscribe/issues/496" \| #496> | `hr` (maps); **not working yet (<a href="https://github.com/enscribejs/enscribe/issues/480" \| #480>, <a href="https://github.com/enscribejs/enscribe/issues/496" \| #496>, <a href="https://github.com/enscribejs/enscribe/issues/513" \| #513>)** |
+| `hr` |  | `hr` | a known problem | `hr` (maps); **not working yet (a known problem)** |
+| `hr` | written as Markdown `---` | `hr` | <a href="https://github.com/enscribejs/enscribe/issues/480" \| #480>, a known problem | `hr` (maps); **not working yet (<a href="https://github.com/enscribejs/enscribe/issues/480" \| #480>, a known problem)** |
 </table>
 
 <b | Comes across changed (degrades)>
@@ -508,7 +508,7 @@ One row for each construct both sides have. A cell says what the plain case does
 <table md>
 | Enscribe | JATS | Not working yet | What is lost | After a round trip |
 |---|---|---|---|---|
-| `hr[type=scene-break]` | `hr` | <a href="https://github.com/enscribejs/enscribe/issues/496" \| #496> | The `type` of a thematic break is not written: JATS's `<hr>` has none. (a limit of JATS) | `hr` (degrades); **not working yet (<a href="https://github.com/enscribejs/enscribe/issues/496" \| #496>, <a href="https://github.com/enscribejs/enscribe/issues/513" \| #513>)** |
+| `hr[type=scene-break]` | `hr` | a known problem | The `type` of a thematic break is not written: JATS's `<hr>` has none. (a limit of JATS) | `hr` (degrades); **not working yet (a known problem)** |
 </table>
 
 <b | Not brought over (does not translate)>
@@ -542,7 +542,7 @@ One row for each construct both sides have. A cell says what the plain case does
 
 <## From JATS to Enscribe ##>
 
-"Reported" is how the table says a loss is to be reported. The converters do not print from the table yet.
+"Reported" is how the table says a loss is to be reported. The converters do not print from the table, a known problem listed at the end of this section.
 
 <### Front matter ###>
 
@@ -555,21 +555,21 @@ One row for each construct both sides have. A cell says what the plain case does
 | `contrib` |  | `author` |  |
 | `contrib` | holding a `<string-name>` | `author` |  |
 | `contrib[contrib-type=editor]` |  | `editor` |  |
-| `contrib[corresp=yes]` |  | `author[corresponding=true]` | <a href="https://github.com/enscribejs/enscribe/issues/513" \| #513> |
+| `contrib[corresp=yes]` |  | `author[corresponding=true]` | a known problem |
 | `contrib-id` |  | `orcid` |  |
 | `email` | inside a `<contrib>` | `email` |  |
 | `aff` |  | `affiliation` |  |
-| `aff` | at article-meta level, linked by `<xref ref-type="aff">` | `affiliation` | <a href="https://github.com/enscribejs/enscribe/issues/513" \| #513> |
+| `aff` | at article-meta level, linked by `<xref ref-type="aff">` | `affiliation` | a known problem |
 | `pub-date` |  | `date` |  |
 | `pub-date` | holding a `<string-date>` | `date` |  |
-| `history` |  | `date[type=submission]` | <a href="https://github.com/enscribejs/enscribe/issues/513" \| #513> |
+| `history` |  | `date[type=submission]` | a known problem |
 | `abstract` |  | `abstract` |  |
 | `abstract` | holding `<sec>`s | `abstract` |  |
-| `abstract[abstract-type=summary]` |  | `abstract` | <a href="https://github.com/enscribejs/enscribe/issues/513" \| #513> |
-| `kwd-group` |  | `keywords` | <a href="https://github.com/enscribejs/enscribe/issues/513" \| #513> |
-| `article-id` |  | `doi` | <a href="https://github.com/enscribejs/enscribe/issues/513" \| #513> |
-| `article-version` |  | `version` | <a href="https://github.com/enscribejs/enscribe/issues/513" \| #513> |
-| `article-categories` |  | `subject` | <a href="https://github.com/enscribejs/enscribe/issues/513" \| #513> |
+| `abstract[abstract-type=summary]` |  | `abstract` | a known problem |
+| `kwd-group` |  | `keywords` | a known problem |
+| `article-id` |  | `doi` | a known problem |
+| `article-version` |  | `version` | a known problem |
+| `article-categories` |  | `subject` | a known problem |
 </table>
 
 <b | Comes across changed (degrades)>
@@ -580,10 +580,10 @@ One row for each construct both sides have. A cell says what the plain case does
 | `contrib` | holding a `<collab>` | `author` |  | A group author is imported as an `<author>`, with nothing that says it is a group. | each time |
 | `contrib[contrib-type=translator]` |  | `author` |  | A contributor who is not an author or an editor is imported as an author; the role is lost. | each time |
 | `author-notes` |  | `section` |  | Author notes are imported as a section at the end of the body, with no link from a note to its author. | each time |
-| `kwd-group` | two groups, one with a title | `keywords` | <a href="https://github.com/enscribejs/enscribe/issues/513" \| #513> | A keyword group's title is not imported, and two groups become one: Enscribe's `<keywords>` has neither. (a limit of Enscribe) | each time |
+| `kwd-group` | two groups, one with a title | `keywords` | a known problem | A keyword group's title is not imported, and two groups become one: Enscribe's `<keywords>` has neither. (a limit of Enscribe) | each time |
 | `funding-group` |  | `section` |  | A funding statement is imported as a section at the end of the body. | each time |
 | `funding-group` | holding an `<award-group>` | `section` |  | An award is imported as a section whose text runs the funder and the award number together. | each time |
-| `permissions` |  | `license` | <a href="https://github.com/enscribejs/enscribe/issues/513" \| #513> | The copyright statement is not imported: Enscribe has no element for it. (a limit of Enscribe) | each time |
+| `permissions` |  | `license` | a known problem | The copyright statement is not imported: Enscribe has no element for it. (a limit of Enscribe) | each time |
 </table>
 
 <b | Not brought over (does not translate)>
@@ -616,19 +616,19 @@ One row for each construct both sides have. A cell says what the plain case does
 | JATS | Case | Enscribe | Not working yet |
 |---|---|---|---|
 | `p` |  | `p` |  |
-| `p[id]` |  | `p[id]` | <a href="https://github.com/enscribejs/enscribe/issues/513" \| #513> |
+| `p[id]` |  | `p[id]` | a known problem |
 | `sec` |  | `section` |  |
-| `sec[sec-type]` |  | `section[sec-type=methods]` | <a href="https://github.com/enscribejs/enscribe/issues/513" \| #513> |
+| `sec[sec-type]` |  | `section[sec-type=methods]` | a known problem |
 | `list` |  | `list` |  |
 | `list[list-type=bullet]` |  | `list` |  |
 | `list[list-type=order]` |  | `list[ordered=true]` |  |
-| `list[list-type=alpha-lower]` |  | `list[marker=lower-alpha]` | <a href="https://github.com/enscribejs/enscribe/issues/513" \| #513> |
+| `list[list-type=alpha-lower]` |  | `list[marker=lower-alpha]` | a known problem |
 | `disp-quote` |  | `blockquote` |  |
 | `disp-formula` |  | `display-math` |  |
 | `disp-formula` | with MathML only | `display-math` |  |
 | `disp-formula` | with `<alternatives>` (TeX and MathML) | `display-math` |  |
 | `inline-formula` |  | `inline-math` |  |
-| `fig` |  | `fig[alt]` | <a href="https://github.com/enscribejs/enscribe/issues/513" \| #513> |
+| `fig` |  | `fig[alt]` | a known problem |
 | `fig[specific-use=enscribe-dsl-mermaid]` |  | `diagram` |  |
 | `table-wrap` |  | `table` |  |
 | `table-wrap` | with `colspan` and `rowspan` | `table` |  |
@@ -637,8 +637,8 @@ One row for each construct both sides have. A cell says what the plain case does
 | `boxed-text` |  | `aside` |  |
 | `boxed-text[content-type=marginnote]` |  | `note[position=margin]` |  |
 | `preformat` |  | `code-block` |  |
-| `code` |  | `code-block` | <a href="https://github.com/enscribejs/enscribe/issues/513" \| #513> |
-| `verse-group` |  | `blockquote[type=verse]` | <a href="https://github.com/enscribejs/enscribe/issues/513" \| #513> |
+| `code` |  | `code-block` | a known problem |
+| `verse-group` |  | `blockquote[type=verse]` | a known problem |
 | `bold` |  | `b` |  |
 | `italic` |  | `i` |  |
 | `underline` |  | `u` |  |
@@ -646,19 +646,19 @@ One row for each construct both sides have. A cell says what the plain case does
 | `sup` |  | `sup` |  |
 | `sub` |  | `sub` |  |
 | `monospace` |  | `inline-code` |  |
-| `named-content[content-type=term]` |  | `term` | <a href="https://github.com/enscribejs/enscribe/issues/513" \| #513> |
-| `abbrev` |  | `abbr[title]` | <a href="https://github.com/enscribejs/enscribe/issues/513" \| #513> |
+| `named-content[content-type=term]` |  | `term` | a known problem |
+| `abbrev` |  | `abbr[title]` | a known problem |
 | `ext-link` |  | `a` |  |
 | `uri` |  | `a` |  |
 | `email` |  | `a` |  |
-| `xref` |  | `a[href^=#]` | <a href="https://github.com/enscribejs/enscribe/issues/513" \| #513> |
+| `xref` |  | `a[href^=#]` | a known problem |
 | `xref[ref-type=bibr]` | two ids in one `rid` | `cite` |  |
 | `xref[ref-type=fig]` |  | `xref` |  |
 | `xref[ref-type=table]` |  | `xref` |  |
 | `xref[ref-type=sec]` |  | `xref` |  |
 | `xref[ref-type=disp-formula]` |  | `xref` |  |
 | `xref[ref-type=statement]` |  | `xref` |  |
-| `xref[ref-type=app]` |  | `xref` | <a href="https://github.com/enscribejs/enscribe/issues/513" \| #513> |
+| `xref[ref-type=app]` |  | `xref` | a known problem |
 </table>
 
 <b | Comes across changed (degrades)>
@@ -704,9 +704,9 @@ One row for each construct both sides have. A cell says what the plain case does
 | `ref-list` |  | `bibliography` |  |
 | `ref-list` | holding a work no citation names | `bibliography[type=full]` |  |
 | `ref` |  | `library` |  |
-| `fn` | that no `<xref>` points at | `note` | <a href="https://github.com/enscribejs/enscribe/issues/119" \| #119> |
-| `app` |  | `book-part` | <a href="https://github.com/enscribejs/enscribe/issues/513" \| #513> |
-| `glossary` |  | `glossary` | <a href="https://github.com/enscribejs/enscribe/issues/513" \| #513> |
+| `fn` | that no `<xref>` points at | `note` | a known problem |
+| `app` |  | `book-part` | a known problem |
+| `glossary` |  | `glossary` | a known problem |
 | `sec` | in `<back>` | `section` |  |
 | `floats-group` |  | `fig` |  |
 </table>
@@ -779,23 +779,24 @@ Where several targets are reasonable, the table names a choice. Each is shown he
 <### Basic things that do not work ###>
 
 <list>
-<li> A JATS article's author notes, such as competing interests or contributions, are left out on import when no footnote mark points to them, and no warning is shown.
-<li> The JATS export writes a citation as its bare key and a code block as a plain paragraph, and some settings, such as the language, make a file that is not valid.
-<li> A JATS article loses or changes several parts on import with no warning, among them a second abstract, a table's footnotes, keywords and lettered lists, which become bullets.
-<li> Exported to JATS, a figure with a picture loses the words beside its caption, and a figure whose only words are its caption gets no caption, with no warning.
-<li> A quotation written the Markdown way, with <`>`>, is missing from the JATS export, and no warning is shown.
+<li> Enscribe's JATS import leaves out a JATS article's author notes, such as competing interests or contributions, when no footnote mark points to them, and no warning is shown. Meanwhile, copy the notes from the JATS file into the Enscribe file by hand.
+<li> Enscribe's JATS export writes a citation as its bare key and a code block as a plain paragraph; some parts, such as keywords, a DOI, a licence or the language, make a file that is not valid, others, such as a table's caption or a picture's alt text, are lost, and the export does not say what it loses. Meanwhile, check the exported file with a JATS validator before you send it, and add what is missing by hand.
+<li> Enscribe's JATS import loses or changes several parts of an article with no warning, among them a second abstract, a table's footnotes, keywords and lettered lists, which become bullets. Meanwhile, compare the imported file with the article, and add what is missing by hand.
+<li> Enscribe's JATS export drops a figure's other words when the figure has a picture and its caption is given apart, and writes the words of a figure with no picture as its body, with no caption; no warning is shown. Meanwhile, give the caption with <`caption="…"`>, and put no other words in the figure.
+<li> Enscribe's JATS export leaves out a quotation written the Markdown way, with <`>`>, and no warning is shown. Meanwhile, write the quotation as a <`<blockquote>`> tag.
 </list>
 
 <### Rare cases ###>
 
 <list>
 <li> Enscribe cannot download a JATS article and its figures from PubMed Central, so you download the files yourself before the import.
-<li> A complex JATS table imported into an Enscribe file can change the spacing inside its cells on a round trip, though the cells' words, spans and ids are kept.
+<li> Enscribe's JATS import keeps the spaces and line breaks a JATS file uses for its layout, so text such as a complex table's cells can change its spacing on a round trip, though the words, spans and ids are kept. Meanwhile, tidy the spacing in the Enscribe file by hand where it matters.
 <li> A book exported to JATS, or a chapter exported alone, cannot be imported back: the import stops with an error and writes nothing.
 <li> Exported to JATS, a misspelled or unknown tag is written as plain words, and unlike the page, the export shows no warning about it.
 <li> A reference to a proof in a JATS article shows a missing-reference mark on the page, and the import says nothing.
 <li> A JATS figure or table whose label starts with a lower-case word, such as "Supplementary figure 1", comes in with no number, and no warning is shown.
 <li> An empty row in a one-column JATS table is lost on import, and no warning is shown.
+<li> Exported to JATS, a document holds one list of references: the first list that stands outside every chapter. A chapter's own list, and a list written a second time, are not written, so a work that only a chapter's list holds is missing from the export.
 </list>
 
 <# Pandoc's tree (every format Pandoc reads and writes) #>
@@ -1879,16 +1880,16 @@ Enscribe reads a LaTeX paper through Pandoc. Pandoc carries out the commands and
 <### Basic things that do not work ###>
 
 <list>
-<li> A LaTeX paper comes in only as far as Pandoc can read it: commands from packages Pandoc does not know are left out with a warning, and fine typesetting is lost.
-<li> LaTeX numbers each row of an aligned display, but Enscribe gives the whole display one number, so later equation numbers differ from the author's PDF.
-<li> A LaTeX equation numbered inside <`subequations`> or <`flalign`> comes in with no number, so a reference to it prints its label, such as "(fl)", and the import says nothing.
-<li> A LaTeX paper's citation style, named with <`\bibliographystyle`>, is not read, so its citations take Enscribe's default style, and the import warns that the line was left out.
-<li> A code listing in a LaTeX file that Enscribe or Pandoc wrote comes in as one line of italic text, with its line breaks gone.
-<li> A reference list typed into a LaTeX paper with <`thebibliography`> comes in as one paragraph, and each citation of it shows an error mark.
-<li> An algorithm in a LaTeX paper comes in as a few loose words: its steps and caption are lost, and references to it show error marks.
-<li> An author's <`\thanks`> note in a LaTeX paper comes in inside the author's name, where the page takes no note, and the run warns about it.
+<li> Pandoc leaves out a command from a document class or package that neither Pandoc nor Enscribe reads, and the import names the command and its line; the paper's fine typesetting is lost too. Meanwhile, write what the command printed into the Enscribe file by hand.
+<li> Enscribe gives an aligned display one number, where LaTeX numbers each row, so later equation numbers differ from the author's PDF. Meanwhile, write each numbered row as an equation of its own.
+<li> Enscribe does not read a LaTeX equation numbered inside <`subequations`> or <`flalign`>, which KaTeX, the page's mathematics, lacks: the page shows a mathematics error in its place, with no number, a reference to it prints its label, and the import says nothing. Meanwhile, take the <`subequations`> environment out, and write an <`flalign`> equation as <`align`>, before the import.
+<li> Pandoc does not read a citation style named with <`\bibliographystyle`>, so the citations take Enscribe's default style, and the import says the line was left out. Meanwhile, name a style in the Enscribe file with <`<config citation-style=…>`>.
+<li> Pandoc reads a code listing that Pandoc or Enscribe wrote into a LaTeX file, with its colours, as one line of italic text, and its line breaks are gone. Meanwhile, paste the code into a code block of the Enscribe file after the import.
+<li> Pandoc reads a reference list typed into a LaTeX paper with <`thebibliography`> as one paragraph, so each citation of it shows an error mark. Meanwhile, put the works in a BibTeX file and name it in the Enscribe file's <`<library>`>.
+<li> Pandoc reads an algorithm in a LaTeX paper as a few loose words: its steps and caption are lost, and references to it show error marks. Meanwhile, write the algorithm's steps as a list or a code block in the Enscribe file.
+<li> Enscribe's import writes an author's <`\thanks`> note in a LaTeX paper inside the author's tag, and the run warns about each such note, though the page shows the note. Meanwhile, move the note into the author's <`<name>`> tag, and the warning goes.
 <li> Keywords separated by <`\sep`>, as Elsevier's <`elsarticle`> class writes them, come in as a paragraph of the text, "thermometers ,calibration ,drift", not as keywords.
-<li> The LaTeX export does not load packages that its mathematics needs, such as <`bm`> for <`\bm`>, so LaTeX stops, and the export gives no warning.
+<li> Pandoc's LaTeX template does not load the packages that some mathematics needs, such as <`bm`> for <`\bm`>, so LaTeX stops on the exported file, and the export gives no warning. Meanwhile, add the package, such as <`\usepackage{bm}`>, to the exported file's preamble.
 </list>
 
 <### Rare cases ###>
@@ -2294,15 +2295,15 @@ These hold for R Markdown too, which the import reads as it reads Quarto.
 <### Basic things that do not work ###>
 
 <list>
-<li> Code cells in a Quarto or R Markdown file come in as listings of their code, and Enscribe runs none of them, so their printed results and plots are not on the page.
-<li> A book exported to Quarto becomes one long Quarto document, not a Quarto book project with a file for each chapter.
-<li> A Quarto document split into several files comes in as one Enscribe file, and an Enscribe document of several files goes out as one Quarto file.
+<li> Quarto's own program runs the code cells of a Quarto or R Markdown file, and Enscribe does not: each cell comes in as a listing of its code, and its printed results and plots are missing. Meanwhile, add the results to the Enscribe file yourself: a plot as a picture, a table as a table.
+<li> Enscribe's export writes a book written in one file as one long Quarto document, not a Quarto book project with a file for each chapter, and it does not export a book written as chapter files. Meanwhile, split the exported file into chapter files and list them in a <`_quarto.yml`> yourself.
+<li> Enscribe's import joins a Quarto document split into several files into one Enscribe file, and does not keep the split; Enscribe's export refuses a document of several files and writes nothing. Meanwhile, keep a document you need to export in one file.
 <li> Exported to Quarto, a document's request for a table of contents is left out, though Quarto has the same setting.
 <li> A Quarto figure's text for screen readers, written with <`fig-alt`>, is not read on import, and the picture gets the caption's words instead.
-<li> HTML written inside a Quarto or R Markdown document, such as a table or a line break, comes in as a red error mark for each tag.
-<li> A Mermaid diagram in a Quarto or R Markdown document comes in as a box of its code, not as a drawing, and references to it show an error mark.
-<li> A Quarto or R Markdown file's <`date: today`> comes in as the word "today", which the page prints instead of a date.
-<li> Code that an author hid from readers in a Quarto or R Markdown file, such as a setup cell, is shown on the page after import.
+<li> Enscribe does not keep HTML written inside a Quarto or R Markdown document, such as a table or a line break, though Pandoc passes each tag over as written: each tag comes in as a red error mark. Meanwhile, write the table as a Markdown table, and the line break as a new paragraph, before the import.
+<li> Enscribe's import keeps a Mermaid diagram from a Quarto or R Markdown document as a box of its code, though Enscribe can draw it, and references to it show an error mark. Meanwhile, put the code in Enscribe's <`<diagram mermaid | …>`>, which draws it.
+<li> Quarto's own program turns <`date: today`> into the day's date, and the import keeps the word "today", which the page prints. Meanwhile, replace "today" in the Enscribe file's <`<meta>`> with the date.
+<li> Enscribe's import shows a cell its author hid from readers, such as a setup cell marked <`include: false`>, because Enscribe has no way to keep code without showing it. Meanwhile, delete the cell from the Enscribe file; its code is then gone from any export too.
 <li> A CSL citation style named in a Quarto or R Markdown file is left out on import, with a warning, and the export to Quarto writes no citation style.
 </list>
 
@@ -2465,11 +2466,11 @@ Word is read through Pandoc's tree (every format Pandoc reads and writes): every
 <### Basic things that do not work ###>
 
 <list>
-<li> In a Word file made by Quarto, each table's or figure's caption comes in as an ordinary paragraph above it, not as its caption.
-<li> A Word file's charts, SmartArt diagrams and the words of some text boxes, such as one in a table cell, are left out on import, with a warning for each.
-<li> A Word document's automatic heading numbers, such as 1 and 1.1, are lost on import, and the import warns that they are not brought over.
-<li> A contents list made by Word comes in as an ordinary section titled "Contents", and each of its lines ends in a page number from the printed document.
-<li> A raised number after an author's name in a Word file, which points to an affiliation, comes in inside the name, and the run warns that the author does not take it.
+<li> Pandoc reads the caption of each table and figure in a Word file made by Quarto as an ordinary paragraph above it. Meanwhile, move those words into the table's or figure's caption in the Enscribe file.
+<li> Pandoc leaves out a Word file's charts, SmartArt diagrams and the words of some text boxes, such as one in a table cell, and the import warns for each. Meanwhile, save each chart or diagram as a picture and add it to the Enscribe file.
+<li> Pandoc does not read a Word document's automatic heading numbers, such as 1 and 1.1, and the import warns that they are lost. Meanwhile, write <`<config number-sections=true />`> in the Enscribe file, and Enscribe numbers the headings itself.
+<li> Enscribe's import makes a contents list made by Word into an ordinary section titled "Contents", though Pandoc marks it as a contents list, and each of its lines ends in a page number from the printed document. Meanwhile, delete that section, and write <`<config toc />`> for Enscribe's own contents list.
+<li> Enscribe puts a raised number after an author's name in a Word file, which points to an affiliation, inside the name, and the run warns that the author does not take it. Meanwhile, delete the number, and write the affiliation with the author in the Enscribe file's <`<meta>`>.
 </list>
 
 <### Rare cases ###>
@@ -2488,11 +2489,10 @@ Word is read through Pandoc's tree (every format Pandoc reads and writes): every
 <## Basic things that do not work ##>
 
 <list>
-<li> The alignment of a table's columns, such as numbers set to the right, is lost on import from every format read through Pandoc, though Pandoc reads it.
+<li> Enscribe does not keep the alignment of a table's columns, such as numbers set to the right, on import from a format read through Pandoc, though Pandoc reads it. Meanwhile, write the table as a Markdown table, whose second row sets each column's alignment (<`|---|--:|`>).
 <li> An export to Quarto or LaTeX keeps whether sections are numbered, but not how many levels of headings get numbers.
-<li> A web page Enscribe writes keeps the warnings of its run inside it, and these can name folders on the author's computer, including their user name.
-<li> A document that holds a minipage, a sealed box with its own numbering and notes, cannot be exported to LaTeX or Quarto: the export stops and writes nothing.
-<li> A labelled sub-figure in a Quarto or LaTeX paper gets a figure number of its own, so later figure numbers differ from the author's, and no warning is shown.
+<li> Enscribe's export stops on a document that holds a minipage, a sealed box with its own numbering and notes, and writes nothing to LaTeX or Quarto. Meanwhile, export a copy of the document without the minipage.
+<li> Enscribe gives a labelled sub-figure in a Quarto or LaTeX paper a figure number of its own, so later figure numbers differ from the author's, and no warning is shown. Meanwhile, take the labels off the sub-figures in the Enscribe file, and refer to the whole figure instead.
 </list>
 
 <## Rare cases ##>
@@ -2504,4 +2504,5 @@ Word is read through Pandoc's tree (every format Pandoc reads and writes): every
 <li> A code block that shows code from a dataset comes back from a round trip through Quarto or LaTeX with one more line break at its end, though the page looks the same.
 <li> A figure or table in a Typst, Org or AsciiDoc file that has a caption but no label comes in without the number those tools give it.
 <li> An export to Quarto or LaTeX writes the list of references after the last section, even where the author placed it between two sections, and prints no warning.
+<li> An export to Quarto or LaTeX writes one list of references, the first of the document: a list written a second time is left out.
 </list>

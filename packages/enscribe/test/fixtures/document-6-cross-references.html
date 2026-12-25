@@ -12,99 +12,103 @@
 <script src="../../../../node_modules/@popperjs/core/dist/umd/popper.min.js"></script>
 <script src="../../../../node_modules/tippy.js/dist/tippy.umd.min.js"></script>
 <script src="page-files/hover-preview.js"></script><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.47/dist/katex.min.css"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,600;0,700;1,400;1,700&#x26;family=Source+Code+Pro:wght@400&#x26;display=swap">
-<article>
-  <article-front>
-    <title-block data-document-type="article">
-      <article-title>
-        <h1>Cross-reference test fixture</h1>
-      </article-title>
-      <author>
-        <name>Ariel Balter</name>
-      </author>
-    </title-block>
-  </article-front>
-  <article-body>
-    <section id="sec:equations-with-various-numbering-states">
-      <section-title>
-        <h2>Equations with various numbering states</h2><a class="enscribe-heading-link" href="#sec:equations-with-various-numbering-states" aria-label="Link to this heading: Equations with various numbering states"></a>
-      </section-title>
-      <p>A numbered labeled equation:</p>
-      <display-math id="eqn:newton"><span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">F</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">ma</span></span></span></span></span><equation-number>(1)</equation-number></display-math>
-      <p>A numbered unlabeled equation:</p>
-      <display-math><span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8641em;"></span><span class="mord mathnormal">m</span><span class="mord"><span class="mord mathnormal">c</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8641em;"><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span></span></span></span></span></display-math>
-      <p>An unnumbered labeled equation (uses -numbered boolean kwarg):</p>
-      <display-math id="eqn:energy"><span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0813em;">H</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">T</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.2222em;">V</span></span></span></span></span></display-math>
-      <p>An unnumbered labeled equation (uses numbered=false kwarg form):</p>
-      <display-math id="eqn:alt-form"><span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal">x</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">y</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.044em;">z</span></span></span></span></span></display-math>
-      <p>An unnumbered unlabeled equation:</p>
-      <display-math><span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">a</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord mathnormal">b</span></span></span></span></span></display-math>
-    </section>
-    <section id="sec:references-to-equations">
-      <section-title>
-        <h2>References to equations</h2><a class="enscribe-heading-link" href="#sec:references-to-equations" aria-label="Link to this heading: References to equations"></a>
-      </section-title>
-      <p>Reference to numbered labeled with config prefix override (renders “Eq. 1”): see <a href="#eqn:newton" class="xref">Eq. 1</a>.</p>
-      <p>Reference to numbered labeled without override would use default prefix. The second equation has no label and cannot be referenced. The third is unnumbered labeled (renders label-tail “energy”): see <a href="#eqn:energy" class="xref">energy</a>.</p>
-      <p>Reference to a second unnumbered labeled (renders “alt-form”): see <a href="#eqn:alt-form" class="xref">alt-form</a>.</p>
-      <p>Reference to missing label (produces error): <a href="#eqn:nonexistent" class="xref-error">??xref: eqn:nonexistent??</a>.</p>
-    </section>
-    <section id="sec:figures">
-      <section-title>
-        <h2>Figures</h2><a class="enscribe-heading-link" href="#sec:figures" aria-label="Link to this heading: Figures"></a>
-      </section-title>
-      <p>A figure with a colon-id and caption:</p>
-      <figure id="fig:elephant">
-        <img src="assets/elephant.jpg" alt="An African elephant photographed in Tanzania.">
-        <figcaption><figure-label>Figure 1.</figure-label> An African elephant photographed in Tanzania.</figcaption>
-      </figure>
-      <p>A figure without a label (gets auto-number, not referenceable):</p>
-      <figure>
-        <img src="assets/scatter-regression.svg" alt="A scatter plot (stand-in for a second numbered figure).">
-        <figcaption>A scatter plot (stand-in for a second numbered figure).</figcaption>
-      </figure>
-      <p>A figure with -numbered (no visible label, not in numbered sequence):</p>
-      <figure id="fig:lion">
-        <img src="assets/elephant.jpg" alt="Another elephant (stand-in for an unnumbered labeled figure).">
-        <figcaption>Another elephant (stand-in for an unnumbered labeled figure).</figcaption>
-      </figure>
-      <p>Reference to numbered figure (renders “figure 1”): see <a href="#fig:elephant" class="xref">figure 1</a>.</p>
-    </section>
-    <section id="sec:notes">
-      <section-title>
-        <h2>Notes</h2><a class="enscribe-heading-link" href="#sec:notes" aria-label="Link to this heading: Notes"></a>
-      </section-title>
-      <p>A labeled endnote<sup id="noteref-1" data-note-id="note:galton"><a href="#note:galton">1</a></sup> demonstrating a colon-id note.</p>
-      <p>An unlabeled note<sup id="noteref-2" data-note-id="note-2"><a href="#note-2">2</a></sup> demonstrating auto-id behavior.</p>
-      <p>Reference to labeled note (renders “note 1”): see <a href="#note:galton" class="xref">note 1</a>.</p>
-      <note-list class="footnotes">
-        <ol>
-          <li id="note:galton">
-            <p><sup>1</sup> Galton coined the term “regression” in 1886 while studying the heights of parents and their adult children. <a href="#noteref-1" class="note-backref" aria-label="back to text">↩</a></p>
-          </li>
-        </ol>
-      </note-list>
-    </section>
-    <section id="sec:edge-cases">
-      <section-title>
-        <h2>Edge cases</h2><a class="enscribe-heading-link" href="#sec:edge-cases" aria-label="Link to this heading: Edge cases"></a>
-      </section-title>
-      <p>A numbered equation with an unregistered prefix (id prefix “custom” is not in the prefix dictionary):</p>
-      <display-math id="custom:thing"><span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">x</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">y</span></span></span></span></span><equation-number>(2)</equation-number></display-math>
-      <p>Reference to an id with a colon but an unregistered prefix (renders just the number, no word): <a href="#custom:thing" class="xref">2</a>.</p>
-      <p>Reference to an id without a colon — not in the label index (produces error): <a href="#not-a-label" class="xref-error">??xref: not-a-label??</a>.</p>
-      <p>Reference with no id at all (produces error): <a href="#(none)" class="xref-error">??xref: (none)??</a>.</p>
-    </section>
-  </article-body>
-  <article-back>
-    <note-list class="endnotes">
-      <ol>
-        <li id="note-2">
-          <p><sup>2</sup> This note has no id and cannot be cross-referenced. <a href="#noteref-2" class="note-backref" aria-label="back to text">↩</a></p>
-        </li>
-      </ol>
-    </note-list>
-  </article-back>
-</article>
+<div class="enscribe-layout enscribe-layout--columns">
+  <main class="enscribe-body">
+    <article>
+      <article-front>
+        <title-block data-document-type="article">
+          <article-title>
+            <h1>Cross-reference test fixture</h1>
+          </article-title>
+          <author>
+            <name>Ariel Balter</name>
+          </author>
+        </title-block>
+      </article-front>
+      <article-body>
+        <section id="sec:equations-with-various-numbering-states">
+          <section-title>
+            <h2>Equations with various numbering states</h2><a class="enscribe-heading-link" href="#sec:equations-with-various-numbering-states" aria-label="Link to this heading: Equations with various numbering states"></a>
+          </section-title>
+          <p>A numbered labeled equation:</p>
+          <display-math id="eqn:newton"><span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">F</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">ma</span></span></span></span></span><equation-number>(1)</equation-number></display-math>
+          <p>A numbered unlabeled equation:</p>
+          <display-math><span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8641em;"></span><span class="mord mathnormal">m</span><span class="mord"><span class="mord mathnormal">c</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8641em;"><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span></span></span></span></span></display-math>
+          <p>An unnumbered labeled equation (uses -numbered boolean kwarg):</p>
+          <display-math id="eqn:energy"><span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0813em;">H</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">T</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.2222em;">V</span></span></span></span></span></display-math>
+          <p>An unnumbered labeled equation (uses numbered=false kwarg form):</p>
+          <display-math id="eqn:alt-form"><span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal">x</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">y</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.044em;">z</span></span></span></span></span></display-math>
+          <p>An unnumbered unlabeled equation:</p>
+          <display-math><span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">a</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord mathnormal">b</span></span></span></span></span></display-math>
+        </section>
+        <section id="sec:references-to-equations">
+          <section-title>
+            <h2>References to equations</h2><a class="enscribe-heading-link" href="#sec:references-to-equations" aria-label="Link to this heading: References to equations"></a>
+          </section-title>
+          <p>Reference to numbered labeled with config prefix override (renders “Eq. 1”): see <a href="#eqn:newton" class="xref">Eq. 1</a>.</p>
+          <p>Reference to numbered labeled without override would use default prefix. The second equation has no label and cannot be referenced. The third is unnumbered labeled (renders label-tail “energy”): see <a href="#eqn:energy" class="xref">energy</a>.</p>
+          <p>Reference to a second unnumbered labeled (renders “alt-form”): see <a href="#eqn:alt-form" class="xref">alt-form</a>.</p>
+          <p>Reference to missing label (produces error): <a href="#eqn:nonexistent" class="xref-error">??xref: eqn:nonexistent??</a>.</p>
+        </section>
+        <section id="sec:figures">
+          <section-title>
+            <h2>Figures</h2><a class="enscribe-heading-link" href="#sec:figures" aria-label="Link to this heading: Figures"></a>
+          </section-title>
+          <p>A figure with a colon-id and caption:</p>
+          <figure id="fig:elephant">
+            <img src="assets/elephant.jpg" alt="An African elephant photographed in Tanzania.">
+            <figcaption><figure-label>Figure 1.</figure-label> An African elephant photographed in Tanzania.</figcaption>
+          </figure>
+          <p>A figure without a label (gets auto-number, not referenceable):</p>
+          <figure>
+            <img src="assets/scatter-regression.svg" alt="A scatter plot (stand-in for a second numbered figure).">
+            <figcaption>A scatter plot (stand-in for a second numbered figure).</figcaption>
+          </figure>
+          <p>A figure with -numbered (no visible label, not in numbered sequence):</p>
+          <figure id="fig:lion">
+            <img src="assets/elephant.jpg" alt="Another elephant (stand-in for an unnumbered labeled figure).">
+            <figcaption>Another elephant (stand-in for an unnumbered labeled figure).</figcaption>
+          </figure>
+          <p>Reference to numbered figure (renders “figure 1”): see <a href="#fig:elephant" class="xref">figure 1</a>.</p>
+        </section>
+        <section id="sec:notes">
+          <section-title>
+            <h2>Notes</h2><a class="enscribe-heading-link" href="#sec:notes" aria-label="Link to this heading: Notes"></a>
+          </section-title>
+          <p>A labeled endnote<sup id="noteref-1" data-note-id="note:galton"><a href="#note:galton">1</a></sup> demonstrating a colon-id note.</p>
+          <p>An unlabeled note<sup id="noteref-2" data-note-id="note-2"><a href="#note-2">2</a></sup> demonstrating auto-id behavior.</p>
+          <p>Reference to labeled note (renders “note 1”): see <a href="#note:galton" class="xref">note 1</a>.</p>
+          <note-list class="footnotes">
+            <ol>
+              <li id="note:galton">
+                <p><sup>1</sup> Galton coined the term “regression” in 1886 while studying the heights of parents and their adult children. <a href="#noteref-1" class="note-backref" aria-label="back to text">↩</a></p>
+              </li>
+            </ol>
+          </note-list>
+        </section>
+        <section id="sec:edge-cases">
+          <section-title>
+            <h2>Edge cases</h2><a class="enscribe-heading-link" href="#sec:edge-cases" aria-label="Link to this heading: Edge cases"></a>
+          </section-title>
+          <p>A numbered equation with an unregistered prefix (id prefix “custom” is not in the prefix dictionary):</p>
+          <display-math id="custom:thing"><span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">x</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">y</span></span></span></span></span><equation-number>(2)</equation-number></display-math>
+          <p>Reference to an id with a colon but an unregistered prefix (renders just the number, no word): <a href="#custom:thing" class="xref">2</a>.</p>
+          <p>Reference to an id without a colon — not in the label index (produces error): <a href="#not-a-label" class="xref-error">??xref: not-a-label??</a>.</p>
+          <p>Reference with no id at all (produces error): <a href="#(none)" class="xref-error">??xref: (none)??</a>.</p>
+        </section>
+      </article-body>
+      <article-back>
+        <note-list class="endnotes">
+          <ol>
+            <li id="note-2">
+              <p><sup>2</sup> This note has no id and cannot be cross-referenced. <a href="#noteref-2" class="note-backref" aria-label="back to text">↩</a></p>
+            </li>
+          </ol>
+        </note-list>
+      </article-back>
+    </article>
+  </main>
+</div>
 
 </body>
 </html>

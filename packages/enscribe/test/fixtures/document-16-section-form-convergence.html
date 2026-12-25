@@ -8,48 +8,52 @@
 </head>
 <body>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,600;0,700;1,400;1,700&#x26;family=Source+Code+Pro:wght@400&#x26;display=swap">
-<article>
-  <article-front>
-    <title-block data-document-type="article">
-      <article-title>
-        <h1>Section-form ladder convergence proof</h1>
-      </article-title>
-      <author>
-        <name>Test Author</name>
-      </author>
-    </title-block>
-  </article-front>
-  <article-body>
-    <section id="sec:named">
-      <section-title>
-        <h2>Convergence title</h2><a class="enscribe-heading-link" href="#sec:named" aria-label="Link to this heading: Convergence title"></a>
-      </section-title>
-      <p>The first section is authored as a named <code>&#x3C;section></code> tag.</p>
-    </section>
-    <section id="sec:sigil">
-      <section-title>
-        <h2>Convergence title</h2><a class="enscribe-heading-link" href="#sec:sigil" aria-label="Link to this heading: Convergence title"></a>
-      </section-title>
-      <p>The second section is authored as a sigil <code>&#x3C;#></code> tag with the same title.</p>
-    </section>
-    <section id="sec:convergence-title">
-      <section-title>
-        <h2>Convergence title</h2><a class="enscribe-heading-link" href="#sec:convergence-title" aria-label="Link to this heading: Convergence title"></a>
-      </section-title>
-      <p>
-        The third section is authored as a bare markdown <code>#</code> heading with the same
-        title (no id — the bare-markdown form has no surface for one).
-      </p>
-      <p>
-        After the normalize-to-canonical gate runs, all three sections must produce
-        the structurally identical eHTML <code>&#x3C;section></code> node — same tagname, same
-        section-title shape, same title text — modulo the absence of an id on the
-        bare-markdown form. This is the convergence proof the section-form ladder
-        closure depends on.
-      </p>
-    </section>
-  </article-body>
-</article>
+<div class="enscribe-layout enscribe-layout--columns">
+  <main class="enscribe-body">
+    <article>
+      <article-front>
+        <title-block data-document-type="article">
+          <article-title>
+            <h1>Section-form ladder convergence proof</h1>
+          </article-title>
+          <author>
+            <name>Test Author</name>
+          </author>
+        </title-block>
+      </article-front>
+      <article-body>
+        <section id="sec:named">
+          <section-title>
+            <h2>Convergence title</h2><a class="enscribe-heading-link" href="#sec:named" aria-label="Link to this heading: Convergence title"></a>
+          </section-title>
+          <p>The first section is authored as a named <code>&#x3C;section></code> tag.</p>
+        </section>
+        <section id="sec:sigil">
+          <section-title>
+            <h2>Convergence title</h2><a class="enscribe-heading-link" href="#sec:sigil" aria-label="Link to this heading: Convergence title"></a>
+          </section-title>
+          <p>The second section is authored as a sigil <code>&#x3C;#></code> tag with the same title.</p>
+        </section>
+        <section id="sec:convergence-title">
+          <section-title>
+            <h2>Convergence title</h2><a class="enscribe-heading-link" href="#sec:convergence-title" aria-label="Link to this heading: Convergence title"></a>
+          </section-title>
+          <p>
+            The third section is authored as a bare markdown <code>#</code> heading with the same
+            title (no id — the bare-markdown form has no surface for one).
+          </p>
+          <p>
+            After the normalize-to-canonical gate runs, all three sections must produce
+            the structurally identical eHTML <code>&#x3C;section></code> node — same tagname, same
+            section-title shape, same title text — modulo the absence of an id on the
+            bare-markdown form. This is the convergence proof the section-form ladder
+            closure depends on.
+          </p>
+        </section>
+      </article-body>
+    </article>
+  </main>
+</div>
 
 </body>
 </html>

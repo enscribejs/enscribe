@@ -8,85 +8,89 @@
 </head>
 <body>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,600;0,700;1,400;1,700&#x26;family=Source+Code+Pro:wght@400&#x26;display=swap">
-<article>
-  <article-front>
-    <title-block data-document-type="article">
-      <article-title>
-        <h1>Bare markdown heading normalization fixture</h1>
-      </article-title>
-      <author>
-        <name>Test Author</name>
-      </author>
-    </title-block>
-  </article-front>
-  <article-body>
-    <section id="sec:top-level-bare-heading">
-      <section-title>
-        <h2>Top-level bare heading</h2><a class="enscribe-heading-link" href="#sec:top-level-bare-heading" aria-label="Link to this heading: Top-level bare heading"></a>
-      </section-title>
-      <p>
-        This top-level section is authored as a bare markdown <code>#</code> heading. It must
-        lift to a canonical <code>&#x3C;section></code> element with a proper <code>&#x3C;section-title></code>, not
-        flow through as <code>&#x3C;h1></code>.
-      </p>
-      <sub-section id="sec:bare-sub-heading-with-emphasis-in-the-title">
-        <sub-section-title>
-          <h3>Bare sub-heading with <i>emphasis</i> in the title</h3><a class="enscribe-heading-link" href="#sec:bare-sub-heading-with-emphasis-in-the-title" aria-label="Link to this heading: Bare sub-heading with emphasis in the title"></a>
-        </sub-section-title>
-        <p>
-          The bare <code>##</code> heading lifts to <code>&#x3C;sub-section></code>. The emphasis in the title
-          text must be lifted recursively — emphasis becomes <code>&#x3C;i></code> per the decided
-          stylistic mapping.
-        </p>
-        <sub-sub-section id="sec:bare-sub-sub-heading-with-inline-code">
-          <sub-sub-section-title>
-            <h4>Bare sub-sub-heading with <code>inline code</code></h4><a class="enscribe-heading-link" href="#sec:bare-sub-sub-heading-with-inline-code" aria-label="Link to this heading: Bare sub-sub-heading with inline code"></a>
-          </sub-sub-section-title>
+<div class="enscribe-layout enscribe-layout--columns">
+  <main class="enscribe-body">
+    <article>
+      <article-front>
+        <title-block data-document-type="article">
+          <article-title>
+            <h1>Bare markdown heading normalization fixture</h1>
+          </article-title>
+          <author>
+            <name>Test Author</name>
+          </author>
+        </title-block>
+      </article-front>
+      <article-body>
+        <section id="sec:top-level-bare-heading">
+          <section-title>
+            <h2>Top-level bare heading</h2><a class="enscribe-heading-link" href="#sec:top-level-bare-heading" aria-label="Link to this heading: Top-level bare heading"></a>
+          </section-title>
           <p>
-            Triple-hash bare heading lifts to <code>&#x3C;sub-sub-section></code>. Inline code in the
-            title text must also be lifted recursively.
+            This top-level section is authored as a bare markdown <code>#</code> heading. It must
+            lift to a canonical <code>&#x3C;section></code> element with a proper <code>&#x3C;section-title></code>, not
+            flow through as <code>&#x3C;h1></code>.
           </p>
-        </sub-sub-section>
-      </sub-section>
-    </section>
-    <section id="sec:top-level-with-strong-text-and-strikethrough">
-      <section-title>
-        <h2>Top-level with <b>strong</b> text and <s>strikethrough</s></h2><a class="enscribe-heading-link" href="#sec:top-level-with-strong-text-and-strikethrough" aria-label="Link to this heading: Top-level with strong text and strikethrough"></a>
-      </section-title>
-      <p>
-        Strong (bold) lifts to <code>&#x3C;b></code>; strikethrough lifts to <code>&#x3C;s></code> — both per the
-        decided mappings.
-      </p>
-      <h4>Depth-4 heading passes through as <code>&#x3C;h4></code></h4>
-      <p>
-        A depth-4 heading exceeds eHTML’s three section levels. It is <b>not</b>
-        mapped to a section and <b>not</b> mapped to <code>&#x3C;b></code>. It passes through as a
-        literal <code>&#x3C;h4></code> element with an informative diagnostic emitted.
-      </p>
-      <h5>Depth-5 heading passes through as <code>&#x3C;h5></code></h5>
-      <p>Same treatment as depth-4.</p>
-      <h6>Depth-6 heading passes through as <code>&#x3C;h6></code></h6>
-      <p>Same treatment.</p>
-    </section>
-    <section id="sec:bare-heading-inside-named-tag-content">
-      <section-title>
-        <h2>Bare heading inside named-tag content</h2><a class="enscribe-heading-link" href="#sec:bare-heading-inside-named-tag-content" aria-label="Link to this heading: Bare heading inside named-tag content"></a>
-      </section-title>
-      <aside class="frameable-border">
-        <p>An aside containing a recursive heading.</p>
-        <sub-section>
-          <sub-section-title>
-            <h3>Nested bare heading inside aside content</h3>
-          </sub-section-title>
+          <sub-section id="sec:bare-sub-heading-with-emphasis-in-the-title">
+            <sub-section-title>
+              <h3>Bare sub-heading with <i>emphasis</i> in the title</h3><a class="enscribe-heading-link" href="#sec:bare-sub-heading-with-emphasis-in-the-title" aria-label="Link to this heading: Bare sub-heading with emphasis in the title"></a>
+            </sub-section-title>
+            <p>
+              The bare <code>##</code> heading lifts to <code>&#x3C;sub-section></code>. The emphasis in the title
+              text must be lifted recursively — emphasis becomes <code>&#x3C;i></code> per the decided
+              stylistic mapping.
+            </p>
+            <sub-sub-section id="sec:bare-sub-sub-heading-with-inline-code">
+              <sub-sub-section-title>
+                <h4>Bare sub-sub-heading with <code>inline code</code></h4><a class="enscribe-heading-link" href="#sec:bare-sub-sub-heading-with-inline-code" aria-label="Link to this heading: Bare sub-sub-heading with inline code"></a>
+              </sub-sub-section-title>
+              <p>
+                Triple-hash bare heading lifts to <code>&#x3C;sub-sub-section></code>. Inline code in the
+                title text must also be lifted recursively.
+              </p>
+            </sub-sub-section>
+          </sub-section>
+        </section>
+        <section id="sec:top-level-with-strong-text-and-strikethrough">
+          <section-title>
+            <h2>Top-level with <b>strong</b> text and <s>strikethrough</s></h2><a class="enscribe-heading-link" href="#sec:top-level-with-strong-text-and-strikethrough" aria-label="Link to this heading: Top-level with strong text and strikethrough"></a>
+          </section-title>
           <p>
-            The bare <code>##</code> heading appearing inside the aside’s pipe-content must also
-            lift — the gate’s walker recurses into enscribeTag content arrays.
+            Strong (bold) lifts to <code>&#x3C;b></code>; strikethrough lifts to <code>&#x3C;s></code> — both per the
+            decided mappings.
           </p>
-        </sub-section>
-      </aside>
-    </section>
-  </article-body>
-</article>
+          <h4>Depth-4 heading passes through as <code>&#x3C;h4></code></h4>
+          <p>
+            A depth-4 heading exceeds eHTML’s three section levels. It is <b>not</b>
+            mapped to a section and <b>not</b> mapped to <code>&#x3C;b></code>. It passes through as a
+            literal <code>&#x3C;h4></code> element with an informative diagnostic emitted.
+          </p>
+          <h5>Depth-5 heading passes through as <code>&#x3C;h5></code></h5>
+          <p>Same treatment as depth-4.</p>
+          <h6>Depth-6 heading passes through as <code>&#x3C;h6></code></h6>
+          <p>Same treatment.</p>
+        </section>
+        <section id="sec:bare-heading-inside-named-tag-content">
+          <section-title>
+            <h2>Bare heading inside named-tag content</h2><a class="enscribe-heading-link" href="#sec:bare-heading-inside-named-tag-content" aria-label="Link to this heading: Bare heading inside named-tag content"></a>
+          </section-title>
+          <aside class="frameable-border">
+            <p>An aside containing a recursive heading.</p>
+            <sub-section>
+              <sub-section-title>
+                <h3>Nested bare heading inside aside content</h3>
+              </sub-section-title>
+              <p>
+                The bare <code>##</code> heading appearing inside the aside’s pipe-content must also
+                lift — the gate’s walker recurses into enscribeTag content arrays.
+              </p>
+            </sub-section>
+          </aside>
+        </section>
+      </article-body>
+    </article>
+  </main>
+</div>
 
 </body>
 </html>

@@ -6,9 +6,9 @@
 // stays fs-free (matching CHAPTER_NAV_JS / SCROLL_SPY_JS).
 //
 // The page's layout is default.css's ("The page's columns"; notes/specs/page-columns.md): three columns, and each
-// margin as wide as what stands in it. The notes stand in the right margin, so what this adds is their width, the
-// right margin as wide as them, and their float into it. Everything is scoped to `.enscribe-layout--margin`, so
-// nothing here affects a page without margin notes.
+// margin as wide as what stands in it, the notes' width included (`--enscribe-margin-notes-width`), decided there in
+// one place. What this adds is the notes' float into the right margin and the list entries it hides. Everything is
+// scoped to `.enscribe-layout--margin`, so nothing here affects a page without margin notes.
 //
 // Below the breakpoint the relocated `sidenote` copy hides and the bottom <note-list> shows (the fallback); at/above
 // it, the copy floats into the right margin beside its marker, and its entry in the list hides (#773: that one only).
@@ -19,14 +19,6 @@ export const MARGIN_CSS = `/* Margin column (#33) — margin notes relocated bes
 /* ── Default / narrow (the mobile fallback) ────────────────────────────────── */
 /* The relocated margin copy hides here; the bottom note-list shows instead. */
 sidenote { display: none; }
-
-/* The notes' width, said once. The right margin of a page with margin notes is as wide as them, with the gap beside
-   the text (default.css, "The page's columns"), whatever else stands in it: a box of lists there stands over the
-   notes, which pass behind it (book-navigation.md, "The stacking rule"). */
-.enscribe-layout--margin { --enscribe-margin-notes-width: 18rem; }
-.enscribe-layout--columns.enscribe-layout--margin {
-  --enscribe-margin-right: calc(var(--enscribe-margin-notes-width) + var(--enscribe-space-12));
-}
 
 @media (min-width: 900px) {
   /* The margin copy floats out of the text, across the gap, into the right margin, near its anchor. */

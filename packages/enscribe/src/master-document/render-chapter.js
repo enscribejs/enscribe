@@ -67,7 +67,8 @@ export function withItsNotes(content, numbered) {
 }
 
 /**
- * Does the FULL render wrap this document in `.enscribe-layout--margin`? True exactly when
+ * Does the FULL render mark this document's layout `.enscribe-layout--margin` (its right margin the notes')? The
+ * layout itself it always writes (ensurePageLayout). True exactly when
  * applySidenotes copies ≥1 note into the margin: one that is set there (a `sidenote:true` list item), or any note
  * when the document sets them all (`note-position=margin`), whose marker stands where a margin is beside it: not
  * in a table's cell, which this walk does not enter.
@@ -115,8 +116,7 @@ export function extractBookPart(html) {
  *   <config>, …); pass the same one used for the full render
  * @param {object} [opts.numbered] - the full numbered tree (proc.runSync output). Needed only
  *   for the chapter's notes (#467, #773): it carries the lists that stand outside the chapter and the
- *   note-position config. Omit it and the chapter lacks the notes the book lists elsewhere, and a margin
- *   book its wrapper.
+ *   note-position config. Omit it and the chapter lacks the notes the book lists elsewhere.
  * @returns {string} the chapter's `<book-part>` HTML fragment
  */
 export function renderChapter(bookPartNode, registry, opts = {}) {

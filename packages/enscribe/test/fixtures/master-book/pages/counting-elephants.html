@@ -1143,9 +1143,9 @@ bibliography h2 {
  * `--right`), and the text (`.enscribe-body`). Above the breakpoint it is a grid of three columns,
  * left-margin | text | right-margin, each part in its column by its name. The text column has the text
  * width; the layout's padding comes out of it. Each margin is as wide as what stands in it, with the gap
- * beside the text, and has no width with nothing in it. The stylesheet works the widths out here from the
- * boxes the page holds and the margins a book keeps, and in margin-css.js from the page's notes. A plain
- * page is the same layout with both margins at no width. Below the breakpoint the page is one column: the
+ * beside the text, and has no width with nothing in it. The stylesheet works the widths out here, from the
+ * boxes the page holds, its notes and the margins a book keeps; margin-css.js only floats the notes into the
+ * right margin. A plain page is the same layout with both margins at no width. Below the breakpoint the page is one column: the
  * left box above the text, the right box below it.
  */
 body:has(.enscribe-layout--columns) {
@@ -1155,6 +1155,7 @@ body:has(.enscribe-layout--columns) {
 
 .enscribe-layout--columns {
   --enscribe-list-width: 14rem;
+  --enscribe-margin-notes-width: 18rem;
   --enscribe-margin-left: 0px;
   --enscribe-margin-right: 0px;
   --enscribe-page-width: calc(var(--enscribe-margin-left) + var(--enscribe-content-width) + var(--enscribe-margin-right));
@@ -1163,17 +1164,27 @@ body:has(.enscribe-layout--columns) {
   max-width: var(--enscribe-content-width);
 }
 
-/* What stands in a margin makes it as wide as a list, with the gap beside the text. A book keeps both margins, one
- * for each of its lists, also for a list turned off or one a page has nothing for (book-navigation.md, "The columns");
- * any other page keeps only the margins its boxes use. */
-.enscribe-layout--columns.enscribe-layout--book,
+/* What stands in a margin sets its width, with the gap beside the text, here and only here, in this order. A book's
+ * page with its lists keeps both margins, one for each list, also for a list turned off or one the page has nothing
+ * for (book-navigation.md, "The columns"); any other page keeps only the margins its boxes and notes use. A box makes
+ * its margin a list's width. Margin notes make the right margin the notes' width, whatever else stands in it: a box
+ * there stands over them (book-navigation.md, "The stacking rule"). Each rule stands alone, so a browser without
+ * :has() still gives a book its margins. */
+.enscribe-layout--columns.enscribe-layout--book {
+  --enscribe-margin-left: calc(var(--enscribe-list-width) + var(--enscribe-space-12));
+  --enscribe-margin-right: calc(var(--enscribe-list-width) + var(--enscribe-space-12));
+}
+
 .enscribe-layout--columns:has(> .enscribe-margin-box--left) {
   --enscribe-margin-left: calc(var(--enscribe-list-width) + var(--enscribe-space-12));
 }
 
-.enscribe-layout--columns.enscribe-layout--book,
 .enscribe-layout--columns:has(> .enscribe-margin-box--right) {
   --enscribe-margin-right: calc(var(--enscribe-list-width) + var(--enscribe-space-12));
+}
+
+.enscribe-layout--columns.enscribe-layout--margin {
+  --enscribe-margin-right: calc(var(--enscribe-margin-notes-width) + var(--enscribe-space-12));
 }
 
 .enscribe-layout--columns > .enscribe-margin-box--left { grid-area: left-margin; }
@@ -1665,9 +1676,10 @@ pre:has(> code.language-enscribe), code.language-enscribe { background: var(--en
 @media (min-width: 984px) {
   .enscribe-chapter-arrows { margin-top: 0; }   /* fixed children → no in-flow foot row */
   .enscribe-layout--book {
-    /* The chevron centers in the gap (the grid's column-gap = --enscribe-space-12) between the text and a
-       margin. Its diameter is therefore < the gap, and the clearance each side is
-       (--enscribe-space-12 - this) / 2. At 3rem gap / 2rem diameter that is 0.5rem each side. */
+    /* The chevron centers in the gap (--enscribe-space-12, the part of each margin's width beside the text;
+       default.css, "The page's columns") between the text and a margin. Its diameter is therefore < the gap,
+       and the clearance each side is (--enscribe-space-12 - this) / 2. At 3rem gap / 2rem diameter that is
+       0.5rem each side. */
     --enscribe-book-arrow-size: 2rem;
   }
   .enscribe-chapter-arrow {

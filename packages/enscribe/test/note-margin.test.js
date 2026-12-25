@@ -6,7 +6,10 @@
 // position. (JATS `<boxed-text content-type=marginnote>` round-trip: cli JATS suite.)
 
 import assert from 'node:assert';
+import { readFileSync } from 'node:fs';
 import { buildEnscribePipeline } from '../src/interpreter/index.js';
+
+const DEFAULT_CSS = readFileSync(new URL('../src/interpreter/assets/default.css', import.meta.url), 'utf8');
 
 const html = (src, opts = {}) => String(buildEnscribePipeline(opts).processSync(src));
 const noteNums = (h) => (h.match(/<sup id="noteref-\d+"[^>]*><a[^>]*>(\d+)<\/a>/g) || []).length;
@@ -78,8 +81,9 @@ export async function run() {
     assert.ok(/enscribe-layout--toc[\s\S]{0,40}enscribe-layout--margin/.test(h),
       'a ToC + margin-note doc co-marks --toc and --margin on one wrapper');
     // One layout for every page (page-columns.md): the notes widen the right margin, and no grid of its own is needed.
-    assert.ok(h.includes('.enscribe-layout--columns.enscribe-layout--margin {') && !h.includes('.enscribe-layout--toc.enscribe-layout--margin'),
-      'the notes\' margin CSS is present, and no toc+margin grid of its own');
+    assert.ok(h.includes('.enscribe-layout--margin sidenote {') && DEFAULT_CSS.includes('.enscribe-layout--columns.enscribe-layout--margin {')
+      && !h.includes('.enscribe-layout--toc.enscribe-layout--margin'),
+      'the notes\' float CSS is present, their margin\'s width is default.css\'s, and there is no toc+margin grid of its own');
     console.log('PASS: #333 — toc + margin combined layout marking + CSS');
   }
 

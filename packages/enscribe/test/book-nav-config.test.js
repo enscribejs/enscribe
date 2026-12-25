@@ -237,8 +237,8 @@ export async function run() {
     // One layout for every page (page-columns.md): no grid of an article's own that a book could fall into, and the
     // notes widen the right margin of any page, in one place.
     assert.ok(!html.includes(':not(.enscribe-layout--book)'), 'book margin: no article grid scoped away from books — there is one layout');
-    assert.ok(html.includes('.enscribe-layout--columns.enscribe-layout--margin {\n  --enscribe-margin-right: calc(var(--enscribe-margin-notes-width) + var(--enscribe-space-12));'),
-      'book margin: the notes widen the right margin to their own width, in one place');
+    assert.ok(DEFAULT_CSS.split('.enscribe-layout--columns.enscribe-layout--margin {').length === 2 && !html.includes('--enscribe-margin-right:'),
+      'book margin: the notes widen the right margin to their own width, in one place (default.css, not the notes\' stylesheet)');
     console.log('PASS: #459 book + note-position=margin — projected notes + layering CSS, conflict resolved (single-scroll)');
   }
 

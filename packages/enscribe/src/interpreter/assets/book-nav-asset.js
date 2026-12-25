@@ -125,9 +125,10 @@ export const CHAPTER_ARROWS_CSS = `.enscribe-chapter-arrows {
 @media (min-width: 984px) {
   .enscribe-chapter-arrows { margin-top: 0; }   /* fixed children → no in-flow foot row */
   .enscribe-layout--book {
-    /* The chevron centers in the gap (the grid's column-gap = --enscribe-space-12) between the text and a
-       margin. Its diameter is therefore < the gap, and the clearance each side is
-       (--enscribe-space-12 - this) / 2. At 3rem gap / 2rem diameter that is 0.5rem each side. */
+    /* The chevron centers in the gap (--enscribe-space-12, the part of each margin's width beside the text;
+       default.css, "The page's columns") between the text and a margin. Its diameter is therefore < the gap,
+       and the clearance each side is (--enscribe-space-12 - this) / 2. At 3rem gap / 2rem diameter that is
+       0.5rem each side. */
     --enscribe-book-arrow-size: 2rem;
   }
   .enscribe-chapter-arrow {

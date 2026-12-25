@@ -291,7 +291,7 @@ function standaloneControl({ editor = null, editorFactory, edit = !!editor }) {
 // One extra transform at mount (not per-render) — tolerant: any failure yields null (OS stays in charge).
 function readMasterConfig(proc, source) {
   try {
-    const file = { data: {} };
+    const file = new VFile({ data: {} });   // a run file of its own (delivery-modes.md, "Live surfaces"; #973)
     proc.runSync(proc.parse(source), file);
     return file.data[ENSCRIBE_CONFIG] || null;
   } catch { return null; }
@@ -689,7 +689,7 @@ function fetchInto(loaded, load, names) {
  *   relative to `document.baseURI`) — the source-provider seam (single-file / #288).
  * @param {string} [selfSrc] - the master's own name (heads the include chain, #630).
  * @param {object} [masterTree] - the master already parsed by the caller (its gate); used once.
- * @returns {Promise<{ numbered: object, file: { data: object }, loaded: object, assemble: () => object, load: Function }>}
+ * @returns {Promise<{ numbered: object, file: import('vfile').VFile, loaded: object, assemble: () => object, load: Function }>}
  *   the assembled tree after the global pass and the run file it ran on (its file.data carries every file
  *   read, for the compile); the map of every file read; `assemble()`, a fresh, not-yet-run tree over
  *   those files, for a caller that runs its own pass; and `load`, the reader that fetched them, which an
@@ -723,7 +723,8 @@ async function loadAndAssembleMaster(proc, source, loadSource, selfSrc = '', mas
       const tree = assemble(reader.readFile, (m) => warnings.push(m));
       if (reader.lacks()) return null;
       // #626: the files the document's data names — a library, a table's data, in any of its files.
-      const file = { data: { ...strict, [ENSCRIBE_LOADED_SOURCES]: loaded } };
+      // A run file of its own, so the messages on it are the run's (delivery-modes.md, "Live surfaces"; #973).
+      const file = new VFile({ data: { ...strict, [ENSCRIBE_LOADED_SOURCES]: loaded } });
       const numbered = proc.runSync(tree, file);
       reader.ran(file);
       return { numbered, file, warnings };
@@ -889,6 +890,8 @@ export async function mountLiveBook(target, source, options = {}) {
   }
   // #633: the editor's chapter files are the files the master names itself, as assembly read them.
   const { numbered, file: loadedFile, load } = await loadAndAssembleMaster(proc, source, loadSource, masterName, masterTree);
+  // The messages of the run that loads the book, once; a chapter opened later prints nothing more (#973, #402).
+  routeMessagesToConsole(loadedFile);
   const links = linksOfCopy(site);
   Object.assign(loadedFile.data, links.data);
   // (loadAndAssembleMaster ran the global pass once, over the whole book, reading every file it names before any
@@ -1860,7 +1863,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
   const footerNode = masterChildren.find((n) => isEnscribeTag(n, 'footer') && n.kwargs?.src);
   const brandIcon = metaNode?.kwargs?.icon ?? null;
   const brandClasses = metaNode?.classes ?? [];   // #829: the <meta>'s classes go on the brand (`.logo`)
-  const navFile = { data: {} };
+  const navFile = new VFile({ data: {} });   // a run file of its own (#973)
   proc.runSync(masterTree, navFile);
   const navModel = navFile.data[ENSCRIBE_NAV_MODEL] ?? { entries: [] };
   // #246 S1.5: the left sidebar is a master opt-in (<config sidebar>), default OFF. The top bar is the
@@ -2010,7 +2013,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
     assembleAndNumber: ({ source, sourcePath, pipeOpts, trailingBody }) => {
       const loaded = loadedBySrc.get(sourcePath);
       const { tree: bt, data } = assembleLoaded(proc, source, loaded, pageMasterName(sourcePath));
-      const f = { data: { ...data, [ENSCRIBE_LOADED_SOURCES]: loaded } };       // carry the book's loaded library/table sources
+      const f = new VFile({ data: { ...data, [ENSCRIBE_LOADED_SOURCES]: loaded } });   // carry the book's loaded library/table sources; a run file of its own (#973)
       bt.children = spliceBookInterstitial(bt.children, trailingBody);  // #433: interstitial → last chapter (Phase 1 id-harvest)
       return { numbered: getPipeline({ ...pipelineOptions, ...pipeOpts }).runSync(bt, f), file: f };
     },
@@ -2034,7 +2037,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
   if (footerNode) {
     try {
       const fsrc = await fetchSourceText(footerNode.kwargs.src, baseUrl);
-      footerHtml = `<footer class="enscribe-site-footer">${String(proc.stringify(proc.runSync(proc.parse(fsrc), { data: {} })))}</footer>`;
+      footerHtml = `<footer class="enscribe-site-footer">${String(proc.stringify(proc.runSync(proc.parse(fsrc), new VFile({ data: {} }))))}</footer>`;
     } catch (err) {
       // #405: a failed footer degrades VISIBLY in its slot, with a console account — never a
       // silent absence.
@@ -2145,7 +2148,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
     const loaded = loadedBySrc.get(src) || {};
     const fileData = () => links.data(pd.slug);
     const { tree, data } = assembleLoaded(proc, pd.source, loaded, pageMasterName(src));
-    const file = { data: { ...data, [ENSCRIBE_LOADED_SOURCES]: loaded, ...fileData() } };
+    const file = new VFile({ data: { ...data, [ENSCRIBE_LOADED_SOURCES]: loaded, ...fileData() } });   // #973
     tree.children = spliceBookInterstitial(tree.children, pd.bookTrailing);   // the same splice Phase 1 harvested
     currentBook = liveBook({
       region: contentRegion, proc, source: pd.source, masterName: pageMasterName(src),

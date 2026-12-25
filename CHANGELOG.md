@@ -359,6 +359,9 @@ and the date. The commit log is the record of every change.
 - In the live editor, a file you name while typing, in an `<include>` or a `<section src>`, is fetched after the pause,
   and the page shows its text: in a book, an article and a page of a live website. Before, the page showed "child
   source not preloaded" in its place until it was loaded again.
+- A book, or an article written over several files, shown live prints its warnings in the browser's console, each
+  naming the file it is about (`ch1.emd:1:68 — Reference target not found`). Before, it printed none of its run's
+  warnings, while the same warning in a document of one file was printed.
 - `enscribe render` copies a picture whose name has a space in it, and an import into another folder takes its
   pictures with it. A picture path that climbs out of the page's folder (`../../up.png`) is named and not copied.
   Before, `render` could overwrite a file outside the folder.

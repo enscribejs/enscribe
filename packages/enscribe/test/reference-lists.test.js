@@ -106,6 +106,14 @@ export function run() {
     assert.deepEqual(refsOf(h), ['ref-otter2020', 'ref-otter2020-2', 'ref-heron2019'], `chapter two's citations go to the book's list: ${JSON.stringify(refsOf(h))}`);
   });
 
+  check('links, review: a citation whose part has no list, and whose work only another part\'s list holds, goes there', () => {
+    const h = book(`<meta type=book title=B />\n\n<chapter src=c1.emd />\n<chapter src=c2.emd />\n\n${LIBRARY}`, {
+      'c1.emd': '<meta type=book-part title="One" />\n\nOtters fish <cite @otter2020>.\n\n<bibliography />\n',
+      'c2.emd': '<meta type=book-part title="Two" />\n\nOtters again <cite @otter2020>.\n',
+    });
+    assert.deepEqual(refsOf(h), ['ref-otter2020', 'ref-otter2020'], `chapter two's citation goes to chapter one's list, the only one: ${JSON.stringify(refsOf(h))}`);
+  });
+
   // A book's list stands where it is written (#628; reply 29-110, (d)).
   const oneFile = (body) => article(`<meta type=book title=B />\n\n${body}`);
   /** The book's chapters, in order: each one's title, then "LIST" for each list in it, and "words" for its text. */

@@ -59,5 +59,20 @@ export function run() {
     options.onShow?.({ setContent: (next) => { content = next; } });
     assert.ok(content.includes('Second copy.') && !content.includes('First copy.'), `the citation shows the entry it names: ${content}`);
   }
+  // A target that is not on the page, or `-`, or an element of that id that is not the work's entry: the work's first
+  // entry on the page, by its key (review of reference-lists-links).
+  for (const refs of ['ref-k1-9', '-', 'own-box']) {
+    const { window: w } = new JSDOM(`<!DOCTYPE html><body><p><cite class="cite" data-keys="k1" data-refs="${refs}">[1]</cite></p>
+<div id="own-box">An author's box.</div>
+<div class="csl-bib-body"><div id="ref-k1" data-csl-entry-id="k1" class="csl-entry">First copy.</div></div></body>`, { runScripts: 'outside-only' });
+    const seen = new Map();
+    w.tippy = (el, options) => { seen.set(el, options); };
+    w.eval(SCRIPT);
+    if (seen.size === 0) w.document.dispatchEvent(new w.Event('DOMContentLoaded'));
+    const options = seen.get(w.document.querySelector('cite.cite'));
+    let content = options.content;
+    options.onShow?.({ setContent: (next) => { content = next; } });
+    assert.ok(content.includes('First copy.') && !content.includes('An author'), `${refs}: the work's first entry on the page: ${content}`);
+  }
   console.log('PASS: hover-preview — a preview shows its target as it stands when the preview is shown');
 }

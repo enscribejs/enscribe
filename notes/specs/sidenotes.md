@@ -28,7 +28,7 @@ A **document-level render option**, `note-position` — set as the `notePosition
 
 ## Mobile
 
-Below a breakpoint, sidenotes **fall back to the existing bottom-of-document footnote rendering** — notes return to the bottom, reusing the rendering that already exists. No new mobile UI.
+Below a breakpoint (where the page becomes one column, `page-columns.md`), sidenotes **fall back to the existing bottom-of-document footnote rendering** — notes return to the bottom, reusing the rendering that already exists. No new mobile UI.
 
 ## Alignment
 
@@ -56,12 +56,7 @@ A **margin note** is a note positioned in the margin — one note type, three po
 
 The margin column (`.enscribe-layout--margin`) is shared by the document-level `note-position=margin` projection (every note) and per-note margin notes; a document establishes it whenever `applySidenotes` relocated at least one note into the column. Its CSS is injected only then, so a non-margin document is byte-identical.
 
-**Beside a contents sidebar.** An article with its contents beside the text (`toc-location=left` or `right`, `toc-and-numbering.md`) and notes in the margin has three columns above the breakpoint. The notes stand to the right of the text, next to it, on either side the contents are; the contents stand at the page's edge on the side the author chose:
-
-- `toc-location=left`: contents, text, notes;
-- `toc-location=right`: text, notes, contents.
-
-A note belongs beside the line that marks it, and a reader does not read the contents alongside the text, so the notes keep their place and the contents move. Each part takes its column by what it is (the contents, the text), not by where it stands in the page's HTML: the layout writes a right-hand listing after the text and a left-hand one before it. It is the rule of every contents sidebar (`toc-and-numbering.md`, "Placement"), with one more column, `notes`. A book has no contents sidebar (its chapter rail takes that role). Its margin notes stand in its right margin, which is as wide as the notes; the text keeps its width and its place (`book-navigation.md`, "The columns").
+**Beside a contents sidebar.** The notes stand in the page's right margin, a gap from the text, as wide as the notes, on every page: an article, a book's page, with a contents list or without (`page-columns.md`). An article's contents list stands in the margin of its `toc-location`: on the left, the page has a margin each side; on the right, it stands in the notes' margin, over the notes, which pass behind it, as a book's list does (`book-navigation.md`, "The stacking rule"). A note belongs beside the line that marks it, so the notes keep their place whatever list stands in their margin.
 
 ## Deferred
 

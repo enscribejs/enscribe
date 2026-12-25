@@ -10,92 +10,96 @@
 
 <script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.8/dist/mermaid.min.js" onerror="(function(n,u){console.error(&#x27;enscribe: failed to load &#x27;+n+&#x27; from CDN &#x27;+u+&#x27;; diagrams will not render&#x27;);var els=document.querySelectorAll(&#x27;[data-enscribe-dsl=&#x27;+n+&#x27;]&#x27;);for(var i=0;i<els.length;i++){var el=els[i];if(el.getAttribute(&#x27;data-enscribe-dsl-error&#x27;))continue;el.setAttribute(&#x27;data-enscribe-dsl-error&#x27;,&#x27;1&#x27;);var h=document.createElement(&#x27;div&#x27;);h.className=&#x27;enscribe-dsl-error&#x27;;h.setAttribute(&#x27;role&#x27;,&#x27;alert&#x27;);h.textContent=&#x27;⚠ &#x27;+n+&#x27; failed to load from its CDN — showing the source below&#x27;;el.parentNode.insertBefore(h,el);}})(&#x27;mermaid&#x27;,&#x27;https://cdn.jsdelivr.net/npm/mermaid@10.9.8/dist/mermaid.min.js&#x27;)"></script>
 <script>if (typeof mermaid !== 'undefined') { mermaid.initialize({ startOnLoad: true }); }</script><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,600;0,700;1,400;1,700&#x26;family=Source+Code+Pro:wght@400&#x26;display=swap">
-<article>
-  <article-front>
-    <title-block data-document-type="article">
-      <article-title>
-        <h1>Dataset consumers — one &#x3C;data> store, three readers (#313)</h1>
-      </article-title>
-    </title-block>
-  </article-front>
-  <article-body>
-    <section id="sec:one-store-three-readers">
-      <section-title>
-        <h2>One store, three readers</h2><a class="enscribe-heading-link" href="#sec:one-store-three-readers" aria-label="Link to this heading: One store, three readers"></a>
-      </section-title>
-      <p>
-        The <code>&#x3C;data></code> block at the back of this document declares three <code>&#x3C;dataset></code>
-        stores — a CSV table, a Mermaid diagram source, and a Python snippet — as
-        opaque bytes under shared ids. Each is consumed below by a different
-        element through the same neutral <code>@id</code> hand-off: storage is opaque, and
-        interpretation belongs to the consuming element (<code>notes/specs/data-store.md</code>).
-      </p>
-      <sub-section id="sec:a-table-from-a-csv-dataset">
-        <sub-section-title>
-          <h3>A table from a CSV dataset</h3><a class="enscribe-heading-link" href="#sec:a-table-from-a-csv-dataset" aria-label="Link to this heading: A table from a CSV dataset"></a>
-        </sub-section-title>
-        <p>
-          <code>&#x3C;table src="@sales"></code> pulls the stored <code>&#x3C;dataset #sales csv>…&#x3C;/dataset></code>
-          and renders it as a grid. The table names no format word, so the dataset’s
-          <code>csv</code> hint applies.
-        </p>
-        <table id="tab:sales">
-          <caption><table-label>Table 1.</table-label></caption>
-          <thead>
-            <tr>
-              <th>quarter</th>
-              <th>revenue</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>Q1</td>
-              <td>100</td>
-            </tr>
-            <tr>
-              <td>Q2</td>
-              <td>120</td>
-            </tr>
-            <tr>
-              <td>Q3</td>
-              <td>145</td>
-            </tr>
-          </tbody>
-        </table>
-      </sub-section>
-      <sub-section id="sec:a-diagram-from-a-mermaid-dataset">
-        <sub-section-title>
-          <h3>A diagram from a Mermaid dataset</h3><a class="enscribe-heading-link" href="#sec:a-diagram-from-a-mermaid-dataset" aria-label="Link to this heading: A diagram from a Mermaid dataset"></a>
-        </sub-section-title>
-        <p>
-          <code>&#x3C;diagram mermaid src="@flow"></code> feeds the stored Mermaid source verbatim
-          into the engine wrapper. The dataset’s <code>mermaid</code> format hint matches the
-          named engine, so it is accepted; a hint that disagreed (a <code>csv</code> dataset,
-          say) would be a visible asset-error instead.
-        </p>
-        <figure>
-          <pre class="mermaid" data-enscribe-dsl="mermaid" id="fig:flow">graph LR
+<div class="enscribe-layout enscribe-layout--columns">
+  <main class="enscribe-body">
+    <article>
+      <article-front>
+        <title-block data-document-type="article">
+          <article-title>
+            <h1>Dataset consumers — one &#x3C;data> store, three readers (#313)</h1>
+          </article-title>
+        </title-block>
+      </article-front>
+      <article-body>
+        <section id="sec:one-store-three-readers">
+          <section-title>
+            <h2>One store, three readers</h2><a class="enscribe-heading-link" href="#sec:one-store-three-readers" aria-label="Link to this heading: One store, three readers"></a>
+          </section-title>
+          <p>
+            The <code>&#x3C;data></code> block at the back of this document declares three <code>&#x3C;dataset></code>
+            stores — a CSV table, a Mermaid diagram source, and a Python snippet — as
+            opaque bytes under shared ids. Each is consumed below by a different
+            element through the same neutral <code>@id</code> hand-off: storage is opaque, and
+            interpretation belongs to the consuming element (<code>notes/specs/data-store.md</code>).
+          </p>
+          <sub-section id="sec:a-table-from-a-csv-dataset">
+            <sub-section-title>
+              <h3>A table from a CSV dataset</h3><a class="enscribe-heading-link" href="#sec:a-table-from-a-csv-dataset" aria-label="Link to this heading: A table from a CSV dataset"></a>
+            </sub-section-title>
+            <p>
+              <code>&#x3C;table src="@sales"></code> pulls the stored <code>&#x3C;dataset #sales csv>…&#x3C;/dataset></code>
+              and renders it as a grid. The table names no format word, so the dataset’s
+              <code>csv</code> hint applies.
+            </p>
+            <table id="tab:sales">
+              <caption><table-label>Table 1.</table-label></caption>
+              <thead>
+                <tr>
+                  <th>quarter</th>
+                  <th>revenue</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Q1</td>
+                  <td>100</td>
+                </tr>
+                <tr>
+                  <td>Q2</td>
+                  <td>120</td>
+                </tr>
+                <tr>
+                  <td>Q3</td>
+                  <td>145</td>
+                </tr>
+              </tbody>
+            </table>
+          </sub-section>
+          <sub-section id="sec:a-diagram-from-a-mermaid-dataset">
+            <sub-section-title>
+              <h3>A diagram from a Mermaid dataset</h3><a class="enscribe-heading-link" href="#sec:a-diagram-from-a-mermaid-dataset" aria-label="Link to this heading: A diagram from a Mermaid dataset"></a>
+            </sub-section-title>
+            <p>
+              <code>&#x3C;diagram mermaid src="@flow"></code> feeds the stored Mermaid source verbatim
+              into the engine wrapper. The dataset’s <code>mermaid</code> format hint matches the
+              named engine, so it is accepted; a hint that disagreed (a <code>csv</code> dataset,
+              say) would be a visible asset-error instead.
+            </p>
+            <figure>
+              <pre class="mermaid" data-enscribe-dsl="mermaid" id="fig:flow">graph LR
   A[Author] --> B[eHTML]
   B --> C[HTML + CSS + JS]</pre>
-          <figcaption><figure-label>Figure 1.</figure-label></figcaption>
-        </figure>
-      </sub-section>
-      <sub-section id="sec:a-code-listing-from-a-dataset">
-        <sub-section-title>
-          <h3>A code listing from a dataset</h3><a class="enscribe-heading-link" href="#sec:a-code-listing-from-a-dataset" aria-label="Link to this heading: A code listing from a dataset"></a>
-        </sub-section-title>
-        <p>
-          <code>&#x3C;code src="@snippet"></code> renders the stored bytes as a verbatim code body.
-          The dataset’s <code>python</code> hint seeds the <code>language-python</code> highlight class; the
-          bytes render verbatim (a <code>#</code> or <code>*</code> in the source is never markdown-parsed).
-        </p><code class="language-python"># compute the circle area
+              <figcaption><figure-label>Figure 1.</figure-label></figcaption>
+            </figure>
+          </sub-section>
+          <sub-section id="sec:a-code-listing-from-a-dataset">
+            <sub-section-title>
+              <h3>A code listing from a dataset</h3><a class="enscribe-heading-link" href="#sec:a-code-listing-from-a-dataset" aria-label="Link to this heading: A code listing from a dataset"></a>
+            </sub-section-title>
+            <p>
+              <code>&#x3C;code src="@snippet"></code> renders the stored bytes as a verbatim code body.
+              The dataset’s <code>python</code> hint seeds the <code>language-python</code> highlight class; the
+              bytes render verbatim (a <code>#</code> or <code>*</code> in the source is never markdown-parsed).
+            </p><code class="language-python"># compute the circle area
 import math
 radius = 2.0
 area = math.pi * radius ** 2</code>
-      </sub-section>
-    </section>
-  </article-body>
-</article>
+          </sub-section>
+        </section>
+      </article-body>
+    </article>
+  </main>
+</div>
 
 </body>
 </html>

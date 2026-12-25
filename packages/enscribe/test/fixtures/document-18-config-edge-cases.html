@@ -12,63 +12,67 @@
 <script src="../../../../node_modules/@popperjs/core/dist/umd/popper.min.js"></script>
 <script src="../../../../node_modules/tippy.js/dist/tippy.umd.min.js"></script>
 <script src="page-files/hover-preview.js"></script><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.47/dist/katex.min.css"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,600;0,700;1,400;1,700&#x26;family=Source+Code+Pro:wght@400&#x26;display=swap">
-<article>
-  <article-front>
-    <title-block data-document-type="article">
-      <article-title>
-        <h1>Config edge-case fixture</h1>
-      </article-title>
-      <author>Test Author</author>
-    </title-block>
-  </article-front>
-  <article-body>
-    <section id="sec:trailing-whitespace-after-a-sigil-close">
-      <section-title>
-        <h2>Trailing whitespace after a sigil close</h2><a class="enscribe-heading-link" href="#sec:trailing-whitespace-after-a-sigil-close" aria-label="Link to this heading: Trailing whitespace after a sigil close"></a>
-      </section-title>
-      <p>
-        A sigil heading with trailing whitespace after the <code>#></code> (formerly PG-11)
-        must still be recognized as a flow construct. Before the fix it was
-        silently reclaimed as inline text. The line below has a space after the
-        closer; the sigil heading must produce a <code>&#x3C;sub-section></code>.
-      </p>
-      <sub-section id="sec:a-sigil-with-trailing-whitespace">
-        <sub-section-title>
-          <h3>A sigil with trailing whitespace</h3><a class="enscribe-heading-link" href="#sec:a-sigil-with-trailing-whitespace" aria-label="Link to this heading: A sigil with trailing whitespace"></a>
-        </sub-section-title>
-        <p>Surrounding prose continues to render normally below the sigil heading.</p>
-      </sub-section>
-    </section>
-    <section id="sec:cross-reference-using-the-xref-prefix-override">
-      <section-title>
-        <h2>Cross-reference using the xref-prefix override</h2><a class="enscribe-heading-link" href="#sec:cross-reference-using-the-xref-prefix-override" aria-label="Link to this heading: Cross-reference using the xref-prefix override"></a>
-      </section-title>
-      <p>
-        The <code>&#x3C;config xref-prefix-eqn="Eq."></code> at the document top must produce
-        “Eq. 1” when this section references an equation. The config kwarg is on a
-        top-level <code>&#x3C;config></code> (existing path), proving the existing single-top-level
-        discovery still works alongside the new recursive walk.
-      </p>
-      <display-math id="eqn:newton"><span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">F</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">ma</span></span></span></span></span><equation-number>(1)</equation-number></display-math>
-      <p>
-        Newton’s second law is shown in <a href="#eqn:newton" class="xref">Eq. 1</a> — this should render as
-        “Eq. 1” (not “equation 1”) because of the xref-prefix override above.
-      </p>
-    </section>
-    <section id="sec:nested-config-block-is-now-read">
-      <section-title>
-        <h2>Nested config block is now read</h2><a class="enscribe-heading-link" href="#sec:nested-config-block-is-now-read" aria-label="Link to this heading: Nested config block is now read"></a>
-      </section-title>
-      <p>
-        A nested <code>&#x3C;config></code> block (formerly PG-9, “deeply-nested <code>&#x3C;config></code> not
-        read”) is now discovered by the recursive walk. The block below sits
-        inside this section, not at root; before the fix its <code>xref-prefix-fig</code>
-        override would be silently ignored. With the fix, a figure ref following
-        it should render with “Fig.” instead of “figure”.
-      </p>
-    </section>
-  </article-body>
-</article>
+<div class="enscribe-layout enscribe-layout--columns">
+  <main class="enscribe-body">
+    <article>
+      <article-front>
+        <title-block data-document-type="article">
+          <article-title>
+            <h1>Config edge-case fixture</h1>
+          </article-title>
+          <author>Test Author</author>
+        </title-block>
+      </article-front>
+      <article-body>
+        <section id="sec:trailing-whitespace-after-a-sigil-close">
+          <section-title>
+            <h2>Trailing whitespace after a sigil close</h2><a class="enscribe-heading-link" href="#sec:trailing-whitespace-after-a-sigil-close" aria-label="Link to this heading: Trailing whitespace after a sigil close"></a>
+          </section-title>
+          <p>
+            A sigil heading with trailing whitespace after the <code>#></code> (formerly PG-11)
+            must still be recognized as a flow construct. Before the fix it was
+            silently reclaimed as inline text. The line below has a space after the
+            closer; the sigil heading must produce a <code>&#x3C;sub-section></code>.
+          </p>
+          <sub-section id="sec:a-sigil-with-trailing-whitespace">
+            <sub-section-title>
+              <h3>A sigil with trailing whitespace</h3><a class="enscribe-heading-link" href="#sec:a-sigil-with-trailing-whitespace" aria-label="Link to this heading: A sigil with trailing whitespace"></a>
+            </sub-section-title>
+            <p>Surrounding prose continues to render normally below the sigil heading.</p>
+          </sub-section>
+        </section>
+        <section id="sec:cross-reference-using-the-xref-prefix-override">
+          <section-title>
+            <h2>Cross-reference using the xref-prefix override</h2><a class="enscribe-heading-link" href="#sec:cross-reference-using-the-xref-prefix-override" aria-label="Link to this heading: Cross-reference using the xref-prefix override"></a>
+          </section-title>
+          <p>
+            The <code>&#x3C;config xref-prefix-eqn="Eq."></code> at the document top must produce
+            “Eq. 1” when this section references an equation. The config kwarg is on a
+            top-level <code>&#x3C;config></code> (existing path), proving the existing single-top-level
+            discovery still works alongside the new recursive walk.
+          </p>
+          <display-math id="eqn:newton"><span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">F</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">ma</span></span></span></span></span><equation-number>(1)</equation-number></display-math>
+          <p>
+            Newton’s second law is shown in <a href="#eqn:newton" class="xref">Eq. 1</a> — this should render as
+            “Eq. 1” (not “equation 1”) because of the xref-prefix override above.
+          </p>
+        </section>
+        <section id="sec:nested-config-block-is-now-read">
+          <section-title>
+            <h2>Nested config block is now read</h2><a class="enscribe-heading-link" href="#sec:nested-config-block-is-now-read" aria-label="Link to this heading: Nested config block is now read"></a>
+          </section-title>
+          <p>
+            A nested <code>&#x3C;config></code> block (formerly PG-9, “deeply-nested <code>&#x3C;config></code> not
+            read”) is now discovered by the recursive walk. The block below sits
+            inside this section, not at root; before the fix its <code>xref-prefix-fig</code>
+            override would be silently ignored. With the fix, a figure ref following
+            it should render with “Fig.” instead of “figure”.
+          </p>
+        </section>
+      </article-body>
+    </article>
+  </main>
+</div>
 
 </body>
 </html>

@@ -5204,7 +5204,7 @@ const _note = Object.freeze({
       },
       {
         "source": "A definition<note position=margin | A margin note.>.",
-        "ehtml": "<div class=\"enscribe-layout enscribe-layout--margin\"><main class=\"enscribe-body\"><article><article-body><p>A definition<sup data-note-id=\"note-1\" id=\"noteref-1\"><a href=\"#note-1\">1</a></sup><sidenote><sup>1</sup> A margin note.</sidenote>.</p></article-body><article-back><note-list class=\"notes\"><ol><li class=\"sidenote-fallback in-margin\" id=\"note-1\"><p><sup>1</sup> A margin note. <a aria-label=\"back to text\" class=\"note-backref\" href=\"#noteref-1\">↩</a></p></li></ol></note-list></article-back></article></main></div>",
+        "ehtml": "<article><article-body><p>A definition<sup data-note-id=\"note-1\" id=\"noteref-1\"><a href=\"#note-1\">1</a></sup><sidenote><sup>1</sup> A margin note.</sidenote>.</p></article-body><article-back><note-list class=\"notes\"><ol><li class=\"sidenote-fallback in-margin\" id=\"note-1\"><p><sup>1</sup> A margin note. <a aria-label=\"back to text\" class=\"note-backref\" href=\"#noteref-1\">↩</a></p></li></ol></note-list></article-back></article>",
       },
     ],
     "related_plugins": [

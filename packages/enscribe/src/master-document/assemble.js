@@ -24,10 +24,9 @@
 // so every library — the master's and any per-chapter ones — joins the ONE project-wide
 // registry buildCitationIndex builds over the assembled tree (master-document.md §Citations).
 //
-// Deferred to later slices (NOT done here): the placement markers (<toc> / <endnotes> /
-// <bibliography>); the separate-pages per-chapter bibliography slicing; the website page
-// model; remote-URL <library src> (needs the async render path). Those are the spec's
-// "decide during the build" judgment slices — see #190.
+// The placement markers <endnotes> and <bibliography> pass through assembly where they stand,
+// and are placed after the chapters are formed (#190, #998). Deferred (NOT done here): the
+// <toc> placement marker, which leaves a placeholder (DEFERRED_MARKERS, below).
 
 import { isEnscribeTag } from '../core/tag.js';
 import { composeRel, dirOf } from '../core/paths.js';
@@ -138,11 +137,14 @@ export function assembleRecordingReads({ source, readFile, parse, warn, selfSrc 
   return { tree, read, named: [...new Set([...ownStructural, ...ownIncluded])] };
 }
 
-// Placement markers the spec defines but no slice assembles yet.
+// Placement markers the spec defines but no slice assembles yet: <toc>.
 // #190: <bibliography> is no longer deferred — a master top-level <bibliography> survives
 // assembly and routes to back-matter (the book-level bib), and a child's <bibliography> is
-// kept in its chapter (split_bib). <toc>/<endnotes> placement remains deferred.
-const DEFERRED_MARKERS = new Set(['toc', 'endnotes', 'endnote-list']);
+// kept in its chapter (split_bib). Nor is <endnotes> (#998): placing it needs nothing of
+// assembly, so one in the main file passes through where it stands, a one-file book's and a
+// master's own alike, and is placed after the chapters are formed, as `enscribe render` places
+// it (note-placement.js; master-document.md, "Notes and endnotes").
+const DEFERRED_MARKERS = new Set(['toc']);
 // A child's <meta>/<config> are document-wide apparatus only the MASTER may declare
 // (the master's <meta type> picks the document class; its <config> is the doc config),
 // so they are stripped from a child. A child's <data> is NOT stripped — it is HOISTED
@@ -189,8 +191,8 @@ export function assembleMasterDocument({ source, readFile, resolve, parse, warn 
       continue;
     }
 
-    // A deferred placement marker (#413 S3; its assembly is #190): the assembler does not yet assemble a master-scope
-    // <toc>/<endnotes>/<endnote-list>. Always-renders — instead of silently dropping it, leave a
+    // A deferred placement marker (#413 S3): the assembler does not yet assemble a master-scope
+    // <toc>. Always-renders — instead of silently dropping it, leave a
     // visible PLACEHOLDER where it stood (BOTH channels: the warn() below → the stream, and the
     // placeholder → the document), so the author sees the construct was recognized but not built here.
     if (isEnscribeTag(node) && DEFERRED_MARKERS.has(node.tagname)) {
@@ -350,7 +352,7 @@ function masterSrcErrorNode(src, message) {
 }
 
 // #413 S3: a visible placeholder for a placement marker the assembler recognizes but does not build in
-// a multi-file master (a master-scope <toc>/<endnotes>). Rendered by placementPlaceholderHandler in the
+// a multi-file master (a master-scope <toc>). Rendered by placementPlaceholderHandler in the
 // error family's diagnostic-box voice — so the deferred construct leaves a visible trace, never a
 // silent drop. Paired with the assembler's warn() so both channels fire.
 function placementPlaceholderNode(message) {

@@ -8,53 +8,57 @@
 </head>
 <body>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,600;0,700;1,400;1,700&#x26;family=Source+Code+Pro:wght@400&#x26;display=swap">
-<article>
-  <article-front>
-    <title-block data-document-type="article">
-      <article-title>
-        <h1>Inline Formatting Sweep</h1>
-      </article-title>
-    </title-block>
-  </article-front>
-  <article-body>
-    <section id="sec:semantic-versus-visual-inline">
-      <section-title>
-        <h2>Semantic versus visual inline</h2><a class="enscribe-heading-link" href="#sec:semantic-versus-visual-inline" aria-label="Link to this heading: Semantic versus visual inline"></a>
-      </section-title>
-      <p>The two semantic inline elements are</p>
-      <p><em>emphasis</em> and</p>
-      <p>
-        <strong>strong importance</strong>. Their visual-only cousins, reached only by writing
-        the tag explicitly, are
-      </p>
-      <p><b>bold</b>,</p>
-      <p><i>italic</i>,</p>
-      <p><u>underline</u>, and</p>
-      <p><s>struck through</s>.</p>
-      <p>The same-line long form also works: <em>emphasised</em> and <strong>important</strong>.</p>
-    </section>
-    <section id="sec:the-rest-of-the-inline-set">
-      <section-title>
-        <h2>The rest of the inline set</h2><a class="enscribe-heading-link" href="#sec:the-rest-of-the-inline-set" aria-label="Link to this heading: The rest of the inline set"></a>
-      </section-title>
-      <p>Monospaced</p>
-      <p><code>render()</code> code, a</p>
-      <p>&#x3C;span | styled span>, a</p>
-      <p><q>short quotation</q>, an</p>
-      <p><abbr title="HyperText Markup Language">HTML</abbr> abbreviation, a</p>
-      <p><kbd>Ctrl+C</kbd> keystroke, a</p>
-      <p><var>x</var> variable, a</p>
-      <p><samp>sample output</samp> sample, and an</p>
-      <p><output>42</output> result.</p>
-      <p>Water is written H</p>
-      <p><sub>2</sub>O, and the area scales as r</p>
-      <p>
-        <sup>2</sup>. The same is reachable with the TeX shortcuts H<sub>2</sub>O and x<sup>2</sup>, which
-        lower to sub/sup respectively.
-      </p>
-    </section>
-  </article-body>
-</article>
+<div class="enscribe-layout enscribe-layout--columns">
+  <main class="enscribe-body">
+    <article>
+      <article-front>
+        <title-block data-document-type="article">
+          <article-title>
+            <h1>Inline Formatting Sweep</h1>
+          </article-title>
+        </title-block>
+      </article-front>
+      <article-body>
+        <section id="sec:semantic-versus-visual-inline">
+          <section-title>
+            <h2>Semantic versus visual inline</h2><a class="enscribe-heading-link" href="#sec:semantic-versus-visual-inline" aria-label="Link to this heading: Semantic versus visual inline"></a>
+          </section-title>
+          <p>The two semantic inline elements are</p>
+          <p><em>emphasis</em> and</p>
+          <p>
+            <strong>strong importance</strong>. Their visual-only cousins, reached only by writing
+            the tag explicitly, are
+          </p>
+          <p><b>bold</b>,</p>
+          <p><i>italic</i>,</p>
+          <p><u>underline</u>, and</p>
+          <p><s>struck through</s>.</p>
+          <p>The same-line long form also works: <em>emphasised</em> and <strong>important</strong>.</p>
+        </section>
+        <section id="sec:the-rest-of-the-inline-set">
+          <section-title>
+            <h2>The rest of the inline set</h2><a class="enscribe-heading-link" href="#sec:the-rest-of-the-inline-set" aria-label="Link to this heading: The rest of the inline set"></a>
+          </section-title>
+          <p>Monospaced</p>
+          <p><code>render()</code> code, a</p>
+          <p>&#x3C;span | styled span>, a</p>
+          <p><q>short quotation</q>, an</p>
+          <p><abbr title="HyperText Markup Language">HTML</abbr> abbreviation, a</p>
+          <p><kbd>Ctrl+C</kbd> keystroke, a</p>
+          <p><var>x</var> variable, a</p>
+          <p><samp>sample output</samp> sample, and an</p>
+          <p><output>42</output> result.</p>
+          <p>Water is written H</p>
+          <p><sub>2</sub>O, and the area scales as r</p>
+          <p>
+            <sup>2</sup>. The same is reachable with the TeX shortcuts H<sub>2</sub>O and x<sup>2</sup>, which
+            lower to sub/sup respectively.
+          </p>
+        </section>
+      </article-body>
+    </article>
+  </main>
+</div>
 
 </body>
 </html>

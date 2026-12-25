@@ -8,61 +8,65 @@
 </head>
 <body>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,600;0,700;1,400;1,700&#x26;family=Source+Code+Pro:wght@400&#x26;display=swap">
-<article>
-  <article-front>
-    <title-block data-document-type="article">
-      <article-title>
-        <h1>Callout types</h1>
-      </article-title>
-    </title-block>
-  </article-front>
-  <article-body>
-    <section id="sec:admonitions">
-      <section-title>
-        <h2>Admonitions</h2><a class="enscribe-heading-link" href="#sec:admonitions" aria-label="Link to this heading: Admonitions"></a>
-      </section-title>
-      <p>
-        The five admonition types render with distinct per-type callout styling
-        (accent border, background tint, and a CSS icon); the generic <code>sidebar</code>
-        type keeps the plain boxed look.
-      </p>
-      <aside data-aside-type="note" class="frameable-border">
-        <p class="title">A note</p>
-        <p>Plain informational note.</p>
-      </aside>
-      <aside data-aside-type="warning" class="frameable-border">
-        <p>Do not run this on production data.</p>
-      </aside>
-      <aside data-aside-type="tip" class="frameable-border">
-        <p class="title">Reproducibility</p>
-        <p>Use a fixed random seed for every run.</p>
-      </aside>
-      <aside data-aside-type="info" class="frameable-border">
-        <p>Background context the reader may want.</p>
-      </aside>
-      <aside data-aside-type="caution" class="frameable-border">
-        <p>This step is destructive and cannot be undone.</p>
-      </aside>
-      <aside data-aside-type="sidebar" class="frameable-border">
-        <p>A plain sidebar — no admonition styling, just the box.</p>
-      </aside>
-    </section>
-    <section id="sec:numbered-box">
-      <section-title>
-        <h2>Numbered box</h2><a class="enscribe-heading-link" href="#sec:numbered-box" aria-label="Link to this heading: Numbered box"></a>
-      </section-title>
-      <p>
-        A numbered aside joins the “Box” series and carries a title above and a
-        caption below.
-      </p>
-      <aside id="box:setup" data-aside-type="note" class="frameable-border">
-        <p class="title">Experimental setup</p>
-        <p>The apparatus is calibrated before each run.</p>
-        <p class="caption"><box-label>Box 1.</box-label> The full calibration rig.</p>
-      </aside>
-    </section>
-  </article-body>
-</article>
+<div class="enscribe-layout enscribe-layout--columns">
+  <main class="enscribe-body">
+    <article>
+      <article-front>
+        <title-block data-document-type="article">
+          <article-title>
+            <h1>Callout types</h1>
+          </article-title>
+        </title-block>
+      </article-front>
+      <article-body>
+        <section id="sec:admonitions">
+          <section-title>
+            <h2>Admonitions</h2><a class="enscribe-heading-link" href="#sec:admonitions" aria-label="Link to this heading: Admonitions"></a>
+          </section-title>
+          <p>
+            The five admonition types render with distinct per-type callout styling
+            (accent border, background tint, and a CSS icon); the generic <code>sidebar</code>
+            type keeps the plain boxed look.
+          </p>
+          <aside data-aside-type="note" class="frameable-border">
+            <p class="title">A note</p>
+            <p>Plain informational note.</p>
+          </aside>
+          <aside data-aside-type="warning" class="frameable-border">
+            <p>Do not run this on production data.</p>
+          </aside>
+          <aside data-aside-type="tip" class="frameable-border">
+            <p class="title">Reproducibility</p>
+            <p>Use a fixed random seed for every run.</p>
+          </aside>
+          <aside data-aside-type="info" class="frameable-border">
+            <p>Background context the reader may want.</p>
+          </aside>
+          <aside data-aside-type="caution" class="frameable-border">
+            <p>This step is destructive and cannot be undone.</p>
+          </aside>
+          <aside data-aside-type="sidebar" class="frameable-border">
+            <p>A plain sidebar — no admonition styling, just the box.</p>
+          </aside>
+        </section>
+        <section id="sec:numbered-box">
+          <section-title>
+            <h2>Numbered box</h2><a class="enscribe-heading-link" href="#sec:numbered-box" aria-label="Link to this heading: Numbered box"></a>
+          </section-title>
+          <p>
+            A numbered aside joins the “Box” series and carries a title above and a
+            caption below.
+          </p>
+          <aside id="box:setup" data-aside-type="note" class="frameable-border">
+            <p class="title">Experimental setup</p>
+            <p>The apparatus is calibrated before each run.</p>
+            <p class="caption"><box-label>Box 1.</box-label> The full calibration rig.</p>
+          </aside>
+        </section>
+      </article-body>
+    </article>
+  </main>
+</div>
 
 </body>
 </html>

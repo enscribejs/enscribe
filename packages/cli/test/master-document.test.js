@@ -7,8 +7,8 @@
 // `<book>` with front/body/back regions (the `<chapter src>` / `<preface src>` /
 // `<appendix src>` book master, Slice B). Cross-file numbering and cross-references
 // resolve over the one assembled tree; per-chapter numbering falls out for books.
-// Deferred: cross-file citation/bibliography registry merge, marker placement
-// (toc/endnotes), the website type.
+// Deferred: the placement of a master-scope <toc>. (Cross-file citations and the <bibliography>
+// and <endnotes> markers are built, and checked below; a website is static-website.test.js's.)
 import assert from 'node:assert';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -16,6 +16,7 @@ import { readFileSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'nod
 import { tmpdir } from 'node:os';
 import { buildEnscribePipeline, assembleMasterDocument } from '@enscribejs/enscribe';
 import { renderArticleFile } from '../src/render-document.js';
+import { run } from '../src/cli.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 // The multi-file fixtures live in the canonical enscribe rendered-fixture home
@@ -398,7 +399,9 @@ export function run_tests() {
   {
     const { html: book, warnings } = renderBibBook();
     const bibs = [...book.matchAll(/<bibliography>[\s\S]*?<\/bibliography>/g)].map((m) => m[0]);
-    const keysOf = (b) => [...b.matchAll(/id="ref-([A-Za-z0-9]+)"/g)].map((m) => m[1]);
+    // The works a list holds, by each entry's key: a work's id is `ref-KEY` in the first list that holds it and
+    // `ref-KEY-2` in a later one (#989), so the key is read from `data-csl-entry-id`, which every copy keeps.
+    const keysOf = (b) => [...b.matchAll(/data-csl-entry-id="([^"]+)"/g)].map((m) => m[1]);
 
     // TWO chapter bibs + ONE book-level bib. (Without split_bib these collapse into a
     // single document-wide bib — count === 1 — so 3 is the proof the slicing happened.)
@@ -406,8 +409,8 @@ export function run_tests() {
 
     // Each chapter's bib lists its OWN cited refs only: chapter 1 has Loomes2017 but NOT
     // chapter 2's Mantzalas2022, and vice versa.
-    const ch1 = bibs.filter((b) => /ref-Loomes2017/.test(b) && !/ref-Mantzalas2022/.test(b));
-    const ch2 = bibs.filter((b) => /ref-Mantzalas2022/.test(b) && !/ref-Loomes2017/.test(b));
+    const ch1 = bibs.filter((b) => keysOf(b).includes('Loomes2017') && !keysOf(b).includes('Mantzalas2022'));
+    const ch2 = bibs.filter((b) => keysOf(b).includes('Mantzalas2022') && !keysOf(b).includes('Loomes2017'));
     assert.equal(ch1.length, 1, 'chapter 1 bib = its cited refs only (Loomes2017, not Mantzalas2022)');
     assert.equal(ch2.length, 1, 'chapter 2 bib = its cited refs only (Mantzalas2022, not Loomes2017)');
 
@@ -417,7 +420,7 @@ export function run_tests() {
 
     // The book-level bib lists what the book cites (the one bib carrying both chapters distinct keys), and not the
     // two works of the library that it cites nowhere (#155).
-    assert.equal(bibs.filter((b) => /ref-Loomes2017/.test(b) && /ref-Mantzalas2022/.test(b)).length, 1,
+    assert.equal(bibs.filter((b) => keysOf(b).includes('Loomes2017') && keysOf(b).includes('Mantzalas2022')).length, 1,
       'the book-level bibliography lists the references of both chapters');
     assert.deepEqual(keysOf(bibs.at(-1)).sort(), ['Loomes2017', 'Mantzalas2022', 'Pellicano2014'], 'and no work the book does not cite');
 
@@ -471,6 +474,55 @@ export function run_tests() {
 
     assert.equal(warnings.length, 0, `the <endnotes> book assembles with no warnings (got: ${warnings.join('; ')})`);
     console.log('PASS: #190 — <endnotes> places each chapter\'s collected notes at the marker (project-wide numbering)');
+  }
+
+  // ── #998: an <endnotes> written in the main file is placed where it stands ──────────────────
+  // A book whose last chapter is Notes, with <endnotes /> after its line, in one file and as a master with its
+  // chapters in files: the marker passes through assembly and gathers the book's notes in that chapter, as
+  // `enscribe render` does (master-document.md, "Notes and endnotes"). Before, assembly put a "deferred" box there.
+  {
+    const proc = buildEnscribePipeline({});
+    const HEAD = '<meta type=book>\n<title | Field book>\n</meta>\n\n<config note-scope=document />\n\n';
+    const WELLS = 'The wells rise in spring.<note | Measured at dawn.>\n';
+    const RAIN = 'Rain falls in autumn.<note | Counted by hand.> It stops in winter.<note | Mostly.>\n';
+    const NOTES = '<chapter | Notes>\n\n<endnotes />\n';
+    const books = {
+      'a book in one file': { 'book.emd': `${HEAD}<chapter | Wells>\n\n${WELLS}\n<chapter | Rain>\n\n${RAIN}\n${NOTES}` },
+      'a master with its chapters in files': {
+        'book.emd': `${HEAD}<chapter src=wells.emd | Wells>\n\n<chapter src=rain.emd | Rain>\n\n${NOTES}`,
+        'wells.emd': WELLS, 'rain.emd': RAIN,
+      },
+    };
+    for (const [what, files] of Object.entries(books)) {
+      const warnings = [];
+      const tree = assembleMasterDocument({ source: files['book.emd'], readFile: (p) => files[p], resolve: (rel) => rel, parse: (s) => proc.parse(s), warn: (m) => warnings.push(m) });
+      const html = proc.stringify(proc.runSync(tree));
+      assert.ok(!/enscribe-placement-error/.test(html), `${what}: no "deferred" box: ${(/enscribe-placement-error[^>]*>[^<]*/.exec(html) ?? [''])[0]}`);
+      assert.deepEqual(warnings, [], `${what}: assembly warns of nothing`);
+      // The Notes chapter is the last part; its list holds the book's three notes, and no other part lists them.
+      const parts = html.split(/(?=<book-part\b)/).slice(1);
+      const notesPart = parts.at(-1);
+      assert.match(notesPart, /<book-part-title>[\s\S]*?Notes[\s\S]*?<\/book-part-title>/, `${what}: the last part is the Notes chapter`);
+      for (const words of ['Measured at dawn.', 'Counted by hand.', 'Mostly.']) {
+        assert.match(notesPart, new RegExp(`<note-list[\\s\\S]*${words.replace('.', '\\.')}`), `${what}: the Notes chapter lists "${words}"`);
+      }
+      assert.equal((html.match(/<note-list\b/g) ?? []).length, 1, `${what}: one list of notes, the Notes chapter's`);
+    }
+    // Built as pages by the command, the book in one file: the Notes page lists the three notes, with no box.
+    const dir = mkdtempSync(join(tmpdir(), 'enscribe-998-'));
+    try {
+      writeFileSync(join(dir, 'book.emd'), books['a book in one file']['book.emd']);
+      const said = [];
+      const code = run(['build', join(dir, 'book.emd'), '-o', join(dir, 'pages')], { stdout: { write: (t) => said.push(t) }, stderr: { write: (t) => said.push(t) } });
+      assert.equal(code, 0, said.join(''));
+      const page = readFileSync(join(dir, 'pages', 'notes.html'), 'utf8');
+      assert.ok(!/enscribe-placement-error/.test(page), 'the Notes page: no "deferred" box');
+      for (const words of ['Measured at dawn.', 'Counted by hand.', 'Mostly.']) assert.ok(page.includes(words), `the Notes page lists "${words}"`);
+      assert.ok(!/deferred/.test(said.join('')), `the build says nothing of a deferred marker: ${said.join('')}`);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+    console.log('PASS: #998 — an <endnotes> written in the main file, a one-file book\'s or a master\'s own, gathers the notes in the chapter it stands in');
   }
 
   // ── #190 slice 2: cross-file embedded-asset merge ───────────────────────────

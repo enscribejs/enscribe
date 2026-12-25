@@ -98,7 +98,10 @@ The rules that follow from it:
   book with a clearly-flagged hole, not a "compilation failed" with no output. A book with no part
   of any kind yet (no chapter, preface, appendix or other part) is built too, on every surface, the
   live book and a website's page included: it is its cover alone (as separate pages, `index.html`),
-  and the run warns once, at the book's `<meta>`, that it has no chapters (#931). The cover is shown
+  and the run warns once, at the book's `<meta>`, that it has no chapters (#931). Where its words cite a
+  work, its list of references is a page of its own after the cover, as in any book cut into pages
+  (`book-navigation.md`, "Pagination"; #764), and the warning says so: "its pages are its cover and its
+  list of references". The cover is shown
   even when the book's `cover` setting is off, since there is no page to open on. The cover says that
   the book has no chapters yet, where it would ask the reader to choose one, and draws no empty list
   of chapters or contents.

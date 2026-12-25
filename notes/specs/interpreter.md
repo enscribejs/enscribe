@@ -1840,13 +1840,15 @@ when the libraries are: it needs no citation in the text.
   order (`ref-{KEY}`). The step that fills the lists knows both, so it writes the targets on the citation's marker
   (`refs`, aligned with `keys`), and the page writes them as `data-refs`, `-` for a work no list holds. The hover
   preview shows each target where the page holds it, and otherwise the work's first entry on the page.
-- **Places** (#764). Each list's entries are places of the part that holds the list, and the step that fills the lists
-  records them as it makes them (`spec-internal-links.md`, "Where the places come from"): a chapter's list, the
-  chapter's; a list of an article or of a chapter file built alone, the document's. In a book, a list outside every part
-  is a part of its own (`book-navigation.md`, "Pagination"): its places are kept under its own id, where its author
-  wrote one (the id moves there from the book's), else under a key the step makes for it (`unitKey`, `bibliography`,
-  `bibliography-2`, unique among the run's places). The key names the list's page in the book's maps; it is never
-  written on the page.
+- **Places** (#764). Each list's entries are places, and the step that fills the lists records them as it makes them
+  (`spec-internal-links.md`, "Where the places come from"), under the chapter around the list, the innermost book part,
+  as a heading's address is: a chapter's list, the chapter's; a list of an article or of a chapter file built alone, the
+  document's. In a book, a list that stands directly in the book's body or back (where book structuring puts a list at
+  the book's level, and the list at the end goes) is a part of its own (`book-navigation.md`, "Pagination"): its places
+  are kept under its own id, where its author wrote one (the id moves there from the book's), else under a key the step
+  makes for it (`unitKey`, `bibliography`, `bibliography-2`, unique among the run's places). The key names the list's
+  page in the book's maps; it is never written on the page. A list elsewhere outside every part (in a `<div>` before
+  the first chapter, which the cover shows) is the book's, as any content there is.
 - **JATS** writes one `<ref-list>` (reply 29-109, Q4): the first list of the whole document's works. A part's list
   and a second list of the whole document are not written (`chapterScoped`, `copy`), a known problem.
 

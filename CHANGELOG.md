@@ -422,6 +422,9 @@ and the date. The commit log is the record of every change.
 - Commands no longer end with Node's two warning lines about `punycode`, which Node 22 before 22.14 printed after every
   command. Before, they came from an old program citation-js used to fetch from the web, which Enscribe does not load
   any more.
+- Rendering or exporting an appendix kept as its own file (`<meta type=book-part book-part-type=appendix />`) prints
+  nothing about it, as a chapter's file does. Before, it printed `document type "book-part" is not handled by
+  enscribeArticleStructuring; skipping structural wrapping`, though nothing was wrong.
 - In APA, the default style, a citation with a section locator spells the word out:
   `<cite @smith2023, sec. 3.4.1, p. 24>` shows "(Smith, 2023, Section 3.4.1, p. 24)". Before, it showed "sec. 3.4.1".
 - When a library file that a document names is not there, the run and the page say

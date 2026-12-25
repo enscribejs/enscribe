@@ -149,9 +149,12 @@ one-level case). This is the rule assets and per-chapter libraries already follo
 **One spelling.** A path is composed once, where it is written: the including file's folder
 joined to the written path, with `.` and empty segments dropped and each `..` resolved against the
 segment before it. A `..` with nothing before it, a path starting with `/`, and a URL are kept as
-written (whether a document may name a file outside its own folder is #625's question). The result
+written: a document may name any file it can address (#625, ruled 12 December 2026). The result
 is the file's one name, relative to the master's folder, and every surface uses that name and no
 other: to read the file, to fetch it, to copy it into a live folder, and to recognize a cycle. The
+name is a web address: a browser fetches it as it is, and the command line reads the file the same
+address names (`delivery-modes.md` §What travels with a document), so `my%20part.emd` is the file
+`my part.emd`, and `part.emd#a` and `part.emd?v=2` are the file `part.emd`. The
 master's own entries are spelled the same way, so `./part.emd` written in the master and `part.emd`
 written beside it name one file. The same composition places the paths a named file writes for its
 assets and its `<data>` (§Citations; `src-rebase`).

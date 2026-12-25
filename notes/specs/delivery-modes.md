@@ -126,8 +126,9 @@ copies each file a page shows to the same name beside the page's place in the si
 name at the site's top. A file whose place would stand outside the built site (a page shows `../../pics/a.png`
 from one folder deep) is named, with its page, and not copied. A picture in PDF is not made there, and an icon
 there is not shown. A build writes only into its own output (#910). Whether a name lands outside a folder is read
-as every build places a file: the name joined to the folder, so `./../a.png` and `img/../../a.png` climb out as
-`../a.png` does. A page written to standard output, or a `--fragment` (not a page), copies nothing.
+as every build places a file: the name read as a web address in the folder (§What travels with a document), so
+`./../a.png` and `img/../../a.png` climb out as `../a.png` does, and `my%20a.png` is placed as `my a.png`. A page
+written to standard output, or a `--fragment` (not a page), copies nothing.
 
 **Invariants.**
 - Output is self-displaying HTML: a reader needs only a browser and the referenced stylesheet; no
@@ -565,13 +566,22 @@ the record — so the record is whole before any part of the document is compile
 relative `src`s of the rendered page; the files it **links to** are its relative `href`s. A URL, a
 `data:` address, an `@id`, an in-page `#anchor` and a `?query` route name no file; a `src=` written
 inside a code example is never read, so it is never on the list. Each name is in the one spelling of
-`master-document.md` §Path resolution. A name is read relative to the document's folder; one that
-starts with `/` is read as written, from the computer's root. A file outside the document's folder (a
-name from the root, or one that climbs above the folder) is read where it is: a one-file page carries
-it by its name, but a live folder cannot hold it without writing outside itself, so it does not, and
-the run says so (whether a live page can reach such a file is #625's question). A website's live folder holds
-each page in a folder named for it: a page the main file names outside the site's folder
-(`<item src="../elsewhere">`), or a file a page reads from outside, is not held either, and the run says so.
+`master-document.md` §Path resolution.
+
+**A name is a web address** (#625; Ariel, 12 December 2026: "Use resources that can be accessed via properly
+specified URLs"). A browser fetches it relative to the page. The command line reads the file the same address names
+in the document's folder, as a browser reads a page opened from that folder: `my%20plot.png` is the file
+`my plot.png`, a `?…` or `#…` tail is no part of the file's name, and a name that starts with `/` is read from the
+computer's root. A `%` that starts no escape is a `%`. One function reads every name so, for every read and every copy
+(`fileAt`, `core/file-at.js`), and a file's place in a folder a build writes is its name read the same way in that
+folder (`placeOf`, `packages/cli/src/lib/folder-names.js`): a live folder holds `my%20plot.png` as `my plot.png`,
+where a server finds it. A file outside the document's folder (a name from the root, or one that climbs above the
+folder) is read where it is: a one-file page carries it by its name, but a live folder cannot hold it without writing
+outside itself, so it does not, and the run says so. The live page fetches such a name from its server, which does not
+hold it there either, and shows the file missing. A website's live folder holds each page in a folder named for it: a
+page the main file names outside the site's folder (`<item src="../elsewhere">`), or a file a page reads from outside,
+is not held either, and the run says so. The names of a website's pages, in its main file, follow a rule of their own
+(a folder or a `.emd` file, `resolvePageSource`): they are joined to the site's folder as written.
 
 **Where each goes.**
 

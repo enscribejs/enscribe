@@ -239,6 +239,8 @@ and the date. The commit log is the record of every change.
 
 - In a book read live in the browser (built with `--live`), the link to another chapter opens it at its top, or at
   the section the link names. Before, the next chapter opened at the height the reader had left the last one.
+- An article read live in the browser opens at the section its address names (`paper/#sec:results`), as a built page
+  does. Before, it opened at its top and stayed there.
 - In lists of contents (a book's lists, and an article's `<config toc>` list), a space stands between a number and its
   title, whatever the number's width: "1.1 Aerial Transects". Before, a number such as 1.1 touched its title.
 - In a book with its notes in the margin, the arrows to the next and the previous chapter are not drawn beside the
@@ -257,6 +259,8 @@ and the date. The commit log is the record of every change.
 - A `<ul>` or an `<ol>` written in a `.emd` file gets the tip toward `<list>` in its message, as `<img>` and `<h1>`
   get theirs: "Enscribe's tag for a list is `<list>`". Before, the message named the tag only. The element reference
   has a page for `<list>`.
+- In the editor, `<chapter>` in an article has the dotted line of a tag Enscribe does not know, as the page says.
+  Before, the editor read it as a book's part and drew no line.
 - `<list +ordered>` is an ordered list, as `<list ordered>` is: `ordered` and `reversed` are flags. Before,
   `<list +ordered>` gave a bulleted list.
 - A bare on/off word in a sign is the flag, as in the named tag: `<## listed | Title ##>` is
@@ -324,6 +328,12 @@ and the date. The commit log is the record of every change.
   a doubled quote; before, a line break started a new row. A row with more or fewer values than the header row is
   shown as written, with a warning. `+parse-text` and `parse-columns` work on rows from a file or a dataset; before,
   they did nothing there. Each problem with a table's data is said under the table and in the terminal.
+- A data table with `+parse-text` shows formatting in its header row too, and so does every data table in a document
+  with `<config parse-data-tables />`. A header `*Crop*` shows *Crop* in italics, in a CSV table and in a JSON key.
+  Before, the header row showed what was typed. Under `parse-columns` alone, it still does.
+- In a data table that shows formatting, and in a table written in HTML, a cell that begins like a heading, a list item
+  or a quotation shows as typed, as in a Markdown table: `# of plots`, `- none`, `>65 years`. Before, `# of plots` showed
+  a section holding "of plots", `- none` a list and `>65 years` a quotation.
 - A table written in HTML says what it does not show, and a table with `src=` and words after the bar says that the
   words are not shown and how to write a caption.
 - Every warning about a missing picture, dataset or file is printed in the terminal too. Before, some were marked on

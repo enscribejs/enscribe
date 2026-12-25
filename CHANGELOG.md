@@ -98,6 +98,19 @@ and the date. The commit log is the record of every change.
 - In the HTML Enscribe writes, the title block of a document or a book part is `<title-block>`. Before, it was
   `<meta>`, which a browser ends at once, so the title stood outside it. A stylesheet that names
   `meta[data-document-type]` needs `title-block` instead.
+- In the HTML Enscribe writes, every author's and editor's name is a `<name>` element, its first child, also when it is
+  written `<author | Jane Goodall>` or `<editor | Jane Goodall>`: `<author><name>Jane Goodall</name></author>`. Before,
+  a name written that way was bare text in `<author>`, after any affiliation or email written as an attribute. A
+  document written in HTML is read the same way: `<emd-author>Jane Goodall</emd-author>` has a name. `enscribe lift`,
+  `enscribe import --emd` and `enscribe import-jats --emd` write such a name as `<name | Jane Goodall>` inside the
+  author, and `enscribe lower` writes an author that holds only its name as `<author | Jane Goodall>`, also one written
+  `<author name="Jane Goodall" />`. A name in italics, `<author | <i>Tarun</i> Banerjee>`, no longer gets the warning
+  that `<author>` does not accept `<i>`, nor an editor's that `<editor>` does not.
+- A document's licence, `<license href="https://creativecommons.org/licenses/by/4.0/" | CC BY 4.0>` in its `<meta>`,
+  stands at the end of the page, after its notes and its references, under the word "Reuse", its name a link to its
+  address, as Quarto shows it. Before, it stood in the title block as bare words, run on after the date, with no link.
+  In the HTML, `<license>` is now the last child of `<article-back>` (or `<book-back>`), not a child of `<title-block>`,
+  and holds `<a rel="license" href="…">`.
 - For code that uses the library:
   - `renderLiveArticleEditView`, `renderLiveChapterEditView` and `renderLiveChapterPreviewBody` are gone from
     `@enscribejs/enscribe`;
@@ -224,6 +237,12 @@ and the date. The commit log is the record of every change.
   exports keep the PDF. A live page whose SVG no build has made shows the picture's words and says what makes it shown.
 
 ### Changed
+- Under a document's title, each author is a row: the name, then in a column beside it each affiliation and an email,
+  one to a line, the column starting at the same place for every author, as Quarto's title block shows them. An editor
+  is a row the same way. The date and the keywords each stand on a line of their own, the keywords after "Keywords:".
+  Before, the authors, their affiliations, the date and the keywords ran on as one line ("Imogen Farrow University of
+  Leeds , Tarun Banerjee 2025-03-04 moths, …"), with a space before each comma. The page's words are the same (its HTML
+  gains each author's `<name>`: see "Breaking changes").
 - Every list of references the author writes is filled (`<bibliography />` twice shows twice). Before, a second list
   showed nothing. A chapter file built alone shows its list, with the works it cites, notes included; before, its list
   stayed empty. In a book whose chapters have lists of their own, a chapter that cites works and has no list gets a list
@@ -262,13 +281,23 @@ and the date. The commit log is the record of every change.
   still show one. Citations and cross-references keep their space.
 - A heading that holds a note is listed by its title alone: in the contents, the book's chapter rail and "on this
   page" rail, and a separate chapter page's title. Before, the note's number was glued to the title ("A heading1").
+- A heading inside an abstract, such as a structured abstract's Background and Methods, is not listed in the
+  contents, the sidebar of `--toc`, or a book's lists, as a heading inside a box is not. It still shows in the
+  abstract, with no `#` link of its own and no `id` unless its author wrote one. Before, it was listed among the
+  paper's sections, and `--toc=auto` counted it.
 
 - In a book read live in the browser (built with `--live`), the link to another chapter opens it at its top, or at
   the section the link names. Before, the next chapter opened at the height the reader had left the last one.
+- A book written in one file opens live (`enscribe build book.emd --live`, and as one file): its cover and each
+  chapter, read in the browser; its chapters have no file of their own to edit. Before, the page showed only "Failed
+  to mount the live shell: mountLiveBook: source is not a multi-file master".
 - An article read live in the browser opens at the section its address names (`paper/#sec:results`), as a built page
   does. Before, it opened at its top and stayed there.
 - In lists of contents (a book's lists, and an article's `<config toc>` list), a space stands between a number and its
   title, whatever the number's width: "1.1 Aerial Transects". Before, a number such as 1.1 touched its title.
+- The contents list that `enscribe build --toc` puts beside an article shows a space between a section's number and
+  its title, "1.1 Deep wells", with the number in a column of its own as in every other contents list. Before, each
+  number touched its title: "1.1Deep wells".
 - In a book with its notes in the margin, the arrows to the next and the previous chapter are not drawn beside the
   text on a wide screen, as in a book whose lists float; the links at the chapter's foot lead on. Before, the arrows
   covered the text and its notes.

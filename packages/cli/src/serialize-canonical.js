@@ -60,7 +60,8 @@ import { citeArgsSource } from '@enscribejs/enscribe/interpreter/lib/cite-items'
 // The document's strict mode: which registers it reads (shortestRegisterRead). The reader's
 // pipeline: the Markdown writer is configured from it (writerExtensions). The tags that sit in
 // a line of text, the set the parser is handed (sitsInALine, isPipeContent; #483).
-import { detectStrictMode, buildEnscribePipeline, liftToCanonicalMdast, readLinkTarget, INLINE_TAGNAMES, tagsShownBare, contentAttributesOf, leadingChildOf } from '@enscribejs/enscribe';
+import { detectStrictMode, buildEnscribePipeline, liftToCanonicalMdast, readLinkTarget, INLINE_TAGNAMES, tagsShownBare, contentAttributesOf, leadingChildOf, wordsInField } from '@enscribejs/enscribe';
+import { getStructuredSpec } from '@enscribejs/enscribe/core/structured-elements';
 import { opensWithTag } from '@enscribejs/enscribe/core/tag';
 import { discover } from '@enscribejs/enscribe/core/walkers/discover';
 // The Markdown half of writing text is the Markdown writer's own escape function (the engine
@@ -340,6 +341,7 @@ function serializeTag(node, block, where = PROSE, beside = ON_ITS_OWN_LINE, begi
   // An item's marker outside a list (lists.md, "Recognition"): written as its sign, as it was typed.
   if (tag === 'li' && node.form === 'item-marker') return `<${node.marker ?? 'li'}>`;
   if (tag === 'a' && CALL.asked !== 'canonical') node = linkAddressFirst(node);
+  if (CALL.asked !== 'canonical') node = wordsAsItsOwn(node);
 
   // The 'markdown' target: the inline elements that have a markdown idiom — exactly the tags
   // the gate reads each idiom as (`**x**` → <b>, `*x*` → <i>, `~~x~~` → <s>), so the idiom
@@ -657,6 +659,25 @@ function linkAddressFirst(node) {
     return node;
   }
   return genericAttrs(read) === genericAttrs(node) ? short : node;
+}
+
+/**
+ * A tag whose own words are one of its fields (the registry's `wordsAre`: an author's are its name), holding that field
+ * and nothing else, written with the field's words as its own: `<author | Jane Goodall>` (lift-lower-round-trip.md,
+ * "Captions, titles and names"; #976). The writer asks the gate's own step (`wordsInField`) how it reads those words as
+ * the tag's: only where it gives back the one field, holding the same nodes, and the field carries no attribute, does
+ * the same tree come back (law 6). Otherwise the tag is written as it is, its field a child.
+ */
+function wordsAsItsOwn(node) {
+  const spec = getStructuredSpec(node.tagname);
+  if (!spec?.wordsAre || !Array.isArray(node.content)) return node;
+  const held = node.content.filter((n) => !(n.type === 'text' && n.value.trim() === ''));
+  const field = held.length === 1 ? held[0] : undefined;
+  if (field?.type !== 'enscribeTag' || field.tagname !== spec.wordsAre || genericAttrs(field) !== '' || !Array.isArray(field.content)) return node;
+  const read = wordsInField(field.content, spec);
+  const same = read.length === 1 && read[0].tagname === spec.wordsAre && read[0].content.length === field.content.length
+    && read[0].content.every((n, i) => n === field.content[i]);
+  return same ? { ...node, content: field.content } : node;
 }
 
 /** The attributes every tag shares, each field written by its generic rule. */

@@ -172,20 +172,27 @@
                   "properties": {},
                   "children": [
                     {
-                      "type": "text",
-                      "value": "Charles Darwin",
-                      "position": {
-                        "start": {
-                          "line": 8,
-                          "column": 21,
-                          "offset": 277
-                        },
-                        "end": {
-                          "line": 8,
-                          "column": 35,
-                          "offset": 291
+                      "type": "element",
+                      "tagName": "name",
+                      "properties": {},
+                      "children": [
+                        {
+                          "type": "text",
+                          "value": "Charles Darwin",
+                          "position": {
+                            "start": {
+                              "line": 8,
+                              "column": 21,
+                              "offset": 277
+                            },
+                            "end": {
+                              "line": 8,
+                              "column": 35,
+                              "offset": 291
+                            }
+                          }
                         }
-                      }
+                      ]
                     }
                   ]
                 }

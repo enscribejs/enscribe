@@ -12,7 +12,7 @@ Theming is a ladder — pick the rung that fits the effort you want to spend. Th
 
 <b | 1\. Pick a theme — one config word.> <`<config theme=tufte>`> (or <`--theme tufte`> on the CLI) selects a bundled theme. Zero install, self-contained: the theme's CSS is inlined into the rendered document, so the file carries its own look. The shipped set is listed under The themes, below.
 
-The text's width has two settings of its own, so an author needs no CSS for it: <`<config text-width=46rem />`> makes every line of text 46rem wide, and <`<config wide />`> lets the text take each margin where no list stands. The reader's own text width, in the settings panel below, still wins on the reader's screen.
+The text's width has two settings of its own, so an author needs no CSS for it: <`<config text-width=46rem />`> makes every line of text 46rem wide, and <`<config wide />`> lets the text take each margin where no list stands. Set in a website's main file, each holds for every page of the site, and a page can set its own. The reader's own text width, in the settings panel below, still wins on the reader's screen.
 
 <b | 2\. Retune tokens — a few lines of CSS, no compiler.> Every knob in the token reference is a CSS custom property. Override any subset in your own stylesheet (a <`:root { … }`> block) cascaded after the default:
 

@@ -13,7 +13,9 @@ and the date. The commit log is the record of every change.
 ### Breaking changes
 
 - A work that stands in two lists of references has an address in each: `ref-KEY` in the first, `ref-KEY-2` in the
-  next. Before, only the first list was filled, and every entry was `ref-KEY`.
+  next. Before, only the first list was filled, and every entry was `ref-KEY`. Each citation names the entry it goes
+  to in a new attribute, `data-refs`: the one in its own chapter's list, where the chapter has one. The preview shown
+  when the reader points at a citation is that entry; before, it was the work's first entry on the page.
 - `<$ … $>` and `<$$ … $$>` take no settings: everything between the two signs is the formula, a `|` included, so
   `<$ |x| $>` shows |x|. A label, a class, a flag or an environment word is written in the tag:
   `<display-math #eq:mass>` … `</display-math>`, `<math align>` … `</math>`, `<inline-math .key>` … `</inline-math>`.
@@ -95,6 +97,13 @@ and the date. The commit log is the record of every change.
   longer has `data-name`. A caption of one paragraph has no `<p>` inside its `<figcaption>` or `<caption>`. A note in
   the list of notes is one `<p>` holding its number, its words and its arrow back. A stylesheet or a script that
   relies on the old shapes needs changing.
+- In the HTML Enscribe writes, the title of a figure, a frame, a drawing, a diagram or a minipage is a
+  `<p class="title">`, as a box's is, so the figure holds one `<figcaption>`, its caption, as HTML allows. Before, the
+  title was a second `<figcaption class="title">`, and a screen reader could take the title for the figure's caption.
+  The page looks the same, in a document written in HTML too. In a link's preview, the figure's title now looks as a
+  box's title does there, bold and at the size of the page's words; before, it was small and grey, like the caption. A
+  box that holds only its title now has the space below its title that every title has. A stylesheet that names
+  `figcaption.title` needs `figure > .title` instead.
 - In the HTML Enscribe writes, the title block of a document or a book part is `<title-block>`. Before, it was
   `<meta>`, which a browser ends at once, so the title stood outside it. A stylesheet that names
   `meta[data-document-type]` needs `title-block` instead.
@@ -169,8 +178,9 @@ and the date. The commit log is the record of every change.
   page cannot read is named in the run.
 - Two settings set the text's width. `<config text-width=46rem />` makes the lines of text exactly that wide (also in
   `px`, `em`, or `ch` for a count of characters); the reader's own text width still wins. `<config wide />` lets the
-  text take each margin where no list and no margin note stands, on every page of a book. Before, only the theme or
-  the author's own CSS set the width, and an empty margin stayed empty.
+  text take each margin where no list and no margin note stands, on every page of a book. In a website's main file,
+  each sets every page of the site, and a page can set its own. Before, only the theme or the author's own CSS set the
+  width, and an empty margin stayed empty.
 - A caption, title or theorem name written as a setting (`caption="…"`) holds what any text holds: mathematics,
   emphasis, code, links, references, citations and notes. A `<caption>` written first inside a table, a drawing, a
   diagram or a minipage is its caption, also on the same line as the rest. Before, Enscribe asked for `caption="…"`.
@@ -253,6 +263,13 @@ and the date. The commit log is the record of every change.
   the chapter. A list after which the book shows nothing more, or only its appendices, is still the book's list, with
   every work, when no chapter has a list of its own. A list a book's master writes between two chapter files stands
   between them.
+- A book built with one page for each chapter, a website's books included, gives the book's list of references a page
+  of its own, named from its heading (`references.html` by default): at the end of the book, or between the two
+  chapter files its master writes it between. The list of chapters and the "previous" and "next" links show it.
+  Before, that list was on no page. A book with no chapter yet whose words cite a work has that page too, and its
+  warning says "its pages are its cover and its list of references".
+- A link to an entry of a list of references (`<a href=#ref-KEY>`) no longer gets the warning that it finds no such
+  place. In a book with one page for each chapter, and on a website, it goes to the page that holds the entry.
 - The record of warnings a page carries (`data-enscribe-diagnostics`) names no folder of the author's computer. Each
   warning names its file as the document names it (`ch1.emd`). A warning made of Pandoc's words, such as a reader's,
   says on the page only that Pandoc warned; the command prints Pandoc's words, unless it runs with `--quiet`. Before,
@@ -286,6 +303,10 @@ and the date. The commit log is the record of every change.
   abstract, with no `#` link of its own and no `id` unless its author wrote one. Before, it was listed among the
   paper's sections, and `--toc=auto` counted it.
 
+- A page Enscribe makes follows the browser's own text size: a reader who sets a larger text size in the browser's
+  settings gets it, and the gear's text size applies on top. The widths at which a page changes its layout follow it
+  too, so a book's text keeps its room. Before, the page stayed at 16 pixels whatever the browser was set to. At the
+  browser's default size a page looks as before.
 - In a book read live in the browser (built with `--live`), the link to another chapter opens it at its top, or at
   the section the link names. Before, the next chapter opened at the height the reader had left the last one.
 - A book written in one file opens live (`enscribe build book.emd --live`, and as one file): its cover and each
@@ -436,6 +457,9 @@ and the date. The commit log is the record of every change.
   the file it points to, and names a shortcut that points to nothing. A page shared elsewhere shows the site's own
   picture only when the build has `--site-url` and the site has `assets/icon-512.png`. Before, it showed Enscribe's
   logo. A website that does not ask for the editor no longer carries four files that no page used (4.1 MB).
+- A website page's description, which a search engine and a shared link show, is the first paragraph of the page's
+  own text. Before, it could be the title or the words of a box, a frame or a figure that came before that
+  paragraph.
 - A chapter's page is no longer empty when a picture's description or a heading names `<book-part>`. On a website, a
   page's contents list no longer leads to another page that has a heading with the same id. A live page opens at an
   address with letters other than a to z.
@@ -650,6 +674,8 @@ and the date. The commit log is the record of every change.
 - A quote or an apostrophe typed right after a citation curls as it does after a word: `<cite style=narrative
   @lark2019>'s view` shows "Lark (2019)’s view", and in `"<cite @lark2019>"` the second `"` shows as ”. Before, each
   curled as an opening mark: "Lark (2019)‘s", and “.
+- A DOI or a web address in the list of references is a link to it, as on a Quarto page and in LaTeX with
+  `hyperref`. Before, it was not a link.
 - An export to LaTeX writes an apostrophe or a closing quotation mark right after a citation as the page shows it:
   `\textcite{reed2015}'s`, and ``` ``\autocite{reed2015}'' ```. Before, it wrote an opening mark there.
 - `enscribe build` of a website fetches a library or a citation style that a page names by a web address, once for

@@ -114,8 +114,12 @@
   box-sizing: border-box;
 }
 
+/* The browser's own text size is the base (#855; settings.md, the reader tier): a reader who sets a larger size in the
+ * browser's settings gets it, and every size in rem follows; at the browser's default (16px) nothing changes. A media
+ * query measures its em in that same size, so every width at which a page changes its layout is written in em, and the
+ * columns written in rem always fit them: 46.75em is 748px at the default size, 30em is 480px. */
 html {
-  font-size: 16px;
+  font-size: 100%;
   -webkit-text-size-adjust: 100%;
 }
 
@@ -895,14 +899,17 @@ table-label
   margin-right: var(--enscribe-space-1);
 }
 
-/* RQ-FRM-S5 (#70): the frameable TITLE — <figcaption class="title"> (figure
- * family), <caption class="title"> (table family), or <p class="title"> (boxed
- * prose / aside) — is rendered ABOVE the body and must read as a prominent
- * title, visually distinct from the bottom caption (which is small + secondary).
- * Without this rule a title <figcaption class="title"> would inherit the plain
- * figcaption look and be indistinguishable from the caption. This shared `.title`
- * hook styles all three element forms uniformly across the frameable families. */
-.title {
+/* RQ-FRM-S5 (#70): the frameable TITLE — <p class="title"> (figure family and
+ * boxed prose / aside, #992) or <caption class="title"> (table family) — is
+ * rendered ABOVE the body and must read as a prominent title, visually distinct
+ * from the bottom caption (which is small + secondary). Without this rule a
+ * <p class="title"> would read as body text and a <caption class="title"> as the
+ * plain caption. This shared `.title` hook styles both element forms uniformly
+ * across the frameable families. A title keeps its space below where it is the
+ * last element of what holds it (an exhibit that holds only its title, a title's
+ * part of a document written in HTML), where `p:last-child` would take it away. */
+.title,
+p.title:last-child {
   font-size: var(--enscribe-text-base);
   font-weight: 700;
   color: var(--enscribe-text-primary);
@@ -1244,7 +1251,7 @@ bibliography > :is(h2, h3, h4, h5, h6),
  * Here are the values the page starts from, one column, and beside them the values of three columns. The margins the
  * page keeps are worked out below, in one place and one order. The block that scripts/gen-columns-switch.mjs makes from
  * all of these (further below) gives each page the values of three columns from the width its kept margins and the
- * smallest text need, in px.
+ * smallest text need, in em (a media query's em is the page's rem: the page's root follows the browser's text size).
  */
 body:has(.enscribe-layout--columns) {
   max-width: none;
@@ -1356,7 +1363,7 @@ body:has(.enscribe-layout--columns) {
 }
 
 /* ── BEGIN generated: where a page has its three columns (scripts/gen-columns-switch.mjs) — do not edit; made from the widths, the kept margins and the values of three columns above. ── */
-@media (min-width: 748px) {
+@media (min-width: 46.75em) {
   .enscribe-layout--columns:is(
     :not(.enscribe-layout--book:where(:not(.enscribe-layout--wide))):has(> .enscribe-margin-box--left):not(:has(> .enscribe-margin-box--right)):not(.enscribe-layout--margin),
     :not(.enscribe-layout--book:where(:not(.enscribe-layout--wide))):not(:has(> .enscribe-margin-box--left)):has(> .enscribe-margin-box--right):not(.enscribe-layout--margin)
@@ -1376,7 +1383,7 @@ body:has(.enscribe-layout--columns) {
     --enscribe-arrows-display: var(--enscribe-three-arrows-display);
   }
 }
-@media (min-width: 812px) {
+@media (min-width: 50.75em) {
   .enscribe-layout--columns:is(
     :not(.enscribe-layout--book:where(:not(.enscribe-layout--wide))):not(:has(> .enscribe-margin-box--left)):not(:has(> .enscribe-margin-box--right)).enscribe-layout--margin,
     :not(.enscribe-layout--book:where(:not(.enscribe-layout--wide))):not(:has(> .enscribe-margin-box--left)):has(> .enscribe-margin-box--right).enscribe-layout--margin
@@ -1396,7 +1403,7 @@ body:has(.enscribe-layout--columns) {
     --enscribe-arrows-display: var(--enscribe-three-arrows-display);
   }
 }
-@media (min-width: 1020px) {
+@media (min-width: 63.75em) {
   .enscribe-layout--columns:is(
     .enscribe-layout--book:where(:not(.enscribe-layout--wide)):not(:has(> .enscribe-margin-box--left)):not(:has(> .enscribe-margin-box--right)):not(.enscribe-layout--margin),
     .enscribe-layout--book:where(:not(.enscribe-layout--wide)):has(> .enscribe-margin-box--left):not(:has(> .enscribe-margin-box--right)):not(.enscribe-layout--margin),
@@ -1419,7 +1426,7 @@ body:has(.enscribe-layout--columns) {
     --enscribe-arrows-display: var(--enscribe-three-arrows-display);
   }
 }
-@media (min-width: 1084px) {
+@media (min-width: 67.75em) {
   .enscribe-layout--columns:is(
     .enscribe-layout--book:where(:not(.enscribe-layout--wide)):not(:has(> .enscribe-margin-box--left)):not(:has(> .enscribe-margin-box--right)).enscribe-layout--margin,
     :not(.enscribe-layout--book:where(:not(.enscribe-layout--wide))):has(> .enscribe-margin-box--left):not(:has(> .enscribe-margin-box--right)).enscribe-layout--margin,
@@ -1761,7 +1768,7 @@ emd-note
 
 /* ─── Responsive ────────────────────────────────────────────────────────────── */
 
-@media (max-width: 480px) {
+@media (max-width: 30em) {
   body {
     margin: var(--enscribe-space-6) auto;
     padding: 0 var(--enscribe-space-4);

@@ -165,7 +165,7 @@ export const CONFIG_OPTIONS_DOC = [
     description: 'The width of a line of text, exactly: text-width=46rem gives lines 46rem wide wherever the window has room. The reader’s own text width still wins on the reader’s screen. In a book’s main file it sets every page; in a website’s main file, every page that sets no width of its own.' },
   { key: 'wide', family: 'Display / DSL / strict', type: 'boolean', values: null, default: 'off', scope: 'all',
     gear: { label: 'Wide text' },
-    description: 'The text also takes each margin in which no list and no margin note stands. In a book the margins are decided for the whole book, so the text keeps one width and one place on every page. Off, an empty margin stays empty.' },
+    description: 'The text also takes each margin in which no list and no margin note stands. In a book the margins are decided for the whole book, so the text keeps one width and one place on every page. Off, an empty margin stays empty. In a book’s main file it sets every page; in a website’s main file, every page that does not set it in its own <config>.' },
   { key: 'display-style', family: 'Display / DSL / strict', type: 'valued', values: null, default: null, scope: 'all', reserved: true,
     description: 'Reserved — no consumer yet.' },
   { key: 'show-source', family: 'Display / DSL / strict', type: 'boolean', values: null, default: 'off', scope: 'all',

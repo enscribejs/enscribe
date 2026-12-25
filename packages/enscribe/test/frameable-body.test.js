@@ -51,7 +51,7 @@ check('a <caption> child with words beside it: the words, then the caption', () 
 });
 check('title=, caption= and words: the title, the words, then the caption', () => {
   equal(body('<fig #fig:d title="Head" caption="Cap four" | Body four.>\n'),
-    `<figure id="fig:d"><figcaption class="title">Head</figcaption><p>Body four.</p>${CAPTION(1, 'Cap four')}</figure>`, 'the figure');
+    `<figure id="fig:d"><p class="title">Head</p><p>Body four.</p>${CAPTION(1, 'Cap four')}</figure>`, 'the figure');
 });
 check('caption= beside a list: the list is the body', () => {
   equal(body('<fig #fig:e caption="Cap five" |\n- one\n- two\n>\n'),
@@ -78,8 +78,38 @@ check('a frame and a box place the same input the same way', () => {
     '<aside id="asd" class="frameable-border"><p>Aside body.</p><p class="caption"><box-label>Box 1.</box-label> Aside cap</p></aside>', 'the box (labelled, so numbered: the one rule, #836)');
 });
 
+// ─── A title is a paragraph at the top; the caption is the figure's one <figcaption> (#992) ──────
+// HTML allows a figure one <figcaption>. The title is written as an aside's is, <p class="title">, in
+// every exhibit a <figure> wraps (frameable.md, "Rendering and the build"; option B, reply 47).
+
+const figcaptions = (html) => (html.match(/<figcaption[\s>]/g) ?? []).length;
+const TITLED = [
+  ['a figure', '<fig #fig:t src=t.png title="Its title" caption="Its caption" />\n', 'Figure 1.'],
+  ['a frame', '<frame #fig:t title="Its title" caption="Its caption" | Frame words.>\n', 'Figure 1.'],
+  ['a drawing', '<svg #fig:t viewBox="0 0 10 10" title="Its title" caption="Its caption">\n<circle cx="5" cy="5" r="4"></circle>\n</svg>\n', 'Figure 1.'],
+  ['a diagram', '<diagram mermaid #fig:t title="Its title" caption="Its caption" |\ngraph LR\n  A --- B\n>\n', 'Figure 1.'],
+  ['a minipage', '<minipage #mp:t title="Its title" caption="Its caption" |\nMinipage words.\n>\n', 'Minipage 1.'],
+];
+for (const [what, source, label] of TITLED) {
+  check(`${what} with a title and a caption: the title is <p class="title"> first, the caption the one <figcaption> last`, () => {
+    const html = body(source);
+    const figure = (/<figure[^>]*>[\s\S]*<\/figure>/.exec(html) ?? [html])[0];
+    equal(String(figcaptions(figure)), '1', `the <figcaption>s in ${figure}`);
+    equal(/^<figure[^>]*><p class="title">Its title<\/p>/.test(figure), true, `the title first in ${figure}`);
+    equal(/<figcaption><[a-z]+-label>([^<]+)<\/[a-z]+-label> Its caption<\/figcaption><\/figure>$/.exec(figure)?.[1], label, `the label and the caption last in ${figure}`);
+  });
+}
+check('a figure with a title and no number or caption has no <figcaption>', () => {
+  const html = body('<fig src=t.png title="Only a title" -numbered />\n');
+  equal(html, '<figure><p class="title">Only a title</p><img src="t.png" alt=""></figure>', 'the figure');
+});
+check('a numbered figure with a title and no caption: the label alone is the <figcaption>', () => {
+  const html = body('<fig #fig:n src=t.png title="Title and number" />\n');
+  equal(html, `<figure id="fig:n"><p class="title">Title and number</p><img src="t.png" alt=""><figcaption><figure-label>Figure 1.</figure-label></figcaption></figure>`, 'the figure');
+});
+
 if (failures.length) {
   console.error(`FAIL: ${failures.length} of ${passed + failures.length} frameable-body (#653) checks do not hold:\n  ${failures.join('\n  ')}`);
   process.exit(1);
 }
-console.log(`PASS: frameable-body (#653) — ${passed} checks: what a frameable holds beside its caption is its body, before the caption; a figure with no caption given apart keeps its words as its caption`);
+console.log(`PASS: frameable-body (#653) — ${passed} checks: what a frameable holds beside its caption is its body, before the caption; a figure with no caption given apart keeps its words as its caption; a figure's title is a paragraph and its caption its one <figcaption> (#992)`);

@@ -112,18 +112,18 @@ shorthand_examples:
       Multiple citation keys group into one citation marker. The resolver
       handles the joining (with separators appropriate to the style).
   - source: 'See <cite @goodall2024, p. 42> for details.'
-    ehtml: '<p>See <cite class="cite" data-keys="goodall2024">(Goodall, 2024, p. 42)</cite> for details.</p>'
+    ehtml: '<p>See <cite class="cite" data-keys="goodall2024" data-refs="ref-goodall2024">(Goodall, 2024, p. 42)</cite> for details.</p>'
     notes: |
       A citation with a page locator (the #409 item grammar; the kwarg long
       form `<cite @goodall2024 page=42>` renders identically). The locator
       flows through the CSL style, which renders alongside the
       citation marker.
   - source: 'See also <cite cf. @goodall2024, pp. 42-45>.'
-    ehtml: '<p>See also <cite class="cite" data-keys="goodall2024">(cf. Goodall, 2024, pp. 42–45)</cite>.</p>'
+    ehtml: '<p>See also <cite class="cite" data-keys="goodall2024" data-refs="ref-goodall2024">(cf. Goodall, 2024, pp. 42–45)</cite>.</p>'
     notes: |
       Citation with a positional prefix and a page range (Pandoc grammar).
   - source: 'As <cite style=narrative @goodall2024> showed, the effect holds.'
-    ehtml: '<p>As <cite class="cite" data-keys="goodall2024" data-citation-style="narrative">Goodall (2024)</cite> showed, the effect holds.</p>'
+    ehtml: '<p>As <cite class="cite" data-keys="goodall2024" data-refs="ref-goodall2024" data-citation-style="narrative">Goodall (2024)</cite> showed, the effect holds.</p>'
     notes: |
       The narrative form (#418) — author-in-text, LaTeX \citet, APA's
       "narrative citation". The author name joins the sentence; the year
@@ -132,18 +132,18 @@ shorthand_examples:
       style that prints no names, a numbered one, takes the author part
       from apa (#863).
   - source: 'Goodall showed this in <cite style=suppress-author @goodall2024>.'
-    ehtml: '<p>Goodall showed this in <cite class="cite" data-keys="goodall2024" data-citation-style="suppress-author">(2024)</cite>.</p>'
+    ehtml: '<p>Goodall showed this in <cite class="cite" data-keys="goodall2024" data-refs="ref-goodall2024" data-citation-style="suppress-author">(2024)</cite>.</p>'
     notes: |
       The suppress-author form (#418) — the year alone, for when the
       author is already named in the prose. Zotero's Suppress Author,
       Pandoc's [-@key], citeproc's own per-item flag.
   - source: 'As <cite style=narrative @goodall2024, p. 42> notes, context matters.'
-    ehtml: '<p>As <cite class="cite" data-keys="goodall2024" data-citation-style="narrative">Goodall (2024, p. 42)</cite> notes, context matters.</p>'
+    ehtml: '<p>As <cite class="cite" data-keys="goodall2024" data-refs="ref-goodall2024" data-citation-style="narrative">Goodall (2024, p. 42)</cite> notes, context matters.</p>'
     notes: |
       A form composes with a #409 locator: the page rides the
       parenthetical part of the narrative composite.
   - source: 'The point recurs <cite @goodall2024, pp. 85, 110, 120--125>.'
-    ehtml: '<p>The point recurs <cite class="cite" data-keys="goodall2024">(Goodall, 2024, pp. 85, 110, 120–125)</cite>.</p>'
+    ehtml: '<p>The point recurs <cite class="cite" data-keys="goodall2024" data-refs="ref-goodall2024">(Goodall, 2024, pp. 85, 110, 120–125)</cite>.</p>'
     notes: |
       A locator value may be a list, and may hold ranges (#492 — Pandoc's
       reading): every number after the term belongs to the locator, and
@@ -390,6 +390,19 @@ form takes the authors from the default style, `apa`: they are the names `apa`'s
 form prints in the same document. It takes the number from the document's style, as the plain
 citation does. So `<cite style=narrative @goodall2024>` in `vancouver` renders `Goodall (1)`. The
 same holds for any style whose citation prints no names, such as one whose citations are labels.
+
+**The list's addresses are links (#492, E10).** A DOI or a web address that the list of references
+prints is a link to it. A Quarto page and LaTeX with `hyperref` make the same links (measured on
+24 December 2026). Quarto 1.11.9 linked the entry's DOI, the one address its default style
+printed. biblatex with `hyperref` linked both the DOI and the web address. Which of the two an
+entry prints is the style's: `apa` prints the DOI, and the address only when there is no DOI. A
+`"` in an entry's address is written `%22`, as a browser writes it when it follows the link.
+
+**A citation is not yet a link to its entry (#492, E10).** A Quarto page and LaTeX with `hyperref`
+both make one: Quarto links the authors and year of a citation in brackets and the year alone of a
+narrative one, and biblatex links the year. Enscribe's citations are plain words. citation-js,
+through which Enscribe asks citeproc for a citation's words, gives no way to ask citeproc for the
+link (`interpreter.md` §3.12, "A citation is not yet a link").
 
 ## Resolution
 

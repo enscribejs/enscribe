@@ -37,7 +37,7 @@
  * as the page's text column and as far from the window's edges (the page's padding, on a phone the phone padding;
  * default.css, "The page's columns"). */
 .enscribe-edit-pane--source { max-width: var(--enscribe-content-width); margin-inline: auto; padding-inline: var(--enscribe-content-padding); }
-@media (max-width: 480px) { .enscribe-edit-pane--source { padding-inline: var(--enscribe-space-4); } }
+@media (max-width: 30em) { .enscribe-edit-pane--source { padding-inline: var(--enscribe-space-4); } }
 .enscribe-edit-pane--source .cm-editor { border: 1px solid var(--enscribe-border, #e1e1e1); border-radius: var(--enscribe-radius-sm, 2px); min-height: 65vh; font-size: 0.9rem; }
 .enscribe-edit-pane--source .cm-scroller { font-family: var(--enscribe-font-mono, 'Source Code Pro', ui-monospace, monospace); }
 /* The editor's own parts take the page's colours (#775; delivery-modes.md, "One control"): CodeMirror's colours for

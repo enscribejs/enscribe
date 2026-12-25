@@ -6,7 +6,8 @@
 // written inside the main file, and one that is not there.
 //
 // And pages that are read in a way of their own: in strict mode (one file, several files, a book), one that sets its own
-// light or dark, one with a file missing, a book written wholly in its main file.
+// light or dark, one with a file missing, a book written wholly in its main file. The main file sets `wide`, which each
+// page takes from the site (page-columns.md, "The text's width"), so the page an editor draws keeps the site's look.
 //
 //   (1) `<config editable />` decides: with it, each page that has a source of its own has the control, and the
 //       source beside it; without it, nothing of an editor is in the site (#726).
@@ -115,7 +116,7 @@ const told = (html) => { const m = /<script data-enscribe-page-editor>[\s\S]*?\)
 export async function run_tests() {
   const dir = mkdtempSync(join(tmpdir(), 'enscribe-editable-'));
   try {
-    const site = writeSite(join(dir, 'src'), 'editable');
+    const site = writeSite(join(dir, 'src'), 'editable wide');
     const built = build(site);
 
     // ── (1) which pages have the control, and what is published for them ───────────────────────────────

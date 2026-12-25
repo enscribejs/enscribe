@@ -224,7 +224,7 @@ import { readConfigBool } from './lib/config-helpers.js';
 // injected only when the margin is actually used, so default output — and the
 // existing fixtures — stay byte-identical.
 import { applySidenotes, markMarginLayout } from './lib/sidenotes.js';
-import { ensurePageLayout } from './lib/page-layout.js';   // every document in the page's layout (notes/specs/page-columns.md)
+import { ensurePageLayout, readWide } from './lib/page-layout.js';   // every document in the page's layout (notes/specs/page-columns.md)
 import { MARGIN_CSS } from './assets/margin-css.js';
 // #218: the config-driven contents-listing CSS — injected as a scoped <style> only when a
 // `<config toc>` listing is rendered (additive; non-ToC docs stay byte-identical), the same
@@ -1325,7 +1325,7 @@ export function enscribeRendering(options = {}) {
     // Every document stands in the page's layout (notes/specs/page-columns.md): the contents list or the margin notes
     // built it above; a plain document gets it here, with both margins at no width. AFTER both, so they built theirs.
     // `<config wide>` marks it here, whoever built it ("The text's width").
-    ensurePageLayout(hast, { wide: readConfigBool(configMap, 'wide', false) });
+    ensurePageLayout(hast, { wide: readWide(file) });
 
     injectStrictFlag(hast, file);
 
@@ -1729,6 +1729,10 @@ export { emitLiveShell, emitSingleFileShell, resolveShellAssets, SINGLE_FILE_CDN
 // A caption's plain words (lib/plain-words.js): the one function every place that needs words asks; exported for the
 // export through Pandoc, which reads a statement's name as an attribute.
 export { plainWords };
+
+// The elements an exhibit stands in (lib/frameable.js): exported for the website build, whose page description is the
+// first paragraph outside them (#992).
+export { EXHIBIT_WRAPPERS } from './lib/frameable.js';
 
 export function extractTitleFromTree(tree) {
   let title = '';

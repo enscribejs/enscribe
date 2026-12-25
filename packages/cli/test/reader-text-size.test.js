@@ -1,0 +1,73 @@
+// The browser's own text size is the base (#855; notes/specs/settings.md, the reader tier). A reader who sets a larger
+// text size once, in the browser's settings, gets it on every page Enscribe makes: the page's root follows the
+// browser's size, so does its text, and the gear's text size applies on top of it. A reader who keeps the default sees
+// what they saw before.
+//
+// Tier 2, in a real browser (the delivery-browser pattern): a rendered article and a page of a built website, each
+// opened with the browser's default text size at 16px and at 24px. Skipped, by the one rule for a test with no
+// browser (#874; delivery-browser.mjs, browserToUse). Every input below was written for this test.
+
+import assert from 'node:assert';
+import { pathToFileURL } from 'node:url';
+import { join } from 'node:path';
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { run } from '../src/cli.js';
+import { browserToUse, openBrowser } from './delivery-browser.mjs';
+
+function invoke(argv) {
+  const out = []; const err = [];
+  const code = run(argv, { stdout: { write: (s) => out.push(s) }, stderr: { write: (s) => err.push(s) } });
+  return { code, out: out.join(''), err: err.join('') };
+}
+
+export async function run_tests() {
+  const dir = mkdtempSync(join(tmpdir(), 'enscribe-text-size-'));
+  let browser = null;
+  try {
+    writeFileSync(join(dir, 'article.emd'), '<meta type=article title="Tide Tables" />\n\n<# A section #>\n\nWords about the tide tables.\n');
+    const rendered = invoke(['render', join(dir, 'article.emd')]);
+    assert.equal(rendered.code, 0, rendered.err);
+    writeFileSync(join(dir, 'article.html'), rendered.out);
+    const site = join(dir, 'site');
+    mkdirSync(join(site, 'home'), { recursive: true });
+    writeFileSync(join(site, 'index.emd'), '<meta type=website>\n<title | Field Notes>\n</meta>\n\n<nav>\n<item src="home" +homepage | Home>\n</nav>\n');
+    writeFileSync(join(site, 'home', 'index.emd'), '<meta type=article title="Home" />\n\nWords on the home page.\n');
+    const built = invoke(['build', join(site, 'index.emd'), '-o', join(site, 'out')]);
+    assert.equal(built.code, 0, built.err);
+
+    const use = await browserToUse();
+    if (!use) {
+      console.log('SKIP: reader-text-size in a real browser — no browser to run in (#874).');
+      console.log('      Human check: set the browser\'s text size to its largest, open a page Enscribe made: its text is larger.');
+      return;
+    }
+    browser = await openBrowser(use.driver, use.executable);
+    const faults = [];
+    for (const [what, file] of [['a rendered article', join(dir, 'article.html')], ['a page of a built website', join(site, 'out', 'index.html')]]) {
+      for (const size of [16, 24]) {
+        const p = await browser.page(false);
+        await p.setDefaultFontSize(size);
+        await p.goto(pathToFileURL(file).href);
+        const got = await p.eval(() => {
+          const px = (el) => parseFloat(getComputedStyle(el).fontSize);
+          const words = [...document.querySelectorAll('p')].find((el) => /Words/.test(el.textContent));
+          const root = px(document.documentElement);
+          const text = px(words);
+          // The gear's text size, as the reader tier writes it: an inline value on the root (settings.md).
+          document.documentElement.style.setProperty('--enscribe-text-base', '1.2rem');
+          const larger = px(words);
+          return { root, text, larger };
+        });
+        if (got.root !== size) faults.push(`${what}, the browser at ${size}px: the page's root is ${got.root}px`);
+        if (got.text !== size) faults.push(`${what}, the browser at ${size}px: its text is ${got.text}px`);
+        if (Math.abs(got.larger - size * 1.2) > 0.1) faults.push(`${what}, the browser at ${size}px: the gear's 1.2 gives ${got.larger}px, not ${(size * 1.2).toFixed(1)}px`);
+      }
+    }
+    assert.deepEqual(faults, [], `the browser's own text size on a page Enscribe makes:\n  ${faults.join('\n  ')}`);
+    console.log('PASS: reader-text-size — the browser\'s own text size is the base of a rendered article and a built website\'s page, and the gear\'s text size applies on top (Tier 2)');
+  } finally {
+    if (browser) await browser.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+}

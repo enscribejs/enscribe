@@ -119,6 +119,27 @@ test('a website\'s book is one page of it: an address the book made gives way to
   assert.equal(linkOf('guide/two.html', 'installing here'), '../setup/#sec:install', 'from chapter two, which holds the address');
 });
 
+test('a website\'s book: its list of references is a page of the book, and a link to an entry reaches it (#764)', () => {
+  const d = mkdtempSync(join(tmpdir(), 'enscribe-places-list-'));
+  writeFileSync(join(d, 'index.emd'), master('<item src="a" +homepage | Page A>\n<item src="tea" | Tea>'));
+  writeFileSync(join(d, 'a.emd'), art('a', 'Page A', 'See <a tea#ref-otter2020 | the entry> and <a href=#ref-heron2019 | the other>.'));
+  writeFileSync(join(d, 'tea.emd'), '<meta type=book slug=tea>\n<title | Tea>\n</meta>\n\n<chapter | One>\n\nOtters fish <cite @otter2020>.\n\n<chapter | Two>\n\nHerons fish <cite @heron2019>.\n\n'
+    + '<data>\n<library format=bibtex>\n@book{otter2020, author = {Rivera, Ana}, title = {Otters at Night}, publisher = {River Press}, year = {2020}}\n'
+    + '@book{heron2019, author = {Okafor, Ben}, title = {Herons by Day}, publisher = {Marsh Books}, year = {2019}}\n</library>\n</data>\n');
+  const messages = [];
+  const built = buildStaticWebsite({
+    masterSource: readFileSync(join(d, 'index.emd'), 'utf8'), masterDir: d, defaultCss: '',
+    diagnostics: { report: (file) => messages.push(...file.messages) },
+  });
+  const list = String(built.pages.get('tea/references.html') ?? '');
+  assert.match(list, /id="ref-otter2020"/, [...built.pages.keys()].join(' '));
+  assert.match(String(built.pages.get('tea/two.html')), /href="references.html"/, 'chapter two leads to it');
+  const linkOf = (words) => String(built.pages.get('index.html')).match(new RegExp(`<a href="([^"]*)">${words}</a>`))?.[1];
+  assert.equal(linkOf('the entry'), 'tea/references.html#ref-otter2020');
+  assert.equal(linkOf('the other'), 'tea/references.html#ref-heron2019');
+  assert.deepEqual(placeMissing(messages), []);
+});
+
 // A book: the same link lands on the same place built as one page and cut into pages (reply 16, condition 4).
 const BOOK = '<meta type=book title=B />\n\n<chapter | One>\n\nSee <a href=#fig:map | the map>, <a href=#row-two | the second row> and <a href=#nowhere | nowhere>.\n\nA note.<note | One\'s note.>\n\n' +
   '<chapter | Two>\n\n<figure #fig:map src=x.png | A map.>\n\n| What | Today |\n|---|---|\n| <a #row-two />Two | Works. |\n\nA note.<note | Two\'s note.>\n';

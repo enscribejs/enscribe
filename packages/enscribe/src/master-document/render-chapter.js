@@ -87,14 +87,15 @@ export function isMarginBook(numbered, file) {
 
 /**
  * Extract the OUTERMOST `<book-part>…</book-part>` fragment from rendered HTML,
- * matching nested book-parts (a <part> containing <chapter>s) correctly.
+ * matching nested book-parts (a <part> containing <chapter>s) correctly; with `element`, the outermost of that
+ * element (a list of references' `<bibliography>`, #764).
  */
-export function extractBookPart(html) {
+export function extractBookPart(html, element = 'book-part') {
   let start = -1;
   let depth = 0;
   for (const m of html.matchAll(TAGS)) {
     const [tag, , close, name] = m;
-    if (name !== 'book-part' || (start < 0 && close)) continue;
+    if (name !== element || (start < 0 && close)) continue;
     if (start < 0) start = m.index;
     depth += close ? -1 : 1;
     if (depth === 0) return html.slice(start, m.index + tag.length);
@@ -105,8 +106,10 @@ export function extractBookPart(html) {
 /**
  * Render one chapter (a <book-part> from the numbered runSync tree) to its HTML
  * content fragment: the in-context full-render fragment, with the notes the book lists elsewhere.
+ * A list of references that stands outside every chapter is a unit of the book too (#764; book-scaffold.js
+ * collectBookParts): its `__bibliography` node renders the same way, to its `<bibliography>` fragment.
  *
- * @param {object} bookPartNode - a `<book-part>` node from the numbered tree
+ * @param {object} bookPartNode - a `<book-part>` node from the numbered tree, or a `__bibliography` that stands in a region
  * @param {Map} registry - the harvested cross-reference registry (L3 plumbing; not needed
  *   for cross-reference text under L1, where cross-references are baked by the global pass)
  * @param {object} opts
@@ -117,7 +120,7 @@ export function extractBookPart(html) {
  * @param {object} [opts.numbered] - the full numbered tree (proc.runSync output). Needed only
  *   for the chapter's notes (#467, #773): it carries the lists that stand outside the chapter and the
  *   note-position config. Omit it and the chapter lacks the notes the book lists elsewhere.
- * @returns {string} the chapter's `<book-part>` HTML fragment
+ * @returns {string} the chapter's `<book-part>` HTML fragment (a list's `<bibliography>` fragment)
  */
 export function renderChapter(bookPartNode, registry, opts = {}) {
   const { proc, file, numbered } = opts;
@@ -125,12 +128,13 @@ export function renderChapter(bookPartNode, registry, opts = {}) {
     throw new Error('renderChapter: opts.proc must be a configured pipeline (buildEnscribePipeline(options))');
   }
 
-  const part = numbered ? { ...bookPartNode, content: withItsNotes(bookPartNode.content, numbered) } : bookPartNode;
+  const list = isEnscribeTag(bookPartNode, '__bibliography');   // a list marks no note
+  const part = numbered && !list ? { ...bookPartNode, content: withItsNotes(bookPartNode.content, numbered) } : bookPartNode;
 
   // The compiler puts every document in the page's layout (ensurePageLayout; notes/specs/page-columns.md), so a
   // chapter's render nests its book-parts as deep as the whole book's does, with notes or without. extractBookPart
   // strips the wrappers — only the depth matters.
   const book = makeTag('book', [makeTag('book-body', [part])]);
   const html = String(proc.stringify({ type: 'root', children: [book] }, file));
-  return extractBookPart(html);
+  return extractBookPart(html, list ? 'bibliography' : 'book-part');
 }

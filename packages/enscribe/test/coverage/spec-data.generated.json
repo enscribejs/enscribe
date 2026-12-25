@@ -107,7 +107,7 @@
       "id": "RQ-DOC-S4",
       "area": "RQ-DOC",
       "kind": "S",
-      "asserts": "`<title-block>` is `display: contents`, so its children flow as direct descendants of `<article-front>` for layout."
+      "asserts": "`<title-block>` is `display: contents`, so its children flow as direct descendants of `<article-front>` for layout. A title block that holds an author is the exception: it is the grid of its authors (`RQ-META-S1`)."
     },
     {
       "id": "RQ-DOC-S5",
@@ -143,7 +143,7 @@
       "id": "RQ-META-M1",
       "area": "RQ-META",
       "kind": "M",
-      "asserts": "each author renders as an `<author>` element; multiple authors are sibling `<author>` elements inside the `<title-block>`."
+      "asserts": "each author renders as an `<author>` element; multiple authors are sibling `<author>` elements inside the `<title-block>`. Each author's first child is its `<name>`, whichever way the name was written and wherever it stood (`author.md`, \"The author's own words are its name\", \"The name stands first\"; #976). So is each editor's (`editor.md`)."
     },
     {
       "id": "RQ-META-M2",
@@ -152,10 +152,28 @@
       "asserts": "a per-author `+corresponding` flag normalises to a bare boolean `corresponding` attribute on the `<author>` element (`<author corresponding>`), the idiomatic HTML boolean-attribute form."
     },
     {
+      "id": "RQ-META-M4",
+      "area": "RQ-META",
+      "kind": "M",
+      "asserts": "the document's `<license>` is not in the document's `<title-block>`: it is the last child of the document's back region (`<article-back>`, `<book-back>`), and one with an `href` holds its name inside `<a rel=\"license\" href=\"…\">`."
+    },
+    {
       "id": "RQ-META-S1",
       "area": "RQ-META",
       "kind": "S",
-      "asserts": "`<author>` renders `display: inline`, sans, in the secondary text colour; consecutive authors are separated by a comma-space via `author + author::before { content: \", \" }`, producing a comma-separated byline."
+      "asserts": "a `<title-block>` that holds an `<author>` or an `<editor>` is a grid of two columns (`title-block:has(> :is(author, editor))`), and every child of it spans both; each `<author>` and `<editor>` is a row of it (`display: grid; grid-template-columns: subgrid`), sans, in the secondary text colour; its `<name>` stands in the first column and each of its other parts in the second. No rule writes a separator between authors."
+    },
+    {
+      "id": "RQ-META-S2",
+      "area": "RQ-META",
+      "kind": "S",
+      "asserts": "a title block's `<date>` and `<keywords>` are each a block of their own (a line under the authors), in the authors' type (`title-block > :is(date, keywords)`, and their slotted compartments in a document written in HTML); `keywords::before` writes \"Keywords: \". A `<date>` written in a paragraph keeps its place in the line."
+    },
+    {
+      "id": "RQ-META-S3",
+      "area": "RQ-META",
+      "kind": "S",
+      "asserts": "each `<license>` of a back region is a line of its own (`display: block`); the first writes \"Reuse\" before it as a block, in the look of the bibliography's heading (`:is(article-back, book-back) > license:first-of-type::before`); a licence after another writes no word."
     },
     {
       "id": "RQ-META-M3",
@@ -617,7 +635,7 @@
       "id": "RQ-BOOK-M7",
       "area": "RQ-BOOK",
       "kind": "M",
-      "asserts": "a book rendered with a ToC (`toc` on) is a **one scrolling document with three-column chapter-navigation chrome**, NOT a paged one-chapter-at-a-time view. The chrome, all of it STATIC markup (so it is byte-identical static≡live; the highlighting/visibility is post-render enhancement): a LEFT chapter rail (`<nav class=\"enscribe-toc enscribe-chapter-rail\">`) listing chapters only — in reading order, region-grouped (front / body / back), with the chapter number and title in SEPARATE spans (`enscribe-toc-num` / `enscribe-toc-title`, so \"1 Introduction\" is never glued \"1Introduction\"); static prev/next chapter links (`<nav class=\"enscribe-chapter-nav\">`) at each chapter's foot, in reading order; and a RIGHT \"on this page\" rail (`<nav class=\"enscribe-onthispage\">`) with one section group per chapter, each keyed `data-chapter` to its chapter id. Two post-render scripts drive it: the scroll-spy script (the SOLE left-rail highlighter — see §15.5) marks the active chapter, and the on-this-page script reveals the current chapter's section group and marks the active section. *Section placement (the slice's design decision): sections live in the RIGHT rail only, not nested under the left chapter rail — the clean split that keeps the chapter rail a flat chapter list.* The single-chapter PAGING view (`RQ-BOOK-M1`/`M2` supply its per-chapter boundaries) remains available as an explicit opt-in (`chapterNav: true`), not the default."
+      "asserts": "a book rendered with a ToC (`toc` on) is a **one scrolling document with three-column chapter-navigation chrome**, NOT a paged one-chapter-at-a-time view. The chrome, all of it STATIC markup (so it is byte-identical static≡live; the highlighting/visibility is post-render enhancement): a LEFT chapter rail (`<nav class=\"enscribe-toc enscribe-chapter-rail\">`) listing chapters only — in reading order, region-grouped (front / body / back), with the chapter number and title in SEPARATE elements (`<toc-num>` / `<toc-title>`, so \"1 Introduction\" is never glued \"1Introduction\"); static prev/next chapter links (`<nav class=\"enscribe-chapter-nav\">`) at each chapter's foot, in reading order; and a RIGHT \"on this page\" rail (`<nav class=\"enscribe-onthispage\">`) with one section group per chapter, each keyed `data-chapter` to its chapter id. Two post-render scripts drive it: the scroll-spy script (the SOLE left-rail highlighter — see §15.5) marks the active chapter, and the on-this-page script reveals the current chapter's section group and marks the active section. *Section placement (the slice's design decision): sections live in the RIGHT rail only, not nested under the left chapter rail — the clean split that keeps the chapter rail a flat chapter list.* The single-chapter PAGING view (`RQ-BOOK-M1`/`M2` supply its per-chapter boundaries) remains available as an explicit opt-in (`chapterNav: true`), not the default."
     },
     {
       "id": "RQ-BOOK-M8",
@@ -675,7 +693,7 @@
     },
     "affiliation": {
       "area": "RQ-META",
-      "disposition": "deferred-presentation"
+      "disposition": "specified"
     },
     "align": {
       "area": "RQ-MATH",
@@ -803,7 +821,7 @@
     },
     "date": {
       "area": "RQ-META",
-      "disposition": "deferred-presentation"
+      "disposition": "specified"
     },
     "dd": {
       "area": "RQ-BLK",
@@ -835,7 +853,7 @@
     },
     "editor": {
       "area": "RQ-META",
-      "disposition": "deferred-presentation"
+      "disposition": "specified"
     },
     "em": {
       "area": "RQ-INL",
@@ -843,7 +861,7 @@
     },
     "email": {
       "area": "RQ-META",
-      "disposition": "deferred-presentation"
+      "disposition": "specified"
     },
     "endnotes": {
       "area": "RQ-NOTE",
@@ -907,7 +925,7 @@
     },
     "keywords": {
       "area": "RQ-META",
-      "disposition": "deferred-presentation"
+      "disposition": "specified"
     },
     "lang": {
       "area": "RQ-META",
@@ -927,7 +945,7 @@
     },
     "license": {
       "area": "RQ-META",
-      "disposition": "deferred-presentation"
+      "disposition": "specified"
     },
     "list": {
       "area": "RQ-BLK",

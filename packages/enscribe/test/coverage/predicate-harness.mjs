@@ -95,6 +95,9 @@ function cssRule(matches) {
 // A box that scrolls sideways and never grows a vertical scrollbar (#217).
 const scrollsSideways = (body) => /overflow-x\s*:\s*auto/.test(body) && /overflow-y\s*:\s*hidden/.test(body);
 
+// The rule that writes "Reuse" before the document's licence (#921; RQ-META-S3).
+const LICENSE_WORD = ':is(article-back, book-back) > license:first-of-type::before';
+
 // S-predicate checkers. Each returns true (pass) / false (fail). Keyed by id.
 const S_CHECKS = {
   'RQ-DOC-S1': () => cssRuleHas(/article-front/, /border-bottom/) && cssRuleHas(/article-back/, /border-top/),
@@ -114,7 +117,23 @@ const S_CHECKS = {
   'RQ-DOC-S8': () => ['article-front', 'book-front'].every((h) => cssRuleHas(`${h}:not(:has(:not(${TITLE_BLOCK}, .visually-hidden, .visually-hidden *)))`, /border-bottom\s*:\s*none/)),
   // #829: words hidden from the eye only — a clipped one-pixel box, out of the flow; not display:none.
   'RQ-DOC-S9': () => { const b = cssRuleBody('.visually-hidden'); return /position\s*:\s*absolute/.test(b) && /clip-path\s*:\s*inset\(50%\)/.test(b) && /width\s*:\s*1px/.test(b) && !/display\s*:\s*none/.test(b); },
-  'RQ-META-S1': () => cssRuleHas(/author/, /display\s*:\s*inline/) && cssHasSelector(/author\s*\+\s*author::before/),
+  // #976: a title block with an author is the grid of its authors, each a row (subgrid), the name in the first column and
+  // the other parts in the second; no rule writes a separator between authors.
+  'RQ-META-S1': () => /display\s*:\s*grid/.test(cssRuleBody('title-block:has(> :is(author, editor))')) &&
+    /grid-template-columns\s*:\s*subgrid/.test(cssRuleBody('title-block:has(> :is(author, editor)) > :is(author, editor)')) &&
+    /display\s*:\s*grid/.test(cssRuleOf(['author', 'editor'])) &&
+    /grid-column\s*:\s*1\s*;/.test(cssRuleBody('name')) && /grid-column\s*:\s*2\s*;/.test(cssRuleOf(['affiliation', 'email', 'orcid'])) &&
+    !cssHasSelector(/author\s*\+\s*author::before/),
+  // #976: the date and the keywords are lines of their own; the keywords after "Keywords:".
+  'RQ-META-S2': () => /display\s*:\s*block/.test(cssRule((sel) => sel.trim().startsWith('title-block > :is(date, keywords)'))) &&
+    /content\s*:\s*"Keywords: "/.test(cssRuleBody('keywords::before')),
+  // #921: "Reuse" before the first licence of the back matter, a line of its own, in the look of the references' heading.
+  'RQ-META-S3': () => {
+    const word = cssRuleBody(LICENSE_WORD);
+    const heading = cssRule((list) => list.includes('bibliography > :is(h2, h3, h4, h5, h6)') && list.includes(LICENSE_WORD));
+    const line = cssRuleBody(':is(article-back, book-back) > license');
+    return /content\s*:\s*"Reuse"/.test(word) && /display\s*:\s*block/.test(word) && /font-size/.test(heading) && /display\s*:\s*block/.test(line);
+  },
   'RQ-BLK-S1': () => cssRuleHas(/blockquote/, /border-left/),
   'RQ-BLK-S2': () => cssRuleHas(/\bp\b|paragraph/, /margin-bottom/) || cssRuleHas(/ul|ol|list/, /padding-left/),
   'RQ-INL-S1': () => cssRuleHas(/strong/, /font-weight\s*:\s*(700|bold)/) || cssRuleHas(/em\b/, /font-style\s*:\s*italic/),
@@ -209,8 +228,18 @@ const M_CHECKS = {
   'RQ-DOC-M4': (h) => /<article-title[^>]*>\s*<h1[\s>]/.test(h) && /<section-title[^>]*>\s*<h2[\s>]/.test(h),
   // #643: a heading's address, and the empty link to it beside the native heading.
   'RQ-DOC-M5': (h) => /<section id="([^"]+)"[^>]*>\s*<section-title[^>]*>\s*<h2>[\s\S]*?<\/h2>\s*<a class="enscribe-heading-link" href="#\1" aria-label="Link to this heading: [^"]*"><\/a>/.test(h),
-  'RQ-META-M1': (h) => /<author[\s>]/.test(h),
+  // Each author holds its name as its first child, a <name>, whichever way it was written (#976).
+  'RQ-META-M1': {
+    each: (h) => [...opened(h, 'author'), ...opened(h, 'editor')].every((m) => /^\s*<name[\s>]/.test(h.slice(m.index + m[0].length))),
+    some: (h) => /<author[\s>]/.test(h),
+  },
   'RQ-META-M2': (h) => /<author[^>]*\scorresponding[\s>]/.test(h),
+  // #921: no title block holds a licence; a page's licence ends its back matter; one with an address is a rel=license link.
+  'RQ-META-M4': {
+    each: (h) => [...h.matchAll(/<title-block[\s>][\s\S]*?<\/title-block>/g)].every((m) => !/<license[\s>]/.test(m[0]))
+      && (!/<license[\s>]/.test(h) || /<\/license>\s*<\/(article|book)-back>/.test(h)),
+    some: (h) => /<license href="([^"]+)">\s*<a rel="license" href="\1">[\s\S]*?<\/a>\s*<\/license>\s*<\/(article|book)-back>/.test(h),
+  },
   'RQ-FRM-M1': (h) => /<figure[^>]*>/.test(h) && /<figcaption/.test(h) && /figure-label/.test(h),
   'RQ-FRM-M2': (h) => /<table>/.test(h) && /<caption/.test(h) && /table-label/.test(h),
   'RQ-MATH-M2': (h) => /<display-math/.test(h) && /equation-number/.test(h),

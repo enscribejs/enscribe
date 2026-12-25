@@ -68,6 +68,14 @@ content:
     tags"). The eHTML canonical shape carries child tags plus the
     +corresponding boolean kwarg.
 
+    An author's own words are its name: everything it holds that is not
+    one of its fields (pipe content, `<author | Jane Goodall>`, or a
+    paragraph of words in the long form). The gate puts them into a
+    <name> child, as it does with name=, so every author's name is a
+    <name>, whichever way it was written (#976, reply 71 to session
+    39). The name stands first. An author that holds a <name> already
+    keeps any other words where they stand.
+
     An unrecognized child tag inside <author> produces an informative
     diagnostic (warn, not error — the always-renders pattern).
 jats_counterpart:
@@ -85,14 +93,13 @@ jats_counterpart:
 shorthand_examples:
   - source: '<author | Jane Goodall>'
     ehtml: |
-      <author>Jane Goodall</author>
+      <author><name>Jane Goodall</name></author>
     notes: |
-      Backward-compatible casual form (carried forward from before the
-      structured-interface reconciliation). The pipe content sits as
-      text content of <author>; it is NOT lifted to a <name> child —
-      authors who want the structured shape use the kwarg form below
-      or the child-tag form. JATS export reads the name string either
-      way.
+      The casual form. The pipe content is the author's name: the gate
+      puts it into a <name> child, as it does with name=, so this form
+      gives the same <author> as the child-tag form below. `enscribe
+      lower` writes an author that holds only its name back in this
+      form.
   - source: '<author name="Jane Goodall" orcid="0000-0001-2345-6789" affiliation="Cambridge University" +corresponding />'
     ehtml: '<author corresponding><name>Jane Goodall</name><orcid>0000-0001-2345-6789</orcid><affiliation>Cambridge University</affiliation></author>'
     notes: |
@@ -116,7 +123,7 @@ shorthand_examples:
         <author | David Attenborough>
         <author +corresponding | Charles Darwin>
       </meta>
-    ehtml: '<title-block><author>Jane Goodall</author><author>David Attenborough</author><author corresponding>Charles Darwin</author></title-block>'
+    ehtml: '<title-block><author><name>Jane Goodall</name></author><author><name>David Attenborough</name></author><author corresponding><name>Charles Darwin</name></author></title-block>'
     notes: |
       Multiple authors are sibling <author> elements inside <meta>.
       The third is the corresponding author. JATS export groups them
@@ -134,7 +141,7 @@ A document author. `<author>` is a structured-data-container tag — it accepts 
 
 The element is the canonical home for structured author metadata: the author's name, institutional affiliation, ORCID identifier, contact email, and the corresponding-author marker. Both casual and rigorous authoring are supported:
 
-- **Casual:** a single pipe content (`<author | Jane Goodall>`) is the author's name.
+- **Casual:** a single pipe content (`<author | Jane Goodall>`) is the author's name. The gate puts it into a `<name>` child.
 - **Rigorous:** explicit child tags (`<name>`, `<affiliation>`, `<orcid>`, `<email>`) for scholarly-publishing metadata.
 - **Kwarg shorthand:** the same structured fields authored as kwargs (`<author name="…" orcid="…">`) — the gate lifts these to child tags.
 
@@ -150,7 +157,7 @@ The element is the canonical home for structured author metadata: the author's n
 <author | Jane Goodall>
 ```
 
-The pipe content sits as text content of `<author>`. This is the casual form carried forward from before the structured-interface reconciliation; the value is NOT lifted to a `<name>` child. Authors who want the structured shape use the kwarg form or the child-tag form below. JATS export reads the name string either way.
+The pipe content is the author's name. The gate puts it into a `<name>` child, first, as it does with `name=`, so this form and the child-tag form below give the same `<author>`. (`name=` holds plain text: its words are not read for markup.) Markup and a note in the name stay in the name: `<author | <i>Tarun</i> Banerjee<note | Now at the University of York.>>` is a `<name>` that holds the italics and the note. A name written beside an attribute is the same name: `<author affiliation="University of Leeds" | Imogen Farrow>` gives `<name>Imogen Farrow</name>`, then `<affiliation>`. `enscribe lower` writes an author that holds only its name back in this form (`lift-lower-round-trip.md`, "Captions, titles and names").
 
 **Kwarg form (self-closing).**
 
@@ -208,6 +215,12 @@ Or, equivalently in any other form (kwarg form, child-tag form). JATS export use
 
 The normalize-to-canonical gate lifts the kwarg form to the child-tag form; this section is the per-tag lift spec (the shared mechanism is specified in `DESIGN.md` §"Structured-data-container tags"). The lift fires whenever an `<author>` has a kwarg whose key is in the lifted set (`name`, `affiliation`, `orcid`, `email`). The kwarg value becomes the lifted child tag's text content.
 
+**The author's own words are its name.** Everything an `<author>` holds that is not one of its fields, the pipe content or a paragraph of words in the long form, is its name: words, markup, a note, a formula, a line break, any tag. The gate puts these words into a `<name>` child, as it does with `name=` (#976; reply 71 to session 39). So every author's name is a `<name>`, whichever way it was written, and the page sets every name in the same place (`render-quality.md`, `RQ-META-S1`). The words go in the order they were written, and one paragraph of words gives its words. White space and comments at either end of the words stay where they stand. What is only white space, comments and error marks makes no name: an author that holds nothing else is left as it is. Words of more than one paragraph go into the name as they are, and the page marks what a name may not hold, as it marks it in any tag (`shape-tokens.md`, "What a tag may hold is checked"). An author that holds a `<name>` already (written as a child, or as `name=`) keeps any other words where they stand: it has its name.
+
+**The name stands first.** The gate moves an author's `<name>` to the head of its children, whichever way the name was written and wherever it stood: `<author affiliation="University of Leeds">` holding `<name | Ada Okafor>` gives `<name>`, then `<affiliation>`. The page sets the first child of each author in the first column (`RQ-META-S1`).
+
+A document written in HTML is read the same way (`ehtml-spelling.md`, "Reading a document written in HTML"): `<emd-author>Jane Goodall</emd-author>` holds the words "Jane Goodall", so it is an author whose name is "Jane Goodall", as `<author | Jane Goodall>` is. The author's tag stays as written in the file; the page Enscribe makes from it holds a `<name>`.
+
 `+corresponding` is in the boolean-kwargs set — it always stays as a kwarg on the canonical node, never as a child tag.
 
 An unrecognized `<author>` kwarg produces an informative diagnostic and is dropped.
@@ -236,9 +249,9 @@ The accepted children of `<author>`:
 | `<email>` child | `<email>` |
 | `+corresponding` kwarg | `corresp="yes"` attribute on `<contrib>` |
 
-## Render-mode lowering
+## On the page
 
-In render mode, `<author>` lowers to a `<span class="author">` or similar. The visible rendering shows the author name with affiliation and contact info as appropriate for the document type.
+The page keeps `<author>` and its children as they are in eHTML. Under the title, each author is a row: its `<name>` in the first column, each other field in the second, one to a line (`render-quality.md`, §4, `RQ-META-S1`).
 
 ## See also
 

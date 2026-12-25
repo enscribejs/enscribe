@@ -106,7 +106,9 @@ It prints the same lines, and writes:
 <meta type=article>
 <title | How Fast a Cup of Tea Cools>
 
-<author | Rae Ostrander>
+<author>
+<name | Rae Ostrander>
+</author>
 </meta>
 
 <config xref-prefix-fig=Figure xref-prefix-tab=Table xref-prefix-eqn=Equation xref-prefix-sec=Section xref-prefix-thm=Theorem xref-prefix-lem=Lemma xref-prefix-cor=Corollary xref-prefix-prop=Proposition xref-prefix-def=Definition xref-prefix-ex=Example xref-prefix-prf=Proof xref-prefix-rem=Remark xref-prefix-box=Box />

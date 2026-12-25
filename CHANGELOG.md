@@ -255,6 +255,13 @@ and the date. The commit log is the record of every change.
   the chapter. A list after which the book shows nothing more, or only its appendices, is still the book's list, with
   every work, when no chapter has a list of its own. A list a book's master writes between two chapter files stands
   between them.
+- A book built with one page for each chapter, a website's books included, gives the book's list of references a page
+  of its own, named from its heading (`references.html` by default): at the end of the book, or between the two
+  chapter files its master writes it between. The list of chapters and the "previous" and "next" links show it.
+  Before, that list was on no page. A book with no chapter yet whose words cite a work has that page too, and its
+  warning says "its pages are its cover and its list of references".
+- A link to an entry of a list of references (`<a href=#ref-KEY>`) no longer gets the warning that it finds no such
+  place. In a book with one page for each chapter, and on a website, it goes to the page that holds the entry.
 - The record of warnings a page carries (`data-enscribe-diagnostics`) names no folder of the author's computer. Each
   warning names its file as the document names it (`ch1.emd`). A warning made of Pandoc's words, such as a reader's,
   says on the page only that Pandoc warned; the command prints Pandoc's words, unless it runs with `--quiet`. Before,

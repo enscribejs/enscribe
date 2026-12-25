@@ -1880,6 +1880,15 @@ when the libraries are: it needs no citation in the text.
   both, so it writes the targets on the citation's marker (`refs`, aligned with `keys`), and the page writes them as
   `data-refs`, `-` for a work no list holds (a key the libraries lack). The hover preview shows each target where the
   page holds it, and otherwise the work's first entry on the page.
+- **Places** (#764). Each list's entries are places, and the step that fills the lists records them as it makes them
+  (`spec-internal-links.md`, "Where the places come from"), under the chapter around the list, the innermost book part,
+  as a heading's address is: a chapter's list, the chapter's; a list of an article or of a chapter file built alone, the
+  document's. In a book, a list that stands directly in the book's body or back (where book structuring puts a list at
+  the book's level, and the list at the end goes) is a part of its own (`book-navigation.md`, "Pagination"): its places
+  are kept under its own id, where its author wrote one (the id moves there from the book's), else under a key the step
+  makes for it (`unitKey`, `bibliography`, `bibliography-2`, unique among the run's places). The key names the list's
+  page in the book's maps; it is never written on the page. A list elsewhere outside every part (in a `<div>` before
+  the first chapter, which the cover shows) is the book's, as any content there is.
 - **JATS** writes one `<ref-list>` (reply 29-109, Q4): the first list outside every part. A part's list and a second
   list of the whole document are not written (`chapterScoped`, `copy`), a known problem: a work that only a part's list
   holds is not in the export, though its citations point to it.
@@ -1891,7 +1900,9 @@ by page or chapter as chosen by the author"); the chapter goes on after it. A ch
 a part closed at the end of its file (reply 29-110, (d)): a list its file holds, by any route, is the chapter's (the
 assembler marks it `chapter-scoped`), and a list the master writes after it stands at the book's level. A list at the
 book's level stands where it is written (`listStandsInBody`, the rule of an article's list): between two body parts,
-it stays in `<book-body>` there; after the last, or after a back part has begun, in `<book-back>`.
+it stays in `<book-body>` there; after the last, or after a back part has begun, in `<book-back>`. One written before
+the first part, where the cover stands, goes to `<book-back>` as well (#620; the include test's case): the cover shows
+no list. A list in a `<div>` before the first part stays in the `<div>`, which the cover shows ("Places").
 
 **The list that closes a book** (reply 29-112, (b)). A list written at a part's own level in the book's own file,
 typed there or pulled in by an `<include>`, closes the book when the book shows nothing after it but its back parts

@@ -312,11 +312,16 @@ function auditReferencedAssets(html, baseDir, destPrefix, shipped, warnings, lab
     // A picture in PDF (#907, "A picture in PDF"): its SVG is made where the page is placed, of the PDF, and within the
     // site, as any file the page shows is placed.
     const pdf = pdfs.get(src);
+    // A file whose place would stand above the site's output is said and not placed: a build writes only into its own
+    // output (delivery-modes.md, "The files a static page shows travel beside it"; #910).
+    if (posix.normalize(to).startsWith('../')) {
+      warnings.push(`page "${label}": "${pdf ?? src}" is outside the site's folder — ${pdf === undefined ? 'it is not copied' : 'its picture is not made'}`);
+      continue;
+    }
     if (pdf !== undefined) {
       let there = false;
       try { there = statSync(join(baseDir, pdf)).isFile(); } catch { /* missing */ }
-      if (posix.normalize(to).startsWith('../')) warnings.push(`page "${label}": "${pdf}" is outside the site's folder — its picture is not made`);
-      else if (there) out.push({ from: join(baseDir, pdf), to, pdf });
+      if (there) out.push({ from: join(baseDir, pdf), to, pdf });
       else warnings.push(`page "${label}": referenced asset "${pdf}" not found under ${baseDir} — the emitted page will 404 its picture`);
       continue;
     }

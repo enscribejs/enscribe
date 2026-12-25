@@ -69,6 +69,13 @@ identically across all three shapes — no silently-dead keys. Per key on this s
 - `split-by` — the surface **is** `split-by=none`, so a `split-by` value is moot here and fires no
   "not built" warning (the pagination-deferred warning applies only where the book actually paginates).
 
+**The opt-in paging view (`--chapter-nav`, #996).** On the single scroll, `--chapter-nav` shows one
+chapter at a time (the paging script, `chapterNav: true`). The chapter shown keeps its own foot links, the
+ones `page-navigation` places, and the script adds no bar of its own: a link to another chapter, those
+included, shows that chapter. So the links name each chapter as every list does ("1 Wells", never
+"1Wells"; a note in its title is no word of it: `toc-and-numbering.md`, "Scope and links"), and
+`page-navigation` off leaves none, as it does on every surface.
+
 ## The columns (#952)
 
 A book has two navigation elements: the **whole-book chapter rail** (the ToC) and the **in-page

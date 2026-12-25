@@ -10,8 +10,9 @@
 
 import assert from 'node:assert';
 import { fileURLToPath } from 'node:url';
-import { dirname, join, resolve } from 'node:path';
-import { readFileSync, writeFileSync, mkdirSync, mkdtempSync } from 'node:fs';
+import { dirname, join, resolve, posix } from 'node:path';
+import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, existsSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { JSDOM } from 'jsdom';
 import { buildStaticWebsite as buildSite, resolvePageSource } from '../src/static-website.js';
@@ -489,6 +490,39 @@ export async function run_tests() {
   assert.ok(assets.some((x) => x.to === 'img/sub.png'), 'a referenced SUBDIRECTORY asset ships at its referenced dest path (the +homepage page emits at the root, so img/sub.png IS the depth-correct dest; the co-location scan alone could never ship a subdir file)');
   assert.ok(warnings.some((w) => w.includes('missing.png')), 'a referenced-but-absent asset is a visible build warning');
   console.log('PASS: #408 — referenced-vs-shipped audit (subdir ships; missing warns)');
+}
+
+// ── #910: a website build writes nothing above its output folder (delivery-modes.md, "The files a static page shows
+//    travel beside it"). A page one folder deep shows a picture from two folders up: its place in the site would stand
+//    above the output, so the build names it, with its page, and does not copy it. A picture one folder up, inside the
+//    site, is copied as before. An article page and a book page's chapter alike; the command writes nothing outside
+//    -o ─────────
+{
+  const root = mkdtempSync(join(tmpdir(), 'enscribe-910-'));
+  const d = join(root, 'site');
+  const FILES = {
+    'site/index.emd': '<meta type=website>\n<title | Marsh Notes>\n</meta>\n\n<nav>\n<item src="home.emd" +homepage | Home>\n<item src="marsh" | Marsh>\n<item src="tides" | Tides>\n</nav>\n',
+    'site/home.emd': 'Welcome.\n',
+    'site/marsh/index.emd': '<meta type=article slug=marsh>\n<title | Marsh>\n</meta>\n\n<fig src=../../pics/heron.png | A heron, from above the site.>\n\n<fig src=../shared/egret.png | An egret, from the site.>\n',
+    'site/tides/index.emd': '<meta type=book slug=tides>\n<title | Tides>\n</meta>\n\n<chapter src=spring.emd | Spring>\n',
+    'site/tides/spring.emd': '<fig src=../../pics/gull.png | A gull, from above the site.>\n',
+    'site/shared/egret.png': 'png-bytes',
+    'pics/heron.png': 'png-bytes',
+    'pics/gull.png': 'png-bytes',
+  };
+  for (const [name, text] of Object.entries(FILES)) { mkdirSync(dirname(join(root, name)), { recursive: true }); writeFileSync(join(root, name), text); }
+  const { warnings, assets } = buildStaticWebsite({ masterSource: FILES['site/index.emd'], masterDir: d, defaultCss: '' });
+  assert.deepStrictEqual(assets.map((a) => posix.normalize(a.to)).filter((to) => to.startsWith('../')), [], 'no file is placed above the site\'s output');
+  assert.ok(assets.some((a) => posix.normalize(a.to) === 'shared/egret.png'), 'a picture from one folder up, inside the site, is copied as before');
+  for (const [page, name] of [['marsh', '../../pics/heron.png'], ['tides', '../../pics/gull.png']]) {
+    assert.ok(warnings.some((w) => w.includes(`page "${page}"`) && w.includes(`"${name}"`) && /not copied/.test(w)),
+      `the build names ${name}, with its page ${page}, and says it is not copied: ${JSON.stringify(warnings)}`);
+  }
+  const built = spawnSync(process.execPath, [join(__dirname, '..', 'bin', 'enscribe.js'), 'build', join(d, 'index.emd'), '-o', join(root, 'build', 'out')], { encoding: 'utf8' });
+  assert.equal(built.status, 0, built.stderr);
+  assert.ok(!existsSync(join(root, 'build', 'pics')), 'the command writes nothing outside -o');
+  assert.ok(existsSync(join(root, 'build', 'out', 'shared', 'egret.png')), 'and copies the picture inside the site');
+  console.log('PASS: #910 — a website build names a picture whose place would stand above its output, with its page, and does not copy it; it writes nothing outside -o');
 }
 
 // ── A website's `<meta icon>` that is not there: the build warns, names the file, and builds the top bar

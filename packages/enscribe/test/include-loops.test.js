@@ -109,8 +109,10 @@ export async function run() {
       ['ch/deep/two.emd', '../../x/../y.emd', 'y.emd'],
       ['ch/one.emd', 'https://example.org/a/../b.emd', 'https://example.org/a/../b.emd'],
       ['ch/one.emd', '//cdn.example.org/a.png', '//cdn.example.org/a.png'],
-      // beneath a file that was itself named by a URL: the plain join, not respelled
+      // beneath a file that was itself named by a URL, or a path of this computer (the file a command was given, which
+      // core/message-file.js joins a message's file to): the plain join, not respelled
       ['https://example.org/d/a.emd', 'b.emd', 'https://example.org/d/b.emd'],
+      ['/srv/book/book.emd', 'parts/ch2.emd', '/srv/book/parts/ch2.emd'],
       // a name from `/` starts at the project's root, at any depth (#625, ruled 25 December 2026); a full path of the
       // computer is read the same way; a name that ends with `/` keeps it; the root itself is `./`
       ['', '/abs.emd', 'abs.emd'],

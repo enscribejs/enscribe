@@ -198,5 +198,56 @@ export async function run() {
     assert.deepEqual(rail.slice(2, 5), ['Part I Rivers', '  2 Sources', '    2.1 Springs'], 'chapter-nav-depth=2: a chapter\'s sections under it');
   });
 
+  // The review of the branch: what else reads a book part as a unit.
+  check('a section in a part\'s own text ends where the part\'s first chapter begins', () => {
+    const source = '<meta type=book title="Waters" />\n\n<config number-sections />\n\n<part | Rivers>\n\n<section | Overview>\n\nWords.\n\n'
+      + '<chapter | Sources>\n\nText.\n\n<chapter | Deltas>\n\nText.\n';
+    const s = run1(source);
+    const rivers = partsIn(regionOf(s.numbered, 'book-body'))[0];
+    assert.deepEqual(rivers.content.filter((c) => isEnscribeTag(c, 'section') || isEnscribeTag(c, 'book-part')).map((c) => `${c.tagname} ${titleTextOf(c)}`),
+      ['section Overview', 'book-part Sources', 'book-part Deltas']);
+    assert.deepEqual(headingsOf(pageOf(source)), ['Part I Rivers', '1 Sources', '2 Deltas']);
+    const pages = publishBookPages({ numbered: s.numbered, file: s.file, proc: s.proc, defaultCss: DEFAULT_CSS });
+    assert.ok(pages.has('sources.html') && pages.has('deltas.html'), [...pages.keys()].join(', '));
+  });
+
+  check('each chapter of a part collects its own notes, and the part its own', () => {
+    const source = '<meta type=book title="Waters" />\n\n<part | Rivers>\n\nPart words.<^ The part\'s note.>\n\n'
+      + '<chapter | One>\n\nText one.<^ Note one.>\n\n<chapter | Two>\n\nText two.<^ Note two.>\n';
+    const s = run1(source);
+    const rivers = partsIn(regionOf(s.numbered, 'book-body'))[0];
+    const listsIn = (node) => node.content.filter((c) => isEnscribeTag(c, '__note-list')).length;
+    assert.deepEqual([listsIn(rivers), ...partsIn(rivers).map(listsIn)], [1, 1, 1], 'one list each: the part\'s, One\'s, Two\'s');
+    assert.ok(rivers.content.findIndex((c) => isEnscribeTag(c, '__note-list')) < rivers.content.findIndex((c) => isEnscribeTag(c, 'book-part')),
+      'the part\'s list ends its own text');
+    const pages = publishBookPages({ numbered: s.numbered, file: s.file, proc: s.proc, defaultCss: DEFAULT_CSS });
+    const rp = pages.get('rivers.html');
+    assert.ok(rp.includes('The part\'s note.') && !rp.includes('Note one.') && !rp.includes('Note two.'), 'the part\'s page lists its own note alone');
+    assert.ok(pages.get('one.html').includes('Note one.') && !pages.get('one.html').includes('Note two.'));
+  });
+
+  check('each chapter of a part keeps its own list of references', () => {
+    const library = '<data>\n<library bibtex>\n'
+      + '@book{ash2001, author={Ash, Ana}, title={Rivers}, publisher={P}, year={2001}}\n'
+      + '@book{birch2002, author={Birch, Bo}, title={Deltas}, publisher={P}, year={2002}}\n'
+      + '@book{cedar2003, author={Cedar, Cy}, title={Springs}, publisher={P}, year={2003}}\n'
+      + '</library>\n</data>\n';
+    const files = {
+      'c1.emd': '<meta type=book-part title="One" />\n\nCites <cite @ash2001> and <cite @cedar2003>.\n\n<bibliography />\n',
+      'c2.emd': '<meta type=book-part title="Two" />\n\nCites <cite @birch2002>.\n\n<bibliography />\n',
+    };
+    const master = `<meta type=book title="Waters" />\n\n<config citation-style=vancouver />\n\n<part | Rivers>\n\n<chapter src=c1.emd />\n<chapter src=c2.emd />\n\n${library}`;
+    const proc = buildEnscribePipeline({});
+    const file = new VFile({ path: 'master.emd' });
+    const tree = assembleMasterDocument({ source: master, readFile: (p) => files[p], resolve: (r) => r, parse: (src) => proc.parse(src) });
+    const html = String(proc.stringify(proc.runSync(tree, file), file));
+    const chapters = html.split(/<book-part[ >]/).slice(2);   // the part, then One, then Two
+    const listOfWorks = (h) => words(/<bibliography[\s\S]*?<\/bibliography>/.exec(h)?.[0] ?? '').match(/\b(Ash|Birch|Cedar)\b/g) ?? [];
+    const citesOf = (h) => [...h.matchAll(/<cite class="cite"[^>]*>([\s\S]*?)<\/cite>/g)].map((m) => words(m[1]));
+    assert.deepEqual(listOfWorks(chapters[0]), ['Ash', 'Cedar'], 'One\'s list');
+    assert.deepEqual(listOfWorks(chapters[1]), ['Birch'], 'Two\'s list');
+    assert.deepEqual([citesOf(chapters[0]), citesOf(chapters[1])], [['(1)', '(2)'], ['(1)']], 'each chapter numbers its own works');
+  });
+
   if (failed) throw new Error(`parts-hold-chapters: ${failed} check(s) failed`);
 }

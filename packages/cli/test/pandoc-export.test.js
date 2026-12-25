@@ -1453,6 +1453,11 @@ function booksInOneFile() {
     // The preface's figure is numbered on the page, so it carries its label; Quarto's number for it is not known.
     assert.deepEqual(nodesNamed(tree, 'Link').map((l) => l.c[2][0]), ['#fig-p']);
   });
+  check('Quarto: after a part, which Quarto writes unnumbered, a reference to a figure in a chapter is still Quarto\'s (#684)', () => {
+    const body = '<config number-sections=true />\n\n<chapter | Open>\n\nSee <xref @fig:b>.\n\n<part | Rivers>\n\n<chapter | Two>\n\n<fig #fig:b src=elephant.png | In chapter two.>';
+    const { tree } = exportOf(BOOK(body), 'probe.emd', 'quarto');
+    assert.deepEqual(nodesNamed(tree, 'Cite').map((c) => c.c[0].map((x) => x.citationId).join(';')), ['fig-b']);
+  });
 
   assert.equal(failures.length, 0, `${failures.length} of the book cases fail:\n    - ${failures.join('\n    - ')}`);
   console.log('PASS: pandoc-export — a book in one file: LaTeX\'s book class and its regions, Quarto\'s one file, parts, kinds, the page\'s order, a chapter\'s author, numbers within chapters');

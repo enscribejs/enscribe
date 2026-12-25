@@ -268,6 +268,13 @@ and the date. The commit log is the record of every change.
   chapter files its master writes it between. The list of chapters and the "previous" and "next" links show it.
   Before, that list was on no page. A book with no chapter yet whose words cite a work has that page too, and its
   warning says "its pages are its cover and its list of references".
+- A book's own list of references stands in a chapter of its own, titled by the list's heading and with no number, as
+  in LaTeX and Quarto: the list written in the main file, and the one Enscribe adds at the end of the book. The words
+  the main file writes after the list, up to the next chapter, are in that chapter, with their notes and headings. In
+  a book with one page for each chapter they are on the list's page; before, they were on no page. The contents of a
+  book on one page list that chapter; before, they left the book's list out. The JATS export writes the chapter as a
+  `<book-part book-part-type="references">`. The Quarto export writes a list a chapter of a book in one file holds in
+  that chapter, as the page shows it; before, it wrote the list at the end of the book.
 - A link to an entry of a list of references (`<a href=#ref-KEY>`) no longer gets the warning that it finds no such
   place. In a book with one page for each chapter, and on a website, it goes to the page that holds the entry.
 - The record of warnings a page carries (`data-enscribe-diagnostics`) names no folder of the author's computer. Each

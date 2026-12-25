@@ -239,6 +239,9 @@ and the date. The commit log is the record of every change.
 
 - In a book read live in the browser (built with `--live`), the link to another chapter opens it at its top, or at
   the section the link names. Before, the next chapter opened at the height the reader had left the last one.
+- A book written in one file opens live (`enscribe build book.emd --live`, and as one file): its cover and each
+  chapter, read in the browser; its chapters have no file of their own to edit. Before, the page showed only "Failed
+  to mount the live shell: mountLiveBook: source is not a multi-file master".
 - In lists of contents (a book's lists, and an article's `<config toc>` list), a space stands between a number and its
   title, whatever the number's width: "1.1 Aerial Transects". Before, a number such as 1.1 touched its title.
 - In a book with its notes in the margin, the arrows to the next and the previous chapter are not drawn beside the

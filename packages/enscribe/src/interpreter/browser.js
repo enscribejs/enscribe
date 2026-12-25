@@ -696,9 +696,12 @@ async function loadAndAssembleMaster(proc, source, loadSource, selfSrc = '', mas
     if (!parses.has(s)) parses.set(s, read(s));
     return structuredClone(parses.get(s));
   };
-  const assemble = (readFile = (src) => readPreloadedChild(loaded, src), warn = () => {}) => assembleRecordingReads({
-    source, selfSrc, parse, readFile, warn,
-  }).tree;
+  // A document of one file is read as it is, not through assembly, as the render reads it (renderLoaded): a placement
+  // marker it holds stands where the author put it (master-document.md, "A book written in one file opens live"; #783).
+  const several = hasMasterSrcEntries(plain);
+  const assemble = (readFile = (src) => readPreloadedChild(loaded, src), warn = () => {}) => (several
+    ? assembleRecordingReads({ source, selfSrc, parse, readFile, warn }).tree
+    : parse(source));
   // Assembly, then the global pass on a fresh tree each time (runSync works in place), by the browser's reader: what
   // either asks for and does not have yet is fetched, and both run again (readFetching). The global pass waits until
   // assembly lacks nothing: it would number a document that is not whole. Only the last assembly's warnings are said.
@@ -869,11 +872,9 @@ export async function mountLiveBook(target, source, options = {}) {
     throw new Error(`mountLiveBook: target not found: ${String(target)}`);
   }
   const proc = getPipeline(pipelineOptions);
-  const masterTree = proc.parse(source);   // #426: parse once — the gate, and the first pass's master
-  if (!hasMasterSrcEntries(masterTree)) {
-    throw new Error('mountLiveBook: source is not a multi-file master (no `<… src>` chapter children)');
-  }
-  // #633: the editor's chapter files are the files the master names itself, as assembly read them.
+  const masterTree = proc.parse(source);   // parsed once: the first pass's master
+  // A book written in one file opens as one of several files does (#783): each chapter knows the file it is written in,
+  // and one written in the main file has none to edit. #633: the files are the ones assembly reads.
   const { numbered, file: loadedFile, load } = await loadAndAssembleMaster(proc, source, loadSource, masterName, masterTree);
   const links = linksOfCopy(site);
   Object.assign(loadedFile.data, links.data);

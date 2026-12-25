@@ -70,7 +70,7 @@ export async function run() {
     console.log('PASS: #243 — book-part-type validator accepts exactly the 12 vocab type.values');
   }
 
-  // ── #618: a book part of every kind, kept as its own file, prints nothing on the terminal: book structuring wrapped
+  // ── #618: a book part of every kind, kept as its own file, prints no warning (console.warn): book structuring wrapped
   //    it, an appendix too (interpreter.md §3.3, "An appendix at the root"). The appendix keeps its wrapper. ──
   {
     for (const t of VOCABULARY['book-part'].enscribe_attributes.kwargs.type.values) {
@@ -83,10 +83,10 @@ export async function run() {
       } finally {
         console.warn = warn;
       }
-      assert.deepEqual(said, [], `a book part of type ${t} kept as its own file prints nothing on the terminal: ${said}`);
+      assert.deepEqual(said, [], `a book part of type ${t} kept as its own file prints no warning: ${said}`);
       assert.ok(html.includes(`book-part-type="${t}"`) && html.includes('Every depth is in metres.'), `the ${t} keeps its wrapper and its words`);
     }
-    console.log('PASS: #618 — a book part of every kind kept as its own file, an appendix included, prints nothing on the terminal');
+    console.log('PASS: #618 — a book part of every kind kept as its own file, an appendix included, prints no warning');
   }
 
   // ── each kind's short name in a book (ehtml-spelling.md, "A book's parts"): the gate reads the names from

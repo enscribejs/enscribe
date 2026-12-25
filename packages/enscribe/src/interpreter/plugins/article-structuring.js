@@ -5,7 +5,8 @@
 //
 // Document type detection (via <meta type=...>):
 //   - type=article (default, or absent)  → handled here → wrapped in <article>
-//   - type=book or type=book-part        → skipped (emit warning; out of scope)
+//   - type=book or type=book-part        → skipped silently: enscribeBookStructuring, which runs first,
+//                                          wrapped it (a warning only if it did not: a safety net; #618)
 //   - No <meta> at all                   → article-shaped by default
 //
 // Title promotion: <title> inside <meta> becomes <article-title>;
@@ -219,7 +220,7 @@ export function enscribeArticleStructuring() {
       return; // already structured by enscribeBookStructuring
     }
 
-    // Detect document type from <meta> tag.
+    // The <meta>, whose title and subtitle are promoted below.
     const metaNode = findTag(children, 'meta');
 
     if (bookDocument) {

@@ -633,8 +633,8 @@ that disables it).
 **An appendix at the root (#100, #618).** In an article, `<appendix>` lowers to a root
 `<book-part book-part-type="appendix">`, which this plugin structures into `<article-back>`; so
 the early check does not count such a book part as book-structuring's wrapper. That holds only
-in an article. In a book or a book part, every root `<book>` or `<book-part>` is the wrapper
-book-structuring made, an appendix's too: an appendix kept as its own file
+in an article. In a book the root `<book>`, and in a book part the root `<book-part>`, is the
+wrapper book-structuring made, an appendix's too: an appendix kept as its own file
 (`<meta type=book-part book-part-type=appendix>`) is already wrapped, and the plugin skips it
 silently, as it skips a chapter's file. The document's class (`file.data`, resolved upstream)
 says which.
@@ -2574,7 +2574,7 @@ All warnings use the prefix `[enscribe] warning:`.
 | `warnHandlerError(tagname, err)` | A handler threw an exception |
 | `warnValidation(tagname, msg)` | Vocabulary validation failure |
 | `warnTitlePrecedence()` | Both `<meta>` title and pipe title found |
-| `warnSkippedDocType(type)` | `book` / `book-part` doc type not handled |
+| `warnSkippedDocType(type)` | a `book` / `book-part` document that book-structuring did not wrap (a safety net, §3.3) |
 
 ### 11.2 Visible error markers currently emitted
 

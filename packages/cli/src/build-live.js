@@ -30,6 +30,7 @@ import { writeFileGuarded, copyFileGuarded, mkdirGuarded } from './lib/safe-writ
 import { pdfSayings, pdfSvg, makePdfPicture, pdfLines } from './pdf-pictures.js';
 import { resolvePageSource, pageDirAssets, pageFileNames } from './static-website.js';
 import { renderArticleFile } from './render-document.js';
+import { landsOutside, leavesFolder } from './lib/folder-names.js';
 
 const require = createRequire(import.meta.url);
 
@@ -192,10 +193,9 @@ function documentFiles(masterPath, given = null) {
 
 const isFileOn = (path) => { try { return statSync(path).isFile(); } catch { return false; } };
 const existsOn = (path) => { try { statSync(path); return true; } catch { return false; } };
-// A name that leaves the document's folder: a path from the computer's root, or one that climbs above
-// the folder. It is read where it is; a folder that holds the document's files cannot hold it at its
-// name without writing outside itself (#625).
-const leavesFolder = (name) => name.startsWith('/') || name === '..' || name.startsWith('../');
+// A name that leaves the document's folder (`leavesFolder`, lib/folder-names.js): a path from the computer's root, or one
+// that climbs out of the folder, however it is spelled. It is read where it is; a folder that holds the document's files
+// cannot hold it at its name without writing outside itself (#625).
 
 // The words a build says of a document's files, in one place (plain words; no issue numbers).
 const listFiles = (names) => (names.length === 1 ? `the file it names: ${names[0]}` : `the ${names.length} files it names: ${names.join(', ')}`);
@@ -306,6 +306,12 @@ export function buildLiveFolder({ master, outDir, title, edit = false, delivery 
       console.warn(`enscribe build (--live): could not load "${src}": ${FILE_NOT_FOUND} — skipped`);
       continue;
     }
+    // A page the main file names outside the site's folder is not held: its folder would stand outside the live folder
+    // (#910, #625). The live page shows it as a page that could not be loaded.
+    if (isWebsite && landsOutside(src)) {
+      console.warn(`${masterName} names the page ${src}, which is outside its folder: the live folder does not hold it`);
+      continue;
+    }
     const pageSourcePath = resolved ? resolved.sourcePath : join(masterDir, src);
     // #331: a WEBSITE page is deployed in its OWN directory — the master at `<src>/index.emd`, its book
     // children BESIDE it at `<src>/<childSrc>` — so two books' same-named chapters (frameables.emd, code.emd,
@@ -327,6 +333,10 @@ export function buildLiveFolder({ master, outDir, title, edit = false, delivery 
     if (isWebsite) {
       const pageFiles = filesAssemblyReads(proc, readFileSync(pageSourcePath, 'utf8'), resolved.pageDir);
       for (const childSrc of pageFiles.read) {
+        if (landsOutside(join(src, childSrc))) {
+          console.warn(`the page ${src} names ${childSrc}, which is outside the site's folder: the live folder does not hold it`);
+          continue;
+        }
         copyInto(join(resolved.pageDir, childSrc), join(src, childSrc));
       }
 

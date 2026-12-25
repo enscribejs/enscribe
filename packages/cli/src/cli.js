@@ -16,7 +16,7 @@
 // filesystem-bound CLI surface.
 
 import { readFileSync, writeFileSync, existsSync, copyFileSync, cpSync, statSync, lstatSync, unlinkSync, rmdirSync } from 'node:fs';
-import { dirname, resolve, join, basename, extname, isAbsolute, relative, sep } from 'node:path';
+import { dirname, resolve, join, basename, extname, relative, sep } from 'node:path';
 import { createRequire } from 'node:module';
 import { buildEnscribePipeline, liftToCanonicalMdast, canonicalizeTree, missedReads, readNamedFile, preloadSources, ENSCRIBE_LOADED_SOURCES, ENSCRIBE_PAGE_TREE, KATEX_CDN_URL, DOCUMENT_FONTS_CDN_URL, writeBuiltFile, publishBookPages, extractDocumentTitle, extractTitleFromTree, suppressMessagesIfQuiet, libraryErrorText } from '@enscribejs/enscribe';
 import { ENSCRIBE_CONFIG, ENSCRIBE_FILES_READ } from '@enscribejs/enscribe/core/file-data-keys';
@@ -29,6 +29,7 @@ import { CliError } from './lib/cli-error.js';
 import { Refusal } from '@enscribejs/enscribe/core/refusal';
 import { readFailureReason, FILE_NOT_FOUND } from '@enscribejs/enscribe/core/read-failure';
 import { writeFileGuarded, copyFileGuarded, copyFolderGuarded, mkdirGuarded } from './lib/safe-write.js';
+import { leavesFolder } from './lib/folder-names.js';
 import { buildLiveFolder, buildSingleFile, copyShellAssets, singleFileWords, liveFolderWords, notThere } from './build-live.js';
 import { buildStaticWebsite, pageFileNames, EDITOR_FILES } from './static-website.js';
 import { pdfSayings, makePdfPicture, pdfLines } from './pdf-pictures.js';
@@ -314,8 +315,9 @@ Note:
   Article and book master assembly both work, with cross-file numbering and
   cross-references resolved across the children. A book builds to separate per-
   chapter pages by default (--single-page for the whole book in one file).
-  Cross-file citation/bibliography registry merge and placement markers
-  (toc / endnotes / bibliography) are still deferred.
+  The children's citations join one registry, and the <endnotes> and
+  <bibliography> markers are built, in the main file and in a child's. A
+  <toc> marker is not built yet: it shows a box saying so.
 `;
 
 const EXPORT_HELP = `enscribe export — export an Enscribe document to Quarto or LaTeX via pandoc
@@ -806,6 +808,18 @@ function doImportJats(opts, diag) {
 }
 
 /**
+ * What the call to Pandoc hands on, as the run puts it on its file (#574; delivery-modes.md, channel 3): a sentence the
+ * call read from Pandoc comes marked with the program whose words it carries, and the message keeps the mark, so that a
+ * page's record keeps that Pandoc warned and not the paths Pandoc names; a sentence of Enscribe's own keeps its words.
+ * The terminal prints every one whole. `source` names the converter.
+ */
+function pandocMessage(file, source, said) {
+  const message = file.message(`${source}: Pandoc: ${pandocSaid(said)}`, undefined, `${source}:pandoc-warning`);
+  if (said.program) message.program = said.program;
+  return message;
+}
+
+/**
  * What an import or an export loses, in the table's words (#187, slice 3; #536; notes/specs/
  * interchange.md, "Import loss accounting", "Export through Pandoc's tree"): the converter hands each
  * loss to `onDropped`, and `report` puts each message on the file once, with its count, as Pandoc's own
@@ -870,7 +884,7 @@ function doExport(opts, diag) {
         cwd: outDir,
         label: opts.output ?? `the export of ${opts.input}`,
         limits,
-        onMessage: (said) => file.message(`pandoc-export: Pandoc: ${pandocSaid(said)}`, undefined, 'pandoc-export:pandoc-warning'),
+        onMessage: (said) => pandocMessage(file, 'pandoc-export', said),
       });
       if (libraryPath) writeFileGuarded(libraryPath, library);
       for (const picture of media) {
@@ -903,7 +917,7 @@ function doImport(opts, diag) {
     ast = runPandoc(opts.input, detectFormat(opts.input, opts.from), {
       table,
       limits,
-      onMessage: (said) => file.message(`pandoc-import: Pandoc: ${pandocSaid(said)}`, undefined, 'pandoc-import:pandoc-warning'),
+      onMessage: (said) => pandocMessage(file, 'pandoc-import', said),
     });
   } catch (e) {
     // What Pandoc said before it stopped is reported first, as writeSource reports its file when
@@ -1157,22 +1171,30 @@ function doBuild(opts, diag) {
         return { mode: 'website', pages, files, editable, assets, siteAssets, copies: oneFileCopies(opts, site, pages, given) };
       }));
     }
+    // The document's messages print once, after its pages are made: some are made only while a page is made, such as a
+    // tag Enscribe does not know or a link to a place that is not there (delivery-modes.md, "Diagnostics", #1002). A
+    // build that stops prints the ones made before it stopped.
+    try {
+      return buildDocument({ html, numbered, file, proc, isBook });
+    } finally {
+      diag?.report(file);
+    }
+    };
+    // What the build makes from one document: a book's pages, or one page.
+    const buildDocument = ({ html, numbered, file, proc, isBook }) => {
     if (opts.siteUrl || opts.oneFile) throw new CliError('--site-url and --one-file apply to the build of a website');
-    diag?.report(file);
     // #415 (channel 3): the document's diagnostics ride every emitted page — a separate-pages book is
     // one document split across pages, and any page is an entry point, so each carries the full stream.
-    // Zero messages ⇒ zero bytes. (#465: the separate-pages recap is now computed AFTER publishBookPages,
-    // inside the branch below, so it includes the late split-by / routing warnings too.)
+    // Zero messages ⇒ zero bytes. (#465: the separate-pages recap is computed AFTER publishBookPages,
+    // inside the branch below, so it includes the split-by / routing warnings made while the pages are made.)
     const separate = opts.pages === 'separate' || (opts.pages !== 'single' && isBook);
     if (separate) {
       if (!isBook) {
         throw new CliError('--separate-pages is a book-only build; this document is not a <meta type=book>');
       }
-      // #465: publishBookPages produces LATE warnings AFTER the diagnostics seam above already reported
-      // (diag.report, line 642) and captured (diagnosticsScript, line 646) the stream — resolveBookNavConfig's
-      // split-by-deferred warning (paginated surface) and the onUnowned routing warning. Snapshot the
-      // stream length so we can deliver just those late messages to ALL THREE channels afterwards.
-      const beforeLate = file.messages.length;
+      // #465: publishBookPages makes warnings of its own while it makes the pages — resolveBookNavConfig's
+      // split-by-deferred warning (paginated surface) and the onUnowned routing warning — so the recap is
+      // made after it, and the terminal prints them with the rest (buildFrom's `finally`).
       let pages;
       try {
         pages = publishBookPages({
@@ -1192,10 +1214,6 @@ function doBuild(opts, diag) {
         if (!(e instanceof Refusal)) throw e;
         throw new CliError(`could not build the separate-pages book: ${e.message}`);
       }
-      // #465: deliver the late producers' messages — stderr (channel 1/2 via reportLate) + the per-page
-      // recap (channel 3, recomputed over the full stream). Before this fix they reached NEITHER, so a
-      // `<config split-by=none>` separate-pages build warned to no one.
-      diag?.reportLate?.(file, beforeLate);
       const separateScript = diagnosticsScript(file.messages);
       if (separateScript) for (const [name, html] of pages) pages.set(name, html + separateScript);
       return { mode: 'separate', pages };
@@ -1223,14 +1241,12 @@ function doBuild(opts, diag) {
       if (shaping.length) {
         throw new CliError(`${shaping.join(', ')} ${shaping.length === 1 ? 'does' : 'do'} not apply to the built file of an article written in HTML, which is the file as written: give --fragment for the page`);
       }
-      const before = file.messages.length;
       if ((file.data?.[ENSCRIBE_CONFIG]?.get('theme') ?? 'default') !== 'default') {
         file.message('the built file shows the default theme: a theme set in the document is not written into a built file yet', undefined, 'built-file:theme');
       }
       const built = writeBuiltFile({ hast: html.hast, nodes: html.nodes, page: file.data[ENSCRIBE_PAGE_TREE] },
         { stylesheet: 'default.css', katexCss: KATEX_CDN_URL, fontsCss: DOCUMENT_FONTS_CDN_URL },
         { unwritable: (el, why) => file.message(`<${el.tagName}> is written into the built file, but a browser will not show it as Enscribe made it: ${why}`, el.position, 'built-file:unwritable') });
-      diag?.reportLate?.(file, before);
       return { mode: 'single', html: built, beside: [['default.css', readDefaultCss()]] };
     }
     return {
@@ -1366,7 +1382,6 @@ function placeShownFiles(pages, opts, outDir, out, { saysMissing = true } = {}) 
   const elsewhere = resolve(outDir) !== sourceDir;
   // The file a page's name asks a browser for: its %-escapes read (`my%20plot.png` is `my plot.png`).
   const fileOf = (name) => { try { return decodeURIComponent(name); } catch { return name; } };
-  const leavesFolder = (name) => { const to = relative(sourceDir, resolve(sourceDir, name)); return isAbsolute(to) || to === '..' || to.startsWith('../'); };
   const shown = [];
   const linked = [];
   const pdfs = new Map();

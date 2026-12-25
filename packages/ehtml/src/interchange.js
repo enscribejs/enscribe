@@ -2525,6 +2525,41 @@ export const INTERCHANGE = deepFreeze({
           },
         },
         {
+          "id": "book-part-references",
+          "from": "book-part",
+          "variant": "the part that holds a book's list of references, which Enscribe makes around the list",
+          "frame": "book",
+          "example": "<chapter | Otters>\n\nOtters fish at night <cite @rivera2020>.\n\n<bibliography />\n\n<data>\n<library format=bibtex>\n@book{rivera2020, author = {Rivera, Ana}, title = {Otters at Night}, publisher = {River Press}, year = {2020}}\n</library>\n</data>",
+          "disposition": "maps",
+          "to": "book-part[book-part-type=references]",
+          "back": "book-part",
+          "round-trip": "maps",
+          "note": "#994: its title is the list's heading; what follows the list is in its `<body>`, and its `<ref-list>` in its `<back>`: BITS lets a part's `<back>` hold a `<ref-list>`, and not its `<body>`.",
+          "selectors": {
+            "from": {
+              "name": "book-part",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "book-part",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "book-part-type",
+                  "op": "=",
+                  "value": "references",
+                },
+              ],
+            },
+            "back": {
+              "name": "book-part",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
           "id": "book-part-article-appendix",
           "from": "book-part",
           "variant": "an appendix of an article, with a reference to it",
@@ -16500,6 +16535,46 @@ export const INTERCHANGE = deepFreeze({
           },
         },
         {
+          "id": "book-part-references",
+          "from": "book-part[type=references]",
+          "frame": "book",
+          "example": "<chapter | Otters>\n\nOtters fish at night <cite @rivera2020>.\n\n<bibliography />\n\n<data>\n<library format=bibtex>\n@book{rivera2020, author = {Rivera, Ana}, title = {Otters at Night}, publisher = {River Press}, year = {2020}}\n</library>\n</data>",
+          "disposition": "maps",
+          "to": "Meta[key=biblio-title]",
+          "back": "bibliography",
+          "round-trip": "degrades",
+          "note": "The part that holds a book's list of references, which Enscribe makes around the list (#994): biblatex prints a book's list as an unnumbered chapter of its own, under the heading the metadata names, so the part's title is that heading, and the part writes no heading where it stands (a second chapter of that name). Pandoc's template prints the list at the end of the book, so words written after the list stand where they are written, without its heading: the known problem of the list's place (#983). It comes back as the list where `\\printbibliography` stands.",
+          "selectors": {
+            "from": {
+              "name": "book-part",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "references",
+                },
+              ],
+            },
+            "to": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "biblio-title",
+                },
+              ],
+            },
+            "back": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
           "id": "cite",
           "from": "cite",
           "example": "Supported by data <cite @goodall2024>.\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
@@ -29970,6 +30045,46 @@ export const INTERCHANGE = deepFreeze({
           },
         },
         {
+          "id": "book-part-references",
+          "from": "book-part[type=references]",
+          "frame": "book",
+          "example": "<chapter | Otters>\n\nOtters fish at night <cite @rivera2020>.\n\n<bibliography />\n\n<data>\n<library format=bibtex>\n@book{rivera2020, author = {Rivera, Ana}, title = {Otters at Night}, publisher = {River Press}, year = {2020}}\n</library>\n</data>",
+          "disposition": "maps",
+          "to": "Header[level=1]",
+          "back": "section",
+          "round-trip": "degrades",
+          "note": "The part that holds a book's list of references, which Enscribe makes around the list (#994): a first-level heading with its title, the list's heading, unnumbered (`book-part-unnumbered`), then the list's block, which holds no heading of its own, then what follows the list, as Quarto's book writes its `references.qmd`. The import reads no book: it comes back as a section of an article.",
+          "selectors": {
+            "from": {
+              "name": "book-part",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "references",
+                },
+              ],
+            },
+            "to": {
+              "name": "Header",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "level",
+                  "op": "=",
+                  "value": "1",
+                },
+              ],
+            },
+            "back": {
+              "name": "section",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
           "id": "book-part-appendix",
           "from": "book-part[type=appendix]",
           "example": "# Introduction\n\nThe paper begins here.\n\n<appendix #app:data | Data tables>\n\nThe tables.",
@@ -39620,6 +39735,47 @@ export const INTERCHANGE = deepFreeze({
                 "unnumbered",
                 "colophon",
               ],
+              "attrs": [
+                {
+                  "name": "level",
+                  "op": "=",
+                  "value": "1",
+                },
+              ],
+            },
+            "back": {
+              "name": "section",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "book-part-references",
+          "from": "book-part[type=references]",
+          "frame": "book",
+          "example": "<chapter | Otters>\n\nOtters fish at night <cite @rivera2020>.\n\n<bibliography />\n\n<data>\n<library format=bibtex>\n@book{rivera2020, author = {Rivera, Ana}, title = {Otters at Night}, publisher = {River Press}, year = {2020}}\n</library>\n</data>",
+          "disposition": "maps",
+          "to": "Header[level=1]",
+          "back": "section",
+          "round-trip": "degrades",
+          "note": "The part that holds a book's list of references, which Enscribe makes around the list (#994): a first-level heading with its title, the list's heading, unnumbered (`book-part-unnumbered`), then the list's block, which holds no heading of its own, then what follows the list, as Quarto's book writes its `references.qmd`. The import reads no book: it comes back as a section of an article.",
+          "selectors": {
+            "from": {
+              "name": "book-part",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "references",
+                },
+              ],
+            },
+            "to": {
+              "name": "Header",
+              "classes": [],
               "attrs": [
                 {
                   "name": "level",

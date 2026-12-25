@@ -545,6 +545,25 @@ function validateWithXmllint(fixtureName, jatsXml) {
   validateWithXmllint('master-book', jats);
 }
 
+// ─── #994: the part that holds a book's list of references ──────────────────
+//
+// A list at a book's level stands in a part of its own, of the type references (interpreter.md, "Book placement"):
+// BITS's <book-part book-part-type="references">, titled by the list's heading. BITS lets a part's <back> hold a
+// <ref-list>, not its <body>: the words after the list are in the part's <body>, its list in its <back>, with no title
+// of its own, as the page gives it none.
+
+{
+  const LIB = '<data>\n<library bibtex>\n@book{rivera2020, author = {Rivera, Ana}, title = {Otters at Night}, publisher = {River Press}, year = {2020}}\n</library>\n</data>\n';
+  const proc = buildEnscribePipeline({});
+  const jats = enscribeToJats(proc.runSync(proc.parse(`<meta type=book title=Rivers />\n\nWords before the first chapter.\n\n<bibliography />\n\nA paragraph after the list.\n\n<chapter | Otters>\n\nOtters fish at night <cite @rivera2020>.\n\n${LIB}`)));
+  const part = (jats.match(/<book-part book-part-type="references">[\s\S]*?<\/book-part>/) ?? [''])[0];
+  check('#994: a book\'s list stands in a <book-part book-part-type="references"> titled by its heading',
+    /^<book-part book-part-type="references">\s*<book-part-meta>\s*<title-group>\s*<title>References<\/title>/.test(part));
+  check('#994: the words after the list are in the part\'s <body>, its <ref-list> in its <back>, with no title of its own',
+    /<body>\s*<p>A paragraph after the list\.<\/p>\s*<\/body>\s*<back>\s*<ref-list>\s*<ref id="ref-rivera2020">/.test(part));
+  validateWithXmllint('book-references-part', jats);
+}
+
 // ─── Integration: doc-43 bibliography + external DSLs (slice 5d) ─────────
 //
 // Article fixture exercising the slice 5d added surface:

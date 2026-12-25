@@ -470,6 +470,26 @@ export:
     limit: format
     back: section
     round-trip: degrades
+  - id: book-part-references
+    from: book-part[type=references]
+    frame: book
+    example: |-
+      <chapter | Otters>
+
+      Otters fish at night <cite @rivera2020>.
+
+      <bibliography />
+
+      <data>
+      <library format=bibtex>
+      @book{rivera2020, author = {Rivera, Ana}, title = {Otters at Night}, publisher = {River Press}, year = {2020}}
+      </library>
+      </data>
+    disposition: maps
+    to: Meta[key=biblio-title]
+    back: bibliography
+    round-trip: degrades
+    note: "The part that holds a book's list of references, which Enscribe makes around the list (#994): biblatex prints a book's list as an unnumbered chapter of its own, under the heading the metadata names, so the part's title is that heading, and the part writes no heading where it stands (a second chapter of that name). Pandoc's template prints the list at the end of the book, so words written after the list stand where they are written, without its heading: the known problem of the list's place (#983). It comes back as the list where `\\printbibliography` stands."
 
   # ── A citation: biblatex's, in the style the choice `citation-style` names ──────────────────────
   - id: cite

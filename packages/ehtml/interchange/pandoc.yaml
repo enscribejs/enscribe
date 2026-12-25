@@ -3857,6 +3857,26 @@ export:
     limit: format
     back: section
     round-trip: degrades
+  - id: book-part-references
+    from: book-part[type=references]
+    frame: book
+    example: |-
+      <chapter | Otters>
+
+      Otters fish at night <cite @rivera2020>.
+
+      <bibliography />
+
+      <data>
+      <library format=bibtex>
+      @book{rivera2020, author = {Rivera, Ana}, title = {Otters at Night}, publisher = {River Press}, year = {2020}}
+      </library>
+      </data>
+    disposition: maps
+    to: Header[level=1]
+    back: section
+    round-trip: degrades
+    note: "The part that holds a book's list of references, which Enscribe makes around the list (#994): a first-level heading with its title, the list's heading, unnumbered (`book-part-unnumbered`), then the list's block, which holds no heading of its own, then what follows the list, as Quarto's book writes its `references.qmd`. The import reads no book: it comes back as a section of an article."
   - id: book-part-appendix
     from: book-part[type=appendix]
     example: |-

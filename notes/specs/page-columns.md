@@ -109,7 +109,8 @@ or not.
 - It reaches a page wherever the document's theme reaches it, written in the same `<style>` after the theme
   (`lib/document-tokens.js`): an article's own page; every page of a book, set once in its main file; every page of a
   website, set in its main file, where a page can set its own, built or live; a one-file copy of a website's page. A
-  book on a website takes the site's, as it takes the site's theme.
+  book on a website keeps its own, set in its main file, as an article keeps its own, and takes the site's where it
+  sets none; its theme does the same (reply 77: "the author's own setting holds, for all three").
 - A width a document sets weighs more than a theme's, wherever each is written. So a website's `text-width` holds on
   a page that sets only a theme of its own, and a page's own `text-width` holds over the website's.
 
@@ -177,7 +178,13 @@ gives each page's run (`ENSCRIBE_SITE_LOOK`; the editor on a built page and a on
 look, and the live website reads it from its main file; each gives it to the run through `siteLinks` in `browser.js`).
 One function reads the look a page's run is given from a website's main file, `siteLook` in `lib/document-tokens.js`,
 for the built site and the live one; the theme and the width in the head are `documentTokensCss` of the same
-settings. Which sides of a book get a box comes from one function,
+settings. **One function decides the look of a page of a website,** `pageLook` in the same file: the document's own
+theme, `text-width` and `wide` (an article's in its own file, a book's in its main file), else the site's, with the
+site's light or dark. `readWide` asks it. An article's own theme and width stand in its content, where the compiler
+writes them, so the editor's changes to them show at once; a book's are lost where its pages are cut from the book, so
+every surface that shows a book's page writes that page's look in the head: the built site (`static-website.js`), the
+live site as it shows each page, and a one-file copy of the page (`browser.js`), as a book's own pages write its theme
+(`publish-pages.js`). Which sides of a book get a box comes from one function,
 `bookListSides` in `assets/book-nav-asset.js`, which both composers call. The page's width is a registered length
 (`@property --enscribe-page-width`), worked out on the layout in its own text size, so the chapter arrows, whose text is
 larger, read that length; a text width in `em` or `ch` would be another width in theirs.

@@ -98,7 +98,8 @@ Two questions: what governs **read mode**, and what the **editor preview** shows
 
 A page's *own* `<config theme-variant>` does **not** override the master in read mode on a website —
 the master governs site-wide. (A page's own `<config theme>` token theme renders in that page's own
-content and so takes local effect; the variant, being a root stamp, is the master's site-wide.)
+content and so takes local effect; a book's, set in its main file, is written in the head of each of its pages
+(`pageLook`, `page-columns.md`, "Where it is built"); the variant, being a root stamp, is the master's site-wide.)
 
 ### While editing
 

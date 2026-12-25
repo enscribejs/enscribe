@@ -33,6 +33,11 @@
 // Shown in the #909 branch: the page of a fixture with its title block written <meta>
 // fails the gate; a <title> or <textarea> that holds an element fails it.
 //
+// ONE <figcaption> IN A FIGURE (#992). A parser keeps a second <figcaption> where it stands, so the
+// nesting comparison cannot see it; HTML allows a <figure> one <figcaption>, as its first or its last
+// child. The gate reads each page's figures and checks that too (figureCaptionFaults). A titled figure
+// held two before #992: its title was a <figcaption class="title">, and is now a <p class="title">.
+//
 // Proven on this corpus: 0 false-positives (see the slice report's stress matrix —
 // tables ±tbody, lists, nested frameables, svg/math foreign content, code/script/comments,
 // entities all pass; every block-in-<p> shape incl. #442 is caught; phrasing voids
@@ -234,6 +239,29 @@ export function validateHtml(html) {
   return { valid: false, regions, message };
 }
 
+/**
+ * Every <figure> of a page that holds more than one <figcaption>, or one that is neither its first nor its
+ * last child (HTML's content model for <figure>; #992). Read from the page as a browser reads it, since a
+ * parser leaves a figure's <figcaption>s where they stand.
+ *
+ * @param {string} html
+ * @returns {string[]} one line for each figure at fault
+ */
+export function figureCaptionFaults(html) {
+  const faults = [];
+  (function walk(node) {
+    const kids = (node.children ?? []).filter((c) => c.type === 'element');
+    if (node.tagName === 'figure') {
+      const at = kids.flatMap((c, i) => (c.tagName === 'figcaption' ? [i] : []));
+      const id = node.properties?.id ? `#${node.properties.id}` : '(no id)';
+      if (at.length > 1) faults.push(`<figure> ${id} holds ${at.length} <figcaption>s`);
+      else if (at.length === 1 && at[0] !== 0 && at[0] !== kids.length - 1) faults.push(`<figure> ${id} holds its <figcaption> neither first nor last`);
+    }
+    if (!OPAQUE.has(node.tagName)) kids.forEach(walk);
+  })(fromHtml(html, { fragment: false }));
+  return faults;
+}
+
 // ── Known-invalid fixtures: documented, issue-linked exclusions with anti-rot (a fixed
 // fixture that stays excluded fails the gate; a new invalidity in an excluded fixture fails
 // too, via the region count). This table is now EMPTY — the gate's first fully-clean run.
@@ -265,8 +293,11 @@ export async function run() {
   const changedKnown = [];    // a KNOWN_INVALID fixture whose invalidity count changed → update needed
   const fixedKnown = [];      // a KNOWN_INVALID fixture that is now VALID → remove the exclusion (anti-rot)
 
+  const figureFaults = [];    // a figure with two <figcaption>s, or one in the middle (#992)
+
   for (const { relPath, html } of docs) {
     const rel = relPath; // already relative to FIXTURES_DIR (POSIX-style, matching KNOWN_INVALID keys)
+    for (const fault of figureCaptionFaults(html)) figureFaults.push(`${rel}: ${fault}`);
     const res = validateHtml(html);
     const known = KNOWN_INVALID.get(rel);
     if (known) {
@@ -291,6 +322,10 @@ export async function run() {
     newlyInvalid.map((f) => `${f.rel}: ${f.message}`).join('\n  ') +
     `\nIf this is intended-and-tracked, add it to KNOWN_INVALID with an issue link; otherwise fix the render.`);
 
-  console.log(`PASS: HTML-validity — ${docs.length} rendered documents checked (as-written vs parse5 nesting); ` +
+  // A figure holds one <figcaption>, first or last (#992).
+  assert.equal(figureFaults.length, 0,
+    `HTML-validity: ${figureFaults.length} figure(s) whose <figcaption>s HTML does not allow:\n  ${figureFaults.join('\n  ')}`);
+
+  console.log(`PASS: HTML-validity — ${docs.length} rendered documents checked (as-written vs parse5 nesting; one <figcaption> in each figure, first or last); ` +
     `${KNOWN_INVALID.size} known-invalid tracked (see KNOWN_INVALID), 0 new invalidities`);
 }

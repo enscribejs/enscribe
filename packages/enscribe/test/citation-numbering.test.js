@@ -9,6 +9,7 @@
 import assert from 'node:assert/strict';
 import { VFile } from 'vfile';
 import { buildEnscribePipeline, assembleMasterDocument } from '../src/interpreter/index.js';
+import { plugins } from '../src/interpreter/lib/citation-js.js';
 
 const LIBRARY = '<data>\n<library bibtex>\n' +
   '@article{a2001, author={Ash, Ann}, title={Ash}, journal={J}, year={2001}}\n' +
@@ -223,6 +224,39 @@ test('with a list of every work, a citation tells two authors of one name apart 
 test('in a numbered style, a narrative citation tells two authors of one name apart as a list of every work does', () => {
   assert.deepEqual(namesakes('<cite style=narrative @smith2019j>', '<bibliography type=full />', 'vancouver'), ['J. Smith (1)'], 'the list holds both Smiths');
   assert.deepEqual(namesakes('<cite style=narrative @smith2019j>', '<bibliography />', 'vancouver'), ['Smith (1)'], 'the list holds one Smith');
+});
+
+test('in a book, a list of every work at the book\'s level gives letters to the citations outside the chapters, and each chapter\'s own list of its cited works none', () => {
+  const children = { 'c1.emd': '<meta type=book-part title="One" />\n\nCites <cite @smith2020a>.\n\n<bibliography />\n' };
+  const master = `<meta type=book title=B />\n\n<config citation-style=apa />\n\nOn the cover, <cite @smith2020b>.\n\n<chapter src=c1.emd />\n\n<bibliography type=full />\n\n${TWINS}`;
+  const proc = buildEnscribePipeline({ embedResources: false });
+  const file = new VFile({ path: 'master.emd' });
+  const tree = assembleMasterDocument({ source: master, readFile: (p) => children[p], resolve: (r) => r, parse: (src) => proc.parse(src) });
+  // The page without its scripts: the hover preview's comments name a citation's tag.
+  const html = String(proc.stringify(proc.runSync(tree, file), file)).replace(/<script[\s\S]*?<\/script>/g, '');
+  const [cover, chapter] = html.split(/<book-part[ >]/);
+  assert.deepEqual(citesOf(cover), ['(Smith, 2020b)'], 'the cover, worded against the book\'s list of every work');
+  assert.deepEqual(citesOf(chapter), ['(Smith, 2020)'], 'the chapter, worded against its own list, which holds its one work');
+});
+
+// citation-js keeps one engine for each style, and the next run is given it with that run's data (interpreter.md, "A
+// format error"). Here the engine fails once, made to for this test, when the bibliography step words a group.
+test('when citeproc fails for a group, each citation shows its keys, and the next document is worded as before', () => {
+  const engine = plugins.config.get('@csl').engine([], 'apa', 'en-US', 'html');
+  const own = Object.getPrototypeOf(engine).rebuildProcessorState;
+  engine.rebuildProcessorState = function (clusters, ...rest) {
+    if (clusters.some((c) => String(c.citationID).startsWith('citation-'))) throw new Error('a fault made for the test');
+    return own.call(this, clusters, ...rest);
+  };
+  let failed;
+  try {
+    failed = twins('A <cite @smith2020a>.\n\n<bibliography type=full />');
+  } finally {
+    delete engine.rebuildProcessorState;
+  }
+  assert.deepEqual(failed.cites, ['??cite-error: smith2020a??'], 'the failed group shows its keys');
+  // The next document's library holds none of the first one's works: the engine must hold none of them either.
+  assert.deepEqual(namesakes('<cite @smith2019j>', '<bibliography />'), ['(Smith, 2019)'], 'the next document');
 });
 
 test('in a numbered style, a list of every work leaves the cited works their numbers', () => {

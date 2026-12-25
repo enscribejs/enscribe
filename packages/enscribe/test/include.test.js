@@ -157,11 +157,12 @@ export function run() {
   {
     const LIB = '<data>\n<library bibtex |\n@book{h1, title={Herons}, year=2001}\n@book{h2, title={Egrets}, year=2002}\n@book{h3, title={Storks}, year=2003}\n>\n</data>\n';
     const bookOf = (files) => render({ 'book.emd': `<meta type=book title="B" />\n\n<chapter src=ch/one.emd />\n\n<include src=between.emd />\n\n<chapter src=ch/two.emd />\n\n${LIB}`, ...files }, 'book.emd');
-    // Chapter Two keeps a list of its own: every work then stands in a list, so the book's list is not added at the end
-    // (reply 29-109, Q1), and "no book-level list" says that chapter One's list stayed in its chapter.
+    // Chapter Two cites and holds no list: beside chapter One's list it gets one of its own at its end (reply 29-112,
+    // rule 2), so no list stands at the book's level, and "no book-level list" says that chapter One's list stayed in
+    // its chapter.
     const base = {
       'between.emd': 'Between cites <cite @h2>.\n',
-      'ch/two.emd': '<meta title="Two" />\n\nTwo cites <cite @h3>.\n\n<bibliography />\n',
+      'ch/two.emd': '<meta title="Two" />\n\nTwo cites <cite @h3>.\n',
     };
     // the list in a file that the chapter file INCLUDES (today: the book's list, at the end)
     const viaInclude = bookOf({ ...base, 'ch/one.emd': '<meta title="One" />\n\nOne cites <cite @h1>.\n\n<include src=refs.emd />\n', 'ch/refs.emd': '<bibliography />\n' });
@@ -175,6 +176,7 @@ export function run() {
       assert.match(one, /<bibliography>[\s\S]*?csl-entry-id="h1"[\s\S]*?<\/bibliography>/, `${label}: chapter One holds its own list`);
       assert.ok(!/csl-entry-id="h3"/.test(one), `${label}: chapter One's list does not hold chapter Two's reference`);
       assert.ok(!/<book-back>[\s\S]*<bibliography>/.test(html), `${label}: no book-level list at the end`);
+      assert.match(html.slice(html.indexOf('<h2>Two</h2>')), /^[^]*?<bibliography>[^]*?csl-entry-id="h3"[^]*?<\/bibliography>/, `${label}: chapter Two holds a list of its own`);
     }
     // a list in a file the MASTER includes between two chapters stands inside the chapter before it
     const between = bookOf({ ...base, 'between.emd': 'Between cites <cite @h2>.\n\n<bibliography />\n', 'ch/one.emd': '<meta title="One" />\n\nOne cites <cite @h1>.\n' });

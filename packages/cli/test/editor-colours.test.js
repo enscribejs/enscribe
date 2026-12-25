@@ -181,6 +181,73 @@ export async function run_tests() {
 
     console.log('PASS: editor-colours — #815: in the real editor, light and dark: each character drawn with the parts the parse gives; the theme\'s looks; the parts move with the text between pauses, also across a switch of mode; the help that closes a tag closes one only where its < starts a word, and keeps out of code, mathematics and data the last pause read (Tier 2)');
 
+    // #986: the colours change how the text looks, never the text. On an empty line inside a part written over several
+    // lines, a key goes in where it is typed, and nothing else changes. CodeMirror's view before 6.43.6 joined the line to
+    // the next and wrote that line twice (`A` / `xBB`) when a mark covered the line and the editor tinted it as the
+    // current line, so each case waits in the page for both before it types. Enter, Backspace and two empty lines hold
+    // later releases to the same. Each case has a page of its own, so that one which breaks the editor leaves the others
+    // to be seen; every case's result is checked at the end.
+    const ASIDE = ['Words.', '', '<aside>', 'A', '', 'B', '</aside>'];
+    const EMPTY_LINES = [
+      ['a tag written over lines', ASIDE, 'x'],
+      ['a code box', ['Words.', '', '<code-block>', 'A', '', 'B', '</code-block>'], 'x'],
+      ['a fence', ['Words.', '', '```html', 'A', '', 'B', '```'], 'x'],
+      ['a fence whose last line is empty', ['Words.', '', '```html', 'A', '', '```'], 'x'],
+      ['a tag with two empty lines', ['Words.', '', '<aside>', 'A', '', '', 'B', '</aside>'], 'x'],
+      ['a tag written over lines, Enter', ASIDE, 'Enter'],
+      ['a tag written over lines, Backspace', ASIDE, 'Backspace'],
+    ];
+    const rest = (ms) => new Promise((r) => setTimeout(r, ms));
+    const text = (q) => q.eval(() => { const c = document.querySelector('.cm-content'); const v = c.cmView?.view ?? c.cmTile?.view; return { text: v.state.doc.toString(), head: v.state.selection.main.head }; });
+    const typedOn = [];
+    for (const [what, lines, key] of EMPTY_LINES) {
+      const at = lines.indexOf('', 2);   // the empty line inside the part
+      const source = `${lines.join('\n')}\n`;
+      assert.notEqual(engineKinds(source)[lines.slice(0, at).join('\n').length + 1], '', `${what}: the empty line stands inside a part the engine gives`);
+      const q = await browser.page(true);   // a page of its own: a page that holds a change does not leave
+      await q.setViewport({ width: 1400, height: 1000 });
+      await q.goto(pathToFileURL(file).href);
+      await q.waitFor('article', 8000);
+      await q.click('button[data-enscribe-mode="edit"]'); await q.waitFor('.cm-content', 8000);
+      const until = async (fn, arg, why) => {
+        for (let i = 0; i < 100; i++) { if (await q.eval(fn, arg)) return true; await rest(50); }
+        return why;
+      };
+      const seen = { what };
+      try {
+        await q.eval((t) => { const c = document.querySelector('.cm-content'); const v = c.cmView?.view ?? c.cmTile?.view; v.dispatch({ changes: { from: 0, to: v.state.doc.length, insert: t } }); }, source);
+        // After the pause the parts are given: the line `A` holds a mark, and so does the part over the empty line.
+        seen.marked = await until(() => [...document.querySelectorAll('.cm-line')].some((l) => l.textContent === 'A' && l.querySelector('[class*="enscribe-source-"]')), null, 'no mark on the line A in 5 s');
+        await q.eval((n) => { const c = document.querySelector('.cm-content'); const v = c.cmView?.view ?? c.cmTile?.view; v.focus(); v.dispatch({ selection: { anchor: v.state.doc.line(n).from } }); }, at + 1);
+        seen.current = await until((n) => document.querySelectorAll('.cm-line')[n]?.classList.contains('cm-activeLine'), at, 'the empty line is not the current line');
+        if (key === 'x') await q.type('.cm-content', key); else await q.press(key);
+        const first = await text(q);
+        seen.first = first.text;
+        seen.drawnFirst = (await q.eval(drawn)).text === first.text;
+        await rest(500);   // the next pause; then one more key, where the cursor stands
+        await q.type('.cm-content', 'y');
+        seen.second = (await text(q)).text;
+        seen.wantSecond = `${first.text.slice(0, first.head)}y${first.text.slice(first.head)}`;
+        seen.drawnSecond = (await q.eval(drawn)).text === seen.second;
+      } catch (e) {
+        seen.error = e.message.split('\n')[0];
+      }
+      const want = { x: lines.map((l, i) => (i === at ? 'x' : l)), Enter: [...lines.slice(0, at), '', ...lines.slice(at)], Backspace: lines.filter((_, i) => i !== at) }[key];
+      seen.wantFirst = `${want.join('\n')}\n`;
+      typedOn.push(seen);
+    }
+    const wrong = typedOn.flatMap((c) => [
+      c.error && `${c.what}: ${c.error}`,
+      c.marked !== true && `${c.what}: ${c.marked}`,
+      c.current !== true && `${c.what}: ${c.current}`,
+      c.first !== c.wantFirst && `${c.what}: the key typed gave ${JSON.stringify(c.first)}, not ${JSON.stringify(c.wantFirst)}`,
+      c.drawnFirst === false && `${c.what}: the lines drawn are not the editor's text`,
+      c.second !== c.wantSecond && `${c.what}: the key typed after the pause gave ${JSON.stringify(c.second)}, not ${JSON.stringify(c.wantSecond)}`,
+      c.drawnSecond === false && `${c.what}: after the pause, the lines drawn are not the editor's text`,
+    ].filter(Boolean));
+    assert.deepEqual(wrong, [], 'on an empty line inside a part, a key goes in where it is typed, and no other character changes');
+    console.log('PASS: editor-colours — #986: on an empty line inside a tag, a code box or a fence written over lines, the current line under a mark, a key, Enter and Backspace go in where typed and no other character changes, before the pause and after it, in the text and in the lines drawn (Tier 2)');
+
     // A chapter is read in the strict mode of its book's main file (as assembly reads it), and so are its colours: in a
     // book whose main file turns Markdown off, a chapter's `*x*` is words on the page and in the editor. Its file's lines
     // end in CR LF, as the page has them from the file: the editor holds them with its own line endings, and the parts

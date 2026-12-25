@@ -8,56 +8,60 @@
 </head>
 <body>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,600;0,700;1,400;1,700&#x26;family=Source+Code+Pro:wght@400&#x26;display=swap">
-<article>
-  <article-front>
-    <title-block data-document-type="article">
-      <article-title>
-        <h1>Hash-sigil heading dispatch fixture</h1>
-      </article-title>
-      <author>Test Author</author>
-    </title-block>
-  </article-front>
-  <article-body>
-    <section id="sec:plain-hash-sigil-section">
-      <section-title>
-        <h2>Plain hash-sigil section</h2><a class="enscribe-heading-link" href="#sec:plain-hash-sigil-section" aria-label="Link to this heading: Plain hash-sigil section"></a>
-      </section-title>
-      <p>
-        This top-level section is authored with the <code>&#x3C;#></code> sigil form rather than the
-        named <code>&#x3C;section></code> form. It should produce an eHTML <code>&#x3C;section></code> element with a
-        proper <code>&#x3C;section-title></code>, not an unknown-element span.
-      </p>
-    </section>
-    <section id="sec:intro">
-      <section-title>
-        <h2>Hash-sigil section with id</h2><a class="enscribe-heading-link" href="#sec:intro" aria-label="Link to this heading: Hash-sigil section with id"></a>
-      </section-title>
-      <p>
-        The id attribute on the sigil-form section must thread through to the section
-        node so that <code>&#x3C;xref @sec:intro></code> can resolve to it.
-      </p>
-      <sub-section id="sec:sub-section-with-emphasis-in-the-title">
-        <sub-section-title>
-          <h3>Sub-section with <i>emphasis</i> in the title</h3><a class="enscribe-heading-link" href="#sec:sub-section-with-emphasis-in-the-title" aria-label="Link to this heading: Sub-section with emphasis in the title"></a>
-        </sub-section-title>
-        <p>
-          The double-hash sigil produces a <code>&#x3C;sub-section></code>. The emphasis in the title
-          text must be recursively parsed — proving <code>isOpaqueContent: false</code> for hash
-          sigils.
-        </p>
-        <sub-sub-section id="sec:sub-sub-section-with-inline-code">
-          <sub-sub-section-title>
-            <h4>Sub-sub-section with <code>inline code</code></h4><a class="enscribe-heading-link" href="#sec:sub-sub-section-with-inline-code" aria-label="Link to this heading: Sub-sub-section with inline code"></a>
-          </sub-sub-section-title>
+<div class="enscribe-layout enscribe-layout--columns">
+  <main class="enscribe-body">
+    <article>
+      <article-front>
+        <title-block data-document-type="article">
+          <article-title>
+            <h1>Hash-sigil heading dispatch fixture</h1>
+          </article-title>
+          <author>Test Author</author>
+        </title-block>
+      </article-front>
+      <article-body>
+        <section id="sec:plain-hash-sigil-section">
+          <section-title>
+            <h2>Plain hash-sigil section</h2><a class="enscribe-heading-link" href="#sec:plain-hash-sigil-section" aria-label="Link to this heading: Plain hash-sigil section"></a>
+          </section-title>
           <p>
-            The triple-hash sigil produces a <code>&#x3C;sub-sub-section></code>. The inline code in the
-            title text must also be recursively parsed.
+            This top-level section is authored with the <code>&#x3C;#></code> sigil form rather than the
+            named <code>&#x3C;section></code> form. It should produce an eHTML <code>&#x3C;section></code> element with a
+            proper <code>&#x3C;section-title></code>, not an unknown-element span.
           </p>
-        </sub-sub-section>
-      </sub-section>
-    </section>
-  </article-body>
-</article>
+        </section>
+        <section id="sec:intro">
+          <section-title>
+            <h2>Hash-sigil section with id</h2><a class="enscribe-heading-link" href="#sec:intro" aria-label="Link to this heading: Hash-sigil section with id"></a>
+          </section-title>
+          <p>
+            The id attribute on the sigil-form section must thread through to the section
+            node so that <code>&#x3C;xref @sec:intro></code> can resolve to it.
+          </p>
+          <sub-section id="sec:sub-section-with-emphasis-in-the-title">
+            <sub-section-title>
+              <h3>Sub-section with <i>emphasis</i> in the title</h3><a class="enscribe-heading-link" href="#sec:sub-section-with-emphasis-in-the-title" aria-label="Link to this heading: Sub-section with emphasis in the title"></a>
+            </sub-section-title>
+            <p>
+              The double-hash sigil produces a <code>&#x3C;sub-section></code>. The emphasis in the title
+              text must be recursively parsed — proving <code>isOpaqueContent: false</code> for hash
+              sigils.
+            </p>
+            <sub-sub-section id="sec:sub-sub-section-with-inline-code">
+              <sub-sub-section-title>
+                <h4>Sub-sub-section with <code>inline code</code></h4><a class="enscribe-heading-link" href="#sec:sub-sub-section-with-inline-code" aria-label="Link to this heading: Sub-sub-section with inline code"></a>
+              </sub-sub-section-title>
+              <p>
+                The triple-hash sigil produces a <code>&#x3C;sub-sub-section></code>. The inline code in the
+                title text must also be recursively parsed.
+              </p>
+            </sub-sub-section>
+          </sub-section>
+        </section>
+      </article-body>
+    </article>
+  </main>
+</div>
 
 </body>
 </html>

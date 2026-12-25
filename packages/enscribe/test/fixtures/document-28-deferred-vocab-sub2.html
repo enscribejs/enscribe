@@ -8,97 +8,101 @@
 </head>
 <body>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,600;0,700;1,400;1,700&#x26;family=Source+Code+Pro:wght@400&#x26;display=swap">
-<article>
-  <article-front>
-    <title-block data-document-type="article">
-      <article-title>
-        <h1>Deferred-vocab sub-slice 2 fixture</h1>
-      </article-title>
-    </title-block>
-  </article-front>
-  <article-body>
-    <section id="sec:definition-list">
-      <section-title>
-        <h2>Definition list</h2><a class="enscribe-heading-link" href="#sec:definition-list" aria-label="Link to this heading: Definition list"></a>
-      </section-title>
-      <p>A <code>&#x3C;dl></code> pairs terms with their descriptions:</p>
-      <dl>
-        <dt>enscribe</dt>
-        <dd>
-          <p>An academic publishing system built on HTML+CSS+JS.</p>
-        </dd>
-        <dt>eHTML</dt>
-        <dd>
-          <p>The canonical semantic HTML vocabulary.</p>
-        </dd>
-        <dt>Enscribe shorthand</dt>
-        <dd>
-          <p>The shorthand authoring syntax that compiles to eHTML.</p>
-        </dd>
-      </dl>
-    </section>
-    <section id="sec:glossary">
-      <section-title>
-        <h2>Glossary</h2><a class="enscribe-heading-link" href="#sec:glossary" aria-label="Link to this heading: Glossary"></a>
-      </section-title>
-      <p>
-        A <code>&#x3C;glossary></code> is a curated collection of <code>&#x3C;glossary-entry></code> items,
-        each carrying a <code>&#x3C;dt></code>/<code>&#x3C;dd></code> pair:
-      </p>
-      <glossary id="project-terms">
-        <glossary-entry id="term:enscribe">
-          <dt>enscribe</dt>
-          <dd>
-            <p>The publishing system.</p>
-          </dd>
-        </glossary-entry>
-        <glossary-entry id="term:ehtml">
-          <dt>eHTML</dt>
-          <dd>
-            <p>The canonical vocabulary.</p>
-          </dd>
-        </glossary-entry>
-      </glossary>
-    </section>
-    <section id="sec:collapsible-disclosure">
-      <section-title>
-        <h2>Collapsible disclosure</h2><a class="enscribe-heading-link" href="#sec:collapsible-disclosure" aria-label="Link to this heading: Collapsible disclosure"></a>
-      </section-title>
-      <p>
-        A <code>&#x3C;details></code> block carries a <code>&#x3C;summary></code> heading; the body shows
-        when the disclosure is opened:
-      </p>
-      <details>
-        <summary>Background reading</summary>
-        <p>
-          Additional context for the curious reader. The summary above is the
-          visible heading; this paragraph is the disclosure body.
-        </p>
-      </details>
-      <p>A second <code>&#x3C;details></code> with an <code>open</code> kwarg expands by default:</p>
-      <details open="true">
-        <summary>Always-expanded note</summary>
-        <p>This disclosure is expanded by default.</p>
-      </details>
-      <p>
-        This fixture exercises all seven sub-slice-2 elements end-to-end. The
-        test asserts each renders as a real custom (or HTML-native) element
-        with its content — no <code>data-enscribe-unknown</code> spans remain. Closed-
-        child-set / parent-child structural validation is a spec concern only;
-        the parser does not enforce it (always-renders posture).
-      </p>
-      <p>
-        (Note on the <code>open</code> form: the kwarg form <code>open=true</code> is used here
-        rather than the <code>+open</code> boolean form because of a pre-existing
-        limitation in <code>buildProperties</code> — it does not iterate <code>node.booleans</code>,
-        so <code>+flag</code> markers silently drop through the schema dispatch. The
-        limitation is filed as a <code>[post-alpha]</code> backlog item for a future
-        fix; this slice does not address it. Once fixed, <code>+open</code> will render
-        identically to <code>open=true</code>.)
-      </p>
-    </section>
-  </article-body>
-</article>
+<div class="enscribe-layout enscribe-layout--columns">
+  <main class="enscribe-body">
+    <article>
+      <article-front>
+        <title-block data-document-type="article">
+          <article-title>
+            <h1>Deferred-vocab sub-slice 2 fixture</h1>
+          </article-title>
+        </title-block>
+      </article-front>
+      <article-body>
+        <section id="sec:definition-list">
+          <section-title>
+            <h2>Definition list</h2><a class="enscribe-heading-link" href="#sec:definition-list" aria-label="Link to this heading: Definition list"></a>
+          </section-title>
+          <p>A <code>&#x3C;dl></code> pairs terms with their descriptions:</p>
+          <dl>
+            <dt>enscribe</dt>
+            <dd>
+              <p>An academic publishing system built on HTML+CSS+JS.</p>
+            </dd>
+            <dt>eHTML</dt>
+            <dd>
+              <p>The canonical semantic HTML vocabulary.</p>
+            </dd>
+            <dt>Enscribe shorthand</dt>
+            <dd>
+              <p>The shorthand authoring syntax that compiles to eHTML.</p>
+            </dd>
+          </dl>
+        </section>
+        <section id="sec:glossary">
+          <section-title>
+            <h2>Glossary</h2><a class="enscribe-heading-link" href="#sec:glossary" aria-label="Link to this heading: Glossary"></a>
+          </section-title>
+          <p>
+            A <code>&#x3C;glossary></code> is a curated collection of <code>&#x3C;glossary-entry></code> items,
+            each carrying a <code>&#x3C;dt></code>/<code>&#x3C;dd></code> pair:
+          </p>
+          <glossary id="project-terms">
+            <glossary-entry id="term:enscribe">
+              <dt>enscribe</dt>
+              <dd>
+                <p>The publishing system.</p>
+              </dd>
+            </glossary-entry>
+            <glossary-entry id="term:ehtml">
+              <dt>eHTML</dt>
+              <dd>
+                <p>The canonical vocabulary.</p>
+              </dd>
+            </glossary-entry>
+          </glossary>
+        </section>
+        <section id="sec:collapsible-disclosure">
+          <section-title>
+            <h2>Collapsible disclosure</h2><a class="enscribe-heading-link" href="#sec:collapsible-disclosure" aria-label="Link to this heading: Collapsible disclosure"></a>
+          </section-title>
+          <p>
+            A <code>&#x3C;details></code> block carries a <code>&#x3C;summary></code> heading; the body shows
+            when the disclosure is opened:
+          </p>
+          <details>
+            <summary>Background reading</summary>
+            <p>
+              Additional context for the curious reader. The summary above is the
+              visible heading; this paragraph is the disclosure body.
+            </p>
+          </details>
+          <p>A second <code>&#x3C;details></code> with an <code>open</code> kwarg expands by default:</p>
+          <details open="true">
+            <summary>Always-expanded note</summary>
+            <p>This disclosure is expanded by default.</p>
+          </details>
+          <p>
+            This fixture exercises all seven sub-slice-2 elements end-to-end. The
+            test asserts each renders as a real custom (or HTML-native) element
+            with its content — no <code>data-enscribe-unknown</code> spans remain. Closed-
+            child-set / parent-child structural validation is a spec concern only;
+            the parser does not enforce it (always-renders posture).
+          </p>
+          <p>
+            (Note on the <code>open</code> form: the kwarg form <code>open=true</code> is used here
+            rather than the <code>+open</code> boolean form because of a pre-existing
+            limitation in <code>buildProperties</code> — it does not iterate <code>node.booleans</code>,
+            so <code>+flag</code> markers silently drop through the schema dispatch. The
+            limitation is filed as a <code>[post-alpha]</code> backlog item for a future
+            fix; this slice does not address it. Once fixed, <code>+open</code> will render
+            identically to <code>open=true</code>.)
+          </p>
+        </section>
+      </article-body>
+    </article>
+  </main>
+</div>
 
 </body>
 </html>

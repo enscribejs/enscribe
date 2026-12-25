@@ -30,7 +30,7 @@
 import { CliError } from './lib/cli-error.js';
 import { createHash } from 'node:crypto';
 import { readFileSync, existsSync, statSync, lstatSync, readdirSync } from 'node:fs';
-import { join, dirname, extname, basename, posix } from 'node:path';
+import { join, dirname, extname, basename } from 'node:path';
 import { VFile } from 'vfile';
 import {
   publishBookPageBodies,
@@ -42,7 +42,7 @@ import {
   buildShellActions,
   composeWebsiteShellPage,
   KNOWN_THEMES,
-  getThemeCss,
+  documentTokensCss,
   collectDslNames,
   buildWebsiteDslHead,
   slugifyPage,
@@ -69,6 +69,7 @@ import { readConfigBool } from '@enscribejs/enscribe/interpreter/lib/config-help
 import { buildDocumentPipeline, renderArticleFile, renderArticleTreeFile, assembleAndNumber } from './render-document.js';
 import { diagnosticsScript } from './diagnostics.js';
 import { isMadeSvg } from './pdf-pictures.js';
+import { landsOutside } from './lib/folder-names.js';
 
 /**
  * Walk the nav tree and map each page slug → its OUTPUT nav-path: the slugified titles of the groups
@@ -85,7 +86,12 @@ function buildNavPaths(entries, homeSlug) {
   const map = new Map();
   const walk = (nodes, prefix) => {
     for (const e of nodes ?? []) {
-      if (e?.kind === 'group') walk(e.children, [...prefix, slugifyPage(e.title)]);
+      if (e?.kind === 'group') {
+        // A group whose title gives no slug (no letter a to z and no digit: `Ελληνικά`; or no title) adds no folder (#1010;
+        // website.md, "URL schemes and the parity contract"), so a nav-path never holds an empty folder.
+        const folder = slugifyPage(e.title);
+        walk(e.children, folder ? [...prefix, folder] : prefix);
+      }
       else if (e?.kind === 'page') map.set(e.slug, e.slug === homeSlug ? '' : [...prefix, e.slug].join('/'));
     }
   };
@@ -312,20 +318,15 @@ function auditReferencedAssets(html, baseDir, destPrefix, shipped, warnings, lab
     // A picture in PDF (#907, "A picture in PDF"): its SVG is made where the page is placed, of the PDF, and within the
     // site, as any file the page shows is placed.
     const pdf = pdfs.get(src);
-    if (pdf !== undefined) {
-      let there = false;
-      try { there = statSync(join(baseDir, pdf)).isFile(); } catch { /* missing */ }
-      if (posix.normalize(to).startsWith('../')) warnings.push(`page "${label}": "${pdf}" is outside the site's folder — its picture is not made`);
-      else if (there) out.push({ from: join(baseDir, pdf), to, pdf });
-      else warnings.push(`page "${label}": referenced asset "${pdf}" not found under ${baseDir} — the emitted page will 404 its picture`);
-      continue;
-    }
-    const from = join(baseDir, src);
-    let ok = false;
-    try { ok = statSync(from).isFile(); } catch { /* missing */ }
-    if (ok) out.push({ from, to });
+    const from = join(baseDir, pdf ?? src);
+    let there = false;
+    try { there = statSync(from).isFile(); } catch { /* missing */ }
     // #408: a referenced asset that is not there is said, never a silent 404.
-    else warnings.push(`page "${label}": referenced asset "${src}" not found under ${baseDir} — the emitted page will 404 it`);
+    if (!there) warnings.push(`page "${label}": referenced asset "${pdf ?? src}" not found under ${baseDir} — the emitted page will 404 ${pdf === undefined ? 'it' : 'its picture'}`);
+    // A file whose place would stand outside the built site is said and not placed: a build writes only into its own
+    // output (delivery-modes.md, "The files a static page shows travel beside it"; #910).
+    else if (landsOutside(to)) warnings.push(`page "${label}" names ${pdf ?? src}, which would stand outside the built site: ${pdf === undefined ? 'it is not copied' : 'its picture is not made'}`);
+    else out.push(pdf === undefined ? { from, to } : { from, to, pdf });
   }
   return out;
 }
@@ -678,7 +679,15 @@ export function buildStaticWebsite({ masterSource, masterDir, defaultCss, siteBa
     const icon = masterMeta?.kwargs?.icon ?? null;
     if (!icon || /^(?:[a-z][a-z0-9+.-]*:|\/)/i.test(icon)) return icon; // URL/absolute: use verbatim, ship nothing
     try {
-      if (statSync(join(masterDir, icon)).isFile()) { assets.push({ from: join(masterDir, icon), to: icon }); return icon; }
+      if (statSync(join(masterDir, icon)).isFile()) {
+        // The icon is placed at its name at the site's top; one that would stand outside the built site is not (#910).
+        if (landsOutside(icon)) {
+          warnings.push(`<meta icon="${icon}"> would stand outside the built site: it is not copied, and the top bar renders without it`);
+          return null;
+        }
+        assets.push({ from: join(masterDir, icon), to: icon });
+        return icon;
+      }
     } catch { /* missing */ }
     // #405: a missing icon is said; the top bar renders without it.
     warnings.push(`<meta icon="${icon}"> not found under ${masterDir} — the top bar renders without it`);
@@ -701,7 +710,9 @@ export function buildStaticWebsite({ masterSource, masterDir, defaultCss, siteBa
   // own `<config theme>` still renders in its content and overrides locally (the same page-local escape the
   // per-page pipeline already gives).
   const siteTheme = navFile.data?.[ENSCRIBE_CONFIG]?.get?.('theme');
-  const siteThemeCss = KNOWN_THEMES.has(siteTheme) ? getThemeCss(siteTheme) : '';
+  // The site's text width rides with its theme, on every page (page-columns.md, "The text's width"); a page's own
+  // `<config text-width>` renders in its content and wins there, as its own theme does.
+  const siteThemeCss = documentTokensCss(navFile.data?.[ENSCRIBE_CONFIG]);
   // #430: the settings gear joins the corner (reader tier — always available on a static website page;
   // the SETTINGS_PANEL_JS inline script wires it). The document tier is the editor's to put in. With the gear always
   // present, the corner renders even on a repo-less site (the empty-corner case retires).
@@ -949,6 +960,8 @@ export function buildStaticWebsite({ masterSource, masterDir, defaultCss, siteBa
   };
   if (files.size > 0) files.set(REFERENCES_FILE, JSON.stringify(references));
   const sourceOf = new Map(pageData.map((d) => [d.slug, d.page?.src != null ? d.resolved?.sourcePath ?? null : null]));
-  const look = { theme: KNOWN_THEMES.has(siteTheme) ? siteTheme : null, variant: themeVariant };
+  // A one-file copy of a page carries the site's look; the width set in the main file only when there is one.
+  const siteTextWidth = navFile.data?.[ENSCRIBE_CONFIG]?.get?.('text-width');
+  const look = { theme: KNOWN_THEMES.has(siteTheme) ? siteTheme : null, variant: themeVariant, ...(siteTextWidth && { textWidth: siteTextWidth }) };
   return { pages: pageMap, files, editable: files.size > 0, assets, siteAssets: siteAssets.dir, warnings, site: { references, sourceOf, look } };
 }

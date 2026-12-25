@@ -333,7 +333,7 @@ how pages *relate*.
 
 ## Notes and endnotes
 
-Notes auto-collect; the collection is generated, not authored (#129). `<endnotes>` is the author's *placement* marker for the collected block, exactly parallel to `<bibliography>` — put it where the notes should render. Absent the marker, the collection lands at its default position: in a **book**, at the end of each chapter (per-chapter); in an **article**, in back-matter. An `<endnotes>` authored **inside a chapter** renders **that chapter's** collected notes there (the notes twin of per-chapter `split_bib`); a document-level `<endnotes>` relocates the collected block to the marker. The two may coexist, and note numbering stays project-wide regardless of placement. `<endnotes>` moves only the *end* collection's rendered block — the per-note mode (`end` / `foot` / `side`) and the `note-position` config (footnote-vs-endnote and location, following Quarto's `reference-location`) are separate and unchanged.
+Notes auto-collect; the collection is generated, not authored (#129). `<endnotes>` is the author's *placement* marker for the collected block, exactly parallel to `<bibliography>` — put it where the notes should render. Absent the marker, the collection lands at its default position: in a **book**, at the end of each chapter (per-chapter); in an **article**, in back-matter. An `<endnotes>` authored **inside a chapter** renders **that chapter's** collected notes there (the notes twin of per-chapter `split_bib`); a document-level `<endnotes>` relocates the collected block to the marker. The two may coexist, and note numbering stays project-wide regardless of placement. `<endnotes>` moves only the *end* collection's rendered block — the per-note mode (`end` / `foot` / `side`) and the `note-position` config (footnote-vs-endnote and location, following Quarto's `reference-location`) are separate and unchanged. The marker is the same in every file and every command: one written in the main file of a build, the master's own or a one-file book's, passes through assembly where it stands, as one in a chapter's file does, and is placed after the chapters are formed, by the same rule as in `enscribe render`. So in a book written in one file, an `<endnotes>` after `<chapter | Notes>` is that chapter's: with `note-scope=document` it gathers the book's notes there, and with the book's default, `chapter`, the Notes chapter's own (#998). Before, assembly put a box saying the marker was "deferred" in its place, though placing it needs nothing of assembly.
 
 ### Website structure
 
@@ -401,7 +401,8 @@ Site chrome is minimal and mostly metadata:
 - `<footer src="footer.emd">` is the **site-wide** footer, declared once in the master (like the nav, it is
   not per-page).
 - The **top bar** stays at the top of the window while the page scrolls in a wide window, 900 px and up, where
-  the rails stay beside the page too; so what stands below it asks how tall it is (#782), and the page says so
+  a page's lists may stand beside it too (from the page's own switch, `page-columns.md`); so what stands below it
+  asks how tall it is (#782), and the page says so
   once: `--enscribe-site-nav-height` on the page's root (`:root:has(.enscribe-site)`). The bar is measured,
   whatever its name, its menu and its corner make of it, and its height is written there; before that, and where
   scripts do not run, the website's stylesheet (`WEBSITE_NAV_CSS`) gives the height of a bar of one row, the one

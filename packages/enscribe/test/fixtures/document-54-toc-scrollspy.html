@@ -104,32 +104,34 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
 })();</script>
-<div class="enscribe-layout enscribe-layout--toc">
-  <nav class="enscribe-toc" aria-label="Table of contents">
-    <details class="enscribe-toc-details" open>
-      <summary class="enscribe-toc-summary">Contents</summary>
-      <ul>
-        <li><a href="#sec:introduction">Introduction</a></li>
-        <li><a href="#sec:methods">Methods</a>
-          <ul>
-            <li><a href="#sec:data">Data</a></li>
-            <li><a href="#sec:analysis">Analysis</a>
-              <ul>
-                <li><a href="#sec:regression">Regression</a></li>
-                <li><a href="#sec:validation">Validation</a></li>
-              </ul>
-            </li>
-          </ul>
-        </li>
-        <li><a href="#sec:results">Results</a>
-          <ul>
-            <li><a href="#sec:findings">Findings</a></li>
-          </ul>
-        </li>
-        <li><a href="#sec:conclusion">Conclusion</a></li>
-      </ul>
-    </details>
-  </nav>
+<div class="enscribe-layout enscribe-layout--columns enscribe-layout--toc">
+  <div class="enscribe-margin-box enscribe-margin-box--left">
+    <nav class="enscribe-toc" aria-label="Table of contents">
+      <details class="enscribe-toc-details" open>
+        <summary class="enscribe-toc-summary">Contents</summary>
+        <ul>
+          <li><a href="#sec:introduction">Introduction</a></li>
+          <li><a href="#sec:methods">Methods</a>
+            <ul>
+              <li><a href="#sec:data">Data</a></li>
+              <li><a href="#sec:analysis">Analysis</a>
+                <ul>
+                  <li><a href="#sec:regression">Regression</a></li>
+                  <li><a href="#sec:validation">Validation</a></li>
+                </ul>
+              </li>
+            </ul>
+          </li>
+          <li><a href="#sec:results">Results</a>
+            <ul>
+              <li><a href="#sec:findings">Findings</a></li>
+            </ul>
+          </li>
+          <li><a href="#sec:conclusion">Conclusion</a></li>
+        </ul>
+      </details>
+    </nav>
+  </div>
   <main class="enscribe-body">
     <article>
       <article-front>

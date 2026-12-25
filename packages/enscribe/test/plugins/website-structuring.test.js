@@ -167,6 +167,18 @@ export function run() {
       }
     })(liftToCanonicalMdast('<aside>\n\tThe wells *rise* in spring.\n</aside>').children);
     assert.ok(!kinds.includes('tag:code-block') && kinds.includes('tag:i'), `the lift path reads an indented aside's words, not a code block: ${kinds}`);
+    // A tagged Markdown table's rows in an indented container: the gate reads them with the same reader.
+    const file = new VFile();
+    const tags = [];
+    (function walk(nodes) {
+      for (const n of nodes ?? []) {
+        if (n.type === 'enscribeTag') tags.push(n.tagname);
+        if (Array.isArray(n.content)) walk(n.content);
+        walk(n.children);
+      }
+    })(liftToCanonicalMdast('<aside>\n\t<table md>\n\t| a | b |\n\t|---|---|\n\t| 1 | *2* |\n\t</table>\n</aside>', { file }).children);
+    assert.ok(tags.includes('table') && !tags.includes('code-block'), `the lift path reads an indented <table md> as a table: ${tags}`);
+    assert.ok(!file.messages.some((m) => /no Markdown table/.test(String(m.reason))), `and says nothing of a missing table: ${file.messages.map((m) => m.reason)}`);
   }
   console.log('PASS: website-structuring — an indented <title> in the <meta> is the title on the lift path; its indented bodies read as the render reads them (#991)');
 

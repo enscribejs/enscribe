@@ -1,0 +1,202 @@
+// A part holds the chapters after it, as LaTeX's book class does (#684, the first half of #572, the third point of
+// #560; Ariel, 2026-12-24: "As latex does."; design-parts-hold-chapters-1.md, accepted in reply 69 to session 39).
+//
+// One place decides which chapters a part holds (book-structuring.js, assembleBookPartContents), and every surface
+// reads the tree it makes. This suite measures one book of the shape of #684's (an introduction, then parts holding
+// chapters) on each surface: the tree, the numbers, the one page with its contents, the separate pages with their
+// chapter list and their "previous" and "next" links, the live book, and a website's book pages
+// (publishBookPageBodies, which the website build hosts). Then the same book written across files, a part's file
+// built alone, a part marked -listed, and the depth settings.
+//
+// Every input below was written for this test.
+
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+import { VFile } from 'vfile';
+import {
+  buildEnscribePipeline, publishBookPages, publishBookPageBodies, buildLiveBook, renderLiveCoverView, renderLiveChapterView,
+} from '../src/interpreter/index.js';
+import { assembleMasterDocument } from '../src/master-document/assemble.js';
+import { isEnscribeTag } from '../src/interpreter/lib/ast-helpers.js';
+import { titleTextOf } from '../src/interpreter/lib/section-kinds.js';
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const DEFAULT_CSS = readFileSync(join(__dirname, '..', 'src', 'interpreter', 'assets', 'default.css'), 'utf8');
+
+const CONFIG = '<config number-sections toc />';
+const BOOK = (config = CONFIG, interlude = '<part -numbered | Interlude>') => '<meta type=book>\n<title | Waters and Heights>\n</meta>\n\n'
+  + `${config}\n\n`
+  + '<preface | A Word First>\n\nWhy the book was written.\n\n'
+  + '<introduction | Opening>\n\nText before any part.\n\n'
+  + '<part #part:rivers | Rivers>\n\nWords the part holds before its first chapter.\n\n<figure #fig:map | A map of the rivers.>\n\n'
+  + '<chapter #chapter:sources | Sources>\n\n<figure #fig:spring | A spring.>\n\n<section | Springs>\n\nText.\n\n'
+  + '<chapter | Deltas>\n\nText.\n\n'
+  + `${interlude}\n\n<chapter | Between>\n\nText.\n\n`
+  + '<part | Mountains>\n\n<chapter | Ridges>\n\n<figure #fig:ridge | A ridge.>\n\n'
+  + 'See <xref @part:rivers>, <xref @chapter:sources> and <xref @fig:ridge>.\n\n'
+  + '<conclusion | Closing>\n\nText.\n\n'
+  + '<appendix | Tables>\n\nText.\n';
+
+const HEADINGS = ['A Word First', '1 Opening', 'Part I Rivers', '2 Sources', '3 Deltas', 'Interlude', '4 Between',
+  'Part II Mountains', '5 Ridges', '6 Closing', 'A Tables'];
+// The chapter list: a part's chapters under its entry.
+const CHAPTER_LIST = ['A Word First', '1 Opening', 'Part I Rivers', '  2 Sources', '  3 Deltas', 'Interlude', '  4 Between',
+  'Part II Mountains', '  5 Ridges', '  6 Closing', 'A Tables'];
+// The contents: the same, with the sections under their chapter.
+const CONTENTS = ['A Word First', '1 Opening', 'Part I Rivers', '  2 Sources', '    2.1 Springs', '  3 Deltas', 'Interlude',
+  '  4 Between', 'Part II Mountains', '  5 Ridges', '  6 Closing', 'A Tables'];
+const PAGE_ORDER = ['index.html', 'a-word-first.html', 'opening.html', 'rivers.html', 'sources.html', 'deltas.html',
+  'interlude.html', 'between.html', 'mountains.html', 'ridges.html', 'closing.html', 'tables.html'];
+
+function run1(source, path = 'waters.emd') {
+  const proc = buildEnscribePipeline({});
+  const file = new VFile({ value: source, path });
+  return { proc, file, numbered: proc.runSync(proc.parse(file), file) };
+}
+const pageOf = (source) => String(buildEnscribePipeline({}).processSync(new VFile({ value: source, path: 'waters.emd' })));
+
+const words = (html) => html.replace(/<[^>]+>/g, ' ').replace(/&nbsp;|&#xa0;/g, ' ').replace(/\s+/g, ' ').trim();
+const headingsOf = (html) => [...html.matchAll(/<book-part-title>([\s\S]*?)<\/book-part-title>/g)].map((m) => words(m[1]));
+const levelOf = (html, title) => Number(new RegExp(`<h(\\d)>(?:<section-number>[^<]*</section-number>)?${title}</h\\d>`).exec(html)?.[1] ?? 0);
+const figuresOf = (html) => [...html.matchAll(/<figure-label>([\s\S]*?)<\/figure-label>/g)].map((m) => words(m[1]));
+const referencesOf = (html) => [...html.matchAll(/<a [^>]*class="xref"[^>]*>([^<]*)<\/a>/g)].map((m) => words(m[1]));
+const navOf = (html, cls) => new RegExp(`<nav[^>]*class="[^"]*\\b${cls}\\b[^"]*"[^>]*>([\\s\\S]*?)</nav>`).exec(html)?.[1] ?? '';
+// A list's entries, two spaces of indent for each level a `<ul>` holds it in; links outside every list (a masthead) are
+// left out.
+function listOf(navHtml) {
+  const lines = [];
+  let depth = -1;
+  for (const m of navHtml.matchAll(/<ul\b[^>]*>|<\/ul>|<a\b[^>]*>([\s\S]*?)<\/a>/g)) {
+    if (m[0].startsWith('</ul')) depth -= 1;
+    else if (m[0].startsWith('<ul')) depth += 1;
+    else if (depth >= 0) lines.push(`${'  '.repeat(depth)}${words(m[1])}`);
+  }
+  return lines;
+}
+const nextOf = (html) => /<a class="enscribe-chapter-next" href="([^"]*)" rel="next"/.exec(html)?.[1] ?? null;
+const linkWords = (html, dir) => words(new RegExp(`<a class="enscribe-chapter-${dir}"[^>]*>([\\s\\S]*?)</a>`).exec(html)?.[1] ?? '');
+// The book parts directly in a node, by title.
+const partsIn = (node) => (Array.isArray(node?.content) ? node.content : []).filter((c) => isEnscribeTag(c, 'book-part'));
+const regionOf = (numbered, tagname) => numbered.children.find((c) => isEnscribeTag(c, 'book')).content.find((c) => isEnscribeTag(c, tagname));
+const outline = (parts) => parts.map((p) => {
+  const inner = partsIn(p);
+  return inner.length ? `${titleTextOf(p)} [${inner.map((c) => titleTextOf(c)).join(', ')}]` : titleTextOf(p);
+});
+
+export async function run() {
+  let failed = 0;
+  const check = (name, fn) => {
+    try { fn(); console.log(`PASS: parts-hold-chapters — ${name}`); } catch (err) { failed++; console.log(`FAIL: parts-hold-chapters — ${name}\n  ${err.message.split('\n').slice(0, 8).join('\n  ')}`); }
+  };
+
+  check('the tree: each part holds the chapters after it, until the next part or the back matter', () => {
+    const { numbered } = run1(BOOK());
+    assert.deepEqual(outline(partsIn(regionOf(numbered, 'book-body'))),
+      ['Opening', 'Rivers [Sources, Deltas]', 'Interlude [Between]', 'Mountains [Ridges, Closing]']);
+    assert.deepEqual(outline(partsIn(regionOf(numbered, 'book-back'))), ['Tables'], 'an appendix ends the last part');
+    const rivers = partsIn(regionOf(numbered, 'book-body'))[1];
+    const own = rivers.content.filter((c) => !isEnscribeTag(c, 'book-part') && !isEnscribeTag(c, 'meta'));
+    assert.deepEqual(own.map((c) => c.type === 'paragraph' ? 'p' : c.tagname), ['p', 'figure'], 'the part\'s own text, before its first chapter');
+  });
+
+  check('the numbers: a part on its own count in Roman numerals, the chapters straight through', () => {
+    const html = pageOf(BOOK());
+    assert.deepEqual(headingsOf(html), HEADINGS);
+    assert.deepEqual(figuresOf(html), ['Figure 1.1.', 'Figure 2.1.', 'Figure 5.1.'], 'the part\'s own figure counts on with the chapter before it');
+    assert.deepEqual(referencesOf(html), ['part I', 'chapter 2', 'figure 5.1']);
+  });
+
+  check('one page: a part\'s chapters stand one heading level under it, and the contents show them under it', () => {
+    const html = pageOf(BOOK());
+    assert.deepEqual([levelOf(html, 'Opening'), levelOf(html, 'Rivers'), levelOf(html, 'Sources'), levelOf(html, 'Springs')], [2, 2, 3, 4]);
+    assert.deepEqual(listOf(navOf(html, 'enscribe-contents')), CONTENTS);
+  });
+
+  check('separate pages: one page for each part and chapter; a part\'s page shows its heading and its own text', () => {
+    const s = run1(BOOK());
+    const pages = publishBookPages({ numbered: s.numbered, file: s.file, proc: s.proc, defaultCss: DEFAULT_CSS });
+    assert.deepEqual([...pages.keys()].sort(), [...PAGE_ORDER].sort());
+    const rivers = pages.get('rivers.html');
+    assert.deepEqual(headingsOf(rivers), ['Part I Rivers'], 'its chapters are not on its page');
+    assert.ok(rivers.includes('Words the part holds before its first chapter.'), 'its own text');
+    assert.deepEqual(figuresOf(rivers), ['Figure 1.1.']);
+    assert.deepEqual(headingsOf(pages.get('sources.html')), ['2 Sources']);
+    assert.deepEqual(listOf(navOf(pages.get('sources.html'), 'enscribe-chapter-rail')), CHAPTER_LIST, 'the chapter list');
+    assert.deepEqual(listOf(navOf(pages.get('index.html'), 'enscribe-contents')), CONTENTS, 'the cover\'s contents');
+  });
+
+  check('separate pages: "next" leads through every page in the book\'s order, a part\'s page among them', () => {
+    const s = run1(BOOK());
+    const pages = publishBookPages({ numbered: s.numbered, file: s.file, proc: s.proc, defaultCss: DEFAULT_CSS });
+    const order = ['index.html'];
+    while (order.length <= pages.size && nextOf(pages.get(order.at(-1)))) order.push(nextOf(pages.get(order.at(-1))));
+    assert.deepEqual(order, PAGE_ORDER);
+    assert.equal(linkWords(pages.get('opening.html'), 'next'), 'Part I Rivers →');
+    assert.equal(linkWords(pages.get('sources.html'), 'prev'), '← Part I Rivers');
+  });
+
+  check('the live book: the same pages, chapter list and order', () => {
+    const s = run1(BOOK());
+    const model = buildLiveBook({ numbered: s.numbered, file: s.file });
+    assert.deepEqual(model.parts.map((p) => [p.number, p.clean].filter(Boolean).join(' ')), HEADINGS);
+    const ctx = { proc: s.proc, file: s.file };
+    const rivers = renderLiveChapterView(model, model.parts.findIndex((p) => p.clean === 'Rivers'), ctx);
+    assert.deepEqual(headingsOf(rivers), ['Part I Rivers']);
+    assert.deepEqual(listOf(navOf(rivers, 'enscribe-chapter-rail')), CHAPTER_LIST);
+    assert.deepEqual(listOf(navOf(renderLiveCoverView(model, ctx), 'enscribe-contents')), CONTENTS);
+  });
+
+  check('a website\'s book pages: the same pages', () => {
+    const s = run1(BOOK());
+    const bodies = publishBookPageBodies({ numbered: s.numbered, file: s.file, proc: s.proc });
+    assert.deepEqual([...bodies.keys()].sort(), [...PAGE_ORDER].sort());
+    assert.deepEqual(headingsOf(bodies.get('rivers.html').body), ['Part I Rivers']);
+    assert.deepEqual(listOf(navOf(bodies.get('deltas.html').body, 'enscribe-chapter-rail')), CHAPTER_LIST);
+  });
+
+  check('a book across files: a part\'s file holds its chapters, and so does a chapter the master names after it', () => {
+    const files = {
+      'opening.emd': '<meta type=book-part book-part-type=introduction title="Opening" />\n\nText before any part.\n',
+      'rivers.emd': '<meta type=book-part book-part-type=part title="Rivers" />\n\nWords the part holds.\n\n<chapter | Sources>\n\nText one.\n\n<chapter | Deltas>\n\nText two.\n',
+      'ridges.emd': '<meta type=book-part title="Ridges" />\n\nText three.\n',
+    };
+    const master = '<meta type=book title="Waters and Heights" />\n\n<config number-sections />\n\n'
+      + '<introduction src=opening.emd />\n\n<part src=rivers.emd />\n\n<chapter src=ridges.emd />\n';
+    const proc = buildEnscribePipeline({});
+    const file = new VFile({ path: 'master.emd' });
+    const tree = assembleMasterDocument({ source: master, readFile: (p) => files[p], resolve: (r) => r, parse: (src) => proc.parse(src) });
+    const numbered = proc.runSync(tree, file);
+    assert.deepEqual(outline(partsIn(regionOf(numbered, 'book-body'))), ['Opening', 'Rivers [Sources, Deltas, Ridges]']);
+    assert.deepEqual(headingsOf(String(proc.stringify(numbered, file))), ['1 Opening', 'Part I Rivers', '2 Sources', '3 Deltas', '4 Ridges']);
+  });
+
+  check('a part\'s file built alone: each chapter holds the text after it', () => {
+    const { numbered } = run1('<meta type=book-part book-part-type=part title="Rivers" />\n\nWords the part holds.\n\n'
+      + '<chapter | Sources>\n\nText one.\n\n<chapter | Deltas>\n\nText two.\n', 'rivers.emd');
+    const part = numbered.children.find((c) => isEnscribeTag(c, 'book-part'));
+    const text = (node) => (node.content ?? []).filter((c) => c.type === 'paragraph').map((c) => c.children.map((t) => t.value).join(''));
+    assert.deepEqual(text(part), ['Words the part holds.'], 'the part\'s own text');
+    assert.deepEqual(partsIn(part).map((c) => [titleTextOf(c), ...text(c)]), [['Sources', 'Text one.'], ['Deltas', 'Text two.']]);
+  });
+
+  check('a part marked -listed leaves the contents with its chapters, the one rule of -listed', () => {
+    const html = pageOf(BOOK(CONFIG, '<part -numbered -listed | Interlude>'));
+    assert.deepEqual(listOf(navOf(html, 'enscribe-contents')), CONTENTS.filter((l) => !/Interlude|Between/.test(l)));
+    assert.deepEqual(headingsOf(html), HEADINGS, 'its numbers are as before');
+  });
+
+  check('the depths count from the chapter: a part stands above them', () => {
+    const html = pageOf(BOOK('<config number-sections toc toc-depth=1 number-depth=1 />'));
+    assert.deepEqual(listOf(navOf(html, 'enscribe-contents')), CHAPTER_LIST, 'toc-depth=1: the parts and the chapters');
+    assert.deepEqual(headingsOf(html), HEADINGS, 'number-depth=1: the parts and the chapters are numbered');
+    assert.ok(/<h4>Springs<\/h4>/.test(html), 'number-depth=1: a section is not');
+    const s = run1(BOOK('<config number-sections chapter-nav-depth=2 />'));
+    const pages = publishBookPages({ numbered: s.numbered, file: s.file, proc: s.proc, defaultCss: DEFAULT_CSS });
+    const rail = listOf(navOf(pages.get('deltas.html'), 'enscribe-chapter-rail'));
+    assert.deepEqual(rail.slice(2, 5), ['Part I Rivers', '  2 Sources', '    2.1 Springs'], 'chapter-nav-depth=2: a chapter\'s sections under it');
+  });
+
+  if (failed) throw new Error(`parts-hold-chapters: ${failed} check(s) failed`);
+}

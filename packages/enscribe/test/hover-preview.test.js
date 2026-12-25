@@ -44,5 +44,20 @@ export function run() {
   assert.ok(shown('sup[data-note-id]').includes('<svg'), '#717: the preview of a note that holds a diagram shows the drawing');
   assert.ok(!shown('sup[data-note-id]').includes('note-backref') && !shown('sup[data-note-id]').includes('<sup>'), 'and it still leaves out the number and the way back, which stand in the note\'s paragraph (#816)');
   assert.ok(shown('cite.cite').includes('Changed.'), 'a citation\'s preview is read by the same rule');
+
+  // A citation shows the entry it names (`data-refs`, reply 29-109, Q2), not the first entry of its work on the page.
+  {
+    const { window: w } = new JSDOM(`<!DOCTYPE html><body><p><cite class="cite" data-keys="k1" data-refs="ref-k1-2">[1]</cite></p>
+<div class="csl-bib-body"><div id="ref-k1" data-csl-entry-id="k1" class="csl-entry">First copy.</div></div>
+<div class="csl-bib-body"><div id="ref-k1-2" data-csl-entry-id="k1" class="csl-entry">Second copy.</div></div></body>`, { runScripts: 'outside-only' });
+    const seen = new Map();
+    w.tippy = (el, options) => { seen.set(el, options); };
+    w.eval(SCRIPT);
+    if (seen.size === 0) w.document.dispatchEvent(new w.Event('DOMContentLoaded'));
+    const options = seen.get(w.document.querySelector('cite.cite'));
+    let content = options.content;
+    options.onShow?.({ setContent: (next) => { content = next; } });
+    assert.ok(content.includes('Second copy.') && !content.includes('First copy.'), `the citation shows the entry it names: ${content}`);
+  }
   console.log('PASS: hover-preview — a preview shows its target as it stands when the preview is shown');
 }

@@ -87,6 +87,25 @@ export function run() {
     assert.deepEqual(lists(h), [['ref-otter2020:otter2020'], ['ref-heron2019:heron2019']], `each chapter's list, no more: ${JSON.stringify(lists(h))}`);
   });
 
+  // Links (reply 29-109, Q2): a citation names the entry it goes to, in its own part's list first.
+  const refsOf = (h) => [...h.matchAll(/<cite class="cite"[^>]*data-refs="([^"]*)"/g)].map((m) => m[1]);
+  check('links: a chapter\'s citation goes to its own chapter\'s copy of the entry', () => {
+    const h = book(`<meta type=book title=B />\n\n<chapter src=c1.emd />\n<chapter src=c2.emd />\n\n${LIBRARY}`, {
+      'c1.emd': '<meta type=book-part title="One" />\n\nOtters fish <cite @otter2020>.\n\n<bibliography />\n',
+      'c2.emd': '<meta type=book-part title="Two" />\n\nOtters again <cite @otter2020>.\n\n<bibliography />\n',
+    });
+    assert.deepEqual(refsOf(h), ['ref-otter2020', 'ref-otter2020-2'], `each citation names its chapter's entry: ${JSON.stringify(refsOf(h))}`);
+  });
+  check('links: in an article with two lists, a citation goes to the first list; a chapter with no list, to the book\'s', () => {
+    const a = article('<# Alpha #>\n\nOtters fish <cite @otter2020>.\n\n<bibliography />\n\n<# Bravo #>\n\nMore.\n\n<bibliography />');
+    assert.deepEqual(refsOf(a), ['ref-otter2020'], `the first list: ${JSON.stringify(refsOf(a))}`);
+    const h = book(`<meta type=book title=B />\n\n<chapter src=c1.emd />\n<chapter src=c2.emd />\n\n${LIBRARY}`, {
+      'c1.emd': '<meta type=book-part title="One" />\n\nOtters fish <cite @otter2020>.\n\n<bibliography />\n',
+      'c2.emd': '<meta type=book-part title="Two" />\n\nOtters <cite @otter2020> and herons <cite @heron2019>.\n',
+    });
+    assert.deepEqual(refsOf(h), ['ref-otter2020', 'ref-otter2020-2', 'ref-heron2019'], `chapter two's citations go to the book's list: ${JSON.stringify(refsOf(h))}`);
+  });
+
   assert.equal(failures.length, 0, `reference-lists: ${failures.length} case(s) failed`);
   console.log('PASS: reference-lists — every list is filled by its part, its entries keep one id each, and a work in no list is in the book\'s (#989, #617)');
 }

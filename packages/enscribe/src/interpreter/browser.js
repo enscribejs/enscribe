@@ -1525,8 +1525,8 @@ function assembleLoaded(proc, source, loaded, masterName, masterTree = proc.pars
 /**
  * The reading render of an article, from its source and the files in hand: a standalone one, or a page of a website.
  * One that names files of its own (a `<section src>`, an `<include>`) is put together first; a single file is rendered
- * as it is, NOT through the assembler, so deferred placement markers (`<toc>` / `<endnotes>` / `<bibliography>`)
- * survive. #426: an example of such a name in a code listing is literal text, and makes no document multi-file.
+ * as it is, NOT through the assembler, so the deferred placement marker `<toc>` survives (the assembler leaves a
+ * placeholder in its place; `<endnotes>` and `<bibliography>` it passes through, #998). #426: an example of such a name in a code listing is literal text, and makes no document multi-file.
  *
  * @param {object} o
  * @param {object[]} [o.trailing] - content a website's main file ends the page with

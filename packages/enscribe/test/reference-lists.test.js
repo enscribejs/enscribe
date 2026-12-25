@@ -104,6 +104,7 @@ export function run() {
       'c2.emd': '<meta type=book-part title="Two" />\n\nOtters <cite @otter2020> and herons <cite @heron2019>.\n',
     });
     assert.deepEqual(refsOf(h), ['ref-otter2020', 'ref-otter2020-2', 'ref-heron2019'], `chapter two's citations go to the book's list: ${JSON.stringify(refsOf(h))}`);
+  });
 
   // A book's list stands where it is written (#628; reply 29-110, (d)).
   const oneFile = (body) => article(`<meta type=book title=B />\n\n${body}`);

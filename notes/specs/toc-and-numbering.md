@@ -211,11 +211,12 @@ the live one share that pass.
   wherever its note is placed. Every list above names it so.
 - **A heading inside a box or an abstract is not listed** (#223, #246; the abstract by Ariel's ruling of
   2026-12-11, #600). A box is a figure, a frame, an aside or a minipage. Such a heading shows as a heading where it
-  stands, and no list names it: not the contents listing, an article's sidebar, the book's "on this page" rail, or
-  a book's pages. Nor does it count toward the three sections past which `--toc=auto` shows the sidebar. A structured abstract's Background,
-  Methods and Results are the abstract's own headings, not sections of the paper. Unlike a box's heading, a heading
-  in an abstract keeps its address (§"A heading's address"), because it is part of the document, not an example or
-  a document of its own. It takes no number, as before.
+  stands, and no list names it: not the contents listing, an article's sidebar, a book's rails, or a book's pages.
+  Nor does it count toward the three sections past which `--toc=auto` shows the sidebar. A structured abstract's
+  Background, Methods and Results are the abstract's own headings, not sections of the paper. A heading in an
+  abstract takes no number, as before. Unlike a box's heading, it has an address (§"A heading's address"), because
+  it is part of the document, not an example or a document of its own. So with `heading-links=false` it has an
+  `id` on the page only where its author wrote one or a link names it, as any heading that no list links to.
 - `<config toc>` produces the **contents listing** only — for an article or a book. The book
   **reading-interface chrome** (the chapter rail, prev/next, cover) is the separate, deferred
   book-navigation concern (its own spec); a book that sets `<config toc>` gets the listing, and the

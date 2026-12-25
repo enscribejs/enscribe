@@ -104,7 +104,18 @@ export async function run() {
       + '<abstract>\nShort words.\n\n<## Background ##>\n\nWhy.\n</abstract>\n\nThe wells rise.\n\n## Deep wells\n\nLater.\n\n<chapter | Rain>\n\nRain falls.\n';
     const right = (render(BOOK, { toc: true }).match(/<nav class="enscribe-onthispage"[\s\S]*?<\/nav>/) || [''])[0];
     assert.deepEqual(hrefsOf(right), ['sec:deep-wells'], `#600: the "on this page" rail names the chapter's own section only: ${hrefsOf(right)}`);
-    console.log('PASS: #600 — a heading inside an abstract is in no list (the listing, the sidebar, "on this page"; not counted by \'auto\'), and shows where it stands with its address');
+    // The book's own <config toc> listing.
+    const bookListing = (render(BOOK.replace('<config number-sections />', '<config number-sections toc />')).match(/<nav class="enscribe-contents"[\s\S]*?<\/nav>/) || [''])[0];
+    assert.deepEqual(hrefsOf(bookListing), ['sec:wells', 'sec:deep-wells', 'sec:rain'], `#600: the book's listing names its chapters and their sections only: ${hrefsOf(bookListing)}`);
+    // The abstract written in <meta>, where an importer puts it.
+    const inMeta = render('<meta type=article>\n<title | A paper>\n' + ABSTRACT + '</meta>\n\n<config number-sections toc />\n\n' + BODY);
+    assert.deepEqual(hrefsOf((inMeta.match(/<nav class="enscribe-contents"[\s\S]*?<\/nav>/) || [''])[0]), BODY_HREFS, '#600: an abstract in <meta>: the listing names the body\'s sections only');
+    // With heading-links=false, a heading no list links to has an id only where its author wrote one.
+    const quiet = render('<config number-sections toc heading-links=false />\n\n' + ABSTRACT.replace('<## Methods ##>', '<## #sec:own | Methods ##>') + BODY);
+    const quietAbstract = (quiet.match(/<abstract>[\s\S]*?<\/abstract>/) || [''])[0];
+    assert.ok(/<sub-section>\s*<sub-section-title>\s*<h[2-6]>Background/.test(quietAbstract) && /<sub-section id="sec:own">/.test(quietAbstract),
+      `#600: with heading-links=false, the abstract's headings have only the ids their author wrote: ${quietAbstract.slice(0, 300)}`);
+    console.log('PASS: #600 — a heading inside an abstract, in the text or in <meta>, is in no list (an article\'s listing and sidebar, a book\'s listing and "on this page"; not counted by \'auto\'), and shows where it stands with its address');
   }
 
   // ── book reading interface (Slice C): chapters become left-rail entries (titles

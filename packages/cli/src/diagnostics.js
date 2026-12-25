@@ -20,7 +20,9 @@
 //      stream into the emitted page as a <script data-enscribe-diagnostics> block that
 //      recapitulates each message to the browser console when the document is viewed, with
 //      as much provenance as the producer supplied (file, line:column, kind/rule, message —
-//      Ariel's #412 principle). Zero messages ⇒ zero bytes (no empty script blocks).
+//      Ariel's #412 principle), but no path the author did not write (#574): the file by the
+//      name the document gives it, and an outside program's words left to the terminal.
+//      Zero messages ⇒ zero bytes (no empty script blocks).
 //      --fragment output carries no script (the shell furniture belongs to the host page).
 //
 // The commands that write source, not a page (lift, lower, the importers' --emd), use channels
@@ -34,10 +36,9 @@
 //     channel 3: the artifact keeps its record — #415's point is that the terminal can be
 //     ignored, the artifact travels.
 
-import { dirname, relative, resolve, sep } from 'node:path';
 import { reporter } from 'vfile-reporter';
 import { VFile } from 'vfile';
-import { messageFile } from '@enscribejs/enscribe/core/message-file';
+import { messageFile, messageFileName } from '@enscribejs/enscribe/core/message-file';
 
 /**
  * A run's messages by the file each is about (#619; delivery-modes.md, "A message names its own file"): one file
@@ -133,25 +134,10 @@ export function createDiagnostics({ quiet = false, err = process.stderr } = {}) 
 }
 
 /**
- * The file a message is about, written from the folder of the file the run was given (#574; delivery-modes.md,
- * channel 3): `ch1.emd`, `parts/ch2.emd`, as the document names its files, never the path the command was given,
- * which can name the author's folders. undefined for a message that names no file.
- *
- * @param {object} message - a vfile message (or a plain object with `file` and `place`)
- * @returns {string|undefined}
- */
-function fromDocument(message) {
-  const file = messageFile(message);
-  if (!file) return undefined;
-  const given = message.file || message.path;
-  if (!given) return String(file);
-  return relative(dirname(resolve(String(given))), resolve(String(file))).split(sep).join('/');
-}
-
-/**
  * Channel 3 (#415): serialize a message stream into the emitted page. Returns '' for an
- * empty stream (zero bytes — no empty script blocks). The payload carries every provenance
- * field the producer supplied; the inline recap prints each to the viewer's console
+ * empty stream (zero bytes — no empty script blocks). The payload carries the provenance fields
+ * the producer supplied, the file by the name the document gives it and, for a message that carries an outside
+ * program's words, the program in place of the words (#574); the inline recap prints each to the viewer's console
  * (console.error for a fatal message, console.warn otherwise) in the same
  * "[enscribe] file:line:col — message [kind]" shape the browser engine uses live.
  * Escape-safe: every `<` in the JSON is emitted as <, so `</script>` and `<!--`
@@ -164,8 +150,9 @@ export function diagnosticsScript(messages) {
   const list = (messages ?? []).map((m) => {
     // #574 (delivery-modes.md, channel 3): a message that carries an outside program's words keeps its kind, its line
     // and the program; its words, which name files by the paths the program opened, stay in the terminal.
-    const o = { message: m.program ? `${m.program} warned while reading this file. The run printed what it said.` : String(m.reason ?? m.message ?? m) };
-    const file = fromDocument(m);
+    const o = { message: m.program ? `${m.program} warned while reading this file. The command prints what it said, unless it runs with --quiet.` : String(m.reason ?? m.message ?? m) };
+    // The file by the name the document gives it, never the path the command was given (#574).
+    const file = messageFileName(m);
     if (file) o.file = file;
     if (m.line != null) o.line = m.line;
     if (m.column != null) o.column = m.column;

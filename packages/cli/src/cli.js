@@ -806,13 +806,14 @@ function doImportJats(opts, diag) {
 }
 
 /**
- * A message that carries Pandoc's words, as the run puts it on its file (#574; delivery-modes.md, channel 3): marked
- * where it is made with the program whose words it carries, so that a page's record keeps that Pandoc spoke and not
- * the paths Pandoc names. The terminal prints the words whole. `source` names the converter.
+ * What the call to Pandoc hands on, as the run puts it on its file (#574; delivery-modes.md, channel 3): a sentence the
+ * call read from Pandoc comes marked with the program whose words it carries, and the message keeps the mark, so that a
+ * page's record keeps that Pandoc warned and not the paths Pandoc names; a sentence of Enscribe's own keeps its words.
+ * The terminal prints every one whole. `source` names the converter.
  */
 function pandocMessage(file, source, said) {
   const message = file.message(`${source}: Pandoc: ${pandocSaid(said)}`, undefined, `${source}:pandoc-warning`);
-  message.program = 'Pandoc';
+  if (said.program) message.program = said.program;
   return message;
 }
 

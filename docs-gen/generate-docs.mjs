@@ -611,8 +611,9 @@ function partTables(headers, rows) {
 // The known problems of each format's import and export (reply 29-86; notes/specs/documentation.md, "What translates"):
 // hand-written in docs-gen/known-problems.json, one plain line each, in a reader's words and with no issue number. Each
 // format's list closes its section; the list `all` stands in a section of its own after the formats. Each list stands
-// as two short lists, by each line's group, in this order (reply 29-100). A line's `upstream`, the outside program at
-// fault (replies 29-103 and 29-104), is for the people who keep the file: the page does not print it.
+// as two short lists, by each line's group, in this order (reply 29-100). A line's `upstream`, the program its fault
+// comes from, Enscribe's own code included (replies 29-103, 29-104 and 29-113), is for the people who keep the file: the
+// page does not print it, so the line's words say whose fault it is.
 const KNOWN_PROBLEMS = JSON.parse(readFileSync(new URL('./known-problems.json', import.meta.url), 'utf8'));
 const PROBLEM_GROUPS = [['basic', 'Basic things that do not work'], ['rare', 'Rare cases']];
 for (const [key, lines] of Object.entries(KNOWN_PROBLEMS)) {

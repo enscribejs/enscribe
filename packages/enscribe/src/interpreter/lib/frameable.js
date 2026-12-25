@@ -305,19 +305,17 @@ function buildCaptionEl(captionEl, labelSpan, captionHast, captionClass = null) 
 }
 
 /**
- * Build a hast title element, `<tagName class="title">`, when titleHast is present: a `<p class="title">` in a
- * figure and in an aside, a `<caption class="title">` in a table (renderFrameable chooses). Returns null when
- * titleHast is empty/null.
+ * Build a hast title element, `<p class="title">`, when titleHast is present: the title of every exhibit, a figure's,
+ * a table's (in its one `<caption>`) and an aside's alike (#992, #1004). Returns null when titleHast is empty/null.
  */
-function buildTitleEl(tagName, titleHast) {
+function buildTitleEl(titleHast) {
   if (!titleHast || titleHast.length === 0) return null;
   return {
     type: 'element',
-    tagName,
+    tagName: 'p',
     properties: { className: ['title'] },
     // #464: same as buildCaptionEl — a `<p>`-hosted title must hold phrasing, not a nested `<p>`.
-    // A <caption> host keeps any nested `<p>` (byte-identical).
-    children: tagName === 'p' ? unwrapParagraphs(titleHast) : titleHast,
+    children: unwrapParagraphs(titleHast),
   };
 }
 
@@ -495,16 +493,19 @@ export function renderFrameable(opts) {
   // The caption and title elements are made from the exhibit's caption and title, and carry their links (core/emd-from.js).
   const { caption, title } = captionAndTitleOf(node);
   const captionEl = markMadeFrom(buildCaptionEl(meta.captionEl, labelSpan, captionHast, captionClass), caption);
-  // A title is a paragraph, <p class="title">, in every exhibit whose wrapper can hold one: a figure, a frame, a
-  // drawing, a diagram, a minipage and an aside alike, so a figure's one <figcaption> is its caption (#992, option B,
-  // reply 47; frameable.md, "Rendering and the build"). A <table> cannot hold a <p>: a table's title is a <caption>.
-  const titleEl = markMadeFrom(buildTitleEl(meta.layout === 'inside-table' ? 'caption' : 'p', titleHast), title);
+  // A title is a paragraph, <p class="title">, in every exhibit: a figure, a frame, a drawing, a diagram, a minipage
+  // and an aside alike, so a figure's one <figcaption> is its caption (#992, option B, reply 47), and in a table, which
+  // cannot hold a <p>, the first part of its one <caption> (#1004, reply 48; frameable.md, "Rendering and the build").
+  const titleEl = markMadeFrom(buildTitleEl(titleHast), title);
 
   if (meta.layout === 'inside-table') {
-    // <table> [<caption class="title">title</caption>] [<caption>label + caption</caption>] body
+    // <table> [<caption>[<p class="title">title</p>] [label + caption]</caption>] body: HTML allows a table one
+    // <caption>, so the title stands first in it (#1004); with no label and no caption, it holds the title alone.
     const children = [];
-    if (titleEl) children.push(titleEl);
-    if (captionEl) children.push(captionEl);
+    const tableCaption = titleEl && captionEl ? { ...captionEl, children: [titleEl, ...captionEl.children] }
+      : titleEl ? { type: 'element', tagName: meta.captionEl, properties: {}, children: [titleEl] }
+        : captionEl;
+    if (tableCaption) children.push(tableCaption);
     children.push(...bodyHast);
     return {
       type: 'element',

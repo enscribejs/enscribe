@@ -825,13 +825,12 @@ table-label
   margin-right: var(--enscribe-space-1);
 }
 
-/* RQ-FRM-S5 (#70): the frameable TITLE — <p class="title"> (figure family and
- * boxed prose / aside, #992) or <caption class="title"> (table family) — is
- * rendered ABOVE the body and must read as a prominent title, visually distinct
- * from the bottom caption (which is small + secondary). Without this rule a
- * <p class="title"> would read as body text and a <caption class="title"> as the
- * plain caption. This shared `.title` hook styles both element forms uniformly
- * across the frameable families. */
+/* RQ-FRM-S5 (#70): the frameable TITLE — a <p class="title"> in every exhibit
+ * (#992), the first part of a table's one <caption> (#1004) — is rendered ABOVE
+ * the body and must read as a prominent title, visually distinct from the
+ * caption (which is small + secondary). Without this rule a <p class="title">
+ * would read as body text, or in a table's <caption> as the plain caption. This
+ * shared `.title` hook styles it uniformly across the frameable families. */
 .title {
   font-size: var(--enscribe-text-base);
   font-weight: 700;

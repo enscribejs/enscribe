@@ -114,7 +114,7 @@ for (const [what, source] of TABLES) {
     const html = body(source);
     const table = (/<table[^>]*>[\s\S]*<\/table>/.exec(html) ?? [html])[0];
     equal(String(captions(table)), '1', `the <caption>s in ${table}`);
-    equal(/^<table[^>]*><caption><p class="title">Its title<\/p><table-label>Table 1\.<\/table-label> Its caption<\/caption>/.test(table), true, `the title, the label and the caption in the one <caption>: ${table.slice(0, 220)}`);
+    equal(/^<table[^>]*><caption><p class="title">Its title<\/p><table-label>Table 1\.<\/table-label> Its caption\s*<\/caption>/.test(table), true, `the title, the label and the caption in the one <caption>: ${table.slice(0, 220)}`);
   });
 }
 check('a table with a title and no number or caption: its <caption> holds the title alone', () => {

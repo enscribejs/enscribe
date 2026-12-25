@@ -249,5 +249,40 @@ export async function run() {
     assert.deepEqual([citesOf(chapters[0]), citesOf(chapters[1])], [['(1)', '(2)'], ['(1)']], 'each chapter numbers its own works');
   });
 
+  // The merge of main's lists of references (#989, reply 29-112) with parts that hold their chapters.
+  const LIBRARY = '<data>\n<library bibtex>\n'
+    + '@book{ash2001, author={Ash, Ana}, title={Rivers}, publisher={P}, year={2001}}\n'
+    + '@book{birch2002, author={Birch, Bo}, title={Deltas}, publisher={P}, year={2002}}\n'
+    + '@book{cedar2003, author={Cedar, Cy}, title={Springs}, publisher={P}, year={2003}}\n'
+    + '</library>\n</data>\n';
+  const worksIn = (h) => [...h.matchAll(/<bibliography[\s\S]*?<\/bibliography>/g)].map((m) => words(m[0]).match(/\b(Ash|Birch|Cedar)\b/g) ?? []);
+
+  check('beside a chapter\'s own list, a part that cites in its own text gets a list of those works, before its chapters', () => {
+    const html = pageOf('<meta type=book title="Waters" />\n\n<config citation-style=apa />\n\n<part | Rivers>\n\nThe part cites <cite @ash2001>.\n\n'
+      + '<chapter | One>\n\nOne cites <cite @birch2002>.\n\n<bibliography />\n\n<chapter | Two>\n\nTwo cites <cite @cedar2003>.\n\n' + LIBRARY);
+    const [, part, one, two] = html.split(/<book-part[ >]/);
+    assert.deepEqual(worksIn(part), [['Ash']], 'the part\'s list, at the end of its own text');
+    assert.deepEqual(worksIn(one), [['Birch']], 'One\'s own list');
+    assert.deepEqual(worksIn(two), [['Cedar']], 'the list Enscribe adds to Two');
+  });
+
+  check('a list that ends the book, written in a part\'s last chapter, is the book\'s: it stands after the part and holds every work', () => {
+    const html = pageOf('<meta type=book title="Waters" />\n\n<config citation-style=apa />\n\n<chapter | Opening>\n\nIt cites <cite @ash2001>.\n\n'
+      + '<part | Rivers>\n\n<chapter | One>\n\nOne cites <cite @birch2002>.\n\n<bibliography />\n\n' + LIBRARY);
+    const back = /<book-back>([\s\S]*?)<\/book-back>/.exec(html)?.[1] ?? '';
+    assert.deepEqual(worksIn(back), [['Ash', 'Birch']], 'the book\'s list, in its back');
+    assert.deepEqual(worksIn(html.slice(0, html.indexOf('<book-back>'))), [], 'no list in a chapter or the part');
+  });
+
+  check('in a part\'s file built alone, a chapter keeps the list written in it, and the text after the list', () => {
+    const { numbered } = run1('<meta type=book-part book-part-type=part title="Rivers" />\n\nWords the part holds.\n\n'
+      + '<chapter | Sources>\n\nText one.\n\n<bibliography />\n\nText after the list.\n\n<chapter | Deltas>\n\nText two.\n\n' + LIBRARY, 'rivers.emd');
+    const part = numbered.children.find((c) => isEnscribeTag(c, 'book-part'));
+    const [sources] = partsIn(part);
+    const text = (node) => (node.content ?? []).filter((c) => c.type === 'paragraph').map((c) => c.children.map((t) => t.value).join(''));
+    assert.deepEqual(text(sources), ['Text one.', 'Text after the list.'], 'the chapter goes on after its list');
+    assert.ok((sources.content ?? []).some((c) => isEnscribeTag(c, '__bibliography')), 'the list stands in the chapter');
+  });
+
   if (failed) throw new Error(`parts-hold-chapters: ${failed} check(s) failed`);
 }

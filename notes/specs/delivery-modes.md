@@ -233,12 +233,15 @@ is read in a run whose file is thrown away on purpose: its marks show on the pag
 prints the messages of the run that loads it, once: an article's, a split one's included (`readMaster`),
 and a book's reading of its whole text (`mountLiveBook`). What drawing a book's chapter says (an unknown
 tag, the tip on an HTML tag) waits, with the routers, for #402. A live website prints the messages of
-the runs that load it, once each (#995). The runs of its menu and its footer are read as the site loads,
-so their messages print then. A page's messages print the first time the page is drawn to be read: an
-article page's run, and a book page's reading of its whole text. A page drawn again prints nothing more,
-and neither do the editor's draws. The pass that numbers every page to collect the site's ids prints
-nothing: each page's own run says the same. Each of these runs is given the name of the file it reads, as
-the site's main file names it, so each line names its page, as the built site's lines do.
+the runs that load it, once each (#995). The site reads its menu and its footer as it loads, so the
+messages of those runs print then. A page's messages print the first time the page is drawn to be read: an
+article page's run, and a book page's reading of its whole text. A page drawn again prints nothing more, and
+neither do the editor's draws. The pass that numbers every page to collect the site's ids prints nothing: it
+reads each page without the other pages' ids, so a reference to another page is not found there. Each run is
+named for the file it reads, and a page given as a folder is read from its `index.emd`. So each line names the
+file it is about. The menu's run also reads a page written in the site's main file, and text written after
+an item, without the other pages' ids. So it can warn of a reference that the page finds; the build prints
+the same line (#974).
 The live-shell **router/edit-loop** paths (chapter routers, the
 debounced editor re-render) are deliberately not yet wired: a per-keystroke re-render would
 re-print the stream on every edit, so their routing needs a dedup/refresh design — scoped out

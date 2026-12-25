@@ -1549,11 +1549,13 @@ function renderLoaded({ proc, source, masterName, loaded, trailing, data = {}, r
  */
 function renderTree(proc, tree, data, value = '', reader = null, { path, said } = {}) {
   const file = new VFile({ value, data, ...(path ? { path } : {}) });
-  const numbered = proc.runSync(tree, file);
-  reader?.ran(file);
-  const html = String(proc.stringify(numbered, file));
-  said?.(file);
-  return html;
+  try {
+    const numbered = proc.runSync(tree, file);
+    reader?.ran(file);
+    return String(proc.stringify(numbered, file));
+  } finally {
+    said?.(file);
+  }
 }
 
 /**
@@ -1821,6 +1823,10 @@ function pageMasterName(pageSrc) {
   const name = String(pageSrc).split('/').pop();
   return name.endsWith('.emd') ? name : PAGE_MASTER_FILE;
 }
+/** The file a page is read from, as the site's main file names it: the `.emd` file it names, or a folder's `index.emd`. */
+function pageFileName(pageSrc) {
+  return String(pageSrc).endsWith('.emd') ? String(pageSrc) : `${pageSrc}/${PAGE_MASTER_FILE}`;
+}
 
 /**
  * Mount a multi-file WEBSITE master as a LIVE, `?page=`-routed site (#246 S2a). A website is
@@ -1871,7 +1877,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
   const brandClasses = metaNode?.classes ?? [];   // #829: the <meta>'s classes go on the brand (`.logo`)
   // The site prints the messages of the runs that load it, once each (delivery-modes.md, "Live surfaces"; #995): its
   // menu's and its footer's now, and a page's the first time the page is drawn to be read (`tell`, below). Each run
-  // file is named for the file it reads, so each line names its page.
+  // file is named for the file it reads (`pageFileName`), so each line names the file it is about.
   const named = (name) => (name ? { path: name } : {});
   const navFile = new VFile({ ...named(siteMasterName), data: {} });   // a run file of its own (#973)
   proc.runSync(masterTree, navFile);
@@ -2049,7 +2055,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
     try {
       const fsrc = await fetchSourceText(footerNode.kwargs.src, baseUrl);
       const footerFile = new VFile({ ...named(footerNode.kwargs.src), data: {} });
-      footerHtml = `<footer class="enscribe-site-footer">${String(proc.stringify(proc.runSync(proc.parse(fsrc), footerFile), footerFile))}</footer>`;
+      footerHtml = `<footer class="enscribe-site-footer">${String(proc.stringify(proc.runSync(proc.parse(fsrc), footerFile)))}</footer>`;
       routeMessagesToConsole(footerFile);
     } catch (err) {
       // #405: a failed footer degrades VISIBLY in its slot, with a console account — never a
@@ -2119,7 +2125,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
     // A page written inside the main file is its tree; it has no source.
     // A page written in the main file reads that file. `said` is given by a reading draw only: the editor's draws print
     // nothing (delivery-modes.md, "Live surfaces").
-    const path = pd.inline ? siteMasterName : src;
+    const path = pd.inline ? siteMasterName : pageFileName(src);
     const draw = (source, reader, said) => links.finish(pd.inline ? renderTree(proc, pd.tree, links.data(pd.slug), '', null, { path, said }) : renderLoaded({
       proc, source, masterName: pageMasterName(src), loaded, trailing: pd.trailing, data: links.data(pd.slug), reader, path, said,   // #404 marker 7: `trailing`
     }), pd.slug);
@@ -2166,7 +2172,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
     const loaded = loadedBySrc.get(src) || {};
     const fileData = () => links.data(pd.slug);
     const { tree, data } = assembleLoaded(proc, pd.source, loaded, pageMasterName(src));
-    const file = new VFile({ path: src, data: { ...data, [ENSCRIBE_LOADED_SOURCES]: loaded, ...fileData() } });   // #973
+    const file = new VFile({ path: pageFileName(src), data: { ...data, [ENSCRIBE_LOADED_SOURCES]: loaded, ...fileData() } });   // #973
     tree.children = spliceBookInterstitial(tree.children, pd.bookTrailing);   // the same splice Phase 1 harvested
     const numbered = proc.runSync(tree, file);
     tell(pd.slug, file);   // the book's reading of its whole text, the first time the page is shown (#995)

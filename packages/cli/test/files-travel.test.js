@@ -12,7 +12,8 @@
 //   - a book's chapter, with its own library and table beside it, travels in the live folder
 //   - a name is a web address (#625): `%20` is a space and a `?…` or `#…` tail is no part of the file, on every
 //     surface; a name that starts with `/` is read from the project's root, at any depth: an article's folder, a
-//     website's folder, and a website's page writes it from its own place in the built site
+//     website's folder, and a website's page writes it from its own place in the built site; and so in a link in
+//     its short form, a picture declared in `<data>`, a box, and a one-file copy of a website's page (reply 57)
 //
 // The live pages are mounted with the real browser entry in jsdom; files are served by their full
 // path, so a file the folder lacks is a 404.
@@ -361,6 +362,62 @@ export async function run_tests() {
     assert.doesNotMatch(live.said, /not found|outside/, `the live website finds every name from /:\n${live.said}`);
     // (A page written as one file, home.emd, has its pictures copied by no live build yet: #1022.)
     for (const f of ['img/logo.png', 'shared.emd']) assert.ok(existsSync(join(root, 'live', f)), `the live website holds ${f}`);
+  });
+
+  // Reply 57: a name from `/` stays as written in the tree, and four places give it its meaning. These are the places
+  // a name reached by another way than the one spelling: a link in its short form, a picture declared in `<data>` (the
+  // page's own and an included file's), a box's own run, and a one-file copy of a website's page.
+  kase('a name from / in a short link, a picture declared in <data>, a box and a one-file copy of a page (#625)', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'enscribe-travel-'));
+    const HERON = [
+      '<meta type=article slug=heron>', '<title | Heron>', '</meta>', '',
+      'See <a /notes.txt | the notes>.', '',
+      '<fig #fig:d src=@logo | Declared in data.>', '',
+      '<include src=part.emd />', '',
+      '<minipage #mp:box>', '<fig #fig:b src=/img/box.png | In a box.>', '', 'Box notes: <a /notes.txt | in the box>.', '',
+      '<table #tab:b csv src=/data/t.csv caption="Read in a box." />', '</minipage>', '',
+      '<data>', '<fig #logo src=/img/logo.png />', '</data>', '',
+    ].join('\n');
+    writeTree(root, {
+      'site/index.emd': '<meta type=website>\n<title | S>\n</meta>\n\n<nav>\n<item src="home.emd" +homepage | Home>\n<item src="birds/heron" | Heron>\n</nav>\n',
+      'site/home.emd': '<meta type=article>\n<title | H>\n</meta>\n\nHome words.\n',
+      'site/birds/heron/index.emd': HERON,
+      'site/birds/heron/part.emd': 'Part words.\n\n<fig #fig:m src=@mark | Declared in an included file.>\n\n<data>\n<fig #mark src=/img/mark.png />\n</data>\n',
+      'site/img/logo.png': PNG, 'site/img/mark.png': PNG, 'site/img/box.png': PNG, 'site/notes.txt': 'Notes.\n', 'site/data/t.csv': CSV,
+    });
+    const site = join(root, 'site');
+    const SITE = 'https://example.org/site/';
+    const built = enscribe(site, ['build', 'index.emd', '-o', join(root, 'out'), '--site-url', SITE, '--one-file', 'heron']);
+    assert.equal(built.code, 0, built.said);
+    assert.doesNotMatch(built.said, /not found|outside|will 404/, `the website build finds every name from /:\n${built.said}`);
+    // The page is built at heron/, one folder below the top: each name from / is written from there.
+    const heron = readFileSync(join(root, 'out', 'heron', 'index.html'), 'utf8');
+    const srcs = [...heron.matchAll(/<img [^>]*src="([^"]+)"/g)].map((m) => m[1]);
+    assert.deepEqual(srcs.sort(), ['../img/box.png', '../img/logo.png', '../img/mark.png'],
+      `a picture declared in the page's <data>, in an included file's <data>, and one in a box are written from the page's place:\n${srcs.join('\n')}`);
+    assert.equal(count(heron, 'href="../notes.txt"'), 2, `a link in its short form, outside a box and in it, is written from the page's place:\n${heron.match(/<a [^>]*notes[^>]*>/g)}`);
+    assert.match(heron, /<td>82<\/td>/, 'a box reads a table\'s data named from / from the site\'s folder');
+    for (const f of ['img/logo.png', 'img/mark.png', 'img/box.png']) assert.ok(existsSync(join(root, 'out', f)), `the built site holds ${f} at its name from the top`);
+    // The one-file copy of the page carries the pictures it shows, and leads to the site for what it links to.
+    const copy = readFileSync(join(root, 'out', 'heron', 'heron.html'), 'utf8');
+    const { source, files } = readOneFilePage(copy);
+    assert.deepEqual(Object.keys(files ?? {}).filter((n) => n.endsWith('.png')).sort(), ['/img/box.png', '/img/logo.png', '/img/mark.png'], 'the copy carries each picture by the name the page writes');
+    const siteOf = JSON.parse(new JSDOM(copy).window.document.getElementById('enscribe-site').textContent);
+    const drawn = await withPage(() => null, (el) => mountLiveDocument(el, source, { masterName: 'index.emd', files, site: siteOf }));
+    assert.deepEqual(drawn.missed, [], 'the copy fetches nothing');
+    const shownSrcs = [...drawn.root.querySelectorAll('img')].map((img) => img.getAttribute('src'));
+    assert.equal(shownSrcs.length, 3, 'the copy shows three pictures');
+    assert.ok(shownSrcs.every((s) => s.startsWith('data:image/png;base64,')), `each from the bytes it carries:\n${shownSrcs.map((s) => s.slice(0, 40)).join('\n')}`);
+    assert.deepEqual([...drawn.root.querySelectorAll('a')].filter((a) => /notes/.test(a.getAttribute('href'))).map((a) => a.getAttribute('href')),
+      [`${SITE}notes.txt`, `${SITE}notes.txt`], 'a link from / leads to the site\'s top, where the file is');
+    // A one-file page of an article carries a picture named from / and shows it from its bytes.
+    writeTree(root, { 'paper/a.emd': '<meta type=article>\n<title | A>\n</meta>\n\n<fig #fig:p src=/img/plot.png | From the top.>\n', 'paper/img/plot.png': PNG });
+    const one = enscribe(join(root, 'paper'), ['build', 'a.emd', '--single-file', '--assets', 'cdn', '-o', 'a.html']);
+    assert.equal(one.code, 0, one.said);
+    const article = readOneFilePage(readFileSync(join(root, 'paper', 'a.html'), 'utf8'));
+    assert.deepEqual(Object.keys(article.files ?? {}), ['/img/plot.png'], 'the one-file page carries the picture by its name');
+    const shown = await withPage(() => null, (el) => mountLiveDocument(el, article.source, { masterName: 'a.emd', files: article.files }));
+    assert.ok(shown.root.querySelector('img').getAttribute('src').startsWith('data:image/png;base64,'), 'and shows it from its bytes');
   });
 
   kase('a name that addresses no file on this computer is not found; a link to the folder itself is a folder (#625)', async () => {

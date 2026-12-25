@@ -17,6 +17,8 @@
 import assert from 'node:assert/strict';
 import { JSDOM, VirtualConsole } from 'jsdom';
 import { buildEnscribePipeline, composeRel } from '../src/interpreter/index.js';
+import { addressOf } from '../src/core/paths.js';
+import { fileAt } from '../src/core/file-at.js';
 import { assembleMasterDocument } from '../src/master-document/assemble.js';
 import { renderMasterAsync, mountLiveShell, mountLiveBook, mountLiveArticle } from '../src/interpreter/browser.js';
 import { emitSingleFileShell } from '../src/shell/emit-shell.js';
@@ -109,34 +111,81 @@ export async function run() {
       ['ch/deep/two.emd', '../../x/../y.emd', 'y.emd'],
       ['ch/one.emd', 'https://example.org/a/../b.emd', 'https://example.org/a/../b.emd'],
       ['ch/one.emd', '//cdn.example.org/a.png', '//cdn.example.org/a.png'],
-      // beneath a file that was itself named by a URL, or a path of this computer (the file a command was given, which
-      // core/message-file.js joins a message's file to): the plain join, not respelled
+      // beneath a file that was itself named by a URL: the plain join, not respelled
       ['https://example.org/d/a.emd', 'b.emd', 'https://example.org/d/b.emd'],
+      // a name from `/` names a file from the project's top, and is kept as written, in whatever file it stands (#625;
+      // master-document.md, "A name from `/`"): its meaning is given where it is read, fetched, placed or written
+      ['', '/abs.emd', '/abs.emd'],
+      ['ch/deep/two.emd', '/img/x.png', '/img/x.png'],
+      ['ch/one.emd', '/home/me/zotero.bib', '/home/me/zotero.bib'],
+      ['', '/a/../b.emd', '/a/../b.emd'],
+      ['ch/one.emd', '/', '/'],
+      // a name written in a file named from `/` is spelled from that file's folder and keeps its `/`; so is one in the
+      // file a command was given, a path of this computer (core/message-file.js joins a message's file to it)
+      ['/book/main.emd', 'parts/ch2.emd', '/book/parts/ch2.emd'],
+      ['/book/parts/ch2.emd', '../x.emd', '/book/x.emd'],
+      ['/a.emd', '../x.emd', '/../x.emd'],
       ['/srv/book/book.emd', 'parts/ch2.emd', '/srv/book/parts/ch2.emd'],
-      // a name from `/` starts at the project's root, at any depth (#625, ruled 25 December 2026); a full path of the
-      // computer is read the same way; a name that ends with `/` keeps it; the root itself is `./`
-      ['', '/abs.emd', 'abs.emd'],
-      ['ch/deep/two.emd', '/img/x.png', 'img/x.png'],
-      ['ch/one.emd', '/home/me/zotero.bib', 'home/me/zotero.bib'],
-      ['', '/a/../b.emd', 'b.emd'],
-      ['', '/pages/', 'pages/'],
-      ['ch/one.emd', '/', './'],
     ];
     for (const [base, written, want] of cases) {
       assert.equal(composeRel(base, written), want, `composeRel(${JSON.stringify(base)}, ${JSON.stringify(written)})`);
     }
-    // For a website's page the project's root is the site's folder: the run says how far up it stands.
-    const fromPage = [
-      // [including file, written path, the root from the page's folder, one spelling]
-      ['index.emd', '/img/logo.png', '../..', '../../img/logo.png'],
-      ['index.emd', '/', '../..', '../../'],
-      ['part/a.emd', '/img/logo.png', '..', '../img/logo.png'],
-      ['index.emd', 'pic.png', '../..', 'pic.png'],
+    console.log('PASS: #630 #625 — one spelling: `.` and empty segments dropped, `..` resolved; leading `..`, URLs and a name from `/` kept');
+    passed++;
+  }
+
+  // ── the page's address of a name: the fourth place (#625; master-document.md, "A name from `/`") ──────────
+  {
+    const CARRIED = { '/img/c.png': { mime: 'image/png', b64: 'AAA' }, 'pic.png': { mime: 'image/png', b64: 'BBB' } };
+    const cases = [
+      // [name, the page's place, address]
+      ['/img/x.png', {}, 'img/x.png'],
+      ['/img/x.png', { top: '../' }, '../img/x.png'],
+      ['/img/x.png', { top: '../../', here: '' }, '../../img/x.png'],
+      ['/', {}, './'],
+      ['/', { top: '../' }, '../'],
+      ['/#x', {}, './#x'],
+      ['/notes.txt?v=2', { top: '../' }, '../notes.txt?v=2'],
+      ['/../zotero.bib', {}, '../zotero.bib'],
+      ['pic.png', {}, 'pic.png'],
+      ['./pic.png', { top: '../' }, './pic.png'],
+      ['pic.png', { here: 'birds/heron' }, 'birds/heron/pic.png'],
+      ['/img/x.png', { here: 'birds/heron' }, 'img/x.png'],
+      ['pic.png', { here: 'https://example.org/site/heron/', top: 'https://example.org/site/' }, 'https://example.org/site/heron/pic.png'],
+      ['/img/x.png', { here: 'https://example.org/site/heron/', top: 'https://example.org/site/' }, 'https://example.org/site/img/x.png'],
+      ['/img/c.png', { carried: CARRIED, top: '../' }, 'data:image/png;base64,AAA'],
+      ['pic.png?v=1', { carried: CARRIED }, 'data:image/png;base64,BBB'],
+      // a value that names no file is written as it stands
+      ['https://example.org/a.png', { top: '../' }, 'https://example.org/a.png'],
+      ['//cdn.example.org/a.png', { top: '../' }, '//cdn.example.org/a.png'],
+      ['#sec:a', { here: 'birds' }, '#sec:a'],
+      ['?page=guide', { here: 'birds' }, '?page=guide'],
+      ['data:image/png;base64,CCC', { top: '../' }, 'data:image/png;base64,CCC'],
+      ['', { top: '../' }, ''],
     ];
-    for (const [base, written, root, want] of fromPage) {
-      assert.equal(composeRel(base, written, root), want, `composeRel(${JSON.stringify(base)}, ${JSON.stringify(written)}, ${JSON.stringify(root)})`);
+    for (const [name, place, want] of cases) {
+      assert.equal(addressOf(name, place), want, `addressOf(${JSON.stringify(name)}, ${JSON.stringify(place)})`);
     }
-    console.log('PASS: #630 #625 — one spelling: `.` and empty segments dropped, `..` resolved; leading `..` and URLs kept; a name from `/` starts at the project\'s root');
+    console.log('PASS: #625 — the page writes a name from `/` from its place to the top, any other name from its place to the name\'s folder, a carried file as its bytes');
+    passed++;
+  }
+
+  // ── reading a file on this computer: the first place (#625) ──────────────────────────────────────────────
+  {
+    const project = '/srv/site';
+    const cases = [
+      // [the folder a name is read in, name, the file]
+      ['/srv/site/birds/heron', 'pic.png', '/srv/site/birds/heron/pic.png'],
+      ['/srv/site/birds/heron', '/img/logo.png', '/srv/site/img/logo.png'],
+      ['/srv/site/birds/heron', '/', '/srv/site/'],
+      ['/srv/site/birds/heron', '/../zotero.bib', '/srv/zotero.bib'],
+      ['/srv/site/birds/heron', '/home/me/zotero.bib', '/srv/site/home/me/zotero.bib'],
+      ['/srv/site/birds/heron', '/my%20a.png?v=2#x', '/srv/site/my a.png'],
+    ];
+    for (const [folder, name, want] of cases) {
+      assert.equal(fileAt(folder, name, project), want, `fileAt(${JSON.stringify(folder)}, ${JSON.stringify(name)}, ${JSON.stringify(project)})`);
+    }
+    console.log('PASS: #625 — a name from `/` is read in the project\'s folder, any other in its own');
     passed++;
   }
 

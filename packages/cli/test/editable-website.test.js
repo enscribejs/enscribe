@@ -35,7 +35,7 @@ const REFERENCES = 'enscribe-references.json';
 const ENGINE = ['editor-codemirror.js', 'enscribe-shell.css', 'enscribe.browser.global.js'];
 
 const FILES = {
-  'index.emd': (config) => `<meta type=website>\n<title | Site>\n</meta>\n\n<config repo="https://example.org/r" ${config} />\n\n<nav>\n<item src="home" +homepage | Home>\n\nAdded by the main file, with <a about | a link> and <xref @sec:deep>.\n\n<fig #fig:added | src=pic.png caption="An added figure.">\n\n<section #sec:added | Added section>\n\nIts words. <note | An added note.>\n\n<nav-group title="Group">\n<item src="about" | About>\n<item src="guide" | Guide>\n\nAdded to the book.\n\n</nav-group>\n<item | Imprint>\n\nWritten in the main file.\n\n<item src="ghost" | Ghost>\n<item src="strict" | Strict>\n<item src="strict-parts" | Strict Parts>\n<item src="strict-book" | Strict Book>\n<item src="own" | Own>\n<item src="lacks" | Lacks>\n<item src="inbook" | In Book>\n</nav>\n`,
+  'index.emd': (config) => `<meta type=website>\n<title | Site>\n</meta>\n\n<config repo="https://example.org/r" ${config} />\n\n<nav>\n<item src="home" +homepage | Home>\n\nAdded by the main file, with <a about | a link> and <xref @sec:deep>.\n\n<fig #fig:added | src=pic.png caption="An added figure.">\n\n<section #sec:added | Added section>\n\nIts words. <note | An added note.>\n\n<nav-group title="Group">\n<item src="about" | About>\n<item src="guide" | Guide>\n\nAdded to the book.\n\n</nav-group>\n<item | Imprint>\n\nWritten in the main file.\n\n<item src="ghost" | Ghost>\n<item src="strict" | Strict>\n<item src="strict-parts" | Strict Parts>\n<item src="strict-book" | Strict Book>\n<item src="own" | Own>\n<item src="lacks" | Lacks>\n<item src="inbook" | In Book>\n<item src="top/deep" | Deep>\n</nav>\n`,
   'home/index.emd': '<meta type=article slug=home>\n<title | Home>\n</meta>\n\n<config toc toc-location=right />\n\n<!-- a private remark -->\n\nSee <xref @sec:about-part>, <xref @sec:second-part>, <a guide> and <xref @fig:one>. Work: <cite @doe>.\n\n<include src="parts/more.emd" />\n\n<table csv src="data.csv" #tab:d caption="Data" />\n\n<section #sec:home-part numbered | A part>\n\nChange me.\n\n<bibliography>\n</bibliography>\n\n<data>\n<library src="refs.bib" />\n</data>\n',
   'home/parts/more.emd': 'Words of an included file. <a home | Home itself>.\n',
   'home/data.csv': 'a,b\n1,2\n',
@@ -51,6 +51,9 @@ const FILES = {
   'inbook/index.emd': '<meta type=book slug=inbook>\n<title | In Book>\n</meta>\n\n<!-- kept private -->\n\n<chapter | All here>\n\nWords.\n',
   'guide/index.emd': '<meta type=book slug=guide>\n<title | The Guide>\n</meta>\n\n<config back-to-top />\n\n<chapter src=first.emd />\n\n<chapter src=second.emd />\n\n<chapter | Inline>\n\nWritten in the book\'s main file.\n',
   'guide/first.emd': '<meta title="First" />\n\nSee <xref @sec:second-part>, <xref @sec:about-part> and <a about | about us>.\n\n<section #sec:first-part | Alpha>\n\nChange me.\n\n<fig #fig:one | src=pic.png caption="One.">\n\n<chapter #ch:extra | Extra>\n\nChange me. Written in the first chapter\'s file.\n',
+  // A page whose folder is two below the top and which the menu places one below it: each name it writes from `/` is
+  // read from the site's folder and written from the page's place in the built site (#625, reply 57).
+  'top/deep/index.emd': '<meta type=article slug=deep>\n<title | Deep>\n</meta>\n\nChange me. See <a /home/parts/more.emd | a file from the top>.\n\n<fig #fig:top src=/home/pic.png | From the top.>\n\n<fig #fig:declared src=@top | Declared in data.>\n\n<minipage #mp:deep>\n<fig #fig:boxed src=/guide/pic.png | In a box.>\n</minipage>\n\n<data>\n<fig #top src=/guide/pic.png />\n</data>\n',
   'guide/second.emd': '<meta title="Second" />\n\n<section #sec:second-part | Beta>\n\nChange me. <xref @fig:one>.\n\n<section #sec:deep | Deep>\n\nText.\n',
 };
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
@@ -77,6 +80,7 @@ const EDITABLE = {
   'strict-book/only.html': 'strict-book/only.emd',
   'own/index.html': 'own.emd',
   'lacks/index.html': 'lacks.emd',
+  'deep/index.html': 'top/deep/index.emd',
 };
 const NOT_EDITABLE = ['group/guide/index.html', 'group/guide/inline.html', 'imprint/index.html', 'ghost/index.html', 'inbook/index.html', 'inbook/all-here.html'];
 
@@ -180,6 +184,16 @@ export async function run_tests() {
       });
     }
     console.log(`PASS: editable website — THE LAW: on each of ${Object.keys(EDITABLE).length} kinds of page, a change undone gives back the page as it was built`);
+
+    // ── A name from / on a page the menu places above its own folder (#625, reply 57) ───────────────────
+    {
+      const deep = built.pages.get('deep/index.html');
+      const srcs = [...deep.matchAll(/<img [^>]*src="([^"]+)"/g)].map((m) => m[1]).sort();
+      assert.deepEqual(srcs, ['../guide/pic.png', '../guide/pic.png', '../home/pic.png'], `the page writes each picture from / from its place, one in <data> and one in a box too: ${srcs}`);
+      assert.ok(deep.includes('href="../home/parts/more.emd"'), 'and a link in its short form');
+      // The law above drew this page in its editor, and found it the page as built: the editor writes them so too.
+      console.log('PASS: editable website — a page the menu places above its folder writes each name from / from its place, and so does its editor');
+    }
 
     // ── The words of a file that could not be read, without the author's folders (#574) ─────────────────
     assert.deepEqual(JSON.parse(built.files.get(`lacks/${SOURCE}`)).files['gone.bib'], { error: 'file not found' });

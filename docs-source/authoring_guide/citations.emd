@@ -115,12 +115,9 @@ Here is the list for this chapter:
 
 <bibliography />
 
-Some cases do not work yet:
-
-<list>
-<li> In a book with one page for each chapter, the list appears on no page unless a chapter has its
-own <`<bibliography />`> (<a https://github.com/enscribejs/enscribe/issues/764 | #764>).
-</list>
+When a book has one page for each chapter, the book's own list gets a page of its own. That page comes after the
+last chapter. If each chapter is a file of its own, and you write <`<bibliography />`> in the main file between two
+chapters, the page comes between those two chapters.
 
 To list every work in your libraries, cited or not, write <`<bibliography type=full />`>.
 

@@ -223,6 +223,11 @@ and the date. The commit log is the record of every change.
 - A list of references written in a chapter of a book in one file stands in that chapter and holds the chapter's works,
   and the chapter goes on after it. Before, the list went to the end of the book, and the chapter's words after it left
   the chapter. A list a book's master writes between two chapter files stands between them.
+- A book built with one page for each chapter, a website's books included, gives the book's list of references a page
+  of its own (`references.html`), after the last chapter, or between the two chapter files its master writes it
+  between. The list of chapters and the "previous" and "next" links show it. Before, that list was on no page.
+- A link to an entry of a list of references (`<a href=#ref-KEY>`) no longer gets the warning that it finds no such
+  place. In a book with one page for each chapter, and on a website, it goes to the page that holds the entry.
 - A list of references written between two sections (`<bibliography />`) stands there, as a section of its own at their
   level. Before, it was moved after the last section. A list written after the last section stays at the end. An import of
   a Pandoc Markdown, Quarto, R Markdown or LaTeX file says the list is moved only when it stands after an appendix.

@@ -176,7 +176,10 @@ export async function run_tests() {
     };
     const shape = (n) => (n.type === 'text' ? (n.value.trim() ? JSON.stringify(n.value) : null) : n.type === 'enscribeTag' ? `<${n.tagname}>` : n.type);
     const shapes = (n) => parts(n).map(shape).filter(Boolean);
-    const words = (n) => (n.type === 'text' ? n.value : parts(n).map(words).join(''));
+    const words = (n) => (n.type === 'text' ? n.value : typeof n.content === 'string' ? n.content : parts(n).map(words).join(''));
+    // A tree as the round-trip laws compare it: without what records a place in the file or how the source spelled it.
+    const SPELLING = new Set(['position', 'contentPlaces', 'valuePlaces', 'constructs', 'form', 'rawArgs', 'paragraphUnwrapped', 'selfClosing', 'data']);
+    const bare = (n) => JSON.parse(JSON.stringify(n, (key, value) => (SPELLING.has(key) ? undefined : value)));
     const AUTHORS = [
       ['<author | Tarun Banerjee>', ['<name>'], 'Tarun Banerjee'],
       ['<author affiliation="University of Leeds" | Imogen Farrow>', ['<name>', '<affiliation>'], 'Imogen Farrow'],
@@ -185,16 +188,28 @@ export async function run_tests() {
       ['<author name="Ada Okafor" />', ['<name>'], 'Ada Okafor'],
       // An author that has its name keeps any other words where they stand.
       ['<author name="Ada Okafor" | Ada O.>', ['<name>', '"Ada O."'], 'Ada Okafor'],
+      // The review: every tag the author holds that is not a field is in its name, whatever its sign; a written name
+      // stands first; a comment alone makes no name.
+      ['<author | Jane <`x`> Goodall>', ['<name>'], 'Jane x Goodall'],
+      ['<author | Jane <$x^2$> Goodall>', ['<name>'], 'Jane x^2 Goodall'],
+      ['<author | Jane Goodall<br />Jr>', ['<name>'], 'Jane GoodallJr'],
+      ['<author affiliation="University of Leeds">\n<name | Ada Okafor>\n</author>', ['<name>', '<affiliation>'], 'Ada Okafor'],
+      ['<author>\n<!-- checked -->\n<affiliation | University of Leeds>\n</author>', ['html', '<affiliation>'], null],
     ];
     for (const [author, expected, name] of AUTHORS) {
       const file = new VFile({ path: 'case.emd' });
       const [a] = authorsOf(liftToCanonicalMdast(ARTICLE(author), { file }));
       assert.deepEqual(shapes(a), expected, `${author}: the author holds ${expected.join(', ')}`);
-      assert.equal(words(parts(a)[0]), name, `${author}: its <name> holds "${name}"`);
+      if (name !== null) assert.equal(words(parts(a)[0]), name, `${author}: its <name> holds "${name}"`);
       assert.deepEqual(file.messages.map(String), [], `${author}: no warning is displayed`);
     }
     const marked = authorsOf(liftToCanonicalMdast(ARTICLE(AUTHORS[3][0])))[0];
     assert.deepEqual(shapes(parts(marked)[0]), ['<i>', '" Banerjee"', '<note>'], 'a name keeps its markup and its note, in order');
+    const coded = authorsOf(liftToCanonicalMdast(ARTICLE('<author | Jane <`x`> Goodall>')))[0];
+    assert.deepEqual(shapes(parts(coded)[0]), ['"Jane "', '<inline-code>', '" Goodall"'], 'a name keeps its code in its place');
+    // Words of two paragraphs go into the name as they are (the page marks what a name may not hold).
+    const twice = authorsOf(liftToCanonicalMdast(ARTICLE('<author>\nTarun\n\nBanerjee\n<affiliation | University of Leeds>\n</author>')))[0];
+    assert.deepEqual([shapes(twice), shapes(parts(twice)[0])], [['<name>', '<affiliation>'], ['paragraph', 'paragraph']], 'words of two paragraphs are the name\'s two paragraphs');
     console.log('PASS: title-block-look — an author\'s own words are its <name>, first, whichever way the author was written; one that has its name keeps its other words');
 
     // A document written in HTML is read the same way.
@@ -211,6 +226,14 @@ export async function run_tests() {
     const write = (command, src, markdown = false) => rewriteSource(src, { command, markdown, file: new VFile({ path: 'case.emd' }) });
     const WRITTEN = [
       ['lower', '<author | Tarun Banerjee>', '<author | Tarun Banerjee>'],
+      // The review: what lower writes reads back as the same author, and lower writes it again the same.
+      ['lower', '<author | Jane <`x`> Goodall>', '<author | Jane <`x`> Goodall>'],
+      ['lower', '<author | Jane <$x^2$> Goodall>', '<author | Jane <$x^2$> Goodall>'],
+      ['lower', '<author | Jane Goodall<br />Jr>', null],
+      ['lower', '<author | Jane <ref #sec:intro>>', '<author | Jane <ref #sec:intro>>'],
+      ['lower', '<author>\nTarun\n\nBanerjee\n</author>', null],
+      ['lower', '<author affiliation="University of Leeds">\n<name | Ada Okafor>\n</author>', null],
+      ['lower', '<author>\n<!-- checked -->\n<affiliation | University of Leeds>\n</author>', null],
       ['lower', '<author name="Ada Okafor" />', '<author | Ada Okafor>'],
       ['lower', '<author +corresponding | Charles Darwin>', '<author +corresponding | Charles Darwin>'],
       ['lower', '<author #a1 .lead | Imogen Farrow>', '<author #a1 .lead | Imogen Farrow>'],
@@ -220,9 +243,9 @@ export async function run_tests() {
     for (const [command, author, expected] of WRITTEN) {
       const [cmd, flag] = command.split(' ');
       const once = write(cmd, ARTICLE(author), Boolean(flag));
-      assert.ok(once.includes(expected), `${command} writes ${author} as ${expected}:\n${once}`);
+      if (expected !== null) assert.ok(once.includes(expected), `${command} writes ${author} as ${expected}:\n${once}`);
       assert.equal(write(cmd, once, Boolean(flag)), once, `${command} writes the same source again from what it wrote (${author})`);
-      assert.deepEqual(authorsOf(liftToCanonicalMdast(once)).map(shapes), authorsOf(liftToCanonicalMdast(ARTICLE(author))).map(shapes), `what ${command} wrote reads back as the same author (${author})`);
+      assert.deepEqual(authorsOf(liftToCanonicalMdast(once)).map(bare), authorsOf(liftToCanonicalMdast(ARTICLE(author))).map(bare), `what ${command} wrote reads back as the same author, its whole tree (${author}):\n${once}`);
     }
     const lowered = write('lower', ARTICLE('<author affiliation="University of Leeds" | Imogen Farrow>'));
     assert.ok(lowered.indexOf('<name | Imogen Farrow>') >= 0 && lowered.indexOf('<name | Imogen Farrow>') < lowered.indexOf('<affiliation | University of Leeds>'),

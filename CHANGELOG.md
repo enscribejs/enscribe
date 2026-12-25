@@ -30,6 +30,9 @@ and the date. The commit log is the record of every change.
   that file. The message about a duplicate id names the first one's file when it is another file (`first declared at
   book/ch1.emd:7:1`), and the tip for a Markdown form or an HTML tag is given once in each file, not once in the whole
   document.
+- Rendering or exporting an appendix kept as its own file (`<meta type=book-part book-part-type=appendix />`) prints
+  nothing about it, as a chapter's file does. Before, it printed `document type "book-part" is not handled by
+  enscribeArticleStructuring; skipping structural wrapping`, though nothing was wrong.
 - On a website, a link or a cross-reference to an id that its own page's author wrote stays on that page, also when
   the author of a later page wrote the same id (the build warns of that id as a duplicate anchor). Before, it went to
   the later page. A link from a third page still goes to the later page.

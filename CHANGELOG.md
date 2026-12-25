@@ -224,9 +224,9 @@ and the date. The commit log is the record of every change.
   exports keep the PDF. A live page whose SVG no build has made shows the picture's words and says what makes it shown.
 
 ### Changed
-- An export to Quarto writes a list of references that stands between two sections of an article where the page shows
-  it, with its heading and its `::: {#refs}` block. Before, it wrote the list after the last section. An export to
-  LaTeX still prints it at the end, where Pandoc's template puts it.
+- An export to Quarto writes a list of references that the page shows with more of the article after it where the page
+  shows it, with its heading at the page's level and its `::: {#refs}` block. Before, it wrote the list after the last
+  section. An export to LaTeX still prints it at the end, where Pandoc's template puts it.
 - Every list of references the author writes is filled (`<bibliography />` twice shows twice). Before, a second list
   showed nothing. A chapter file built alone shows its list, with the works it cites, notes included; before, its list
   stayed empty. In a book whose chapters have lists of their own, a chapter that cites works and has no list gets a list

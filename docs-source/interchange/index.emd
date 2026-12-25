@@ -1902,7 +1902,7 @@ Enscribe reads a LaTeX paper through Pandoc. Pandoc carries out the commands and
 <li> A <`\label`> inside an unnumbered LaTeX display, such as <`equation*`>, makes a reference to it print the label's words, and the import says nothing.
 <li> Exported to LaTeX, some symbols, such as a two-headed arrow, the sign for identical or the box that ends a proof, stop pdfLaTeX, and XeLaTeX or LuaLaTeX print a blank in their place.
 <li> A list of references with its own heading, such as "Works cited", comes back headed "References" after it is exported to LaTeX and imported again.
-<li> Pandoc's LaTeX template prints the list of references at the end of the document, after the last section, even where the author placed it between two sections. Meanwhile, move the <`\printbibliography`> line in the exported file to where the list belongs.
+<li> Pandoc's LaTeX template prints the list of references at the end of the document, even where the author placed it with more of the article after it. Meanwhile, move the <`\printbibliography`> line in the exported file to where the list belongs.
 <li> An abbreviation defined with LaTeX's glossaries package shows its key in the text, such as <`nws`>, not its words.
 <li> When two LaTeX note marks both come before their words, as under a table, only the last note comes in, and a note with no mark is lost, with a warning for each.
 <li> When the import leaves out a LaTeX command that runs over several lines, its warning names the line where the command ends, not the line where it begins.
@@ -2504,5 +2504,5 @@ Word is read through Pandoc's tree (every format Pandoc reads and writes): every
 <li> When you name the format by hand with a name that is no format, such as <`tex`>, the import stops and wrongly advises changing the file or updating Pandoc.
 <li> A code block that shows code from a dataset comes back from a round trip through Quarto or LaTeX with one more line break at its end, though the page looks the same.
 <li> A figure or table in a Typst, Org or AsciiDoc file that has a caption but no label comes in without the number those tools give it.
-<li> An export to Quarto or LaTeX writes one list of references, the first of the document: a list written a second time is left out.
+<li> An export to Quarto writes one list of references, the first of the document: a list written a second time is left out. An export to LaTeX of a document with two lists stops with one line and writes nothing.
 </list>

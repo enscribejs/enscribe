@@ -327,7 +327,7 @@
   },
   {
    "issue": 983,
-   "line": "Pandoc's LaTeX template prints the list of references at the end of the document, after the last section, even where the author placed it between two sections. Meanwhile, move the `\\printbibliography` line in the exported file to where the list belongs.",
+   "line": "Pandoc's LaTeX template prints the list of references at the end of the document, even where the author placed it with more of the article after it. Meanwhile, move the `\\printbibliography` line in the exported file to where the list belongs.",
    "group": "rare",
    "upstream": "pandoc"
   },
@@ -563,7 +563,7 @@
   },
   {
    "issue": 989,
-   "line": "An export to Quarto or LaTeX writes one list of references, the first of the document: a list written a second time is left out.",
+   "line": "An export to Quarto writes one list of references, the first of the document: a list written a second time is left out. An export to LaTeX of a document with two lists stops with one line and writes nothing.",
    "group": "rare"
   }
  ]

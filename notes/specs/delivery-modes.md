@@ -168,7 +168,11 @@ at one seam (`packages/cli/src/diagnostics.js`); no pipeline plugin knows channe
 
 1. **Terminal, as they occur.** Each document's messages print to stderr when that document's
    run completes — per-document granularity (once for a single document; per page as a website
-   builds). Format: **vfile-reporter** (the unified ecosystem's terminal formatter — delegation
+   builds). A run completes when its pages are written. Some messages are made only while a page is
+   written: a tag Enscribe does not know, an item outside a list, a link to a place that is not there.
+   So a command prints a document's messages once, after it has written the document's pages, and
+   `render` and `build` print the same messages for the same file (#1002). A command that stops with an
+   error prints the messages made before it stopped. Format: **vfile-reporter** (the unified ecosystem's terminal formatter — delegation
    principle; one convention authors already know from remark/rehype tooling).
 2. **End-of-run summary.** Grouped by file, then by kind (the producer's `source[:ruleId]`, else
    the `producer:` message-prefix convention), with counts. **Silent when there is nothing to

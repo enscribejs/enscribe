@@ -130,7 +130,8 @@ const S_CHECKS = {
   'RQ-META-S3': () => {
     const word = cssRuleBody(LICENSE_WORD);
     const heading = cssRule((list) => list.includes('bibliography > :is(h2, h3, h4, h5, h6)') && list.includes(LICENSE_WORD));
-    return /content\s*:\s*"Reuse"/.test(word) && /display\s*:\s*block/.test(word) && /font-size/.test(heading);
+    const line = cssRuleBody(':is(article-back, book-back) > license');
+    return /content\s*:\s*"Reuse"/.test(word) && /display\s*:\s*block/.test(word) && /font-size/.test(heading) && /display\s*:\s*block/.test(line);
   },
   'RQ-BLK-S1': () => cssRuleHas(/blockquote/, /border-left/),
   'RQ-BLK-S2': () => cssRuleHas(/\bp\b|paragraph/, /margin-bottom/) || cssRuleHas(/ul|ol|list/, /padding-left/),

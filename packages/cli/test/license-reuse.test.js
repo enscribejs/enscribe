@@ -27,6 +27,9 @@ const CASES = {
   'a licence with its address': HEAD(`<license href="${CC}" | CC BY 4.0>`) + 'Words of the paper<note | A note.> and a citation <cite @farrow2024>.\n',
   'a licence with no address': HEAD('<license | All rights reserved>') + 'Words of the paper.\n',
   'a licence written as an attribute': '<meta type=article title="Moths and lights" license="MIT License" />\n\nWords of the paper.\n',
+  // The review: a note in the licence's name, and two licences.
+  'a licence with a note': HEAD(`<license href="${CC}" | CC BY 4.0<note | See the terms.>>`) + 'Words of the paper.\n',
+  'two licences': HEAD(`<license href="${CC}" | CC BY 4.0>\n<license | MIT License>`) + 'Words of the paper.\n',
 };
 
 const build = (src, out, ...args) => {
@@ -54,7 +57,8 @@ export async function run_tests() {
       pages[name] = build(file, join(dir, `case-${i}.html`), '--single-page');
     });
     const bookSrc = join(dir, 'book.emd');
-    writeFileSync(bookSrc, `<meta type=book>\n<title | Moths and lights>\n<author | Imogen Farrow>\n<license href="${CC}" | CC BY 4.0>\n</meta>\n\n<chapter | One>\n\nWords.\n`);
+    // A chapter's own licence stays in its title block (Quarto shows no licence for a chapter).
+    writeFileSync(bookSrc, `<meta type=book>\n<title | Moths and lights>\n<author | Imogen Farrow>\n<license href="${CC}" | CC BY 4.0>\n</meta>\n\n<chapter | One>\n\n<meta>\n<license | All rights reserved>\n</meta>\n\nWords.\n`);
     const book = build(bookSrc, join(dir, 'book.html'), '--single-page');
     // A document written in HTML: each tag a compartment.
     const htmlSrc = join(dir, 'paper.html');
@@ -81,7 +85,20 @@ export async function run_tests() {
       'a licence written as an attribute of <meta> ends the back matter too');
     const bookHtml = read(book);
     assert.ok(tight(bookHtml, 'book-back').endsWith(`${LINKED}</book-back>`), 'a book\'s licence ends the book\'s back matter');
-    assert.ok(!/<license[\s>]/.test(region(bookHtml, 'title-block')), 'a book\'s title block holds no licence');
+    assert.ok(!/<license[\s>]/.test(region(region(bookHtml, 'book-front'), 'title-block')), 'a book\'s title block holds no licence');
+    assert.ok(/<book-part-title>[\s\S]*?<\/book-part-title>\s*<license>All rights reserved<\/license>\s*<\/title-block>/.test(region(bookHtml, 'book-body')),
+      'a chapter\'s own licence stays in its title block');
+    // The review: a note in the licence's name keeps the link around the name; two licences end the page in order.
+    assert.ok(new RegExp(`<a rel="license" href="${CC}">CC BY 4\\.0`).test(tight(read(pages['a licence with a note']), 'article-back')),
+      'a licence whose name holds a note is still a link marked rel="license"');
+    assert.ok(tight(read(pages['two licences']), 'article-back').endsWith(`${LINKED}<license>MIT License</license></article-back>`), 'two licences end the back matter, in order');
+    // The review: the JATS export reads the document's <meta>, where the licence stays (main writes it in the metadata).
+    const jats = spawnSync(process.execPath, [CLI, 'export-jats', join(dir, 'case-0.emd')], { encoding: 'utf8' });
+    assert.equal(jats.status, 0, jats.stderr);
+    assert.ok(/<article-meta>[\s\S]*<license>CC BY 4\.0<\/license>[\s\S]*<\/article-meta>/.test(jats.stdout) && !/<back>[\s\S]*CC BY 4\.0/.test(jats.stdout),
+      `the JATS export writes the licence in the article's metadata, not in <back>:\n${jats.stdout}`);
+    // A document written in HTML: the built file's back matter, in the root tag's compartment, ends with the linked licence.
+    assert.ok(tight(read(htmlDoc), 'article-back').endsWith(`${LINKED}</article-back>`), 'a document written in HTML ends its back matter with the licence (the built file)');
     console.log('PASS: license-reuse — the licence leaves the title block and ends the back matter, its name a link marked rel="license" (none without an address), in an article and in a book on one page');
 
     // ── Tier 2: in a browser ──
@@ -132,10 +149,17 @@ export async function run_tests() {
         assert.equal(m.count, 1, `${width} px: the licence shows once`);
         const b = await at(book);
         assert.ok(b.shown && b.word === '"Reuse"' && b.lic.top >= b.body.bottom, `${width} px: a book on one page shows its licence at its end, under "Reuse"`);
+        // Two licences: "Reuse" once, each licence a line of its own.
+        await pg.setViewport({ width, height: 900 });
+        await pg.goto(pathToFileURL(pages['two licences']).href);
+        const two = await pg.eval(() => [...document.querySelectorAll('article-back > license')].map((l) => ({
+          word: getComputedStyle(l, '::before').content, display: getComputedStyle(l).display, top: l.getBoundingClientRect().top, bottom: l.getBoundingClientRect().bottom })));
+        assert.deepEqual(two.map((l) => [l.word, l.display]), [['"Reuse"', 'block'], ['none', 'block']], `${width} px: "Reuse" stands once, before the first of two licences`);
+        assert.ok(two[1].top >= two[0].bottom - 1, `${width} px: the second licence is a line under the first`);
         const h = await at(htmlDoc);
         assert.ok(h.shown && h.count === 1 && h.word === '"Reuse"' && h.link, `${width} px: a document written in HTML shows its licence once, at its end, under "Reuse", as a link`);
       }
-      console.log('PASS: license-reuse — at 1200 px and on a phone, "Reuse" stands above the licence at the end of the page, in the look of the references\' heading, the link inside the window; the same at the end of a book, and in a document written in HTML, once (Tier 2)');
+      console.log('PASS: license-reuse — at 1200 px and on a phone, "Reuse" stands above the licence at the end of the page, in the look of the references\' heading, the link inside the window; the same at the end of a book, and in a document written in HTML, once; "Reuse" once before two licences (Tier 2)');
     } finally {
       await browser.close();
     }

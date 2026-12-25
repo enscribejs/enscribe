@@ -174,7 +174,19 @@ Identical to `<author>`'s mapping (see [`<author>`](author.md)), except the cont
 
 ## On the page
 
-The page sets an editor as it sets an author (reply 71 to session 39: "`<editor>` taking the author's rules"): a row under the title, its `<name>` in the first column, each other field in the second, one to a line, the second column the same for every author and editor (`render-quality.md`, §4, `RQ-META-S1`). In a document written in HTML each sets its parts in two columns of its own, as an author does there. A title block that holds only editors is the same grid. Its role stays the attribute `data-role` on the page; the page writes no word for it.
+The page sets an editor as it sets an author (reply 71 to session 39: "`<editor>` taking the author's rules"): a row under the title, its `<name>` in the first column, each other field in the second, one to a line, the second column the same for every author and editor (`render-quality.md`, §4, `RQ-META-S1`). In a document written in HTML each sets its parts in two columns of its own, as an author does there. A title block that holds only editors is the same grid.
+
+The page says that an editor is an editor (reply 73 to session 39): a reader who took an editor for a co-author would be told something false. The stylesheet writes the word for the editor's role last in its second column, after its other fields, as it writes "Keywords:" before the keywords (`render-quality.md`, §4, `RQ-META-S4`):
+
+| `role` | The word on the page |
+|---|---|
+| none, `editor`, `other` | Editor |
+| `co-editor` | Co-editor |
+| `series-editor` | Series editor |
+| `volume-editor` | Volume editor |
+| `guest-editor` | Guest editor |
+
+`other` names a role the list does not, so the page says "Editor". The role stays the attribute `data-role`: the page's HTML holds no word for it, and no export writes one. A role added to the list needs its word in the stylesheet; the check of `RQ-META-S4` fails until it has one.
 
 ## See also
 

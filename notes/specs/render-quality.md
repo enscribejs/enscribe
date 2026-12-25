@@ -422,7 +422,9 @@ a line, the second column starting at the same place for every author. Every aut
 is a `<name>`, whichever way it was written (`author.md`, "The author's own words are its
 name"), so one rule sets it in the first column, with its markup and its note. An editor is
 set as an author is, its name a `<name>` too (`editor.md`, "On the page"; reply 71 to session
-39). The date and the
+39), and the stylesheet writes the word for its role last in its second column: "Editor", or
+the role's words, such as "Series editor" (reply 73), so that no reader takes an editor for a
+co-author. The date and the
 keywords each stand on a line of their own, in the authors' type, the keywords after the
 word "Keywords:", which the stylesheet writes, as it once wrote the comma between
 authors. The columns set an author's parts apart, not the white space between their
@@ -480,6 +482,12 @@ book's options, nor a chapter's front matter. LaTeX's standard classes have no f
   (`display: block`); the first writes "Reuse" before it as a block, in the look of the
   bibliography's heading (`:is(article-back, book-back) > license:first-of-type::before`);
   a licence after another writes no word.
+- **`RQ-META-S4`** — each `<editor>` writes the word for its role after its other parts,
+  in its second column: `editor::after` writes "Editor" (`grid-column: 2`), and
+  `editor[data-role="…"]::after` writes the words of each role of `editor.md`'s list
+  but `editor` and `other` ("Co-editor", "Series editor", "Volume editor", "Guest
+  editor"); no rule writes a word after an `<author>`. In a document written in HTML the
+  compartment's `<editor>` carries `data-role`, so the same rules hold there.
 
 **Out of spec — deferred presentation.** The pipeline emits the other meta fields
 (`orcid`, `publication-date`, `doi`, `subject`, `version`) as

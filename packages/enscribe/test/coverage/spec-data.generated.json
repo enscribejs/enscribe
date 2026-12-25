@@ -176,6 +176,12 @@
       "asserts": "each `<license>` of a back region is a line of its own (`display: block`); the first writes \"Reuse\" before it as a block, in the look of the bibliography's heading (`:is(article-back, book-back) > license:first-of-type::before`); a licence after another writes no word."
     },
     {
+      "id": "RQ-META-S4",
+      "area": "RQ-META",
+      "kind": "S",
+      "asserts": "each `<editor>` writes the word for its role after its other parts, in its second column: `editor::after` writes \"Editor\" (`grid-column: 2`), and `editor[data-role=\"…\"]::after` writes the words of each role of `editor.md`'s list but `editor` and `other` (\"Co-editor\", \"Series editor\", \"Volume editor\", \"Guest editor\"); no rule writes a word after an `<author>`. In a document written in HTML the compartment's `<editor>` carries `data-role`, so the same rules hold there."
+    },
+    {
       "id": "RQ-META-M3",
       "area": "RQ-META",
       "kind": "M",

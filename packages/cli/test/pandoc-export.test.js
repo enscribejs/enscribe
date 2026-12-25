@@ -343,6 +343,16 @@ function stepTwoA() {
     assert.equal(textOf(tree.meta.title).trim(), 'The “Probe” – one', 'the title as the page sets it');
   });
 
+  check('#988: right after a citation, a mark reads as after a word, as on the page; after a suffix, as after its last word', () => {
+    const lib = '\n\n<data>\n<library bibtex |\n@book{reed2015, author={Reed, Ola}, title={Maps of Moor}, publisher={Fen Press}, year={2015}}\n>\n</data>';
+    const body = 'As <cite style=narrative @reed2015>\'s map shows. Then "<cite @reed2015>" in quotes, \'single <cite @reed2015>\' too, and "see <cite @reed2015, p. 3>" there.';
+    const { tree } = exportOf(ARTICLE(body + lib), 'probe.emd');
+    // The first character of the text right after each citation, in order.
+    const after = [];
+    for (const para of nodesNamed(tree, 'Para')) para.c.forEach((x, i) => { if (x.t === 'Cite' && para.c[i + 1]?.t === 'Str') after.push(para.c[i + 1].c[0]); });
+    assert.deepEqual(after, ['’', '”', '’', '”'], `the marks after the four citations: ${JSON.stringify(after)}`);
+  });
+
   // A probe folder: the document in doc/, the output in out/ (a path in the document is rebased to it).
   const inFolder = (body, files = {}) => {
     const dir = mkdtempSync(join(tmpdir(), 'enscribe-export-2a-'));

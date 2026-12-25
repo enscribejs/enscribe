@@ -199,7 +199,7 @@ accounted for as one of three dispositions.
 | Disposition | Elements | Section |
 |---|---|---|
 | Specified — document structure | `article`, `article-front/body/back`, `article-title`, `article-subtitle`, `section`/`sub-section`/`sub-sub-section` (+ `-title`/`-subtitle`), `title`, `subtitle` | §3 |
-| Specified — author & meta | `author`, `name`, `affiliation`, `email`, `date`, `keywords`, `license` | §4 |
+| Specified — author & meta | `author`, `editor`, `name`, `affiliation`, `email`, `date`, `keywords`, `license` | §4 |
 | Specified — block prose | `blockquote`, `hr`, `list`, `li` (a list's item) | §6 |
 | Specified — inline prose | `em`, `strong` | §7 |
 | Specified — frameables | `fig`(`figure`), `img`, `table`, `csv`, `tsv`, `svg`, `frame`, `aside` (boxed prose), `caption` (frameable caption surface), `minipage` (sealed boxed frameable) | §8 |
@@ -215,7 +215,7 @@ accounted for as one of three dispositions.
 | No-output | `meta`, `config`, `data`, `library`, `bib-entry` | §4.3, §14 |
 | No-output — footnote placement | `endnotes` | §13 |
 | No-output — website navigation | `nav`, `nav-group`, `item` | §15.5 |
-| Specified with deferred presentation | `orcid`, `publication-date`, `doi`, `lang`, `subject`, `version`, `editor` | §4 |
+| Specified with deferred presentation | `orcid`, `publication-date`, `doi`, `lang`, `subject`, `version` | §4 |
 | Specified with deferred presentation | `abstract`, `glossary`, `glossary-entry` | §6.3 |
 | Specified with deferred presentation | `code-block` | §6 |
 | Specified with deferred presentation | `term` | §7.3 |
@@ -420,13 +420,15 @@ Its authors stand under the title as Quarto's default title block sets them
 what else the author holds (each affiliation, an email, an ORCID) in the second, one to
 a line, the second column starting at the same place for every author. Every author's name
 is a `<name>`, whichever way it was written (`author.md`, "The author's own words are its
-name"), so one rule sets it in the first column, with its markup and its note. The date and the
+name"), so one rule sets it in the first column, with its markup and its note. An editor is
+set as an author is, its name a `<name>` too (`editor.md`, "On the page"; reply 71 to session
+39). The date and the
 keywords each stand on a line of their own, in the authors' type, the keywords after the
 word "Keywords:", which the stylesheet writes, as it once wrote the comma between
 authors. The columns set an author's parts apart, not the white space between their
 tags: a title block written with no space between its tags looks the same. Either
 column may shrink and a long word in a part breaks, so a phone's page is never wider
-than the phone. A title block with no author keeps `display: contents` (it only
+than the phone. A title block with no author and no editor keeps `display: contents` (it only
 groups). In a document written in HTML each tag is a compartment, and no selector sees
 through the title block's slot to its authors: there each author sets its parts in two
 columns of its own, which need not line up from one author to the next.
@@ -452,7 +454,7 @@ book's options, nor a chapter's front matter. LaTeX's standard classes have no f
   authors are sibling `<author>` elements inside the `<title-block>`. Each
   author's first child is its `<name>`, whichever way the name was written
   and wherever it stood (`author.md`, "The author's own words are its name",
-  "The name stands first"; #976).
+  "The name stands first"; #976). So is each editor's (`editor.md`).
 - **`RQ-META-M2`** — a per-author `+corresponding` flag normalises to a bare
   boolean `corresponding` attribute on the `<author>` element
   (`<author corresponding>`), the idiomatic HTML boolean-attribute form.
@@ -463,11 +465,12 @@ book's options, nor a chapter's front matter. LaTeX's standard classes have no f
 
 **Stylesheet predicates:**
 
-- **`RQ-META-S1`** — a `<title-block>` that holds an `<author>` is a grid of two
-  columns (`title-block:has(> author)`), and every child of it spans both; each
-  `<author>` is a row of it (`display: grid; grid-template-columns: subgrid`), sans, in
-  the secondary text colour; its `<name>` stands in the first column and each of its
-  other parts in the second. No rule writes a separator between authors.
+- **`RQ-META-S1`** — a `<title-block>` that holds an `<author>` or an `<editor>` is a
+  grid of two columns (`title-block:has(> :is(author, editor))`), and every child of it
+  spans both; each `<author>` and `<editor>` is a row of it (`display: grid;
+  grid-template-columns: subgrid`), sans, in the secondary text colour; its `<name>`
+  stands in the first column and each of its other parts in the second. No rule writes
+  a separator between authors.
 - **`RQ-META-S2`** — a title block's `<date>` and `<keywords>` are each a block of
   their own (a line under the authors), in the authors' type
   (`title-block > :is(date, keywords)`, and their slotted compartments in a document
@@ -479,12 +482,12 @@ book's options, nor a chapter's front matter. LaTeX's standard classes have no f
   a licence after another writes no word.
 
 **Out of spec — deferred presentation.** The pipeline emits the other meta fields
-(`orcid`, `publication-date`, `doi`, `subject`, `version`, `editor`) as
+(`orcid`, `publication-date`, `doi`, `subject`, `version`) as
 their eHTML elements, but the default theme provides **no dedicated rule** for them
 and no link behaviour (a `<doi>` or an `<orcid>` is not rendered as a hyperlink; an
 `<email>` is a `mailto:` link). An `<orcid>` stands in its author's second column
-(`RQ-META-S1`). In a title block with an author, each other field is a row of the
-grid, a line of its own; in one with no author they flow inline under
+(`RQ-META-S1`). In a title block with an author or an editor, each other field is a row
+of the grid, a line of its own; in one with neither they flow inline under
 `title-block { display: contents }`. Linked identifiers are theme and future work. This boundary is deliberate: it is named here so a fixture that
 includes a realistic author block does not silently imply these fields are
 styled.

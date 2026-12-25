@@ -37,8 +37,8 @@ one paragraph: the caption of several paragraphs that a table written in HTML ta
 of its body is written back there, as the `<caption>` it was. `lower` makes the same choice.
 Law 4 holds for both: the attribute and the child are one thing in the tree.
 
-An author's own words are its name: the gate puts them into a `<name>` child (`author.md`, "The
-author's own words are its name"; #976). `lift` writes that child, `<author>` with `<name | Jane
+An author's own words are its name, and so are an editor's: the gate puts them into a `<name>`
+child (`author.md`, "The author's own words are its name"; `editor.md`; #976). `lift` writes that child, `<author>` with `<name | Jane
 Goodall>` on a line of its own. `lower` writes an author that holds its name and nothing else, with no
 attribute on the name, in the pipe form, `<author | Jane Goodall>`, where the gate reads that back
 as the same author (law 6). The writer asks the gate: it hands the name's content to the gate's own

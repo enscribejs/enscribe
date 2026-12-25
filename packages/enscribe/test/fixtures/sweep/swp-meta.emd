@@ -29,7 +29,7 @@
   <keywords | metadata, apparatus, coverage>
   <!-- cell: subject/deferred -->
   <subject scheme=MSC2020 | 92D40>
-  <!-- cell: editor/deferred -->
+  <!-- cell: editor/base -->
   <editor | Grace Hopper>
   <!-- cell: abstract/deferred -->
   <abstract | A short abstract exercising the abstract element in the front matter.>

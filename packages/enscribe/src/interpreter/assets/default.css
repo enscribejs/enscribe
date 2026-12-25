@@ -191,8 +191,9 @@ article-subtitle {
  * but no selector sees through the title block's slot to its authors, so there the title block is no grid, and each
  * author sets its parts in two columns of its own (the rules on `author`, `name` and the parts, which hold in every
  * compartment). Either column may shrink, and a long word in a part breaks, so a phone's page is never wider than the
- * phone. */
-title-block:has(> author) {
+ * phone. An editor takes the author's rules (reply 71 to session 39; editor.md, "On the page"): its row is an
+ * author's, in the same columns. */
+title-block:has(> :is(author, editor)) {
   display: grid;
   grid-template-columns: fit-content(50%) minmax(0, 1fr);
   column-gap: var(--enscribe-space-6);
@@ -200,11 +201,12 @@ title-block:has(> author) {
   align-items: baseline;
 }
 
-title-block:has(> author) > * {
+title-block:has(> :is(author, editor)) > * {
   grid-column: 1 / -1;
 }
 
-author {
+author,
+editor {
   display: grid;
   grid-template-columns: fit-content(50%) minmax(0, 1fr);
   column-gap: var(--enscribe-space-6);
@@ -215,7 +217,7 @@ author {
   color: var(--enscribe-text-secondary);
 }
 
-title-block:has(> author) > author {
+title-block:has(> :is(author, editor)) > :is(author, editor) {
   grid-template-columns: subgrid;
 }
 

@@ -119,8 +119,9 @@ const S_CHECKS = {
   'RQ-DOC-S9': () => { const b = cssRuleBody('.visually-hidden'); return /position\s*:\s*absolute/.test(b) && /clip-path\s*:\s*inset\(50%\)/.test(b) && /width\s*:\s*1px/.test(b) && !/display\s*:\s*none/.test(b); },
   // #976: a title block with an author is the grid of its authors, each a row (subgrid), the name in the first column and
   // the other parts in the second; no rule writes a separator between authors.
-  'RQ-META-S1': () => /display\s*:\s*grid/.test(cssRuleBody('title-block:has(> author)')) &&
-    /grid-template-columns\s*:\s*subgrid/.test(cssRuleBody('title-block:has(> author) > author')) &&
+  'RQ-META-S1': () => /display\s*:\s*grid/.test(cssRuleBody('title-block:has(> :is(author, editor))')) &&
+    /grid-template-columns\s*:\s*subgrid/.test(cssRuleBody('title-block:has(> :is(author, editor)) > :is(author, editor)')) &&
+    /display\s*:\s*grid/.test(cssRuleOf(['author', 'editor'])) &&
     /grid-column\s*:\s*1\s*;/.test(cssRuleBody('name')) && /grid-column\s*:\s*2\s*;/.test(cssRuleOf(['affiliation', 'email', 'orcid'])) &&
     !cssHasSelector(/author\s*\+\s*author::before/),
   // #976: the date and the keywords are lines of their own; the keywords after "Keywords:".
@@ -229,7 +230,7 @@ const M_CHECKS = {
   'RQ-DOC-M5': (h) => /<section id="([^"]+)"[^>]*>\s*<section-title[^>]*>\s*<h2>[\s\S]*?<\/h2>\s*<a class="enscribe-heading-link" href="#\1" aria-label="Link to this heading: [^"]*"><\/a>/.test(h),
   // Each author holds its name as its first child, a <name>, whichever way it was written (#976).
   'RQ-META-M1': {
-    each: (h) => opened(h, 'author').every((m) => /^\s*<name[\s>]/.test(h.slice(m.index + m[0].length))),
+    each: (h) => [...opened(h, 'author'), ...opened(h, 'editor')].every((m) => /^\s*<name[\s>]/.test(h.slice(m.index + m[0].length))),
     some: (h) => /<author[\s>]/.test(h),
   },
   'RQ-META-M2': (h) => /<author[^>]*\scorresponding[\s>]/.test(h),

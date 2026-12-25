@@ -85,5 +85,31 @@ export function run() {
       `the router sends #noteref-1 to the Wells chapter, not to the cover: ${JSON.stringify(route)}`);
   }
 
+  // ── A note's number and a reference to the note lead to the chapter that marks it (#999) ──
+  // The one walk that learns where each marker stands (spec-internal-links.md, "What is not a place") gives the note's
+  // own entry its chapter too: also when the book lists the note on its cover, before the marker, and when the marker
+  // stands in a table's cell.
+  {
+    const HEAD = '<meta type=book>\n<title | Field book>\n</meta>\n\n<config note-scope=document />\n\n';
+    const books = {
+      'the notes listed on the cover': { id: 'note:dawn', source: `${HEAD}<endnotes />\n\n<chapter | Wells>\n\nThe wells rise.<note #note:dawn | Measured at dawn.>\n\n<chapter | Rain>\n\nSee <xref @note:dawn>.\n` },
+      'a note in a table\'s cell': { id: 'note:cell', source: `${HEAD}<chapter | Wells>\n\n| Well | Depth |\n|---|---|\n| North | 4 m<note #note:cell \\| Measured at dawn.> |\n\n<chapter | Rain>\n\nSee <xref @note:cell>.\n\n<chapter | Notes>\n\n<endnotes />\n` },
+    };
+    const linksTo = (html, id) => [...String(html).matchAll(/<a\b[^>]*href="([^"]*)"/g)].map((m) => m[1]).filter((h) => h.endsWith(`#${id}`));
+    for (const [what, { id, source }] of Object.entries(books)) {
+      const { proc, file, numbered } = numberedRun(source);
+      const pages = publishBookPages({ numbered, file, proc, defaultCss: '' });
+      assert.ok(pages.get('wells.html').includes(`id="${id}"`), `${what}: the Wells page holds the note`);
+      assert.deepEqual(linksTo(pages.get('wells.html'), id), [`#${id}`], `${what}: on the Wells page, the note's number stays on the page: ${linksTo(pages.get('wells.html'), id)}`);
+      assert.deepEqual(linksTo(pages.get('rain.html'), id), [`wells.html#${id}`], `${what}: on the Rain page, the reference leads to the Wells page: ${linksTo(pages.get('rain.html'), id)}`);
+      const bodies = publishBookPageBodies({ ...numberedRun(source) });
+      assert.deepEqual(linksTo(bodies.get('rain.html').body, id), [`wells.html#${id}`], `${what}: a website's book: the reference leads to the Wells page`);
+      const live = numberedRun(source);
+      const model = buildLiveBook({ numbered: live.numbered, file: live.file });
+      const route = resolveRoute(null, id, model);
+      assert.deepEqual({ cover: route?.cover, stem: model.parts[route?.index]?.stem }, { cover: false, stem: 'wells' }, `${what}: live, #${id} goes to the Wells chapter: ${JSON.stringify(route)}`);
+    }
+  }
+
   console.log('PASS: note-way-back — in a book cut into pages (alone or in a website, note-scope=document or section) and in the live book, the Notes chapter\'s arrows lead to the pages that hold the markers, the cover included; each page\'s own arrows stay on it (#793)');
 }

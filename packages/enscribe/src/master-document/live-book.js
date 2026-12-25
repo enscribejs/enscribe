@@ -38,6 +38,7 @@ import { collectFrontLoose } from './publish-pages.js';
 import { buildWebsiteDslHead, collectDslNames } from './website-shell.js';
 import { resolveAssemblyStrict } from '../interpreter/lib/strict-mode.js';
 import { makeTag } from '../core/tag.js';
+import { VFile } from 'vfile';
 import { ENSCRIBE_LOADED_SOURCES } from '../core/file-data-keys.js';
 import {
   collectBookParts,
@@ -47,6 +48,7 @@ import {
   bookTitleOf,
   coverBodyHtml,
   coverWhenNoChapters,
+  hasChapters,
   resolveBookNavConfig,
   resolveBookContentsConfig,
 } from './book-scaffold.js';
@@ -332,7 +334,7 @@ export function renderLiveCoverView(model, ctx) {
   const front = renderLiveFrontLoose(model, ctx);
   const { prevNext, arrows } = livePageLinks(model, null);
   return composeBookBody({
-    rail, content: coverBodyHtml(bookTitle, contentsHtml, front, { chapters: parts.length > 0, listed: Boolean(rail || contentsHtml) }),
+    rail, content: coverBodyHtml(bookTitle, contentsHtml, front, { chapters: hasChapters(parts), listed: Boolean(rail || contentsHtml) }),
     prevNext, arrows,
     backToTop: bookNav.backToTop ? BACK_TO_TOP_HTML : '',
     bookNav,   // #459 — the cover's chapter rail stands in its side's box too (static≡live, #952)
@@ -460,7 +462,7 @@ export function createIncrementalRebuilder({ masterSource, sources, proc, loaded
       warn: () => {},
       selfSrc: masterName,
     });
-    const file = { data: { ...strict, [ENSCRIBE_LOADED_SOURCES]: loadedSources, ...fileData() } };
+    const file = new VFile({ data: { ...strict, [ENSCRIBE_LOADED_SOURCES]: loadedSources, ...fileData() } });   // a run file of its own (#973)
     tree.children = spliceBookInterstitial(tree.children, trailing);
     const numbered = proc.runSync(tree, file);
     const model = buildLiveBook({ numbered, file, pageSlug, addresses });

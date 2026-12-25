@@ -51,9 +51,12 @@ const MARKDOWN_WORDS = {
  * @param {(text: string) => Array<{ kind: string, from: number, to: number }>} [o.example] - the parts of an example of
  *   Enscribe as the page has them (readExampleConstructs), counted in the example; without it, an example is words
  * @param {(node: object) => string|null} [o.fenceLanguage] - a fence's language as the gate reads it (fenceLanguage)
+ * @param {boolean} [o.isBook] - the source is read as part of a book: a book part's name is then a tag (#875)
+ * @param {(tree: object) => boolean} [o.kindOf] - whether a box's own run read it as part of a book: a box is a
+ *   document of its own, read in its own kind, as the page's run of the box reads it (#875)
  * @returns {Array<{ kind: string, from: number, to: number }>}
  */
-export function sourceConstructs(tree, { read, example, fenceLanguage } = {}) {
+export function sourceConstructs(tree, { read, example, fenceLanguage, isBook = false, kindOf } = {}) {
   const out = [];
   const add = (kind, from, to) => { if (to > from) out.push({ kind, from, to }); };
   const span = (kind, start, end) => add(kind, start.offset, end.offset);
@@ -100,7 +103,11 @@ export function sourceConstructs(tree, { read, example, fenceLanguage } = {}) {
     }
     if (!read) return;
     const tree = read(text, places, run);
+    // A box is read in its own kind; a table's rows in the kind of the document around them, as the gate reads them.
+    const around = isBook;
+    if (run === 'box' && kindOf) isBook = kindOf(tree);
     for (const child of tree.children ?? []) walk(child);
+    isBook = around;
   }
 
   function walk(node) {
@@ -121,7 +128,7 @@ export function sourceConstructs(tree, { read, example, fenceLanguage } = {}) {
         if (part.kind === 'setting-value' && isContent(node, part.name)) { contentSetting(node, part); continue; }
         const kind = part.kind === 'words' ? words(node) : part.kind === 'positional' ? positional(node, part) : part.kind;
         span(kind, part.start, part.end);
-        if (part.kind === 'tag-name' && !isKnownTag(node.tagname) && !node.constructs.some((p) => p.kind === 'sign')) {
+        if (part.kind === 'tag-name' && !isKnownTag(node.tagname, { isBook }) && !node.constructs.some((p) => p.kind === 'sign')) {
           span('warning', part.start, part.end);
         }
       }
@@ -144,15 +151,26 @@ export function sourceConstructs(tree, { read, example, fenceLanguage } = {}) {
   }
 
   /**
-   * Markdown's words: from its first child to its last, or between its first and last mark. A fence or a `$$` with no
-   * closer yet has one mark, and its code or mathematics runs to the node's end, the end of what holds it.
+   * Markdown's words: from its first child to its last, or between its first and last mark. A fence's code is its body
+   * (below). A `$$` with no closer yet has one mark, and its mathematics runs to the node's end, the end of what holds it.
    */
   function markdownWords(node, kind) {
+    const { position } = node;
     const marks = (node.constructs ?? []).filter((p) => p.kind === 'md-mark').sort((a, b) => a.start.offset - b.start.offset);
+    // A fence's code is its body (#881): from where its first line after the opening fence begins, which the parse
+    // records (`contentPlaces`), to where its closing fence begins, or to its end when it has none yet. The word after
+    // the opening fence names the code's language and is no code; the body's line endings and blank lines are, so the
+    // editor's help that closes a tag stays out of all of it. A fence with no line after its opening has no code.
+    if (node.type === 'code') {
+      if (Array.isArray(node.contentPlaces) && node.contentPlaces.length && position) {
+        span(kind, placeAt(node.contentPlaces, 0), marks.length >= 2 ? marks[marks.length - 1].start : position.end);
+      }
+      return;
+    }
     const kids = (node.children ?? []).filter((c) => c.position);
     if (kids.length) span(kind, kids[0].position.start, kids[kids.length - 1].position.end);
     else if (marks.length >= 2) span(kind, marks[0].end, marks[marks.length - 1].start);
-    else if (marks.length === 1 && (node.type === 'code' || node.type === 'math')) span(kind, marks[0].end, node.position.end);
+    else if (marks.length === 1 && node.type === 'math') span(kind, marks[0].end, node.position.end);
   }
 
   walk(tree);

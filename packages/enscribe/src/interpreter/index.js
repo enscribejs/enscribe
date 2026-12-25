@@ -132,7 +132,8 @@ import { enscribeContentModel } from './plugins/content-model.js';
 import { enscribeHeadingAddresses } from './plugins/heading-addresses.js';
 import { smartTypography } from './smart-typography.js';
 
-import { enscribeNormalizeToCanonical, enscribeNormalizeMarkdown, contentAttributesOf, fenceLanguage, leadingChildOf } from './plugins/normalize-to-canonical.js';
+import { enscribeNormalizeToCanonical, enscribeNormalizeMarkdown, contentAttributesOf, fenceLanguage, leadingChildOf, isBookDocType } from './plugins/normalize-to-canonical.js';
+import { classifyDocType } from './lib/classify-doc-type.js';
 import { sourceConstructs } from './lib/source-constructs.js';
 import { enscribeDocTypeResolve } from './plugins/doc-type.js';
 import { enscribeConfigDiscovery } from './plugins/config-discovery.js';
@@ -158,6 +159,7 @@ import { enscribeMinipageGuard } from './plugins/minipage-guard.js';
 import { projectMinipageBody, walkMinipageNodes, MAX_MINIPAGE_DEPTH, minipageDepthErrorNode, qualifyScopeIds, minipageScopeSlug } from './lib/minipage.js';
 import { enscribeCiteResolution } from './plugins/cite-resolution.js';
 import { enscribeBibliography } from './plugins/bibliography.js';
+import { placeLicense } from './lib/license-place.js';
 import { enscribeTagHandler, createEnscribeTagHandler, htmlNodeHandler } from './interpret-plugin.js';
 import { parseErrorHandler, tagErrorHandler } from './handlers/parser-errors.js';
 import { getDocumentFontsCss, patchKatexFontUrls, DOCUMENT_FONTS_CDN_URL, KATEX_CDN_URL } from './assets/font-loader.js';
@@ -173,11 +175,13 @@ import {
 } from './assets/hover-preview-assets.js';
 // KNOWN_THEMES + getThemeCss live in a swappable module pair (Node fs-read / browser build-inlined via
 // tsup `define`) so a live `<config theme=…>` render never fs-reads in the bundle (the C4 crash, #430).
-import { KNOWN_THEMES, getThemeCss } from './assets/theme-css.js';
-// #452: re-exported so the static-website build can inject the site MASTER's `<config theme>` into every
-// page's universal head (site-wide, the same way it threads theme-variant / repo) — the CLI is a first-class
-// consumer of the theme tokens, like composeWebsiteShellPage.
+import { KNOWN_THEMES } from './assets/theme-css.js';
+import { documentTokensCss } from './lib/document-tokens.js';   // a document's theme and text width, one <style>
+// #452: re-exported for the CLI, a first-class consumer of the theme tokens, like composeWebsiteShellPage. The
+// static-website build injects the site MASTER's `<config theme>` and `<config text-width>` into every page's
+// universal head with documentTokensCss (site-wide, the same way it threads theme-variant / repo).
 export { KNOWN_THEMES, getThemeCss } from './assets/theme-css.js';
+export { documentTokensCss } from './lib/document-tokens.js';
 // DSL render registry (internal): drives live-mode asset emission for external
 // DSLs (mermaid, abc). Distinct concern from @enscribejs/enscribe/core's vocabulary
 // registry imported immediately below.
@@ -186,7 +190,7 @@ import { ensureRegistry, makeReadThroughRegistry } from '../core/registry.js';
 import { placeIn } from '../core/content-places.js';
 import { Refusal } from '../core/refusal.js';
 // Phase 8 Slice 2: <config theme=…> flows here via the config map on file.data.
-import { ENSCRIBE_CONFIG, ENSCRIBE_LISTED_ADDRESSES, ENSCRIBE_STRICT_MODE, ENSCRIBE_LOADED_SOURCES, ENSCRIBE_MINIPAGE_SUBRUN, ENSCRIBE_MINIPAGE_DEPTH, ENSCRIBE_REGISTRY, ENSCRIBE_CITATIONS, ENSCRIBE_CITING, ENSCRIBE_PAGE_LINK_RESOLVER, ENSCRIBE_FILES_READ, ENSCRIBE_PAGE_TREE } from '../core/file-data-keys.js';
+import { ENSCRIBE_CONFIG, ENSCRIBE_DOC_TYPE, ENSCRIBE_LISTED_ADDRESSES, ENSCRIBE_STRICT_MODE, ENSCRIBE_LOADED_SOURCES, ENSCRIBE_MINIPAGE_SUBRUN, ENSCRIBE_MINIPAGE_DEPTH, ENSCRIBE_REGISTRY, ENSCRIBE_CITATIONS, ENSCRIBE_CITING, ENSCRIBE_PAGE_LINK_RESOLVER, ENSCRIBE_FILES_READ, ENSCRIBE_PAGE_TREE } from '../core/file-data-keys.js';
 import { filesReadRecord } from './lib/named-files.js';
 // #318: the render-time `<a {slug}>` page-link resolver — a hast tree-pass run in the compiler (just
 // before serialization) when the website builder has injected a resolver on file.data. Imported for USE
@@ -220,10 +224,11 @@ import { readConfigBool } from './lib/config-helpers.js';
 // injected only when the margin is actually used, so default output — and the
 // existing fixtures — stay byte-identical.
 import { applySidenotes, markMarginLayout } from './lib/sidenotes.js';
+import { ensurePageLayout, readWide } from './lib/page-layout.js';   // every document in the page's layout (notes/specs/page-columns.md)
 import { MARGIN_CSS } from './assets/margin-css.js';
 // #218: the config-driven contents-listing CSS — injected as a scoped <style> only when a
 // `<config toc>` listing is rendered (additive; non-ToC docs stay byte-identical), the same
-// opt-in injection model as MARGIN_CSS. Reuses default.css's base `.enscribe-layout--toc`.
+// opt-in injection model as MARGIN_CSS. The sidebar stands where default.css's page's columns put it.
 import { TOC_CONFIG_CSS } from './assets/toc-config-css.js';
 // #36 strict mode: the strictness register switch — parse off; re-parse with the
 // register(s) disabled for sigil/canonical. `sigil` turns the markdown register
@@ -256,7 +261,7 @@ import { BOOK_NAV_DEPTH_CSS, COMBINED_NAV_CSS, COMBINED_NAV_JS } from './assets/
 export { detectStrictMode, buildStrictOffProcessor, resolveAssemblyStrict } from './lib/strict-mode.js';   // #460: registers-off assembly
 export { INLINE_TAGNAMES, FLOW_TAGNAMES, BLOCK_SHOWING_TAGNAMES, showsParagraphBare, tagsShownBare, paragraphShowsBare, languageParser } from './lib/content-model.js';
 export { sourceConstructs } from './lib/source-constructs.js';   // the source's parts, for its colours (#815)
-export { readLinkTarget, contentAttributesOf, languageOf } from './plugins/normalize-to-canonical.js';   // the gate's own step: a link's first word is where it leads; the writer asks it too; a code's language, which the exporter asks (#17)
+export { readLinkTarget, contentAttributesOf, languageOf, wordsInField } from './plugins/normalize-to-canonical.js';   // the gate's own step: a link's first word is where it leads; the writer asks it too; a code's language, which the exporter asks (#17)
 export { leadingChildOf } from './plugins/normalize-to-canonical.js';   // the child a body may open with (an exhibit's <caption>); the writer asks it too
 export { libraryErrorText } from './handlers/cite.js';   // the one sentence for a library that cannot be loaded: `enscribe import --emd` says it too   // #483: the tags that sit in a line of text, the parser handed them, and the tags that keep their one paragraph
 export { enscribeDocTypeResolve } from './plugins/doc-type.js';
@@ -519,9 +524,15 @@ function extractDslSource(el) {
  * @returns {string}
  */
 function decorateStaticSvg(svg, id, className) {
+  // An SVG drawn with a width and a height and no viewBox cannot be scaled. A figure scales its own SVG to its column
+  // (default.css, `figure > svg`), so the drawing is given the viewBox its width and height make (#894).
+  const open = /<svg\b[^>]*>/.exec(svg)?.[0] ?? '';
+  const width = /\swidth="([\d.]+)"/.exec(open)?.[1];
+  const height = /\sheight="([\d.]+)"/.exec(open)?.[1];
+  const viewBox = !/\sviewBox=/.test(open) && width && height ? ` viewBox="0 0 ${width} ${height}"` : '';
   const attrs =
     ` class="${className}"` +
-    (id != null ? ` id="${String(id).replace(/"/g, '&quot;')}"` : '');
+    (id != null ? ` id="${String(id).replace(/"/g, '&quot;')}"` : '') + viewBox;
   return svg.replace(/<svg\b/, `<svg${attrs}`);
 }
 
@@ -536,8 +547,8 @@ function decorateStaticSvg(svg, id, className) {
  * <text>/<tspan> runs (the RQ-DSL-M2 class of bug). Emitting the SVG as a raw
  * node after formatting means hast-util-to-html (allowDangerousHtml) serializes
  * it verbatim. The contract element's id moves onto the <svg> (so cross-references
- * survive); its sibling <figcaption>s are untouched (they are siblings, not
- * children, of the contract element).
+ * survive); the <figcaption>s beside it in its <figure> are untouched (they are
+ * siblings, not children, of the contract element).
  *
  * @param {object} node  hast node (root or element)
  * @param {object} dsl   DSL registration (its staticRenderer + staticClass)
@@ -609,10 +620,10 @@ function refuseOwnParser(processor) {
  * @param {'skip'|'live-inline'|'live-link'|'static'} [options.dslMode='skip'] External-DSL render mode (all DSLs).
  * @param {'skip'|'live-inline'|'live-link'} [options.mermaidMode] Override dslMode for mermaid (live-only; no 'static').
  * @param {'skip'|'live-inline'|'live-link'|'static'} [options.abcMode] Override dslMode for abc.
- * @param {boolean|'auto'} [options.toc=false] Build-time table-of-contents sidebar. true always; 'auto' past three top-level sections; false (default) none. The layout CSS lives in default.css (consumer-supplied), scoped to `.enscribe-layout--toc`.
+ * @param {boolean|'auto'} [options.toc=false] Build-time table-of-contents sidebar. true always; 'auto' past three top-level sections; false (default) none. Where the sidebar stands is default.css's page's columns (consumer-supplied; notes/specs/page-columns.md).
  * @param {'default'|'modern'|'compact'|'tufte'} [options.theme='default'] Inject a theme's token overrides (and, for a full-selector theme like `tufte`, its structural rules) inline, after the document's base default.css. 'default' (or unset) injects nothing. Also settable per-document via `<config theme=…>`; the option wins.
  * @param {'bottom'|'margin'} [options.notePosition='bottom'] Note render position (#33). 'bottom' (default) keeps numbered notes at the foot of the document; 'margin' projects each note's content into a wide margin column beside its marker (Tufte-style sidenotes) and injects the scoped sidenote CSS, falling back to the bottom rendering below a breakpoint. Display-only — markers, numbering, the note tree, and JATS are unchanged, and bottom-mode output (default) is byte-identical. Also settable per-document via `<config note-position=…>`; the option wins.
- * @param {boolean} [options.chapterNav] Opt-in single-chapter PAGING view (Slice C made the one-scroll reading interface the book default). When `true`, a book rendered with a ToC also gets the progressive-enhancement paging script that shows one chapter at a time (ToC as selector, prev/next, ←/→ keys, hash deep links, "show whole book"). Defaults OFF — the default book + ToC renders as one scrolling document with chapter-navigation chrome (left chapter rail, per-chapter prev/next, right "on this page" rail). Ignored for articles and for books without a ToC.
+ * @param {boolean} [options.chapterNav] Opt-in single-chapter PAGING view (Slice C made the one-scroll reading interface the book default). When `true`, a book rendered with a ToC also gets the progressive-enhancement paging script that shows one chapter at a time (ToC as selector, ←/→ keys, hash deep links, "show whole book"; the chapter's own prev/next links, which `page-navigation` places). Defaults OFF — the default book + ToC renders as one scrolling document with chapter-navigation chrome (left chapter rail, per-chapter prev/next, right "on this page" rail). Ignored for articles and for books without a ToC.
  * @param {string|null} [options.assetsDir=null] Base directory for resolving `src=` paths in `<library src=…>` and `<table src=…>` (server-side only).
  * @param {boolean} [options.smartTypography=true] Smart typography (#54): curly quotes, en/em dashes, and ellipses in prose display output. A display-projection on the HTML side only — never the canonical AST / `.emd` / JATS. `false` disables it.
  * @param {'off'|'sigil'|'canonical'} [options.strictMode='off'] Strictness register switch (#36). Each value names the loosest register still interpreted. 'off' (default) interprets all three registers — today's behavior, byte-identical. 'sigil' turns the markdown register off: `*`, `#`, `-`, `>`, `` ` ``, `[](…)`, `$…$` pass through as literal characters (no escaping) while canonical tags and sigils stay live everywhere, including inside tag pipe bodies; would-be-markdown text is flagged with a visible lint. 'canonical' turns markdown AND sigils off (`<# #>`, `<$ $>`, `<->`, `<*>` also literal), leaving only canonical named tags — the canonical `<li>` and the `^{}`/`_{}` shortcuts stay live; would-be-markdown and would-be-sigil text is flagged. The flag CSS is injected only for a non-`off` rung. Native inferences (blank-line→paragraph, section nesting) stay on in all states. eHTML / JATS are unaffected. Also settable per-document via `<config strict-mode=…>`; the option wins.
@@ -1144,31 +1155,28 @@ export function enscribeRendering(options = {}) {
     }
   }
 
-  // Theme CSS, after the fonts so its `:root` overrides win the cascade. The `theme`
-  // option wins over <config theme=…>. Unknown theme → warn + fall back to default (no
-  // silent drop, no injection). The nested guard is exact: outer (set, non-default),
-  // inner (known → inject, else warn).
+  // The document's own token values, after the fonts so its `:root` overrides win the cascade: its theme, then its
+  // text's width (lib/document-tokens.js; page-columns.md, "The text's width"). The `theme` option wins over
+  // <config theme=…>. Unknown theme → warn + fall back to default (no silent drop, no injection of it).
   function injectTheme(hast, configMap, file) {
     const themeName = resolveOption(options, 'theme', configMap, 'theme', 'default');
-    if (themeName && themeName !== 'default') {
-      if (KNOWN_THEMES.has(themeName)) {
-        hast.children.unshift(makeStyleElement(getThemeCss(themeName)));
-      } else {
-        // Unknown theme → fall back to default, no injection. Route the warning through the
-        // vfile message stream like every other diagnostic — it was a raw console.warn, the
-        // one theme diagnostic OFF the message channel, so it carried no provenance and
-        // <config quiet> could not govern it. On-stream it gains file provenance (the #402
-        // reporting seam) and the #450 two-phase clear suppresses it under quiet (the compiler
-        // tail runs suppressMessagesIfQuiet after this). Reachable via the `--theme` render
-        // option (no config node → no source position) only: an unknown `<config theme=…>` value
-        // is caught, positioned, by config-discovery's value validation (#401) and never reaches
-        // here, since a warned value is no setting (#529).
-        file?.message?.(
-          `unknown theme '${themeName}'; rendering with the default ` +
-            `(available: ${[...KNOWN_THEMES].join(', ')}).`,
-          undefined, 'theme:unknown',
-        );
-      }
+    const css = documentTokensCss(configMap, themeName);
+    if (css) hast.children.unshift(makeStyleElement(css));
+    if (themeName && themeName !== 'default' && !KNOWN_THEMES.has(themeName)) {
+      // Unknown theme → fall back to default, no injection. Route the warning through the
+      // vfile message stream like every other diagnostic — it was a raw console.warn, the
+      // one theme diagnostic OFF the message channel, so it carried no provenance and
+      // <config quiet> could not govern it. On-stream it gains file provenance (the #402
+      // reporting seam) and the #450 two-phase clear suppresses it under quiet (the compiler
+      // tail runs suppressMessagesIfQuiet after this). Reachable via the `--theme` render
+      // option (no config node → no source position) only: an unknown `<config theme=…>` value
+      // is caught, positioned, by config-discovery's value validation (#401) and never reaches
+      // here, since a warned value is no setting (#529).
+      file?.message?.(
+        `unknown theme '${themeName}'; rendering with the default ` +
+          `(available: ${[...KNOWN_THEMES].join(', ')}).`,
+        undefined, 'theme:unknown',
+      );
     }
   }
 
@@ -1278,6 +1286,11 @@ export function enscribeRendering(options = {}) {
     // sees corrected paragraph structure. Byte-identical for a document with no inline blocks.
     splitBlockParagraphs(hast);
 
+    // #921: the document's licence ends the page, after its notes and its references, as Quarto's page sets it under
+    // "Reuse" (interpreter.md §4.1a). A pass over the page only: the mdast tree, and the JATS export that reads it, keep
+    // the licence in <meta>.
+    placeLicense(hast);
+
     // #54: smart typography — curly quotes / en-em dashes / ellipsis on the prose
     // text of the rendered hast. Runs right after toHast, on the content tree only
     // (before any asset <style>/<script> are injected), and skips verbatim
@@ -1308,6 +1321,11 @@ export function enscribeRendering(options = {}) {
     if (!readConfigBool(configMap, 'heading-links', true)) dropUnlistedAddresses(hast, file?.data?.[ENSCRIBE_LISTED_ADDRESSES], tocType === 'book');
 
     injectMarginLayout(hast, assets, configMap, file);
+
+    // Every document stands in the page's layout (notes/specs/page-columns.md): the contents list or the margin notes
+    // built it above; a plain document gets it here, with both margins at no width. AFTER both, so they built theirs.
+    // `<config wide>` marks it here, whoever built it ("The text's width").
+    ensurePageLayout(hast, { wide: readWide(file) });
 
     injectStrictFlag(hast, file);
 
@@ -1442,7 +1460,8 @@ export function buildRenderingPipeline(options = {}) {
  * stage. Nothing is fetched.
  *
  * @param {string} source
- * @param {object} [options] - enscribeInterpreter's; the reading reads `strictMode`
+ * @param {object} [options] - enscribeInterpreter's; the reading reads `strictMode`; `documentType`, the kind of
+ *   document the page reads the file in, where it is not the file's own (`book` for a book's chapter)
  * @param {import('unified').Processor} [processor] - a reading pipeline already built (buildReadingPipeline)
  * @returns {Array<{ kind: string, from: number, to: number }>} offsets in `source`, in its order
  */
@@ -1451,15 +1470,23 @@ export function readSourceConstructs(source, options = {}, processor = buildRead
   // step), since the one mover moves only what is not read yet. A `<table md>`'s rows are parsed as the gate parses
   // them, with the inner reader, which reads no indented code (normalize-to-canonical.js, readMarkdownRows): the one
   // the reading stage built and keeps with the pipeline.
+  const kinds = new WeakMap();   // a box's run → the kind of document it read the box as
   const read = (text, places, run) => {
     const file = new VFile({ value: text });
     const tree = (run === 'rows' ? processor.data('enscribeInnerReader') : processor).parse(file);
     placeIn(tree.children, places);
-    return processor.runSync(tree, file);
+    const done = processor.runSync(tree, file);
+    kinds.set(done, file.data[ENSCRIBE_DOC_TYPE]);
+    return done;
   };
   // A fence's language is read as the gate reads its first line, with the same inner reader.
   const fence = (node) => fenceLanguage(node, processor.data('enscribeInnerReader'));
-  return sourceConstructs(readSource(source, options, processor).tree, { read, example: readExampleConstructs, fenceLanguage: fence });
+  // The kind of document the file is read in (#875): the page's, where it gives one (a book's chapter is read as part of
+  // the book), or the file's own <meta type>, read as the gate reads it.
+  const { tree } = readSource(source, options, processor);
+  const isBook = isBookDocType(options.documentType ?? classifyDocType(tree).type);
+  const kindOf = (box) => isBookDocType(kinds.get(box));
+  return sourceConstructs(tree, { read, example: readExampleConstructs, fenceLanguage: fence, isBook, kindOf });
 }
 
 /** The reading stage for examples, built once: every example is read with the reading's defaults. */
@@ -1510,9 +1537,9 @@ const registersOnParser = () => unified().use(remarkParse).use(languageParser())
  * `<xref>`/`<cite>`/`<note>` remain as authorable tags). This is the input the
  * `enscribe lift` CLI command serializes back to canonical source.
  *
- * It reuses the same parse + recursive-content + normalize assembly that
- * `enscribeInterpreter` opens with (steps 1 and 1.5), so it cannot drift from
- * the real pipeline's lift behavior.
+ * It reads with the render's readers (enscribeReading): the top-level parse, and `innerReader` for a tag's words
+ * and a tagged Markdown table's rows (#991). It is still assembled here by hand, not built from the reading
+ * stage; #486 holds the rest of that.
  *
  * #36: lift honors the document's `<config strict-mode>`. A sigil/canonical
  * document re-parses with the matching register(s) off, so a literal `# H` /
@@ -1543,16 +1570,19 @@ export function liftToCanonicalMdast(source, { recover = false, file } = {}) {
   const { mode, reparsedTree } = applyStrictModeReparse(tree, source, undefined, sigilProcessor, canonicalProcessor);
 
   let outerTree = tree;
-  const registersOn = registersOnParser();
-  let inner = registersOn;
+  // The render's two readers (enscribeReading): the top-level parse, which reads again what an unclosed tag took, and
+  // the inner reader, which reads a tag's words with no code by indentation (#991; shorthand-syntax.md). In a
+  // strict mode both are the mode's registers-off processor, as in the render.
+  let topLevel = registersOnParser();
+  let inner = innerReader();
   if (reparsedTree) {
     outerTree = reparsedTree;
-    inner = buildStrictOffProcessor(mode);
+    topLevel = inner = buildStrictOffProcessor(mode);
   }
   // `recover`: the tree the page reads, an unclosed tag split into its flagged opener and what it took,
   // read again as flow (the render's always-render recovery, recover-unclosed-tags.js). `lift` writes
   // source back, so it keeps the tag as typed; the Pandoc export (#536) writes what the page shows.
-  if (recover) recoverUnclosed(outerTree, inner);
+  if (recover) recoverUnclosed(outerTree, topLevel);
   unified()
     .use(remarkRecursiveContent, { processor: inner, flowTagnames: FLOW_TAGNAMES, inlineTags: INLINE_TAGNAMES, contentAttributesOf, leadingChildOf, ...(recover ? { recover: recoverUnclosed } : {}) })
     .runSync(outerTree);
@@ -1580,26 +1610,13 @@ export function canonicalizeTree(tree, file) {
     // book-context-gated book-part shorthand expansion fires for book documents — the
     // gate reads file.data.docType, which only enscribeDocTypeResolve populates.
     .use(enscribeDocTypeResolve)
-    // The gate reads a tagged Markdown table's rows with the registers-on parser (#478). The
-    // render pipeline's gate reads them with its inner processor, which also turns indented code
-    // off: the two differ only on an indented line in such a table's rows, which no importer writes.
-    .use(enscribeNormalizeToCanonical, { processor: registersOnParser(), contentAttributesOf })
+    // The gate reads a tagged Markdown table's rows with the inner reader, as the render's gate does: no code by
+    // indentation, so the rows of a `<table md>` in an indented container are its rows (#478, #991).
+    .use(enscribeNormalizeToCanonical, { processor: innerReader(), contentAttributesOf })
     .runSync(tree, file);
   return tree;
 }
 
-/**
- * #133: discover every external `<library src="…">` source string in a document,
- * deduped, in document order. Used by the async pre-load (browser renderAsync /
- * the command line's commands that read a document) to know what to fetch before the synchronous render.
- *
- * Reuses `liftToCanonicalMdast` (parse + recursive-content + normalize) so the
- * `<library>` nodes inside `<data>` are revealed exactly as the real pipeline
- * sees them — no separate parser, no regex over the source.
- *
- * @param {string} source - enscribe/markdown source text.
- * @returns {string[]} the unique `src` strings.
- */
 // #133: re-exported so the command line's commands can run the same load-then-fill
 // pre-load (the browser uses them directly from this module).
 export { preloadSources } from './lib/preload-library-sources.js';
@@ -1712,6 +1729,10 @@ export { emitLiveShell, emitSingleFileShell, resolveShellAssets, SINGLE_FILE_CDN
 // A caption's plain words (lib/plain-words.js): the one function every place that needs words asks; exported for the
 // export through Pandoc, which reads a statement's name as an attribute.
 export { plainWords };
+
+// The elements an exhibit stands in (lib/frameable.js): exported for the website build, whose page description is the
+// first paragraph outside them (#992).
+export { EXHIBIT_WRAPPERS } from './lib/frameable.js';
 
 export function extractTitleFromTree(tree) {
   let title = '';

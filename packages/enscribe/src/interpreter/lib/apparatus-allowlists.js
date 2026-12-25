@@ -29,6 +29,8 @@
 // `isStructuredKwarg('meta', key)` (imported from structured-elements).
 
 import { tagnamesInCategory } from './vocab-categories.js';
+import { KNOWN_THEMES } from '../assets/theme-css.js';
+import { textWidth, TEXT_WIDTH_UNITS } from './text-width.js';
 
 // ── <config> kwarg allowlist (F11: one typed Map) ─────────────────────────────
 //
@@ -49,6 +51,7 @@ import { tagnamesInCategory } from './vocab-categories.js';
 //   { enum: [...] }               — one of the listed words
 //   { int: { min } }              — an integer ≥ min
 //   { enum: [...], int: { min } } — either form (toc-expand: a count, or 'all')
+//   { length: true }              — a text's width (text-width: lib/text-width.js says which)
 // A key with no spec (citation-style — the CSL style registry is unbounded;
 // bibliography-heading, toc-title — free text; the reserved keys) is not value-checked.
 // Validation itself is validateConfigValue below; the config-discovery plugin calls it
@@ -175,7 +178,8 @@ export const CONFIG_KWARGS = new Map([
   // `display-style` and `bibliography-position` — have no consumer yet; the
   // allowlist accepts them so author input is not rejected before that
   // consumer lands.
-  ['theme',                   valued('live', { enum: ['modern', 'compact', 'tufte'] })],
+  // `default` injects nothing and is a theme like the others (#978); the rest are the shipped themes, one list.
+  ['theme',                   valued('live', { enum: ['default', ...KNOWN_THEMES] })],
   // #398 slice 2: the document-tier DEFAULT for the light/dark variant (the two-tier
   // model: the document sets the default; the reader-tier switch — the settings panel,
   // slice 3 — overrides it locally). 'auto' (the default) follows the OS via
@@ -185,7 +189,13 @@ export const CONFIG_KWARGS = new Map([
   // pageShell, #431; the live shell wires it with the panel). Consumed via cli.js's
   // wrapStandalone → emitDocumentShell, static-website.js → composeWebsiteShellPage,
   // and publishBookPages → pageShell.
-  ['theme-variant',           valued('live', { enum: ['light', 'dark', 'auto'] })],  // ⇄ index.js KNOWN_THEMES + themes/ dir (guarded by config-discovery.test.js equality, not an import — no cycle)
+  ['theme-variant',           valued('live', { enum: ['light', 'dark', 'auto'] })],
+  // The text's width (page-columns.md, "The text's width"; reply 75). text-width: the width of a line of text, a length
+  // in rem, px, em or ch (lib/text-width.js), written with the theme by document-tokens.js on every surface the theme
+  // reaches; the reader's own width still wins. wide: the text also takes each margin in which nothing stands, read
+  // where the page's layout is made (index.js for any document, resolveBookNavConfig for a book's pages); default off.
+  ['text-width',              valued('live', { length: true })],
+  ['wide',                    boolean()],
   ['display-style',           valued('reserved')],
   ['note-position',           valued('live', { enum: ['bottom', 'margin'] })],            // index.js compiler → sidenotes (#33, margin render mode)
   ['heading-links',           boolean()],           // heading-levels.js, interpreter/index.js (#643; DEFAULT ON — a heading's address and the sign that links to it)
@@ -243,6 +253,7 @@ function describeAccepted(entry) {
   const parts = [];
   if (entry.accepts?.enum) parts.push(entry.accepts.enum.join(', '));
   if (entry.accepts?.int) parts.push(`an integer ≥ ${entry.accepts.int.min}`);
+  if (entry.accepts?.length) parts.push(`a length in ${TEXT_WIDTH_UNITS.join(', ')} (46rem, 740px, 70ch)`);
   return parts.join(', or ');
 }
 
@@ -270,9 +281,10 @@ export function validateConfigValue(key, value) {
     return ok ? null : `config: ${key}="${value}" is not a recognized value — expected ${describeAccepted(entry)}; the default applies`;
   }
   if (!entry.accepts) return null; // free-valued (citation-style, toc-title, …)
-  const { enum: words, int } = entry.accepts;
+  const { enum: words, int, length } = entry.accepts;
   if (words && words.includes(String(value))) return null;
   if (int && isIntAtLeast(value, int.min)) return null;
+  if (length && textWidth(value)) return null;
   return `config: ${key}="${value}" is not a recognized value — expected ${describeAccepted(entry)}; the default applies`;
 }
 

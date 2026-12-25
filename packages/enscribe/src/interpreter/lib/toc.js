@@ -6,51 +6,54 @@
 // #643); a list only reads it.
 //
 // Two shapes, chosen by document class (applyToc branches on docEl.tagName):
-//   - ARTICLE: a single nested <nav class="enscribe-toc"> sidebar (unchanged since
-//     Slice 1) — chapters/sections to full depth, byte-identical to before. Its
-//     link text is the title's WHOLE text (the GLUED form, including any leading
-//     section-number span) — so article ToC markup is exactly as pre-Slice-C.
+//   - ARTICLE: a single nested <nav class="enscribe-toc"> sidebar — chapters/sections
+//     to full depth.
 //   - BOOK (Slice C): a three-column reading interface — a LEFT chapter rail
 //     (chapters only, region-grouped front/body/back, roster-numbered), the reading
 //     column in the middle with per-chapter prev/next links at each chapter foot,
-//     and a RIGHT "on this page" rail of the current chapter's sections. Book entries
-//     UN-GLUE the leading section-number into its own span ("1 Introduction", not
-//     "1Introduction"). The book renders as ONE scrolling document; scroll-spy (left)
-//     and the on-this-page script (right) are the post-render highlighters.
+//     and a RIGHT "on this page" rail of the current chapter's sections. The book
+//     renders as ONE scrolling document; scroll-spy (left) and the on-this-page
+//     script (right) are the post-render highlighters.
 //
-// The un-glue is BOOK-ONLY by design: the article path keeps its glued link text.
+// Every list names an entry by one rule (entryLabel). Every contents list writes it in one
+// form (entryLink): a number and its title in their own elements, "1 Introduction", never
+// "1Introduction" (toc-and-numbering.md, "Scope and links"; #965). The links at a chapter's
+// foot (chapterLink) write the same two elements beside their arrow.
 //
-// OUTPUT-NEUTRAL GUARANTEE (articles): applyToc is a strict no-op unless the ToC is
-// enabled AND (in 'auto') the threshold is met. The layout/ToC CSS lives in
-// default.css, scoped to `.enscribe-layout--toc` (and `.enscribe-layout--book` for
-// the book chrome), so it cannot affect non-ToC documents.
+// applyToc is a strict no-op unless the ToC is enabled AND (in 'auto') the threshold is
+// met. The page's layout is lib/page-layout.js's, and default.css lays it out
+// (notes/specs/page-columns.md); the ToC's own look is scoped to `.enscribe-toc` (and
+// `.enscribe-layout--book` for the book chrome).
 
 import { NAV_ITEM_TAGNAMES } from './section-kinds.js';
 import { BOOK_REGIONS } from './book-regions.js';
 import { readConfigBool } from './config-helpers.js';
-import { resolveBookPlacement } from '../assets/book-nav-asset.js';   // #459 — the shared nav-placement rule (pure module, no cycle)
+import { placeOfHref, spellingsOf } from './places.js';
+import { resolveBookPlacement, bookListSides } from '../assets/book-nav-asset.js';   // #459 — the shared nav-placement rule (pure module, no cycle)
+import { pageLayout, textElement } from './page-layout.js';   // the page's layout (notes/specs/page-columns.md)
 
 // Section-like elements that become ToC entries. `book-part` (a chapter/part) is
 // a top-level entry whose nested `section`s become its children — NAV_ITEM_TAGNAMES
 // is the three section depths plus `book-part`, from the single source of truth.
 const NAV_SECTIONS = new Set(NAV_ITEM_TAGNAMES);
 
-// #223/#246: hast tagnames whose nested `<section>`s are BOX content, not host-page
-// structure — collectEntries must NOT descend into them. Two correct-to-skip cases:
-//   • DEMO boxes — a `<frame>`/`<aside>` showing a live-rendered `<section>` (e.g. a
+// The hast tagnames whose nested `<section>`s no list names (toc-and-numbering.md, "Scope and links": "A heading
+// inside a box or an abstract is not listed"). collectEntries does not descend into them, so no list it feeds — the
+// book ToC, the article's sidebar, the `<config toc>` listing, the "on this page" rail — names their headings, and
+// `toc: 'auto'` does not count them. Three cases:
+//   • DEMO boxes (#223/#246) — a `<frame>`/`<aside>` showing a live-rendered `<section>` (e.g. a
 //     Documentation catalog's live-render box): the heading is illustration, not structure.
 //   • SEALED sub-documents — a `<minipage>` (#115), whose internal sections are private to
 //     the box by design (inbound cross-references forbidden, own registry) and must not enter the host ToC.
+//   • An ABSTRACT (#600; Ariel's ruling of 2026-12-11): a structured abstract's Background, Methods and Results are
+//     the abstract's own headings, not sections of the paper. It is treated as a box is.
+// A heading no list names has no address either: heading-addresses.js (holdsNoPageStructure) knows the same elements
+// in the source tree, and heading-addresses.test.js holds the two together.
 // `'figure'` is the COMPILED wrapper for `<frame>`, `<fig>`, `<svg>`, AND `<minipage>` (they
-// all emit `<figure …>`), so skipping it covers every one; `'aside'` covers `<aside>`. Without
-// this, those headings leak into every ToC the collector feeds — the book ToC, the article ToC,
-// and the `<config toc>` rail. Mirrors 4ece570's client-side buildOnThisPage skip-set exactly
-// (`!el.closest('figure, aside')`), the same {figure, aside} principle now reaching the
-// build-time collector it never touched. (frame/aside legally ACCEPT section content per their
-// vocab content model, so a nested section is not "impossible" — it is simply box content.
-// Whether an author could ever want such a section LISTED is an open spec question, surfaced as
-// a drift finding for toc-and-numbering.md, not decided here.)
-const DEMO_BOX_TAGNAMES = new Set(['figure', 'aside']);
+// all emit `<figure …>`), so skipping it covers every one; `'aside'` covers `<aside>`; `'abstract'` the abstract.
+// (frame/aside/abstract legally ACCEPT section content per their vocab content model, so a nested section is not
+// "impossible" — it is simply not the page's structure.)
+const UNLISTED_SECTION_HOLDERS = new Set(['figure', 'aside', 'abstract']);
 
 const el = (tagName, properties, children) => ({ type: 'element', tagName, properties, children });
 const text = (value) => ({ type: 'text', value });
@@ -72,7 +75,7 @@ function textContent(node) {
  *  as a direct child; books wrap it: `<book-part><title-block><book-part-title>`. So check
  *  direct `*-title` children, then one level deeper through a non-section wrapper
  *  (never descending into a nested section, whose title is its own). Returns the
- *  element (or null), so the caller can read its glued text or split out the number. */
+ *  element (or null), so the caller can split out the number. */
 function findTitleEl(node) {
   for (const c of node.children ?? []) {
     if (c.type === 'element' && /-title$/.test(c.tagName)) return c;
@@ -86,20 +89,17 @@ function findTitleEl(node) {
   return null;
 }
 
-/** Extract a nav entry's title in both forms:
- *   - `glued`  — the title element's whole text ("1Introduction"); the pre-Slice-C
- *     form, used by the ARTICLE path for link text.
- *   - `number` / `clean` — the leading `<section-number>` separated from
- *     the rest ("1" + "Introduction"); used by the BOOK path to render "1 Introduction".
- *  `number` is '' when the title carries no number span (front-matter, unnumbered docs). */
+/** Extract a nav entry's title: `number` / `clean` — the leading `<section-number>`
+ *  separated from the rest ("1" + "Introduction"), which every list writes as
+ *  "1 Introduction" (entryLink). `number` is '' when the title carries no number span
+ *  (front-matter, unnumbered docs). */
 export function titleParts(node) {
   const titleEl = findTitleEl(node);
-  if (!titleEl) return { glued: '', number: '', clean: '' };
+  if (!titleEl) return { number: '', clean: '' };
   // #397: the heading wrap. A rendered outline title carries its inline content
   // (including the leading <section-number>) inside a single native <hN> child
   // (render-quality.md RQ-DOC-M4). Descend into the wrap so the number/clean
-  // split is byte-identical to the unwrapped form. `glued` (whole-subtree
-  // textContent) is wrap-transparent. The sign beside the wrap holds no text (#643).
+  // split is byte-identical to the unwrapped form. The sign beside the wrap holds no text (#643).
   const wrap = (titleEl.children ?? []).find((c) => c.type === 'element' && /^h[1-6]$/.test(c.tagName));
   const kids = (wrap ?? titleEl).children ?? [];
   let number = '';
@@ -111,28 +111,28 @@ export function titleParts(node) {
       rest.push(c);
     }
   }
-  return { glued: clean(textContent(titleEl)), number, clean: clean(rest.map(textContent).join('')) };
+  return { number, clean: clean(rest.map(textContent).join('')) };
 }
 
 /**
  * Collect the ToC tree from a container, preserving nesting. Each entry is
- * `{ el, glued, number, clean, id, children }`: `el` is the hast section element,
- * `glued`/`number`/`clean` are the title forms (see titleParts), and `id` is its
+ * `{ el, number, clean, id, children }`: `el` is the hast section element,
+ * `number`/`clean` are the title's parts (see titleParts), and `id` is its
  * address. Non-section elements are descended into,
- * EXCEPT `<figure>`/`<aside>` box containers (DEMO_BOX_TAGNAMES) — their inner sections
- * are box content, not page structure, and must not leak into the ToC (#223/#246).
+ * EXCEPT the boxes and the abstract (UNLISTED_SECTION_HOLDERS) — their inner sections are
+ * not the page's structure, and no list names them (#223/#246, #600).
  */
 function collectEntries(container) {
   const out = [];
   for (const child of container.children ?? []) {
     if (child.type !== 'element') continue;
     if (NAV_SECTIONS.has(child.tagName)) {
-      const { glued, number, clean: cleanTitle } = titleParts(child);
-      out.push({ el: child, glued, number, clean: cleanTitle, id: child.properties?.id ?? null, children: collectEntries(child) });
-    } else if (!DEMO_BOX_TAGNAMES.has(child.tagName)) {
-      // Descend into ordinary non-section wrappers; a top-down walk means the demo-box
-      // skip is simply NOT recursing into a `<figure>`/`<aside>` (no `closest` needed —
-      // that idiom was for 4ece570's flat client-side heading list). See DEMO_BOX_TAGNAMES.
+      const { number, clean: cleanTitle } = titleParts(child);
+      out.push({ el: child, number, clean: cleanTitle, id: child.properties?.id ?? null, children: collectEntries(child) });
+    } else if (!UNLISTED_SECTION_HOLDERS.has(child.tagName)) {
+      // Descend into ordinary non-section wrappers; a top-down walk means the skip is simply
+      // NOT recursing into a box or an abstract (no `closest` needed — that idiom was for
+      // 4ece570's flat client-side heading list). See UNLISTED_SECTION_HOLDERS.
       out.push(...collectEntries(child));
     }
   }
@@ -143,7 +143,7 @@ function collectEntries(container) {
  * The label of a listed heading — the ONE rule every list reads (#506;
  * toc-and-numbering.md §"Scope and links"): its number and its title; an untitled heading
  * (an empty title element) by its number alone; and "Untitled" only when it has neither, so
- * no link is ever empty. Read by the contents listing and the rails (bookLink / articleLink),
+ * no link is ever empty. Read by the contents listing, the sidebar and the rails (entryLink),
  * the prev/next link and arrow, and a separate-pages chapter's `<title>` (publish-pages.js).
  *
  * @param {{number?: string, clean?: string}} e - an entry: `number` and the number-less `clean` title
@@ -154,10 +154,9 @@ export function entryLabel(e) {
   return { number, title: e.clean || (number ? '' : 'Untitled') };
 }
 
-// Link-text builders. The ARTICLE form is the pre-Slice-C bare glued text; the BOOK
-// form un-glues the number into its own span. Both name an entry by entryLabel's rule.
-const articleLink = (e) => [text(e.glued || entryLabel(e).title)];
-export const bookLink = (e) => {
+// The words of a contents list's link to an entry, in every contents list (#965): the number
+// and the title in their own elements, named by entryLabel's rule.
+export const entryLink = (e) => {
   const { number, title } = entryLabel(e);
   const spans = [];
   if (number) spans.push(el('toc-num', {}, [text(number)]));
@@ -192,7 +191,7 @@ function buildNav(entries) {
   return el('nav', { className: ['enscribe-toc'], ariaLabel: 'Table of contents' }, [
     el('details', { className: ['enscribe-toc-details'], open: true }, [
       el('summary', { className: ['enscribe-toc-summary'] }, [text('Contents')]),
-      buildList(entries, articleLink),
+      buildList(entries, entryLink),
     ]),
   ]);
 }
@@ -212,12 +211,11 @@ function collectBookParts(bookEl) {
     const regionKey = BOOK_REGIONS[region.tagName];
     for (const child of region.children ?? []) {
       if (child.type !== 'element' || child.tagName !== 'book-part') continue;
-      const { glued, number, clean: cleanTitle } = titleParts(child);
+      const { number, clean: cleanTitle } = titleParts(child);
       parts.push({
         el: child,
         type: child.properties?.['book-part-type'] ?? 'other',
         region: regionKey,
-        glued,
         number,
         clean: cleanTitle,
         id: child.properties?.id ?? null,
@@ -229,14 +227,14 @@ function collectBookParts(bookEl) {
 }
 
 /** A nested rail list of a chapter's sections, pruned to `levels` depth (chapter-nav-
- *  depth minus one). Used only when chapter-nav-depth >= 2 (#221); reuses bookLink so the
+ *  depth minus one). Used only when chapter-nav-depth >= 2 (#221); reuses entryLink so the
  *  section links match the on-this-page rail. Returns null when there are no sections or
  *  no depth budget left. Section entries share the `{ clean, number, id, children }` shape
  *  across both part shapes (toc.js collectEntries and book-scaffold collectSections). */
 function railSectionList(part, sections, sectionHref, levels) {
   if (levels <= 0 || !sections || sections.length === 0) return null;
   return el('ul', { className: ['enscribe-rail-sections'] }, sections.map((s) => {
-    const kids = [el('a', { href: sectionHref(part, s) }, bookLink(s))];
+    const kids = [el('a', { href: sectionHref(part, s) }, entryLink(s))];
     if (levels > 1) {
       const sub = railSectionList(part, s.children, sectionHref, levels - 1);
       if (sub) kids.push(sub);
@@ -285,7 +283,7 @@ export function buildChapterRail(parts, chapterHref = (p) => `#${p.id}`, activeI
       linkProps.className = ['enscribe-toc-active'];
       linkProps['aria-current'] = 'location';
     }
-    const liChildren = [el('a', linkProps, bookLink(p))];
+    const liChildren = [el('a', linkProps, entryLink(p))];
     const sub = navDepth >= 2 ? railSectionList(p, p.sections, sectionHref, navDepth - 1) : null;
     // The caret toggle rides the combined nav only, on a chapter that HAS sections. It is `hidden` in
     // the static markup so a no-JS reader never sees a dead affordance (the CURRENT chapter is expanded
@@ -366,7 +364,7 @@ export function buildOnThisPage(parts) {
     .map((p) => el('div', {
       className: ['enscribe-onthispage-chapter'],
       'data-chapter': p.id,
-    }, [buildList(p.sections, bookLink)]));
+    }, [buildList(p.sections, entryLink)]));
   if (groups.length === 0) return null;
   return el('nav', { className: ['enscribe-onthispage'], ariaLabel: 'On this page' }, [
     el('details', { className: ['enscribe-toc-details'], open: true }, [
@@ -533,19 +531,17 @@ function applyBookToc(hast, docIdx, bookEl, toc, bookNav = {}) {
   // appended only when on.
   if (pageNavigation) appendChapterNav(parts);
 
-  const main = el('main', { className: ['enscribe-body'] }, [bookEl]);
-
-  // Every page of a book is the same layout (notes/specs/book-navigation.md, "The columns"; #952), built here as
-  // composeBookBody builds it for the other three surfaces (resolveBookPlacement is the ONE shared placement rule): a
-  // box for each side's navs, the chapter rail first, around the text. A side with no nav has no box, and default.css
-  // keeps its margin empty, at its width.
+  // Every page of a book is the page's layout (notes/specs/page-columns.md; book-navigation.md, "The columns"), built
+  // here as composeBookBody builds it for the other three surfaces (resolveBookPlacement and bookListSides are the ONE
+  // shared placement rule): a box for each side's navs, the chapter rail first, around the text. A side the book's
+  // settings put a list on has a box even when it holds nothing (a book with no sections); any other side has none.
   const { chapterNavSide, onThisPageSide } = resolveBookPlacement(bookNav ?? {});
-  const dock = (side) => {
-    const inner = [chapterNavSide === side ? chapterRail : null, onThisPageSide === side ? onThisPage : null].filter(Boolean);
-    return inner.length ? el('div', { className: ['enscribe-book-dock', `enscribe-book-dock--${side}`] }, inner) : null;
-  };
-  const children = [dock('left'), main, dock('right')].filter(Boolean);
-  hast.children[docIdx] = el('div', { className: ['enscribe-layout', 'enscribe-layout--toc', 'enscribe-layout--book'] }, children);
+  const side = (s) => [chapterNavSide === s ? chapterRail : null, onThisPageSide === s ? onThisPage : null];
+  hast.children[docIdx] = pageLayout({
+    text: textElement(bookEl), left: side('left'), right: side('right'),
+    kinds: ['enscribe-layout--toc', 'enscribe-layout--book'],
+    kept: bookListSides(bookNav ?? {}),
+  });
   return 'book';
 }
 
@@ -576,15 +572,13 @@ export function applyToc(hast, toc, bookNav = {}) {
   // Book: the three-column reading interface (Slice C).
   if (docEl.tagName === 'book') return applyBookToc(hast, docIdx, docEl, toc, bookNav);
 
-  // Article: the single nested sidebar (unchanged since Slice 1 — glued title text).
+  // Article: the single nested sidebar, in the left margin's box (page-columns.md).
   const entries = collectEntries(docEl);
   if (entries.length === 0) return null;
   // 'auto': only worth a sidebar past a few top-level sections.
   if (toc === 'auto' && entries.length <= 3) return null;
 
-  const nav = buildNav(entries);
-  const main = el('main', { className: ['enscribe-body'] }, [docEl]);
-  hast.children[docIdx] = el('div', { className: ['enscribe-layout', 'enscribe-layout--toc'] }, [nav, main]);
+  hast.children[docIdx] = pageLayout({ text: textElement(docEl), left: [buildNav(entries)], kinds: ['enscribe-layout--toc'] });
   return docEl.tagName;
 }
 
@@ -663,7 +657,7 @@ function pruneForToc(entries, depth, level = 1) {
 function contentsNav(entries, title, hrefFor = (e) => `#${e.id}`) {
   return el('nav', { className: ['enscribe-contents'], ariaLabel: title }, [
     el('p', { className: ['enscribe-contents-heading'] }, [text(title)]),
-    buildList(entries, bookLink, hrefFor),
+    buildList(entries, entryLink, hrefFor),
   ]);
 }
 
@@ -709,7 +703,7 @@ export function buildContentsListing(parts, { chapterHref, sectionHref, title = 
  *  the `<summary>` (click the marker to toggle, the text to navigate). Leaves are bare links. */
 function buildCollapsibleList(entries, expand, level = 1) {
   return el('ul', {}, entries.map((e) => {
-    const link = el('a', { href: `#${e.id}` }, bookLink(e));
+    const link = el('a', { href: `#${e.id}` }, entryLink(e));
     if (e.children.length === 0) return el('li', {}, [link]);
     const detailsProps = { className: ['enscribe-toc-sub'] };
     if (level < expand) detailsProps.open = true;
@@ -769,34 +763,43 @@ export function applyConfigToc(hast, cfg) {
     return 'body';
   }
 
+  // The sidebar stands in the box of the margin `toc-location` names (page-columns.md).
   const nav = buildSidebarToc(entries, cfg.title, cfg.expand);
-  const main = el('main', { className: ['enscribe-body'] }, [docEl]);
-  const layoutClasses = ['enscribe-layout', 'enscribe-layout--toc',
-    cfg.location === 'right' ? 'enscribe-layout--toc-right' : 'enscribe-layout--toc-left'];
-  const children = cfg.location === 'right' ? [main, nav] : [nav, main];
-  hast.children[docIdx] = el('div', { className: layoutClasses }, children);
+  const right = cfg.location === 'right';
+  hast.children[docIdx] = pageLayout({
+    text: textElement(docEl), left: right ? [] : [nav], right: right ? [nav] : [],
+    kinds: ['enscribe-layout--toc', right ? 'enscribe-layout--toc-right' : 'enscribe-layout--toc-left'],
+  });
   return 'sidebar';
 }
 
 // ─── With the signs off (#643; toc-and-numbering.md, "The sign that shows it") ────────
 
 /**
- * `<config heading-links=false />`: a heading keeps its computed address only where a list links to it. The page's own
- * lists stand in `hast`; a book cut into pages has its lists elsewhere, and says which of its headings they name. A
- * chapter of a book that is read chapter by chapter counts as listed: its page's script knows it by its address.
+ * `<config heading-links=false />`: a heading keeps its computed address only where a list or a link the author wrote
+ * names it (#915). The page's own lists and links stand in `hast`; what stands elsewhere comes in `listed`: on a website,
+ * the places the other pages' links name on this page (compose-site.js), and in a book read chapter by chapter, its
+ * lists and the links of its other chapters. A chapter of such a book counts as listed: its page's script knows it by
+ * its address.
  *
  * @param {import('hast').Root} hast - the page, its lists in it
- * @param {Set<string>} [listed] - the addresses the book's lists link to (book-scaffold.js tellListedAddresses)
+ * @param {Set<string>} [listed] - the addresses something outside the page names: the website's other pages' links
+ *   (compose-site.js linkedOn), and a book's lists and its other chapters' links (book-scaffold.js tellListedAddresses)
  * @param {boolean} [byChapter] - the page holds a whole book, read chapter by chapter (applyBookToc)
  */
 export function dropUnlistedAddresses(hast, listed, byChapter = false) {
   const linked = new Set(listed);
   const computed = [];
-  (function walk(node, inList) {
+  // Every link on the page that names a place keeps it, in every spelling a browser tries: a list's, and one the author
+  // wrote (#915), also written as a link to this page of a website (`data-page-place`, which the website's last step
+  // makes an address). With the signs off there is no heading sign, whose link would name every heading.
+  (function walk(node) {
     if (node.data?.computedAddress && !(byChapter && node.tagName === 'book-part')) computed.push(node);
-    const list = inList || node.tagName === 'nav';
-    if (list && node.tagName === 'a' && String(node.properties?.href ?? '').startsWith('#')) linked.add(node.properties.href.slice(1));
-    for (const c of node.children ?? []) walk(c, list);
-  })(hast, false);
+    if (node.tagName === 'a') {
+      const place = placeOfHref(node.properties?.href) ?? node.properties?.['data-page-place'];
+      if (place != null) for (const spelling of spellingsOf(String(place))) linked.add(spelling);
+    }
+    for (const c of node.children ?? []) walk(c);
+  })(hast);
   for (const heading of computed) if (!linked.has(heading.properties.id)) delete heading.properties.id;
 }

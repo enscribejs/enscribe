@@ -123,7 +123,7 @@ export async function run_tests() {
       if (label.includes('chapter-nav=false')) {
         const shape = await page.eval(() => ({
           layout: !!document.querySelector('.enscribe-layout--book'),
-          leftBox: !!document.querySelector('.enscribe-book-dock--left'),
+          leftBox: !!document.querySelector('.enscribe-margin-box--left'),
           prev: !!document.querySelector('.enscribe-chapter-arrow--prev'),
           next: !!document.querySelector('.enscribe-chapter-arrow--next'),
         }));
@@ -131,6 +131,7 @@ export async function run_tests() {
           `${label}: the book's layout, its left margin empty, with both chevrons`);
       }
       const failures = [];
+      const drawnAt = [];
       let minClearance = Infinity;
       for (const w of WIDTHS) {
         await page.setViewport({ width: w, height: 900 });
@@ -139,13 +140,16 @@ export async function run_tests() {
           // making the rect-intersect meaningful (not a false miss from the chevron being above/below).
           window.scrollTo(0, Math.max(0, document.body.scrollHeight / 2 - 450));
           const out = {};
+          // Only what is drawn: a page that is one column at this width draws no chevron (page-columns.md, "When a
+          // page becomes one column"), and its foot links lead on.
           for (const [k, sel] of Object.entries(sels)) {
             const el = document.querySelector(sel);
-            out[k] = el ? (({ left, right, top, bottom }) => ({ left, right, top, bottom }))(el.getBoundingClientRect()) : null;
+            out[k] = el && el.getClientRects().length ? (({ left, right, top, bottom }) => ({ left, right, top, bottom }))(el.getBoundingClientRect()) : null;
           }
           return out;
         }, { ...CHEVRONS, ...NEIGHBORS });
 
+        if (rects.prev || rects.next) drawnAt.push(w);
         const intersect = (a, b) => a && b && a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
         for (const ck of Object.keys(CHEVRONS)) {
           for (const nk of Object.keys(NEIGHBORS)) {
@@ -166,9 +170,11 @@ export async function run_tests() {
       }
       assert.equal(failures.length, 0,
         `${label}: gutter chevrons must not intersect any neighbor across 984–1700px — got: ${failures.join('; ')}`);
+      // Not vacuous: below the page's switch no chevron is drawn, so some widths of the sweep must draw one.
+      assert.ok(drawnAt.length > 0, `${label}: no width of the sweep draws a chevron`);
       assert.ok(minClearance >= 4,
         `${label}: chevrons must keep a comfortable gutter clearance (>=4px each side); worst was ${minClearance}px`);
-      console.log(`PASS: chapter-arrow clearance — ${label}: zero intersections 984–1700px; min gutter clearance ${minClearance}px (Tier 2)`);
+      console.log(`PASS: chapter-arrow clearance — ${label}: zero intersections 984–1700px, chevrons drawn from ${drawnAt[0]}px (the page's three columns); min gutter clearance ${minClearance}px (Tier 2)`);
 
       // #430: the OPEN settings panel is a bigger footprint than the closed corner, so it introduces two
       // real geometry risks the sweep must guard: (1) OFF-SCREEN spill at a narrow viewport (the panel
@@ -212,7 +218,7 @@ export async function run_tests() {
     }
 
     // #957, #952: a book with margin notes, or with a list on another side, is laid out in the same columns as any
-    // book (book-navigation.md, "The columns"): from 984 px up both chevrons stand in the gaps beside the text, clear
+    // book (book-navigation.md, "The columns"): where it has its three columns both chevrons stand in the gaps beside the text, clear
     // of the text, of the lists and of the margin notes, and the foot links stay. Checked side to side, so it holds
     // wherever the page is scrolled.
     const moved = join(dir, 'moved');
@@ -232,7 +238,7 @@ export async function run_tests() {
       writeFileSync(join(moved, `${name}.emd`), movedBook(config));
       build(join(moved, `${name}.emd`), join(dir, `moved-${name}`));
       await page.goto(pathToFileURL(join(dir, `moved-${name}`, 'the-second-chapter.html')).href);
-      for (const w of [1000, 1300, 1600]) {
+      for (const w of [1100, 1300, 1600]) {   // each wide enough for the page's three columns (page-columns.md)
         await page.setViewport({ width: w, height: 900 });
         const seen = await page.eval(() => {
           const span = (el) => { const b = el.getBoundingClientRect(); return { left: b.left, right: b.right }; };
@@ -261,8 +267,8 @@ export async function run_tests() {
       }
     }
     assert.deepEqual(movedFaults, [], `a book with margin notes or a moved list:\n  ${movedFaults.join('\n  ')}`);
-    console.log(`PASS: chapter-arrow clearance — a book with ${Object.keys(MOVED).join('; ')} draws both chevrons from `
-      + '984 px up, beside the text and clear of its lists and margin notes, and keeps its foot links (Tier 2)');
+    console.log(`PASS: chapter-arrow clearance — a book with ${Object.keys(MOVED).join('; ')} draws both chevrons `
+      + 'where it has its three columns, beside the text and clear of its lists and margin notes, and keeps its foot links (Tier 2)');
 
     // ── #718: the one control on a REAL one-file page, opened from disk, across phone to desktop ─────────
     //   (1) the row never covers the page's title, in any state (Ariel, 2026-12-15); it stays on-screen;

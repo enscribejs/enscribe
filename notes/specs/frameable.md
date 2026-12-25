@@ -389,23 +389,39 @@ element), per "Callouts and admonitions" above.
 The helper emits each member through **its own wrapper element** — the wrapper is
 the construct, never an inner element nested in an outer one:
 
-- **Figure-wrapped members** (`<fig>`, `<svg>`, and `<frame>`) use `<figure>`,
-  with the title as `<figcaption class="title">` (top) and the caption as
-  `<figcaption>` (bottom, with the number-label folded in). Table-family members
-  (`<table>` / `<csv>` / `<tsv>`) use `<table>` with `<caption>`; external DSLs
-  (`<diagram>`) place a sibling `<figcaption>`. A caption of one paragraph stands
-  on its label's line, "Figure 3. Compilation flow", "Table 1. Its caption", for a
-  figure, a table, a drawing, a diagram and a minipage alike, and whichever
+- **Figure-wrapped members** (`<fig>`, `<svg>`, `<frame>`, `<diagram>` and
+  `<minipage>`) use `<figure>`, with the title as `<p class="title">` (top) and the
+  caption as the figure's one `<figcaption>` (bottom, with the number-label folded
+  in). HTML allows a figure one `<figcaption>`, and the title is not the caption:
+  it is written as an aside's title is, so a title is written one way in a figure,
+  a frame, a drawing, a diagram, a minipage and an aside, and the page looks as
+  it did when the title was a second `<figcaption>` (#992, option B, ruled
+  2026-12-25, reply 47); a link's preview shows a figure's title as it shows a
+  box's. A title keeps its space below where it is the last element of what holds
+  it: an exhibit that holds only its title, and a title's part of a document
+  written in HTML, which stands alone in its compartment (`default.css`, `.title`). A figure with a title and no number or caption has no
+  `<figcaption>`. The title stays where the exhibit's other parts are made from:
+  the JATS export writes it as the `<title>` of the figure's `<caption>`, and
+  `lift` keeps it as the exhibit's title, a `<title>` or a `title=`. Table-family members
+  (`<table>` / `<csv>` / `<tsv>`) use `<table>` with `<caption>`. A diagram's
+  `<pre>`, which its library draws into, keeps the id and the source alone, as a
+  drawing's `<svg>` keeps the id. Enscribe puts a drawing or a diagram that has a
+  caption, a title or a number inside a `<figure>`; one with none of them is its
+  `<pre>` or `<svg>` alone (#894). A diagram's "See source" disclosure (#19) comes
+  after the diagram, and after its figure when it has one, so that the caption is
+  the figure's last child. A
+  caption of one paragraph stands on its label's line, "Figure 3. Compilation flow",
+  "Table 1. Its caption", for a figure, a table, a drawing, a diagram and a minipage alike, and whichever
   spelling gave it (`caption=`, a `<caption>` child, a figure's words after `|`):
   its words follow the label, with no `<p>` of their own. A caption of several
   paragraphs keeps them (#859; ruled for every exhibit on 2026-12-18, reply 55).
   One rule does it, where the caption is built (`buildCaptionEl`). An unnumbered
   exhibit's caption of one paragraph is its words alone, by the same rule.
-- **`<aside>`** keeps the semantic `<aside>` element. Its title and caption are
-  `<p class="title">` (top) and `<p class="caption">` (bottom) — the same
-  `.title` / `.caption` styling hooks the figure family uses, because
-  `<figcaption>` is invalid outside `<figure>`. The `frameable-border` class
-  (default on for boxed prose) draws the box.
+- **`<aside>`** keeps the semantic `<aside>` element. Its title is
+  `<p class="title">` (top), as a figure's is, and its caption is
+  `<p class="caption">` (bottom), because `<figcaption>` is invalid outside
+  `<figure>`; the `.caption` class gives it the look a figure's `<figcaption>`
+  has. The `frameable-border` class (default on for boxed prose) draws the box.
 
 **Every exhibit's label has one look.** "Figure 1.", "Table 1.", "Box 1." and
 "Minipage 1." are bold, with a small space after them, whichever exhibit holds
@@ -445,9 +461,9 @@ These were the genuinely-undecided points; the #31 build resolved them:
   `<aside>` from `schema` to `handler`: `asideHandler` (mirroring
   `frameHandler`) calls the shared `renderFrameable` helper. The wrapper stays
   the semantic `<aside>` element (not `<figure>`); its title and caption render
-  as `<p class="title">` (top) and `<p class="caption">` (bottom) — the same
-  `.title` / `.caption` styling hooks the figure family uses, since
-  `<figcaption>` is invalid outside `<figure>`.
+  as `<p class="title">` (top) and `<p class="caption">` (bottom), since
+  `<figcaption>` is invalid outside `<figure>` (a figure's title is a
+  `<p class="title">` too, #992).
 - **`<svg>`-as-frameable owns framed inline SVG; `<fig svg>` is retired.**
   `<svg>` is a figure-wrapped content-float member (above): a captioned or
   numbered `<svg>` wraps in `<figure>` with its `<figcaption>`; a bare

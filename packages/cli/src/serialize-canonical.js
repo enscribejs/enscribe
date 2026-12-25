@@ -60,7 +60,8 @@ import { citeArgsSource } from '@enscribejs/enscribe/interpreter/lib/cite-items'
 // The document's strict mode: which registers it reads (shortestRegisterRead). The reader's
 // pipeline: the Markdown writer is configured from it (writerExtensions). The tags that sit in
 // a line of text, the set the parser is handed (sitsInALine, isPipeContent; #483).
-import { detectStrictMode, buildEnscribePipeline, liftToCanonicalMdast, readLinkTarget, INLINE_TAGNAMES, tagsShownBare, contentAttributesOf, leadingChildOf } from '@enscribejs/enscribe';
+import { detectStrictMode, buildEnscribePipeline, liftToCanonicalMdast, readLinkTarget, INLINE_TAGNAMES, tagsShownBare, contentAttributesOf, leadingChildOf, wordsInField } from '@enscribejs/enscribe';
+import { getStructuredSpec } from '@enscribejs/enscribe/core/structured-elements';
 import { opensWithTag } from '@enscribejs/enscribe/core/tag';
 import { discover } from '@enscribejs/enscribe/core/walkers/discover';
 // The Markdown half of writing text is the Markdown writer's own escape function (the engine
@@ -340,6 +341,7 @@ function serializeTag(node, block, where = PROSE, beside = ON_ITS_OWN_LINE, begi
   // An item's marker outside a list (lists.md, "Recognition"): written as its sign, as it was typed.
   if (tag === 'li' && node.form === 'item-marker') return `<${node.marker ?? 'li'}>`;
   if (tag === 'a' && CALL.asked !== 'canonical') node = linkAddressFirst(node);
+  if (CALL.asked !== 'canonical') node = wordsAsItsOwn(node);
 
   // The 'markdown' target: the inline elements that have a markdown idiom — exactly the tags
   // the gate reads each idiom as (`**x**` → <b>, `*x*` → <i>, `~~x~~` → <s>), so the idiom
@@ -394,8 +396,10 @@ function serializeTag(node, block, where = PROSE, beside = ON_ITS_OWN_LINE, begi
     const sign = signOf(node);
     if (sign !== undefined) return sign;
     if (Object.hasOwn(TAGNAME_TO_SIGIL, tag)) {
-      const sign = CALL.readsSigils ? sigilForm(node, text, true) : undefined;
-      const forms = [rawLongForm(node, block), ...(sign !== undefined && signReadsAs(node, sign, text) ? [sign] : [])];
+      // Content its sign does not hold beside the opener (sigilHolds) is written in the long form (#488), or where that
+      // does not read back, in a sign that holds it there: set off by a space, as an inline code sign reads one.
+      const signs = CALL.readsSigils && raw !== '' ? sigilForms(node, text).filter((sign) => signReadsAs(node, sign, text)) : [];
+      const forms = [rawLongForm(node, block), ...signs];
       // A tag that begins a line of its paragraph is read there, where its opener alone on its line holds the paragraph
       // open (shorthand-syntax.md, "A tag that sits in a line of text"; #596), so it is asked there; elsewhere, in the line.
       return forms.find((form) => readsBack(form, block || beginsALine) && standsHere(form))
@@ -549,8 +553,32 @@ function signOf(node) {
   const raw = node.content;
   if (typeof raw !== 'string' || !sigilHolds(node.tagname, raw)) return undefined;
   const text = codeOnItsLines(node, raw) ? `\n${raw}` : raw;
-  return [false, true].map((separator) => sigilForm(node, text, separator)).find((sign) => signReadsAs(node, sign, text));
+  return sigilForms(node, text).find((sign) => signReadsAs(node, sign, text));
 }
+
+/**
+ * Each way of writing a tag in its sign, the plainest first: with no separator, or with one; its settings after a space
+ * or right after the sign; its content as it is, or with one more space at each side. Which of them reads back is the
+ * grammar's (signReadsAs): an inline code sign takes settings only right after its back-tick, and reads one space at each
+ * side of its code as its own, as Markdown reads a code span (shorthand-syntax.md, the sentence on the code sign).
+ */
+function sigilForms(node, content) {
+  const spaced = ` ${content} `;
+  // A `{` right after an inline code sign's back-tick is kept for code that runs (#353), so a form whose code begins so
+  // is tried last: code that does not run is written set off by a space. Where no other form reads back (a math sign's
+  // formula that begins with `{`), it is the form.
+  const kept = (form) => form.startsWith(`<${TAGNAME_TO_SIGIL[node.tagname]}{`);
+  return sortKept([
+    sigilForm(node, content), sigilForm(node, spaced),
+    sigilForm(node, content, true), sigilForm(node, spaced, true),
+    // Settings right after the sign, a space after the bar as after any tag's: the code as it is where it begins with a
+    // space, else set off by a space at each side, which the reader takes as the sign's own.
+    ...(attrs(node) ? (content.startsWith(' ') ? [content, spaced] : [spaced, content]).map((body) => sigilForm(node, body, true, true)) : []),
+  ], kept);
+}
+
+/** The forms in their order, those `kept` says to keep back last. */
+const sortKept = (forms, kept) => [...forms.filter((form) => !kept(form)), ...forms.filter(kept)];
 
 /**
  * Does the sign, as written, read back as the node: its attributes, and the text it was given as its content? Which
@@ -633,6 +661,25 @@ function linkAddressFirst(node) {
   return genericAttrs(read) === genericAttrs(node) ? short : node;
 }
 
+/**
+ * A tag whose own words are one of its fields (the registry's `wordsAre`: an author's are its name), holding that field
+ * and nothing else, written with the field's words as its own: `<author | Jane Goodall>` (lift-lower-round-trip.md,
+ * "Captions, titles and names"; #976). The writer asks the gate's own step (`wordsInField`) how it reads those words as
+ * the tag's: only where it gives back the one field, holding the same nodes, and the field carries no attribute, does
+ * the same tree come back (law 6). Otherwise the tag is written as it is, its field a child.
+ */
+function wordsAsItsOwn(node) {
+  const spec = getStructuredSpec(node.tagname);
+  if (!spec?.wordsAre || !Array.isArray(node.content)) return node;
+  const held = node.content.filter((n) => !(n.type === 'text' && n.value.trim() === ''));
+  const field = held.length === 1 ? held[0] : undefined;
+  if (field?.type !== 'enscribeTag' || field.tagname !== spec.wordsAre || genericAttrs(field) !== '' || !Array.isArray(field.content)) return node;
+  const read = wordsInField(field.content, spec);
+  const same = read.length === 1 && read[0].tagname === spec.wordsAre && read[0].content.length === field.content.length
+    && read[0].content.every((n, i) => n === field.content[i]);
+  return same ? { ...node, content: field.content } : node;
+}
+
 /** The attributes every tag shares, each field written by its generic rule. */
 function genericAttrs(node) {
   let s = '';
@@ -709,12 +756,13 @@ const flag = (name, on) => ` ${on === false ? '-' : '+'}${name}`;
  * The first `|` separates attributes from content. It is written when there are attributes,
  * and where it is asked for (needsSeparator: signOf asks for it where the reader would read the content's
  * words before a `|` as attributes) — with no attributes that leaves an empty attribute region
- * (`` <` | |S| `> ``), which the sigil grammar reads as none. In a math sign every `|` is the formula's
- * (#482): signOf asks signReadsAs, which refuses a math sign written with attributes or a separator.
+ * (`<# | a | b #>`), which a heading sign reads as none. An inline code sign reads a bar after a space as code, and a
+ * math sign every `|` as the formula's (#482): signOf asks signReadsAs, which refuses those forms. `tight` writes the
+ * attributes right after the sign, with no space, as an inline code sign takes them.
  */
-function sigilForm(node, content, needsSeparator = false) {
+function sigilForm(node, content, needsSeparator = false, tight = false) {
   const sigil = TAGNAME_TO_SIGIL[node.tagname];
-  const a = attrs(node);
+  const a = tight ? attrs(node).trimStart() : attrs(node);
   return a || needsSeparator ? `<${sigil}${a} |${content}${sigil}>` : `<${sigil}${content}${sigil}>`;
 }
 

@@ -343,6 +343,24 @@ function stepTwoA() {
     assert.equal(textOf(tree.meta.title).trim(), 'The “Probe” – one', 'the title as the page sets it');
   });
 
+  check('#988: right after a citation, a mark reads as after a word, as on the page, whatever its suffix ends with', () => {
+    const lib = '\n\n<data>\n<library bibtex |\n@book{reed2015, author={Reed, Ola}, title={Maps of Moor}, publisher={Fen Press}, year={2015}}\n>\n</data>';
+    const body = 'As <cite style=narrative @reed2015>\'s map shows. Then "<cite @reed2015>" in quotes, \'single <cite @reed2015>\' too, and "see <cite @reed2015, p. 3>" there.';
+    const { tree } = exportOf(ARTICLE(body + lib), 'probe.emd');
+    // The first character of the text right after each citation, in order.
+    const after = [];
+    for (const para of nodesNamed(tree, 'Para')) para.c.forEach((x, i) => { if (x.t === 'Cite' && para.c[i + 1]?.t === 'Str') after.push(para.c[i + 1].c[0]); });
+    assert.deepEqual(after, ['’', '”', '’', '”'], `the marks after the four citations: ${JSON.stringify(after)}`);
+    // A suffix that ends in a dash, a space or an opening bracket: the format closes the citation after it.
+    const ends = ['", and more---"', '", passim "', '", see ("'].map((suffix) => {
+      const { tree: t } = exportOf(ARTICLE(`Then "<cite @reed2015 suffix=${suffix}>" here.${lib}`), 'probe.emd');
+      const para = nodesNamed(t, 'Para')[0];
+      const at = para.c.findIndex((x) => x.t === 'Cite');
+      return para.c[at + 1]?.t === 'Str' ? para.c[at + 1].c[0] : null;
+    });
+    assert.deepEqual(ends, ['”', '”', '”'], `the mark after a citation whose suffix ends in a dash, a space or a bracket: ${JSON.stringify(ends)}`);
+  });
+
   // A probe folder: the document in doc/, the output in out/ (a path in the document is rebased to it).
   const inFolder = (body, files = {}) => {
     const dir = mkdtempSync(join(tmpdir(), 'enscribe-export-2a-'));
@@ -561,7 +579,7 @@ function stepTwoA() {
   });
 
   check('a code\'s language is its first class, in every spelling: the code sign\'s word, <code language=…>, a box\'s word (#17)', () => {
-    const { tree } = exportOf(ARTICLE('A sign: <` python | f(n) `>, a tag: <code language=r | g(x)>, a plain one: `h`.\n\n<``` julia | x = 1 ```>\n\n<code-block enscribe>\nA <b | bold> word.\n</code-block>'), 'probe.emd');
+    const { tree } = exportOf(ARTICLE('A sign: <`python | f(n) `>, a tag: <code language=r | g(x)>, a plain one: `h`.\n\n<``` julia | x = 1 ```>\n\n<code-block enscribe>\nA <b | bold> word.\n</code-block>'), 'probe.emd');
     assert.deepEqual(nodesNamed(tree, 'Code').map((x) => [x.c[0][1], x.c[1]]), [[['python'], 'f(n)'], [['r'], 'g(x)'], [[], 'h']]);
     assert.deepEqual(nodesNamed(tree, 'CodeBlock').map((x) => [x.c[0][1], x.c[1]]), [[['julia'], ' x = 1 '], [['enscribe'], 'A <b | bold> word.']]);
   });
@@ -1536,7 +1554,9 @@ function thePagesOrder() {
   };
   // The orderings where the page shows a list of references where it is written and the export, on hold, does not yet
   // (#983; the page's rule is #521's): registered here, each still failing, so that whoever resumes the export finds them.
-  const BEHIND_THE_PAGE = new Set(['two lists']);
+  // A book's list stands in the part it is written in (#628): in the afterword it follows, here. A list on a book's last
+  // line, where no part holds another, is the book's, at the end, as the export writes it (reply 29-112, (b)).
+  const BEHIND_THE_PAGE = new Set(['two lists', 'a book: a list, then a chapter after it, and an afterword']);
   for (const [what, body] of [...Object.entries(ORDERINGS), ...Object.entries(BOOK_ORDERINGS).map(([w, b]) => [w, `<meta type=book>\n<title | Echo>\n</meta>\n\n${b}`])]) {
     check(what, () => {
       const source = `${body}\n\n${LIB}`;
@@ -1641,11 +1661,14 @@ function everyWork() {
     assert.ok(!full.reports.some((m) => /bibliograph|reference/i.test(m)), `${table}: nothing is lost, and nothing is said: ${full.reports.join(' | ')}`);
     // biblatex's style is named for a reading list too, which cites nothing.
     if (table === 'latex') assert.ok(full.tree.meta['biblio-style'], 'latex: the citation style is named');
-    // A second marker the page leaves empty asks for nothing; the list the page shows does.
-    if (table !== 'latex') assert.deepEqual(request(exportOf(ARTICLE(`See <cite @ash>.\n\n<bibliography />\n\n<bibliography type=full />\n\n${LIBRARY}`), 'probe.emd', table).tree), [], `${table}: the page's list is the first`);
+    // The page shows both lists (#989); the export writes one, the first, and its request is that list's: none here.
+    if (table !== 'latex') assert.deepEqual(request(exportOf(ARTICLE(`See <cite @ash>.\n\n<bibliography />\n\n<bibliography type=full />\n\n${LIBRARY}`), 'probe.emd', table).tree), [], `${table}: the export writes the first list`);
     const cited = exportOf(ARTICLE(`See <cite @ash>.\n\n<bibliography />\n\n${LIBRARY}`), 'probe.emd', table);
     assert.deepEqual(request(cited.tree), [], `${table}: a list of the works cited asks for nothing`);
   }
+  // JATS writes one <ref-list>, the first list of the whole document, where the page shows two (#989; reply 29-109, Q4).
+  const twice = enscribeToJats(buildEnscribePipeline({ target: 'jats' }).runSync(buildEnscribePipeline({ target: 'jats' }).parse(ARTICLE(`<section | A>\n\nSee <cite @ash>.\n\n<bibliography />\n\n<section | B>\n\nMore.\n\n<bibliography />\n\n${LIBRARY}`))));
+  assert.equal((twice.match(/<ref-list[\s>]/g) ?? []).length, 1, `JATS: one <ref-list> for two lists:\n${twice.slice(0, 400)}`);
   const jats = enscribeToJats(buildEnscribePipeline({ target: 'jats' }).runSync(buildEnscribePipeline({ target: 'jats' }).parse(ARTICLE(`See <cite @birch>.\n\n<bibliography type=full />\n\n${LIBRARY}`))));
   assert.deepEqual([...jats.matchAll(/<ref id="ref-([^"]+)"/g)].map((m) => m[1]), ['birch', 'ash'], 'JATS: a <ref> for every work, the cited one first');
   console.log('PASS: pandoc-export (#155) — a list that asks for every work is written with the format\'s own request, and as every <ref> in JATS');

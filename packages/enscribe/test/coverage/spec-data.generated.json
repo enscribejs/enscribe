@@ -107,7 +107,7 @@
       "id": "RQ-DOC-S4",
       "area": "RQ-DOC",
       "kind": "S",
-      "asserts": "`<title-block>` is `display: contents`, so its children flow as direct descendants of `<article-front>` for layout."
+      "asserts": "`<title-block>` is `display: contents`, so its children flow as direct descendants of `<article-front>` for layout. A title block that holds an author is the exception: it is the grid of its authors (`RQ-META-S1`)."
     },
     {
       "id": "RQ-DOC-S5",
@@ -143,7 +143,7 @@
       "id": "RQ-META-M1",
       "area": "RQ-META",
       "kind": "M",
-      "asserts": "each author renders as an `<author>` element; multiple authors are sibling `<author>` elements inside the `<title-block>`."
+      "asserts": "each author renders as an `<author>` element; multiple authors are sibling `<author>` elements inside the `<title-block>`. Each author's first child is its `<name>`, whichever way the name was written and wherever it stood (`author.md`, \"The author's own words are its name\", \"The name stands first\"; #976). So is each editor's (`editor.md`)."
     },
     {
       "id": "RQ-META-M2",
@@ -152,10 +152,28 @@
       "asserts": "a per-author `+corresponding` flag normalises to a bare boolean `corresponding` attribute on the `<author>` element (`<author corresponding>`), the idiomatic HTML boolean-attribute form."
     },
     {
+      "id": "RQ-META-M4",
+      "area": "RQ-META",
+      "kind": "M",
+      "asserts": "the document's `<license>` is not in the document's `<title-block>`: it is the last child of the document's back region (`<article-back>`, `<book-back>`), and one with an `href` holds its name inside `<a rel=\"license\" href=\"…\">`."
+    },
+    {
       "id": "RQ-META-S1",
       "area": "RQ-META",
       "kind": "S",
-      "asserts": "`<author>` renders `display: inline`, sans, in the secondary text colour; consecutive authors are separated by a comma-space via `author + author::before { content: \", \" }`, producing a comma-separated byline."
+      "asserts": "a `<title-block>` that holds an `<author>` or an `<editor>` is a grid of two columns (`title-block:has(> :is(author, editor))`), and every child of it spans both; each `<author>` and `<editor>` is a row of it (`display: grid; grid-template-columns: subgrid`), sans, in the secondary text colour; its `<name>` stands in the first column and each of its other parts in the second. No rule writes a separator between authors."
+    },
+    {
+      "id": "RQ-META-S2",
+      "area": "RQ-META",
+      "kind": "S",
+      "asserts": "a title block's `<date>` and `<keywords>` are each a block of their own (a line under the authors), in the authors' type (`title-block > :is(date, keywords)`, and their slotted compartments in a document written in HTML); `keywords::before` writes \"Keywords: \". A `<date>` written in a paragraph keeps its place in the line."
+    },
+    {
+      "id": "RQ-META-S3",
+      "area": "RQ-META",
+      "kind": "S",
+      "asserts": "each `<license>` of a back region is a line of its own (`display: block`); the first writes \"Reuse\" before it as a block, in the look of the bibliography's heading (`:is(article-back, book-back) > license:first-of-type::before`); a licence after another writes no word."
     },
     {
       "id": "RQ-META-M3",
@@ -221,7 +239,7 @@
       "id": "RQ-FRM-M1",
       "area": "RQ-FRM",
       "kind": "M",
-      "asserts": "a figure renders `<figure>` wrapping an optional `<img src alt>` (when `src` is given) and a `<figcaption>`. When numbered, the caption begins with `<figure-label>Figure N.</figure-label>` followed by a space, then the caption text. A `name`/title adds a separate `<figcaption class=\"title\">` above the body."
+      "asserts": "a figure renders `<figure>` wrapping an optional `<img src alt>` (when `src` is given) and a `<figcaption>`. When numbered, the caption begins with `<figure-label>Figure N.</figure-label>` followed by a space, then the caption text. A title adds a `<p class=\"title\">` above the body; the `<figcaption>` is the figure's only one (#992)."
     },
     {
       "id": "RQ-FRM-M2",
@@ -239,7 +257,7 @@
       "id": "RQ-FRM-M4",
       "area": "RQ-FRM",
       "kind": "M",
-      "asserts": "a `frame` renders `<figure class=\"frameable-border\">` — a bordered callout reusing the shared frameable `<figure>` wrapper, not the deprecated HTML `<frame>` frameset element. A title renders as a leading `<figcaption class=\"title\">`; a caption renders `<figcaption>`."
+      "asserts": "a `frame` renders `<figure class=\"frameable-border\">` — a bordered callout reusing the shared frameable `<figure>` wrapper, not the deprecated HTML `<frame>` frameset element. A title renders as a leading `<p class=\"title\">`; a caption renders `<figcaption>`."
     },
     {
       "id": "RQ-FRM-M5",
@@ -251,7 +269,7 @@
       "id": "RQ-FRM-M6",
       "area": "RQ-FRM",
       "kind": "M",
-      "asserts": "when present, the **title** is the **first child** of the wrapper (rendered above the body) and carries the class `title`: `<figcaption class=\"title\">` (figure family), `<caption class=\"title\">` (table family), or `<p class=\"title\">` (boxed prose / `aside`). The **caption** is the **last child** (after the body) for the figure and boxed-prose families; for `<table>` the `<caption>` is emitted as the table's first child (HTML requires `<caption>` to precede the rows), and its place there keeps it visually at the top. The bottom caption is a bare `<figcaption>` / `<caption>` for the figure/table families, and a `<p class=\"caption\">` for boxed prose."
+      "asserts": "when present, the **title** is the **first child** of the wrapper (rendered above the body) and carries the class `title`: `<p class=\"title\">` (figure family and boxed prose / `aside`, #992) or `<caption class=\"title\">` (table family). The **caption** is the **last child** (after the body) for the figure and boxed-prose families; for `<table>` the `<caption>` is emitted as the table's first child (HTML requires `<caption>` to precede the rows), and its place there keeps it visually at the top. The bottom caption is a bare `<figcaption>` / `<caption>` for the figure/table families, and a `<p class=\"caption\">` for boxed prose."
     },
     {
       "id": "RQ-FRM-M7",
@@ -299,7 +317,7 @@
       "id": "RQ-FRM-S3",
       "area": "RQ-FRM",
       "kind": "S",
-      "asserts": "**a table is its own box** (`display: block`), and keeps to the reading column (`RQ-DOC-S6`). A table no wider than the column is as wide as its contents, as in LaTeX, Pandoc and GitHub, not stretched across the column. A table whose contents are wider than the column scrolls sideways inside its box (`overflow-x: auto`, `overflow-y: hidden`); code in a cell never breaks in the middle of a word to make it fit. Its title and caption (`RQ-FRM-M6`) are blocks of the box, as wide as the column, so they read whole above the rows without scrolling. Inside the box the rows still lay out as a table, and assistive technology still meets a table, with its rows, header cells and cells. On a narrow screen (at most 480px wide) a table's text is one step smaller (`--enscribe-text-xs`). `th`/`td` are bordered (`border-collapse`); `th` is header-styled (subtle background, sans, accent colour); `thead th` carries a heavier bottom border."
+      "asserts": "**a table is its own box** (`display: block`), and keeps to the reading column (`RQ-DOC-S6`). A table no wider than the column is as wide as its contents, as in LaTeX, Pandoc and GitHub, not stretched across the column. A table whose contents are wider than the column scrolls sideways inside its box (`overflow-x: auto`, `overflow-y: hidden`); code in a cell never breaks in the middle of a word to make it fit. Its title and caption (`RQ-FRM-M6`) are blocks of the box, as wide as the column, so they read whole above the rows without scrolling. Inside the box the rows still lay out as a table, and assistive technology still meets a table, with its rows, header cells and cells. On a narrow screen (at most 30em wide: 480 pixels at the browser's default text size) a table's text is one step smaller (`--enscribe-text-xs`). `th`/`td` are bordered (`border-collapse`); `th` is header-styled (subtle background, sans, accent colour); `thead th` carries a heavier bottom border."
     },
     {
       "id": "RQ-FRM-S4",
@@ -311,7 +329,7 @@
       "id": "RQ-FRM-S5",
       "area": "RQ-FRM",
       "kind": "S",
-      "asserts": "`.title` (the shared title hook for `<figcaption class=\"title\">` / `<caption class=\"title\">` / `<p class=\"title\">`) renders **visually distinct from the bottom caption**: `font-weight: 700`, body-size (`--enscribe-text-base`), primary text colour, with bottom margin separating it from the body. Without this the title would inherit the small/secondary caption look (`RQ-FRM-S2`) and be indistinguishable from the caption — so the spec's \"title top, caption bottom, visually distinct\" promise depends on this `S` predicate."
+      "asserts": "`.title` (the shared title hook for `<p class=\"title\">` / `<caption class=\"title\">`) renders **visually distinct from the bottom caption**: `font-weight: 700`, body-size (`--enscribe-text-base`), primary text colour, with bottom margin separating it from the body. Without this a `<p class=\"title\">` would read as body text, and a table's `<caption class=\"title\">` would inherit the small/secondary caption look (`RQ-FRM-S2`) and be indistinguishable from the caption — so the spec's \"title top, caption bottom, visually distinct\" promise depends on this `S` predicate."
     },
     {
       "id": "RQ-FRM-S6",
@@ -353,7 +371,7 @@
       "id": "RQ-DSL-M3",
       "area": "RQ-DSL",
       "kind": "M",
-      "asserts": "both share the figure counter; when captioned/numbered, a sibling `<figcaption>` carries the `figure-label` (`Figure N.`)."
+      "asserts": "both share the figure counter; when captioned/numbered, the diagram stands in a `<figure>` whose `<figcaption>` carries the `figure-label` (`Figure N.`) (#894)."
     },
     {
       "id": "RQ-DSL-SKIP-M1",
@@ -617,7 +635,7 @@
       "id": "RQ-BOOK-M7",
       "area": "RQ-BOOK",
       "kind": "M",
-      "asserts": "a book rendered with a ToC (`toc` on) is a **one scrolling document with three-column chapter-navigation chrome**, NOT a paged one-chapter-at-a-time view. The chrome, all of it STATIC markup (so it is byte-identical static≡live; the highlighting/visibility is post-render enhancement): a LEFT chapter rail (`<nav class=\"enscribe-toc enscribe-chapter-rail\">`) listing chapters only — in reading order, region-grouped (front / body / back), with the chapter number and title in SEPARATE spans (`enscribe-toc-num` / `enscribe-toc-title`, so \"1 Introduction\" is never glued \"1Introduction\"); static prev/next chapter links (`<nav class=\"enscribe-chapter-nav\">`) at each chapter's foot, in reading order; and a RIGHT \"on this page\" rail (`<nav class=\"enscribe-onthispage\">`) with one section group per chapter, each keyed `data-chapter` to its chapter id. Two post-render scripts drive it: the scroll-spy script (the SOLE left-rail highlighter — see §15.5) marks the active chapter, and the on-this-page script reveals the current chapter's section group and marks the active section. *Section placement (the slice's design decision): sections live in the RIGHT rail only, not nested under the left chapter rail — the clean split that keeps the chapter rail a flat chapter list.* The single-chapter PAGING view (`RQ-BOOK-M1`/`M2` supply its per-chapter boundaries) remains available as an explicit opt-in (`chapterNav: true`), not the default."
+      "asserts": "a book rendered with a ToC (`toc` on) is a **one scrolling document with three-column chapter-navigation chrome**, NOT a paged one-chapter-at-a-time view. The chrome, all of it STATIC markup (so it is byte-identical static≡live; the highlighting/visibility is post-render enhancement): a LEFT chapter rail (`<nav class=\"enscribe-toc enscribe-chapter-rail\">`) listing chapters only — in reading order, region-grouped (front / body / back), with the chapter number and title in SEPARATE elements (`<toc-num>` / `<toc-title>`, so \"1 Introduction\" is never glued \"1Introduction\"); static prev/next chapter links (`<nav class=\"enscribe-chapter-nav\">`) at each chapter's foot, in reading order; and a RIGHT \"on this page\" rail (`<nav class=\"enscribe-onthispage\">`) with one section group per chapter, each keyed `data-chapter` to its chapter id. Two post-render scripts drive it: the scroll-spy script (the SOLE left-rail highlighter — see §15.5) marks the active chapter, and the on-this-page script reveals the current chapter's section group and marks the active section. *Section placement (the slice's design decision): sections live in the RIGHT rail only, not nested under the left chapter rail — the clean split that keeps the chapter rail a flat chapter list.* The single-chapter PAGING view (`RQ-BOOK-M1`/`M2` supply its per-chapter boundaries) remains available as an explicit opt-in (`chapterNav: true`), not the default."
     },
     {
       "id": "RQ-BOOK-M8",
@@ -675,7 +693,7 @@
     },
     "affiliation": {
       "area": "RQ-META",
-      "disposition": "deferred-presentation"
+      "disposition": "specified"
     },
     "align": {
       "area": "RQ-MATH",
@@ -803,7 +821,7 @@
     },
     "date": {
       "area": "RQ-META",
-      "disposition": "deferred-presentation"
+      "disposition": "specified"
     },
     "dd": {
       "area": "RQ-BLK",
@@ -835,7 +853,7 @@
     },
     "editor": {
       "area": "RQ-META",
-      "disposition": "deferred-presentation"
+      "disposition": "specified"
     },
     "em": {
       "area": "RQ-INL",
@@ -843,7 +861,7 @@
     },
     "email": {
       "area": "RQ-META",
-      "disposition": "deferred-presentation"
+      "disposition": "specified"
     },
     "endnotes": {
       "area": "RQ-NOTE",
@@ -907,7 +925,7 @@
     },
     "keywords": {
       "area": "RQ-META",
-      "disposition": "deferred-presentation"
+      "disposition": "specified"
     },
     "lang": {
       "area": "RQ-META",
@@ -927,7 +945,7 @@
     },
     "license": {
       "area": "RQ-META",
-      "disposition": "deferred-presentation"
+      "disposition": "specified"
     },
     "list": {
       "area": "RQ-BLK",

@@ -174,9 +174,29 @@ from there; none keeps a list of its own, and nothing parses a file only to find
   missing; the missing files are fetched and assembly runs again, until nothing is missing: one
   pass per level of depth. Only the last pass's warnings are said. (The libraries and tables' data
   are read after assembly, by the same rule: `delivery-modes.md` §What travels with a document.)
-- **The book editor**'s files are the files the master names itself, as assembly read them — its
-  structural entries first, then its includes — matched to its chapters by position (each website
-  book page's, from that page's own assembly).
+- **The editors**, an article's and a book's, read by the browser's rule, after each pause as when the
+  page was loaded (#629). The files fetched so far are kept, and an edit changes the text of the file
+  being edited. A file the page asks for and does not have yet, one the author has just named
+  (`<include src=new.emd />`, `<section src=new.emd | New>`), is fetched with the page's own reader,
+  and the page is drawn again, until nothing is missing. Then the page is shown, if that draw is still
+  the latest of an editor still open. A pause that names no new file fetches nothing. A file that
+  cannot be read shows the reason, as the published page would. Each file is fetched once, however
+  many draws ask for it while it is on its way.
+  - An editor that closes with a change it has not drawn yet (the author goes to another chapter or
+    page at once) reads that change, so that the files it names are fetched too. A chapter or a page
+    the reader goes to is drawn at once, from the files that have arrived.
+  - The page's loading and its editors read by one function (`readFetching`, `interpreter/browser.js`).
+  - An editor on a built page has no reader for other files: its files are the ones the build
+    published with it (`delivery-modes.md` §"An editor on a built page").
+- **A book's chapter knows the file it is written in.** Assembly says it on the chapter, as it says the
+  folder for pictures, and the book editor opens that file (#696). A chapter written in the main file
+  has no file of its own to open.
+- **A book written in one file opens live** as one of several files does (#783): every chapter is
+  written in the main file, so none has a file of its own to edit. A document of one file is read as
+  it is, not through assembly, live and built alike (`renderLoaded`, `loadAndAssembleMaster`,
+  `assembleAndNumber`), so a placement marker it holds (`<endnotes />`) stands where the author put it
+  and is not replaced by the placeholder assembly leaves for one in a master. Its one-file page opens
+  read-only, and the run says so (`delivery-modes.md`, "Editable when the document is one file").
 
 **Each place says its file (#619).** Assembly writes each file's one name into every place of what
 it read from that file (`recursive-content-spec.md`, "Where a node stands"), as it reads the file. A
@@ -319,7 +339,7 @@ how pages *relate*.
 
 ## Notes and endnotes
 
-Notes auto-collect; the collection is generated, not authored (#129). `<endnotes>` is the author's *placement* marker for the collected block, exactly parallel to `<bibliography>` — put it where the notes should render. Absent the marker, the collection lands at its default position: in a **book**, at the end of each chapter (per-chapter); in an **article**, in back-matter. An `<endnotes>` authored **inside a chapter** renders **that chapter's** collected notes there (the notes twin of per-chapter `split_bib`); a document-level `<endnotes>` relocates the collected block to the marker. The two may coexist, and note numbering stays project-wide regardless of placement. `<endnotes>` moves only the *end* collection's rendered block — the per-note mode (`end` / `foot` / `side`) and the `note-position` config (footnote-vs-endnote and location, following Quarto's `reference-location`) are separate and unchanged.
+Notes auto-collect; the collection is generated, not authored (#129). `<endnotes>` is the author's *placement* marker for the collected block, exactly parallel to `<bibliography>` — put it where the notes should render. Absent the marker, the collection lands at its default position: in a **book**, at the end of each chapter (per-chapter); in an **article**, in back-matter. An `<endnotes>` authored **inside a chapter** renders **that chapter's** collected notes there (the notes twin of per-chapter `split_bib`); a document-level `<endnotes>` relocates the collected block to the marker. The two may coexist, and note numbering stays project-wide regardless of placement. `<endnotes>` moves only the *end* collection's rendered block — the per-note mode (`end` / `foot` / `side`) and the `note-position` config (footnote-vs-endnote and location, following Quarto's `reference-location`) are separate and unchanged. The marker is the same in every file and every command: one written in the main file of a build, the master's own or a one-file book's, passes through assembly where it stands, as one in a chapter's file does, and is placed after the chapters are formed, by the same rule as in `enscribe render`. So in a book written in one file, an `<endnotes>` after `<chapter | Notes>` is that chapter's: with `note-scope=document` it gathers the book's notes there, and with the book's default, `chapter`, the Notes chapter's own (#998). Before, assembly put a box saying the marker was "deferred" in its place, though placing it needs nothing of assembly.
 
 ### Website structure
 
@@ -386,8 +406,9 @@ Site chrome is minimal and mostly metadata:
   `RQ-FRM-S8`; #829). One way to say "this is a one-colour mark".
 - `<footer src="footer.emd">` is the **site-wide** footer, declared once in the master (like the nav, it is
   not per-page).
-- The **top bar** stays at the top of the window while the page scrolls in a wide window, 900 px and up, where
-  the rails stay beside the page too; so what stands below it asks how tall it is (#782), and the page says so
+- The **top bar** stays at the top of the window while the page scrolls in a wide window, 56.25em and up (900 px at
+  the browser's default text size), where a page's lists may stand beside it too (from the page's own switch,
+  `page-columns.md`); so what stands below it asks how tall it is (#782), and the page says so
   once: `--enscribe-site-nav-height` on the page's root (`:root:has(.enscribe-site)`). The bar is measured,
   whatever its name, its menu and its corner make of it, and its height is written there; before that, and where
   scripts do not run, the website's stylesheet (`WEBSITE_NAV_CSS`) gives the height of a bar of one row, the one
@@ -398,7 +419,7 @@ Site chrome is minimal and mostly metadata:
   the element the address names, if it now stands under the bar, is brought below it again. The bar itself is as
   it always was: it takes as many rows as its name, menu and corner need. The measuring is one function, `bindBarHeight`
   in `website-nav-asset.js`, delivered as the dropdown's dismissal is: the live site calls it once its chrome
-  stands, and a static page runs it as an inline script (`BAR_HEIGHT_JS`). In a narrower window, below 900 px, the
+  stands, and a static page runs it as an inline script (`BAR_HEIGHT_JS`). In a narrower window, below 56.25em, the
   bar does not stay in place: it scrolls away with the page (ruled 2026-12-18, #782), so nothing covers a heading
   opened by its address, which stands at the top of the window, and the page has the whole screen; a reader
   scrolls to the top for the menu. Nothing reads the height there.
@@ -455,7 +476,7 @@ All `<library>` sources — the master's and any per-chapter ones — merge into
 
 Bibliography *display* can be per-chapter: a `<bibliography>` at a chapter's end lists the references that chapter cites (bookdown's `split_bib` behavior), drawn from the merged registry; a `<bibliography>` at book level lists the references the book cites. One rule serves both, and an article's list: **a list holds what is cited where it stands.** A work that is in a library and cited nowhere is in no list, as in LaTeX and Quarto, unless the list asks for every work (`<bibliography type=full>`). A chapter's own `<library>` is colocation of its sources, not an isolated registry — so a chapter citing a master-library reference still renders.
 
-A reference cited in more than one chapter appears in **each** of those chapters' bibliographies — listed wherever it is cited, from the one registry (not duplicated as a registry entry). "At a chapter's end" means authored **inside that chapter's own content**: a `<bibliography>` at the document's top level (a master-level marker, after the chapters) is the book-level bibliography and renders in back-matter; placing per-chapter and book-level markers together is allowed (the per-chapter ones list their own cited refs, the book-level one those of the whole book). Where a list stands in the assembled document decides what it lists, not which tag pulled its file in: a `<bibliography>` in any file the master names, by any route (a chapter or section tag, an `<include>`) and at any depth, stands where that file is spliced: inside a chapter it is that chapter's list, exactly as if typed in the chapter's own file, and outside every chapter (before the first, or after the back matter begins) it stands at book level and is the book's list. Text typed in the master itself still follows the older rule above (a master-level marker is the book-level list, even after the last chapter). #628 has settled that position decides there too, in one file or many, and leaves the default for the whole-book list to follow LaTeX and Quarto; until that is built, a list typed after the last chapter and the same list included there differ — the typed one is the book's, the included one the last chapter's, and, because a chapter's own list takes the place of the whole-book list, a reference cited only in another chapter is then in no list. Per-chapter bibliographies are an HTML *display* concern — the JATS/BITS export carries a single document-wide `<ref-list>` (per-chapter export is a later refinement).
+A reference cited in more than one chapter appears in **each** of those chapters' bibliographies — listed wherever it is cited, from the one registry (not duplicated as a registry entry). "At a chapter's end" means authored **inside that chapter's own content**: a `<bibliography>` at the document's top level (a master-level marker, after the chapters) is the book-level bibliography and renders in back-matter; placing per-chapter and book-level markers together is allowed (the per-chapter ones list their own cited refs, the book-level one those of the whole book). Where a list stands in the assembled document decides what it lists, not which tag pulled its file in: a `<bibliography>` in any file the master names, by any route (a chapter or section tag, an `<include>`) and at any depth, stands where that file is spliced: inside a chapter it is that chapter's list, exactly as if typed in the chapter's own file, and outside every chapter (before the first, or after the back matter begins) it stands at book level and is the book's list. Position decides in a one-file book too (#628): a list written in a chapter is that chapter's (interpreter.md, "Book placement"). A chapter written as `<chapter src=… />` is a part closed at the end of its file (reply 29-110, (d)), so a list the master writes after it is the book's, standing where it is written: between two chapters, or at the end. A list typed after the last chapter and the same list included there therefore differ — the typed one is the book's, the included one the last chapter's. Once a chapter holds a list, every other chapter that cites gets a list of its own at its end, and the works cited outside every chapter a list at the book's end, unless the master writes the book's list (reply 29-112; interpreter.md, "Placement"). Per-chapter bibliographies are an HTML *display* concern — the JATS/BITS export carries one document-wide `<ref-list>`, the first list outside every chapter, and none where every list stands in a chapter, so a work that only a chapter's list holds is not in it, a known problem (per-chapter export is a later refinement).
 
 When the same `@key` is defined in more than one merged source, the last definition wins and a visible diagnostic flags the collision — the same policy as a within-file duplicate, now spanning files. The citation style is the master's: a child's `<config>` is document-wide apparatus that only the master declares, so one `citation-style` governs the whole registry. A per-chapter `<library src>` is resolved relative to the chapter file that declares it (not the master), so a chapter in a subdirectory loads its own `.bib` correctly.
 
@@ -464,7 +485,7 @@ When the same `@key` is defined in more than one merged source, the last definit
 Two deliberately distinct mechanisms:
 
 - **Cross-references are page-implicit.** `<xref @fig:elephant>` resolves to wherever the target lives across the project, with project numbering ("Figure 3.2") — matching enscribe's existing colon-id resolution and Quarto's `@`-reference behavior. The author never names the page, so references survive a page being renamed or moved. This requires ids to be unique project-wide. *(Realized by the static separate-pages book build (publishing, P1): the cross-reference registry records which chapter owns each anchor, and a cross-chapter cross-reference is emitted as `owner-chapter-page#anchor` at publish time — the author still names only the target, never the page. The live app-shell book render (the editing-surface track's read-only foundation, L2) realizes the same resolution at **navigate** time rather than publish time: under one mount a bare `#anchor` routes to its owning chapter via the same registry, so no per-file href rewrite is needed — the static and live paths share one ownership model, projected to a page URL or a hash route respectively.)*
-- **A link to a place is page-implicit too** (`spec-internal-links.md`, "A link to a place"; reply 16 to session 41). In a book cut into pages, `<a href=#place>` to a place in another chapter goes to that chapter's page, as a cross-reference does: the book's harvest learns every chapter's places (ids and heading addresses), not only the targets a cross-reference can name. Built as one page, every place is on the page. A place no chapter holds warns once.
+- **A link to a place is page-implicit too** (`spec-internal-links.md`, "A link to a place"; reply 16 to session 41). In a book cut into pages, `<a href=#place>` to a place in another chapter goes to that chapter's page, as a cross-reference does: the book's harvest learns every chapter's places (ids, heading addresses, and the entries of its lists), not only the targets a cross-reference can name. Built as one page, every place is on the page. A place no chapter holds warns once.
 - **Raw links are page-explicit.** The `#/page-title/anchor` form is the escape hatch for arbitrary links, parallel to Quarto's `[text](page#anchor)`. *(Not yet implemented.)*
 
 ## `<config>`

@@ -15,37 +15,59 @@
 
 import { descendCarried } from '../../core/walkers/cell-descent.js';
 import { isFrameable } from '../../core/frameable-elements.js';
-import { ENSCRIBE_CONFIG, ENSCRIBE_MINIPAGE_SUBRUN, ENSCRIBE_PLACES } from '../../core/file-data-keys.js';
+import { ENSCRIBE_CONFIG, ENSCRIBE_LINKED_PLACES, ENSCRIBE_MINIPAGE_SUBRUN, ENSCRIBE_PLACES } from '../../core/file-data-keys.js';
+import { pagePlaceOf, placeOfHref, spellingsOf } from '../lib/places.js';
 import { isEnscribeTag } from '../../core/tag.js';
 import { TITLE_TAGNAME_MAP, addressOf, findTitleNode, isSectionTagname, titleTextOf } from '../lib/section-kinds.js';
 import { headingAddress, uniqueId } from '../lib/slugs.js';
 import { readConfigBool } from '../lib/config-helpers.js';
 import { bookPartType } from './book-structuring.js';
 
-/** Every id the author wrote, and the headings in document order. What stands in a box (a figure, an aside, a minipage)
- *  is an example or a document of its own: its headings have no address, as no list names them. `placed`: each id and
- *  each heading in document order, with the book part around it (itself, for a book part), for the run's places. */
+/** Does a heading inside this element stand outside the page's structure (toc-and-numbering.md, "Scope and links": "A
+ *  heading inside a box or an abstract is not listed")? A box, every frameable element (a figure, a frame, an aside, a
+ *  minipage): what stands there is an example or a document of its own. And an abstract (#600; Ariel's ruling of
+ *  2026-12-11), whose headings are its own, not sections of the paper. Such a heading has no address, as no list names
+ *  it. The lists read the compiled tree, where these elements are `figure`, `aside` and `abstract` (lib/toc.js,
+ *  UNLISTED_SECTION_HOLDERS); heading-addresses.test.js holds the two to the same elements. */
+const holdsNoPageStructure = (tagname) => isFrameable(tagname) || tagname === 'abstract';
+
+/** Every id the author wrote, and the headings in document order. A heading inside a box or an abstract
+ *  (holdsNoPageStructure) has no address, as no list names it. `placed`: each id and
+ *  each heading in document order, with the book part around it (itself, for a book part), for the run's places.
+ *  `linked`: the places the links the author wrote name (#915), by the page each names: null for this run's own
+ *  (`<a href=#place>`), a page's name for a link to a place on a page of a website (`<a page#place>`). */
 function gather(tree) {
   const ids = new Set();
   const headings = [];
   const placed = [];
+  const linked = new Map();   // page → the places the author's links name there (#915), each in every spelling a browser tries
+  const link = (page, place) => {
+    if (!linked.has(page)) linked.set(page, new Set());
+    for (const spelling of spellingsOf(place)) linked.get(page).add(spelling);
+  };
   const visit = (nodes, boxed, chapter) => {
     for (const node of Array.isArray(nodes) ? nodes : []) {
       const within = isEnscribeTag(node, 'book-part') ? node : chapter;
+      if (isEnscribeTag(node, 'a')) {
+        const here = placeOfHref(node.kwargs?.href);
+        if (here != null) link(null, here);
+        const there = pagePlaceOf(node.kwargs?.href);   // a website's site pass reads these (compose-site.js)
+        if (there?.place != null) link(there.slug, there.place);
+      }
       const id = node.id ?? node.data?.hProperties?.id;
       if (id != null) { ids.add(id); placed.push({ id, chapter: within }); }
       if (!boxed && TITLE_TAGNAME_MAP.has(node.tagname)) {
         headings.push(node);
         if (id == null) placed.push({ heading: node, chapter: within });
       }
-      const inside = boxed || isFrameable(node.tagname);
+      const inside = boxed || holdsNoPageStructure(node.tagname);
       visit(node.content, inside, within);
       visit(node.children, inside, within);
       descendCarried(node, (cell) => visit(cell, inside, within));
     }
   };
   visit(tree.children, false, null);
-  return { ids, headings, placed };
+  return { ids, headings, placed, linked };
 }
 
 /** The run's places, under each chapter's address: each id the author wrote (`'id'`), and each address made from a
@@ -70,7 +92,7 @@ export function enscribeHeadingAddresses() {
   return (tree, file) => {
     if (file?.data?.[ENSCRIBE_MINIPAGE_SUBRUN]) return;   // a minipage is a box, read in a run of its own
     globalThis.__enscribeWalkTally?.('headingAddresses');   // walk-budget guard hook (once per walk)
-    const { ids, headings, placed } = gather(tree);
+    const { ids, headings, placed, linked } = gather(tree);
     // In document order; a title without a letter or digit is named by its kind, after the others, so it takes no
     // address from a heading that has words.
     const nameless = [];
@@ -82,7 +104,7 @@ export function enscribeHeadingAddresses() {
     for (const heading of nameless) {
       heading.computedAddress = uniqueId(`sec:${isSectionTagname(heading.tagname) ? 'section' : bookPartType(heading)}`, ids);
     }
-    if (file?.data) file.data[ENSCRIBE_PLACES] = placesOf(placed);
+    if (file?.data) { file.data[ENSCRIBE_PLACES] = placesOf(placed); file.data[ENSCRIBE_LINKED_PLACES] = linked; }
     if (!readConfigBool(file?.data?.[ENSCRIBE_CONFIG], 'heading-links', true)) return;
     for (const heading of headings) {
       const title = findTitleNode(heading);

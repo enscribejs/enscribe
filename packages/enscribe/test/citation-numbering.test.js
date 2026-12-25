@@ -98,14 +98,26 @@ test('a note the page collects at the book\'s end is cited there: its citation i
   assert.deepEqual(listOf(back), [['Birch', 'Ash']]);
 });
 
-test('beside the chapters\' own lists, a citation in no chapter\'s list takes its number from the book\'s list (review 2)', () => {
+test('beside the chapters\' own lists, a chapter that cites and holds no list gets its own, and takes its numbers from it (review 2; reply 29-112)', () => {
   const { parts, back } = renderBook({
     'c1.emd': '<meta type=book-part title="One" />\n\nCites <cite @a2001> and <cite @never1>.\n\n<bibliography />\n',
     'c2.emd': '<meta type=book-part title="Two" />\n\nCites <cite @c2003> and <cite @a2001>.\n',
   }, { before: '<bibliography />\n\n' });
   assert.deepEqual(citesOf(parts[0]), ['(1)', '(2)'], 'chapter one, by its own list');
-  assert.deepEqual(citesOf(parts[1]), ['(3)', '(1)'], 'chapter two, by the book\'s list');
-  assert.deepEqual(listOf(back), [['Ash', 'Birch', 'Cedar']]);
+  assert.deepEqual(citesOf(parts[1]), ['(1)', '(2)'], 'chapter two, by the list added at its end');
+  assert.deepEqual(listOf(parts[1]), [['Cedar', 'Ash']]);
+  assert.deepEqual(listOf(back), [['Ash', 'Birch', 'Cedar']], 'the book\'s list, which the master writes, holds every work');
+});
+
+test('beside the chapters\' own lists, the works cited outside every chapter get a list at the book\'s end, which numbers them (reply 29-112)', () => {
+  // The note's citation comes after chapter one's: numbered by every record it would be (2); its own list makes it (1).
+  const { parts, back } = renderBook(
+    { 'c1.emd': '<meta type=book-part title="One" />\n\nCites <cite @a2001> then text<note | see <cite @never1>>.\n\n<bibliography />\n' },
+    { config: 'note-scope=document ' });
+  assert.deepEqual(citesOf(parts[0]), ['(1)'], 'Ash, by its chapter\'s list');
+  assert.deepEqual(listOf(parts[0]), [['Ash']]);
+  assert.deepEqual(listOf(back), [['Birch']], 'the list at the book\'s end holds only the work cited outside every chapter');
+  assert.deepEqual(citesOf(back), ['(1)'], 'and the note\'s citation is its first work');
 });
 
 test('a citation in a box\'s note counts where the note is marked (review 4)', () => {

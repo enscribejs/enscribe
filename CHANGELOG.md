@@ -43,6 +43,11 @@ and the date. The commit log is the record of every change.
     stayed inside the formula; a `$$` never closed on a line of its own made the rest of the document its formula,
     with no mark; and one never closed in a sentence showed as two dollar signs. Money is written `\$5`, as before:
     `$$5` now opens a formula.
+- A formula tag opened in the middle of a line (`<display-math>`, `<math>`, `<inline-math>`, or an environment tag
+  such as `<align>`) holds its paragraph to its closing tag, as `$$` does: a row of the formula that begins with `-`,
+  `+`, `#` or `>` is the formula's, and the words after the closing tag go on in the paragraph. Before, such a row
+  became a list or a heading, the display was empty, and the closing tag showed as text. A blank line ends it: one with
+  no closing tag by then is flagged where it opens. Before, it showed an empty formula, and nothing said why.
 - The registry's `assign()` (`@enscribejs/enscribe/core/registry.js`) takes the tree node an entry is about,
   `{ node }`, in place of `{ position }`, and the entry keeps that node's position; `onCollision` is given `node` in
   place of `position`. A call that still gives `{ position }` gets no error, but its entry has no position, and the

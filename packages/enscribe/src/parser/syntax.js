@@ -8,7 +8,7 @@ import { makeHeldParagraph } from './held-paragraph.js'
 import { SIGIL_TO_TAGNAME, TAGNAME_TO_SIGIL, FOOTNOTE_SIGN, ITEM_SIGNS, SHORTCUT_SIGNS, SHORTCUT_BRACES } from '../core/tagname-sigil-map.js'
 import { FOOTNOTE_SIGIL_TAGNAME } from './from-markdown.js'
 import { VOID_ELEMENTS, SELF_NESTABLE_CONTAINERS } from '../core/tag-forms.js'
-import { keepsWordsAsWritten } from '../core/dsl-registry.js'
+import { keepsWordsAsWritten, holdsMathematics } from '../core/dsl-registry.js'
 import { standsInBackticks } from './in-backticks.js'
 
 /**
@@ -1492,6 +1492,12 @@ function makeLongFormTokenizer({ multiLine, inlineTags = NO_TAGS }) {
     // The opener's name, for the decline of a same-line tag that sits in a line of text (#483).
     let openName = ''
 
+    /** A formula tag opened in a line is open from its opener, and a blank line ends it, as it ends a `$$` (#967). */
+    function holdsItsParagraph() {
+      tagToken._enscribeContent = true
+      tagToken._enscribeEndsAtBlankLine = true
+    }
+
     return start
 
     /** @param {Code} code */
@@ -1635,7 +1641,12 @@ function makeLongFormTokenizer({ multiLine, inlineTags = NO_TAGS }) {
         // (`<xref @tab:x>` ending a line). The line-by-line reading of the paragraph's extent does not wait on it.
         if (!multiLine) {
           if (atLineStart) return beginLineContent(code)
-          if (self._enscribeReadingLines) return nok(code)
+          // A formula tag is open from its opener in a line too: no setting stands for its words, so it is never a tag
+          // with no content, and the line-by-line reading holds its paragraph to its closer; a blank line ends it, as
+          // it ends a `$$` (#967; shorthand-syntax.md, "A long form whose closer starts a later line").
+          const formula = holdsMathematics(openName)
+          if (formula) holdsItsParagraph()
+          if (self._enscribeReadingLines && !formula) return nok(code)
           effects.exit('enscribeLongFormOpen')
           effects.enter('lineEnding')
           effects.consume(code)
@@ -1743,7 +1754,16 @@ function makeLongFormTokenizer({ multiLine, inlineTags = NO_TAGS }) {
         // line-by-line reading that decides the paragraph's extent (held-paragraph.js) does not wait on
         // it: there the opener is a tag with no content, so the paragraph ends where it would without the
         // long form.
-        if (code !== null && !self._enscribeReadingLines) {
+        // A formula tag holds its paragraph from here on too (#967), and with no closer it is unclosed, not a tag with no
+        // content.
+        const formula = holdsMathematics(openName)
+        if (formula) holdsItsParagraph()
+        if (formula && code === null) {
+          effects.exit('enscribeLongFormContent')
+          effects.exit('enscribeLongFormTag')
+          return ok(code)
+        }
+        if (code !== null && (formula || !self._enscribeReadingLines)) {
           effects.exit('enscribeLongFormContent')
           effects.enter('lineEnding')
           effects.consume(code)

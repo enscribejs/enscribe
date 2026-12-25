@@ -119,8 +119,3 @@ export function createParserErrorHandlers({ file } = {}) {
     },
   };
 }
-
-/** The handlers with no file: the flag alone (createParserErrorHandlers). */
-const drawOnly = createParserErrorHandlers();
-export const parseErrorHandler = drawOnly.enscribeParseError;
-export const tagErrorHandler = drawOnly.enscribeTagError;

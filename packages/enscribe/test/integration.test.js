@@ -19,7 +19,7 @@ import { dirname, join } from 'node:path';
 import { toHast } from 'mdast-util-to-hast';
 
 import { buildEnscribePipeline, createEnscribeTagHandler, KATEX_CDN_URL, DOCUMENT_FONTS_CDN_URL } from '../src/interpreter/index.js';
-import { parseErrorHandler, tagErrorHandler } from '../src/interpreter/handlers/parser-errors.js';
+import { createParserErrorHandlers } from '../src/interpreter/handlers/parser-errors.js';
 import { paragraphHandler } from '../src/interpreter/handlers/paragraph.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -81,8 +81,7 @@ function runPipeline(source, opts = {}) {
   const hast = toHast(transformed, {
     handlers: {
       enscribeTag: createEnscribeTagHandler(opts),
-      enscribeParseError: parseErrorHandler,
-      enscribeTagError: tagErrorHandler,
+      ...createParserErrorHandlers(),   // no run's file here: the flags only
       paragraph: paragraphHandler,   // the page's paragraph (#482): a display alone is shown as the display
     },
     allowDangerousHtml: true,
@@ -1009,7 +1008,7 @@ export function run() {
   // ── Document 24: unclosed tag at EOF (Option A, part 2) ───────────────────
   // Pins the EOF-only-terminator half of Option A. The aside opens with `|`
   // and never closes; under EOF-only termination, the tokenizer consumes to
-  // EOF and from-markdown.js stamps enscribeTagError. The tagErrorHandler
+  // EOF and from-markdown.js stamps enscribeTagError. The tag error's handler
   // renders it as a visible <tag-error>??tag: …??</tag-error> marker at the
   // open position, showing the opener alone, and the always-render recovery
   // reads what the tag took again as document flow, so it renders after the

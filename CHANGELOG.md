@@ -420,9 +420,9 @@ and the date. The commit log is the record of every change.
   the page only. A warning about something inside a tag, a setting, a table row or a library entry names its own line
   and column in the file. Before, it named the tag's line, or counted from the tag.
 - A tag left open, a tag whose inside Enscribe cannot read, and an escape Enscribe does not know, such as `\q`, are
-  printed in the terminal as a warning with their line, in the words of their mark on the page, and a page shown in
-  the browser writes them to its console. Before, they were marked on the page only, and `enscribe render` and
-  `enscribe build` printed nothing and said nothing in their summary.
+  printed in the terminal by `enscribe render` and `enscribe build` as warnings, with the line each stands on, in the
+  words of their mark on the page, and the page's record of warnings holds them. Before, they were marked on the page
+  only, and the terminal, the summary and the page's record said nothing of them.
 - `enscribe build` of an article, a book on one page or a document written in HTML prints every warning made while
   its page is made: a tag Enscribe does not know, an item outside a list, a link to a place that is not there. Before,
   it printed none of these, though `enscribe render` did. An article's or a book's page held them in its record.

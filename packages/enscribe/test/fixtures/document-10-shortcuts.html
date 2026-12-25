@@ -8,66 +8,70 @@
 </head>
 <body>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,600;0,700;1,400;1,700&#x26;family=Source+Code+Pro:wght@400&#x26;display=swap">
-<article>
-  <article-front>
-    <title-block data-document-type="article">
-      <article-title>
-        <h1>Inline TeX Shortcuts — End-to-End Fixture</h1>
-      </article-title>
-      <author>Test Suite</author>
-    </title-block>
-  </article-front>
-  <article-body>
-    <section id="sec:ordinals-in-prose">
-      <section-title>
-        <h2>Ordinals in prose</h2><a class="enscribe-heading-link" href="#sec:ordinals-in-prose" aria-label="Link to this heading: Ordinals in prose"></a>
-      </section-title>
-      <p>
-        The 1<sup>st</sup> edition appeared in 1984. The 2<sup>nd</sup> printing followed in 1985,
-        and the 3<sup>rd</sup> expanded edition arrived in 1990.
-      </p>
-    </section>
-    <section id="sec:chemistry-in-prose">
-      <section-title>
-        <h2>Chemistry in prose</h2><a class="enscribe-heading-link" href="#sec:chemistry-in-prose" aria-label="Link to this heading: Chemistry in prose"></a>
-      </section-title>
-      <p>Water is H<sub>2</sub>O. Carbon dioxide is CO<sub>2</sub>. Sulfuric acid is H<sub>2</sub>SO<sub>4</sub>.</p>
-    </section>
-    <section id="sec:nested-shortcuts-in-prose">
-      <section-title>
-        <h2>Nested shortcuts in prose</h2><a class="enscribe-heading-link" href="#sec:nested-shortcuts-in-prose" aria-label="Link to this heading: Nested shortcuts in prose"></a>
-      </section-title>
-      <p>The variable x<sup>y<sub>1</sub></sup> demonstrates nested super- and subscript in flowing text.</p>
-    </section>
-    <section id="sec:shortcuts-inside-named-tags">
-      <section-title>
-        <h2>Shortcuts inside named tags</h2><a class="enscribe-heading-link" href="#sec:shortcuts-inside-named-tags" aria-label="Link to this heading: Shortcuts inside named tags"></a>
-      </section-title>
-      <aside class="frameable-border">
-        <p>The 1<sup>st</sup> law of thermodynamics: energy H<sub>2</sub>O is conserved.</p>
-      </aside>
-    </section>
-    <section id="sec:mixed-prose-and-tag-usage">
-      <section-title>
-        <h2>Mixed prose and tag usage</h2><a class="enscribe-heading-link" href="#sec:mixed-prose-and-tag-usage" aria-label="Link to this heading: Mixed prose and tag usage"></a>
-      </section-title>
-      <p>In the body, iron-56 can be written <sup>56</sup>Fe. Inside a tag:</p>
-      <aside class="frameable-border">
-        <p>the isotope <sup>56</sup>Fe is stable</p>
-      </aside>
-      <p>.</p>
-    </section>
-    <section id="sec:sigil-at-a-paragraph-boundary-in-a-tag-body">
-      <section-title>
-        <h2>Sigil at a paragraph boundary in a tag body</h2><a class="enscribe-heading-link" href="#sec:sigil-at-a-paragraph-boundary-in-a-tag-body" aria-label="Link to this heading: Sigil at a paragraph boundary in a tag body"></a>
-      </section-title>
-      <aside class="frameable-border">
-        <p>The mass-energy relation is written E=mc<sup>2</sup></p>
-        <p><sup>56</sup>Fe is the most stable isotope, so a sigil may open a paragraph too.</p>
-      </aside>
-    </section>
-  </article-body>
-</article>
+<div class="enscribe-layout enscribe-layout--columns">
+  <main class="enscribe-body">
+    <article>
+      <article-front>
+        <title-block data-document-type="article">
+          <article-title>
+            <h1>Inline TeX Shortcuts — End-to-End Fixture</h1>
+          </article-title>
+          <author>Test Suite</author>
+        </title-block>
+      </article-front>
+      <article-body>
+        <section id="sec:ordinals-in-prose">
+          <section-title>
+            <h2>Ordinals in prose</h2><a class="enscribe-heading-link" href="#sec:ordinals-in-prose" aria-label="Link to this heading: Ordinals in prose"></a>
+          </section-title>
+          <p>
+            The 1<sup>st</sup> edition appeared in 1984. The 2<sup>nd</sup> printing followed in 1985,
+            and the 3<sup>rd</sup> expanded edition arrived in 1990.
+          </p>
+        </section>
+        <section id="sec:chemistry-in-prose">
+          <section-title>
+            <h2>Chemistry in prose</h2><a class="enscribe-heading-link" href="#sec:chemistry-in-prose" aria-label="Link to this heading: Chemistry in prose"></a>
+          </section-title>
+          <p>Water is H<sub>2</sub>O. Carbon dioxide is CO<sub>2</sub>. Sulfuric acid is H<sub>2</sub>SO<sub>4</sub>.</p>
+        </section>
+        <section id="sec:nested-shortcuts-in-prose">
+          <section-title>
+            <h2>Nested shortcuts in prose</h2><a class="enscribe-heading-link" href="#sec:nested-shortcuts-in-prose" aria-label="Link to this heading: Nested shortcuts in prose"></a>
+          </section-title>
+          <p>The variable x<sup>y<sub>1</sub></sup> demonstrates nested super- and subscript in flowing text.</p>
+        </section>
+        <section id="sec:shortcuts-inside-named-tags">
+          <section-title>
+            <h2>Shortcuts inside named tags</h2><a class="enscribe-heading-link" href="#sec:shortcuts-inside-named-tags" aria-label="Link to this heading: Shortcuts inside named tags"></a>
+          </section-title>
+          <aside class="frameable-border">
+            <p>The 1<sup>st</sup> law of thermodynamics: energy H<sub>2</sub>O is conserved.</p>
+          </aside>
+        </section>
+        <section id="sec:mixed-prose-and-tag-usage">
+          <section-title>
+            <h2>Mixed prose and tag usage</h2><a class="enscribe-heading-link" href="#sec:mixed-prose-and-tag-usage" aria-label="Link to this heading: Mixed prose and tag usage"></a>
+          </section-title>
+          <p>In the body, iron-56 can be written <sup>56</sup>Fe. Inside a tag:</p>
+          <aside class="frameable-border">
+            <p>the isotope <sup>56</sup>Fe is stable</p>
+          </aside>
+          <p>.</p>
+        </section>
+        <section id="sec:sigil-at-a-paragraph-boundary-in-a-tag-body">
+          <section-title>
+            <h2>Sigil at a paragraph boundary in a tag body</h2><a class="enscribe-heading-link" href="#sec:sigil-at-a-paragraph-boundary-in-a-tag-body" aria-label="Link to this heading: Sigil at a paragraph boundary in a tag body"></a>
+          </section-title>
+          <aside class="frameable-border">
+            <p>The mass-energy relation is written E=mc<sup>2</sup></p>
+            <p><sup>56</sup>Fe is the most stable isotope, so a sigil may open a paragraph too.</p>
+          </aside>
+        </section>
+      </article-body>
+    </article>
+  </main>
+</div>
 
 </body>
 </html>

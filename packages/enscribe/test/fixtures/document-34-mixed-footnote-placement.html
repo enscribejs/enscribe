@@ -12,57 +12,61 @@
 <script src="../../../../node_modules/@popperjs/core/dist/umd/popper.min.js"></script>
 <script src="../../../../node_modules/tippy.js/dist/tippy.umd.min.js"></script>
 <script src="page-files/hover-preview.js"></script><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,600;0,700;1,400;1,700&#x26;family=Source+Code+Pro:wght@400&#x26;display=swap">
-<article>
-  <article-front>
-    <title-block data-document-type="article">
-      <article-title>
-        <h1>Mixed footnote placement — article-back fallback for residual notes</h1>
-      </article-title>
-    </title-block>
-  </article-front>
-  <article-body>
-    <p>Some prose before the first section. This carries a footnote.<sup id="noteref-1" data-note-id="note-1"><a href="#note-1">1</a></sup> The pre-section footnote falls into the residual set and appears in the article-back list.</p>
-    <section id="sec:body-section">
-      <section-title>
-        <h2>Body section</h2><a class="enscribe-heading-link" href="#sec:body-section" aria-label="Link to this heading: Body section"></a>
-      </section-title>
-      <p>Inside the section, a regular footnote.<sup id="noteref-2" data-note-id="note-2"><a href="#note-2">2</a></sup> This one collects per-section.</p>
-      <p>An endnote too.<sup id="noteref-3" data-note-id="note-3"><a href="#note-3">3</a></sup> Endnotes go to article-back.</p>
-      <note-list class="footnotes">
-        <ol>
-          <li id="note-2">
-            <p><sup>2</sup> In-section footnote — collects into the section’s per-section list. <a href="#noteref-2" class="note-backref" aria-label="back to text">↩</a></p>
-          </li>
-        </ol>
-      </note-list>
-    </section>
-    <section id="sec:a-second-body-section">
-      <section-title>
-        <h2>A second body section</h2><a class="enscribe-heading-link" href="#sec:a-second-body-section" aria-label="Link to this heading: A second body section"></a>
-      </section-title>
-      <p>Another in-section footnote.<sup id="noteref-4" data-note-id="note-4"><a href="#note-4">4</a></sup></p>
-      <note-list class="footnotes">
-        <ol>
-          <li id="note-4">
-            <p><sup>4</sup> Second in-section footnote. Per-section. <a href="#noteref-4" class="note-backref" aria-label="back to text">↩</a></p>
-          </li>
-        </ol>
-      </note-list>
-    </section>
-  </article-body>
-  <article-back>
-    <note-list class="notes">
-      <ol>
-        <li id="note-1">
-          <p><sup>1</sup> Pre-section footnote — authored before any section starts. The outermost-section collection rule doesn’t apply (no containing top-level section), so this collects into the article-back residual list. <a href="#noteref-1" class="note-backref" aria-label="back to text">↩</a></p>
-        </li>
-        <li id="note-3">
-          <p><sup>3</sup> An endnote. Goes to article-back. <a href="#noteref-3" class="note-backref" aria-label="back to text">↩</a></p>
-        </li>
-      </ol>
-    </note-list>
-  </article-back>
-</article>
+<div class="enscribe-layout enscribe-layout--columns">
+  <main class="enscribe-body">
+    <article>
+      <article-front>
+        <title-block data-document-type="article">
+          <article-title>
+            <h1>Mixed footnote placement — article-back fallback for residual notes</h1>
+          </article-title>
+        </title-block>
+      </article-front>
+      <article-body>
+        <p>Some prose before the first section. This carries a footnote.<sup id="noteref-1" data-note-id="note-1"><a href="#note-1">1</a></sup> The pre-section footnote falls into the residual set and appears in the article-back list.</p>
+        <section id="sec:body-section">
+          <section-title>
+            <h2>Body section</h2><a class="enscribe-heading-link" href="#sec:body-section" aria-label="Link to this heading: Body section"></a>
+          </section-title>
+          <p>Inside the section, a regular footnote.<sup id="noteref-2" data-note-id="note-2"><a href="#note-2">2</a></sup> This one collects per-section.</p>
+          <p>An endnote too.<sup id="noteref-3" data-note-id="note-3"><a href="#note-3">3</a></sup> Endnotes go to article-back.</p>
+          <note-list class="footnotes">
+            <ol>
+              <li id="note-2">
+                <p><sup>2</sup> In-section footnote — collects into the section’s per-section list. <a href="#noteref-2" class="note-backref" aria-label="back to text">↩</a></p>
+              </li>
+            </ol>
+          </note-list>
+        </section>
+        <section id="sec:a-second-body-section">
+          <section-title>
+            <h2>A second body section</h2><a class="enscribe-heading-link" href="#sec:a-second-body-section" aria-label="Link to this heading: A second body section"></a>
+          </section-title>
+          <p>Another in-section footnote.<sup id="noteref-4" data-note-id="note-4"><a href="#note-4">4</a></sup></p>
+          <note-list class="footnotes">
+            <ol>
+              <li id="note-4">
+                <p><sup>4</sup> Second in-section footnote. Per-section. <a href="#noteref-4" class="note-backref" aria-label="back to text">↩</a></p>
+              </li>
+            </ol>
+          </note-list>
+        </section>
+      </article-body>
+      <article-back>
+        <note-list class="notes">
+          <ol>
+            <li id="note-1">
+              <p><sup>1</sup> Pre-section footnote — authored before any section starts. The outermost-section collection rule doesn’t apply (no containing top-level section), so this collects into the article-back residual list. <a href="#noteref-1" class="note-backref" aria-label="back to text">↩</a></p>
+            </li>
+            <li id="note-3">
+              <p><sup>3</sup> An endnote. Goes to article-back. <a href="#noteref-3" class="note-backref" aria-label="back to text">↩</a></p>
+            </li>
+          </ol>
+        </note-list>
+      </article-back>
+    </article>
+  </main>
+</div>
 
 </body>
 </html>

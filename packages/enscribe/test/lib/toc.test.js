@@ -36,7 +36,9 @@ export async function run() {
     const base = render(ARTICLE);
     assert.equal(render(ARTICLE, { toc: false }), base, 'toc:false is byte-identical to the default');
     assert.equal(render(ARTICLE, {}), base, 'no toc option is byte-identical');
-    assert.ok(!/enscribe-toc|enscribe-layout/.test(base), 'no ToC markup leaks into a non-ToC render');
+    // Every page stands in the page's layout (notes/specs/page-columns.md); a page with no ToC has no list and no box.
+    assert.ok(!/enscribe-toc|enscribe-margin-box/.test(base) && /<div class="enscribe-layout enscribe-layout--columns">/.test(base),
+      'no ToC markup leaks into a non-ToC render: the page\'s layout, with no box');
     console.log('PASS: toc off → byte-identical, no ToC markup');
   }
 
@@ -44,7 +46,8 @@ export async function run() {
   {
     const html = render(ARTICLE, { toc: true });
     assert.ok(/<nav class="enscribe-toc" aria-label="Table of contents">/.test(html), 'nav landmark with aria-label');
-    assert.ok(/<div class="enscribe-layout enscribe-layout--toc">/.test(html), 'layout wrapper');
+    assert.ok(/<div class="enscribe-layout enscribe-layout--columns enscribe-layout--toc">\s*<div class="enscribe-margin-box enscribe-margin-box--left">\s*<nav class="enscribe-toc"/.test(html),
+      'the page\'s layout, the sidebar in the left margin\'s box (page-columns.md)');
     assert.ok(/<main class="enscribe-body">/.test(html), 'body wrapped in <main>');
     assert.ok(/<details class="enscribe-toc-details" open>[\s\S]*<summary/.test(html), 'collapsible <details> with summary (no-JS toggle)');
 

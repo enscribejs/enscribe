@@ -12,46 +12,50 @@
 <script src="../../../../node_modules/@popperjs/core/dist/umd/popper.min.js"></script>
 <script src="../../../../node_modules/tippy.js/dist/tippy.umd.min.js"></script>
 <script src="page-files/hover-preview.js"></script><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,600;0,700;1,400;1,700&#x26;family=Source+Code+Pro:wght@400&#x26;display=swap">
-<book>
-  <book-front>
-    <title-block data-document-type="book">
-      <book-title>
-        <h1>Section numbering off (the default)</h1>
-      </book-title>
-    </title-block>
-  </book-front>
-  <book-body>
-    <book-part id="ch:methods" book-part-type="chapter">
-      <title-block>
-        <book-part-title>
-          <h2>Methods</h2><a class="enscribe-heading-link" href="#ch:methods" aria-label="Link to this heading: Methods"></a>
-        </book-part-title>
-      </title-block>
-      <p>
-        A book with no <code>&#x3C;config number-sections></code> — the default since #246/core. Headings carry no number, and a
-        cross-reference to a heading shows its TITLE: see <a href="#sec:setup" class="xref">Setup</a> and <a href="#ch:results" class="xref">Results</a>. Float numbering is
-        independent and stays on, so a reference to a figure still resolves: <a href="#fig:plot" class="xref">figure 1</a>.
-      </p>
-      <section id="sec:setup">
-        <section-title>
-          <h3>Setup</h3><a class="enscribe-heading-link" href="#sec:setup" aria-label="Link to this heading: Setup"></a>
-        </section-title>
-        <p>Setup details, used throughout.</p>
-        <figure id="fig:plot">
-          <figcaption><figure-label>Figure 1.</figure-label> A diagnostic plot.</figcaption>
-        </figure>
-      </section>
-    </book-part>
-    <book-part id="ch:results" book-part-type="chapter">
-      <title-block>
-        <book-part-title>
-          <h2>Results</h2><a class="enscribe-heading-link" href="#ch:results" aria-label="Link to this heading: Results"></a>
-        </book-part-title>
-      </title-block>
-      <p>The results build on the approach in <a href="#ch:methods" class="xref">Methods</a>.</p>
-    </book-part>
-  </book-body>
-</book>
+<div class="enscribe-layout enscribe-layout--columns">
+  <main class="enscribe-body">
+    <book>
+      <book-front>
+        <title-block data-document-type="book">
+          <book-title>
+            <h1>Section numbering off (the default)</h1>
+          </book-title>
+        </title-block>
+      </book-front>
+      <book-body>
+        <book-part id="ch:methods" book-part-type="chapter">
+          <title-block>
+            <book-part-title>
+              <h2>Methods</h2><a class="enscribe-heading-link" href="#ch:methods" aria-label="Link to this heading: Methods"></a>
+            </book-part-title>
+          </title-block>
+          <p>
+            A book with no <code>&#x3C;config number-sections></code> — the default since #246/core. Headings carry no number, and a
+            cross-reference to a heading shows its TITLE: see <a href="#sec:setup" class="xref">Setup</a> and <a href="#ch:results" class="xref">Results</a>. Float numbering is
+            independent and stays on, so a reference to a figure still resolves: <a href="#fig:plot" class="xref">figure 1</a>.
+          </p>
+          <section id="sec:setup">
+            <section-title>
+              <h3>Setup</h3><a class="enscribe-heading-link" href="#sec:setup" aria-label="Link to this heading: Setup"></a>
+            </section-title>
+            <p>Setup details, used throughout.</p>
+            <figure id="fig:plot">
+              <figcaption><figure-label>Figure 1.</figure-label> A diagnostic plot.</figcaption>
+            </figure>
+          </section>
+        </book-part>
+        <book-part id="ch:results" book-part-type="chapter">
+          <title-block>
+            <book-part-title>
+              <h2>Results</h2><a class="enscribe-heading-link" href="#ch:results" aria-label="Link to this heading: Results"></a>
+            </book-part-title>
+          </title-block>
+          <p>The results build on the approach in <a href="#ch:methods" class="xref">Methods</a>.</p>
+        </book-part>
+      </book-body>
+    </book>
+  </main>
+</div>
 
 </body>
 </html>

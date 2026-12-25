@@ -61,7 +61,7 @@ but supports attributes.>
 
 <## Specification ##>
 
-<`category`> <`code`> · eHTML <`<code-block>`> · JATS <`code`> (maps), not working yet (#496) · <`content`> <`empty`> → <`<children>`>
+<`category`> <`code`> · eHTML <`<code-block>`> · JATS <`code`> (maps), not working yet (a known problem) · <`content`> <`empty`> → <`<children>`>
 
 <table md>
 | attribute | kind | values / default | notes |

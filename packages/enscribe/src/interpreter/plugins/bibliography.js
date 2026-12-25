@@ -269,12 +269,13 @@ function formatGroup(file, { cite, style }, group, takes, uncited = []) {
   const clusters = group.flatMap((r) => r.clusters).map((c, i) => ({ ...structuredClone(c), citationID: `citation-${i}` }));
   const owner = [];
   group.forEach((r) => r.clusters.forEach(() => owner.push(r)));
+  let engine = null;
   try {
-    const engine = plugins.config.get('@csl').engine(plugins.input.util.clean(cite.data), style, 'en-US', 'html');
+    engine = plugins.config.get('@csl').engine(plugins.input.util.clean(cite.data), style, 'en-US', 'html');
     // The works the group's list holds and no citation names are registered as not cited before the citations are
     // worded (#982), so the citations tell works apart (2020a, 2020b) as the list does. rebuildProcessorState registers
-    // its own uncited works only after it has worded the citations, so they are set first; and citation-js keeps the
-    // engine from one run to the next, with another run's data, so the empty list it is given clears them again.
+    // its own uncited works only after it has worded the citations, so they are set first; it is given none, and that
+    // empty list clears them when it ends, since citation-js keeps the engine for the next run, with that run's data.
     engine.updateUncitedItems(uncited);
     const words = new Map(engine.rebuildProcessorState(clusters, 'html', []).map(([id, , html]) => [id, html]));
     const said = new Map();
@@ -283,13 +284,21 @@ function formatGroup(file, { cite, style }, group, takes, uncited = []) {
   } catch (err) {
     file?.message?.(`bibliography: the citations could not be formatted, so each shows its keys: ${err.message}`, group[0].marker, 'cite:format-error');
     for (const r of group) if (takes(r)) r.marker.kwargs.html = `??cite-error: ${String(r.marker.kwargs.keys).split(',').join(', ')}??`;
+    // When the wording threw, the works set above are cleared here: left on the kept engine, a work the next run's data
+    // lacks would stop that run and every later one. citeproc empties the list before anything else (Registry.init), so
+    // a clearing that throws, for the fault just reported, has still cleared it.
+    if (engine && uncited.length > 0) {
+      try { engine.updateUncitedItems([]); } catch { /* the fault is the one reported above; the list is already empty */ }
+    }
   }
 }
 
 /**
  * Word every citation of the record (#763): each chapter that keeps a list of its own words its group; the document's
  * group is every record, since the document's list holds every work cited, and it words the citations no chapter's
- * group holds.
+ * group holds. Each group is worded against its list (#982): `documentList` is the marker of the document's list (the
+ * one its author placed, or the one that says what the list the page adds holds), `chapterLists[i]` the marker of
+ * chapter group i's list; a list of every work gives its other works to the group's wording.
  */
 function wordCitations(file, citations, record, chapterGroups, { registry, documentList = null, chapterLists = [] }) {
   if (!citations || record.length === 0) return;
@@ -364,9 +373,15 @@ export function enscribeBibliography() {
       const held = new Set(citeMarkersWithin(unit));
       return record.filter((r) => held.has(r.marker));
     });
+    // The marker of the document's list, chosen once for its citations' words and for the list (#982): the one its
+    // author placed; else, where no chapter keeps a list, the one the page does not fill (inside a box), which says what
+    // the list the page adds holds.
+    const documentList = authorPlaced
+      ? authorPlaced.parent[authorPlaced.index]
+      : (chapterPlaced.length === 0 ? findDeep(tree.children, 'bibliography') : null);
     wordCitations(file, citations, record, chapterGroups, {
       registry,
-      documentList: authorPlaced ? authorPlaced.parent[authorPlaced.index] : null,
+      documentList,
       chapterLists: chapterPlaced.map(({ parent, index }) => parent[index]),
     });
 
@@ -406,9 +421,8 @@ export function enscribeBibliography() {
       // inside a box) asks for. When the author opted into
       // per-chapter bibs, split_bib REPLACES the auto-placed document-wide one — a
       // book-level bib is then opt-in via an explicit back-matter <bibliography>.
-      const unfilled = findDeep(tree.children, 'bibliography');
       const back = findOrCreateBackMatter(tree.children);
-      if (back) back.content.push(listFor(unfilled, cited, { authored: false }));
+      if (back) back.content.push(listFor(documentList, cited, { authored: false }));
     }
   };
 }

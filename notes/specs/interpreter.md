@@ -1775,7 +1775,9 @@ is cited there, not in the chapter), in citing order, from its group of the reco
 holds the cited ones, then the rest of the registry, and carries
 `data-bibliography-type="full"` on the page. `type=cited-only` is the default; any
 other value (`hybrid`, which is planned) lists the cited works, with a message. A marker
-the page does not fill (one inside a box) still says what the list the page adds holds.
+the page does not fill (one inside a box) still says what the list the page adds holds, and the citations are worded
+against that list. The bibliography step chooses the document list's marker once, for the list and for its
+citations' words: the one its author placed, else, where no chapter keeps a list, the one the page does not fill.
 
 **The citations' words (#763).** This step formats the citations of the run's record (`enscribeCiting`, written by
 enscribeCiteResolution in citing order) and makes the lists from the same record, so a citation's number and its
@@ -1790,14 +1792,19 @@ work's place in a list cannot disagree.
 - **Formatting.** Citation-js's own engine formats a group: `plugins.config.get('@csl').engine(data, style, 'en-US',
   'html')`, from `lib/citation-js.js`, the engine its `citation` output uses, over the data `Cite#format` gives every
   output, `plugins.input.util.clean(cite.data)`. One `rebuildProcessorState` formats a group, and each marker takes
-  its words (the narrative form's two, joined by a space). So a numbered style numbers each work where it is first
-  cited, an author-date style tells two works of one author and year apart (2020a, 2020b) as the list does, and
-  Enscribe keeps no counter beside citeproc's. The works the group's list holds that no citation of the group names (a
-  `type=full` list's other works, from the one rule of what a list holds, "What a list holds") are given to the same
-  `rebuildProcessorState` as works not cited, so the citations see every work the list does: a citation of one of two
-  2020 works by one author reads 2020a when the list holds both (#982).
+  its words (the narrative form's two, joined by a space). So a numbered style that numbers in citing order numbers
+  each work where it is first cited, one that sorts its list numbers each work by its place in the list, an
+  author-date style tells two works of one author and year apart (2020a, 2020b) as the list does, and Enscribe keeps
+  no counter beside citeproc's. The works the group's list holds that no citation of the group names (a `type=full`
+  list's other works, from the one rule of what a list holds, "What a list holds") are registered as works not cited
+  (`updateUncitedItems`) before the group's `rebuildProcessorState`, so the citations see every work the list does: a
+  citation of one of two 2020 works by one author reads 2020a when the list holds both, and one of two authors named
+  Smith reads "J. Smith" (#982). `rebuildProcessorState` itself is given no works not cited: citeproc registers that
+  list only after it has worded the citations, and the empty list clears the works again when it ends, since
+  citation-js keeps the engine for the next run, with that run's data.
 - **A format error.** If citeproc throws for a group, each citation of the group shows `??cite-error: …??`, and one
-  message (`cite:format-error`) names the group's first citation. The step does not format each citation alone
+  message (`cite:format-error`) names the group's first citation. The works registered as not cited are cleared from
+  the engine then too, so the next run does not find them. The step does not format each citation alone
   again: with the data cleaned as above, no citation is known that fails in a group and not in the list, and such a
   citation stops the list too.
 - **Why the engine once,** not the `citation` output's `citationsPre`: called once for each citation, that formats

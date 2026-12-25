@@ -273,10 +273,10 @@ function formatGroup(file, { cite, style }, group, takes, uncited = []) {
     const engine = plugins.config.get('@csl').engine(plugins.input.util.clean(cite.data), style, 'en-US', 'html');
     // The works the group's list holds and no citation names are registered as not cited before the citations are
     // worded (#982), so the citations tell works apart (2020a, 2020b) as the list does. rebuildProcessorState registers
-    // its uncited works only after it has worded the citations, and the engine is kept from one run to the next, so
-    // each group sets its own, an empty list too, first.
+    // its own uncited works only after it has worded the citations, so they are set first; and citation-js keeps the
+    // engine from one run to the next, with another run's data, so the empty list it is given clears them again.
     engine.updateUncitedItems(uncited);
-    const words = new Map(engine.rebuildProcessorState(clusters, 'html', uncited).map(([id, , html]) => [id, html]));
+    const words = new Map(engine.rebuildProcessorState(clusters, 'html', []).map(([id, , html]) => [id, html]));
     const said = new Map();
     clusters.forEach((c, i) => { said.set(owner[i], [...(said.get(owner[i]) ?? []), words.get(c.citationID)]); });
     for (const r of group) if (takes(r)) r.marker.kwargs.html = said.get(r).join(' ');

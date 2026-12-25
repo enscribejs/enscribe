@@ -180,12 +180,11 @@ Registers:
 <author | Jane Goodall>
 </minipage>
 
-<i | Backward-compatible casual form (carried forward from before the
-structured-interface reconciliation). The pipe content sits as
-text content of \<author\>; it is NOT lifted to a \<name\> child —
-authors who want the structured shape use the kwarg form below
-or the child-tag form. JATS export reads the name string either
-way.>
+<i | The casual form. The pipe content is the author's name: the gate
+puts it into a \<name\> child, as it does with name=, so this form
+gives the same \<author\> as the child-tag form below. <`enscribe
+lower`> writes an author that holds only its name back in this
+form.>
 
 <code #code:sh-author-2 language=enscribe>
 <author name="Jane Goodall" orcid="0000-0001-2345-6789" affiliation="Cambridge University" +corresponding />
@@ -618,7 +617,9 @@ Registers:
 </meta>
 </minipage>
 
-<i | License name with canonical URL.>
+<i | License name with canonical URL. On the page the licence ends the
+back matter, under "Reuse", its name a link marked rel="license";
+the title block does not show it.>
 
 <code #code:sh-license-2 language=enscribe>
 <meta license="MIT License" />
@@ -629,7 +630,8 @@ Registers:
 </minipage>
 
 <i | Kwarg-form authoring (license name only) lifts to the child-tag
-form at the normalize-to-canonical gate.>
+form at the normalize-to-canonical gate. With no href, the page
+shows the name alone, at the end of the back matter.>
 
 <## Arguments ##>
 

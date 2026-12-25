@@ -107,7 +107,7 @@
       "id": "RQ-DOC-S4",
       "area": "RQ-DOC",
       "kind": "S",
-      "asserts": "`<title-block>` is `display: contents`, so its children flow as direct descendants of `<article-front>` for layout."
+      "asserts": "`<title-block>` is `display: contents`, so its children flow as direct descendants of `<article-front>` for layout. A title block that holds an author is the exception: it is the grid of its authors (`RQ-META-S1`)."
     },
     {
       "id": "RQ-DOC-S5",
@@ -143,7 +143,7 @@
       "id": "RQ-META-M1",
       "area": "RQ-META",
       "kind": "M",
-      "asserts": "each author renders as an `<author>` element; multiple authors are sibling `<author>` elements inside the `<title-block>`."
+      "asserts": "each author renders as an `<author>` element; multiple authors are sibling `<author>` elements inside the `<title-block>`. Each author's first child is its `<name>`, whichever way the name was written and wherever it stood (`author.md`, \"The author's own words are its name\", \"The name stands first\"; #976)."
     },
     {
       "id": "RQ-META-M2",
@@ -152,10 +152,28 @@
       "asserts": "a per-author `+corresponding` flag normalises to a bare boolean `corresponding` attribute on the `<author>` element (`<author corresponding>`), the idiomatic HTML boolean-attribute form."
     },
     {
+      "id": "RQ-META-M4",
+      "area": "RQ-META",
+      "kind": "M",
+      "asserts": "the document's `<license>` is not in the document's `<title-block>`: it is the last child of the document's back region (`<article-back>`, `<book-back>`), and one with an `href` holds its name inside `<a rel=\"license\" href=\"…\">`."
+    },
+    {
       "id": "RQ-META-S1",
       "area": "RQ-META",
       "kind": "S",
-      "asserts": "`<author>` renders `display: inline`, sans, in the secondary text colour; consecutive authors are separated by a comma-space via `author + author::before { content: \", \" }`, producing a comma-separated byline."
+      "asserts": "a `<title-block>` that holds an `<author>` is a grid of two columns (`title-block:has(> author)`), and every child of it spans both; each `<author>` is a row of it (`display: grid; grid-template-columns: subgrid`), sans, in the secondary text colour; its `<name>` stands in the first column and each of its other parts in the second. No rule writes a separator between authors."
+    },
+    {
+      "id": "RQ-META-S2",
+      "area": "RQ-META",
+      "kind": "S",
+      "asserts": "a title block's `<date>` and `<keywords>` are each a block of their own (a line under the authors), in the authors' type (`title-block > :is(date, keywords)`, and their slotted compartments in a document written in HTML); `keywords::before` writes \"Keywords: \". A `<date>` written in a paragraph keeps its place in the line."
+    },
+    {
+      "id": "RQ-META-S3",
+      "area": "RQ-META",
+      "kind": "S",
+      "asserts": "each `<license>` of a back region is a line of its own (`display: block`); the first writes \"Reuse\" before it as a block, in the look of the bibliography's heading (`:is(article-back, book-back) > license:first-of-type::before`); a licence after another writes no word."
     },
     {
       "id": "RQ-META-M3",
@@ -675,7 +693,7 @@
     },
     "affiliation": {
       "area": "RQ-META",
-      "disposition": "deferred-presentation"
+      "disposition": "specified"
     },
     "align": {
       "area": "RQ-MATH",
@@ -803,7 +821,7 @@
     },
     "date": {
       "area": "RQ-META",
-      "disposition": "deferred-presentation"
+      "disposition": "specified"
     },
     "dd": {
       "area": "RQ-BLK",
@@ -843,7 +861,7 @@
     },
     "email": {
       "area": "RQ-META",
-      "disposition": "deferred-presentation"
+      "disposition": "specified"
     },
     "endnotes": {
       "area": "RQ-NOTE",
@@ -907,7 +925,7 @@
     },
     "keywords": {
       "area": "RQ-META",
-      "disposition": "deferred-presentation"
+      "disposition": "specified"
     },
     "lang": {
       "area": "RQ-META",
@@ -927,7 +945,7 @@
     },
     "license": {
       "area": "RQ-META",
-      "disposition": "deferred-presentation"
+      "disposition": "specified"
     },
     "list": {
       "area": "RQ-BLK",

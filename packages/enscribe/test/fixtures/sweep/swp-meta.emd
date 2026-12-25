@@ -7,25 +7,25 @@
   <!-- cell: author/kwarg:corresponding -->
   <author #a1 affiliation="Anthropic" orcid=0000-0002-1825-0097 email=ada@example.org +corresponding | Ada Lovelace>
   <author | Charles Babbage>
-  <!-- cell: affiliation/deferred -->
+  <!-- cell: affiliation/base -->
   <affiliation | Anthropic, San Francisco>
   <!-- cell: orcid/deferred -->
   <orcid | 0000-0002-1825-0097>
-  <!-- cell: email/deferred -->
+  <!-- cell: email/base -->
   <email | contact@example.org>
-  <!-- cell: date/deferred -->
+  <!-- cell: date/base -->
   <date | 2026-06-01>
   <!-- cell: publication-date/deferred -->
   <publication-date | 2026-06-07>
   <!-- cell: doi/deferred -->
   <doi | 10.1234/meta.sweep>
-  <!-- cell: license/deferred -->
-  <license | CC-BY-4.0>
+  <!-- cell: license/base -->
+  <license href="https://creativecommons.org/licenses/by/4.0/" | CC BY 4.0>
   <!-- cell: lang/deferred -->
   <lang | en>
   <!-- cell: version/deferred -->
   <version | 2>
-  <!-- cell: keywords/deferred -->
+  <!-- cell: keywords/base -->
   <keywords | metadata, apparatus, coverage>
   <!-- cell: subject/deferred -->
   <subject scheme=MSC2020 | 92D40>

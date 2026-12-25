@@ -98,6 +98,19 @@ and the date. The commit log is the record of every change.
 - In the HTML Enscribe writes, the title block of a document or a book part is `<title-block>`. Before, it was
   `<meta>`, which a browser ends at once, so the title stood outside it. A stylesheet that names
   `meta[data-document-type]` needs `title-block` instead.
+- In the HTML Enscribe writes, every author's name is a `<name>` element, the author's first child, also when it is
+  written `<author | Jane Goodall>`: `<author><name>Jane Goodall</name></author>`. Before, a name written that way was
+  bare text in `<author>`, after any affiliation or email written as an attribute. A document written in HTML is read
+  the same way: `<emd-author>Jane Goodall</emd-author>` has a name. `enscribe lift`, `enscribe import --emd` and
+  `enscribe import-jats --emd` write such a name as `<name | Jane Goodall>` inside the author, and `enscribe lower`
+  writes an author that holds only its name as `<author | Jane Goodall>`, also one written
+  `<author name="Jane Goodall" />`. A name in italics,
+  `<author | <i>Tarun</i> Banerjee>`, no longer gets the warning that `<author>` does not accept `<i>`.
+- A document's licence, `<license href="https://creativecommons.org/licenses/by/4.0/" | CC BY 4.0>` in its `<meta>`,
+  stands at the end of the page, after its notes and its references, under the word "Reuse", its name a link to its
+  address, as Quarto shows it. Before, it stood in the title block as bare words, run on after the date, with no link.
+  In the HTML, `<license>` is now the last child of `<article-back>` (or `<book-back>`), not a child of `<title-block>`,
+  and holds `<a rel="license" href="…">`.
 - For code that uses the library:
   - `renderLiveArticleEditView`, `renderLiveChapterEditView` and `renderLiveChapterPreviewBody` are gone from
     `@enscribejs/enscribe`;
@@ -224,6 +237,12 @@ and the date. The commit log is the record of every change.
   exports keep the PDF. A live page whose SVG no build has made shows the picture's words and says what makes it shown.
 
 ### Changed
+- Under a document's title, each author is a row: the name, then in a column beside it each affiliation and an email,
+  one to a line, the column starting at the same place for every author, as Quarto's title block shows them. The date
+  and the keywords each stand on a line of their own, the keywords after "Keywords:". Before, the authors, their
+  affiliations, the date and the keywords ran on as one line ("Imogen Farrow University of Leeds , Tarun Banerjee
+  2025-03-04 moths, …"), with a space before each comma. The page's words are the same (its HTML gains each
+  author's `<name>`: see "Breaking changes").
 - Every list of references the author writes is filled (`<bibliography />` twice shows twice). Before, a second list
   showed nothing. A chapter file built alone shows its list, with the works it cites, notes included; before, its list
   stayed empty. In a book whose chapters have lists of their own, a chapter that cites works and has no list gets a list

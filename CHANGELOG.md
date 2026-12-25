@@ -217,8 +217,8 @@ and the date. The commit log is the record of every change.
 - Every list of references the author writes is filled (`<bibliography />` twice shows twice). Before, a second list
   showed nothing. A chapter file built alone shows its list, with the works it cites, notes included; before, its list
   stayed empty. In a book whose chapters have lists of their own, a chapter that cites works and has no list gets a list
-  at its end, and a warning says so; the works cited outside every chapter get a list at the end of the book. Before,
-  such a work was in no list.
+  at its end, and a warning says so; the works cited outside every chapter get a list at the end of the book, unless
+  the main file writes the book's list. Before, such a work was in no list.
 - A list of references written in a chapter of a book in one file stands in that chapter and holds the chapter's works,
   and the chapter goes on after it. Before, the list went to the end of the book, and the chapter's words after it left
   the chapter. A list after which the book shows nothing more, or only its appendices, is still the book's list, with

@@ -796,7 +796,7 @@ Where several targets are reasonable, the table names a choice. Each is shown he
 <li> A reference to a proof in a JATS article shows a missing-reference mark on the page, and the import says nothing.
 <li> A JATS figure or table whose label starts with a lower-case word, such as "Supplementary figure 1", comes in with no number, and no warning is shown.
 <li> An empty row in a one-column JATS table is lost on import, and no warning is shown.
-<li> Exported to JATS, a document holds one list of references: the first list that stands outside every chapter. A chapter's own list, and a list written a second time, are not written.
+<li> Exported to JATS, a document holds one list of references: the first list that stands outside every chapter. A chapter's own list, and a list written a second time, are not written, so a work that only a chapter's list holds is missing from the export.
 </list>
 
 <# Pandoc's tree (every format Pandoc reads and writes) #>

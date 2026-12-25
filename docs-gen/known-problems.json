@@ -68,7 +68,7 @@
   },
   {
    "issue": 989,
-   "line": "Exported to JATS, a document holds one list of references: the first list that stands outside every chapter. A chapter's own list, and a list written a second time, are not written.",
+   "line": "Exported to JATS, a document holds one list of references: the first list that stands outside every chapter. A chapter's own list, and a list written a second time, are not written, so a work that only a chapter's list holds is missing from the export.",
    "group": "rare"
   }
  ],

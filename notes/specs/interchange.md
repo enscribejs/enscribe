@@ -356,10 +356,12 @@ paper.emd
   library in another format is converted, and keeps the keys the document cites. **The
   list of references** stands where the page puts it: the export writes an article's
   top-level content in the order the page sets it, by the page's own rule for a list
-  (`listStandsInBody`, lib/back-matter.js; #521): a list written before the end of the
-  body stays in the body where it stands, between two sections (#983); then the back
-  matter (each list after the body, each list of notes, and each appendix, in the order
-  the author wrote them), so a list written before an appendix stands before it. It is the block Pandoc fills (`refs`), known by what made it, not by
+  (`listStandsInBody`, lib/back-matter.js; #521): a list with more of the body after it
+  stays in the body where it stands (#983); then the back matter (each list after the
+  body, each list of notes, and each appendix, in the order the author wrote them), so a
+  list written before an appendix stands before it. Its heading stands at the level the
+  page gives it, the level of the section it is written in, read from the page's own
+  heading (`<hN>`, level N−1), so a list among subsections heads like a subsection. It is the block Pandoc fills (`refs`), known by what made it, not by
   its id, which an author's element may carry too,
   holding the heading the page gives it; the importer keeps no such block, so the
   heading comes back as a section (a gap of the import, #637). The list the page adds
@@ -371,7 +373,9 @@ paper.emd
   after it, and the run says so in one line. A list that stands between two sections is
   printed at the end too, where the template puts it: Pandoc's, a known problem marked
   `pandoc` (#983; replies 29-114 and 29-116). Pandoc's LaTeX reader reads no list back. A list
-  after the first is one the page leaves empty, and it is written as nothing. **A list that
+  after the first is not written: the export writes one list, a known problem (#989); in
+  LaTeX a second list stops the export with one line, since Pandoc's metadata holds one
+  `biblio-title`. **A list that
   asks for every work** (`type=full`) is written with the format's own request for that:
   the entry `nocite: "@*"` of the metadata, which Quarto reads, and from which Pandoc's
   LaTeX writer writes `\nocite{*}`. It comes back as the same setting.

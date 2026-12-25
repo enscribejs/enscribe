@@ -63,6 +63,10 @@ export const ENSCRIBE_COUNTER_RESET_SCOPE = 'enscribeCounterResetScope';
 // layer (a cross-chapter cross-reference whose target chapter was never rendered still has its
 // number+title here). Built from numbering's output — never re-numbered.
 export const ENSCRIBE_XREF_REGISTRY      = 'enscribeXrefRegistry';
+// The chapter that marks each note, by its marker's id (`noteref-N`) → the id of the <book-part> that holds the marker,
+// or null outside every one (a book's cover): where a note's way back leads (#793). Learned by harvestXrefRegistry in the
+// walk that gives each note's own entry the same chapter (#999; spec-internal-links.md, "What is not a place").
+export const ENSCRIBE_NOTE_MARKS         = 'enscribeNoteMarks';
 // S1 (#246): the website navigation model — the ordered page/group tree built by
 // enscribeWebsiteStructuring from the master's <nav> (the Quarto-style tree that is
 // BOTH the site's page set and its menu). Shape: { entries: [...] } where each entry is

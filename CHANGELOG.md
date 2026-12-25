@@ -281,6 +281,9 @@ and the date. The commit log is the record of every change.
 - In a book that collects its notes in one chapter (`note-scope=document`), cut into pages or read live, the arrow
   beside each note on that chapter's page leads back to the note's number, in the chapter that marks it or on the
   cover. Before, it led nowhere: it pointed at a place on its own page that is not there.
+- In a book cut into pages or read live, a note's number and a reference to the note (`<xref @note:dawn>`) lead to the
+  page that holds the note: the chapter that marks it. Before, they could lead to another page: the cover, when the book
+  lists its notes there with `<endnotes />`, or the page of the notes, when the note stands in a table's cell.
 - Words written right after a block's closing tag on the same line are read as a line is. Before, their first
   character was lost and the tag showed as text.
 - Code written with opening and closing tags, such as `<code>a > b</code>`, works inside a footnote or any tag

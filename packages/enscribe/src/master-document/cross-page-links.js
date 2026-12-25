@@ -152,7 +152,8 @@ export function siteOwnerOf({ idToOwner, site }, own) {
 /**
  * The chapter a link `#anchor` in a book goes to (spec-internal-links.md, "Where it lands"): a cross-reference's
  * target's (the book's registry); a note's way back, the chapter that marks the note (the book's `marks`, its markers'
- * ids, render-chapter.js noteMarkersOf; #793), for a marker gets its id after the places are learned; else the chapter
+ * ids, which harvestXrefRegistry learns with each note's own chapter; #793, #999), for a marker gets its id after the
+ * places are learned; else the chapter
  * that holds the place (the book's places, the first in its order).
  * null: outside every chapter, the cover. undefined: the link stays as written, for the book does not hold the place,
  * or holds it only as an address made from a heading's words while another page of its website holds it as an id an

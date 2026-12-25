@@ -32,10 +32,9 @@ export const fromTheTop = (src) => typeof src === 'string' && src.startsWith('/'
  */
 export function joinPath(dir, src, root = '') {
   if (!src || KEPT_AS_WRITTEN.test(src)) return src;
-  // Beneath a folder that is no master-relative name, the plain join, not respelled: a file named by a URL
-  // (`https://` keeps its `//`), or a path of this computer, which no name in the one spelling is (a name from `/`
-  // starts at the project's root) — the folder of the file a command was given (core/message-file.js).
-  if (KEPT_AS_WRITTEN.test(dir) || dir.startsWith('/')) return `${dir}/${src}`;
+  // A file that was itself named by a URL keeps the plain join beneath it: its folder is not a
+  // master-relative name, so it is not respelled (`https://` keeps its `//`).
+  if (KEPT_AS_WRITTEN.test(dir)) return `${dir}/${src}`;
   const from = fromTheTop(src) ? root : dir;
   const parts = [];
   for (const part of (from ? `${from}/${src}` : src).split('/')) {

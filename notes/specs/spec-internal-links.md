@@ -86,7 +86,11 @@ on another.
   live surface's editors keep only a page's HTML, so they still route by what Phase 1 learned of the page being
   edited: #920.) `#` and `#top` are a place on every page: a browser goes to the page's top for them.
 - **What is not a place.** What the render makes after the places are learned: a note's link and its way back
-  (`#note-1`, `#noteref-1`), which stay on their page. A heading inside a box (a figure, an aside) has no address
+  (`#note-1`, `#noteref-1`). A note's link stays on its page, which lists every note it marks (`sidenotes.md`, "No
+  note is hidden"). Its way back leads to its marker: on its page, or, in a book cut into pages or read live, on the
+  page of the chapter that marks the note, when a page lists a note it does not mark (a book's Notes chapter, with
+  `note-scope=document`; #793). The book learns which chapter marks each note from its numbered tree, as a page
+  learns which notes it marks. A heading inside a box (a figure, an aside) has no address
   (`toc-and-numbering.md`). What stands in a minipage is a document of its own, read in its own run, whose ids the box
   renames for the page (`minipage.md`, "DOM id namespace"): they are not the page's places. A link inside the box to
   one of them is renamed with it, as an in-box cross-reference is, and lands in the box unchecked; a link inside the

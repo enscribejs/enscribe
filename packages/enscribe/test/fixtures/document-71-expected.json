@@ -54,20 +54,27 @@
                   "properties": {},
                   "children": [
                     {
-                      "type": "text",
-                      "value": "The Enscribe Team",
-                      "position": {
-                        "start": {
-                          "line": 3,
-                          "column": 11,
-                          "offset": 109
-                        },
-                        "end": {
-                          "line": 3,
-                          "column": 28,
-                          "offset": 126
+                      "type": "element",
+                      "tagName": "name",
+                      "properties": {},
+                      "children": [
+                        {
+                          "type": "text",
+                          "value": "The Enscribe Team",
+                          "position": {
+                            "start": {
+                              "line": 3,
+                              "column": 11,
+                              "offset": 109
+                            },
+                            "end": {
+                              "line": 3,
+                              "column": 28,
+                              "offset": 126
+                            }
+                          }
                         }
-                      }
+                      ]
                     }
                   ]
                 }

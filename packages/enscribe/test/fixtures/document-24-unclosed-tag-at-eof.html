@@ -8,41 +8,47 @@
 </head>
 <body>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,600;0,700;1,400;1,700&#x26;family=Source+Code+Pro:wght@400&#x26;display=swap">
-<article>
-  <article-front>
-    <title-block data-document-type="article">
-      <article-title>
-        <h1>Unclosed-tag-at-EOF fixture</h1>
-      </article-title>
-      <author>Test Author</author>
-    </title-block>
-  </article-front>
-  <article-body>
-    <section id="sec:document-body-before-the-unclosed-tag">
-      <section-title>
-        <h2>Document body before the unclosed tag</h2><a class="enscribe-heading-link" href="#sec:document-body-before-the-unclosed-tag" aria-label="Link to this heading: Document body before the unclosed tag"></a>
-      </section-title>
-      <p>
-        The aside below opens but never closes. A tag ends only at its explicit
-        closer or at the end of the document, so the finder takes everything after
-        the opener as the tag’s content and the tag is unclosed. The always-render
-        recovery flags it where it opens, with a visible <code>enscribeTagError</code> that
-        shows the opener alone, and reads what the tag took again as document flow,
-        so the paragraphs after it still render.
-      </p>
-      <p>
-        This fixture pins that end to end. ML-8 in <code>packages/enscribe/test/test.js</code>
-        covers the EOF-without-closer → <code>enscribeTagError</code> path at the parser level;
-        <code>always-render-recovery.test.js</code> covers the recovery.
-      </p><tag-error>??tag: &#x3C;aside | — tag has no closing `>`??</tag-error>
-      <p>This aside opens with a pipe and never closes.</p>
-      <p>
-        Author-intended body text that follows. It renders as body text after the
-        flag: the recovery reads it again as document flow.
-      </p>
-    </section>
-  </article-body>
-</article>
+<div class="enscribe-layout enscribe-layout--columns">
+  <main class="enscribe-body">
+    <article>
+      <article-front>
+        <title-block data-document-type="article">
+          <article-title>
+            <h1>Unclosed-tag-at-EOF fixture</h1>
+          </article-title>
+          <author>
+            <name>Test Author</name>
+          </author>
+        </title-block>
+      </article-front>
+      <article-body>
+        <section id="sec:document-body-before-the-unclosed-tag">
+          <section-title>
+            <h2>Document body before the unclosed tag</h2><a class="enscribe-heading-link" href="#sec:document-body-before-the-unclosed-tag" aria-label="Link to this heading: Document body before the unclosed tag"></a>
+          </section-title>
+          <p>
+            The aside below opens but never closes. A tag ends only at its explicit
+            closer or at the end of the document, so the finder takes everything after
+            the opener as the tag’s content and the tag is unclosed. The always-render
+            recovery flags it where it opens, with a visible <code>enscribeTagError</code> that
+            shows the opener alone, and reads what the tag took again as document flow,
+            so the paragraphs after it still render.
+          </p>
+          <p>
+            This fixture pins that end to end. ML-8 in <code>packages/enscribe/test/test.js</code>
+            covers the EOF-without-closer → <code>enscribeTagError</code> path at the parser level;
+            <code>always-render-recovery.test.js</code> covers the recovery.
+          </p><tag-error>??tag: &#x3C;aside | — tag has no closing `>`??</tag-error>
+          <p>This aside opens with a pipe and never closes.</p>
+          <p>
+            Author-intended body text that follows. It renders as body text after the
+            flag: the recovery reads it again as document flow.
+          </p>
+        </section>
+      </article-body>
+    </article>
+  </main>
+</div>
 
 </body>
 </html>

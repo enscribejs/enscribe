@@ -12,164 +12,170 @@
 <script src="../../../../node_modules/@popperjs/core/dist/umd/popper.min.js"></script>
 <script src="../../../../node_modules/tippy.js/dist/tippy.umd.min.js"></script>
 <script src="page-files/hover-preview.js"></script><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.47/dist/katex.min.css"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,600;0,700;1,400;1,700&#x26;family=Source+Code+Pro:wght@400&#x26;display=swap">
-<article>
-  <article-front>
-    <title-block data-document-type="article">
-      <article-title>
-        <h1>A Markdown table in two spellings</h1>
-      </article-title>
-      <author>Test Author</author>
-    </title-block>
-  </article-front>
-  <article-body>
-    <section id="sec:two-spellings">
-      <section-title>
-        <h2>The same rows, bare and tagged</h2><a class="enscribe-heading-link" href="#sec:two-spellings" aria-label="Link to this heading: The same rows, bare and tagged"></a>
-      </section-title>
-      <p>
-        A Markdown pipe table is one node, however it is written. The rows below are written twice:
-        bare, and inside the tag, which adds an id and a caption. The Markdown library reads both, so
-        every cell reads the same way in both tables.
-      </p>
-      <table>
-        <thead>
-          <tr>
-            <th>Construct</th>
-            <th>Example</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>Emphasis</td>
-            <td><i>stressed</i> and <b>strong</b></td>
-          </tr>
-          <tr>
-            <td>Inline code</td>
-            <td><code>f(x)</code></td>
-          </tr>
-          <tr>
-            <td>Inline math</td>
-            <td><inline-math><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord mathnormal">m</span><span class="mord"><span class="mord mathnormal">c</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span></span></span></span></inline-math></td>
-          </tr>
-          <tr>
-            <td>Reference</td>
-            <td>see <a href="#sec:two-spellings" class="xref">The same rows, bare and tagged</a></td>
-          </tr>
-          <tr>
-            <td>A tag, long form</td>
-            <td><b>bold</b></td>
-          </tr>
-          <tr>
-            <td>A tag, escaped pipe</td>
-            <td><i>italic</i></td>
-          </tr>
-          <tr>
-            <td>A literal pipe</td>
-            <td>a | b</td>
-          </tr>
-          <tr>
-            <td>A footnote</td>
-            <td>text<sup id="noteref-1" data-note-id="note-1"><a href="#note-1">1</a></sup></td>
-          </tr>
-        </tbody>
-      </table>
-      <table id="tab:tagged">
-        <caption><table-label>Table 1.</table-label> The same rows, tagged</caption>
-        <thead>
-          <tr>
-            <th>Construct</th>
-            <th>Example</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>Emphasis</td>
-            <td><i>stressed</i> and <b>strong</b></td>
-          </tr>
-          <tr>
-            <td>Inline code</td>
-            <td><code>f(x)</code></td>
-          </tr>
-          <tr>
-            <td>Inline math</td>
-            <td><inline-math><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord mathnormal">m</span><span class="mord"><span class="mord mathnormal">c</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span></span></span></span></inline-math></td>
-          </tr>
-          <tr>
-            <td>Reference</td>
-            <td>see <a href="#sec:two-spellings" class="xref">The same rows, bare and tagged</a></td>
-          </tr>
-          <tr>
-            <td>A tag, long form</td>
-            <td><b>bold</b></td>
-          </tr>
-          <tr>
-            <td>A tag, escaped pipe</td>
-            <td><i>italic</i></td>
-          </tr>
-          <tr>
-            <td>A literal pipe</td>
-            <td>a | b</td>
-          </tr>
-          <tr>
-            <td>A footnote</td>
-            <td>text<sup id="noteref-2" data-note-id="note-2"><a href="#note-2">2</a></sup></td>
-          </tr>
-        </tbody>
-      </table>
-    </section>
-    <section id="sec:the-parse-flags-change-nothing">
-      <section-title>
-        <h2>The parse flags change nothing</h2><a class="enscribe-heading-link" href="#sec:the-parse-flags-change-nothing" aria-label="Link to this heading: The parse flags change nothing"></a>
-      </section-title>
-      <p>
-        A Markdown table always reads its cells. The flags that opt a data table in or out are accepted
-        on the tag and have no effect:
-      </p>
-      <table>
-        <caption>With -parse-text</caption>
-        <thead>
-          <tr>
-            <th>Flag</th>
-            <th>Cell</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>-parse-text</td>
-            <td><i>italic</i></td>
-          </tr>
-        </tbody>
-      </table>
-      <table>
-        <caption>With +parse-text</caption>
-        <thead>
-          <tr>
-            <th>Flag</th>
-            <th>Cell</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>+parse-text</td>
-            <td><i>italic</i></td>
-          </tr>
-        </tbody>
-      </table>
-    </section>
-  </article-body>
-  <article-back>
-    <note-list class="endnotes">
-      <ol>
-        <li id="note-1">
-          <p><sup>1</sup> A footnote in a cell. <a href="#noteref-1" class="note-backref" aria-label="back to text">↩</a></p>
-        </li>
-        <li id="note-2">
-          <p><sup>2</sup> A footnote in a cell. <a href="#noteref-2" class="note-backref" aria-label="back to text">↩</a></p>
-        </li>
-      </ol>
-    </note-list>
-  </article-back>
-</article>
+<div class="enscribe-layout enscribe-layout--columns">
+  <main class="enscribe-body">
+    <article>
+      <article-front>
+        <title-block data-document-type="article">
+          <article-title>
+            <h1>A Markdown table in two spellings</h1>
+          </article-title>
+          <author>
+            <name>Test Author</name>
+          </author>
+        </title-block>
+      </article-front>
+      <article-body>
+        <section id="sec:two-spellings">
+          <section-title>
+            <h2>The same rows, bare and tagged</h2><a class="enscribe-heading-link" href="#sec:two-spellings" aria-label="Link to this heading: The same rows, bare and tagged"></a>
+          </section-title>
+          <p>
+            A Markdown pipe table is one node, however it is written. The rows below are written twice:
+            bare, and inside the tag, which adds an id and a caption. The Markdown library reads both, so
+            every cell reads the same way in both tables.
+          </p>
+          <table>
+            <thead>
+              <tr>
+                <th>Construct</th>
+                <th>Example</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Emphasis</td>
+                <td><i>stressed</i> and <b>strong</b></td>
+              </tr>
+              <tr>
+                <td>Inline code</td>
+                <td><code>f(x)</code></td>
+              </tr>
+              <tr>
+                <td>Inline math</td>
+                <td><inline-math><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord mathnormal">m</span><span class="mord"><span class="mord mathnormal">c</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span></span></span></span></inline-math></td>
+              </tr>
+              <tr>
+                <td>Reference</td>
+                <td>see <a href="#sec:two-spellings" class="xref">The same rows, bare and tagged</a></td>
+              </tr>
+              <tr>
+                <td>A tag, long form</td>
+                <td><b>bold</b></td>
+              </tr>
+              <tr>
+                <td>A tag, escaped pipe</td>
+                <td><i>italic</i></td>
+              </tr>
+              <tr>
+                <td>A literal pipe</td>
+                <td>a | b</td>
+              </tr>
+              <tr>
+                <td>A footnote</td>
+                <td>text<sup id="noteref-1" data-note-id="note-1"><a href="#note-1">1</a></sup></td>
+              </tr>
+            </tbody>
+          </table>
+          <table id="tab:tagged">
+            <caption><table-label>Table 1.</table-label> The same rows, tagged</caption>
+            <thead>
+              <tr>
+                <th>Construct</th>
+                <th>Example</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Emphasis</td>
+                <td><i>stressed</i> and <b>strong</b></td>
+              </tr>
+              <tr>
+                <td>Inline code</td>
+                <td><code>f(x)</code></td>
+              </tr>
+              <tr>
+                <td>Inline math</td>
+                <td><inline-math><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord mathnormal">m</span><span class="mord"><span class="mord mathnormal">c</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span></span></span></span></inline-math></td>
+              </tr>
+              <tr>
+                <td>Reference</td>
+                <td>see <a href="#sec:two-spellings" class="xref">The same rows, bare and tagged</a></td>
+              </tr>
+              <tr>
+                <td>A tag, long form</td>
+                <td><b>bold</b></td>
+              </tr>
+              <tr>
+                <td>A tag, escaped pipe</td>
+                <td><i>italic</i></td>
+              </tr>
+              <tr>
+                <td>A literal pipe</td>
+                <td>a | b</td>
+              </tr>
+              <tr>
+                <td>A footnote</td>
+                <td>text<sup id="noteref-2" data-note-id="note-2"><a href="#note-2">2</a></sup></td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+        <section id="sec:the-parse-flags-change-nothing">
+          <section-title>
+            <h2>The parse flags change nothing</h2><a class="enscribe-heading-link" href="#sec:the-parse-flags-change-nothing" aria-label="Link to this heading: The parse flags change nothing"></a>
+          </section-title>
+          <p>
+            A Markdown table always reads its cells. The flags that opt a data table in or out are accepted
+            on the tag and have no effect:
+          </p>
+          <table>
+            <caption>With -parse-text</caption>
+            <thead>
+              <tr>
+                <th>Flag</th>
+                <th>Cell</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>-parse-text</td>
+                <td><i>italic</i></td>
+              </tr>
+            </tbody>
+          </table>
+          <table>
+            <caption>With +parse-text</caption>
+            <thead>
+              <tr>
+                <th>Flag</th>
+                <th>Cell</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>+parse-text</td>
+                <td><i>italic</i></td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+      </article-body>
+      <article-back>
+        <note-list class="endnotes">
+          <ol>
+            <li id="note-1">
+              <p><sup>1</sup> A footnote in a cell. <a href="#noteref-1" class="note-backref" aria-label="back to text">↩</a></p>
+            </li>
+            <li id="note-2">
+              <p><sup>2</sup> A footnote in a cell. <a href="#noteref-2" class="note-backref" aria-label="back to text">↩</a></p>
+            </li>
+          </ol>
+        </note-list>
+      </article-back>
+    </article>
+  </main>
+</div>
 
 </body>
 </html>

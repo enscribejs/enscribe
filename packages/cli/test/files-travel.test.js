@@ -8,13 +8,14 @@
 //   - the run's words: the files carried or copied, each file not there once, each linked file not
 //     carried once; never "self-contained", never "load from the web"
 //   - a paper kept in several files is carried whole and opens read-only, and the run says so
+//   - a book written in one file opens read-only too, and places its notes where it puts them (#783)
 //   - a book's chapter, with its own library and table beside it, travels in the live folder
 //
 // The live pages are mounted with the real browser entry in jsdom; files are served by their full
 // path, so a file the folder lacks is a 404.
 
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, statSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, statSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -170,6 +171,25 @@ export async function run_tests() {
     assert.ok([...root.querySelectorAll('img')].some((i) => i.getAttribute('src').startsWith('data:image/png;base64,')), 'the included file\'s picture is shown');
   });
 
+  kase('a book written in one file opens read-only, and its notes stand where it puts them', async () => {
+    // #783: a book written in one file has no chapter file to edit, so its one-file page opens read-only, and the run
+    // says so; read as it is, not through assembly, its <endnotes /> places the notes there, built as live.
+    const dir = mkdtempSync(join(tmpdir(), 'enscribe-travel-'));
+    writeFileSync(join(dir, 'book.emd'), '<meta type=book>\n<title | A Book of Tides>\n</meta>\n\n<chapter | Spring Tides>\n\n'
+      + 'Words about spring tides.<^ A note on the spring tides.>\n\n<endnotes />\n\nMore words after the notes.\n\n<chapter | Neap Tides>\n\nWords about neap tides.\n');
+    const one = enscribe(dir, ['build', 'book.emd', '--single-file', '--assets', 'cdn', '-o', 'book.html']);
+    assert.equal(one.code, 0, one.said);
+    assert.doesNotMatch(readOneFilePage(readFileSync(join(dir, 'book.html'), 'utf8')).html, /editorFactory/, 'no editor is wired: the page opens read-only');
+    assert.match(one.said, /book written in one file[^\n]*read-only/, `the run says the page opens read-only:\n${one.said}`);
+    assert.doesNotMatch(one.said, /can be edited/, `the run does not say it can be edited:\n${one.said}`);
+    const built = enscribe(dir, ['build', 'book.emd', '-o', 'out']);
+    assert.equal(built.code, 0, built.said);
+    const chapter = readFileSync(join(dir, 'out', 'spring-tides.html'), 'utf8');
+    assert.doesNotMatch(chapter, /placement in a multi-file/, 'no placeholder of a deferred marker in the built chapter');
+    const note = chapter.indexOf('A note on the spring tides.');
+    assert.ok(note > 0 && note < chapter.indexOf('More words after the notes.'), 'the built chapter places its notes where <endnotes /> stands');
+  });
+
   kase('a book\'s chapter, with its own library and table, travels in the live folder', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'enscribe-travel-'));
     writeTree(dir, {
@@ -201,6 +221,26 @@ export async function run_tests() {
     const { missed, root: el } = await withPage(() => null, (mount) => mountLiveDocument(mount, source, { masterName: 'paper.emd', files }));
     assert.deepEqual(missed, [], 'the page fetches nothing');
     assert.match(page(el), /Doe/, 'the citation resolves from the carried library');
+  });
+
+  kase('a name that climbs out of the folder however it is written is outside it: the live folder writes nothing beside itself', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'enscribe-travel-'));
+    writeTree(root, {
+      'x.png': PNG, 'y.png': PNG, 'elsewhere/index.emd': 'Words from elsewhere.\n',
+      'site/a.emd': '<meta type=article>\n<title | A>\n</meta>\n\n<fig src=./../x.png | One.>\n\n<fig src=img/../../y.png | Two.>\n',
+      'site/index.emd': '<meta type=website>\n<title | S>\n</meta>\n\n<nav>\n<item src="home.emd" | Home>\n<item src="../elsewhere" | Elsewhere>\n</nav>\n',
+      'site/home.emd': 'Welcome.\n',
+    });
+    const site = join(root, 'site');
+    const article = enscribe(site, ['build', 'a.emd', '--live', '--assets', 'cdn', '-o', join(root, 'build', 'article')]);
+    assert.equal(article.code, 0, article.said);
+    const website = enscribe(site, ['build', 'index.emd', '--live', '--assets', 'cdn', '-o', join(root, 'build', 'site')]);
+    assert.equal(website.code, 0, website.said);
+    assert.deepEqual(readdirSync(join(root, 'build')).sort(), ['article', 'site'], 'nothing is written beside the live folders');
+    for (const name of ['./../x.png', 'img/../../y.png']) {
+      assert.ok(article.said.includes(`names ${name}, which is outside its folder`), `the live folder says it does not hold ${name}:\n${article.said}`);
+    }
+    assert.match(website.said, /\.\.\/elsewhere, which is outside its folder/, `the website's live folder says it does not hold the page:\n${website.said}`);
   });
 
   for (const [name, fn] of cases) {

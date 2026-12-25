@@ -8,113 +8,119 @@
 </head>
 <body>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,600;0,700;1,400;1,700&#x26;family=Source+Code+Pro:wght@400&#x26;display=swap">
-<article>
-  <article-front>
-    <title-block data-document-type="article">
-      <article-title>
-        <h1>Lists</h1>
-      </article-title>
-      <author>Enscribe</author>
-    </title-block>
-  </article-front>
-  <article-body>
-    <section id="sec:item-registers">
-      <section-title>
-        <h2>Item registers</h2><a class="enscribe-heading-link" href="#sec:item-registers" aria-label="Link to this heading: Item registers"></a>
-      </section-title>
-      <p>
-        The same list, written four ways — the canonical <code>&#x3C;li></code> marker, the <code>&#x3C;-></code> and
-        <code>&#x3C;*></code> sigils, and the markdown <code>-</code> / <code>*</code> idiom — lowers to identical output.
-      </p>
-      <ul>
-        <li>Canonical named marker</li>
-        <li>Another item</li>
-      </ul>
-      <ul>
-        <li>Dash sigil marker</li>
-        <li>Another item</li>
-      </ul>
-      <ul>
-        <li>Star sigil marker</li>
-        <li>Another item</li>
-      </ul>
-      <ul>
-        <li>Markdown idiom</li>
-        <li>Another item</li>
-      </ul>
-    </section>
-    <section id="sec:multi-paragraph-items">
-      <section-title>
-        <h2>Multi-paragraph items</h2><a class="enscribe-heading-link" href="#sec:multi-paragraph-items" aria-label="Link to this heading: Multi-paragraph items"></a>
-      </section-title>
-      <p>
-        An item runs from its marker to the next one, so it can hold several paragraphs
-        with no indentation.
-      </p>
-      <ul>
-        <li>A single-line item.</li>
-        <li>
-          <p>An item with more to say.</p>
+<div class="enscribe-layout enscribe-layout--columns">
+  <main class="enscribe-body">
+    <article>
+      <article-front>
+        <title-block data-document-type="article">
+          <article-title>
+            <h1>Lists</h1>
+          </article-title>
+          <author>
+            <name>Enscribe</name>
+          </author>
+        </title-block>
+      </article-front>
+      <article-body>
+        <section id="sec:item-registers">
+          <section-title>
+            <h2>Item registers</h2><a class="enscribe-heading-link" href="#sec:item-registers" aria-label="Link to this heading: Item registers"></a>
+          </section-title>
           <p>
-            This second paragraph belongs to the same item — it follows the marker until the
-            next one, no indentation required.
+            The same list, written four ways — the canonical <code>&#x3C;li></code> marker, the <code>&#x3C;-></code> and
+            <code>&#x3C;*></code> sigils, and the markdown <code>-</code> / <code>*</code> idiom — lowers to identical output.
           </p>
-          <p>And a third paragraph, still the same item.</p>
-        </li>
-        <li>Back to a short item.</li>
-      </ul>
-    </section>
-    <section id="sec:nested-lists">
-      <section-title>
-        <h2>Nested lists</h2><a class="enscribe-heading-link" href="#sec:nested-lists" aria-label="Link to this heading: Nested lists"></a>
-      </section-title>
-      <p>
-        A <code>&#x3C;list></code> inside an item nests; the outer list resumes at the next marker. A
-        nested list may itself be ordered.
-      </p>
-      <ul>
-        <li>Groceries
           <ul>
-            <li>Apples</li>
-            <li>Bread</li>
+            <li>Canonical named marker</li>
+            <li>Another item</li>
           </ul>
-        </li>
-        <li>Errands
-          <ol>
-            <li>Post office</li>
-            <li>Bank</li>
+          <ul>
+            <li>Dash sigil marker</li>
+            <li>Another item</li>
+          </ul>
+          <ul>
+            <li>Star sigil marker</li>
+            <li>Another item</li>
+          </ul>
+          <ul>
+            <li>Markdown idiom</li>
+            <li>Another item</li>
+          </ul>
+        </section>
+        <section id="sec:multi-paragraph-items">
+          <section-title>
+            <h2>Multi-paragraph items</h2><a class="enscribe-heading-link" href="#sec:multi-paragraph-items" aria-label="Link to this heading: Multi-paragraph items"></a>
+          </section-title>
+          <p>
+            An item runs from its marker to the next one, so it can hold several paragraphs
+            with no indentation.
+          </p>
+          <ul>
+            <li>A single-line item.</li>
+            <li>
+              <p>An item with more to say.</p>
+              <p>
+                This second paragraph belongs to the same item — it follows the marker until the
+                next one, no indentation required.
+              </p>
+              <p>And a third paragraph, still the same item.</p>
+            </li>
+            <li>Back to a short item.</li>
+          </ul>
+        </section>
+        <section id="sec:nested-lists">
+          <section-title>
+            <h2>Nested lists</h2><a class="enscribe-heading-link" href="#sec:nested-lists" aria-label="Link to this heading: Nested lists"></a>
+          </section-title>
+          <p>
+            A <code>&#x3C;list></code> inside an item nests; the outer list resumes at the next marker. A
+            nested list may itself be ordered.
+          </p>
+          <ul>
+            <li>Groceries
+              <ul>
+                <li>Apples</li>
+                <li>Bread</li>
+              </ul>
+            </li>
+            <li>Errands
+              <ol>
+                <li>Post office</li>
+                <li>Bank</li>
+              </ol>
+            </li>
+            <li>Done</li>
+          </ul>
+        </section>
+        <section id="sec:marker-schemes-start-and-reversed">
+          <section-title>
+            <h2>Marker schemes, start, and reversed</h2><a class="enscribe-heading-link" href="#sec:marker-schemes-start-and-reversed" aria-label="Link to this heading: Marker schemes, start, and reversed"></a>
+          </section-title>
+          <p>
+            <code>marker=</code> sets the CSS <code>list-style-type</code>; <code>start</code> and <code>reversed</code> control an
+            ordered list’s numbering.
+          </p>
+          <ul style="list-style-type: square">
+            <li>Square bullets,</li>
+            <li>set with marker=square.</li>
+          </ul>
+          <ol style="list-style-type: lower-roman">
+            <li>Lower-roman numbering,</li>
+            <li>set with marker=lower-roman.</li>
           </ol>
-        </li>
-        <li>Done</li>
-      </ul>
-    </section>
-    <section id="sec:marker-schemes-start-and-reversed">
-      <section-title>
-        <h2>Marker schemes, start, and reversed</h2><a class="enscribe-heading-link" href="#sec:marker-schemes-start-and-reversed" aria-label="Link to this heading: Marker schemes, start, and reversed"></a>
-      </section-title>
-      <p>
-        <code>marker=</code> sets the CSS <code>list-style-type</code>; <code>start</code> and <code>reversed</code> control an
-        ordered list’s numbering.
-      </p>
-      <ul style="list-style-type: square">
-        <li>Square bullets,</li>
-        <li>set with marker=square.</li>
-      </ul>
-      <ol style="list-style-type: lower-roman">
-        <li>Lower-roman numbering,</li>
-        <li>set with marker=lower-roman.</li>
-      </ol>
-      <ol start="5">
-        <li>This list starts at five,</li>
-        <li>then six.</li>
-      </ol>
-      <ol reversed>
-        <li>This list counts</li>
-        <li>down.</li>
-      </ol>
-    </section>
-  </article-body>
-</article>
+          <ol start="5">
+            <li>This list starts at five,</li>
+            <li>then six.</li>
+          </ol>
+          <ol reversed>
+            <li>This list counts</li>
+            <li>down.</li>
+          </ol>
+        </section>
+      </article-body>
+    </article>
+  </main>
+</div>
 
 </body>
 </html>

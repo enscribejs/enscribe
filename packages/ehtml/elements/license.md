@@ -40,20 +40,30 @@ shorthand_examples:
         <license href="https://creativecommons.org/licenses/by/4.0/" | CC BY 4.0>
       </meta>
     ehtml: |
-      <title-block>
-        <license href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</license>
-      </title-block>
+      <article>
+        <article-front><title-block></title-block></article-front>
+        <article-back>
+          <license href="https://creativecommons.org/licenses/by/4.0/"><a rel="license" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></license>
+        </article-back>
+      </article>
     notes: |
-      License name with canonical URL.
+      License name with canonical URL. On the page the licence ends the
+      back matter, under "Reuse", its name a link marked rel="license";
+      the title block does not show it.
   - source: '<meta license="MIT License" />'
     ehtml: |
-      <title-block>
-        <license>MIT License</license>
-      </title-block>
+      <article>
+        <article-front><title-block></title-block></article-front>
+        <article-back>
+          <license>MIT License</license>
+        </article-back>
+      </article>
     notes: |
       Kwarg-form authoring (license name only) lifts to the child-tag
-      form at the normalize-to-canonical gate.
-interpreter_strategy: schema
+      form at the normalize-to-canonical gate. With no href, the page
+      shows the name alone, at the end of the back matter.
+interpreter_strategy: handler
+handler_module: ./handlers/license.js
 ---
 
 # `<license>`
@@ -100,9 +110,9 @@ The license name passes through as text content; downstream tooling matches agai
 
 The exporter wraps the license text in `<license-p>` and places the result inside `<permissions>` inside `<article-meta>`.
 
-## Render-mode lowering
+## On the page
 
-In render mode, the license typically displays in the article footer or sidebar as a hyperlink to the canonical URL when one is supplied.
+The page shows the licence at the end of the document, as Quarto's page does: after the list of notes and the list of references, under the word "Reuse", which the stylesheet writes (`render-quality.md`, §4, "The licence"; #921). The title block does not show it. Its name is a link to its `href`, marked `rel="license"`: `<license href="https://creativecommons.org/licenses/by/4.0/"><a rel="license" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></license>`. The link is made when the page is rendered, as an email's is; the document itself holds the name and the address. A licence with no `href` shows its name alone. The page places the licence; the document keeps it in its `<meta>`, so the JATS export writes it in the article's metadata. A book's licence stands at the end of the book's back matter; a book cut into pages shows no back matter on its pages yet, so it shows no licence. A book part's own licence stays in its title block.
 
 ## See also
 

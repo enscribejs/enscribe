@@ -17,60 +17,66 @@ md-flag {
   cursor: help;
 }
 </style>
-<article>
-  <article-front>
-    <title-block data-document-type="article">
-      <article-title>
-        <h1>Strict mode</h1>
-      </article-title>
-      <author>Enscribe</author>
-    </title-block>
-  </article-front>
-  <article-body>
-    <section id="sec:only-canonical-tags-interpret">
-      <section-title>
-        <h2>Only canonical tags interpret</h2><a class="enscribe-heading-link" href="#sec:only-canonical-tags-interpret" aria-label="Link to this heading: Only canonical tags interpret"></a>
-      </section-title>
-      <p>
-        This document is in canonical strict mode: both the markdown and the sigil
-        registers are off, so only canonical named tags interpret. Characters that would
-        normally be markdown or a sigil pass through as themselves and are flagged with a
-        visible lint — a nudge toward the canonical form.
-      </p>
-      <p>
-        A literal <md-flag title="looks like markdown or a sigil — use a canonical tag">*asterisk pair*</md-flag> is not emphasis here, and a sigil <md-flag title="looks like markdown or a sigil — use a canonical tag">&#x3C;# like this #></md-flag> is not
-        a heading; both are flagged. A markdown link <md-flag title="Enscribe does not read Markdown links, so [text](https://example.com) shows as typed. Write <a https://example.com | text>.">[text](https://example.com)</md-flag> and an
-        image <md-flag title="Enscribe does not read Markdown pictures, so ![alt](image.png) shows as typed. Write <fig src=image.png | alt>.">![alt](image.png)</md-flag> are flagged too — each has a canonical form (an anchor and
-        a figure). A leading marker on its own line is flagged too:
-      </p>
-      <p><md-flag title="looks like markdown or a sigil — use a canonical tag"># </md-flag>This is not a heading in canonical mode</p>
-      <p>
-        The canonical forms still interpret. This <a href="https://enscribe.dev">link</a> works,
-        and a list is written with the canonical &#x3C;li> marker, which stays live in
-        canonical mode (the sigil and markdown item forms would be flagged instead):
-      </p>
-      <ul>
-        <li>A first item, written canonically.</li>
-        <li>A second item.</li>
-      </ul>
-      <p>
-        The sup/sub math shortcuts also stay live — they are not part of the sigil
-        register — so x<sup>2</sup> and a<sub>i</sub> still render as superscript and subscript.
-      </p>
-    </section>
-    <section id="sec:the-round-trip-guarantee">
-      <section-title>
-        <h2>The round-trip guarantee</h2><a class="enscribe-heading-link" href="#sec:the-round-trip-guarantee" aria-label="Link to this heading: The round-trip guarantee"></a>
-      </section-title>
-      <p>
-        Because a canonical document uses only the canonical register, it round-trips
-        eHTML to shorthand and back losslessly: there is no ambiguous markdown heading
-        for the serializer to guess at. The sigil rung — markdown off, sigils live —
-        shares this property; only the default off mode is lossy by design.
-      </p>
-    </section>
-  </article-body>
-</article>
+<div class="enscribe-layout enscribe-layout--columns">
+  <main class="enscribe-body">
+    <article>
+      <article-front>
+        <title-block data-document-type="article">
+          <article-title>
+            <h1>Strict mode</h1>
+          </article-title>
+          <author>
+            <name>Enscribe</name>
+          </author>
+        </title-block>
+      </article-front>
+      <article-body>
+        <section id="sec:only-canonical-tags-interpret">
+          <section-title>
+            <h2>Only canonical tags interpret</h2><a class="enscribe-heading-link" href="#sec:only-canonical-tags-interpret" aria-label="Link to this heading: Only canonical tags interpret"></a>
+          </section-title>
+          <p>
+            This document is in canonical strict mode: both the markdown and the sigil
+            registers are off, so only canonical named tags interpret. Characters that would
+            normally be markdown or a sigil pass through as themselves and are flagged with a
+            visible lint — a nudge toward the canonical form.
+          </p>
+          <p>
+            A literal <md-flag title="looks like markdown or a sigil — use a canonical tag">*asterisk pair*</md-flag> is not emphasis here, and a sigil <md-flag title="looks like markdown or a sigil — use a canonical tag">&#x3C;# like this #></md-flag> is not
+            a heading; both are flagged. A markdown link <md-flag title="Enscribe does not read Markdown links, so [text](https://example.com) shows as typed. Write <a https://example.com | text>.">[text](https://example.com)</md-flag> and an
+            image <md-flag title="Enscribe does not read Markdown pictures, so ![alt](image.png) shows as typed. Write <fig src=image.png | alt>.">![alt](image.png)</md-flag> are flagged too — each has a canonical form (an anchor and
+            a figure). A leading marker on its own line is flagged too:
+          </p>
+          <p><md-flag title="looks like markdown or a sigil — use a canonical tag"># </md-flag>This is not a heading in canonical mode</p>
+          <p>
+            The canonical forms still interpret. This <a href="https://enscribe.dev">link</a> works,
+            and a list is written with the canonical &#x3C;li> marker, which stays live in
+            canonical mode (the sigil and markdown item forms would be flagged instead):
+          </p>
+          <ul>
+            <li>A first item, written canonically.</li>
+            <li>A second item.</li>
+          </ul>
+          <p>
+            The sup/sub math shortcuts also stay live — they are not part of the sigil
+            register — so x<sup>2</sup> and a<sub>i</sub> still render as superscript and subscript.
+          </p>
+        </section>
+        <section id="sec:the-round-trip-guarantee">
+          <section-title>
+            <h2>The round-trip guarantee</h2><a class="enscribe-heading-link" href="#sec:the-round-trip-guarantee" aria-label="Link to this heading: The round-trip guarantee"></a>
+          </section-title>
+          <p>
+            Because a canonical document uses only the canonical register, it round-trips
+            eHTML to shorthand and back losslessly: there is no ambiguous markdown heading
+            for the serializer to guess at. The sigil rung — markdown off, sigils live —
+            shares this property; only the default off mode is lossy by design.
+          </p>
+        </section>
+      </article-body>
+    </article>
+  </main>
+</div>
 
 </body>
 </html>

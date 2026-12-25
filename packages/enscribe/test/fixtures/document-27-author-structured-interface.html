@@ -8,72 +8,78 @@
 </head>
 <body>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,600;0,700;1,400;1,700&#x26;family=Source+Code+Pro:wght@400&#x26;display=swap">
-<article>
-  <article-front>
-    <title-block data-document-type="article">
-      <article-title>
-        <h1>Structured-author interface fixture</h1>
-      </article-title>
-      <author corresponding>
-        <name>Jane Roe</name>
-        <orcid>0000-0000-0000-0000</orcid>
-        <affiliation>University A</affiliation>
-      </author>
-      <author>
-        <name>Jane Roe</name>
-        <orcid>0000-0000-0000-0000</orcid>
-        <affiliation>University A</affiliation>
-      </author>
-      <author>Charles Darwin</author>
-    </title-block>
-  </article-front>
-  <article-body>
-    <section id="sec:body">
-      <section-title>
-        <h2>Body</h2><a class="enscribe-heading-link" href="#sec:body" aria-label="Link to this heading: Body"></a>
-      </section-title>
-      <p>
-        This fixture proves the <code>&#x3C;author></code> structured interface. The first two
-        <code>&#x3C;author></code> elements carry the <i>same</i> information in two surface forms:
-      </p>
-      <ol>
-        <li>
-          The <b>kwarg form</b> — <code>name</code>, <code>orcid</code>, <code>affiliation</code> lift to child
-          tags at the gate; <code>+corresponding</code> stays as a boolean kwarg on the
-          canonical eHTML node. The kwarg form uses self-closing <code>/></code> to
-          disambiguate from a long-form opener (the same constraint
-          <code>&#x3C;table /></code> follows — <code>&#x3C;author></code> is now long-form-eligible, so a
-          kwarg-only <code>&#x3C;author …></code> with no pipe and no <code>/</code> would be claimed
-          as a long-form opener).
-        </li>
-        <li>
-          The <b>child-tag form</b> — the same fields authored directly as
-          <code>&#x3C;name></code>, <code>&#x3C;orcid></code>, <code>&#x3C;affiliation></code> children. Long-form
-          <code>&#x3C;author>...&#x3C;/author></code> is the natural shape here.
-        </li>
-      </ol>
-      <p>
-        Both reduce to equivalent eHTML structures (the kwarg-form variant
-        also carries <code>+corresponding</code>, which is unique to it as the
-        corresponding-author marker).
-      </p>
-      <p>
-        The third <code>&#x3C;author></code> exercises the unknown-kwarg path: <code>bogus=x</code> is
-        not in the allowlist and is dropped with an informative diagnostic;
-        the pipe content “Charles Darwin” sits as text content of the
-        canonical <code>&#x3C;author></code> (the backward-compatible casual form — the pipe
-        in the opener disambiguates from long-form).
-      </p>
-      <p>
-        Note on indentation: nested long-form close tags (<code>&#x3C;/author></code> inside
-        <code>&#x3C;meta></code>) must sit at column 0 of their line — the long-form close
-        tokenizer requires the <code>&#x3C;</code> immediately after the line ending. This is
-        a known parser constraint (same one all long-form-eligible nested
-        tags follow); the fixture authors the body unindented to satisfy it.
-      </p>
-    </section>
-  </article-body>
-</article>
+<div class="enscribe-layout enscribe-layout--columns">
+  <main class="enscribe-body">
+    <article>
+      <article-front>
+        <title-block data-document-type="article">
+          <article-title>
+            <h1>Structured-author interface fixture</h1>
+          </article-title>
+          <author corresponding>
+            <name>Jane Roe</name>
+            <orcid>0000-0000-0000-0000</orcid>
+            <affiliation>University A</affiliation>
+          </author>
+          <author>
+            <name>Jane Roe</name>
+            <orcid>0000-0000-0000-0000</orcid>
+            <affiliation>University A</affiliation>
+          </author>
+          <author>
+            <name>Charles Darwin</name>
+          </author>
+        </title-block>
+      </article-front>
+      <article-body>
+        <section id="sec:body">
+          <section-title>
+            <h2>Body</h2><a class="enscribe-heading-link" href="#sec:body" aria-label="Link to this heading: Body"></a>
+          </section-title>
+          <p>
+            This fixture proves the <code>&#x3C;author></code> structured interface. The first two
+            <code>&#x3C;author></code> elements carry the <i>same</i> information in two surface forms:
+          </p>
+          <ol>
+            <li>
+              The <b>kwarg form</b> — <code>name</code>, <code>orcid</code>, <code>affiliation</code> lift to child
+              tags at the gate; <code>+corresponding</code> stays as a boolean kwarg on the
+              canonical eHTML node. The kwarg form uses self-closing <code>/></code> to
+              disambiguate from a long-form opener (the same constraint
+              <code>&#x3C;table /></code> follows — <code>&#x3C;author></code> is now long-form-eligible, so a
+              kwarg-only <code>&#x3C;author …></code> with no pipe and no <code>/</code> would be claimed
+              as a long-form opener).
+            </li>
+            <li>
+              The <b>child-tag form</b> — the same fields authored directly as
+              <code>&#x3C;name></code>, <code>&#x3C;orcid></code>, <code>&#x3C;affiliation></code> children. Long-form
+              <code>&#x3C;author>...&#x3C;/author></code> is the natural shape here.
+            </li>
+          </ol>
+          <p>
+            Both reduce to equivalent eHTML structures (the kwarg-form variant
+            also carries <code>+corresponding</code>, which is unique to it as the
+            corresponding-author marker).
+          </p>
+          <p>
+            The third <code>&#x3C;author></code> exercises the unknown-kwarg path: <code>bogus=x</code> is
+            not in the allowlist and is dropped with an informative diagnostic;
+            the pipe content “Charles Darwin” sits as text content of the
+            canonical <code>&#x3C;author></code> (the backward-compatible casual form — the pipe
+            in the opener disambiguates from long-form).
+          </p>
+          <p>
+            Note on indentation: nested long-form close tags (<code>&#x3C;/author></code> inside
+            <code>&#x3C;meta></code>) must sit at column 0 of their line — the long-form close
+            tokenizer requires the <code>&#x3C;</code> immediately after the line ending. This is
+            a known parser constraint (same one all long-form-eligible nested
+            tags follow); the fixture authors the body unindented to satisfy it.
+          </p>
+        </section>
+      </article-body>
+    </article>
+  </main>
+</div>
 
 </body>
 </html>

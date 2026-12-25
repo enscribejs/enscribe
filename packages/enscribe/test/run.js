@@ -64,6 +64,7 @@ import { run as runEhtmlBuiltFile } from './ehtml-built-file.test.js';
 import { run as runDataTableCaption } from './data-table-caption.test.js';
 import { run as runCitationStyleNames } from './citation-style-names.test.js';
 import { run as runCitationNumbering } from './citation-numbering.test.js';
+import { run as runListAddressLinks } from './list-address-links.test.js';
 import { run as runNarrativeNumbered } from './narrative-numbered.test.js';
 import { run as runCitationStyleFile } from './citation-style-file.test.js';
 import { run as runExhibitCaptionFirst } from './exhibit-caption-first.test.js';
@@ -108,6 +109,7 @@ import { run as runLibrarySrc } from './library-src.test.js';
 import { run as runLibraryBadEntry } from './library-bad-entry.test.js';
 import { run as runBibliographyCitedWorks } from './bibliography-cited-works.test.js';
 import { run as runBibliographyInPlace } from './bibliography-in-place.test.js';
+import { run as runReferenceLists } from './reference-lists.test.js';
 import { run as runChapterNav } from './lib/chapter-nav.test.js';
 import { run as runCoverReadingOrder } from './cover-reading-order.test.js';
 import { run as runConfigOptions } from './config-options.test.js';
@@ -251,6 +253,7 @@ const suites = [
   ['data-table-caption',           runDataTableCaption], // #676: a table's caption written first in its body
   ['citation-style-names',         runCitationStyleNames], // #492: a citation style is one citation-js has; the default is apa
   ['citation-numbering',           runCitationNumbering], // #763: the citations formatted together, in the document's order
+  ['list-address-links',           runListAddressLinks], // #492 E10: the list's DOIs and addresses are links
   ['narrative-numbered',           runNarrativeNumbered], // #863: the narrative form in a numbered style
   ['citation-style-file',          runCitationStyleFile], // #923: a citation style given as a CSL file
   ['exhibit-caption-first',        runExhibitCaptionFirst], // #676: a drawing's, a diagram's and a minipage's caption written first (reply 12)
@@ -311,6 +314,7 @@ const suites = [
   ['library-bad-entry',            runLibraryBadEntry],
   ['bibliography-cited-works',     runBibliographyCitedWorks],
   ['bibliography-in-place',        runBibliographyInPlace],
+  ['reference-lists',              runReferenceLists],
   ['strict-mode',                  runStrictMode],
   ['caret-footnote-sigil',         runCaretFootnoteSigil],
   ['note-free-space',              runNoteFreeSpace],

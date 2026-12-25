@@ -39,16 +39,6 @@
 }
 .enscribe-contents a:hover { color: var(--enscribe-link); }
 
-/* Right-sidebar variant: the text's column first, then the contents'. Each part takes its
- * column by its name (default.css; toc-and-numbering.md, "The columns"), so only the order of
- * the names changes. Same total width as the left variant. */
-@media (min-width: 900px) {
-  .enscribe-layout--toc-right {
-    grid-template-columns: minmax(0, var(--enscribe-content-width)) 14rem;
-    grid-template-areas: "text contents";
-  }
-}
-
 /* Collapsible sidebar (toc-expand): the per-parent nested <details> stay interactive on
  * desktop — their summaries keep the native disclosure marker, unlike the always-open top
  * summary (hidden on desktop). The initial open/closed state is baked at build time from
@@ -60,69 +50,75 @@
 }
 .enscribe-toc--collapsible .enscribe-toc-sub-summary a { display: inline; }
 </style>
-<article>
-  <article-front>
-    <title-block data-document-type="article">
-      <article-title>
-        <h1>Config-driven contents — body placement (#218)</h1>
-      </article-title>
-      <author>The Enscribe Team</author>
-    </title-block>
-  </article-front>
-  <article-body>
-    <nav class="enscribe-contents" aria-label="Contents">
-      <p class="enscribe-contents-heading">Contents</p>
-      <ul>
-        <li><a href="#sec:intro">Introduction</a>
+<div class="enscribe-layout enscribe-layout--columns">
+  <main class="enscribe-body">
+    <article>
+      <article-front>
+        <title-block data-document-type="article">
+          <article-title>
+            <h1>Config-driven contents — body placement (#218)</h1>
+          </article-title>
+          <author>
+            <name>The Enscribe Team</name>
+          </author>
+        </title-block>
+      </article-front>
+      <article-body>
+        <nav class="enscribe-contents" aria-label="Contents">
+          <p class="enscribe-contents-heading">Contents</p>
           <ul>
-            <li><a href="#sec:background">Background</a></li>
+            <li><a href="#sec:intro">Introduction</a>
+              <ul>
+                <li><a href="#sec:background">Background</a></li>
+              </ul>
+            </li>
+            <li><a href="#sec:methods">Methods</a></li>
           </ul>
-        </li>
-        <li><a href="#sec:methods">Methods</a></li>
-      </ul>
-    </nav>
-    <section id="sec:intro">
-      <section-title>
-        <h2>Introduction</h2><a class="enscribe-heading-link" href="#sec:intro" aria-label="Link to this heading: Introduction"></a>
-      </section-title>
-      <p>
-        The contents listing is config-driven (<code>&#x3C;config toc></code>), read in the shared compiler,
-        so the static build and the live render produce it identically. With
-        <code>toc-location=body</code> it renders at the top of the document, after the title block.
-      </p>
-      <sub-section id="sec:background">
-        <sub-section-title>
-          <h3>Background</h3><a class="enscribe-heading-link" href="#sec:background" aria-label="Link to this heading: Background"></a>
-        </sub-section-title>
-        <p>A second-level heading — listed, because <code>toc-depth=2</code> includes levels 1 and 2.</p>
-        <sub-sub-section id="sec:fine-detail">
-          <sub-sub-section-title>
-            <h4>Fine detail</h4><a class="enscribe-heading-link" href="#sec:fine-detail" aria-label="Link to this heading: Fine detail"></a>
-          </sub-sub-section-title>
+        </nav>
+        <section id="sec:intro">
+          <section-title>
+            <h2>Introduction</h2><a class="enscribe-heading-link" href="#sec:intro" aria-label="Link to this heading: Introduction"></a>
+          </section-title>
           <p>
-            A third-level heading. Below <code>toc-depth</code>, so it is absent from the contents listing
-            (it still renders here in the body).
+            The contents listing is config-driven (<code>&#x3C;config toc></code>), read in the shared compiler,
+            so the static build and the live render produce it identically. With
+            <code>toc-location=body</code> it renders at the top of the document, after the title block.
           </p>
-        </sub-sub-section>
-      </sub-section>
-    </section>
-    <section id="sec:methods">
-      <section-title>
-        <h2>Methods</h2><a class="enscribe-heading-link" href="#sec:methods" aria-label="Link to this heading: Methods"></a>
-      </section-title>
-      <p>A first-level heading, listed.</p>
-    </section>
-    <section listed="false" id="sec:acknowledgements">
-      <section-title>
-        <h2>Acknowledgements</h2><a class="enscribe-heading-link" href="#sec:acknowledgements" aria-label="Link to this heading: Acknowledgements"></a>
-      </section-title>
-      <p>
-        A <code>-listed</code> section: present in the document, absent from the contents listing,
-        regardless of <code>toc-depth</code>. (<code>listed</code> defaults on; <code>-listed</code> opts out.)
-      </p>
-    </section>
-  </article-body>
-</article>
+          <sub-section id="sec:background">
+            <sub-section-title>
+              <h3>Background</h3><a class="enscribe-heading-link" href="#sec:background" aria-label="Link to this heading: Background"></a>
+            </sub-section-title>
+            <p>A second-level heading — listed, because <code>toc-depth=2</code> includes levels 1 and 2.</p>
+            <sub-sub-section id="sec:fine-detail">
+              <sub-sub-section-title>
+                <h4>Fine detail</h4><a class="enscribe-heading-link" href="#sec:fine-detail" aria-label="Link to this heading: Fine detail"></a>
+              </sub-sub-section-title>
+              <p>
+                A third-level heading. Below <code>toc-depth</code>, so it is absent from the contents listing
+                (it still renders here in the body).
+              </p>
+            </sub-sub-section>
+          </sub-section>
+        </section>
+        <section id="sec:methods">
+          <section-title>
+            <h2>Methods</h2><a class="enscribe-heading-link" href="#sec:methods" aria-label="Link to this heading: Methods"></a>
+          </section-title>
+          <p>A first-level heading, listed.</p>
+        </section>
+        <section listed="false" id="sec:acknowledgements">
+          <section-title>
+            <h2>Acknowledgements</h2><a class="enscribe-heading-link" href="#sec:acknowledgements" aria-label="Link to this heading: Acknowledgements"></a>
+          </section-title>
+          <p>
+            A <code>-listed</code> section: present in the document, absent from the contents listing,
+            regardless of <code>toc-depth</code>. (<code>listed</code> defaults on; <code>-listed</code> opts out.)
+          </p>
+        </section>
+      </article-body>
+    </article>
+  </main>
+</div>
 
 </body>
 </html>

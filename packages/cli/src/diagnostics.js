@@ -20,7 +20,9 @@
 //      stream into the emitted page as a <script data-enscribe-diagnostics> block that
 //      recapitulates each message to the browser console when the document is viewed, with
 //      as much provenance as the producer supplied (file, line:column, kind/rule, message —
-//      Ariel's #412 principle). Zero messages ⇒ zero bytes (no empty script blocks).
+//      Ariel's #412 principle), but no path the author did not write (#574): the file by the
+//      name the document gives it, and an outside program's words left to the terminal.
+//      Zero messages ⇒ zero bytes (no empty script blocks).
 //      --fragment output carries no script (the shell furniture belongs to the host page).
 //
 // The commands that write source, not a page (lift, lower, the importers' --emd), use channels
@@ -36,7 +38,7 @@
 
 import { reporter } from 'vfile-reporter';
 import { VFile } from 'vfile';
-import { messageFile } from '@enscribejs/enscribe/core/message-file';
+import { messageFile, messageFileName } from '@enscribejs/enscribe/core/message-file';
 
 /**
  * A run's messages by the file each is about (#619; delivery-modes.md, "A message names its own file"): one file
@@ -44,17 +46,16 @@ import { messageFile } from '@enscribejs/enscribe/core/message-file';
  * was given is that file itself, so its lines are what they were.
  *
  * @param {import('vfile').VFile} file - the run's file
- * @param {Array} [messages] - the messages to print (the run's own by default)
  * @returns {import('vfile').VFile[]}
  */
-function byFile(file, messages = file.messages) {
+function byFile(file) {
   const groups = new Map();
-  for (const m of messages) {
+  for (const m of file.messages) {
     const name = messageFile(m) ?? file.path;
     if (!groups.has(name)) groups.set(name, []);
     groups.get(name).push(m);
   }
-  if (messages === file.messages && groups.size === 1 && groups.has(file.path)) return [file];
+  if (groups.size === 1 && groups.has(file.path)) return [file];
   return [...groups].map(([name, list]) => {
     const named = new VFile(name ? { path: name } : {});
     named.messages = list;
@@ -93,21 +94,6 @@ export function createDiagnostics({ quiet = false, err = process.stderr } = {}) 
       files.push(file);
       if (!quiet) err.write(linesFor(byFile(file)) + '\n');
     },
-    /** #465: deliver messages a LATE producer appended AFTER report() already ran (e.g.
-     *  publishBookPages → resolveBookNavConfig's split-by warning, or the unowned-anchor routing
-     *  warning). Prints ONLY the delta since `sinceIndex` to stderr (the earlier messages were already
-     *  printed by report()), and registers the file for the end-of-run summary exactly once (summary
-     *  re-reads the file's CURRENT messages, so the late ones are counted without double-counting). This
-     *  is what makes the "always both channels" doctrine hold for a producer that runs after the seam. */
-    reportLate(file, sinceIndex = 0) {
-      if (!file || !Array.isArray(file.messages)) return;
-      const late = file.messages.slice(sinceIndex);
-      if (late.length === 0) return;
-      if (!quiet) {
-        err.write(linesFor(byFile(file, late)) + '\n');   // just the newly-produced messages
-      }
-      if (!files.includes(file)) files.push(file);   // summary counts the file's full stream once
-    },
     /** Channel 2: the grouped end-of-run summary. Silent when there is nothing to say. */
     summary() {
       if (quiet || files.length === 0) return;
@@ -133,8 +119,9 @@ export function createDiagnostics({ quiet = false, err = process.stderr } = {}) 
 
 /**
  * Channel 3 (#415): serialize a message stream into the emitted page. Returns '' for an
- * empty stream (zero bytes — no empty script blocks). The payload carries every provenance
- * field the producer supplied; the inline recap prints each to the viewer's console
+ * empty stream (zero bytes — no empty script blocks). The payload carries the provenance fields
+ * the producer supplied, the file by the name the document gives it and, for a message that carries an outside
+ * program's words, the program in place of the words (#574); the inline recap prints each to the viewer's console
  * (console.error for a fatal message, console.warn otherwise) in the same
  * "[enscribe] file:line:col — message [kind]" shape the browser engine uses live.
  * Escape-safe: every `<` in the JSON is emitted as <, so `</script>` and `<!--`
@@ -145,9 +132,12 @@ export function createDiagnostics({ quiet = false, err = process.stderr } = {}) 
  */
 export function diagnosticsScript(messages) {
   const list = (messages ?? []).map((m) => {
-    const o = { message: String(m.reason ?? m.message ?? m) };
-    const file = messageFile(m);
-    if (file) o.file = String(file);
+    // #574 (delivery-modes.md, channel 3): a message that carries an outside program's words keeps its kind, its line
+    // and the program; its words, which name files by the paths the program opened, stay in the terminal.
+    const o = { message: m.program ? `${m.program} warned while reading this file. The command prints what it said, unless it runs with --quiet.` : String(m.reason ?? m.message ?? m) };
+    // The file by the name the document gives it, never the path the command was given (#574).
+    const file = messageFileName(m);
+    if (file) o.file = file;
     if (m.line != null) o.line = m.line;
     if (m.column != null) o.column = m.column;
     const kind = m.source ? (m.ruleId ? `${m.source}:${m.ruleId}` : m.source) : m.ruleId;
@@ -155,6 +145,7 @@ export function diagnosticsScript(messages) {
     if (m.fatal) o.fatal = true;
     // A note (a message with no `fatal`, as `file.info` makes): shown as information, not as a warning (#944).
     else if (m.fatal == null) o.info = true;
+    if (m.program) o.program = String(m.program);
     return o;
   });
   if (list.length === 0) return '';

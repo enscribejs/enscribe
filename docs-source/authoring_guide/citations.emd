@@ -104,8 +104,8 @@ We thank the kitchen staff.
 The list is then a section of its own, at the level of the sections around it. If you write
 <`<bibliography />`> after an appendix, the list stays at the end of the document.
 
-In a book whose chapters are in separate files, you can add a list to a chapter: write
-<`<bibliography />`> in that chapter. Enscribe puts there the works that chapter cites:
+In a book, you can add a list to a chapter: write <`<bibliography />`> in that chapter, whether the chapter is in the
+book's one file or in a file of its own. Enscribe puts there the works that chapter cites:
 
 <``` enscribe |
 <bibliography />
@@ -115,17 +115,21 @@ Here is the list for this chapter:
 
 <bibliography />
 
-Some cases do not work yet:
+In a book whose chapters have no list of their own, write <`<bibliography />`> once, after the last chapter. The list
+then holds every work the book cites. You can also write it before the appendices.
 
-<list>
-<li> When one chapter has its own list, Enscribe shows no list at the end of the book. A work cited
-only in another chapter then appears in no list
-(<a https://github.com/enscribejs/enscribe/issues/628 | #628>).
-<li> In a book whose chapters are all in one file, Enscribe ignores a chapter's <`<bibliography />`>
-and lists every work at the end (<a https://github.com/enscribejs/enscribe/issues/628 | #628>).
-<li> In a book with one page for each chapter, the list appears on no page unless a chapter has its
-own <`<bibliography />`> (<a https://github.com/enscribejs/enscribe/issues/764 | #764>).
-</list>
+If one chapter has its own list, every chapter that cites works gets a list of its own. A chapter that has no list
+gets one at its end, and Enscribe tells you so. In a book in one file, a list on its last line is then the last
+chapter's list, as in LaTeX.
+
+To have a list in each chapter and a list of every work as well, write each chapter in a file of its own. Then write
+<`<bibliography />`> in the main file, after the last chapter file. That list holds every work the book cites. A book
+in one file has no way to do this yet (<a https://github.com/enscribejs/enscribe/issues/997 | #997>).
+
+When a book has one page for each chapter, the book's own list gets a page of its own. The page stands where the list
+stands: where you write the list, or, if Enscribe adds it, at the end of the book, after the last chapter and any
+appendix. If each chapter is a file of its own, and you write <`<bibliography />`> in the main file between two
+chapters, the page comes between those two chapters. A chapter's own list stays on the chapter's page.
 
 To list every work in your libraries, cited or not, write <`<bibliography type=full />`>.
 

@@ -947,9 +947,9 @@ export function run() {
     assert.match(html, /<article-title>\s*<h1>Equivalent metadata via kwarg form<\/h1>\s*<\/article-title>/,
       'doc21: kwarg title lifts to child <title> then promotes to <article-title>');
 
-    // <author> child created from the author= kwarg.
-    assert.ok(html.includes('<author>Ariel Balter</author>'),
-      'doc21: kwarg author lifts to child <author>');
+    // <author> child created from the author= kwarg; its words are its <name> (author.md, #976).
+    assert.match(html, /<author>\s*<name>Ariel Balter<\/name>\s*<\/author>/,
+      'doc21: kwarg author lifts to child <author>, its words in a <name>');
 
     snapshotHast('document-21', hast);
     console.log('PASS: integration doc21 (<meta> kwarg form lifts to canonical child-tag form)');
@@ -1545,11 +1545,10 @@ export function run() {
 
     // Title wiring: <fig title="..."> renders the title above the
     // figure body. The unified helper places title at top via
-    // <figcaption class="title">.
+    // <p class="title">, so the figure's one <figcaption> is its caption (#992).
     assert.ok(
-      /<figcaption[^>]*class="title"[^>]*>Figure title<\/figcaption>/.test(html) ||
-        /"className":\s*\[\s*"title"\s*\][\s\S]*Figure title/.test(JSON.stringify(hast)),
-      'doc37: <fig title="..."> renders a class="title" figcaption with the title text',
+      /<p class="title">Figure title<\/p>/.test(html),
+      'doc37: <fig title="..."> renders a <p class="title"> with the title text',
     );
 
     snapshotHast('document-37', hast);
@@ -1668,7 +1667,7 @@ export function run() {
     // land in book-back. Before the fix the cite rendered as an empty
     // <cite></cite> and no <bibliography> was emitted.
     assert.ok(
-      html.includes('<cite class="cite" data-keys="Benson2007">'),
+      html.includes('<cite class="cite" data-keys="Benson2007" data-refs="'),
       'doc44: <cite @Benson2007> resolves in a book (empty <cite></cite> before the fix)',
     );
     assert.ok(

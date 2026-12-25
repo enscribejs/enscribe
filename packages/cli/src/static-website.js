@@ -30,7 +30,7 @@
 import { CliError } from './lib/cli-error.js';
 import { createHash } from 'node:crypto';
 import { readFileSync, existsSync, statSync, lstatSync, readdirSync } from 'node:fs';
-import { join, dirname, extname, basename, posix } from 'node:path';
+import { join, dirname, extname, basename } from 'node:path';
 import { VFile } from 'vfile';
 import {
   publishBookPageBodies,
@@ -42,7 +42,7 @@ import {
   buildShellActions,
   composeWebsiteShellPage,
   KNOWN_THEMES,
-  getThemeCss,
+  documentTokensCss,
   collectDslNames,
   buildWebsiteDslHead,
   slugifyPage,
@@ -60,15 +60,17 @@ import {
   NOT_FOUND_SLUG,
   assembleMasterDocument,
   hasMasterSrcEntries,
+  EXHIBIT_WRAPPERS,
 } from '@enscribejs/enscribe';
 import { TAGS } from '@enscribejs/enscribe/core/html-tag';
-import { ENSCRIBE_NAV_MODEL, ENSCRIBE_REGISTRY, ENSCRIBE_PAGE_LINK_RESOLVER, ENSCRIBE_SITE_PLACES, ENSCRIBE_PLACES, ENSCRIBE_CONFIG, ENSCRIBE_STRICT_ASSEMBLED, ENSCRIBE_FILES_READ, ENSCRIBE_LOADED_SOURCES, ENSCRIBE_LISTED_ADDRESSES } from '@enscribejs/enscribe/core/file-data-keys';
+import { ENSCRIBE_NAV_MODEL, ENSCRIBE_REGISTRY, ENSCRIBE_PAGE_LINK_RESOLVER, ENSCRIBE_SITE_PLACES, ENSCRIBE_PLACES, ENSCRIBE_CONFIG, ENSCRIBE_STRICT_ASSEMBLED, ENSCRIBE_FILES_READ, ENSCRIBE_LOADED_SOURCES, ENSCRIBE_LISTED_ADDRESSES, ENSCRIBE_SITE_LOOK } from '@enscribejs/enscribe/core/file-data-keys';
 import { readFailureReason, FILE_NOT_FOUND } from '@enscribejs/enscribe/core/read-failure';
 import { classifyDocType } from '@enscribejs/enscribe/interpreter/lib/classify-doc-type';
 import { readConfigBool } from '@enscribejs/enscribe/interpreter/lib/config-helpers';
 import { buildDocumentPipeline, renderArticleFile, renderArticleTreeFile, assembleAndNumber } from './render-document.js';
 import { diagnosticsScript } from './diagnostics.js';
 import { isMadeSvg } from './pdf-pictures.js';
+import { landsOutside } from './lib/folder-names.js';
 
 /**
  * Walk the nav tree and map each page slug → its OUTPUT nav-path: the slugified titles of the groups
@@ -85,7 +87,12 @@ function buildNavPaths(entries, homeSlug) {
   const map = new Map();
   const walk = (nodes, prefix) => {
     for (const e of nodes ?? []) {
-      if (e?.kind === 'group') walk(e.children, [...prefix, slugifyPage(e.title)]);
+      if (e?.kind === 'group') {
+        // A group whose title gives no slug (no letter a to z and no digit: `Ελληνικά`; or no title) adds no folder (#1010;
+        // website.md, "URL schemes and the parity contract"), so a nav-path never holds an empty folder.
+        const folder = slugifyPage(e.title);
+        walk(e.children, folder ? [...prefix, folder] : prefix);
+      }
       else if (e?.kind === 'page') map.set(e.slug, e.slug === homeSlug ? '' : [...prefix, e.slug].join('/'));
     }
   };
@@ -312,20 +319,15 @@ function auditReferencedAssets(html, baseDir, destPrefix, shipped, warnings, lab
     // A picture in PDF (#907, "A picture in PDF"): its SVG is made where the page is placed, of the PDF, and within the
     // site, as any file the page shows is placed.
     const pdf = pdfs.get(src);
-    if (pdf !== undefined) {
-      let there = false;
-      try { there = statSync(join(baseDir, pdf)).isFile(); } catch { /* missing */ }
-      if (posix.normalize(to).startsWith('../')) warnings.push(`page "${label}": "${pdf}" is outside the site's folder — its picture is not made`);
-      else if (there) out.push({ from: join(baseDir, pdf), to, pdf });
-      else warnings.push(`page "${label}": referenced asset "${pdf}" not found under ${baseDir} — the emitted page will 404 its picture`);
-      continue;
-    }
-    const from = join(baseDir, src);
-    let ok = false;
-    try { ok = statSync(from).isFile(); } catch { /* missing */ }
-    if (ok) out.push({ from, to });
+    const from = join(baseDir, pdf ?? src);
+    let there = false;
+    try { there = statSync(from).isFile(); } catch { /* missing */ }
     // #408: a referenced asset that is not there is said, never a silent 404.
-    else warnings.push(`page "${label}": referenced asset "${src}" not found under ${baseDir} — the emitted page will 404 it`);
+    if (!there) warnings.push(`page "${label}": referenced asset "${pdf ?? src}" not found under ${baseDir} — the emitted page will 404 ${pdf === undefined ? 'it' : 'its picture'}`);
+    // A file whose place would stand outside the built site is said and not placed: a build writes only into its own
+    // output (delivery-modes.md, "The files a static page shows travel beside it"; #910).
+    else if (landsOutside(to)) warnings.push(`page "${label}" names ${pdf ?? src}, which would stand outside the built site: ${pdf === undefined ? 'it is not copied' : 'its picture is not made'}`);
+    else out.push(pdf === undefined ? { from, to } : { from, to, pdf });
   }
   return out;
 }
@@ -349,7 +351,7 @@ function auditReferencedAssets(html, baseDir, destPrefix, shipped, warnings, lab
  *   pages: outputPath → HTML; editable: the author asks for an editor on the pages (#719), and files: what is written
  *   beside them for it, outputPath → text; assets: co-located files to copy; warnings: non-fatal diagnostics;
  *   site: what a one-file copy of a page carries of the site (#824): its references (each page's place and each
- *   target's), the source each page is written in, and its look (theme, light or dark).
+ *   target's), the source each page is written in, and its look (theme, light or dark, the width and `wide` its main file sets).
  */
 // #719 (notes/specs/delivery-modes.md, "An editor on a built page"): what the pages of a site with `<config editable />`
 // load for their editor. The first three stand at the site's root; the source stands beside the page.
@@ -415,20 +417,33 @@ function readSiteAssets(masterDir) {
   return { dir, files: new Set(names.filter(isFile)), said: null };
 }
 
+/** The elements an exhibit stands in: a paragraph inside one is the exhibit's, not the page's prose. */
+const EXHIBITS = new Set(EXHIBIT_WRAPPERS);
+
 /** Escape a string for use inside an HTML double-quoted attribute value. */
 function escAttr(s) {
   return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
-/** A meta-description derived from a rendered page's first prose paragraph: the first `<p>…</p>`'s
- *  text with inline tags stripped, the handful of entities the renderer emits decoded, whitespace
- *  collapsed, and truncated at a word boundary to ~155 chars. '' when the page has no paragraph — the
- *  caller then omits the description tags rather than emitting a weak one. */
+/** A meta-description derived from a rendered page's first prose paragraph: the first `<p>…</p>`
+ *  that stands outside every exhibit (a figure's title or words, a box's, a table's are the exhibit's;
+ *  `EXHIBIT_WRAPPERS`, website.md "Page head metadata", #992), its text with inline tags stripped, the
+ *  handful of entities the renderer emits decoded, whitespace collapsed, and truncated at a word boundary
+ *  to ~155 chars. '' when the page has no such paragraph — the caller then omits the description tags
+ *  rather than emitting a weak one. */
 function firstParagraphText(contentHtml) {
   const html = String(contentHtml);
-  const edges = [...html.matchAll(TAGS)].filter((m) => m[3] === 'p');
-  if (edges.length < 2) return '';
-  let text = html.slice(edges[0].index + edges[0][0].length, edges[1].index)
+  let inExhibit = 0;   // how many exhibits are open where the walk stands
+  let open = null;     // the paragraph's opening tag, once found
+  let close = null;    // the paragraph's next tag: its closing tag
+  for (const m of html.matchAll(TAGS)) {
+    const name = m[3]?.toLowerCase();
+    if (EXHIBITS.has(name)) inExhibit += m[2] ? -1 : 1;
+    else if (name === 'p' && open) { close = m; break; }
+    else if (name === 'p' && !m[2] && inExhibit === 0) open = m;
+  }
+  if (!open || !close) return '';
+  let text = html.slice(open.index + open[0].length, close.index)
     .replace(TAGS, '')                                         // strip inline tags (cross-reference/cite anchors, emphasis, …)
     .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
     .replace(/&#x27;|&#39;/g, "'").replace(/&quot;/g, '"').replace(/&nbsp;/g, ' ')
@@ -678,7 +693,15 @@ export function buildStaticWebsite({ masterSource, masterDir, defaultCss, siteBa
     const icon = masterMeta?.kwargs?.icon ?? null;
     if (!icon || /^(?:[a-z][a-z0-9+.-]*:|\/)/i.test(icon)) return icon; // URL/absolute: use verbatim, ship nothing
     try {
-      if (statSync(join(masterDir, icon)).isFile()) { assets.push({ from: join(masterDir, icon), to: icon }); return icon; }
+      if (statSync(join(masterDir, icon)).isFile()) {
+        // The icon is placed at its name at the site's top; one that would stand outside the built site is not (#910).
+        if (landsOutside(icon)) {
+          warnings.push(`<meta icon="${icon}"> would stand outside the built site: it is not copied, and the top bar renders without it`);
+          return null;
+        }
+        assets.push({ from: join(masterDir, icon), to: icon });
+        return icon;
+      }
     } catch { /* missing */ }
     // #405: a missing icon is said; the top bar renders without it.
     warnings.push(`<meta icon="${icon}"> not found under ${masterDir} — the top bar renders without it`);
@@ -701,7 +724,18 @@ export function buildStaticWebsite({ masterSource, masterDir, defaultCss, siteBa
   // own `<config theme>` still renders in its content and overrides locally (the same page-local escape the
   // per-page pipeline already gives).
   const siteTheme = navFile.data?.[ENSCRIBE_CONFIG]?.get?.('theme');
-  const siteThemeCss = KNOWN_THEMES.has(siteTheme) ? getThemeCss(siteTheme) : '';
+  // The site's text width rides with its theme, on every page (page-columns.md, "The text's width"); a page's own
+  // `<config text-width>` renders in its content and wins there, as its own theme does.
+  const siteThemeCss = documentTokensCss(navFile.data?.[ENSCRIBE_CONFIG]);
+  // The site's look, which every page takes (page-columns.md, "The text's width"): the theme, light or dark and the
+  // width reach a page through its head (above); `wide` through the page's run, which is given the look
+  // (ENSCRIBE_SITE_LOOK), and a one-file copy of a page carries it. The width and `wide` only when the main file sets
+  // them.
+  const siteTextWidth = navFile.data?.[ENSCRIBE_CONFIG]?.get?.('text-width');
+  const look = {
+    theme: KNOWN_THEMES.has(siteTheme) ? siteTheme : null, variant: themeVariant,
+    ...(siteTextWidth && { textWidth: siteTextWidth }), ...(readConfigBool(siteConfig, 'wide', false) && { wide: true }),
+  };
   // #430: the settings gear joins the corner (reader tier — always available on a static website page;
   // the SETTINGS_PANEL_JS inline script wires it). The document tier is the editor's to put in. With the gear always
   // present, the corner renders even on a repo-less site (the empty-corner case retires).
@@ -785,7 +819,7 @@ export function buildStaticWebsite({ masterSource, masterDir, defaultCss, siteBa
           // like every other producer (#402). Phase 1 collected the site-scoped copies; these
           // carry the per-book provenance the seam's summary and recap group by.
           pipeOpts: { assetsDir: resolved.pageDir },
-          fileData: { ...seedRegistry(), [ENSCRIBE_PAGE_LINK_RESOLVER]: makePageLinkResolver(`${destPrefix}index.html`, slug), [ENSCRIBE_SITE_PLACES]: sitePlacesOf(places, slug), [ENSCRIBE_LISTED_ADDRESSES]: new Set(linkedPlaces.get(slug)), ...givenFiles },
+          fileData: { ...seedRegistry(), [ENSCRIBE_PAGE_LINK_RESOLVER]: makePageLinkResolver(`${destPrefix}index.html`, slug), [ENSCRIBE_SITE_PLACES]: sitePlacesOf(places, slug), [ENSCRIBE_LISTED_ADDRESSES]: new Set(linkedPlaces.get(slug)), [ENSCRIBE_SITE_LOOK]: look, ...givenFiles },
           trailingBody: bookTrailing,   // #433: splice the trailing interstitial into the last chapter (same as Phase 1)
         });
         // #405 (#403's unowned-anchor row for website books): routing diagnostics reach the stream.
@@ -846,6 +880,7 @@ export function buildStaticWebsite({ masterSource, masterDir, defaultCss, siteBa
           [ENSCRIBE_PAGE_LINK_RESOLVER]: makePageLinkResolver(outPath, slug),
           [ENSCRIBE_SITE_PLACES]: sitePlacesOf(places, slug),   // every page's places: a link to a place is checked against them (a.js)
           [ENSCRIBE_LISTED_ADDRESSES]: new Set(linkedPlaces.get(slug)),   // the places the site's links name here (#915)
+          [ENSCRIBE_SITE_LOOK]: look,   // the site's look: `wide` from its main file (page-columns.md, "The text's width")
           // #626: the run's record of what it read begins with what its assembly read.
           [ENSCRIBE_FILES_READ]: new Map(reads.map((name) => [name, { document: true }])),
           // #460: a strict multi-file article page was off-parsed at assembly (above) — record the mode so
@@ -924,7 +959,7 @@ export function buildStaticWebsite({ masterSource, masterDir, defaultCss, siteBa
       defaultCss, title: pageTitle, topBar: topBarFor(up, !!editor), content, headMeta,
       dslHead: buildWebsiteDslHead(collectDslNames(content)),
       pageEditor: editor && {
-        ...editor, up, variant: themeVariant,
+        ...editor, up, look,
         files: { engine: `${up}${EDITOR_FILES.engine}`, editor: `${up}${EDITOR_FILES.editor}`, styles: `${up}${EDITOR_FILES.styles}`, source: SOURCE_FILE, references: `${up}${REFERENCES_FILE}` },
       },
       themeVariant, sidebar: siteSidebar,
@@ -949,6 +984,5 @@ export function buildStaticWebsite({ masterSource, masterDir, defaultCss, siteBa
   };
   if (files.size > 0) files.set(REFERENCES_FILE, JSON.stringify(references));
   const sourceOf = new Map(pageData.map((d) => [d.slug, d.page?.src != null ? d.resolved?.sourcePath ?? null : null]));
-  const look = { theme: KNOWN_THEMES.has(siteTheme) ? siteTheme : null, variant: themeVariant };
   return { pages: pageMap, files, editable: files.size > 0, assets, siteAssets: siteAssets.dir, warnings, site: { references, sourceOf, look } };
 }

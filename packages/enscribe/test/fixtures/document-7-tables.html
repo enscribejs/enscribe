@@ -12,219 +12,225 @@
 <script src="../../../../node_modules/@popperjs/core/dist/umd/popper.min.js"></script>
 <script src="../../../../node_modules/tippy.js/dist/tippy.umd.min.js"></script>
 <script src="page-files/hover-preview.js"></script><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,600;0,700;1,400;1,700&#x26;family=Source+Code+Pro:wght@400&#x26;display=swap">
-<article>
-  <article-front>
-    <title-block data-document-type="article">
-      <article-title>
-        <h1>Table test fixture</h1>
-      </article-title>
-      <author>Ariel Balter</author>
-    </title-block>
-  </article-front>
-  <article-body>
-    <section id="sec:inline-csv">
-      <section-title>
-        <h2>Inline CSV</h2><a class="enscribe-heading-link" href="#sec:inline-csv" aria-label="Link to this heading: Inline CSV"></a>
-      </section-title>
-      <p>A numbered table with caption from inline CSV:</p>
-      <table id="tab:csv">
-        <caption><table-label>Table 1.</table-label> Greek letters and values</caption>
-        <thead>
-          <tr>
-            <th>key</th>
-            <th>value</th>
-            <th>notes</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>alpha</td>
-            <td>1</td>
-            <td>First entry</td>
-          </tr>
-          <tr>
-            <td>beta</td>
-            <td>2</td>
-            <td>Second entry</td>
-          </tr>
-          <tr>
-            <td>gamma</td>
-            <td>3</td>
-            <td>Quoted, third</td>
-          </tr>
-        </tbody>
-      </table>
-    </section>
-    <section id="sec:tsv">
-      <section-title>
-        <h2>TSV</h2><a class="enscribe-heading-link" href="#sec:tsv" aria-label="Link to this heading: TSV"></a>
-      </section-title>
-      <p>A TSV table without headers:</p>
-      <table id="tab:tsv">
-        <caption><table-label>Table 2.</table-label></caption>
-        <tbody>
-          <tr>
-            <td>col1</td>
-            <td>col2</td>
-            <td>col3</td>
-          </tr>
-          <tr>
-            <td>A</td>
-            <td>B</td>
-            <td>C</td>
-          </tr>
-          <tr>
-            <td>D</td>
-            <td>E</td>
-            <td>F</td>
-          </tr>
-        </tbody>
-      </table>
-    </section>
-    <section id="sec:json">
-      <section-title>
-        <h2>JSON</h2><a class="enscribe-heading-link" href="#sec:json" aria-label="Link to this heading: JSON"></a>
-      </section-title>
-      <p>A JSON table from an array of objects:</p>
-      <table id="tab:json">
-        <caption><table-label>Table 3.</table-label> Coordinates</caption>
-        <thead>
-          <tr>
-            <th>x</th>
-            <th>y</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>1</td>
-            <td>2</td>
-          </tr>
-          <tr>
-            <td>3</td>
-            <td>4</td>
-          </tr>
-        </tbody>
-      </table>
-    </section>
-    <section id="sec:yaml">
-      <section-title>
-        <h2>YAML</h2><a class="enscribe-heading-link" href="#sec:yaml" aria-label="Link to this heading: YAML"></a>
-      </section-title>
-      <p>A YAML table from a sequence of mappings:</p>
-      <table id="tab:yaml">
-        <caption><table-label>Table 4.</table-label> YAML data</caption>
-        <thead>
-          <tr>
-            <th>name</th>
-            <th>score</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>Alice</td>
-            <td>95</td>
-          </tr>
-          <tr>
-            <td>Bob</td>
-            <td>87</td>
-          </tr>
-        </tbody>
-      </table>
-    </section>
-    <section id="sec:markdown-pipe-table">
-      <section-title>
-        <h2>Markdown pipe table</h2><a class="enscribe-heading-link" href="#sec:markdown-pipe-table" aria-label="Link to this heading: Markdown pipe table"></a>
-      </section-title>
-      <table id="tab:md">
-        <caption><table-label>Table 5.</table-label> Pipe table</caption>
-        <thead>
-          <tr>
-            <th>Symbol</th>
-            <th>Meaning</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>F</td>
-            <td>Force</td>
-          </tr>
-          <tr>
-            <td>m</td>
-            <td>Mass</td>
-          </tr>
-          <tr>
-            <td>a</td>
-            <td>Acceleration</td>
-          </tr>
-        </tbody>
-      </table>
-    </section>
-    <section id="sec:cross-references">
-      <section-title>
-        <h2>Cross-references</h2><a class="enscribe-heading-link" href="#sec:cross-references" aria-label="Link to this heading: Cross-references"></a>
-      </section-title>
-      <p>
-        See <a href="#tab:csv" class="xref">table 1</a> for the CSV table,
-        <a href="#tab:json" class="xref">table 3</a> for JSON,
-        and <a href="#tab:md" class="xref">table 5</a> for the markdown pipe table.
-      </p>
-    </section>
-    <section id="sec:file-source">
-      <section-title>
-        <h2>File source</h2><a class="enscribe-heading-link" href="#sec:file-source" aria-label="Link to this heading: File source"></a>
-      </section-title>
-      <p>A table loaded from an external CSV file:</p>
-      <table id="tab:src">
-        <caption><table-label>Table 6.</table-label> From file</caption>
-        <thead>
-          <tr>
-            <th>key</th>
-            <th>value</th>
-            <th>notes</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>alpha</td>
-            <td>1</td>
-            <td>First entry</td>
-          </tr>
-          <tr>
-            <td>beta</td>
-            <td>2</td>
-            <td>Second entry</td>
-          </tr>
-          <tr>
-            <td>gamma</td>
-            <td>3</td>
-            <td>Quoted, third</td>
-          </tr>
-        </tbody>
-      </table>
-    </section>
-    <section id="sec:unnumbered-table">
-      <section-title>
-        <h2>Unnumbered table</h2><a class="enscribe-heading-link" href="#sec:unnumbered-table" aria-label="Link to this heading: Unnumbered table"></a>
-      </section-title>
-      <table id="tab:unnumbered">
-        <caption>Unnumbered</caption>
-        <thead>
-          <tr>
-            <th>a</th>
-            <th>b</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>1</td>
-            <td>2</td>
-          </tr>
-        </tbody>
-      </table>
-      <p>An unnumbered table does not appear in the numbered sequence. See <a href="#tab:unnumbered" class="xref">unnumbered</a>.</p>
-    </section>
-  </article-body>
-</article>
+<div class="enscribe-layout enscribe-layout--columns">
+  <main class="enscribe-body">
+    <article>
+      <article-front>
+        <title-block data-document-type="article">
+          <article-title>
+            <h1>Table test fixture</h1>
+          </article-title>
+          <author>
+            <name>Ariel Balter</name>
+          </author>
+        </title-block>
+      </article-front>
+      <article-body>
+        <section id="sec:inline-csv">
+          <section-title>
+            <h2>Inline CSV</h2><a class="enscribe-heading-link" href="#sec:inline-csv" aria-label="Link to this heading: Inline CSV"></a>
+          </section-title>
+          <p>A numbered table with caption from inline CSV:</p>
+          <table id="tab:csv">
+            <caption><table-label>Table 1.</table-label> Greek letters and values</caption>
+            <thead>
+              <tr>
+                <th>key</th>
+                <th>value</th>
+                <th>notes</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>alpha</td>
+                <td>1</td>
+                <td>First entry</td>
+              </tr>
+              <tr>
+                <td>beta</td>
+                <td>2</td>
+                <td>Second entry</td>
+              </tr>
+              <tr>
+                <td>gamma</td>
+                <td>3</td>
+                <td>Quoted, third</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+        <section id="sec:tsv">
+          <section-title>
+            <h2>TSV</h2><a class="enscribe-heading-link" href="#sec:tsv" aria-label="Link to this heading: TSV"></a>
+          </section-title>
+          <p>A TSV table without headers:</p>
+          <table id="tab:tsv">
+            <caption><table-label>Table 2.</table-label></caption>
+            <tbody>
+              <tr>
+                <td>col1</td>
+                <td>col2</td>
+                <td>col3</td>
+              </tr>
+              <tr>
+                <td>A</td>
+                <td>B</td>
+                <td>C</td>
+              </tr>
+              <tr>
+                <td>D</td>
+                <td>E</td>
+                <td>F</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+        <section id="sec:json">
+          <section-title>
+            <h2>JSON</h2><a class="enscribe-heading-link" href="#sec:json" aria-label="Link to this heading: JSON"></a>
+          </section-title>
+          <p>A JSON table from an array of objects:</p>
+          <table id="tab:json">
+            <caption><table-label>Table 3.</table-label> Coordinates</caption>
+            <thead>
+              <tr>
+                <th>x</th>
+                <th>y</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>1</td>
+                <td>2</td>
+              </tr>
+              <tr>
+                <td>3</td>
+                <td>4</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+        <section id="sec:yaml">
+          <section-title>
+            <h2>YAML</h2><a class="enscribe-heading-link" href="#sec:yaml" aria-label="Link to this heading: YAML"></a>
+          </section-title>
+          <p>A YAML table from a sequence of mappings:</p>
+          <table id="tab:yaml">
+            <caption><table-label>Table 4.</table-label> YAML data</caption>
+            <thead>
+              <tr>
+                <th>name</th>
+                <th>score</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Alice</td>
+                <td>95</td>
+              </tr>
+              <tr>
+                <td>Bob</td>
+                <td>87</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+        <section id="sec:markdown-pipe-table">
+          <section-title>
+            <h2>Markdown pipe table</h2><a class="enscribe-heading-link" href="#sec:markdown-pipe-table" aria-label="Link to this heading: Markdown pipe table"></a>
+          </section-title>
+          <table id="tab:md">
+            <caption><table-label>Table 5.</table-label> Pipe table</caption>
+            <thead>
+              <tr>
+                <th>Symbol</th>
+                <th>Meaning</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>F</td>
+                <td>Force</td>
+              </tr>
+              <tr>
+                <td>m</td>
+                <td>Mass</td>
+              </tr>
+              <tr>
+                <td>a</td>
+                <td>Acceleration</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+        <section id="sec:cross-references">
+          <section-title>
+            <h2>Cross-references</h2><a class="enscribe-heading-link" href="#sec:cross-references" aria-label="Link to this heading: Cross-references"></a>
+          </section-title>
+          <p>
+            See <a href="#tab:csv" class="xref">table 1</a> for the CSV table,
+            <a href="#tab:json" class="xref">table 3</a> for JSON,
+            and <a href="#tab:md" class="xref">table 5</a> for the markdown pipe table.
+          </p>
+        </section>
+        <section id="sec:file-source">
+          <section-title>
+            <h2>File source</h2><a class="enscribe-heading-link" href="#sec:file-source" aria-label="Link to this heading: File source"></a>
+          </section-title>
+          <p>A table loaded from an external CSV file:</p>
+          <table id="tab:src">
+            <caption><table-label>Table 6.</table-label> From file</caption>
+            <thead>
+              <tr>
+                <th>key</th>
+                <th>value</th>
+                <th>notes</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>alpha</td>
+                <td>1</td>
+                <td>First entry</td>
+              </tr>
+              <tr>
+                <td>beta</td>
+                <td>2</td>
+                <td>Second entry</td>
+              </tr>
+              <tr>
+                <td>gamma</td>
+                <td>3</td>
+                <td>Quoted, third</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+        <section id="sec:unnumbered-table">
+          <section-title>
+            <h2>Unnumbered table</h2><a class="enscribe-heading-link" href="#sec:unnumbered-table" aria-label="Link to this heading: Unnumbered table"></a>
+          </section-title>
+          <table id="tab:unnumbered">
+            <caption>Unnumbered</caption>
+            <thead>
+              <tr>
+                <th>a</th>
+                <th>b</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>1</td>
+                <td>2</td>
+              </tr>
+            </tbody>
+          </table>
+          <p>An unnumbered table does not appear in the numbered sequence. See <a href="#tab:unnumbered" class="xref">unnumbered</a>.</p>
+        </section>
+      </article-body>
+    </article>
+  </main>
+</div>
 
 </body>
 </html>

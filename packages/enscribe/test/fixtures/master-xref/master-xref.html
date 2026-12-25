@@ -12,60 +12,66 @@
 <script src="../../../../../node_modules/@popperjs/core/dist/umd/popper.min.js"></script>
 <script src="../../../../../node_modules/tippy.js/dist/tippy.umd.min.js"></script>
 <script src="../page-files/hover-preview.js"></script><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,600;0,700;1,400;1,700&#x26;family=Source+Code+Pro:wght@400&#x26;display=swap">
-<article>
-  <article-front>
-    <title-block data-document-type="article">
-      <article-title>
-        <h1>Cross-File Numbering Demo</h1>
-      </article-title>
-      <author>Test Author</author>
-    </title-block>
-  </article-front>
-  <article-body>
-    <section id="sec:alpha">
-      <section-title>
-        <h2><section-number>1</section-number>Alpha</h2><a class="enscribe-heading-link" href="#sec:alpha" aria-label="Link to this heading: Alpha"></a>
-      </section-title>
-      <p>
-        The first section, authored in its own child file. It carries the first
-        figure of the whole document.
-      </p>
-      <figure id="fig:alpha">
-        <img src="alpha.png" alt="The alpha figure.">
-        <figcaption><figure-label>Figure 1.</figure-label> The alpha figure.</figcaption>
-      </figure>
-      <p>A forward cross-file reference: the last section’s figure is <a href="#fig:gamma" class="xref">figure 3</a>.</p>
-    </section>
-    <section id="sec:beta">
-      <section-title>
-        <h2><section-number>2</section-number>Beta</h2><a class="enscribe-heading-link" href="#sec:beta" aria-label="Link to this heading: Beta"></a>
-      </section-title>
-      <p>
-        The second section, in a second child file. A backward cross-file reference
-        points at the first section’s figure: <a href="#fig:alpha" class="xref">figure 1</a>. A cross-file section
-        reference: <a href="#sec:alpha" class="xref">section 1</a>.
-      </p>
-      <figure id="fig:beta">
-        <img src="beta.png" alt="The beta figure.">
-        <figcaption><figure-label>Figure 2.</figure-label> The beta figure.</figcaption>
-      </figure>
-    </section>
-    <section id="sec:gamma">
-      <section-title>
-        <h2><section-number>3</section-number>Gamma</h2><a class="enscribe-heading-link" href="#sec:gamma" aria-label="Link to this heading: Gamma"></a>
-      </section-title>
-      <p>
-        The third section, in a third child file, referring back to the second
-        section’s figure: <a href="#fig:beta" class="xref">figure 2</a>.
-      </p>
-      <figure id="fig:gamma">
-        <img src="gamma.png" alt="The gamma figure.">
-        <figcaption><figure-label>Figure 3.</figure-label> The gamma figure.</figcaption>
-      </figure>
-      <p>An unresolved reference still renders, as a visible marker: <a href="#fig:missing" class="xref-error">??xref: fig:missing??</a>.</p>
-    </section>
-  </article-body>
-</article>
+<div class="enscribe-layout enscribe-layout--columns">
+  <main class="enscribe-body">
+    <article>
+      <article-front>
+        <title-block data-document-type="article">
+          <article-title>
+            <h1>Cross-File Numbering Demo</h1>
+          </article-title>
+          <author>
+            <name>Test Author</name>
+          </author>
+        </title-block>
+      </article-front>
+      <article-body>
+        <section id="sec:alpha">
+          <section-title>
+            <h2><section-number>1</section-number>Alpha</h2><a class="enscribe-heading-link" href="#sec:alpha" aria-label="Link to this heading: Alpha"></a>
+          </section-title>
+          <p>
+            The first section, authored in its own child file. It carries the first
+            figure of the whole document.
+          </p>
+          <figure id="fig:alpha">
+            <img src="alpha.png" alt="The alpha figure.">
+            <figcaption><figure-label>Figure 1.</figure-label> The alpha figure.</figcaption>
+          </figure>
+          <p>A forward cross-file reference: the last section’s figure is <a href="#fig:gamma" class="xref">figure 3</a>.</p>
+        </section>
+        <section id="sec:beta">
+          <section-title>
+            <h2><section-number>2</section-number>Beta</h2><a class="enscribe-heading-link" href="#sec:beta" aria-label="Link to this heading: Beta"></a>
+          </section-title>
+          <p>
+            The second section, in a second child file. A backward cross-file reference
+            points at the first section’s figure: <a href="#fig:alpha" class="xref">figure 1</a>. A cross-file section
+            reference: <a href="#sec:alpha" class="xref">section 1</a>.
+          </p>
+          <figure id="fig:beta">
+            <img src="beta.png" alt="The beta figure.">
+            <figcaption><figure-label>Figure 2.</figure-label> The beta figure.</figcaption>
+          </figure>
+        </section>
+        <section id="sec:gamma">
+          <section-title>
+            <h2><section-number>3</section-number>Gamma</h2><a class="enscribe-heading-link" href="#sec:gamma" aria-label="Link to this heading: Gamma"></a>
+          </section-title>
+          <p>
+            The third section, in a third child file, referring back to the second
+            section’s figure: <a href="#fig:beta" class="xref">figure 2</a>.
+          </p>
+          <figure id="fig:gamma">
+            <img src="gamma.png" alt="The gamma figure.">
+            <figcaption><figure-label>Figure 3.</figure-label> The gamma figure.</figcaption>
+          </figure>
+          <p>An unresolved reference still renders, as a visible marker: <a href="#fig:missing" class="xref-error">??xref: fig:missing??</a>.</p>
+        </section>
+      </article-body>
+    </article>
+  </main>
+</div>
 
 </body>
 </html>

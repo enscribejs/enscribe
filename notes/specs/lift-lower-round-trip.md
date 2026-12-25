@@ -37,6 +37,16 @@ one paragraph: the caption of several paragraphs that a table written in HTML ta
 of its body is written back there, as the `<caption>` it was. `lower` makes the same choice.
 Law 4 holds for both: the attribute and the child are one thing in the tree.
 
+An author's own words are its name, and so are an editor's: the gate puts them into a `<name>`
+child (`author.md`, "The author's own words are its name"; `editor.md`; #976). `lift` writes that child, `<author>` with `<name | Jane
+Goodall>` on a line of its own. `lower` writes an author that holds its name and nothing else, with no
+attribute on the name, in the pipe form, `<author | Jane Goodall>`, where the gate reads that back
+as the same author (law 6). The writer asks the gate: it hands the name's content to the gate's own
+step, `wordsInField`, as the author's words, and writes the pipe form only when the step gives back
+the one name holding the same nodes. A name of two paragraphs is such a name; a name that holds a
+field (`<name | <affiliation | …>>`) is not, and keeps its tag. The writer asks the registry of
+structured elements which field an element's own words are; it names no tag.
+
 ## The laws
 
 1. **Faithful serialization (both directions).** `parse(lift(a)) ≡ a` and `parse(lower(a)) ≡ a` for every AST `a`. Neither serializer may change meaning. This is the core contract; lossiness bugs are violations of it. (The specific losses #6 named — merged-cell table IDs, dense-math delimiters — are fixed; the live law-1 violation is #141, where re-parsing dense serialized output blows up exponentially.)

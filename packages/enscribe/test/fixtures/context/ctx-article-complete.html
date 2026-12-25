@@ -12,119 +12,125 @@
 <script src="../../../../../node_modules/@popperjs/core/dist/umd/popper.min.js"></script>
 <script src="../../../../../node_modules/tippy.js/dist/tippy.umd.min.js"></script>
 <script src="../page-files/hover-preview.js"></script><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.47/dist/katex.min.css"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,600;0,700;1,400;1,700&#x26;family=Source+Code+Pro:wght@400&#x26;display=swap">
-<article>
-  <article-front>
-    <title-block data-document-type="article">
-      <article-title>
-        <h1>Megaherbivores as Ecosystem Engineers</h1>
-      </article-title>
-      <article-subtitle>Evidence from Sub-Saharan Savanna Systems</article-subtitle>
-      <author id="goodall" corresponding>
-        <affiliation>Gombe Institute</affiliation>
-        <orcid>0000-0002-1825-0097</orcid>
-        <email><a href="mailto:jg@gombe.example">jg@gombe.example</a></email>Jane Goodall
-      </author>
-      <author>
-        <affiliation>Royal Society</affiliation>David Attenborough
-      </author>
-      <date>2026-05-01</date>
-      <doi>10.1234/megaherbivores.2026</doi>
-      <keywords>elephants, savanna, carbon, ecosystem engineering</keywords>
-      <abstract>
-        <p>We present evidence that elephant populations shape regional climate by remodelling woody vegetation and soil carbon storage.</p>
-      </abstract>
-    </title-block>
-  </article-front>
-  <article-body>
-    <section id="intro" data-sec-type="intro">
-      <section-title>
-        <h2>Introduction</h2><a class="enscribe-heading-link" href="#intro" aria-label="Link to this heading: Introduction"></a>
-      </section-title>
-      <p>
-        Elephant populations have been <b>declining</b> for decades, and their role as
-        ecosystem engineers is <i>understated</i> in most climate models. We revisit the
-        question with three decades of census data.<sup id="noteref-1" data-note-id="note-1"><a href="#note-1">1</a></sup>
-      </p>
-      <p>
-        A landmark survey <cite class="cite-error" data-keys="goodall1971">??cite: goodall1971??</cite> first quantified the link between browsing
-        pressure and canopy turnover; see <a href="#fig:elephant" class="xref">figure 1</a> and <a href="#tab:density" class="xref">table 1</a>.
-      </p>
-    </section>
-    <section id="methods" data-sec-type="methods">
-      <section-title>
-        <h2>Methods</h2><a class="enscribe-heading-link" href="#methods" aria-label="Link to this heading: Methods"></a>
-      </section-title>
-      <sub-section id="sec:data-sources">
-        <sub-section-title>
-          <h3>Data sources</h3><a class="enscribe-heading-link" href="#sec:data-sources" aria-label="Link to this heading: Data sources"></a>
-        </sub-section-title>
-        <p>We compiled census data from twelve national parks.</p>
-        <sub-sub-section id="sec:satellite-imagery">
-          <sub-sub-section-title>
-            <h4>Satellite imagery</h4><a class="enscribe-heading-link" href="#sec:satellite-imagery" aria-label="Link to this heading: Satellite imagery"></a>
-          </sub-sub-section-title>
-          <p>Woody cover came from MODIS at 250 m resolution.</p>
-        </sub-sub-section>
-      </sub-section>
-    </section>
-    <section id="results" data-sec-type="results">
-      <section-title>
-        <h2>Results</h2><a class="enscribe-heading-link" href="#results" aria-label="Link to this heading: Results"></a>
-      </section-title>
-      <p>The relationship between density <inline-math><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord mathnormal">d</span></span></span></span></inline-math> and turnover is summarised by the model</p>
-      <display-math id="eq:turnover"><span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">T</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7778em;vertical-align:-0.0833em;"></span><span class="mord mathnormal" style="margin-right:0.0037em;">α</span><span class="mord mathnormal">d</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0528em;">β</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop">lo<span style="margin-right:0.0139em;">g</span></span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.0278em;">r</span><span class="mclose">)</span></span></span></span></span><equation-number>(1)</equation-number></display-math>
-      <p>A robust positive correlation holds across all parks (see <a href="#eq:turnover" class="xref">1</a>).</p>
-      <figure id="fig:elephant">
-        <img src="elephant.jpg" alt="An adult African elephant in Tanzania.">
-        <figcaption><figure-label>Figure 1.</figure-label> An adult African elephant in Tanzania.</figcaption>
-      </figure>
-      <table id="tab:density">
-        <caption><table-label>Table 1.</table-label> Elephant density and woody-cover turnover, by region.</caption>
-        <thead>
-          <tr>
-            <th>Region</th>
-            <th>Density</th>
-            <th>Turnover</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>Serengeti</td>
-            <td>2.1</td>
-            <td>0.34</td>
-          </tr>
-          <tr>
-            <td>Kruger</td>
-            <td>1.8</td>
-            <td>0.29</td>
-          </tr>
-        </tbody>
-      </table>
-    </section>
-    <section id="discussion" data-sec-type="discussion">
-      <section-title>
-        <h2>Discussion</h2><a class="enscribe-heading-link" href="#discussion" aria-label="Link to this heading: Discussion"></a>
-      </section-title>
-      <p>Reintroduction may be a cost-effective climate intervention.<sup id="noteref-2" data-note-id="note-2"><a href="#note-2">2</a></sup></p>
-      <note-list class="footnotes">
-        <ol>
-          <li id="note-2">
-            <p><sup>2</sup> This claim concerns degraded savanna only, not closed-canopy forest. <a href="#noteref-2" class="note-backref" aria-label="back to text">↩</a></p>
-          </li>
-        </ol>
-      </note-list>
-    </section>
-  </article-body>
-  <article-back>
-    <note-list class="endnotes">
-      <ol>
-        <li id="note-1">
-          <p><sup>1</sup> “Megaherbivore” follows Owen-Smith’s 1988 usage: body mass above 1000 kg. <a href="#noteref-1" class="note-backref" aria-label="back to text">↩</a></p>
-        </li>
-      </ol>
-    </note-list>
-  </article-back>
-</article>
+<div class="enscribe-layout enscribe-layout--columns">
+  <main class="enscribe-body">
+    <article>
+      <article-front>
+        <title-block data-document-type="article">
+          <article-title>
+            <h1>Megaherbivores as Ecosystem Engineers</h1>
+          </article-title>
+          <article-subtitle>Evidence from Sub-Saharan Savanna Systems</article-subtitle>
+          <author id="goodall" corresponding>
+            <name>Jane Goodall</name>
+            <affiliation>Gombe Institute</affiliation>
+            <orcid>0000-0002-1825-0097</orcid>
+            <email><a href="mailto:jg@gombe.example">jg@gombe.example</a></email>
+          </author>
+          <author>
+            <name>David Attenborough</name>
+            <affiliation>Royal Society</affiliation>
+          </author>
+          <date>2026-05-01</date>
+          <doi>10.1234/megaherbivores.2026</doi>
+          <keywords>elephants, savanna, carbon, ecosystem engineering</keywords>
+          <abstract>
+            <p>We present evidence that elephant populations shape regional climate by remodelling woody vegetation and soil carbon storage.</p>
+          </abstract>
+        </title-block>
+      </article-front>
+      <article-body>
+        <section id="intro" data-sec-type="intro">
+          <section-title>
+            <h2>Introduction</h2><a class="enscribe-heading-link" href="#intro" aria-label="Link to this heading: Introduction"></a>
+          </section-title>
+          <p>
+            Elephant populations have been <b>declining</b> for decades, and their role as
+            ecosystem engineers is <i>understated</i> in most climate models. We revisit the
+            question with three decades of census data.<sup id="noteref-1" data-note-id="note-1"><a href="#note-1">1</a></sup>
+          </p>
+          <p>
+            A landmark survey <cite class="cite-error" data-keys="goodall1971">??cite: goodall1971??</cite> first quantified the link between browsing
+            pressure and canopy turnover; see <a href="#fig:elephant" class="xref">figure 1</a> and <a href="#tab:density" class="xref">table 1</a>.
+          </p>
+        </section>
+        <section id="methods" data-sec-type="methods">
+          <section-title>
+            <h2>Methods</h2><a class="enscribe-heading-link" href="#methods" aria-label="Link to this heading: Methods"></a>
+          </section-title>
+          <sub-section id="sec:data-sources">
+            <sub-section-title>
+              <h3>Data sources</h3><a class="enscribe-heading-link" href="#sec:data-sources" aria-label="Link to this heading: Data sources"></a>
+            </sub-section-title>
+            <p>We compiled census data from twelve national parks.</p>
+            <sub-sub-section id="sec:satellite-imagery">
+              <sub-sub-section-title>
+                <h4>Satellite imagery</h4><a class="enscribe-heading-link" href="#sec:satellite-imagery" aria-label="Link to this heading: Satellite imagery"></a>
+              </sub-sub-section-title>
+              <p>Woody cover came from MODIS at 250 m resolution.</p>
+            </sub-sub-section>
+          </sub-section>
+        </section>
+        <section id="results" data-sec-type="results">
+          <section-title>
+            <h2>Results</h2><a class="enscribe-heading-link" href="#results" aria-label="Link to this heading: Results"></a>
+          </section-title>
+          <p>The relationship between density <inline-math><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord mathnormal">d</span></span></span></span></inline-math> and turnover is summarised by the model</p>
+          <display-math id="eq:turnover"><span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">T</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7778em;vertical-align:-0.0833em;"></span><span class="mord mathnormal" style="margin-right:0.0037em;">α</span><span class="mord mathnormal">d</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0528em;">β</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop">lo<span style="margin-right:0.0139em;">g</span></span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.0278em;">r</span><span class="mclose">)</span></span></span></span></span><equation-number>(1)</equation-number></display-math>
+          <p>A robust positive correlation holds across all parks (see <a href="#eq:turnover" class="xref">1</a>).</p>
+          <figure id="fig:elephant">
+            <img src="elephant.jpg" alt="An adult African elephant in Tanzania.">
+            <figcaption><figure-label>Figure 1.</figure-label> An adult African elephant in Tanzania.</figcaption>
+          </figure>
+          <table id="tab:density">
+            <caption><table-label>Table 1.</table-label> Elephant density and woody-cover turnover, by region.</caption>
+            <thead>
+              <tr>
+                <th>Region</th>
+                <th>Density</th>
+                <th>Turnover</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Serengeti</td>
+                <td>2.1</td>
+                <td>0.34</td>
+              </tr>
+              <tr>
+                <td>Kruger</td>
+                <td>1.8</td>
+                <td>0.29</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+        <section id="discussion" data-sec-type="discussion">
+          <section-title>
+            <h2>Discussion</h2><a class="enscribe-heading-link" href="#discussion" aria-label="Link to this heading: Discussion"></a>
+          </section-title>
+          <p>Reintroduction may be a cost-effective climate intervention.<sup id="noteref-2" data-note-id="note-2"><a href="#note-2">2</a></sup></p>
+          <note-list class="footnotes">
+            <ol>
+              <li id="note-2">
+                <p><sup>2</sup> This claim concerns degraded savanna only, not closed-canopy forest. <a href="#noteref-2" class="note-backref" aria-label="back to text">↩</a></p>
+              </li>
+            </ol>
+          </note-list>
+        </section>
+      </article-body>
+      <article-back>
+        <note-list class="endnotes">
+          <ol>
+            <li id="note-1">
+              <p><sup>1</sup> “Megaherbivore” follows Owen-Smith’s 1988 usage: body mass above 1000 kg. <a href="#noteref-1" class="note-backref" aria-label="back to text">↩</a></p>
+            </li>
+          </ol>
+        </note-list>
+      </article-back>
+    </article>
+  </main>
+</div>
 
 </body>
 </html>

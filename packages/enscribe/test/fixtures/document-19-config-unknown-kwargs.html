@@ -8,31 +8,37 @@
 </head>
 <body>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,600;0,700;1,400;1,700&#x26;family=Source+Code+Pro:wght@400&#x26;display=swap">
-<article>
-  <article-front>
-    <title-block data-document-type="article">
-      <article-title>
-        <h1>Config unknown-kwargs fixture</h1>
-      </article-title>
-      <author>Test Author</author>
-    </title-block>
-  </article-front>
-  <article-body>
-    <section id="sec:introduction">
-      <section-title>
-        <h2>Introduction</h2><a class="enscribe-heading-link" href="#sec:introduction" aria-label="Link to this heading: Introduction"></a>
-      </section-title>
-      <p>
-        This document deliberately abuses <code>&#x3C;config></code> to trigger the unknown-kwarg
-        warnings (formerly AUD-13). <code>title=</code> is a metadata-shaped kwarg and should
-        trigger the “did you mean <code>&#x3C;meta></code>?” hint. <code>foo-bar=</code> is an unknown kwarg
-        and should trigger the generic unknown-kwarg warning. Both kwargs must be
-        dropped from the config map — they were silently absorbed before the fix
-        and would have shown up nowhere in the rendered output.
-      </p>
-    </section>
-  </article-body>
-</article>
+<div class="enscribe-layout enscribe-layout--columns">
+  <main class="enscribe-body">
+    <article>
+      <article-front>
+        <title-block data-document-type="article">
+          <article-title>
+            <h1>Config unknown-kwargs fixture</h1>
+          </article-title>
+          <author>
+            <name>Test Author</name>
+          </author>
+        </title-block>
+      </article-front>
+      <article-body>
+        <section id="sec:introduction">
+          <section-title>
+            <h2>Introduction</h2><a class="enscribe-heading-link" href="#sec:introduction" aria-label="Link to this heading: Introduction"></a>
+          </section-title>
+          <p>
+            This document deliberately abuses <code>&#x3C;config></code> to trigger the unknown-kwarg
+            warnings (formerly AUD-13). <code>title=</code> is a metadata-shaped kwarg and should
+            trigger the “did you mean <code>&#x3C;meta></code>?” hint. <code>foo-bar=</code> is an unknown kwarg
+            and should trigger the generic unknown-kwarg warning. Both kwargs must be
+            dropped from the config map — they were silently absorbed before the fix
+            and would have shown up nowhere in the rendered output.
+          </p>
+        </section>
+      </article-body>
+    </article>
+  </main>
+</div>
 
 </body>
 </html>

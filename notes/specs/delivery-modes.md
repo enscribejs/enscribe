@@ -195,10 +195,31 @@ at one seam (`packages/cli/src/diagnostics.js`); no pipeline plugin knows channe
    separate-pages book, every page carries the document's stream (any page is an entry point);
    a website page carries its own page-scoped stream.
 
+   **A page's record names no path the author did not write** (#574; the ruling on #538; reply
+   29-115). An author publishes the page, and whoever opens it can read the record.
+   - Each entry's `file` is written from the folder of the file the run was given: `ch1.emd`, or
+     `parts/ch2.emd` for a chapter in a folder below it, as the document names its files. It is never the
+     path the command was given. The terminal and the summary keep that path, since the terminal is the
+     author's own.
+   - A message that carries the words of an outside program that Enscribe runs on the author's files names
+     files by the paths that program opened. Pandoc is such a program, and so is a reader or filter that
+     Pandoc runs. Such a message is marked where it is made, with the program's name (`program`:
+     `Pandoc`). The one place that turns Pandoc's words into a run's message marks it, for an import and
+     for an export.
+   - The page's record keeps such a message's kind, line and program, and in place of the program's
+     words it says "Pandoc warned while reading this file. The run printed what it said." The terminal
+     prints the program's words whole, as it prints every message.
+   - The writer of the record reads the mark and nothing else of a message's words. It holds no list of
+     programs and reads no sentence. Rewriting a program's words (a path in them) was tried and taken
+     out on #538: it chased the shapes of each program's sentences.
+   - Enscribe's own words name a file as the document wrote it (a library, a table's file, a file that
+     cannot be read).
+
 **A message names its own file (#619).** A book or an article may be written over several files, and
 each place in the tree says the file it stands in (`recursive-content-spec.md`, "Where a node stands").
 One function (`core/message-file.js`) says which file a message is about, and every channel asks it:
-the terminal, the summary, the page's record and the browser's console. A message whose place says a
+the terminal, the summary, the page's record and the browser's console. The page's record then writes
+that file from the folder of the file the run was given (#574, above). A message whose place says a
 file names that file, by its one name joined to the folder of the file the run was given, as the
 command spelled it: for `enscribe build book/master.emd`, a warning about a place in `ch1.emd` names
 `book/ch1.emd`. A website's page runs on a file of its own, given the page's file, whether the page is

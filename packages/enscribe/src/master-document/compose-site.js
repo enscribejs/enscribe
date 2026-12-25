@@ -38,7 +38,7 @@ import { placesOfRun } from '../interpreter/lib/places.js';
  * read-through seed Phase 2 consumes. (website.md "Phase 1 — number natively, harvest, merge.")
  *
  * @param {object} o
- * @param {Array<{ resolved: { sourcePath: string, pageDir: string }, source: string, slug: string, isBook: boolean }>} o.pages
+ * @param {Array<{ resolved: { sourcePath: string, pageDir: string }, source: string, slug: string, isBook: boolean, runData?: object }>} o.pages
  *   the resolved pages, in nav order. `resolved.sourcePath`/`pageDir` are opaque to this module (a filesystem
  *   path statically, a fetch key/URL live) — passed through to the pipeline (assetsDir / VFile path) and the
  *   injected assembleAndNumber.
@@ -80,7 +80,7 @@ export function composeSiteRegistry({ pages, destPrefixOf, buildPipeline, assemb
     idToOwner.set(anchor, owner);
   };
 
-  for (const { resolved, source, tree, slug, isBook, bookTrailing } of pages) {
+  for (const { resolved, source, tree, slug, isBook, bookTrailing, runData } of pages) {
     const destPrefix = destPrefixOf(slug);
     try {
       if (isBook) {
@@ -92,6 +92,7 @@ export function composeSiteRegistry({ pages, destPrefixOf, buildPipeline, assemb
           source, sourcePath: resolved.sourcePath, masterDir: resolved.pageDir,
           warn: (m) => warn(`page "${slug}": ${m}`), pipeOpts: { assetsDir: resolved.pageDir },
           trailingBody: bookTrailing,
+          ...(runData ? { fileData: { ...runData } } : {}),   // #625: where the project's root stands, for this page
         });
         // prepareBook assigns chapter <book-part> ids + harvests + maps chapter-id → its `<stem>.html`,
         // WITHOUT rendering. Tag every anchor with the CHAPTER-PAGE it renders on, not one book slug.
@@ -115,7 +116,7 @@ export function composeSiteRegistry({ pages, destPrefixOf, buildPipeline, assemb
         pageLinks.set(slug, file.data?.[ENSCRIBE_LINKED_PLACES]);
       } else {
         const proc = buildPipeline({ assetsDir: resolved.pageDir });
-        const file = new VFile({ path: resolved.sourcePath });
+        const file = new VFile({ path: resolved.sourcePath, ...(runData ? { data: { ...runData } } : {}) });   // #625
         // #417: an inline `<item | Title>` page carries a pre-parsed body tree (no source file); a
         // normal external page carries source. Either numbers natively in its own article scope — the
         // composition MODEL (number-per-page, merge, never flatten) is unchanged, only the input shape.

@@ -17,6 +17,7 @@
 import { dirname, basename } from 'node:path';
 import { VFile } from 'vfile';
 import { readFileAt } from '@enscribejs/enscribe/core/file-at';
+import { ENSCRIBE_PROJECT_ROOT } from '@enscribejs/enscribe/core/file-data-keys';
 import { buildEnscribePipeline, buildRenderingPipeline, readHtmlDocument, extractTitleFromTree, assembleMasterDocument, hasMasterSrcEntries, spliceBookInterstitial, resolveAssemblyStrict, recordAssemblyRead } from '@enscribejs/enscribe';
 
 /**
@@ -82,6 +83,7 @@ export function runArticleFile(source, pipeOpts = {}) {
       warn: (m) => file.message(m),
       ...(typeof source === 'object' && source.path ? { selfSrc: basename(source.path) } : {}),
       onRead: (name) => recordAssemblyRead(file, name),   // #626: the run's record of what it read
+      projectRoot: file.data[ENSCRIBE_PROJECT_ROOT] ?? '',   // #625: a name from `/` starts there (a website's page sets it)
     });
   }
   return { tree: proc.runSync(tree, file), file, proc };
@@ -184,6 +186,7 @@ export function assembleAndNumber({ source, sourcePath, masterDir, warn, pipeOpt
     // leads back to the master flags at the first re-entry with the full chain named.
     ...(sourcePath ? { selfSrc: basename(sourcePath) } : {}),
     onRead: (name) => recordAssemblyRead(file, name),   // #626: the run's record of what it read
+    projectRoot: file.data[ENSCRIBE_PROJECT_ROOT] ?? '',   // #625: a name from `/` starts there (a website's page sets it)
   });
   // #433: a website book page's TRAILING interstitial (marker-7 body) splices into the LAST book-part
   // before numbering, so its figures number in that chapter's scope and its ids are owned by that page.

@@ -53,6 +53,17 @@ export const ENSCRIBE_PAGE_TREE          = 'enscribePageTree';
 // The live page fetches what the record says it missed; a build that moves a document copies or carries
 // what it read (delivery-modes.md §"What travels with a document").
 export const ENSCRIBE_FILES_READ         = 'enscribeFilesRead';
+// #625: where the project's root stands from the master's folder, in the one spelling (core/paths.js): unset or '' for
+// an article or a book, the way up from a website page's folder to the site's. A name written from `/` starts there,
+// for every file the run reads (assembly, the one reader). Set by whoever starts the run.
+export const ENSCRIBE_PROJECT_ROOT       = 'enscribeProjectRoot';
+// #625: where the project's root stands from the place the page is written, when that is not the master's folder (a
+// website's build places a page by its menu, master-document.md "One spelling"). A name from `/` that the page shows
+// or links to starts there; unset, at ENSCRIBE_PROJECT_ROOT. The run records each such name as the page writes it,
+// with the name from the project's root (ENSCRIBE_NAMES_FROM_THE_TOP: Map<name in the page, name from the root>), so
+// whoever reads or copies it takes the file from the project's folder.
+export const ENSCRIBE_PAGE_ROOT          = 'enscribePageRoot';
+export const ENSCRIBE_NAMES_FROM_THE_TOP = 'enscribeNamesFromTheTop';
 export const ENSCRIBE_NOTES_PENDING      = 'enscribeNotesPending';
 export const ENSCRIBE_NUMBERING_PENDING  = 'enscribeNumberingPending';
 export const ENSCRIBE_COUNTER_RESET_SCOPE = 'enscribeCounterResetScope';

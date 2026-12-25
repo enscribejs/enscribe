@@ -135,10 +135,16 @@ and the date. The commit log is the record of every change.
   behind their chapter's number ("Box 2.2" for the first box of chapter 2). `<config counter-reset-scope=none />`
   gives one count through the book, for every kind alike. Cross-references, the JATS export and the LaTeX export's
   counters (`\newtheorem{remark}{Remark}[chapter]`) carry the new numbers.
-- A file name that starts with `/` in an `<include>`, a `<section src>` or a `<chapter src>` is read from the
-  computer's root, as a library's already was, so a full path such as `/home/me/notes/shared.emd` works. Before, it was
-  read from the document's own folder: `<include src=/shared.emd />` read `shared.emd` beside the document, and a full
-  path was not found. A live page cannot reach such a file, and the live folder's build says so.
+- A file name that starts with `/` is read from the project's folder: the folder of an article, of a book's main file
+  or of a website's main file, from whichever file names it. So `/img/plot.png` is the project's `img/plot.png` in a
+  chapter's file in a folder of its own, and on a website's page three folders down. This holds for an `<include>`, a
+  section's or a chapter's file, a library, a table's data, a picture and a link, on every page Enscribe makes, and a
+  page published in a folder of its server, not at its top, still finds the file. Before, the command line read an
+  included, section's or chapter's file named so from the folder of the document's main file (for a website's page,
+  the page's own folder), and a library from the computer's root; a live page asked its server's top for each of them,
+  and every page did so for a picture or a link. A full path of the computer, such as `/home/me/zotero.bib`, is no
+  longer read, and the run says where it looked: copy the file into the project, or name it from the document's folder
+  by climbing out of it, as in `../../zotero.bib`.
 
 ### New
 

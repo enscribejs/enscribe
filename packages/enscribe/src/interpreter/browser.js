@@ -61,7 +61,8 @@ import { missedReads } from './lib/named-files.js';
 import { VFile } from 'vfile';
 // The library of HTML documents (ehtml-spelling.md, "Where Enscribe's added parts go"): `enscribe.defineElements()`.
 export { defineElements } from '../elements/library.js';
-import { ENSCRIBE_LOADED_SOURCES, ENSCRIBE_NAV_MODEL, ENSCRIBE_CONFIG, ENSCRIBE_PAGE_LINK_RESOLVER, ENSCRIBE_SITE_PLACES, ENSCRIBE_LISTED_ADDRESSES } from '../core/file-data-keys.js';
+import { ENSCRIBE_LOADED_SOURCES, ENSCRIBE_NAV_MODEL, ENSCRIBE_CONFIG, ENSCRIBE_PAGE_LINK_RESOLVER, ENSCRIBE_SITE_PLACES, ENSCRIBE_LISTED_ADDRESSES, ENSCRIBE_PROJECT_ROOT } from '../core/file-data-keys.js';
+import { dirOf } from '../core/paths.js';
 import { sitePlacesOf, siteOwnerOf, ownerOfPlace, pageOfOwner } from '../master-document/cross-page-links.js';
 import { readConfigBool } from './lib/config-helpers.js';
 import { classifyDocType } from './lib/classify-doc-type.js';
@@ -690,13 +691,15 @@ function fetchInto(loaded, load, names) {
  *   relative to `document.baseURI`) — the source-provider seam (single-file / #288).
  * @param {string} [selfSrc] - the master's own name (heads the include chain, #630).
  * @param {object} [masterTree] - the master already parsed by the caller (its gate); used once.
+ * @param {string} [projectRoot] - where the project's root stands from the master's folder: a website's page passes
+ *   the way up to the site's (#625; a name from `/` starts there).
  * @returns {Promise<{ numbered: object, file: import('vfile').VFile, loaded: object, assemble: () => object, load: Function }>}
  *   the assembled tree after the global pass and the run file it ran on (its file.data carries every file
  *   read, for the compile); the map of every file read; `assemble()`, a fresh, not-yet-run tree over
  *   those files, for a caller that runs its own pass; and `load`, the reader that fetched them, which an
  *   editor on the page reads a file named while typing with (#629).
  */
-async function loadAndAssembleMaster(proc, source, loadSource, selfSrc = '', masterTree = null) {
+async function loadAndAssembleMaster(proc, source, loadSource, selfSrc = '', masterTree = null, projectRoot = '') {
   const baseUrl = (typeof document !== 'undefined' && document.baseURI) || undefined;
   const load = loadSource ?? ((src) => fetchSourceText(src, baseUrl));
   const loaded = {};
@@ -712,7 +715,7 @@ async function loadAndAssembleMaster(proc, source, loadSource, selfSrc = '', mas
     return structuredClone(parses.get(s));
   };
   const assemble = (readFile = (src) => readPreloadedChild(loaded, src), warn = () => {}) => assembleRecordingReads({
-    source, selfSrc, parse, readFile, warn,
+    source, selfSrc, parse, readFile, warn, projectRoot,
   }).tree;
   // Assembly, then the global pass on a fresh tree each time (runSync works in place), by the browser's reader: what
   // either asks for and does not have yet is fetched, and both run again (readFetching). The global pass waits until
@@ -725,7 +728,7 @@ async function loadAndAssembleMaster(proc, source, loadSource, selfSrc = '', mas
       if (reader.lacks()) return null;
       // #626: the files the document's data names — a library, a table's data, in any of its files.
       // A run file of its own, so the messages on it are the run's (delivery-modes.md, "Live surfaces"; #973).
-      const file = new VFile({ data: { ...strict, [ENSCRIBE_LOADED_SOURCES]: loaded } });
+      const file = new VFile({ data: { ...strict, [ENSCRIBE_LOADED_SOURCES]: loaded, ...(projectRoot ? { [ENSCRIBE_PROJECT_ROOT]: projectRoot } : {}) } });
       const numbered = proc.runSync(tree, file);
       reader.ran(file);
       return { numbered, file, warnings };
@@ -1492,8 +1495,9 @@ function siteLinks({ seedRegistry, idToOwner, places, linkedPlaces, pageOf }) {
   };
   return {
     // The places the site's links name on the page (compose-site.js; #915): kept there with the heading signs off.
+    // A page's own run data (its root, #625) rides with them.
     data: (slug) => ({ ...seedRegistry(), [ENSCRIBE_PAGE_LINK_RESOLVER]: linkFrom(slug), [ENSCRIBE_SITE_PLACES]: sitePlacesOf(places, slug),
-      [ENSCRIBE_LISTED_ADDRESSES]: new Set(linkedPlaces?.get(slug)) }),
+      [ENSCRIBE_LISTED_ADDRESSES]: new Set(linkedPlaces?.get(slug)), ...pageOf(slug)?.runData }),
     // The rendered page's own places are what Phase 1 learned of it here: these paths keep only its HTML (#920).
     finish: (html, slug) => rewriteCrossPageHrefs(html, null, {
       ownerOf: siteOwnerOf({ idToOwner, site: sitePlacesOf(places, slug) }),
@@ -1507,7 +1511,7 @@ function siteLinks({ seedRegistry, idToOwner, places, linkedPlaces, pageOf }) {
  * fetched.
  * @returns {{ tree: object, data: object }} the tree, and what its run file must hold: the strict mode it was read in
  */
-function assembleLoaded(proc, source, loaded, masterName, masterTree = proc.parse(source), reader = null) {
+function assembleLoaded(proc, source, loaded, masterName, masterTree = proc.parse(source), reader = null, projectRoot = '') {
   const data = {};
   const { mode, parse } = resolveAssemblyStrict(proc, masterTree, undefined, data);
   let own = mode === 'off' ? masterTree : null;   // the parse in hand serves as the master's, once
@@ -1518,6 +1522,7 @@ function assembleLoaded(proc, source, loaded, masterName, masterTree = proc.pars
     readFile: reader ? reader.readFile : (src) => readPreloadedChild(loaded, src),   // #629: an editor's draw records what it lacks
     warn: () => {},
     selfSrc: masterName,   // #630
+    projectRoot,   // #625: a website's page reads a name from `/` from the site's folder
   });
   return { tree, data };
 }
@@ -1535,7 +1540,7 @@ function assembleLoaded(proc, source, loaded, masterName, masterTree = proc.pars
 function renderLoaded({ proc, source, masterName, loaded, trailing, data = {}, reader = null, path, said }) {
   const parsed = proc.parse(source);
   const several = hasMasterSrcEntries(parsed);
-  const { tree, data: strict } = several ? assembleLoaded(proc, source, loaded, masterName, parsed, reader) : { tree: parsed, data: {} };
+  const { tree, data: strict } = several ? assembleLoaded(proc, source, loaded, masterName, parsed, reader, data[ENSCRIBE_PROJECT_ROOT] ?? '') : { tree: parsed, data: {} };
   if (trailing) tree.children.push(...structuredClone(trailing));
   // A single file's strict mode reads it again, from the run file's own text (#36): only where that is all of the page.
   // A fresh run file each render: the numbering registry must not carry over.
@@ -1824,6 +1829,16 @@ function pageMasterName(pageSrc) {
   const name = String(pageSrc).split('/').pop();
   return name.endsWith('.emd') ? name : PAGE_MASTER_FILE;
 }
+/**
+ * Where the site's folder stands from a page's folder, as the site's main file names the page (a folder, or a `.emd`
+ * file): a name from `/` the page writes starts there (#625; master-document.md, "One spelling"). The live folder holds
+ * the page's files from that same folder (build-live.js), so the page reads them where the copy put them.
+ */
+function pageRootOf(pageSrc) {
+  const s = String(pageSrc);
+  const folder = s.endsWith('.emd') ? dirOf(s) : s.replace(/\/+$/, '');
+  return folder.split('/').filter((part) => part !== '' && part !== '.').map(() => '..').join('/');
+}
 /** The file a page is read from, as the site's main file names it: the `.emd` file it names, or a folder's `index.emd`. */
 function pageFileName(pageSrc) {
   return String(pageSrc).endsWith('.emd') ? String(pageSrc) : `${pageSrc}/${PAGE_MASTER_FILE}`;
@@ -1947,7 +1962,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
     if (hasMasterSrcEntries(srcTree)) {
       // #630: the page master's own name in its own folder heads the include chain (its children
       // are named relative to that folder), as the static build's `basename(sourcePath)` does.
-      const r = await loadAndAssembleMaster(proc, src, pageReader(p.src), pageMasterName(p.src), srcTree);
+      const r = await loadAndAssembleMaster(proc, src, pageReader(p.src), pageMasterName(p.src), srcTree, pageRootOf(p.src));
       loaded = r.loaded;
       if (!isBook) assembled = r.assemble();   // a fresh tree: the site's own pass runs it
     }
@@ -2017,7 +2032,8 @@ export async function mountLiveWebsite(target, source, options = {}) {
     // SAME way the static build does (resolvePageSlug's title, else the nav title; un-pinned ⇒ derived).
     // `trailing`: the interstitial an ARTICLE page ends with, for a render of its edited source (#718).
     const trailing = !isBook && p.body && p.body.length > 0 ? p.body : undefined;
-    return { resolved: { sourcePath: p.src, pageDir: dirOfSrc(p.src) }, source: src, tree, slug, isBook, bookTrailing, trailing, title: title || p.title || slug, isDerived: !pinned };
+    return { resolved: { sourcePath: p.src, pageDir: dirOfSrc(p.src) }, source: src, tree, slug, isBook, bookTrailing, trailing, title: title || p.title || slug, isDerived: !pinned,
+      runData: { [ENSCRIBE_PROJECT_ROOT]: pageRootOf(p.src) } };   // #625: where the site's folder stands, for every run of the page
   });
 
   // PHASE 1 — number each page NATIVELY (article as an article; a book as a book, chapters intact), harvest,
@@ -2028,10 +2044,10 @@ export async function mountLiveWebsite(target, source, options = {}) {
     pages: pageData.filter((pd) => !pd.isError),
     destPrefixOf: () => '',                    // the live owner→URL is the owner KEY (?page=slug), not a path prefix
     buildPipeline: (opts) => getPipeline({ ...pipelineOptions, ...opts }),
-    assembleAndNumber: ({ source, sourcePath, pipeOpts, trailingBody }) => {
+    assembleAndNumber: ({ source, sourcePath, pipeOpts, trailingBody, fileData }) => {
       const loaded = loadedBySrc.get(sourcePath);
-      const { tree: bt, data } = assembleLoaded(proc, source, loaded, pageMasterName(sourcePath));
-      const f = new VFile({ data: { ...data, [ENSCRIBE_LOADED_SOURCES]: loaded } });   // carry the book's loaded library/table sources; a run file of its own (#973)
+      const { tree: bt, data } = assembleLoaded(proc, source, loaded, pageMasterName(sourcePath), undefined, null, fileData?.[ENSCRIBE_PROJECT_ROOT] ?? '');
+      const f = new VFile({ data: { ...data, ...fileData, [ENSCRIBE_LOADED_SOURCES]: loaded } });   // carry the book's loaded library/table sources; a run file of its own (#973)
       bt.children = spliceBookInterstitial(bt.children, trailingBody);  // #433: interstitial → last chapter (Phase 1 id-harvest)
       return { numbered: getPipeline({ ...pipelineOptions, ...pipeOpts }).runSync(bt, f), file: f };
     },
@@ -2172,7 +2188,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
     const src = pd.resolved.sourcePath;
     const loaded = loadedBySrc.get(src) || {};
     const fileData = () => links.data(pd.slug);
-    const { tree, data } = assembleLoaded(proc, pd.source, loaded, pageMasterName(src));
+    const { tree, data } = assembleLoaded(proc, pd.source, loaded, pageMasterName(src), undefined, null, fileData()[ENSCRIBE_PROJECT_ROOT] ?? '');
     const file = new VFile({ path: pageFileName(src), data: { ...data, [ENSCRIBE_LOADED_SOURCES]: loaded, ...fileData() } });   // #973
     tree.children = spliceBookInterstitial(tree.children, pd.bookTrailing);   // the same splice Phase 1 harvested
     const numbered = proc.runSync(tree, file);

@@ -204,7 +204,7 @@ export async function run() {
     assert.match(run('/zotero.bib'), /Doe/, 'the citation resolves from the library named from the project\'s root');
     const full = run(join(dir, 'zotero.bib'));
     assert.doesNotMatch(full, /Doe/, 'a full path of the computer is looked for in the project, and not found there');
-    assert.match(full, /a name that starts with \/ is looked for in the project's folder/, `the page says where it looked:\n${full.slice(0, 600)}`);
+    assert.match(full, /a name that starts with \/ is looked for in the project['’]s folder/, `the page says where it looked (its typography curls the apostrophe):\n${full.slice(0, 600)}`);
   });
 
   // ── a table inside a minipage loads on the live page ────────────────────────────

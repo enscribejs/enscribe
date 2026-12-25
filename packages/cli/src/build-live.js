@@ -22,7 +22,7 @@ import { readFileSync, writeFileSync, copyFileSync, statSync } from 'node:fs';
 import { dirname, basename, join, resolve, extname, relative, sep } from 'node:path';
 import { createRequire } from 'node:module';
 import { buildEnscribePipeline, assembleRecordingReads, hasMasterSrcEntries, emitLiveShell, emitSingleFileShell, extractDocumentTitle, getInlineDisplayHead, collectDslNames, SINGLE_FILE_ASSETS } from '@enscribejs/enscribe';
-import { ENSCRIBE_NAV_MODEL, ENSCRIBE_FILES_READ, ENSCRIBE_LOADED_SOURCES } from '@enscribejs/enscribe/core/file-data-keys';
+import { ENSCRIBE_NAV_MODEL, ENSCRIBE_FILES_READ, ENSCRIBE_LOADED_SOURCES, ENSCRIBE_PROJECT_ROOT } from '@enscribejs/enscribe/core/file-data-keys';
 import { classifyDocType } from '@enscribejs/enscribe/interpreter/lib/classify-doc-type';
 import { FILE_NOT_FOUND } from '@enscribejs/enscribe/core/read-failure';
 import { CliError } from './lib/cli-error.js';
@@ -124,13 +124,15 @@ const DELIVERY_VALUES = new Set(['siblings', 'cdn', 'inlined']);
  * @param {object} proc - the pipeline whose parser assembly uses.
  * @param {string} source - the master's source.
  * @param {string} dir - the master's folder.
+ * @param {string} [projectRoot] - where the project's root stands from it (a website's page: the site's folder; #625).
  * @returns {{ read: string[], named: string[] }}
  */
-function filesAssemblyReads(proc, source, dir) {
+function filesAssemblyReads(proc, source, dir, projectRoot = '') {
   const { read, named } = assembleRecordingReads({
     source,
     parse: (s) => proc.parse(s),
     readFile: (name) => readFileAt(dir, name),   // a web address, read in the master's folder (#625)
+    projectRoot,
   });
   return { read, named };
 }
@@ -176,8 +178,9 @@ export function discoverWebsitePages(masterSource) {
 // relative to the master's folder. The same page says whether it holds a diagram (`diagrams`), whose library no
 // delivery puts inside (#715). `file` is the run's file, whose record says what the run missed.
 const URL_SCHEME = /^[a-z][a-z0-9+.-]*:\/\//i;
-function documentFiles(masterPath, given = null) {
-  const file = renderArticleFile({ value: readFileSync(masterPath, 'utf8'), path: masterPath, ...(given ? { data: { [ENSCRIBE_LOADED_SOURCES]: given } } : {}) },
+function documentFiles(masterPath, given = null, runData = null) {
+  const data = { ...(given ? { [ENSCRIBE_LOADED_SOURCES]: given } : {}), ...runData };   // runData: a website page's root (#625)
+  const file = renderArticleFile({ value: readFileSync(masterPath, 'utf8'), path: masterPath, ...(Object.keys(data).length ? { data } : {}) },
     { assetsDir: dirname(masterPath) });
   const record = file.data[ENSCRIBE_FILES_READ] instanceof Map ? [...file.data[ENSCRIBE_FILES_READ]] : [];
   const documents = record.filter(([, r]) => r.document).map(([name]) => name);
@@ -195,9 +198,9 @@ function documentFiles(masterPath, given = null) {
 const isFileOn = (path) => { try { return statSync(path).isFile(); } catch { return false; } };
 const existsOn = (path) => { try { statSync(path); return true; } catch { return false; } };
 // A name is a web address (#625): read in the document's folder (`fileAt`), and held in the live folder where the page asks
-// for it, the name read in the live folder (`placeOf`, lib/folder-names.js). A name with no place inside (a path from the
-// computer's root, or one that climbs out of the folder, however it is spelled) is read where it is; the folder cannot
-// hold it without writing outside itself.
+// for it, the name read in the live folder (`placeOf`, lib/folder-names.js). A name with no place inside (one that climbs
+// out of the folder, however it is spelled) is read where it is; the folder cannot hold it without writing outside
+// itself. A name from `/` is inside: it was spelled from the project's root (core/paths.js, #625).
 
 // The words a build says of a document's files, in one place (plain words; no issue numbers).
 const listFiles = (names) => (names.length === 1 ? `the file it names: ${names[0]}` : `the ${names.length} files it names: ${names.join(', ')}`);
@@ -333,7 +336,9 @@ export function buildLiveFolder({ master, outDir, title, edit = false, delivery 
     // master-relative runtime fetch finds it there (and two books' same-named children stay distinct). The
     // SAME list the standalone-book path (the `else` branch) uses: the files the page's assembly reads (#633).
     if (isWebsite) {
-      const pageFiles = filesAssemblyReads(proc, readFileSync(pageSourcePath, 'utf8'), resolved.pageDir);
+      // #625: where the site's folder stands from the page's folder; a name from `/` the page reads or shows starts there.
+      const projectRoot = relative(resolved.pageDir, masterDir).split(sep).join('/');
+      const pageFiles = filesAssemblyReads(proc, readFileSync(pageSourcePath, 'utf8'), resolved.pageDir, projectRoot);
       for (const childSrc of pageFiles.read) {
         // A URL names no file here: the live page fetches it, as a book's or an article's live folder leaves it
         // (documentFiles).
@@ -358,12 +363,30 @@ export function buildLiveFolder({ master, outDir, title, edit = false, delivery 
       // collision) and holds live≡static parity on the terms render-parity.md states (display number +
       // scheme-normalized owner, never the raw href). pageDirAssets with destPrefix=`${src}/` yields the
       // per-folder names.
+      const heldHere = new Set();
       for (const { from, to } of pageDirAssets(resolved.pageDir, masterDir, `${src}/`)) {
         copyInto(from, to);
+        heldHere.add(to);
+      }
+      const pageDoc = documentFiles(pageSourcePath, null, { [ENSCRIBE_PROJECT_ROOT]: projectRoot });
+      // A file the page shows from outside its own folder (a name from `/`, #625; one that climbs): held where the live
+      // page asks for it, its name read from the page's place, as an article's live folder holds what it shows. One the
+      // folder would hold outside itself is said and not held; one that is not there, the page shows missing.
+      for (const name of pageDoc.shown) {
+        if (URL_SCHEME.test(name) || pageDoc.pdfs.has(name)) continue;
+        const from = fileAt(resolved.pageDir, name);
+        const to = from === null ? null : placeOf(name, src);
+        if (from === null || !isFileOn(from) || (to !== null && heldHere.has(to))) continue;
+        if (to === null) {
+          console.warn(`the page ${src} shows ${name}, which is outside the site's folder: the live folder does not hold it`);
+          continue;
+        }
+        copyInto(from, to);
+        heldHere.add(to);
       }
       // A picture in PDF the page shows (#907): its SVG is made in the page's folder, of the PDF, by the page's own list of
       // the files it shows, as an article's live folder is.
-      for (const [name, pdf] of documentFiles(pageSourcePath).pdfs) {
+      for (const [name, pdf] of pageDoc.pdfs) {
         const from = fileAt(resolved.pageDir, pdf);
         const to = placeOf(name, src);
         if (from !== null && to !== null && isFileOn(from) && !landsOutside(relative(masterDir, from))) {

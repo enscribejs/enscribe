@@ -202,7 +202,7 @@ export async function run_tests() {
     const root = mkdtempSync(join(tmpdir(), 'enscribe-travel-'));
     writeTree(root, {
       'shared/zotero.bib': BIB, 'shared/up.png': PNG,
-      'doc/paper.emd': `<meta type=article>\n<title | O>\n</meta>\n\nCites <cite @k1>.\n\n<fig #fig:u src=../shared/up.png | Above.>\n\nSee <a href=nowhere.pdf | a file>.\n\n<data>\n<library src=${join(root, 'shared', 'zotero.bib')} />\n</data>\n`,
+      'doc/paper.emd': `<meta type=article>\n<title | O>\n</meta>\n\nCites <cite @k1>.\n\n<fig #fig:u src=../shared/up.png | Above.>\n\nSee <a href=nowhere.pdf | a file>.\n\n<data>\n<library src=../shared/zotero.bib />\n</data>\n`,
     });
     const doc = join(root, 'doc');
     const live = enscribe(doc, ['build', 'paper.emd', '--live', '--assets', 'cdn', '-o', 'live']);
@@ -213,7 +213,8 @@ export async function run_tests() {
     const one = enscribe(doc, ['build', 'paper.emd', '--single-file', '--assets', 'cdn', '-o', 'paper.html']);
     assert.equal(one.code, 0, one.said);
     const { source, files } = readOneFilePage(readFileSync(join(doc, 'paper.html'), 'utf8'));
-    assert.ok(files && files['../shared/up.png'] && files[join(root, 'shared', 'zotero.bib')], 'the one-file page carries both, by their names');
+    // A file outside the project is named by climbing out of its folder; a full path is looked for inside it (#625).
+    assert.ok(files && files['../shared/up.png'] && files['../shared/zotero.bib'], 'the one-file page carries both, by their names');
     const { missed, root: el } = await withPage(() => null, (mount) => mountLiveDocument(mount, source, { masterName: 'paper.emd', files }));
     assert.deepEqual(missed, [], 'the page fetches nothing');
     assert.match(page(el), /Doe/, 'the citation resolves from the carried library');
@@ -302,7 +303,7 @@ export async function run_tests() {
       'a picture from / is written from the page, in the article and in a file of a folder below it');
     assert.ok(render.said.includes('href="notes.txt"'), `a link from / is written from the page:\n${render.said}`);
     assert.ok(!render.said.includes('Full-path words.'), 'a full path of the computer is not read');
-    assert.ok(render.said.includes(`could not load <include src=${full}>: file not found`), `the full path is said not found:\n${render.said}`);
+    assert.ok(render.said.includes(`could not load <include src=${full}> (resolved "${full.slice(1)}"): file not found`), `the full path is said not found, where it was looked for:\n${render.said}`);
     assert.match(render.said, /a name that starts with \/ is looked for in the project's folder/, `the run says where it looked:\n${render.said}`);
     assert.match(render.said, /copy the file into the project, or name it by climbing out of the folder with \.\.\//, `and both ways:\n${render.said}`);
     const out = join(root, 'build', 'live');

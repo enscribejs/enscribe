@@ -418,6 +418,13 @@ and the date. The commit log is the record of every change.
   group with no title, links to the other pages from the folder it stands in, and the other pages link to it the same
   way, the README's links too. Before, its links climbed one folder too many, and the home page linked to it from the
   server's root.
+- The live copy of a website (`build --live`) takes the theme, `text-width` and `wide` its main file sets, on every
+  page that sets none of its own, as the built site does. Before, its pages kept the default theme.
+- A page of a website that sets its own theme shows that theme alone, on the built site, in the live copy, in the
+  editor and in a one-file copy: a book in its main file as an article in its own, and `theme=default` too. Its own
+  `text-width` holds there as well. Before, an article's own theme was laid over the site's (a `tufte` article on a
+  `compact` site kept `compact`'s text size), `theme=default` gave the site's theme, and a book's own theme was not
+  read.
 - The first line of a Markdown code fence is read like the opening of a code tag: after the language it can take an
   id, classes and settings (```` ```python #code:a ````). Before, only the language was read. Words it cannot read are
   named in the run, and the code still shows. A code block written `` <``` python | `` with its code on the next line

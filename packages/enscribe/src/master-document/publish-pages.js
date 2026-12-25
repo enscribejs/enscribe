@@ -392,8 +392,9 @@ export function publishBookPages({ numbered, file, proc, defaultCss, onUnowned }
   const themeVariant = resolveBookThemeVariant(file);
   // #452: the book's <config theme> tokens ride the standalone shell too — the compiler injected them at
   // the document root, but extractBookPart discarded them per chapter. A default/unknown theme → '' → the
-  // shell stays byte-identical. (publishBookPageBodies, the website-embedded path, is untouched: its book
-  // pages take the SITE master's theme via the website shell, like the variant.)
+  // shell stays byte-identical. (publishBookPageBodies, the website-embedded path, writes no head: the website's build
+  // puts each book page's look in the website shell's head, the book's own theme and width else the site's (pageLook,
+  // static-website.js); light or dark is the site's.)
   // The book's text width rides with its theme (documentTokensCss; page-columns.md, "The text's width").
   const themeCss = documentTokensCss(file?.data?.[ENSCRIBE_CONFIG], resolveBookTheme(file));
   const opts = { proc, file, numbered, defaultCss, bookTitle, bookNav, homeHref, frontHtml, onUnowned, themeVariant, themeCss };

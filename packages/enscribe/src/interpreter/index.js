@@ -161,7 +161,7 @@ import { enscribeCiteResolution } from './plugins/cite-resolution.js';
 import { enscribeBibliography } from './plugins/bibliography.js';
 import { placeLicense } from './lib/license-place.js';
 import { enscribeTagHandler, createEnscribeTagHandler, htmlNodeHandler } from './interpret-plugin.js';
-import { parseErrorHandler, tagErrorHandler } from './handlers/parser-errors.js';
+import { createParserErrorHandlers } from './handlers/parser-errors.js';
 import { getDocumentFontsCss, patchKatexFontUrls, DOCUMENT_FONTS_CDN_URL, KATEX_CDN_URL } from './assets/font-loader.js';
 // Re-exported so consumers using documentFontsCss:'link' can reference the same
 // font CDN URL (symmetry with the KATEX_CDN_URL export below).
@@ -1262,9 +1262,9 @@ export function enscribeRendering(options = {}) {
         html: htmlNodeHandler,
         // Parser-error node renderers — the always-renders guarantee
         // (notes/specs/principles.md) requires enscribeParseError and
-        // enscribeTagError nodes to render visibly at their source location.
-        enscribeParseError: parseErrorHandler,
-        enscribeTagError: tagErrorHandler,
+        // enscribeTagError nodes to render visibly at their source location,
+        // and to warn on the run's file in the same words (#512).
+        ...createParserErrorHandlers({ file }),
         // A tag outside the vocabulary in a loose HTML document: the element as the author wrote it, around what
         // Enscribe made of its children (ehtml-spelling.md, "Strict and loose").
         enscribeHtmlElement: htmlElementHandler,

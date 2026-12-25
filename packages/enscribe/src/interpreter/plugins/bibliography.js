@@ -292,7 +292,16 @@ export function enscribeBibliography() {
       if (authored && works.length === 0) {
         file?.message?.(`bibliography: ${chapterScoped ? 'a chapter' : 'an authored'} <bibliography> resolved no citations — rendering an empty-References placeholder`);
       }
-      return { node: makeBibliographyNode(headingAt(level), registry, works, { chapterScoped, full, copy, idOf: entryId }), works };
+      const ids = new Map();   // this list's entries: key → id
+      const idOf = (key) => { const id = entryId(key); ids.set(key, id); return id; };
+      return { node: makeBibliographyNode(headingAt(level), registry, works, { chapterScoped, full, copy, idOf }), works, ids };
+    };
+    // Where a citation goes (interpreter.md, "Placement", Links; Q2): the first list of each part, and of the whole
+    // document (null), that holds a work, by the work's key.
+    const entriesIn = new Map();
+    const keep = (scope, ids) => {
+      if (!entriesIn.has(scope)) entriesIn.set(scope, new Map());
+      for (const [key, id] of ids) if (!entriesIn.get(scope).has(key)) entriesIn.get(scope).set(key, id);
     };
 
     // Every list in its place (#989): a part's list holds the part's works (#628, #190 split_bib: drawn from the one
@@ -303,9 +312,10 @@ export function enscribeBibliography() {
     for (const { parent, index, unit } of markers) {
       const marker = parent[index];
       // A list outside every part is headed at the level it stands at (#521); a part's list keeps its h2.
-      const { node, works } = listFor(marker, unit ? worksOf(groups.get(unit)) : cited,
+      const { node, works, ids } = listFor(marker, unit ? worksOf(groups.get(unit)) : cited,
         { chapterScoped: unit != null, level: unit == null ? marker.listHeadingLevel : undefined, copy: unit == null && documentLists > 0 });
       if (unit == null) documentLists += 1;
+      keep(unit, ids);
       for (const key of works) listed.add(key);
       replaceMarker(parent, index, node);
     }
@@ -317,9 +327,21 @@ export function enscribeBibliography() {
     // part holds every work cited, so this list is never a second one of the whole document.
     if (cited.some((key) => !listed.has(key))) {
       const unfilled = markers.length === 0 ? findDeep(tree.children, 'bibliography') : null;
-      const list = listFor(unfilled, cited, { authored: false }).node;
+      const { node: list, ids } = listFor(unfilled, cited, { authored: false });
+      keep(null, ids);
       const back = findOrCreateBackMatter(tree.children);
       if (back) back.content.push(list); else tree.children.push(list);
+    }
+
+    // Each citation names the entry it goes to, for each work it cites (`refs`, aligned with `keys`; `-` where no list
+    // holds the work): in its own part's list, else in the whole document's.
+    const partOf = new Map();
+    for (const [unit, group] of groups) for (const r of group) partOf.set(r.marker, unit);
+    for (const r of record) {
+      const own = entriesIn.get(partOf.get(r.marker) ?? null);
+      const whole = entriesIn.get(null);
+      const keys = String(r.marker?.kwargs?.keys ?? '').split(',').filter(Boolean);
+      if (r.marker?.kwargs && keys.length) r.marker.kwargs.refs = keys.map((k) => own?.get(k) ?? whole?.get(k) ?? '-').join(',');
     }
   };
 }

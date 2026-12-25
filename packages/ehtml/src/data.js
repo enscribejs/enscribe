@@ -1453,7 +1453,7 @@ const _book_part = Object.freeze({
             "html": "numbered",
           },
           "default": true,
-          "notes": "Whether this book-part participates in numbering. On by default; -numbered\nputs it outside the numbered sequence, regardless of number-depth (#218) —\ne.g. an \"Introduction\" chapter with no number: no number, no counter advance\n(the next numbered chapter continues unbroken), and its sections carry no number.\nA figure, a table or an equation in it counts on with the numbered chapter\nbefore it (with no chapter number before the first), as in LaTeX's book\nclass (#560).\n(Front-matter and non-appendix back-matter already carry no number by\nregion.) See notes/specs/toc-and-numbering.md. The default renders no\nattribute; -numbered renders numbered=\"false\".\n",
+          "notes": "Whether this book-part participates in numbering. On by default; -numbered\nputs it outside the numbered sequence, regardless of number-depth (#218) —\ne.g. an \"Introduction\" chapter with no number: no number, no counter advance\n(the next numbered chapter continues unbroken), and its sections carry no number.\nA figure, a table or an equation in it counts on with the numbered chapter\nbefore it (with no chapter number before the first), as in LaTeX's book\nclass (#560). A `-numbered` part gets no number and the parts' count does\nnot move; its chapters are numbered on, as in any part (#684).\n(Front-matter and non-appendix back-matter already carry no number by\nregion.) See notes/specs/toc-and-numbering.md. The default renders no\nattribute; -numbered renders numbered=\"false\".\n",
         },
       },
     },
@@ -1505,7 +1505,7 @@ const _book_part = Object.freeze({
         "shorthand": "part",
         "expands_to": "book-part type=\"part\"",
         "html_name": "emd-part",
-        "notes": "Named major divisions (\"Part I: Foundations\").",
+        "notes": "A named major division that holds the chapters after it (\"Part I Foundations\"; Enscribe writes \"Part I\").",
       },
       {
         "shorthand": "appendix",
@@ -1565,8 +1565,8 @@ const _book_part = Object.freeze({
         "ehtml": "<book-part book-part-type=\"chapter\">\n  <title-block>\n    <book-part-title><h2>Origins</h2></book-part-title>\n  </title-block>\n  <p>Content of the chapter.</p>\n</book-part>\n",
       },
       {
-        "source": "<part | Part I: Foundations>\n<chapter | First Chapter>\nContent.\n\n<chapter | Second Chapter>\nContent.\n",
-        "ehtml": "<book-part book-part-type=\"part\">\n  <title-block>\n    <book-part-title><h2>Part I: Foundations</h2></book-part-title>\n  </title-block>\n  <book-part book-part-type=\"chapter\">\n    <title-block>\n      <book-part-title>First Chapter</book-part-title>\n    </title-block>\n    <p>Content.</p>\n  </book-part>\n  <book-part book-part-type=\"chapter\">\n    <title-block>\n      <book-part-title>Second Chapter</book-part-title>\n    </title-block>\n    <p>Content.</p>\n  </book-part>\n</book-part>\n",
+        "source": "<part | Foundations>\n<chapter | First Chapter>\nContent.\n\n<chapter | Second Chapter>\nContent.\n",
+        "ehtml": "<book-part book-part-type=\"part\">\n  <title-block>\n    <book-part-title><h2>Foundations</h2></book-part-title>\n  </title-block>\n  <book-part book-part-type=\"chapter\">\n    <title-block>\n      <book-part-title>First Chapter</book-part-title>\n    </title-block>\n    <p>Content.</p>\n  </book-part>\n  <book-part book-part-type=\"chapter\">\n    <title-block>\n      <book-part-title>Second Chapter</book-part-title>\n    </title-block>\n    <p>Content.</p>\n  </book-part>\n</book-part>\n",
       },
       {
         "source": "<preface | A Note from the Author>\nI wrote this book because...\n\n<chapter | Chapter One>\nBody content.\n\n<appendix | Notation>\nNotation conventions used in this book.\n",

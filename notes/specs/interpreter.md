@@ -679,6 +679,21 @@ it absorbs anything, it makes the part's title element from the tag's
 own content (the title rule, §3.4), so the title and the body never
 share one array.
 
+**A part holds the chapters after it** (#684; Ariel, 2026-12-24: "As latex
+does."). The same pass keeps a part (`book-part-type="part"`) open: each
+part of the body after it (a chapter, an introduction, a conclusion, a part
+of kind `other`) goes inside it, with its own body, until the next part, a
+part of the front or the back (a preface, an appendix), or a back-matter
+tag. What stands between the part's tag and its first chapter is the
+part's own text; what stands before the first part belongs to no part. A
+part written in its own file (`<part src>`) is its tag followed by the
+file's content (`master-document.md`), so the chapters in that file, and
+those the master names after it, are inside it by the same pass. A
+single-file `<meta type=book-part>` document is gathered by the same pass
+before it is wrapped, so a chapter written in it takes the text after it.
+This is the one place that decides which chapters a part holds: the
+numbering, the lists and the pages read the tree it makes.
+
 **The book part's title and `<meta>`:** `restructureBookPart` gives
 every book part a `<meta>` (the one written for it, or a synthesized
 one) holding its `<book-part-title>` — except a glossary, which has a
@@ -691,10 +706,12 @@ written for the part — `<title>` or `<book-part-title>`, in its
 body — is its title; with neither, the
 `<book-part-title>` is empty. The same `<meta>` gathers any `<author>`
 at the top of the part (the edited-volume case where a chapter has its
-own author distinct from the book-level author). A book part nested in
-another's content (a chapter inside a single-file
-`<meta type=book-part>` document) absorbs no body, so its whole content
-is its own: its title is made from it before it is restructured.
+own author distinct from the book-level author). A book part's title is
+made from its own content once, before any body joins it: a chapter a
+part holds keeps the title the gathering pass made. A book part nested
+in another's content that the pass did not reach has absorbed no body,
+so its whole content is its own: its title is made from it before it is
+restructured.
 
 **Book-part shorthand expansion:** the gate (normalize-to-canonical
 §"Group A1.7") expands `<chapter>` / `<part>` / `<appendix>` /
@@ -759,8 +776,12 @@ figure in appendix A is "Figure A.1", and a figure in the chapter headed
 no number (front matter, a `-numbered` chapter, back matter other than an
 appendix) leaves the scope as it was: before the first chapter there is no
 number, and after a chapter it is that chapter's, as LaTeX's book class
-counts. One rule (`bookPartNumbers`) numbers the part's heading and its
-elements' scope, so the two cannot disagree. It numbers the parts whether
+counts. A part (`<part>`, #684) is numbered on a count of its own, in
+Roman numerals (its heading reads "Part I", a reference "part I"), and
+takes no number of the chapters' count: the chapters are numbered straight
+through the book, inside a part or not, and a figure in a part's own text
+counts on with the chapter before it. One rule (`bookPartNumbers`) numbers
+the part's heading and its elements' scope, so the two cannot disagree. It numbers the parts whether
 or not the book shows its headings' numbers (`number-sections` off with
 `counter-reset-scope=chapter`, or `number-depth=0`): the elements carry the
 number the heading would show. A document with no `<book>` around its parts

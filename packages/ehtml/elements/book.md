@@ -236,14 +236,18 @@ Content.
   <author | The Author>
 </meta>
 
-<part | Part I: Foundations>
+<part | Foundations>
 <chapter | First Chapter>
 Content.
 
-<part | Part II: Applications>
+<part | Applications>
 <chapter | Second Chapter>
 Content.
 ```
+
+Each part holds the chapters after it, and Enscribe numbers it: with `<config number-sections />` the headings read
+"Part I Foundations", "1 First Chapter", "Part II Applications", "2 Second Chapter" (`book-part.md`, "Recursive
+nesting").
 
 **Edited volume with multiple authors.**
 

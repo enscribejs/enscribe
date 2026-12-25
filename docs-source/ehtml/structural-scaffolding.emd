@@ -261,7 +261,7 @@ Content of the chapter.
 <i | (Rendered preview omitted — a book (<`<meta type=book>`> / <`<chapter>`>) is a whole-document structure, which a sealed preview box cannot host.)>
 
 <``` #code:eh-book-part-2 enscribe |
-<part | Part I: Foundations>
+<part | Foundations>
 <chapter | First Chapter>
 Content.
 

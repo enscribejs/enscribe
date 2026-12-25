@@ -29,10 +29,10 @@
 // <toc> placement marker, which leaves a placeholder (DEFERRED_MARKERS, below).
 
 import { isEnscribeTag } from '../core/tag.js';
-import { composeRel, dirOf, lookedForFromTheTop } from '../core/paths.js';
+import { composeRel, dirOf } from '../core/paths.js';
 import { QUOTED_VALUE } from '../core/quoted-value.js';
 import { placesSpliced, placesInFile } from '../core/content-places.js';
-import { readFailureReason, FILE_NOT_FOUND } from '../core/read-failure.js';
+import { readFailureReason } from '../core/read-failure.js';
 import { BOOK_PART_SHORTHANDS } from '../interpreter/plugins/normalize-to-canonical.js';
 import { BACK_MATTER_TAGS } from '../interpreter/lib/back-matter.js';
 import { SECTION_TAGNAMES } from '../interpreter/lib/section-kinds.js';
@@ -122,12 +122,12 @@ export { composeRel };
  * @param {string} [opts.selfSrc] - the master's own name (heads the include chain, #630).
  * @returns {{ tree: object, read: string[], named: string[] }}
  */
-export function assembleRecordingReads({ source, readFile, parse, warn, selfSrc = '', projectRoot = '' }) {
+export function assembleRecordingReads({ source, readFile, parse, warn, selfSrc = '' }) {
   const read = [];
   const ownStructural = [];
   const ownIncluded = [];
   const tree = assembleMasterDocument({
-    source, readFile, parse, warn, selfSrc, projectRoot,
+    source, readFile, parse, warn, selfSrc,
     resolve: (name) => name,
     onRead: (name, includedBy, structural) => {
       if (!read.includes(name)) read.push(name);
@@ -170,14 +170,11 @@ const DATA_SRC_RE = new RegExp(String.raw`(<(?:library|fig|figure|table|csv|tsv|
  *   each read, the file's one name, the one name of the file that names it ('' for the master's own
  *   entries), and whether the entry is structural (not an `<include>`) — the recording reader of #633
  *   (assembleRecordingReads); a file that would close a cycle is not read
- * @param {string} [opts.projectRoot] - where the project's root stands from the master's folder, in the one spelling
- *   ('' for an article or a book; the way up from a website page's folder to the site's): a name from `/` starts
- *   there (master-document.md, "One spelling"; #625)
  * @returns {{ type: 'root', children: object[] }} a flat tree ready for the interpreter pipeline
  */
-export function assembleMasterDocument({ source, readFile, resolve, parse, warn = () => {}, selfSrc = '', onRead = null, projectRoot = '' }) {
+export function assembleMasterDocument({ source, readFile, resolve, parse, warn = () => {}, selfSrc = '', onRead = null }) {
   const master = parse(source);
-  const ctx = { readFile, resolve, parse, warn, onRead, root: projectRoot };
+  const ctx = { readFile, resolve, parse, warn, onRead };
   // #424: the include chain is seeded with the master's OWN (master-relative) name when the
   // caller knows it, so a chain that leads back to the master (a → b → a where a is the
   // master) flags at the FIRST re-entry. Without it the cycle still terminates — the repeat
@@ -255,7 +252,7 @@ function loadFileBody(src, chain, ctx) {
       continue;
     }
     let node = c;
-    if (isEnscribeTag(c, 'data')) node = rebaseChildData(c, src, ctx.root);
+    if (isEnscribeTag(c, 'data')) node = rebaseChildData(c, src);
     else if (isEnscribeTag(c, 'bibliography')) {
       // #190 split_bib, #620 (Ariel's ruling (a)): a <bibliography> in any file the master names — by
       // any route, at any depth — stands where that file is spliced, so inside a chapter it is that
@@ -286,7 +283,7 @@ const isBookPartEntry = (node) => isEnscribeTag(node) && (BOOK_PART_SHORTHANDS.h
 // an unreadable file it becomes the flagged box, and a structural entry's element still opens with
 // its title and number (master-document.md §Recursion and cycles).
 function spliceSource(node, baseSrc, chain, ctx) {
-  const composed = composeRel(baseSrc, node.kwargs.src, ctx.root);
+  const composed = composeRel(baseSrc, node.kwargs.src);
   const structural = isMasterSrcEntry(node);
 
   let body;
@@ -312,9 +309,7 @@ function spliceSource(node, baseSrc, chain, ctx) {
       // entry's marker (its number and title, #413 S1) is still emitted below.
       const written = node.kwargs.src;
       const resolved = composed !== written ? ` (resolved "${composed}")` : '';
-      // A name written from `/` that is not there: where it was looked for, and what the author can do (#625).
-      const reason = readFailureReason(err);
-      const sentence = `could not load <${node.tagname} src=${asWritten(written)}>${resolved}: ${reason}${reason === FILE_NOT_FOUND ? lookedForFromTheTop(written) : ''}`;
+      const sentence = `could not load <${node.tagname} src=${asWritten(written)}>${resolved}: ${readFailureReason(err)}`;
       ctx.warn(`include: ${sentence}`);
       body = [structural ? masterSrcErrorNode(written, sentence) : includeErrorNode(written, sentence)];
     }
@@ -388,14 +383,14 @@ function stripSrc(kwargs) {
 // The words change, so their record of where they stand changes with them (#524;
 // recursive-content-spec.md, "Where a node stands"): each value written in place of another
 // stands where that one stood, and everything after it stands where it stood.
-function rebaseChildData(dataNode, childSrc, root = '') {
+function rebaseChildData(dataNode, childSrc) {
   if (typeof dataNode.content !== 'string') return dataNode;
   let places = dataNode.contentPlaces;
   let shift = 0;
   const content = dataNode.content.replace(DATA_SRC_RE, (_m, pre, val, at) => {
     const q = (val[0] === '"' || val[0] === "'") ? val[0] : '';
     const raw = q ? val.slice(1, -1) : val;
-    const written = `${q}${composeRel(childSrc, raw, root)}${q}`;
+    const written = `${q}${composeRel(childSrc, raw)}${q}`;
     if (places) places = placesSpliced(places, at + shift + pre.length, val.length, written.length);
     shift += written.length - val.length;
     return `${pre}${written}`;

@@ -39,7 +39,7 @@ import { buildWebsiteDslHead, collectDslNames } from './website-shell.js';
 import { resolveAssemblyStrict } from '../interpreter/lib/strict-mode.js';
 import { makeTag } from '../core/tag.js';
 import { VFile } from 'vfile';
-import { ENSCRIBE_LOADED_SOURCES, ENSCRIBE_PROJECT_ROOT } from '../core/file-data-keys.js';
+import { ENSCRIBE_LOADED_SOURCES } from '../core/file-data-keys.js';
 import {
   collectBookParts,
   assignSlugStems,
@@ -461,7 +461,6 @@ export function createIncrementalRebuilder({ masterSource, sources, proc, loaded
       },
       warn: () => {},
       selfSrc: masterName,
-      projectRoot: fileData()[ENSCRIBE_PROJECT_ROOT] ?? '',   // #625: a website's book page reads a name from `/` from the site's folder
     });
     const file = new VFile({ data: { ...strict, [ENSCRIBE_LOADED_SOURCES]: loadedSources, ...fileData() } });   // a run file of its own (#973)
     tree.children = spliceBookInterstitial(tree.children, trailing);

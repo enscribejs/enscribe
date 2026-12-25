@@ -12,16 +12,12 @@
 // The disk read is the environment-gated I/O render-parity.md names: in the browser bundle `node:fs` is
 // the throwing stub, and no browser caller sets assetsDir, so it is never reached there. A name is a web
 // address read in the run's folder, as every read of a file a document names is (core/file-at.js, #625):
-// `my%20refs.bib` is the file `my refs.bib`, and a `?…` or `#…` tail is no part of it. A name that starts with `/`
-// is read from the project's root, as the run says where that stands (core/paths.js, #625): a master's own
-// `<library src=/refs.bib>` reaches this reader as written, so it is spelled here, as assembly spells the names it
-// reads. A name a website's page wrote from `/` at its place in the built site is read from the project's root too
-// (ENSCRIBE_NAMES_FROM_THE_TOP). Every other name is read as it comes.
+// `my%20refs.bib` is the file `my refs.bib`, a `?…` or `#…` tail is no part of it, and a name that starts
+// with `/` is read from the computer's root.
 
 import { readFileAt } from '../../core/file-at.js';
-import { ENSCRIBE_LOADED_SOURCES, ENSCRIBE_FILES_READ, ENSCRIBE_PROJECT_ROOT, ENSCRIBE_NAMES_FROM_THE_TOP } from '../../core/file-data-keys.js';
-import { readFailureReason, FILE_NOT_FOUND } from '../../core/read-failure.js';
-import { joinPath, fromTheTop, lookedForFromTheTop } from '../../core/paths.js';
+import { ENSCRIBE_LOADED_SOURCES, ENSCRIBE_FILES_READ } from '../../core/file-data-keys.js';
+import { readFailureReason } from '../../core/read-failure.js';
 
 /** A name that is a web address: it carries a scheme (`https://`). */
 export const URL_SCHEME = /^[a-z][a-z0-9+.-]*:\/\//i;
@@ -44,19 +40,6 @@ export function filesReadRecord(file) {
 }
 
 /**
- * The name a run reads for a name a document wrote: one from `/` from the project's root, one a page wrote from `/` at
- * its place in the built site from the project's root too, any other as it comes (#625). Also, whether it was written
- * from `/`, for the words of a file that is not there.
- * @returns {{ name: string, top: boolean }}
- */
-function nameRead(src, file) {
-  const written = file?.data?.[ENSCRIBE_NAMES_FROM_THE_TOP];
-  const root = file?.data?.[ENSCRIBE_PROJECT_ROOT] ?? '';
-  if (written instanceof Map && written.has(src)) return { name: joinPath('', `/${written.get(src)}`, root), top: true };
-  return fromTheTop(src) ? { name: joinPath('', src, root), top: true } : { name: src, top: false };
-}
-
-/**
  * Read a file a document's data names, by its one name.
  *
  * @param {string} src - the file's one name (a URL is a name too).
@@ -70,8 +53,7 @@ function nameRead(src, file) {
  *   `missing`: nobody could read it here — not given, and no disk to read it from (a browser, before
  *   its fetch; a URL, before the command line fetches it).
  */
-export function readNamedFile(written, { file = null, loaded = file?.data?.[ENSCRIBE_LOADED_SOURCES] ?? null, assetsDir = null } = {}) {
-  const { name: src, top } = nameRead(written, file);
+export function readNamedFile(src, { file = null, loaded = file?.data?.[ENSCRIBE_LOADED_SOURCES] ?? null, assetsDir = null } = {}) {
   const record = filesReadRecord(file);
   if (record?.has(src)) return record.get(src);
   let result;
@@ -82,11 +64,7 @@ export function readNamedFile(written, { file = null, loaded = file?.data?.[ENSC
       : { content: typeof entry?.content === 'string' ? entry.content : '' };
   } else if (assetsDir && !URL_SCHEME.test(src)) {
     try { result = { content: readFileAt(assetsDir, src) }; }
-    catch (err) {
-      // A name written from `/` that is not there: where it was looked for, and what the author can do (#625).
-      const reason = readFailureReason(err);
-      result = { error: top && reason === FILE_NOT_FOUND ? `${reason}${lookedForFromTheTop('/')}` : reason, from: 'disk' };
-    }
+    catch (err) { result = { error: readFailureReason(err), from: 'disk' }; }
   } else {
     result = { missing: true, url: URL_SCHEME.test(src) };
   }

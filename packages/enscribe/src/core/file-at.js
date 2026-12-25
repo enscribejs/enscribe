@@ -3,11 +3,10 @@
 // A name a document writes is a web address (Ariel on #625, 12 December 2026: "Use resources that can be accessed via
 // properly specified URLs"). A browser fetches it relative to the page. The command line reads the file the same
 // address names in the folder the name is written in, as a browser reads a page opened from that folder: `my%20plot.png`
-// is the file `my plot.png`, and a `?…` or `#…` tail is no part of the file's name. A `%` that starts no escape is a `%`,
-// as written. A name the document writes from `/` comes here already spelled from the project's root (core/paths.js,
-// #625); this function is given folders and names, and a name that still starts with `/` is read as a URL reads it, from
-// the computer's root, which no document name reaches. Every read and every copy of a file a document names asks here,
-// so the command line and the live page read one name alike. Node only: in a browser the page fetches the name itself.
+// is the file `my plot.png`, a `?…` or `#…` tail is no part of the file's name, and a name that starts with `/` is read
+// from the computer's root. A `%` that starts no escape is a `%`, as written. Every read and every copy of a file a
+// document names asks here, so the command line and the live page read one name alike. Node only: in a browser the
+// page fetches the name itself.
 
 import { readFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';

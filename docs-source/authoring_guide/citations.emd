@@ -118,9 +118,6 @@ Here is the list for this chapter:
 Some cases do not work yet:
 
 <list>
-<li> When one chapter has its own list, Enscribe shows no list at the end of the book. A work cited
-only in another chapter then appears in no list
-(<a https://github.com/enscribejs/enscribe/issues/628 | #628>).
 <li> In a book whose chapters are all in one file, Enscribe ignores a chapter's <`<bibliography />`>
 and lists every work at the end (<a https://github.com/enscribejs/enscribe/issues/628 | #628>).
 <li> In a book with one page for each chapter, the list appears on no page unless a chapter has its

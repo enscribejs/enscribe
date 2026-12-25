@@ -1646,6 +1646,9 @@ function everyWork() {
     const cited = exportOf(ARTICLE(`See <cite @ash>.\n\n<bibliography />\n\n${LIBRARY}`), 'probe.emd', table);
     assert.deepEqual(request(cited.tree), [], `${table}: a list of the works cited asks for nothing`);
   }
+  // JATS writes one <ref-list>, the first list of the whole document, where the page shows two (#989; reply 29-109, Q4).
+  const twice = enscribeToJats(buildEnscribePipeline({ target: 'jats' }).runSync(buildEnscribePipeline({ target: 'jats' }).parse(ARTICLE(`<section | A>\n\nSee <cite @ash>.\n\n<bibliography />\n\n<section | B>\n\nMore.\n\n<bibliography />\n\n${LIBRARY}`))));
+  assert.equal((twice.match(/<ref-list[\s>]/g) ?? []).length, 1, `JATS: one <ref-list> for two lists:\n${twice.slice(0, 400)}`);
   const jats = enscribeToJats(buildEnscribePipeline({ target: 'jats' }).runSync(buildEnscribePipeline({ target: 'jats' }).parse(ARTICLE(`See <cite @birch>.\n\n<bibliography type=full />\n\n${LIBRARY}`))));
   assert.deepEqual([...jats.matchAll(/<ref id="ref-([^"]+)"/g)].map((m) => m[1]), ['birch', 'ash'], 'JATS: a <ref> for every work, the cited one first');
   console.log('PASS: pandoc-export (#155) — a list that asks for every work is written with the format\'s own request, and as every <ref> in JATS');

@@ -12,6 +12,8 @@ and the date. The commit log is the record of every change.
 
 ### Breaking changes
 
+- A work that stands in two lists of references has an address in each: `ref-KEY` in the first, `ref-KEY-2` in the
+  next. Before, only the first list was filled, and every entry was `ref-KEY`.
 - `<$ … $>` and `<$$ … $$>` take no settings: everything between the two signs is the formula, a `|` included, so
   `<$ |x| $>` shows |x|. A label, a class, a flag or an environment word is written in the tag:
   `<display-math #eq:mass>` … `</display-math>`, `<math align>` … `</math>`, `<inline-math .key>` … `</inline-math>`.
@@ -212,6 +214,10 @@ and the date. The commit log is the record of every change.
   exports keep the PDF. A live page whose SVG no build has made shows the picture's words and says what makes it shown.
 
 ### Changed
+- Every list of references the author writes is filled (`<bibliography />` twice shows twice). Before, a second list
+  showed nothing. A chapter file built alone shows its list, with the works it cites, notes included; before, its list
+  stayed empty. A book whose chapters have lists of their own gets the book's list at the end when a cited work would
+  otherwise stand in no list; before, such a work was in no list.
 - A list of references written between two sections (`<bibliography />`) stands there, as a section of its own at their
   level. Before, it was moved after the last section. A list written after the last section stays at the end. An import of
   a Pandoc Markdown, Quarto, R Markdown or LaTeX file says the list is moved only when it stands after an appendix.

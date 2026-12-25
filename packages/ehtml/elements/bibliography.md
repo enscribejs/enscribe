@@ -165,10 +165,13 @@ reference data comes from* is the job of `<library>` (inline or `src`), never `<
 
 ## Auto-placement
 
-If no explicit `<bibliography>` is written for rendering, the assembly plugin places one automatically. The default location:
+Where a cited work would stand in no list, the assembly plugin places the document's list automatically, holding every
+work cited: when no `<bibliography>` is written, and also when a book's chapters have lists of their own that leave a
+work out (reply 29-109, Q1). The default location:
 
 - For articles: at the end of `<article-back>`, after any other back-matter elements.
 - For books: at the end of `<book-back>`.
+- For a chapter file built alone: at the end of the document (#617).
 
 Authors who want different placement write an explicit empty `<bibliography>` at the desired location.
 

@@ -1837,24 +1837,25 @@ when the libraries are: it needs no citation in the text.
 - **JATS** writes one `<ref-list>` (reply 29-109, Q4): the first list of the whole document's works. A part's list
   and a second list of the whole document are not written (`chapterScoped`, `copy`), a known problem.
 
-**Book placement (design decision, 2026-05-29):** a book gets a **single
-document-wide bibliography** placed at the end of `<book-back>`, mirroring the
-article path. book-structuring creates `<book-back>` only when there is
-back-matter (appendix/glossary); if none exists, bibliography creates one and
-appends it to the `<book>`. A `<bibliography>` that stands inside a chapter of
-a multi-file book — written in any file the master names, by any route — is that
-chapter's list instead: the assembler marks it `chapter-scoped`, book structuring
-keeps it in its book-part, and this plugin fills it with the references that
-chapter cites (`master-document.md` §Citations).
+**Book placement:** a list that stands in a book part is that part's list, holding the works the part cites; a list
+outside every part is the book's, holding every work the book cites. A `<bibliography>` that stands inside a chapter
+of a multi-file book — written in any file the master names, by any route — stands in it: the assembler marks it
+`chapter-scoped`, and book structuring keeps it in its book-part (`master-document.md` §Citations). One written in a
+one-file book's chapter still ends the chapter and goes to `<book-back>` (#628), until a ruling on a list written at a
+book's very end (status-reference-lists-question-1.md). The book's list at the end, where a cited work would stand
+in no list, goes to `<book-back>`; book-structuring creates `<book-back>` only when there is back-matter
+(appendix/glossary); if none exists, bibliography creates one and appends it to the `<book>`.
 
 **HTML generation:** citation-js `format('bibliography', ...)` with
 `style`, `format: 'html'`, `lang: 'en-US'`. Each `.csl-entry` div
-gets its id (`ref-{KEY}`, or a later list's `ref-{KEY}-N`, above) injected alongside its existing `data-csl-entry-id`
-attribute. This gives the hover-preview JavaScript something to look up via
+gets its id (`ref-{KEY}`, or a later list's `ref-{KEY}-N`, above; a copy's number passes by one that would give
+another work's id) injected alongside its existing `data-csl-entry-id` attribute. The hover preview finds an entry by
+that key, the first on the page. This gives the hover-preview JavaScript something to look up via
 `document.getElementById('ref-KEY')`.
 
-**`__bibliography` kwargs:** `{ headingHtml, bibBodyHtml }`. The heading is
-`<h2>{text}</h2>`, or, for an article's list in the body, a heading of the level it stands at, which the
+**`__bibliography` kwargs:** `{ headingHtml, bibBodyHtml, cslEntries }`, with `type: 'full'`, `chapterScoped` (a
+part's list) and `copy` (a second list of the whole document) where they apply. The heading is
+`<h2>{text}</h2>`, or, for a list outside every part, a heading of the level it stands at, which the
 heading-level step stamps on the marker (`listHeadingLevel`, #521), where `{text}` is the `bibliography-heading` config value when
 set, else `References`. The author-supplied text is HTML-escaped (the heading is
 emitted as a raw hast node).

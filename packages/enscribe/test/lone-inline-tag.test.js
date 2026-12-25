@@ -207,6 +207,9 @@ check('$$ … $$ is the sign written Markdown\'s way: a display wherever it stan
   equal(lifted(L('Price \\$5 and $x$ and \\$10.')), 'p["Price $5 and " <inline-math> " and $10."]', 'money and a formula in the line');
   ok(lifted(L('Code `$$` here.')).includes('<inline-code>'), '$$ in code is code');
   ok(!lifted(L('A $$$x$$$ run.')).includes('display-math'), 'a run of three dollars is not the display');
+  // The finder's closer is the one: a longer run of dollars before a `>` is the formula's words, with no grammar error.
+  const longer = body(L('a $$ x $$$> y $$ b'));
+  ok(longer.includes('<display-math') && !longer.includes('<tag-error>'), `a run of three dollars before a > is words of the formula: ${longer}`);
   for (const mode of ['sigil', 'canonical']) {
     const page = body(L(`<config strict-mode=${mode} />`, '', 'Costs $$ here.'));
     ok(page.includes('$$') && !page.includes('<tag-error>') && !page.includes('<display-math'), `${mode}: $$ is two characters: ${page}`);

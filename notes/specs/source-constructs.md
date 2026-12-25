@@ -23,7 +23,7 @@ A construct is a kind of part of the source. Each has one name, used as the key 
 | `bar` | `\|`, and `\\|` in a table's cell | the grammar | `punctuation.separator` | `@punctuation.delimiter` | `separator` |
 | `tag-words` | the words of `<aside \| …>` | the parse (the tag's record) | `meta.embedded` | (none) | `content` |
 | `tag-code` | the code of `` <` … `> ``, `<code-block>…` | the parse, by the tag's content handler | `markup.raw` | `@markup.raw` | `monospace` |
-| `tag-math` | the TeX of `<$ … $>` | the parse, by the tag's content handler | `markup.math` | `@markup.math` | `special(content)` |
+| `tag-math` | the TeX of `<$ … $>`, of `<$$ … $$>`, and of Markdown's `$$ … $$` (#1011) | the parse, by the tag's content handler | `markup.math` | `@markup.math` | `special(content)` |
 | `tag-data` | the rows of `<table csv \| …>` | the parse, by the tag's content handler | `meta.embedded` | (none) | `content` |
 | `tag-language` | the words of `<diagram mermaid \| …>` | the parse, by the tag's content handler | `meta.embedded.block` | (injection) | `content` |
 | `md-mark` | `*`, `**`, `_`, `~~`, a heading's `#`, a list's `-`, a quotation's `>`, a table's bars and rule, a fence, `$`, backticks, a footnote's `[^` | micromark's token for it | `punctuation.definition` | `@punctuation.special` | `processingInstruction` |
@@ -32,7 +32,7 @@ A construct is a kind of part of the source. Each has one name, used as the key 
 | `md-strong` | `**words**` | the parse | `markup.bold` | `@markup.strong` | `strong` |
 | `md-strikethrough` | `~~words~~` | the parse | `markup.strikethrough` | `@markup.strikethrough` | `strikethrough` |
 | `md-code` | `` `code` ``, a fenced block's code: its body, from its first line after the opening fence, where the parse records it (`contentPlaces`), to where its closing fence begins, or to its end when it has none yet. The words after the opening fence name the code's language and settings and are no code (#881); the body's line endings and blank lines are, so the editor's help that closes a tag stays out of all of it. A fence with no line after its opening has no code | the parse | `markup.inline.raw` | `@markup.raw` | `monospace` |
-| `md-math` | `$x$`, `$$…$$` | the parse | `markup.math` | `@markup.math` | `special(content)` |
+| `md-math` | `$x$` | the parse | `markup.math` | `@markup.math` | `special(content)` |
 | `escape` | `\*`, `\<`; `\"` in a quoted value | micromark's token for its `\`; the grammar, for an escape in a setting's quoted value | `constant.character.escape` | `@string.escape` | `escape` |
 | `comment` | `<!-- … -->` | the parse | `comment.block` | `@comment` | `comment` |
 | `raw-html` | HTML that Enscribe passes through | the parse | `meta.embedded.html` | (injection) | `meta` |

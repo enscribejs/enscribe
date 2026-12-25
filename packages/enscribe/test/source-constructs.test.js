@@ -65,7 +65,7 @@ export async function run() {
     ['a tag whose closer is not written yet: its opening', 'Typing <b | still', ['<b |']],
     // What is not a mark of Enscribe.
     ['Markdown\'s marks are Markdown\'s', '# Heading\n\n*a* **b** [x](y)\n\n> q\n\n- one', []],
-    ['in Markdown\'s math nothing begins', 'Math $a<b | c>$ and $$d<e>$$.', []],
+    ['in Markdown\'s math no tag begins; `$$ … $$`, the sign\'s Markdown spelling, has its own two marks (#1011)', 'Math $a<b | c>$ and $$d<e>$$.', ['$$', '$$']],
     ['a dollar with no closer is a word', 'Costs $5 and <b | x>.', ['<b |', '>']],
     ['a code sign is a tag like any other: its signs are marks, what it holds is code', 'Code <`a <b> `> here', ['<`', '`>']],
     ['in backticks and in a fence nothing is a mark', 'A `<b | x>` and\n\n```\n<b | x>\n```', []],
@@ -78,7 +78,7 @@ export async function run() {
     ['an opening alone on its line ends at a closer that begins a line', '<aside>\nSome words.</aside>\n\nAfter.', ['<aside>']],
     ['in a quotation, a line\'s own > is the quotation\'s', '> A <b | bold\n> words> end', ['<b |', '>']],
     ['an opening over two lines of a quotation', '> A quote <cite @key, p. 3;\n> @other> ends.', ['<cite @key, p. 3;\n> @other>']],
-    ['Markdown\'s display math on lines of its own is math, whatever its lines begin with', '$$\nf(x) = a_{0}\n+ a_{1} x\n\n<b | c>\n$$', []],
+    ['Markdown\'s display math is math, whatever its lines begin with; its marks are its two `$$` (#1011)', '$$\nf(x) = a_{0}\n+ a_{1} x\n<b | c>\n$$', ['$$', '$$']],
     ['a \\| in an opening is one with its backslash', '<aside title=a\\|b>\nx\n</aside>', ['<aside title=a\\|b>', '</aside>']],
     ['and the bar is the next one', '<fig alt=a\\|b | caption>', ['<fig alt=a\\|b |', '>']],
     ['in a table\'s cell a | ends the cell, so no tag', '| a | b |\n|---|---|\n| <b | bold> | y |', []],
@@ -196,10 +196,13 @@ export async function run() {
     assert.deepEqual(parts('- <aside #a\n  .wide>\n  x\n  </aside>\n', OPEN), opening, 'an opening on two lines of a list item');
     assert.deepEqual(parts('> <aside #a\n> .wide\n> .x>\n> y\n> </aside>\n', OPEN),
       ['bracket:<', 'tag-name:aside', 'id:#a', 'class:.wide', 'class:.x', 'bracket:>', 'bracket:</', 'tag-name:aside', 'bracket:>'], 'an opening on three lines of a quotation');
-    // A fence or a `$$` with no closer yet is code or mathematics to the end of what holds it, as the page reads it.
+    // A fence with no closer yet is code to the end of what holds it, as the page reads it. A `$$` with no closer is an
+    // unclosed formula, flagged where it stands, and what follows it is read again, as the page reads it (#1011).
     const inside = (text, kind, needle) => constructsOf(text).some((c) => c.kind === kind && c.from <= text.indexOf(needle) && c.to >= text.indexOf(needle) + needle.length);
     assert.ok(inside('```js\nlet a = <b>\n', 'md-code', 'let a = <b>'), 'a fence with no closer: what follows it is code');
-    assert.ok(inside('$$\nx <b>\n', 'md-math', 'x <b>'), 'a $$ with no closer: what follows it is mathematics');
+    const stray = constructsOf('$$\nx <b>\n');
+    assert.ok(stray.some((c) => c.kind === 'error' && c.from === 0 && c.to === 2) && !stray.some((c) => /math/.test(c.kind)) && stray.some((c) => c.kind === 'tag'),
+      `a $$ with no closer: an error at the $$, and what follows it read again, not mathematics: ${JSON.stringify(stray)}`);
     // A `<table md>`'s rows are read as the gate reads them, with no indented code; they are the author's own words.
     const rows = '<table md>\n    | a | b |\n    |---|---|\n</table>\n';
     assert.ok(parts(rows, new Set(['md-mark'])).includes('md-mark:|'), 'indented rows of a <table md> are a table\'s rows');
@@ -391,7 +394,8 @@ export async function run() {
     const files = ['../../../docs-source', 'fixtures', '../../cli/test/fixtures'].flatMap((dir) => under(join(HERE, dir)));
     const SIGNS = /^(<#{1,3}|#{1,3}>|<\${1,2}|\${1,2}>|<`{1,3}|`{1,3}>|<\^|<->|<\*>|<li\b[^>]*>|\^\{|_\{|\})$/;
     const TEXT_OF = {
-      tag: (s) => /^(<|\^\{|_\{)/.test(s) && /[>}]\s*$/.test(s),
+      // Markdown's display, `$$ … $$`, is the sign written Markdown's way: a tag between its two `$$` (#1011).
+      tag: (s) => (/^(<|\^\{|_\{)/.test(s) && /[>}]\s*$/.test(s)) || /^\$\$[\s\S]*\$\$$/.test(s),
       bracket: (s) => /^(<|>|<\/|\/>)$/.test(s),
       'tag-name': (s) => /^[a-zA-Z][\w-]*$/.test(s),
       sign: (s) => SIGNS.test(s),
@@ -407,7 +411,7 @@ export async function run() {
       'md-mark': (s) => /^(\*+|_+|~+|#+|[-*+]|\d+|[.)]|>|\||:?-+:?|:|`+|\$+|=+|\[\^|\[|\]|\[[ xX]\])$/.test(s),
       escape: (s) => /^\\[!-/:-@[-`{-~]$/.test(s),
       comment: (s) => /^<!--/.test(s),
-      error: (s) => /^(<|\\|\^|_)/.test(s),
+      error: (s) => /^(<|\\|\^|_|\$\$)/.test(s),
       warning: (s) => /^[a-zA-Z][\w-]*$/.test(s),
     };
     const counts = {};

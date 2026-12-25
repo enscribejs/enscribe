@@ -34,7 +34,8 @@ and the date. The commit log is the record of every change.
     of its own, with space between.
   - Words after an opening or a closing `$$` on its line are kept. Before, they were lost.
   - `$$x^2$$` in a sentence, alone on a line, in a heading, in a table's cell or in a caption is a display, centred,
-    as `<$$x^2$$>` is there. Before, it was a small formula in the line.
+    as `<$$x^2$$>` is there. Before, it was a small formula in the line. Inside a tag's words, a `>` in the formula
+    still ends the tag, as in `$x$`: write `<$$ … $$>` there.
   - A row of the formula that begins with `-`, `+`, `#` or `>` stays in the formula, in a quotation or a list item
     too. Before, the row became a list or a heading, and the formula lost it.
   - A blank line ends an open `$$`, as in Pandoc and LaTeX. A `$$` with no closing `$$` before it is flagged where

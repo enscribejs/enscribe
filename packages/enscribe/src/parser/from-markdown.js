@@ -227,8 +227,8 @@ function exitEnscribeTag(token) {
   // literal text, not an attribute). NB source[0] is `<` here, so the `^{…}` sup
   // shortcut (handled above by the source[0] === '^' branch) is unaffected.
   const parseSource = source.startsWith('<^') ? `<${FOOTNOTE_SIGIL_TAGNAME} |` + source.slice(2) : source;
-  // Markdown's display, `$$ … $$` (#1011): the sign `<$$ … $$>` written Markdown's way, so the grammar reads it as the
-  // sign (shorthand-syntax.md, "A tag that sits in a line of text"). Its two `$$` are Markdown's marks, as typed.
+  // Markdown's display, `$$ … $$` (#1011): the sign `<$$ … $$>` written Markdown's way, made into the sign's node below
+  // (shorthand-syntax.md, "A tag that sits in a line of text"). Its two `$$` are Markdown's marks, as typed.
   const dollars = token._enscribeDollars === true
 
   // A tag the finder ran to the end of its input without its closer (#562). The error is made
@@ -256,32 +256,43 @@ function exitEnscribeTag(token) {
     return
   }
 
+  // Markdown's display, closed: built as the grammar builds the sign `<$$ … $$>`, without the grammar, so the finder's
+  // closer (the next run of exactly two `$`) is the one: the grammar would close the sign at the first `$$>`, which a
+  // longer run of dollars before a `>` holds. Its two `$$` are Markdown's marks (source-constructs.md), and its words, a
+  // formula, are kept as typed.
+  if (dollars) {
+    const record = recordOf(pieces, this.data.inTable)
+    const marks = node.constructs ?? []
+    Object.assign(node, {
+      type: 'enscribeTag', form: 'short', tagname: '$$', positional: [], booleans: {}, kwargs: {}, id: null,
+      classes: [], atRefs: [], content: source.slice(2, -2), isOpaqueContent: true, selfClosing: false,
+      contentHandler: getContentHandler('$$'),
+    })
+    node.contentPlaces = placesFrom(record, 2)
+    node.constructs = [...marks,
+      { kind: 'md-mark', start: placeAt(record, 0), end: endAt(record, 2) },
+      { kind: 'words', start: placeAt(record, 2), end: placeAt(record, source.length - 2) },
+      { kind: 'md-mark', start: placeAt(record, source.length - 2), end: endAt(record, source.length) }]
+    this.exit(token)
+    return
+  }
+
   try {
     // `contentAt`: where the grammar began reading the tag's words, in `parseSource` (#524).
-    const { typedContent, contentAt, ...parsed } = peggyParse(dollars ? `<${source}>` : parseSource)
+    const { typedContent, contentAt, ...parsed } = peggyParse(parseSource)
     // Markdown's marks recorded on the tag while it was open (a quotation's `>` on its later lines) are its too.
     const marks = node.constructs ?? []
     Object.assign(node, parsed)
     const record = recordOf(pieces, this.data.inTable)
-    if (dollars) {
-      // Its words begin after the opening `$$`, one character before where the grammar read them behind `<`; its parts
-      // are its two `$$`, Markdown's marks (source-constructs.md), not the sign's `<$$` and `$$>`, which it was not
-      // written with.
-      if (contentAt && node.content != null) node.contentPlaces = placesFrom(record, contentAt.offset - 1)
-      node.constructs = [...marks,
-        { kind: 'md-mark', start: placeAt(record, 0), end: endAt(record, 2) },
-        { kind: 'md-mark', start: placeAt(record, source.length - 2), end: endAt(record, source.length) }]
-    } else {
-      // The footnote sign's words stand where they stand in `source`, behind `<^` where the grammar read `<note |`.
-      const shift = parseSource.length - source.length
-      if (contentAt && node.content != null) node.contentPlaces = placesFrom(record, contentAt.offset - shift)
-      // The tag's parts, as the grammar read them, placed in the file (#815). The footnote sign's opening is its `<^`.
-      node.constructs = [...marks, ...partsInFile(parsed.constructs ?? [], record, shift, this.data.inTable)]
-      // Where each setting's value stands (recursive-content-spec.md, "valuePlaces"): read as content, it is placed so.
-      const values = valuePlacesOf(parsed.constructs ?? [], record, shift)
-      if (values) node.valuePlaces = values
-      if (shift) node.constructs.unshift({ kind: 'sign', start: placeAt(record, 0), end: endAt(record, 2) })
-    }
+    // The footnote sign's words stand where they stand in `source`, behind `<^` where the grammar read `<note |`.
+    const shift = parseSource.length - source.length
+    if (contentAt && node.content != null) node.contentPlaces = placesFrom(record, contentAt.offset - shift)
+    // The tag's parts, as the grammar read them, placed in the file (#815). The footnote sign's opening is its `<^`.
+    node.constructs = [...marks, ...partsInFile(parsed.constructs ?? [], record, shift, this.data.inTable)]
+    // Where each setting's value stands (recursive-content-spec.md, "valuePlaces"): read as content, it is placed so.
+    const values = valuePlacesOf(parsed.constructs ?? [], record, shift)
+    if (values) node.valuePlaces = values
+    if (shift) node.constructs.unshift({ kind: 'sign', start: placeAt(record, 0), end: endAt(record, 2) })
     // Set contentHandler for all short-form tags (named and sigil). The grammar does not set it on the
     // nodes it makes (it asks the registry only whether a nested long form is read whole, #812); we do it
     // here, mirroring the long-form path.

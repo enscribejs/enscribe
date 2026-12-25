@@ -11,7 +11,7 @@
 // its TeX). An error's mark is left out: it is no word of the author's.
 
 const LEFT_OUT = new Set(['note', '__note-marker', '__xref-error', '__cite-error']);
-const VALUE_HOLDERS = new Set(['inlineCode', 'inlineMath', 'math', 'code']);
+const VALUE_HOLDERS = new Set(['inlineCode', 'inlineMath', 'code']);
 // A block's words are a run of their own: two paragraphs are two runs, a space between them.
 const BLOCKS = new Set(['paragraph', 'heading', 'blockquote', 'table', 'tableRow', 'tableCell']);
 // A list and its items are tags from the gate on (lists.md, "One shape"; #484): each item's words a run of its own.

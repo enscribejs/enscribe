@@ -80,6 +80,7 @@ export async function openBrowser(driver, executablePath, { keepsPages = false }
         const context = await browser.newContext({ ...(phone ? { isMobile: true, hasTouch: true, viewport: { width: 390, height: 800 } } : {}), ...(script ? {} : { javaScriptEnabled: false }) });
         if (offline) await context.setOffline(true);
         const p = await context.newPage();
+        let session;
         return {
           goto: (url) => p.goto(url, { waitUntil: 'load' }),
           reload: () => p.reload({ waitUntil: 'load' }),   // an ordinary reload (not one that skips the cache)
@@ -103,6 +104,9 @@ export async function openBrowser(driver, executablePath, { keepsPages = false }
           // #703: the roles the browser's accessibility tree gives the nth element matching `sel` and
           // everything in it, in tree order (e.g. table, rowgroup, row, columnheader, cell, …).
           axRoles: async (sel, i) => [...(await p.locator(sel).nth(i).ariaSnapshot()).matchAll(/^\s*-\s*([a-z]+)/gm)].map((m) => m[1]),
+          // One command of Chrome's own protocol (DevTools), for what the page's script cannot measure: the box and the
+          // words of a word the stylesheet writes (`::after`), whose box no element has (editor.md, "On the page").
+          cdp: async (method, params) => (session ??= await context.newCDPSession(p)).send(method, params),
         };
       },
       version: () => browser.version(),   // the browser's name and version, for a test's report
@@ -115,6 +119,7 @@ export async function openBrowser(driver, executablePath, { keepsPages = false }
   return {
     async page(offline, { phone = false, script = true } = {}) {
       const p = await browser.newPage();
+      let session;
       if (phone) await p.setViewport({ width: 390, height: 800, isMobile: true, hasTouch: true });
       if (!script) await p.setJavaScriptEnabled(false);
       if (offline) await p.setOfflineMode(true);
@@ -148,6 +153,9 @@ export async function openBrowser(driver, executablePath, { keepsPages = false }
             await p.accessibility.snapshot({ root: h, interestingOnly: false }));
           return roles;
         },
+        // One command of Chrome's own protocol (DevTools), for what the page's script cannot measure: the box and the
+        // words of a word the stylesheet writes (`::after`), whose box no element has (editor.md, "On the page").
+        cdp: async (method, params) => (session ??= await p.createCDPSession()).send(method, params),
       };
     },
     version: () => browser.version(),   // the browser's name and version, for a test's report

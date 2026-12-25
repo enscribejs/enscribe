@@ -19,7 +19,7 @@ import { NUMBERED_TAGNAMES } from '@enscribejs/enscribe/interpreter/plugins/numb
 import { isMetaBearing } from '@enscribejs/enscribe/interpreter/plugins/book-structuring';
 import { SECTION_TAGNAMES, findTitleNode } from '@enscribejs/enscribe/interpreter/lib/section-kinds';
 import { BACK_MATTER_TAGS } from '@enscribejs/enscribe/interpreter/lib/back-matter';
-import { BOOK_PART_FRONT_TYPES, BOOK_PART_BACK_TYPES, COVER_OFF_LEAD_REGIONS } from '@enscribejs/enscribe/interpreter/lib/book-regions';
+import { BOOK_PART_FRONT_TYPES, BOOK_PART_BACK_TYPES, COVER_OFF_LEAD_REGIONS, PART_DIVISION_TYPE } from '@enscribejs/enscribe/interpreter/lib/book-regions';
 import { readConfigBool } from '@enscribejs/enscribe/interpreter/lib/config-helpers';
 import { isCitationStyle, DEFAULT_CITATION_STYLE, CITATION_FORMATS } from '@enscribejs/enscribe/interpreter/lib/citation-styles';
 import { enscribeTableCellParse } from '@enscribejs/enscribe/interpreter/plugins/table-cell-parse';
@@ -978,7 +978,10 @@ function quartoNumbering(root, doc) {
       }
       const part = top && x.tagname === 'book-part';
       const depth = SECTION_TAGNAMES.indexOf(x.tagname);
-      if (sections && top && (part || depth >= 0) && doc.numbered(x)) {
+      // A part (`<part>`, #684) is written unnumbered (its row, book-part-part): Quarto counts it as no chapter, and
+      // elements in its own text have no number of Quarto's that is known, as after any chapter Quarto does not number.
+      const division = part && x.kwargs?.type === PART_DIVISION_TYPE;
+      if (sections && top && (part || depth >= 0) && doc.numbered(x) && !division) {
         const level = part ? 1 : depth + 1 + (afterPart ? 1 : 0);
         levels.length = level;
         levels[level - 1] = (levels[level - 1] ?? 0) + 1;

@@ -592,7 +592,10 @@ function emitBookBackRegion(bookBack) {
  * `<book-part-meta>`; the remaining content becomes the book-part's
  * `<body>`. If the book-part contains a `__note-list` (chapter-scope
  * footnotes), it's separated and emitted in `<back>` per BITS
- * convention.
+ * convention. A book part it holds (a chapter a part holds, #684) is a
+ * `<book-part>` of its own, at the end of the `<body>`, after the part's own
+ * text, where BITS places it (BITS-book-part2.ent: a body is para-level*,
+ * sec-level*, book-part.class*).
  */
 function emitBookPart(bookPart, indent) {
   const pad = ' '.repeat(indent);
@@ -608,10 +611,13 @@ function emitBookPart(bookPart, indent) {
   // move to <back> below).
   const bodyContent = [];
   const backNoteLists = [];
+  const heldParts = [];
   for (const child of content) {
     if (child === meta) continue;
     if (isEnscribeTag(child, '__note-list')) {
       backNoteLists.push(child);
+    } else if (isEnscribeTag(child, 'book-part')) {
+      heldParts.push(child);
     } else {
       bodyContent.push(child);
     }
@@ -629,6 +635,7 @@ function emitBookPart(bookPart, indent) {
   }
   out += `${pad}  <body>\n`;
   out += emitBodyChildren(bodyContent, indent + 4);
+  for (const held of heldParts) out += emitBookPart(held, indent + 4);
   out += `${pad}  </body>\n`;
   // Per-book-part footnotes (chapter-scope note-position) → <back>.
   if (backNoteLists.length > 0) {

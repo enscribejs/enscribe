@@ -32,7 +32,7 @@ import { makeTag, makeInternalMarker } from '../../core/tag.js';
 import { ENSCRIBE_CITATIONS, ENSCRIBE_CITING, ENSCRIBE_CONFIG, ENSCRIBE_MINIPAGE_SUBRUN } from '../../core/file-data-keys.js';
 import { plugins } from '../lib/citation-js.js';
 import { isEnscribeTag } from '../lib/ast-helpers.js';
-import { isBookRegionTag } from '../lib/book-regions.js';
+import { bookPartUnits, isHeldPart } from '../lib/book-regions.js';
 import { escapeHtmlAttr } from '../../core/escape-html.js';
 import { findOrCreateBackMatter } from '../lib/back-matter.js'; // #264: shared home
 import { descendCarried } from '../../core/walkers/cell-descent.js';
@@ -177,36 +177,26 @@ function findAuthorPlacedBibliography(treeChildren) {
 
 // ─── Per-chapter (split_bib) helpers (#190) ────────────────────────────────────
 
-// Top-level book-parts (chapters), in document order, across the book's regions —
-// the unit a chapter-placed <bibliography> scopes to. Mirrors note-placement's
-// findCollectionUnits('chapter'): OUTERMOST book-parts only (a nested part absorbs its
-// children's citations, the same rule per-chapter notes use).
+// Every book part of the book, in reading order — the unit a chapter-placed <bibliography> scopes to, the same units
+// note-placement's findCollectionUnits('chapter') reads (book-regions.js, bookPartUnits; #684). A unit is a book part's
+// own content: a chapter a part holds is a unit of its own, which the part's walks leave out (isHeldPart).
 function findBookPartUnits(treeChildren) {
-  const book = findDeep(treeChildren, 'book');
-  if (!book) return [];
-  const units = [];
-  for (const region of book.content ?? []) {
-    if (!isEnscribeTag(region)) continue;
-    if (!isBookRegionTag(region.tagname)) continue;
-    for (const child of region.content ?? []) {
-      if (isEnscribeTag(child, 'book-part')) units.push(child);
-    }
-  }
-  return units;
+  return bookPartUnits(findDeep(treeChildren, 'book'));
 }
 
 // Deep-find a <bibliography> ANYWHERE in a subtree, returning the array + index that
 // holds it (so it can be replaced/removed in place). A chapter's <bibliography> nests
 // under the chapter's section (the heading wraps the trailing content), so a shallow
 // search misses it. Searches .content (enscribeTag) and .children (mdast).
-function findBibWithParent(root) {
+function findBibWithParent(root, unit = root) {
   for (const arr of [root.content, root.children]) {
     if (!Array.isArray(arr)) continue;
     const idx = arr.findIndex(n => isEnscribeTag(n, 'bibliography'));
     if (idx !== -1) return { parent: arr, index: idx };
     for (const child of arr) {
-      if (child && typeof child === 'object') {
-        const found = findBibWithParent(child);
+      // A chapter's own list is not its part's (#684): a unit's search stops at the book parts it holds.
+      if (child && typeof child === 'object' && !isHeldPart(unit, child)) {
+        const found = findBibWithParent(child, unit);
         if (found) return found;
       }
     }
@@ -239,6 +229,7 @@ function citeMarkersWithin(unit) {
   const visitAll = (nodes) => { for (const c of nodes) visit(c); };
   const visit = (node) => {
     if (node == null) return;
+    if (isHeldPart(unit, node)) return;   // a book part the unit holds is a unit of its own (#684)
     if (isEnscribeTag(node, '__cite-marker')) out.push(node);
     for (const held of [node.content, node.children, node.minipageResolved]) if (Array.isArray(held)) visitAll(held);
     descendCarried(node, visitAll);

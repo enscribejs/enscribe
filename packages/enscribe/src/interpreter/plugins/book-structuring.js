@@ -157,13 +157,9 @@ export function bookPartType(node) {
  * with none: restructureBookPart then takes a title tag written for it, or makes an empty one.
  * The one exception (ownContentIsTitle): the long form of a body-enclosing type —
  * `<glossary>…</glossary>` — encloses its body, which stays as it is, unless it holds a phrase alone.
- * It runs once for each book part, before any body joins it: a chapter a part holds was titled when it was
- * gathered, and restructuring the part does not read its content as a title again (#684).
+ * It runs once for each book part, in the gathering pass, before any body joins it (#684).
  */
-const TITLED = new WeakSet();
 function takeOwnTitle(bookPart) {
-  if (TITLED.has(bookPart)) return;
-  TITLED.add(bookPart);
   const own = Array.isArray(bookPart.content) ? bookPart.content : [];
   // Metadata written in the tag's own content — a <title>, <subtitle> or <author>, or a whole <meta> —
   // is not title text: it stays, and restructureBookPart gathers it into the part's <meta> (a written
@@ -299,9 +295,8 @@ function isTitleish(node) {
  * wrappers; <meta> and body sit directly inside <book-part>.
  *
  * Also restructures any book-part nested in this one's content: a chapter a
- * part holds (#684), or one in a single-file <meta type=book-part> document,
- * which the gathering pass titled before it took its body; takeOwnTitle makes
- * the title of a nested part the pass did not reach, whose whole content is its own.
+ * part holds (#684), or one in a single-file <meta type=book-part> document.
+ * The gathering pass made its title before it took its body.
  */
 export function restructureBookPart(bookPartNode) {
   const content = Array.isArray(bookPartNode.content) ? bookPartNode.content : [];
@@ -366,13 +361,9 @@ export function restructureBookPart(bookPartNode) {
     }
   }
 
-  // Nested book parts: a part's chapters, titled when they were gathered; one the gathering pass did not
-  // reach has its title made from its content (takeOwnTitle runs once for each part) before it is restructured.
+  // Nested book parts: a part's chapters, titled when they were gathered (#684).
   for (const child of bookPartNode.content) {
-    if (isBookPartTag(child)) {
-      takeOwnTitle(child);
-      restructureBookPart(child);
-    }
+    if (isBookPartTag(child)) restructureBookPart(child);
   }
 }
 

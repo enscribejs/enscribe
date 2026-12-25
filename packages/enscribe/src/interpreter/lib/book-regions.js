@@ -87,6 +87,40 @@ export function bookPartsInOrder(regions, { regionOf, partsIn }) {
   return out;
 }
 
+// ─── A book part as a unit: its own content (#684) ───────────────────────────
+// What belongs to one book part (its notes, its citations, its list of references) is in its own content: what it
+// holds, less the book parts it holds, each of which is a unit of its own. The three helpers below, on the tree before
+// HTML, are the one statement of that, which note placement and the bibliography read.
+
+const isBookPartNode = (node) => node?.type === 'enscribeTag' && node.tagname === 'book-part';
+
+/**
+ * Every book part of a `<book>`, in reading order, each part before the chapters it holds (bookPartsInOrder): the units
+ * a chapter's notes, citations and list of references belong to.
+ *
+ * @param {object|null} book - the `<book>` node
+ * @returns {object[]} the book part nodes
+ */
+export function bookPartUnits(book) {
+  return bookPartsInOrder(Array.isArray(book?.content) ? book.content : [], {
+    regionOf: (region) => (region?.type === 'enscribeTag' && region.tagname in BOOK_REGIONS ? BOOK_REGIONS[region.tagname] : null),
+    partsIn: (node) => (Array.isArray(node?.content) ? node.content : []).filter(isBookPartNode),
+  }).map(({ node }) => node);
+}
+
+/** Whether a walk of `unit`'s own content stops at `node`: a book part that `unit` holds, a unit of its own. */
+export function isHeldPart(unit, node) {
+  return node !== unit && isBookPartNode(node);
+}
+
+/** Where what a book part collects (its list of notes) stands: at the end of its own content, before the first book
+ *  part it holds, as its "previous"/"next" bar does on one page. */
+export function ownContentEnd(unit) {
+  const content = Array.isArray(unit?.content) ? unit.content : [];
+  const first = content.findIndex(isBookPartNode);
+  return first < 0 ? content.length : first;
+}
+
 // ─── Book-region WRAPPER tagnames ────────────────────────────────────────────
 // The three structural regions a <book> body is split into. Distinct from the
 // book-part *type* regions above (which classify each <book-part>): these are the

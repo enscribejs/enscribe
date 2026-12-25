@@ -707,11 +707,9 @@ body — is its title; with neither, the
 `<book-part-title>` is empty. The same `<meta>` gathers any `<author>`
 at the top of the part (the edited-volume case where a chapter has its
 own author distinct from the book-level author). A book part's title is
-made from its own content once, before any body joins it: a chapter a
-part holds keeps the title the gathering pass made. A book part nested
-in another's content that the pass did not reach has absorbed no body,
-so its whole content is its own: its title is made from it before it is
-restructured.
+made from its own content once, in the gathering pass, before any body
+joins it: a chapter a part holds keeps the title the pass made when it is
+restructured with its part.
 
 **Book-part shorthand expansion:** the gate (normalize-to-canonical
 §"Group A1.7") expands `<chapter>` / `<part>` / `<appendix>` /
@@ -846,6 +844,9 @@ inside `<article-body>`.
   same depth or deeper; attach this section to the innermost remaining open
   parent (or to the top-level result if the stack is empty); push onto the
   stack.
+- If the node is a book part (a chapter a part holds, #684): it is of a
+  higher level than every section, so it ends them all and stands in the
+  array itself, after the part's own sections (the delimiter rule, #572).
 - If the node is not a section: attach it to the innermost open section's
   content, or to the top-level result if no section is open.
 

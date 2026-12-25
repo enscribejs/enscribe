@@ -212,7 +212,7 @@ export async function run() {
   });
 
   check('each chapter of a part collects its own notes, and the part its own', () => {
-    const source = '<meta type=book title="Waters" />\n\n<part | Rivers>\n\nPart words.<^ The part\'s note.>\n\n'
+    const source = '<meta type=book title="Waters" />\n\n<part | Rivers>\n\nPart words.<^ A note of the part.>\n\n'
       + '<chapter | One>\n\nText one.<^ Note one.>\n\n<chapter | Two>\n\nText two.<^ Note two.>\n';
     const s = run1(source);
     const rivers = partsIn(regionOf(s.numbered, 'book-body'))[0];
@@ -222,7 +222,7 @@ export async function run() {
       'the part\'s list ends its own text');
     const pages = publishBookPages({ numbered: s.numbered, file: s.file, proc: s.proc, defaultCss: DEFAULT_CSS });
     const rp = pages.get('rivers.html');
-    assert.ok(rp.includes('The part\'s note.') && !rp.includes('Note one.') && !rp.includes('Note two.'), 'the part\'s page lists its own note alone');
+    assert.ok(rp.includes('A note of the part.') && !rp.includes('Note one.') && !rp.includes('Note two.'), 'the part\'s page lists its own note alone');
     assert.ok(pages.get('one.html').includes('Note one.') && !pages.get('one.html').includes('Note two.'));
   });
 

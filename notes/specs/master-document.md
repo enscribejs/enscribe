@@ -296,7 +296,9 @@ explicitly so nobody later reads it as a numbering bug.
 
 A part (`<part>`, #684) holds the chapters after it, and takes no chapter number. So content between a part's tag
 and its first chapter is the part's own text: a figure there counts on with the chapter before the part
-(`figure 1.N` after chapter 1, with no chapter number before the first chapter), as in LaTeX's book class. A part
+(`figure 1.N` after chapter 1, with no chapter number before the first chapter), as in LaTeX's book class; its notes
+are the part's own, listed at the end of its own text, before its first chapter, and each chapter it holds lists its
+own (`book-regions.js`, "A book part as a unit"). A part
 written in its own file, `<part src=part-one.emd />`, holds the chapters written in that file and those the master
 names after it, until the next part or the back matter: the file is spliced first, and the structure follows from
 the order of the tags (`interpreter.md`, "A part holds the chapters after it").

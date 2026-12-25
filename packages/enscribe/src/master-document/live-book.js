@@ -38,6 +38,7 @@ import { collectFrontLoose } from './publish-pages.js';
 import { buildWebsiteDslHead, collectDslNames } from './website-shell.js';
 import { resolveAssemblyStrict } from '../interpreter/lib/strict-mode.js';
 import { makeTag } from '../core/tag.js';
+import { VFile } from 'vfile';
 import { ENSCRIBE_LOADED_SOURCES } from '../core/file-data-keys.js';
 import {
   collectBookParts,
@@ -467,7 +468,7 @@ export function createIncrementalRebuilder({ masterSource, sources, proc, loaded
       warn: () => {},
       selfSrc: masterName,
     });
-    const file = { data: { ...strict, [ENSCRIBE_LOADED_SOURCES]: loadedSources, ...fileData() } };
+    const file = new VFile({ data: { ...strict, [ENSCRIBE_LOADED_SOURCES]: loadedSources, ...fileData() } });   // a run file of its own (#973)
     tree.children = spliceBookInterstitial(tree.children, trailing);
     const numbered = proc.runSync(tree, file);
     const model = buildLiveBook({ numbered, file, pageSlug, addresses });

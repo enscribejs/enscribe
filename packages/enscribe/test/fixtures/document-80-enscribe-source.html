@@ -8,47 +8,51 @@
 </head>
 <body>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,600;0,700;1,400;1,700&#x26;family=Source+Code+Pro:wght@400&#x26;display=swap">
-<article>
-  <article-front>
-    <title-block data-document-type="article">
-      <article-title>
-        <h1>Enscribe’s own source in code boxes</h1>
-      </article-title>
-    </title-block>
-  </article-front>
-  <article-body>
-    <section id="sec:examples-of-enscribe">
-      <section-title>
-        <h2>Examples of Enscribe</h2><a class="enscribe-heading-link" href="#sec:examples-of-enscribe" aria-label="Link to this heading: Examples of Enscribe"></a>
-      </section-title>
-      <p>
-        A box marked <code>enscribe</code> holds Enscribe’s own source. The page draws it in the
-        colours the editor gives it (#17):
-      </p>
-      <pre><code class="language-enscribe" id="code:aside"><span class="enscribe-source-tag"><span class="enscribe-source-bracket">&#x3C;</span><span class="enscribe-source-tag-name">aside</span> <span class="enscribe-source-setting-name">type</span><span class="enscribe-source-setting-value">=note</span> <span class="enscribe-source-bar">|</span><span class="enscribe-source-tag-words"> A <span class="enscribe-source-md-mark">*</span><span class="enscribe-source-md-emphasis">note</span><span class="enscribe-source-md-mark">*</span> with <span class="enscribe-source-tag"><span class="enscribe-source-bracket">&#x3C;</span><span class="enscribe-source-tag-name">b</span> <span class="enscribe-source-bar">|</span><span class="enscribe-source-tag-words"> bold</span><span class="enscribe-source-bracket">></span></span>, <span class="enscribe-source-md-mark">`</span><span class="enscribe-source-md-code">code</span><span class="enscribe-source-md-mark">`</span> and <span class="enscribe-source-md-mark">$</span><span class="enscribe-source-md-math">x</span><span class="enscribe-source-md-mark">$</span>.</span><span class="enscribe-source-bracket">></span></span>
+<div class="enscribe-layout enscribe-layout--columns">
+  <main class="enscribe-body">
+    <article>
+      <article-front>
+        <title-block data-document-type="article">
+          <article-title>
+            <h1>Enscribe’s own source in code boxes</h1>
+          </article-title>
+        </title-block>
+      </article-front>
+      <article-body>
+        <section id="sec:examples-of-enscribe">
+          <section-title>
+            <h2>Examples of Enscribe</h2><a class="enscribe-heading-link" href="#sec:examples-of-enscribe" aria-label="Link to this heading: Examples of Enscribe"></a>
+          </section-title>
+          <p>
+            A box marked <code>enscribe</code> holds Enscribe’s own source. The page draws it in the
+            colours the editor gives it (#17):
+          </p>
+          <pre><code class="language-enscribe" id="code:aside"><span class="enscribe-source-tag"><span class="enscribe-source-bracket">&#x3C;</span><span class="enscribe-source-tag-name">aside</span> <span class="enscribe-source-setting-name">type</span><span class="enscribe-source-setting-value">=note</span> <span class="enscribe-source-bar">|</span><span class="enscribe-source-tag-words"> A <span class="enscribe-source-md-mark">*</span><span class="enscribe-source-md-emphasis">note</span><span class="enscribe-source-md-mark">*</span> with <span class="enscribe-source-tag"><span class="enscribe-source-bracket">&#x3C;</span><span class="enscribe-source-tag-name">b</span> <span class="enscribe-source-bar">|</span><span class="enscribe-source-tag-words"> bold</span><span class="enscribe-source-bracket">></span></span>, <span class="enscribe-source-md-mark">`</span><span class="enscribe-source-md-code">code</span><span class="enscribe-source-md-mark">`</span> and <span class="enscribe-source-md-mark">$</span><span class="enscribe-source-md-math">x</span><span class="enscribe-source-md-mark">$</span>.</span><span class="enscribe-source-bracket">></span></span>
 </code></pre>
-      <p>A Markdown fence says the same with the file’s extension:</p>
-      <pre><code class="language-enscribe">A <span class="enscribe-source-tag"><span class="enscribe-source-bracket">&#x3C;</span><span class="enscribe-source-tag-name">b</span> <span class="enscribe-source-bar">|</span><span class="enscribe-source-tag-words"> bold</span><span class="enscribe-source-bracket">></span></span> word in a paragraph, and a [link](https://example.org).
+          <p>A Markdown fence says the same with the file’s extension:</p>
+          <pre><code class="language-enscribe">A <span class="enscribe-source-tag"><span class="enscribe-source-bracket">&#x3C;</span><span class="enscribe-source-tag-name">b</span> <span class="enscribe-source-bar">|</span><span class="enscribe-source-tag-words"> bold</span><span class="enscribe-source-bracket">></span></span> word in a paragraph, and a [link](https://example.org).
 </code></pre>
-      <p>A one-line example: <code class="language-enscribe"><span class="enscribe-source-tag"><span class="enscribe-source-bracket">&#x3C;</span><span class="enscribe-source-tag-name">xref</span> <span class="enscribe-source-reference-key">@fig:one</span><span class="enscribe-source-bracket">></span></span></code>.</p>
-      <p>A mistake shown on purpose is marked as the editor marks it:</p>
-      <pre><code class="language-enscribe">Some text <span class="enscribe-source-error">&#x3C;b |</span> that is never closed
+          <p>A one-line example: <code class="language-enscribe"><span class="enscribe-source-tag"><span class="enscribe-source-bracket">&#x3C;</span><span class="enscribe-source-tag-name">xref</span> <span class="enscribe-source-reference-key">@fig:one</span><span class="enscribe-source-bracket">></span></span></code>.</p>
+          <p>A mistake shown on purpose is marked as the editor marks it:</p>
+          <pre><code class="language-enscribe">Some text <span class="enscribe-source-error">&#x3C;b |</span> that is never closed
 
 The next paragraph.
 </code></pre>
-    </section>
-    <section id="sec:other-code-stays-plain">
-      <section-title>
-        <h2>Other code stays plain</h2><a class="enscribe-heading-link" href="#sec:other-code-stays-plain" aria-label="Link to this heading: Other code stays plain"></a>
-      </section-title>
-      <p>A box in another language, or with no language, is drawn as before:</p>
-      <pre><code class="language-python">print("&#x3C;b | not Enscribe>")
+        </section>
+        <section id="sec:other-code-stays-plain">
+          <section-title>
+            <h2>Other code stays plain</h2><a class="enscribe-heading-link" href="#sec:other-code-stays-plain" aria-label="Link to this heading: Other code stays plain"></a>
+          </section-title>
+          <p>A box in another language, or with no language, is drawn as before:</p>
+          <pre><code class="language-python">print("&#x3C;b | not Enscribe>")
 </code></pre>
-      <pre><code>&#x3C;b | no language>
+          <pre><code>&#x3C;b | no language>
 </code></pre>
-    </section>
-  </article-body>
-</article>
+        </section>
+      </article-body>
+    </article>
+  </main>
+</div>
 
 </body>
 </html>

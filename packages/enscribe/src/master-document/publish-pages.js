@@ -36,7 +36,7 @@ import {
 import { harvestXrefRegistry } from '../interpreter/lib/xref-registry.js';
 import { rewriteCrossPageHrefs, bookChapterOf } from './cross-page-links.js';
 import { placesOfRun } from '../interpreter/lib/places.js';
-import { ENSCRIBE_SITE_PLACES } from '../core/file-data-keys.js';
+import { ENSCRIBE_CONFIG, ENSCRIBE_SITE_PLACES } from '../core/file-data-keys.js';
 import { renderChapter, isMarginBook, withItsNotes, noteMarkersOf } from './render-chapter.js';
 import { isEnscribeTag } from '../interpreter/lib/ast-helpers.js';
 import { makeTag } from '../core/tag.js';
@@ -55,7 +55,7 @@ import {
   resolveBookThemeVariant,
   resolveBookTheme,
 } from './book-scaffold.js';
-import { getThemeCss } from '../interpreter/assets/theme-css.js';
+import { documentTokensCss } from '../interpreter/lib/document-tokens.js';
 import { SCROLL_SPY_JS } from '../interpreter/assets/scroll-spy-asset.js';
 import { ON_THIS_PAGE_JS } from '../interpreter/assets/on-this-page-asset.js';
 import { HEAD_ASSET_LINKS } from '../interpreter/assets/font-loader.js';
@@ -395,8 +395,8 @@ export function publishBookPages({ numbered, file, proc, defaultCss, onUnowned }
   // the document root, but extractBookPart discarded them per chapter. A default/unknown theme → '' → the
   // shell stays byte-identical. (publishBookPageBodies, the website-embedded path, is untouched: its book
   // pages take the SITE master's theme via the website shell, like the variant.)
-  const bookTheme = resolveBookTheme(file);
-  const themeCss = bookTheme ? getThemeCss(bookTheme) : '';
+  // The book's text width rides with its theme (documentTokensCss; page-columns.md, "The text's width").
+  const themeCss = documentTokensCss(file?.data?.[ENSCRIBE_CONFIG], resolveBookTheme(file));
   const opts = { proc, file, numbered, defaultCss, bookTitle, bookNav, homeHref, frontHtml, onUnowned, themeVariant, themeCss, marks };
   const pages = new Map();
   parts.forEach((part) => {

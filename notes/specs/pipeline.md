@@ -831,10 +831,10 @@ resolved), `enscribeApplyNumbers` (step 4.6.5; `entry.number` must be set).
 libraries for an authored `<bibliography type=full>`) via citation-js and injects
 a `__bibliography` node into the back-matter region — `<article-back>` for an
 article, `<book-back>` for a book. If the author placed an explicit
-`<bibliography>` tag, it is replaced in-place. Otherwise, the bibliography is
-appended (pushed) to the back-matter region. A book gets a single
-document-wide bibliography in `<book-back>`; per-chapter bibliographies are a
-deferred post-alpha option (see GitHub Issues). The heading text is `References`
+`<bibliography>` tag, it is replaced in-place, every one of them, each holding the works cited in the part it stands
+in (interpreter.md, "Placement"). Where a cited work would stand in no list, the document's list is appended (pushed)
+to the back-matter region; in a book whose parts keep lists of their own, each other part that cites gets its own list
+at its end instead, and the works cited outside every part a list at the book's end (reply 29-112). The heading text is `References`
 by default, overridable with the `bibliography-heading` config key (HTML-escaped,
 since the heading is emitted as a raw node).
 
@@ -844,9 +844,9 @@ populated with the first-cited key list).
 **Empty case:** If a list holds no work, an author-placed `<bibliography>` tag shows a
 placeholder under its heading; nothing is injected where none was placed.
 
-**id injection:** Each `.csl-entry` div in the bibliography HTML gets
-`id="ref-{KEY}"` injected, enabling hover-preview JavaScript to locate
-entries by key.
+**id injection:** Each `.csl-entry` div in the bibliography HTML gets its id injected: `ref-{KEY}` in the first list
+that holds the work, `ref-{KEY}-2` and on in later ones (#989). The hover preview locates an entry by its key
+(`data-csl-entry-id`).
 
 ---
 

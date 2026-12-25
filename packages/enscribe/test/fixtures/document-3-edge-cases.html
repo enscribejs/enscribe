@@ -8,56 +8,60 @@
 </head>
 <body>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,600;0,700;1,400;1,700&#x26;family=Source+Code+Pro:wght@400&#x26;display=swap">
-<article>
-  <article-front>
-    <title-block data-document-type="article">
-      <article-title>
-        <h1>Edge Cases in Enscribe</h1>
-      </article-title>
-      <author>Test Author</author>
-    </title-block>
-  </article-front>
-  <article-body>
-    <section id="sec:the-important-finding">
-      <section-title>
-        <h2>The <em>important</em> finding</h2><a class="enscribe-heading-link" href="#sec:the-important-finding" aria-label="Link to this heading: The important finding"></a>
-      </section-title>
-      <p>A paragraph in the outer section with some <i>emphasis</i> and <code>inline code</code>.</p>
-      <sub-section id="sec:sub-section-title">
-        <sub-section-title>
-          <h3>Sub-section title</h3><a class="enscribe-heading-link" href="#sec:sub-section-title" aria-label="Link to this heading: Sub-section title"></a>
-        </sub-section-title>
-        <p>A paragraph in the middle section.</p>
-        <sub-sub-section id="sec:deepest-nesting">
-          <sub-sub-section-title>
-            <h4>Deepest nesting</h4><a class="enscribe-heading-link" href="#sec:deepest-nesting" aria-label="Link to this heading: Deepest nesting"></a>
-          </sub-sub-section-title>
-          <p>A paragraph in the inner section.</p>
-        </sub-sub-section>
-      </sub-section>
-    </section>
-    <section id="sec:second-top-level-section">
-      <section-title>
-        <h2>Second top-level section</h2><a class="enscribe-heading-link" href="#sec:second-top-level-section" aria-label="Link to this heading: Second top-level section"></a>
-      </section-title>
-      <p>Body of the second section.</p>
-      <figure data-figure-type="code">
-        <figcaption>A code listing as a figure with no src.</figcaption>
-      </figure>
-      <aside class="frameable-border">
-        <p>First paragraph of the aside.</p>
-        <p>Second paragraph of the aside.</p>
-      </aside>
-      <p>A paragraph between aside and rule.</p>
-      <hr>
-      <p>A paragraph after the thematic break.</p>
-      <ul>
-        <li>First list item.</li>
-        <li>Second list item.</li>
-      </ul>
-    </section>
-  </article-body>
-</article>
+<div class="enscribe-layout enscribe-layout--columns">
+  <main class="enscribe-body">
+    <article>
+      <article-front>
+        <title-block data-document-type="article">
+          <article-title>
+            <h1>Edge Cases in Enscribe</h1>
+          </article-title>
+          <author>Test Author</author>
+        </title-block>
+      </article-front>
+      <article-body>
+        <section id="sec:the-important-finding">
+          <section-title>
+            <h2>The <em>important</em> finding</h2><a class="enscribe-heading-link" href="#sec:the-important-finding" aria-label="Link to this heading: The important finding"></a>
+          </section-title>
+          <p>A paragraph in the outer section with some <i>emphasis</i> and <code>inline code</code>.</p>
+          <sub-section id="sec:sub-section-title">
+            <sub-section-title>
+              <h3>Sub-section title</h3><a class="enscribe-heading-link" href="#sec:sub-section-title" aria-label="Link to this heading: Sub-section title"></a>
+            </sub-section-title>
+            <p>A paragraph in the middle section.</p>
+            <sub-sub-section id="sec:deepest-nesting">
+              <sub-sub-section-title>
+                <h4>Deepest nesting</h4><a class="enscribe-heading-link" href="#sec:deepest-nesting" aria-label="Link to this heading: Deepest nesting"></a>
+              </sub-sub-section-title>
+              <p>A paragraph in the inner section.</p>
+            </sub-sub-section>
+          </sub-section>
+        </section>
+        <section id="sec:second-top-level-section">
+          <section-title>
+            <h2>Second top-level section</h2><a class="enscribe-heading-link" href="#sec:second-top-level-section" aria-label="Link to this heading: Second top-level section"></a>
+          </section-title>
+          <p>Body of the second section.</p>
+          <figure data-figure-type="code">
+            <figcaption>A code listing as a figure with no src.</figcaption>
+          </figure>
+          <aside class="frameable-border">
+            <p>First paragraph of the aside.</p>
+            <p>Second paragraph of the aside.</p>
+          </aside>
+          <p>A paragraph between aside and rule.</p>
+          <hr>
+          <p>A paragraph after the thematic break.</p>
+          <ul>
+            <li>First list item.</li>
+            <li>Second list item.</li>
+          </ul>
+        </section>
+      </article-body>
+    </article>
+  </main>
+</div>
 
 </body>
 </html>

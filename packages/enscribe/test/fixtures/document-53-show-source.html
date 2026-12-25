@@ -25,82 +25,86 @@
 })();</script>
 <script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.8/dist/mermaid.min.js" onerror="(function(n,u){console.error(&#x27;enscribe: failed to load &#x27;+n+&#x27; from CDN &#x27;+u+&#x27;; diagrams will not render&#x27;);var els=document.querySelectorAll(&#x27;[data-enscribe-dsl=&#x27;+n+&#x27;]&#x27;);for(var i=0;i<els.length;i++){var el=els[i];if(el.getAttribute(&#x27;data-enscribe-dsl-error&#x27;))continue;el.setAttribute(&#x27;data-enscribe-dsl-error&#x27;,&#x27;1&#x27;);var h=document.createElement(&#x27;div&#x27;);h.className=&#x27;enscribe-dsl-error&#x27;;h.setAttribute(&#x27;role&#x27;,&#x27;alert&#x27;);h.textContent=&#x27;⚠ &#x27;+n+&#x27; failed to load from its CDN — showing the source below&#x27;;el.parentNode.insertBefore(h,el);}})(&#x27;mermaid&#x27;,&#x27;https://cdn.jsdelivr.net/npm/mermaid@10.9.8/dist/mermaid.min.js&#x27;)"></script>
 <script>if (typeof mermaid !== 'undefined') { mermaid.initialize({ startOnLoad: true }); }</script><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,600;0,700;1,400;1,700&#x26;family=Source+Code+Pro:wght@400&#x26;display=swap">
-<article>
-  <article-front>
-    <title-block data-document-type="article">
-      <article-title>
-        <h1>See source: revealing the authored DSL behind a rendered block (#19)</h1>
-      </article-title>
-    </title-block>
-  </article-front>
-  <article-body>
-    <section id="sec:mermaid-with-its-source-disclosed">
-      <section-title>
-        <h2>Mermaid with its source disclosed</h2><a class="enscribe-heading-link" href="#sec:mermaid-with-its-source-disclosed" aria-label="Link to this heading: Mermaid with its source disclosed"></a>
-      </section-title>
-      <p>
-        With <code>&#x3C;config show-source=true /></code> on, a rendered-from-DSL block emits the
-        authored source alongside the rendered output, inside a native
-        <code>&#x3C;details>&#x3C;summary>See source&#x3C;/summary>&#x3C;pre>…&#x3C;/pre>&#x3C;/details></code> control. No
-        JavaScript: <code>&#x3C;details></code> is a native HTML toggle. The disclosure’s <code>&#x3C;pre></code> is
-        plain (no <code>mermaid</code> class, no <code>data-enscribe-dsl</code>), so a live in-browser scan or
-        a build-time static render never touches it — the source survives verbatim.
-      </p>
-      
-        <figure>
-          <pre class="mermaid" data-enscribe-dsl="mermaid" id="diagram:flow">graph LR
+<div class="enscribe-layout enscribe-layout--columns">
+  <main class="enscribe-body">
+    <article>
+      <article-front>
+        <title-block data-document-type="article">
+          <article-title>
+            <h1>See source: revealing the authored DSL behind a rendered block (#19)</h1>
+          </article-title>
+        </title-block>
+      </article-front>
+      <article-body>
+        <section id="sec:mermaid-with-its-source-disclosed">
+          <section-title>
+            <h2>Mermaid with its source disclosed</h2><a class="enscribe-heading-link" href="#sec:mermaid-with-its-source-disclosed" aria-label="Link to this heading: Mermaid with its source disclosed"></a>
+          </section-title>
+          <p>
+            With <code>&#x3C;config show-source=true /></code> on, a rendered-from-DSL block emits the
+            authored source alongside the rendered output, inside a native
+            <code>&#x3C;details>&#x3C;summary>See source&#x3C;/summary>&#x3C;pre>…&#x3C;/pre>&#x3C;/details></code> control. No
+            JavaScript: <code>&#x3C;details></code> is a native HTML toggle. The disclosure’s <code>&#x3C;pre></code> is
+            plain (no <code>mermaid</code> class, no <code>data-enscribe-dsl</code>), so a live in-browser scan or
+            a build-time static render never touches it — the source survives verbatim.
+          </p>
+          
+            <figure>
+              <pre class="mermaid" data-enscribe-dsl="mermaid" id="diagram:flow">graph LR
   A[Start] --> B{Decision}
   B -->|yes| C[OK]
   B -->|no| D[Stop]</pre>
-          <figcaption><figure-label>Figure 1.</figure-label></figcaption>
-        </figure>
-        <details class="enscribe-source">
-          <summary>See source</summary>
-          <pre>graph LR
+              <figcaption><figure-label>Figure 1.</figure-label></figcaption>
+            </figure>
+            <details class="enscribe-source">
+              <summary>See source</summary>
+              <pre>graph LR
   A[Start] --> B{Decision}
   B -->|yes| C[OK]
   B -->|no| D[Stop]</pre>
-        </details>
-      
-    </section>
-    <section id="sec:abc-with-its-source-disclosed">
-      <section-title>
-        <h2>ABC with its source disclosed</h2><a class="enscribe-heading-link" href="#sec:abc-with-its-source-disclosed" aria-label="Link to this heading: ABC with its source disclosed"></a>
-      </section-title>
-      <p>
-        The same switch covers the other diagram engine. The disclosure rides the
-        existing frameable emission — it is the last sibling of the figure block, after
-        the rendered output and its caption.
-      </p>
-      
-        <figure>
-          <pre class="abc" data-enscribe-dsl="abc" id="music:twinkle">X:1
+            </details>
+          
+        </section>
+        <section id="sec:abc-with-its-source-disclosed">
+          <section-title>
+            <h2>ABC with its source disclosed</h2><a class="enscribe-heading-link" href="#sec:abc-with-its-source-disclosed" aria-label="Link to this heading: ABC with its source disclosed"></a>
+          </section-title>
+          <p>
+            The same switch covers the other diagram engine. The disclosure rides the
+            existing frameable emission — it is the last sibling of the figure block, after
+            the rendered output and its caption.
+          </p>
+          
+            <figure>
+              <pre class="abc" data-enscribe-dsl="abc" id="music:twinkle">X:1
 T:Twinkle, Twinkle, Little Star
 M:4/4
 L:1/4
 K:C
 C C G G | A A G2 |</pre>
-          <figcaption><figure-label>Figure 2.</figure-label> A familiar tune.</figcaption>
-        </figure>
-        <details class="enscribe-source">
-          <summary>See source</summary>
-          <pre>X:1
+              <figcaption><figure-label>Figure 2.</figure-label> A familiar tune.</figcaption>
+            </figure>
+            <details class="enscribe-source">
+              <summary>See source</summary>
+              <pre>X:1
 T:Twinkle, Twinkle, Little Star
 M:4/4
 L:1/4
 K:C
 C C G G | A A G2 |</pre>
-        </details>
-      
-      <p>
-        The control’s look is a theme concern: the document says <i>what</i> (source is
-        available, via the <code>enscribe-source</code> class hook); the theme says <i>how</i> (it can
-        be styled to look like a button). The baseline here is the unstyled native
-        control.
-      </p>
-    </section>
-  </article-body>
-</article>
+            </details>
+          
+          <p>
+            The control’s look is a theme concern: the document says <i>what</i> (source is
+            available, via the <code>enscribe-source</code> class hook); the theme says <i>how</i> (it can
+            be styled to look like a button). The baseline here is the unstyled native
+            control.
+          </p>
+        </section>
+      </article-body>
+    </article>
+  </main>
+</div>
 
 </body>
 </html>

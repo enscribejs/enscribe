@@ -39,16 +39,6 @@
 }
 .enscribe-contents a:hover { color: var(--enscribe-link); }
 
-/* Right-sidebar variant: the text's column first, then the contents'. Each part takes its
- * column by its name (default.css; toc-and-numbering.md, "The columns"), so only the order of
- * the names changes. Same total width as the left variant. */
-@media (min-width: 56.25em) {
-  .enscribe-layout--toc-right {
-    grid-template-columns: minmax(0, var(--enscribe-content-width)) 14rem;
-    grid-template-areas: "text contents";
-  }
-}
-
 /* Collapsible sidebar (toc-expand): the per-parent nested <details> stay interactive on
  * desktop — their summaries keep the native disclosure marker, unlike the always-open top
  * summary (hidden on desktop). The initial open/closed state is baked at build time from
@@ -60,67 +50,71 @@
 }
 .enscribe-toc--collapsible .enscribe-toc-sub-summary a { display: inline; }
 </style>
-<book>
-  <book-front>
-    <title-block data-document-type="book">
-      <book-title>
-        <h1>Config-driven contents — a book (#218)</h1>
-      </book-title>
-      <author>The Enscribe Team</author>
-    </title-block>
-  </book-front>
-  <book-body>
-    <nav class="enscribe-contents" aria-label="Contents">
-      <p class="enscribe-contents-heading">Contents</p>
-      <ul>
-        <li><a href="#sec:counting-elephants">Counting Elephants</a>
+<div class="enscribe-layout enscribe-layout--columns">
+  <main class="enscribe-body">
+    <book>
+      <book-front>
+        <title-block data-document-type="book">
+          <book-title>
+            <h1>Config-driven contents — a book (#218)</h1>
+          </book-title>
+          <author>The Enscribe Team</author>
+        </title-block>
+      </book-front>
+      <book-body>
+        <nav class="enscribe-contents" aria-label="Contents">
+          <p class="enscribe-contents-heading">Contents</p>
           <ul>
-            <li><a href="#sec:aerial-transects">Aerial Transects</a></li>
-            <li><a href="#sec:ground-counts">Ground Counts</a></li>
+            <li><a href="#sec:counting-elephants">Counting Elephants</a>
+              <ul>
+                <li><a href="#sec:aerial-transects">Aerial Transects</a></li>
+                <li><a href="#sec:ground-counts">Ground Counts</a></li>
+              </ul>
+            </li>
+            <li><a href="#sec:browse-pressure">Browse Pressure</a></li>
           </ul>
-        </li>
-        <li><a href="#sec:browse-pressure">Browse Pressure</a></li>
-      </ul>
-    </nav>
-    <book-part book-part-type="chapter" id="sec:counting-elephants">
-      <title-block>
-        <book-part-title>
-          <h2>Counting Elephants</h2><a class="enscribe-heading-link" href="#sec:counting-elephants" aria-label="Link to this heading: Counting Elephants"></a>
-        </book-part-title>
-      </title-block>
-      <p>
-        For a book, the config-driven contents listing reflects the assembled whole-book
-        structure — chapters and their sections. Books are numbered by default, so the
-        listing shows each entry’s number un-glued from its title (“1” then the title in
-        separate spans), not run together.
-      </p>
-      <sub-section id="sec:aerial-transects">
-        <sub-section-title>
-          <h3>Aerial Transects</h3><a class="enscribe-heading-link" href="#sec:aerial-transects" aria-label="Link to this heading: Aerial Transects"></a>
-        </sub-section-title>
-        <p>A chapter section, listed beneath its chapter.</p>
-      </sub-section>
-      <sub-section id="sec:ground-counts">
-        <sub-section-title>
-          <h3>Ground Counts</h3><a class="enscribe-heading-link" href="#sec:ground-counts" aria-label="Link to this heading: Ground Counts"></a>
-        </sub-section-title>
-        <p>Another section.</p>
-      </sub-section>
-    </book-part>
-    <book-part book-part-type="chapter" id="sec:browse-pressure">
-      <title-block>
-        <book-part-title>
-          <h2>Browse Pressure</h2><a class="enscribe-heading-link" href="#sec:browse-pressure" aria-label="Link to this heading: Browse Pressure"></a>
-        </book-part-title>
-      </title-block>
-      <p>
-        A second chapter. (Book <i>navigation</i> — the chapter rail, prev/next, cover — is a
-        separate, deferred concern; <code>&#x3C;config toc></code> produces the contents listing, not that
-        reading-interface chrome.)
-      </p>
-    </book-part>
-  </book-body>
-</book>
+        </nav>
+        <book-part book-part-type="chapter" id="sec:counting-elephants">
+          <title-block>
+            <book-part-title>
+              <h2>Counting Elephants</h2><a class="enscribe-heading-link" href="#sec:counting-elephants" aria-label="Link to this heading: Counting Elephants"></a>
+            </book-part-title>
+          </title-block>
+          <p>
+            For a book, the config-driven contents listing reflects the assembled whole-book
+            structure — chapters and their sections. Books are numbered by default, so the
+            listing shows each entry’s number un-glued from its title (“1” then the title in
+            separate spans), not run together.
+          </p>
+          <sub-section id="sec:aerial-transects">
+            <sub-section-title>
+              <h3>Aerial Transects</h3><a class="enscribe-heading-link" href="#sec:aerial-transects" aria-label="Link to this heading: Aerial Transects"></a>
+            </sub-section-title>
+            <p>A chapter section, listed beneath its chapter.</p>
+          </sub-section>
+          <sub-section id="sec:ground-counts">
+            <sub-section-title>
+              <h3>Ground Counts</h3><a class="enscribe-heading-link" href="#sec:ground-counts" aria-label="Link to this heading: Ground Counts"></a>
+            </sub-section-title>
+            <p>Another section.</p>
+          </sub-section>
+        </book-part>
+        <book-part book-part-type="chapter" id="sec:browse-pressure">
+          <title-block>
+            <book-part-title>
+              <h2>Browse Pressure</h2><a class="enscribe-heading-link" href="#sec:browse-pressure" aria-label="Link to this heading: Browse Pressure"></a>
+            </book-part-title>
+          </title-block>
+          <p>
+            A second chapter. (Book <i>navigation</i> — the chapter rail, prev/next, cover — is a
+            separate, deferred concern; <code>&#x3C;config toc></code> produces the contents listing, not that
+            reading-interface chrome.)
+          </p>
+        </book-part>
+      </book-body>
+    </book>
+  </main>
+</div>
 
 </body>
 </html>

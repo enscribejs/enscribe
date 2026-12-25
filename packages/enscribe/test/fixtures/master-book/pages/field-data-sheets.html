@@ -39,15 +39,23 @@
 .enscribe-chapter-arrow:hover,
 .enscribe-chapter-arrow:focus-visible { color: var(--enscribe-link); border-color: var(--enscribe-link); }
 .enscribe-chapter-arrow:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(0, 82, 204, 0.35); }
-@media (max-width: 61.49875em) {
+@media (max-width: 983.98px) {
   .enscribe-chapter-nav { display: none; }   /* on mobile the foot arrows REPLACE the text links (no stacking) */
 }
-@media (min-width: 61.5em) {
-  .enscribe-chapter-arrows { margin-top: 0; }   /* fixed children → no in-flow foot row */
+@media (min-width: 984px) {
+  /* fixed children → no in-flow foot row; drawn only while the page has its three columns, as there is no gap beside
+     the text in one column (default.css, "The page's columns": --enscribe-arrows-display), where the foot links lead on */
+  .enscribe-chapter-arrows { margin-top: 0; display: var(--enscribe-arrows-display, none); }
+  /* A chevron stands in the gap between the text and a margin. A margin that `wide` gives to the text has no gap, so
+     no chevron stands on its side (default.css, "The page's columns": --enscribe-left-arrow, --enscribe-right-arrow;
+     page-columns.md, "The text's width"); the chapter's foot links lead on. */
+  .enscribe-chapter-arrow--prev { display: var(--enscribe-left-arrow, inline-flex); }
+  .enscribe-chapter-arrow--next { display: var(--enscribe-right-arrow, inline-flex); }
   .enscribe-layout--book {
-    /* The chevron centers in the gap (the grid's column-gap = --enscribe-space-12) between the text and a
-       margin. Its diameter is therefore < the gap, and the clearance each side is
-       (--enscribe-space-12 - this) / 2. At 3rem gap / 2rem diameter that is 0.5rem each side. */
+    /* The chevron centers in the gap (--enscribe-space-12, the part of each margin's width beside the text;
+       default.css, "The page's columns") between the text and a margin. Its diameter is therefore < the gap,
+       and the clearance each side is (--enscribe-space-12 - this) / 2. At 3rem gap / 2rem diameter that is
+       0.5rem each side. */
     --enscribe-book-arrow-size: 2rem;
   }
   .enscribe-chapter-arrow {
@@ -73,30 +81,31 @@
   .enscribe-chapter-arrow-label { display: none; }   /* bare chevron in the gutter */
   .enscribe-chapter-arrow:hover,
   .enscribe-chapter-arrow:focus-visible { opacity: 1; }
-  /* Sit the chevron CENTERED in the gap between the text and a margin, on every book surface. The offset
-     is, from the viewport edge:
-       grid-box margin  +  the grid's own horizontal padding  +  the margin's width  +  half the leftover gap.
-     The grid-box margin is max(0px, (100vw - the book's width)/2) — 0px when the grid fills the viewport,
-     as it does when the window is narrower than the book's width. The --enscribe-content-padding term was
+  /* Sit the chevron CENTERED in the gap between the text and a margin, on every book surface. A margin's width
+     holds the gap beside the text (default.css, "The page's columns"), so the gap's centre is half a gap inside
+     it. The offset is, from the viewport edge:
+       grid-box margin  +  the grid's own horizontal padding  +  the margin's width  -  (the gap + the chevron) / 2.
+     The grid-box margin is max(0px, (100vw - the page's width)/2) — 0px when the grid fills the viewport,
+     as it does when the window is narrower than the page's width. The --enscribe-content-padding term was
      the missing piece in #420 (it sized the grid box but not its padding). */
   .enscribe-chapter-arrow--prev {
-    left: calc(max(0px, (100vw - var(--enscribe-book-width)) / 2) + var(--enscribe-content-padding) + var(--enscribe-book-margin-left) + (var(--enscribe-space-12) - var(--enscribe-book-arrow-size)) / 2);
+    left: calc(max(0px, (100vw - var(--enscribe-page-width)) / 2) + var(--enscribe-content-padding) + var(--enscribe-margin-left) - (var(--enscribe-space-12) + var(--enscribe-book-arrow-size)) / 2);
   }
   .enscribe-chapter-arrow--next {
-    right: calc(max(0px, (100vw - var(--enscribe-book-width)) / 2) + var(--enscribe-content-padding) + var(--enscribe-book-margin-right) + (var(--enscribe-space-12) - var(--enscribe-book-arrow-size)) / 2);
+    right: calc(max(0px, (100vw - var(--enscribe-page-width)) / 2) + var(--enscribe-content-padding) + var(--enscribe-margin-right) - (var(--enscribe-space-12) + var(--enscribe-book-arrow-size)) / 2);
   }
 }
 </style>
 </head>
 <body>
-<div class="enscribe-layout enscribe-layout--toc enscribe-layout--book"><div class="enscribe-book-dock enscribe-book-dock--left"><nav class="enscribe-toc enscribe-chapter-rail" aria-label="Book"><a class="enscribe-book-home" href="index.html"><book-home-title>Field Methods in Savanna Ecology</book-home-title></a><details class="enscribe-toc-details" open><summary class="enscribe-toc-summary">Chapters</summary><ul><li class="enscribe-rail-item enscribe-rail-item--front"><a href="about-this-book.html">About this Book</a></li><li class="enscribe-rail-item enscribe-rail-item--body"><a href="counting-elephants.html"><toc-num>1</toc-num><toc-title>Counting Elephants</toc-title></a></li><li class="enscribe-rail-item enscribe-rail-item--body"><a href="estimating-browse-pressure.html"><toc-num>2</toc-num><toc-title>Estimating Browse Pressure</toc-title></a></li><li class="enscribe-rail-item enscribe-rail-item--back"><a href="field-data-sheets.html" class="enscribe-toc-active" aria-current="location"><toc-num>A</toc-num><toc-title>Field Data Sheets</toc-title></a></li></ul></details></nav></div><main class="enscribe-body"><book-part book-part-type="appendix" id="sec:field-data-sheets">
-      <title-block>
-        <book-part-title>
-          <h2><section-number>A</section-number>Field Data Sheets</h2><a class="enscribe-heading-link" href="#sec:field-data-sheets" aria-label="Link to this heading: Field Data Sheets"></a>
-        </book-part-title>
-      </title-block>
-      <p>Reproducible blank data sheets for transect counts, placed in the book’s back matter.</p>
-    </book-part><nav class="enscribe-chapter-nav" aria-label="Chapter navigation"><a class="enscribe-chapter-prev" href="estimating-browse-pressure.html" rel="prev"><chapter-arrow>←</chapter-arrow><toc-num>2</toc-num><toc-title>Estimating Browse Pressure</toc-title></a></nav><nav class="enscribe-chapter-arrows" aria-label="Chapter navigation (previous / next)"><a class="enscribe-chapter-arrow enscribe-chapter-arrow--prev" href="estimating-browse-pressure.html" rel="prev" aria-label="Previous chapter: 2 Estimating Browse Pressure" title="Previous chapter: 2 Estimating Browse Pressure"><span class="enscribe-chapter-arrow-glyph" aria-hidden="true">‹</span><span class="enscribe-chapter-arrow-label">2 Estimating Browse Pressure</span></a></nav></main></div>
+<div class="enscribe-layout enscribe-layout--columns enscribe-layout--toc enscribe-layout--book"><div class="enscribe-margin-box enscribe-margin-box--left"><nav class="enscribe-toc enscribe-chapter-rail" aria-label="Book"><a class="enscribe-book-home" href="index.html"><book-home-title>Field Methods in Savanna Ecology</book-home-title></a><details class="enscribe-toc-details" open><summary class="enscribe-toc-summary">Chapters</summary><ul><li class="enscribe-rail-item enscribe-rail-item--front"><a href="about-this-book.html">About this Book</a></li><li class="enscribe-rail-item enscribe-rail-item--body"><a href="counting-elephants.html"><toc-num>1</toc-num><toc-title>Counting Elephants</toc-title></a></li><li class="enscribe-rail-item enscribe-rail-item--body"><a href="estimating-browse-pressure.html"><toc-num>2</toc-num><toc-title>Estimating Browse Pressure</toc-title></a></li><li class="enscribe-rail-item enscribe-rail-item--back"><a href="field-data-sheets.html" class="enscribe-toc-active" aria-current="location"><toc-num>A</toc-num><toc-title>Field Data Sheets</toc-title></a></li></ul></details></nav></div><main class="enscribe-body"><book-part book-part-type="appendix" id="sec:field-data-sheets">
+          <title-block>
+            <book-part-title>
+              <h2><section-number>A</section-number>Field Data Sheets</h2><a class="enscribe-heading-link" href="#sec:field-data-sheets" aria-label="Link to this heading: Field Data Sheets"></a>
+            </book-part-title>
+          </title-block>
+          <p>Reproducible blank data sheets for transect counts, placed in the book’s back matter.</p>
+        </book-part><nav class="enscribe-chapter-nav" aria-label="Chapter navigation"><a class="enscribe-chapter-prev" href="estimating-browse-pressure.html" rel="prev"><chapter-arrow>←</chapter-arrow><toc-num>2</toc-num><toc-title>Estimating Browse Pressure</toc-title></a></nav><nav class="enscribe-chapter-arrows" aria-label="Chapter navigation (previous / next)"><a class="enscribe-chapter-arrow enscribe-chapter-arrow--prev" href="estimating-browse-pressure.html" rel="prev" aria-label="Previous chapter: 2 Estimating Browse Pressure" title="Previous chapter: 2 Estimating Browse Pressure"><span class="enscribe-chapter-arrow-glyph" aria-hidden="true">‹</span><span class="enscribe-chapter-arrow-label">2 Estimating Browse Pressure</span></a></nav></main><div class="enscribe-margin-box enscribe-margin-box--right"></div></div>
 <script>(function () {
   function init() {
     var nav = document.querySelector('nav.enscribe-toc');

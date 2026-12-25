@@ -132,7 +132,8 @@ import { enscribeContentModel } from './plugins/content-model.js';
 import { enscribeHeadingAddresses } from './plugins/heading-addresses.js';
 import { smartTypography } from './smart-typography.js';
 
-import { enscribeNormalizeToCanonical, enscribeNormalizeMarkdown, contentAttributesOf, fenceLanguage, leadingChildOf } from './plugins/normalize-to-canonical.js';
+import { enscribeNormalizeToCanonical, enscribeNormalizeMarkdown, contentAttributesOf, fenceLanguage, leadingChildOf, isBookDocType } from './plugins/normalize-to-canonical.js';
+import { classifyDocType } from './lib/classify-doc-type.js';
 import { sourceConstructs } from './lib/source-constructs.js';
 import { enscribeDocTypeResolve } from './plugins/doc-type.js';
 import { enscribeConfigDiscovery } from './plugins/config-discovery.js';
@@ -173,11 +174,13 @@ import {
 } from './assets/hover-preview-assets.js';
 // KNOWN_THEMES + getThemeCss live in a swappable module pair (Node fs-read / browser build-inlined via
 // tsup `define`) so a live `<config theme=…>` render never fs-reads in the bundle (the C4 crash, #430).
-import { KNOWN_THEMES, getThemeCss } from './assets/theme-css.js';
-// #452: re-exported so the static-website build can inject the site MASTER's `<config theme>` into every
-// page's universal head (site-wide, the same way it threads theme-variant / repo) — the CLI is a first-class
-// consumer of the theme tokens, like composeWebsiteShellPage.
+import { KNOWN_THEMES } from './assets/theme-css.js';
+import { documentTokensCss } from './lib/document-tokens.js';   // a document's theme and text width, one <style>
+// #452: re-exported for the CLI, a first-class consumer of the theme tokens, like composeWebsiteShellPage. The
+// static-website build injects the site MASTER's `<config theme>` and `<config text-width>` into every page's
+// universal head with documentTokensCss (site-wide, the same way it threads theme-variant / repo).
 export { KNOWN_THEMES, getThemeCss } from './assets/theme-css.js';
+export { documentTokensCss } from './lib/document-tokens.js';
 // DSL render registry (internal): drives live-mode asset emission for external
 // DSLs (mermaid, abc). Distinct concern from @enscribejs/enscribe/core's vocabulary
 // registry imported immediately below.
@@ -186,7 +189,7 @@ import { ensureRegistry, makeReadThroughRegistry } from '../core/registry.js';
 import { placeIn } from '../core/content-places.js';
 import { Refusal } from '../core/refusal.js';
 // Phase 8 Slice 2: <config theme=…> flows here via the config map on file.data.
-import { ENSCRIBE_CONFIG, ENSCRIBE_LISTED_ADDRESSES, ENSCRIBE_STRICT_MODE, ENSCRIBE_LOADED_SOURCES, ENSCRIBE_MINIPAGE_SUBRUN, ENSCRIBE_MINIPAGE_DEPTH, ENSCRIBE_REGISTRY, ENSCRIBE_CITATIONS, ENSCRIBE_CITING, ENSCRIBE_PAGE_LINK_RESOLVER, ENSCRIBE_FILES_READ, ENSCRIBE_PAGE_TREE } from '../core/file-data-keys.js';
+import { ENSCRIBE_CONFIG, ENSCRIBE_DOC_TYPE, ENSCRIBE_LISTED_ADDRESSES, ENSCRIBE_STRICT_MODE, ENSCRIBE_LOADED_SOURCES, ENSCRIBE_MINIPAGE_SUBRUN, ENSCRIBE_MINIPAGE_DEPTH, ENSCRIBE_REGISTRY, ENSCRIBE_CITATIONS, ENSCRIBE_CITING, ENSCRIBE_PAGE_LINK_RESOLVER, ENSCRIBE_FILES_READ, ENSCRIBE_PAGE_TREE } from '../core/file-data-keys.js';
 import { filesReadRecord } from './lib/named-files.js';
 // #318: the render-time `<a {slug}>` page-link resolver — a hast tree-pass run in the compiler (just
 // before serialization) when the website builder has injected a resolver on file.data. Imported for USE
@@ -220,10 +223,11 @@ import { readConfigBool } from './lib/config-helpers.js';
 // injected only when the margin is actually used, so default output — and the
 // existing fixtures — stay byte-identical.
 import { applySidenotes, markMarginLayout } from './lib/sidenotes.js';
+import { ensurePageLayout } from './lib/page-layout.js';   // every document in the page's layout (notes/specs/page-columns.md)
 import { MARGIN_CSS } from './assets/margin-css.js';
 // #218: the config-driven contents-listing CSS — injected as a scoped <style> only when a
 // `<config toc>` listing is rendered (additive; non-ToC docs stay byte-identical), the same
-// opt-in injection model as MARGIN_CSS. Reuses default.css's base `.enscribe-layout--toc`.
+// opt-in injection model as MARGIN_CSS. The sidebar stands where default.css's page's columns put it.
 import { TOC_CONFIG_CSS } from './assets/toc-config-css.js';
 // #36 strict mode: the strictness register switch — parse off; re-parse with the
 // register(s) disabled for sigil/canonical. `sigil` turns the markdown register
@@ -615,7 +619,7 @@ function refuseOwnParser(processor) {
  * @param {'skip'|'live-inline'|'live-link'|'static'} [options.dslMode='skip'] External-DSL render mode (all DSLs).
  * @param {'skip'|'live-inline'|'live-link'} [options.mermaidMode] Override dslMode for mermaid (live-only; no 'static').
  * @param {'skip'|'live-inline'|'live-link'|'static'} [options.abcMode] Override dslMode for abc.
- * @param {boolean|'auto'} [options.toc=false] Build-time table-of-contents sidebar. true always; 'auto' past three top-level sections; false (default) none. The layout CSS lives in default.css (consumer-supplied), scoped to `.enscribe-layout--toc`.
+ * @param {boolean|'auto'} [options.toc=false] Build-time table-of-contents sidebar. true always; 'auto' past three top-level sections; false (default) none. Where the sidebar stands is default.css's page's columns (consumer-supplied; notes/specs/page-columns.md).
  * @param {'default'|'modern'|'compact'|'tufte'} [options.theme='default'] Inject a theme's token overrides (and, for a full-selector theme like `tufte`, its structural rules) inline, after the document's base default.css. 'default' (or unset) injects nothing. Also settable per-document via `<config theme=…>`; the option wins.
  * @param {'bottom'|'margin'} [options.notePosition='bottom'] Note render position (#33). 'bottom' (default) keeps numbered notes at the foot of the document; 'margin' projects each note's content into a wide margin column beside its marker (Tufte-style sidenotes) and injects the scoped sidenote CSS, falling back to the bottom rendering below a breakpoint. Display-only — markers, numbering, the note tree, and JATS are unchanged, and bottom-mode output (default) is byte-identical. Also settable per-document via `<config note-position=…>`; the option wins.
  * @param {boolean} [options.chapterNav] Opt-in single-chapter PAGING view (Slice C made the one-scroll reading interface the book default). When `true`, a book rendered with a ToC also gets the progressive-enhancement paging script that shows one chapter at a time (ToC as selector, prev/next, ←/→ keys, hash deep links, "show whole book"). Defaults OFF — the default book + ToC renders as one scrolling document with chapter-navigation chrome (left chapter rail, per-chapter prev/next, right "on this page" rail). Ignored for articles and for books without a ToC.
@@ -1150,31 +1154,28 @@ export function enscribeRendering(options = {}) {
     }
   }
 
-  // Theme CSS, after the fonts so its `:root` overrides win the cascade. The `theme`
-  // option wins over <config theme=…>. Unknown theme → warn + fall back to default (no
-  // silent drop, no injection). The nested guard is exact: outer (set, non-default),
-  // inner (known → inject, else warn).
+  // The document's own token values, after the fonts so its `:root` overrides win the cascade: its theme, then its
+  // text's width (lib/document-tokens.js; page-columns.md, "The text's width"). The `theme` option wins over
+  // <config theme=…>. Unknown theme → warn + fall back to default (no silent drop, no injection of it).
   function injectTheme(hast, configMap, file) {
     const themeName = resolveOption(options, 'theme', configMap, 'theme', 'default');
-    if (themeName && themeName !== 'default') {
-      if (KNOWN_THEMES.has(themeName)) {
-        hast.children.unshift(makeStyleElement(getThemeCss(themeName)));
-      } else {
-        // Unknown theme → fall back to default, no injection. Route the warning through the
-        // vfile message stream like every other diagnostic — it was a raw console.warn, the
-        // one theme diagnostic OFF the message channel, so it carried no provenance and
-        // <config quiet> could not govern it. On-stream it gains file provenance (the #402
-        // reporting seam) and the #450 two-phase clear suppresses it under quiet (the compiler
-        // tail runs suppressMessagesIfQuiet after this). Reachable via the `--theme` render
-        // option (no config node → no source position) only: an unknown `<config theme=…>` value
-        // is caught, positioned, by config-discovery's value validation (#401) and never reaches
-        // here, since a warned value is no setting (#529).
-        file?.message?.(
-          `unknown theme '${themeName}'; rendering with the default ` +
-            `(available: ${[...KNOWN_THEMES].join(', ')}).`,
-          undefined, 'theme:unknown',
-        );
-      }
+    const css = documentTokensCss(configMap, themeName);
+    if (css) hast.children.unshift(makeStyleElement(css));
+    if (themeName && themeName !== 'default' && !KNOWN_THEMES.has(themeName)) {
+      // Unknown theme → fall back to default, no injection. Route the warning through the
+      // vfile message stream like every other diagnostic — it was a raw console.warn, the
+      // one theme diagnostic OFF the message channel, so it carried no provenance and
+      // <config quiet> could not govern it. On-stream it gains file provenance (the #402
+      // reporting seam) and the #450 two-phase clear suppresses it under quiet (the compiler
+      // tail runs suppressMessagesIfQuiet after this). Reachable via the `--theme` render
+      // option (no config node → no source position) only: an unknown `<config theme=…>` value
+      // is caught, positioned, by config-discovery's value validation (#401) and never reaches
+      // here, since a warned value is no setting (#529).
+      file?.message?.(
+        `unknown theme '${themeName}'; rendering with the default ` +
+          `(available: ${[...KNOWN_THEMES].join(', ')}).`,
+        undefined, 'theme:unknown',
+      );
     }
   }
 
@@ -1315,6 +1316,11 @@ export function enscribeRendering(options = {}) {
 
     injectMarginLayout(hast, assets, configMap, file);
 
+    // Every document stands in the page's layout (notes/specs/page-columns.md): the contents list or the margin notes
+    // built it above; a plain document gets it here, with both margins at no width. AFTER both, so they built theirs.
+    // `<config wide>` marks it here, whoever built it ("The text's width").
+    ensurePageLayout(hast, { wide: readConfigBool(configMap, 'wide', false) });
+
     injectStrictFlag(hast, file);
 
     injectBookScripts(hast, tocType, configTocShape, tocBookNav);
@@ -1448,7 +1454,8 @@ export function buildRenderingPipeline(options = {}) {
  * stage. Nothing is fetched.
  *
  * @param {string} source
- * @param {object} [options] - enscribeInterpreter's; the reading reads `strictMode`
+ * @param {object} [options] - enscribeInterpreter's; the reading reads `strictMode`; `documentType`, the kind of
+ *   document the page reads the file in, where it is not the file's own (`book` for a book's chapter)
  * @param {import('unified').Processor} [processor] - a reading pipeline already built (buildReadingPipeline)
  * @returns {Array<{ kind: string, from: number, to: number }>} offsets in `source`, in its order
  */
@@ -1457,15 +1464,23 @@ export function readSourceConstructs(source, options = {}, processor = buildRead
   // step), since the one mover moves only what is not read yet. A `<table md>`'s rows are parsed as the gate parses
   // them, with the inner reader, which reads no indented code (normalize-to-canonical.js, readMarkdownRows): the one
   // the reading stage built and keeps with the pipeline.
+  const kinds = new WeakMap();   // a box's run → the kind of document it read the box as
   const read = (text, places, run) => {
     const file = new VFile({ value: text });
     const tree = (run === 'rows' ? processor.data('enscribeInnerReader') : processor).parse(file);
     placeIn(tree.children, places);
-    return processor.runSync(tree, file);
+    const done = processor.runSync(tree, file);
+    kinds.set(done, file.data[ENSCRIBE_DOC_TYPE]);
+    return done;
   };
   // A fence's language is read as the gate reads its first line, with the same inner reader.
   const fence = (node) => fenceLanguage(node, processor.data('enscribeInnerReader'));
-  return sourceConstructs(readSource(source, options, processor).tree, { read, example: readExampleConstructs, fenceLanguage: fence });
+  // The kind of document the file is read in (#875): the page's, where it gives one (a book's chapter is read as part of
+  // the book), or the file's own <meta type>, read as the gate reads it.
+  const { tree } = readSource(source, options, processor);
+  const isBook = isBookDocType(options.documentType ?? classifyDocType(tree).type);
+  const kindOf = (box) => isBookDocType(kinds.get(box));
+  return sourceConstructs(tree, { read, example: readExampleConstructs, fenceLanguage: fence, isBook, kindOf });
 }
 
 /** The reading stage for examples, built once: every example is read with the reading's defaults. */

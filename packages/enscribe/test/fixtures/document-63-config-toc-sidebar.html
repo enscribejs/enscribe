@@ -135,16 +135,6 @@
 }
 .enscribe-contents a:hover { color: var(--enscribe-link); }
 
-/* Right-sidebar variant: the text's column first, then the contents'. Each part takes its
- * column by its name (default.css; toc-and-numbering.md, "The columns"), so only the order of
- * the names changes. Same total width as the left variant. */
-@media (min-width: 56.25em) {
-  .enscribe-layout--toc-right {
-    grid-template-columns: minmax(0, var(--enscribe-content-width)) 14rem;
-    grid-template-areas: "text contents";
-  }
-}
-
 /* Collapsible sidebar (toc-expand): the per-parent nested <details> stay interactive on
  * desktop — their summaries keep the native disclosure marker, unlike the always-open top
  * summary (hidden on desktop). The initial open/closed state is baked at build time from
@@ -156,7 +146,7 @@
 }
 .enscribe-toc--collapsible .enscribe-toc-sub-summary a { display: inline; }
 </style>
-<div class="enscribe-layout enscribe-layout--toc enscribe-layout--toc-right">
+<div class="enscribe-layout enscribe-layout--columns enscribe-layout--toc enscribe-layout--toc-right">
   <main class="enscribe-body">
     <article>
       <article-front>
@@ -193,22 +183,24 @@
       </article-body>
     </article>
   </main>
-  <nav class="enscribe-toc enscribe-toc--collapsible" aria-label="On this page">
-    <details class="enscribe-toc-details" open>
-      <summary class="enscribe-toc-summary">On this page</summary>
-      <ul>
-        <li>
-          <details class="enscribe-toc-sub">
-            <summary class="enscribe-toc-sub-summary"><a href="#sec:one">First section</a></summary>
-            <ul>
-              <li><a href="#sec:a-subsection">A subsection</a></li>
-            </ul>
-          </details>
-        </li>
-        <li><a href="#sec:second-section">Second section</a></li>
-      </ul>
-    </details>
-  </nav>
+  <div class="enscribe-margin-box enscribe-margin-box--right">
+    <nav class="enscribe-toc enscribe-toc--collapsible" aria-label="On this page">
+      <details class="enscribe-toc-details" open>
+        <summary class="enscribe-toc-summary">On this page</summary>
+        <ul>
+          <li>
+            <details class="enscribe-toc-sub">
+              <summary class="enscribe-toc-sub-summary"><a href="#sec:one">First section</a></summary>
+              <ul>
+                <li><a href="#sec:a-subsection">A subsection</a></li>
+              </ul>
+            </details>
+          </li>
+          <li><a href="#sec:second-section">Second section</a></li>
+        </ul>
+      </details>
+    </nav>
+  </div>
 </div>
 
 </body>

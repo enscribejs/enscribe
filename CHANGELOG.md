@@ -12,6 +12,8 @@ and the date. The commit log is the record of every change.
 
 ### Breaking changes
 
+- A work that stands in two lists of references has an address in each: `ref-KEY` in the first, `ref-KEY-2` in the
+  next. Before, only the first list was filled, and every entry was `ref-KEY`.
 - `<$ … $>` and `<$$ … $$>` take no settings: everything between the two signs is the formula, a `|` included, so
   `<$ |x| $>` shows |x|. A label, a class, a flag or an environment word is written in the tag:
   `<display-math #eq:mass>` … `</display-math>`, `<math align>` … `</math>`, `<inline-math .key>` … `</inline-math>`.
@@ -146,6 +148,10 @@ and the date. The commit log is the record of every change.
 - A picture's `width` sizes it on the page: `width=50%` is half the column, and `5cm` or `300px` is that length, never
   wider than the column. `align=left`, `right` or `full-width` places it. Before, the page ignored both. A width the
   page cannot read is named in the run.
+- Two settings set the text's width. `<config text-width=46rem />` makes the lines of text exactly that wide (also in
+  `px`, `em`, or `ch` for a count of characters); the reader's own text width still wins. `<config wide />` lets the
+  text take each margin where no list and no margin note stands, on every page of a book. Before, only the theme or
+  the author's own CSS set the width, and an empty margin stayed empty.
 - A caption, title or theorem name written as a setting (`caption="…"`) holds what any text holds: mathematics,
   emphasis, code, links, references, citations and notes. A `<caption>` written first inside a table, a drawing, a
   diagram or a minipage is its caption, also on the same line as the rest. Before, Enscribe asked for `caption="…"`.
@@ -212,6 +218,16 @@ and the date. The commit log is the record of every change.
   exports keep the PDF. A live page whose SVG no build has made shows the picture's words and says what makes it shown.
 
 ### Changed
+- Every list of references the author writes is filled (`<bibliography />` twice shows twice). Before, a second list
+  showed nothing. A chapter file built alone shows its list, with the works it cites, notes included; before, its list
+  stayed empty. In a book whose chapters have lists of their own, a chapter that cites works and has no list gets a list
+  at its end, and a warning says so; the works cited outside every chapter get a list at the end of the book, unless
+  the main file writes the book's list. Before, such a work was in no list.
+- A list of references written in a chapter of a book in one file stands in that chapter and holds the chapter's works,
+  and the chapter goes on after it. Before, the list went to the end of the book, and the chapter's words after it left
+  the chapter. A list after which the book shows nothing more, or only its appendices, is still the book's list, with
+  every work, when no chapter has a list of its own. A list a book's master writes between two chapter files stands
+  between them.
 - With the heading signs turned off (`heading-links=false`), a link the author writes to a heading lands on it: on the
   same page, from another chapter of a book cut into pages, and from another page of a website, built or live. Before,
   the heading had no address and the browser did not move.
@@ -243,6 +259,8 @@ and the date. The commit log is the record of every change.
   browser's default size a page looks as before.
 - In a book read live in the browser (built with `--live`), the link to another chapter opens it at its top, or at
   the section the link names. Before, the next chapter opened at the height the reader had left the last one.
+- An article read live in the browser opens at the section its address names (`paper/#sec:results`), as a built page
+  does. Before, it opened at its top and stayed there.
 - In lists of contents (a book's lists, and an article's `<config toc>` list), a space stands between a number and its
   title, whatever the number's width: "1.1 Aerial Transects". Before, a number such as 1.1 touched its title.
 - In a book with its notes in the margin, the arrows to the next and the previous chapter are not drawn beside the
@@ -254,6 +272,17 @@ and the date. The commit log is the record of every change.
   Before, the text changed its width and its place with the lists and between a book's pages (on a website, a book
   with no list ran its text across the whole window), and the arrows covered the text of some chapters, or were not
   drawn in a book with its notes in the margin or a list moved.
+- An article is laid out as a book's page is: its margin notes stand a gap from the text; with its contents list on
+  the right and notes in the margin, the list stands in the notes' margin, over them, and in a window narrower than
+  about 1370 pixels the text is wider; and on a phone every page has the same side margins. Before, an article's margin notes touched the text, a contents list
+  on the right took a column of its own beyond the notes, a website's page with margin notes ran its text from edge
+  to edge in a narrow window, and on a phone a website's page, or one with a contents list, had wider side margins
+  than a page on its own.
+- A page becomes one column where its text would be narrower than 66 characters (428 pixels in the default theme),
+  so the window width at which it does follows from its margins: a book at 1020 pixels, a book with margin notes at
+  1084, an article with a contents list at 748, one with margin notes at 812. Before, every page became one column
+  at 900 pixels: there a book's text was 308 pixels wide (244 with margin notes), and an article with a contents list
+  lost it beside the text although the text had room.
 - After a note in the margin (`<note position=margin | …>`, or every note with `note-position=margin`), the space
   before the next word stays: "three seasons.¹ Each count". Before, the words ran into the note's number.
 - A box (`<aside>`, of any type, with or without its border) has space above and below it, as a figure has. Before,
@@ -261,6 +290,8 @@ and the date. The commit log is the record of every change.
 - A `<ul>` or an `<ol>` written in a `.emd` file gets the tip toward `<list>` in its message, as `<img>` and `<h1>`
   get theirs: "Enscribe's tag for a list is `<list>`". Before, the message named the tag only. The element reference
   has a page for `<list>`.
+- In the editor, `<chapter>` in an article has the dotted line of a tag Enscribe does not know, as the page says.
+  Before, the editor read it as a book's part and drew no line.
 - `<list +ordered>` is an ordered list, as `<list ordered>` is: `ordered` and `reversed` are flags. Before,
   `<list +ordered>` gave a bulleted list.
 - A bare on/off word in a sign is the flag, as in the named tag: `<## listed | Title ##>` is
@@ -319,6 +350,12 @@ and the date. The commit log is the record of every change.
   a doubled quote; before, a line break started a new row. A row with more or fewer values than the header row is
   shown as written, with a warning. `+parse-text` and `parse-columns` work on rows from a file or a dataset; before,
   they did nothing there. Each problem with a table's data is said under the table and in the terminal.
+- A data table with `+parse-text` shows formatting in its header row too, and so does every data table in a document
+  with `<config parse-data-tables />`. A header `*Crop*` shows *Crop* in italics, in a CSV table and in a JSON key.
+  Before, the header row showed what was typed. Under `parse-columns` alone, it still does.
+- In a data table that shows formatting, and in a table written in HTML, a cell that begins like a heading, a list item
+  or a quotation shows as typed, as in a Markdown table: `# of plots`, `- none`, `>65 years`. Before, `# of plots` showed
+  a section holding "of plots", `- none` a list and `>65 years` a quotation.
 - A table written in HTML says what it does not show, and a table with `src=` and words after the bar says that the
   words are not shown and how to write a caption.
 - Every warning about a missing picture, dataset or file is printed in the terminal too. Before, some were marked on
@@ -353,6 +390,9 @@ and the date. The commit log is the record of every change.
 - In the live editor, a file you name while typing, in an `<include>` or a `<section src>`, is fetched after the pause,
   and the page shows its text: in a book, an article and a page of a live website. Before, the page showed "child
   source not preloaded" in its place until it was loaded again.
+- A book, or an article written over several files, shown live prints its warnings in the browser's console, each
+  naming the file it is about (`ch1.emd:1:68 — Reference target not found`). Before, it printed none of its run's
+  warnings, while the same warning in a document of one file was printed.
 - `enscribe render` copies a picture whose name has a space in it, and an import into another folder takes its
   pictures with it. A picture path that climbs out of the page's folder (`../../up.png`) is named and not copied.
   Before, `render` could overwrite a file outside the folder.
@@ -401,6 +441,9 @@ and the date. The commit log is the record of every change.
 - Commands no longer end with Node's two warning lines about `punycode`, which Node 22 before 22.14 printed after every
   command. Before, they came from an old program citation-js used to fetch from the web, which Enscribe does not load
   any more.
+- Rendering or exporting an appendix kept as its own file (`<meta type=book-part book-part-type=appendix />`) prints
+  nothing about it, as a chapter's file does. Before, it printed `document type "book-part" is not handled by
+  enscribeArticleStructuring; skipping structural wrapping`, though nothing was wrong.
 - In APA, the default style, a citation with a section locator spells the word out:
   `<cite @smith2023, sec. 3.4.1, p. 24>` shows "(Smith, 2023, Section 3.4.1, p. 24)". Before, it showed "sec. 3.4.1".
 - When a library file that a document names is not there, the run and the page say

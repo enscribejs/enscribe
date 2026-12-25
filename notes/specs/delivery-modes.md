@@ -209,8 +209,7 @@ text, names the file the run was given. So does a message with no place, and a m
 itself (a list of notes, a contents list, a number): such a piece stands in no file, and the message
 gives no line. The terminal lists each file's messages under that file's name, and the summary counts
 each file on its own line, with the messages of every run about it. In the browser, a file the page was
-given with no name is named by the place's one name alone (the live page of a document written over
-several files prints no messages today, #973).
+given with no name is named by the place's one name alone ("Live surfaces", below).
 
 **A message names no issue** (ruled 2026-12-13, replies 32-13 and 32-15). An author reading a run,
 a build or the browser's console does not know one; an issue number goes in a comment beside the
@@ -228,7 +227,13 @@ working package never prints it.
 is direct: the engine's public render façades (`render`, `renderAsync`, `renderInto`,
 `renderIntoAsync`, `renderMasterAsync`, `renderMasterIntoAsync`) route the completed run's
 messages to the browser console in the same one-line shape
-(`lib/diagnostics-format.js`). The live-shell **mount/edit-loop** paths (chapter routers, the
+(`lib/diagnostics-format.js`), a document of several files as one of a single file: each run is given a
+run file of its own (a `VFile`), so the messages on it are the ones the run made (#973). (A minipage's box
+is read in a run whose file is thrown away on purpose: its marks show on the page, #427.) A live page
+prints the messages of the run that loads it, once: an article's, a split one's included (`readMaster`),
+and a book's reading of its whole text (`mountLiveBook`). What drawing a book's chapter says (an unknown
+tag, the tip on an HTML tag) waits, with the routers, for #402. A live website prints none yet (#995).
+The live-shell **router/edit-loop** paths (chapter routers, the
 debounced editor re-render) are deliberately not yet wired: a per-keystroke re-render would
 re-print the stream on every edit, so their routing needs a dedup/refresh design — scoped out
 on #402.
@@ -337,6 +342,14 @@ mounter's job). A live *website* is the multi-page case — the shell fetches th
 nav for page fetches, and composes exactly as the static build does (`website.md`,
 `render-parity.md`); a live *document* is the single-master case. **Same mode, same shell; "website"
 is the multi-page profile of Live, not a separate mode.**
+
+**A live page opens at the place its address names**, as a built page does. The browser looks for that
+place when the page loads, before the live page has put the document in. So once a live article stands,
+it goes there itself, at once, or to its top where the address names nothing on it, by the one function
+the live routers use when they show a page or a chapter (`goToAddress`; `website.md`, "The routing
+invariant", point 4; #734). It does not wait for the editor of a page opened to be edited: the reader may
+be reading by the time it has come. A page being edited keeps the place until it comes into sight, as the
+control does for every page.
 
 **The server requirement is intrinsic.** Live fetches its content (and, unless inlined, its assets)
 over HTTP relative to the shell's location. It therefore needs to be *served*, not opened from
@@ -763,6 +776,9 @@ chrome's corner, **View**, **Edit**, **Side by side**, the one in force filled i
     endings (one character each), whatever the file's are, so a file whose lines end in CR LF is placed right.
   - It is read in the strict mode the page reads it in: the file's own, or the page's `strictMode` option, or, for a
     book's chapter, the book's main file's, as assembly reads every chapter (`resolveAssemblyStrict`).
+  - It is read as part of the kind of document the page reads it in: the file's own (`<meta type>`), or, for a book's
+    chapter, a book. So a tag is known, or not, as the page's run knows it: `<chapter>` is a book's part in a book, and
+    a tag Enscribe does not know in an article (#875).
   - The colours have a pause of their own. The page, drawn after the same pause in Side by side or View, is drawn as
     before, so there the file's text is read twice after a pause: once for the page, once for the colours. A switch of
     mode within the pause draws the page at once, and the colours still come at the pause's end.

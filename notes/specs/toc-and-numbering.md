@@ -144,7 +144,8 @@ heading's section or book part.
 - **A heading with no letter or digit in its title, or with no title,** is named by what it is (`sec:section`,
   `sec:chapter`, `sec:glossary`), after all the others, so it never takes the address of a heading that has words.
 - **A heading in a box has none** (a figure, a frame, an aside, a minipage): what stands there is an example or a
-  document of its own, and the contents list leaves it out for the same reason.
+  document of its own, and the contents list leaves it out for the same reason. Nor has a heading in an abstract,
+  which no list names either (#600; "Scope and links").
 
 **One step makes it,** and records it beside the tree's own `id`, never as it (`computedAddress`;
 `pipeline-contract.md`, step 5.8). Every contents list, rail and page of a book only reads it. So an address does not
@@ -214,9 +215,9 @@ the live one share that pass.
   stands, and no list names it: not the contents listing, an article's sidebar, a book's rails, or a book's pages.
   Nor does it count toward the three sections past which `--toc=auto` shows the sidebar. A structured abstract's
   Background, Methods and Results are the abstract's own headings, not sections of the paper. A heading in an
-  abstract takes no number, as before. Unlike a box's heading, it has an address (§"A heading's address"), because
-  it is part of the document, not an example or a document of its own. So with `heading-links=false` it has an
-  `id` on the page only where its author wrote one or a link names it, as any heading that no list links to.
+  abstract takes no number, as before. Like a box's heading, it has no address and no sign (§"A heading's
+  address"), because the address is made for a heading that a list names. An id its author writes stays its id, so a
+  reference reaches it.
 - `<config toc>` produces the **contents listing** only — for an article or a book. The book
   **reading-interface chrome** (the chapter rail, prev/next, cover) is the separate, deferred
   book-navigation concern (its own spec); a book that sets `<config toc>` gets the listing, and the

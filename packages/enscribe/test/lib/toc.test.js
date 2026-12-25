@@ -80,7 +80,8 @@ export async function run() {
   // ── #600: a heading inside an abstract is not listed, as a box's is not (ruled 2026-12-11; toc-and-numbering.md,
   //    "Scope and links"). Inputs written for this test. ──
   {
-    const ABSTRACT = '<abstract>\nShort words.\n\n<## Background ##>\n\nWhy wells.\n\n<## Methods ##>\n\nHow wells.\n</abstract>\n\n';
+    // Methods carries an id its author wrote; Background none.
+    const ABSTRACT = '<abstract>\nShort words.\n\n<## Background ##>\n\nWhy wells.\n\n<## #sec:own | Methods ##>\n\nHow wells.\n</abstract>\n\n';
     const BODY = '<# Wells #>\n\nThe wells rise.\n\n<# Rain #>\n\nRain falls.\n\n<# Sand #>\n\nSand dries.\n';
     const hrefsOf = (nav) => [...nav.matchAll(/<a href="#([^"]+)"/g)].map((m) => m[1]);
     const BODY_HREFS = ['sec:wells', 'sec:rain', 'sec:sand'];
@@ -89,10 +90,11 @@ export async function run() {
       const html = render('<config number-sections toc />\n\n' + src);
       const listing = (html.match(/<nav class="enscribe-contents"[\s\S]*?<\/nav>/) || [''])[0];
       assert.deepEqual(hrefsOf(listing), BODY_HREFS, `#600 (${where}): the listing names the body's sections only: ${hrefsOf(listing)}`);
-      // The abstract's headings still show where they stand, with their addresses and no number.
+      // The abstract's headings still show where they stand, with no number, and, as a box's, with no address and no
+      // sign: an id the author wrote stays.
       const abstract = (html.match(/<abstract>[\s\S]*?<\/abstract>/) || [''])[0];
-      assert.ok(/<sub-section id="sec:background">[\s\S]*?<h[2-6]>Background<\/h[2-6]>/.test(abstract) && /<sub-section id="sec:methods">/.test(abstract),
-        `#600 (${where}): the abstract's headings show in it, with their addresses and no number`);
+      assert.ok(/<sub-section>\s*<sub-section-title>\s*<h[2-6]>Background<\/h[2-6]>/.test(abstract) && /<sub-section id="sec:own">/.test(abstract)
+        && !/enscribe-heading-link/.test(abstract), `#600 (${where}): the abstract's headings show in it, with no number, no made address and no sign: ${abstract.slice(0, 400)}`);
       assert.ok(/<h2><section-number>1<\/section-number>Wells<\/h2>/.test(html), `#600 (${where}): the body's first section is still 1`);
     }
     // The sidebar beside the article; and `'auto'` counts the body's three sections only, so it shows none.
@@ -110,12 +112,9 @@ export async function run() {
     // The abstract written in <meta>, where an importer puts it.
     const inMeta = render('<meta type=article>\n<title | A paper>\n' + ABSTRACT + '</meta>\n\n<config number-sections toc />\n\n' + BODY);
     assert.deepEqual(hrefsOf((inMeta.match(/<nav class="enscribe-contents"[\s\S]*?<\/nav>/) || [''])[0]), BODY_HREFS, '#600: an abstract in <meta>: the listing names the body\'s sections only');
-    // With heading-links=false, a heading no list links to has an id only where its author wrote one.
-    const quiet = render('<config number-sections toc heading-links=false />\n\n' + ABSTRACT.replace('<## Methods ##>', '<## #sec:own | Methods ##>') + BODY);
-    const quietAbstract = (quiet.match(/<abstract>[\s\S]*?<\/abstract>/) || [''])[0];
-    assert.ok(/<sub-section>\s*<sub-section-title>\s*<h[2-6]>Background/.test(quietAbstract) && /<sub-section id="sec:own">/.test(quietAbstract),
-      `#600: with heading-links=false, the abstract's headings have only the ids their author wrote: ${quietAbstract.slice(0, 300)}`);
-    console.log('PASS: #600 — a heading inside an abstract, in the text or in <meta>, is in no list (an article\'s listing and sidebar, a book\'s listing and "on this page"; not counted by \'auto\'), and shows where it stands with its address');
+    // A reference reaches a heading in an abstract by the id its author wrote.
+    assert.ok(/See <a href="#sec:own" class="xref">Methods<\/a>/.test(render(ABSTRACT + BODY + '\nSee <xref @sec:own>.\n')), '#600: a reference reaches the heading by its author\'s id');
+    console.log('PASS: #600 — a heading inside an abstract, in the text or in <meta>, is in no list (an article\'s listing and sidebar, a book\'s listing and "on this page"; not counted by \'auto\'); it shows where it stands, with no made address, as a box\'s heading');
   }
 
   // ── book reading interface (Slice C): chapters become left-rail entries (titles

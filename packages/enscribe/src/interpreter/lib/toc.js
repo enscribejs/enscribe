@@ -45,8 +45,9 @@ const NAV_SECTIONS = new Set(NAV_ITEM_TAGNAMES);
 //   • SEALED sub-documents — a `<minipage>` (#115), whose internal sections are private to
 //     the box by design (inbound cross-references forbidden, own registry) and must not enter the host ToC.
 //   • An ABSTRACT (#600; Ariel's ruling of 2026-12-11): a structured abstract's Background, Methods and Results are
-//     the abstract's own headings, not sections of the paper. It is treated as a box is for the lists only: its
-//     headings keep their addresses, which this set does not decide.
+//     the abstract's own headings, not sections of the paper. It is treated as a box is.
+// A heading no list names has no address either: heading-addresses.js (holdsNoPageStructure) knows the same elements
+// in the source tree, and heading-addresses.test.js holds the two together.
 // `'figure'` is the COMPILED wrapper for `<frame>`, `<fig>`, `<svg>`, AND `<minipage>` (they
 // all emit `<figure …>`), so skipping it covers every one; `'aside'` covers `<aside>`; `'abstract'` the abstract.
 // (frame/aside/abstract legally ACCEPT section content per their vocab content model, so a nested section is not

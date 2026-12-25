@@ -117,10 +117,10 @@ export const CHAPTER_ARROWS_CSS = `.enscribe-chapter-arrows {
 .enscribe-chapter-arrow:hover,
 .enscribe-chapter-arrow:focus-visible { color: var(--enscribe-link); border-color: var(--enscribe-link); }
 .enscribe-chapter-arrow:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(0, 82, 204, 0.35); }
-@media (max-width: 983.98px) {
+@media (max-width: 61.49875em) {
   .enscribe-chapter-nav { display: none; }   /* on mobile the foot arrows REPLACE the text links (no stacking) */
 }
-@media (min-width: 984px) {
+@media (min-width: 61.5em) {
   .enscribe-chapter-arrows { margin-top: 0; }   /* fixed children → no in-flow foot row */
   .enscribe-layout--book {
     /* The chevron centers in the gap (the grid's column-gap = --enscribe-space-12) between the text and a

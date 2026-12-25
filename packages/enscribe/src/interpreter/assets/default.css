@@ -115,7 +115,9 @@
 }
 
 /* The browser's own text size is the base (#855; settings.md, the reader tier): a reader who sets a larger size in the
- * browser's settings gets it, and every size in rem follows; at the browser's default (16px) nothing changes. */
+ * browser's settings gets it, and every size in rem follows; at the browser's default (16px) nothing changes. The widths
+ * at which a page changes its layout are written in em, which a media query measures in that same size, so the columns
+ * written in rem always fit them: 56.25em is 900px at the default size, 30em is 480px. */
 html {
   font-size: 100%;
   -webkit-text-size-adjust: 100%;
@@ -1223,7 +1225,7 @@ body:has(.enscribe-layout--toc) {
 /* Desktop: a two-column grid with the ToC as a sticky left sidebar; the
  * disclosure is forced open (its <summary> toggle hidden). A sidebar is a part of the
  * layout itself; a book's lists stand in a box that stays in place for them (below). */
-@media (min-width: 900px) {
+@media (min-width: 56.25em) {
   .enscribe-layout--toc {
     display: grid;
     grid-template-columns: 14rem minmax(0, var(--enscribe-content-width));
@@ -1442,7 +1444,7 @@ toc-num {
 .enscribe-layout--book > .enscribe-book-dock--left { grid-area: left-margin; }
 .enscribe-layout--book > .enscribe-book-dock--right { grid-area: right-margin; }
 
-@media (min-width: 900px) {
+@media (min-width: 56.25em) {
   .enscribe-layout--toc.enscribe-layout--book {
     grid-template-columns: var(--enscribe-book-margin-left) minmax(0, var(--enscribe-content-width)) var(--enscribe-book-margin-right);
     grid-template-areas: "left-margin text right-margin";
@@ -1508,7 +1510,7 @@ emd-note
 
 /* ─── Responsive ────────────────────────────────────────────────────────────── */
 
-@media (max-width: 480px) {
+@media (max-width: 30em) {
   body {
     margin: var(--enscribe-space-6) auto;
     padding: 0 var(--enscribe-space-4);

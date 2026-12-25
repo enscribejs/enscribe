@@ -173,9 +173,6 @@ and the date. The commit log is the record of every change.
   `default.css`, and a one-file page, and a live folder built with `--assets cdn`, load the stylesheet from there.
 - The class `.visually-hidden` hides words from the eye only. A picture marked `.logo`, and a website's icon when its
   `<meta>` is marked `.logo`, is drawn light on a dark page.
-- A page Enscribe makes follows the browser's own text size: a reader who sets a larger text size in the browser's
-  settings gets it, and the gear's text size applies on top. Before, the page stayed at 16 pixels whatever the
-  browser was set to.
 - Importing a Quarto or an R Markdown file reads Quarto's blocks. A block labelled `#fig-…` or `#tbl-…` becomes the
   figure or table it frames, and a reference to it shows its number. A block labelled `#lst-…` becomes a figure that
   holds its code. A callout becomes a box of its kind. A code cell whose `#|` lines give a figure's label and caption
@@ -240,6 +237,10 @@ and the date. The commit log is the record of every change.
 - A heading that holds a note is listed by its title alone: in the contents, the book's chapter rail and "on this
   page" rail, and a separate chapter page's title. Before, the note's number was glued to the title ("A heading1").
 
+- A page Enscribe makes follows the browser's own text size: a reader who sets a larger text size in the browser's
+  settings gets it, and the gear's text size applies on top. The widths at which a page changes its layout follow it
+  too, so a book's text keeps its room. Before, the page stayed at 16 pixels whatever the browser was set to. At the
+  browser's default size a page looks as before.
 - In a book read live in the browser (built with `--live`), the link to another chapter opens it at its top, or at
   the section the link names. Before, the next chapter opened at the height the reader had left the last one.
 - In lists of contents (a book's lists, and an article's `<config toc>` list), a space stands between a number and its

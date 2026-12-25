@@ -36,7 +36,10 @@ There are exactly two places a person changes display settings, and they are dif
   browser's settings, gets it on every page Enscribe makes: the stylesheet sets no fixed size on the
   page's root (`html { font-size: 100% }`), so every size written in `rem` follows the browser's, and
   the gear's text size applies on top of it. A reader who keeps the browser's default sees what they
-  saw before (#855).
+  saw before (#855). The widths at which a page changes its layout are written in `em`, which a media
+  query measures in the browser's own size, so the columns written in `rem` always fit them: a reader
+  with larger text gets the narrower layout at a wider window (56.25em is 900 px at the default size).
+  Two tiers change display settings; the browser's own size is the base beneath both.
 
 ### 2. The document tier — document-level appearance, for the author
 

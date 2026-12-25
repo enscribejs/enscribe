@@ -57,7 +57,7 @@ export const WEBSITE_SHELL_CSS = `
   margin: 0 auto;
   padding: 0 var(--enscribe-content-padding);
 }
-@media (min-width: 900px) {
+@media (min-width: 56.25em) {
   .enscribe-site .content .enscribe-layout--toc > .enscribe-toc,
   .enscribe-site .content .enscribe-book-dock {
     top: calc(var(--enscribe-site-nav-height) + var(--enscribe-space-4));

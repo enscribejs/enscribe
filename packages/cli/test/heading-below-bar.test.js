@@ -97,7 +97,7 @@ export async function run_tests() {
       assert.equal((css.match(/--enscribe-site-nav-height\s*:/g) ?? []).length, 1, 'the bar\'s height is declared once');
       const typed = css.match(/var\(--enscribe-site-nav-height\s*,(?!\s*0px\s*\))[^)]*\)/g) ?? [];
       assert.deepEqual(typed, [], 'no rule types a number for the bar\'s height (a `0px` fallback, "no bar", is not one)');
-      const root = mediaBlocks(css, /min-width:\s*900px/)
+      const root = mediaBlocks(css, /min-width:\s*56\.25em/)
         .flatMap((block) => [...block.matchAll(/:root:has\(\.enscribe-site\)\s*\{([^}]*)\}/g)].map((m) => m[1]))
         .filter((body) => /--enscribe-site-nav-height\s*:/.test(body));
       assert.equal(root.length, 1, 'the height is declared on the page\'s root, in the wide window');

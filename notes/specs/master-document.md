@@ -400,7 +400,7 @@ Site chrome is minimal and mostly metadata:
   `RQ-FRM-S8`; #829). One way to say "this is a one-colour mark".
 - `<footer src="footer.emd">` is the **site-wide** footer, declared once in the master (like the nav, it is
   not per-page).
-- The **top bar** stays at the top of the window while the page scrolls in a wide window, 900 px and up, where
+- The **top bar** stays at the top of the window while the page scrolls in a wide window, 56.25em and up (900 px at the browser's default text size), where
   the rails stay beside the page too; so what stands below it asks how tall it is (#782), and the page says so
   once: `--enscribe-site-nav-height` on the page's root (`:root:has(.enscribe-site)`). The bar is measured,
   whatever its name, its menu and its corner make of it, and its height is written there; before that, and where
@@ -412,7 +412,7 @@ Site chrome is minimal and mostly metadata:
   the element the address names, if it now stands under the bar, is brought below it again. The bar itself is as
   it always was: it takes as many rows as its name, menu and corner need. The measuring is one function, `bindBarHeight`
   in `website-nav-asset.js`, delivered as the dropdown's dismissal is: the live site calls it once its chrome
-  stands, and a static page runs it as an inline script (`BAR_HEIGHT_JS`). In a narrower window, below 900 px, the
+  stands, and a static page runs it as an inline script (`BAR_HEIGHT_JS`). In a narrower window, below 56.25em, the
   bar does not stay in place: it scrolls away with the page (ruled 2026-12-18, #782), so nothing covers a heading
   opened by its address, which stands at the top of the window, and the page has the whole screen; a reader
   scrolls to the top for the menu. Nothing reads the height there.

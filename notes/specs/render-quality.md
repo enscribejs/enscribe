@@ -682,7 +682,7 @@ styling), and the external DSLs (§9, which share the figure counter).
   (`RQ-FRM-M6`) are blocks of the box, as wide as the column, so they read whole
   above the rows without scrolling. Inside the box the rows still lay out as a
   table, and assistive technology still meets a table, with its rows, header
-  cells and cells. On a narrow screen (at most 480px wide) a table's text is one
+  cells and cells. On a narrow screen (at most 30em wide: 480 pixels at the browser's default text size) a table's text is one
   step smaller (`--enscribe-text-xs`). `th`/`td` are bordered
   (`border-collapse`); `th` is header-styled (subtle background, sans, accent
   colour); `thead th` carries a heavier bottom border.

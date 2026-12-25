@@ -147,7 +147,7 @@ export async function openBrowser(driver, executablePath, { keepsPages = false }
         // #855: the browser's own default text size, as a reader sets it in the browser's settings (Chromium's DevTools
         // protocol; set before the page is loaded).
         setDefaultFontSize: async (px) => {
-          const cdp = await p.target().createCDPSession();
+          const cdp = await p.createCDPSession();
           await cdp.send('Page.enable');
           await cdp.send('Page.setFontSizes', { fontSizes: { standard: px, fixed: Math.round((px * 13) / 16) } });
         },

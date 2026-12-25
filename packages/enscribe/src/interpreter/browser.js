@@ -61,7 +61,7 @@ import { missedReads } from './lib/named-files.js';
 import { VFile } from 'vfile';
 // The library of HTML documents (ehtml-spelling.md, "Where Enscribe's added parts go"): `enscribe.defineElements()`.
 export { defineElements } from '../elements/library.js';
-import { ENSCRIBE_LOADED_SOURCES, ENSCRIBE_NAV_MODEL, ENSCRIBE_CONFIG, ENSCRIBE_PAGE_LINK_RESOLVER, ENSCRIBE_SITE_PLACES, ENSCRIBE_LISTED_ADDRESSES } from '../core/file-data-keys.js';
+import { ENSCRIBE_LOADED_SOURCES, ENSCRIBE_NAV_MODEL, ENSCRIBE_CONFIG, ENSCRIBE_PAGE_LINK_RESOLVER, ENSCRIBE_SITE_PLACES, ENSCRIBE_LISTED_ADDRESSES, ENSCRIBE_SITE_LOOK } from '../core/file-data-keys.js';
 import { sitePlacesOf, siteOwnerOf, ownerOfPlace, pageOfOwner } from '../master-document/cross-page-links.js';
 import { readConfigBool } from './lib/config-helpers.js';
 import { classifyDocType } from './lib/classify-doc-type.js';
@@ -1463,10 +1463,12 @@ function masterType(proc, source) {
  * @param {Map<string, Set<string>>} [o.linkedPlaces] - the places the site's links name on each page (compose-site.js
  *   linkedOn; #915), which a page with its heading signs off keeps
  * @param {(slug: string) => ({title: string, isDerived: boolean}|undefined)} o.pageOf
+ * @param {object} [o.look] - the look the site's main file sets (`{theme, variant, textWidth, wide}`, static-website.js),
+ *   which each page's run takes (page-columns.md, "The text's width"); the live website gives none yet (#993)
  * @returns {{ data: (slug: string) => object, finish: (html: string, slug: string) => string }} `data`: what a run file
  *   of the page `slug` starts with; `finish`: its rendered HTML with the references to other pages resolved
  */
-function siteLinks({ seedRegistry, idToOwner, places, linkedPlaces, pageOf }) {
+function siteLinks({ seedRegistry, idToOwner, places, linkedPlaces, pageOf, look }) {
   // A `<xref>` (or an `<a href=#place>`) whose owner is ANOTHER page becomes `?page=slug[&chapter=stem]#anchor`; an
   // intra-page or same-book-chapter one stays a bare `#anchor` (live-book's own cross-chapter rewrite handles same-book
   // chapter switches). Reuses rewriteCrossPageHrefs, the browser-safe string rewriter the static build uses, and
@@ -1494,7 +1496,7 @@ function siteLinks({ seedRegistry, idToOwner, places, linkedPlaces, pageOf }) {
   return {
     // The places the site's links name on the page (compose-site.js; #915): kept there with the heading signs off.
     data: (slug) => ({ ...seedRegistry(), [ENSCRIBE_PAGE_LINK_RESOLVER]: linkFrom(slug), [ENSCRIBE_SITE_PLACES]: sitePlacesOf(places, slug),
-      [ENSCRIBE_LISTED_ADDRESSES]: new Set(linkedPlaces?.get(slug)) }),
+      [ENSCRIBE_LISTED_ADDRESSES]: new Set(linkedPlaces?.get(slug)), [ENSCRIBE_SITE_LOOK]: look }),
     // The rendered page's own places are what Phase 1 learned of it here: these paths keep only its HTML (#920).
     finish: (html, slug) => rewriteCrossPageHrefs(html, null, {
       ownerOf: siteOwnerOf({ idToOwner, site: sitePlacesOf(places, slug) }),
@@ -1582,8 +1584,9 @@ function showSiteArticle({ control, region, proc, file, changes, undrawn, render
  * site's references, and calls this at the first press, or at once for a reader who is editing. The build (the command's static-website.js) writes all three.
  *
  * @param {object} o
- * @param {{slug: string, chapter: string|null, mark: string, up: string, variant: string|null}} o.page - which page this
- *   is: its slug; in a book the chapter's stem; the mark of what it shows; the way up to the site's root; the site's own `theme-variant`
+ * @param {{slug: string, chapter: string|null, mark: string, up: string, look: object}} o.page - which page this
+ *   is: its slug; in a book the chapter's stem; the mark of what it shows; the way up to the site's root; the site's
+ *   look (`{theme, variant, textWidth, wide}`, static-website.js), whose `variant` is the site's own `theme-variant`
  * @param {{main: string, files: Record<string, string>, trailing?: object[], chapters?: Array}} o.source - the page's
  *   main file's name and every file it reads, by its one name; what the site's main file adds to the page; a book's
  *   chapters' addresses (assignSlugStems)
@@ -1600,7 +1603,7 @@ export async function editBuiltPage({ page, source, references, mode, kept = nul
     if (slug === page.slug && page.chapter != null) return `${stem ?? 'index'}.html`;   // within this book
     const to = references.pages[slug];
     return to ? `${page.up}${to.address}${stem ? `${stem}.html` : ''}` || './' : null;
-  });
+  }, page.look);
   const loaded = Object.fromEntries(Object.entries(source.files).map(([name, file]) => [name, typeof file === 'string' ? { content: file } : file]));
   const region = document.querySelector('.enscribe-site .content');
   const control = createModeControl({ corner: document.querySelector('.enscribe-shell-actions'), editorFactory, up: page.up, mode });
@@ -1614,7 +1617,7 @@ export async function editBuiltPage({ page, source, references, mode, kept = nul
   if (page.chapter == null) {
     // Opening the editor changes nothing of the page, so its own light or dark is not shown until the reader picks one.
     await showSiteArticle({
-      ...shown, file, proc, siteVariant: page.variant, showOwnVariant: false,
+      ...shown, file, proc, siteVariant: page.look.variant, showOwnVariant: false,
       // What draws the diagrams comes after the words (#717), as a chapter's view has it.
       render: (edited) => { const html = finish(renderLoaded({ ...book, source: edited, data: links.data(page.slug) })); return html + diagramScripts(html); },
     });
@@ -1730,16 +1733,17 @@ const publishedAt = (site, slug, stem = null) => {
  * What a page of a built site refers to in the others, from the site's references (`enscribe-references.json`: each
  * page's place and each target's): the run file's start (`data`), and `finish`, which writes each reference to another
  * page as the address `addressOf` gives (routesToAddresses). The editor on a built page (#719) and a one-file copy of a
- * page (#824) both read the site so.
+ * page (#824) both read the site so, and both give the site's look, which the page's run takes as it did when the site
+ * was built.
  */
-function builtSiteLinks(references, addressOf) {
+function builtSiteLinks(references, addressOf, look) {
   const targets = new Map(Object.entries(references.targets));
   // Each page's places; a site built before they were written has none, and its links to places stay as they were.
   const places = new Map(Object.entries(references.places ?? {}).map(([slug, held]) => [slug, new Map(Object.entries(held))]));
   // The places the site's links name on each page (#915); a site built before they were written has none.
   const linkedPlaces = new Map(Object.entries(references.linked ?? {}).map(([slug, spellings]) => [slug, new Set(spellings)]));
   const site = siteLinks({
-    seedRegistry: seedOf(targets), idToOwner: new Map([...targets].map(([id, t]) => [id, t.owner])), places, linkedPlaces, pageOf: (slug) => references.pages[slug],
+    seedRegistry: seedOf(targets), idToOwner: new Map([...targets].map(([id, t]) => [id, t.owner])), places, linkedPlaces, pageOf: (slug) => references.pages[slug], look,
   });
   return { data: site.data, finish: (html, slug) => routesToAddresses(site.finish(html, slug), addressOf) };
 }
@@ -1751,7 +1755,7 @@ function builtSiteLinks(references, addressOf) {
  */
 function linksOfCopy(site) {
   if (!site) return { data: {}, finish: (html) => html };
-  const links = builtSiteLinks(site.references, (slug, stem) => (slug === site.slug ? null : publishedAt(site, slug, stem)));
+  const links = builtSiteLinks(site.references, (slug, stem) => (slug === site.slug ? null : publishedAt(site, slug, stem)), site.look);
   return { data: links.data(site.slug), finish: (html) => links.finish(html, site.slug) };
 }
 
@@ -2312,8 +2316,9 @@ export async function mountLiveDocument(target, source, options = {}) {
   // theme-variant> default on the root (the live variant-drop fix) so the corner's bindSettingsPanel captures
   // it as the document default the reader tier falls back to.
   if (type !== 'website') {
-    // #824: a one-file copy of a website's page looks as the page does on the site: the site's theme and light or dark.
-    const look = site ? new Map([['theme', site.theme], ['theme-variant', site.variant], ['text-width', site.textWidth]]) : null;
+    // #824: a one-file copy of a website's page looks as the page does on the site: the site's theme, light or dark and
+    // width here; its `wide` through the run (linksOfCopy).
+    const look = site ? new Map([['theme', site.look.theme], ['theme-variant', site.look.variant], ['text-width', site.look.textWidth]]) : null;
     applyDocumentThemeVariant(look ?? readMasterConfig(proc, source));
     // #452: a live standalone BOOK loses its `<config theme>` at the renderChapter/extractBookPart seam, so
     // inject the token theme into the head here (the static separate-pages book does the same in pageShell).

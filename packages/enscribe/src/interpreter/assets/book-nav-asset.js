@@ -58,8 +58,9 @@ export function composeBookBody({ rail = '', content = '', prevNext = '', onThis
   // in single-scroll) is stripped by extractBookPart, so a MARGIN book carries the class HERE instead
   // — the shell delivers MARGIN_CSS to match (see publish-pages / injectBookNavStyles / website-shell).
   // `bookNav.margin` is set from isMarginBook where the numbered tree is available. Non-margin books
-  // leave it falsy → BOOK_LAYOUT is byte-identical to before. `bookNav.wide` is the book's `<config wide>`
-  // (resolveBookNavConfig), which the compiler's mark is stripped with too (page-columns.md, "The text's width").
+  // leave it falsy → BOOK_LAYOUT is byte-identical to before. `bookNav.wide` is the book's `<config wide>`, else its
+  // website's (resolveBookNavConfig → readWide), which the compiler's mark is stripped with too (page-columns.md, "The
+  // text's width").
   const layout = [BOOK_LAYOUT, bookNav.margin && 'enscribe-layout--margin', bookNav.wide && WIDE_LAYOUT_CLASS].filter(Boolean).join(' ');
 
   const { chapterNavSide, onThisPageSide } = resolveBookPlacement(bookNav);

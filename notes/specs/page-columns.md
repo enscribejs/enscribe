@@ -163,8 +163,12 @@ off by default.
 - **A book's chapter arrows stand in the gap between the text and a margin** (`book-navigation.md`, "The columns").
   A margin `wide` frees has no gap, so no chevron stands on that side; the links at the chapter's foot lead on, as
   they do in a narrower window. A chevron beside a margin in use stands as before.
-- A website's main file does not set `wide` for its pages: each page's own `<config>` decides, as a page is an
-  article or a book.
+- **A website's main file sets `wide` for every page of the site,** as it sets the theme and `text-width` (reply
+  76: "One rule for the three: what a website's main file says about the look holds for every page, and a page's own
+  `<config>` can say otherwise."). A page's own `wide` or `wide=false` holds on that page: an article's in its own
+  file, a book's in the book's main file, which is the `<config>` of each of its pages. It reaches the pages of the
+  built site, the page the editor on a built page draws, and a one-file copy of a page. Not yet: the live copy of a
+  website, which applies none of its main file's look (#993).
 
 Other tools offer the same choice as one word: Quarto's `page-layout: full`, which "automatically expands the content
 area to use the sidebar and margin region if no content is placed within those regions", and the Jekyll theme
@@ -183,7 +187,10 @@ Every such wrapper carries `enscribe-layout--columns`. It also carries classes t
 the notes' margin; `enscribe-layout--wide`, for a document with `wide`; and `enscribe-layout--toc`, `--toc-left` and
 `--toc-right`, markers that no layout rule reads. The compiler adds `--wide` to the page's layout where it makes sure
 one is there, after the lists and the notes; a book's page composer adds it from the book's settings
-(`resolveBookNavConfig`), as it adds `--margin`. Which sides of a book get a box comes from one function,
+(`resolveBookNavConfig`), as it adds `--margin`. Both read the setting with one function, `readWide` in
+`lib/page-layout.js`: the document's own `wide`, else the look of the website it is a page of, which a website's build
+gives each page's run (`ENSCRIBE_SITE_LOOK`; the editor on a built page and a one-file copy of a page carry the same
+look, and give it to the run through `siteLinks` in `browser.js`). Which sides of a book get a box comes from one function,
 `bookListSides` in `assets/book-nav-asset.js`, which both composers call. The page's width is a registered length
 (`@property --enscribe-page-width`), worked out on the layout in its own text size, so the chapter arrows, whose text is
 larger, read that length; a text width in `em` or `ch` would be another width in theirs.

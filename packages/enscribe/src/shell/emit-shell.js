@@ -323,8 +323,9 @@ function masterNameLine(master) {
  *   therefore editable (gate C). When false the page opens read-only (no editor loaded).
  * @param {Object<string, {mime: string, b64: string}>} [opts.files] - the files the document reads and
  *   shows, by their one names (#626), carried in one JSON block.
- * @param {{address: string, pages: Record<string, {address: string, title: string}>}|null} [opts.site] - in a one-file
- *   copy of a website's page (#824), where the site is published: the page's own address and each page's
+ * @param {{slug: string, base: string, references: object, look: object}|null} [opts.site] - in a one-file copy of a
+ *   website's page (#824): the page's name, where the site is published, the site's references (each page's place and
+ *   each target's) and its look (`{theme, variant, textWidth, wide}`; build-live.js buildSingleFile)
  * @param {string} [opts.assetBase] - a FLAT web base (e.g. a self-host) for the four chrome assets;
  *   when omitted the default is the pinned npm CDN per-asset map (SINGLE_FILE_ASSETS), since the npm
  *   package is not flat.

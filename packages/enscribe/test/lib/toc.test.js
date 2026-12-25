@@ -253,5 +253,23 @@ Intro two.`;
     console.log('PASS: #791 — a note in a heading is no word of its title: the <config toc> listing, the sidebar (foot and margin), the chapter rail, the "on this page" rail, the prev link');
   }
 
+  // ── #965: an article's sidebar (`--toc`) lists a number and its title apart, as every list does ──
+  // (toc-and-numbering.md, "Scope and links"). Input written for this test.
+  {
+    const NUMBERED = '<# Wells #>\n\nThe wells rise.\n\n<## Deep wells ##>\n\nLater.\n\n<# Rain #>\n\nIn autumn.';
+    const linksOf = (nav) => [...nav.matchAll(/<a href="#([^"]+)">([\s\S]*?)<\/a>/g)].map((m) => [m[1], m[2]]);
+    const nav = (render('<config number-sections />\n\n' + NUMBERED, { toc: true }).match(/<nav class="enscribe-toc"[\s\S]*?<\/nav>/) || [''])[0];
+    const links = linksOf(nav);
+    assert.deepEqual(links, [
+      ['sec:wells', '<toc-num>1</toc-num><toc-title>Wells</toc-title>'],
+      ['sec:deep-wells', '<toc-num>1.1</toc-num><toc-title>Deep wells</toc-title>'],
+      ['sec:rain', '<toc-num>2</toc-num><toc-title>Rain</toc-title>'],
+    ], `#965: the sidebar lists each number and its title apart: ${JSON.stringify(links)}`);
+    // The <config toc> listing of the same document names each heading in the same words: one rule for every list.
+    const listing = (render('<config toc number-sections />\n\n' + NUMBERED).match(/<nav class="enscribe-contents"[\s\S]*?<\/nav>/) || [''])[0];
+    assert.deepEqual(links, linksOf(listing), '#965: the sidebar names each heading as the <config toc> listing does');
+    console.log('PASS: #965 — an article\'s sidebar lists "1" and "Wells" apart, as the <config toc> listing does');
+  }
+
   console.log('All ToC tests passed.');
 }

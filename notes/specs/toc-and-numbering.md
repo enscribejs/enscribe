@@ -193,8 +193,10 @@ the live one share that pass.
 - ToC entries link to their headings, by the address above.
 - For a book, the contents reflect the assembled whole-book structure; for a single page, that page's
   headings. Settings declared in a book master apply book-wide. A numbered entry lists its number and
-  title in separate spans — "1 Counting Elephants",
-  not "1Counting Elephants". The number stands in a column of its own, so that short numbers' titles line up,
+  title in separate elements, `<toc-num>` and `<toc-title>` — "1 Counting Elephants",
+  not "1Counting Elephants" — in every contents list (the contents listing, the sidebar `--toc` puts beside an
+  article (#965), and the book's two rails) and in the links at a chapter's foot. The number
+  stands in a column of its own, so that short numbers' titles line up,
   and a space stands after it whatever its width: "1.1 Aerial Transects", not "1.1Aerial Transects" (#509).
 - **An untitled heading** (a section or book part whose title element is empty — `interpreter.md`
   §3.4) is listed by its number alone ("1", "1.1"). Only an entry with neither a number nor a title

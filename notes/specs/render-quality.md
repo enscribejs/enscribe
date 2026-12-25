@@ -1237,8 +1237,8 @@ cross-references, and edited-volume (per-chapter) authorship.
   byte-identical static≡live; the highlighting/visibility is post-render
   enhancement): a LEFT chapter rail (`<nav class="enscribe-toc enscribe-chapter-rail">`)
   listing chapters only — in reading order, region-grouped (front / body / back),
-  with the chapter number and title in SEPARATE spans (`enscribe-toc-num` /
-  `enscribe-toc-title`, so "1 Introduction" is never glued "1Introduction"); static
+  with the chapter number and title in SEPARATE elements (`<toc-num>` /
+  `<toc-title>`, so "1 Introduction" is never glued "1Introduction"); static
   prev/next chapter links (`<nav class="enscribe-chapter-nav">`) at each chapter's
   foot, in reading order; and a RIGHT "on this page" rail
   (`<nav class="enscribe-onthispage">`) with one section group per chapter, each

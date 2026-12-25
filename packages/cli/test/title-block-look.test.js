@@ -10,6 +10,13 @@
 //
 // Measured in Chrome at 1200 pixels and on a phone (390), for one author, two authors, an author with two affiliations,
 // and an author with none (reply 70). Every input below was written for this test.
+//
+// Every author's name is a <name>, whichever way it was written (author.md, "The author's own words are its name";
+// reply 71 to session 39, way 1): the gate puts an author's own words into a <name> child, first, as it does with
+// name=. So a name written beside an attribute stands in the first column, and markup or a note in a name stays with
+// the name. A document written in HTML is read the same way: <emd-author>Tarun Banerjee</emd-author> has a <name>.
+// `lift` writes the <name> child; `lower` writes an author that holds only its name in the pipe form
+// (lift-lower-round-trip.md, "Captions, titles and names").
 
 import assert from 'node:assert/strict';
 import { join, dirname } from 'node:path';
@@ -17,6 +24,9 @@ import { pathToFileURL, fileURLToPath } from 'node:url';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
+import { VFile } from 'vfile';
+import { liftToCanonicalMdast, readHtmlDocument, canonicalizeTree } from '@enscribejs/enscribe';
+import { rewriteSource } from '../src/cli.js';
 import { browserToUse, openBrowser } from './delivery-browser.mjs';
 
 const CLI = join(dirname(fileURLToPath(import.meta.url)), '../bin/enscribe.js');
@@ -30,12 +40,16 @@ const CASES = {
   'an author with two affiliations': ARTICLE('<author>\n<name | Imogen Farrow>\n<affiliation | School of Biology, University of Leeds, Leeds, United Kingdom>\n'
     + '<affiliation | Butterfly Conservation>\n<email | i.farrow@example.org>\n</author>\n<author name="Ada Okafor" affiliation="University of Lagos" />'),
   'an author with none': ARTICLE('<author | Tarun Banerjee>'),
+  // Reply 71: a name written beside an attribute, and a name that holds markup and a note.
+  'a name beside an attribute': ARTICLE('<author affiliation="University of Leeds" | Imogen Farrow>'),
+  'a name with markup and a note': ARTICLE('<author | <i>Tarun</i> Banerjee<note | Now at the University of York.>>'),
   // The review: a long name and an email with no place to break, on a phone.
   'a long name and email': ARTICLE('<author>\n<name | Bartholomew Montgomery-Fitzwilliam Ravenscroft-Underhill>\n<affiliation | University of Leeds>\n'
     + '<email | bartholomewmontgomeryfitzwilliamravenscroftunderhill@exampleuniversity.org>\n</author>'),
 };
 // How many parts beside the name each case's authors hold, in order.
-const PARTS = { 'one author': [1], 'two authors': [1, 0], 'an author with two affiliations': [3, 1], 'an author with none': [0], 'a long name and email': [2] };
+const PARTS = { 'one author': [1], 'two authors': [1, 0], 'an author with two affiliations': [3, 1], 'an author with none': [0], 'a long name and email': [2],
+  'a name beside an attribute': [1], 'a name with markup and a note': [0] };
 
 // The boxes of a title block: the title, each author with its name (or its words) and its other parts, the date, the
 // keywords, and what each author's ::before and the keywords' ::before write. Reads the flat tree, compartments included.
@@ -51,14 +65,11 @@ function measure() {
     const r = range.getBoundingClientRect();
     return { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
   };
-  // The parts of an author, in the flat tree: its name and the rest, each one the shadow element of its compartment
-  // in a document written in HTML, or the author's own child on a page Enscribe writes.
-  const partsOf = (author) => {
-    const host = author.getRootNode().host;
-    const light = host ? [...host.children] : [...author.children];
-    return light.map((c) => (c.shadowRoot ? c.shadowRoot.querySelector(c.tagName.toLowerCase().replace(/^emd-/, '')) : c))
-      .filter(Boolean).filter((c) => c.getBoundingClientRect().height > 0);
-  };
+  // The parts of an author, in the flat tree: its children, where a slot stands for the tags it shows, and each tag of
+  // a document written in HTML for the element of its compartment. On a page Enscribe writes, the author's own children.
+  const partsOf = (author) => [...author.children].flatMap((c) => (c.tagName === 'SLOT' ? c.assignedElements() : [c]))
+    .map((c) => (c.shadowRoot ? c.shadowRoot.querySelector(c.tagName.toLowerCase().replace(/^emd-/, '')) : c))
+    .filter(Boolean).filter((c) => c.getBoundingClientRect().height > 0);
   const title = named('article-title')[0] ?? named('book-title')[0];
   return {
     title: box(title),
@@ -67,7 +78,8 @@ function measure() {
       const name = parts.find((p) => p.tagName.toLowerCase() === 'name');
       return {
         box: box(a),
-        name: name ? box(name) : textBox(a.getRootNode().host ?? a),   // a plain author: its words (in its host, in a compartment)
+        hasName: Boolean(name),
+        name: name ? box(name) : textBox(a.getRootNode().host ?? a),   // no <name>: its words, so that a failure says where
         others: parts.filter((p) => p !== name).map(box),
         before: getComputedStyle(a, '::before').content,
       };
@@ -86,6 +98,7 @@ function holds(m, label, parts, { aligned = true } = {}) {
   const near = (a, b) => Math.abs(a - b) <= 1.5;
   assert.equal(m.authors.length, parts.length, `${label}: ${parts.length} author(s)`);
   m.authors.forEach((a, i) => {
+    assert.ok(a.hasName, `${label}: author ${i + 1}'s name is a <name>`);
     assert.ok(near(a.name.left, m.title.left), `${label}: author ${i + 1}'s name starts where the title does (${a.name.left}, ${m.title.left})`);
     if (i > 0) assert.ok(a.box.top >= m.authors[i - 1].box.bottom - 1, `${label}: author ${i + 1} is a row below author ${i}`);
     assert.ok(a.before === 'none' || a.before === 'normal' || a.before === '""', `${label}: nothing is written before author ${i + 1} (${a.before})`);
@@ -139,7 +152,7 @@ export async function run_tests() {
     const htmlSrc = join(dir, 'paper.html');
     writeFileSync(htmlSrc, '<!DOCTYPE html>\n<html lang="en">\n<head><meta charset="utf-8"><title>Moths and lights</title></head>\n<body>\n<emd-article>\n<emd-meta>\n'
       + '<emd-title>Moths and lights</emd-title>\n<emd-author><emd-name>Bartholomew Montgomery-Fitzwilliam Ravenscroft</emd-name><emd-affiliation>University of Leeds</emd-affiliation></emd-author>'
-      + '<emd-author>Tarun Banerjee</emd-author><emd-date>2025-03-04</emd-date><emd-keywords>moths, street lighting, counting</emd-keywords>\n</emd-meta>\n'
+      + '<emd-author>Tarun Banerjee</emd-author><emd-author>Ada <i>Okafor</i><emd-affiliation>University of Lagos</emd-affiliation></emd-author><emd-date>2025-03-04</emd-date><emd-keywords>moths, street lighting, counting</emd-keywords>\n</emd-meta>\n'
       + '<p>Words of the paper\'s first paragraph.</p>\n</emd-article>\n</body>\n</html>\n');
     mkdirSync(join(dir, 'built'));
     const htmlDoc = build(htmlSrc, join(dir, 'built', 'paper.html'));
@@ -152,6 +165,69 @@ export async function run_tests() {
     const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../../enscribe/src/interpreter/assets/default.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
     assert.ok(!/author\s*\+\s*author::before/.test(css), 'no rule writes a separator between two authors');
     console.log('PASS: title-block-look — the stylesheet writes no separator between authors');
+
+    // ── Tier 1: every author's name is a <name> (reply 71) ──
+    const parts = (n) => (Array.isArray(n.content) ? n.content : n.children ?? []);
+    const authorsOf = (tree) => {
+      const out = [];
+      const walk = (n) => { if (n?.type === 'enscribeTag' && n.tagname === 'author') out.push(n); for (const c of parts(n)) walk(c); };
+      walk(tree);
+      return out;
+    };
+    const shape = (n) => (n.type === 'text' ? (n.value.trim() ? JSON.stringify(n.value) : null) : n.type === 'enscribeTag' ? `<${n.tagname}>` : n.type);
+    const shapes = (n) => parts(n).map(shape).filter(Boolean);
+    const words = (n) => (n.type === 'text' ? n.value : parts(n).map(words).join(''));
+    const AUTHORS = [
+      ['<author | Tarun Banerjee>', ['<name>'], 'Tarun Banerjee'],
+      ['<author affiliation="University of Leeds" | Imogen Farrow>', ['<name>', '<affiliation>'], 'Imogen Farrow'],
+      ['<author>\nTarun Banerjee\n<affiliation | University of Leeds>\n</author>', ['<name>', '<affiliation>'], 'Tarun Banerjee'],
+      ['<author | <i>Tarun</i> Banerjee<note | Now at the University of York.>>', ['<name>'], 'Tarun BanerjeeNow at the University of York.'],
+      ['<author name="Ada Okafor" />', ['<name>'], 'Ada Okafor'],
+      // An author that has its name keeps any other words where they stand.
+      ['<author name="Ada Okafor" | Ada O.>', ['<name>', '"Ada O."'], 'Ada Okafor'],
+    ];
+    for (const [author, expected, name] of AUTHORS) {
+      const file = new VFile({ path: 'case.emd' });
+      const [a] = authorsOf(liftToCanonicalMdast(ARTICLE(author), { file }));
+      assert.deepEqual(shapes(a), expected, `${author}: the author holds ${expected.join(', ')}`);
+      assert.equal(words(parts(a)[0]), name, `${author}: its <name> holds "${name}"`);
+      assert.deepEqual(file.messages.map(String), [], `${author}: no warning is displayed`);
+    }
+    const marked = authorsOf(liftToCanonicalMdast(ARTICLE(AUTHORS[3][0])))[0];
+    assert.deepEqual(shapes(parts(marked)[0]), ['<i>', '" Banerjee"', '<note>'], 'a name keeps its markup and its note, in order');
+    console.log('PASS: title-block-look — an author\'s own words are its <name>, first, whichever way the author was written; one that has its name keeps its other words');
+
+    // A document written in HTML is read the same way.
+    const htmlFile = new VFile({ path: 'paper.html' });
+    const fromHtml = authorsOf(canonicalizeTree(readHtmlDocument('<!DOCTYPE html>\n<html lang="en">\n<head><meta charset="utf-8"><title>Moths</title></head>\n<body>\n'
+      + '<emd-article>\n<emd-meta>\n<emd-title>Moths and lights</emd-title>\n<emd-author>Tarun Banerjee</emd-author>\n'
+      + '<emd-author>Ada <i>Okafor</i><emd-affiliation>University of Lagos</emd-affiliation></emd-author>\n</emd-meta>\n<p>Words.</p>\n</emd-article>\n</body>\n</html>\n',
+    { file: htmlFile }).tree, htmlFile));
+    assert.deepEqual(fromHtml.map(shapes), [['<name>'], ['<name>', '<affiliation>']], 'in a document written in HTML, a bare <emd-author>\'s words are its <name>');
+    assert.deepEqual(fromHtml.map((a) => words(parts(a)[0])), ['Tarun Banerjee', 'Ada Okafor'], 'each <name> holds the author\'s words');
+    console.log('PASS: title-block-look — in a document written in HTML, <emd-author>Tarun Banerjee</emd-author> is an author whose <name> holds "Tarun Banerjee"');
+
+    // `lift` writes the <name> child; `lower` writes an author that holds only its name in the pipe form.
+    const write = (command, src, markdown = false) => rewriteSource(src, { command, markdown, file: new VFile({ path: 'case.emd' }) });
+    const WRITTEN = [
+      ['lower', '<author | Tarun Banerjee>', '<author | Tarun Banerjee>'],
+      ['lower', '<author name="Ada Okafor" />', '<author | Ada Okafor>'],
+      ['lower', '<author +corresponding | Charles Darwin>', '<author +corresponding | Charles Darwin>'],
+      ['lower', '<author #a1 .lead | Imogen Farrow>', '<author #a1 .lead | Imogen Farrow>'],
+      ['lower --markdown', '<author | <i>Tarun</i> Banerjee>', '<author | *Tarun* Banerjee>'],
+      ['lift', '<author | Tarun Banerjee>', '<author>\n<name | Tarun Banerjee>\n</author>'],
+    ];
+    for (const [command, author, expected] of WRITTEN) {
+      const [cmd, flag] = command.split(' ');
+      const once = write(cmd, ARTICLE(author), Boolean(flag));
+      assert.ok(once.includes(expected), `${command} writes ${author} as ${expected}:\n${once}`);
+      assert.equal(write(cmd, once, Boolean(flag)), once, `${command} writes the same source again from what it wrote (${author})`);
+      assert.deepEqual(authorsOf(liftToCanonicalMdast(once)).map(shapes), authorsOf(liftToCanonicalMdast(ARTICLE(author))).map(shapes), `what ${command} wrote reads back as the same author (${author})`);
+    }
+    const lowered = write('lower', ARTICLE('<author affiliation="University of Leeds" | Imogen Farrow>'));
+    assert.ok(lowered.indexOf('<name | Imogen Farrow>') >= 0 && lowered.indexOf('<name | Imogen Farrow>') < lowered.indexOf('<affiliation | University of Leeds>'),
+      `lower writes an author with a field in the child-tag form, its name first:\n${lowered}`);
+    console.log('PASS: title-block-look — lift writes an author\'s <name> child; lower writes an author that holds only its name in the pipe form, and its name first otherwise');
 
     // ── Tier 2: in a browser ──
     const use = await browserToUse();
@@ -173,7 +249,7 @@ export async function run_tests() {
         const close = await at(tight, width);
         assert.deepEqual(close.authors, wide.authors, `${width} px: with no space between the title block's tags, the authors' boxes are the same`);
         holds(await at(book, width), `a book on one page, ${width} px`, [1, 0]);
-        holds(await at(htmlDoc, width), `a document written in HTML, ${width} px`, [1, 0], { aligned: false });
+        holds(await at(htmlDoc, width), `a document written in HTML, ${width} px`, [1, 0, 1], { aligned: false });
         await pg.setViewport({ width, height: 900 });
         await pg.goto(pathToFileURL(prosePage).href);
         const inProse = await pg.eval(() => {

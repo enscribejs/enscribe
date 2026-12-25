@@ -93,14 +93,13 @@ jats_counterpart:
 shorthand_examples:
   - source: '<author | Jane Goodall>'
     ehtml: |
-      <author>Jane Goodall</author>
+      <author><name>Jane Goodall</name></author>
     notes: |
-      Backward-compatible casual form (carried forward from before the
-      structured-interface reconciliation). The pipe content sits as
-      text content of <author>; it is NOT lifted to a <name> child —
-      authors who want the structured shape use the kwarg form below
-      or the child-tag form. JATS export reads the name string either
-      way.
+      The casual form. The pipe content is the author's name: the gate
+      puts it into a <name> child, as it does with name=, so this form
+      gives the same <author> as the child-tag form below. `enscribe
+      lower` writes an author that holds only its name back in this
+      form.
   - source: '<author name="Jane Goodall" orcid="0000-0001-2345-6789" affiliation="Cambridge University" +corresponding />'
     ehtml: '<author corresponding><name>Jane Goodall</name><orcid>0000-0001-2345-6789</orcid><affiliation>Cambridge University</affiliation></author>'
     notes: |
@@ -124,7 +123,7 @@ shorthand_examples:
         <author | David Attenborough>
         <author +corresponding | Charles Darwin>
       </meta>
-    ehtml: '<title-block><author>Jane Goodall</author><author>David Attenborough</author><author corresponding>Charles Darwin</author></title-block>'
+    ehtml: '<title-block><author><name>Jane Goodall</name></author><author><name>David Attenborough</name></author><author corresponding><name>Charles Darwin</name></author></title-block>'
     notes: |
       Multiple authors are sibling <author> elements inside <meta>.
       The third is the corresponding author. JATS export groups them

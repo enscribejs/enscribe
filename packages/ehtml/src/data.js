@@ -790,8 +790,8 @@ const _author = Object.freeze({
     "shorthand_examples": [
       {
         "source": "<author | Jane Goodall>",
-        "ehtml": "<author>Jane Goodall</author>\n",
-        "notes": "Backward-compatible casual form (carried forward from before the\nstructured-interface reconciliation). The pipe content sits as\ntext content of <author>; it is NOT lifted to a <name> child —\nauthors who want the structured shape use the kwarg form below\nor the child-tag form. JATS export reads the name string either\nway.\n",
+        "ehtml": "<author><name>Jane Goodall</name></author>\n",
+        "notes": "The casual form. The pipe content is the author's name: the gate\nputs it into a <name> child, as it does with name=, so this form\ngives the same <author> as the child-tag form below. `enscribe\nlower` writes an author that holds only its name back in this\nform.\n",
       },
       {
         "source": "<author name=\"Jane Goodall\" orcid=\"0000-0001-2345-6789\" affiliation=\"Cambridge University\" +corresponding />",
@@ -805,7 +805,7 @@ const _author = Object.freeze({
       },
       {
         "source": "<meta>\n  <author | Jane Goodall>\n  <author | David Attenborough>\n  <author +corresponding | Charles Darwin>\n</meta>\n",
-        "ehtml": "<title-block><author>Jane Goodall</author><author>David Attenborough</author><author corresponding>Charles Darwin</author></title-block>",
+        "ehtml": "<title-block><author><name>Jane Goodall</name></author><author><name>David Attenborough</name></author><author corresponding><name>Charles Darwin</name></author></title-block>",
         "notes": "Multiple authors are sibling <author> elements inside <meta>.\nThe third is the corresponding author. JATS export groups them\nas <contrib-group>.\n",
       },
     ],

@@ -21,7 +21,7 @@ enscribe_attributes:
   kwargs:
     type:
       maps_to: book-part-type
-      values: [chapter, part, appendix, preface, foreword, introduction, conclusion, glossary, dedication, afterword, colophon, other]
+      values: [chapter, part, appendix, preface, foreword, introduction, conclusion, glossary, dedication, afterword, colophon, references, other]
       regions:
         front: [preface, foreword, dedication]
         back: [appendix, glossary, colophon, afterword]
@@ -32,6 +32,13 @@ enscribe_attributes:
         Distinct from <meta type>, which is the document class. Always present in
         eHTML; the shorthand layer typically supplies it via a shorthand element
         name (e.g., <chapter> sets it to "chapter").
+
+        `references` is the part that holds a book's list of references at the
+        book's level, and the words written after the list up to the next part
+        (#994). Book structuring makes it around the list: its title is the list's
+        heading, and it carries -numbered. An author does not have to write it. It
+        has no entry in `regions`: it stands where its list is written
+        (notes/specs/interpreter.md, "Book placement").
     numbering-style:
       maps_to: data-numbering-style
       values: [arabic, roman, alpha, none]
@@ -377,9 +384,12 @@ The `enscribeBookStructuring` plugin places book-parts automatically based on th
 | glossary | book-back |
 | afterword | book-back |
 | colophon | book-back |
+| references | where its list is written: book-body between two body parts, else book-back |
 | other | book-body (default) |
 
 This placement is machine-readable: the `type.regions` map in this element's frontmatter lists the front- and back-matter types (body is the default — the complement), and the engine derives its book-region routing sets from it, so the table and the structural plugin cannot disagree.
+
+A part of the type `references` is the one exception. Book structuring makes it around a list of references that stands at the book's level: the part holds the list, then the words written after it up to the next part, its title is the list's heading, and it has no number. It goes where the list is written, by the rule of an article's list (`notes/specs/interpreter.md`, "Book placement"), so `type.regions` names no region for it.
 
 Authors who want a book-part placed differently can use `<book-front>`, `<book-body>`, or `<book-back>` wrappers explicitly.
 

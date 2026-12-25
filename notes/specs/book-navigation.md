@@ -41,13 +41,16 @@ by default, and it preserves the existing book view, which already renders this 
   (`?chapter=<stem>`, or `?page=<slug>&chapter=<stem>` inside a website) — analogous forms of the same
   unit. A section WITHIN a chapter is the URL **hash** (`…#<id>`), so a section is independently
   deep-linkable; the chapter (the page) and the section (the hash) never compete for one slot.
-  A list of references that stands outside every chapter, directly in the book's body or back (the book's list at
-  the end, after the last chapter and any appendix, or one a master writes between two chapter files:
-  interpreter.md, "Book placement"), is a unit too: a page of its own at its place in the reading order (#764; reply
-  29-109, Q3), titled by its heading and named from it. A list is named after every chapter, so it never takes a
-  chapter's address (a chapter titled "References" keeps `references.html`; the list's page is `references-2.html`).
-  The rail and the cover's contents list it as they list a chapter (status-reference-lists-question-3.md; reply
-  29-111). Its entries are its page's places, so a link to one goes to that page (spec-internal-links.md). A book
+  A list of references that stands outside every chapter (the book's list at the end, after the last chapter and any
+  appendix, or one a master writes between two chapter files: interpreter.md, "Book placement") stands in a part of
+  its own, of the type `references` (#994), so it is a page of its own at its place in the reading order (#764; reply
+  29-109, Q3), as every part is. The part's title is the list's heading, and its page is named from it. The words the
+  main file writes after the list, up to the next part, are in that part, so they are on its page, after the list,
+  with their notes, and a link to a place among them goes to that page. A part of the type `references` is named after
+  every chapter, so it never takes a chapter's address (a chapter titled "References" keeps `references.html`; the
+  list's page is `references-2.html`). The rail and the cover's contents list it as they list a chapter
+  (status-reference-lists-question-3.md; reply 29-111). Its entries are its page's places, so a link to one goes to
+  that page (spec-internal-links.md). A book
   with no chapter still lands on its cover; where its words cite a work, its list is a page after the cover
   (principles.md, "Structure never fails the build").
 - `section` — split one level deeper, so each top-level section is its own unit.

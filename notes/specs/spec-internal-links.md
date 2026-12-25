@@ -84,9 +84,10 @@ on another.
   them (`heading-addresses.js`), after the assets are placed, so no page is read a second time, and no walk is added.
   The entries of a list of references are places too (#764): the pass that makes the lists (`bibliography.js`) learns
   each entry's id (`ref-KEY`, `ref-KEY-2`: `interpreter.md`, "Placement") as it makes it, a place of the part that
-  holds the list, of the kind a heading's address is (Enscribe made it; no author wrote it). In a book cut into pages a
-  list outside every chapter is a part of its own (`book-navigation.md`, "Pagination"), so a link to one of its
-  entries goes to its page; the list's own id, where its author wrote one, is its page's place too.
+  holds the list, of the kind a heading's address is (Enscribe made it; no author wrote it). In a book, a list outside
+  every chapter stands in a part of its own, of the type `references` (`interpreter.md`, "Book placement"), so in a
+  book cut into pages a link to one of its entries goes to that part's page; the list's own id, where its author wrote
+  one, is that page's place too.
   The page being rendered knows its own places from its own run; the other pages', from the website's Phase 1. (The
   live surface's editors keep only a page's HTML, so they still route by what Phase 1 learned of the page being
   edited: #920.) `#` and `#top` are a place on every page: a browser goes to the page's top for them.

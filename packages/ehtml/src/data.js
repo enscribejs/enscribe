@@ -1400,6 +1400,7 @@ const _book_part = Object.freeze({
             "dedication",
             "afterword",
             "colophon",
+            "references",
             "other",
           ],
           "regions": {
@@ -1416,7 +1417,7 @@ const _book_part = Object.freeze({
             ],
           },
           "required": true,
-          "notes": "The kind of book-part. Authored as `type` (the prefix is redundant inside a\n<book-part>); renders to the HTML/BITS attribute `book-part-type` (maps_to).\nDistinct from <meta type>, which is the document class. Always present in\neHTML; the shorthand layer typically supplies it via a shorthand element\nname (e.g., <chapter> sets it to \"chapter\").\n",
+          "notes": "The kind of book-part. Authored as `type` (the prefix is redundant inside a\n<book-part>); renders to the HTML/BITS attribute `book-part-type` (maps_to).\nDistinct from <meta type>, which is the document class. Always present in\neHTML; the shorthand layer typically supplies it via a shorthand element\nname (e.g., <chapter> sets it to \"chapter\").\n\n`references` is the part that holds a book's list of references at the\nbook's level, and the words written after the list up to the next part\n(#994). Book structuring makes it around the list: its title is the list's\nheading, and it carries -numbered. An author does not have to write it. It\nhas no entry in `regions`: it stands where its list is written\n(notes/specs/interpreter.md, \"Book placement\").\n",
         },
         "numbering-style": {
           "maps_to": {

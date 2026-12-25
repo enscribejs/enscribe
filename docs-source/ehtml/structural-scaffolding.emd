@@ -240,7 +240,7 @@ In HTML: an author does not write it. Enscribe makes it.
 <table md>
 | attribute | kind | values / default | notes |
 |---|---|---|---|
-| `type` | kwarg | `chapter` `part` `appendix` `preface` `foreword` `introduction` `conclusion` `glossary` `dedication` `afterword` `colophon` `other` | The kind of book-part. |
+| `type` | kwarg | `chapter` `part` `appendix` `preface` `foreword` `introduction` `conclusion` `glossary` `dedication` `afterword` `colophon` `references` `other` | The kind of book-part. |
 | `numbering-style` | kwarg | `arabic` `roman` `alpha` `none` |  |
 | `note-position` | kwarg | `bottom` `margin` | Document-level note render mode (#33): |
 | `+listed` / `-listed` | flag | default on | Whether this book-part appears in the generated table of contents. |

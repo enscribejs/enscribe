@@ -665,6 +665,7 @@ tree and skips.
 | chapter, part, introduction, conclusion, other | `<book-body>` |
 | preface, foreword, dedication | `<book-front>` |
 | appendix, glossary, colophon, afterword | `<book-back>` |
+| references | where its list is written ("Book placement"): `<book-body>` between two body parts, else `<book-back>` |
 
 Per `book-part.md` §"Where book-parts appear".
 
@@ -678,7 +679,8 @@ part's type is not a setting: a mistyped one is a mistake in the content
 fall to `chapter`: #586.
 
 **Body absorption:** a book part's body is what follows its tag in the
-source, up to the next book part or back-matter tag (a root-level
+source, up to the next book part or back-matter tag (a list of references at the book's level opens a part of its own
+there, "Book placement"; a root-level
 `<config>` is not one: it was taken out first, §3.3 "Region classification",
 #578) — the authoring
 pattern is `<chapter | Title>\nbody...\n<chapter | Next>`; the tag does
@@ -1875,24 +1877,33 @@ when the libraries are: it needs no citation in the text.
 - **What a list holds: the works cited in the part it stands in.** The part is the outermost book part that holds the
   list (a chapter, a preface, an appendix); outside every part, the whole document: an article, a book's own list, and
   a chapter file built alone, which is one part and the whole of its document (#617). `type=full` adds every other work
-  of the registry after them.
+  of the registry after them. A part of the type `references` is the book's list's own ("Book placement"), so here and
+  below it counts as no part: its list is outside every part, and holds the book's works.
 - **A list Enscribe adds** (reply 29-112, which follows what LaTeX and Quarto do, measured in
   design-reference-lists-book-end-1.md). One question decides it: does a book part hold a list its author wrote?
   - **No** (an article, a chapter file built alone, a book whose lists stand at its level). Where a cited work would
     stand in no list, which happens when no list is written, the document's list is added at the end, holding every
     work cited (reply 29-109, Q1). The back-matter region is found or created — `<article-back>` for an article,
     `<book-back>` for a book — and `__bibliography` is appended (`push`) to its content, after notes (which used
-    `unshift`); a chapter file built alone has no back matter, and the list ends the part.
+    `unshift`); in a book, the list stands in a part of the type `references`, which is appended ("Book placement").
+    A chapter file built alone has no back matter, and the list ends the part.
   - **Yes** (a book whose parts keep lists of their own; LaTeX's `refsection`). Every other part that cites works gets
     a list of its own, appended at the end of the part's content, holding the part's works, and the run says so once
     for that part (`bibliography:list-added`, at the part's tag). The works cited outside every part (on the cover, or in
-    a note the page collects at the book's end) go in a list appended to `<book-back>`, holding those works only, with
-    one message too, unless a list the author wrote stands at the book's level: that list holds every work. Enscribe
+    a note the page collects at the book's end) go in a list, in a part of the type `references` appended to
+    `<book-back>`, holding those works only, with one message too, unless a list the author wrote stands at the book's
+    level: that list holds every work. Enscribe
     adds no list of every work here: the whole book's list is the author's extra step, a list the master writes after
     the last chapter file (#997 asks for a way in a book of one file).
   - Under either answer, Enscribe writes each list it adds as a `<bibliography>` where an author would write it, and
     then fills every list, its own and the author's, in document order, by one rule: so the first list that holds a
     work gives its entry the first id ("Ids").
+  - **The part around a list it adds to a book** is made by book structuring's maker (`referencesPart`, "Book
+    placement"), the one place such a part is made. This step runs after the steps that give each heading its level
+    and its address, so it gives the part it adds its heading's level, its address and the sign that shows it by those
+    steps' own rules (`stampHeadingLevels`, heading-levels.js; `addressAddedPart`, heading-addresses.js), and records
+    the part's address among the run's places. The part comes last in the book, so its address is still given in the
+    order of the document (`toc-and-numbering.md`, "A heading's address").
 - **Ids** (reply 29-109, Q2). Each entry's id is `ref-{KEY}` in the first list, in document order, that holds the
   work, and `ref-{KEY}-2`, `ref-{KEY}-3` in each later list that holds it, so that no two elements share an id. A list
   takes only the id its author gave its marker.
@@ -1906,16 +1917,16 @@ when the libraries are: it needs no citation in the text.
   page holds it, and otherwise the work's first entry on the page.
 - **Places** (#764). Each list's entries are places, and the step that fills the lists records them as it makes them
   (`spec-internal-links.md`, "Where the places come from"), under the chapter around the list, the innermost book part,
-  as a heading's address is: a chapter's list, the chapter's; a list of an article or of a chapter file built alone, the
-  document's. In a book, a list that stands directly in the book's body or back (where book structuring puts a list at
-  the book's level, and the list at the end goes) is a part of its own (`book-navigation.md`, "Pagination"): its places
-  are kept under its own id, where its author wrote one (the id moves there from the book's), else under a key the step
-  makes for it (`unitKey`, `bibliography`, `bibliography-2`, unique among the run's places). The key names the list's
-  page in the book's maps; it is never written on the page. A list elsewhere outside every part (in a `<div>` before
-  the first chapter, which the cover shows) is the book's, as any content there is.
+  as a heading's address is: a chapter's list, the chapter's; the book's list at the book's level, the part of the type
+  `references` that holds it (`book-navigation.md`, "Pagination"), so a link to one of its entries goes to that part's
+  page; a list of an article or of a chapter file built alone, the document's. The list's own id, where its author wrote
+  one, is that part's place too: the address step found it there. A list elsewhere outside every part (in a `<div>`
+  before the first chapter, which the cover shows) is the book's, as any content there is.
 - **JATS** writes one `<ref-list>` (reply 29-109, Q4): the first list outside every part. A part's list and a second
   list of the whole document are not written (`chapterScoped`, `copy`), a known problem: a work that only a part's list
-  holds is not in the export, though its citations point to it.
+  holds is not in the export, though its citations point to it. A part of the type `references` is BITS's
+  `<book-part book-part-type="references">`, with its title; its `<ref-list>` stands in the part's `<back>`, after the
+  words written after the list, since BITS lets a part's `<back>` hold a `<ref-list>` and not its `<body>`.
 
 **Book placement:** a list that stands in a book part is that part's list, holding the works the part cites; a list
 outside every part is the book's, holding every work the book cites. Book structuring keeps a list in the chapter it
@@ -1928,6 +1939,21 @@ it stays in `<book-body>` there; after the last, or after a back part has begun,
 the first part, where the cover stands, goes to `<book-back>` as well (#620; the include test's case): the cover shows
 no list. A list in a `<div>` before the first part stays in the `<div>`, which the cover shows ("Places").
 
+**The part that holds a book's list** (#994; reply 29-119). A list at the book's level opens a part of the book of its
+own, of the type `references`: LaTeX prints biblatex's list of a book as an unnumbered chapter, and Quarto's book keeps
+its list in a chapter file of its own, `references.qmd` (design-book-list-part-1.md). Book structuring makes the part
+around the list (`referencesPart`, the one maker): its title is the list's heading (the words of the setting
+`bibliography-heading`, else "References": `listHeadingWords`, lib/back-matter.js, which the list's step asks too), and
+it carries `-numbered`, so it has no number and is listed. The part holds the list, then what the main file writes
+after it, up to the next part or the document's `<meta>`, as every part holds what follows its tag: words, headings,
+notes, other lists. So the steps that go by the tree treat those words as any part's: a heading there is a section of
+the part, a note stands with the part, a place there is the part's, and a book cut into pages shows them on the part's
+page. The part goes where its list is written, by the rule above, asked of the part (`listStandsInBody`): between two
+body parts it stands in `<book-body>`, and otherwise in `<book-back>`, with the words it holds. A part an author writes
+with this type (`<book-part type=references | …>`) goes by the same rule. A list Enscribe adds at the book's level
+stands in such a part too ("A list Enscribe adds"). A list that stands directly in the part has no heading of its own:
+the part's title is its heading.
+
 **The list that closes a book** (reply 29-112, (b)). A list written at a part's own level in the book's own file,
 typed there or pulled in by an `<include>`, closes the book when the book shows nothing after it but its back parts
 (`BOOK_PART_BACK_TYPES`: an appendix, a glossary) or nothing at all. When every list the parts hold closes the book,
@@ -1935,18 +1961,19 @@ the closing lists are the book's: each stands at the book's level, in `<book-bac
 every work. What shows nothing is the fact an article's list reads (`showsSomethingAfter`, lib/back-matter.js): a
 comment, an apparatus tag (a store, a library, settings) and back matter. LaTeX and Quarto both list every work there,
 on the last line (design-reference-lists-book-end-1.md, case 1) and before the appendices
-(slice-report-reference-lists-stack-1.md). Where a part holds any other list, by any route and at any depth, not in a
-box, the closing lists stay in the parts they are written in, as every list does, and hold their parts' works (LaTeX
-with `refsection`). A list a chapter file holds (`<chapter src=… />`) never closes the book, whatever follows it
+(slice-report-reference-lists-stack-1.md). The closing lists leave their part: the first opens a part of the type
+`references` after it, and the others stand in that part. Where a part holds any other list, by any route and at any
+depth, not in a box, the closing lists stay in the parts they are written in, as every list does, and hold their
+parts' works (LaTeX with `refsection`). A list a chapter file holds (`<chapter src=… />`) never closes the book, whatever follows it
 (reply 29-110, (d)): the master writes the book's list. A list nested in another tag (a quotation, a `<div>`) stands in
 that tag, in its part, as an article's does (#521). Book structuring decides it once the parts are assembled
 (`assembleBookPartContents`), and a closing list goes to `<book-back>` by the rule above. It finds the parts' lists
 with the walk enscribeBibliography finds every list with (`eachList`, lib/back-matter.js), on the same parts, so the
 two steps give one answer.
 
-A list Enscribe adds at the book's level goes to `<book-back>`; book-structuring creates `<book-back>` only when there
-is back-matter (appendix/glossary); if none exists, bibliography creates one and appends it to the `<book>`. A list
-Enscribe adds to a part stands at the end of the part.
+A list Enscribe adds at the book's level goes to `<book-back>`, in a part of the type `references`; book-structuring
+creates `<book-back>` only when there is back-matter (appendix/glossary); if none exists, bibliography creates one and
+appends it to the `<book>`. A list Enscribe adds to a part stands at the end of the part.
 
 **HTML generation:** citation-js `format('bibliography', ...)` with
 `style`, `format: 'html'`, `lang: 'en-US'`. Each `.csl-entry` div
@@ -1959,7 +1986,8 @@ that key, the first on the page. This gives the hover-preview JavaScript somethi
 part's list) and `copy` (a second list of the whole document) where they apply. The heading is
 `<h2>{text}</h2>`, or, for a list outside every part, a heading of the level it stands at, which the
 heading-level step stamps on the marker (`listHeadingLevel`, #521), where `{text}` is the `bibliography-heading` config value when
-set, else `References`. The author-supplied text is HTML-escaped (the heading is
+set, else `References` (`listHeadingWords`). A list that stands directly in a part of the type `references` has no
+heading (`headingHtml` is empty): the part's title is its heading. The author-supplied text is HTML-escaped (the heading is
 emitted as a raw hast node).
 
 ---

@@ -32,7 +32,6 @@ import { makeTag, makeInternalMarker } from '../../core/tag.js';
 import { ENSCRIBE_CITATIONS, ENSCRIBE_CITING, ENSCRIBE_CONFIG, ENSCRIBE_MINIPAGE_SUBRUN } from '../../core/file-data-keys.js';
 import { plugins } from '../lib/citation-js.js';
 import { isEnscribeTag } from '../lib/ast-helpers.js';
-import { isBookRegionTag } from '../lib/book-regions.js';
 import { escapeHtmlAttr } from '../../core/escape-html.js';
 import { findOrCreateBackMatter } from '../lib/back-matter.js'; // #264: shared home
 import { descendCarried } from '../../core/walkers/cell-descent.js';
@@ -75,17 +74,19 @@ const EMPTY_BIB_BODY = '<p><em>No citations resolved.</em></p>';
  * (`bibBodyHtml`, a placeholder where there are none), and the JATS path reads their fields (`cslEntries`), so
  * both list the same works. `full` says on the page that the list holds every work (`data-bibliography-type`).
  */
-function makeBibliographyNode(headingHtml, { cite, style, cslById }, works, { chapterScoped = false, full = false } = {}) {
+function makeBibliographyNode(headingHtml, { cite, style, cslById }, works, { chapterScoped = false, full = false, copy = false, idOf } = {}) {
   return makeInternalMarker('__bibliography', {
     kwargs: {
       headingHtml, // "References" heading HTML (may be overridden later)
-      bibBodyHtml: works.length ? formatBibliography(cite, style, works) : EMPTY_BIB_BODY,
+      bibBodyHtml: works.length ? formatBibliography(cite, style, works, idOf) : EMPTY_BIB_BODY,
       cslEntries: works.map((key) => cslById.get(key)), // structured CSL-JSON entries (JATS path)
       ...(full ? { type: 'full' } : {}),
       // #190 split_bib: a per-chapter bibliography is HTML-only — the JATS exporter
       // emits a document-wide <ref-list> only (per-chapter JATS ref-lists are deferred),
       // so it skips a chapterScoped node. The HTML handler ignores this flag.
       ...(chapterScoped ? { chapterScoped: true } : {}),
+      // A second list of the whole document's works (#989): JATS writes one <ref-list>, the first (reply 29-109, Q4).
+      ...(copy ? { copy: true } : {}),
     },
   });
 }
@@ -115,116 +116,44 @@ function replaceMarker(list, index, node) {
  *     <div id="ref-KEY" data-csl-entry-id="KEY" class="csl-entry">...</div>
  *   </div>
  */
-function formatBibliography(cite, style, entry) {
+function formatBibliography(cite, style, entry, idOf = (key) => `ref-${key}`) {
   const html = cite.format('bibliography', {
     style,
     format: 'html',
     lang: 'en-US',
     entry, // the list's works, of the one merged registry (listFor); the style orders them
   });
-  // Inject id="ref-KEY" alongside each data-csl-entry-id="KEY" attribute.
-  // BibTeX keys are alphanumeric + hyphens/underscores — safe for id attributes.
+  // Inject the entry's id (`ref-KEY`; in a later list that holds the work too, `ref-KEY-2` and on: entryIds) alongside
+  // each data-csl-entry-id="KEY" attribute. BibTeX keys are alphanumeric + hyphens/underscores — safe for id attributes.
   return html.replace(
     /data-csl-entry-id="([^"]+)"/g,
-    (_, key) => `id="ref-${key}" data-csl-entry-id="${key}"`,
+    (_, key) => `id="${idOf(key)}" data-csl-entry-id="${key}"`,
   );
 }
 
 // ─── Author-placement helpers ─────────────────────────────────────────────────
 
 /**
- * Find the first author-placed <bibliography> tag node inside the
- * back-matter region (<article-back> for an article, <book-back> for a
- * book). Returns { backNode, index } or null.
+ * Every list the author wrote (#989; interpreter.md, "Placement"): each `<bibliography>` marker in document order, not
+ * inside a box (a figure, an aside, a minipage), for what stands in a box is an example, as its headings are
+ * (heading-addresses.js, #521). Each comes with the part it stands in (`unit`): the outermost book part that holds it
+ * (a chapter, a preface, an appendix), or null outside every part: an article, a book's own list. A chapter file built
+ * alone is one part, the whole of its document (#617).
+ * @param {object[]} treeChildren
+ * @returns {{ parent: object[], index: number, unit: object|null }[]}
  */
-// The first `<bibliography>` in a node's content, in document order, not inside a box (a figure, an aside, a
-// minipage): what stands in a box is an example, as its headings are (heading-addresses.js), and a marker there is not
-// filled (#521).
-function findOutsideBoxes(node) {
-  for (const arr of [node.content, node.children]) {
-    if (!Array.isArray(arr)) continue;
-    for (const [index, child] of arr.entries()) {
-      if (isEnscribeTag(child, 'bibliography')) return { parent: arr, index };
-      if (!child || typeof child !== 'object' || isFrameable(child.tagname)) continue;
-      const found = findOutsideBoxes(child);
-      if (found) return found;
-    }
-  }
-  return null;
-}
-
-function findAuthorPlacedBibliography(treeChildren) {
-  const article = findDeep(treeChildren, 'article');
-  const root = article ?? findDeep(treeChildren, 'book');
-  if (!root) return null;
-
-  // An article's list stands where its author wrote it (#521): in the body, where section nesting placed it, or in the
-  // back matter.
-  if (article) {
-    const body = findDeep(root.content ?? [], 'article-body');
-    const inBody = body ? findOutsideBoxes(body) : null;
-    if (inBody) return inBody;
-  }
-  const backName = article ? 'article-back' : 'book-back';
-  const back = findDeep(root.content ?? [], backName);
-  if (!back || !Array.isArray(back.content)) return null;
-
-  const idx = back.content.findIndex(n => isEnscribeTag(n, 'bibliography'));
-  if (idx === -1) return null;
-
-  return { parent: back.content, index: idx };
-}
-
-// ─── Per-chapter (split_bib) helpers (#190) ────────────────────────────────────
-
-// Top-level book-parts (chapters), in document order, across the book's regions —
-// the unit a chapter-placed <bibliography> scopes to. Mirrors note-placement's
-// findCollectionUnits('chapter'): OUTERMOST book-parts only (a nested part absorbs its
-// children's citations, the same rule per-chapter notes use).
-function findBookPartUnits(treeChildren) {
-  const book = findDeep(treeChildren, 'book');
-  if (!book) return [];
-  const units = [];
-  for (const region of book.content ?? []) {
-    if (!isEnscribeTag(region)) continue;
-    if (!isBookRegionTag(region.tagname)) continue;
-    for (const child of region.content ?? []) {
-      if (isEnscribeTag(child, 'book-part')) units.push(child);
-    }
-  }
-  return units;
-}
-
-// Deep-find a <bibliography> ANYWHERE in a subtree, returning the array + index that
-// holds it (so it can be replaced/removed in place). A chapter's <bibliography> nests
-// under the chapter's section (the heading wraps the trailing content), so a shallow
-// search misses it. Searches .content (enscribeTag) and .children (mdast).
-function findBibWithParent(root) {
-  for (const arr of [root.content, root.children]) {
-    if (!Array.isArray(arr)) continue;
-    const idx = arr.findIndex(n => isEnscribeTag(n, 'bibliography'));
-    if (idx !== -1) return { parent: arr, index: idx };
-    for (const child of arr) {
-      if (child && typeof child === 'object') {
-        const found = findBibWithParent(child);
-        if (found) return found;
-      }
-    }
-  }
-  return null;
-}
-
-// Chapter-placed <bibliography> markers: a <bibliography> that survives INSIDE a
-// book-part's subtree (the assembler marks a child's own bibliography `chapter-scoped`
-// so book-structuring keeps it in the book-part instead of routing it to back-matter —
-// see master-document.md §Citations). Distinct from the document-wide one in <book-back>.
-// Returns one { unit, parent, index } per book-part holding a <bibliography>.
-function findChapterPlacedBibliographies(treeChildren) {
+function findListMarkers(treeChildren) {
   const out = [];
-  for (const unit of findBookPartUnits(treeChildren)) {
-    const at = findBibWithParent(unit);
-    if (at) out.push({ unit, parent: at.parent, index: at.index });
-  }
+  const visit = (arr, unit) => {
+    for (const [index, child] of arr.entries()) {
+      if (!child || typeof child !== 'object') continue;
+      if (isEnscribeTag(child, 'bibliography')) { out.push({ parent: arr, index, unit }); continue; }
+      if (isFrameable(child.tagname)) continue;
+      const within = unit ?? (isEnscribeTag(child, 'book-part') ? child : null);
+      for (const held of [child.content, child.children]) if (Array.isArray(held)) visit(held, within);
+    }
+  };
+  visit(treeChildren, null);
   return out;
 }
 
@@ -305,21 +234,15 @@ export function enscribeBibliography() {
     // cites are listed by the DOCUMENT's References (see index.js's deferred-phase
     // seeding comment — the contract lives there).
     if (file?.data?.[ENSCRIBE_MINIPAGE_SUBRUN]) {
-      const boxAuthorPlaced = findAuthorPlacedBibliography(tree.children);
-      const boxChapterPlaced = findChapterPlacedBibliographies(tree.children);
-      if (boxAuthorPlaced) {
-        boxAuthorPlaced.parent.splice(boxAuthorPlaced.index, 1);
-        file?.message?.('bibliography: a <bibliography> inside a minipage is removed — one document, one References');
-      }
-      for (const { parent, index } of boxChapterPlaced.reverse()) {
+      for (const { parent, index } of findListMarkers(tree.children).reverse()) {
         parent.splice(index, 1);
         file?.message?.('bibliography: a <bibliography> inside a minipage is removed — one document, one References');
       }
       return;
     }
 
-    const authorPlaced = findAuthorPlacedBibliography(tree.children);
-    const chapterPlaced = findChapterPlacedBibliographies(tree.children);
+    // Every list the author wrote, where it stands, with the part it stands in (interpreter.md, "Placement"; #989).
+    const markers = findListMarkers(tree.children);
 
     // #23: the bibliography heading text is a config override (the
     // `bibliography-heading` key); the default stays "References". headingHtml is
@@ -334,19 +257,30 @@ export function enscribeBibliography() {
     const registry = { cite, style, cslById: new Map((cite?.data ?? []).map((e) => [e.id, e])) };
     const cited = citations?.order ?? [];
 
-    // The citations' words and the chapters' lists, from one record in citing order (#763). A chapter's group is the
-    // records whose markers it holds now that the notes have moved: a note the page collects at the book's end has
-    // left its chapter.
+    // The citations' words and the parts' lists, from one record in citing order (#763). A part's group is the records
+    // whose markers it holds now that the notes have moved: a note the page collects at the book's end has left its
+    // chapter. Each part that holds a list has one group, however many lists it holds.
     const record = file?.data?.[ENSCRIBE_CITING] ?? [];
-    const chapterGroups = chapterPlaced.map(({ unit }) => {
+    const groups = new Map();
+    for (const { unit } of markers) {
+      if (unit == null || groups.has(unit)) continue;
       const held = new Set(citeMarkersWithin(unit));
-      return record.filter((r) => held.has(r.marker));
-    });
-    wordCitations(file, citations, record, chapterGroups);
+      groups.set(unit, record.filter((r) => held.has(r.marker)));
+    }
+    wordCitations(file, citations, record, [...groups.values()]);
 
-    // The works a list holds (#155): those cited where it stands; where its author asks for every work
-    // (`type=full`), the rest of the registry after them.
-    const listFor = (marker, citedHere, { chapterScoped = false, authored = true, level } = {}) => {
+    // Each entry's id (interpreter.md, "Placement"; reply 29-109, Q2): `ref-KEY` in the first list, in document order,
+    // that holds the work; `ref-KEY-2`, `ref-KEY-3` in each later list that holds it, so no two elements share an id.
+    const copies = new Map();
+    const entryId = (key) => {
+      const n = (copies.get(key) ?? 0) + 1;
+      copies.set(key, n);
+      return n === 1 ? `ref-${key}` : `ref-${key}-${n}`;
+    };
+
+    // The works a list holds (#155): those cited in its part; where its author asks for every work (`type=full`), the
+    // rest of the registry after them.
+    const listFor = (marker, citedHere, { chapterScoped = false, authored = true, level, copy = false } = {}) => {
       const type = marker?.kwargs?.type ?? 'cited-only';
       const full = type === 'full';
       if (!full && type !== 'cited-only') {
@@ -358,31 +292,32 @@ export function enscribeBibliography() {
       if (authored && works.length === 0) {
         file?.message?.(`bibliography: ${chapterScoped ? 'a chapter' : 'an authored'} <bibliography> resolved no citations — rendering an empty-References placeholder`);
       }
-      return makeBibliographyNode(headingAt(level), registry, works, { chapterScoped, full });
+      return { node: makeBibliographyNode(headingAt(level), registry, works, { chapterScoped, full, copy, idOf: entryId }), works };
     };
 
-    // #190 split_bib: a <bibliography> authored inside a chapter holds that chapter's works (drawn from the one
-    // merged registry, so a key cited in two chapters appears in each — see master-document.md §Citations). Each
-    // is replaced in place. (Each {parent,index} is an independent array, no shift.)
-    chapterPlaced.forEach(({ parent, index }, i) => {
-      replaceMarker(parent, index, listFor(parent[index], worksOf(chapterGroups[i]), { chapterScoped: true }));
-    });
+    // Every list in its place (#989): a part's list holds the part's works (#628, #190 split_bib: drawn from the one
+    // merged registry, so a key cited in two chapters appears in each); a list outside every part holds the whole
+    // document's. JATS writes one <ref-list>: not a part's list, nor a second list of the whole document (Q4).
+    const listed = new Set();
+    let documentLists = 0;
+    for (const { parent, index, unit } of markers) {
+      const marker = parent[index];
+      const { node, works } = listFor(marker, unit ? worksOf(groups.get(unit)) : cited,
+        { chapterScoped: unit != null, level: marker.listHeadingLevel, copy: unit == null && documentLists > 0 });
+      if (unit == null) documentLists += 1;
+      for (const key of works) listed.add(key);
+      replaceMarker(parent, index, node);
+    }
 
-    if (authorPlaced) {
-      // An explicit back-matter <bibliography> → the document's list, in place. It coexists with any
-      // per-chapter lists.
-      // The article's list where its author wrote it, headed at the level it stands at (heading-levels.js, #521).
-      const { parent, index } = authorPlaced;
-      replaceMarker(parent, index, listFor(parent[index], cited, { level: parent[index].listHeadingLevel }));
-    } else if (chapterPlaced.length === 0 && cited.length > 0) {
-      // Default (no list placed, and a work cited): auto-place the document's list at
-      // back-matter (after notes, which used unshift). It holds what a marker the page does not fill (one
-      // inside a box) asks for. When the author opted into
-      // per-chapter bibs, split_bib REPLACES the auto-placed document-wide one — a
-      // book-level bib is then opt-in via an explicit back-matter <bibliography>.
-      const unfilled = findDeep(tree.children, 'bibliography');
-      const back = findOrCreateBackMatter(tree.children);
-      if (back) back.content.push(listFor(unfilled, cited, { authored: false }));
+    // The document's list at the end, holding every work cited, where a cited work would otherwise stand in no list
+    // (reply 29-109, Q1): with no list written, as before, and also where the parts' lists leave a work out. It holds
+    // what a marker the page does not fill (one inside a box) asks for. A chapter file built alone has no back matter:
+    // the list ends the part (#617).
+    if (cited.some((key) => !listed.has(key))) {
+      const unfilled = markers.length === 0 ? findDeep(tree.children, 'bibliography') : null;
+      const lone = findDeep(tree.children, 'article') || findDeep(tree.children, 'book') ? null : findDeep(tree.children, 'book-part');
+      const back = lone ?? findOrCreateBackMatter(tree.children);
+      if (back) back.content.push(listFor(unfilled, cited, { authored: false, copy: documentLists > 0 }).node);
     }
   };
 }

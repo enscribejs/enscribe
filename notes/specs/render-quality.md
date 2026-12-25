@@ -957,7 +957,7 @@ environments").
 
 **Out of spec.** Equation cross-reference text is specified in §12. Numbering
 the rows of an aligned display (one number per row, as LaTeX does) is not
-specified (#541); a display renders as a single numbered or unnumbered block.
+specified, nor planned (#541, closed; reply 29-113); a display renders as a single numbered or unnumbered block.
 
 ---
 

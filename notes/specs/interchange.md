@@ -758,10 +758,11 @@ Three things read the tables:
 - **the eHTML vocabulary pages**, which show each element's JATS target from its
   main export row.
 
-The converters read them too, each when its own slice makes it read the table:
-the JATS exporter (#496), the JATS importer (#513), the Pandoc importer
-(`pandoc-mapper`, #187), the Pandoc exporter (`pandoc-export`, #536). Until then the
-guard holds each converter to the table.
+The converters read them too, each when its own slice makes it read the table: the
+Pandoc importer (`pandoc-mapper`, #187) and the Pandoc exporter (`pandoc-export`,
+#536). The JATS exporter and importer read none: their issues (#496, #513) were closed
+as not planned, and what they lose is a known problem of JATS (reply 29-113). The guard
+holds each converter to the table.
 
 ### A file
 
@@ -2223,8 +2224,8 @@ fence and a shortcode are; what each becomes is a row of the Quarto table.
   entries alone: a warning of Pandoc's names a line of the joined text, not of the file
   the line came from. A stored tree (the read-back guard's) of a file that includes
   others holds the hash of each, so an edit to an included file makes it stale. Keeping
-  the split (each file a `.emd` of its own, joined by `<include src>`) is an issue of its
-  own (#673).
+  the split (each file a `.emd` of its own, joined by `<include src>`) is not planned: a
+  known problem of the Quarto import (#673, closed; reply 29-113).
 - **Child documents** (#674; ruled 2026-12-22, replies 58 and 59). A knitr chunk that
   names a child document (`child="part.Rmd"`) stands for that file: knitr knits it and
   puts its output where the chunk stood, in an `.Rmd` and in a `.qmd` whose chunks knitr
@@ -3233,13 +3234,13 @@ Pandoc's types as the importer states them (`PANDOC_CONTENT`): every node of the
 is of a kind they name, and stands where its family stands (a block among blocks, an
 inline among inlines); the tree names the version of those types the importer reads.
 
-**The importer's own lists.** Until the JATS importer reads its table (#513), it
-names elements in three lists of its own: the metadata it handles (`HANDLED_META`),
+**The importer's own lists.** The JATS importer does not read its table (#513, closed
+as not planned; reply 29-113): it names elements in three lists of its own: the metadata it handles (`HANDLED_META`),
 the back matter it handles (`HANDLED_BACK`) and the metadata it drops
 (`DROPPED_METADATA`). The importer exports them, and the guard holds them to the
 import rows: each name is the element of an import row's `from`, or is on a list in
 the guard of names with no row of their own, which only shrinks. The lists, and this
-check, go with #513.
+check, stay while it does not.
 
 **Pandoc's kinds and the stored trees.** For the table of Pandoc's tree, the guard
 also fails when:
@@ -3278,9 +3279,9 @@ pages' JATS line carries the same mark. The page reads the registry, so `docs:ch
 fails when the registry changes and the page is not regenerated.
 
 **What running does not check.** `message` and `report` are what a converter prints.
-The JATS converters do not print from the table yet, so the guard does not compare
-their `message` and `report` with what they print. It does when the JATS exporter
-prints from the table (#496) and the JATS importer does (#513). The Pandoc importer
+The JATS converters do not print from the table, a known problem of JATS (#496 and
+#513, closed as not planned; reply 29-113), so the guard does not compare their
+`message` and `report` with what they print. The Pandoc importer
 prints from the table, and the guard holds both (the `report` check). Whether a construct maps or degrades on export, where its round
 trip degrades, is a judgement about what the other format can carry; the guard checks
 only the bounds of check 9. So is whether a row records what the formats allow, and

@@ -153,6 +153,54 @@ export function run() {
     assert.ok(!inBack(h), 'no list in the book\'s back');
   });
 
+  // What the review of the closing list found (reply 29-112).
+  check('(b), review: a list an <include> pulls in on the last line is the book\'s, as the same list typed there', () => {
+    const { h, file } = bookRun(`<meta type=book title=B />\n\n<chapter | One>\n\nOtters fish <cite @otter2020>.\n\n<chapter | Two>\n\nHerons fish <cite @heron2019>.\n\n<include src=refs.emd />\n\n${LIBRARY}`, {
+      'refs.emd': '<bibliography />\n',
+    });
+    assert.deepEqual(lists(h), [['ref-heron2019:heron2019', 'ref-otter2020:otter2020']], `one list, every work: ${JSON.stringify(lists(h))}`);
+    assert.ok(inBack(h), 'the list stands in the book\'s back');
+    assert.ok(chapterParts(h).every((c) => !/<bibliography/.test(c)), 'no chapter holds a list');
+    assert.deepEqual(said(file, 'bibliography:list-added'), [], 'nothing is said');
+  });
+  check('(b), review: a list a part holds in its own words keeps the closing list in the part it is written in', () => {
+    const { h, file } = oneFileRun(`<chapter | One>\n\nOtters fish <cite @otter2020>.\n\n<glossary>\n\nHerons <cite @heron2019>.\n\n<bibliography />\n\n</glossary>\n\n<appendix | Kingfishers>\n\nOtters again <cite @otter2020>.\n\n<bibliography />`);
+    assert.deepEqual(lists(h), [['ref-otter2020:otter2020'], ['ref-heron2019:heron2019'], ['ref-otter2020-2:otter2020']],
+      `chapter one's (added), the glossary's, the appendix's: ${JSON.stringify(lists(h))}`);
+    assert.deepEqual(chapterParts(h).map((c) => /<bibliography/.test(c)), [true, true, true], 'each part holds its list');
+    assert.equal(said(file, 'bibliography:list-added').length, 1, `one message, for chapter one: ${JSON.stringify(said(file, 'bibliography:list-added'))}`);
+  });
+  check('(b), review: a list in a box does not keep the closing list in its part', () => {
+    const h = oneFile(`<chapter | One>\n\nOtters fish <cite @otter2020>.\n\n<minipage #mp:box>\nA box.\n\n<bibliography />\n</minipage>\n\n<chapter | Two>\n\nHerons fish <cite @heron2019>.\n\n<bibliography />`);
+    assert.deepEqual(lists(h), [['ref-heron2019:heron2019', 'ref-otter2020:otter2020']], `one list, every work: ${JSON.stringify(lists(h))}`);
+    assert.ok(inBack(h), 'the list stands in the book\'s back');
+  });
+  check('(b), review: a list on an appendix\'s last line is the book\'s, after the appendix', () => {
+    const h = oneFile(`<chapter | One>\n\nOtters fish <cite @otter2020>.\n\n<appendix | Herons>\n\nHerons fish <cite @heron2019>.\n\n<bibliography />`);
+    assert.deepEqual(lists(h), [['ref-heron2019:heron2019', 'ref-otter2020:otter2020']], `one list, every work: ${JSON.stringify(lists(h))}`);
+    assert.ok(chapterParts(h).every((c) => !/<bibliography/.test(c)), 'no part holds a list');
+    assert.ok(h.indexOf('Herons fish') < h.indexOf('<bibliography'), 'after the appendix');
+  });
+  check('(b), review: two lists that close the book are both the book\'s, the second with its entries\' later ids', () => {
+    const h = oneFile(`<chapter | One>\n\nOtters fish <cite @otter2020>.\n\n<bibliography />\n\n<appendix | Herons>\n\nHerons fish <cite @heron2019>.\n\n<bibliography />`);
+    assert.deepEqual(lists(h), [['ref-heron2019:heron2019', 'ref-otter2020:otter2020'], ['ref-heron2019-2:heron2019', 'ref-otter2020-2:otter2020']],
+      `both lists hold every work: ${JSON.stringify(lists(h))}`);
+    assert.ok(chapterParts(h).every((c) => !/<bibliography/.test(c)), 'no part holds a list');
+  });
+  check('(b), review: a list a chapter file holds keeps the main file\'s closing list in the last chapter, with nothing said', () => {
+    const { h, file } = bookRun(`<meta type=book title=B />\n\n<chapter src=c1.emd />\n\n<chapter | Two>\n\nHerons fish <cite @heron2019>.\n\n<bibliography />\n\n${LIBRARY}`, {
+      'c1.emd': '<meta type=book-part title="One" />\n\nOtters fish <cite @otter2020>.\n\n<bibliography />\n',
+    });
+    assert.deepEqual(lists(h), [['ref-otter2020:otter2020'], ['ref-heron2019:heron2019']], `each chapter's list: ${JSON.stringify(lists(h))}`);
+    assert.ok(!inBack(h), 'no list in the book\'s back');
+    assert.deepEqual(said(file, 'bibliography:list-added'), [], 'nothing is said');
+  });
+  check('(b), review: a list nested in a quotation on the last line stands in the quotation, so the chapter holds a list', () => {
+    const { h, file } = oneFileRun(`<chapter | One>\n\nOtters fish <cite @otter2020>.\n\n<chapter | Two>\n\nHerons fish <cite @heron2019>.\n\n> <bibliography />`);
+    assert.deepEqual(lists(h), [['ref-otter2020:otter2020'], ['ref-heron2019:heron2019']], `chapter one's (added), then chapter two's: ${JSON.stringify(lists(h))}`);
+    assert.equal(said(file, 'bibliography:list-added').length, 1, `one message, for chapter one: ${JSON.stringify(said(file, 'bibliography:list-added'))}`);
+  });
+
   // A book's list stands where it is written (#628; reply 29-110, (d)).
   check('#628: a list in a one-file book\'s chapter stands in it, and the chapter goes on after it', () => {
     const h = oneFile(`<chapter | One>\n\nOtters fish <cite @otter2020>.\n\n<bibliography />\n\nMore words of chapter one.\n\n<chapter | Two>\n\nHerons fish <cite @heron2019>.\n\n<bibliography />`);

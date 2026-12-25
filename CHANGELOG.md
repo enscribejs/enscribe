@@ -358,6 +358,10 @@ and the date. The commit log is the record of every change.
 - On a website, a group's list in the top bar opens when a mouse pointer comes onto the group's name, and stays
   while the pointer moves into it; it closes a moment after the pointer leaves. A click on the name keeps it open,
   and Escape closes it. A tap, Enter and Space open it as before. Before, only a click or a key opened the list.
+- On a website, a page in a menu group whose title has no letter from a to z and no digit, such as `Ελληνικά`, or in a
+  group with no title, links to the other pages from the folder it stands in, and the other pages link to it the same
+  way, the README's links too. Before, its links climbed one folder too many, and the home page linked to it from the
+  server's root.
 - The first line of a Markdown code fence is read like the opening of a code tag: after the language it can take an
   id, classes and settings (```` ```python #code:a ````). Before, only the language was read. Words it cannot read are
   named in the run, and the code still shows. A code block written `` <``` python | `` with its code on the next line

@@ -86,7 +86,12 @@ function buildNavPaths(entries, homeSlug) {
   const map = new Map();
   const walk = (nodes, prefix) => {
     for (const e of nodes ?? []) {
-      if (e?.kind === 'group') walk(e.children, [...prefix, slugifyPage(e.title)]);
+      if (e?.kind === 'group') {
+        // A group whose title gives no slug (no letter a to z and no digit: `Ελληνικά`; or no title) adds no folder (#1010;
+        // website.md, "URL schemes and the parity contract"), so a nav-path never holds an empty folder.
+        const folder = slugifyPage(e.title);
+        walk(e.children, folder ? [...prefix, folder] : prefix);
+      }
       else if (e?.kind === 'page') map.set(e.slug, e.slug === homeSlug ? '' : [...prefix, e.slug].join('/'));
     }
   };

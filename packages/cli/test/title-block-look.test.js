@@ -1,0 +1,178 @@
+// #976 — the title block sets its authors as Quarto's default title block does (design-title-block-look-1.md, accepted in
+// reply 70 to session 39; Ariel, 2026-12-24: "Quarto way is fine."; render-quality.md, RQ-META-S1 and RQ-META-S2).
+//
+// Each author is a row under the title: its name in the first column, what else it holds (each affiliation, an email) in
+// the second, one to a line; the second column starts at the same place for every author. The date and the keywords
+// each stand on a line of their own, the keywords after "Keywords:". Nothing writes a comma between authors, and the
+// columns, not the white space between the tags, set an author's parts apart: the same page with no space between the
+// title block's tags has the same boxes. A book's cover sets its authors the same way. In a document written in HTML,
+// where each tag is a compartment, each author sets its parts in two columns of its own.
+//
+// Measured in Chrome at 1200 pixels and on a phone (390), for one author, two authors, an author with two affiliations,
+// and an author with none (reply 70). Every input below was written for this test.
+
+import assert from 'node:assert/strict';
+import { join, dirname } from 'node:path';
+import { pathToFileURL, fileURLToPath } from 'node:url';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { spawnSync } from 'node:child_process';
+import { browserToUse, openBrowser } from './delivery-browser.mjs';
+
+const CLI = join(dirname(fileURLToPath(import.meta.url)), '../bin/enscribe.js');
+const WIDTHS = [1200, 390];
+const FARROW = '<author>\n<name | Imogen Farrow>\n<affiliation | University of Leeds>\n</author>';
+const TAIL = '<date | 2025-03-04>\n<keywords | moths, street lighting, counting>';
+const ARTICLE = (authors) => `<meta type=article>\n<title | Moths and lights>\n${authors}\n${TAIL}\n</meta>\n\nWords of the paper's first paragraph.\n`;
+const CASES = {
+  'one author': ARTICLE(FARROW),
+  'two authors': ARTICLE(`${FARROW}\n<author | Tarun Banerjee>`),
+  'an author with two affiliations': ARTICLE('<author>\n<name | Imogen Farrow>\n<affiliation | School of Biology, University of Leeds, Leeds, United Kingdom>\n'
+    + '<affiliation | Butterfly Conservation>\n<email | i.farrow@example.org>\n</author>\n<author name="Ada Okafor" affiliation="University of Lagos" />'),
+  'an author with none': ARTICLE('<author | Tarun Banerjee>'),
+};
+// How many parts beside the name each case's authors hold, in order.
+const PARTS = { 'one author': [1], 'two authors': [1, 0], 'an author with two affiliations': [3, 1], 'an author with none': [0] };
+
+// The boxes of a title block: the title, each author with its name (or its words) and its other parts, the date, the
+// keywords, and what each author's ::before and the keywords' ::before write. Reads the flat tree, compartments included.
+function measure() {
+  const all = [];
+  const walk = (n) => { for (const c of n.children ?? []) { all.push(c); if (c.shadowRoot) walk(c.shadowRoot); walk(c); } };
+  walk(document);
+  const named = (t) => all.filter((e) => e.tagName.toLowerCase() === t);
+  const box = (el) => { const r = el.getBoundingClientRect(); return { left: r.left, top: r.top, right: r.right, bottom: r.bottom }; };
+  const textBox = (el) => {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    const r = range.getBoundingClientRect();
+    return { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
+  };
+  // The parts of an author, in the flat tree: its name and the rest, each one the shadow element of its compartment
+  // in a document written in HTML, or the author's own child on a page Enscribe writes.
+  const partsOf = (author) => {
+    const host = author.getRootNode().host;
+    const light = host ? [...host.children] : [...author.children];
+    return light.map((c) => (c.shadowRoot ? c.shadowRoot.querySelector(c.tagName.toLowerCase().replace(/^emd-/, '')) : c))
+      .filter(Boolean).filter((c) => c.getBoundingClientRect().height > 0);
+  };
+  const title = named('article-title')[0] ?? named('book-title')[0];
+  return {
+    title: box(title),
+    authors: named('author').map((a) => {
+      const parts = partsOf(a);
+      const name = parts.find((p) => p.tagName.toLowerCase() === 'name');
+      return {
+        box: box(a),
+        name: name ? box(name) : textBox(a.getRootNode().host ?? a),   // a plain author: its words (in its host, in a compartment)
+        others: parts.filter((p) => p !== name).map(box),
+        before: getComputedStyle(a, '::before').content,
+      };
+    }),
+    date: named('date')[0] ? box(named('date')[0]) : null,
+    keywords: named('keywords')[0] ? box(named('keywords')[0]) : null,
+    keywordsWord: named('keywords')[0] ? getComputedStyle(named('keywords')[0], '::before').content : null,
+    overflow: document.documentElement.scrollWidth - window.innerWidth,
+  };
+}
+
+// The checks every case shares: rows, columns, the date and keywords on lines of their own, no separator, nothing
+// wider than the window. `aligned`: the second column starts at the same place for every author (the title block's
+// grid; not in a document written in HTML, where each author sets its own columns).
+function holds(m, label, parts, { aligned = true } = {}) {
+  const near = (a, b) => Math.abs(a - b) <= 1.5;
+  assert.equal(m.authors.length, parts.length, `${label}: ${parts.length} author(s)`);
+  m.authors.forEach((a, i) => {
+    assert.ok(near(a.name.left, m.title.left), `${label}: author ${i + 1}'s name starts where the title does (${a.name.left}, ${m.title.left})`);
+    if (i > 0) assert.ok(a.box.top >= m.authors[i - 1].box.bottom - 1, `${label}: author ${i + 1} is a row below author ${i}`);
+    assert.ok(a.before === 'none' || a.before === 'normal' || a.before === '""', `${label}: nothing is written before author ${i + 1} (${a.before})`);
+    assert.equal(a.others.length, parts[i], `${label}: author ${i + 1} holds ${parts[i]} part(s) beside its name`);
+    a.others.forEach((o, k) => {
+      assert.ok(o.left >= a.name.right + 8, `${label}: author ${i + 1}'s part ${k + 1} stands beside its name, apart from it (${o.left} after ${a.name.right})`);
+      if (k === 0) assert.ok(Math.abs(o.top - a.name.top) <= 4, `${label}: author ${i + 1}'s first part is on its name's line`);
+      else {
+        assert.ok(near(o.left, a.others[0].left), `${label}: author ${i + 1}'s part ${k + 1} is in the same column`);
+        assert.ok(o.top >= a.others[k - 1].bottom - 1, `${label}: author ${i + 1}'s part ${k + 1} is on a line of its own`);
+      }
+    });
+  });
+  if (aligned) {
+    const lefts = m.authors.filter((a) => a.others.length).map((a) => a.others[0].left);
+    assert.ok(lefts.every((l) => near(l, lefts[0])), `${label}: the second column starts at the same place for every author (${lefts.join(', ')})`);
+  }
+  const last = m.authors.at(-1).box;
+  assert.ok(m.date && m.date.top >= last.bottom - 1 && near(m.date.left, m.title.left), `${label}: the date is a line of its own under the authors`);
+  assert.ok(m.keywords && m.keywords.top >= m.date.bottom - 1 && near(m.keywords.left, m.title.left), `${label}: the keywords are a line of their own under the date`);
+  assert.equal(m.keywordsWord, '"Keywords: "', `${label}: the keywords follow the word "Keywords:"`);
+  assert.ok(m.overflow <= 0, `${label}: nothing is wider than the window (${m.overflow} px over)`);
+}
+
+const build = (src, out, ...args) => {
+  const r = spawnSync(process.execPath, [CLI, 'build', src, ...args, '-o', out], { encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr || r.stdout);
+  return out;
+};
+
+export async function run_tests() {
+  const dir = mkdtempSync(join(tmpdir(), 'enscribe-title-block-look-'));
+  try {
+    const pages = {};
+    Object.entries(CASES).forEach(([name, src], i) => {
+      const file = join(dir, `case-${i}.emd`);
+      writeFileSync(file, src);
+      pages[name] = build(file, join(dir, `case-${i}.html`), '--single-page');
+    });
+    // The same page with no white space between the title block's tags.
+    const tight = join(dir, 'tight.html');
+    const html = readFileSync(pages['an author with two affiliations'], 'utf8');
+    const start = html.indexOf('<title-block');
+    const end = html.indexOf('</title-block>', start) + '</title-block>'.length;
+    writeFileSync(tight, html.slice(0, start) + html.slice(start, end).replace(/>\s+</g, '><') + html.slice(end));
+    // A book's cover, built as separate pages.
+    const bookSrc = join(dir, 'book.emd');
+    writeFileSync(bookSrc, `<meta type=book>\n<title | Moths and lights>\n${FARROW}\n<author | Tarun Banerjee>\n${TAIL}\n</meta>\n\n<chapter | One>\n\nWords.\n`);
+    const cover = join(build(bookSrc, join(dir, 'book')), 'index.html');
+    // A document written in HTML: each tag a compartment.
+    const htmlSrc = join(dir, 'paper.html');
+    writeFileSync(htmlSrc, '<!DOCTYPE html>\n<html lang="en">\n<head><meta charset="utf-8"><title>Moths and lights</title></head>\n<body>\n<emd-article>\n<emd-meta>\n'
+      + '<emd-title>Moths and lights</emd-title>\n<emd-author><emd-name>Imogen Farrow</emd-name><emd-affiliation>University of Leeds</emd-affiliation></emd-author>'
+      + '<emd-author>Tarun Banerjee</emd-author><emd-date>2025-03-04</emd-date><emd-keywords>moths, street lighting, counting</emd-keywords>\n</emd-meta>\n'
+      + '<p>Words of the paper\'s first paragraph.</p>\n</emd-article>\n</body>\n</html>\n');
+    mkdirSync(join(dir, 'built'));
+    const htmlDoc = build(htmlSrc, join(dir, 'built', 'paper.html'));
+
+    // ── Tier 1: the stylesheet writes no separator between authors ──
+    const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../../enscribe/src/interpreter/assets/default.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    assert.ok(!/author\s*\+\s*author::before/.test(css), 'no rule writes a separator between two authors');
+    console.log('PASS: title-block-look — the stylesheet writes no separator between authors');
+
+    // ── Tier 2: in a browser ──
+    const use = await browserToUse();
+    if (!use) {
+      console.log('SKIP: title-block-look Tier 2 — no headless browser driver importable (the title block\'s look is unchecked in a browser)');
+      return;
+    }
+    const browser = await openBrowser(use.driver, use.executable);
+    try {
+      const pg = await browser.page(true);
+      const at = async (file, width) => {
+        await pg.setViewport({ width, height: 900 });
+        await pg.goto(pathToFileURL(file).href);
+        return pg.eval(measure);
+      };
+      for (const width of WIDTHS) {
+        for (const [name, file] of Object.entries(pages)) holds(await at(file, width), `${name}, ${width} px`, PARTS[name]);
+        const wide = await at(pages['an author with two affiliations'], width);
+        const close = await at(tight, width);
+        assert.deepEqual(close.authors, wide.authors, `${width} px: with no space between the title block's tags, the authors' boxes are the same`);
+        holds(await at(cover, width), `a book's cover, ${width} px`, [1, 0]);
+        holds(await at(htmlDoc, width), `a document written in HTML, ${width} px`, [1, 0], { aligned: false });
+      }
+      console.log('PASS: title-block-look — at 1200 px and on a phone, each author is a row, its name in the first column and its other parts in the second, one to a line, the same column for every author; the date and the keywords ("Keywords:") on lines of their own; no comma; the same with no space between the tags; on a book\'s cover; and, each author in its own columns, in a document written in HTML (Tier 2)');
+    } finally {
+      await browser.close();
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}

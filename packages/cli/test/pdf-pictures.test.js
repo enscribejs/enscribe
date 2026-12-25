@@ -169,7 +169,7 @@ export async function run_tests() {
       const r = invoke(['render', join(root, 'paper.emd'), '--fragment']);
       assert.equal(r.code, 0, r.err);
       const srcs = [...r.out.matchAll(/<img src="([^"]+)"[^>]*>/g)].map((m) => [m[1], /data-enscribe-pdf="([^"]+)"/.exec(m[0])?.[1] ?? null]);
-      assert.deepEqual(srcs, [['//cdn.example.org/x.pdf', null], ['/abs/x.pdf', null], ['figs/A.PDF.svg', 'figs/A.PDF'], ['contour.pdf.svg', 'contour.pdf']]);
+      assert.deepEqual(srcs, [['//cdn.example.org/x.pdf', null], ['abs/x.pdf.svg', 'abs/x.pdf'], ['figs/A.PDF.svg', 'figs/A.PDF'], ['contour.pdf.svg', 'contour.pdf']]);
     } finally { rmSync(root, { recursive: true, force: true }); }
   }, false);
 

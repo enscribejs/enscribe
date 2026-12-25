@@ -107,16 +107,34 @@ export async function run() {
       ['ch/one.emd', '../book.emd', 'book.emd'],
       ['ch/one.emd', '../../outside.emd', '../outside.emd'],
       ['ch/deep/two.emd', '../../x/../y.emd', 'y.emd'],
-      ['', '/abs.emd', '/abs.emd'],
       ['ch/one.emd', 'https://example.org/a/../b.emd', 'https://example.org/a/../b.emd'],
-      // beneath a file that was itself named by a URL or a `/` path: the plain join, not respelled
+      ['ch/one.emd', '//cdn.example.org/a.png', '//cdn.example.org/a.png'],
+      // beneath a file that was itself named by a URL: the plain join, not respelled
       ['https://example.org/d/a.emd', 'b.emd', 'https://example.org/d/b.emd'],
-      ['/abs/a.emd', 'b.emd', '/abs/b.emd'],
+      // a name from `/` starts at the project's root, at any depth (#625, ruled 25 December 2026); a full path of the
+      // computer is read the same way; a name that ends with `/` keeps it; the root itself is `./`
+      ['', '/abs.emd', 'abs.emd'],
+      ['ch/deep/two.emd', '/img/x.png', 'img/x.png'],
+      ['ch/one.emd', '/home/me/zotero.bib', 'home/me/zotero.bib'],
+      ['', '/a/../b.emd', 'b.emd'],
+      ['', '/notes/', 'notes/'],
+      ['ch/one.emd', '/', './'],
     ];
     for (const [base, written, want] of cases) {
       assert.equal(composeRel(base, written), want, `composeRel(${JSON.stringify(base)}, ${JSON.stringify(written)})`);
     }
-    console.log('PASS: #630 — one spelling: `.` and empty segments dropped, `..` resolved; leading `..`, `/` and URLs kept');
+    // For a website's page the project's root is the site's folder: the run says how far up it stands.
+    const fromPage = [
+      // [including file, written path, the root from the page's folder, one spelling]
+      ['index.emd', '/img/logo.png', '../..', '../../img/logo.png'],
+      ['index.emd', '/', '../..', '../../'],
+      ['part/a.emd', '/img/logo.png', '..', '../img/logo.png'],
+      ['index.emd', 'pic.png', '../..', 'pic.png'],
+    ];
+    for (const [base, written, root, want] of fromPage) {
+      assert.equal(composeRel(base, written, root), want, `composeRel(${JSON.stringify(base)}, ${JSON.stringify(written)}, ${JSON.stringify(root)})`);
+    }
+    console.log('PASS: #630 #625 — one spelling: `.` and empty segments dropped, `..` resolved; leading `..` and URLs kept; a name from `/` starts at the project\'s root');
     passed++;
   }
 

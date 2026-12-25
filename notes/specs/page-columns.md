@@ -11,8 +11,9 @@ settings. No assumptions"). An article follows the same rule as a book (Ariel, 2
 
 ## The rule
 
-Above the breakpoint (900 pixels), a page is a grid of three columns, named for their place: `left-margin`, `text`,
-`right-margin`. Each part takes its column by its name, never by its place in the page's HTML.
+In a window wide enough for its margins and its text's smallest width ("When a page becomes one column", below), a
+page is a grid of three columns, named for their place: `left-margin`, `text`, `right-margin`. Each part takes its
+column by its name, never by its place in the page's HTML.
 
 - **The text column has the text width** (`--enscribe-content-width`, which a theme or the reader's own control
   sets). The layout's padding comes out of it, as on every page, so the text is as wide as a plain article's.
@@ -41,8 +42,28 @@ page holds, its notes, and the margins a book keeps (`default.css`, "The page's 
 the notes into the right margin.
 
 **When the window is narrower than the three columns**, the space outside them goes first; then the text narrows,
-and the margins keep their width. Below the breakpoint there are no margins: the left box stands above the text and
-the right box below it, and margin notes go to the page's list of notes.
+and the margins keep their width, down to the text's smallest width. Narrower than that, the page is one column: the
+left box stands above the text and the right box below it, and margin notes go to the page's list of notes.
+
+## When a page becomes one column
+
+**The text's smallest width is 66 characters of the default text** (`--enscribe-text-min-width`, 26.75rem: 428
+pixels of Georgia at 16 pixels, measured in Chrome, 6.48 pixels a character). Robert Bringhurst, *The Elements of
+Typographic Style* (2.1.2), calls 45 to 75 characters a satisfactory line and 66 the ideal one. His lower bound, 45
+characters (291 pixels), is narrower than the 308 pixels Ariel ruled too narrow on 2026-12-24, so the ideal is the
+figure a page in three columns may not go below.
+
+**A page becomes one column where its text would be narrower than that**, so the width at which it does follows from
+the margins it keeps: the two margins it keeps ("The rule", above), the text's smallest width and the
+page's padding. A page that keeps no margin is one column at every width. A margin a page keeps counts whether a list
+stands in it or not, as a book keeps both. So the switch is right for every combination of lists and notes, and moves
+with a margin's width.
+
+The stylesheet holds one switch for each combination of kept margins, made from these values by
+`scripts/gen-columns-switch.mjs`, which reads them from `default.css` and writes the block between its `BEGIN
+generated` and `END` lines (checked by its `--check`). Below each switch the page is laid out as one column; above
+it, in its three columns. A book's chapter arrows stand beside the text only while the page has its three columns
+(and from 984 pixels up); in one column the chapter's foot leads on.
 
 **A book's chapter arrows** stand in the gaps between the text and the margins (`book-navigation.md`,
 `page-navigation`).

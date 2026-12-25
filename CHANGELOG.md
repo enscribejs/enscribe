@@ -262,6 +262,10 @@ and the date. The commit log is the record of every change.
   still show one. Citations and cross-references keep their space.
 - A heading that holds a note is listed by its title alone: in the contents, the book's chapter rail and "on this
   page" rail, and a separate chapter page's title. Before, the note's number was glued to the title ("A heading1").
+- A heading inside an abstract, such as a structured abstract's Background and Methods, is not listed in the
+  contents, the sidebar of `--toc`, or a book's lists, as a heading inside a box is not. It still shows in the
+  abstract, with no `#` link of its own and no `id` unless its author wrote one. Before, it was listed among the
+  paper's sections, and `--toc=auto` counted it.
 
 - In a book read live in the browser (built with `--live`), the link to another chapter opens it at its top, or at
   the section the link names. Before, the next chapter opened at the height the reader had left the last one.

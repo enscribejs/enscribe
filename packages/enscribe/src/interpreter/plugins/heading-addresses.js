@@ -23,8 +23,16 @@ import { headingAddress, uniqueId } from '../lib/slugs.js';
 import { readConfigBool } from '../lib/config-helpers.js';
 import { bookPartType } from './book-structuring.js';
 
-/** Every id the author wrote, and the headings in document order. What stands in a box (a figure, an aside, a minipage)
- *  is an example or a document of its own: its headings have no address, as no list names them. `placed`: each id and
+/** Does a heading inside this element stand outside the page's structure (toc-and-numbering.md, "Scope and links": "A
+ *  heading inside a box or an abstract is not listed")? A box, every frameable element (a figure, a frame, an aside, a
+ *  minipage): what stands there is an example or a document of its own. And an abstract (#600; Ariel's ruling of
+ *  2026-12-11), whose headings are its own, not sections of the paper. Such a heading has no address, as no list names
+ *  it. The lists read the compiled tree, where these elements are `figure`, `aside` and `abstract` (lib/toc.js,
+ *  UNLISTED_SECTION_HOLDERS); heading-addresses.test.js holds the two to the same elements. */
+const holdsNoPageStructure = (tagname) => isFrameable(tagname) || tagname === 'abstract';
+
+/** Every id the author wrote, and the headings in document order. A heading inside a box or an abstract
+ *  (holdsNoPageStructure) has no address, as no list names it. `placed`: each id and
  *  each heading in document order, with the book part around it (itself, for a book part), for the run's places.
  *  `linked`: the places the links the author wrote name (#915), by the page each names: null for this run's own
  *  (`<a href=#place>`), a page's name for a link to a place on a page of a website (`<a page#place>`). */
@@ -52,7 +60,7 @@ function gather(tree) {
         headings.push(node);
         if (id == null) placed.push({ heading: node, chapter: within });
       }
-      const inside = boxed || isFrameable(node.tagname);
+      const inside = boxed || holdsNoPageStructure(node.tagname);
       visit(node.content, inside, within);
       visit(node.children, inside, within);
       descendCarried(node, (cell) => visit(cell, inside, within));

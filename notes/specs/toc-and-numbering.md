@@ -140,7 +140,8 @@ heading's section or book part.
 - **A heading with no letter or digit in its title, or with no title,** is named by what it is (`sec:section`,
   `sec:chapter`, `sec:glossary`), after all the others, so it never takes the address of a heading that has words.
 - **A heading in a box has none** (a figure, a frame, an aside, a minipage): what stands there is an example or a
-  document of its own, and the contents list leaves it out for the same reason.
+  document of its own, and the contents list leaves it out for the same reason. Nor has a heading in an abstract,
+  which no list names either (#600; "Scope and links").
 
 **One step makes it,** and records it beside the tree's own `id`, never as it (`computedAddress`;
 `pipeline-contract.md`, step 5.8). Every contents list, rail and page of a book only reads it. So an address does not
@@ -207,6 +208,14 @@ the live one share that pass.
   out (`frameable.md`, "A caption's plain words") and a reference to an unnumbered heading prints
   it. A heading written `A heading<note | …>` is listed as "A heading", without the note's number,
   wherever its note is placed. Every list above names it so.
+- **A heading inside a box or an abstract is not listed** (#223, #246; the abstract by Ariel's ruling of
+  2026-12-11, #600). A box is a figure, a frame, an aside or a minipage. Such a heading shows as a heading where it
+  stands, and no list names it: not the contents listing, an article's sidebar, a book's rails, or a book's pages.
+  Nor does it count toward the three sections past which `--toc=auto` shows the sidebar. A structured abstract's
+  Background, Methods and Results are the abstract's own headings, not sections of the paper. A heading in an
+  abstract takes no number, as before. Like a box's heading, it has no address and no sign (§"A heading's
+  address"), because the address is made for a heading that a list names. An id its author writes stays its id, so a
+  reference reaches it.
 - `<config toc>` produces the **contents listing** only — for an article or a book. The book
   **reading-interface chrome** (the chapter rail, prev/next, cover) is the separate, deferred
   book-navigation concern (its own spec); a book that sets `<config toc>` gets the listing, and the

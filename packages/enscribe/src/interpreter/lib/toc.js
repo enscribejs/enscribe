@@ -37,22 +37,23 @@ import { pageLayout, textElement } from './page-layout.js';   // the page's layo
 // is the three section depths plus `book-part`, from the single source of truth.
 const NAV_SECTIONS = new Set(NAV_ITEM_TAGNAMES);
 
-// #223/#246: hast tagnames whose nested `<section>`s are BOX content, not host-page
-// structure — collectEntries must NOT descend into them. Two correct-to-skip cases:
-//   • DEMO boxes — a `<frame>`/`<aside>` showing a live-rendered `<section>` (e.g. a
+// The hast tagnames whose nested `<section>`s no list names (toc-and-numbering.md, "Scope and links": "A heading
+// inside a box or an abstract is not listed"). collectEntries does not descend into them, so no list it feeds — the
+// book ToC, the article's sidebar, the `<config toc>` listing, the "on this page" rail — names their headings, and
+// `toc: 'auto'` does not count them. Three cases:
+//   • DEMO boxes (#223/#246) — a `<frame>`/`<aside>` showing a live-rendered `<section>` (e.g. a
 //     Documentation catalog's live-render box): the heading is illustration, not structure.
 //   • SEALED sub-documents — a `<minipage>` (#115), whose internal sections are private to
 //     the box by design (inbound cross-references forbidden, own registry) and must not enter the host ToC.
+//   • An ABSTRACT (#600; Ariel's ruling of 2026-12-11): a structured abstract's Background, Methods and Results are
+//     the abstract's own headings, not sections of the paper. It is treated as a box is.
+// A heading no list names has no address either: heading-addresses.js (holdsNoPageStructure) knows the same elements
+// in the source tree, and heading-addresses.test.js holds the two together.
 // `'figure'` is the COMPILED wrapper for `<frame>`, `<fig>`, `<svg>`, AND `<minipage>` (they
-// all emit `<figure …>`), so skipping it covers every one; `'aside'` covers `<aside>`. Without
-// this, those headings leak into every ToC the collector feeds — the book ToC, the article ToC,
-// and the `<config toc>` rail. Mirrors 4ece570's client-side buildOnThisPage skip-set exactly
-// (`!el.closest('figure, aside')`), the same {figure, aside} principle now reaching the
-// build-time collector it never touched. (frame/aside legally ACCEPT section content per their
-// vocab content model, so a nested section is not "impossible" — it is simply box content.
-// Whether an author could ever want such a section LISTED is an open spec question, surfaced as
-// a drift finding for toc-and-numbering.md, not decided here.)
-const DEMO_BOX_TAGNAMES = new Set(['figure', 'aside']);
+// all emit `<figure …>`), so skipping it covers every one; `'aside'` covers `<aside>`; `'abstract'` the abstract.
+// (frame/aside/abstract legally ACCEPT section content per their vocab content model, so a nested section is not
+// "impossible" — it is simply not the page's structure.)
+const UNLISTED_SECTION_HOLDERS = new Set(['figure', 'aside', 'abstract']);
 
 const el = (tagName, properties, children) => ({ type: 'element', tagName, properties, children });
 const text = (value) => ({ type: 'text', value });
@@ -118,8 +119,8 @@ export function titleParts(node) {
  * `{ el, number, clean, id, children }`: `el` is the hast section element,
  * `number`/`clean` are the title's parts (see titleParts), and `id` is its
  * address. Non-section elements are descended into,
- * EXCEPT `<figure>`/`<aside>` box containers (DEMO_BOX_TAGNAMES) — their inner sections
- * are box content, not page structure, and must not leak into the ToC (#223/#246).
+ * EXCEPT the boxes and the abstract (UNLISTED_SECTION_HOLDERS) — their inner sections are
+ * not the page's structure, and no list names them (#223/#246, #600).
  */
 function collectEntries(container) {
   const out = [];
@@ -128,10 +129,10 @@ function collectEntries(container) {
     if (NAV_SECTIONS.has(child.tagName)) {
       const { number, clean: cleanTitle } = titleParts(child);
       out.push({ el: child, number, clean: cleanTitle, id: child.properties?.id ?? null, children: collectEntries(child) });
-    } else if (!DEMO_BOX_TAGNAMES.has(child.tagName)) {
-      // Descend into ordinary non-section wrappers; a top-down walk means the demo-box
-      // skip is simply NOT recursing into a `<figure>`/`<aside>` (no `closest` needed —
-      // that idiom was for 4ece570's flat client-side heading list). See DEMO_BOX_TAGNAMES.
+    } else if (!UNLISTED_SECTION_HOLDERS.has(child.tagName)) {
+      // Descend into ordinary non-section wrappers; a top-down walk means the skip is simply
+      // NOT recursing into a box or an abstract (no `closest` needed — that idiom was for
+      // 4ece570's flat client-side heading list). See UNLISTED_SECTION_HOLDERS.
       out.push(...collectEntries(child));
     }
   }

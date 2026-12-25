@@ -114,8 +114,10 @@
   box-sizing: border-box;
 }
 
+/* The browser's own text size is the base (#855; settings.md, the reader tier): a reader who sets a larger size in the
+ * browser's settings gets it, and every size in rem follows; at the browser's default (16px) nothing changes. */
 html {
-  font-size: 16px;
+  font-size: 100%;
   -webkit-text-size-adjust: 100%;
 }
 

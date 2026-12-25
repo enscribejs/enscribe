@@ -173,6 +173,9 @@ and the date. The commit log is the record of every change.
   `default.css`, and a one-file page, and a live folder built with `--assets cdn`, load the stylesheet from there.
 - The class `.visually-hidden` hides words from the eye only. A picture marked `.logo`, and a website's icon when its
   `<meta>` is marked `.logo`, is drawn light on a dark page.
+- A page Enscribe makes follows the browser's own text size: a reader who sets a larger text size in the browser's
+  settings gets it, and the gear's text size applies on top. Before, the page stayed at 16 pixels whatever the
+  browser was set to.
 - Importing a Quarto or an R Markdown file reads Quarto's blocks. A block labelled `#fig-…` or `#tbl-…` becomes the
   figure or table it frames, and a reference to it shows its number. A block labelled `#lst-…` becomes a figure that
   holds its code. A callout becomes a box of its kind. A code cell whose `#|` lines give a figure's label and caption

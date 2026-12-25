@@ -419,9 +419,9 @@ rule that a hand-written chapter holds no raw HTML apply to the page's own prose
    key causes are (the body-level outside-`<data>` misplacement, #410, is described with a pointer to
    `library.md` §Placement rather than rendered live — its whole-document cite-count hint would read
    confusingly on a page full of resolving cites). The chapter claims only what renders on every
-   surface. The list of references the engine places by itself does not appear on any page of a book
-   built as separate pages, a website's books included (#764), so the chapter places its own list
-   with `<bibliography />`, which a chapter of a multi-file book keeps where it is written
+   surface. The list of references the engine places by itself is a page of its own in a book built as
+   separate pages, a website's books included (#764, `book-navigation.md` §Pagination); the chapter
+   also places its own list with `<bibliography />`, which a chapter keeps where it is written
    (`master-document.md` §Citations). Resolution failure is part of the authored surface; the docs
    show it the way they show every other rendered result.
 

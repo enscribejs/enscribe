@@ -554,7 +554,11 @@ a:hover {
   text-decoration: underline;
 }
 
-a:visited {
+/* A visited link takes the visited colour where nothing else colours it. The rule weighs as much as `a` (its `:visited`
+   inside `:where()`), so a link with a colour of its own keeps it once the reader has opened its page: the website's
+   bar, a menu's items, a book's chapter arrows (master-document.md, "Site chrome"; #769). And a pointer over a visited
+   link shows the hover colour, as over any link. */
+a:where(:visited) {
   color: var(--enscribe-link-visited);
 }
 

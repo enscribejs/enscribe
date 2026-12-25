@@ -282,10 +282,13 @@ and the date. The commit log is the record of every change.
   inside a note shows its numbers and its indent; before, it had neither.
 - Notes no longer disappear. Before, on a wide screen a note set in the margin hid all the others, and a chapter that
   is a page of its own, or a book's cover, lacked the notes listed elsewhere.
-- `enscribe build` places an `<endnotes />` written in a book's main file where it stands, as `enscribe render` does:
-  in a book written in one file, an `<endnotes />` after `<chapter | Notes>` gathers the book's notes in the Notes
-  chapter. Before, the build showed a box there saying the placement was "deferred", and the Notes page of a book cut
-  into pages held only that box.
+- `enscribe build` places an `<endnotes />` written in a document's main file where it stands, as `enscribe render`
+  places it in a document of one file: in a book written in one file with `<config note-scope=document />`, an
+  `<endnotes />` after `<chapter | Notes>` gathers the book's notes in the Notes chapter. Before, the build showed a box
+  there saying the placement was "deferred", and the Notes page of a book cut into pages held only that box. The same
+  goes for the main file of a book or an article whose parts are in files of their own, under `render` and
+  `export-jats` too, and in the live view and on a website. `enscribe build --help` no longer calls the marker
+  deferred.
 - Words written right after a block's closing tag on the same line are read as a line is. Before, their first
   character was lost and the tag showed as text.
 - Code written with opening and closing tags, such as `<code>a > b</code>`, works inside a footnote or any tag

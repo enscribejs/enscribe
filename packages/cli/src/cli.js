@@ -314,8 +314,9 @@ Note:
   Article and book master assembly both work, with cross-file numbering and
   cross-references resolved across the children. A book builds to separate per-
   chapter pages by default (--single-page for the whole book in one file).
-  Cross-file citation/bibliography registry merge and placement markers
-  (toc / endnotes / bibliography) are still deferred.
+  The children's citations join one registry, and the <endnotes> and
+  <bibliography> markers are built, in the main file and in a child's. A
+  <toc> marker is not built yet: it shows a box saying so.
 `;
 
 const EXPORT_HELP = `enscribe export — export an Enscribe document to Quarto or LaTeX via pandoc

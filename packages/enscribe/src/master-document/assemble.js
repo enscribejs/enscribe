@@ -24,10 +24,9 @@
 // so every library — the master's and any per-chapter ones — joins the ONE project-wide
 // registry buildCitationIndex builds over the assembled tree (master-document.md §Citations).
 //
-// Deferred to later slices (NOT done here): the placement markers (<toc> / <endnotes> /
-// <bibliography>); the separate-pages per-chapter bibliography slicing; the website page
-// model; remote-URL <library src> (needs the async render path). Those are the spec's
-// "decide during the build" judgment slices — see #190.
+// The placement markers <endnotes> and <bibliography> pass through assembly where they stand,
+// and are placed after the chapters are formed (#190, #998). Deferred (NOT done here): the
+// <toc> placement marker, which leaves a placeholder (DEFERRED_MARKERS, below).
 
 import { isEnscribeTag } from '../core/tag.js';
 import { composeRel, dirOf } from '../core/paths.js';
@@ -353,7 +352,7 @@ function masterSrcErrorNode(src, message) {
 }
 
 // #413 S3: a visible placeholder for a placement marker the assembler recognizes but does not build in
-// a multi-file master (a master-scope <toc>/<endnotes>). Rendered by placementPlaceholderHandler in the
+// a multi-file master (a master-scope <toc>). Rendered by placementPlaceholderHandler in the
 // error family's diagnostic-box voice — so the deferred construct leaves a visible trace, never a
 // silent drop. Paired with the assembler's warn() so both channels fire.
 function placementPlaceholderNode(message) {

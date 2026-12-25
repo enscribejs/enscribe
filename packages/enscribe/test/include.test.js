@@ -298,7 +298,7 @@ export function run() {
     passed++;
   }
 
-  // ── #413 S3: a deferred placement marker (<toc>/<endnotes>) in MASTER scope leaves a visible
+  // ── #413 S3: a deferred placement marker (<toc>; <endnotes> is placed since #998) in MASTER scope leaves a visible
   //    placeholder + a warning, instead of vanishing silently. Both channels. ──
   {
     const warnings = [];

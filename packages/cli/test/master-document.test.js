@@ -16,6 +16,7 @@ import { readFileSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'nod
 import { tmpdir } from 'node:os';
 import { buildEnscribePipeline, assembleMasterDocument } from '@enscribejs/enscribe';
 import { renderArticleFile } from '../src/render-document.js';
+import { run } from '../src/cli.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 // The multi-file fixtures live in the canonical enscribe rendered-fixture home
@@ -504,6 +505,20 @@ export function run_tests() {
         assert.match(notesPart, new RegExp(`<note-list[\\s\\S]*${words.replace('.', '\\.')}`), `${what}: the Notes chapter lists "${words}"`);
       }
       assert.equal((html.match(/<note-list\b/g) ?? []).length, 1, `${what}: one list of notes, the Notes chapter's`);
+    }
+    // Built as pages by the command, the book in one file: the Notes page lists the three notes, with no box.
+    const dir = mkdtempSync(join(tmpdir(), 'enscribe-998-'));
+    try {
+      writeFileSync(join(dir, 'book.emd'), books['a book in one file']['book.emd']);
+      const said = [];
+      const code = run(['build', join(dir, 'book.emd'), '-o', join(dir, 'pages')], { stdout: { write: (t) => said.push(t) }, stderr: { write: (t) => said.push(t) } });
+      assert.equal(code, 0, said.join(''));
+      const page = readFileSync(join(dir, 'pages', 'notes.html'), 'utf8');
+      assert.ok(!/enscribe-placement-error/.test(page), 'the Notes page: no "deferred" box');
+      for (const words of ['Measured at dawn.', 'Counted by hand.', 'Mostly.']) assert.ok(page.includes(words), `the Notes page lists "${words}"`);
+      assert.ok(!/deferred/.test(said.join('')), `the build says nothing of a deferred marker: ${said.join('')}`);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
     }
     console.log('PASS: #998 — an <endnotes> written in the main file, a one-file book\'s or a master\'s own, gathers the notes in the chapter it stands in');
   }

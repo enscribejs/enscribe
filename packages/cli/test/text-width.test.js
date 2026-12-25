@@ -1,16 +1,17 @@
 // The text's width (notes/specs/page-columns.md, "The text's width": `text-width` and `wide`; replies 67, 68 and 75).
 // `text-width` is the width of a line of text, as a length; `wide` lets the text take each margin in which nothing
-// stands, decided for the whole book. In a real browser, at 1600, 1100 and 800 px:
+// stands, decided for the whole book. In a real browser, at 1600, 1100 and 800 px, and articles on a phone (390 px):
 //
 // - articles with and without a contents list and margin notes, with `wide`, `text-width` or both, on their own, as a
 //   page of a website and in a live folder; and books with both lists, one, none, the combined list and margin notes,
 //   with `wide`, `text-width` or neither, on their cover and two chapters (one with sections, one without), on their
 //   own pages, on one page, on a website and in the live folder: the text has the width and the place the rule gives,
 //   one width and one place on every page and surface, and margin notes stand a gap from the text;
-// - a chevron stands beside the text only on a side with a margin in use;
+// - a chevron stands beside the text only on a side with a margin in use, in the gap between them;
 // - the reader's own "Text width" wins over the author's `text-width`;
 // - a `text-width` that is not a length warns and changes nothing;
-// - a website's main file sets `text-width` for its pages, and a page can set its own.
+// - a website's main file sets `text-width` for its pages, a page can set its own, and a page's own theme leaves the
+//   site's width as it is.
 //
 // Skipped, by the one rule for a test with no browser (#874; delivery-browser.mjs, browserToUse).
 
@@ -27,9 +28,9 @@ const CLI = join(dirname(fileURLToPath(import.meta.url)), '..', 'bin', 'enscribe
 
 // The default theme's sizes, in pixels: the text's width, the page's padding (each side), the gap beside the text, a
 // margin a list keeps and one the notes keep (each with its gap), and the text's smallest width.
-const TEXT = 712, PAD = 24, GAP = 48, LIST = 224 + GAP, NOTES = 288 + GAP, MIN = 428;
+const TEXT = 712, PAD = 24, PHONE = 480, PHONE_PAD = 16, GAP = 48, LIST = 224 + GAP, NOTES = 288 + GAP, MIN = 428;
 const ARROWS_BESIDE = 984;   // CHAPTER_ARROWS_CSS: from this width a chevron may stand beside the text
-const WIDTHS = [1600, 1100, 800];
+const WIDTHS = [1600, 1100, 800, 390];   // a book is looked at down to 800 px: its one column is an article's
 
 // Each kind: its <config> words, the margins it uses (left, right), the margins `wide` gives its text (free), and its
 // text's width ('ch' for one measured in the page: 70 characters).
@@ -39,19 +40,26 @@ const ARTICLES = {
   'an article with a contents list on the right, wide': { config: 'toc toc-location=right wide', left: 0, right: LIST, free: LIST },
   'an article with margin notes, wide': { config: 'note-position=margin wide', left: 0, right: NOTES, free: LIST, notes: true },
   'an article with a contents list and margin notes, wide': { config: 'toc toc-location=left note-position=margin wide', left: LIST, right: NOTES, free: 0, notes: true },
+  'an article with a contents list on the right and margin notes, wide': { config: 'toc toc-location=right note-position=margin wide', left: 0, right: NOTES, free: LIST, notes: true },
   'an article, text-width=40rem': { config: 'text-width=40rem', left: 0, right: 0, free: 0, text: 640 },
   'an article, text-width=600px and wide': { config: 'text-width=600px wide', left: 0, right: 0, free: 2 * LIST, text: 600 },
   'an article, text-width=70ch': { config: 'text-width=70ch', left: 0, right: 0, free: 0, text: 'ch' },
+  'an article, text-width=20rem': { config: 'text-width=20rem', left: 0, right: 0, free: 0, text: 320 },
 };
 const BOOKS = {
   'a book with both lists, wide': { config: 'wide', left: LIST, right: LIST, free: 0 },
   'a book with the chapter list only, wide': { config: 'on-this-page=false wide', left: LIST, right: 0, free: LIST },
   'a book with the on-this-page list only, wide': { config: 'chapter-nav=false wide', left: 0, right: LIST, free: LIST },
   'a book with the combined list, wide': { config: 'combined-nav wide', left: LIST, right: 0, free: LIST },
+  'a book with the combined list and no chapter list, wide': { config: 'combined-nav chapter-nav=false wide', left: 0, right: 0, free: 2 * LIST },
+  'a book with its chapter list moved right, wide': { config: 'chapter-nav-side=right on-this-page=false wide', left: 0, right: LIST, free: LIST },
+  'a book with both lists on the left, wide': { config: 'on-this-page-side=left wide', left: LIST, right: 0, free: LIST },
+  'a book with margin notes and both lists, wide': { config: 'note-position=margin wide', left: LIST, right: NOTES, free: 0, notes: true },
   'a book with no list, wide': { config: 'chapter-nav=false on-this-page=false wide', left: 0, right: 0, free: 2 * LIST },
   'a book with margin notes and no list, wide': { config: 'chapter-nav=false on-this-page=false note-position=margin wide', left: 0, right: NOTES, free: LIST, notes: true },
   'a book with no list, wide and text-width=40rem': { config: 'chapter-nav=false on-this-page=false wide text-width=40rem', left: 0, right: 0, free: 2 * LIST, text: 640 },
   'a book with no list': { config: 'chapter-nav=false on-this-page=false', left: LIST, right: LIST, free: 0 },
+  'a book with both lists, text-width=40em': { config: 'text-width=40em', left: LIST, right: LIST, free: 0, text: 640 },
 };
 
 const words = (n, k) => `Words of the ${n}, enough to fill a line of text at any width a window has. `.repeat(k);
@@ -115,10 +123,11 @@ const threeColumns = (k, w) => k.left + k.right > 0 && w >= k.left + MIN + k.rig
 
 /** Where the rule puts the text in a window `w` wide: its left edge and its width. `text` is the text's own width. */
 function expected(k, w, text) {
-  const column = text + 2 * PAD + k.free;
+  const pad = w <= PHONE ? PHONE_PAD : PAD;
+  const column = text + 2 * pad + k.free;
   if (!threeColumns(k, w)) {
     const box = Math.min(column, w);
-    return { left: (w - box) / 2 + PAD, width: box - 2 * PAD };
+    return { left: (w - box) / 2 + pad, width: box - 2 * pad };
   }
   const box = Math.min(k.left + column + k.right, w);
   return { left: (w - box) / 2 + PAD + k.left, width: box - 2 * PAD - k.left - k.right };
@@ -182,8 +191,9 @@ export async function run_tests() {
     mkdirSync(widthSite);
     writeFileSync(join(widthSite, 'plain.emd'), `<meta title="plain" />\n\n${words('page', 20)}\n`, 'utf8');
     writeFileSync(join(widthSite, 'own.emd'), `<meta title="own" />\n\n<config text-width=30rem />\n\n${words('page', 20)}\n`, 'utf8');
+    writeFileSync(join(widthSite, 'themed.emd'), `<meta title="themed" />\n\n<config theme=tufte />\n\n${words('page', 20)}\n`, 'utf8');
     writeFileSync(join(widthSite, 'site.emd'), '<meta type=website>\n<title | A site>\n</meta>\n\n<config text-width=40rem />\n\n<nav>\n'
-      + '<item src="plain" +homepage | Plain>\n<item src="own" | Own>\n</nav>\n', 'utf8');
+      + '<item src="plain" +homepage | Plain>\n<item src="own" | Own>\n<item src="themed" | Themed>\n</nav>\n', 'utf8');
     build(widthSite, ['site.emd', '-o', 'out']);
 
     server = await serve(dir);
@@ -229,7 +239,12 @@ export async function run_tests() {
         const sides = three && width >= ARROWS_BESIDE ? ['left', 'right'].filter((s) => k[s] > 0) : [];
         const drawn = m.arrows.map((a) => a.side).sort();
         if (drawn.join() !== sides.join()) faults.push(`${where}: chevrons drawn on ${drawn.join(' and ') || 'no side'}; the rule draws them on ${sides.join(' and ') || 'no side'}`);
-        for (const a of m.arrows) if (overlaps(a, m.text)) faults.push(`${where}: the ${a.side} chevron stands on the text`);
+        for (const a of m.arrows) {
+          // A chevron stands in the gap between the text and its side's margin, clear of both.
+          const inGap = a.side === 'left' ? a.right <= m.text.left + 0.5 && a.left >= m.text.left - GAP - 0.5
+            : a.left >= m.text.right - 0.5 && a.right <= m.text.right + GAP + 0.5;
+          if (!inGap) faults.push(`${where}: the ${a.side} chevron stands at ${px(a.left)}–${px(a.right)}, not in the gap beside the text (${px(m.text.left)}–${px(m.text.right)})`);
+        }
       }
       return got;
     };
@@ -259,6 +274,7 @@ export async function run_tests() {
         onePlace(name, width, seen);
       }
       for (const [name, k] of Object.entries(BOOKS)) {
+        if (width < 800) continue;
         const rel = stemOf(name);
         const seen = [];
         // A book on a website takes the site's width, as it takes the site's theme (page-columns.md, "The text's
@@ -308,8 +324,9 @@ export async function run_tests() {
       if (!m.text || !near(m.text.right - m.text.left, TEXT)) faults.push(`text-width=${value}: the text is ${m.text ? px(m.text.right - m.text.left) : 'not'} px wide, not the theme's ${TEXT}`);
     }
 
-    // A website's main file sets the width of its pages; a page's own setting wins on that page.
-    for (const [page, want] of [['plain', 640], ['own', 480]]) {
+    // A website's main file sets the width of its pages; a page's own width wins on that page, and a page's own theme
+    // does not change the site's width.
+    for (const [page, want] of [['plain', 640], ['own', 480], ['themed', 640]]) {
       await p.goto(pathToFileURL(join(widthSite, 'out', page === 'plain' ? 'index.html' : join(page, 'index.html'))).href);
       const m = await p.eval(measure);
       looked++;
@@ -318,9 +335,10 @@ export async function run_tests() {
 
     assert.deepEqual(faults, [], `the text's width, with text-width and wide:\n  ${faults.join('\n  ')}`);
     console.log(`PASS: text-width — ${Object.keys(ARTICLES).length} kinds of article and ${Object.keys(BOOKS).length} of book, `
-      + `with wide, text-width or both, on every surface at ${WIDTHS.join(', ')} px (${looked} pages looked at): the text has the `
-      + 'width and the place the rule gives, one place on every page, a chevron only beside a margin in use; the reader\'s '
-      + 'width wins, a bad value warns and changes nothing, and a website\'s main file sets its pages\' width (Tier 2)');
+      + `with wide, text-width or both, on every surface at ${WIDTHS.join(', ')} px (books down to 800; ${looked} pages looked at): `
+      + 'the text has the width and the place the rule gives, one place on every page, a chevron only in the gap beside a '
+      + 'margin in use; the reader\'s width wins, a bad value warns and changes nothing, and a website\'s main file sets its '
+      + 'pages\' width, over a page\'s own theme (Tier 2)');
   } finally {
     if (browser) await browser.close();
     if (server) server.close();

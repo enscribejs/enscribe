@@ -26,14 +26,14 @@ export function resolveBookPlacement(bookNav = {}) {
 }
 
 /** The sides of a book on which its settings put a list (notes/specs/page-columns.md, "The rule"): the chapter rail's
- *  side when the rail is on (`chapter-nav`, or `combined-nav`, whose one list stands on that side), and the
- *  on-this-page list's side when that list is on and not combined. Every page of the book has a box on each of these
+ *  side when the rail is on (`chapter-nav`; with `combined-nav` its one list stands there, and with the rail off there
+ *  is none: buildCombinedNav), and the on-this-page list's side when that list is on and not combined. Every page of the book has a box on each of these
  *  sides, an empty one where the page has nothing for it (the cover's on-this-page list, a chapter with no sections),
  *  so the margins a page uses are the book's, and with `wide` the text keeps one width and one place on every page.
  *  Shared by both book layout assemblers (composeBookBody here + applyBookToc in lib/toc.js). */
 export function bookListSides(bookNav = {}) {
   const { chapterNavSide, onThisPageSide } = resolveBookPlacement(bookNav);
-  const rail = bookNav?.combined === true || bookNav?.chapterNav !== false;
+  const rail = bookNav?.chapterNav !== false;
   const onThisPage = bookNav?.combined !== true && bookNav?.onThisPage !== false;
   const on = (side) => (rail && chapterNavSide === side) || (onThisPage && onThisPageSide === side);
   return { left: on('left'), right: on('right') };
@@ -42,8 +42,9 @@ export function bookListSides(bookNav = {}) {
 /** Compose a book chapter/cover body from the chrome pieces present (#221 / #459 / #952). Every page is the
  *  page's layout, whatever the book shows (notes/specs/page-columns.md; book-navigation.md, "The columns"): a box
  *  for each side's lists (`enscribe-margin-box`), the text, and the other side's box, which default.css lays out in
- *  three columns. Two navs on one side stand in its box, the chapter rail first. A side with no nav has no box,
- *  and a book keeps its margin empty, at its width, so the text keeps its width and its place. The back-to-top
+ *  three columns. Two navs on one side stand in its box, the chapter rail first. A side the book's settings put a
+ *  nav on has its box on every page, empty where the page has nothing for it (bookListSides); a book without `wide`
+ *  keeps both margins all the same, so the text keeps its width and its place. The back-to-top
  *  control rides inside `<main>` (fixed-positioned, so DOM location is immaterial). Shared by the static
  *  separate-pages build (publish-pages.js) and the live render (live-book.js); the compiler builds the same layout
  *  with lib/page-layout.js (applyBookToc in lib/toc.js, for the single scroll). */

@@ -1148,8 +1148,9 @@ bibliography > :is(h2, h3, h4, h5, h6) {
 
 /*
  * Every page stands in one layout (lib/page-layout.js; composeBookBody for a book's pages): the wrapper
- * `.enscribe-layout--columns`, a box for each margin that has a list in it (`.enscribe-margin-box--left`,
- * `--right`), and the text (`.enscribe-body`), each part in its grid column by its name. With its three columns
+ * `.enscribe-layout--columns`, a box for each margin a list stands in (`.enscribe-margin-box--left`, `--right`; for a
+ * book, each side its settings put a list on, empty on a page with nothing for it), and the text (`.enscribe-body`),
+ * each part in its grid column by its name. With its three columns
  * it is left-margin | text | right-margin: the text has the text width, less the layout's padding, and each margin
  * is as wide as what stands in it, with the gap beside the text, or has no width with nothing in it. A page has its
  * three columns only where its text keeps the smallest width (`--enscribe-text-min-width`, 66 characters of the
@@ -1167,6 +1168,15 @@ body:has(.enscribe-layout--columns) {
   padding: 0;
 }
 
+/* The page's width, as a length: the layout works it out in its own text size, and what reads it inside the page (the
+ * chapter arrows, whose text is larger) gets that length, not the sum again in its own size, where a text width in
+ * `em` or `ch` would be another width. */
+@property --enscribe-page-width {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+
 .enscribe-layout--columns {
   --enscribe-list-width: 14rem;
   --enscribe-margin-notes-width: 18rem;
@@ -1175,10 +1185,13 @@ body:has(.enscribe-layout--columns) {
   --enscribe-text-min-width: 26.75rem;
   --enscribe-keep-left: 0px;
   --enscribe-keep-right: 0px;
-  /* The margins `wide` gives to the text (below), and the text's column: the text width and those margins. */
+  /* The layout's padding on each side (a phone's is smaller, below). The margins `wide` gives to the text (below). The
+     text's column: the text width, which holds the page's padding, with the layout's own padding in its place, and
+     those margins; so a text width a document sets is the line's width on a phone too. */
+  --enscribe-layout-padding: var(--enscribe-content-padding);
   --enscribe-free-left: 0px;
   --enscribe-free-right: 0px;
-  --enscribe-text-column: calc(var(--enscribe-content-width) + var(--enscribe-free-left) + var(--enscribe-free-right));
+  --enscribe-text-column: calc(var(--enscribe-content-width) + 2 * (var(--enscribe-layout-padding) - var(--enscribe-content-padding)) + var(--enscribe-free-left) + var(--enscribe-free-right));
   --enscribe-box-top: var(--enscribe-space-8);
   --enscribe-box-bottom: var(--enscribe-space-8);
   /* One column: no margin in force, the parts one under the other, a box in the flow with its lists' summary toggles,
@@ -1216,7 +1229,7 @@ body:has(.enscribe-layout--columns) {
   grid-template-columns: var(--enscribe-margin-left) minmax(0, var(--enscribe-text-column)) var(--enscribe-margin-right);
   grid-template-areas: var(--enscribe-areas);
   margin: 0 auto;
-  padding: 0 var(--enscribe-content-padding);
+  padding: 0 var(--enscribe-layout-padding);
   max-width: var(--enscribe-page-width);
 }
 
@@ -1673,7 +1686,7 @@ emd-note
 
   /* The page's padding on a phone, as the body's: every page stands in its layout (above). */
   .enscribe-layout--columns {
-    padding: 0 var(--enscribe-space-4);
+    --enscribe-layout-padding: var(--enscribe-space-4);
   }
 
   article-title {

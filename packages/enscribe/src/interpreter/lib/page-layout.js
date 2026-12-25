@@ -1,6 +1,6 @@
 // The page's layout (notes/specs/page-columns.md): the one markup every page stands in — an article, a book's page,
-// a document with margin notes, a plain document. The wrapper, a box for each margin that has a list in it, and the
-// text. default.css lays it out in three columns, left-margin | text | right-margin, and works each margin's width out
+// a document with margin notes, a plain document. The wrapper, a box for each margin a list stands in (for a book,
+// each side its settings put a list on, empty on a page with nothing for it), and the text. default.css lays it out in three columns, left-margin | text | right-margin, and works each margin's width out
 // from what the page holds; nothing here decides a width.
 //
 // The compiler builds a page with these functions (applyBookToc, applyToc and applyConfigToc in toc.js; margin notes in

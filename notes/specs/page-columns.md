@@ -37,8 +37,9 @@ column by its name, never by its place in the page's HTML.
 - **A book's page has a box on each side where the book's settings put a list**, also where the page has nothing for
   it: the cover has no on-this-page list, and nor has a chapter with no sections. That box is empty. So every page of
   a book shows the same margins, and its text keeps one width and one place with `wide` too. The settings decide it,
-  not the pages: the chapter rail's side when the rail is on (`chapter-nav`, or `combined-nav`), and the on-this-page
-  list's side when that list is on and not combined.
+  not the pages: the chapter rail's side when the rail is on (`chapter-nav`; with `combined-nav` the one list stands
+  there, and with the rail off there is none), and the on-this-page list's side when that list is on and not
+  combined.
 - **Margin notes pass behind a box in their margin.** The box is an opaque panel of the page's colour, above the
   notes (`book-navigation.md`, "The stacking rule"). So an article's contents list on the right stands in the right
   margin, over its notes, as a book's list does.
@@ -96,8 +97,9 @@ or not.
 
 **`text-width` is the width of a line of text,** as a length: `46rem`, `740px`, `40em` or `70ch`.
 
-- The text is exactly that wide wherever the window has room for it. The setting adds the page's padding on both
-  sides and sets the value a theme sets, `--enscribe-content-width`; every layout reads that value.
+- The text is exactly that wide wherever the window has room for it, on a phone too. The setting adds the page's
+  padding on both sides and sets the value a theme sets, `--enscribe-content-width`; every layout reads that value,
+  and puts its own padding in the place of the page's (a phone's is smaller).
 - With no setting, the theme decides, as before.
 - The reader's own "Text width" control still wins on the reader's screen. It sets the same value on the page's root
   element, and no stylesheet overrides that.
@@ -109,6 +111,8 @@ or not.
   website, set in its main file, where a page can set its own; a one-file copy of a website's page. A book on a
   website takes the site's, as it takes the site's theme. Not yet: the live copy of a website applies neither its
   main file's theme nor its `text-width` (#993).
+- A width a document sets weighs more than a theme's, wherever each is written. So a website's `text-width` holds on
+  a page that sets only a theme of its own, and a page's own `text-width` holds over the website's.
 
 **`wide` lets the text take the margins nothing stands in.** It is on or off (`<config wide />`, `wide=false`), and
 off by default.
@@ -131,7 +135,8 @@ off by default.
   | a book with margin notes and no list | 712 | 984: the notes keep the right margin |
   | an article on its own | 712 | 1256 |
   | an article with a contents list, or with margin notes | 712 | 984 |
-  | an article with a contents list and margin notes | 712 | 712 |
+  | an article with a contents list on the left and margin notes | 712 | 712 |
+  | an article with a contents list on the right and margin notes | 712 | 984: both stand in the right margin |
 
 - With both settings, the text is `text-width` wide and takes the free margins as well: `<config wide
   text-width=40rem />` in a book with no list gives a text of 640 and 544 pixels, 1184 in all.
@@ -164,7 +169,9 @@ the notes' margin; `enscribe-layout--wide`, for a document with `wide`; and `ens
 `--toc-right`, markers that no layout rule reads. The compiler adds `--wide` to the page's layout where it makes sure
 one is there, after the lists and the notes; a book's page composer adds it from the book's settings
 (`resolveBookNavConfig`), as it adds `--margin`. Which sides of a book get a box comes from one function,
-`bookListSides` in `assets/book-nav-asset.js`, which both composers call.
+`bookListSides` in `assets/book-nav-asset.js`, which both composers call. The page's width is a registered length
+(`@property --enscribe-page-width`), worked out on the layout in its own text size, so the chapter arrows, whose text is
+larger, read that length; a text width in `em` or `ch` would be another width in theirs.
 
 The page's text is its one `<main>`. Whatever holds the page around it (a website's content region) is a plain block,
 on the static site and in the live one.

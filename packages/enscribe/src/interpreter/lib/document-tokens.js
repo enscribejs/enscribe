@@ -23,7 +23,10 @@ export function documentTokensCss(configMap, theme = configMap?.get?.('theme')) 
   if (KNOWN_THEMES.has(theme)) parts.push(getThemeCss(theme));
   const width = textWidth(configMap?.get?.('text-width'));
   // The text is exactly the width written: the page's padding stands on each side of it, inside the value a theme
-  // sets (page-columns.md, "The rule": the layout's padding comes out of the text width).
-  if (width) parts.push(`:root { --enscribe-content-width: calc(${width} + 2 * var(--enscribe-content-padding)); }`);
+  // sets (page-columns.md, "The rule": the layout's padding comes out of the text width). `html:root` weighs more
+  // than a theme's `:root`, so a width a document sets holds over any theme's wherever each stands: a website's width,
+  // in the head, over a page's own theme in its body; a page's own width, later, over the website's. The reader's
+  // own width, inline on the root element, still wins over both.
+  if (width) parts.push(`html:root { --enscribe-content-width: calc(${width} + 2 * var(--enscribe-content-padding)); }`);
   return parts.join('\n');
 }

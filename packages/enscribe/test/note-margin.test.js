@@ -77,7 +77,9 @@ export async function run() {
     const h = html(doc, { toc: true });
     assert.ok(/enscribe-layout--toc[\s\S]{0,40}enscribe-layout--margin/.test(h),
       'a ToC + margin-note doc co-marks --toc and --margin on one wrapper');
-    assert.ok(h.includes('.enscribe-layout--toc.enscribe-layout--margin'), 'the combined toc+margin grid CSS is present');
+    // One layout for every page (page-columns.md): the notes widen the right margin, and no grid of its own is needed.
+    assert.ok(h.includes('.enscribe-layout--columns.enscribe-layout--margin {') && !h.includes('.enscribe-layout--toc.enscribe-layout--margin'),
+      'the notes\' margin CSS is present, and no toc+margin grid of its own');
     console.log('PASS: #333 — toc + margin combined layout marking + CSS');
   }
 

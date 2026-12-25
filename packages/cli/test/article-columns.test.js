@@ -2,7 +2,7 @@
 // three columns, a margin, the text, a margin; each margin as wide as what stands in it, with the gap beside the text,
 // and no width with nothing in it. In a real browser, for each article layout (one column; contents on the left, on
 // the right; margin notes; contents and margin notes, on either side), on its own, as a page of a website and in a
-// live folder, at 1600, 1100, 950 and 800 px:
+// live folder, at 1600, 1100, 950, 800 and 390 px (a phone):
 //
 // - the text has the width and the left edge the rule gives (the default theme's sizes below);
 // - a margin note stands a gap from the text, and a contents list a gap from the text on its side;
@@ -22,9 +22,10 @@ import { browserToUse, openBrowser } from './delivery-browser.mjs';
 
 const CLI = join(dirname(fileURLToPath(import.meta.url)), '..', 'bin', 'enscribe.js');
 
-// The default theme's sizes, in pixels: the text width, the layout's padding, the gap beside the text, a list's
-// width, the notes' width, and the breakpoint below which a page is one column.
-const TEXT = 760, PAD = 24, GAP = 48, LIST = 224, NOTES = 288, BREAK = 900;
+// The default theme's sizes, in pixels: the text width, the layout's padding (on a phone, 480 px and below, the body's
+// phone padding), the gap beside the text, a list's width, the notes' width, and the breakpoint below which a page is
+// one column.
+const TEXT = 760, PAD = 24, PHONE = 480, PHONE_PAD = 16, GAP = 48, LIST = 224, NOTES = 288, BREAK = 900;
 
 // Each layout: its <config> words, and what stands in each margin.
 const LAYOUTS = {
@@ -35,7 +36,7 @@ const LAYOUTS = {
   'contents left and margin notes': { config: 'toc toc-location=left note-position=margin', left: true, right: 'notes' },
   'contents right and margin notes': { config: 'toc toc-location=right note-position=margin', left: false, right: 'notes' },
 };
-const WIDTHS = [1600, 1100, 950, 800];
+const WIDTHS = [1600, 1100, 950, 800, 390];
 
 const words = (k) => 'Words of the article, enough to fill a line of text at any width. '.repeat(k);
 const body = (notes) => `${words(10)}${notes ? 'A note.<note | A note of the article, long enough to take two lines in the margin.>' : ''}\n\n`
@@ -71,7 +72,8 @@ const measure = () => {
 function expected(layout, w) {
   if (w < BREAK) {
     const box = Math.min(TEXT, w);
-    return { left: (w - box) / 2 + PAD, width: box - 2 * PAD };
+    const pad = w <= PHONE ? PHONE_PAD : PAD;
+    return { left: (w - box) / 2 + pad, width: box - 2 * pad };
   }
   const left = layout.left ? LIST + GAP : 0;
   const right = layout.right === 'notes' ? NOTES + GAP : layout.right === 'list' ? LIST + GAP : 0;

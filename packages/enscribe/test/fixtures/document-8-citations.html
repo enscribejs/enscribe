@@ -1133,25 +1133,91 @@ bibliography h2 {
   color: var(--enscribe-text-primary);
 }
 
-/* ─── Table of contents (Phase 8 Slice 1) ───────────────────────────────────── */
+/* ─── The page's columns (notes/specs/page-columns.md) ──────────────────────── */
 
 /*
- * Opt-in sidebar. Every rule here is scoped to `.enscribe-layout--toc`, which the
- * renderer emits ONLY when the `toc` option is on — so a document without a ToC
- * is completely unaffected by this block. The body's single-column cap is relaxed
- * via :has() only when a ToC layout is present, letting the sidebar + body grid be
- * wider; non-ToC bodies keep the centered --enscribe-content-width column.
+ * Every page stands in one layout (lib/page-layout.js; composeBookBody for a book's pages): the wrapper
+ * `.enscribe-layout--columns`, a box for each margin that has a list in it (`.enscribe-margin-box--left`,
+ * `--right`), and the text (`.enscribe-body`). Above the breakpoint it is a grid of three columns,
+ * left-margin | text | right-margin, each part in its column by its name. The text column has the text
+ * width; the layout's padding comes out of it. Each margin is as wide as what stands in it, with the gap
+ * beside the text, and has no width with nothing in it. The stylesheet works the widths out here from the
+ * boxes the page holds and the margins a book keeps, and in margin-css.js from the page's notes. A plain
+ * page is the same layout with both margins at no width. Below the breakpoint the page is one column: the
+ * left box above the text, the right box below it.
  */
-body:has(.enscribe-layout--toc) {
+body:has(.enscribe-layout--columns) {
   max-width: none;
   padding: 0;
 }
 
-.enscribe-layout--toc {
+.enscribe-layout--columns {
+  --enscribe-list-width: 14rem;
+  --enscribe-margin-left: 0px;
+  --enscribe-margin-right: 0px;
+  --enscribe-page-width: calc(var(--enscribe-margin-left) + var(--enscribe-content-width) + var(--enscribe-margin-right));
   margin: 0 auto;
   padding: 0 var(--enscribe-content-padding);
   max-width: var(--enscribe-content-width);
 }
+
+/* What stands in a margin makes it as wide as a list, with the gap beside the text. A book keeps both margins, one
+ * for each of its lists, also for a list turned off or one a page has nothing for (book-navigation.md, "The columns");
+ * any other page keeps only the margins its boxes use. */
+.enscribe-layout--columns.enscribe-layout--book,
+.enscribe-layout--columns:has(> .enscribe-margin-box--left) {
+  --enscribe-margin-left: calc(var(--enscribe-list-width) + var(--enscribe-space-12));
+}
+
+.enscribe-layout--columns.enscribe-layout--book,
+.enscribe-layout--columns:has(> .enscribe-margin-box--right) {
+  --enscribe-margin-right: calc(var(--enscribe-list-width) + var(--enscribe-space-12));
+}
+
+.enscribe-layout--columns > .enscribe-margin-box--left { grid-area: left-margin; }
+.enscribe-layout--columns > .enscribe-body { grid-area: text; }
+.enscribe-layout--columns > .enscribe-margin-box--right { grid-area: right-margin; }
+
+@media (min-width: 900px) {
+  .enscribe-layout--columns {
+    display: grid;
+    grid-template-columns: var(--enscribe-margin-left) minmax(0, var(--enscribe-content-width)) var(--enscribe-margin-right);
+    grid-template-areas: "left-margin text right-margin";
+    max-width: var(--enscribe-page-width);
+  }
+
+  /* A box stays in place while the text scrolls, above anything that passes through its margin (margin notes:
+   * book-navigation.md, "The stacking rule"), as an opaque panel of the page's colour. Its lists stand one above the
+   * other in it, and scroll with it. The gap between it and the text is the margin's own. */
+  .enscribe-margin-box {
+    position: sticky;
+    top: var(--enscribe-space-8);
+    align-self: start;
+    max-height: calc(100vh - 2 * var(--enscribe-space-8));
+    overflow-y: auto;
+    z-index: 30;
+    background: var(--enscribe-bg);
+  }
+
+  .enscribe-margin-box--left {
+    margin-right: var(--enscribe-space-12);
+  }
+
+  .enscribe-margin-box--right {
+    margin-left: var(--enscribe-space-12);
+  }
+
+  .enscribe-margin-box > * + * {
+    margin-top: var(--enscribe-space-8);
+  }
+}
+
+/* ─── Table of contents (Phase 8 Slice 1) ───────────────────────────────────── */
+
+/*
+ * Opt-in. The contents list's look; where it stands is the page's columns (above): a
+ * sidebar stands in the box of its margin.
+ */
 
 .enscribe-toc {
   font-family: var(--enscribe-font-sans);
@@ -1210,32 +1276,8 @@ body:has(.enscribe-layout--toc) {
   color: var(--enscribe-text-primary);
 }
 
-/* Each part takes its column by its name, never by its place in the page's HTML: one rule places every part, and
- * each layout only orders the names (notes/specs/toc-and-numbering.md, "The columns"; a book's boxes below). Below the
- * breakpoint the layout is no grid, and the names do nothing. */
-.enscribe-layout--toc > .enscribe-toc { grid-area: contents; }
-.enscribe-layout--toc > .enscribe-body { grid-area: text; }
-
-/* Desktop: a two-column grid with the ToC as a sticky left sidebar; the
- * disclosure is forced open (its <summary> toggle hidden). A sidebar is a part of the
- * layout itself; a book's lists stand in a box that stays in place for them (below). */
+/* Desktop: a sidebar's disclosure is forced open (its <summary> toggle hidden). */
 @media (min-width: 900px) {
-  .enscribe-layout--toc {
-    display: grid;
-    grid-template-columns: 14rem minmax(0, var(--enscribe-content-width));
-    grid-template-areas: "contents text";
-    column-gap: var(--enscribe-space-12);
-    max-width: calc(14rem + var(--enscribe-space-12) + var(--enscribe-content-width));
-  }
-
-  .enscribe-layout--toc > .enscribe-toc {
-    position: sticky;
-    top: var(--enscribe-space-8);
-    align-self: start;
-    max-height: calc(100vh - 2 * var(--enscribe-space-8));
-    overflow-y: auto;
-  }
-
   .enscribe-toc-summary {
     display: none;
   }
@@ -1321,10 +1363,10 @@ chapter-arrow {
  * A book's page has chapter-navigation chrome: the chapter rail
  * (`nav.enscribe-toc.enscribe-chapter-rail`) and the "on this page" rail
  * (`nav.enscribe-onthispage`), each in the box of the side the author chose
- * (`.enscribe-book-dock`), around the reading column (book-navigation.md, "The
- * columns"). These elements and the `.enscribe-layout--book` wrapper appear ONLY in
- * a book (lib/toc.js, book-nav-asset.js) — so an ARTICLE ToC (`.enscribe-layout--toc`
- * without `--book`) is visually untouched. Highlight hooks (`.enscribe-toc-active`) are set at runtime by
+ * (`.enscribe-margin-box`), around the reading column (the page's columns, above;
+ * book-navigation.md, "The columns"). The rails and the `.enscribe-layout--book`
+ * wrapper appear ONLY in a book (lib/toc.js, book-nav-asset.js) — so an ARTICLE ToC
+ * (`.enscribe-layout--toc` without `--book`) keeps its own look. Highlight hooks (`.enscribe-toc-active`) are set at runtime by
  * scroll-spy (left) and the on-this-page script (right); JS off → no highlight.
  */
 
@@ -1414,47 +1456,7 @@ toc-num {
   display: block;
 }
 
-/* The book's columns (notes/specs/book-navigation.md, "The columns"; #952). Every page of a book, on every surface, is
- * one grid of three columns named for their place: a margin each side of the text. The text column has one width and
- * one place, the text width's (as an article's text: the grid's padding comes out of it). Each margin is as wide as
- * what stands in it: a list's width here, and margin-css.js widens the right one for margin notes. Each side's lists
- * stand in one box (`.enscribe-book-dock`), which takes its side's column; a margin with no list stays empty, at its
- * width, so a list turned off or moved changes nothing else. The chapter arrows are placed from these values too
- * (CHAPTER_ARROWS_CSS in book-nav-asset.js). Below the breakpoint there is no grid: the left box stands above the
- * text, the right one below it. */
-.enscribe-layout--book {
-  --enscribe-book-margin-left: 14rem;
-  --enscribe-book-margin-right: 14rem;
-  --enscribe-book-width: calc(var(--enscribe-book-margin-left) + var(--enscribe-space-12) + var(--enscribe-content-width) + var(--enscribe-space-12) + var(--enscribe-book-margin-right));
-}
-
-.enscribe-layout--book > .enscribe-book-dock--left { grid-area: left-margin; }
-.enscribe-layout--book > .enscribe-book-dock--right { grid-area: right-margin; }
-
 @media (min-width: 900px) {
-  .enscribe-layout--toc.enscribe-layout--book {
-    grid-template-columns: var(--enscribe-book-margin-left) minmax(0, var(--enscribe-content-width)) var(--enscribe-book-margin-right);
-    grid-template-areas: "left-margin text right-margin";
-    max-width: var(--enscribe-book-width);
-  }
-
-  /* A side's box stays in place while the text scrolls, above anything that passes through its margin (margin notes:
-   * book-navigation.md, "The stacking rule"), as an opaque panel of the page's colour. Its lists stand one above the
-   * other in it, and scroll with it. */
-  .enscribe-book-dock {
-    position: sticky;
-    top: var(--enscribe-space-8);
-    align-self: start;
-    max-height: calc(100vh - 2 * var(--enscribe-space-8));
-    overflow-y: auto;
-    z-index: 30;
-    background: var(--enscribe-bg);
-  }
-
-  .enscribe-book-dock > * + * {
-    margin-top: var(--enscribe-space-8);
-  }
-
   .enscribe-onthispage .enscribe-toc-summary {
     display: none;
   }
@@ -1502,6 +1504,11 @@ emd-note
     margin: var(--enscribe-space-6) auto;
     padding: 0 var(--enscribe-space-4);
     font-size: 0.95rem;
+  }
+
+  /* The page's padding on a phone, as the body's: every page stands in its layout (above). */
+  .enscribe-layout--columns {
+    padding: 0 var(--enscribe-space-4);
   }
 
   article-title {
@@ -1953,46 +1960,50 @@ note-list > ol > li {
   }
 })();
 </script><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,600;0,700;1,400;1,700&#x26;family=Source+Code+Pro:wght@400&#x26;display=swap">
-<article>
-  <article-body>
-    <sub-section id="sec:introduction">
-      <sub-section-title>
-        <h2>Introduction</h2><a class="enscribe-heading-link" href="#sec:introduction" aria-label="Link to this heading: Introduction"></a>
-      </sub-section-title>
-      <p>The landscape of autism research has shifted considerably over the past decade, driven in part by advocacy from autistic people themselves. <cite class="cite" data-keys="Pellicano2014">(Pellicano et al., 2014)</cite> documented a striking divergence between researcher priorities and the lived concerns of autistic adults and their families — a finding that prompted a broader conversation about whose questions research should answer.</p>
-      <p>Prevalence estimates have also been revised upward and the male-to-female ratio has been scrutinized more carefully. The review by <cite class="cite" data-keys="Loomes2017">(Loomes et al., 2017)</cite> found that earlier estimates of a 4:1 ratio significantly overstated the male skew, with implications for how diagnostic criteria are applied to women and girls.</p>
-    </sub-section>
-    <sub-section id="sec:burnout-and-well-being">
-      <sub-section-title>
-        <h2>Burnout and Well-Being</h2><a class="enscribe-heading-link" href="#sec:burnout-and-well-being" aria-label="Link to this heading: Burnout and Well-Being"></a>
-      </sub-section-title>
-      <p>Autistic burnout — a state of chronic exhaustion and reduced functioning resulting from sustained masking and sensory overload — has received growing attention in the research literature. <cite class="cite" data-keys="Mantzalas2022">(Mantzalas et al., 2022)</cite> proposed a conceptual model of the risk and protective factors that contribute to burnout, drawing on both empirical work and community testimony.</p>
-      <p>Understanding the autistic experience requires moving beyond deficit-focused frameworks. <cite class="cite" data-keys="CaldwellHarris2023">(Caldwell-Harris, 2023)</cite> argues for an approach grounded in insider accounts, noting that autistic self-report reveals cognitive and social patterns that purely behavioral observation misses.</p>
-    </sub-section>
-    <sub-section id="sec:education-and-stigma-reduction">
-      <sub-section-title>
-        <h2>Education and Stigma Reduction</h2><a class="enscribe-heading-link" href="#sec:education-and-stigma-reduction" aria-label="Link to this heading: Education and Stigma Reduction"></a>
-      </sub-section-title>
-      <p>Reducing stigma in higher education settings has been identified as a key priority. <cite class="cite" data-keys="GillespieLynch2017">(Gillespie-Lynch et al., 2017)</cite> evaluated an online training program for college students and found meaningful improvements in both knowledge and attitudes toward autistic peers.</p>
-      <p>Multi-pronged approaches combining awareness training with structural accommodation have shown the most promise. <cite class="cite" data-keys="Mantzalas2022,Pellicano2014">(Mantzalas et al., 2022; Pellicano et al., 2014)</cite> both point to the importance of community involvement in designing interventions rather than imposing them from outside.</p>
-    </sub-section>
-    <sub-section id="sec:a-missing-reference">
-      <sub-section-title>
-        <h2>A Missing Reference</h2><a class="enscribe-heading-link" href="#sec:a-missing-reference" aria-label="Link to this heading: A Missing Reference"></a>
-      </sub-section-title>
-      <p>For contrast, this citation should produce a visible error: <cite class="cite-error" data-keys="NOTAKEY">??cite: NOTAKEY??</cite>.</p>
-    </sub-section>
-  </article-body>
-  <article-back>
-    <bibliography><h2>References</h2><div class="csl-bib-body">
+<div class="enscribe-layout enscribe-layout--columns">
+  <main class="enscribe-body">
+    <article>
+      <article-body>
+        <sub-section id="sec:introduction">
+          <sub-section-title>
+            <h2>Introduction</h2><a class="enscribe-heading-link" href="#sec:introduction" aria-label="Link to this heading: Introduction"></a>
+          </sub-section-title>
+          <p>The landscape of autism research has shifted considerably over the past decade, driven in part by advocacy from autistic people themselves. <cite class="cite" data-keys="Pellicano2014">(Pellicano et al., 2014)</cite> documented a striking divergence between researcher priorities and the lived concerns of autistic adults and their families — a finding that prompted a broader conversation about whose questions research should answer.</p>
+          <p>Prevalence estimates have also been revised upward and the male-to-female ratio has been scrutinized more carefully. The review by <cite class="cite" data-keys="Loomes2017">(Loomes et al., 2017)</cite> found that earlier estimates of a 4:1 ratio significantly overstated the male skew, with implications for how diagnostic criteria are applied to women and girls.</p>
+        </sub-section>
+        <sub-section id="sec:burnout-and-well-being">
+          <sub-section-title>
+            <h2>Burnout and Well-Being</h2><a class="enscribe-heading-link" href="#sec:burnout-and-well-being" aria-label="Link to this heading: Burnout and Well-Being"></a>
+          </sub-section-title>
+          <p>Autistic burnout — a state of chronic exhaustion and reduced functioning resulting from sustained masking and sensory overload — has received growing attention in the research literature. <cite class="cite" data-keys="Mantzalas2022">(Mantzalas et al., 2022)</cite> proposed a conceptual model of the risk and protective factors that contribute to burnout, drawing on both empirical work and community testimony.</p>
+          <p>Understanding the autistic experience requires moving beyond deficit-focused frameworks. <cite class="cite" data-keys="CaldwellHarris2023">(Caldwell-Harris, 2023)</cite> argues for an approach grounded in insider accounts, noting that autistic self-report reveals cognitive and social patterns that purely behavioral observation misses.</p>
+        </sub-section>
+        <sub-section id="sec:education-and-stigma-reduction">
+          <sub-section-title>
+            <h2>Education and Stigma Reduction</h2><a class="enscribe-heading-link" href="#sec:education-and-stigma-reduction" aria-label="Link to this heading: Education and Stigma Reduction"></a>
+          </sub-section-title>
+          <p>Reducing stigma in higher education settings has been identified as a key priority. <cite class="cite" data-keys="GillespieLynch2017">(Gillespie-Lynch et al., 2017)</cite> evaluated an online training program for college students and found meaningful improvements in both knowledge and attitudes toward autistic peers.</p>
+          <p>Multi-pronged approaches combining awareness training with structural accommodation have shown the most promise. <cite class="cite" data-keys="Mantzalas2022,Pellicano2014">(Mantzalas et al., 2022; Pellicano et al., 2014)</cite> both point to the importance of community involvement in designing interventions rather than imposing them from outside.</p>
+        </sub-section>
+        <sub-section id="sec:a-missing-reference">
+          <sub-section-title>
+            <h2>A Missing Reference</h2><a class="enscribe-heading-link" href="#sec:a-missing-reference" aria-label="Link to this heading: A Missing Reference"></a>
+          </sub-section-title>
+          <p>For contrast, this citation should produce a visible error: <cite class="cite-error" data-keys="NOTAKEY">??cite: NOTAKEY??</cite>.</p>
+        </sub-section>
+      </article-body>
+      <article-back>
+        <bibliography><h2>References</h2><div class="csl-bib-body">
   <div id="ref-CaldwellHarris2023" data-csl-entry-id="CaldwellHarris2023" class="csl-entry">Caldwell-Harris, C. L. (2023). Understanding the Autistic Experience. <i>Current Opinion in Psychology</i>, <i>52</i>, 101624. https://doi.org/10.1016/j.copsyc.2023.101624</div>
   <div id="ref-GillespieLynch2017" data-csl-entry-id="GillespieLynch2017" class="csl-entry">Gillespie-Lynch, K., Brooks, P. J., Someki, F., Obeid, R., Shane-Simpson, C., Kapp, S. K., Daou, N., &#38; Smith, D. S. (2017). Changing College Students’ Conceptions of Autism: An Online Training to Increase Knowledge and Decrease Stigma. In <i>Autism in Adulthood</i> (Vol. 1, pp. 56–66). Mary Ann Liebert.</div>
   <div id="ref-Loomes2017" data-csl-entry-id="Loomes2017" class="csl-entry">Loomes, R., Hull, L., &#38; Mandy, W. P. L. (2017). What is the Male-to-Female Ratio in Autism Spectrum Disorder? A Systematic Review and Meta-Analysis. <i>Journal of the American Academy of Child &#38; Adolescent Psychiatry</i>, <i>56</i>(6), 466–474. https://doi.org/10.1016/j.jaac.2017.03.013</div>
   <div id="ref-Mantzalas2022" data-csl-entry-id="Mantzalas2022" class="csl-entry">Mantzalas, J., Richdale, A. L., &#38; Dissanayake, C. (2022). A Conceptual Model of Risk and Protective Factors for Autistic Burnout. <i>Autism in Adulthood</i>, <i>4</i>(1), 1–12. https://doi.org/10.1089/aut.2021.0053</div>
   <div id="ref-Pellicano2014" data-csl-entry-id="Pellicano2014" class="csl-entry">Pellicano, E., Dinsmore, A., &#38; Charman, T. (2014). What Should Autism Research Focus Upon? Community Views and Priorities from the United Kingdom. <i>Autism</i>, <i>18</i>(7), 756–770. https://doi.org/10.1177/1362361314529627</div>
 </div></bibliography>
-  </article-back>
-</article>
+      </article-back>
+    </article>
+  </main>
+</div>
 
 </body>
 </html>

@@ -1133,25 +1133,91 @@ bibliography h2 {
   color: var(--enscribe-text-primary);
 }
 
-/* ─── Table of contents (Phase 8 Slice 1) ───────────────────────────────────── */
+/* ─── The page's columns (notes/specs/page-columns.md) ──────────────────────── */
 
 /*
- * Opt-in sidebar. Every rule here is scoped to `.enscribe-layout--toc`, which the
- * renderer emits ONLY when the `toc` option is on — so a document without a ToC
- * is completely unaffected by this block. The body's single-column cap is relaxed
- * via :has() only when a ToC layout is present, letting the sidebar + body grid be
- * wider; non-ToC bodies keep the centered --enscribe-content-width column.
+ * Every page stands in one layout (lib/page-layout.js; composeBookBody for a book's pages): the wrapper
+ * `.enscribe-layout--columns`, a box for each margin that has a list in it (`.enscribe-margin-box--left`,
+ * `--right`), and the text (`.enscribe-body`). Above the breakpoint it is a grid of three columns,
+ * left-margin | text | right-margin, each part in its column by its name. The text column has the text
+ * width; the layout's padding comes out of it. Each margin is as wide as what stands in it, with the gap
+ * beside the text, and has no width with nothing in it. The stylesheet works the widths out here from the
+ * boxes the page holds and the margins a book keeps, and in margin-css.js from the page's notes. A plain
+ * page is the same layout with both margins at no width. Below the breakpoint the page is one column: the
+ * left box above the text, the right box below it.
  */
-body:has(.enscribe-layout--toc) {
+body:has(.enscribe-layout--columns) {
   max-width: none;
   padding: 0;
 }
 
-.enscribe-layout--toc {
+.enscribe-layout--columns {
+  --enscribe-list-width: 14rem;
+  --enscribe-margin-left: 0px;
+  --enscribe-margin-right: 0px;
+  --enscribe-page-width: calc(var(--enscribe-margin-left) + var(--enscribe-content-width) + var(--enscribe-margin-right));
   margin: 0 auto;
   padding: 0 var(--enscribe-content-padding);
   max-width: var(--enscribe-content-width);
 }
+
+/* What stands in a margin makes it as wide as a list, with the gap beside the text. A book keeps both margins, one
+ * for each of its lists, also for a list turned off or one a page has nothing for (book-navigation.md, "The columns");
+ * any other page keeps only the margins its boxes use. */
+.enscribe-layout--columns.enscribe-layout--book,
+.enscribe-layout--columns:has(> .enscribe-margin-box--left) {
+  --enscribe-margin-left: calc(var(--enscribe-list-width) + var(--enscribe-space-12));
+}
+
+.enscribe-layout--columns.enscribe-layout--book,
+.enscribe-layout--columns:has(> .enscribe-margin-box--right) {
+  --enscribe-margin-right: calc(var(--enscribe-list-width) + var(--enscribe-space-12));
+}
+
+.enscribe-layout--columns > .enscribe-margin-box--left { grid-area: left-margin; }
+.enscribe-layout--columns > .enscribe-body { grid-area: text; }
+.enscribe-layout--columns > .enscribe-margin-box--right { grid-area: right-margin; }
+
+@media (min-width: 900px) {
+  .enscribe-layout--columns {
+    display: grid;
+    grid-template-columns: var(--enscribe-margin-left) minmax(0, var(--enscribe-content-width)) var(--enscribe-margin-right);
+    grid-template-areas: "left-margin text right-margin";
+    max-width: var(--enscribe-page-width);
+  }
+
+  /* A box stays in place while the text scrolls, above anything that passes through its margin (margin notes:
+   * book-navigation.md, "The stacking rule"), as an opaque panel of the page's colour. Its lists stand one above the
+   * other in it, and scroll with it. The gap between it and the text is the margin's own. */
+  .enscribe-margin-box {
+    position: sticky;
+    top: var(--enscribe-space-8);
+    align-self: start;
+    max-height: calc(100vh - 2 * var(--enscribe-space-8));
+    overflow-y: auto;
+    z-index: 30;
+    background: var(--enscribe-bg);
+  }
+
+  .enscribe-margin-box--left {
+    margin-right: var(--enscribe-space-12);
+  }
+
+  .enscribe-margin-box--right {
+    margin-left: var(--enscribe-space-12);
+  }
+
+  .enscribe-margin-box > * + * {
+    margin-top: var(--enscribe-space-8);
+  }
+}
+
+/* ─── Table of contents (Phase 8 Slice 1) ───────────────────────────────────── */
+
+/*
+ * Opt-in. The contents list's look; where it stands is the page's columns (above): a
+ * sidebar stands in the box of its margin.
+ */
 
 .enscribe-toc {
   font-family: var(--enscribe-font-sans);
@@ -1210,32 +1276,8 @@ body:has(.enscribe-layout--toc) {
   color: var(--enscribe-text-primary);
 }
 
-/* Each part takes its column by its name, never by its place in the page's HTML: one rule places every part, and
- * each layout only orders the names (notes/specs/toc-and-numbering.md, "The columns"; a book's boxes below). Below the
- * breakpoint the layout is no grid, and the names do nothing. */
-.enscribe-layout--toc > .enscribe-toc { grid-area: contents; }
-.enscribe-layout--toc > .enscribe-body { grid-area: text; }
-
-/* Desktop: a two-column grid with the ToC as a sticky left sidebar; the
- * disclosure is forced open (its <summary> toggle hidden). A sidebar is a part of the
- * layout itself; a book's lists stand in a box that stays in place for them (below). */
+/* Desktop: a sidebar's disclosure is forced open (its <summary> toggle hidden). */
 @media (min-width: 900px) {
-  .enscribe-layout--toc {
-    display: grid;
-    grid-template-columns: 14rem minmax(0, var(--enscribe-content-width));
-    grid-template-areas: "contents text";
-    column-gap: var(--enscribe-space-12);
-    max-width: calc(14rem + var(--enscribe-space-12) + var(--enscribe-content-width));
-  }
-
-  .enscribe-layout--toc > .enscribe-toc {
-    position: sticky;
-    top: var(--enscribe-space-8);
-    align-self: start;
-    max-height: calc(100vh - 2 * var(--enscribe-space-8));
-    overflow-y: auto;
-  }
-
   .enscribe-toc-summary {
     display: none;
   }
@@ -1321,10 +1363,10 @@ chapter-arrow {
  * A book's page has chapter-navigation chrome: the chapter rail
  * (`nav.enscribe-toc.enscribe-chapter-rail`) and the "on this page" rail
  * (`nav.enscribe-onthispage`), each in the box of the side the author chose
- * (`.enscribe-book-dock`), around the reading column (book-navigation.md, "The
- * columns"). These elements and the `.enscribe-layout--book` wrapper appear ONLY in
- * a book (lib/toc.js, book-nav-asset.js) — so an ARTICLE ToC (`.enscribe-layout--toc`
- * without `--book`) is visually untouched. Highlight hooks (`.enscribe-toc-active`) are set at runtime by
+ * (`.enscribe-margin-box`), around the reading column (the page's columns, above;
+ * book-navigation.md, "The columns"). The rails and the `.enscribe-layout--book`
+ * wrapper appear ONLY in a book (lib/toc.js, book-nav-asset.js) — so an ARTICLE ToC
+ * (`.enscribe-layout--toc` without `--book`) keeps its own look. Highlight hooks (`.enscribe-toc-active`) are set at runtime by
  * scroll-spy (left) and the on-this-page script (right); JS off → no highlight.
  */
 
@@ -1414,47 +1456,7 @@ toc-num {
   display: block;
 }
 
-/* The book's columns (notes/specs/book-navigation.md, "The columns"; #952). Every page of a book, on every surface, is
- * one grid of three columns named for their place: a margin each side of the text. The text column has one width and
- * one place, the text width's (as an article's text: the grid's padding comes out of it). Each margin is as wide as
- * what stands in it: a list's width here, and margin-css.js widens the right one for margin notes. Each side's lists
- * stand in one box (`.enscribe-book-dock`), which takes its side's column; a margin with no list stays empty, at its
- * width, so a list turned off or moved changes nothing else. The chapter arrows are placed from these values too
- * (CHAPTER_ARROWS_CSS in book-nav-asset.js). Below the breakpoint there is no grid: the left box stands above the
- * text, the right one below it. */
-.enscribe-layout--book {
-  --enscribe-book-margin-left: 14rem;
-  --enscribe-book-margin-right: 14rem;
-  --enscribe-book-width: calc(var(--enscribe-book-margin-left) + var(--enscribe-space-12) + var(--enscribe-content-width) + var(--enscribe-space-12) + var(--enscribe-book-margin-right));
-}
-
-.enscribe-layout--book > .enscribe-book-dock--left { grid-area: left-margin; }
-.enscribe-layout--book > .enscribe-book-dock--right { grid-area: right-margin; }
-
 @media (min-width: 900px) {
-  .enscribe-layout--toc.enscribe-layout--book {
-    grid-template-columns: var(--enscribe-book-margin-left) minmax(0, var(--enscribe-content-width)) var(--enscribe-book-margin-right);
-    grid-template-areas: "left-margin text right-margin";
-    max-width: var(--enscribe-book-width);
-  }
-
-  /* A side's box stays in place while the text scrolls, above anything that passes through its margin (margin notes:
-   * book-navigation.md, "The stacking rule"), as an opaque panel of the page's colour. Its lists stand one above the
-   * other in it, and scroll with it. */
-  .enscribe-book-dock {
-    position: sticky;
-    top: var(--enscribe-space-8);
-    align-self: start;
-    max-height: calc(100vh - 2 * var(--enscribe-space-8));
-    overflow-y: auto;
-    z-index: 30;
-    background: var(--enscribe-bg);
-  }
-
-  .enscribe-book-dock > * + * {
-    margin-top: var(--enscribe-space-8);
-  }
-
   .enscribe-onthispage .enscribe-toc-summary {
     display: none;
   }
@@ -1502,6 +1504,11 @@ emd-note
     margin: var(--enscribe-space-6) auto;
     padding: 0 var(--enscribe-space-4);
     font-size: 0.95rem;
+  }
+
+  /* The page's padding on a phone, as the body's: every page stands in its layout (above). */
+  .enscribe-layout--columns {
+    padding: 0 var(--enscribe-space-4);
   }
 
   article-title {
@@ -1959,35 +1966,22 @@ note-list > ol > li {
 /* The relocated margin copy hides here; the bottom note-list shows instead. */
 sidenote { display: none; }
 
-/* The notes' width, said once: every column, gutter and offset below is worked out from it, and a book's right
-   margin is as wide as it (book-navigation.md, "The columns"). */
+/* The notes' width, said once. The right margin of a page with margin notes is as wide as them, with the gap beside
+   the text (default.css, "The page's columns"), whatever else stands in it: a box of lists there stands over the
+   notes, which pass behind it (book-navigation.md, "The stacking rule"). */
 .enscribe-layout--margin { --enscribe-margin-notes-width: 18rem; }
+.enscribe-layout--columns.enscribe-layout--margin {
+  --enscribe-margin-right: calc(var(--enscribe-margin-notes-width) + var(--enscribe-space-12));
+}
 
 @media (min-width: 900px) {
-  /* Relax the body cap so body + margin gutter can be wider (mirrors the ToC
-     layout); only when a margin layout is present. */
-  body:has(.enscribe-layout--margin) { max-width: none; padding: 0; }
-
-  .enscribe-layout--margin {
-    margin: 0 auto;
-    padding: 0 var(--enscribe-content-padding);
-    /* the readable body column plus a margin gutter to its right */
-    max-width: calc(var(--enscribe-content-width) + var(--enscribe-space-12) + var(--enscribe-margin-notes-width));
-  }
-
-  /* The body keeps the readable measure; the gutter to its right holds the notes. */
-  .enscribe-layout--margin .enscribe-body {
-    max-width: var(--enscribe-content-width);
-    margin-right: calc(var(--enscribe-space-12) + var(--enscribe-margin-notes-width));
-  }
-
-  /* The margin copy floats into the right gutter, near its anchor. */
+  /* The margin copy floats out of the text, across the gap, into the right margin, near its anchor. */
   .enscribe-layout--margin sidenote {
     display: block;
     float: right;
     clear: right;
     width: var(--enscribe-margin-notes-width);
-    margin-right: calc(-1 * var(--enscribe-margin-notes-width));
+    margin-right: calc(-1 * (var(--enscribe-margin-notes-width) + var(--enscribe-space-12)));
     margin-bottom: var(--enscribe-space-3);
     font-size: var(--enscribe-text-sm);
     line-height: var(--enscribe-line-height-tight);
@@ -2006,49 +2000,9 @@ sidenote { display: none; }
   /* An entry of the list whose own copy stands in the margin; and a list with nothing else in it. */
   .enscribe-layout--margin note-list li.in-margin,
   .enscribe-layout--margin note-list:not(:has(li:not(.in-margin))) { display: none; }
-
-  /* ── ARTICLE ToC + margin combined (#33 part 2, folded loose end) ───────────
-     An ARTICLE with BOTH a ToC sidebar and margin content uses a three-track
-     grid — ToC | body | margin gutter, or body | margin gutter | ToC when the
-     contents are on the right — so the floats land in a real gutter track
-     instead of overrunning the ToC layout's two-column grid.
-     #459 part 1: gated :not(.enscribe-layout--book) — a book ALWAYS carries
-     .enscribe-layout--toc (BOOK_LAYOUT), so this rule used to match books too and
-     manufacture a phantom third track that fought the book's own 3-column grid and
-     dropped the on-this-page rail into the note gutter (the "two grids on one
-     wrapper" collision). Books now route margin through their own section below. */
-  .enscribe-layout--toc.enscribe-layout--margin:not(.enscribe-layout--book) {
-    display: grid;
-    grid-template-columns: 14rem minmax(0, var(--enscribe-content-width)) var(--enscribe-margin-notes-width);
-    grid-template-areas: "contents text notes";
-    column-gap: var(--enscribe-space-12);
-    max-width: calc(14rem + var(--enscribe-content-width) + var(--enscribe-margin-notes-width) + 2 * var(--enscribe-space-12));
-  }
-  /* Contents on the right (#705; sidenotes.md, "Beside a contents sidebar"): the notes keep their place next to the
-     text, and the contents move to the right edge. default.css places each part by its column's name
-     (toc-and-numbering.md, "The columns"); these rules add the notes' column and order the names. */
-  .enscribe-layout--toc-right.enscribe-layout--margin:not(.enscribe-layout--book) {
-    grid-template-columns: minmax(0, var(--enscribe-content-width)) var(--enscribe-margin-notes-width) 14rem;
-    grid-template-areas: "text notes contents";
-  }
-  /* In a grid with a notes' column — an article's beside its contents, or a book's right margin (below) — the
-     notes' column is a track right of the text, on either side the contents stand, so the body keeps no margin
-     of its own and the floats cross the column gap, not the single-layout negative margin against the body. */
-  .enscribe-layout--toc.enscribe-layout--margin .enscribe-body { margin-right: 0; }
-  .enscribe-layout--toc.enscribe-layout--margin sidenote {
-    margin-right: calc(-1 * (var(--enscribe-margin-notes-width) + var(--enscribe-space-12)));
-  }
-
-  /* ── BOOK + margin notes (book-navigation.md, "The columns"; #952) ───────────
-     A book lays out every page in its own three columns (default.css), whatever
-     lists it shows, and each margin is as wide as what stands in it. The notes
-     stand in the right margin, so here, and only here, that margin is as wide as
-     the notes; the text keeps its width and its place. A list in the right margin
-     stays in place above the notes, which pass behind it (the stacking rule). */
-  .enscribe-layout--book.enscribe-layout--margin { --enscribe-book-margin-right: var(--enscribe-margin-notes-width); }
 }
 </style>
-<div class="enscribe-layout enscribe-layout--margin">
+<div class="enscribe-layout enscribe-layout--columns enscribe-layout--margin">
   <main class="enscribe-body">
     <article>
       <article-front>

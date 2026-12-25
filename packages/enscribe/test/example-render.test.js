@@ -17,9 +17,11 @@
 //
 //   CANONICALIZED (incidental — normalized away):
 //     1. Document scaffold — the full render wraps content in a `<link rel=stylesheet …>` asset
-//        link + `<article>/<book>` + `<article-body>/<book-body>` (etc.) regions. A fragment golden
-//        stores only the inner content, so the scaffold is stripped from the render before compare
-//        (and NOT stripped when the golden itself is a full `<article>/<book>` document — symmetric).
+//        link + the page's layout (`<div class="enscribe-layout …"><main class="enscribe-body">`,
+//        notes/specs/page-columns.md) + `<article>/<book>` + `<article-body>/<book-body>` (etc.)
+//        regions. A fragment golden stores only the inner content, so the scaffold is stripped from
+//        the render before compare (and the document itself is NOT stripped when the golden is a full
+//        `<article>/<book>` document — symmetric; the page's layout is stripped either way).
 //     2. Insignificant whitespace — the HTML whitespace model: runs of whitespace collapse to one
 //        space; whitespace BETWEEN tags and immediately inside BLOCK elements is removed (a browser
 //        ignores it). Whitespace inside `<pre>`/`<code>` is PRESERVED (significant), and whitespace
@@ -83,8 +85,10 @@ function sortAttributes(html) {
 export const canon = (h) => sortAttributes(dropVoidSlash(collapseWhitespace(h)));
 
 const isDocument = (golden) => /^<(article|book)\b/.test(canon(golden));
+// The page's layout around the document is the page's, not the document's eHTML (notes/specs/page-columns.md).
+const stripPage = (s) => s.replace(/^<div class="enscribe-layout [^"]*"><main class="enscribe-body">/, '').replace(/<\/main><\/div>$/, '');
 function stripScaffold(rendered) {
-  let s = canon(rendered).replace(/^<link\b[^>]*>/, '');
+  let s = stripPage(canon(rendered).replace(/^<link\b[^>]*>/, ''));
   s = s.replace(/^<(article|book)\b[^>]*>/, '').replace(/<\/(article|book)>$/, '');
   for (const region of ['front', 'body', 'back']) {
     s = s.replace(new RegExp(`^<(article|book)-${region}\\b[^>]*>`), '')
@@ -94,7 +98,7 @@ function stripScaffold(rendered) {
 }
 /** The render reduced to the same frame the golden is in (full document, or inner fragment). */
 export function normalizeRender(rendered, golden) {
-  const linkless = canon(rendered).replace(/^<link\b[^>]*>/, '');
+  const linkless = stripPage(canon(rendered).replace(/^<link\b[^>]*>/, ''));
   return isDocument(golden) ? linkless : stripScaffold(rendered);
 }
 

@@ -228,6 +228,12 @@ and the date. The commit log is the record of every change.
   Before, the text changed its width and its place with the lists and between a book's pages (on a website, a book
   with no list ran its text across the whole window), and the arrows covered the text of some chapters, or were not
   drawn in a book with its notes in the margin or a list moved.
+- An article is laid out as a book's page is: its margin notes stand a gap from the text; with its contents list on
+  the right and notes in the margin, the list stands in the notes' margin, over them, and the text is wider; and on
+  a phone every page has the same side margins. Before, an article's margin notes touched the text, a contents list
+  on the right took a column of its own beyond the notes, a website's page with margin notes ran its text from edge
+  to edge in a narrow window, and on a phone a website's page, or one with a contents list, had wider side margins
+  than a page on its own.
 - After a note in the margin (`<note position=margin | …>`, or every note with `note-position=margin`), the space
   before the next word stays: "three seasons.¹ Each count". Before, the words ran into the note's number.
 - A box (`<aside>`, of any type, with or without its border) has space above and below it, as a figure has. Before,

@@ -123,7 +123,7 @@ export async function run_tests() {
       if (label.includes('chapter-nav=false')) {
         const shape = await page.eval(() => ({
           layout: !!document.querySelector('.enscribe-layout--book'),
-          leftBox: !!document.querySelector('.enscribe-book-dock--left'),
+          leftBox: !!document.querySelector('.enscribe-margin-box--left'),
           prev: !!document.querySelector('.enscribe-chapter-arrow--prev'),
           next: !!document.querySelector('.enscribe-chapter-arrow--next'),
         }));

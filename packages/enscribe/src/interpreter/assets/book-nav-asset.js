@@ -8,10 +8,12 @@
 // static build and the live render gate the same chrome with the same assets.
 // Authority: notes/specs/book-navigation.md.
 
-// The book layout class list. Single-sourced here so the static and live book bodies cannot drift.
+// The book layout class list: the page's layout (notes/specs/page-columns.md) and what it is. Single-sourced here so
+// the static and live book bodies cannot drift, and written with the class names the compiler's page-layout.js uses.
 import { MARGIN_CSS } from './margin-css.js';
+import { PAGE_LAYOUT_CLASSES, MARGIN_BOX_CLASS } from '../lib/page-layout.js';
 
-export const BOOK_LAYOUT = 'enscribe-layout enscribe-layout--toc enscribe-layout--book';
+export const BOOK_LAYOUT = [...PAGE_LAYOUT_CLASSES, 'enscribe-layout--toc', 'enscribe-layout--book'].join(' ');
 
 /** #459 part 1 — which side each of the two navs (chapter rail, on-this-page) stands on, from a bookNav
  *  config: the chapter rail left and the on-this-page rail right unless the author moved one. Shared by BOTH
@@ -24,13 +26,13 @@ export function resolveBookPlacement(bookNav = {}) {
 }
 
 /** Compose a book chapter/cover body from the chrome pieces present (#221 / #459 / #952). Every page is the
- *  same layout, whatever the book shows (notes/specs/book-navigation.md, "The columns"): a box for each side's
- *  lists (`enscribe-book-dock`), the text, and the other side's box, which default.css lays out in the book's
+ *  page's layout, whatever the book shows (notes/specs/page-columns.md; book-navigation.md, "The columns"): a box
+ *  for each side's lists (`enscribe-margin-box`), the text, and the other side's box, which default.css lays out in
  *  three columns. Two navs on one side stand in its box, the chapter rail first. A side with no nav has no box,
- *  and its margin stays empty, at its width, so the text keeps its width and its place. The back-to-top control
- *  rides inside `<main>` (fixed-positioned, so DOM location is immaterial). Shared by the static separate-pages
- *  build (publish-pages.js) and the live render (live-book.js); applyBookToc in lib/toc.js builds the same
- *  layout for the single scroll. */
+ *  and a book keeps its margin empty, at its width, so the text keeps its width and its place. The back-to-top
+ *  control rides inside `<main>` (fixed-positioned, so DOM location is immaterial). Shared by the static
+ *  separate-pages build (publish-pages.js) and the live render (live-book.js); the compiler builds the same layout
+ *  with lib/page-layout.js (applyBookToc in lib/toc.js, for the single scroll). */
 export function composeBookBody({ rail = '', content = '', prevNext = '', onThisPage = '', backToTop = '', arrows = '', bookNav = {} }) {
   // `arrows` (#293): the persistent edge prev/next chapter arrows. Like back-to-top they are
   // fixed-positioned, so DOM location is immaterial — they ride inside `<main>` (per-chapter, so the
@@ -49,7 +51,7 @@ export function composeBookBody({ rail = '', content = '', prevNext = '', onThis
   // on-this-page rail (reading order). A side with no nav has no box.
   const dock = (side) => {
     const inner = [chapterNavSide === side ? rail : '', onThisPageSide === side ? onThisPage : ''].filter(Boolean).join('');
-    return inner ? `<div class="enscribe-book-dock enscribe-book-dock--${side}">${inner}</div>` : '';
+    return inner ? `<div class="${MARGIN_BOX_CLASS} ${MARGIN_BOX_CLASS}--${side}">${inner}</div>` : '';
   };
   return `<div class="${layout}">${dock('left')}${main}${dock('right')}</div>`;
 }
@@ -151,17 +153,18 @@ export const CHAPTER_ARROWS_CSS = `.enscribe-chapter-arrows {
   .enscribe-chapter-arrow-label { display: none; }   /* bare chevron in the gutter */
   .enscribe-chapter-arrow:hover,
   .enscribe-chapter-arrow:focus-visible { opacity: 1; }
-  /* Sit the chevron CENTERED in the gap between the text and a margin, on every book surface. The offset
-     is, from the viewport edge:
-       grid-box margin  +  the grid's own horizontal padding  +  the margin's width  +  half the leftover gap.
-     The grid-box margin is max(0px, (100vw - the book's width)/2) — 0px when the grid fills the viewport,
-     as it does when the window is narrower than the book's width. The --enscribe-content-padding term was
+  /* Sit the chevron CENTERED in the gap between the text and a margin, on every book surface. A margin's width
+     holds the gap beside the text (default.css, "The page's columns"), so the gap's centre is half a gap inside
+     it. The offset is, from the viewport edge:
+       grid-box margin  +  the grid's own horizontal padding  +  the margin's width  -  (the gap + the chevron) / 2.
+     The grid-box margin is max(0px, (100vw - the page's width)/2) — 0px when the grid fills the viewport,
+     as it does when the window is narrower than the page's width. The --enscribe-content-padding term was
      the missing piece in #420 (it sized the grid box but not its padding). */
   .enscribe-chapter-arrow--prev {
-    left: calc(max(0px, (100vw - var(--enscribe-book-width)) / 2) + var(--enscribe-content-padding) + var(--enscribe-book-margin-left) + (var(--enscribe-space-12) - var(--enscribe-book-arrow-size)) / 2);
+    left: calc(max(0px, (100vw - var(--enscribe-page-width)) / 2) + var(--enscribe-content-padding) + var(--enscribe-margin-left) - (var(--enscribe-space-12) + var(--enscribe-book-arrow-size)) / 2);
   }
   .enscribe-chapter-arrow--next {
-    right: calc(max(0px, (100vw - var(--enscribe-book-width)) / 2) + var(--enscribe-content-padding) + var(--enscribe-book-margin-right) + (var(--enscribe-space-12) - var(--enscribe-book-arrow-size)) / 2);
+    right: calc(max(0px, (100vw - var(--enscribe-page-width)) / 2) + var(--enscribe-content-padding) + var(--enscribe-margin-right) - (var(--enscribe-space-12) + var(--enscribe-book-arrow-size)) / 2);
   }
 }`;
 

@@ -408,11 +408,11 @@ export async function run() {
     const s = standIn();
     const root = await mountLiveShell('#root', 'bare.emd', { editorFactory: s.factory, editDebounceMs: 0 });
     const boxes = () => [...root.querySelector('.enscribe-layout--book > main').parentNode.children]
-      .filter((el) => el.classList.contains('enscribe-book-dock')).map((el) => el.className).join(', ');
+      .filter((el) => el.classList.contains('enscribe-margin-box')).map((el) => el.className).join(', ');
     const read = seen(root);
     assert.equal(boxes(), '', 'with its chapter list off, a chapter with no section has no list beside its text');
     await press('edit'); s.type(`${s.text}\n<section #sec:n | New>\n\nText.\n`); await press('view');
-    assert.ok(boxes() === 'enscribe-book-dock enscribe-book-dock--right' && root.querySelector('main + .enscribe-book-dock--right > nav.enscribe-onthispage'),
+    assert.ok(boxes() === 'enscribe-margin-box enscribe-margin-box--right' && root.querySelector('main + .enscribe-margin-box--right > nav.enscribe-onthispage'),
       `the first section brings the list, into the right margin's box, in the same layout (#952): ${boxes()}`);
     await press('edit'); s.type(SERVED['b1.emd']); await press('view');
     assert.equal(seen(root), read, 'the section gone, the chapter is laid out as it was');

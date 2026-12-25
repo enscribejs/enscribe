@@ -1,4 +1,4 @@
-// Every contents sidebar names its columns (notes/specs/toc-and-numbering.md, "Placement", "The columns"): above the
+// Every contents sidebar stands in its margin by name (notes/specs/page-columns.md; toc-and-numbering.md, "The columns"): above the
 // breakpoint each part of the page takes its column by what it is, never by where it stands in the page's HTML. In a
 // real browser, for each layout with a contents sidebar, in a wide window (1600 px) and a narrower one (1000 px): the
 // grid has a column for each name, the parts stand side by side in the order the spec gives, and the text is the
@@ -57,8 +57,9 @@ const WEBSITE = {
   'book.emd': book('\n<config chapter-nav=false />\n'),
 };
 
-// Each source, and the pages of it to look at, with their parts from left to right. A book's parts are the boxes of
-// its two margins and its text; `empty` counts the margins with no box, which keep their column.
+// Each source, and the pages of it to look at, with their parts from left to right: the boxes of its margins and its
+// text (notes/specs/page-columns.md). `empty` counts the margins with no box, which keep their column, at no width in
+// an article and at a list's width in a book.
 const SOURCES = {
   'left.emd': article('left'),
   'right.emd': article('right'),
@@ -66,8 +67,8 @@ const SOURCES = {
   'book-noleft.emd': book('\n<config chapter-nav=false />\n'),
 };
 const PAGES = [
-  { page: 'left.html', what: 'toc-location=left', order: ['contents', 'text'] },
-  { page: 'right.html', what: 'toc-location=right', order: ['text', 'contents'] },
+  { page: 'left.html', what: 'toc-location=left', order: ['left-margin', 'text'], empty: 1 },
+  { page: 'right.html', what: 'toc-location=right', order: ['text', 'right-margin'], empty: 1 },
   { page: 'book.html/index.html', what: "a book's cover", order: ['left-margin', 'text'], empty: 1 },
   { page: 'book.html/the-first-chapter.html', what: "a book's chapter", order: ['left-margin', 'text', 'right-margin'] },
   // With its chapter list off, a chapter keeps its left margin, empty, at its width (#951, #952).
@@ -92,10 +93,9 @@ const measure = () => {
     tracks: tracks.length,
     book: !!layout?.classList.contains('enscribe-layout--book'),
     margins: [tracks[0], tracks[tracks.length - 1]],
-    contents: edges(part('enscribe-toc')),
     text: edges(part('enscribe-body')),
-    'left-margin': edges(part('enscribe-book-dock--left')),
-    'right-margin': edges(part('enscribe-book-dock--right')),
+    'left-margin': edges(part('enscribe-margin-box--left')),
+    'right-margin': edges(part('enscribe-margin-box--right')),
   };
 };
 

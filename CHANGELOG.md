@@ -279,8 +279,8 @@ and the date. The commit log is the record of every change.
 - Notes no longer disappear. Before, on a wide screen a note set in the margin hid all the others, and a chapter that
   is a page of its own, or a book's cover, lacked the notes listed elsewhere.
 - In a book that collects its notes in one chapter (`note-scope=document`), cut into pages or read live, the arrow
-  beside each note on that chapter's page leads back to the note's number in the chapter that marks it. Before, it
-  led nowhere: it pointed at a place on its own page that is not there.
+  beside each note on that chapter's page leads back to the note's number, in the chapter that marks it or on the
+  cover. Before, it led nowhere: it pointed at a place on its own page that is not there.
 - Words written right after a block's closing tag on the same line are read as a line is. Before, their first
   character was lost and the tag showed as text.
 - Code written with opening and closing tags, such as `<code>a > b</code>`, works inside a footnote or any tag

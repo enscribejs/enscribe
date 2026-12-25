@@ -71,19 +71,23 @@ export function withItsNotes(content, numbered) {
 /**
  * The chapter that marks each note, by its marker's id (`noteref-N`): a note's way back leads there (#793;
  * spec-internal-links.md, "What is not a place"). A page that lists a note it does not mark (a book's Notes chapter,
- * with note-scope=document) sends its arrow to that chapter, as a reference to the note goes. Read from the numbered
- * tree, as withItsNotes reads the notes a page marks. A marker outside every chapter maps to null: the cover holds it.
+ * with note-scope=document) sends its arrow to that chapter. Read from the numbered tree, as withItsNotes reads the
+ * notes a page marks, in one pass over the book's regions: a marker in a chapter maps to the chapter's id, one in the
+ * content outside every chapter to null, for the cover holds it.
  *
  * @param {object} bookEl - the numbered tree's `<book>`
  * @param {{ id: string, node: object }[]} parts - its chapters (collectBookParts)
  * @returns {Map<string, string|null>} a marker's id → the id of the chapter that holds it
  */
 export function noteMarkersOf(bookEl, parts) {
+  const chapterOf = new Map(parts.filter((p) => p.node).map((p) => [p.node, p.id]));
   const marks = new Map();
-  for (const part of parts) {
-    if (part.node) discover({ children: [part.node] }, new Map([['__note-marker', (n) => marks.set(n.kwargs.refId, part.id)]]));
+  for (const region of bookEl.content ?? []) {
+    for (const child of Array.isArray(region.content) ? region.content : []) {
+      const chapter = chapterOf.get(child) ?? null;
+      discover({ children: [child] }, new Map([['__note-marker', (n) => marks.set(n.kwargs.refId, chapter)]]));
+    }
   }
-  discover({ children: [bookEl] }, new Map([['__note-marker', (n) => { if (!marks.has(n.kwargs.refId)) marks.set(n.kwargs.refId, null); }]]));
   return marks;
 }
 

@@ -163,18 +163,19 @@ export function buildLiveBook({ numbered, file, pageSlug = null, addresses }) {
       idToStem.set(anchor, COVER_STEM);
     }
   }
+  // A note's way back goes to the chapter that marks the note (#793; spec-internal-links.md, "What is not a place"): the
+  // rewrite asks bookChapterOf, which reads `marks` after the registry and before the places, and the router reads the
+  // same chapters here, in the same order.
+  const marks = noteMarkersOf(bookEl, parts);
+  for (const [ref, chapter] of marks) {
+    if (!idToStem.has(ref)) idToStem.set(ref, chapter != null && chapterIdToStem.has(chapter) ? chapterIdToStem.get(chapter) : COVER_STEM);
+  }
   // Every other place (spec-internal-links.md, "A link to a place"): an id, a table row's anchor, a heading's address,
   // which the address pass learned by chapter. A place outside every chapter is the cover's, as a target is.
   const places = placesOfRun(file);
   for (const [chapter, held] of places ?? []) {
     const stem = chapter != null && chapterIdToStem.has(chapter) ? chapterIdToStem.get(chapter) : COVER_STEM;
     for (const place of held.keys()) if (!idToStem.has(place)) idToStem.set(place, stem);
-  }
-  // A note's way back goes to the chapter that marks the note (#793; spec-internal-links.md, "What is not a place"): the
-  // rewrite asks bookChapterOf, which reads `marks`, and the router reads the same chapters here.
-  const marks = noteMarkersOf(bookEl, parts);
-  for (const [ref, chapter] of marks) {
-    if (!idToStem.has(ref)) idToStem.set(ref, chapter != null && chapterIdToStem.has(chapter) ? chapterIdToStem.get(chapter) : COVER_STEM);
   }
 
   // `numbered` rides the model so renderChapter can reach the notes the book lists outside the chapter,

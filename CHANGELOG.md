@@ -19,6 +19,11 @@ and the date. The commit log is the record of every change.
   `<$$ #eq:mass | E = mc^2 $$>` shows KaTeX's red error in its place, and a reference to its label is reported as not
   found; `<$$ -numbered | a = b $$>` and `<$ .key | x $>` show the words as part of the formula. `lift`, `lower` and
   `enscribe import` write a math tag that has settings as the named tag.
+- A formula written between two `$$` lines is read as a paragraph holding the formula, as `<$$ … $$>` alone on its line
+  is. So `lift` and `lower` write a box, a frame or a quotation that holds only such a formula the same way each time,
+  as `<aside>`, `<$$x^2$$>` and `</aside>` on lines of their own. Before, they wrote `<aside | <$$x^2$$>>`, and a second
+  run wrote the box again. The page and the exports do not change. In the tree that `liftToCanonicalMdast` gives, the
+  formula now stands in a paragraph.
 - The registry's `assign()` (`@enscribejs/enscribe/core/registry.js`) takes the tree node an entry is about,
   `{ node }`, in place of `{ position }`, and the entry keeps that node's position; `onCollision` is given `node` in
   place of `position`. A call that still gives `{ position }` gets no error, but its entry has no position, and the

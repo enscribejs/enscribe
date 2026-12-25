@@ -114,16 +114,17 @@ export function run() {
     console.log('PASS: normalize-to-canonical: bare $...$ normalizes to canonical inline-math node');
   }
 
-  // --- bare $$...$$ normalizes to canonical $$ node ---
+  // --- bare $$...$$ normalizes to a paragraph holding the canonical $$ node, as the sign alone on its line is (#1009) ---
   {
     const tree = unified().use(remarkParse).use(remarkMath).parse('\n$$\nx = \\frac{-b}{2a}\n$$\n');
     enscribeNormalizeMarkdown()(tree);
-    const mathNode = tree.children.find((n) => n.type === 'enscribeTag');
+    assert.deepEqual(tree.children.map((n) => n.type), ['paragraph'], 'the $$ lines are one paragraph');
+    const mathNode = tree.children[0].children.find((n) => n.type === 'enscribeTag');
     assert.ok(mathNode, '$$ math node found after normalization');
     assert.equal(mathNode.tagname, 'display-math', 'tagname is canonical display-math');
     assert.equal(mathNode.isOpaqueContent, true, 'isOpaqueContent true');
     assert.equal(mathNode.contentHandler, 'math-display', 'contentHandler is math-display');
-    console.log('PASS: normalize-to-canonical: bare $$...$$ normalizes to canonical display-math node');
+    console.log('PASS: normalize-to-canonical: bare $$...$$ normalizes to a paragraph holding the canonical display-math node');
   }
 
   // --- all required fields present on normalized $ node ---
@@ -261,7 +262,9 @@ export function run() {
     const mathNode = { type: 'math', meta: 'some-meta', value: 'E = mc^2' };
     const tree = { type: 'root', children: [mathNode] };
     enscribeNormalizeMarkdown()(tree);
-    const result = tree.children[0];
+    // The display stands in a paragraph of its own, as every spelling of one does (#1009).
+    assert.equal(tree.children[0].type, 'paragraph', 'a paragraph holding the display');
+    const result = tree.children[0].children[0];
     assert.equal(result.type, 'enscribeTag', 'normalized to enscribeTag');
     assert.equal(result.tagname, 'display-math', 'tagname is canonical display-math');
     assert.equal(result.content, 'E = mc^2', 'content is the value');

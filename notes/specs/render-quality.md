@@ -418,7 +418,9 @@ Its authors stand under the title as Quarto's default title block sets them
 (design-title-block-look-1.md, accepted in reply 70 to session 39; Ariel, 2026-12-24:
 "Quarto way is fine."; #976): each author is a row, its name in the first column and
 what else the author holds (each affiliation, an email, an ORCID) in the second, one to
-a line, the second column starting at the same place for every author. The date and the
+a line, the second column starting at the same place for every author. Every author's name
+is a `<name>`, whichever way it was written (`author.md`, "The author's own words are its
+name"), so one rule sets it in the first column, with its markup and its note. The date and the
 keywords each stand on a line of their own, in the authors' type, the keywords after the
 word "Keywords:", which the stylesheet writes, as it once wrote the comma between
 authors. The columns set an author's parts apart, not the white space between their

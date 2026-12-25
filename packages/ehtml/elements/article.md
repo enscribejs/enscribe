@@ -63,7 +63,7 @@ shorthand_examples:
         <article-front>
           <title-block data-document-type="article">
             <article-title><h1>The Effect of Elephants on Climate</h1></article-title>
-            <author>Jane Goodall</author>
+            <author><name>Jane Goodall</name></author>
             <date>2024-03-15</date>
           </title-block>
         </article-front>
@@ -97,7 +97,7 @@ shorthand_examples:
         <article-front>
           <title-block>
             <article-title><h1>The Effect of Elephants on Climate</h1></article-title>
-            <author>Jane Goodall</author>
+            <author><name>Jane Goodall</name></author>
           </title-block>
         </article-front>
         <article-body>

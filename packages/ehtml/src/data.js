@@ -3640,7 +3640,7 @@ const _frame = Object.freeze({
       },
       {
         "source": "<frame type=note title=\"Important\" |\nMake sure to read this carefully.\n>\n",
-        "ehtml": "<figure class=\"frameable-border\" data-frame-type=\"note\"><figcaption class=\"title\">Important</figcaption><p>Make sure to read this carefully.</p></figure>",
+        "ehtml": "<figure class=\"frameable-border\" data-frame-type=\"note\"><p class=\"title\">Important</p><p>Make sure to read this carefully.</p></figure>",
         "notes": "With a title rendered at the top.\n",
       },
       {

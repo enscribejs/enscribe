@@ -97,6 +97,13 @@ and the date. The commit log is the record of every change.
   longer has `data-name`. A caption of one paragraph has no `<p>` inside its `<figcaption>` or `<caption>`. A note in
   the list of notes is one `<p>` holding its number, its words and its arrow back. A stylesheet or a script that
   relies on the old shapes needs changing.
+- In the HTML Enscribe writes, the title of a figure, a frame, a drawing, a diagram or a minipage is a
+  `<p class="title">`, as a box's is, so the figure holds one `<figcaption>`, its caption, as HTML allows. Before, the
+  title was a second `<figcaption class="title">`, and a screen reader could take the title for the figure's caption.
+  The page looks the same, in a document written in HTML too. In a link's preview, the figure's title now looks as a
+  box's title does there, bold and at the size of the page's words; before, it was small and grey, like the caption. A
+  box that holds only its title now has the space below its title that every title has. A stylesheet that names
+  `figcaption.title` needs `figure > .title` instead.
 - In the HTML Enscribe writes, the title block of a document or a book part is `<title-block>`. Before, it was
   `<meta>`, which a browser ends at once, so the title stood outside it. A stylesheet that names
   `meta[data-document-type]` needs `title-block` instead.
@@ -440,6 +447,9 @@ and the date. The commit log is the record of every change.
   the file it points to, and names a shortcut that points to nothing. A page shared elsewhere shows the site's own
   picture only when the build has `--site-url` and the site has `assets/icon-512.png`. Before, it showed Enscribe's
   logo. A website that does not ask for the editor no longer carries four files that no page used (4.1 MB).
+- A website page's description, which a search engine and a shared link show, is the first paragraph of the page's
+  own text. Before, it could be the title or the words of a box, a frame or a figure that came before that
+  paragraph.
 - A chapter's page is no longer empty when a picture's description or a heading names `<book-part>`. On a website, a
   page's contents list no longer leads to another page that has a heading with the same id. A live page opens at an
   address with letters other than a to z.

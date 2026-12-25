@@ -44,7 +44,8 @@ export async function run() {
   assert.match(bare, /^<pre class="mermaid" data-enscribe-dsl="mermaid">graph LR\n  Rain --> Soil<\/pre>$/, `a bare diagram is its <pre> alone: ${bare}`);
 
   const titled = body('<diagram mermaid #fig:t title="On top" caption="Below">\ngraph LR\n  A --> B\n</diagram>\n');
-  assert.deepEqual(figures(titled), [['figcaption', 'pre', 'figcaption']], `a title stands first in the figure, the caption last: ${titled.slice(0, 200)}`);
+  // The title is a paragraph, so the caption is the figure's one <figcaption> (#992).
+  assert.deepEqual(figures(titled), [['p', 'pre', 'figcaption']], `a title stands first in the figure, the caption last: ${titled.slice(0, 200)}`);
 
   const numbered = body('<diagram mermaid #fig:n>\ngraph LR\n  A --> B\n</diagram>\n');
   assert.match(numbered, /^<figure><pre[^>]*id="fig:n"[\s\S]*?<\/pre><figcaption><figure-label>Figure 1\.<\/figure-label><\/figcaption><\/figure>$/,

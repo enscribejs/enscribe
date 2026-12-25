@@ -463,6 +463,39 @@ export async function run_tests() {
       }
       console.log(`PASS: <${whole}> has the box of a <${own}> in the same place, in a section and in a quote, last or not, before the library runs, after it, and in the built file with JavaScript off`);
     }
+    // l. A title has below it the space the page built from .emd gives it (frameable.md, "Rendering and the build"; #992):
+    //    in a document written in HTML, a title's paragraph stands alone in its compartment, its last element.
+    {
+      const [figName, tableName, titleTag, captionTag] = ['fig', 'table', 'title', 'caption'].map((key) => VOCABULARY[key].html_name);
+      writeFileSync(join(dir, 'titles.html'), `<!DOCTYPE html>\n<html lang="en">\n<head><meta charset="utf-8"><title>Titles</title><link rel="stylesheet" href="default.css"></head>\n<body>\n<${root}>\n`
+        + `<${figName} id="fig:t" src="cup.png"><${titleTag}>A figure's title</${titleTag}><${captionTag}>Its caption.</${captionTag}></${figName}>\n`
+        + `<${tableName} id="tab:t" format="csv">\n<${titleTag}>A table's title</${titleTag}>\n<${captionTag}>Its caption.</${captionTag}>\nWell,Depth\nNorth,4\n</${tableName}>\n`
+        + `</${root}>\n</body>\n</html>\n`);
+      writeFileSync(join(dir, 'titles.emd'), '<fig #fig:t src=cup.png title="A figure\'s title" caption="Its caption." />\n\n<csv #tab:t title="A table\'s title" caption="Its caption." |\nWell,Depth\nNorth,4\n>\n');
+      for (const [from, to] of [['titles.html', 'titles.built.html'], ['titles.emd', 'titles-emd.html']]) {
+        assert.equal(cli(['build', join(dir, from), '-o', join(dir, to), '--quiet'], { stdout: { write() {} }, stderr: { write() {} } }), 0, `enscribe build ${from}`);
+      }
+      // Each title's space below it, in the order the page shows them, through every compartment.
+      const titleSpaces = () => {
+        const out = [];
+        (function find(scope) {
+          for (const el of scope.querySelectorAll('*')) {
+            if (el.classList.contains('title')) out.push(getComputedStyle(el).marginBottom);
+            if (el.shadowRoot) find(el.shadowRoot);
+          }
+        })(document);
+        return out;
+      };
+      const spaces = {};
+      for (const page of ['titles-emd.html', 'titles.built.html']) {
+        const shown = await browser.page(false, { script: false });
+        await shown.goto(`${base}/${page}`);
+        spaces[page] = await shown.eval(titleSpaces);
+      }
+      assert.equal(spaces['titles-emd.html'].length, 2, `the page built from .emd shows two titles: ${spaces['titles-emd.html']}`);
+      assert.deepEqual(spaces['titles.built.html'], spaces['titles-emd.html'], 'in the built file of the document written in HTML, with JavaScript off, each title has the space below it that the page built from .emd gives it');
+      console.log(`PASS: a figure's title and a table's title have the space below them the page built from .emd gives them (${spaces['titles-emd.html'].join(', ')}), in the built file of the same document written in HTML too`);
+    }
   } finally {
     await browser?.close();
     server?.close();

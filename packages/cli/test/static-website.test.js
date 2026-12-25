@@ -98,6 +98,24 @@ export async function run_tests() {
     assert.equal((homeHead.match(/fonts\.googleapis\.com/g) || []).length, 1, 'W12: still exactly one document-fonts link in the head');
     assert.equal((homeHead.match(new RegExp(KATEX_CDN_URL.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g')) || []).length, 1, 'W12: still exactly one KaTeX link in the head');
   }
+  // A page's description is its first paragraph of prose (website.md, "Page head metadata"): a paragraph inside an
+  // exhibit is the exhibit's, so a figure's title, a box's title or words and a frame's words are passed over (#992).
+  {
+    const dir = mkdtempSync(join(tmpdir(), 'enscribe-description-'));
+    writeFileSync(join(dir, 'index.emd'), '<meta type=website>\n<title | Field Notes>\n</meta>\n\n<nav>\n<item src="home" | Home>\n<item src="season" | Season>\n</nav>\n');
+    writeFileSync(join(dir, 'home.emd'), '<meta slug=home>\n<title | Home>\n</meta>\n\nThe home page.\n');
+    writeFileSync(join(dir, 'season.emd'), '<meta slug=season>\n<title | Season>\n</meta>\n\n'
+      + '<fig #fig:site src=site.png title="Field site, 2024" caption="The study area." />\n\n'
+      + '<aside title="A box\'s title" | A box\'s words.>\n\n'
+      + '<frame title="A frame\'s title" | A frame\'s words.>\n\n'
+      + 'This page reports the first season of measurements.\n');
+    const { pages: p3 } = buildStaticWebsite({ masterSource: readFileSync(join(dir, 'index.emd'), 'utf8'), masterDir: dir, defaultCss: '/* css */' });
+    const seasonHead = p3.get('season/index.html').slice(0, p3.get('season/index.html').indexOf('</head>'));
+    for (const name of ['name="description"', 'property="og:description"', 'name="twitter:description"']) {
+      assert.ok(seasonHead.includes(`<meta ${name} content="This page reports the first season of measurements.">`),
+        `a page's description (${name}) is its first paragraph of prose, not a paragraph of an exhibit: ${(seasonHead.match(new RegExp(`<meta ${name}[^>]*>`)) ?? ['none'])[0]}`);
+    }
+  }
   // #727: told its address, a site with no picture still names none (the shared picture at the address told is
   // site-head.test.js's).
   {

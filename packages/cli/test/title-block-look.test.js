@@ -58,14 +58,17 @@ const CASES = {
   // Reply 73: each role's word.
   'every role': ARTICLE('<editor role=co-editor | Grace Hopper>\n<editor role=volume-editor | Ada Okafor>\n<editor role=guest-editor | Imogen Farrow>\n'
     + '<editor role=other | Tarun Banerjee>\n<editor role=editor | Rae Ostrander>'),
+  // The review: an editor with every part says its role after all of them.
+  'an editor with every part': ARTICLE('<editor role=guest-editor>\n<name | Ada Okafor>\n<affiliation | University of Lagos>\n<affiliation | Butterfly Conservation>\n'
+    + '<orcid | 0000-0002-1825-0097>\n<email | a.okafor@example.org>\n</editor>'),
 };
 // How many parts beside the name each case's authors hold, in order.
 const PARTS = { 'one author': [1], 'two authors': [1, 0], 'an author with two affiliations': [3, 1], 'an author with none': [0], 'a long name and email': [2],
   'a name beside an attribute': [1], 'a name with markup and a note': [0], 'an author and two editors': [1, 0, 1], 'editors only': [0, 1],
-  'every role': [0, 0, 0, 0, 0] };
+  'every role': [0, 0, 0, 0, 0], 'an editor with every part': [4] };
 // The word the page shows after each row, in order: an editor's role (editor.md, "On the page"); null, none (an author).
 const SAYS = { 'an author and two editors': [null, 'Editor', 'Series editor'], 'editors only': ['Editor', 'Editor'],
-  'every role': ['Co-editor', 'Volume editor', 'Guest editor', 'Editor', 'Editor'] };
+  'every role': ['Co-editor', 'Volume editor', 'Guest editor', 'Editor', 'Editor'], 'an editor with every part': ['Guest editor'] };
 
 // The boxes of a title block: the title, each author with its name (or its words) and its other parts, the date, the
 // keywords, and what each author's ::before and the keywords' ::before write. Reads the flat tree, compartments included.

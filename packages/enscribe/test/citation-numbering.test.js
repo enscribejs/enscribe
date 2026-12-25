@@ -142,6 +142,37 @@ test('the citations are formatted over the data citation-js gives its other outp
   assert.deepEqual(cites, ['(Oak, 2010)', '(Flat, 2014)', '(Nul, n.d.)']);
 });
 
+// #982: a list that holds every work (`type=full`) gives its other works to the citations' formatting too, so a citation
+// tells two works of one author and year apart as the list does.
+const TWINS = '<data>\n<library bibtex>\n' +
+  '@book{smith2020a, author={Smith, John}, title={First book}, publisher={P}, year={2020}}\n' +
+  '@book{smith2020b, author={Smith, John}, title={Second book}, publisher={P}, year={2020}}\n' +
+  '@book{ash2001, author={Ash, Ana}, title={Rivers}, publisher={P}, year={2001}}\n' +
+  '</library>\n</data>\n';
+const twins = (body, style = 'apa') => {
+  const src = `<meta type=article>\n<title | Twins>\n</meta>\n\n<config citation-style=${style} />\n\n${body}\n\n${TWINS}`;
+  const html = String(buildEnscribePipeline({ embedResources: false }).processSync(src));
+  const list = [...html.matchAll(/<bibliography[\s\S]*?<\/bibliography>/g)].map((m) => words(m[0])).join(' ');
+  return { cites: citesOf(html.slice(html.indexOf('<article-body'), html.indexOf('</article-body>'))), list };
+};
+
+test('with a list of every work, a citation of one of two works of one author and year reads as the list does', () => {
+  const r = twins('A <cite @smith2020a>.\n\n<bibliography type=full />');
+  assert.ok(/Smith, J\. \(2020a\)\. First book/.test(r.list) && /Smith, J\. \(2020b\)\. Second book/.test(r.list), `the list: ${r.list}`);
+  assert.deepEqual(r.cites, ['(Smith, 2020a)'], 'the citation names the same year as its work in the list');
+});
+
+test('with a list of the cited works, the one work of that year needs no letter', () => {
+  const r = twins('A <cite @smith2020a>.\n\n<bibliography />');
+  assert.deepEqual(r.cites, ['(Smith, 2020)']);
+  assert.ok(/Smith, J\. \(2020\)\. First book/.test(r.list) && !/2020b/.test(r.list), `the list: ${r.list}`);
+});
+
+test('in a numbered style, a list of every work leaves the cited works their numbers', () => {
+  const r = twins('A <cite @ash2001>, then <cite @smith2020b>.\n\n<bibliography type=full />', 'vancouver');
+  assert.deepEqual(r.cites, ['(1)', '(2)']);
+});
+
 export function run() {
   const failed = [];
   for (const [name, fn] of CASES) {

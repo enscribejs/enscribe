@@ -1298,8 +1298,8 @@ export const INTERCHANGE = deepFreeze({
           "choice": "author-name",
           "to": "contrib[contrib-type=author]",
           "back": "author",
-          "round-trip": "degrades",
-          "note": "It comes back as the string form, with no `<name>` child.",
+          "round-trip": "maps",
+          "note": "It comes back as the string form, whose words the gate puts into a `<name>` child (author.md, \"The author's own words are its name\").",
           "selectors": {
             "from": {
               "name": "author",
@@ -1412,9 +1412,9 @@ export const INTERCHANGE = deepFreeze({
           "disposition": "choice",
           "choice": "author-name",
           "to": "string-name",
-          "back": "author",
-          "round-trip": "degrades",
-          "note": "Its words come back as the content of `<author>`; the `<name>` element does not.",
+          "back": "name",
+          "round-trip": "maps",
+          "note": "Its words come back as the content of `<author>`, which the gate puts into a `<name>` (author.md, \"The author's own words are its name\").",
           "selectors": {
             "from": {
               "name": "name",
@@ -1427,7 +1427,7 @@ export const INTERCHANGE = deepFreeze({
               "attrs": [],
             },
             "back": {
-              "name": "author",
+              "name": "name",
               "classes": [],
               "attrs": [],
             },
@@ -11914,9 +11914,9 @@ export const INTERCHANGE = deepFreeze({
           "example": "<author>\n<name | Jane Goodall>\n</author>",
           "disposition": "maps",
           "to": "Meta[key=author]",
-          "back": "author",
-          "round-trip": "degrades",
-          "note": "The author's name is the item; `<author | …>` comes back.",
+          "back": "name",
+          "round-trip": "maps",
+          "note": "The author's name is the item; `<author | …>` comes back, and the gate puts its words into a `<name>` (author.md, \"The author's own words are its name\").",
           "selectors": {
             "from": {
               "name": "name",
@@ -11935,7 +11935,7 @@ export const INTERCHANGE = deepFreeze({
               ],
             },
             "back": {
-              "name": "author",
+              "name": "name",
               "classes": [],
               "attrs": [],
             },
@@ -24888,9 +24888,9 @@ export const INTERCHANGE = deepFreeze({
           "example": "<author>\n<name | Jane Goodall>\n</author>",
           "disposition": "maps",
           "to": "Meta[key=author]",
-          "back": "author",
-          "round-trip": "degrades",
-          "note": "The author's name is the item; `<author | …>` comes back.",
+          "back": "name",
+          "round-trip": "maps",
+          "note": "The author's name is the item; `<author | …>` comes back, and the gate puts its words into a `<name>` (author.md, \"The author's own words are its name\").",
           "selectors": {
             "from": {
               "name": "name",
@@ -24909,7 +24909,7 @@ export const INTERCHANGE = deepFreeze({
               ],
             },
             "back": {
-              "name": "author",
+              "name": "name",
               "classes": [],
               "attrs": [],
             },
@@ -35376,9 +35376,9 @@ export const INTERCHANGE = deepFreeze({
           "example": "<author>\n<name | Jane Goodall>\n</author>",
           "disposition": "maps",
           "to": "Meta[key=author]",
-          "back": "author",
-          "round-trip": "degrades",
-          "note": "The author's name is the item; `<author | …>` comes back.",
+          "back": "name",
+          "round-trip": "maps",
+          "note": "The author's name is the item; `<author | …>` comes back, and the gate puts its words into a `<name>` (author.md, \"The author's own words are its name\").",
           "selectors": {
             "from": {
               "name": "name",
@@ -35397,7 +35397,7 @@ export const INTERCHANGE = deepFreeze({
               ],
             },
             "back": {
-              "name": "author",
+              "name": "name",
               "classes": [],
               "attrs": [],
             },

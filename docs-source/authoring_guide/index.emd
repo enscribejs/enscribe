@@ -3,9 +3,7 @@
 
 <subtitle | The common path, family by family — lighter than the full reference>
 
-<author>
-<name | Generated from the Enscribe vocabulary source (docs-gen/generate-docs.mjs)>
-</author>
+<author | Generated from the Enscribe vocabulary source (docs-gen/generate-docs.mjs)>
 </meta>
 
 <book-part src=argument-conventions.emd type=chapter | Argument conventions>

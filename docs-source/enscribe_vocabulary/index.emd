@@ -3,9 +3,7 @@
 
 <subtitle | Every author-facing construct — registers, arguments, and live examples>
 
-<author>
-<name | Generated from the Enscribe vocabulary source (docs-gen/generate-docs.mjs)>
-</author>
+<author | Generated from the Enscribe vocabulary source (docs-gen/generate-docs.mjs)>
 </meta>
 
 <book-part src=argument-conventions.emd type=chapter | Argument conventions>

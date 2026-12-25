@@ -806,6 +806,17 @@ function doImportJats(opts, diag) {
 }
 
 /**
+ * A message that carries Pandoc's words, as the run puts it on its file (#574; delivery-modes.md, channel 3): marked
+ * where it is made with the program whose words it carries, so that a page's record keeps that Pandoc spoke and not
+ * the paths Pandoc names. The terminal prints the words whole. `source` names the converter.
+ */
+function pandocMessage(file, source, said) {
+  const message = file.message(`${source}: Pandoc: ${pandocSaid(said)}`, undefined, `${source}:pandoc-warning`);
+  message.program = 'Pandoc';
+  return message;
+}
+
+/**
  * What an import or an export loses, in the table's words (#187, slice 3; #536; notes/specs/
  * interchange.md, "Import loss accounting", "Export through Pandoc's tree"): the converter hands each
  * loss to `onDropped`, and `report` puts each message on the file once, with its count, as Pandoc's own
@@ -870,7 +881,7 @@ function doExport(opts, diag) {
         cwd: outDir,
         label: opts.output ?? `the export of ${opts.input}`,
         limits,
-        onMessage: (said) => file.message(`pandoc-export: Pandoc: ${pandocSaid(said)}`, undefined, 'pandoc-export:pandoc-warning'),
+        onMessage: (said) => pandocMessage(file, 'pandoc-export', said),
       });
       if (libraryPath) writeFileGuarded(libraryPath, library);
       for (const picture of media) {
@@ -903,7 +914,7 @@ function doImport(opts, diag) {
     ast = runPandoc(opts.input, detectFormat(opts.input, opts.from), {
       table,
       limits,
-      onMessage: (said) => file.message(`pandoc-import: Pandoc: ${pandocSaid(said)}`, undefined, 'pandoc-import:pandoc-warning'),
+      onMessage: (said) => pandocMessage(file, 'pandoc-import', said),
     });
   } catch (e) {
     // What Pandoc said before it stopped is reported first, as writeSource reports its file when

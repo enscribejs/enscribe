@@ -212,6 +212,10 @@ and the date. The commit log is the record of every change.
   exports keep the PDF. A live page whose SVG no build has made shows the picture's words and says what makes it shown.
 
 ### Changed
+- The record of warnings a built page carries names no folder of the author's computer. Each warning names its file
+  from the document's own folder (`ch1.emd`), where before it named the path given on the command line. A warning that
+  carries Pandoc's words, such as a reader's, says on the page that Pandoc warned while reading the file; the run
+  prints Pandoc's words whole, as before. Before, the page carried Pandoc's words, with the paths Pandoc names.
 - With the heading signs turned off (`heading-links=false`), a link the author writes to a heading lands on it: on the
   same page, from another chapter of a book cut into pages, and from another page of a website, built or live. Before,
   the heading had no address and the browser did not move.

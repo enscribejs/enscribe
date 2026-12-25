@@ -34,6 +34,7 @@
 //     channel 3: the artifact keeps its record — #415's point is that the terminal can be
 //     ignored, the artifact travels.
 
+import { dirname, relative, resolve, sep } from 'node:path';
 import { reporter } from 'vfile-reporter';
 import { VFile } from 'vfile';
 import { messageFile } from '@enscribejs/enscribe/core/message-file';
@@ -132,6 +133,22 @@ export function createDiagnostics({ quiet = false, err = process.stderr } = {}) 
 }
 
 /**
+ * The file a message is about, written from the folder of the file the run was given (#574; delivery-modes.md,
+ * channel 3): `ch1.emd`, `parts/ch2.emd`, as the document names its files, never the path the command was given,
+ * which can name the author's folders. undefined for a message that names no file.
+ *
+ * @param {object} message - a vfile message (or a plain object with `file` and `place`)
+ * @returns {string|undefined}
+ */
+function fromDocument(message) {
+  const file = messageFile(message);
+  if (!file) return undefined;
+  const given = message.file || message.path;
+  if (!given) return String(file);
+  return relative(dirname(resolve(String(given))), resolve(String(file))).split(sep).join('/');
+}
+
+/**
  * Channel 3 (#415): serialize a message stream into the emitted page. Returns '' for an
  * empty stream (zero bytes — no empty script blocks). The payload carries every provenance
  * field the producer supplied; the inline recap prints each to the viewer's console
@@ -145,9 +162,11 @@ export function createDiagnostics({ quiet = false, err = process.stderr } = {}) 
  */
 export function diagnosticsScript(messages) {
   const list = (messages ?? []).map((m) => {
-    const o = { message: String(m.reason ?? m.message ?? m) };
-    const file = messageFile(m);
-    if (file) o.file = String(file);
+    // #574 (delivery-modes.md, channel 3): a message that carries an outside program's words keeps its kind, its line
+    // and the program; its words, which name files by the paths the program opened, stay in the terminal.
+    const o = { message: m.program ? `${m.program} warned while reading this file. The run printed what it said.` : String(m.reason ?? m.message ?? m) };
+    const file = fromDocument(m);
+    if (file) o.file = file;
     if (m.line != null) o.line = m.line;
     if (m.column != null) o.column = m.column;
     const kind = m.source ? (m.ruleId ? `${m.source}:${m.ruleId}` : m.source) : m.ruleId;
@@ -155,6 +174,7 @@ export function diagnosticsScript(messages) {
     if (m.fatal) o.fatal = true;
     // A note (a message with no `fatal`, as `file.info` makes): shown as information, not as a warning (#944).
     else if (m.fatal == null) o.info = true;
+    if (m.program) o.program = String(m.program);
     return o;
   });
   if (list.length === 0) return '';

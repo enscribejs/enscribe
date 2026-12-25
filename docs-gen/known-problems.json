@@ -326,6 +326,12 @@
    "key": "latex-thebibliography"
   },
   {
+   "issue": 983,
+   "line": "Pandoc's LaTeX template prints the list of references at the end of the document, after the last section, even where the author placed it between two sections. Meanwhile, move the `\\printbibliography` line in the exported file to where the list belongs.",
+   "group": "rare",
+   "upstream": "pandoc"
+  },
+  {
    "issue": 751,
    "line": "An abbreviation defined with LaTeX's glossaries package shows its key in the text, such as `nws`, not its words.",
    "group": "rare",
@@ -554,11 +560,6 @@
    "line": "Enscribe gives a labelled sub-figure in a Quarto or LaTeX paper a figure number of its own, so later figure numbers differ from the author's, and no warning is shown. Meanwhile, take the labels off the sub-figures in the Enscribe file, and refer to the whole figure instead.",
    "group": "basic",
    "upstream": "enscribe"
-  },
-  {
-   "issue": 983,
-   "line": "An export to Quarto or LaTeX writes the list of references after the last section, even where the author placed it between two sections, and prints no warning.",
-   "group": "rare"
   },
   {
    "issue": 989,

@@ -11,7 +11,9 @@
 // - the reader's own "Text width" wins over the author's `text-width`;
 // - a `text-width` that is not a length warns and changes nothing;
 // - a website's main file sets `text-width` for its pages, a page can set its own, and a page's own theme leaves the
-//   site's width as it is.
+//   site's width as it is;
+// - a website's main file sets `wide` for its pages, and a page's own `<config>` can say otherwise (an article's own
+//   file, a book's main file); a one-file copy of a page has the page's width (reply 76).
 //
 // Skipped, by the one rule for a test with no browser (#874; delivery-browser.mjs, browserToUse).
 
@@ -196,6 +198,27 @@ export async function run_tests() {
       + '<item src="plain" +homepage | Plain>\n<item src="own" | Own>\n<item src="themed" | Themed>\n</nav>\n', 'utf8');
     build(widthSite, ['site.emd', '-o', 'out']);
 
+    // A website whose main file sets `wide`: each page takes it, unless its own `<config>` says otherwise; a book's own
+    // is in its main file. Two sites, as a site holds one book: one whose book says nothing, one whose book turns it off.
+    const WIDE_SITE = {
+      'wide-site': { bookConfig: 'chapter-nav=false on-this-page=false', book: { left: 0, right: 0, free: 2 * LIST } },
+      'wide-site-book-off': { bookConfig: 'chapter-nav=false on-this-page=false wide=false', book: { left: LIST, right: LIST, free: 0 } },
+    };
+    for (const [folder, { bookConfig }] of Object.entries(WIDE_SITE)) {
+      const wideSite = join(dir, folder);
+      mkdirSync(wideSite);
+      writeFileSync(join(wideSite, 'home.emd'), '<meta title="home" />\n\nThe home page.\n', 'utf8');
+      writeFileSync(join(wideSite, 'plain.emd'), `<meta title="plain" />\n\n${words('page', 20)}\n`, 'utf8');
+      writeFileSync(join(wideSite, 'narrow.emd'), `<meta title="narrow" />\n\n<config wide=false />\n\n${words('page', 20)}\n`, 'utf8');
+      writeFileSync(join(wideSite, 'listed.emd'), `<meta title="listed" />\n\n${articleBody('toc')}`, 'utf8');
+      for (const [n, sections] of CHAPTERS) writeFileSync(join(wideSite, `${n}.emd`), chapter(n, sections), 'utf8');
+      writeFileSync(join(wideSite, 'book.emd'), master(bookConfig), 'utf8');
+      writeFileSync(join(wideSite, 'site.emd'), '<meta type=website>\n<title | A site>\n</meta>\n\n<config wide />\n\n<nav>\n'
+        + '<item src="home" +homepage | Home>\n<item src="plain" | Plain>\n<item src="narrow" | Narrow>\n'
+        + '<item src="listed" | Listed>\n<item src="book" | The book>\n</nav>\n', 'utf8');
+      build(wideSite, ['site.emd', '-o', 'out', '--one-file', 'plain', '--site-url', 'https://example.org/site/']);
+    }
+
     server = await serve(dir);
     const port = server.address().port;
     browser = await openBrowser(use.driver, use.executable);
@@ -333,12 +356,29 @@ export async function run_tests() {
       if (!m.text || !near(m.text.right - m.text.left, want)) faults.push(`a website with text-width=40rem in its main file, the page ${page}: the text is ${m.text ? px(m.text.right - m.text.left) : 'not'} px wide, not ${want}`);
     }
 
+    // A website's main file sets `wide` for its pages; a page's own `<config>` says otherwise on that page.
+    for (const [folder, { book }] of Object.entries(WIDE_SITE)) {
+      const out = join(dir, folder, 'out');
+      const pages = {
+        'the page plain': [pathToFileURL(join(out, 'plain', 'index.html')).href, { left: 0, right: 0, free: 2 * LIST }],
+        'a one-file copy of the page plain': [pathToFileURL(join(out, 'plain', 'plain.html')).href, { left: 0, right: 0, free: 2 * LIST }, true],
+        'the page narrow, with wide=false': [pathToFileURL(join(out, 'narrow', 'index.html')).href, { left: 0, right: 0, free: 0 }],
+        'the page listed, with a contents list': [pathToFileURL(join(out, 'listed', 'index.html')).href, { left: LIST, right: 0, free: LIST }],
+        [`a chapter of the book, with <config ${WIDE_SITE[folder].bookConfig}>`]: [pathToFileURL(join(out, 'a-book', 'the-second-chapter.html')).href, book],
+      };
+      for (const [page, [url, k, live]] of Object.entries(pages)) {
+        if (folder !== 'wide-site' && !page.startsWith('a chapter')) continue;
+        await open(url, live, live ? 'Words of the page' : '');
+        check(`a website with wide in its main file (${folder}), ${page}, 1600 px`, k, 1600, await p.eval(measure));
+      }
+    }
+
     assert.deepEqual(faults, [], `the text's width, with text-width and wide:\n  ${faults.join('\n  ')}`);
     console.log(`PASS: text-width — ${Object.keys(ARTICLES).length} kinds of article and ${Object.keys(BOOKS).length} of book, `
       + `with wide, text-width or both, on every surface at ${WIDTHS.join(', ')} px (books down to 800; ${looked} pages looked at): `
       + 'the text has the width and the place the rule gives, one place on every page, a chevron only in the gap beside a '
       + 'margin in use; the reader\'s width wins, a bad value warns and changes nothing, and a website\'s main file sets its '
-      + 'pages\' width, over a page\'s own theme (Tier 2)');
+      + 'pages\' width, over a page\'s own theme, and wide, which a page\'s own <config> can turn off (Tier 2)');
   } finally {
     if (browser) await browser.close();
     if (server) server.close();

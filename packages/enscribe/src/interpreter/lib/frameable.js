@@ -499,12 +499,15 @@ export function renderFrameable(opts) {
   const titleEl = markMadeFrom(buildTitleEl(titleHast), title);
 
   if (meta.layout === 'inside-table') {
-    // <table> [<caption>[<p class="title">title</p>] [label + caption]</caption>] body: HTML allows a table one
-    // <caption>, so the title stands first in it (#1004); with no label and no caption, it holds the title alone.
+    // <table> [<caption>label + caption</caption>] body, and with a title
+    // <table> <caption><p class="title">title</p>[<div>label + caption</div>]</caption> body: HTML allows a table one
+    // <caption>, so it holds the title and the caption (#1004), each in an element of its own that carries its link
+    // (core/emd-from.js), as an aside's title and caption are each a <p>. The caption's <div> takes the <caption>'s look
+    // from it, unchanged; the <caption> itself is the box of the two and carries no link.
     const children = [];
-    const tableCaption = titleEl && captionEl ? { ...captionEl, children: [titleEl, ...captionEl.children] }
-      : titleEl ? { type: 'element', tagName: meta.captionEl, properties: {}, children: [titleEl] }
-        : captionEl;
+    const tableCaption = titleEl
+      ? { type: 'element', tagName: meta.captionEl, properties: {}, children: [titleEl, ...(captionEl ? [{ ...captionEl, tagName: 'div' }] : [])] }
+      : captionEl;
     if (tableCaption) children.push(tableCaption);
     children.push(...bodyHast);
     return {

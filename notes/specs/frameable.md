@@ -403,10 +403,14 @@ the construct, never an inner element nested in an outer one:
   `lift` keeps it as the exhibit's title, a `<title>` or a `title=`. Table-family members
   (`<table>` / `<csv>` / `<tsv>`) use `<table>` with its one `<caption>`. A `<table>` cannot
   hold a `<p>`, but its `<caption>` can: so a table's title is a `<p class="title">` too, the
-  first part of the caption, and the label and the caption's words follow it there (#1004,
-  the figure's form, reply 48). A table with a title and no number or caption has a
-  `<caption>` holding the title alone. HTML allows a table one `<caption>`; before, the
-  title was a second, `<caption class="title">`. A diagram's
+  first part of the caption, and the label and the caption's words follow it there in a
+  `<div>` of their own (#1004, the figure's form, reply 48). Each of the two is an element of
+  its own, as an aside's title and caption are, so each carries its link to what the author
+  wrote (`core/emd-from.js`) and a document written in HTML shows each once; the `<div>`
+  takes the `<caption>`'s look unchanged. A table with no title keeps its caption as the
+  `<caption>` itself, and one with a title and no number or caption has a `<caption>`
+  holding the title alone. HTML allows a table one `<caption>`; before, the title was a
+  second, `<caption class="title">`. A diagram's
   `<pre>`, which its library draws into, keeps the id and the source alone, as a
   drawing's `<svg>` keeps the id. Enscribe puts a drawing or a diagram that has a
   caption, a title or a number inside a `<figure>`; one with none of them is its

@@ -585,8 +585,9 @@ styling), and the external DSLs (§9, which share the figure counter).
   a space, then the caption text. A title adds a `<p class="title">` above the
   body; the `<figcaption>` is the figure's only one (#992).
 - **`RQ-FRM-M2`** — a table renders `<table>` with its one `<caption>`; when numbered
-  the caption's label is `<table-label>Table N.</table-label>`, after the title's
-  `<p class="title">` when the table has a title (#1004). Headers render
+  the caption's label is `<table-label>Table N.</table-label>`. With a title, the
+  `<caption>` holds the title's `<p class="title">` and then the label and caption
+  in a `<div>` (#1004). Headers render
   `<thead><tr><th>`, body rows `<tbody><tr><td>`. A `csv`/`tsv` block renders a
   real `<table>` — the `<csv>`/`<tsv>` element does not appear in output.
 - **`RQ-FRM-M3`** — an `svg` renders an inline HTML-native `<svg>` with source

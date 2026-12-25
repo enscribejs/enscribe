@@ -110,11 +110,12 @@ const TABLES = [
   ['a Markdown table', '<table md #tbl:t title="Its title" caption="Its caption" |\n| a | b |\n|---|---|\n| 1 | 2 |\n>\n'],
 ];
 for (const [what, source] of TABLES) {
-  check(`${what} with a title and a caption: one <caption>, the title a <p class="title"> first in it`, () => {
+  check(`${what} with a title and a caption: one <caption>, the title a <p class="title"> first in it, the caption a <div>`, () => {
     const html = body(source);
     const table = (/<table[^>]*>[\s\S]*<\/table>/.exec(html) ?? [html])[0];
     equal(String(captions(table)), '1', `the <caption>s in ${table}`);
-    equal(/^<table[^>]*><caption><p class="title">Its title<\/p><table-label>Table 1\.<\/table-label> Its caption\s*<\/caption>/.test(table), true, `the title, the label and the caption in the one <caption>: ${table.slice(0, 220)}`);
+    // The title and the caption are each an element of their own, carrying its link (#1004): a <p class="title">, then a <div>.
+    equal(/^<table[^>]*><caption><p class="title">Its title<\/p><div><table-label>Table 1\.<\/table-label> Its caption<\/div><\/caption>/.test(table), true, `the title, the label and the caption in the one <caption>: ${table.slice(0, 220)}`);
   });
 }
 check('a table with a title and no number or caption: its <caption> holds the title alone', () => {

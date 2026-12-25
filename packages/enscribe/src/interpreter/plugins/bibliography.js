@@ -149,18 +149,20 @@ function formatBibliography(cite, style, entry, idOf) {
  * #684), or null outside every part: an article, a book's own list, and a chapter file built alone, which is the whole
  * of its document (#617), its notes standing beside it.
  * @param {object[]} treeChildren
- * @returns {{ parent: object[], index: number, unit: object|null, chapter: object|null, alone: boolean }[]}
+ * @returns {{ parent: object[], index: number, unit: object|null, chapter: object|null, depth: number, alone: boolean }[]}
  */
 function findListMarkers(treeChildren) {
   const markers = [];
   // `chapter`: the innermost book part around the list, which keeps its places, as a heading's (#764), and is the list's
-  // unit. `alone`: the list stands directly in a region of a book, where book structuring puts a list at the book's
-  // level: a unit of the book of its own (book-scaffold.js collectBookParts asks the same).
+  // unit. `depth`: how many book parts stand around it, so its heading is of its part's level (#684). `alone`: the list
+  // stands directly in a region of a book, where book structuring puts a list at the book's level: a unit of the book of
+  // its own (book-scaffold.js collectBookParts asks the same).
   eachList(treeChildren, (parent, index, path) => {
     const book = path.findIndex((n) => isEnscribeTag(n, 'book'));
-    const part = book < 0 ? null : path.slice(book + 1).filter((n) => isEnscribeTag(n, 'book-part')).at(-1) ?? null;
+    const parts = book < 0 ? [] : path.slice(book + 1).filter((n) => isEnscribeTag(n, 'book-part'));
+    const part = parts.at(-1) ?? null;
     const alone = book >= 0 && isBookRegionTag(path.at(-1)?.tagname);
-    markers.push({ parent, index, unit: part, chapter: part, alone });
+    markers.push({ parent, index, unit: part, chapter: part, depth: parts.length, alone });
   });
   return markers;
 }
@@ -380,7 +382,7 @@ export function enscribeBibliography() {
       // At the end of the part's own content, before any chapter it holds, as its notes (#684; ownContentEnd).
       write(part.content, worksOf(groups.get(part)), null, ownContentEnd(part));
       const kind = part.kwargs?.type ?? 'part';
-      file?.message?.(`bibliography: this ${kind} cites works but holds no list of references. Other parts of the book hold their own lists, so Enscribe adds a list of this ${kind}'s works at its end.`, part, 'bibliography:list-added');
+      file?.message?.(`bibliography: this ${kind} cites works but holds no list of references of its own. Other parts of the book hold their own lists, so Enscribe adds a list of this ${kind}'s works at the end of its own text.`, part, 'bibliography:list-added');
     }
     if (outside?.length > 0) {
       write(findOrCreateBackMatter(tree.children).content, worksOf(outside));
@@ -399,12 +401,13 @@ export function enscribeBibliography() {
     // document's, or, written by Enscribe beside the parts' lists, the works cited outside every part. JATS writes one
     // <ref-list>: not a part's list, nor a second list of the whole document (Q4).
     let documentLists = 0;
-    for (const { parent, index, unit, chapter, alone } of findListMarkers(tree.children)) {
+    for (const { parent, index, unit, chapter, depth, alone } of findListMarkers(tree.children)) {
       const marker = parent[index];
       const written = addedWorks.get(marker);
-      // A list outside every part is headed at the level it stands at (#521); a part's list keeps its h2.
+      // A list outside every part is headed at the level it stands at (#521); a part's list at its part's level: h2, and
+      // h3 in a chapter a part holds, as the chapter's title (#684).
       const { node, ids } = listFor(written ? written.asks : marker, written?.works ?? (unit ? worksOf(groups.get(unit)) : cited),
-        { chapterScoped: unit != null, authored: !written, level: unit == null ? marker.listHeadingLevel : undefined, copy: unit == null && documentLists > 0 });
+        { chapterScoped: unit != null, authored: !written, level: unit == null ? marker.listHeadingLevel : depth, copy: unit == null && documentLists > 0 });
       if (unit == null) documentLists += 1;
       keep(unit, ids);
       replaceMarker(parent, index, node);

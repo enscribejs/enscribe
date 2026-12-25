@@ -66,8 +66,9 @@ export function joinsAPart(type) {
 /**
  * A book's parts in reading order, each region's in turn (#684): each part of a region, then the parts it holds, each
  * with the part it stands in (`within`, null for one a region holds). The one walk both lists of a book's pages take,
- * the one on the tree before HTML (book-scaffold.js) and the one on the HTML tree (toc.js), so the two cannot differ;
- * each says how to read its tree.
+ * the one on the tree before HTML (book-scaffold.js) and the one on the HTML tree (toc.js), so their parts cannot
+ * differ; each says how to read its tree, and book-scaffold.js's also takes the lists of references that stand in a
+ * region, each a page of its own (#764).
  *
  * @param {object[]} regions - the book's region nodes, in order
  * @param {{ regionOf: (node: object) => string|null, partsIn: (node: object) => object[] }} tree - a region node's

@@ -19,8 +19,9 @@
 //     and the works cited outside every part a list at the end of the book, unless a list stands at the book's level;
 //     the run says so once for each.
 //
-// What a list holds (#155; listFor): the works cited in the part it stands in, a book's part or the whole
-// document; every work of the libraries where its author asks for them (`type=full`).
+// What a list holds (#155; worksOfList): the works cited in the part it stands in, a book's part or the whole
+// document; every work of the libraries where its author asks for them (`type=full`). The citations of a part are
+// worded against what its lists hold (#982).
 //
 // Empty case: a list that holds no work. One the author placed shows a placeholder; none is added where
 // none was placed.
@@ -213,18 +214,24 @@ function formatGroup(file, { cite, style }, group, takes, uncited = []) {
   const clusters = group.flatMap((r) => r.clusters).map((c, i) => ({ ...structuredClone(c), citationID: `citation-${i}` }));
   const owner = [];
   group.forEach((r) => r.clusters.forEach(() => owner.push(r)));
-  const engines = [];
   try {
     const data = plugins.input.util.clean(cite.data);
     // #982: each run's engine registers the works not cited before it words the citations, so the citations tell works
     // apart (2020a, 2020b) as the lists do. rebuildProcessorState registers its own works not cited only after it has
     // worded the citations, so they are set first; it is given none, and that empty list clears them when it ends,
-    // since citation-js keeps the engine for the next run, with that run's data.
+    // since citation-js keeps the engine for the next run, with that run's data. If citeproc throws, the run clears them
+    // itself: left on the kept engine, a work the next run's data lacks would stop that run and every later one.
     const run = (name, list) => {
       const engine = plugins.config.get('@csl').engine(data, name, 'en-US', 'html');
-      engines.push(engine);
-      engine.updateUncitedItems(uncited);
-      return engine.rebuildProcessorState(list, 'html', []);
+      try {
+        engine.updateUncitedItems(uncited);
+        return engine.rebuildProcessorState(list, 'html', []);
+      } catch (err) {
+        // citeproc empties the list before anything else (Registry.init), so a clearing that throws, for the same
+        // fault, has still cleared it.
+        try { engine.updateUncitedItems([]); } catch { /* the fault is the one thrown on here */ }
+        throw err;
+      }
     };
     // #863: a style that prints no names (a numbered style) takes the narrative forms' author parts from the default
     // style. The default style formats the whole group, as it would a document in that style, so it tells two authors
@@ -245,14 +252,6 @@ function formatGroup(file, { cite, style }, group, takes, uncited = []) {
   } catch (err) {
     file?.message?.(`bibliography: the citations could not be formatted, so each shows its keys: ${err.message}`, group[0].marker, 'cite:format-error');
     for (const r of group) if (takes(r)) r.marker.kwargs.html = `??cite-error: ${String(r.marker.kwargs.keys).split(',').join(', ')}??`;
-    // When the wording threw, the works set above are cleared here: left on the kept engine, a work the next run's data
-    // lacks would stop that run and every later one. citeproc empties the list before anything else (Registry.init), so
-    // a clearing that throws, for the fault just reported, has still cleared it.
-    if (uncited.length > 0) {
-      for (const engine of engines) {
-        try { engine.updateUncitedItems([]); } catch { /* the fault is the one reported above; the list is already empty */ }
-      }
-    }
   }
 }
 
@@ -270,7 +269,7 @@ function wordCitations(file, citations, documentGroup, groups, held) {
   // The works a group's lists hold that none of the group's citations names: a full list's other works (#982).
   const notCited = (unit, group) => {
     const named = new Set(worksOf(group));
-    return [...(held.get(unit) ?? [])].filter((key) => !named.has(key));
+    return [...held.get(unit)].filter((key) => !named.has(key));
   };
   if (documentGroup.some((r) => !inChapter.has(r))) formatGroup(file, citations, documentGroup, (r) => !inChapter.has(r), notCited(null, documentGroup));
   for (const [unit, group] of groups) if (group.length) formatGroup(file, citations, group, () => true, notCited(unit, group));

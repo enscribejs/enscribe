@@ -159,25 +159,28 @@ export async function run() {
   }
 
   // ── #783: a book written in one file opens live, as one of several files does ──────────
-  // Its chapters are all in its main file, so none has a file of its own; a placement marker it holds stands as the
-  // render reads it, not as the placeholder assembly leaves for one in a master (master-document.md, "A book written
-  // in one file opens live").
+  // Its chapters are all in its main file, so none has a file of its own; read as it is, not through assembly, its
+  // <endnotes /> places the notes where it stands, not the placeholder assembly leaves for one in a master
+  // (master-document.md, "A book written in one file opens live").
   {
     const { dom: d2, orig: o2 } = installDom();
     try {
-      const ONE = '<meta type=book>\n<title | A Book of Tides>\n</meta>\n\n<toc />\n\n<chapter | Spring Tides>\n\nWords about spring tides.\n\n<chapter | Neap Tides>\n\nWords about neap tides.\n';
+      const ONE = '<meta type=book>\n<title | A Book of Tides>\n</meta>\n\n<chapter | Spring Tides>\n\nWords about spring tides.<^ A note on the spring tides.>\n\n<endnotes />\n\nMore words after the notes.\n\n<chapter | Neap Tides>\n\nWords about neap tides.\n';
       const root = await mountLiveBook('#root', ONE);
       assert.ok(root.textContent.includes('A Book of Tides'), `the cover shows the book: ${root.textContent.slice(0, 200)}`);
       goto(d2, '?chapter=neap-tides');
       await new Promise((r) => setTimeout(r, 20));
       assert.ok(root.textContent.includes('Words about neap tides.'), `the chapter opens: ${root.textContent.slice(0, 300)}`);
-      goto(d2, '?');
+      goto(d2, '?chapter=spring-tides');
       await new Promise((r) => setTimeout(r, 20));
-      assert.ok(!/deferred/.test(root.textContent), `no placeholder of a deferred marker: ${root.textContent.slice(0, 300)}`);
+      const text = root.textContent;
+      assert.ok(!/placement in a multi-file/.test(text), `no placeholder of a deferred marker: ${text.slice(0, 300)}`);
+      const note = text.indexOf('A note on the spring tides.');
+      assert.ok(note > 0 && note < text.indexOf('More words after the notes.'), `the notes stand where <endnotes /> stands: ${text.slice(0, 400)}`);
     } finally {
       restoreDom(o2);
     }
-    console.log('PASS: #783 — a book written in one file opens live: its cover, a chapter, and no placeholder for its <toc>');
+    console.log('PASS: #783 — a book written in one file opens live: its cover, a chapter, and its notes where <endnotes /> stands');
   }
 
   console.log('All live app-shell book render (L2) browser-entry smoke checks passed.');

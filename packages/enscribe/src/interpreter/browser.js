@@ -656,7 +656,7 @@ function fetchInto(loaded, load, names) {
 
 /**
  * Fetch every file a master's assembly reads, and assemble it (#633; master-document.md §"The files
- * assembly reads"). The loader is the discovery: assemble with the files fetched so far; a file
+ * assembly reads"). A document of one file is read as it is, not assembled (#783). The loader is the discovery: assemble with the files fetched so far; a file
  * assembly asks for that is not there yet is recorded as missing; fetch the missing files and
  * assemble again, until nothing is missing — one pass per level of depth. Only the last pass's
  * warnings are said. Nothing parses a file only to find the files it names, and nothing reads a
@@ -674,7 +674,7 @@ function fetchInto(loaded, load, names) {
  * @param {(src: string) => Promise<string>} [loadSource] - how a named file is read (default: fetch
  *   relative to `document.baseURI`) — the source-provider seam (single-file / #288).
  * @param {string} [selfSrc] - the master's own name (heads the include chain, #630).
- * @param {object} [masterTree] - the master already parsed by the caller (its gate); used once.
+ * @param {object} [masterTree] - the master already parsed by the caller; used once.
  * @returns {Promise<{ numbered: object, file: { data: object }, loaded: object, assemble: () => object, load: Function }>}
  *   the assembled tree after the global pass and the run file it ran on (its file.data carries every file
  *   read, for the compile); the map of every file read; `assemble()`, a fresh, not-yet-run tree over
@@ -828,7 +828,7 @@ function bindRouteNav(root, route, onNav) {
 }
 
 /**
- * Mount a multi-file BOOK master as a LIVE, hash-routed reading app (live track, L2 —
+ * Mount a BOOK as a LIVE, hash-routed reading app, written in one file or several (#783) (live track, L2 —
  * #208). The live counterpart of `enscribe build`'s separate-pages output (P1, #205):
  * where P1 pre-bakes one standalone `.html` per chapter, this fetches the master + its
  * chapter `.emd` children, runs the cheap GLOBAL pass ONCE (numbering + cross-reference
@@ -853,8 +853,8 @@ function bindRouteNav(root, route, onNav) {
  * children resolve against `document.baseURI`, like `<library src>`.
  *
  * @param {string|Element} target - a CSS selector or the Element to mount into.
- * @param {string} source - the BOOK master's enscribe source (a `<meta type=book>` with
- *   `<chapter src>` / `<preface src>` / `<appendix src>` children).
+ * @param {string} source - the BOOK's enscribe source (a `<meta type=book>`), its chapters written in it or named in
+ *   files of their own (`<chapter src>` / `<preface src>` / `<appendix src>`).
  * @param {object} [options] - pipeline options (see render()), plus the live-book options:
  * @param {() => (object|Promise<object>)} [options.editorFactory] - builds the editor ADAPTER, on demand:
  *   `editor.mount(paneEl, { value, onChange }) → { destroy?() }`. The engine owns the loop

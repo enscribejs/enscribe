@@ -460,9 +460,11 @@ instead of fetch) and forecloses the server.
   opened from the disk may not ask another place for a download.
 - **Editable when the document is one file (the principled line).** Edit needs a single source of
   truth, and the editor edits one file: the page is editable IFF the master names no other document
-  file (the structural gate `hasMasterSrcEntries`, #426) and is not a website. Then it wires the editor
-  and honors `?edit`. A master with section, chapter or included files is carried whole and renders
-  whole, **read-only**, and the run says so; a website's pages are not carried (below).
+  file (the structural gate `hasMasterSrcEntries`, #426) and is an article: not a website, and not a
+  book, whose editor edits a chapter's own file (a book written in one file has none, #783). Then it
+  wires the editor and honors `?edit`. A master with section, chapter or included files is carried
+  whole and renders whole, **read-only**, and the run says so; so does a book written in one file; a
+  website's pages are not carried (below).
 - **Save — the self-saving document (#351).** A single-file document's edits are no longer preview-only.
   **Save** serializes the edited source back into the vessel by REUSING its exact structure: the pristine
   file HTML (snapshotted at mount, before the render / editor mutate the DOM) with ONLY the `<template

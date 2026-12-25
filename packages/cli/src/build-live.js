@@ -403,8 +403,10 @@ const FILE_MIME = {
  * is each file the document names that is not there.
  *
  * EDITABILITY GATE (scope C): the document is editable IFF it is one file — no `<… src>` entry (the
- * structural gate `hasMasterSrcEntries`, #426) — and not a website (whose `<item src>` pages are not
- * carried). A document kept in several files is carried whole and opens read-only, and that is said.
+ * structural gate `hasMasterSrcEntries`, #426) — and an article: not a website (whose `<item src>` pages are
+ * not carried), and not a book, whose editor edits a chapter's own file, which a book written in one file
+ * has none of (#783). A document kept in several files is carried whole and opens read-only; so does a
+ * book written in one file; each is said.
  *
  * @param {object} opts
  * @param {string} opts.master - path to the master `.emd`.
@@ -443,7 +445,8 @@ export function buildSingleFile({ master, title, edit = false, assetBase, delive
   const tree = proc.parse(masterSource);
   const type = classifyDocType(tree).type;
   const websitePages = type === 'website' ? discoverWebsitePages(masterSource) : [];
-  const editable = !hasMasterSrcEntries(tree) && websitePages.length === 0;
+  const several = hasMasterSrcEntries(tree);
+  const editable = !several && type !== 'book' && websitePages.length === 0;
 
   // #626: the files the document reads and shows are carried; a file it only links to is not.
   const doc = type === 'website' ? null : documentFiles(masterPath, given);
@@ -488,8 +491,10 @@ export function buildSingleFile({ master, title, edit = false, assetBase, delive
   for (const name of linked) warn(`${masterName} links to ${name}, which is not inside the page: the link works where that file sits beside the page`);
   if (websitePages.length > 0) {
     warn(`${masterName} is a website: the page holds one document, and its ${websitePages.length} pages are not inside it (it opens read-only)`);
-  } else if (!editable) {
+  } else if (several) {
     warn(`${masterName} is kept in ${1 + (doc?.documents.length ?? 0)} files: the page holds them all and opens read-only (the editor edits one file)`);
+  } else if (!editable) {
+    warn(`${masterName} is a book written in one file: its chapters have no file of their own, so the page opens read-only (the editor edits a chapter's file)`);
   }
 
   const fileTitle = title ?? (extractDocumentTitle(masterSource) || masterName);

@@ -161,12 +161,12 @@ export function run() {
     const kinds = [];
     (function walk(nodes) {
       for (const n of nodes ?? []) {
-        kinds.push(n.type);
+        kinds.push(n.type === 'enscribeTag' ? `tag:${n.tagname}` : n.type);
         walk(n.content);
         walk(n.children);
       }
     })(liftToCanonicalMdast('<aside>\n\tThe wells *rise* in spring.\n</aside>').children);
-    assert.ok(!kinds.includes('code') && kinds.includes('emphasis'), `the lift path reads an indented aside's words, not a code block: ${kinds}`);
+    assert.ok(!kinds.includes('tag:code-block') && kinds.includes('tag:i'), `the lift path reads an indented aside's words, not a code block: ${kinds}`);
   }
   console.log('PASS: website-structuring — an indented <title> in the <meta> is the title on the lift path; its indented bodies read as the render reads them (#991)');
 

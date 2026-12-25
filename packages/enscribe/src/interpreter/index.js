@@ -1559,16 +1559,19 @@ export function liftToCanonicalMdast(source, { recover = false, file } = {}) {
   const { mode, reparsedTree } = applyStrictModeReparse(tree, source, undefined, sigilProcessor, canonicalProcessor);
 
   let outerTree = tree;
-  const registersOn = registersOnParser();
-  let inner = registersOn;
+  // The render's two readers (readingStage): the top-level parse, which reads again what an unclosed tag took, and
+  // the inner reader, which reads a tag's words with no code by indentation (#991; shorthand-syntax.md). In a
+  // strict mode both are the mode's registers-off processor, as in the render.
+  let topLevel = registersOnParser();
+  let inner = innerReader();
   if (reparsedTree) {
     outerTree = reparsedTree;
-    inner = buildStrictOffProcessor(mode);
+    topLevel = inner = buildStrictOffProcessor(mode);
   }
   // `recover`: the tree the page reads, an unclosed tag split into its flagged opener and what it took,
   // read again as flow (the render's always-render recovery, recover-unclosed-tags.js). `lift` writes
   // source back, so it keeps the tag as typed; the Pandoc export (#536) writes what the page shows.
-  if (recover) recoverUnclosed(outerTree, inner);
+  if (recover) recoverUnclosed(outerTree, topLevel);
   unified()
     .use(remarkRecursiveContent, { processor: inner, flowTagnames: FLOW_TAGNAMES, inlineTags: INLINE_TAGNAMES, contentAttributesOf, leadingChildOf, ...(recover ? { recover: recoverUnclosed } : {}) })
     .runSync(outerTree);

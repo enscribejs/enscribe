@@ -290,6 +290,10 @@ and the date. The commit log is the record of every change.
   an empty place on the page and in exports. A tag that runs over three or more lines inside a sentence no longer
   stops the whole document. `lift`, `lower` and the imports keep code and mathematics whole, and what no form can
   hold is marked, with a message that names the place.
+- Words indented inside a tag, such as a website's `<title>` line indented inside its `<meta>`, are read as the page
+  reads them by `lift`, `lower`, the Pandoc export and a website's build: as words, not as code. Before, such a
+  website was named "Enscribe" in its bar and its pages' titles, and `lift` wrote an indented `<aside>` body as a
+  code block.
 - Code in a sentence that is too long for a line of its own breaks at the edge of the column. Before, on a phone,
   a long path or address ran past the edge, and the page slid sideways.
 - A value after `=` can begin with `-`, `+` or `@` without quotes, as in `href=-notes.pdf`. Before, the link or the

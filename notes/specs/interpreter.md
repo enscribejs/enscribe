@@ -1842,7 +1842,12 @@ work's place in a list cannot disagree.
   author reads 2020a when the list holds both, and one of two authors named Smith reads "J. Smith" (#982).
   `rebuildProcessorState` itself is given no works not cited: citeproc registers that list only after it has worded the
   citations, and the empty list clears the works again when it ends, since citation-js keeps the engine for the next
-  run, with that run's data.
+  run, with that run's data. A part that holds two lists, one of every work and one of the works cited, words its
+  citations against the list of every work, and each list is formatted alone: a year in the list of the works cited
+  can lack the letter the citation shows ("Smith, J. (2020)" there, "(Smith, 2020a)" in the text). LaTeX gives every
+  list of one section the letters of the whole section (biblatex 3.19, measured on 25 December 2026); a list would
+  take them here only if Enscribe formatted the lists through citeproc itself, as "A citation is not yet a link to its
+  entry" says of the links, since citation-js's list output registers only the works it prints.
 - **The narrative form's authors in a style with none (#863).** A numbered style prints no names in a citation,
   so citeproc prints `[NO_PRINTED_FORM]` for the narrative form's author part. The bibliography step asks citeproc
   once for each style whether the style prints the authors alone: citeproc formats a made-up work's authors with
@@ -1854,8 +1859,8 @@ work's place in a list cannot disagree.
   the document style's run, which leaves the author parts out. So the number is the one a plain citation in that
   place takes: "Goodall (1)".
 - **A format error.** If citeproc throws for a group, each citation of the group shows `??cite-error: …??`, and one
-  message (`cite:format-error`) names the group's first citation. The works registered as not cited are cleared from
-  each engine of the group then too, so the next run does not find them. The step does not format each citation alone
+  message (`cite:format-error`) names the group's first citation. The run that threw clears the works it registered
+  as not cited from its engine first, so the next run does not find them. The step does not format each citation alone
   again: with the data cleaned as above, no citation is known that fails in a group and not in the list, and such a
   citation stops the list too.
 - **Why the engine once,** not the `citation` output's `citationsPre`: called once for each citation, that formats

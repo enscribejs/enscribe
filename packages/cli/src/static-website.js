@@ -43,6 +43,8 @@ import {
   composeWebsiteShellPage,
   documentTokensCss,
   siteLook,
+  pageLook,
+  lookTokensCss,
   collectDslNames,
   buildWebsiteDslHead,
   slugifyPage,
@@ -811,6 +813,9 @@ export function buildStaticWebsite({ masterSource, masterDir, defaultCss, siteBa
         onRun?.(file);
         diagnostics?.report(file);
         const bookRecap = diagnosticsScript(file.messages);
+        // A book keeps its own theme and width on the site (pageLook; page-columns.md, "Where it is built"): they are
+        // lost where its pages are cut from it, so each of its pages has its look in the head, as on the book's own pages.
+        const bookThemeCss = lookTokensCss(pageLook(look, file.data[ENSCRIBE_CONFIG]));
         // A chapter can be edited when the file it is written in is a chapter's, and is there (#719). The book's source
         // is published for those: a book written wholly in its main file keeps it.
         const sources = editable ? sourceFiles(data, file) : {};
@@ -831,7 +836,7 @@ export function buildStaticWebsite({ masterSource, masterDir, defaultCss, siteBa
             // A book chapter's static file is `<stem>.html` (its cover is `index.html`).
             const chapterStem = fname === 'index.html' ? null : fname.replace(/\.html$/, '');
             const editor = canEdit(chapterStem) ? { slug, chapter: chapterStem, mark: markOf(body, resolved.pageDir) } : null;
-            rendered.push({ outPath, slug, title: entry.title, content: body + bookRecap, editor });
+            rendered.push({ outPath, slug, title: entry.title, content: body + bookRecap, editor, themeCss: bookThemeCss });
             assets.push(...auditReferencedAssets(body, resolved.pageDir, destPrefix, shippedAssetDests, warnings, slug));
           }
         }
@@ -923,7 +928,7 @@ export function buildStaticWebsite({ masterSource, masterDir, defaultCss, siteBa
   // FRAMING PASS — frame each rendered fragment in the universal shell, with the runtime of the diagrams
   // the page itself holds (#298, #717), then staticize its `?page=` chrome links for the page's depth. (The
   // authored `<a {slug}>` content links were already resolved per fragment in PHASE 2.)
-  for (const { outPath, slug, title, content, page, editor } of rendered) {
+  for (const { outPath, slug, title, content, page, editor, themeCss = siteThemeCss } of rendered) {
     // A redirect stub (cover-OFF book root) is hosted as-is — no shell, no head, no CTA.
     if (page != null) { pageMap.set(outPath, staticize(page, outPath)); continue; }
     // #393/W12 — the per-page head: the `<title>` suffixed with the site name (the home page stays the
@@ -942,7 +947,7 @@ export function buildStaticWebsite({ masterSource, masterDir, defaultCss, siteBa
         files: { engine: `${up}${EDITOR_FILES.engine}`, editor: `${up}${EDITOR_FILES.editor}`, styles: `${up}${EDITOR_FILES.styles}`, source: SOURCE_FILE, references: `${up}${REFERENCES_FILE}` },
       },
       themeVariant, sidebar: siteSidebar,
-      themeCss: siteThemeCss,
+      themeCss,   // the site's look; a book's page, its own (above)
     });
     pageMap.set(outPath, staticize(html, outPath));
   }

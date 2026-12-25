@@ -72,7 +72,7 @@ import {
 } from './assets/website-nav-asset.js';
 import { bindSettingsPanel, buildDocumentTier, gearControlSpecs, readerVariant } from './assets/settings-panel.js';
 import { readersState, readersChange, sayStatus } from './assets/page-editor-asset.js';
-import { documentTokensCss, siteLook } from './lib/document-tokens.js';
+import { documentTokensCss, siteLook, pageLook, lookTokensCss } from './lib/document-tokens.js';
 import { editConfigKwarg } from './lib/config-source-edit.js';
 import { isEnscribeTag } from '../core/tag.js';
 
@@ -329,11 +329,15 @@ function applyDocumentThemeVariant(configMap) {
 // <style>, so a LIVE standalone book would render themeless; this re-injects it, mirroring the static
 // pageShell. Its `<config text-width>` rides with it (documentTokensCss; page-columns.md, "The text's
 // width"). Idempotent (one #enscribe-doc-theme node, replaced on re-apply); a document that sets neither
-// removes it. Called for a live standalone book, a one-file copy of a website's page (the site's look) and a live
-// website (its main file's, #993); the live article keeps its theme from its own render (no extract).
+// removes it. Called for a live standalone book; a website's pages, live or in a one-file copy, show their look
+// (pageLook) through showTokens, below. The live article keeps its theme from its own render (no extract).
 function applyDocumentTheme(configMap) {
+  showTokens(documentTokensCss(configMap));
+}
+
+/** The head's one `#enscribe-doc-theme` style, holding `css` (a look's tokens: lookTokensCss), or none when it is ''. */
+function showTokens(css) {
   if (typeof document === 'undefined') return;
-  const css = documentTokensCss(configMap);
   const existing = document.getElementById('enscribe-doc-theme');
   if (!css) { if (existing) existing.remove(); return; }
   const style = existing ?? document.createElement('style');
@@ -1901,11 +1905,14 @@ export async function mountLiveWebsite(target, source, options = {}) {
   // switch is the visitor's local override on top).
   const masterConfigMap = navFile.data[ENSCRIBE_CONFIG];
   // The site's look is its main file's, on every page, as on the built site (settings.md, "Read mode"; #993): light or
-  // dark on the root, the theme and the width in the head, and `wide` in each page's run (siteLinks, below). Here the
-  // theme's <style> stands before the chrome's, where a built page has it after; no chrome stylesheet sets what a theme
-  // sets (theming, "The chrome is the shell's, not the theme's"), so the order changes nothing.
+  // dark on the root, the theme and the width in the head, and `wide` in each page's run (siteLinks, below). A book's
+  // page has its own look in the head instead (pageLook; renderPageInto, below). Here the theme's <style> stands before
+  // the chrome's, where a built page has it after; no chrome stylesheet sets what a theme sets (theming, "The chrome is
+  // the shell's, not the theme's"), so the order changes nothing.
+  const look = siteLook(masterConfigMap);
+  const siteTokens = lookTokensCss(look);
   applyDocumentThemeVariant(masterConfigMap);
-  applyDocumentTheme(masterConfigMap);
+  showTokens(siteTokens);
   const allPages = flattenNavPages(navModel.entries);
   // #419: an inline `<item | Title>` page is the zero-length-splice case (master-document.md §"Scope note:
   // websites") — a legal page whose BODY is its content, in-hand, with no `src` to fetch. It renders through
@@ -2051,7 +2058,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
   const firstSlug = pageData[0]?.slug ?? null;
   const pageBySlug = new Map(pageData.map((pd) => [pd.slug, pd]));
 
-  const links = siteLinks({ seedRegistry, idToOwner, places, linkedPlaces, pageOf: (slug) => pageBySlug.get(slug), look: siteLook(masterConfigMap) });
+  const links = siteLinks({ seedRegistry, idToOwner, places, linkedPlaces, pageOf: (slug) => pageBySlug.get(slug), look });
   // Resolve `?page=` → a page (empty → the first page; unknown → not-found).
   const resolvePage = (search) => {
     const requested = new URLSearchParams(search || '').get('page');
@@ -2187,6 +2194,8 @@ export async function mountLiveWebsite(target, source, options = {}) {
     const file = new VFile({ path: pageFileName(src), data: { ...data, [ENSCRIBE_LOADED_SOURCES]: loaded, ...fileData() } });   // #973
     tree.children = spliceBookInterstitial(tree.children, pd.bookTrailing);   // the same splice Phase 1 harvested
     const numbered = proc.runSync(tree, file);
+    // The book keeps its own theme and width on the site, as on the built site (pageLook; reply 77).
+    showTokens(lookTokensCss(pageLook(look, file.data[ENSCRIBE_CONFIG])));
     tell(pd.slug, file);   // the book's reading of its whole text, the first time the page is shown (#995)
     currentBook = liveBook({
       region: contentRegion, proc, source: pd.source, masterName: pageMasterName(src),
@@ -2207,6 +2216,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
     let shown;                                                     // resolves once the page is in its mode (#718)
     if (slug !== currentSlug) {
       currentBook = null;                                          // leaving any prior page (book or article)
+      showTokens(siteTokens);                                      // the site's look, until a book's page shows its own
       const pd = pageBySlug.get(slug);
       if (dest.notFound || slug == null || pd?.isError) {
         // Nothing of the reader's to show, so nothing to edit: the not-found view; an empty site; #405: the page
@@ -2322,15 +2332,20 @@ export async function mountLiveDocument(target, source, options = {}) {
   // theme-variant> default on the root (the live variant-drop fix) so the corner's bindSettingsPanel captures
   // it as the document default the reader tier falls back to.
   if (type !== 'website') {
-    // #824: a one-file copy of a website's page looks as the page does on the site: the site's theme, light or dark and
-    // width here; its `wide` through the run (linksOfCopy).
-    const look = site ? new Map([['theme', site.look.theme], ['theme-variant', site.look.variant], ['text-width', site.look.textWidth]]) : null;
-    applyDocumentThemeVariant(look ?? readMasterConfig(proc, source));
     // #452: a live standalone BOOK loses its `<config theme>` at the renderChapter/extractBookPart seam, so
     // inject the token theme into the head here (the static separate-pages book does the same in pageShell).
     // Article-only surfaces keep their theme from their own render, so this is scoped to the book.
-    if (look) applyDocumentTheme(look);
-    else if (type === 'book') applyDocumentTheme(readMasterConfig(proc, source));
+    // #824: a one-file copy of a website's page looks as the page does on the site: the site's light or dark, and in the
+    // head the page's look (pageLook): the site's theme and width, or a book's own (reply 77); its `wide` through the run
+    // (linksOfCopy).
+    if (site) {
+      stampRootVariant(site.look.variant);
+      showTokens(lookTokensCss(type === 'book' ? pageLook(site.look, readMasterConfig(proc, source)) : site.look));
+    } else {
+      const own = readMasterConfig(proc, source);
+      applyDocumentThemeVariant(own);
+      if (type === 'book') applyDocumentTheme(own);
+    }
     // An article that can be edited gets its corner from its own mount, with the control (standaloneControl), and
     // so does a book; a page that cannot has the gear alone. The gear's document tier is an article's: a BOOK is
     // deliberately excluded on BOTH surfaces, and this narrowing is kept on purpose: a book's live loop edits its

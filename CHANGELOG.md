@@ -394,6 +394,9 @@ and the date. The commit log is the record of every change.
   server's root.
 - The live copy of a website (`build --live`) takes the theme, `text-width` and `wide` its main file sets, on every
   page, as the built site does. Before, its pages kept the default theme.
+- A book on a website keeps the theme and `text-width` its own main file sets, as an article keeps its own, on the
+  built site, in the live copy and in a one-file copy of its page; the site's hold where the book sets none. Before, a
+  book there took the site's theme and width, and its own were not read.
 - The first line of a Markdown code fence is read like the opening of a code tag: after the language it can take an
   id, classes and settings (```` ```python #code:a ````). Before, only the language was read. Words it cannot read are
   named in the run, and the code still shows. A code block written `` <``` python | `` with its code on the next line

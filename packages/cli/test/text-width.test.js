@@ -210,7 +210,7 @@ export async function run_tests() {
     writeFileSync(join(themeSite, 'book.emd'), master('theme=tufte'), 'utf8');
     writeFileSync(join(themeSite, 'site.emd'), '<meta type=website>\n<title | A site>\n</meta>\n\n<config theme=compact />\n\n<nav>\n'
       + '<item src="plain" +homepage | Plain>\n<item src="themed" | Themed>\n<item src="book" | The book>\n</nav>\n', 'utf8');
-    build(themeSite, ['site.emd', '-o', 'out']);
+    build(themeSite, ['site.emd', '-o', 'out', '--one-file', 'a-book', '--site-url', 'https://example.org/site/']);
     build(themeSite, ['site.emd', '--live', '-o', 'live']);
 
     // A website whose main file sets `wide`: each page takes it, unless its own `<config>` says otherwise; a book's own
@@ -387,6 +387,11 @@ export async function run_tests() {
         }
       }
     }
+    // A one-file copy of the book's page keeps the book's theme too.
+    await open(`${pathToFileURL(join(themeSite, 'out', 'a-book', 'a-book.html')).href}?chapter=the-second-chapter`, true, 'Words of the second chapter');
+    const copy = await p.eval(measure);
+    looked++;
+    if (!copy.text || !near(copy.text.right - copy.text.left, TUFTE)) faults.push(`a website with theme=compact in its main file, a one-file copy of the book with its own theme=tufte, its second chapter: the text is ${copy.text ? px(copy.text.right - copy.text.left) : 'not'} px wide, not ${TUFTE}`);
 
     // A website's main file sets `wide` for its pages; a page's own `<config>` says otherwise on that page.
     for (const [folder, { book }] of Object.entries(WIDE_SITE)) {

@@ -50,3 +50,26 @@ export function siteLook(configMap) {
     ...(width && { textWidth: width }), ...(readConfigBool(configMap, 'wide', false) && { wide: true }),
   };
 }
+
+/**
+ * The look of a page (page-columns.md, "Where it is built"; reply 77: "the author's own setting holds, for all three"):
+ * the document's own theme, text width and `wide`, an article's in its own file and a book's in its main file, else the
+ * look of the website it is a page of. On a website, light or dark is the site's (settings.md, "Read mode"). Off a
+ * website (`site` absent) the document's own alone. The one place that decides it: `readWide`, and every surface that
+ * writes a book's page of a website.
+ *
+ * @param {{theme, variant, textWidth?, wide?}|null|undefined} site - the website's look (siteLook)
+ * @param {Map<string, string>|null|undefined} configMap - the document's own settings
+ * @returns {{theme: string|null, variant: string|null, textWidth?: string, wide?: true}}
+ */
+export function pageLook(site, configMap) {
+  const own = siteLook(configMap);
+  const width = own.textWidth ?? site?.textWidth;
+  return {
+    theme: own.theme ?? site?.theme ?? null, variant: site ? site.variant : own.variant,
+    ...(width && { textWidth: width }), ...(readConfigBool(configMap, 'wide', site?.wide === true) && { wide: true }),
+  };
+}
+
+/** The CSS of a look's theme and text width (documentTokensCss), or '' when it sets neither. */
+export const lookTokensCss = (look) => documentTokensCss(new Map([['text-width', look?.textWidth]]), look?.theme ?? undefined);

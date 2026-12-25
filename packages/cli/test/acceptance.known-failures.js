@@ -20,8 +20,8 @@ export const FAULTS = {
   'packages/cli/test/fixtures/import-readback/real-papers/latex/paper.tex': { gone: { CCL1: knownProblem('latex-listing-caption') } },
   // A label on a list item is lost, so the reference to the item finds nothing (#902).
   'packages/cli/test/fixtures/import-readback/real-papers/latex/report.tex': { marks: { '??xref: item:one??': knownProblem('latex-list-item-label') } },
-  // A hand-typed reference list: its citation finds no work (#750).
-  'packages/cli/test/fixtures/import-readback/real-papers/latex/journal.tex': { marks: { '??cite: newton1701??': '#750' } },
+  // A hand-typed reference list: its citation finds no work (#750, closed as not planned: Pandoc's; reply 29-113).
+  'packages/cli/test/fixtures/import-readback/real-papers/latex/journal.tex': { marks: { '??cite: newton1701??': knownProblem('latex-thebibliography') } },
 };
 
 export const SAID = {

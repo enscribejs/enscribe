@@ -58,7 +58,7 @@
  *   wordsAre         string|undefined — the field the tag's own words are: what it
  *                                   holds that is not one of its fields goes into a
  *                                   child of that name, first, unless the tag holds
- *                                   one already. <author>: its name (author.md, "The
+ *                                   one already. <author> and <editor>: its name (author.md, "The
  *                                   author's own words are its name"; #976). The
  *                                   gate makes the child; the writer of `lower`
  *                                   writes a tag that holds that child alone in
@@ -187,6 +187,7 @@ export const STRUCTURED_ELEMENTS = new Map([
       booleanKwargs: new Set(),
       childAllowlist: new Set(['name', 'affiliation', 'orcid', 'email']),
       validateChildren: true,
+      wordsAre: 'name',   // as <author>'s (editor.md; reply 71 to session 39)
       misusePartnerTag: null,
     },
   ],

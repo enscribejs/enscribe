@@ -454,8 +454,8 @@ In HTML: <`<emd-editor>`>. Its settings are attributes of the same names.
 <editor | The Editor>
 </minipage>
 
-<i | Casual form — the pipe content is the editor's name (text content,
-not lifted to a \<name\> child), mirroring \<author | ...\>.>
+<i | Casual form — the pipe content is the editor's name: the gate puts
+it into a \<name\> child, as it does an author's.>
 
 <code #code:eh-editor-2 language=enscribe>
 <editor role=series-editor name="Jane Goodall" affiliation="Cambridge University" />

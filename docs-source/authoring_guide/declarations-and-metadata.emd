@@ -133,8 +133,8 @@ Compiles to eHTML <`<editor>`>.
 <editor | The Editor>
 </minipage>
 
-<i | Casual form — the pipe content is the editor's name (text content,
-not lifted to a \<name\> child), mirroring \<author | ...\>.>
+<i | Casual form — the pipe content is the editor's name: the gate puts
+it into a \<name\> child, as it does an author's.>
 
 <# #ag-email | <`<email>`> #>
 

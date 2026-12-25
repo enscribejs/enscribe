@@ -44,17 +44,16 @@ import { messageFile } from '@enscribejs/enscribe/core/message-file';
  * was given is that file itself, so its lines are what they were.
  *
  * @param {import('vfile').VFile} file - the run's file
- * @param {Array} [messages] - the messages to print (the run's own by default)
  * @returns {import('vfile').VFile[]}
  */
-function byFile(file, messages = file.messages) {
+function byFile(file) {
   const groups = new Map();
-  for (const m of messages) {
+  for (const m of file.messages) {
     const name = messageFile(m) ?? file.path;
     if (!groups.has(name)) groups.set(name, []);
     groups.get(name).push(m);
   }
-  if (messages === file.messages && groups.size === 1 && groups.has(file.path)) return [file];
+  if (groups.size === 1 && groups.has(file.path)) return [file];
   return [...groups].map(([name, list]) => {
     const named = new VFile(name ? { path: name } : {});
     named.messages = list;
@@ -92,21 +91,6 @@ export function createDiagnostics({ quiet = false, err = process.stderr } = {}) 
       if (!file || !Array.isArray(file.messages) || file.messages.length === 0) return;
       files.push(file);
       if (!quiet) err.write(linesFor(byFile(file)) + '\n');
-    },
-    /** #465: deliver messages a LATE producer appended AFTER report() already ran (e.g.
-     *  publishBookPages → resolveBookNavConfig's split-by warning, or the unowned-anchor routing
-     *  warning). Prints ONLY the delta since `sinceIndex` to stderr (the earlier messages were already
-     *  printed by report()), and registers the file for the end-of-run summary exactly once (summary
-     *  re-reads the file's CURRENT messages, so the late ones are counted without double-counting). This
-     *  is what makes the "always both channels" doctrine hold for a producer that runs after the seam. */
-    reportLate(file, sinceIndex = 0) {
-      if (!file || !Array.isArray(file.messages)) return;
-      const late = file.messages.slice(sinceIndex);
-      if (late.length === 0) return;
-      if (!quiet) {
-        err.write(linesFor(byFile(file, late)) + '\n');   // just the newly-produced messages
-      }
-      if (!files.includes(file)) files.push(file);   // summary counts the file's full stream once
     },
     /** Channel 2: the grouped end-of-run summary. Silent when there is nothing to say. */
     summary() {

@@ -294,6 +294,68 @@ export async function run_tests() {
     }
   }
 
+  // ── #1002: build prints what render prints. Some messages are made only while a page is made (a tag Enscribe does
+  //    not know, a link to a place that is not there); a one-page build printed the run's messages before it made its
+  //    page, so those reached the page's record and the summary, and not the terminal. An article (with the unknown tag
+  //    alone, and with a message made before the page beside it) and a book (on one page, and cut into pages) print
+  //    what render prints, once; a document written in HTML (its built file, and --fragment) prints every message its
+  //    summary counts; each run prints the line made while its page is made; and a build that stops while it makes
+  //    the page prints the messages made before it stopped. ──
+  {
+    const dir = mkdtempSync(join(tmpdir(), 'enscribe-1002-'));
+    try {
+      const FILES = {
+        'alone.emd': 'Herons <heronish | wade> in the shallows.\n',
+        'beside.emd': 'Herons <heronish | wade> in the shallows <cite @nokey>.\n',
+        'book.emd': '<meta type=book>\n<title | Shore Birds>\n</meta>\n\n<chapter | Herons>\n\nHerons <heronish | wade> in the shallows.\n\n<chapter | Gulls>\n\nGulls wheel.\n',
+        'page.html': '<!DOCTYPE html>\n<html><head><title>Herons</title></head><body>\n<emd-article>\n<p>Herons <emd-heronish>wade</emd-heronish> in the <a href="#nowhere">shallows</a>.</p>\n</emd-article>\n</body></html>\n',
+      };
+      for (const [name, text] of Object.entries(FILES)) writeFileSync(join(dir, name), text);
+      // The lines a run prints for its messages (with no colour), and the summary's count of them.
+      const said = (err) => {
+        const plain = err.replace(/\x1b\[[0-9;]*m/g, '');
+        return {
+          lines: plain.split('\n').filter((l) => /^\s*(?:\d+:\d+(?:-\d+:\d+)?\s+)?(?:warning|error|info)\s/.test(l)).map((l) => l.trim().replace(/\s+/g, ' ')),
+          summary: Number(/diagnostics summary — (\d+) message/.exec(plain)?.[1] ?? 0),
+        };
+      };
+      const UNKNOWN = 'unknown tag <heronish>';
+      const NO_PLACE = 'finds no such place';
+      const RUNS = [
+        { name: 'alone.emd', flags: [], must: [UNKNOWN] },
+        { name: 'beside.emd', flags: [], must: [UNKNOWN, 'no <library> in scope'] },
+        { name: 'book.emd', flags: ['--single-page'], must: [UNKNOWN] },
+        { name: 'book.emd', flags: [], must: [UNKNOWN] },
+        { name: 'page.html', flags: [], must: ['not a tag of Enscribe', NO_PLACE] },
+        { name: 'page.html', flags: ['--fragment'], must: ['not a tag of Enscribe', NO_PLACE] },
+        // The built file of a document written in HTML refuses a flag that shapes the page, after it has made the page.
+        { name: 'page.html', flags: ['--theme', 'tufte'], must: ['not a tag of Enscribe', NO_PLACE], stops: 'does not apply to the built file' },
+      ];
+      const wrong = [];
+      for (const { name, flags, must, stops } of RUNS) {
+        const what = `build ${name} ${flags.join(' ')}`.trim();
+        const out = flags.length === 0 && name === 'book.emd' ? join(dir, 'pages') : join(dir, `${name}${flags.join('')}.html`);
+        const built = invoke(['build', join(dir, name), ...flags, '-o', out]);
+        const b = said(built.err);
+        for (const words of must) if (b.lines.filter((l) => l.includes(words)).length !== 1) wrong.push(`${what}: prints "${words}" ${b.lines.filter((l) => l.includes(words)).length} times: ${JSON.stringify(b.lines)}`);
+        if (stops) {
+          if (built.code === 0 || !built.err.includes(stops)) wrong.push(`${what}: does not stop with "${stops}" (exit ${built.code})`);
+          continue;
+        }
+        if (built.code !== 0) { wrong.push(`${what}: exit ${built.code}: ${built.err.slice(0, 200)}`); continue; }
+        if (b.lines.length !== b.summary) wrong.push(`${what}: prints ${b.lines.length} messages, and its summary counts ${b.summary}: ${JSON.stringify(b.lines)}`);
+        if (name.endsWith('.emd')) {
+          const r = said(invoke(['render', join(dir, name), '-o', join(dir, `${name}.render.html`)]).err);
+          if (JSON.stringify(b.lines) !== JSON.stringify(r.lines)) wrong.push(`${what}: prints ${JSON.stringify(b.lines)}; render prints ${JSON.stringify(r.lines)}`);
+        }
+      }
+      assert.deepStrictEqual(wrong, [], '#1002: build prints what render prints, once, and every message its summary counts');
+      console.log('PASS: diagnostics (#1002) — build prints what render prints (an article, a book on one page and cut into pages), once; a document written in HTML prints every message its summary counts; a build that stops prints the messages made before it stopped');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
+
   // ── CLI: lift / lower — the commands that write source report through the seam (#489) ──
   // The serializer hands out two events as facts; cli.js puts each on the run's file as a
   // message (delivery-modes.md §Diagnostics, "Commands that write source"). No page is

@@ -52,9 +52,9 @@ The rules that follow from it:
   printed to the CLI (`stderr` + the end-of-run summary) or, for a live/browser render, the console.
   The stream carrier is the vfile message seam (`file.message(reason, node, ruleId)`); the CLI seam
   (`packages/cli/src/diagnostics.js`) also recapitulates it into every emitted page. A control that
-  ships one channel without the other is a defect (the #443/#465 failure). When a warning is produced
-  *after* the diagnostics seam has already run — a late producer on a page-emitting path — it is
-  re-delivered to all channels rather than dropped (`diag.reportLate`, #465).
+  ships one channel without the other is a defect (the #443/#465 failure). A command reports a
+  document's message stream (`file.messages`) once it has made the document's pages. No message is put
+  on the stream after that. So every message on the stream reaches every channel (#465, #1002).
 
 - **A bad setting is warned about only.** A setting is a `<config>` key, or an attribute
   that picks one of several forms for an element that is otherwise correct: a reference's `format`, a

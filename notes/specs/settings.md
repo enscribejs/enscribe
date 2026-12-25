@@ -90,7 +90,8 @@ Two questions: what governs **read mode**, and what the **editor preview** shows
    pages of one site would be jarring) — the same site-wide read as `repo` / `editable` / the site
    icon. A standalone document's appearance is its own master `<config>`. This is the static behavior
    since #431; **the live site must match it** — the live-website mount stamps the master's
-   `theme-variant` and injects the master's `theme`, exactly as the static build does server-side.
+   `theme-variant`, injects the master's `theme` and `text-width`, and gives each page the master's `wide`,
+   exactly as the static build does server-side (#993; `page-columns.md`, "The text's width").
    (This parity is the render-parity invariant — see `render-parity.md`.)
 2. **The reader tier overrides on top**, locally and per visitor, by cascade. A reader who sets dark
    sees dark regardless of the document default.

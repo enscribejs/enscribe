@@ -108,9 +108,8 @@ or not.
   applies (`lib/text-width.js` says what a text width is, for the check and for the stylesheet).
 - It reaches a page wherever the document's theme reaches it, written in the same `<style>` after the theme
   (`lib/document-tokens.js`): an article's own page; every page of a book, set once in its main file; every page of a
-  website, set in its main file, where a page can set its own; a one-file copy of a website's page. A book on a
-  website takes the site's, as it takes the site's theme. Not yet: the live copy of a website applies neither its
-  main file's theme nor its `text-width` (#993).
+  website, set in its main file, where a page can set its own, built or live; a one-file copy of a website's page. A
+  book on a website takes the site's, as it takes the site's theme.
 - A width a document sets weighs more than a theme's, wherever each is written. So a website's `text-width` holds on
   a page that sets only a theme of its own, and a page's own `text-width` holds over the website's.
 
@@ -152,8 +151,8 @@ off by default.
   76: "One rule for the three: what a website's main file says about the look holds for every page, and a page's own
   `<config>` can say otherwise."). A page's own `wide` or `wide=false` holds on that page: an article's in its own
   file, a book's in the book's main file, which is the `<config>` of each of its pages. It reaches the pages of the
-  built site, the page the editor on a built page draws, and a one-file copy of a page. Not yet: the live copy of a
-  website, which applies none of its main file's look (#993).
+  built site, the page the editor on a built page draws, a one-file copy of a page, and the pages of the live copy of
+  the website.
 
 Other tools offer the same choice as one word: Quarto's `page-layout: full`, which "automatically expands the content
 area to use the sidebar and margin region if no content is placed within those regions", and the Jekyll theme
@@ -175,7 +174,9 @@ one is there, after the lists and the notes; a book's page composer adds it from
 (`resolveBookNavConfig`), as it adds `--margin`. Both read the setting with one function, `readWide` in
 `lib/page-layout.js`: the document's own `wide`, else the look of the website it is a page of, which a website's build
 gives each page's run (`ENSCRIBE_SITE_LOOK`; the editor on a built page and a one-file copy of a page carry the same
-look, and give it to the run through `siteLinks` in `browser.js`). Which sides of a book get a box comes from one function,
+look, and the live website reads it from its main file; each gives it to the run through `siteLinks` in `browser.js`).
+One function reads a website's look from its main file's `<config>`, `siteLook` in `lib/document-tokens.js`, for the
+built site and the live one. Which sides of a book get a box comes from one function,
 `bookListSides` in `assets/book-nav-asset.js`, which both composers call. The page's width is a registered length
 (`@property --enscribe-page-width`), worked out on the layout in its own text size, so the chapter arrows, whose text is
 larger, read that length; a text width in `em` or `ch` would be another width in theirs.

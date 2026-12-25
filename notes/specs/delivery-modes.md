@@ -122,10 +122,12 @@ folder other than the document's, the build copies each file the page shows besi
 and says what it copied; a file the page links to is not copied, and the run names it; each file the
 document names that is not there is named once (§What travels with a document). A file outside the
 document's folder is named and not copied (it would land outside the page's folder). A website's build
-copies each file a page shows to the same name beside the page's place in the site. A file whose place
-would stand above the site's output folder (a page shows `../../pics/a.png` from one folder deep) is named,
-with its page, and not copied, as a picture in PDF is not made there: a build writes only into its own
-output (#910). A page written to standard output, or a `--fragment` (not a page), copies nothing.
+copies each file a page shows to the same name beside the page's place in the site, and the site's icon to its
+name at the site's top. A file whose place would stand outside the built site (a page shows `../../pics/a.png`
+from one folder deep) is named, with its page, and not copied. A picture in PDF is not made there, and an icon
+there is not shown. A build writes only into its own output (#910). Whether a name lands outside a folder is read
+as every build places a file: the name joined to the folder, so `./../a.png` and `img/../../a.png` climb out as
+`../a.png` does. A page written to standard output, or a `--fragment` (not a page), copies nothing.
 
 **Invariants.**
 - Output is self-displaying HTML: a reader needs only a browser and the referenced stylesheet; no
@@ -567,7 +569,9 @@ inside a code example is never read, so it is never on the list. Each name is in
 starts with `/` is read as written, from the computer's root. A file outside the document's folder (a
 name from the root, or one that climbs above the folder) is read where it is: a one-file page carries
 it by its name, but a live folder cannot hold it without writing outside itself, so it does not, and
-the run says so (whether a live page can reach such a file is #625's question).
+the run says so (whether a live page can reach such a file is #625's question). A website's live folder holds
+each page in a folder named for it: a page the main file names outside the site's folder
+(`<item src="../elsewhere">`), or a file a page reads from outside, is not held either, and the run says so.
 
 **Where each goes.**
 

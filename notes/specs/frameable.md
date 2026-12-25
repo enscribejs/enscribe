@@ -397,7 +397,9 @@ the construct, never an inner element nested in an outer one:
   a frame, a drawing, a diagram, a minipage and an aside, and the page looks as
   it did when the title was a second `<figcaption>` (#992, option B, ruled
   2026-12-25, reply 47); a link's preview shows a figure's title as it shows a
-  box's. A figure with a title and no number or caption has no
+  box's. A title keeps its space below where it is the last element of what holds
+  it: an exhibit that holds only its title, and a title's part of a document
+  written in HTML, which stands alone in its compartment (`default.css`, `.title`). A figure with a title and no number or caption has no
   `<figcaption>`. The title stays where the exhibit's other parts are made from:
   the JATS export writes it as the `<title>` of the figure's `<caption>`, and
   `lift` keeps it as the exhibit's title, a `<title>` or a `title=`. Table-family members

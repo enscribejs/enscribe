@@ -1044,6 +1044,15 @@ If that final read throws, the library fails as a whole. Any other format re-thr
 first error and fails as a whole. The localizer never produces an entry: every entry
 comes from citation-js.
 
+**An entry's addresses (#492, E10).** When the libraries' entries are merged into the document's index, a `"` in
+an entry's `URL` or `DOI` is written `%22` (`withAddressQuotesEncoded`). A web address holds no `"`: RFC 3986 writes
+it `%22`, and a browser writes it so when it follows the link. citeproc writes the address into the list's link,
+`href="…"`, and escapes only `&`, `<` and `>`, so a `"` would end the attribute, and the rest of the address would be
+read as the link's attributes (§3.12, "The list's addresses"). citation-js's BibTeX reader already writes a `"` in a
+`url` field as `%22`. It does not for a `doi` field, and its CSL-JSON reader does not for either. An entry with such a
+`"` is copied into the index, so each library's own entries (`sources`, which the Pandoc export reads) keep what was
+read.
+
 **Flags (always both channels).** Every flag `buildCitationIndex` raises goes through one
 local helper. The helper pushes the page block (`libraryError` → `__library-error`,
 injected at the top of the body) and makes a `file.message` with the same sentence, which
@@ -1777,6 +1786,21 @@ holds the cited ones, then the rest of the registry, and carries
 other value (`hybrid`, which is planned) lists the cited works, with a message. A marker
 the page does not fill (one inside a box) still says what the list the page adds holds.
 
+**The list's addresses (#492, E10).** `formatBibliography` asks citation-js for each list with `hyperlinks: true`.
+That option of citation-js turns on citeproc's option `wrap_url_and_doi`, and citeproc writes each DOI or web address
+the list prints as a link. The option lasts one list: citation-js turns it off each time it hands out its engine
+(`prepareEngine`), so the citations, which take their words from the same engine, are not changed by it. Enscribe
+writes no link of its own into the list. citeproc writes the address into the link's `href` as the index holds it,
+and the index holds no `"` in one (§3.5, "An entry's addresses").
+
+**A citation is not yet a link to its entry (#492, E10).** A Quarto page and LaTeX with `hyperref` both make one
+(measured on 24 December 2026: Quarto 1.11.9 linked the authors and year of a citation in brackets and the year
+alone of a narrative one; biblatex linked the year). citeproc can write the link: its `sys.wrapCitationEntry`, with
+the engine's `apply_citation_wrapper` turned on. citation-js turns neither on and has no option for them.
+Setting both on citation-js's engine after it was built gave no link, and `apa`'s citations lost their brackets (a
+probe on 24 December 2026). So the link needs an engine Enscribe builds itself, with citeproc as a direct dependency
+of Enscribe.
+
 **The citations' words (#763).** This step formats the citations of the run's record (`enscribeCiting`, written by
 enscribeCiteResolution in citing order) and makes the lists from the same record, so a citation's number and its
 work's place in a list cannot disagree.
@@ -1804,10 +1828,6 @@ work's place in a list cannot disagree.
   them apart ("J. Smith"). Every other citation, the narrative form's number part included, takes its words from
   the document style's run, which leaves the author parts out. So the number is the one a plain citation in that
   place takes: "Goodall (1)".
-- **The list's addresses (#492, E10).** `formatBibliography` asks citation-js for the list with `hyperlinks:
-  true`, citation-js's own option, which turns on citeproc's `wrap_url_and_doi`. citeproc then writes a DOI or a
-  web address of an entry as a link. So the list's addresses are links, as a Quarto page and LaTeX with
-  `hyperref` make them, and Enscribe writes no link of its own into the list.
 - **A format error.** If citeproc throws for a group, each citation of the group shows `??cite-error: …??`, and one
   message (`cite:format-error`) names the group's first citation. The step does not format each citation alone
   again: with the data cleaned as above, no citation is known that fails in a group and not in the list, and such a

@@ -129,6 +129,24 @@ function readerReason(err) {
     .replace(/:\s*$/, '');
 }
 
+/** An entry's fields that the list of references writes into a link's `href` (#492, E10). */
+const ADDRESS_FIELDS = ['URL', 'DOI'];
+
+/**
+ * The entry as the document's index holds it: a `"` in its URL or DOI is written `%22` (interpreter.md §3.5, "An
+ * entry's addresses"). A web address holds no `"` (RFC 3986 writes it `%22`, as a browser does when it follows the
+ * link), and citeproc writes the address into the link's `href="…"` escaping only `&`, `<` and `>`, so a `"` would
+ * end the attribute. An entry with no `"` in either field is returned as it is; any other is copied, so the
+ * library's own entries, which the Pandoc export reads, keep what was read.
+ */
+function withAddressQuotesEncoded(entry) {
+  const quoted = ADDRESS_FIELDS.filter((k) => typeof entry[k] === 'string' && entry[k].includes('"'));
+  if (quoted.length === 0) return entry;
+  const copy = { ...entry };
+  for (const k of quoted) copy[k] = copy[k].replaceAll('"', '%22');
+  return copy;
+}
+
 /**
  * Read one library payload with citation-js. A payload the reader reads whole goes through
  * the one call it always did (byte-identical output). Only when that call throws, and only
@@ -491,7 +509,7 @@ export function buildCitationIndex(tree, file, options = {}) {
 
     let mergedCite;
     try {
-      mergedCite = new Cite(entriesForCite);
+      mergedCite = new Cite(entriesForCite.map(withAddressQuotesEncoded));
     } catch (err) {
       flag(undefined, '', `could not merge the libraries' entries: ${readerReason(err)}`, LOAD_FAILED);
       mergedCite = new Cite([]); // the index is still set: unset means "none declared" (#539)

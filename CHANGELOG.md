@@ -654,6 +654,8 @@ and the date. The commit log is the record of every change.
 - A quote or an apostrophe typed right after a citation curls as it does after a word: `<cite style=narrative
   @lark2019>'s view` shows "Lark (2019)’s view", and in `"<cite @lark2019>"` the second `"` shows as ”. Before, each
   curled as an opening mark: "Lark (2019)‘s", and “.
+- A DOI or a web address in the list of references is a link to it, as on a Quarto page and in LaTeX with
+  `hyperref`. Before, it was not a link.
 - An export to LaTeX writes an apostrophe or a closing quotation mark right after a citation as the page shows it:
   `\textcite{reed2015}'s`, and ``` ``\autocite{reed2015}'' ```. Before, it wrote an opening mark there.
 - `enscribe build` of a website fetches a library or a citation style that a page names by a web address, once for

@@ -391,6 +391,19 @@ form prints in the same document. It takes the number from the document's style,
 citation does. So `<cite style=narrative @goodall2024>` in `vancouver` renders `Goodall (1)`. The
 same holds for any style whose citation prints no names, such as one whose citations are labels.
 
+**The list's addresses are links (#492, E10).** A DOI or a web address that the list of references
+prints is a link to it. A Quarto page and LaTeX with `hyperref` make the same links (measured on
+24 December 2026). Quarto 1.11.9 linked the entry's DOI, the one address its default style
+printed. biblatex with `hyperref` linked both the DOI and the web address. Which of the two an
+entry prints is the style's: `apa` prints the DOI, and the address only when there is no DOI. A
+`"` in an entry's address is written `%22`, as a browser writes it when it follows the link.
+
+**A citation is not yet a link to its entry (#492, E10).** A Quarto page and LaTeX with `hyperref`
+both make one: Quarto links the authors and year of a citation in brackets and the year alone of a
+narrative one, and biblatex links the year. Enscribe's citations are plain words. citation-js,
+through which Enscribe asks citeproc for a citation's words, gives no way to ask citeproc for the
+link (`interpreter.md` §3.12, "A citation is not yet a link").
+
 ## Resolution
 
 The citation resolver looks up each key against the document's citation registry. The registry is built from:

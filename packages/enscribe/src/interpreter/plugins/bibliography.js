@@ -126,6 +126,10 @@ function formatBibliography(cite, style, entry, idOf) {
     style,
     format: 'html',
     lang: 'en-US',
+    // The list's DOIs and web addresses are links, as a Quarto page and LaTeX with hyperref make them (#492, E10).
+    // citation-js's option `hyperlinks` turns on citeproc's option `wrap_url_and_doi` for this list only:
+    // citation-js turns it off each time it hands out its engine.
+    hyperlinks: true,
     entry, // the list's works, of the one merged registry (listFor); the style orders them
   });
   // Inject the entry's id (`ref-KEY`; in a later list that holds the work too, `ref-KEY-2` and on: entryId) alongside

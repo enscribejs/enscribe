@@ -207,9 +207,10 @@ paper.emd
   curly quotation marks, the dashes, the ellipsis and the arrows, in text, with the
   same exemptions (code, math, raw content, and the words of a link that shows its
   own address, which the `<a>` handler's own test names: `keepAddressAsTyped`) and the
-  same reading of where a quotation opens, with one exception today: right after a
-  citation, the page reads a mark as after a word (#964), and the export does not yet
-  (#988). When reading the shorthand makes these
+  same reading of where a quotation opens. A citation is, to the rule, what the format
+  prints for it: its prefix, the citation's own words, which count as a word, as the
+  page's citation does (#964), then its suffix; so right after a citation a mark reads
+  as after a word, in the export as on the page (#988). When reading the shorthand makes these
   characters (`ehtml-spelling.md`, "Quotes and dashes"), the tree holds them and this
   step finds nothing left to change. The module holds the rule once; what a node of each tree is to it (text, a
   line, a block, a verbatim span) is said beside each tree. Each writer then writes the

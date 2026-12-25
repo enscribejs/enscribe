@@ -218,6 +218,9 @@ and the date. The commit log is the record of every change.
   showed nothing. A chapter file built alone shows its list, with the works it cites, notes included; before, its list
   stayed empty. A book whose chapters have lists of their own gets the book's list at the end when a cited work would
   otherwise stand in no list; before, such a work was in no list.
+- A list of references written in a chapter of a book in one file stands in that chapter and holds the chapter's works,
+  and the chapter goes on after it. Before, the list went to the end of the book, and the chapter's words after it left
+  the chapter. A list a book's master writes between two chapter files stands between them.
 - A list of references written between two sections (`<bibliography />`) stands there, as a section of its own at their
   level. Before, it was moved after the last section. A list written after the last section stays at the end. An import of
   a Pandoc Markdown, Quarto, R Markdown or LaTeX file says the list is moved only when it stands after an appendix.

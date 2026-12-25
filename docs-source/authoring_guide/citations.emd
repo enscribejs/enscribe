@@ -104,8 +104,8 @@ We thank the kitchen staff.
 The list is then a section of its own, at the level of the sections around it. If you write
 <`<bibliography />`> after an appendix, the list stays at the end of the document.
 
-In a book whose chapters are in separate files, you can add a list to a chapter: write
-<`<bibliography />`> in that chapter. Enscribe puts there the works that chapter cites:
+In a book, you can add a list to a chapter: write <`<bibliography />`> in that chapter, whether the chapter is in the
+book's one file or in a file of its own. Enscribe puts there the works that chapter cites:
 
 <``` enscribe |
 <bibliography />
@@ -118,8 +118,6 @@ Here is the list for this chapter:
 Some cases do not work yet:
 
 <list>
-<li> In a book whose chapters are all in one file, Enscribe ignores a chapter's <`<bibliography />`>
-and lists every work at the end (<a https://github.com/enscribejs/enscribe/issues/628 | #628>).
 <li> In a book with one page for each chapter, the list appears on no page unless a chapter has its
 own <`<bibliography />`> (<a https://github.com/enscribejs/enscribe/issues/764 | #764>).
 </list>

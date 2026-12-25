@@ -69,7 +69,8 @@ import { readConfigBool } from '@enscribejs/enscribe/interpreter/lib/config-help
 import { buildDocumentPipeline, renderArticleFile, renderArticleTreeFile, assembleAndNumber } from './render-document.js';
 import { diagnosticsScript } from './diagnostics.js';
 import { isMadeSvg } from './pdf-pictures.js';
-import { landsOutside } from './lib/folder-names.js';
+import { placeOf } from './lib/folder-names.js';
+import { fileAt, readFileAt } from '@enscribejs/enscribe/core/file-at';
 
 /**
  * Walk the nav tree and map each page slug → its OUTPUT nav-path: the slugified titles of the groups
@@ -297,8 +298,8 @@ function markOf(html, baseDir) {
   for (const name of [...shown, ...linked.filter((n) => PICTURE.test(n))]) {   // a drawing in the page shows a picture by `href`
     // A picture in PDF is shown from the SVG made of it: the PDF's bytes are its picture's (#907).
     const named = pdfs.get(name) ?? name;
-    const file = [named, named.replace(/(?:%[0-9a-f]{2})+/gi, (bytes) => Buffer.from(bytes.replaceAll('%', ''), 'hex').toString())].map((n) => join(baseDir, n)).find((f) => existsSync(f));
-    if (file) seen.update(name).update(readFileSync(file));
+    const file = fileAt(baseDir, named);   // a web address, read in the page's folder (#625)
+    if (file !== null && existsSync(file)) seen.update(name).update(readFileSync(file));
   }
   return seen.digest('base64url').slice(0, 16);
 }
@@ -307,20 +308,23 @@ function auditReferencedAssets(html, baseDir, destPrefix, shipped, warnings, lab
   const out = [];
   const { shown, pdfs } = pageFileNames(html);
   for (const src of shown) {
-    const to = `${destPrefix}${src}`;
-    if (shipped.has(to)) continue;
-    shipped.add(to);
+    // Each name is a web address (#625): read in the page's folder, and placed where a browser asks for it, the name read
+    // in the page's place in the site (lib/folder-names.js). Null: a place outside the built site.
+    const to = placeOf(src, destPrefix);
+    const key = to ?? `${destPrefix}${src}`;
+    if (shipped.has(key)) continue;
+    shipped.add(key);
     // A picture in PDF (#907, "A picture in PDF"): its SVG is made where the page is placed, of the PDF, and within the
     // site, as any file the page shows is placed.
     const pdf = pdfs.get(src);
-    const from = join(baseDir, pdf ?? src);
+    const from = fileAt(baseDir, pdf ?? src);
     let there = false;
-    try { there = statSync(from).isFile(); } catch { /* missing */ }
+    try { there = from !== null && statSync(from).isFile(); } catch { /* missing */ }
     // #408: a referenced asset that is not there is said, never a silent 404.
     if (!there) warnings.push(`page "${label}": referenced asset "${pdf ?? src}" not found under ${baseDir} — the emitted page will 404 ${pdf === undefined ? 'it' : 'its picture'}`);
     // A file whose place would stand outside the built site is said and not placed: a build writes only into its own
     // output (delivery-modes.md, "The files a static page shows travel beside it"; #910).
-    else if (landsOutside(to)) warnings.push(`page "${label}" names ${pdf ?? src}, which would stand outside the built site: ${pdf === undefined ? 'it is not copied' : 'its picture is not made'}`);
+    else if (to === null) warnings.push(`page "${label}" names ${pdf ?? src}, which would stand outside the built site: ${pdf === undefined ? 'it is not copied' : 'its picture is not made'}`);
     else out.push(pdf === undefined ? { from, to } : { from, to, pdf });
   }
   return out;
@@ -560,8 +564,8 @@ export function buildStaticWebsite({ masterSource, masterDir, defaultCss, siteBa
         assembledStrictMode = strict.mode;
         tree = assembleMasterDocument({
           source,
-          readFile: (fp) => readFileSync(fp, 'utf8'),
-          resolve: (rel) => join(resolved.pageDir, rel),
+          readFile: (rel) => readFileAt(resolved.pageDir, rel),   // a web address, read in the page's folder (#625)
+          resolve: (rel) => rel,
           parse: strict.parse,
           warn: (m) => warnings.push(`page "${page.src}": ${m}`),
           selfSrc: basename(resolved.sourcePath),
@@ -673,14 +677,17 @@ export function buildStaticWebsite({ masterSource, masterDir, defaultCss, siteBa
   const brandIconRel = (() => {
     const icon = masterMeta?.kwargs?.icon ?? null;
     if (!icon || /^(?:[a-z][a-z0-9+.-]*:|\/)/i.test(icon)) return icon; // URL/absolute: use verbatim, ship nothing
+    // A web address, as every name a document writes (#625): read in the site's folder, placed where a browser asks for it.
+    const from = fileAt(masterDir, icon);
     try {
-      if (statSync(join(masterDir, icon)).isFile()) {
+      if (from !== null && statSync(from).isFile()) {
         // The icon is placed at its name at the site's top; one that would stand outside the built site is not (#910).
-        if (landsOutside(icon)) {
+        const to = placeOf(icon);
+        if (to === null) {
           warnings.push(`<meta icon="${icon}"> would stand outside the built site: it is not copied, and the top bar renders without it`);
           return null;
         }
-        assets.push({ from: join(masterDir, icon), to: icon });
+        assets.push({ from, to });
         return icon;
       }
     } catch { /* missing */ }

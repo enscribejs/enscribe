@@ -30,7 +30,8 @@ import { writeFileGuarded, copyFileGuarded, mkdirGuarded } from './lib/safe-writ
 import { pdfSayings, pdfSvg, makePdfPicture, pdfLines } from './pdf-pictures.js';
 import { resolvePageSource, pageDirAssets, pageFileNames } from './static-website.js';
 import { renderArticleFile } from './render-document.js';
-import { landsOutside, leavesFolder } from './lib/folder-names.js';
+import { landsOutside, placeOf } from './lib/folder-names.js';
+import { fileAt, readFileAt } from '@enscribejs/enscribe/core/file-at';
 
 const require = createRequire(import.meta.url);
 
@@ -129,7 +130,7 @@ function filesAssemblyReads(proc, source, dir) {
   const { read, named } = assembleRecordingReads({
     source,
     parse: (s) => proc.parse(s),
-    readFile: (name) => readFileSync(join(dir, name), 'utf8'),
+    readFile: (name) => readFileAt(dir, name),   // a web address, read in the master's folder (#625)
   });
   return { read, named };
 }
@@ -193,9 +194,10 @@ function documentFiles(masterPath, given = null) {
 
 const isFileOn = (path) => { try { return statSync(path).isFile(); } catch { return false; } };
 const existsOn = (path) => { try { statSync(path); return true; } catch { return false; } };
-// A name that leaves the document's folder (`leavesFolder`, lib/folder-names.js): a path from the computer's root, or one
-// that climbs out of the folder, however it is spelled. It is read where it is; a folder that holds the document's files
-// cannot hold it at its name without writing outside itself (#625).
+// A name is a web address (#625): read in the document's folder (`fileAt`), and held in the live folder where the page asks
+// for it, the name read in the live folder (`placeOf`, lib/folder-names.js). A name with no place inside (a path from the
+// computer's root, or one that climbs out of the folder, however it is spelled) is read where it is; the folder cannot
+// hold it without writing outside itself.
 
 // The words a build says of a document's files, in one place (plain words; no issue numbers).
 const listFiles = (names) => (names.length === 1 ? `the file it names: ${names[0]}` : `the ${names.length} files it names: ${names.join(', ')}`);
@@ -276,19 +278,19 @@ export function buildLiveFolder({ master, outDir, title, edit = false, delivery 
       // output. The PDF is the file the checks read.
       const pdf = doc.pdfs.get(name) ?? null;
       const source = pdf ?? name;
-      const from = resolve(masterDir, source);
+      const from = fileAt(masterDir, source);
       const linkedOnly = doc.linked.includes(name);
-      if (!(linkedOnly ? existsOn(from) : isFileOn(from))) {
+      if (from === null || !(linkedOnly ? existsOn(from) : isFileOn(from))) {
         missing.push(source);
         console.warn(linkedOnly ? linkNotThere(masterName, source) : notThere(masterName, source));
-      } else if (leavesFolder(source)) {
+      } else if (placeOf(source) === null) {
         console.warn(`${masterName} names ${source}, which is outside its folder: the live folder does not hold ${pdf ? 'its picture' : 'it'}`);
       } else if (!isFileOn(from)) {
         console.warn(`${masterName} links to ${name}, a folder: the live folder does not copy it`);
       } else if (pdf !== null) {
-        if (makePdfPicture(from, join(out, name), pdf, said)) files.push(name);
+        if (makePdfPicture(from, join(out, placeOf(name)), pdf, said)) files.push(name);
       } else {
-        copyInto(from, name);
+        copyInto(from, placeOf(name));
         files.push(name);
       }
     }
@@ -333,11 +335,15 @@ export function buildLiveFolder({ master, outDir, title, edit = false, delivery 
     if (isWebsite) {
       const pageFiles = filesAssemblyReads(proc, readFileSync(pageSourcePath, 'utf8'), resolved.pageDir);
       for (const childSrc of pageFiles.read) {
-        if (landsOutside(join(src, childSrc))) {
+        // A web address (#625): read in the page's folder, held beside the page where the live page asks for it.
+        const to = placeOf(childSrc, src);
+        if (to === null) {
           console.warn(`the page ${src} names ${childSrc}, which is outside the site's folder: the live folder does not hold it`);
           continue;
         }
-        copyInto(join(resolved.pageDir, childSrc), join(src, childSrc));
+        // A file that is not there still stops this build, in the copy's words (#941), and so does a name that addresses no
+        // file on this computer, read as written; when #941 says a missing file and goes on, both go with it.
+        copyInto(fileAt(resolved.pageDir, childSrc) ?? join(resolved.pageDir, childSrc), to);
       }
 
       // #352: co-located page assets (figure images, data files) are deployed PER-FOLDER under the page's
@@ -354,9 +360,10 @@ export function buildLiveFolder({ master, outDir, title, edit = false, delivery 
       // A picture in PDF the page shows (#907): its SVG is made in the page's folder, of the PDF, by the page's own list of
       // the files it shows, as an article's live folder is.
       for (const [name, pdf] of documentFiles(pageSourcePath).pdfs) {
-        const from = join(resolved.pageDir, pdf);
-        if (isFileOn(from) && !leavesFolder(relative(masterDir, from).split(sep).join('/'))) {
-          makePdfPicture(from, join(out, src, name), relative(masterDir, from).split(sep).join('/'), said);
+        const from = fileAt(resolved.pageDir, pdf);
+        const to = placeOf(name, src);
+        if (from !== null && to !== null && isFileOn(from) && !landsOutside(relative(masterDir, from))) {
+          makePdfPicture(from, join(out, to), relative(masterDir, from).split(sep).join('/'), said);
         }
       }
     }
@@ -466,14 +473,16 @@ export function buildSingleFile({ master, title, edit = false, assetBase, delive
     // A picture in PDF (#907, "A picture in PDF"): the page carries the SVG made of it, not the PDF.
     const pdf = doc.pdfs.get(name) ?? null;
     if (pdf !== null) {
-      if (!isFileOn(resolve(masterDir, pdf))) { missing.push(pdf); continue; }
-      const svg = pdfSvg(resolve(masterDir, pdf), pdf, said);
+      const at = fileAt(masterDir, pdf);
+      if (at === null || !isFileOn(at)) { missing.push(pdf); continue; }
+      const svg = pdfSvg(at, pdf, said);
       if (svg) { files[name] = { mime: 'image/svg+xml', b64: svg.toString('base64') }; carried.push(name); }
       continue;
     }
-    // Carried by its name, wherever it lives — the page's reader reads it by that name.
-    const abs = resolve(masterDir, name);
-    if (!isFileOn(abs)) { missing.push(name); continue; }
+    // Carried by its name, wherever it lives — the page's reader reads it by that name. The file is the one the name
+    // addresses, read as a web address in the master's folder (#625).
+    const abs = fileAt(masterDir, name);
+    if (abs === null || !isFileOn(abs)) { missing.push(name); continue; }
     files[name] = { mime: FILE_MIME[extname(name).toLowerCase()] ?? 'application/octet-stream', b64: readFileSync(abs).toString('base64') };
     carried.push(name);
   }
@@ -490,7 +499,8 @@ export function buildSingleFile({ master, title, edit = false, assetBase, delive
   // In a one-file copy of a website's page, a file it links to is where the page is published (#824), the site's to hold.
   const linked = [];
   for (const name of doc && !site ? doc.linked : []) {
-    if (existsOn(resolve(masterDir, name))) linked.push(name);
+    const at = fileAt(masterDir, name);
+    if (at !== null && existsOn(at)) linked.push(name);
     else { missing.push(name); warn(linkNotThere(masterName, name)); }
   }
 

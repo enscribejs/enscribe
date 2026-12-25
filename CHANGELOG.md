@@ -127,6 +127,10 @@ and the date. The commit log is the record of every change.
   behind their chapter's number ("Box 2.2" for the first box of chapter 2). `<config counter-reset-scope=none />`
   gives one count through the book, for every kind alike. Cross-references, the JATS export and the LaTeX export's
   counters (`\newtheorem{remark}{Remark}[chapter]`) carry the new numbers.
+- A file name that starts with `/` in an `<include>`, a `<section src>` or a `<chapter src>` is read from the
+  computer's root, as a library's already was, so a full path such as `/home/me/notes/shared.emd` works. Before, it was
+  read from the document's own folder: `<include src=/shared.emd />` read `shared.emd` beside the document, and a full
+  path was not found. A live page cannot reach such a file, and the live folder's build says so.
 
 ### New
 
@@ -366,6 +370,11 @@ and the date. The commit log is the record of every change.
   stand outside the built site, such as `../../pics/a.png` shown by a page one folder deep, is named and not copied. A
   live folder does not hold a file named `./../a.png` or `img/../../a.png`, nor a website's page at `../elsewhere`, and
   says so, as it already did for `../a.png`. Before, each was written beside the output folder.
+- A file a document names is read by its web address: `my%20notes.emd` is the file `my notes.emd`, and a `?…` or `#…`
+  tail, as in `data.csv?v=2` or `part.emd#intro`, is no part of the file's name. `enscribe render` and `enscribe build`
+  read such an included file, a section's file, a library and a table's data. A live folder and a one-file page hold
+  them. A website build, `enscribe export-jats --package` and `enscribe export` find a picture named so. Before, only
+  the live page read them so: the command line said each was not found, and a live copy of a website stopped.
 - `enscribe import --from` reads a file as a file with that ending is read, for `docx`, `latex`, `quarto` and
   `rmarkdown` in any case. Before, `--from latex` lost the references, the numbers and the list of works, `--from
   docx` lost the citations, and `--from quarto` or `rmarkdown` stopped.

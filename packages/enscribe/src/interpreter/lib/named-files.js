@@ -10,12 +10,12 @@
 // not read again when the table is compiled.
 //
 // The disk read is the environment-gated I/O render-parity.md names: in the browser bundle `node:fs` is
-// the throwing stub, and no browser caller sets assetsDir, so it is never reached there. A name is read
-// relative to the run's folder; a name that starts with `/` is read as written, from the computer's
-// root, as a library always was (whether a live page can reach such a file is #625's question).
+// the throwing stub, and no browser caller sets assetsDir, so it is never reached there. A name is a web
+// address read in the run's folder, as every read of a file a document names is (core/file-at.js, #625):
+// `my%20refs.bib` is the file `my refs.bib`, a `?…` or `#…` tail is no part of it, and a name that starts
+// with `/` is read from the computer's root.
 
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { readFileAt } from '../../core/file-at.js';
 import { ENSCRIBE_LOADED_SOURCES, ENSCRIBE_FILES_READ } from '../../core/file-data-keys.js';
 import { readFailureReason } from '../../core/read-failure.js';
 
@@ -63,7 +63,7 @@ export function readNamedFile(src, { file = null, loaded = file?.data?.[ENSCRIBE
       ? { error: String(entry.error), from: 'given' }   // already plain: lib/preload-library-sources.js
       : { content: typeof entry?.content === 'string' ? entry.content : '' };
   } else if (assetsDir && !URL_SCHEME.test(src)) {
-    try { result = { content: readFileSync(resolve(assetsDir, src), 'utf8') }; }
+    try { result = { content: readFileAt(assetsDir, src) }; }
     catch (err) { result = { error: readFailureReason(err), from: 'disk' }; }
   } else {
     result = { missing: true, url: URL_SCHEME.test(src) };

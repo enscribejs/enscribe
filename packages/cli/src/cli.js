@@ -29,7 +29,8 @@ import { CliError } from './lib/cli-error.js';
 import { Refusal } from '@enscribejs/enscribe/core/refusal';
 import { readFailureReason, FILE_NOT_FOUND } from '@enscribejs/enscribe/core/read-failure';
 import { writeFileGuarded, copyFileGuarded, copyFolderGuarded, mkdirGuarded } from './lib/safe-write.js';
-import { leavesFolder } from './lib/folder-names.js';
+import { placeOf } from './lib/folder-names.js';
+import { fileAt, requireFileAt } from '@enscribejs/enscribe/core/file-at';
 import { buildLiveFolder, buildSingleFile, copyShellAssets, singleFileWords, liveFolderWords, notThere } from './build-live.js';
 import { buildStaticWebsite, pageFileNames, EDITOR_FILES } from './static-website.js';
 import { pdfSayings, makePdfPicture, pdfLines } from './pdf-pictures.js';
@@ -1324,7 +1325,9 @@ function doExportJatsPackage(opts, diag) {
         // pkg.byName is name → the (input-relative) src; resolve against the input dir and copy.
         for (const [name, src] of pkg.byName) {
           try {
-            copyFileSync(resolve(inputDir, src), join(assetsDir, name));
+            // Each is a web address (#625): the file the src names in the input's folder, copied to where the package's
+            // href (`assets/<name>`) leads a reader, the name read as a web address in assets/.
+            copyFileSync(requireFileAt(inputDir, src), requireFileAt(assetsDir, name));
             copied++;
           } catch (e) {
             missing.push(src);
@@ -1365,8 +1368,6 @@ function placeShownFiles(pages, opts, outDir, out, { saysMissing = true } = {}) 
   const sourceDir = dirname(resolve(opts.input));
   const master = basename(opts.input);
   const elsewhere = resolve(outDir) !== sourceDir;
-  // The file a page's name asks a browser for: its %-escapes read (`my%20plot.png` is `my plot.png`).
-  const fileOf = (name) => { try { return decodeURIComponent(name); } catch { return name; } };
   const shown = [];
   const linked = [];
   const pdfs = new Map();
@@ -1380,28 +1381,31 @@ function placeShownFiles(pages, opts, outDir, out, { saysMissing = true } = {}) 
   const made = [];
   const said = pdfSayings();
   const say = (m) => { if (!opts.quiet) console.warn(m); };
+  // Each name is a web address (#625): the file is the one it addresses in the document's folder (`fileAt`), and its place
+  // beside the page is the name read in the folder the page is written to (`placeOf`), where a browser asks for it.
+  const there = (path) => path !== null && existsOn(path);
   for (const written of shown) {
-    const name = fileOf(written);
     // A picture in PDF (#907, "A picture in PDF"): the page shows the SVG of the PDF, made beside the page, in another
     // folder or the document's own, which is this build's output. The PDF is the file the checks read.
-    const pdf = pdfs.has(written) ? fileOf(pdfs.get(written)) : null;
-    const from = resolve(sourceDir, pdf ?? name);
-    if (!isFileOn(from)) { if (saysMissing) say(notThere(master, pdf ?? name)); continue; }
+    const pdf = pdfs.get(written) ?? null;
+    const from = fileAt(sourceDir, pdf ?? written);
+    if (from === null || !isFileOn(from)) { if (saysMissing) say(notThere(master, pdf ?? written)); continue; }
     if (!elsewhere && pdf === null) continue;
-    if (leavesFolder(pdf ?? name)) { say(`${master} names ${pdf ?? name}, which is outside its folder: ${pdf ? 'its picture is not made' : 'it is not copied'} beside the page`); continue; }
-    if (pdf !== null) { if (makePdfPicture(from, join(outDir, name), pdf, said)) made.push(name); continue; }
-    mkdirGuarded(dirname(join(outDir, name)));
-    copyFileGuarded(from, join(outDir, name));
-    copied.push(name);
+    if (placeOf(pdf ?? written) === null) { say(`${master} names ${pdf ?? written}, which is outside its folder: ${pdf ? 'its picture is not made' : 'it is not copied'} beside the page`); continue; }
+    const place = placeOf(written);
+    if (pdf !== null) { if (makePdfPicture(from, join(outDir, place), pdf, said)) made.push(place); continue; }
+    mkdirGuarded(dirname(join(outDir, place)));
+    copyFileGuarded(from, join(outDir, place));
+    copied.push(place);
   }
   if (elsewhere) {
     for (const written of linked) {
-      const name = fileOf(written);
-      if (shown.includes(written) || existsOn(resolve(outDir, name))) continue;
-      if (!saysMissing && !existsOn(resolve(sourceDir, name))) continue;
-      say(existsOn(resolve(sourceDir, name))
-        ? `the page links to ${name}, which is not beside it: the link works where that file sits beside the page`
-        : `the page links to ${name}: ${FILE_NOT_FOUND}`);
+      if (shown.includes(written) || there(fileAt(outDir, written))) continue;
+      const beside = there(fileAt(sourceDir, written));
+      if (!saysMissing && !beside) continue;
+      say(beside
+        ? `the page links to ${written}, which is not beside it: the link works where that file sits beside the page`
+        : `the page links to ${written}: ${FILE_NOT_FOUND}`);
     }
   }
   if (copied.length && !opts.quiet) {

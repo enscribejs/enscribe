@@ -384,6 +384,10 @@ and the date. The commit log is the record of every change.
   completions and the search panel take the page's dark colours. Before, the strip and the list were light, the
   cursor was black, and selected words and the list's words could hardly be read. On a light page the current line
   and the highlights are now tints of the page's colours, and the search panel's buttons are flat.
+- In the editor, a key typed on an empty line inside a part written over several lines, such as a tag, a code box or
+  a fence, goes in where it is typed. No other character changes. Before, `x` typed on the empty line between `A` and
+  `B` in an `<aside>` left `A` and `xBB`. The editor now uses CodeMirror's `@codemirror/view` 6.43.6 or later, which
+  mends this.
 - Enscribe puts a diagram that has a caption, a title or a number inside a `<figure>` with them, as it does for a
   drawing. Before, the caption came after the diagram with no `<figure>` around the two, which HTML does not allow, so
   a screen reader could not tell which diagram it belongs to. A captioned diagram now has a figure's space above and

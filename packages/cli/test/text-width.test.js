@@ -206,17 +206,23 @@ export async function run_tests() {
     };
     for (const [folder, { bookConfig }] of Object.entries(WIDE_SITE)) {
       const wideSite = join(dir, folder);
+      const articles = folder === 'wide-site';   // the second site holds its book alone
       mkdirSync(wideSite);
       writeFileSync(join(wideSite, 'home.emd'), '<meta title="home" />\n\nThe home page.\n', 'utf8');
-      writeFileSync(join(wideSite, 'plain.emd'), `<meta title="plain" />\n\n${words('page', 20)}\n`, 'utf8');
-      writeFileSync(join(wideSite, 'narrow.emd'), `<meta title="narrow" />\n\n<config wide=false />\n\n${words('page', 20)}\n`, 'utf8');
-      writeFileSync(join(wideSite, 'listed.emd'), `<meta title="listed" />\n\n${articleBody('toc toc-location=left')}`, 'utf8');
+      if (articles) {
+        writeFileSync(join(wideSite, 'plain.emd'), `<meta title="plain" />\n\n${words('page', 20)}\n`, 'utf8');
+        writeFileSync(join(wideSite, 'narrow.emd'), `<meta title="narrow" />\n\n<config wide=false />\n\n${words('page', 20)}\n`, 'utf8');
+        writeFileSync(join(wideSite, 'listed.emd'), `<meta title="listed" />\n\n${articleBody('toc toc-location=left')}`, 'utf8');
+      }
       for (const [n, sections] of CHAPTERS) writeFileSync(join(wideSite, `${n}.emd`), chapter(n, sections), 'utf8');
       writeFileSync(join(wideSite, 'book.emd'), master(bookConfig), 'utf8');
       writeFileSync(join(wideSite, 'site.emd'), '<meta type=website>\n<title | A site>\n</meta>\n\n<config wide />\n\n<nav>\n'
-        + '<item src="home" +homepage | Home>\n<item src="plain" | Plain>\n<item src="narrow" | Narrow>\n'
-        + '<item src="listed" | Listed>\n<item src="book" | The book>\n</nav>\n', 'utf8');
-      build(wideSite, ['site.emd', '-o', 'out', '--one-file', 'plain', '--site-url', 'https://example.org/site/']);
+        + '<item src="home" +homepage | Home>\n'
+        + (articles ? '<item src="plain" | Plain>\n<item src="narrow" | Narrow>\n<item src="listed" | Listed>\n' : '')
+        + '<item src="book" | The book>\n</nav>\n', 'utf8');
+      // A one-file copy of a page that takes the site's `wide`, and of one that turns it off.
+      const copies = articles ? ['--one-file', 'plain', '--one-file', 'narrow', '--site-url', 'https://example.org/site/'] : [];
+      build(wideSite, ['site.emd', '-o', 'out', ...copies]);
     }
 
     server = await serve(dir);
@@ -363,6 +369,7 @@ export async function run_tests() {
         'the page plain': [pathToFileURL(join(out, 'plain', 'index.html')).href, { left: 0, right: 0, free: 2 * LIST }],
         'a one-file copy of the page plain': [pathToFileURL(join(out, 'plain', 'plain.html')).href, { left: 0, right: 0, free: 2 * LIST }, true],
         'the page narrow, with wide=false': [pathToFileURL(join(out, 'narrow', 'index.html')).href, { left: 0, right: 0, free: 0 }],
+        'a one-file copy of the page narrow': [pathToFileURL(join(out, 'narrow', 'narrow.html')).href, { left: 0, right: 0, free: 0 }, true],
         'the page listed, with a contents list on the left': [pathToFileURL(join(out, 'listed', 'index.html')).href, { left: LIST, right: 0, free: LIST }],
         [`a chapter of the book, with <config ${WIDE_SITE[folder].bookConfig}>`]: [pathToFileURL(join(out, 'a-book', 'the-second-chapter.html')).href, book],
       };

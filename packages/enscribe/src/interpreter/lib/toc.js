@@ -15,9 +15,10 @@
 //     renders as ONE scrolling document; scroll-spy (left) and the on-this-page
 //     script (right) are the post-render highlighters.
 //
-// Every list names an entry by one rule (entryLabel) in one form (entryLink): a number
-// and its title in their own elements, "1 Introduction", never "1Introduction"
-// (toc-and-numbering.md, "Scope and links"; #965).
+// Every list names an entry by one rule (entryLabel). Every contents list writes it in one
+// form (entryLink): a number and its title in their own elements, "1 Introduction", never
+// "1Introduction" (toc-and-numbering.md, "Scope and links"; #965). The links at a chapter's
+// foot (chapterLink) write the same two elements beside their arrow.
 //
 // OUTPUT-NEUTRAL GUARANTEE (articles): applyToc is a strict no-op unless the ToC is
 // enabled AND (in 'auto') the threshold is met. The layout/ToC CSS lives in
@@ -151,8 +152,8 @@ export function entryLabel(e) {
   return { number, title: e.clean || (number ? '' : 'Untitled') };
 }
 
-// The words of a list's link to an entry, in every list (#965): the number and the title in
-// their own elements, named by entryLabel's rule.
+// The words of a contents list's link to an entry, in every contents list (#965): the number
+// and the title in their own elements, named by entryLabel's rule.
 export const entryLink = (e) => {
   const { number, title } = entryLabel(e);
   const spans = [];

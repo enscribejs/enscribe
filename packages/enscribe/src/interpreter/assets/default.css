@@ -1325,8 +1325,10 @@ chapter-arrow {
  * (`nav.enscribe-onthispage`), each in the box of the side the author chose
  * (`.enscribe-book-dock`), around the reading column (book-navigation.md, "The
  * columns"). These elements and the `.enscribe-layout--book` wrapper appear ONLY in
- * a book (lib/toc.js, book-nav-asset.js) — so an ARTICLE ToC (`.enscribe-layout--toc`
- * without `--book`) is visually untouched. Highlight hooks (`.enscribe-toc-active`) are set at runtime by
+ * a book (lib/toc.js, book-nav-asset.js), so the rules scoped to them leave an ARTICLE's
+ * ToC (`.enscribe-layout--toc` without `--book`) untouched. The number and title of a list
+ * link (<toc-num>, below) are not scoped: every contents list writes them, an article's
+ * included (#965). Highlight hooks (`.enscribe-toc-active`) are set at runtime by
  * scroll-spy (left) and the on-this-page script (right); JS off → no highlight.
  */
 

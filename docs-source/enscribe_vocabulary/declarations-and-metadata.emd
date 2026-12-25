@@ -617,7 +617,9 @@ Registers:
 </meta>
 </minipage>
 
-<i | License name with canonical URL.>
+<i | License name with canonical URL. On the page the licence ends the
+back matter, under "Reuse", its name a link marked rel="license";
+the title block does not show it.>
 
 <code #code:sh-license-2 language=enscribe>
 <meta license="MIT License" />
@@ -628,7 +630,8 @@ Registers:
 </minipage>
 
 <i | Kwarg-form authoring (license name only) lifts to the child-tag
-form at the normalize-to-canonical gate.>
+form at the normalize-to-canonical gate. With no href, the page
+shows the name alone, at the end of the back matter.>
 
 <## Arguments ##>
 

@@ -158,6 +158,7 @@ import { enscribeMinipageGuard } from './plugins/minipage-guard.js';
 import { projectMinipageBody, walkMinipageNodes, MAX_MINIPAGE_DEPTH, minipageDepthErrorNode, qualifyScopeIds, minipageScopeSlug } from './lib/minipage.js';
 import { enscribeCiteResolution } from './plugins/cite-resolution.js';
 import { enscribeBibliography } from './plugins/bibliography.js';
+import { enscribeLicensePlacement } from './plugins/license-placement.js';
 import { enscribeTagHandler, createEnscribeTagHandler, htmlNodeHandler } from './interpret-plugin.js';
 import { parseErrorHandler, tagErrorHandler } from './handlers/parser-errors.js';
 import { getDocumentFontsCss, patchKatexFontUrls, DOCUMENT_FONTS_CDN_URL, KATEX_CDN_URL } from './assets/font-loader.js';
@@ -998,6 +999,10 @@ export function enscribeRendering(options = {}) {
 
   // 12. Bibliography: render the bibliography and inject into article-back.
   this.use(enscribeBibliography);
+
+  // 12.2 (#921). Licence placement: the document's licence leaves the title block for the end of the back matter,
+  //     after the list of notes and the references, where the page shows it under "Reuse" (render-quality.md §4).
+  this.use(enscribeLicensePlacement);
 
   // 13 (#281). Page-scoped warning suppression. A document carrying <config quiet />
   //     suppresses ITS OWN authoring warnings — the vfile `file.messages` stream

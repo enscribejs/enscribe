@@ -1175,8 +1175,10 @@ bibliography {
   margin-top: var(--enscribe-space-6);
 }
 
-/* The list's heading, at the level it stands at (#521): an h3 among subsections looks as the h2 at the end does. */
-bibliography > :is(h2, h3, h4, h5, h6) {
+/* The list's heading, at the level it stands at (#521): an h3 among subsections looks as the h2 at the end does. The word
+ * "Reuse" the stylesheet writes before the document's licence (#921, below) looks the same, as Quarto's does. */
+bibliography > :is(h2, h3, h4, h5, h6),
+:is(article-back, book-back) > license:first-of-type::before {
   font-family: var(--enscribe-font-heading);
   font-size: var(--enscribe-h3-size);
   font-weight: var(--enscribe-weight-heading);
@@ -1187,6 +1189,26 @@ bibliography > :is(h2, h3, h4, h5, h6) {
 
 .csl-bib-body {
   font-size: var(--enscribe-text-sm);
+}
+
+/* ─── The licence (#921) ────────────────────────────────────────────────────── */
+
+/* The document's licence ends the back matter (render-quality.md §4, "The licence"; RQ-META-S3), each a line of its
+ * own, under the word "Reuse", which no element carries, as "Notes" heads the list of notes: Quarto's page sets the
+ * licence named in its metadata so. Its name is a link marked rel="license" (handlers/license.js). */
+:is(article-back, book-back) > license {
+  display: block;
+  margin-top: var(--enscribe-space-6);
+  font-size: var(--enscribe-text-sm);
+}
+
+:is(article-back, book-back) > license + license {
+  margin-top: var(--enscribe-space-1);
+}
+
+:is(article-back, book-back) > license:first-of-type::before {
+  content: "Reuse";
+  display: block;
 }
 
 .csl-entry {

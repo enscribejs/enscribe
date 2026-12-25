@@ -98,6 +98,11 @@ and the date. The commit log is the record of every change.
   writes an author that holds only its name as `<author | Jane Goodall>`, also one written
   `<author name="Jane Goodall" />`. A name in italics,
   `<author | <i>Tarun</i> Banerjee>`, no longer gets the warning that `<author>` does not accept `<i>`.
+- A document's licence, `<license href="https://creativecommons.org/licenses/by/4.0/" | CC BY 4.0>` in its `<meta>`,
+  stands at the end of the page, after its notes and its references, under the word "Reuse", its name a link to its
+  address, as Quarto shows it. Before, it stood in the title block as bare words, run on after the date, with no link.
+  In the HTML, `<license>` is now the last child of `<article-back>` (or `<book-back>`), not a child of `<title-block>`,
+  and holds `<a rel="license" href="…">`.
 - For code that uses the library:
   - `renderLiveArticleEditView`, `renderLiveChapterEditView` and `renderLiveChapterPreviewBody` are gone from
     `@enscribejs/enscribe`;

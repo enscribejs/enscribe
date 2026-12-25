@@ -213,7 +213,9 @@ Compiles to eHTML <`<license>`>.
 </meta>
 </minipage>
 
-<i | License name with canonical URL.>
+<i | License name with canonical URL. On the page the licence ends the
+back matter, under "Reuse", its name a link marked rel="license";
+the title block does not show it.>
 
 <# #ag-meta | <`<meta>`> #>
 

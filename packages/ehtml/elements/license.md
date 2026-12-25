@@ -40,20 +40,30 @@ shorthand_examples:
         <license href="https://creativecommons.org/licenses/by/4.0/" | CC BY 4.0>
       </meta>
     ehtml: |
-      <title-block>
-        <license href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</license>
-      </title-block>
+      <article>
+        <article-front><title-block></title-block></article-front>
+        <article-back>
+          <license href="https://creativecommons.org/licenses/by/4.0/"><a rel="license" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></license>
+        </article-back>
+      </article>
     notes: |
-      License name with canonical URL.
+      License name with canonical URL. On the page the licence ends the
+      back matter, under "Reuse", its name a link marked rel="license";
+      the title block does not show it.
   - source: '<meta license="MIT License" />'
     ehtml: |
-      <title-block>
-        <license>MIT License</license>
-      </title-block>
+      <article>
+        <article-front><title-block></title-block></article-front>
+        <article-back>
+          <license>MIT License</license>
+        </article-back>
+      </article>
     notes: |
       Kwarg-form authoring (license name only) lifts to the child-tag
-      form at the normalize-to-canonical gate.
-interpreter_strategy: schema
+      form at the normalize-to-canonical gate. With no href, the page
+      shows the name alone, at the end of the back matter.
+interpreter_strategy: handler
+handler_module: ./handlers/license.js
 ---
 
 # `<license>`

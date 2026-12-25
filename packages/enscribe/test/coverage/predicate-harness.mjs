@@ -95,6 +95,9 @@ function cssRule(matches) {
 // A box that scrolls sideways and never grows a vertical scrollbar (#217).
 const scrollsSideways = (body) => /overflow-x\s*:\s*auto/.test(body) && /overflow-y\s*:\s*hidden/.test(body);
 
+// The rule that writes "Reuse" before the document's licence (#921; RQ-META-S3).
+const LICENSE_WORD = ':is(article-back, book-back) > license:first-of-type::before';
+
 // S-predicate checkers. Each returns true (pass) / false (fail). Keyed by id.
 const S_CHECKS = {
   'RQ-DOC-S1': () => cssRuleHas(/article-front/, /border-bottom/) && cssRuleHas(/article-back/, /border-top/),
@@ -123,6 +126,12 @@ const S_CHECKS = {
   // #976: the date and the keywords are lines of their own; the keywords after "Keywords:".
   'RQ-META-S2': () => /display\s*:\s*block/.test(cssRule((sel) => sel.trim().startsWith('title-block > :is(date, keywords)'))) &&
     /content\s*:\s*"Keywords: "/.test(cssRuleBody('keywords::before')),
+  // #921: "Reuse" before the first licence of the back matter, a line of its own, in the look of the references' heading.
+  'RQ-META-S3': () => {
+    const word = cssRuleBody(LICENSE_WORD);
+    const heading = cssRule((list) => list.includes('bibliography > :is(h2, h3, h4, h5, h6)') && list.includes(LICENSE_WORD));
+    return /content\s*:\s*"Reuse"/.test(word) && /display\s*:\s*block/.test(word) && /font-size/.test(heading);
+  },
   'RQ-BLK-S1': () => cssRuleHas(/blockquote/, /border-left/),
   'RQ-BLK-S2': () => cssRuleHas(/\bp\b|paragraph/, /margin-bottom/) || cssRuleHas(/ul|ol|list/, /padding-left/),
   'RQ-INL-S1': () => cssRuleHas(/strong/, /font-weight\s*:\s*(700|bold)/) || cssRuleHas(/em\b/, /font-style\s*:\s*italic/),
@@ -223,6 +232,12 @@ const M_CHECKS = {
     some: (h) => /<author[\s>]/.test(h),
   },
   'RQ-META-M2': (h) => /<author[^>]*\scorresponding[\s>]/.test(h),
+  // #921: no title block holds a licence; a page's licence ends its back matter; one with an address is a rel=license link.
+  'RQ-META-M4': {
+    each: (h) => [...h.matchAll(/<title-block[\s>][\s\S]*?<\/title-block>/g)].every((m) => !/<license[\s>]/.test(m[0]))
+      && (!/<license[\s>]/.test(h) || /<\/license>\s*<\/(article|book)-back>/.test(h)),
+    some: (h) => /<license href="([^"]+)">\s*<a rel="license" href="\1">[\s\S]*?<\/a>\s*<\/license>\s*<\/(article|book)-back>/.test(h),
+  },
   'RQ-FRM-M1': (h) => /<figure[^>]*>/.test(h) && /<figcaption/.test(h) && /figure-label/.test(h),
   'RQ-FRM-M2': (h) => /<table>/.test(h) && /<caption/.test(h) && /table-label/.test(h),
   'RQ-MATH-M2': (h) => /<display-math/.test(h) && /equation-number/.test(h),

@@ -1,20 +1,20 @@
 {
   "generatedFrom": "test/coverage/build-coverage.mjs (live VOCABULARY + sigil map + spec-data.mjs)",
   "totals": {
-    "cells": 402,
+    "cells": 407,
     "fixtures": 113,
     "annexed": 19
   },
   "byStatus": {
-    "gap": 308,
-    "pass": 78,
-    "deferred": 14,
+    "gap": 313,
+    "pass": 79,
+    "deferred": 13,
     "needs-review": 2
   },
   "byDisposition": {
-    "specified": 357,
+    "specified": 363,
     "generic-implicit": 19,
-    "deferred-presentation": 14,
+    "deferred-presentation": 13,
     "no-output": 8,
     "needs-review": 2,
     "alias": 2
@@ -356,8 +356,10 @@
       "predicates": [
         "RQ-META-M1",
         "RQ-META-M2",
+        "RQ-META-M4",
         "RQ-META-S1",
         "RQ-META-S2",
+        "RQ-META-S3",
         "RQ-META-M3"
       ],
       "coveredBy": [
@@ -374,8 +376,10 @@
       "predicates": [
         "RQ-META-M1",
         "RQ-META-M2",
+        "RQ-META-M4",
         "RQ-META-S1",
         "RQ-META-S2",
+        "RQ-META-S3",
         "RQ-META-M3"
       ],
       "coveredBy": [],
@@ -390,8 +394,10 @@
       "predicates": [
         "RQ-META-M1",
         "RQ-META-M2",
+        "RQ-META-M4",
         "RQ-META-S1",
         "RQ-META-S2",
+        "RQ-META-S3",
         "RQ-META-M3"
       ],
       "coveredBy": [],
@@ -406,8 +412,10 @@
       "predicates": [
         "RQ-META-M1",
         "RQ-META-M2",
+        "RQ-META-M4",
         "RQ-META-S1",
         "RQ-META-S2",
+        "RQ-META-S3",
         "RQ-META-M3"
       ],
       "coveredBy": [],
@@ -422,8 +430,10 @@
       "predicates": [
         "RQ-META-M1",
         "RQ-META-M2",
+        "RQ-META-M4",
         "RQ-META-S1",
         "RQ-META-S2",
+        "RQ-META-S3",
         "RQ-META-M3"
       ],
       "coveredBy": [],
@@ -937,8 +947,10 @@
       "predicates": [
         "RQ-META-M1",
         "RQ-META-M2",
+        "RQ-META-M4",
         "RQ-META-S1",
         "RQ-META-S2",
+        "RQ-META-S3",
         "RQ-META-M3"
       ],
       "coveredBy": [],
@@ -953,8 +965,10 @@
       "predicates": [
         "RQ-META-M1",
         "RQ-META-M2",
+        "RQ-META-M4",
         "RQ-META-S1",
         "RQ-META-S2",
+        "RQ-META-S3",
         "RQ-META-M3"
       ],
       "coveredBy": [],
@@ -969,8 +983,10 @@
       "predicates": [
         "RQ-META-M1",
         "RQ-META-M2",
+        "RQ-META-M4",
         "RQ-META-S1",
         "RQ-META-S2",
+        "RQ-META-S3",
         "RQ-META-M3"
       ],
       "coveredBy": [],
@@ -985,8 +1001,10 @@
       "predicates": [
         "RQ-META-M1",
         "RQ-META-M2",
+        "RQ-META-M4",
         "RQ-META-S1",
         "RQ-META-S2",
+        "RQ-META-S3",
         "RQ-META-M3"
       ],
       "coveredBy": [],
@@ -1001,8 +1019,10 @@
       "predicates": [
         "RQ-META-M1",
         "RQ-META-M2",
+        "RQ-META-M4",
         "RQ-META-S1",
         "RQ-META-S2",
+        "RQ-META-S3",
         "RQ-META-M3"
       ],
       "coveredBy": [
@@ -1019,8 +1039,10 @@
       "predicates": [
         "RQ-META-M1",
         "RQ-META-M2",
+        "RQ-META-M4",
         "RQ-META-S1",
         "RQ-META-S2",
+        "RQ-META-S3",
         "RQ-META-M3"
       ],
       "coveredBy": [
@@ -1037,8 +1059,10 @@
       "predicates": [
         "RQ-META-M1",
         "RQ-META-M2",
+        "RQ-META-M4",
         "RQ-META-S1",
         "RQ-META-S2",
+        "RQ-META-S3",
         "RQ-META-M3"
       ],
       "coveredBy": [
@@ -1055,8 +1079,10 @@
       "predicates": [
         "RQ-META-M1",
         "RQ-META-M2",
+        "RQ-META-M4",
         "RQ-META-S1",
         "RQ-META-S2",
+        "RQ-META-S3",
         "RQ-META-M3"
       ],
       "coveredBy": [
@@ -1073,8 +1099,10 @@
       "predicates": [
         "RQ-META-M1",
         "RQ-META-M2",
+        "RQ-META-M4",
         "RQ-META-S1",
         "RQ-META-S2",
+        "RQ-META-S3",
         "RQ-META-M3"
       ],
       "coveredBy": [],
@@ -1089,8 +1117,10 @@
       "predicates": [
         "RQ-META-M1",
         "RQ-META-M2",
+        "RQ-META-M4",
         "RQ-META-S1",
         "RQ-META-S2",
+        "RQ-META-S3",
         "RQ-META-M3"
       ],
       "coveredBy": [],
@@ -2169,8 +2199,10 @@
       "predicates": [
         "RQ-META-M1",
         "RQ-META-M2",
+        "RQ-META-M4",
         "RQ-META-S1",
         "RQ-META-S2",
+        "RQ-META-S3",
         "RQ-META-M3"
       ],
       "coveredBy": [
@@ -2434,8 +2466,10 @@
       "predicates": [
         "RQ-META-M1",
         "RQ-META-M2",
+        "RQ-META-M4",
         "RQ-META-S1",
         "RQ-META-S2",
+        "RQ-META-S3",
         "RQ-META-M3"
       ],
       "coveredBy": [
@@ -2462,8 +2496,10 @@
       "predicates": [
         "RQ-META-M1",
         "RQ-META-M2",
+        "RQ-META-M4",
         "RQ-META-S1",
         "RQ-META-S2",
+        "RQ-META-S3",
         "RQ-META-M3"
       ],
       "coveredBy": [
@@ -2480,8 +2516,10 @@
       "predicates": [
         "RQ-META-M1",
         "RQ-META-M2",
+        "RQ-META-M4",
         "RQ-META-S1",
         "RQ-META-S2",
+        "RQ-META-S3",
         "RQ-META-M3"
       ],
       "coveredBy": [],
@@ -2496,8 +2534,10 @@
       "predicates": [
         "RQ-META-M1",
         "RQ-META-M2",
+        "RQ-META-M4",
         "RQ-META-S1",
         "RQ-META-S2",
+        "RQ-META-S3",
         "RQ-META-M3"
       ],
       "coveredBy": [],
@@ -2512,8 +2552,10 @@
       "predicates": [
         "RQ-META-M1",
         "RQ-META-M2",
+        "RQ-META-M4",
         "RQ-META-S1",
         "RQ-META-S2",
+        "RQ-META-S3",
         "RQ-META-M3"
       ],
       "coveredBy": [],
@@ -2528,8 +2570,10 @@
       "predicates": [
         "RQ-META-M1",
         "RQ-META-M2",
+        "RQ-META-M4",
         "RQ-META-S1",
         "RQ-META-S2",
+        "RQ-META-S3",
         "RQ-META-M3"
       ],
       "coveredBy": [],
@@ -2544,8 +2588,10 @@
       "predicates": [
         "RQ-META-M1",
         "RQ-META-M2",
+        "RQ-META-M4",
         "RQ-META-S1",
         "RQ-META-S2",
+        "RQ-META-S3",
         "RQ-META-M3"
       ],
       "coveredBy": [],
@@ -2560,8 +2606,10 @@
       "predicates": [
         "RQ-META-M1",
         "RQ-META-M2",
+        "RQ-META-M4",
         "RQ-META-S1",
         "RQ-META-S2",
+        "RQ-META-S3",
         "RQ-META-M3"
       ],
       "coveredBy": [],
@@ -2878,8 +2926,10 @@
       "predicates": [
         "RQ-META-M1",
         "RQ-META-M2",
+        "RQ-META-M4",
         "RQ-META-S1",
         "RQ-META-S2",
+        "RQ-META-S3",
         "RQ-META-M3"
       ],
       "coveredBy": [
@@ -2913,8 +2963,10 @@
       "predicates": [
         "RQ-META-M1",
         "RQ-META-M2",
+        "RQ-META-M4",
         "RQ-META-S1",
         "RQ-META-S2",
+        "RQ-META-S3",
         "RQ-META-M3"
       ],
       "coveredBy": [
@@ -3015,8 +3067,10 @@
       "predicates": [
         "RQ-META-M1",
         "RQ-META-M2",
+        "RQ-META-M4",
         "RQ-META-S1",
         "RQ-META-S2",
+        "RQ-META-S3",
         "RQ-META-M3"
       ],
       "coveredBy": [
@@ -3033,8 +3087,10 @@
       "predicates": [
         "RQ-META-M1",
         "RQ-META-M2",
+        "RQ-META-M4",
         "RQ-META-S1",
         "RQ-META-S2",
+        "RQ-META-S3",
         "RQ-META-M3"
       ],
       "coveredBy": [],
@@ -3049,8 +3105,10 @@
       "predicates": [
         "RQ-META-M1",
         "RQ-META-M2",
+        "RQ-META-M4",
         "RQ-META-S1",
         "RQ-META-S2",
+        "RQ-META-S3",
         "RQ-META-M3"
       ],
       "coveredBy": [],
@@ -3065,8 +3123,10 @@
       "predicates": [
         "RQ-META-M1",
         "RQ-META-M2",
+        "RQ-META-M4",
         "RQ-META-S1",
         "RQ-META-S2",
+        "RQ-META-S3",
         "RQ-META-M3"
       ],
       "coveredBy": [],
@@ -3081,8 +3141,10 @@
       "predicates": [
         "RQ-META-M1",
         "RQ-META-M2",
+        "RQ-META-M4",
         "RQ-META-S1",
         "RQ-META-S2",
+        "RQ-META-S3",
         "RQ-META-M3"
       ],
       "coveredBy": [],
@@ -4669,8 +4731,10 @@
       "predicates": [
         "RQ-META-M1",
         "RQ-META-M2",
+        "RQ-META-M4",
         "RQ-META-S1",
         "RQ-META-S2",
+        "RQ-META-S3",
         "RQ-META-M3"
       ],
       "coveredBy": [
@@ -4687,8 +4751,10 @@
       "predicates": [
         "RQ-META-M1",
         "RQ-META-M2",
+        "RQ-META-M4",
         "RQ-META-S1",
         "RQ-META-S2",
+        "RQ-META-S3",
         "RQ-META-M3"
       ],
       "coveredBy": [],
@@ -4703,8 +4769,10 @@
       "predicates": [
         "RQ-META-M1",
         "RQ-META-M2",
+        "RQ-META-M4",
         "RQ-META-S1",
         "RQ-META-S2",
+        "RQ-META-S3",
         "RQ-META-M3"
       ],
       "coveredBy": [],
@@ -4719,8 +4787,10 @@
       "predicates": [
         "RQ-META-M1",
         "RQ-META-M2",
+        "RQ-META-M4",
         "RQ-META-S1",
         "RQ-META-S2",
+        "RQ-META-S3",
         "RQ-META-M3"
       ],
       "coveredBy": [],
@@ -4735,8 +4805,10 @@
       "predicates": [
         "RQ-META-M1",
         "RQ-META-M2",
+        "RQ-META-M4",
         "RQ-META-S1",
         "RQ-META-S2",
+        "RQ-META-S3",
         "RQ-META-M3"
       ],
       "coveredBy": [],
@@ -4751,8 +4823,10 @@
       "predicates": [
         "RQ-META-M1",
         "RQ-META-M2",
+        "RQ-META-M4",
         "RQ-META-S1",
         "RQ-META-S2",
+        "RQ-META-S3",
         "RQ-META-M3"
       ],
       "coveredBy": [
@@ -4925,8 +4999,10 @@
       "predicates": [
         "RQ-META-M1",
         "RQ-META-M2",
+        "RQ-META-M4",
         "RQ-META-S1",
         "RQ-META-S2",
+        "RQ-META-S3",
         "RQ-META-M3"
       ],
       "coveredBy": [
@@ -4935,22 +5011,114 @@
       "status": "pass"
     },
     {
-      "key": "license/deferred",
+      "key": "license/base",
       "element": "license",
-      "behavior": "deferred",
+      "behavior": "base",
       "area": "RQ-META",
-      "disposition": "deferred-presentation",
+      "disposition": "specified",
       "predicates": [
         "RQ-META-M1",
         "RQ-META-M2",
+        "RQ-META-M4",
         "RQ-META-S1",
         "RQ-META-S2",
+        "RQ-META-S3",
         "RQ-META-M3"
       ],
       "coveredBy": [
         "sweep/swp-meta.emd"
       ],
-      "status": "deferred"
+      "status": "pass"
+    },
+    {
+      "key": "license/id",
+      "element": "license",
+      "behavior": "id",
+      "area": "RQ-META",
+      "disposition": "specified",
+      "predicates": [
+        "RQ-META-M1",
+        "RQ-META-M2",
+        "RQ-META-M4",
+        "RQ-META-S1",
+        "RQ-META-S2",
+        "RQ-META-S3",
+        "RQ-META-M3"
+      ],
+      "coveredBy": [],
+      "status": "gap"
+    },
+    {
+      "key": "license/class",
+      "element": "license",
+      "behavior": "class",
+      "area": "RQ-META",
+      "disposition": "specified",
+      "predicates": [
+        "RQ-META-M1",
+        "RQ-META-M2",
+        "RQ-META-M4",
+        "RQ-META-S1",
+        "RQ-META-S2",
+        "RQ-META-S3",
+        "RQ-META-M3"
+      ],
+      "coveredBy": [],
+      "status": "gap"
+    },
+    {
+      "key": "license/kwarg:href",
+      "element": "license",
+      "behavior": "kwarg:href",
+      "area": "RQ-META",
+      "disposition": "specified",
+      "predicates": [
+        "RQ-META-M1",
+        "RQ-META-M2",
+        "RQ-META-M4",
+        "RQ-META-S1",
+        "RQ-META-S2",
+        "RQ-META-S3",
+        "RQ-META-M3"
+      ],
+      "coveredBy": [],
+      "status": "gap"
+    },
+    {
+      "key": "license/form:pipe",
+      "element": "license",
+      "behavior": "form:pipe",
+      "area": "RQ-META",
+      "disposition": "specified",
+      "predicates": [
+        "RQ-META-M1",
+        "RQ-META-M2",
+        "RQ-META-M4",
+        "RQ-META-S1",
+        "RQ-META-S2",
+        "RQ-META-S3",
+        "RQ-META-M3"
+      ],
+      "coveredBy": [],
+      "status": "gap"
+    },
+    {
+      "key": "license/form:long",
+      "element": "license",
+      "behavior": "form:long",
+      "area": "RQ-META",
+      "disposition": "specified",
+      "predicates": [
+        "RQ-META-M1",
+        "RQ-META-M2",
+        "RQ-META-M4",
+        "RQ-META-S1",
+        "RQ-META-S2",
+        "RQ-META-S3",
+        "RQ-META-M3"
+      ],
+      "coveredBy": [],
+      "status": "gap"
     },
     {
       "key": "list/base",
@@ -5352,8 +5520,10 @@
       "predicates": [
         "RQ-META-M1",
         "RQ-META-M2",
+        "RQ-META-M4",
         "RQ-META-S1",
         "RQ-META-S2",
+        "RQ-META-S3",
         "RQ-META-M3"
       ],
       "coveredBy": [],
@@ -5523,8 +5693,10 @@
       "predicates": [
         "RQ-META-M1",
         "RQ-META-M2",
+        "RQ-META-M4",
         "RQ-META-S1",
         "RQ-META-S2",
+        "RQ-META-S3",
         "RQ-META-M3"
       ],
       "coveredBy": [],
@@ -5539,8 +5711,10 @@
       "predicates": [
         "RQ-META-M1",
         "RQ-META-M2",
+        "RQ-META-M4",
         "RQ-META-S1",
         "RQ-META-S2",
+        "RQ-META-S3",
         "RQ-META-M3"
       ],
       "coveredBy": [],
@@ -5555,8 +5729,10 @@
       "predicates": [
         "RQ-META-M1",
         "RQ-META-M2",
+        "RQ-META-M4",
         "RQ-META-S1",
         "RQ-META-S2",
+        "RQ-META-S3",
         "RQ-META-M3"
       ],
       "coveredBy": [],
@@ -5571,8 +5747,10 @@
       "predicates": [
         "RQ-META-M1",
         "RQ-META-M2",
+        "RQ-META-M4",
         "RQ-META-S1",
         "RQ-META-S2",
+        "RQ-META-S3",
         "RQ-META-M3"
       ],
       "coveredBy": [],
@@ -5587,8 +5765,10 @@
       "predicates": [
         "RQ-META-M1",
         "RQ-META-M2",
+        "RQ-META-M4",
         "RQ-META-S1",
         "RQ-META-S2",
+        "RQ-META-S3",
         "RQ-META-M3"
       ],
       "coveredBy": [],
@@ -5763,8 +5943,10 @@
       "predicates": [
         "RQ-META-M1",
         "RQ-META-M2",
+        "RQ-META-M4",
         "RQ-META-S1",
         "RQ-META-S2",
+        "RQ-META-S3",
         "RQ-META-M3"
       ],
       "coveredBy": [
@@ -6000,8 +6182,10 @@
       "predicates": [
         "RQ-META-M1",
         "RQ-META-M2",
+        "RQ-META-M4",
         "RQ-META-S1",
         "RQ-META-S2",
+        "RQ-META-S3",
         "RQ-META-M3"
       ],
       "coveredBy": [
@@ -7041,8 +7225,10 @@
       "predicates": [
         "RQ-META-M1",
         "RQ-META-M2",
+        "RQ-META-M4",
         "RQ-META-S1",
         "RQ-META-S2",
+        "RQ-META-S3",
         "RQ-META-M3"
       ],
       "coveredBy": [
@@ -8303,8 +8489,10 @@
       "predicates": [
         "RQ-META-M1",
         "RQ-META-M2",
+        "RQ-META-M4",
         "RQ-META-S1",
         "RQ-META-S2",
+        "RQ-META-S3",
         "RQ-META-M3"
       ],
       "coveredBy": [

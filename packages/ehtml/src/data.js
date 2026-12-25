@@ -4478,16 +4478,17 @@ const _license = Object.freeze({
     "shorthand_examples": [
       {
         "source": "<meta>\n  <license href=\"https://creativecommons.org/licenses/by/4.0/\" | CC BY 4.0>\n</meta>\n",
-        "ehtml": "<title-block>\n  <license href=\"https://creativecommons.org/licenses/by/4.0/\">CC BY 4.0</license>\n</title-block>\n",
-        "notes": "License name with canonical URL.\n",
+        "ehtml": "<article>\n  <article-front><title-block></title-block></article-front>\n  <article-back>\n    <license href=\"https://creativecommons.org/licenses/by/4.0/\"><a rel=\"license\" href=\"https://creativecommons.org/licenses/by/4.0/\">CC BY 4.0</a></license>\n  </article-back>\n</article>\n",
+        "notes": "License name with canonical URL. On the page the licence ends the\nback matter, under \"Reuse\", its name a link marked rel=\"license\";\nthe title block does not show it.\n",
       },
       {
         "source": "<meta license=\"MIT License\" />",
-        "ehtml": "<title-block>\n  <license>MIT License</license>\n</title-block>\n",
-        "notes": "Kwarg-form authoring (license name only) lifts to the child-tag\nform at the normalize-to-canonical gate.\n",
+        "ehtml": "<article>\n  <article-front><title-block></title-block></article-front>\n  <article-back>\n    <license>MIT License</license>\n  </article-back>\n</article>\n",
+        "notes": "Kwarg-form authoring (license name only) lifts to the child-tag\nform at the normalize-to-canonical gate. With no href, the page\nshows the name alone, at the end of the back matter.\n",
       },
     ],
-    "interpreter_strategy": "schema",
+    "interpreter_strategy": "handler",
+    "handler_module": "./handlers/license.js",
     "_sourceFile": "license.md",
   });
 

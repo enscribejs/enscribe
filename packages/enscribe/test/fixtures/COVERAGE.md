@@ -7,10 +7,10 @@
 
 ## Summary
 
-- **Behavior cells:** 402  ·  **fixtures:** 113  ·  **annexed (generated) elements:** 19
-- **Covered:** 78 (19%)
-- **By status:** `deferred` 14 · `gap` 308 · `needs-review` 2 · `pass` 78
-- **By disposition:** `alias` 2 · `deferred-presentation` 14 · `generic-implicit` 19 · `needs-review` 2 · `no-output` 8 · `specified` 357
+- **Behavior cells:** 407  ·  **fixtures:** 113  ·  **annexed (generated) elements:** 19
+- **Covered:** 79 (19%)
+- **By status:** `deferred` 13 · `gap` 313 · `needs-review` 2 · `pass` 79
+- **By disposition:** `alias` 2 · `deferred-presentation` 13 · `generic-implicit` 19 · `needs-review` 2 · `no-output` 8 · `specified` 363
 
 An empty **covered-by** / a `gap` status is a *visible hole*. A `divergent:#NN` cell links a filed render-quality bug. A `deferred` cell is a marked boundary, not a hole.
 
@@ -70,7 +70,7 @@ An empty **covered-by** / a `gap` status is a *visible hole*. A `divergent:#NN` 
 
 ## RQ-META — Author and meta blocks
 
-**Predicates:** `RQ-META-M1`, `RQ-META-M2`, `RQ-META-S1`, `RQ-META-S2`, `RQ-META-M3`
+**Predicates:** `RQ-META-M1`, `RQ-META-M2`, `RQ-META-M4`, `RQ-META-S1`, `RQ-META-S2`, `RQ-META-S3`, `RQ-META-M3`
 
 | element | cell | disposition | covered-by | status |
 |---|---|---|---|---|
@@ -112,7 +112,12 @@ An empty **covered-by** / a `gap` status is a *visible hole*. A `divergent:#NN` 
 | `keywords` | form:long | specified | — | 🔴 gap |
 | `lang` | deferred | deferred-presentation | `sweep/swp-meta.emd` | 🟡 deferred |
 | `library` | no-output | no-output | `sweep/swp-meta.emd` | 🟢 pass |
-| `license` | deferred | deferred-presentation | `sweep/swp-meta.emd` | 🟡 deferred |
+| `license` | base | specified | `sweep/swp-meta.emd` | 🟢 pass |
+| `license` | id | specified | — | 🔴 gap |
+| `license` | class | specified | — | 🔴 gap |
+| `license` | kwarg:href | specified | — | 🔴 gap |
+| `license` | form:pipe | specified | — | 🔴 gap |
+| `license` | form:long | specified | — | 🔴 gap |
 | `meta` | no-output | no-output | — | 🔴 gap |
 | `name` | base | specified | — | 🔴 gap |
 | `name` | id | specified | — | 🔴 gap |

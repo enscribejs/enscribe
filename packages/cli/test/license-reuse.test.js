@@ -56,6 +56,13 @@ export async function run_tests() {
     const bookSrc = join(dir, 'book.emd');
     writeFileSync(bookSrc, `<meta type=book>\n<title | Moths and lights>\n<author | Imogen Farrow>\n<license href="${CC}" | CC BY 4.0>\n</meta>\n\n<chapter | One>\n\nWords.\n`);
     const book = build(bookSrc, join(dir, 'book.html'), '--single-page');
+    // A document written in HTML: each tag a compartment.
+    const htmlSrc = join(dir, 'paper.html');
+    writeFileSync(htmlSrc, '<!DOCTYPE html>\n<html lang="en">\n<head><meta charset="utf-8"><title>Moths and lights</title></head>\n<body>\n<emd-article>\n<emd-meta>\n'
+      + `<emd-title>Moths and lights</emd-title>\n<emd-author>Imogen Farrow</emd-author>\n<emd-license href="${CC}">CC BY 4.0</emd-license>\n</emd-meta>\n`
+      + '<p>Words of the paper.</p>\n</emd-article>\n</body>\n</html>\n');
+    mkdirSync(join(dir, 'built'));
+    const htmlDoc = build(htmlSrc, join(dir, 'built', 'paper.html'));
 
     // ── Tier 1: the page's HTML ──
     const read = (file) => readFileSync(file, 'utf8');
@@ -87,12 +94,18 @@ export async function run_tests() {
     try {
       const pg = await browser.page(true);
       const measure = () => {
-        const lic = document.querySelector('article-back > license, book-back > license');
+        // The flat tree, compartments included: a document written in HTML shows its parts in its tags' compartments.
+        const all = [];
+        const walk = (n) => { for (const c of n.children ?? []) { all.push(c); if (c.shadowRoot) walk(c.shadowRoot); walk(c); } };
+        walk(document);
+        const shown = all.filter((e) => e.tagName.toLowerCase() === 'license' && e.getBoundingClientRect().height > 0);
+        const lic = shown.find((e) => /^(article|book)-back$/.test(e.parentElement?.tagName.toLowerCase() ?? ''));
         const before = lic && getComputedStyle(lic, '::before');
         const refs = document.querySelector('bibliography > h2');
         const body = document.querySelector('article-body, book-body');
         const box = (el) => { const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right }; };
         return {
+          count: shown.length,
           shown: Boolean(lic) && lic.getBoundingClientRect().height > 0,
           word: before?.content, display: before?.display,
           size: before?.fontSize, weight: before?.fontWeight, family: before?.fontFamily,
@@ -116,10 +129,13 @@ export async function run_tests() {
         assert.ok(m.lic.top >= m.body.bottom, `${width} px: the licence stands after the text, at the end of the page`);
         assert.ok(m.link && m.link.right <= width, `${width} px: the licence's link shows inside the window`);
         assert.ok(m.overflow <= 0, `${width} px: nothing is wider than the window (${m.overflow} px over)`);
+        assert.equal(m.count, 1, `${width} px: the licence shows once`);
         const b = await at(book);
         assert.ok(b.shown && b.word === '"Reuse"' && b.lic.top >= b.body.bottom, `${width} px: a book on one page shows its licence at its end, under "Reuse"`);
+        const h = await at(htmlDoc);
+        assert.ok(h.shown && h.count === 1 && h.word === '"Reuse"' && h.link, `${width} px: a document written in HTML shows its licence once, at its end, under "Reuse", as a link`);
       }
-      console.log('PASS: license-reuse — at 1200 px and on a phone, "Reuse" stands above the licence at the end of the page, in the look of the references\' heading, the link inside the window; the same at the end of a book (Tier 2)');
+      console.log('PASS: license-reuse — at 1200 px and on a phone, "Reuse" stands above the licence at the end of the page, in the look of the references\' heading, the link inside the window; the same at the end of a book, and in a document written in HTML, once (Tier 2)');
     } finally {
       await browser.close();
     }

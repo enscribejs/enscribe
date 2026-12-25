@@ -1158,21 +1158,22 @@ function doBuild(opts, diag) {
       }));
     }
     if (opts.siteUrl || opts.oneFile) throw new CliError('--site-url and --one-file apply to the build of a website');
-    diag?.report(file);
+    // The run's messages print once, when its pages are written (the `finally` at the end of buildFrom): some are made
+    // only while a page is written, such as a tag Enscribe does not know or a link to a place that is not there
+    // (delivery-modes.md, "Diagnostics", #1002). A build that stops prints the ones made before it stopped.
+    try {
     // #415 (channel 3): the document's diagnostics ride every emitted page — a separate-pages book is
     // one document split across pages, and any page is an entry point, so each carries the full stream.
-    // Zero messages ⇒ zero bytes. (#465: the separate-pages recap is now computed AFTER publishBookPages,
-    // inside the branch below, so it includes the late split-by / routing warnings too.)
+    // Zero messages ⇒ zero bytes. (#465: the separate-pages recap is computed AFTER publishBookPages,
+    // inside the branch below, so it includes the split-by / routing warnings made while the pages are written.)
     const separate = opts.pages === 'separate' || (opts.pages !== 'single' && isBook);
     if (separate) {
       if (!isBook) {
         throw new CliError('--separate-pages is a book-only build; this document is not a <meta type=book>');
       }
-      // #465: publishBookPages produces LATE warnings AFTER the diagnostics seam above already reported
-      // (diag.report, line 642) and captured (diagnosticsScript, line 646) the stream — resolveBookNavConfig's
-      // split-by-deferred warning (paginated surface) and the onUnowned routing warning. Snapshot the
-      // stream length so we can deliver just those late messages to ALL THREE channels afterwards.
-      const beforeLate = file.messages.length;
+      // #465: publishBookPages makes warnings of its own while it writes the pages — resolveBookNavConfig's
+      // split-by-deferred warning (paginated surface) and the onUnowned routing warning — so the recap is
+      // made after it, and the terminal prints them with the rest (the `finally` below).
       let pages;
       try {
         pages = publishBookPages({
@@ -1192,10 +1193,6 @@ function doBuild(opts, diag) {
         if (!(e instanceof Refusal)) throw e;
         throw new CliError(`could not build the separate-pages book: ${e.message}`);
       }
-      // #465: deliver the late producers' messages — stderr (channel 1/2 via reportLate) + the per-page
-      // recap (channel 3, recomputed over the full stream). Before this fix they reached NEITHER, so a
-      // `<config split-by=none>` separate-pages build warned to no one.
-      diag?.reportLate?.(file, beforeLate);
       const separateScript = diagnosticsScript(file.messages);
       if (separateScript) for (const [name, html] of pages) pages.set(name, html + separateScript);
       return { mode: 'separate', pages };
@@ -1223,20 +1220,21 @@ function doBuild(opts, diag) {
       if (shaping.length) {
         throw new CliError(`${shaping.join(', ')} ${shaping.length === 1 ? 'does' : 'do'} not apply to the built file of an article written in HTML, which is the file as written: give --fragment for the page`);
       }
-      const before = file.messages.length;
       if ((file.data?.[ENSCRIBE_CONFIG]?.get('theme') ?? 'default') !== 'default') {
         file.message('the built file shows the default theme: a theme set in the document is not written into a built file yet', undefined, 'built-file:theme');
       }
       const built = writeBuiltFile({ hast: html.hast, nodes: html.nodes, page: file.data[ENSCRIBE_PAGE_TREE] },
         { stylesheet: 'default.css', katexCss: KATEX_CDN_URL, fontsCss: DOCUMENT_FONTS_CDN_URL },
         { unwritable: (el, why) => file.message(`<${el.tagName}> is written into the built file, but a browser will not show it as Enscribe made it: ${why}`, el.position, 'built-file:unwritable') });
-      diag?.reportLate?.(file, before);
       return { mode: 'single', html: built, beside: [['default.css', readDefaultCss()]] };
     }
     return {
       mode: 'single',
       html: wrapStandalone(fragment, opts, () => (html ? html.title : extractDocumentTitle(source)), file.messages, configThemeVariant(file)),
     };
+    } finally {
+      diag?.report(file);
+    }
     };
     // A website's main file is read here only to tell its kind: its pages are read by the site's own read step
     // (readSite, above), which fetches for them (#761).

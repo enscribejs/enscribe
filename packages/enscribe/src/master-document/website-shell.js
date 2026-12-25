@@ -42,18 +42,17 @@ import { escapeHtml } from './book-scaffold.js';
 //   - push what stays in place beside the text — the box of a margin's lists: an article's contents
 //     sidebar, a book's chapter rail and on-this-page rail (notes/specs/page-columns.md) — BELOW the
 //     sticky nav (default.css sticks them at `top: space-8` ≈ 2rem, which would slide them UNDER the
-//     top bar — these overrides clear it, by the bar's height, which the website states once:
-//     WEBSITE_NAV_CSS, #782). Same `@media` + higher specificity (0,3,0 > 0,1,0) so they win the
-//     cascade. A page's width and centring are its layout's own (default.css, "The page's columns"),
+//     top bar — this clears it, by the bar's height, which the website states once: WEBSITE_NAV_CSS,
+//     #782; 0 where the bar scrolls away). It sets the box's top and bottom room (default.css, "The
+//     page's columns"), which matter only while a box stays in place, beside the text; a higher
+//     specificity (0,3,0 > 0,1,0) wins the cascade. A page's width and centring are its layout's own,
 //     as on a page of its own: every page, a plain article too, stands in it.
 export const WEBSITE_SHELL_CSS = `
 /* Static website shell (#295): each page's content fragment sits below the sticky top nav. */
 .enscribe-site .content { padding-top: var(--enscribe-space-6); }
-@media (min-width: 900px) {
-  .enscribe-site .content .enscribe-margin-box {
-    top: calc(var(--enscribe-site-nav-height) + var(--enscribe-space-4));
-    max-height: calc(100vh - var(--enscribe-site-nav-height) - var(--enscribe-space-8));
-  }
+.enscribe-site .content .enscribe-layout--columns {
+  --enscribe-box-top: calc(var(--enscribe-site-nav-height, 0px) + var(--enscribe-space-4));
+  --enscribe-box-bottom: var(--enscribe-space-4);
 }`;
 
 /** The ONE universal website head — the union of every page type's current head-assets. Article

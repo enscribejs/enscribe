@@ -23,9 +23,9 @@ import { browserToUse, openBrowser } from './delivery-browser.mjs';
 const CLI = join(dirname(fileURLToPath(import.meta.url)), '..', 'bin', 'enscribe.js');
 
 // The default theme's sizes, in pixels: the text width, the layout's padding (on a phone, 480 px and below, the body's
-// phone padding), the gap beside the text, a list's width, the notes' width, and the breakpoint below which a page is
-// one column.
-const TEXT = 760, PAD = 24, PHONE = 480, PHONE_PAD = 16, GAP = 48, LIST = 224, NOTES = 288, BREAK = 900;
+// phone padding), the gap beside the text, a list's width, the notes' width, and the text's smallest width, below
+// which a page is one column (page-columns.md, "When a page becomes one column").
+const TEXT = 760, PAD = 24, PHONE = 480, PHONE_PAD = 16, GAP = 48, LIST = 224, NOTES = 288, MIN = 428;
 
 // Each layout: its <config> words, and what stands in each margin.
 const LAYOUTS = {
@@ -70,15 +70,22 @@ const measure = () => {
 
 /** Where the rule puts the text: its left edge and width, in a window `w` wide. */
 function expected(layout, w) {
-  if (w < BREAK) {
+  const left = layout.left ? LIST + GAP : 0;
+  const right = layout.right === 'notes' ? NOTES + GAP : layout.right === 'list' ? LIST + GAP : 0;
+  if (!threeColumns(layout, w)) {
     const box = Math.min(TEXT, w);
     const pad = w <= PHONE ? PHONE_PAD : PAD;
     return { left: (w - box) / 2 + pad, width: box - 2 * pad };
   }
-  const left = layout.left ? LIST + GAP : 0;
-  const right = layout.right === 'notes' ? NOTES + GAP : layout.right === 'list' ? LIST + GAP : 0;
   const box = Math.min(left + TEXT + right, w);
   return { left: (w - box) / 2 + PAD + left, width: box - 2 * PAD - left - right };
+}
+
+/** Whether the page has its three columns in a window `w` wide: it keeps a margin, and the text keeps MIN. */
+function threeColumns(layout, w) {
+  const left = layout.left ? LIST + GAP : 0;
+  const right = layout.right === 'notes' ? NOTES + GAP : layout.right === 'list' ? LIST + GAP : 0;
+  return (left || right) > 0 && w >= left + MIN + right + 2 * PAD;
 }
 
 export async function run_tests() {
@@ -149,7 +156,7 @@ export async function run_tests() {
           if (!near(got.left, want.left) || !near(got.width, want.width)) {
             faults.push(`${where}: the text is at ${px(got.left)}, ${px(got.width)} px wide; the rule puts it at ${px(want.left)}, ${px(want.width)} px wide`);
           }
-          if (width >= BREAK) {
+          if (threeColumns(layout, width)) {
             if (layout.right === 'notes') {
               if (!m.note) faults.push(`${where}: no margin note shown`);
               else if (!near(m.note.left - m.text.right, GAP)) faults.push(`${where}: the note stands ${px(m.note.left - m.text.right)} px from the text, not ${GAP}`);

@@ -2,7 +2,7 @@
 // contents sidebar"; page-columns.md; #705): above the breakpoint the notes stand in the right margin, next to the
 // text, and the contents in the margin the author chose. On the left: contents, text, notes. On the right the contents
 // stand in the notes' margin, over the notes, which pass behind them, as a book's list does. In a real browser, for both
-// sides, in a wide window (1600 px) and a narrower one (1000 px). Skipped, by the one rule for a test with no browser
+// sides, in a wide window (1600 px) and a narrower one (1100 px). Skipped, by the one rule for a test with no browser
 // (#874; delivery-browser.mjs, browserToUse).
 
 import assert from 'node:assert/strict';
@@ -31,7 +31,7 @@ ${'These words fill the second part. '.repeat(10)}Another note stands here.<note
 // The columns, from left to right, for each side the contents can stand on; on the right the contents share the
 // notes' margin.
 const ORDER = { left: ['contents', 'text', 'notes'], right: ['text', 'notes'] };
-const WIDTHS = [1600, 1000];
+const WIDTHS = [1600, 1100];   // wide enough for contents, text and notes (page-columns.md, "When a page becomes one column")
 
 export async function run_tests() {
   const dir = mkdtempSync(join(tmpdir(), 'enscribe-contents-notes-'));

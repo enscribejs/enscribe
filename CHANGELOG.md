@@ -421,6 +421,10 @@ and the date. The commit log is the record of every change.
 - A book, or an article written over several files, shown live prints its warnings in the browser's console, each
   naming the file it is about (`ch1.emd:1:68 — Reference target not found`). Before, it printed none of its run's
   warnings, while the same warning in a document of one file was printed.
+- A website shown live prints its runs' warnings in the browser's console, each naming the file it is about
+  (`sources.emd:1:38 — Reference target not found`). It prints the menu's and the footer's as the site loads, and a
+  page's the first time the page is shown. Before, it printed none of its runs' warnings. What drawing a book
+  page's chapter says (a tag Enscribe does not know) still prints nowhere, as on a live book.
 - `enscribe render` copies a picture whose name has a space in it, and an import into another folder takes its
   pictures with it. A picture path that climbs out of the page's folder (`../../up.png`) is named and not copied.
   Before, `render` could overwrite a file outside the folder.

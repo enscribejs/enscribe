@@ -272,13 +272,16 @@ paper.emd
   the document, and an appendix's own metadata has no form yet. A book's appendices are
   a book's ("A book").
 - **A book** in one file (`<meta type=book>`; part 3) is written as the page sets it: the
-  export makes the page's three regions as nodes of its own, as the render's book
-  structuring makes them (each part, chosen by its kind, `book-regions.js`, holding what
-  follows it up to the next part, list or the document's `<meta>`; what stands before the
-  first part is front matter, or, with `cover=false`, leads the first chapter, else the
-  first part of the front, else of the back, in the one order of `book-regions.js`,
-  `COVER_OFF_LEAD_REGIONS`, #946), and each region
-  and each part is written by its row; no kind of part is named in the exporter.
+  export asks the render's book structuring for the book's layout (`bookLayout`,
+  book-structuring.js; reply 29-120), so the page and the export cannot set a book apart.
+  The layout gives the page's three regions, which the export makes as nodes of its own,
+  and in each its parts: each part holds what follows it up to the next part or the
+  document's `<meta>`, and a list at the book's level opens a part of its own (#994; "The
+  part of a book's list", below); what stands before the first part is front matter, or,
+  with `cover=false`, leads the first chapter, else the first part of the front, else of
+  the back, in the one order of `book-regions.js`, `COVER_OFF_LEAD_REGIONS`, #946. A list a
+  chapter holds stays in it (#628), as on the page. Each region and each part is written by
+  its row; no kind of part is named in the exporter.
   - **The class.** LaTeX's book class, and Quarto's `documentclass: book` for a format it
     makes with LaTeX, written as the entry a row of the metadata names with its value
     (`meta-book`, `Meta[key=documentclass][documentclass=book]`). LaTeX's writer is told
@@ -318,6 +321,17 @@ paper.emd
     an entry of a map in the metadata (`crossref:chapters`). An appendix Quarto numbers on
     from the chapters (3 where the page has A) is said in one line ("An appendix" in
     Quarto: the same line for an article whose sections are numbered).
+  - **The part of a book's list** (#994; its type is `references`). The export makes the
+    part's tag as the render makes it (`referencesPartTag`), titled by the list's heading,
+    and writes it, then the list, then what follows the list. In Pandoc's tree and in
+    Quarto it is a first-level heading with its title, unnumbered, and the list's block,
+    which holds no heading of its own: as Quarto's book writes its `references.qmd`. In
+    LaTeX, biblatex prints a book's list as an unnumbered chapter of its own, under the
+    heading the metadata names (`biblio-title`), so the part's title is that heading, and
+    the part writes no heading where it stands: one written there would be a second
+    chapter of that name. Pandoc's template prints the list at the end of the book, so the
+    words written after a list stand where they are written, without its heading, a known
+    problem of Pandoc's template, as the list's place is (#983).
   - **What stops the export.** A part written round its body (a glossary's long form), and
     a title, a subtitle or a `<meta>` written for a part, after it or in its own title, stop
     the export in one line, as for an appendix. A part's own author written after it is
@@ -360,12 +374,14 @@ paper.emd
   appendix, in the order the author wrote them), so a list written before an appendix
   stands before it. It is the block Pandoc fills (`refs`), known by what made it, not by
   its id, which an author's element may carry too,
-  holding the heading the page gives it; the importer keeps no such block, so the
+  holding the heading the page gives it (none in the part of a book's list, whose title
+  is its heading, "A book"); the importer keeps no such block, so the
   heading comes back as a section (a gap of the import, #637). The list the page adds
   to a document that cites and places none is left to the format's tool, which adds it
   at the end under the heading the metadata names (`reference-section-title`), so it
   comes back as the page's own. In LaTeX, biblatex prints the list at the end under the
-  page's heading (`biblio-title`), where Pandoc's template puts `\printbibliography`,
+  page's heading (`biblio-title`: the list's own, or the title of the part that holds a
+  book's list), where Pandoc's template puts `\printbibliography`,
   after the appendices: a list that stands before an appendix on the page is printed
   after it, and the run says so in one line. Pandoc's LaTeX reader reads no list back. A list
   after the first is one the page leaves empty, and it is written as nothing. **A list that

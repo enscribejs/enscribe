@@ -90,9 +90,11 @@ export function isBookPartTag(node) {
  *
  * @param {Array} children — root.children (flat list from the parser)
  * @param {object|null} metaNode — the <meta> tag (kept at root)
+ * @param {{ inBook?: boolean }} [options] — `inBook`: the parts are a book's, whose chapters keep the lists written in
+ *   them (#628); an article's appendices keep the article's rule, where a list after an appendix is back matter (#521)
  * @returns {Array} new children list with book-parts absorbing their body
  */
-export function assembleBookPartContents(children, metaNode) {
+export function assembleBookPartContents(children, metaNode, { inBook = false } = {}) {
   const out = [];
   let currentBookPart = null;
   for (const node of children) {
@@ -111,7 +113,7 @@ export function assembleBookPartContents(children, metaNode) {
     // chapter written as `<chapter src=… />` is a part closed at the end of its file (`_srcFile`, assemble.js): a list
     // its file holds is marked `chapter-scoped`, and one its master writes after it is the book's, below (reply 29-110,
     // (d); interpreter.md, "Book placement").
-    if (currentBookPart && isEnscribeTag(node, 'bibliography') && (node.kwargs?.['chapter-scoped'] || currentBookPart._srcFile == null)) {
+    if (inBook && currentBookPart && isEnscribeTag(node, 'bibliography') && (node.kwargs?.['chapter-scoped'] || currentBookPart._srcFile == null)) {
       currentBookPart.content.push(node);
       continue;
     }
@@ -430,7 +432,7 @@ export function enscribeBookStructuring() {
     // following paragraphs / sections / figures sit as siblings at the
     // root level. We need to move them into the book-part's content
     // (after the title) so the structural model matches the authoring.
-    const assembledChildren = assembleBookPartContents(rest, metaNode);
+    const assembledChildren = assembleBookPartContents(rest, metaNode, { inBook: true });
 
     const frontContent = []; // book-meta + front-matter book-parts
     const bodyContent  = []; // chapter/part/etc. book-parts

@@ -1536,7 +1536,10 @@ function thePagesOrder() {
   };
   // The orderings where the page shows a list of references where it is written and the export, on hold, does not yet
   // (#983; the page's rule is #521's): registered here, each still failing, so that whoever resumes the export finds them.
-  const BEHIND_THE_PAGE = new Set(['two lists']);
+  // A book's list stands in the part it is written in (#628): in the afterword it follows, here, and in the appendix the
+  // book ends with, which waits for Ariel's ruling on a list on a book's last line (status-reference-lists-question-1.md).
+  const BEHIND_THE_PAGE = new Set(['two lists', 'a book: a list, then a chapter after it, and an afterword',
+    'a book with sections in its chapters and a glossary before an appendix']);
   for (const [what, body] of [...Object.entries(ORDERINGS), ...Object.entries(BOOK_ORDERINGS).map(([w, b]) => [w, `<meta type=book>\n<title | Echo>\n</meta>\n\n${b}`])]) {
     check(what, () => {
       const source = `${body}\n\n${LIB}`;

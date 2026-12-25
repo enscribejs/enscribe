@@ -133,6 +133,43 @@ export async function run() {
     console.log('PASS: #626 — a live book\'s chapter, rendered as it is opened, has its own library and table');
   });
 
+  // ── #973: a document of several files, shown live, prints its warnings ───────────
+  // delivery-modes.md, "Live surfaces": the render façades print the run's messages, a document of several files as
+  // one of a single file, each naming its own file (#619); a live book prints the messages of the run that loads it
+  // once, and not again when a chapter is opened (the routers are not wired, #402).
+  kase('a document of several files shown live prints its warnings', async () => {
+    const nowhere = 'A reference to a figure nobody drew: <xref @fig:nowhere>.\n';
+    const files = {
+      'article.emd': '<meta type=article title="Tide Tables" />\n\nWords about the tables.\n\n<include src=part.emd />\n',
+      'part.emd': nowhere,
+      'tides.emd': '<meta type=book>\n<title | A Book of Tides>\n</meta>\n\n<chapter src=ch/spring.emd | Spring Tides>\n',
+      'ch/spring.emd': nowhere,
+    };
+    const { dom, restore } = installDom(files);
+    const said = [];
+    console.warn = (...parts) => said.push(parts.join(' '));
+    const missing = (lines) => lines.filter((line) => /Reference target not found: fig:nowhere/.test(line));
+    try {
+      await renderMasterAsync(files['article.emd'], { masterName: 'article.emd' });
+      const split = missing(said.splice(0));
+      assert.equal(split.length, 1, `a split article prints its warning once: ${JSON.stringify(split)}`);
+      assert.match(split[0], /part\.emd/, 'naming the included file');
+      await renderMasterAsync(files['tides.emd'], { masterName: 'tides.emd' });
+      const book = missing(said.splice(0));
+      assert.equal(book.length, 1, `a book prints its warning once: ${JSON.stringify(book)}`);
+      assert.match(book[0], /ch\/spring\.emd/, "naming the chapter's file");
+      const root = document.getElementById('root');
+      await mountLiveBook(root, files['tides.emd'], { masterName: 'tides.emd' });
+      assert.equal(missing(said).length, 1, `a live book prints its warning as it loads: ${JSON.stringify(said)}`);
+      dom.window.history.pushState(null, '', '?chapter=spring-tides');
+      dom.window.dispatchEvent(new dom.window.Event('popstate'));
+      await tick();
+      assert.match(text(root), /figure nobody drew/, 'the chapter is shown');
+      assert.equal(missing(said).length, 1, 'and not again when a chapter is opened');
+    } finally { restore(); }
+    console.log('PASS: #973 — a book and a split article, shown live, print their warnings, each naming its file; a live book once, as it loads');
+  });
+
   // ── a one-file page renders from the files it carries, and fetches nothing ──────
   kase('a one-file page from the files it carries', async () => {
     const files = {

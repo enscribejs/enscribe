@@ -1544,11 +1544,10 @@ export function run() {
 
     // Title wiring: <fig title="..."> renders the title above the
     // figure body. The unified helper places title at top via
-    // <figcaption class="title">.
+    // <p class="title">, so the figure's one <figcaption> is its caption (#992).
     assert.ok(
-      /<figcaption[^>]*class="title"[^>]*>Figure title<\/figcaption>/.test(html) ||
-        /"className":\s*\[\s*"title"\s*\][\s\S]*Figure title/.test(JSON.stringify(hast)),
-      'doc37: <fig title="..."> renders a class="title" figcaption with the title text',
+      /<p class="title">Figure title<\/p>/.test(html),
+      'doc37: <fig title="..."> renders a <p class="title"> with the title text',
     );
 
     snapshotHast('document-37', hast);
@@ -1667,7 +1666,7 @@ export function run() {
     // land in book-back. Before the fix the cite rendered as an empty
     // <cite></cite> and no <bibliography> was emitted.
     assert.ok(
-      html.includes('<cite class="cite" data-keys="Benson2007">'),
+      html.includes('<cite class="cite" data-keys="Benson2007" data-refs="'),
       'doc44: <cite @Benson2007> resolves in a book (empty <cite></cite> before the fix)',
     );
     assert.ok(

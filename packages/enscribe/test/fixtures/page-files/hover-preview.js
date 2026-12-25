@@ -155,9 +155,9 @@
 
   /**
    * Build tooltip content for a <cite class="cite"> element.
-   * Looks up each key in data-keys by finding the #ref-KEY element in the
-   * bibliography and returning its innerHTML. Keys missing from the
-   * bibliography get a placeholder message.
+   * For each key in data-keys, shows the entry the citation names (data-refs) where the page holds it, else the work's
+   * first entry on the page (data-csl-entry-id), returning its innerHTML. Keys missing from every list on the page get a
+   * placeholder message.
    *
    * @param {Element} citeEl  The <cite class="cite"> element.
    * @returns {string}  HTML string for the tooltip, or '' if no keys found.
@@ -167,11 +167,15 @@
     if (!keysAttr) return '';
     var keys = keysAttr.split(',').map(function(k) { return k.trim(); }).filter(Boolean);
     if (keys.length === 0) return '';
+    // The entry each work goes to (`data-refs`, aligned with the keys: reply 29-109, Q2).
+    var refs = (citeEl.getAttribute('data-refs') || '').split(',');
 
-    var items = keys.map(function(key) {
-      // The work's entry by its key, which every copy of it keeps (`ref-KEY`, `ref-KEY-2` in a later list: #989).
-      var refEl = null;
-      var entries = document.querySelectorAll('[data-csl-entry-id]');
+    var items = keys.map(function(key, n) {
+      // The entry the citation names, where the page holds it; else the work's first entry on the page, by its key,
+      // which every copy keeps (`ref-KEY`, `ref-KEY-2` in a later list: #989).
+      var named = refs[n] && refs[n] !== '-' ? document.getElementById(refs[n]) : null;
+      var refEl = named && named.getAttribute('data-csl-entry-id') === key ? named : null;
+      var entries = refEl ? [] : document.querySelectorAll('[data-csl-entry-id]');
       for (var i = 0; i < entries.length && !refEl; i++) if (entries[i].getAttribute('data-csl-entry-id') === key) refEl = entries[i];
       if (refEl) {
         return '<li>' + refEl.innerHTML + '</li>';

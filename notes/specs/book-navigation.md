@@ -41,6 +41,15 @@ by default, and it preserves the existing book view, which already renders this 
   (`?chapter=<stem>`, or `?page=<slug>&chapter=<stem>` inside a website) — analogous forms of the same
   unit. A section WITHIN a chapter is the URL **hash** (`…#<id>`), so a section is independently
   deep-linkable; the chapter (the page) and the section (the hash) never compete for one slot.
+  A list of references that stands outside every chapter, directly in the book's body or back (the book's list at
+  the end, after the last chapter and any appendix, or one a master writes between two chapter files:
+  interpreter.md, "Book placement"), is a unit too: a page of its own at its place in the reading order (#764; reply
+  29-109, Q3), titled by its heading and named from it. A list is named after every chapter, so it never takes a
+  chapter's address (a chapter titled "References" keeps `references.html`; the list's page is `references-2.html`).
+  The rail and the cover's contents list it as they list a chapter (status-reference-lists-question-3.md; reply
+  29-111). Its entries are its page's places, so a link to one goes to that page (spec-internal-links.md). A book
+  with no chapter still lands on its cover; where its words cite a work, its list is a page after the cover
+  (principles.md, "Structure never fails the build").
 - `section` — split one level deeper, so each top-level section is its own unit.
 - `none` — the whole book is a single scroll, with the rail acting as in-page jump links.
 
@@ -103,8 +112,8 @@ out by the rule of every page, `page-columns.md`. For a book it means:
   so no chevron stands on that side; the links at the chapter's foot lead on. (Open faults: a website with a sidebar, #970; a note
   marked in a quotation stands off its margin, #971.)
 
-Below 984 pixels the chapter arrows stand at the chapter's foot. This holds on **every** book surface —
-single-scroll (`--single-page`), separate-pages, live, and website book pages: all four read the sides
+Below 61.5em (984 pixels at the browser's default text size) the chapter arrows stand at the chapter's foot.
+This holds on **every** book surface — single-scroll (`--single-page`), separate-pages, live, and website book pages: all four read the sides
 from one placement reader (`resolveBookPlacement`) and write the same layout (`page-columns.md`, "Where
 it is built").
 

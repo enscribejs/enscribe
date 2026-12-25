@@ -7,8 +7,10 @@
 //
 // They are registered in interpret-plugin.js INTERNAL_REGISTRY.
 //
-// __cite-marker kwargs: { keys, html }
-//   Renders: <cite class="cite" data-keys="...">FORMATTED HTML</cite>
+// __cite-marker kwargs: { keys, html, refs }
+//   Renders: <cite class="cite" data-keys="..." data-refs="...">FORMATTED HTML</cite>
+//   `refs`: the entry each work goes to, aligned with `keys` (bibliography.js: its own part's list, else a list of the
+//   whole document, else the first that holds it; `-` where no list holds it).
 //   The `html` string is citation-js output, e.g. "(Smith, 2020)".
 //   It is emitted via a raw node to preserve HTML entities and markup
 //   that citation-js may produce (e.g., <i> for journal names).
@@ -31,7 +33,7 @@
  * @returns {import('hast').Element}
  */
 export function citeMarkerHandler(_state, node) {
-  const { keys, html, style } = node.kwargs;
+  const { keys, html, style, refs } = node.kwargs;
 
   return {
     type: 'element',
@@ -39,6 +41,7 @@ export function citeMarkerHandler(_state, node) {
     properties: {
       className: ['cite'],
       dataKeys: keys,
+      ...(refs ? { dataRefs: refs } : {}),
       // #418: an AUTHORED per-citation form is reflected as data-citation-style
       // (cite.md's maps_to); absent for the unauthored default, so existing
       // cites stay byte-identical.

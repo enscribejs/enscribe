@@ -150,6 +150,22 @@ check('the multi-line long form is a paragraph holding the tag, as its one-line 
   equal(lifted(L('<b>', 'Warning.', '</b>')), 'p[<b>["Warning."]]', 'the tree');
   equal(body(L('<b>', 'Warning.', '</b>')), '<p><b>Warning.</b></p>', 'the page');
 });
+check('a formula between $$ lines is a paragraph holding it, as the sign alone on its line is, wherever it stands (#1009)', () => {
+  const places = [
+    ['a document', (f) => L(...f)],
+    ['a box', (f) => L('<aside>', ...f, '</aside>')],
+    ['a box with its words after |', (f) => L('<aside |', ...f, '>')],
+    ['a frame', (f) => L('<frame |', ...f, '>')],
+    ['a quotation', (f) => L(...f.map((line) => `> ${line}`))],
+    ['a note', (f) => L('Words.<note |', ...f, '>')],
+  ];
+  for (const [where, put] of places) {
+    const lines = lifted(put(['$$', 'x^2', '$$'])), sign = lifted(put(['<$$x^2$$>']));
+    equal(lines, sign, `${where}: the tree of $$ lines, beside the sign's`);
+    ok(lines.includes('p[<display-math>]'), `${where}: a paragraph holding the display: ${lines}`);
+    equal(body(put(['$$', 'x^2', '$$'])), body(put(['<$$x^2$$>'])), `${where}: the page of $$ lines, beside the sign's`);
+  }
+});
 check('the parser alone, without the set, reads a lone tag as a block (the vocabulary-free reading)', () => {
   const tree = unified().use(remarkParse).use(enscribeParser()).parse(L('<b | Warning.>'));
   equal(tree.children.map((n) => n.type).join(' '), 'enscribeTag', 'enscribeParser() alone');

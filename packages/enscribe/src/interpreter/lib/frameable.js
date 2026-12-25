@@ -124,6 +124,22 @@ const KIND_META = new Map([
 ]);
 
 /**
+ * The element an exhibit of each layout stands in: a table's `<table>`, a figure's `<figure>`, a box's `<aside>`. The
+ * one place that says it: renderFrameable builds each wrapper by it when a handler names none, and EXHIBIT_WRAPPERS is
+ * made from it.
+ */
+const LAYOUT_WRAPPERS = Object.freeze({ 'inside-table': 'table', 'inside-figure': 'figure', 'boxed-prose': 'aside' });
+
+/**
+ * Every element an exhibit stands in (KIND_META's layouts, through LAYOUT_WRAPPERS). What stands inside one is the
+ * exhibit's: a website page's description is its first paragraph outside them (static-website.js; website.md, "Page
+ * head metadata"; #992).
+ *
+ * @type {ReadonlyArray<string>}
+ */
+export const EXHIBIT_WRAPPERS = Object.freeze([...new Set([...KIND_META.values()].map((meta) => LAYOUT_WRAPPERS[meta.layout]))].sort());
+
+/**
  * Every label element formatLabel makes, one for each word the exhibits label with (KIND_META's `prefix`): the one
  * source of which elements are exhibit labels. The stylesheet's one rule for them is made from it
  * (scripts/gen-label-rule.mjs; frameable.md, "Every exhibit's label has one look"), and the page formatter keeps them
@@ -492,7 +508,7 @@ export function renderFrameable(opts) {
     children.push(...bodyHast);
     return {
       type: 'element',
-      tagName: wrapperEl ?? 'table',
+      tagName: wrapperEl ?? LAYOUT_WRAPPERS[meta.layout],
       properties: finalWrapperProps,
       children,
     };
@@ -506,7 +522,7 @@ export function renderFrameable(opts) {
     if (captionEl) children.push(captionEl);
     return {
       type: 'element',
-      tagName: wrapperEl ?? 'figure',
+      tagName: wrapperEl ?? LAYOUT_WRAPPERS[meta.layout],
       properties: finalWrapperProps,
       children,
     };
@@ -523,7 +539,7 @@ export function renderFrameable(opts) {
     if (captionEl) children.push(captionEl);
     return {
       type: 'element',
-      tagName: wrapperEl ?? 'aside',
+      tagName: wrapperEl ?? LAYOUT_WRAPPERS[meta.layout],
       properties: finalWrapperProps,
       children,
     };

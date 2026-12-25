@@ -339,6 +339,9 @@ and the date. The commit log is the record of every change.
   the file it points to, and names a shortcut that points to nothing. A page shared elsewhere shows the site's own
   picture only when the build has `--site-url` and the site has `assets/icon-512.png`. Before, it showed Enscribe's
   logo. A website that does not ask for the editor no longer carries four files that no page used (4.1 MB).
+- A website page's description, which a search engine and a shared link show, is the first paragraph of the page's
+  own text. Before, it could be the title or the words of a box, a frame or a figure that came before that
+  paragraph.
 - A chapter's page is no longer empty when a picture's description or a heading names `<book-part>`. On a website, a
   page's contents list no longer leads to another page that has a heading with the same id. A live page opens at an
   address with letters other than a to z.

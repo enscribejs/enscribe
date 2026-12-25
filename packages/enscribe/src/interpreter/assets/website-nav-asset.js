@@ -203,8 +203,8 @@ body:has(.enscribe-site) { max-width: none; margin: 0; padding: 0; }
 }
 @media (min-width: 900px) {
   /* #782, #459: the top bar's height, said once (master-document.md, the site chrome). The bar stays at the top of
-     the window while the page scrolls, so what stands below it asks how tall it is. In a wide window, where the
-     rails stay beside the page too, the page's root says so: bindBarHeight (below) measures the bar, whatever its
+     the window while the page scrolls, so what stands below it asks how tall it is. In a wide window, where a
+     page's lists may stand beside it too (from the page's own switch, page-columns.md), the page's root says so: bindBarHeight (below) measures the bar, whatever its
      name, menu and corner make of it, and writes its height here; the value below is a one-row bar's, for the time
      before that and where scripts do not run. The rails, the sidebar and the boxes of a book's lists stick below it,
      and the page, the element that scrolls, keeps that much clear at its top, so a heading opened by its address

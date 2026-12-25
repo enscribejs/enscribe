@@ -47,26 +47,38 @@ left box stands above the text and the right box below it, and margin notes go t
 
 ## When a page becomes one column
 
-**The text's smallest width is 66 characters of the default text** (`--enscribe-text-min-width`, 26.75rem: 428
-pixels of Georgia at 16 pixels, measured in Chrome, 6.48 pixels a character). Robert Bringhurst, *The Elements of
-Typographic Style* (2.1.2), calls 45 to 75 characters a satisfactory line and 66 the ideal one. His lower bound, 45
-characters (291 pixels), is narrower than the 308 pixels Ariel ruled too narrow on 2026-12-24, so the ideal is the
-figure a page in three columns may not go below.
+**The text's smallest width is 26.75rem, 428 pixels** (`--enscribe-text-min-width`). That holds 66 characters of the
+default text as Chrome draws it on the machine where it was measured: 6.48 pixels a character, in Tinos, which has
+Times New Roman's widths and stands in for Georgia where Georgia is not installed. Georgia's characters are wider, so
+in Georgia itself it holds fewer; that was not measured. Robert Bringhurst, *The Elements of Typographic Style*
+(2.1.2), calls 45 to 75 characters a satisfactory line and 66 the ideal one. Taking the ideal line as the floor is a
+choice, not something his range forces: his lower bound, 45 characters (291 pixels), is narrower than the 308 pixels
+Ariel ruled too narrow on 2026-12-24.
 
 **A page becomes one column where its text would be narrower than that**, so the width at which it does follows from
-the margins it keeps: the two margins it keeps ("The rule", above), the text's smallest width and the
-page's padding. A page that keeps no margin is one column at every width. A margin a page keeps counts whether a list
-stands in it or not, as a book keeps both. So the switch is right for every combination of lists and notes, and moves
-with a margin's width.
+the margins it keeps: the two margins it keeps ("The rule", above), the text's smallest width and the page's padding.
+A page that keeps no margin is one column at every width. A margin a page keeps counts whether a list stands in it or
+not, as a book keeps both. So the switch is right for every combination of lists and notes, and moves with a margin's
+width.
 
-The stylesheet holds one switch for each combination of kept margins, made from these values by
-`scripts/gen-columns-switch.mjs`, which reads them from `default.css` and writes the block between its `BEGIN
-generated` and `END` lines (checked by its `--check`). Below each switch the page is laid out as one column; above
-it, in its three columns. A book's chapter arrows stand beside the text only while the page has its three columns
-(and from 984 pixels up); in one column the chapter's foot leads on.
+The stylesheet holds one switch for each width a mix of kept margins gives, made by `scripts/gen-columns-switch.mjs`
+from the stylesheet itself: the widths, the rules that keep a margin, and the values of three columns
+(`--enscribe-three-*`), which a page takes from its switch up in place of the one-column values. The script writes the
+block between its `BEGIN generated` and `END` lines, in pixels, as a media query's rem is the browser's default size
+and not the page's 16 pixels; its `--check` catches a block that no longer follows. A book's chapter arrows stand
+beside the text only while the page has its three columns (and from 984 pixels up, the arrows' own width); in one
+column the chapter's foot leads on.
 
-**A book's chapter arrows** stand in the gaps between the text and the margins (`book-navigation.md`,
-`page-navigation`).
+What the switch does not yet follow:
+
+- **The room a page has, not the window.** A website with a sidebar (`<config sidebar>`) takes 16rem of the window
+  beside the page, and a classic scrollbar about 15 pixels; the switch is set on the window's width, so there the
+  text can be narrower than the smallest width (#987).
+- **A theme's own widths.** The switches are made from `default.css`; a theme that narrows the gap (`compact`) keeps
+  narrower margins, so its pages become one column a little before their text needs to.
+- **The reader's text size.** The smallest width is a width, not a count of characters; with a larger text it holds
+  fewer of them.
+- **A browser without `:has()`** reads only the switches of a book; an article keeps one column there.
 
 ## Where it is built
 

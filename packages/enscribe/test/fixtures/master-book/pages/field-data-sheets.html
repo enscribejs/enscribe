@@ -1156,9 +1156,10 @@ bibliography > :is(h2, h3, h4, h5, h6) {
  * default text); narrower than that it is one column: the left box above the text, the right box below it, the
  * margin notes in the page's list. A plain page keeps no margin, and is one column at every width.
  *
- * Here are the values the page starts from: one column. The margins the page keeps are worked out below, in one place
- * and one order. The block that scripts/gen-columns-switch.mjs makes from them (further below) gives each page its
- * three columns from the width its kept margins and the smallest text need: it sets the values marked "three columns".
+ * Here are the values the page starts from, one column, and beside them the values of three columns. The margins the
+ * page keeps are worked out below, in one place and one order. The block that scripts/gen-columns-switch.mjs makes from
+ * all of these (further below) gives each page the values of three columns from the width its kept margins and the
+ * smallest text need, in px.
  */
 body:has(.enscribe-layout--columns) {
   max-width: none;
@@ -1168,10 +1169,15 @@ body:has(.enscribe-layout--columns) {
 .enscribe-layout--columns {
   --enscribe-list-width: 14rem;
   --enscribe-margin-notes-width: 18rem;
-  --enscribe-text-min-width: 26.75rem;   /* 66 characters of the default text: 428 px of Georgia at 16 px (page-columns.md) */
+  /* The text's smallest width (page-columns.md): read by scripts/gen-columns-switch.mjs, which writes the switches
+     below; setting it at run time changes nothing until the script runs again. */
+  --enscribe-text-min-width: 26.75rem;
   --enscribe-keep-left: 0px;
   --enscribe-keep-right: 0px;
-  /* The margins in force, the grid's rows, a box's place, the notes and the chapter arrows: one column. */
+  --enscribe-box-top: var(--enscribe-space-8);
+  --enscribe-box-bottom: var(--enscribe-space-8);
+  /* One column: no margin in force, the parts one under the other, a box in the flow with its lists' summary toggles,
+     the notes in the page's list, and no chapter arrows beside the text. */
   --enscribe-margin-left: 0px;
   --enscribe-margin-right: 0px;
   --enscribe-areas: "left-margin left-margin left-margin" "text text text" "right-margin right-margin right-margin";
@@ -1179,13 +1185,27 @@ body:has(.enscribe-layout--columns) {
   --enscribe-box-gap: 0px;
   --enscribe-box-max-height: none;
   --enscribe-box-overflow: visible;
-  --enscribe-box-top: var(--enscribe-space-8);
-  --enscribe-box-bottom: var(--enscribe-space-8);
+  --enscribe-box-list-gap: 0px;
   --enscribe-list-summary: list-item;
   --enscribe-note-display: none;
   --enscribe-note-entry-display: list-item;
   --enscribe-note-list-display: block;
   --enscribe-arrows-display: none;
+  /* Three columns: each value a page takes from its switch up, in place of the one above of the same name (the block
+     below, which scripts/gen-columns-switch.mjs writes from these). */
+  --enscribe-three-margin-left: var(--enscribe-keep-left);
+  --enscribe-three-margin-right: var(--enscribe-keep-right);
+  --enscribe-three-areas: "left-margin text right-margin";
+  --enscribe-three-box-position: sticky;
+  --enscribe-three-box-gap: var(--enscribe-space-12);
+  --enscribe-three-box-max-height: calc(100vh - var(--enscribe-box-top) - var(--enscribe-box-bottom));
+  --enscribe-three-box-overflow: auto;
+  --enscribe-three-box-list-gap: var(--enscribe-space-8);
+  --enscribe-three-list-summary: none;
+  --enscribe-three-note-display: block;
+  --enscribe-three-note-entry-display: none;
+  --enscribe-three-note-list-display: none;
+  --enscribe-three-arrows-display: flex;
   --enscribe-page-width: calc(var(--enscribe-margin-left) + var(--enscribe-content-width) + var(--enscribe-margin-right));
   display: grid;
   grid-template-columns: var(--enscribe-margin-left) minmax(0, var(--enscribe-content-width)) var(--enscribe-margin-right);
@@ -1217,80 +1237,92 @@ body:has(.enscribe-layout--columns) {
   --enscribe-keep-right: calc(var(--enscribe-margin-notes-width) + var(--enscribe-space-12));
 }
 
-/* ── BEGIN generated: where a page has its three columns (scripts/gen-columns-switch.mjs) — do not edit; made from the widths above and the page's padding. ── */
-@media (min-width: 46.75rem) {
+/* ── BEGIN generated: where a page has its three columns (scripts/gen-columns-switch.mjs) — do not edit; made from the widths, the kept margins and the values of three columns above. ── */
+@media (min-width: 748px) {
   .enscribe-layout--columns:is(
-    :not(.enscribe-layout--book):not(.enscribe-layout--margin):has(> .enscribe-margin-box--left):not(:has(> .enscribe-margin-box--right)),
-    :not(.enscribe-layout--book):not(.enscribe-layout--margin):not(:has(> .enscribe-margin-box--left)):has(> .enscribe-margin-box--right)
+    :not(.enscribe-layout--book):has(> .enscribe-margin-box--left):not(:has(> .enscribe-margin-box--right)):not(.enscribe-layout--margin),
+    :not(.enscribe-layout--book):not(:has(> .enscribe-margin-box--left)):has(> .enscribe-margin-box--right):not(.enscribe-layout--margin)
   ) {
-    --enscribe-margin-left: var(--enscribe-keep-left);
-    --enscribe-margin-right: var(--enscribe-keep-right);
-    --enscribe-areas: "left-margin text right-margin";
-    --enscribe-box-position: sticky;
-    --enscribe-box-gap: var(--enscribe-space-12);
-    --enscribe-box-max-height: calc(100vh - var(--enscribe-box-top) - var(--enscribe-box-bottom));
-    --enscribe-box-overflow: auto;
-    --enscribe-list-summary: none;
-    --enscribe-note-display: block;
-    --enscribe-note-entry-display: none;
-    --enscribe-note-list-display: none;
-    --enscribe-arrows-display: flex;
+    --enscribe-margin-left: var(--enscribe-three-margin-left);
+    --enscribe-margin-right: var(--enscribe-three-margin-right);
+    --enscribe-areas: var(--enscribe-three-areas);
+    --enscribe-box-position: var(--enscribe-three-box-position);
+    --enscribe-box-gap: var(--enscribe-three-box-gap);
+    --enscribe-box-max-height: var(--enscribe-three-box-max-height);
+    --enscribe-box-overflow: var(--enscribe-three-box-overflow);
+    --enscribe-box-list-gap: var(--enscribe-three-box-list-gap);
+    --enscribe-list-summary: var(--enscribe-three-list-summary);
+    --enscribe-note-display: var(--enscribe-three-note-display);
+    --enscribe-note-entry-display: var(--enscribe-three-note-entry-display);
+    --enscribe-note-list-display: var(--enscribe-three-note-list-display);
+    --enscribe-arrows-display: var(--enscribe-three-arrows-display);
   }
 }
-@media (min-width: 50.75rem) {
+@media (min-width: 812px) {
   .enscribe-layout--columns:is(
-    :not(.enscribe-layout--book).enscribe-layout--margin:not(:has(> .enscribe-margin-box--left))
+    :not(.enscribe-layout--book):not(:has(> .enscribe-margin-box--left)):not(:has(> .enscribe-margin-box--right)).enscribe-layout--margin,
+    :not(.enscribe-layout--book):not(:has(> .enscribe-margin-box--left)):has(> .enscribe-margin-box--right).enscribe-layout--margin
   ) {
-    --enscribe-margin-left: var(--enscribe-keep-left);
-    --enscribe-margin-right: var(--enscribe-keep-right);
-    --enscribe-areas: "left-margin text right-margin";
-    --enscribe-box-position: sticky;
-    --enscribe-box-gap: var(--enscribe-space-12);
-    --enscribe-box-max-height: calc(100vh - var(--enscribe-box-top) - var(--enscribe-box-bottom));
-    --enscribe-box-overflow: auto;
-    --enscribe-list-summary: none;
-    --enscribe-note-display: block;
-    --enscribe-note-entry-display: none;
-    --enscribe-note-list-display: none;
-    --enscribe-arrows-display: flex;
+    --enscribe-margin-left: var(--enscribe-three-margin-left);
+    --enscribe-margin-right: var(--enscribe-three-margin-right);
+    --enscribe-areas: var(--enscribe-three-areas);
+    --enscribe-box-position: var(--enscribe-three-box-position);
+    --enscribe-box-gap: var(--enscribe-three-box-gap);
+    --enscribe-box-max-height: var(--enscribe-three-box-max-height);
+    --enscribe-box-overflow: var(--enscribe-three-box-overflow);
+    --enscribe-box-list-gap: var(--enscribe-three-box-list-gap);
+    --enscribe-list-summary: var(--enscribe-three-list-summary);
+    --enscribe-note-display: var(--enscribe-three-note-display);
+    --enscribe-note-entry-display: var(--enscribe-three-note-entry-display);
+    --enscribe-note-list-display: var(--enscribe-three-note-list-display);
+    --enscribe-arrows-display: var(--enscribe-three-arrows-display);
   }
 }
-@media (min-width: 63.75rem) {
+@media (min-width: 1020px) {
   .enscribe-layout--columns:is(
-    .enscribe-layout--book:not(.enscribe-layout--margin),
-    :not(.enscribe-layout--book):not(.enscribe-layout--margin):has(> .enscribe-margin-box--left):has(> .enscribe-margin-box--right)
+    .enscribe-layout--book:not(:has(> .enscribe-margin-box--left)):not(:has(> .enscribe-margin-box--right)):not(.enscribe-layout--margin),
+    .enscribe-layout--book:has(> .enscribe-margin-box--left):not(:has(> .enscribe-margin-box--right)):not(.enscribe-layout--margin),
+    .enscribe-layout--book:not(:has(> .enscribe-margin-box--left)):has(> .enscribe-margin-box--right):not(.enscribe-layout--margin),
+    :not(.enscribe-layout--book):has(> .enscribe-margin-box--left):has(> .enscribe-margin-box--right):not(.enscribe-layout--margin),
+    .enscribe-layout--book:has(> .enscribe-margin-box--left):has(> .enscribe-margin-box--right):not(.enscribe-layout--margin)
   ) {
-    --enscribe-margin-left: var(--enscribe-keep-left);
-    --enscribe-margin-right: var(--enscribe-keep-right);
-    --enscribe-areas: "left-margin text right-margin";
-    --enscribe-box-position: sticky;
-    --enscribe-box-gap: var(--enscribe-space-12);
-    --enscribe-box-max-height: calc(100vh - var(--enscribe-box-top) - var(--enscribe-box-bottom));
-    --enscribe-box-overflow: auto;
-    --enscribe-list-summary: none;
-    --enscribe-note-display: block;
-    --enscribe-note-entry-display: none;
-    --enscribe-note-list-display: none;
-    --enscribe-arrows-display: flex;
+    --enscribe-margin-left: var(--enscribe-three-margin-left);
+    --enscribe-margin-right: var(--enscribe-three-margin-right);
+    --enscribe-areas: var(--enscribe-three-areas);
+    --enscribe-box-position: var(--enscribe-three-box-position);
+    --enscribe-box-gap: var(--enscribe-three-box-gap);
+    --enscribe-box-max-height: var(--enscribe-three-box-max-height);
+    --enscribe-box-overflow: var(--enscribe-three-box-overflow);
+    --enscribe-box-list-gap: var(--enscribe-three-box-list-gap);
+    --enscribe-list-summary: var(--enscribe-three-list-summary);
+    --enscribe-note-display: var(--enscribe-three-note-display);
+    --enscribe-note-entry-display: var(--enscribe-three-note-entry-display);
+    --enscribe-note-list-display: var(--enscribe-three-note-list-display);
+    --enscribe-arrows-display: var(--enscribe-three-arrows-display);
   }
 }
-@media (min-width: 67.75rem) {
+@media (min-width: 1084px) {
   .enscribe-layout--columns:is(
-    .enscribe-layout--book.enscribe-layout--margin,
-    :not(.enscribe-layout--book).enscribe-layout--margin:has(> .enscribe-margin-box--left)
+    .enscribe-layout--book:not(:has(> .enscribe-margin-box--left)):not(:has(> .enscribe-margin-box--right)).enscribe-layout--margin,
+    :not(.enscribe-layout--book):has(> .enscribe-margin-box--left):not(:has(> .enscribe-margin-box--right)).enscribe-layout--margin,
+    .enscribe-layout--book:has(> .enscribe-margin-box--left):not(:has(> .enscribe-margin-box--right)).enscribe-layout--margin,
+    .enscribe-layout--book:not(:has(> .enscribe-margin-box--left)):has(> .enscribe-margin-box--right).enscribe-layout--margin,
+    :not(.enscribe-layout--book):has(> .enscribe-margin-box--left):has(> .enscribe-margin-box--right).enscribe-layout--margin,
+    .enscribe-layout--book:has(> .enscribe-margin-box--left):has(> .enscribe-margin-box--right).enscribe-layout--margin
   ) {
-    --enscribe-margin-left: var(--enscribe-keep-left);
-    --enscribe-margin-right: var(--enscribe-keep-right);
-    --enscribe-areas: "left-margin text right-margin";
-    --enscribe-box-position: sticky;
-    --enscribe-box-gap: var(--enscribe-space-12);
-    --enscribe-box-max-height: calc(100vh - var(--enscribe-box-top) - var(--enscribe-box-bottom));
-    --enscribe-box-overflow: auto;
-    --enscribe-list-summary: none;
-    --enscribe-note-display: block;
-    --enscribe-note-entry-display: none;
-    --enscribe-note-list-display: none;
-    --enscribe-arrows-display: flex;
+    --enscribe-margin-left: var(--enscribe-three-margin-left);
+    --enscribe-margin-right: var(--enscribe-three-margin-right);
+    --enscribe-areas: var(--enscribe-three-areas);
+    --enscribe-box-position: var(--enscribe-three-box-position);
+    --enscribe-box-gap: var(--enscribe-three-box-gap);
+    --enscribe-box-max-height: var(--enscribe-three-box-max-height);
+    --enscribe-box-overflow: var(--enscribe-three-box-overflow);
+    --enscribe-box-list-gap: var(--enscribe-three-box-list-gap);
+    --enscribe-list-summary: var(--enscribe-three-list-summary);
+    --enscribe-note-display: var(--enscribe-three-note-display);
+    --enscribe-note-entry-display: var(--enscribe-three-note-entry-display);
+    --enscribe-note-list-display: var(--enscribe-three-note-list-display);
+    --enscribe-arrows-display: var(--enscribe-three-arrows-display);
   }
 }
 /* ── END generated: where a page has its three columns ── */
@@ -1322,7 +1354,7 @@ body:has(.enscribe-layout--columns) {
 }
 
 .enscribe-margin-box > * + * {
-  margin-top: var(--enscribe-space-8);
+  margin-top: var(--enscribe-box-list-gap);
 }
 
 .enscribe-margin-box .enscribe-toc-summary {
@@ -1392,8 +1424,6 @@ body:has(.enscribe-layout--columns) {
 .enscribe-toc a.enscribe-toc-active-trail {
   color: var(--enscribe-text-primary);
 }
-
-
 
 /* ─── Chapter prev/next + opt-in paging (Phase 8 Slice 3; Slice C) ───────────── */
 
@@ -1574,8 +1604,6 @@ toc-num {
 .enscribe-onthispage--spied .enscribe-onthispage-chapter--current {
   display: block;
 }
-
-
 
 /* ─── A document written in HTML: its tags' compartments (notes/specs/ehtml-spelling.md) ─────────────────────────
  * Each Enscribe tag's compartment links this stylesheet. In a compartment, :host is the tag that holds it; outside a

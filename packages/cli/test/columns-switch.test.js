@@ -1,9 +1,9 @@
 // Where a page becomes one column (notes/specs/page-columns.md, "When a page becomes one column"; reply 72). A page has
 // its three columns only where its text keeps the smallest width, 66 characters of the default text; narrower than
 // that, it is one column. So the width at which it switches follows from the margins it keeps. In a real browser, for
-// a book with both lists, a book with no list, a book with margin notes, and articles with a contents list, with
-// margin notes and with both, on the page's own and on a website, at the widths reply 72 names and one pixel each side
-// of the page's switch:
+// a book with both lists, a book with no list, a book with margin notes, and articles with a contents list on the
+// left, on the right, with margin notes and with a contents list and notes, each built on its own (a website's page is
+// laid out the same: book-columns.test.js), at the widths reply 72 names and one pixel each side of the page's switch:
 //
 // - from the switch up, the text is as wide as the three columns leave it, never under the smallest width, and margin
 //   notes stand in the margin;
@@ -37,6 +37,7 @@ const KINDS = {
   'a book with no list': { file: 'none.emd', source: book('chapter-nav=false on-this-page=false'), page: 'none/the-second-chapter.html', left: LIST, right: LIST },
   'a book with margin notes': { file: 'notes.emd', source: book('note-position=margin'), page: 'notes/the-second-chapter.html', left: LIST, right: NOTES, notes: true },
   'an article with contents': { file: 'contents.emd', source: article('toc toc-location=left'), page: 'contents.html', left: LIST, right: 0 },
+  'an article with contents on the right': { file: 'contents-right.emd', source: article('toc toc-location=right'), page: 'contents-right.html', left: 0, right: LIST },
   'an article with margin notes': { file: 'anotes.emd', source: article('note-position=margin'), page: 'anotes.html', left: 0, right: NOTES, notes: true },
   'an article with contents and margin notes': { file: 'both-a.emd', source: article('toc toc-location=left note-position=margin'), page: 'both-a.html', left: LIST, right: NOTES, notes: true },
 };

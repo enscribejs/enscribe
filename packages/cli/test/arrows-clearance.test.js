@@ -131,6 +131,7 @@ export async function run_tests() {
           `${label}: the book's layout, its left margin empty, with both chevrons`);
       }
       const failures = [];
+      const drawnAt = [];
       let minClearance = Infinity;
       for (const w of WIDTHS) {
         await page.setViewport({ width: w, height: 900 });
@@ -148,6 +149,7 @@ export async function run_tests() {
           return out;
         }, { ...CHEVRONS, ...NEIGHBORS });
 
+        if (rects.prev || rects.next) drawnAt.push(w);
         const intersect = (a, b) => a && b && a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
         for (const ck of Object.keys(CHEVRONS)) {
           for (const nk of Object.keys(NEIGHBORS)) {
@@ -168,9 +170,11 @@ export async function run_tests() {
       }
       assert.equal(failures.length, 0,
         `${label}: gutter chevrons must not intersect any neighbor across 984–1700px — got: ${failures.join('; ')}`);
+      // Not vacuous: below the page's switch no chevron is drawn, so some widths of the sweep must draw one.
+      assert.ok(drawnAt.length > 0, `${label}: no width of the sweep draws a chevron`);
       assert.ok(minClearance >= 4,
         `${label}: chevrons must keep a comfortable gutter clearance (>=4px each side); worst was ${minClearance}px`);
-      console.log(`PASS: chapter-arrow clearance — ${label}: zero intersections 984–1700px; min gutter clearance ${minClearance}px (Tier 2)`);
+      console.log(`PASS: chapter-arrow clearance — ${label}: zero intersections 984–1700px, chevrons drawn from ${drawnAt[0]}px (the page's three columns); min gutter clearance ${minClearance}px (Tier 2)`);
 
       // #430: the OPEN settings panel is a bigger footprint than the closed corner, so it introduces two
       // real geometry risks the sweep must guard: (1) OFF-SCREEN spill at a narrow viewport (the panel

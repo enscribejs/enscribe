@@ -474,9 +474,9 @@ export:
     from: book-part[type=references]
     frame: book
     example: |-
-      <chapter | Otters>
+      <chapter | Origins>
 
-      Otters fish at night <cite @rivera2020>.
+      The story begins <cite @rivera2020>.
 
       <bibliography />
 

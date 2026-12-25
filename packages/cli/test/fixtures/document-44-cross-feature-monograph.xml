@@ -223,40 +223,50 @@ convention; the frequency model is the equal-tempered one of <xref ref-type="dis
         </fn-group>
       </back>
     </book-part>
-    <ref-list>
-      <title>References</title>
-      <ref id="ref-Benson2007">
-        <element-citation publication-type="book">
-          <person-group person-group-type="author">
-            <name>
-              <surname>Benson</surname>
-              <given-names>Dave</given-names>
-            </name>
-          </person-group>
-          <source>Music: A Mathematical Offering</source>
-          <year>2007</year>
-          <publisher-name>Cambridge University Press</publisher-name>
-          <publisher-loc>Cambridge</publisher-loc>
-        </element-citation>
-      </ref>
-      <ref id="ref-Sethares1993">
-        <element-citation publication-type="journal">
-          <person-group person-group-type="author">
-            <name>
-              <surname>Sethares</surname>
-              <given-names>William A.</given-names>
-            </name>
-          </person-group>
-          <article-title>Local Consonance and the Relationship Between Timbre and Scale</article-title>
-          <source>Journal of the Acoustical Society of America</source>
-          <year>1993</year>
-          <volume>94</volume>
-          <issue>3</issue>
-          <fpage>1218</fpage>
-          <lpage>1228</lpage>
-          <pub-id pub-id-type="doi">10.1121/1.408175</pub-id>
-        </element-citation>
-      </ref>
-    </ref-list>
+    <book-part book-part-type="references">
+      <book-part-meta>
+        <title-group>
+          <title>References</title>
+        </title-group>
+      </book-part-meta>
+      <body>
+      </body>
+      <back>
+        <ref-list>
+          <ref id="ref-Benson2007">
+            <element-citation publication-type="book">
+              <person-group person-group-type="author">
+                <name>
+                  <surname>Benson</surname>
+                  <given-names>Dave</given-names>
+                </name>
+              </person-group>
+              <source>Music: A Mathematical Offering</source>
+              <year>2007</year>
+              <publisher-name>Cambridge University Press</publisher-name>
+              <publisher-loc>Cambridge</publisher-loc>
+            </element-citation>
+          </ref>
+          <ref id="ref-Sethares1993">
+            <element-citation publication-type="journal">
+              <person-group person-group-type="author">
+                <name>
+                  <surname>Sethares</surname>
+                  <given-names>William A.</given-names>
+                </name>
+              </person-group>
+              <article-title>Local Consonance and the Relationship Between Timbre and Scale</article-title>
+              <source>Journal of the Acoustical Society of America</source>
+              <year>1993</year>
+              <volume>94</volume>
+              <issue>3</issue>
+              <fpage>1218</fpage>
+              <lpage>1228</lpage>
+              <pub-id pub-id-type="doi">10.1121/1.408175</pub-id>
+            </element-citation>
+          </ref>
+        </ref-list>
+      </back>
+    </book-part>
   </book-back>
 </book>

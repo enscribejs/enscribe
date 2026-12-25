@@ -3137,7 +3137,9 @@ would be rows nothing runs. It fails, naming the row, when:
 
 - the example, in its frame, does not hold the construct `from` names: for an export
   row, in the canonical tree it reads as, or, for an element the pipeline makes
-  (`article-title`, `note-list`), in the eHTML it renders to; for an import row, in
+  (`article-title`, `note-list`), in the eHTML it renders to, with the attributes
+  `from` tests as the page writes them (`book-part[type=references]`, the part of a
+  book's list, is `<book-part book-part-type="references">`, #994); for an import row, in
   its XML, or in its stored tree for a row of Pandoc's tree. For a row of Pandoc's tree,
   a node holds it when the importer says the node takes the row (the importer reports
   the rows each node it maps takes, its cases decided) and the node's view meets the

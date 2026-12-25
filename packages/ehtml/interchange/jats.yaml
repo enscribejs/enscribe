@@ -1029,13 +1029,12 @@ export:
     back: book-part
     round-trip: maps
   - id: book-part-references
-    from: book-part
-    variant: the part that holds a book's list of references, which Enscribe makes around the list
+    from: book-part[type=references]
     frame: book
     example: |-
-      <chapter | Otters>
+      <chapter | Origins>
 
-      Otters fish at night <cite @rivera2020>.
+      The story begins <cite @rivera2020>.
 
       <bibliography />
 
@@ -1048,7 +1047,7 @@ export:
     to: book-part[book-part-type=references]
     back: book-part
     round-trip: maps
-    note: "#994: its title is the list's heading; what follows the list is in its `<body>`, and its `<ref-list>` in its `<back>`: BITS lets a part's `<back>` hold a `<ref-list>`, and not its `<body>`."
+    note: "The part that holds a book's list of references, which Enscribe makes around the list (#994): its title is the list's heading; what follows the list is in its `<body>`, and its `<ref-list>` in its `<back>`: BITS lets a part's `<back>` hold a `<ref-list>`, and not its `<body>`."
   - id: book-part-article-appendix
     from: book-part
     variant: an appendix of an article, with a reference to it

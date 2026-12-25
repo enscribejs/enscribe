@@ -2526,20 +2526,25 @@ export const INTERCHANGE = deepFreeze({
         },
         {
           "id": "book-part-references",
-          "from": "book-part",
-          "variant": "the part that holds a book's list of references, which Enscribe makes around the list",
+          "from": "book-part[type=references]",
           "frame": "book",
-          "example": "<chapter | Otters>\n\nOtters fish at night <cite @rivera2020>.\n\n<bibliography />\n\n<data>\n<library format=bibtex>\n@book{rivera2020, author = {Rivera, Ana}, title = {Otters at Night}, publisher = {River Press}, year = {2020}}\n</library>\n</data>",
+          "example": "<chapter | Origins>\n\nThe story begins <cite @rivera2020>.\n\n<bibliography />\n\n<data>\n<library format=bibtex>\n@book{rivera2020, author = {Rivera, Ana}, title = {Otters at Night}, publisher = {River Press}, year = {2020}}\n</library>\n</data>",
           "disposition": "maps",
           "to": "book-part[book-part-type=references]",
           "back": "book-part",
           "round-trip": "maps",
-          "note": "#994: its title is the list's heading; what follows the list is in its `<body>`, and its `<ref-list>` in its `<back>`: BITS lets a part's `<back>` hold a `<ref-list>`, and not its `<body>`.",
+          "note": "The part that holds a book's list of references, which Enscribe makes around the list (#994): its title is the list's heading; what follows the list is in its `<body>`, and its `<ref-list>` in its `<back>`: BITS lets a part's `<back>` hold a `<ref-list>`, and not its `<body>`.",
           "selectors": {
             "from": {
               "name": "book-part",
               "classes": [],
-              "attrs": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "references",
+                },
+              ],
             },
             "to": {
               "name": "book-part",
@@ -16538,7 +16543,7 @@ export const INTERCHANGE = deepFreeze({
           "id": "book-part-references",
           "from": "book-part[type=references]",
           "frame": "book",
-          "example": "<chapter | Otters>\n\nOtters fish at night <cite @rivera2020>.\n\n<bibliography />\n\n<data>\n<library format=bibtex>\n@book{rivera2020, author = {Rivera, Ana}, title = {Otters at Night}, publisher = {River Press}, year = {2020}}\n</library>\n</data>",
+          "example": "<chapter | Origins>\n\nThe story begins <cite @rivera2020>.\n\n<bibliography />\n\n<data>\n<library format=bibtex>\n@book{rivera2020, author = {Rivera, Ana}, title = {Otters at Night}, publisher = {River Press}, year = {2020}}\n</library>\n</data>",
           "disposition": "maps",
           "to": "Meta[key=biblio-title]",
           "back": "bibliography",
@@ -30048,12 +30053,12 @@ export const INTERCHANGE = deepFreeze({
           "id": "book-part-references",
           "from": "book-part[type=references]",
           "frame": "book",
-          "example": "<chapter | Otters>\n\nOtters fish at night <cite @rivera2020>.\n\n<bibliography />\n\n<data>\n<library format=bibtex>\n@book{rivera2020, author = {Rivera, Ana}, title = {Otters at Night}, publisher = {River Press}, year = {2020}}\n</library>\n</data>",
+          "example": "<chapter | Origins>\n\nThe story begins <cite @rivera2020>.\n\n<bibliography />\n\n<data>\n<library format=bibtex>\n@book{rivera2020, author = {Rivera, Ana}, title = {Otters at Night}, publisher = {River Press}, year = {2020}}\n</library>\n</data>",
           "disposition": "maps",
           "to": "Header[level=1]",
-          "back": "section",
+          "back": "bibliography",
           "round-trip": "degrades",
-          "note": "The part that holds a book's list of references, which Enscribe makes around the list (#994): a first-level heading with its title, the list's heading, unnumbered (`book-part-unnumbered`), then the list's block, which holds no heading of its own, then what follows the list, as Quarto's book writes its `references.qmd`. The import reads no book: it comes back as a section of an article.",
+          "note": "The part that holds a book's list of references, which Enscribe makes around the list (#994): a first-level heading with its title, the list's heading, unnumbered (`book-part-unnumbered`), then the list's block, which holds no heading of its own, then what follows the list, as Quarto's book writes its `references.qmd`. The import reads no book: the heading and the empty block come back as a list of references, with its heading, in an article.",
           "selectors": {
             "from": {
               "name": "book-part",
@@ -30078,7 +30083,7 @@ export const INTERCHANGE = deepFreeze({
               ],
             },
             "back": {
-              "name": "section",
+              "name": "bibliography",
               "classes": [],
               "attrs": [],
             },
@@ -39755,12 +39760,12 @@ export const INTERCHANGE = deepFreeze({
           "id": "book-part-references",
           "from": "book-part[type=references]",
           "frame": "book",
-          "example": "<chapter | Otters>\n\nOtters fish at night <cite @rivera2020>.\n\n<bibliography />\n\n<data>\n<library format=bibtex>\n@book{rivera2020, author = {Rivera, Ana}, title = {Otters at Night}, publisher = {River Press}, year = {2020}}\n</library>\n</data>",
+          "example": "<chapter | Origins>\n\nThe story begins <cite @rivera2020>.\n\n<bibliography />\n\n<data>\n<library format=bibtex>\n@book{rivera2020, author = {Rivera, Ana}, title = {Otters at Night}, publisher = {River Press}, year = {2020}}\n</library>\n</data>",
           "disposition": "maps",
           "to": "Header[level=1]",
-          "back": "section",
+          "back": "bibliography",
           "round-trip": "degrades",
-          "note": "The part that holds a book's list of references, which Enscribe makes around the list (#994): a first-level heading with its title, the list's heading, unnumbered (`book-part-unnumbered`), then the list's block, which holds no heading of its own, then what follows the list, as Quarto's book writes its `references.qmd`. The import reads no book: it comes back as a section of an article.",
+          "note": "The part that holds a book's list of references, which Enscribe makes around the list (#994): a first-level heading with its title, the list's heading, unnumbered (`book-part-unnumbered`), then the list's block, which holds no heading of its own, then what follows the list, as Quarto's book writes its `references.qmd`. The import reads no book: the heading and the empty block come back as a list of references, with its heading, in an article.",
           "selectors": {
             "from": {
               "name": "book-part",
@@ -39785,7 +39790,7 @@ export const INTERCHANGE = deepFreeze({
               ],
             },
             "back": {
-              "name": "section",
+              "name": "bibliography",
               "classes": [],
               "attrs": [],
             },

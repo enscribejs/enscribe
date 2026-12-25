@@ -283,13 +283,23 @@ and the date. The commit log is the record of every change.
   still show one. Citations and cross-references keep their space.
 - A heading that holds a note is listed by its title alone: in the contents, the book's chapter rail and "on this
   page" rail, and a separate chapter page's title. Before, the note's number was glued to the title ("A heading1").
+- A heading inside an abstract, such as a structured abstract's Background and Methods, is not listed in the
+  contents, the sidebar of `--toc`, or a book's lists, as a heading inside a box is not. It still shows in the
+  abstract, with no `#` link of its own and no `id` unless its author wrote one. Before, it was listed among the
+  paper's sections, and `--toc=auto` counted it.
 
 - In a book read live in the browser (built with `--live`), the link to another chapter opens it at its top, or at
   the section the link names. Before, the next chapter opened at the height the reader had left the last one.
+- A book written in one file opens live (`enscribe build book.emd --live`, and as one file): its cover and each
+  chapter, read in the browser; its chapters have no file of their own to edit. Before, the page showed only "Failed
+  to mount the live shell: mountLiveBook: source is not a multi-file master".
 - An article read live in the browser opens at the section its address names (`paper/#sec:results`), as a built page
   does. Before, it opened at its top and stayed there.
 - In lists of contents (a book's lists, and an article's `<config toc>` list), a space stands between a number and its
   title, whatever the number's width: "1.1 Aerial Transects". Before, a number such as 1.1 touched its title.
+- The contents list that `enscribe build --toc` puts beside an article shows a space between a section's number and
+  its title, "1.1 Deep wells", with the number in a column of its own as in every other contents list. Before, each
+  number touched its title: "1.1Deep wells".
 - In a book with its notes in the margin, the arrows to the next and the previous chapter are not drawn beside the
   text on a wide screen, as in a book whose lists float; the links at the chapter's foot lead on. Before, the arrows
   covered the text and its notes.

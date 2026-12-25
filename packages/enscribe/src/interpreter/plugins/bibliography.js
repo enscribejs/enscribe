@@ -33,12 +33,12 @@ import { makeTag, makeInternalMarker } from '../../core/tag.js';
 import { ENSCRIBE_CITATIONS, ENSCRIBE_CITING, ENSCRIBE_CONFIG, ENSCRIBE_MINIPAGE_SUBRUN } from '../../core/file-data-keys.js';
 import { plugins } from '../lib/citation-js.js';
 import { DEFAULT_CITATION_STYLE, printsAuthorsAlone } from '../lib/citation-styles.js';
-import { isEnscribeTag } from '../lib/ast-helpers.js';
+import { findTag, isEnscribeTag } from '../lib/ast-helpers.js';
 import { escapeHtmlAttr } from '../../core/escape-html.js';
-import { findOrCreateBackMatter } from '../lib/back-matter.js'; // #264: shared home
+import { eachList, findOrCreateBackMatter } from '../lib/back-matter.js'; // #264: shared home
+import { isBookRegionTag } from '../lib/book-regions.js';
 import { descendCarried } from '../../core/walkers/cell-descent.js';
 import { markMadeFrom } from '../../core/emd-from.js';
-import { isFrameable } from '../../core/frameable-elements.js';
 
 // The bibliography heading override (#23) is emitted as a raw hast node
 // (cite.js bibliographyHandler), so author-supplied text is HTML-escaped to avoid
@@ -137,30 +137,27 @@ function formatBibliography(cite, style, entry, idOf) {
 
 /**
  * Every list the author wrote (#989; interpreter.md, "Placement"): each `<bibliography>` marker in document order, not
- * inside a box (a figure, an aside, a minipage), for what stands in a box is an example, as its headings are
- * (heading-addresses.js, #521). Each comes with the part it stands in (`unit`): the outermost book part of a book that
- * holds it (a chapter, a preface, an appendix), or null outside every part: an article, a book's own list, and a
- * chapter file built alone, which is the whole of its document (#617), its notes standing beside it. The book's parts
- * come too, each a unit, in document order.
+ * inside a box (eachList, the one walk that finds lists). Each comes with the part it stands in (`unit`): the outermost
+ * book part of a book that holds it (a chapter, a preface, an appendix), or null outside every part: an article, a
+ * book's own list, and a chapter file built alone, which is the whole of its document (#617), its notes standing
+ * beside it.
  * @param {object[]} treeChildren
- * @returns {{ markers: { parent: object[], index: number, unit: object|null }[], parts: object[] }}
+ * @returns {{ parent: object[], index: number, unit: object|null }[]}
  */
 function findListMarkers(treeChildren) {
   const markers = [];
-  const parts = [];
-  const visit = (arr, unit, inBook) => {
-    for (const [index, child] of arr.entries()) {
-      if (!child || typeof child !== 'object') continue;
-      if (isEnscribeTag(child, 'bibliography')) { markers.push({ parent: arr, index, unit }); continue; }
-      if (isFrameable(child.tagname)) continue;
-      const within = unit ?? (inBook && isEnscribeTag(child, 'book-part') ? child : null);
-      if (within && !unit) parts.push(within);
-      for (const held of [child.content, child.children]) if (Array.isArray(held)) visit(held, within, inBook || isEnscribeTag(child, 'book'));
-    }
-  };
-  visit(treeChildren, null, false);
-  return { markers, parts };
+  eachList(treeChildren, (parent, index, path) => {
+    const book = path.findIndex((n) => isEnscribeTag(n, 'book'));
+    const unit = book < 0 ? null : path.slice(book + 1).find((n) => isEnscribeTag(n, 'book-part')) ?? null;
+    markers.push({ parent, index, unit });
+  });
+  return markers;
 }
+
+/** A book's parts, each a unit of findListMarkers: the book parts its regions hold (book-structuring.js). */
+const bookParts = (treeChildren) => (findTag(treeChildren, 'book')?.content ?? [])
+  .filter((region) => isBookRegionTag(region?.tagname))
+  .flatMap((region) => (region.content ?? []).filter((n) => isEnscribeTag(n, 'book-part')));
 
 /**
  * The citations' markers inside a subtree, as it stands now: also in a table's cells and a box's body, which stand on
@@ -254,7 +251,7 @@ export function enscribeBibliography() {
     // cites are listed by the DOCUMENT's References (see index.js's deferred-phase
     // seeding comment — the contract lives there).
     if (file?.data?.[ENSCRIBE_MINIPAGE_SUBRUN]) {
-      for (const { parent, index } of findListMarkers(tree.children).markers.reverse()) {
+      for (const { parent, index } of findListMarkers(tree.children).reverse()) {
         parent.splice(index, 1);
         file?.message?.('bibliography: a <bibliography> inside a minipage is removed — one document, one References');
       }
@@ -263,7 +260,7 @@ export function enscribeBibliography() {
 
     // Every list the author wrote, where it stands, with the part it stands in, and the book's parts (interpreter.md,
     // "Placement"; #989).
-    const { markers, parts } = findListMarkers(tree.children);
+    const markers = findListMarkers(tree.children);
 
     // #23: the bibliography heading text is a config override (the
     // `bibliography-heading` key); the default stays "References". headingHtml is
@@ -293,7 +290,7 @@ export function enscribeBibliography() {
     // book's end, unless a list stands at the book's level: that one holds every work.
     const partsKeepLists = groups.size > 0;
     const added = [];
-    for (const part of partsKeepLists ? parts : []) {
+    for (const part of partsKeepLists ? bookParts(tree.children) : []) {
       if (groups.has(part)) continue;
       const group = groupOf(part);
       if (group.length > 0) { groups.set(part, group); added.push(part); }
@@ -330,11 +327,12 @@ export function enscribeBibliography() {
       return { node: makeBibliographyNode(headingAt(level), registry, works, { chapterScoped, full, copy, idOf: entryId }), works };
     };
 
-    // Rule 2's lists (above) are written where an author would write them: each part's at its end, and the one of the
-    // works cited outside every part at the end of the book. Then every list is filled in document order, so the first
-    // list that holds a work gives its entry the first id (Q2), whoever wrote the list.
-    const addedWorks = new Map(); // a list Enscribe writes → the works it holds
-    const write = (home, works) => { const list = makeTag('bibliography'); addedWorks.set(list, works); home.push(list); };
+    // The lists Enscribe adds are written where an author would write them (interpreter.md, "A list Enscribe adds"):
+    // rule 2's, each part's at its end and the one of the works cited outside every part at the end of the book; else
+    // the document's list at the end, where no list is written (Q1). Then every list is filled in document order, so the
+    // first list that holds a work gives its entry the first id (Q2), whoever wrote the list.
+    const addedWorks = new Map(); // a list Enscribe writes → the works it holds, and the marker whose kind it takes
+    const write = (home, works, asks = null) => { const list = makeTag('bibliography'); addedWorks.set(list, { works, asks }); home.push(list); };
     for (const part of added) {
       write(part.content, worksOf(groups.get(part)));
       const kind = part.kwargs?.type ?? 'part';
@@ -342,36 +340,29 @@ export function enscribeBibliography() {
     }
     if (outside?.length > 0) {
       write(findOrCreateBackMatter(tree.children).content, worksOf(outside));
-      file?.message?.('bibliography: the book cites works outside its parts, and no list of references stands at the book\'s level. Its parts hold their own lists, so Enscribe adds a list of those works at the end of the book.', outside[0].marker, 'bibliography:list-added');
+      file?.message?.('bibliography: the book cites works outside its parts, and no list of references stands at the book\'s level. Some of its parts hold lists of their own, so Enscribe adds a list of those works at the end of the book.', outside[0].marker, 'bibliography:list-added');
+    }
+    // Q1 (reply 29-109): where no part holds a list, every list written holds every work cited, so a cited work stands
+    // in no list only where none is written. The list holds what a marker the page does not fill (one inside a box)
+    // asks for. A document with no article or book (a chapter file built alone, #617) has no back matter: the list
+    // ends the document, as its notes do.
+    if (!partsKeepLists && markers.length === 0 && cited.length > 0) {
+      write(findOrCreateBackMatter(tree.children)?.content ?? tree.children, cited, findDeep(tree.children, 'bibliography'));
     }
 
     // Every list in its place (#989): a part's list holds the part's works (#628, #190 split_bib: drawn from the one
     // merged registry, so a key cited in two chapters appears in each); a list outside every part holds the whole
-    // document's, or, written by Enscribe, the works cited outside every part. JATS writes one <ref-list>: not a part's
-    // list, nor a second list of the whole document (Q4).
-    const listed = new Set();
+    // document's, or, written by Enscribe beside the parts' lists, the works cited outside every part. JATS writes one
+    // <ref-list>: not a part's list, nor a second list of the whole document (Q4).
     let documentLists = 0;
-    for (const { parent, index, unit } of addedWorks.size > 0 ? findListMarkers(tree.children).markers : markers) {
+    for (const { parent, index, unit } of findListMarkers(tree.children)) {
       const marker = parent[index];
       const written = addedWorks.get(marker);
       // A list outside every part is headed at the level it stands at (#521); a part's list keeps its h2.
-      const { node, works } = listFor(written ? null : marker, written ?? (unit ? worksOf(groups.get(unit)) : cited),
+      const { node } = listFor(written ? written.asks : marker, written?.works ?? (unit ? worksOf(groups.get(unit)) : cited),
         { chapterScoped: unit != null, authored: !written, level: unit == null ? marker.listHeadingLevel : undefined, copy: unit == null && documentLists > 0 });
       if (unit == null) documentLists += 1;
-      for (const key of works) listed.add(key);
       replaceMarker(parent, index, node);
-    }
-
-    // The document's list at the end, holding every work cited, where no part holds a list and a cited work would
-    // otherwise stand in no list (reply 29-109, Q1): with no list written, as before. It holds what a marker the page
-    // does not fill (one inside a box) asks for. A document with no article or book (a chapter file built alone, #617)
-    // has no back matter: the list ends the document, as its notes do. Any list outside every part holds every work
-    // cited, so this list is never a second one of the whole document.
-    if (!partsKeepLists && cited.some((key) => !listed.has(key))) {
-      const unfilled = markers.length === 0 ? findDeep(tree.children, 'bibliography') : null;
-      const list = listFor(unfilled, cited, { authored: false }).node;
-      const back = findOrCreateBackMatter(tree.children);
-      if (back) back.content.push(list); else tree.children.push(list);
     }
   };
 }

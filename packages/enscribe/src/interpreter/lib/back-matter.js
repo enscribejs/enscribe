@@ -22,11 +22,31 @@ import { findTag } from './ast-helpers.js';
 import { makeTag, isEnscribeTag } from '../../core/tag.js';
 import { APPARATUS_TAGS } from './apparatus-allowlists.js';
 import { tagnamesInCategory } from './vocab-categories.js';
+import { isFrameable } from '../../core/frameable-elements.js';
 
 export const BACK_MATTER_TAGS = new Set(['bibliography', 'note-list']);
 
 /** A comment the author wrote (`<!-- … -->`): no part of what the page shows. */
 export const isComment = (node) => node?.type === 'html' && /^\s*<!--/.test(node.value ?? '');
+
+/**
+ * Visit every list of references (`<bibliography>`) in `nodes`, in document order, not inside a box (a figure, an
+ * aside, a minipage): what stands in a box is an example, as its headings are (#521). `visit(parent, index, path)` gets
+ * the array that holds the list, its place there, and the nodes it stands inside, outermost first. The one walk that
+ * finds lists: enscribeBibliography fills what it finds, and book structuring asks it whether a book's parts hold a
+ * list (interpreter.md, "The list that closes a book"), so the two cannot disagree.
+ *
+ * @param {Array} nodes
+ * @param {(parent: Array, index: number, path: object[]) => void} visit
+ */
+export function eachList(nodes, visit, path = []) {
+  for (const [index, child] of nodes.entries()) {
+    if (!child || typeof child !== 'object') continue;
+    if (isEnscribeTag(child, 'bibliography')) { visit(nodes, index, path); continue; }
+    if (isFrameable(child.tagname)) continue;
+    for (const held of [child.content, child.children]) if (Array.isArray(held)) eachList(held, visit, [...path, child]);
+  }
+}
 
 /**
  * Whether the page shows something after `siblings[index]`, before a node at which `endsAt` says the sequence ends for

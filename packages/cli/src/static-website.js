@@ -541,7 +541,8 @@ export function buildStaticWebsite({ masterSource, masterDir, defaultCss, siteBa
     // #625: where the site's folder stands from the page's folder (a name from `/` it reads starts there), and from the
     // page's place in the built site, which the menu decides (a name from `/` it shows or links to starts there).
     const projectRoot = relative(resolved?.pageDir ?? masterDir, masterDir).split(sep).join('/');
-    const navPath = site.navPathOf.get(slug) ?? slug;
+    // A page that could not be read has no place in the site and no run: it ships the failed-page view (below).
+    const navPath = failed ? '' : (site.navPathOf.get(slug) ?? slug);
     const runData = { [ENSCRIBE_PROJECT_ROOT]: projectRoot, [ENSCRIBE_PAGE_ROOT]: navPath === '' ? '' : navPath.split('/').map(() => '..').join('/') };
     if (page.src == null) {
       tree = { type: 'root', children: page.body ?? [] };

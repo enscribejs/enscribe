@@ -630,6 +630,15 @@ silently. The warn-and-skip code path remains as a safety net for the
 case where book-structuring somehow didn't fire (e.g. a future test
 that disables it).
 
+**An appendix at the root (#100, #618).** In an article, `<appendix>` lowers to a root
+`<book-part book-part-type="appendix">`, which this plugin structures into `<article-back>`; so
+the early check does not count such a book part as book-structuring's wrapper. That holds only
+in an article. In a book or a book part, every root `<book>` or `<book-part>` is the wrapper
+book-structuring made, an appendix's too: an appendix kept as its own file
+(`<meta type=book-part book-part-type=appendix>`) is already wrapped, and the plugin skips it
+silently, as it skips a chapter's file. The document's class (`file.data`, resolved upstream)
+says which.
+
 ---
 
 ### 3.3.5 enscribeBookStructuring

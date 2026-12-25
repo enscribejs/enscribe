@@ -178,7 +178,8 @@ import { KNOWN_THEMES } from './assets/theme-css.js';
 import { documentTokensCss } from './lib/document-tokens.js';   // a document's theme and text width, one <style>
 // #452: re-exported for the CLI, a first-class consumer of the theme tokens, like composeWebsiteShellPage. The
 // static-website build injects the site MASTER's `<config theme>` and `<config text-width>` into every page's
-// universal head with documentTokensCss (site-wide, the same way it threads theme-variant / repo).
+// universal head with documentTokensCss (site-wide, the same way it threads theme-variant / repo), and gives each
+// page's run the look siteLook reads (its `wide`; page-columns.md, "The text's width").
 export { KNOWN_THEMES, getThemeCss } from './assets/theme-css.js';
 export { documentTokensCss, siteLook } from './lib/document-tokens.js';
 // DSL render registry (internal): drives live-mode asset emission for external

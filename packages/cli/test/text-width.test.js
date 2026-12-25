@@ -200,12 +200,14 @@ export async function run_tests() {
     build(widthSite, ['site.emd', '-o', 'out']);
     build(widthSite, ['site.emd', '--live', '-o', 'live']);
 
-    // A website whose main file sets only a theme: its pages, built and live, have the theme's width (#993).
+    // A website whose main file sets only a theme: its pages, built and live, have the theme's width, and a page with a
+    // theme of its own has its own (#993).
     const themeSite = join(dir, 'theme-site');
     mkdirSync(themeSite);
     writeFileSync(join(themeSite, 'plain.emd'), `<meta title="plain" />\n\n${words('page', 20)}\n`, 'utf8');
+    writeFileSync(join(themeSite, 'themed.emd'), `<meta title="themed" />\n\n<config theme=tufte />\n\n${words('page', 20)}\n`, 'utf8');
     writeFileSync(join(themeSite, 'site.emd'), '<meta type=website>\n<title | A site>\n</meta>\n\n<config theme=compact />\n\n<nav>\n'
-      + '<item src="plain" +homepage | Plain>\n</nav>\n', 'utf8');
+      + '<item src="plain" +homepage | Plain>\n<item src="themed" | Themed>\n</nav>\n', 'utf8');
     build(themeSite, ['site.emd', '-o', 'out']);
     build(themeSite, ['site.emd', '--live', '-o', 'live']);
 
@@ -370,7 +372,7 @@ export async function run_tests() {
     // The same, and a website that sets only a theme, in the live copy too (#993).
     const sitePages = [
       ['a website with text-width=40rem in its main file', 'width-site', [['plain', 640], ['own', 480], ['themed', 640]]],
-      ['a website with theme=compact in its main file', 'theme-site', [['plain', 640 - 2 * PAD]]],
+      ['a website with theme=compact in its main file', 'theme-site', [['plain', 640 - 2 * PAD], ['themed', 672 - 2 * PAD]]],
     ];
     for (const [name, folder, pages] of sitePages) {
       for (const [page, want] of pages) {

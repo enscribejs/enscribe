@@ -1586,7 +1586,7 @@ function showSiteArticle({ control, region, proc, file, changes, undrawn, render
  * @param {object} o
  * @param {{slug: string, chapter: string|null, mark: string, up: string, look: object}} o.page - which page this
  *   is: its slug; in a book the chapter's stem; the mark of what it shows; the way up to the site's root; the site's
- *   look (`{theme, variant, textWidth, wide}`, static-website.js), whose `variant` is the site's own `theme-variant`
+ *   look (`siteLook`, lib/document-tokens.js), whose `variant` is the site's own `theme-variant`
  * @param {{main: string, files: Record<string, string>, trailing?: object[], chapters?: Array}} o.source - the page's
  *   main file's name and every file it reads, by its one name; what the site's main file adds to the page; a book's
  *   chapters' addresses (assignSlugStems)
@@ -1900,7 +1900,9 @@ export async function mountLiveWebsite(target, source, options = {}) {
   // switch is the visitor's local override on top).
   const masterConfigMap = navFile.data[ENSCRIBE_CONFIG];
   // The site's look is its main file's, on every page, as on the built site (settings.md, "Read mode"; #993): light or
-  // dark on the root, the theme and the width in the head, and `wide` in each page's run (siteLinks, below).
+  // dark on the root, the theme and the width in the head, and `wide` in each page's run (siteLinks, below). Here the
+  // theme's <style> stands before the chrome's, where a built page has it after; no chrome stylesheet sets what a theme
+  // sets (theming, "The chrome is the shell's, not the theme's"), so the order changes nothing.
   applyDocumentThemeVariant(masterConfigMap);
   applyDocumentTheme(masterConfigMap);
   const allPages = flattenNavPages(navModel.entries);

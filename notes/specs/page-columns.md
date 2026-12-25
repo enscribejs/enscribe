@@ -175,8 +175,9 @@ one is there, after the lists and the notes; a book's page composer adds it from
 `lib/page-layout.js`: the document's own `wide`, else the look of the website it is a page of, which a website's build
 gives each page's run (`ENSCRIBE_SITE_LOOK`; the editor on a built page and a one-file copy of a page carry the same
 look, and the live website reads it from its main file; each gives it to the run through `siteLinks` in `browser.js`).
-One function reads a website's look from its main file's `<config>`, `siteLook` in `lib/document-tokens.js`, for the
-built site and the live one. Which sides of a book get a box comes from one function,
+One function reads the look a page's run is given from a website's main file, `siteLook` in `lib/document-tokens.js`,
+for the built site and the live one; the theme and the width in the head are `documentTokensCss` of the same
+settings. Which sides of a book get a box comes from one function,
 `bookListSides` in `assets/book-nav-asset.js`, which both composers call. The page's width is a registered length
 (`@property --enscribe-page-width`), worked out on the layout in its own text size, so the chapter arrows, whose text is
 larger, read that length; a text width in `em` or `ch` would be another width in theirs.

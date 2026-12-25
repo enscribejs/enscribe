@@ -5,7 +5,8 @@
 // Every surface that gives a page its document's theme gives it through this function, so the width goes wherever the
 // theme goes: the compiler (index.js, injectTheme), a book's own pages (publish-pages.js), a website's pages and the
 // one-file copy of one (static-website.js, from the site's main file), and a live book, a live website or a one-file
-// copy (browser.js, applyDocumentTheme). A website's whole look, `wide` with it, is read from its main file by siteLook.
+// copy (browser.js, applyDocumentTheme). siteLook reads, from the same settings of a website's main file, the look each
+// page's run is given (its `wide` with the rest); the head's tokens are this function's, of those settings.
 
 import { KNOWN_THEMES, getThemeCss } from '../assets/theme-css.js';
 import { textWidth } from './text-width.js';

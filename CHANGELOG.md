@@ -364,7 +364,7 @@ and the date. The commit log is the record of every change.
   way, the README's links too. Before, its links climbed one folder too many, and the home page linked to it from the
   server's root.
 - The live copy of a website (`build --live`) takes the theme, `text-width` and `wide` its main file sets, on every
-  page, as the built site does. Before, its pages kept the default theme and width.
+  page, as the built site does. Before, its pages kept the default theme.
 - The first line of a Markdown code fence is read like the opening of a code tag: after the language it can take an
   id, classes and settings (```` ```python #code:a ````). Before, only the language was read. Words it cannot read are
   named in the run, and the code still shows. A code block written `` <``` python | `` with its code on the next line

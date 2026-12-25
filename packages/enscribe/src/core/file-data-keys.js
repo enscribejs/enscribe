@@ -111,10 +111,11 @@ export const ENSCRIBE_PLACES             = 'enscribePlaces';
 // address; a website's site pass reads them all, for the page each lands on (compose-site.js; #915).
 export const ENSCRIBE_LINKED_PLACES      = 'enscribeLinkedPlaces';
 export const ENSCRIBE_SITE_PLACES        = 'enscribeSitePlaces';
-// The look a website's main file sets, given to each of its pages' runs: `{ theme, variant, textWidth, wide }` (theme
-// and light or dark reach a page through its head; `wide` through its layout, page-columns.md, "The text's width"). A
-// website's build gives it each page it renders, and a one-file copy of a page the same look it carries. Absent off a
-// website: a document's own settings alone decide (lib/page-layout.js readWide).
+// The look a website's main file sets, given to each of its pages' runs: `{ theme, variant, textWidth, wide }` (the
+// theme, the width and light or dark reach a page through its head; `wide` through its layout, page-columns.md, "The
+// text's width"). A website's build, built or live, gives it each page it renders (lib/document-tokens.js siteLook), and
+// a one-file copy of a page the same look it carries. Absent off a website: a document's own settings alone decide
+// (lib/page-layout.js readWide).
 export const ENSCRIBE_SITE_LOOK          = 'enscribeSiteLook';
 
 // #817: the tips the run has said in each file (core/markdown-forms.js, sayTipOnce): a Map from the file a tip's place

@@ -701,7 +701,9 @@ export function buildStaticWebsite({ masterSource, masterDir, defaultCss, siteBa
   // master's, uniform across every page — NOT per-page-document, which would flip appearance jarringly
   // between pages of one site). Passed to composeWebsiteShellPage in the framing pass, which stamps
   // data-theme-variant on <html> for light/dark and nothing otherwise (auto/absent → follow the OS).
-  const look = siteLook(siteConfig);   // the site's look, below
+  // The look each page's run is given (siteLook, which the live website calls too): light or dark is stamped on each
+  // page's root, and `wide` reaches the page through its run (ENSCRIBE_SITE_LOOK); a one-file copy of a page carries it.
+  const look = siteLook(siteConfig);
   const themeVariant = look.variant;
   // #452: the site's document-tier token THEME — `<config theme=…>` on the website MASTER, read the SAME
   // site-wide way as theme-variant above (a website's look is the master's, uniform across every page). The
@@ -713,9 +715,6 @@ export function buildStaticWebsite({ masterSource, masterDir, defaultCss, siteBa
   // The site's text width rides with its theme, on every page (page-columns.md, "The text's width"); a page's own
   // `<config text-width>` renders in its content and wins there, as its own theme does.
   const siteThemeCss = documentTokensCss(siteConfig);
-  // The site's look (siteLook, the one reader of it, which the live website calls too): light or dark is stamped on
-  // each page's root, the theme and the width reach a page through its head (above), and `wide` through the page's
-  // run, which is given the look (ENSCRIBE_SITE_LOOK); a one-file copy of a page carries it.
   // #430: the settings gear joins the corner (reader tier — always available on a static website page;
   // the SETTINGS_PANEL_JS inline script wires it). The document tier is the editor's to put in. With the gear always
   // present, the corner renders even on a repo-less site (the empty-corner case retires).

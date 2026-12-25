@@ -675,7 +675,7 @@ function fetchInto(loaded, load, names) {
  *   relative to `document.baseURI`) — the source-provider seam (single-file / #288).
  * @param {string} [selfSrc] - the master's own name (heads the include chain, #630).
  * @param {object} [masterTree] - the master already parsed by the caller (its gate); used once.
- * @returns {Promise<{ numbered: object, file: { data: object }, loaded: object, assemble: () => object, load: Function }>}
+ * @returns {Promise<{ numbered: object, file: import('vfile').VFile, loaded: object, assemble: () => object, load: Function }>}
  *   the assembled tree after the global pass and the run file it ran on (its file.data carries every file
  *   read, for the compile); the map of every file read; `assemble()`, a fresh, not-yet-run tree over
  *   those files, for a caller that runs its own pass; and `load`, the reader that fetched them, which an
@@ -1841,7 +1841,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
   const footerNode = masterChildren.find((n) => isEnscribeTag(n, 'footer') && n.kwargs?.src);
   const brandIcon = metaNode?.kwargs?.icon ?? null;
   const brandClasses = metaNode?.classes ?? [];   // #829: the <meta>'s classes go on the brand (`.logo`)
-  const navFile = { data: {} };
+  const navFile = new VFile({ data: {} });   // a run file of its own (#973)
   proc.runSync(masterTree, navFile);
   const navModel = navFile.data[ENSCRIBE_NAV_MODEL] ?? { entries: [] };
   // #246 S1.5: the left sidebar is a master opt-in (<config sidebar>), default OFF. The top bar is the
@@ -1991,7 +1991,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
     assembleAndNumber: ({ source, sourcePath, pipeOpts, trailingBody }) => {
       const loaded = loadedBySrc.get(sourcePath);
       const { tree: bt, data } = assembleLoaded(proc, source, loaded, pageMasterName(sourcePath));
-      const f = { data: { ...data, [ENSCRIBE_LOADED_SOURCES]: loaded } };       // carry the book's loaded library/table sources
+      const f = new VFile({ data: { ...data, [ENSCRIBE_LOADED_SOURCES]: loaded } });   // carry the book's loaded library/table sources; a run file of its own (#973)
       bt.children = spliceBookInterstitial(bt.children, trailingBody);  // #433: interstitial → last chapter (Phase 1 id-harvest)
       return { numbered: getPipeline({ ...pipelineOptions, ...pipeOpts }).runSync(bt, f), file: f };
     },
@@ -2015,7 +2015,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
   if (footerNode) {
     try {
       const fsrc = await fetchSourceText(footerNode.kwargs.src, baseUrl);
-      footerHtml = `<footer class="enscribe-site-footer">${String(proc.stringify(proc.runSync(proc.parse(fsrc), { data: {} })))}</footer>`;
+      footerHtml = `<footer class="enscribe-site-footer">${String(proc.stringify(proc.runSync(proc.parse(fsrc), new VFile({ data: {} }))))}</footer>`;
     } catch (err) {
       // #405: a failed footer degrades VISIBLY in its slot, with a console account — never a
       // silent absence.

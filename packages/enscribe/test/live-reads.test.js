@@ -8,6 +8,7 @@
 //   - a one-file page renders from the files it carries, and fetches nothing
 //   - every read of the live page asks the server (an ordinary reload shows an edited file)
 //   - Save suggests the page's own file name
+//   - a document of several files, shown live, prints the warnings of its run, each naming its file (#973)
 //
 // Every live case runs the real browser entry in jsdom, with each file served by its full URL
 // path (never by its last segment), from an empty map of what the page may read, so nothing is read
@@ -161,6 +162,7 @@ export async function run() {
       const root = document.getElementById('root');
       await mountLiveBook(root, files['tides.emd'], { masterName: 'tides.emd' });
       assert.equal(missing(said).length, 1, `a live book prints its warning as it loads: ${JSON.stringify(said)}`);
+      assert.match(missing(said)[0], /ch\/spring\.emd/, "naming the chapter's file");
       dom.window.history.pushState(null, '', '?chapter=spring-tides');
       dom.window.dispatchEvent(new dom.window.Event('popstate'));
       await tick();

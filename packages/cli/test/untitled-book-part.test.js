@@ -275,7 +275,9 @@ export function run_tests() {
     // its title, an <author> its author), for chapters, appendices and glossaries alike, and the ASCII space that
     // separated it from the rest goes with it — on its own line or on one line with the title (`<title | T> <author |
     // A>`, `Origins <author | A>`); a comment beside a plain title is not title text either. Pinned to main's bytes
-    // (fixtures/untitled-book-part/written-titles-main-surfaces.json, main at be41ee5f).
+    // (fixtures/untitled-book-part/written-titles-main-surfaces.json, main at be41ee5f). The two articles' tocDocument
+    // surfaces were stored again since `toc-sidebar-num` (#965): the sidebar `--toc` puts beside an article writes a
+    // number and its title apart, `<toc-num>1</toc-num><toc-title>Body</toc-title>`, as every contents list does.
     block('A title or author written in a long form is gathered as on main', () => {
       const INPUTS = {
         "gl-title": "<meta type=book title=\"Written Titles\">\n</meta>\n\n<config number-sections />\n\n<chapter #ch:one | One>\n\nText about <xref @gl:terms>.\n\n<glossary #gl:terms>\n<title | Terms>\n</glossary>\n\n<glossary-entry #term:alpha>\n<dt | Alpha>\n<dd | The first letter.>\n</glossary-entry>\n",
@@ -308,11 +310,21 @@ export function run_tests() {
       // pipe form, whose `-->` closed the tag. Its written source is no longer main's, and is held below to
       // render the same document instead.
       const WRITTEN_SINCE_624 = new Set(['ch-phrase-comment', 'gl-phrase-comment']);
+      // #976 (reply 71 to session 39): an author's own words are its <name>. Each surface below is main's with that one
+      // change made in it: on a page a plain author holds its words in a <name>, and lift writes the <name> child
+      // (author.md, "The author's own words are its name"; lift-lower-round-trip.md, "Captions, titles and names").
+      // The JATS and lower surfaces are main's as they were.
+      const NAMED = {
+        html: (s) => s.replace(/^([ \t]*)<author>([^<\n]*)<\/author>$/gm, '$1<author>\n$1  <name>$2</name>\n$1</author>'),
+        lift: (s) => s.replace(/^<author \| ([^<>\n]*)>$/gm, '<author>\n<name | $1>\n</author>').replace(/<author \| ([^<>\n]*)>/g, '<author | <name | $1>>'),
+      };
+      const named = (key, value) => (typeof value === 'string' ? (key === 'lift' ? NAMED.lift(value) : key === 'jats' || key === 'lower' ? value : NAMED.html(value))
+        : value && typeof value === 'object' ? Object.fromEntries(Object.entries(value).map(([k, v]) => [k, named(key, v)])) : value);
       for (const [name, src] of Object.entries(INPUTS)) {
         const got = surfacesOf(name, src);
         for (const key of Object.keys(golden[name])) {
           if ((key === 'lift' || key === 'lower') && WRITTEN_SINCE_624.has(name)) continue;
-          const want = key === 'jats' && STRAY_IN_MAIN.has(name) ? golden[name].jats.replace(MAIN_STRAY_JATS_PARAGRAPH, '') : golden[name][key];
+          const want = named(key, key === 'jats' && STRAY_IN_MAIN.has(name) ? golden[name].jats.replace(MAIN_STRAY_JATS_PARAGRAPH, '') : golden[name][key]);
           if (key === 'jats' && STRAY_IN_MAIN.has(name)) assert.ok(MAIN_STRAY_JATS_PARAGRAPH.test(golden[name].jats), `${name}: the stored main JATS holds the stray paragraph`);
           assert.deepStrictEqual(got[key], want, `written title ${name}: the ${key} surface differs from main`);
         }
@@ -331,10 +343,10 @@ export function run_tests() {
         "gl-author-then-phrase": "<meta type=book title=\"Written Titles\">\n</meta>\n\n<config number-sections />\n\n<chapter #ch:one | One>\n\nText about <xref @gl:terms>.\n\n<glossary #gl:terms>\n<author | Ann Author> Glossary\n</glossary>\n\n<glossary-entry #term:alpha>\n<dt | Alpha>\n<dd | The first letter.>\n</glossary-entry>\n"
       };
       const between = squash(surfacesOf('ch-phrase-author-between', RULED['ch-phrase-author-between']).document);
-      assert.ok(between.includes(`<book-part id="ch:a" book-part-type="chapter"><${BLOCK}><book-part-title><h2><section-number>1</section-number>Origins Revisited</h2></book-part-title><author>Ann Author</author></${BLOCK}>`),
+      assert.ok(between.includes(`<book-part id="ch:a" book-part-type="chapter"><${BLOCK}><book-part-title><h2><section-number>1</section-number>Origins Revisited</h2></book-part-title><author><name>Ann Author</name></author></${BLOCK}>`),
         'ch-phrase-author-between: the text on both sides of the author is the title, one space between, and the author is gathered');
       const authorFirst = squash(surfacesOf('gl-author-then-phrase', RULED['gl-author-then-phrase']).document);
-      assert.ok(authorFirst.includes(`<book-part id="gl:terms" book-part-type="glossary"><${BLOCK}><book-part-title><h2>Glossary</h2></book-part-title><author>Ann Author</author></${BLOCK}>`),
+      assert.ok(authorFirst.includes(`<book-part id="gl:terms" book-part-type="glossary"><${BLOCK}><book-part-title><h2>Glossary</h2></book-part-title><author><name>Ann Author</name></author></${BLOCK}>`),
         'gl-author-then-phrase: the phrase after the author is the glossary\'s title, with no space before it');
       console.log('PASS: #506 — a title, subtitle, author or <meta> written in a long form is gathered as on main (chapters, an appendix, glossaries, a single-file chapter), on its own line or on one line with the title; the space it stood in goes with it');
     });

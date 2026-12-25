@@ -1,20 +1,20 @@
 {
   "generatedFrom": "test/coverage/build-coverage.mjs (live VOCABULARY + sigil map + spec-data.mjs)",
   "totals": {
-    "cells": 384,
+    "cells": 416,
     "fixtures": 113,
     "annexed": 19
   },
   "byStatus": {
-    "gap": 290,
-    "pass": 74,
-    "deferred": 18,
+    "gap": 322,
+    "pass": 80,
+    "deferred": 12,
     "needs-review": 2
   },
   "byDisposition": {
-    "specified": 335,
+    "specified": 373,
     "generic-implicit": 19,
-    "deferred-presentation": 18,
+    "deferred-presentation": 12,
     "no-output": 8,
     "needs-review": 2,
     "alias": 2
@@ -348,21 +348,96 @@
       "status": "deferred"
     },
     {
-      "key": "affiliation/deferred",
+      "key": "affiliation/base",
       "element": "affiliation",
-      "behavior": "deferred",
+      "behavior": "base",
       "area": "RQ-META",
-      "disposition": "deferred-presentation",
+      "disposition": "specified",
       "predicates": [
         "RQ-META-M1",
         "RQ-META-M2",
+        "RQ-META-M4",
         "RQ-META-S1",
+        "RQ-META-S2",
+        "RQ-META-S3",
         "RQ-META-M3"
       ],
       "coveredBy": [
         "sweep/swp-meta.emd"
       ],
-      "status": "deferred"
+      "status": "pass"
+    },
+    {
+      "key": "affiliation/id",
+      "element": "affiliation",
+      "behavior": "id",
+      "area": "RQ-META",
+      "disposition": "specified",
+      "predicates": [
+        "RQ-META-M1",
+        "RQ-META-M2",
+        "RQ-META-M4",
+        "RQ-META-S1",
+        "RQ-META-S2",
+        "RQ-META-S3",
+        "RQ-META-M3"
+      ],
+      "coveredBy": [],
+      "status": "gap"
+    },
+    {
+      "key": "affiliation/class",
+      "element": "affiliation",
+      "behavior": "class",
+      "area": "RQ-META",
+      "disposition": "specified",
+      "predicates": [
+        "RQ-META-M1",
+        "RQ-META-M2",
+        "RQ-META-M4",
+        "RQ-META-S1",
+        "RQ-META-S2",
+        "RQ-META-S3",
+        "RQ-META-M3"
+      ],
+      "coveredBy": [],
+      "status": "gap"
+    },
+    {
+      "key": "affiliation/form:pipe",
+      "element": "affiliation",
+      "behavior": "form:pipe",
+      "area": "RQ-META",
+      "disposition": "specified",
+      "predicates": [
+        "RQ-META-M1",
+        "RQ-META-M2",
+        "RQ-META-M4",
+        "RQ-META-S1",
+        "RQ-META-S2",
+        "RQ-META-S3",
+        "RQ-META-M3"
+      ],
+      "coveredBy": [],
+      "status": "gap"
+    },
+    {
+      "key": "affiliation/form:long",
+      "element": "affiliation",
+      "behavior": "form:long",
+      "area": "RQ-META",
+      "disposition": "specified",
+      "predicates": [
+        "RQ-META-M1",
+        "RQ-META-M2",
+        "RQ-META-M4",
+        "RQ-META-S1",
+        "RQ-META-S2",
+        "RQ-META-S3",
+        "RQ-META-M3"
+      ],
+      "coveredBy": [],
+      "status": "gap"
     },
     {
       "key": "align/base",
@@ -872,7 +947,10 @@
       "predicates": [
         "RQ-META-M1",
         "RQ-META-M2",
+        "RQ-META-M4",
         "RQ-META-S1",
+        "RQ-META-S2",
+        "RQ-META-S3",
         "RQ-META-M3"
       ],
       "coveredBy": [],
@@ -887,7 +965,10 @@
       "predicates": [
         "RQ-META-M1",
         "RQ-META-M2",
+        "RQ-META-M4",
         "RQ-META-S1",
+        "RQ-META-S2",
+        "RQ-META-S3",
         "RQ-META-M3"
       ],
       "coveredBy": [],
@@ -902,7 +983,10 @@
       "predicates": [
         "RQ-META-M1",
         "RQ-META-M2",
+        "RQ-META-M4",
         "RQ-META-S1",
+        "RQ-META-S2",
+        "RQ-META-S3",
         "RQ-META-M3"
       ],
       "coveredBy": [],
@@ -917,7 +1001,10 @@
       "predicates": [
         "RQ-META-M1",
         "RQ-META-M2",
+        "RQ-META-M4",
         "RQ-META-S1",
+        "RQ-META-S2",
+        "RQ-META-S3",
         "RQ-META-M3"
       ],
       "coveredBy": [],
@@ -932,7 +1019,10 @@
       "predicates": [
         "RQ-META-M1",
         "RQ-META-M2",
+        "RQ-META-M4",
         "RQ-META-S1",
+        "RQ-META-S2",
+        "RQ-META-S3",
         "RQ-META-M3"
       ],
       "coveredBy": [
@@ -949,7 +1039,10 @@
       "predicates": [
         "RQ-META-M1",
         "RQ-META-M2",
+        "RQ-META-M4",
         "RQ-META-S1",
+        "RQ-META-S2",
+        "RQ-META-S3",
         "RQ-META-M3"
       ],
       "coveredBy": [
@@ -966,7 +1059,10 @@
       "predicates": [
         "RQ-META-M1",
         "RQ-META-M2",
+        "RQ-META-M4",
         "RQ-META-S1",
+        "RQ-META-S2",
+        "RQ-META-S3",
         "RQ-META-M3"
       ],
       "coveredBy": [
@@ -983,7 +1079,10 @@
       "predicates": [
         "RQ-META-M1",
         "RQ-META-M2",
+        "RQ-META-M4",
         "RQ-META-S1",
+        "RQ-META-S2",
+        "RQ-META-S3",
         "RQ-META-M3"
       ],
       "coveredBy": [
@@ -1000,7 +1099,10 @@
       "predicates": [
         "RQ-META-M1",
         "RQ-META-M2",
+        "RQ-META-M4",
         "RQ-META-S1",
+        "RQ-META-S2",
+        "RQ-META-S3",
         "RQ-META-M3"
       ],
       "coveredBy": [],
@@ -1015,7 +1117,10 @@
       "predicates": [
         "RQ-META-M1",
         "RQ-META-M2",
+        "RQ-META-M4",
         "RQ-META-S1",
+        "RQ-META-S2",
+        "RQ-META-S3",
         "RQ-META-M3"
       ],
       "coveredBy": [],
@@ -2094,7 +2199,10 @@
       "predicates": [
         "RQ-META-M1",
         "RQ-META-M2",
+        "RQ-META-M4",
         "RQ-META-S1",
+        "RQ-META-S2",
+        "RQ-META-S3",
         "RQ-META-M3"
       ],
       "coveredBy": [
@@ -2358,7 +2466,10 @@
       "predicates": [
         "RQ-META-M1",
         "RQ-META-M2",
+        "RQ-META-M4",
         "RQ-META-S1",
+        "RQ-META-S2",
+        "RQ-META-S3",
         "RQ-META-M3"
       ],
       "coveredBy": [
@@ -2377,21 +2488,132 @@
       "status": "needs-review"
     },
     {
-      "key": "date/deferred",
+      "key": "date/base",
       "element": "date",
-      "behavior": "deferred",
+      "behavior": "base",
       "area": "RQ-META",
-      "disposition": "deferred-presentation",
+      "disposition": "specified",
       "predicates": [
         "RQ-META-M1",
         "RQ-META-M2",
+        "RQ-META-M4",
         "RQ-META-S1",
+        "RQ-META-S2",
+        "RQ-META-S3",
         "RQ-META-M3"
       ],
       "coveredBy": [
         "sweep/swp-meta.emd"
       ],
-      "status": "deferred"
+      "status": "pass"
+    },
+    {
+      "key": "date/id",
+      "element": "date",
+      "behavior": "id",
+      "area": "RQ-META",
+      "disposition": "specified",
+      "predicates": [
+        "RQ-META-M1",
+        "RQ-META-M2",
+        "RQ-META-M4",
+        "RQ-META-S1",
+        "RQ-META-S2",
+        "RQ-META-S3",
+        "RQ-META-M3"
+      ],
+      "coveredBy": [],
+      "status": "gap"
+    },
+    {
+      "key": "date/class",
+      "element": "date",
+      "behavior": "class",
+      "area": "RQ-META",
+      "disposition": "specified",
+      "predicates": [
+        "RQ-META-M1",
+        "RQ-META-M2",
+        "RQ-META-M4",
+        "RQ-META-S1",
+        "RQ-META-S2",
+        "RQ-META-S3",
+        "RQ-META-M3"
+      ],
+      "coveredBy": [],
+      "status": "gap"
+    },
+    {
+      "key": "date/kwarg:type",
+      "element": "date",
+      "behavior": "kwarg:type",
+      "area": "RQ-META",
+      "disposition": "specified",
+      "predicates": [
+        "RQ-META-M1",
+        "RQ-META-M2",
+        "RQ-META-M4",
+        "RQ-META-S1",
+        "RQ-META-S2",
+        "RQ-META-S3",
+        "RQ-META-M3"
+      ],
+      "coveredBy": [],
+      "status": "gap"
+    },
+    {
+      "key": "date/kwarg:format",
+      "element": "date",
+      "behavior": "kwarg:format",
+      "area": "RQ-META",
+      "disposition": "specified",
+      "predicates": [
+        "RQ-META-M1",
+        "RQ-META-M2",
+        "RQ-META-M4",
+        "RQ-META-S1",
+        "RQ-META-S2",
+        "RQ-META-S3",
+        "RQ-META-M3"
+      ],
+      "coveredBy": [],
+      "status": "gap"
+    },
+    {
+      "key": "date/form:pipe",
+      "element": "date",
+      "behavior": "form:pipe",
+      "area": "RQ-META",
+      "disposition": "specified",
+      "predicates": [
+        "RQ-META-M1",
+        "RQ-META-M2",
+        "RQ-META-M4",
+        "RQ-META-S1",
+        "RQ-META-S2",
+        "RQ-META-S3",
+        "RQ-META-M3"
+      ],
+      "coveredBy": [],
+      "status": "gap"
+    },
+    {
+      "key": "date/form:long",
+      "element": "date",
+      "behavior": "form:long",
+      "area": "RQ-META",
+      "disposition": "specified",
+      "predicates": [
+        "RQ-META-M1",
+        "RQ-META-M2",
+        "RQ-META-M4",
+        "RQ-META-S1",
+        "RQ-META-S2",
+        "RQ-META-S3",
+        "RQ-META-M3"
+      ],
+      "coveredBy": [],
+      "status": "gap"
     },
     {
       "key": "dd/blanket",
@@ -2704,7 +2926,10 @@
       "predicates": [
         "RQ-META-M1",
         "RQ-META-M2",
+        "RQ-META-M4",
         "RQ-META-S1",
+        "RQ-META-S2",
+        "RQ-META-S3",
         "RQ-META-M3"
       ],
       "coveredBy": [
@@ -2730,21 +2955,186 @@
       "status": "pass"
     },
     {
-      "key": "editor/deferred",
+      "key": "editor/base",
       "element": "editor",
-      "behavior": "deferred",
+      "behavior": "base",
       "area": "RQ-META",
-      "disposition": "deferred-presentation",
+      "disposition": "specified",
       "predicates": [
         "RQ-META-M1",
         "RQ-META-M2",
+        "RQ-META-M4",
         "RQ-META-S1",
+        "RQ-META-S2",
+        "RQ-META-S3",
         "RQ-META-M3"
       ],
       "coveredBy": [
         "sweep/swp-meta.emd"
       ],
-      "status": "deferred"
+      "status": "pass"
+    },
+    {
+      "key": "editor/id",
+      "element": "editor",
+      "behavior": "id",
+      "area": "RQ-META",
+      "disposition": "specified",
+      "predicates": [
+        "RQ-META-M1",
+        "RQ-META-M2",
+        "RQ-META-M4",
+        "RQ-META-S1",
+        "RQ-META-S2",
+        "RQ-META-S3",
+        "RQ-META-M3"
+      ],
+      "coveredBy": [],
+      "status": "gap"
+    },
+    {
+      "key": "editor/class",
+      "element": "editor",
+      "behavior": "class",
+      "area": "RQ-META",
+      "disposition": "specified",
+      "predicates": [
+        "RQ-META-M1",
+        "RQ-META-M2",
+        "RQ-META-M4",
+        "RQ-META-S1",
+        "RQ-META-S2",
+        "RQ-META-S3",
+        "RQ-META-M3"
+      ],
+      "coveredBy": [],
+      "status": "gap"
+    },
+    {
+      "key": "editor/kwarg:name",
+      "element": "editor",
+      "behavior": "kwarg:name",
+      "area": "RQ-META",
+      "disposition": "specified",
+      "predicates": [
+        "RQ-META-M1",
+        "RQ-META-M2",
+        "RQ-META-M4",
+        "RQ-META-S1",
+        "RQ-META-S2",
+        "RQ-META-S3",
+        "RQ-META-M3"
+      ],
+      "coveredBy": [],
+      "status": "gap"
+    },
+    {
+      "key": "editor/kwarg:affiliation",
+      "element": "editor",
+      "behavior": "kwarg:affiliation",
+      "area": "RQ-META",
+      "disposition": "specified",
+      "predicates": [
+        "RQ-META-M1",
+        "RQ-META-M2",
+        "RQ-META-M4",
+        "RQ-META-S1",
+        "RQ-META-S2",
+        "RQ-META-S3",
+        "RQ-META-M3"
+      ],
+      "coveredBy": [],
+      "status": "gap"
+    },
+    {
+      "key": "editor/kwarg:orcid",
+      "element": "editor",
+      "behavior": "kwarg:orcid",
+      "area": "RQ-META",
+      "disposition": "specified",
+      "predicates": [
+        "RQ-META-M1",
+        "RQ-META-M2",
+        "RQ-META-M4",
+        "RQ-META-S1",
+        "RQ-META-S2",
+        "RQ-META-S3",
+        "RQ-META-M3"
+      ],
+      "coveredBy": [],
+      "status": "gap"
+    },
+    {
+      "key": "editor/kwarg:email",
+      "element": "editor",
+      "behavior": "kwarg:email",
+      "area": "RQ-META",
+      "disposition": "specified",
+      "predicates": [
+        "RQ-META-M1",
+        "RQ-META-M2",
+        "RQ-META-M4",
+        "RQ-META-S1",
+        "RQ-META-S2",
+        "RQ-META-S3",
+        "RQ-META-M3"
+      ],
+      "coveredBy": [],
+      "status": "gap"
+    },
+    {
+      "key": "editor/kwarg:role",
+      "element": "editor",
+      "behavior": "kwarg:role",
+      "area": "RQ-META",
+      "disposition": "specified",
+      "predicates": [
+        "RQ-META-M1",
+        "RQ-META-M2",
+        "RQ-META-M4",
+        "RQ-META-S1",
+        "RQ-META-S2",
+        "RQ-META-S3",
+        "RQ-META-M3"
+      ],
+      "coveredBy": [],
+      "status": "gap"
+    },
+    {
+      "key": "editor/form:pipe",
+      "element": "editor",
+      "behavior": "form:pipe",
+      "area": "RQ-META",
+      "disposition": "specified",
+      "predicates": [
+        "RQ-META-M1",
+        "RQ-META-M2",
+        "RQ-META-M4",
+        "RQ-META-S1",
+        "RQ-META-S2",
+        "RQ-META-S3",
+        "RQ-META-M3"
+      ],
+      "coveredBy": [],
+      "status": "gap"
+    },
+    {
+      "key": "editor/form:long",
+      "element": "editor",
+      "behavior": "form:long",
+      "area": "RQ-META",
+      "disposition": "specified",
+      "predicates": [
+        "RQ-META-M1",
+        "RQ-META-M2",
+        "RQ-META-M4",
+        "RQ-META-S1",
+        "RQ-META-S2",
+        "RQ-META-S3",
+        "RQ-META-M3"
+      ],
+      "coveredBy": [],
+      "status": "gap"
     },
     {
       "key": "em/base",
@@ -2831,21 +3221,96 @@
       "status": "pass"
     },
     {
-      "key": "email/deferred",
+      "key": "email/base",
       "element": "email",
-      "behavior": "deferred",
+      "behavior": "base",
       "area": "RQ-META",
-      "disposition": "deferred-presentation",
+      "disposition": "specified",
       "predicates": [
         "RQ-META-M1",
         "RQ-META-M2",
+        "RQ-META-M4",
         "RQ-META-S1",
+        "RQ-META-S2",
+        "RQ-META-S3",
         "RQ-META-M3"
       ],
       "coveredBy": [
         "sweep/swp-meta.emd"
       ],
-      "status": "deferred"
+      "status": "pass"
+    },
+    {
+      "key": "email/id",
+      "element": "email",
+      "behavior": "id",
+      "area": "RQ-META",
+      "disposition": "specified",
+      "predicates": [
+        "RQ-META-M1",
+        "RQ-META-M2",
+        "RQ-META-M4",
+        "RQ-META-S1",
+        "RQ-META-S2",
+        "RQ-META-S3",
+        "RQ-META-M3"
+      ],
+      "coveredBy": [],
+      "status": "gap"
+    },
+    {
+      "key": "email/class",
+      "element": "email",
+      "behavior": "class",
+      "area": "RQ-META",
+      "disposition": "specified",
+      "predicates": [
+        "RQ-META-M1",
+        "RQ-META-M2",
+        "RQ-META-M4",
+        "RQ-META-S1",
+        "RQ-META-S2",
+        "RQ-META-S3",
+        "RQ-META-M3"
+      ],
+      "coveredBy": [],
+      "status": "gap"
+    },
+    {
+      "key": "email/form:pipe",
+      "element": "email",
+      "behavior": "form:pipe",
+      "area": "RQ-META",
+      "disposition": "specified",
+      "predicates": [
+        "RQ-META-M1",
+        "RQ-META-M2",
+        "RQ-META-M4",
+        "RQ-META-S1",
+        "RQ-META-S2",
+        "RQ-META-S3",
+        "RQ-META-M3"
+      ],
+      "coveredBy": [],
+      "status": "gap"
+    },
+    {
+      "key": "email/form:long",
+      "element": "email",
+      "behavior": "form:long",
+      "area": "RQ-META",
+      "disposition": "specified",
+      "predicates": [
+        "RQ-META-M1",
+        "RQ-META-M2",
+        "RQ-META-M4",
+        "RQ-META-S1",
+        "RQ-META-S2",
+        "RQ-META-S3",
+        "RQ-META-M3"
+      ],
+      "coveredBy": [],
+      "status": "gap"
     },
     {
       "key": "endnotes/no-output",
@@ -4420,21 +4885,96 @@
       "status": "pass"
     },
     {
-      "key": "keywords/deferred",
+      "key": "keywords/base",
       "element": "keywords",
-      "behavior": "deferred",
+      "behavior": "base",
       "area": "RQ-META",
-      "disposition": "deferred-presentation",
+      "disposition": "specified",
       "predicates": [
         "RQ-META-M1",
         "RQ-META-M2",
+        "RQ-META-M4",
         "RQ-META-S1",
+        "RQ-META-S2",
+        "RQ-META-S3",
         "RQ-META-M3"
       ],
       "coveredBy": [
         "sweep/swp-meta.emd"
       ],
-      "status": "deferred"
+      "status": "pass"
+    },
+    {
+      "key": "keywords/id",
+      "element": "keywords",
+      "behavior": "id",
+      "area": "RQ-META",
+      "disposition": "specified",
+      "predicates": [
+        "RQ-META-M1",
+        "RQ-META-M2",
+        "RQ-META-M4",
+        "RQ-META-S1",
+        "RQ-META-S2",
+        "RQ-META-S3",
+        "RQ-META-M3"
+      ],
+      "coveredBy": [],
+      "status": "gap"
+    },
+    {
+      "key": "keywords/class",
+      "element": "keywords",
+      "behavior": "class",
+      "area": "RQ-META",
+      "disposition": "specified",
+      "predicates": [
+        "RQ-META-M1",
+        "RQ-META-M2",
+        "RQ-META-M4",
+        "RQ-META-S1",
+        "RQ-META-S2",
+        "RQ-META-S3",
+        "RQ-META-M3"
+      ],
+      "coveredBy": [],
+      "status": "gap"
+    },
+    {
+      "key": "keywords/form:pipe",
+      "element": "keywords",
+      "behavior": "form:pipe",
+      "area": "RQ-META",
+      "disposition": "specified",
+      "predicates": [
+        "RQ-META-M1",
+        "RQ-META-M2",
+        "RQ-META-M4",
+        "RQ-META-S1",
+        "RQ-META-S2",
+        "RQ-META-S3",
+        "RQ-META-M3"
+      ],
+      "coveredBy": [],
+      "status": "gap"
+    },
+    {
+      "key": "keywords/form:long",
+      "element": "keywords",
+      "behavior": "form:long",
+      "area": "RQ-META",
+      "disposition": "specified",
+      "predicates": [
+        "RQ-META-M1",
+        "RQ-META-M2",
+        "RQ-META-M4",
+        "RQ-META-S1",
+        "RQ-META-S2",
+        "RQ-META-S3",
+        "RQ-META-M3"
+      ],
+      "coveredBy": [],
+      "status": "gap"
     },
     {
       "key": "lang/deferred",
@@ -4445,7 +4985,10 @@
       "predicates": [
         "RQ-META-M1",
         "RQ-META-M2",
+        "RQ-META-M4",
         "RQ-META-S1",
+        "RQ-META-S2",
+        "RQ-META-S3",
         "RQ-META-M3"
       ],
       "coveredBy": [
@@ -4618,7 +5161,10 @@
       "predicates": [
         "RQ-META-M1",
         "RQ-META-M2",
+        "RQ-META-M4",
         "RQ-META-S1",
+        "RQ-META-S2",
+        "RQ-META-S3",
         "RQ-META-M3"
       ],
       "coveredBy": [
@@ -4627,21 +5173,114 @@
       "status": "pass"
     },
     {
-      "key": "license/deferred",
+      "key": "license/base",
       "element": "license",
-      "behavior": "deferred",
+      "behavior": "base",
       "area": "RQ-META",
-      "disposition": "deferred-presentation",
+      "disposition": "specified",
       "predicates": [
         "RQ-META-M1",
         "RQ-META-M2",
+        "RQ-META-M4",
         "RQ-META-S1",
+        "RQ-META-S2",
+        "RQ-META-S3",
         "RQ-META-M3"
       ],
       "coveredBy": [
         "sweep/swp-meta.emd"
       ],
-      "status": "deferred"
+      "status": "pass"
+    },
+    {
+      "key": "license/id",
+      "element": "license",
+      "behavior": "id",
+      "area": "RQ-META",
+      "disposition": "specified",
+      "predicates": [
+        "RQ-META-M1",
+        "RQ-META-M2",
+        "RQ-META-M4",
+        "RQ-META-S1",
+        "RQ-META-S2",
+        "RQ-META-S3",
+        "RQ-META-M3"
+      ],
+      "coveredBy": [],
+      "status": "gap"
+    },
+    {
+      "key": "license/class",
+      "element": "license",
+      "behavior": "class",
+      "area": "RQ-META",
+      "disposition": "specified",
+      "predicates": [
+        "RQ-META-M1",
+        "RQ-META-M2",
+        "RQ-META-M4",
+        "RQ-META-S1",
+        "RQ-META-S2",
+        "RQ-META-S3",
+        "RQ-META-M3"
+      ],
+      "coveredBy": [],
+      "status": "gap"
+    },
+    {
+      "key": "license/kwarg:href",
+      "element": "license",
+      "behavior": "kwarg:href",
+      "area": "RQ-META",
+      "disposition": "specified",
+      "predicates": [
+        "RQ-META-M1",
+        "RQ-META-M2",
+        "RQ-META-M4",
+        "RQ-META-S1",
+        "RQ-META-S2",
+        "RQ-META-S3",
+        "RQ-META-M3"
+      ],
+      "coveredBy": [],
+      "status": "gap"
+    },
+    {
+      "key": "license/form:pipe",
+      "element": "license",
+      "behavior": "form:pipe",
+      "area": "RQ-META",
+      "disposition": "specified",
+      "predicates": [
+        "RQ-META-M1",
+        "RQ-META-M2",
+        "RQ-META-M4",
+        "RQ-META-S1",
+        "RQ-META-S2",
+        "RQ-META-S3",
+        "RQ-META-M3"
+      ],
+      "coveredBy": [],
+      "status": "gap"
+    },
+    {
+      "key": "license/form:long",
+      "element": "license",
+      "behavior": "form:long",
+      "area": "RQ-META",
+      "disposition": "specified",
+      "predicates": [
+        "RQ-META-M1",
+        "RQ-META-M2",
+        "RQ-META-M4",
+        "RQ-META-S1",
+        "RQ-META-S2",
+        "RQ-META-S3",
+        "RQ-META-M3"
+      ],
+      "coveredBy": [],
+      "status": "gap"
     },
     {
       "key": "list/base",
@@ -5043,7 +5682,10 @@
       "predicates": [
         "RQ-META-M1",
         "RQ-META-M2",
+        "RQ-META-M4",
         "RQ-META-S1",
+        "RQ-META-S2",
+        "RQ-META-S3",
         "RQ-META-M3"
       ],
       "coveredBy": [],
@@ -5213,7 +5855,10 @@
       "predicates": [
         "RQ-META-M1",
         "RQ-META-M2",
+        "RQ-META-M4",
         "RQ-META-S1",
+        "RQ-META-S2",
+        "RQ-META-S3",
         "RQ-META-M3"
       ],
       "coveredBy": [],
@@ -5228,7 +5873,10 @@
       "predicates": [
         "RQ-META-M1",
         "RQ-META-M2",
+        "RQ-META-M4",
         "RQ-META-S1",
+        "RQ-META-S2",
+        "RQ-META-S3",
         "RQ-META-M3"
       ],
       "coveredBy": [],
@@ -5243,7 +5891,10 @@
       "predicates": [
         "RQ-META-M1",
         "RQ-META-M2",
+        "RQ-META-M4",
         "RQ-META-S1",
+        "RQ-META-S2",
+        "RQ-META-S3",
         "RQ-META-M3"
       ],
       "coveredBy": [],
@@ -5258,7 +5909,10 @@
       "predicates": [
         "RQ-META-M1",
         "RQ-META-M2",
+        "RQ-META-M4",
         "RQ-META-S1",
+        "RQ-META-S2",
+        "RQ-META-S3",
         "RQ-META-M3"
       ],
       "coveredBy": [],
@@ -5273,7 +5927,10 @@
       "predicates": [
         "RQ-META-M1",
         "RQ-META-M2",
+        "RQ-META-M4",
         "RQ-META-S1",
+        "RQ-META-S2",
+        "RQ-META-S3",
         "RQ-META-M3"
       ],
       "coveredBy": [],
@@ -5448,7 +6105,10 @@
       "predicates": [
         "RQ-META-M1",
         "RQ-META-M2",
+        "RQ-META-M4",
         "RQ-META-S1",
+        "RQ-META-S2",
+        "RQ-META-S3",
         "RQ-META-M3"
       ],
       "coveredBy": [
@@ -5684,7 +6344,10 @@
       "predicates": [
         "RQ-META-M1",
         "RQ-META-M2",
+        "RQ-META-M4",
         "RQ-META-S1",
+        "RQ-META-S2",
+        "RQ-META-S3",
         "RQ-META-M3"
       ],
       "coveredBy": [
@@ -6724,7 +7387,10 @@
       "predicates": [
         "RQ-META-M1",
         "RQ-META-M2",
+        "RQ-META-M4",
         "RQ-META-S1",
+        "RQ-META-S2",
+        "RQ-META-S3",
         "RQ-META-M3"
       ],
       "coveredBy": [
@@ -7985,7 +8651,10 @@
       "predicates": [
         "RQ-META-M1",
         "RQ-META-M2",
+        "RQ-META-M4",
         "RQ-META-S1",
+        "RQ-META-S2",
+        "RQ-META-S3",
         "RQ-META-M3"
       ],
       "coveredBy": [

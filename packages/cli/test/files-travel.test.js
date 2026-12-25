@@ -8,6 +8,7 @@
 //   - the run's words: the files carried or copied, each file not there once, each linked file not
 //     carried once; never "self-contained", never "load from the web"
 //   - a paper kept in several files is carried whole and opens read-only, and the run says so
+//   - a book written in one file opens read-only too, and places its notes where it puts them (#783)
 //   - a book's chapter, with its own library and table beside it, travels in the live folder
 //   - a name is a web address (#625): `%20` is a space and a `?…` or `#…` tail is no part of the file, on every
 //     surface; a name that starts with `/` is read from the project's root, at any depth: an article's folder, a
@@ -184,6 +185,25 @@ export async function run_tests() {
     assert.deepEqual(missed, [], 'the page fetches nothing');
     assert.match(page(root), /Appendix words\./, 'the included text is on the page');
     assert.ok([...root.querySelectorAll('img')].some((i) => i.getAttribute('src').startsWith('data:image/png;base64,')), 'the included file\'s picture is shown');
+  });
+
+  kase('a book written in one file opens read-only, and its notes stand where it puts them', async () => {
+    // #783: a book written in one file has no chapter file to edit, so its one-file page opens read-only, and the run
+    // says so; read as it is, not through assembly, its <endnotes /> places the notes there, built as live.
+    const dir = mkdtempSync(join(tmpdir(), 'enscribe-travel-'));
+    writeFileSync(join(dir, 'book.emd'), '<meta type=book>\n<title | A Book of Tides>\n</meta>\n\n<chapter | Spring Tides>\n\n'
+      + 'Words about spring tides.<^ A note on the spring tides.>\n\n<endnotes />\n\nMore words after the notes.\n\n<chapter | Neap Tides>\n\nWords about neap tides.\n');
+    const one = enscribe(dir, ['build', 'book.emd', '--single-file', '--assets', 'cdn', '-o', 'book.html']);
+    assert.equal(one.code, 0, one.said);
+    assert.doesNotMatch(readOneFilePage(readFileSync(join(dir, 'book.html'), 'utf8')).html, /editorFactory/, 'no editor is wired: the page opens read-only');
+    assert.match(one.said, /book written in one file[^\n]*read-only/, `the run says the page opens read-only:\n${one.said}`);
+    assert.doesNotMatch(one.said, /can be edited/, `the run does not say it can be edited:\n${one.said}`);
+    const built = enscribe(dir, ['build', 'book.emd', '-o', 'out']);
+    assert.equal(built.code, 0, built.said);
+    const chapter = readFileSync(join(dir, 'out', 'spring-tides.html'), 'utf8');
+    assert.doesNotMatch(chapter, /placement in a multi-file/, 'no placeholder of a deferred marker in the built chapter');
+    const note = chapter.indexOf('A note on the spring tides.');
+    assert.ok(note > 0 && note < chapter.indexOf('More words after the notes.'), 'the built chapter places its notes where <endnotes /> stands');
   });
 
   kase('a book\'s chapter, with its own library and table, travels in the live folder', async () => {

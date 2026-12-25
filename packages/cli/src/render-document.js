@@ -173,7 +173,10 @@ export function assembleAndNumber({ source, sourcePath, masterDir, warn, pipeOpt
   const masterTree = proc.parse(source);
   const { mode, parse: strictParse } = resolveAssemblyStrict(proc, masterTree, pipeOpts.strictMode, file.data);
   let masterParseServed = false;
-  const tree = assembleMasterDocument({
+  // A document of one file is read as it is, not through assembly, as runArticleFile and the live page read it: a
+  // placement marker it holds (`<endnotes />`) stands where the author put it, live and built alike (#783;
+  // master-document.md, "A book written in one file opens live").
+  const tree = !hasMasterSrcEntries(masterTree) ? (mode === 'off' ? masterTree : strictParse(source)) : assembleMasterDocument({
     source,
     // A name is a web address, read in the master's folder (core/file-at.js; #625).
     readFile: (rel) => readFileAt(masterDir, rel),

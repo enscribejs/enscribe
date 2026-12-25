@@ -127,9 +127,10 @@ states how the website build applies them.
 ## URL schemes and the parity contract
 
 A slug maps to a **nav-path** (the slugified group titles it nests under, then its own slug) and
-thence to a URL. A group whose title gives no slug (it holds no Latin letter or digit: `Ελληνικά`, `日本語`,
-`—`) adds no folder to it (#1010): its pages stand where they would stand outside it, and every link to them
-and from them counts the folders they stand in. **The first nav page is the home page** — by position, the first page entry in the
+thence to a URL. A group whose title gives no slug adds no folder to it (#1010): a slug keeps only the letters
+a to z and the digits, so `Ελληνικά`, `日本語`, `É` and `—` give none, and neither does a group with no title
+(which letters a slug keeps is #588's question). Its pages stand where they would stand outside it, and every
+link to them and from them counts the folders they stand in. **The first nav page is the home page** — by position, the first page entry in the
 nav tree, *not* a flag — and it maps to the **empty** nav-path: the dist root statically, the default
 route live. Every other page maps to its own nav-path. The two render surfaces realize a nav-path
 into a URL through **different schemes, by design**, selected by a scheme hook injected into the one

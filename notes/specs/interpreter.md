@@ -1843,12 +1843,15 @@ when the libraries are: it needs no citation in the text.
   and a second list of the whole document are not written (`chapterScoped`, `copy`), a known problem.
 
 **Book placement:** a list that stands in a book part is that part's list, holding the works the part cites; a list
-outside every part is the book's, holding every work the book cites. A `<bibliography>` that stands inside a chapter
-of a multi-file book — written in any file the master names, by any route — stands in it: the assembler marks it
-`chapter-scoped`, and book structuring keeps it in its book-part (`master-document.md` §Citations). One written in a
-one-file book's chapter still ends the chapter and goes to `<book-back>` (#628), until a ruling on a list written at a
-book's very end (status-reference-lists-question-1.md). The book's list at the end, where a cited work would stand
-in no list, goes to `<book-back>`; book-structuring creates `<book-back>` only when there is back-matter
+outside every part is the book's, holding every work the book cites. Book structuring keeps a list in the chapter it
+stands in, whether the chapter is in the book's one file or in a file of its own (#628; Ariel, 2026-12-24: "References
+by page or chapter as chosen by the author"); the chapter goes on after it. A chapter written as `<chapter src=… />` is
+a part closed at the end of its file (reply 29-110, (d)): a list its file holds, by any route, is the chapter's (the
+assembler marks it `chapter-scoped`), and a list the master writes after it stands at the book's level. A list at the
+book's level stands where it is written (`listStandsInBody`, the rule of an article's list): between two body parts,
+it stays in `<book-body>` there; after the last, or after a back part has begun, in `<book-back>`. (A list on the last
+line of a one-file book waits for Ariel's ruling, status-reference-lists-question-1.md: until then it is the last
+chapter's.) The book's list at the end, where a cited work would stand in no list, goes to `<book-back>`; book-structuring creates `<book-back>` only when there is back-matter
 (appendix/glossary); if none exists, bibliography creates one and appends it to the `<book>`.
 
 **HTML generation:** citation-js `format('bibliography', ...)` with

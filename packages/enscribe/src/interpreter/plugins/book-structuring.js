@@ -53,7 +53,7 @@ import { readConfigBool } from '../lib/config-helpers.js';   // #439: read the `
 // the back-matter tag set are single sources of truth in lib/. numbering.js
 // derives its chapter-counter gate from the same book-regions sets (F4).
 import { BOOK_PART_FRONT_TYPES, BOOK_PART_BACK_TYPES, COVER_OFF_LEAD_REGIONS } from '../lib/book-regions.js';
-import { BACK_MATTER_TAGS, isComment, takeOutConfiguration } from '../lib/back-matter.js';
+import { BACK_MATTER_TAGS, isComment, listStandsInBody, takeOutConfiguration } from '../lib/back-matter.js';
 import { VOCABULARY } from '@enscribejs/ehtml';
 import { markMadeFrom } from '../../core/emd-from.js';
 
@@ -90,9 +90,11 @@ export function isBookPartTag(node) {
  *
  * @param {Array} children — root.children (flat list from the parser)
  * @param {object|null} metaNode — the <meta> tag (kept at root)
+ * @param {{ inBook?: boolean }} [options] — `inBook`: the parts are a book's, whose chapters keep the lists written in
+ *   them (#628); an article's appendices keep the article's rule, where a list after an appendix is back matter (#521)
  * @returns {Array} new children list with book-parts absorbing their body
  */
-export function assembleBookPartContents(children, metaNode) {
+export function assembleBookPartContents(children, metaNode, { inBook = false } = {}) {
   const out = [];
   let currentBookPart = null;
   for (const node of children) {
@@ -105,6 +107,14 @@ export function assembleBookPartContents(children, metaNode) {
       takeOwnTitle(node);
       out.push(node);
       currentBookPart = node;
+      continue;
+    }
+    // A list stands in the chapter it is written in, a one-file book's too (#628); the chapter goes on after it. A
+    // chapter written as `<chapter src=… />` is a part closed at the end of its file (`_srcFile`, assemble.js): a list
+    // its file holds is marked `chapter-scoped`, and one its master writes after it is the book's, below (reply 29-110,
+    // (d); interpreter.md, "Book placement").
+    if (inBook && currentBookPart && isEnscribeTag(node, 'bibliography') && (node.kwargs?.['chapter-scoped'] || currentBookPart._srcFile == null)) {
+      currentBookPart.content.push(node);
       continue;
     }
     // A `<bibliography>` from a named file is marked to stand where it is spliced (assemble.js;
@@ -422,7 +432,7 @@ export function enscribeBookStructuring() {
     // following paragraphs / sections / figures sit as siblings at the
     // root level. We need to move them into the book-part's content
     // (after the title) so the structural model matches the authoring.
-    const assembledChildren = assembleBookPartContents(rest, metaNode);
+    const assembledChildren = assembleBookPartContents(rest, metaNode, { inBook: true });
 
     const frontContent = []; // book-meta + front-matter book-parts
     const bodyContent  = []; // chapter/part/etc. book-parts
@@ -446,7 +456,11 @@ export function enscribeBookStructuring() {
     }
 
     let seenBookPart = false;
-    for (const node of assembledChildren) {
+    // A list at the book's level stands where it is written, by the rule of an article's list (lib/back-matter.js
+    // listStandsInBody): between two body parts it stays in the body; after the last, or once a back part has begun,
+    // it is back matter (reply 29-109, Q3; interpreter.md, "Book placement").
+    const startsBack = (n) => isBookPartTag(n) && BOOK_PART_BACK_TYPES.has(bookPartType(n));
+    for (const [index, node] of assembledChildren.entries()) {
       if (node === metaNode) continue;
 
       if (isBookPartTag(node)) {
@@ -462,7 +476,8 @@ export function enscribeBookStructuring() {
           bodyContent.push(node);
         }
       } else if (isBackMatter(node)) {
-        backContent.push(node);
+        if (seenBookPart && isEnscribeTag(node, 'bibliography') && listStandsInBody(assembledChildren, index, startsBack)) bodyContent.push(node);
+        else backContent.push(node);
       } else if (!seenBookPart) {
         // #404/#406: content BEFORE the first structural part has no preceding part to join, so it
         // belongs to the book's FRONT region (the parent region), NOT book-body (master-document.md

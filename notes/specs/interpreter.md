@@ -1834,6 +1834,11 @@ when the libraries are: it needs no citation in the text.
 - **Ids** (reply 29-109, Q2). Each entry's id is `ref-{KEY}` in the first list, in document order, that holds the
   work, and `ref-{KEY}-2`, `ref-{KEY}-3` in each later list that holds it, so that no two elements share an id. A list
   takes only the id its author gave its marker.
+- **Links** (reply 29-109, Q2). Each citation names, for each work it cites, the entry it goes to: the work's entry in
+  the first list of the citation's own part that holds it, else in the first list of the whole document that holds it,
+  in document order. The step that fills the lists knows both, so it writes the targets on the citation's marker
+  (`refs`, aligned with `keys`), and the page writes them as `data-refs`, `-` for a work no list holds. The hover
+  preview shows each target where the page holds it, and otherwise the work's first entry on the page.
 - **JATS** writes one `<ref-list>` (reply 29-109, Q4): the first list of the whole document's works. A part's list
   and a second list of the whole document are not written (`chapterScoped`, `copy`), a known problem.
 

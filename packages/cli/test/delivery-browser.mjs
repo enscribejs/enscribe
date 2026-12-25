@@ -99,8 +99,9 @@ export async function openBrowser(driver, executablePath, { keepsPages = false }
           // (prefers-color-scheme). Playwright: emulateMedia({colorScheme}).
           emulateColorScheme: (scheme) => p.emulateMedia({ colorScheme: scheme }),
           emulatePrint: (on) => p.emulateMedia({ media: on ? 'print' : 'screen' }),   // #718: the page as it is printed
-          // #769: a picture of a part of the page ({x, y, width, height}), as the screen shows it: what a script cannot read,
-          // such as a visited link's colour, a picture shows.
+          // #769: a picture of a part of the page ({x, y, width, height}, in the window's coordinates, on a page that is not
+          // scrolled: the two drivers read a clip differently once it is), as the screen shows it: what a script cannot
+          // read, such as a visited link's colour, a picture shows.
           shot: async (clip) => Buffer.from(await p.screenshot({ clip })),
           onConsole: (cb) => p.on('console', (msg) => cb(msg.type(), msg.text())), // #402: capture the recap
           // #703: the roles the browser's accessibility tree gives the nth element matching `sel` and
@@ -140,8 +141,9 @@ export async function openBrowser(driver, executablePath, { keepsPages = false }
         // emulateMediaFeatures. Makes the auto-variant acceptance path testable rather than a no-op.
         emulateColorScheme: (scheme) => p.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: scheme }]),
         emulatePrint: (on) => p.emulateMediaType(on ? 'print' : 'screen'),   // #718: the page as it is printed
-        // #769: a picture of a part of the page ({x, y, width, height}), as the screen shows it: what a script cannot read,
-        // such as a visited link's colour, a picture shows.
+        // #769: a picture of a part of the page ({x, y, width, height}, in the window's coordinates, on a page that is not
+        // scrolled: the two drivers read a clip differently once it is), as the screen shows it: what a script cannot
+        // read, such as a visited link's colour, a picture shows.
         shot: async (clip) => Buffer.from(await p.screenshot({ clip })),
         onConsole: (cb) => p.on('console', (msg) => cb(msg.type(), msg.text())), // #402: capture the recap
         // #703: the roles the browser's accessibility tree gives the nth element matching `sel` and

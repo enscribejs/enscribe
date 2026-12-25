@@ -554,11 +554,13 @@ a:hover {
   text-decoration: underline;
 }
 
-/* A visited link takes the visited colour where nothing else colours it. The rule weighs as much as `a` (its `:visited`
-   inside `:where()`), so a link with a colour of its own keeps it once the reader has opened its page: the website's
-   bar, a menu's items, a book's chapter arrows (master-document.md, "Site chrome"; #769). And a pointer over a visited
-   link shows the hover colour, as over any link. */
-a:where(:visited) {
+/* A visited link takes the visited colour where nothing else colours it (master-document.md, "Site chrome"; #769).
+   The rule is `:visited` alone: it weighs more than `a` and as much as a rule with one class, and it stands before every
+   rule that colours a link, so a link with a colour of its own keeps it once the reader has opened its page (the
+   website's bar, a menu's items, a book's chapter arrows), and a pointer over a visited link shows the hover colour, as
+   over any link. Not `a:where(:visited)`, which would weigh less still: Safari never matches `:visited` inside `:where()`
+   or `:is()`. */
+:visited {
   color: var(--enscribe-link-visited);
 }
 

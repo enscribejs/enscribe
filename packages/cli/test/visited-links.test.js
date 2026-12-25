@@ -1,16 +1,19 @@
 // What a reader has opened changes no colour of the chrome (#769; notes/specs/master-document.md, "Site chrome"). The
 // visited colour is for a link in the text: a link with a colour of its own keeps it once the reader has opened its page.
 //
-// In a real browser (Tier 2): a website with a bar (Home, Design, Theming and a group, Reference, with Aside and Figure),
-// built with and without a sidebar, and a website holding a book whose chapters lead on with arrows. Pictures of the
-// home page's bar, of the group's open menu and of the sidebar, taken before the reader opens any page, are the same
-// after the reader has clicked Design, Theming and Aside in the bar and gone back home by the brand. A picture of a
-// chapter's arrows is the same after the reader has gone to the next chapter by its arrow and come back by the other.
-// A link in the text still takes the visited colour: the home page's link to Design looks different once Design has
-// been opened. Every theme Enscribe ships gives the visited colour the link's own, so the test gives it another, as an
-// author can (`--enscribe-link-visited` on the page's root), before each picture. The browser hides a visited link's colour from scripts, so the test compares pictures. A browser counts a link as
-// visited only when the reader opened its page from the same site, so the reader clicks; a page opened by its address
-// would show nothing.
+// In a real browser (Tier 2): a website with a bar (Home, Design, Theming, Guide and a group, Reference, with Aside and
+// Figure), built with and without a sidebar, and a website holding a book whose chapters lead on with arrows. On the
+// guide page, opened first, by its address, the test takes pictures of the bar, the group's open menu, the sidebar and
+// the page's link in its text to Design. From there the reader clicks Design, Theming and Aside in the bar, goes home
+// by the brand and comes back by Guide; the same pictures are taken again. The bar, the menu and the sidebar must look
+// the same: the brand included, as the home page was not opened before the first pictures. The link in the text must
+// look different: it still takes the visited colour. Every theme Enscribe ships gives the visited colour the link's
+// own, so the test gives it another, as an author can (`--enscribe-link-visited` on the page's root), before each
+// picture. A picture of a chapter's arrows must look the same after the reader has gone to the next chapter by its
+// arrow and come back by the other.
+//
+// A browser hides a visited link's colour from scripts, so the test compares pictures. A browser counts a link as
+// visited when the reader opened its page from the same site, so the reader clicks.
 //
 // Skipped, by the one rule for a test with no browser (#874; delivery-browser.mjs, browserToUse).
 
@@ -63,8 +66,8 @@ export async function run_tests() {
     for (const [name, config] of [['bar', ''], ['sidebar', '<config sidebar />\n\n']]) {
       const site = join(dir, name);
       mkdirSync(site);
-      for (const stem of ['design', 'theming', 'guide', 'aside', 'figure']) writeFileSync(join(site, `${stem}.emd`), page(stem), 'utf8');
-      writeFileSync(join(site, 'home.emd'), '<meta title="home" />\n\nSee <a design | the design page>, in the text.\n', 'utf8');
+      for (const stem of ['home', 'design', 'theming', 'aside', 'figure']) writeFileSync(join(site, `${stem}.emd`), page(stem), 'utf8');
+      writeFileSync(join(site, 'guide.emd'), '<meta title="guide" />\n\nSee <a design | the design page>, in the text.\n', 'utf8');
       writeFileSync(join(site, 'site.emd'), `<meta type=website>\n<title | A site>\n</meta>\n\n${config}${NAV}`, 'utf8');
       build(site);
     }
@@ -88,7 +91,7 @@ export async function run_tests() {
 
     /** Wait until the page at `path` has loaded (a click on a link opens it). */
     const arrived = async (path) => {
-      for (let i = 0; i < 200; i++) {
+      for (let i = 0; i < 800; i++) {
         try {
           const [at, ready] = await p.eval(() => [location.pathname, document.readyState]);
           if (at === path && ready === 'complete') return;
@@ -106,43 +109,53 @@ export async function run_tests() {
     /** A picture of a part of the page, with a visited colour of its own, the pointer out of the way and any colour
      *  change over. */
     const picture = async (clip) => {
+      await p.eval(() => document.fonts.ready.then(() => true));
       await p.eval(() => document.documentElement.style.setProperty('--enscribe-link-visited', 'rgb(200, 0, 0)'));
       await p.mouseMove(WIDTH - 2, HEIGHT - 2);
       await new Promise((r) => setTimeout(r, 400));
       return p.shot(clip);
     };
     const BAR = { x: 0, y: 0, width: WIDTH, height: 56 };
-    const MENU = { x: 0, y: 0, width: WIDTH, height: 200 };
     const SIDEBAR = { x: 0, y: 56, width: 320, height: 320 };
-    const openMenu = () => p.eval(() => { const d = document.querySelector('details.enscribe-site-dropdown'); if (d) d.open = true; return !!d; });
+    /** Open the group's menu; the box of its list, to picture. */
+    const openMenu = () => p.eval(() => {
+      const d = document.querySelector('details.enscribe-site-dropdown');
+      if (!d) return null;
+      d.open = true;
+      const b = d.querySelector('.enscribe-site-dropdown-panel').getBoundingClientRect();
+      return { x: Math.floor(b.left), y: Math.floor(b.top), width: Math.ceil(b.width), height: Math.ceil(b.height) };
+    });
 
     for (const name of ['bar', 'sidebar']) {
       const home = `/${name}/out/`;
+      const guide = `${home}guide/`;
+      /** The pictures of the guide page. */
       const look = async () => {
-        await p.goto(`${base}${home}`);
-        await arrived(home);
         const shots = { 'the bar': await picture(BAR) };
         if (name === 'sidebar') shots['the sidebar'] = await picture(SIDEBAR);
         const link = await p.eval(() => { const b = document.querySelector('.content a[href$="design/"]')?.getBoundingClientRect(); return b && { x: Math.floor(b.left), y: Math.floor(b.top), width: Math.ceil(b.width), height: Math.ceil(b.height) }; });
-        assert.ok(link, `${name}: the home page's text links to Design`);
+        assert.ok(link, `${name}: the guide page's text links to Design`);
         shots['the link in the text'] = await picture(link);
-        assert.ok(await openMenu(), `${name}: the bar has the group's menu`);
-        shots["the group's open menu"] = await picture(MENU);
+        const menu = await openMenu();
+        assert.ok(menu, `${name}: the bar has the group's menu`);
+        shots["the group's open menu"] = await picture(menu);
         return shots;
       };
+      // The guide page, opened by its address: no page of the site has been opened yet.
+      await p.goto(`${base}${guide}`);
+      await arrived(guide);
       const before = await look();
-      // The reader opens Design, then Theming, then Aside from the group's menu, each from the bar, and goes home by
-      // the brand.
-      await p.goto(`${base}${home}`);
-      await arrived(home);
+      // The reader opens Design, then Theming, then Aside from the group's menu, each from the bar, goes home by the
+      // brand, and comes back by Guide.
       await follow('header a[href$="design/"]', `${home}design/`);
       await follow('header a[href$="theming/"]', `${home}theming/`);
       await follow('header a[href$="aside/"]', `${home}reference/aside/`);
       await follow('header a.enscribe-site-brand', home);
+      await follow('header a[href$="guide/"]', guide);
       const after = await look();
-      if (before['the link in the text'].equals(after['the link in the text'])) faults.push(`the website with ${name === 'bar' ? 'a bar' : 'a sidebar'}: the link in the text to Design looks the same after the reader has opened Design: it should take the visited colour`);
+      if (before['the link in the text'].equals(after['the link in the text'])) faults.push(`the website with ${name === 'bar' ? 'a bar' : 'a sidebar'}: the link in the text to Design looks the same after the reader has opened Design; it should take the visited colour`);
       for (const part of Object.keys(before).filter((k) => k !== 'the link in the text')) {
-        if (!before[part].equals(after[part])) faults.push(`the website with ${name === 'bar' ? 'a bar' : 'a sidebar'}: ${part} looks different after the reader has opened Design, Theming and Aside and come home`);
+        if (!before[part].equals(after[part])) faults.push(`the website with ${name === 'bar' ? 'a bar' : 'a sidebar'}: ${part} looks different after the reader has opened Design, Theming, Aside and the home page`);
       }
     }
 
@@ -151,8 +164,12 @@ export async function run_tests() {
     const ARROWS = { x: 0, y: HEIGHT / 2 - 30, width: WIDTH, height: 60 };
     await p.goto(`${base}${chapter('second')}`);
     await arrived(chapter('second'));
-    const arrowsShown = await p.eval(() => [...document.querySelectorAll('.enscribe-chapter-arrow')].filter((a) => getComputedStyle(a).display !== 'none' && getComputedStyle(a).position === 'fixed').length);
-    assert.equal(arrowsShown, 2, `the second chapter shows both arrows beside the text at ${WIDTH} px`);
+    // Both arrows drawn, inside the band pictured (checkVisibility sees the arrows' box drawn or not).
+    const arrowsShown = await p.eval((band) => [...document.querySelectorAll('.enscribe-chapter-arrow')].filter((a) => {
+      const b = a.getBoundingClientRect();
+      return a.checkVisibility() && b.top >= band.y && b.bottom <= band.y + band.height;
+    }).length, ARROWS);
+    assert.equal(arrowsShown, 2, `the second chapter draws both arrows beside the text at ${WIDTH} px, in the band pictured`);
     const beforeArrows = await picture(ARROWS);
     await follow('.enscribe-chapter-arrow--next', chapter('third'));
     await follow('.enscribe-chapter-arrow--prev', chapter('second'));

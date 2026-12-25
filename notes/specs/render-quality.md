@@ -438,9 +438,12 @@ metadata (Quarto 1.11.9, measured with a `.qmd` of our own: a section headed "Re
 the end of the page holding `<a rel="license" href="…">CC BY 4.0</a>`; reply 71 to
 session 39; #921). Its name is a link to its `href`, marked `rel="license"`; a licence
 with no `href` shows its name alone. The stylesheet writes the word "Reuse" above the
-first licence, in the look of the back matter's headings, as it writes "Keywords:". A
-book's licence stands at the end of the book's back matter, where a book on one page
-ends. (Quarto shows no licence in a book, measured: neither from the project's file, nor the
+first licence, in the look of the references' heading, as it writes "Keywords:". The page
+places the licence (`interpreter.md` §4.1a): the document keeps it in its `<meta>`, so the
+JATS export writes it in the article's metadata, as before. A book's licence stands at the
+end of the book's back matter, where a book on one page ends. A book cut into pages shows
+no back matter on its pages yet, its references neither, so it shows no licence. A book
+part's own licence, and a box's, stay in their title block. (Quarto shows no licence in a book, measured: neither from the project's file, nor the
 book's options, nor a chapter's front matter. LaTeX's standard classes have no field for one.)
 
 **Markup predicates:**
@@ -453,9 +456,10 @@ book's options, nor a chapter's front matter. LaTeX's standard classes have no f
 - **`RQ-META-M2`** — a per-author `+corresponding` flag normalises to a bare
   boolean `corresponding` attribute on the `<author>` element
   (`<author corresponding>`), the idiomatic HTML boolean-attribute form.
-- **`RQ-META-M4`** — the document's `<license>` is not in the `<title-block>`: it is
-  the last child of the document's back region (`<article-back>`, `<book-back>`), and
-  one with an `href` holds its name inside `<a rel="license" href="…">`.
+- **`RQ-META-M4`** — the document's `<license>` is not in the document's
+  `<title-block>`: it is the last child of the document's back region
+  (`<article-back>`, `<book-back>`), and one with an `href` holds its name inside
+  `<a rel="license" href="…">`.
 
 **Stylesheet predicates:**
 
@@ -469,10 +473,10 @@ book's options, nor a chapter's front matter. LaTeX's standard classes have no f
   (`title-block > :is(date, keywords)`, and their slotted compartments in a document
   written in HTML); `keywords::before` writes "Keywords: ". A `<date>` written in a
   paragraph keeps its place in the line.
-- **`RQ-META-S3`** — the first `<license>` of a back region writes "Reuse" before it
-  as a block, in the look of the bibliography's heading
-  (`:is(article-back, book-back) > license::before`); a licence after another writes
-  no word. Each licence is a line of its own.
+- **`RQ-META-S3`** — each `<license>` of a back region is a line of its own
+  (`display: block`); the first writes "Reuse" before it as a block, in the look of the
+  bibliography's heading (`:is(article-back, book-back) > license:first-of-type::before`);
+  a licence after another writes no word.
 
 **Out of spec — deferred presentation.** The pipeline emits the other meta fields
 (`orcid`, `publication-date`, `doi`, `subject`, `version`, `editor`) as

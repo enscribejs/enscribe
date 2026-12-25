@@ -216,11 +216,14 @@ and the date. The commit log is the record of every change.
 ### Changed
 - Every list of references the author writes is filled (`<bibliography />` twice shows twice). Before, a second list
   showed nothing. A chapter file built alone shows its list, with the works it cites, notes included; before, its list
-  stayed empty. A book whose chapters have lists of their own gets the book's list at the end when a cited work would
-  otherwise stand in no list; before, such a work was in no list.
+  stayed empty. In a book whose chapters have lists of their own, a chapter that cites works and has no list gets a list
+  at its end, and a warning says so; the works cited outside every chapter get a list at the end of the book. Before,
+  such a work was in no list.
 - A list of references written in a chapter of a book in one file stands in that chapter and holds the chapter's works,
   and the chapter goes on after it. Before, the list went to the end of the book, and the chapter's words after it left
-  the chapter. A list a book's master writes between two chapter files stands between them.
+  the chapter. A list after which the book shows nothing more, or only its appendices, is still the book's list, with
+  every work, when no chapter has a list of its own. A list a book's master writes between two chapter files stands
+  between them.
 - A list of references written between two sections (`<bibliography />`) stands there, as a section of its own at their
   level. Before, it was moved after the last section. A list written after the last section stays at the end. An import of
   a Pandoc Markdown, Quarto, R Markdown or LaTeX file says the list is moved only when it stands after an appendix.

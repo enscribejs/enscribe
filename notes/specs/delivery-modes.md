@@ -121,8 +121,11 @@ sit beside the page. When `render -o` or `build -o` writes a page (or a book's s
 folder other than the document's, the build copies each file the page shows beside it, at its one name,
 and says what it copied; a file the page links to is not copied, and the run names it; each file the
 document names that is not there is named once (§What travels with a document). A file outside the
-document's folder is named and not copied (it would land outside the page's folder). A page written to
-standard output, or a `--fragment` (not a page), copies nothing.
+document's folder is named and not copied (it would land outside the page's folder). A website's build
+copies each file a page shows to the same name beside the page's place in the site. A file whose place
+would stand above the site's output folder (a page shows `../../pics/a.png` from one folder deep) is named,
+with its page, and not copied, as a picture in PDF is not made there: a build writes only into its own
+output (#910). A page written to standard output, or a `--fragment` (not a page), copies nothing.
 
 **Invariants.**
 - Output is self-displaying HTML: a reader needs only a browser and the referenced stylesheet; no

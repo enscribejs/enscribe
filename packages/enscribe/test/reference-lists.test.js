@@ -1,0 +1,70 @@
+// Every list of references the author writes is filled, by the part it stands in (notes/specs/interpreter.md,
+// enscribeBibliography, "Placement"; design-reference-lists-one-rule-1.md, accepted in reply 29-109; #989, #617).
+// Every input here was written for this test.
+
+import assert from 'node:assert/strict';
+import { VFile } from 'vfile';
+import { buildEnscribePipeline } from '../src/interpreter/index.js';
+import { assembleMasterDocument } from '../src/master-document/assemble.js';
+
+const LIBRARY = `<data>
+<library format=bibtex>
+@book{otter2020, author = {Rivera, Ana}, title = {Otters at Night}, publisher = {River Press}, year = {2020}}
+@book{heron2019, author = {Okafor, Ben}, title = {Herons by Day}, publisher = {Marsh Books}, year = {2019}}
+</library>
+</data>`;
+const article = (body) => String(buildEnscribePipeline({ embedResources: false }).processSync(`${body}\n\n${LIBRARY}`));
+function book(master, children) {
+  const proc = buildEnscribePipeline({ embedResources: false });
+  const file = new VFile({ path: 'master.emd' });
+  const tree = assembleMasterDocument({ source: master, readFile: (p) => children[p], resolve: (r) => r, parse: (src) => proc.parse(src) });
+  return String(proc.stringify(proc.runSync(tree, file), file));
+}
+/** Each list on the page, in order: the works it holds, as `id:key`. */
+const lists = (h) => [...h.matchAll(/<bibliography(?=[\s>])[^>]*>([\s\S]*?)<\/bibliography>/g)]
+  .map((m) => [...m[1].matchAll(/id="([^"]+)" data-csl-entry-id="([^"]+)"/g)].map((e) => `${e[1]}:${e[2]}`));
+const ids = (h) => [...h.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
+const repeated = (h) => ids(h).filter((id, i, all) => all.indexOf(id) !== i);
+
+const failures = [];
+function check(name, fn) {
+  try { fn(); console.log(`  ${name}`); } catch (e) { failures.push(name); console.log(`  FAILED: ${name}\n    ${e.message.split('\n')[0]}`); }
+}
+
+export function run() {
+  check('#989: a list written twice in an article shows twice, and its entries keep one id each', () => {
+    const h = article('<# Alpha #>\n\nOtters fish at night <cite @otter2020>.\n\n<bibliography />\n\n<# Bravo #>\n\nHerons fish by day.\n\n<bibliography />');
+    assert.deepEqual(lists(h), [['ref-otter2020:otter2020'], ['ref-otter2020-2:otter2020']], `both lists hold the work, the second as its copy: ${JSON.stringify(lists(h))}`);
+    assert.deepEqual(repeated(h), [], `no two elements share an id: ${JSON.stringify(repeated(h))}`);
+  });
+
+  check('#617: a chapter file built alone fills its list with the works it cites', () => {
+    const h = article('<meta type=book-part title="One" />\n\nOtters fish <cite @otter2020>.\n\n<bibliography />');
+    assert.deepEqual(lists(h), [['ref-otter2020:otter2020']], `the chapter's list: ${JSON.stringify(lists(h))}`);
+  });
+  check('#617: a chapter file built alone with no list gets one at its end', () => {
+    const h = article('<meta type=book-part title="One" />\n\nOtters fish <cite @otter2020>.');
+    assert.deepEqual(lists(h), [['ref-otter2020:otter2020']], `a list at the chapter's end: ${JSON.stringify(lists(h))}`);
+  });
+
+  check('Q1: where a chapter has no list, the book\'s list is added at the end, holding every work', () => {
+    const h = book(`<meta type=book title=B />\n\n<chapter src=c1.emd />\n<chapter src=c2.emd />\n\n${LIBRARY}`, {
+      'c1.emd': '<meta type=book-part title="One" />\n\nOtters fish <cite @otter2020>.\n\n<bibliography />\n',
+      'c2.emd': '<meta type=book-part title="Two" />\n\nHerons fish <cite @heron2019> and otters too <cite @otter2020>.\n',
+    });
+    assert.deepEqual(lists(h), [['ref-otter2020:otter2020'], ['ref-heron2019:heron2019', 'ref-otter2020-2:otter2020']],
+      `chapter one's list, then the book's, every work, Okafor before Rivera: ${JSON.stringify(lists(h))}`);
+    assert.ok(/<book-back[\s>][\s\S]*<bibliography/.test(h), 'the book\'s list stands in the back matter');
+    assert.deepEqual(repeated(h), [], `no two elements share an id: ${JSON.stringify(repeated(h))}`);
+  });
+  check('Q1: where every chapter that cites has its list, no book\'s list is added', () => {
+    const h = book(`<meta type=book title=B />\n\n<chapter src=c1.emd />\n<chapter src=c2.emd />\n\n${LIBRARY}`, {
+      'c1.emd': '<meta type=book-part title="One" />\n\nOtters fish <cite @otter2020>.\n\n<bibliography />\n',
+      'c2.emd': '<meta type=book-part title="Two" />\n\nHerons fish <cite @heron2019>.\n\n<bibliography />\n',
+    });
+    assert.deepEqual(lists(h), [['ref-otter2020:otter2020'], ['ref-heron2019:heron2019']], `each chapter's list, no more: ${JSON.stringify(lists(h))}`);
+  });
+
+  assert.equal(failures.length, 0, `reference-lists: ${failures.length} case(s) failed`);
+  console.log('PASS: reference-lists — every list is filled by its part, its entries keep one id each, and a work in no list is in the book\'s (#989, #617)');
+}

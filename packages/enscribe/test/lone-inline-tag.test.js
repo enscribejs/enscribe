@@ -174,20 +174,43 @@ check('a formula between $$ lines is read as the sign alone on its line is, wher
     equal(body(put(['$$', 'x^2', '$$'])), body(put(['<$$x^2$$>'])), `${where}: the page of $$ lines, beside the sign's`);
   }
 });
-check('$$ … $$ is a display in the line of text, as the sign written on the same lines is (#1011; "Just as it would in Latex")', () => {
+check('$$ … $$ is the sign written Markdown\'s way: a display wherever it stands, its paragraph held to its closer (#1011; "Just as it would in Latex")', () => {
+  // Each spelling gives the tree and the page the sign gives on the same lines.
   const pairs = [
-    ['words just above and under the $$ lines', L('Words before.', '$$', 'x^2', '$$', 'Words after.'), L('Words before.', '<$$x^2$$>', 'Words after.')],
-    ['words after the closing $$ on its line', L('Words before $$', 'x^2', '$$ and after.'), L('Words before <$$x^2$$> and after.')],
-    ['a formula in a sentence', L('Words $$x^2$$ and more.'), L('Words <$$x^2$$> and more.')],
-    ['in a box, words just under the $$ lines', L('<aside>', '$$', 'x^2', '$$', 'Words after.', '</aside>'), L('<aside>', '<$$x^2$$>', 'Words after.', '</aside>')],
+    ['words just above and under the $$ lines', L('Words before.', '$$', 'x^2', '$$', 'Words after.'), L('Words before.', '<$$', 'x^2', '$$>', 'Words after.')],
+    ['words after the opening $$ and after the closing $$', L('Words before $$', 'x^2', '$$ and after.'), L('Words before <$$', 'x^2', '$$> and after.')],
+    ['a formula in a sentence', L('a $$x^2$$ b'), L('a <$$x^2$$> b')],
+    ['alone on its line', L('$$ x^2 $$'), L('<$$ x^2 $$>')],
+    ['words after the opening $$, alone between blank lines', L('Before.', '', '$$ meta words', 'x', '$$', '', 'After.'), L('Before.', '', '<$$ meta words', 'x', '$$>', '', 'After.')],
+    ['rows that begin as Markdown blocks would', L('Words', '$$', 'a = b', '+ c', '- d', '# e', '> f', '$$'), L('Words', '<$$', 'a = b', '+ c', '- d', '# e', '> f', '$$>')],
+    ['two in one paragraph', L('Words $$ x $$ and $$ y', '$$ end.'), L('Words <$$ x $$> and <$$ y', '$$> end.')],
+    ['in a quotation, a row beginning with -', L('> Words $$', '> x', '> - y', '> $$ after.'), L('> Words <$$', '> x', '> - y', '> $$> after.')],
+    ['in a quotation\'s lazy lines', L('> $$', 'x', '$$'), L('> <$$', 'x', '$$>')],
+    ['in a list item', L('- item', '', '  $$', '  x', '  + y', '  $$'), L('- item', '', '  <$$', '  x', '  + y', '  $$>')],
+    ['in a box, words just under', L('<aside>', '$$', 'x^2', '$$', 'Words after.', '</aside>'), L('<aside>', '<$$', 'x^2', '$$>', 'Words after.', '</aside>')],
+    ['in a heading', L('# Title $$x^2$$ here', '', 'Words.'), L('# Title <$$x^2$$> here', '', 'Words.')],
   ];
   for (const [what, lines, sign] of pairs) {
     equal(lifted(lines), lifted(sign), `${what}: the tree, beside the sign's`);
     equal(body(lines), body(sign), `${what}: the page, beside the sign's`);
   }
-  // A blank line inside ends the paragraph, so the $$ are words, as Pandoc reads them.
-  const broken = lifted(L('$$', 'a', '', 'b', '$$'));
-  ok(!broken.includes('display-math') && broken.includes('$$'), `a blank line inside $$ … $$: words, as typed: ${broken}`);
+  // A blank line ends an open $$ (its closer is its opener): it is flagged where it stands, and what it held is read
+  // again, as an unclosed sign's words are.
+  const flagsIn = (html) => (html.match(/<tag-error>/g) ?? []).length;
+  const stray = body(L('Costs $$ 5 and', '- item', '', 'Next paragraph.'));
+  equal(flagsIn(stray), 1, `a stray $$: one flag: ${stray}`);
+  ok(/opens a formula with no closing `\$\$`/.test(stray), `its flag names what was written: ${stray}`);
+  ok(/<ul>\s*<li>item<\/li>\s*<\/ul>/.test(stray) && stray.includes('Next paragraph.'), `what it held is read again: ${stray}`);
+  equal(flagsIn(body(L('$$', 'a', '', 'b', '$$'))), 2, 'a blank line inside $$ … $$: both $$ are unclosed, as in LaTeX');
+  equal(flagsIn(body(L('Words', '$$', 'x'))), 1, 'a $$ never closed at the end of the document');
+  // What does not change: a single $, money, $$ in code, the sign, three dollars, and the strict modes.
+  equal(lifted(L('Price \\$5 and $x$ and \\$10.')), 'p["Price $5 and " <inline-math> " and $10."]', 'money and a formula in the line');
+  ok(lifted(L('Code `$$` here.')).includes('<inline-code>'), '$$ in code is code');
+  ok(!lifted(L('A $$$x$$$ run.')).includes('display-math'), 'a run of three dollars is not the display');
+  for (const mode of ['sigil', 'canonical']) {
+    const page = body(L(`<config strict-mode=${mode} />`, '', 'Costs $$ here.'));
+    ok(page.includes('$$') && !page.includes('<tag-error>') && !page.includes('<display-math'), `${mode}: $$ is two characters: ${page}`);
+  }
 });
 check('the parser alone, without the set, reads a lone tag as a block (the vocabulary-free reading)', () => {
   const tree = unified().use(remarkParse).use(enscribeParser()).parse(L('<b | Warning.>'));

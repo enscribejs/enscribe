@@ -263,7 +263,7 @@ integer has an additive inverse.
 
 <## Specification ##>
 
-<`category`> <`block-prose`> · eHTML <`<glossary>`> · JATS <`glossary`> (maps), not working yet (#496) · <`content`> <`empty`> → <`<children>`>
+<`category`> <`block-prose`> · eHTML <`<glossary>`> · JATS <`glossary`> (maps), not working yet (a known problem) · <`content`> <`empty`> → <`<children>`>
 
 <i | No kwargs or boolean flags.>
 
@@ -331,7 +331,7 @@ followed by its entries. With none of these it has no title.>
 
 <## Specification ##>
 
-<`category`> <`block-prose`> · eHTML <`<glossary-entry>`> · JATS <`def-item[id]`> (maps), not working yet (#496) · <`content`> <`empty`> → <`<children>`>
+<`category`> <`block-prose`> · eHTML <`<glossary-entry>`> · JATS <`def-item[id]`> (maps), not working yet (a known problem) · <`content`> <`empty`> → <`<children>`>
 
 <i | No kwargs or boolean flags.>
 

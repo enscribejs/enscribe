@@ -294,7 +294,7 @@ The display has one number, Enscribe's, on the equation counter, decided by
 each word is handed to KaTeX, and written into JATS's `<tex-math>`, in the
 math-mode form that prints no number of its own: `align` as `aligned`, `gather` as
 `gathered`, `alignat` as `alignedat`, and every other word under its own name.
-Numbering the rows of a display as LaTeX does is #541. An environment's arguments
+Enscribe does not number the rows of a display as LaTeX does: a known problem of the LaTeX import (#541, closed as not planned; reply 29-113). An environment's arguments
 open the body, as they follow `\begin{…}` in LaTeX: `<math alignat>{2} … </math>`.
 
 **The words, stated once.** One table states every word and what it means:

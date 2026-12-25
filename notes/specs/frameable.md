@@ -401,7 +401,12 @@ the construct, never an inner element nested in an outer one:
   `<figcaption>`. The title stays where the exhibit's other parts are made from:
   the JATS export writes it as the `<title>` of the figure's `<caption>`, and
   `lift` keeps it as the exhibit's title, a `<title>` or a `title=`. Table-family members
-  (`<table>` / `<csv>` / `<tsv>`) use `<table>` with `<caption>`. A diagram's
+  (`<table>` / `<csv>` / `<tsv>`) use `<table>` with its one `<caption>`. A `<table>` cannot
+  hold a `<p>`, but its `<caption>` can: so a table's title is a `<p class="title">` too, the
+  first part of the caption, and the label and the caption's words follow it there (#1004,
+  the figure's form, reply 48). A table with a title and no number or caption has a
+  `<caption>` holding the title alone. HTML allows a table one `<caption>`; before, the
+  title was a second, `<caption class="title">`. A diagram's
   `<pre>`, which its library draws into, keeps the id and the source alone, as a
   drawing's `<svg>` keeps the id. Enscribe puts a drawing or a diagram that has a
   caption, a title or a number inside a `<figure>`; one with none of them is its

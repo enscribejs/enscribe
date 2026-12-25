@@ -428,7 +428,7 @@ word "Keywords:", which the stylesheet writes, as it once wrote the comma betwee
 authors. The columns set an author's parts apart, not the white space between their
 tags: a title block written with no space between its tags looks the same. Either
 column may shrink and a long word in a part breaks, so a phone's page is never wider
-than the phone. A title block with no author keeps `display: contents` (it only
+than the phone. A title block with no author and no editor keeps `display: contents` (it only
 groups). In a document written in HTML each tag is a compartment, and no selector sees
 through the title block's slot to its authors: there each author sets its parts in two
 columns of its own, which need not line up from one author to the next.
@@ -486,8 +486,8 @@ book's options, nor a chapter's front matter. LaTeX's standard classes have no f
 their eHTML elements, but the default theme provides **no dedicated rule** for them
 and no link behaviour (a `<doi>` or an `<orcid>` is not rendered as a hyperlink; an
 `<email>` is a `mailto:` link). An `<orcid>` stands in its author's second column
-(`RQ-META-S1`). In a title block with an author, each other field is a row of the
-grid, a line of its own; in one with no author they flow inline under
+(`RQ-META-S1`). In a title block with an author or an editor, each other field is a row
+of the grid, a line of its own; in one with neither they flow inline under
 `title-block { display: contents }`. Linked identifiers are theme and future work. This boundary is deliberate: it is named here so a fixture that
 includes a realistic author block does not silently imply these fields are
 styled.

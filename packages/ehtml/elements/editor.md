@@ -174,7 +174,7 @@ Identical to `<author>`'s mapping (see [`<author>`](author.md)), except the cont
 
 ## On the page
 
-The page sets an editor as it sets an author (reply 71 to session 39: "`<editor>` taking the author's rules"): a row under the title, its `<name>` in the first column, each other field in the second, one to a line, the second column the same for every author and editor (`render-quality.md`, §4, `RQ-META-S1`). Its role stays the attribute `data-role`; the page writes no word for it.
+The page sets an editor as it sets an author (reply 71 to session 39: "`<editor>` taking the author's rules"): a row under the title, its `<name>` in the first column, each other field in the second, one to a line, the second column the same for every author and editor (`render-quality.md`, §4, `RQ-META-S1`). In a document written in HTML each sets its parts in two columns of its own, as an author does there. A title block that holds only editors is the same grid. Its role stays the attribute `data-role` on the page; the page writes no word for it.
 
 ## See also
 

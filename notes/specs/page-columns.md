@@ -56,6 +56,10 @@ left box stands above the text and the right box below it, and margin notes go t
 
 ## When a page becomes one column
 
+A width in pixels in this spec is the width at the browser's default text size, 16 pixels. A reader who sets a larger
+text size in the browser's settings gets every width written in `rem`, and every switch, larger in step with the text
+(`settings.md`, "The browser's own text size is the base"; #855).
+
 **The text's smallest width is 26.75rem, 428 pixels** (`--enscribe-text-min-width`). That holds 66 characters of the
 default text as Chrome draws it on the machine where it was measured: 6.48 pixels a character, in Tinos, which has
 Times New Roman's widths and stands in for Georgia where Georgia is not installed. Georgia's characters are wider, so
@@ -73,10 +77,13 @@ width.
 The stylesheet holds one switch for each width a mix of kept margins gives, made by `scripts/gen-columns-switch.mjs`
 from the stylesheet itself: the widths, the rules that keep a margin, and the values of three columns
 (`--enscribe-three-*`), which a page takes from its switch up in place of the one-column values. The script writes the
-block between its `BEGIN generated` and `END` lines, in pixels, as a media query's rem is the browser's default size
-and not the page's 16 pixels; its `--check` catches a block that no longer follows. A book's chapter arrows stand
-beside the text only while the page has its three columns (and from 984 pixels up, the arrows' own width); in one
-column the chapter's foot leads on.
+block between its `BEGIN generated` and `END` lines, in `em`. A media query measures `em` in the browser's own text
+size, and the page's root follows that size, so a switch's `em` is the page's `rem`: the switch is the sum of the
+widths as the stylesheet writes them (46.75em: 748 pixels at the default size, and 1122 at 24 pixels). The script stops
+if the page's root does not follow the browser's size (`html { font-size: 100% }`), since then the sum would be wrong.
+Its `--check` catches a block that no longer follows. A book's chapter arrows stand beside the text only while the
+page has its three columns (and from 61.5em up, the arrows' own width, 984 pixels at the default size); in one column
+the chapter's foot leads on.
 
 What the switch does not yet follow:
 
@@ -85,8 +92,10 @@ What the switch does not yet follow:
   text can be narrower than the smallest width (#987).
 - **A theme's own widths.** The switches are made from `default.css`; a theme that narrows the gap (`compact`) keeps
   narrower margins, so its pages become one column a little before their text needs to.
-- **The reader's text size.** The smallest width is a width, not a count of characters; with a larger text it holds
-  fewer of them.
+- **The text size set in the page's gear.** The browser's own size moves the smallest width and every switch with the
+  text, so the smallest width holds its 66 characters at any size the browser's settings give. The gear's size
+  changes the text alone (`--enscribe-text-base`), not the widths, so with a larger size there the smallest width
+  holds fewer characters.
 - **A browser without `:has()`** reads only the switches of a book; an article keeps one column there.
 
 ## The text's width: `text-width` and `wide`

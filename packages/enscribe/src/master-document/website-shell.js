@@ -39,27 +39,18 @@ import { escapeHtml } from './book-scaffold.js';
 // The static shell's own CSS — the content region below the sticky top nav. The body itself is
 // reset to full width by WEBSITE_NAV_CSS's `body:has(.enscribe-site)` rule (every page is wrapped
 // in `.enscribe-site`, so that reset still fires — unchanged from slice 1). These rules then:
-//   - constrain a bare article fragment to the reading column and centre it (a book / toc fragment
-//     carries its OWN `.enscribe-layout--*` width + centring, so it is left untouched: the
-//     `.content > article` selector matches ONLY a top-level <article>, which a book/toc layout
-//     never has at the top level);
-//   - push what stays in place beside the text — an article's contents sidebar, or a box of a book's
-//     lists (its chapter rail, its on-this-page rail; book-navigation.md, "The columns") — BELOW the
+//   - push what stays in place beside the text — the box of a margin's lists: an article's contents
+//     sidebar, a book's chapter rail and on-this-page rail (notes/specs/page-columns.md) — BELOW the
 //     sticky nav (default.css sticks them at `top: space-8` ≈ 2rem, which would slide them UNDER the
 //     top bar — these overrides clear it, by the bar's height, which the website states once:
-//     WEBSITE_NAV_CSS, #782). Same `@media` + higher specificity (0,3,0 / 0,4,0 > 0,1,0) so they win
-//     the cascade. A book's lists inside a box stay as default.css sets them: the box is what stays.
+//     WEBSITE_NAV_CSS, #782). Same `@media` + higher specificity (0,3,0 > 0,1,0) so they win the
+//     cascade. A page's width and centring are its layout's own (default.css, "The page's columns"),
+//     as on a page of its own: every page, a plain article too, stands in it.
 export const WEBSITE_SHELL_CSS = `
 /* Static website shell (#295): each page's content fragment sits below the sticky top nav. */
 .enscribe-site .content { padding-top: var(--enscribe-space-6); }
-.enscribe-site .content > article {
-  max-width: var(--enscribe-content-width);
-  margin: 0 auto;
-  padding: 0 var(--enscribe-content-padding);
-}
 @media (min-width: 900px) {
-  .enscribe-site .content .enscribe-layout--toc > .enscribe-toc,
-  .enscribe-site .content .enscribe-book-dock {
+  .enscribe-site .content .enscribe-margin-box {
     top: calc(var(--enscribe-site-nav-height) + var(--enscribe-space-4));
     max-height: calc(100vh - var(--enscribe-site-nav-height) - var(--enscribe-space-8));
   }

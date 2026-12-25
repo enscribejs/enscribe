@@ -860,9 +860,9 @@ export function run_tests() {
       // #459 part 1: chapter-nav-side / on-this-page-side place each nav on its side (the CLI single-page
       // surface), in the book's one layout (#952): a box for each side's navs. Confirms the CLI threads the
       // keys end-to-end.
-      const bookLayout = /<div class="enscribe-layout enscribe-layout--toc enscribe-layout--book">/;
-      const dockLeft = /<div class="enscribe-book-dock enscribe-book-dock--left">/;
-      const dockRight = /<div class="enscribe-book-dock enscribe-book-dock--right">/;
+      const bookLayout = /<div class="enscribe-layout enscribe-layout--columns enscribe-layout--toc enscribe-layout--book">/;
+      const dockLeft = /<div class="enscribe-margin-box enscribe-margin-box--left">/;
+      const dockRight = /<div class="enscribe-margin-box enscribe-margin-box--right">/;
       const plain = build('', '--toc').out;
       assert.ok(bookLayout.test(plain) && plain.search(dockLeft) < plain.search(rail) && plain.search(rail) < plain.indexOf('<main'),
         '#459: default placement on --single-page puts the chapter rail in the left box');
@@ -871,7 +871,7 @@ export function run_tests() {
         '#459: moved navs stand in the boxes of their sides on --single-page, in the same layout');
       // on-this-page in the LEFT box, chapter rail in the RIGHT box (positional — which nav stands
       // where). Match the box ELEMENT (dockLeft/dockRight regexes), not the bare class — the inlined
-      // default.css in <head> also contains the `.enscribe-book-dock--*` selector strings.
+      // default.css in <head> also contains the `.enscribe-margin-box--*` selector strings.
       const iMain = placed.indexOf('<main');
       assert.ok(placed.search(dockLeft) < placed.search(/<nav class="enscribe-onthispage"/) &&
                 placed.search(/<nav class="enscribe-onthispage"/) < iMain,

@@ -301,7 +301,7 @@ export function buildWebsiteSidebar(entries) {
  *  full-width `.content` block. route() swaps ONLY `[data-enscribe-content]`; the bar/sidebar/footer
  *  survive a page swap. */
 export function composeWebsiteShell({ topBar = '', sidebar = '', footer = '' }) {
-  const content = `<main class="content" data-enscribe-content></main>`;
+  const content = `<div class="content" data-enscribe-content></div>`;   // the page's text is its <main> (page-columns.md), as on the static site
   const body = sidebar
     ? `<div class="enscribe-site-withsidebar">${sidebar}${content}</div>`
     : content;

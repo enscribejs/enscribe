@@ -45,9 +45,10 @@
 @media (min-width: 984px) {
   .enscribe-chapter-arrows { margin-top: 0; }   /* fixed children → no in-flow foot row */
   .enscribe-layout--book {
-    /* The chevron centers in the gap (the grid's column-gap = --enscribe-space-12) between the text and a
-       margin. Its diameter is therefore < the gap, and the clearance each side is
-       (--enscribe-space-12 - this) / 2. At 3rem gap / 2rem diameter that is 0.5rem each side. */
+    /* The chevron centers in the gap (--enscribe-space-12, the part of each margin's width beside the text;
+       default.css, "The page's columns") between the text and a margin. Its diameter is therefore < the gap,
+       and the clearance each side is (--enscribe-space-12 - this) / 2. At 3rem gap / 2rem diameter that is
+       0.5rem each side. */
     --enscribe-book-arrow-size: 2rem;
   }
   .enscribe-chapter-arrow {
@@ -73,55 +74,56 @@
   .enscribe-chapter-arrow-label { display: none; }   /* bare chevron in the gutter */
   .enscribe-chapter-arrow:hover,
   .enscribe-chapter-arrow:focus-visible { opacity: 1; }
-  /* Sit the chevron CENTERED in the gap between the text and a margin, on every book surface. The offset
-     is, from the viewport edge:
-       grid-box margin  +  the grid's own horizontal padding  +  the margin's width  +  half the leftover gap.
-     The grid-box margin is max(0px, (100vw - the book's width)/2) — 0px when the grid fills the viewport,
-     as it does when the window is narrower than the book's width. The --enscribe-content-padding term was
+  /* Sit the chevron CENTERED in the gap between the text and a margin, on every book surface. A margin's width
+     holds the gap beside the text (default.css, "The page's columns"), so the gap's centre is half a gap inside
+     it. The offset is, from the viewport edge:
+       grid-box margin  +  the grid's own horizontal padding  +  the margin's width  -  (the gap + the chevron) / 2.
+     The grid-box margin is max(0px, (100vw - the page's width)/2) — 0px when the grid fills the viewport,
+     as it does when the window is narrower than the page's width. The --enscribe-content-padding term was
      the missing piece in #420 (it sized the grid box but not its padding). */
   .enscribe-chapter-arrow--prev {
-    left: calc(max(0px, (100vw - var(--enscribe-book-width)) / 2) + var(--enscribe-content-padding) + var(--enscribe-book-margin-left) + (var(--enscribe-space-12) - var(--enscribe-book-arrow-size)) / 2);
+    left: calc(max(0px, (100vw - var(--enscribe-page-width)) / 2) + var(--enscribe-content-padding) + var(--enscribe-margin-left) - (var(--enscribe-space-12) + var(--enscribe-book-arrow-size)) / 2);
   }
   .enscribe-chapter-arrow--next {
-    right: calc(max(0px, (100vw - var(--enscribe-book-width)) / 2) + var(--enscribe-content-padding) + var(--enscribe-book-margin-right) + (var(--enscribe-space-12) - var(--enscribe-book-arrow-size)) / 2);
+    right: calc(max(0px, (100vw - var(--enscribe-page-width)) / 2) + var(--enscribe-content-padding) + var(--enscribe-margin-right) - (var(--enscribe-space-12) + var(--enscribe-book-arrow-size)) / 2);
   }
 }
 </style>
 </head>
 <body>
-<div class="enscribe-layout enscribe-layout--toc enscribe-layout--book"><div class="enscribe-book-dock enscribe-book-dock--left"><nav class="enscribe-toc enscribe-chapter-rail" aria-label="Book"><a class="enscribe-book-home" href="index.html"><book-home-title>Field Methods in Savanna Ecology</book-home-title></a><details class="enscribe-toc-details" open><summary class="enscribe-toc-summary">Chapters</summary><ul><li class="enscribe-rail-item enscribe-rail-item--front"><a href="about-this-book.html">About this Book</a></li><li class="enscribe-rail-item enscribe-rail-item--body"><a href="counting-elephants.html" class="enscribe-toc-active" aria-current="location"><toc-num>1</toc-num><toc-title>Counting Elephants</toc-title></a></li><li class="enscribe-rail-item enscribe-rail-item--body"><a href="estimating-browse-pressure.html"><toc-num>2</toc-num><toc-title>Estimating Browse Pressure</toc-title></a></li><li class="enscribe-rail-item enscribe-rail-item--back"><a href="field-data-sheets.html"><toc-num>A</toc-num><toc-title>Field Data Sheets</toc-title></a></li></ul></details></nav></div><main class="enscribe-body"><book-part book-part-type="chapter" id="sec:counting-elephants">
-      <title-block>
-        <book-part-title>
-          <h2><section-number>1</section-number>Counting Elephants</h2><a class="enscribe-heading-link" href="#sec:counting-elephants" aria-label="Link to this heading: Counting Elephants"></a>
-        </book-part-title>
-      </title-block>
-      <p>
-        Aerial transects and ground counts are the two standard survey methods for
-        savanna elephants.
-      </p>
-      <sub-section id="sec:aerial-transects">
-        <sub-section-title>
-          <h3><section-number>1.1</section-number>Aerial Transects</h3><a class="enscribe-heading-link" href="#sec:aerial-transects" aria-label="Link to this heading: Aerial Transects"></a>
-        </sub-section-title>
-        <p>
-          Aerial transects remain the standard method. See <a href="#fig:transect" class="xref">figure 1.1</a> for the grid
-          layout; in a book it resolves to a chapter-scoped number (figure 1.1, not figure 1).
-        </p>
-        <figure id="fig:transect">
-          <img src="transect.png" alt="A standard aerial-transect grid.">
-          <figcaption><figure-label>Figure 1.1.</figure-label> A standard aerial-transect grid.</figcaption>
-        </figure>
-      </sub-section>
-      <sub-section id="sec:ground-counts">
-        <sub-section-title>
-          <h3><section-number>1.2</section-number>Ground Counts</h3><a class="enscribe-heading-link" href="#sec:ground-counts" aria-label="Link to this heading: Ground Counts"></a>
-        </sub-section-title>
-        <p>
-          Ground counts complement the aerial survey at known aggregation points such as
-          waterholes during the dry season.
-        </p>
-      </sub-section>
-    </book-part><nav class="enscribe-chapter-nav" aria-label="Chapter navigation"><a class="enscribe-chapter-prev" href="about-this-book.html" rel="prev"><chapter-arrow>←</chapter-arrow><toc-title>About this Book</toc-title></a><a class="enscribe-chapter-next" href="estimating-browse-pressure.html" rel="next"><toc-num>2</toc-num><toc-title>Estimating Browse Pressure</toc-title><chapter-arrow>→</chapter-arrow></a></nav><nav class="enscribe-chapter-arrows" aria-label="Chapter navigation (previous / next)"><a class="enscribe-chapter-arrow enscribe-chapter-arrow--prev" href="about-this-book.html" rel="prev" aria-label="Previous chapter: About this Book" title="Previous chapter: About this Book"><span class="enscribe-chapter-arrow-glyph" aria-hidden="true">‹</span><span class="enscribe-chapter-arrow-label">About this Book</span></a><a class="enscribe-chapter-arrow enscribe-chapter-arrow--next" href="estimating-browse-pressure.html" rel="next" aria-label="Next chapter: 2 Estimating Browse Pressure" title="Next chapter: 2 Estimating Browse Pressure"><span class="enscribe-chapter-arrow-label">2 Estimating Browse Pressure</span><span class="enscribe-chapter-arrow-glyph" aria-hidden="true">›</span></a></nav></main><div class="enscribe-book-dock enscribe-book-dock--right"><nav class="enscribe-onthispage" aria-label="On this page"><details class="enscribe-toc-details" open><summary class="enscribe-toc-summary">On this page</summary><div class="enscribe-onthispage-chapter" data-chapter="sec:counting-elephants"><ul><li><a href="#sec:aerial-transects"><toc-num>1.1</toc-num><toc-title>Aerial Transects</toc-title></a></li><li><a href="#sec:ground-counts"><toc-num>1.2</toc-num><toc-title>Ground Counts</toc-title></a></li></ul></div></details></nav></div></div>
+<div class="enscribe-layout enscribe-layout--columns enscribe-layout--toc enscribe-layout--book"><div class="enscribe-margin-box enscribe-margin-box--left"><nav class="enscribe-toc enscribe-chapter-rail" aria-label="Book"><a class="enscribe-book-home" href="index.html"><book-home-title>Field Methods in Savanna Ecology</book-home-title></a><details class="enscribe-toc-details" open><summary class="enscribe-toc-summary">Chapters</summary><ul><li class="enscribe-rail-item enscribe-rail-item--front"><a href="about-this-book.html">About this Book</a></li><li class="enscribe-rail-item enscribe-rail-item--body"><a href="counting-elephants.html" class="enscribe-toc-active" aria-current="location"><toc-num>1</toc-num><toc-title>Counting Elephants</toc-title></a></li><li class="enscribe-rail-item enscribe-rail-item--body"><a href="estimating-browse-pressure.html"><toc-num>2</toc-num><toc-title>Estimating Browse Pressure</toc-title></a></li><li class="enscribe-rail-item enscribe-rail-item--back"><a href="field-data-sheets.html"><toc-num>A</toc-num><toc-title>Field Data Sheets</toc-title></a></li></ul></details></nav></div><main class="enscribe-body"><book-part book-part-type="chapter" id="sec:counting-elephants">
+          <title-block>
+            <book-part-title>
+              <h2><section-number>1</section-number>Counting Elephants</h2><a class="enscribe-heading-link" href="#sec:counting-elephants" aria-label="Link to this heading: Counting Elephants"></a>
+            </book-part-title>
+          </title-block>
+          <p>
+            Aerial transects and ground counts are the two standard survey methods for
+            savanna elephants.
+          </p>
+          <sub-section id="sec:aerial-transects">
+            <sub-section-title>
+              <h3><section-number>1.1</section-number>Aerial Transects</h3><a class="enscribe-heading-link" href="#sec:aerial-transects" aria-label="Link to this heading: Aerial Transects"></a>
+            </sub-section-title>
+            <p>
+              Aerial transects remain the standard method. See <a href="#fig:transect" class="xref">figure 1.1</a> for the grid
+              layout; in a book it resolves to a chapter-scoped number (figure 1.1, not figure 1).
+            </p>
+            <figure id="fig:transect">
+              <img src="transect.png" alt="A standard aerial-transect grid.">
+              <figcaption><figure-label>Figure 1.1.</figure-label> A standard aerial-transect grid.</figcaption>
+            </figure>
+          </sub-section>
+          <sub-section id="sec:ground-counts">
+            <sub-section-title>
+              <h3><section-number>1.2</section-number>Ground Counts</h3><a class="enscribe-heading-link" href="#sec:ground-counts" aria-label="Link to this heading: Ground Counts"></a>
+            </sub-section-title>
+            <p>
+              Ground counts complement the aerial survey at known aggregation points such as
+              waterholes during the dry season.
+            </p>
+          </sub-section>
+        </book-part><nav class="enscribe-chapter-nav" aria-label="Chapter navigation"><a class="enscribe-chapter-prev" href="about-this-book.html" rel="prev"><chapter-arrow>←</chapter-arrow><toc-title>About this Book</toc-title></a><a class="enscribe-chapter-next" href="estimating-browse-pressure.html" rel="next"><toc-num>2</toc-num><toc-title>Estimating Browse Pressure</toc-title><chapter-arrow>→</chapter-arrow></a></nav><nav class="enscribe-chapter-arrows" aria-label="Chapter navigation (previous / next)"><a class="enscribe-chapter-arrow enscribe-chapter-arrow--prev" href="about-this-book.html" rel="prev" aria-label="Previous chapter: About this Book" title="Previous chapter: About this Book"><span class="enscribe-chapter-arrow-glyph" aria-hidden="true">‹</span><span class="enscribe-chapter-arrow-label">About this Book</span></a><a class="enscribe-chapter-arrow enscribe-chapter-arrow--next" href="estimating-browse-pressure.html" rel="next" aria-label="Next chapter: 2 Estimating Browse Pressure" title="Next chapter: 2 Estimating Browse Pressure"><span class="enscribe-chapter-arrow-label">2 Estimating Browse Pressure</span><span class="enscribe-chapter-arrow-glyph" aria-hidden="true">›</span></a></nav></main><div class="enscribe-margin-box enscribe-margin-box--right"><nav class="enscribe-onthispage" aria-label="On this page"><details class="enscribe-toc-details" open><summary class="enscribe-toc-summary">On this page</summary><div class="enscribe-onthispage-chapter" data-chapter="sec:counting-elephants"><ul><li><a href="#sec:aerial-transects"><toc-num>1.1</toc-num><toc-title>Aerial Transects</toc-title></a></li><li><a href="#sec:ground-counts"><toc-num>1.2</toc-num><toc-title>Ground Counts</toc-title></a></li></ul></div></details></nav></div></div>
 <script>(function () {
   function init() {
     var nav = document.querySelector('nav.enscribe-toc');

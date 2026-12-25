@@ -221,10 +221,11 @@ import { readConfigBool } from './lib/config-helpers.js';
 // injected only when the margin is actually used, so default output — and the
 // existing fixtures — stay byte-identical.
 import { applySidenotes, markMarginLayout } from './lib/sidenotes.js';
+import { ensurePageLayout } from './lib/page-layout.js';   // every document in the page's layout (notes/specs/page-columns.md)
 import { MARGIN_CSS } from './assets/margin-css.js';
 // #218: the config-driven contents-listing CSS — injected as a scoped <style> only when a
 // `<config toc>` listing is rendered (additive; non-ToC docs stay byte-identical), the same
-// opt-in injection model as MARGIN_CSS. Reuses default.css's base `.enscribe-layout--toc`.
+// opt-in injection model as MARGIN_CSS. The sidebar stands where default.css's page's columns put it.
 import { TOC_CONFIG_CSS } from './assets/toc-config-css.js';
 // #36 strict mode: the strictness register switch — parse off; re-parse with the
 // register(s) disabled for sigil/canonical. `sigil` turns the markdown register
@@ -616,7 +617,7 @@ function refuseOwnParser(processor) {
  * @param {'skip'|'live-inline'|'live-link'|'static'} [options.dslMode='skip'] External-DSL render mode (all DSLs).
  * @param {'skip'|'live-inline'|'live-link'} [options.mermaidMode] Override dslMode for mermaid (live-only; no 'static').
  * @param {'skip'|'live-inline'|'live-link'|'static'} [options.abcMode] Override dslMode for abc.
- * @param {boolean|'auto'} [options.toc=false] Build-time table-of-contents sidebar. true always; 'auto' past three top-level sections; false (default) none. The layout CSS lives in default.css (consumer-supplied), scoped to `.enscribe-layout--toc`.
+ * @param {boolean|'auto'} [options.toc=false] Build-time table-of-contents sidebar. true always; 'auto' past three top-level sections; false (default) none. Where the sidebar stands is default.css's page's columns (consumer-supplied; notes/specs/page-columns.md).
  * @param {'default'|'modern'|'compact'|'tufte'} [options.theme='default'] Inject a theme's token overrides (and, for a full-selector theme like `tufte`, its structural rules) inline, after the document's base default.css. 'default' (or unset) injects nothing. Also settable per-document via `<config theme=…>`; the option wins.
  * @param {'bottom'|'margin'} [options.notePosition='bottom'] Note render position (#33). 'bottom' (default) keeps numbered notes at the foot of the document; 'margin' projects each note's content into a wide margin column beside its marker (Tufte-style sidenotes) and injects the scoped sidenote CSS, falling back to the bottom rendering below a breakpoint. Display-only — markers, numbering, the note tree, and JATS are unchanged, and bottom-mode output (default) is byte-identical. Also settable per-document via `<config note-position=…>`; the option wins.
  * @param {boolean} [options.chapterNav] Opt-in single-chapter PAGING view (Slice C made the one-scroll reading interface the book default). When `true`, a book rendered with a ToC also gets the progressive-enhancement paging script that shows one chapter at a time (ToC as selector, prev/next, ←/→ keys, hash deep links, "show whole book"). Defaults OFF — the default book + ToC renders as one scrolling document with chapter-navigation chrome (left chapter rail, per-chapter prev/next, right "on this page" rail). Ignored for articles and for books without a ToC.
@@ -1315,6 +1316,10 @@ export function enscribeRendering(options = {}) {
     if (!readConfigBool(configMap, 'heading-links', true)) dropUnlistedAddresses(hast, file?.data?.[ENSCRIBE_LISTED_ADDRESSES], tocType === 'book');
 
     injectMarginLayout(hast, assets, configMap, file);
+
+    // Every document stands in the page's layout (notes/specs/page-columns.md): the contents list or the margin notes
+    // built it above; a plain document gets it here, with both margins at no width. AFTER both, so they built theirs.
+    ensurePageLayout(hast);
 
     injectStrictFlag(hast, file);
 

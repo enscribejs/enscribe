@@ -45,9 +45,10 @@
 @media (min-width: 984px) {
   .enscribe-chapter-arrows { margin-top: 0; }   /* fixed children → no in-flow foot row */
   .enscribe-layout--book {
-    /* The chevron centers in the gap (the grid's column-gap = --enscribe-space-12) between the text and a
-       margin. Its diameter is therefore < the gap, and the clearance each side is
-       (--enscribe-space-12 - this) / 2. At 3rem gap / 2rem diameter that is 0.5rem each side. */
+    /* The chevron centers in the gap (--enscribe-space-12, the part of each margin's width beside the text;
+       default.css, "The page's columns") between the text and a margin. Its diameter is therefore < the gap,
+       and the clearance each side is (--enscribe-space-12 - this) / 2. At 3rem gap / 2rem diameter that is
+       0.5rem each side. */
     --enscribe-book-arrow-size: 2rem;
   }
   .enscribe-chapter-arrow {
@@ -73,23 +74,24 @@
   .enscribe-chapter-arrow-label { display: none; }   /* bare chevron in the gutter */
   .enscribe-chapter-arrow:hover,
   .enscribe-chapter-arrow:focus-visible { opacity: 1; }
-  /* Sit the chevron CENTERED in the gap between the text and a margin, on every book surface. The offset
-     is, from the viewport edge:
-       grid-box margin  +  the grid's own horizontal padding  +  the margin's width  +  half the leftover gap.
-     The grid-box margin is max(0px, (100vw - the book's width)/2) — 0px when the grid fills the viewport,
-     as it does when the window is narrower than the book's width. The --enscribe-content-padding term was
+  /* Sit the chevron CENTERED in the gap between the text and a margin, on every book surface. A margin's width
+     holds the gap beside the text (default.css, "The page's columns"), so the gap's centre is half a gap inside
+     it. The offset is, from the viewport edge:
+       grid-box margin  +  the grid's own horizontal padding  +  the margin's width  -  (the gap + the chevron) / 2.
+     The grid-box margin is max(0px, (100vw - the page's width)/2) — 0px when the grid fills the viewport,
+     as it does when the window is narrower than the page's width. The --enscribe-content-padding term was
      the missing piece in #420 (it sized the grid box but not its padding). */
   .enscribe-chapter-arrow--prev {
-    left: calc(max(0px, (100vw - var(--enscribe-book-width)) / 2) + var(--enscribe-content-padding) + var(--enscribe-book-margin-left) + (var(--enscribe-space-12) - var(--enscribe-book-arrow-size)) / 2);
+    left: calc(max(0px, (100vw - var(--enscribe-page-width)) / 2) + var(--enscribe-content-padding) + var(--enscribe-margin-left) - (var(--enscribe-space-12) + var(--enscribe-book-arrow-size)) / 2);
   }
   .enscribe-chapter-arrow--next {
-    right: calc(max(0px, (100vw - var(--enscribe-book-width)) / 2) + var(--enscribe-content-padding) + var(--enscribe-book-margin-right) + (var(--enscribe-space-12) - var(--enscribe-book-arrow-size)) / 2);
+    right: calc(max(0px, (100vw - var(--enscribe-page-width)) / 2) + var(--enscribe-content-padding) + var(--enscribe-margin-right) - (var(--enscribe-space-12) + var(--enscribe-book-arrow-size)) / 2);
   }
 }
 </style>
 </head>
 <body>
-<div class="enscribe-layout enscribe-layout--toc enscribe-layout--book"><div class="enscribe-book-dock enscribe-book-dock--left"><nav class="enscribe-toc enscribe-chapter-rail" aria-label="Book"><a class="enscribe-book-home" href="index.html" aria-current="page"><book-home-title>Field Methods in Savanna Ecology</book-home-title></a><details class="enscribe-toc-details" open><summary class="enscribe-toc-summary">Chapters</summary><ul><li class="enscribe-rail-item enscribe-rail-item--front"><a href="about-this-book.html">About this Book</a></li><li class="enscribe-rail-item enscribe-rail-item--body"><a href="counting-elephants.html"><toc-num>1</toc-num><toc-title>Counting Elephants</toc-title></a></li><li class="enscribe-rail-item enscribe-rail-item--body"><a href="estimating-browse-pressure.html"><toc-num>2</toc-num><toc-title>Estimating Browse Pressure</toc-title></a></li><li class="enscribe-rail-item enscribe-rail-item--back"><a href="field-data-sheets.html"><toc-num>A</toc-num><toc-title>Field Data Sheets</toc-title></a></li></ul></details></nav></div><main class="enscribe-body"><book-title>Field Methods in Savanna Ecology</book-title><p class="enscribe-book-index-lede">Select a chapter to begin reading.</p><nav class="enscribe-chapter-nav" aria-label="Chapter navigation"><a class="enscribe-chapter-next" href="about-this-book.html" rel="next"><toc-title>About this Book</toc-title><chapter-arrow>→</chapter-arrow></a></nav><nav class="enscribe-chapter-arrows" aria-label="Chapter navigation (previous / next)"><a class="enscribe-chapter-arrow enscribe-chapter-arrow--next" href="about-this-book.html" rel="next" aria-label="Next chapter: About this Book" title="Next chapter: About this Book"><span class="enscribe-chapter-arrow-label">About this Book</span><span class="enscribe-chapter-arrow-glyph" aria-hidden="true">›</span></a></nav></main></div>
+<div class="enscribe-layout enscribe-layout--columns enscribe-layout--toc enscribe-layout--book"><div class="enscribe-margin-box enscribe-margin-box--left"><nav class="enscribe-toc enscribe-chapter-rail" aria-label="Book"><a class="enscribe-book-home" href="index.html" aria-current="page"><book-home-title>Field Methods in Savanna Ecology</book-home-title></a><details class="enscribe-toc-details" open><summary class="enscribe-toc-summary">Chapters</summary><ul><li class="enscribe-rail-item enscribe-rail-item--front"><a href="about-this-book.html">About this Book</a></li><li class="enscribe-rail-item enscribe-rail-item--body"><a href="counting-elephants.html"><toc-num>1</toc-num><toc-title>Counting Elephants</toc-title></a></li><li class="enscribe-rail-item enscribe-rail-item--body"><a href="estimating-browse-pressure.html"><toc-num>2</toc-num><toc-title>Estimating Browse Pressure</toc-title></a></li><li class="enscribe-rail-item enscribe-rail-item--back"><a href="field-data-sheets.html"><toc-num>A</toc-num><toc-title>Field Data Sheets</toc-title></a></li></ul></details></nav></div><main class="enscribe-body"><book-title>Field Methods in Savanna Ecology</book-title><p class="enscribe-book-index-lede">Select a chapter to begin reading.</p><nav class="enscribe-chapter-nav" aria-label="Chapter navigation"><a class="enscribe-chapter-next" href="about-this-book.html" rel="next"><toc-title>About this Book</toc-title><chapter-arrow>→</chapter-arrow></a></nav><nav class="enscribe-chapter-arrows" aria-label="Chapter navigation (previous / next)"><a class="enscribe-chapter-arrow enscribe-chapter-arrow--next" href="about-this-book.html" rel="next" aria-label="Next chapter: About this Book" title="Next chapter: About this Book"><span class="enscribe-chapter-arrow-label">About this Book</span><span class="enscribe-chapter-arrow-glyph" aria-hidden="true">›</span></a></nav></main></div>
 <script>(function () {
   function init() {
     var nav = document.querySelector('nav.enscribe-toc');

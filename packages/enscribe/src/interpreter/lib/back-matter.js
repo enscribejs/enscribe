@@ -30,6 +30,21 @@ export const BACK_MATTER_TAGS = new Set(['bibliography', 'note-list']);
 export const isComment = (node) => node?.type === 'html' && /^\s*<!--/.test(node.value ?? '');
 
 /**
+ * The words of a list's heading: the setting `bibliography-heading`, else "References" (#23). The list's step heads a
+ * list with them (bibliography.js), and book structuring titles with them the part that holds a book's list (#994).
+ *
+ * @param {Map|null|undefined} config - the run's settings (file.data[ENSCRIBE_CONFIG])
+ */
+export const listHeadingWords = (config) => config?.get?.('bibliography-heading') ?? 'References';
+
+/**
+ * A part of the type `references`: the part that holds a book's list of references at the book's level, and the words
+ * written after it (#994; interpreter.md, "Book placement"). It is the book's list's own, so where a list's part is asked
+ * (bibliography.js) it counts as no part, and where a book's chapters are asked (book-scaffold.js) as no chapter.
+ */
+export const isReferencesPart = (node) => isEnscribeTag(node, 'book-part') && node.kwargs?.type === 'references';
+
+/**
  * Visit every list of references (`<bibliography>`) in `nodes`, in document order, not inside a box (a figure, an
  * aside, a minipage): what stands in a box is an example, as its headings are (#521). `visit(parent, index, path)` gets
  * the array that holds the list, its place there, and the nodes it stands inside, outermost first. The one walk that
@@ -73,8 +88,9 @@ export function showsSomethingAfter(siblings, index, endsAt = () => false) {
  * Where an article's list of references stands (#521; interpreter.md, enscribeBibliography, "Placement"; Ariel,
  * 2026-12-24: "if they choose it, that's where it goes"): in the body when it stands before the back matter begins and
  * something the body shows follows it (showsSomethingAfter); otherwise it is back matter, as it always was. The back
- * matter begins at `startsBack(node)` (an appendix). Every reader of an article's list asks here, and so does a list a
- * book's master writes at the book's level; a list in a book's part stands in that part.
+ * matter begins at `startsBack(node)` (an appendix). Every reader of an article's list asks here, and so does the part
+ * that holds a book's list at the book's level (book-structuring.js, bookLayout; #994); a list in a book's part stands
+ * in that part.
  *
  * @param {Array} siblings - the article's sequence of nodes
  * @param {number} index - the list's place in it

@@ -32,8 +32,8 @@ const book = (master, children) => bookRun(master, children).h;
 /** A book of one file. */
 const oneFileRun = (body) => articleRun(`<meta type=book title=B />\n\n${body}`);
 const oneFile = (body) => oneFileRun(body).h;
-/** The book's parts, in order, each up to its end. */
-const chapterParts = (h) => h.split(/<book-part[ >]/).slice(1).map((c) => c.slice(0, c.search(/<\/book-part>|$/)));
+/** The book's parts the author wrote, in order, each up to its end: not the part of a book's list (#994). */
+const chapterParts = (h) => h.split(/<book-part[ >]/).slice(1).filter((c) => !c.startsWith('book-part-type="references"')).map((c) => c.slice(0, c.search(/<\/book-part>|$/)));
 const inBack = (h) => /<book-back[\s>][\s\S]*<bibliography/.test(h);
 /** What the run said with one rule. */
 const said = (file, rule) => file.messages.filter((m) => `${m.source}:${m.ruleId}` === rule).map((m) => m.reason);
@@ -266,7 +266,7 @@ export function run() {
   const ONE_FILE = `<meta type=book title=B />\n\n<chapter | One>\n\nOtters fish <cite @otter2020>.\n\n<chapter | Two>\n\nHerons fish <cite @heron2019>.\n\n${LIBRARY}`;
   check('#764: the book\'s list at the end is a page of its own, after the last chapter, in the rail', () => {
     const { pages } = pagesOf(ONE_FILE);
-    const listPage = [...pages].find(([name, html]) => name !== 'index.html' && /<bibliography/.test(html) && !/<book-part/.test(html));
+    const listPage = [...pages].find(([name, html]) => name !== 'index.html' && /<bibliography/.test(html) && /book-part-type="references"/.test(html));
     assert.ok(listPage, `a page holds the list: ${[...pages.keys()].join(', ')}`);
     const [name, html] = listPage;
     assert.equal(name, 'references.html', 'the page is named by its heading');
@@ -287,7 +287,7 @@ export function run() {
     const master = `<meta type=book title=B />\n\n<chapter src=c1.emd />\n\n<bibliography />\n\n<chapter src=c2.emd />\n\n${LIBRARY}`;
     const { pages } = pagesOf(null, (proc) => assembleMasterDocument({ source: master, readFile: (f) => files[f], resolve: (r) => r, parse: (src) => proc.parse(src) }));
     const names = [...pages.keys()];
-    const listName = names.find((n) => n !== 'index.html' && /<bibliography/.test(pages.get(n)) && !/<book-part/.test(pages.get(n)));
+    const listName = names.find((n) => n !== 'index.html' && /<bibliography/.test(pages.get(n)) && /book-part-type="references"/.test(pages.get(n)));
     assert.ok(listName, `a page holds the list: ${names.join(', ')}`);
     const one = names.find((n) => /Otters fish/.test(pages.get(n)));
     assert.ok(pages.get(one).includes(`href="${listName}"`), 'chapter one leads to the list');
@@ -296,7 +296,7 @@ export function run() {
   check('#764: the live book has a view of the list', () => {
     const { numbered, file, proc } = pagesOf(ONE_FILE);
     const model = buildLiveBook({ numbered, file });
-    const at = model.parts.findIndex((p) => p.list);
+    const at = model.parts.findIndex((p) => p.node.kwargs?.type === 'references');
     assert.ok(at >= 0, `a unit of the live book is the list: ${model.parts.map((p) => p.stem).join(', ')}`);
     assert.ok(/<bibliography/.test(renderLiveChapterView(model, at, { proc, file })), 'its view shows the list');
   });

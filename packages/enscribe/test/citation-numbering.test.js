@@ -168,6 +168,20 @@ test('with a list of the cited works, the one work of that year needs no letter'
   assert.ok(/Smith, J\. \(2020\)\. First book/.test(r.list) && !/2020b/.test(r.list), `the list: ${r.list}`);
 });
 
+test('in a book, a chapter\'s own list of every work gives its citations their letters, and a chapter\'s list of its cited works none', () => {
+  const children = {
+    'c1.emd': '<meta type=book-part title="One" />\n\nCites <cite @smith2020a>.\n\n<bibliography type=full />\n',
+    'c2.emd': '<meta type=book-part title="Two" />\n\nCites <cite @smith2020b>.\n\n<bibliography />\n',
+  };
+  const master = `<meta type=book title=B />\n\n<config citation-style=apa />\n\n<chapter src=c1.emd />\n<chapter src=c2.emd />\n\n${TWINS}`;
+  const proc = buildEnscribePipeline({ embedResources: false });
+  const file = new VFile({ path: 'master.emd' });
+  const tree = assembleMasterDocument({ source: master, readFile: (p) => children[p], resolve: (r) => r, parse: (src) => proc.parse(src) });
+  const parts = String(proc.stringify(proc.runSync(tree, file), file)).split(/<book-part[ >]/).slice(1);
+  assert.deepEqual(citesOf(parts[0]), ['(Smith, 2020a)'], 'chapter one, whose list holds both works');
+  assert.deepEqual(citesOf(parts[1]), ['(Smith, 2020)'], 'chapter two, whose list holds its one work');
+});
+
 test('in a numbered style, a list of every work leaves the cited works their numbers', () => {
   const r = twins('A <cite @ash2001>, then <cite @smith2020b>.\n\n<bibliography type=full />', 'vancouver');
   assert.deepEqual(r.cites, ['(1)', '(2)']);

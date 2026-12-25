@@ -51,6 +51,42 @@ export function isBodyBookPart(type) {
   return !BOOK_PART_FRONT_TYPES.has(type) && !BOOK_PART_BACK_TYPES.has(type);
 }
 
+/** The kind of book part that holds the parts of the body after it, as LaTeX's `\part` does (#684). */
+export const PART_DIVISION_TYPE = 'part';
+if (!TYPE_VALUES.has(PART_DIVISION_TYPE) || !isBodyBookPart(PART_DIVISION_TYPE)) {
+  throw new Error(`book-regions: "${PART_DIVISION_TYPE}" is not a book-part type of the body in the vocabulary — drift.`);
+}
+
+/** Whether a book part of `type` goes inside an open part: any part of the body but a part (#684;
+ *  interpreter.md, "A part holds the chapters after it"). A part, a part of the front or the back ends it. */
+export function joinsAPart(type) {
+  return isBodyBookPart(type) && type !== PART_DIVISION_TYPE;
+}
+
+/**
+ * A book's parts in reading order, each region's in turn (#684): each part of a region, then the parts it holds, each
+ * with the part it stands in (`within`, null for one a region holds). The one walk both lists of a book's pages take,
+ * the one on the tree before HTML (book-scaffold.js) and the one on the HTML tree (toc.js), so the two cannot differ;
+ * each says how to read its tree.
+ *
+ * @param {object[]} regions - the book's region nodes, in order
+ * @param {{ regionOf: (node: object) => string|null, partsIn: (node: object) => object[] }} tree - a region node's
+ *   token (front, body, back) or null, and the book parts a node holds directly
+ * @returns {{ node: object, region: string, within: object|null }[]}
+ */
+export function bookPartsInOrder(regions, { regionOf, partsIn }) {
+  const out = [];
+  const walk = (node, region, within) => {
+    out.push({ node, region, within });
+    for (const inner of partsIn(node)) walk(inner, region, node);
+  };
+  for (const region of regions) {
+    const key = regionOf(region);
+    if (key) for (const part of partsIn(region)) walk(part, key, null);
+  }
+  return out;
+}
+
 // ─── Book-region WRAPPER tagnames ────────────────────────────────────────────
 // The three structural regions a <book> body is split into. Distinct from the
 // book-part *type* regions above (which classify each <book-part>): these are the

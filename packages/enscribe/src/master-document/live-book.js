@@ -193,7 +193,7 @@ export function buildLiveBook({ numbered, file, pageSlug = null, addresses }) {
 export function renderLiveChapterContent(part, model, ctx) {
   // #467, #773: thread the numbered tree, for the notes the book lists outside the chapter and the margin
   // layout wrapper (see render-chapter.js). ctx.numbered wins if a caller passes it.
-  return renderChapter(part.node, model.registry, { numbered: model.numbered, ...ctx });
+  return renderChapter(part.node, model.registry, { numbered: model.numbered, within: part.within?.node ?? null, ...ctx });
 }
 
 /**

@@ -16076,13 +16076,11 @@ export const INTERCHANGE = deepFreeze({
           "from": "book-part[type=part]",
           "frame": "book",
           "example": "<part | The First Part>\n\n<chapter | Origins>\n\nThe story.",
-          "disposition": "degrades",
+          "disposition": "maps",
           "to": "RawInline[format=latex][text=\\part{]",
-          "message": "A part is LaTeX's own part (`\\part`), which LaTeX numbers apart from the chapters, so the chapters after it are numbered otherwise than on the page, where a part takes a number of the chapters' count.",
-          "limit": "format",
           "back": "section",
           "round-trip": "degrades",
-          "note": "`\\part{Title}`, with its id as the `\\label`.",
+          "note": "`\\part{Title}`, with its id as the `\\label`. LaTeX numbers it as the page does, apart from the chapters, in Roman numerals (Part I), and the chapters after it straight through (#684).",
           "selectors": {
             "from": {
               "name": "book-part",
@@ -17570,7 +17568,7 @@ export const INTERCHANGE = deepFreeze({
           "to": "RawInline[format=latex]",
           "back": "xref",
           "round-trip": "degrades",
-          "note": "Where LaTeX numbers the target as the render does (a numbered display or theorem, a numbered figure or table with a caption, a section, a chapter or an appendix the render numbers, but in a book with a part the render numbers): the words the render prints round the number, and LaTeX's `\\ref` for the number, so LaTeX keeps it right. It comes back as the word, as text, and `<xref format=number>`: the page reads the same, but the link holds only the number. The import does not take the word back into the reference (ruled 2026-12-13).",
+          "note": "Where LaTeX numbers the target as the render does (a numbered display or theorem, a numbered figure or table with a caption, a section, a part, a chapter or an appendix the render numbers): the words the render prints round the number, and LaTeX's `\\ref` for the number, so LaTeX keeps it right. It comes back as the word, as text, and `<xref format=number>`: the page reads the same, but the link holds only the number. The import does not take the word back into the reference (ruled 2026-12-13).",
           "frame": "body",
           "selectors": {
             "from": {
@@ -17599,7 +17597,7 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "xref-words",
           "from": "xref",
-          "variant": "to a target LaTeX does not number as the render does (one the render does not number, a part and every heading of a book with a part the render numbers, a figure with no caption, a box)",
+          "variant": "to a target LaTeX does not number as the render does (one the render does not number, a figure with no caption, a box)",
           "example": "<section #sec:intro | Introduction>\n\nText.\n\n<section | Next>\n\nAs said in <xref @sec:intro>.",
           "disposition": "degrades",
           "to": "RawInline[format=latex]",
@@ -29539,8 +29537,8 @@ export const INTERCHANGE = deepFreeze({
           "frame": "book",
           "example": "<part | The First Part>\n\n<chapter | Origins>\n\nThe story.",
           "disposition": "degrades",
-          "to": "Header[level=1].part",
-          "message": "A part is written as a chapter with its title, marked with its kind (a class): one file of the format has no part, so its chapters are not inside it.",
+          "to": "Header[level=1].unnumbered.part",
+          "message": "A part is written as an unnumbered chapter with its title, marked with its kind (a class): one file of the format has no part, so its chapters are not inside it and its number (Part I) is not written; the chapters after it are numbered as on the page.",
           "limit": "format",
           "back": "section",
           "round-trip": "degrades",
@@ -29559,6 +29557,7 @@ export const INTERCHANGE = deepFreeze({
             "to": {
               "name": "Header",
               "classes": [
+                "unnumbered",
                 "part",
               ],
               "attrs": [
@@ -39196,8 +39195,8 @@ export const INTERCHANGE = deepFreeze({
           "frame": "book",
           "example": "<part | The First Part>\n\n<chapter | Origins>\n\nThe story.",
           "disposition": "degrades",
-          "to": "Header[level=1].part",
-          "message": "A part is written as a chapter with its title, marked with its kind (a class): one file of the format has no part, so its chapters are not inside it.",
+          "to": "Header[level=1].unnumbered.part",
+          "message": "A part is written as an unnumbered chapter with its title, marked with its kind (a class): one file of the format has no part, so its chapters are not inside it and its number (Part I) is not written; the chapters after it are numbered as on the page.",
           "limit": "format",
           "back": "section",
           "round-trip": "degrades",
@@ -39216,6 +39215,7 @@ export const INTERCHANGE = deepFreeze({
             "to": {
               "name": "Header",
               "classes": [
+                "unnumbered",
                 "part",
               ],
               "attrs": [

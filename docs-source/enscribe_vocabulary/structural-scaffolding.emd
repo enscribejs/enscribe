@@ -176,14 +176,14 @@ wrappers. Each book-part contains its own \<meta\> with the promoted
   <author | Author Name>
 </meta>
 
-<part | Part I: Foundations>
+<part | Foundations>
 <chapter | First Principles>
 Content.
 
 <chapter | Background>
 Content.
 
-<part | Part II: Applications>
+<part | Applications>
 <chapter | Practical Examples>
 Content.
 ```>

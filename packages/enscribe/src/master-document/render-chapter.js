@@ -119,22 +119,30 @@ export function extractBookPart(html) {
  *   for the chapter's notes (#467, #773): it carries the lists that stand outside the chapter and the
  *   note-position config. Omit it and the chapter lacks the notes the book lists elsewhere, and a margin
  *   book its wrapper.
+ * @param {object|null} [opts.within] - the part (`<part>`) that holds this chapter, from the book's list of pages
+ *   (book-scaffold.js, collectBookParts, `within`), or null: the chapter is rendered at its depth inside it (#684)
  * @returns {string} the chapter's `<book-part>` HTML fragment
  */
 export function renderChapter(bookPartNode, registry, opts = {}) {
-  const { proc, file, numbered } = opts;
+  const { proc, file, numbered, within = null } = opts;
   if (!proc || typeof proc.stringify !== 'function') {
     throw new Error('renderChapter: opts.proc must be a configured pipeline (buildEnscribePipeline(options))');
   }
 
-  const part = numbered ? { ...bookPartNode, content: withItsNotes(bookPartNode.content, numbered) } : bookPartNode;
+  // A page shows one book part (#684; book-navigation.md, "A part's page"): a part's page shows its heading and its own
+  // text, and leaves out the chapters it holds, each of which has a page of its own.
+  const ownContent = (Array.isArray(bookPartNode.content) ? bookPartNode.content : []).filter((c) => !isEnscribeTag(c, 'book-part'));
+  const part = { ...bookPartNode, content: numbered ? withItsNotes(ownContent, numbered) : ownContent };
+  // A chapter a part holds stands one level deeper in the book: it is rendered inside a shell of its part (the part
+  // with this chapter alone in it), and taken out of it below.
+  const placed = within ? { ...within, content: [part] } : part;
 
   // Wrap at the in-context nesting depth so rehype-format indents identically. extractBookPart
   // strips the wrappers — only the depth matters. For a margin book (Problem B) the full render
   // wraps <book> in the .enscribe-layout--margin div>main, nesting book-parts two levels deeper;
   // reproduce that here so EVERY chapter (note-bearing or not) matches. markMarginLayout, running
   // in the compiler, then finds this .enscribe-layout wrapper and only re-stamps the class (no-op).
-  const book = makeTag('book', [makeTag('book-body', [part])]);
+  const book = makeTag('book', [makeTag('book-body', [placed])]);
   const rootChildren = (numbered && isMarginBook(numbered, file))
     ? [{
         type: 'element', tagName: 'div', properties: { className: ['enscribe-layout', 'enscribe-layout--margin'] },
@@ -142,5 +150,6 @@ export function renderChapter(bookPartNode, registry, opts = {}) {
       }]
     : [book];
   const html = String(proc.stringify({ type: 'root', children: rootChildren }, file));
-  return extractBookPart(html);
+  const outer = extractBookPart(html);
+  return within ? extractBookPart(outer.slice(outer.indexOf('>') + 1)) : outer;
 }

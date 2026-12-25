@@ -98,7 +98,7 @@ export async function run() {
     assert.deepEqual(outline(partsIn(regionOf(numbered, 'book-back'))), ['Tables'], 'an appendix ends the last part');
     const rivers = partsIn(regionOf(numbered, 'book-body'))[1];
     const own = rivers.content.filter((c) => !isEnscribeTag(c, 'book-part') && !isEnscribeTag(c, 'meta'));
-    assert.deepEqual(own.map((c) => c.type === 'paragraph' ? 'p' : c.tagname), ['p', 'figure'], 'the part\'s own text, before its first chapter');
+    assert.deepEqual(own.map((c) => (c.type === 'paragraph' ? 'p' : c.id)), ['p', 'fig:map'], 'the part\'s own text, before its first chapter');
   });
 
   check('the numbers: a part on its own count in Roman numerals, the chapters straight through', () => {

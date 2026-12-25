@@ -33,7 +33,7 @@ import { addressOf, findTitleNode, isSectionTagname, titleTextOf } from '../inte
 import { plainWords } from '../interpreter/lib/plain-words.js';
 import { readConfigBool } from '../interpreter/lib/config-helpers.js';
 import { bookPartType } from '../interpreter/plugins/book-structuring.js';
-import { BOOK_REGIONS } from '../interpreter/lib/book-regions.js';
+import { BOOK_REGIONS, bookPartsInOrder } from '../interpreter/lib/book-regions.js';
 import { escapeHtml } from '../core/escape-html.js';
 import { ENSCRIBE_CONFIG, ENSCRIBE_LISTED_ADDRESSES } from '../core/file-data-keys.js';
 import { KNOWN_THEMES } from '../interpreter/assets/theme-css.js';
@@ -77,27 +77,30 @@ export function bookTitleOf(bookEl) {
 /** Collect book-parts in reading order (front → body → back) with their region,
  *  roster number, title, and sub-sections. Read off the numbered mdast — no recompile.
  *  `src` is the file the part is written in, null for the master's own (assemble.js `_srcFile`).
- *  `id` is the heading's address (#643). `stem` starts null: assignSlugStems fills it. */
+ *  `id` is the heading's address (#643). `stem` starts null: assignSlugStems fills it.
+ *  A part comes before the chapters it holds, each of which names the part's entry as `within` (null for one a region
+ *  holds): the one walk of book-regions.js (bookPartsInOrder, #684), which the HTML side's list takes too. */
 export function collectBookParts(bookEl) {
-  const parts = [];
-  for (const region of (bookEl.content ?? [])) {
-    if (!isEnscribeTag(region) || !(region.tagname in BOOK_REGIONS)) continue;
-    const regionKey = BOOK_REGIONS[region.tagname];
-    for (const child of (Array.isArray(region.content) ? region.content : [])) {
-      if (!isEnscribeTag(child, 'book-part')) continue;
-      parts.push({
-        node: child,
-        region: regionKey,
-        number: numberOf(child),
-        clean: titleTextOf(child),
-        src: child._srcFile ?? null,
-        id: addressOf(child),
-        stem: null,
-        sections: collectSections(child),
-      });
-    }
-  }
-  return parts;
+  const entryOf = new Map();
+  const partsIn = (node) => (Array.isArray(node.content) ? node.content : []).filter((c) => isEnscribeTag(c, 'book-part'));
+  return bookPartsInOrder(bookEl.content ?? [], {
+    regionOf: (region) => (isEnscribeTag(region) && region.tagname in BOOK_REGIONS ? BOOK_REGIONS[region.tagname] : null),
+    partsIn,
+  }).map(({ node, region, within }) => {
+    const entry = {
+      node,
+      region,
+      number: numberOf(node),
+      clean: titleTextOf(node),
+      src: node._srcFile ?? null,
+      id: addressOf(node),
+      stem: null,
+      sections: collectSections(node),
+      within: within ? entryOf.get(within) : null,
+    };
+    entryOf.set(node, entry);
+    return entry;
+  });
 }
 
 /** The cover page's stem — the book's landing page (`index.html` on the static paths). Reserved:

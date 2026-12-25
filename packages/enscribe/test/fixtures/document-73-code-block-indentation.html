@@ -8,44 +8,48 @@
 </head>
 <body>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,600;0,700;1,400;1,700&#x26;family=Source+Code+Pro:wght@400&#x26;display=swap">
-<article>
-  <article-front>
-    <title-block data-document-type="article">
-      <article-title>
-        <h1>Code indentation — authored code renders verbatim through a code block (Option A)</h1>
-      </article-title>
-    </title-block>
-  </article-front>
-  <article-body>
-    <section id="sec:authored-code-renders-verbatim">
-      <section-title>
-        <h2>Authored code renders verbatim</h2><a class="enscribe-heading-link" href="#sec:authored-code-renders-verbatim" aria-label="Link to this heading: Authored code renders verbatim"></a>
-      </section-title>
-      <p>
-        An author’s indentation in code is never disturbed. enscribe guarantees this
-        through the <b>code block</b> — the fenced sigil <code>&#x3C;``` … ```></code> or <code>&#x3C;code-block></code> —
-        which renders its content as <code>&#x3C;pre>&#x3C;code></code>, byte-for-byte, indentation intact. A
-        bare <code>&#x3C;code></code> is for <i>inline</i> code, like the name <code>factorial</code> in this
-        sentence, and by nature carries no multi-line indentation.
-      </p>
-      <sub-section id="sec:a-code-block-from-a-stored-dataset">
-        <sub-section-title>
-          <h3>A code block from a stored dataset</h3><a class="enscribe-heading-link" href="#sec:a-code-block-from-a-stored-dataset" aria-label="Link to this heading: A code block from a stored dataset"></a>
-        </sub-section-title>
-        <p>
-          <code>&#x3C;code-block src="@factorial"></code> pulls a stored <code>&#x3C;dataset></code> and renders it through
-          the whitespace-safe <code>&#x3C;pre>&#x3C;code></code> path. The nested indentation of the function
-          below survives exactly as written — the 4-space body and the 8-space loop line:
-        </p>
-        <pre><code class="language-python">def factorial(n):
+<div class="enscribe-layout enscribe-layout--columns">
+  <main class="enscribe-body">
+    <article>
+      <article-front>
+        <title-block data-document-type="article">
+          <article-title>
+            <h1>Code indentation — authored code renders verbatim through a code block (Option A)</h1>
+          </article-title>
+        </title-block>
+      </article-front>
+      <article-body>
+        <section id="sec:authored-code-renders-verbatim">
+          <section-title>
+            <h2>Authored code renders verbatim</h2><a class="enscribe-heading-link" href="#sec:authored-code-renders-verbatim" aria-label="Link to this heading: Authored code renders verbatim"></a>
+          </section-title>
+          <p>
+            An author’s indentation in code is never disturbed. enscribe guarantees this
+            through the <b>code block</b> — the fenced sigil <code>&#x3C;``` … ```></code> or <code>&#x3C;code-block></code> —
+            which renders its content as <code>&#x3C;pre>&#x3C;code></code>, byte-for-byte, indentation intact. A
+            bare <code>&#x3C;code></code> is for <i>inline</i> code, like the name <code>factorial</code> in this
+            sentence, and by nature carries no multi-line indentation.
+          </p>
+          <sub-section id="sec:a-code-block-from-a-stored-dataset">
+            <sub-section-title>
+              <h3>A code block from a stored dataset</h3><a class="enscribe-heading-link" href="#sec:a-code-block-from-a-stored-dataset" aria-label="Link to this heading: A code block from a stored dataset"></a>
+            </sub-section-title>
+            <p>
+              <code>&#x3C;code-block src="@factorial"></code> pulls a stored <code>&#x3C;dataset></code> and renders it through
+              the whitespace-safe <code>&#x3C;pre>&#x3C;code></code> path. The nested indentation of the function
+              below survives exactly as written — the 4-space body and the 8-space loop line:
+            </p>
+            <pre><code class="language-python">def factorial(n):
     result = 1
     for i in range(1, n + 1):
         result = result * i
     return result</code></pre>
-      </sub-section>
-    </section>
-  </article-body>
-</article>
+          </sub-section>
+        </section>
+      </article-body>
+    </article>
+  </main>
+</div>
 
 </body>
 </html>

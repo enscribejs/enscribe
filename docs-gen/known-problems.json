@@ -65,6 +65,11 @@
    "issue": 876,
    "line": "An empty row in a one-column JATS table is lost on import, and no warning is shown.",
    "group": "rare"
+  },
+  {
+   "issue": 989,
+   "line": "Exported to JATS, a document holds one list of references: the first list that stands outside every chapter. A chapter's own list, and a list written a second time, are not written, so a work that only a chapter's list holds is missing from the export.",
+   "group": "rare"
   }
  ],
  "quarto": [
@@ -533,6 +538,11 @@
   {
    "issue": 983,
    "line": "An export to Quarto or LaTeX writes the list of references after the last section, even where the author placed it between two sections, and prints no warning.",
+   "group": "rare"
+  },
+  {
+   "issue": 989,
+   "line": "An export to Quarto or LaTeX writes one list of references, the first of the document: a list written a second time is left out.",
    "group": "rare"
   }
  ]

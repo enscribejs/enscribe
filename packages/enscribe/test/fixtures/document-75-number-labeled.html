@@ -12,113 +12,117 @@
 <script src="../../../../node_modules/@popperjs/core/dist/umd/popper.min.js"></script>
 <script src="../../../../node_modules/tippy.js/dist/tippy.umd.min.js"></script>
 <script src="page-files/hover-preview.js"></script><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.47/dist/katex.min.css"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,600;0,700;1,400;1,700&#x26;family=Source+Code+Pro:wght@400&#x26;display=swap">
-<article>
-  <article-front>
-    <title-block data-document-type="article">
-      <article-title>
-        <h1>Number only what is labelled (#499)</h1>
-      </article-title>
-    </title-block>
-  </article-front>
-  <article-body>
-    <section id="sec:equations">
-      <section-title>
-        <h2>Equations</h2><a class="enscribe-heading-link" href="#sec:equations" aria-label="Link to this heading: Equations"></a>
-      </section-title>
-      <p>An equation with an id is numbered.</p>
-      <display-math id="eqn:energy"><span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8641em;"></span><span class="mord mathnormal">m</span><span class="mord"><span class="mord mathnormal">c</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8641em;"><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span></span></span></span></span><equation-number>(1)</equation-number></display-math>
-      <p>An equation with no id is not numbered.</p>
-      <display-math><span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.9474em;vertical-align:-0.0833em;"></span><span class="mord"><span class="mord mathnormal">a</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8641em;"><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.8641em;"></span><span class="mord"><span class="mord mathnormal">b</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8641em;"><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8641em;"></span><span class="mord"><span class="mord mathnormal">c</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8641em;"><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span></span></span></span></span></display-math>
-      <p>The flag on the tag wins over the document’s setting. This equation has no id, and <code>+numbered</code> numbers it.</p>
-      <display-math><span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">F</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">ma</span></span></span></span></span><equation-number>(2)</equation-number></display-math>
-    </section>
-    <section id="sec:figures">
-      <section-title>
-        <h2>Figures</h2><a class="enscribe-heading-link" href="#sec:figures" aria-label="Link to this heading: Figures"></a>
-      </section-title>
-      <figure id="fig:chart">
-        <img src="chart.png" alt="A figure with an id is numbered.">
-        <figcaption><figure-label>Figure 1.</figure-label> A figure with an id is numbered.</figcaption>
-      </figure>
-      <figure>
-        <img src="chart.png" alt="A figure with no id is not numbered.">
-        <figcaption>A figure with no id is not numbered.</figcaption>
-      </figure>
-      <p>The flag on the tag wins the other way too. This figure has an id, and <code>-numbered</code> leaves it unnumbered.</p>
-      <figure id="fig:sketch">
-        <img src="chart.png" alt="A figure with an id, marked -numbered.">
-        <figcaption>A figure with an id, marked -numbered.</figcaption>
-      </figure>
-    </section>
-    <section id="sec:tables">
-      <section-title>
-        <h2>Tables</h2><a class="enscribe-heading-link" href="#sec:tables" aria-label="Link to this heading: Tables"></a>
-      </section-title>
-      <table id="tab:data">
-        <caption><table-label>Table 1.</table-label> A table with an id is numbered.</caption>
-        <thead>
-          <tr>
-            <th>x</th>
-            <th>y</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>1</td>
-            <td>2</td>
-          </tr>
-        </tbody>
-      </table>
-      <table>
-        <caption>A table with no id is not numbered.</caption>
-        <thead>
-          <tr>
-            <th>x</th>
-            <th>y</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>3</td>
-            <td>4</td>
-          </tr>
-        </tbody>
-      </table>
-    </section>
-    <section id="sec:theorems">
-      <section-title>
-        <h2>Theorems</h2><a class="enscribe-heading-link" href="#sec:theorems" aria-label="Link to this heading: Theorems"></a>
-      </section-title>
-      <theorem id="thm:main"><theorem-label>Theorem 1.</theorem-label>
-        <p>A theorem with an id is numbered.</p>
-      </theorem>
-      <theorem><theorem-label>Theorem.</theorem-label>
-        <p>A theorem with no id is not numbered.</p>
-      </theorem>
-    </section>
-    <section id="sec:boxes">
-      <section-title>
-        <h2>Boxes</h2><a class="enscribe-heading-link" href="#sec:boxes" aria-label="Link to this heading: Boxes"></a>
-      </section-title>
-      <p>A box with an id is numbered and a box without one is not, as for every counted kind (#836); <code>labeled</code> says the same.</p>
-      <aside id="box:key" class="frameable-border">
-        <p class="title">A labelled box</p>
-        <p>This box has an id.</p>
-        <p class="caption"><box-label>Box 1.</box-label></p>
-      </aside>
-      <aside class="frameable-border">
-        <p class="title">An unlabelled box</p>
-        <p>This box has no id.</p>
-      </aside>
-    </section>
-    <section id="sec:references">
-      <section-title>
-        <h2>References</h2><a class="enscribe-heading-link" href="#sec:references" aria-label="Link to this heading: References"></a>
-      </section-title>
-      <p>The energy equation is <a href="#eqn:energy" class="xref">equation 1</a>. The chart is <a href="#fig:chart" class="xref">figure 1</a>, and the unnumbered sketch is <a href="#fig:sketch" class="xref">sketch</a>. The data are in <a href="#tab:data" class="xref">table 1</a>. The main result is <a href="#thm:main" class="xref">theorem 1</a>, and the key point is in <a href="#box:key" class="xref">box 1</a>.</p>
-    </section>
-  </article-body>
-</article>
+<div class="enscribe-layout enscribe-layout--columns">
+  <main class="enscribe-body">
+    <article>
+      <article-front>
+        <title-block data-document-type="article">
+          <article-title>
+            <h1>Number only what is labelled (#499)</h1>
+          </article-title>
+        </title-block>
+      </article-front>
+      <article-body>
+        <section id="sec:equations">
+          <section-title>
+            <h2>Equations</h2><a class="enscribe-heading-link" href="#sec:equations" aria-label="Link to this heading: Equations"></a>
+          </section-title>
+          <p>An equation with an id is numbered.</p>
+          <display-math id="eqn:energy"><span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8641em;"></span><span class="mord mathnormal">m</span><span class="mord"><span class="mord mathnormal">c</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8641em;"><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span></span></span></span></span><equation-number>(1)</equation-number></display-math>
+          <p>An equation with no id is not numbered.</p>
+          <display-math><span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.9474em;vertical-align:-0.0833em;"></span><span class="mord"><span class="mord mathnormal">a</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8641em;"><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.8641em;"></span><span class="mord"><span class="mord mathnormal">b</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8641em;"><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8641em;"></span><span class="mord"><span class="mord mathnormal">c</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8641em;"><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span></span></span></span></span></display-math>
+          <p>The flag on the tag wins over the document’s setting. This equation has no id, and <code>+numbered</code> numbers it.</p>
+          <display-math><span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">F</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">ma</span></span></span></span></span><equation-number>(2)</equation-number></display-math>
+        </section>
+        <section id="sec:figures">
+          <section-title>
+            <h2>Figures</h2><a class="enscribe-heading-link" href="#sec:figures" aria-label="Link to this heading: Figures"></a>
+          </section-title>
+          <figure id="fig:chart">
+            <img src="chart.png" alt="A figure with an id is numbered.">
+            <figcaption><figure-label>Figure 1.</figure-label> A figure with an id is numbered.</figcaption>
+          </figure>
+          <figure>
+            <img src="chart.png" alt="A figure with no id is not numbered.">
+            <figcaption>A figure with no id is not numbered.</figcaption>
+          </figure>
+          <p>The flag on the tag wins the other way too. This figure has an id, and <code>-numbered</code> leaves it unnumbered.</p>
+          <figure id="fig:sketch">
+            <img src="chart.png" alt="A figure with an id, marked -numbered.">
+            <figcaption>A figure with an id, marked -numbered.</figcaption>
+          </figure>
+        </section>
+        <section id="sec:tables">
+          <section-title>
+            <h2>Tables</h2><a class="enscribe-heading-link" href="#sec:tables" aria-label="Link to this heading: Tables"></a>
+          </section-title>
+          <table id="tab:data">
+            <caption><table-label>Table 1.</table-label> A table with an id is numbered.</caption>
+            <thead>
+              <tr>
+                <th>x</th>
+                <th>y</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>1</td>
+                <td>2</td>
+              </tr>
+            </tbody>
+          </table>
+          <table>
+            <caption>A table with no id is not numbered.</caption>
+            <thead>
+              <tr>
+                <th>x</th>
+                <th>y</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>3</td>
+                <td>4</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+        <section id="sec:theorems">
+          <section-title>
+            <h2>Theorems</h2><a class="enscribe-heading-link" href="#sec:theorems" aria-label="Link to this heading: Theorems"></a>
+          </section-title>
+          <theorem id="thm:main"><theorem-label>Theorem 1.</theorem-label>
+            <p>A theorem with an id is numbered.</p>
+          </theorem>
+          <theorem><theorem-label>Theorem.</theorem-label>
+            <p>A theorem with no id is not numbered.</p>
+          </theorem>
+        </section>
+        <section id="sec:boxes">
+          <section-title>
+            <h2>Boxes</h2><a class="enscribe-heading-link" href="#sec:boxes" aria-label="Link to this heading: Boxes"></a>
+          </section-title>
+          <p>A box with an id is numbered and a box without one is not, as for every counted kind (#836); <code>labeled</code> says the same.</p>
+          <aside id="box:key" class="frameable-border">
+            <p class="title">A labelled box</p>
+            <p>This box has an id.</p>
+            <p class="caption"><box-label>Box 1.</box-label></p>
+          </aside>
+          <aside class="frameable-border">
+            <p class="title">An unlabelled box</p>
+            <p>This box has no id.</p>
+          </aside>
+        </section>
+        <section id="sec:references">
+          <section-title>
+            <h2>References</h2><a class="enscribe-heading-link" href="#sec:references" aria-label="Link to this heading: References"></a>
+          </section-title>
+          <p>The energy equation is <a href="#eqn:energy" class="xref">equation 1</a>. The chart is <a href="#fig:chart" class="xref">figure 1</a>, and the unnumbered sketch is <a href="#fig:sketch" class="xref">sketch</a>. The data are in <a href="#tab:data" class="xref">table 1</a>. The main result is <a href="#thm:main" class="xref">theorem 1</a>, and the key point is in <a href="#box:key" class="xref">box 1</a>.</p>
+        </section>
+      </article-body>
+    </article>
+  </main>
+</div>
 
 </body>
 </html>

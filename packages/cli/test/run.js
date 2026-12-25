@@ -79,6 +79,9 @@ import { run_tests as runContentsBesideNotesTests } from './contents-beside-note
 import { run_tests as runTocNumGapTests } from './toc-num-gap.test.js';
 import { run_tests as runContentsColumnsTests } from './contents-columns.test.js';
 import { run_tests as runBookColumnsTests } from './book-columns.test.js';
+import { run_tests as runArticleColumnsTests } from './article-columns.test.js';
+import { run_tests as runColumnsSwitchTests } from './columns-switch.test.js';
+import { run_tests as runTextWidthTests } from './text-width.test.js';
 import { run_tests as runNotesInOneRunTests } from './notes-in-one-run.test.js';
 import { run_tests as runOneFileSitePageTests } from './one-file-site-page.test.js';
 import { run_tests as runFrontDoorTests } from './front-door.test.js';
@@ -161,6 +164,9 @@ try {
   await runTocNumGapTests(); // #509: a space stands after a list entry's number, whatever its width (Tier 2)
   await runContentsColumnsTests(); // every contents sidebar's parts take their columns by name, not by their place in the page (Tier 2)
   await runBookColumnsTests(); // #952: a book's text keeps one width and one place in every combination of its lists (Tier 2)
+  await runArticleColumnsTests(); // #975: an article's text, contents list and notes stand where the rule of every page puts them (Tier 2)
+  await runColumnsSwitchTests(); // reply 72: a page becomes one column where its text would be narrower than 66 characters (Tier 2)
+  await runTextWidthTests(); // reply 75: <config text-width> and <config wide>, the text's two width settings (Tier 2)
   await runNotesInOneRunTests(); // #816: a note's number in the margin, its words at one edge (Tier 2)
   await runOneFileSitePageTests(); // #824: a page of a website as one file, which leads to the published site (Tier 2)
   await runFrontDoorTests(); // #829: the home page's words are the README's; the head, hidden title and one-colour mark rules (Tier 2)

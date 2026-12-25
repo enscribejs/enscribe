@@ -12,35 +12,39 @@
 <script src="../../../../node_modules/@popperjs/core/dist/umd/popper.min.js"></script>
 <script src="../../../../node_modules/tippy.js/dist/tippy.umd.min.js"></script>
 <script src="page-files/hover-preview.js"></script><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,600;0,700;1,400;1,700&#x26;family=Source+Code+Pro:wght@400&#x26;display=swap">
-<article>
-  <article-front>
-    <title-block data-document-type="article">
-      <article-title>
-        <h1>Code cross-reference test fixture</h1>
-      </article-title>
-      <author>Ariel Balter</author>
-    </title-block>
-  </article-front>
-  <article-body>
-    <section id="sec:code-blocks-with-cross-references">
-      <section-title>
-        <h2>Code blocks with cross-references</h2><a class="enscribe-heading-link" href="#sec:code-blocks-with-cross-references" aria-label="Link to this heading: Code blocks with cross-references"></a>
-      </section-title>
-      <p>A code-block sigil with a colon-id:</p>
-      <pre><code class="language-python" id="code:hello"> def hello():
+<div class="enscribe-layout enscribe-layout--columns">
+  <main class="enscribe-body">
+    <article>
+      <article-front>
+        <title-block data-document-type="article">
+          <article-title>
+            <h1>Code cross-reference test fixture</h1>
+          </article-title>
+          <author>Ariel Balter</author>
+        </title-block>
+      </article-front>
+      <article-body>
+        <section id="sec:code-blocks-with-cross-references">
+          <section-title>
+            <h2>Code blocks with cross-references</h2><a class="enscribe-heading-link" href="#sec:code-blocks-with-cross-references" aria-label="Link to this heading: Code blocks with cross-references"></a>
+          </section-title>
+          <p>A code-block sigil with a colon-id:</p>
+          <pre><code class="language-python" id="code:hello"> def hello():
     print("hello") </code></pre>
-      <p>A code-block sigil with no id (not referenceable, no colon):</p>
-      <pre><code class="language-python"> x = 1 + 2 </code></pre>
-    </section>
-    <section id="sec:references-to-code-blocks">
-      <section-title>
-        <h2>References to code blocks</h2><a class="enscribe-heading-link" href="#sec:references-to-code-blocks" aria-label="Link to this heading: References to code blocks"></a>
-      </section-title>
-      <p>Reference to labeled code block (resolves to label-tail “hello”): see <a href="#code:hello" class="xref">hello</a>.</p>
-      <p>Reference to missing code label (produces error): <a href="#code:missing" class="xref-error">??xref: code:missing??</a>.</p>
-    </section>
-  </article-body>
-</article>
+          <p>A code-block sigil with no id (not referenceable, no colon):</p>
+          <pre><code class="language-python"> x = 1 + 2 </code></pre>
+        </section>
+        <section id="sec:references-to-code-blocks">
+          <section-title>
+            <h2>References to code blocks</h2><a class="enscribe-heading-link" href="#sec:references-to-code-blocks" aria-label="Link to this heading: References to code blocks"></a>
+          </section-title>
+          <p>Reference to labeled code block (resolves to label-tail “hello”): see <a href="#code:hello" class="xref">hello</a>.</p>
+          <p>Reference to missing code label (produces error): <a href="#code:missing" class="xref-error">??xref: code:missing??</a>.</p>
+        </section>
+      </article-body>
+    </article>
+  </main>
+</div>
 
 </body>
 </html>

@@ -51,7 +51,7 @@ and Quarto-perfection are post-launch.
 - **v0.5.0 — HTML output.** eHTML becomes HTML-shaped; the render projection is
   the display channel. Draws from the HTML-output epic. (#147, #117)
 - **JATS.** The archival/semantic export translation, hardened — export gaps,
-  `enscribe fetch`, and import round-trip. (#136, #118, #119, #142)
+  `enscribe fetch`, and import round-trip. (#136, #118, #142)
 - **v0.6.0 — Advanced layout.** Multi-column, figure placement, the harder display
   surfaces. (#34, #35, #116, #164)
 - **v0.6.0 — eHTML written by hand.** A document written in HTML works as a custom

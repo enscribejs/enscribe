@@ -1762,7 +1762,8 @@ function mapNodes(nodes, at) {
 // tree as it runs over the page. What a node of Pandoc's tree is to it is said here, beside the tree,
 // as the page's adapter says it of the page's: Pandoc's text, its opaque spans and blocks (code, math,
 // raw content, a picture, whose words are its alt text, an attribute on the page), its inline
-// elements, its blocks, and a note, whose text the page sets apart from its line.
+// elements, its blocks, a note, whose text the page sets apart from its line, and a citation, whose
+// own words count as a word (#988).
 
 const TYPOGRAPHY_INLINE = new Set(['Emph', 'Strong', 'Underline', 'Strikeout', 'Superscript', 'Subscript', 'SmallCaps', 'Quoted', 'Span', 'Link', 'Cite']);
 const TYPOGRAPHY_META = new Set(['MetaInlines', 'MetaBlocks', 'MetaList', 'MetaMap']);
@@ -1778,9 +1779,17 @@ function pandocChildren(x) {
   return out;
 }
 
+/**
+ * The words the format prints for a citation, which the tree does not hold: to the rule they count as a word, as the
+ * page's citation does (#964), so a mark right after them reads as after a word (#988; interchange.md, "Quotation
+ * marks and dashes"). One object, never changed: the rule only reads its kind.
+ */
+const CITED_WORDS = Object.freeze({ t: 'CitedWords' });
+
 /** What a node of Pandoc's tree is to the render's rule (educateTree); words in `literal` are as typed. */
 const pandocTypography = (literal) => ({
   kindOf(x) {
+    if (x === CITED_WORDS) return 'literal';
     if (x.t === 'Str') return literal.has(x) ? 'literal' : 'text';
     if (x.t === 'Space' || x.t === 'SoftBreak' || x.t === 'LineBreak') return 'space';
     if (x.t === 'Code') return 'verbatim-inline';
@@ -1793,9 +1802,11 @@ const pandocTypography = (literal) => ({
   },
   childrenOf(x) {
     if (x.t === 'Pandoc') return [...Object.values(x.meta), ...x.blocks];
-    // A citation's words are its prefix and suffix; what it holds besides is Pandoc's fallback, which
-    // the writers do not print.
-    if (x.t === 'Cite') return x.c[0].flatMap((it) => [...it.citationPrefix, ...it.citationSuffix]);
+    // A citation is what the format prints for it: for each work the prefix, the work's own words, then the suffix;
+    // and it ends as a word, since the format closes it (a bracket, or its own words), as the page's citation, one
+    // word to the rule, does (#964). What it holds besides is Pandoc's fallback, which the writers print
+    // only in a heading's PDF bookmark (LaTeX's `\texorpdfstring`).
+    if (x.t === 'Cite') return [...x.c[0].flatMap((it) => [...it.citationPrefix, CITED_WORDS, ...it.citationSuffix]), CITED_WORDS];
     // A term of a definition list is a line of its own, as on the page (`<dt>`).
     if (x.t === 'DefinitionList') return x.c.flatMap(([term, defs]) => [{ t: 'Plain', c: term }, ...defs.flat()]);
     if (x.t === 'MetaMap') return Object.values(x.c);
@@ -1953,12 +1964,13 @@ export function exportPandocTree(source, path, { table = 'pandoc', outDir, name,
   })(canonical, false);
   // The lists of references the page shows, in order, each with its heading (the render's run).
   const headings = [];
-  let everyWork = false; // whether one asks for every work of the libraries (`type=full`)
+  let everyWork = false; // whether the list the export writes asks for every work of the libraries (`type=full`)
   (function walk(x) {
     if (!x || typeof x !== 'object') return;
     if (x.type === 'enscribeTag' && x.tagname === '__bibliography') {
+      // The export writes one list, the first the page shows (below): the request for every work is that list's.
+      if (headings.length === 0) everyWork = x.kwargs?.type === 'full';
       headings.push(textOfHtml(String(x.kwargs?.headingHtml ?? '')));
-      everyWork ||= x.kwargs?.type === 'full';
     }
     for (const k of ['children', 'content']) if (Array.isArray(x[k])) x[k].forEach(walk);
   })(rendered);
@@ -2079,11 +2091,12 @@ export function exportPandocTree(source, path, { table = 'pandoc', outDir, name,
   // What Quarto numbers, and how, in the order the export writes the document.
   doc.quartoNumbers = renamed ? quartoNumbering(ordered, doc) : new Map();
   const blocks = asBlocks(mapNode(ordered, top));
-  // A list the page leaves empty (one after the first) is nothing, as on the page (interchange.md, "A
-  // citation"), with the heading it is written under (Quarto's).
+  // The export writes one list, the first, with the heading it is written under (Quarto's): a list after it is
+  // nothing (interchange.md, "A citation"). The page fills every list since #989; the export, on hold, writes one, as
+  // before, and that it does is a known problem.
   const listAt = blocks.findIndex((b) => LIST_BLOCKS.has(b));
   for (let i = blocks.length - 1; i > listAt && listAt >= 0; i--) {
-    if (LIST_BLOCKS.has(blocks[i]) && !textOfBlocks(blocks[i])) {
+    if (LIST_BLOCKS.has(blocks[i])) {
       const from = LIST_HEADINGS.has(blocks[i - 1]) ? i - 1 : i;
       blocks.splice(from, i - from + 1);
       i = from;

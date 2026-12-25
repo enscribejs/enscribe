@@ -88,8 +88,8 @@ const SPELLINGS = {
  *   - the footnote in the cell keeps its paragraph only if tag content is parsed with the
  *     document's content model (a flow tag keeps its `<p>`);
  *   - the indented aside body is a table only if indented code is off in tag content.
- * Compared in eHTML and JATS. (Not in lift output: a table in an indented container is
- * written back as a code fence by lift's own drifted parser assembly — registry class U1, #486.)
+ * Compared in eHTML and JATS. (lift reads tag content with the same inner reader since #991; the register
+ * round-trip guard holds its output.)
  */
 const PLACEMENT_ROWS = '| A | B |\n|---|---|\n| *c* | x<note>a footnote</note> |';
 const indented = (text, by) => text.split('\n').map((line) => (line ? by + line : line)).join('\n');

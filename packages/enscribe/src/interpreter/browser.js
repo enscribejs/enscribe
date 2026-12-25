@@ -72,7 +72,7 @@ import {
 } from './assets/website-nav-asset.js';
 import { bindSettingsPanel, buildDocumentTier, gearControlSpecs, readerVariant } from './assets/settings-panel.js';
 import { readersState, readersChange, sayStatus } from './assets/page-editor-asset.js';
-import { KNOWN_THEMES, getThemeCss } from './assets/theme-css.js';
+import { documentTokensCss } from './lib/document-tokens.js';
 import { editConfigKwarg } from './lib/config-source-edit.js';
 import { isEnscribeTag } from '../core/tag.js';
 
@@ -291,7 +291,7 @@ function standaloneControl({ editor = null, editorFactory, edit = !!editor }) {
 // One extra transform at mount (not per-render) — tolerant: any failure yields null (OS stays in charge).
 function readMasterConfig(proc, source) {
   try {
-    const file = { data: {} };
+    const file = new VFile({ data: {} });   // a run file of its own (delivery-modes.md, "Live surfaces"; #973)
     proc.runSync(proc.parse(source), file);
     return file.data[ENSCRIBE_CONFIG] || null;
   } catch { return null; }
@@ -327,16 +327,17 @@ function applyDocumentThemeVariant(configMap) {
 // #452: inject the document's `<config theme>` tokens into the head as an id'd <style> at mount. The
 // per-chapter book render (renderChapter → extractBookPart) discards the compiler's root-prepended theme
 // <style>, so a LIVE standalone book would render themeless; this re-injects it, mirroring the static
-// pageShell. Idempotent (one #enscribe-doc-theme node, replaced on re-apply); an unknown/absent theme
+// pageShell. Its `<config text-width>` rides with it (documentTokensCss; page-columns.md, "The text's
+// width"). Idempotent (one #enscribe-doc-theme node, replaced on re-apply); a document that sets neither
 // removes it. Book-only in practice — the live article keeps its theme from its own render (no extract).
 function applyDocumentTheme(configMap) {
   if (typeof document === 'undefined') return;
-  const name = configMap?.get?.('theme');
+  const css = documentTokensCss(configMap);
   const existing = document.getElementById('enscribe-doc-theme');
-  if (!KNOWN_THEMES.has(name)) { if (existing) existing.remove(); return; }
+  if (!css) { if (existing) existing.remove(); return; }
   const style = existing ?? document.createElement('style');
   style.id = 'enscribe-doc-theme';
-  style.textContent = getThemeCss(name);
+  style.textContent = css;
   if (!existing) document.head.appendChild(style);
 }
 
@@ -689,7 +690,7 @@ function fetchInto(loaded, load, names) {
  *   relative to `document.baseURI`) — the source-provider seam (single-file / #288).
  * @param {string} [selfSrc] - the master's own name (heads the include chain, #630).
  * @param {object} [masterTree] - the master already parsed by the caller (its gate); used once.
- * @returns {Promise<{ numbered: object, file: { data: object }, loaded: object, assemble: () => object, load: Function }>}
+ * @returns {Promise<{ numbered: object, file: import('vfile').VFile, loaded: object, assemble: () => object, load: Function }>}
  *   the assembled tree after the global pass and the run file it ran on (its file.data carries every file
  *   read, for the compile); the map of every file read; `assemble()`, a fresh, not-yet-run tree over
  *   those files, for a caller that runs its own pass; and `load`, the reader that fetched them, which an
@@ -723,7 +724,8 @@ async function loadAndAssembleMaster(proc, source, loadSource, selfSrc = '', mas
       const tree = assemble(reader.readFile, (m) => warnings.push(m));
       if (reader.lacks()) return null;
       // #626: the files the document's data names — a library, a table's data, in any of its files.
-      const file = { data: { ...strict, [ENSCRIBE_LOADED_SOURCES]: loaded } };
+      // A run file of its own, so the messages on it are the run's (delivery-modes.md, "Live surfaces"; #973).
+      const file = new VFile({ data: { ...strict, [ENSCRIBE_LOADED_SOURCES]: loaded } });
       const numbered = proc.runSync(tree, file);
       reader.ran(file);
       return { numbered, file, warnings };
@@ -889,6 +891,8 @@ export async function mountLiveBook(target, source, options = {}) {
   }
   // #633: the editor's chapter files are the files the master names itself, as assembly read them.
   const { numbered, file: loadedFile, load } = await loadAndAssembleMaster(proc, source, loadSource, masterName, masterTree);
+  // The messages of the run that loads the book, once; a chapter opened later prints nothing more (#973, #402).
+  routeMessagesToConsole(loadedFile);
   const links = linksOfCopy(site);
   Object.assign(loadedFile.data, links.data);
   // (loadAndAssembleMaster ran the global pass once, over the whole book, reading every file it names before any
@@ -1521,14 +1525,14 @@ function assembleLoaded(proc, source, loaded, masterName, masterTree = proc.pars
 /**
  * The reading render of an article, from its source and the files in hand: a standalone one, or a page of a website.
  * One that names files of its own (a `<section src>`, an `<include>`) is put together first; a single file is rendered
- * as it is, NOT through the assembler, so deferred placement markers (`<toc>` / `<endnotes>` / `<bibliography>`)
- * survive. #426: an example of such a name in a code listing is literal text, and makes no document multi-file.
+ * as it is, NOT through the assembler, so the deferred placement marker `<toc>` survives (the assembler leaves a
+ * placeholder in its place; `<endnotes>` and `<bibliography>` it passes through, #998). #426: an example of such a name in a code listing is literal text, and makes no document multi-file.
  *
  * @param {object} o
  * @param {object[]} [o.trailing] - content a website's main file ends the page with
  * @param {object} [o.data] - what the run file starts with: on a website, the site's numbers and links
  */
-function renderLoaded({ proc, source, masterName, loaded, trailing, data = {}, reader = null }) {
+function renderLoaded({ proc, source, masterName, loaded, trailing, data = {}, reader = null, path, said }) {
   const parsed = proc.parse(source);
   const several = hasMasterSrcEntries(parsed);
   const { tree, data: strict } = several ? assembleLoaded(proc, source, loaded, masterName, parsed, reader) : { tree: parsed, data: {} };
@@ -1536,15 +1540,23 @@ function renderLoaded({ proc, source, masterName, loaded, trailing, data = {}, r
   // A single file's strict mode reads it again, from the run file's own text (#36): only where that is all of the page.
   // A fresh run file each render: the numbering registry must not carry over.
   const value = several || trailing ? '' : source;
-  return renderTree(proc, tree, { ...data, ...strict, [ENSCRIBE_LOADED_SOURCES]: loaded }, value, reader);
+  return renderTree(proc, tree, { ...data, ...strict, [ENSCRIBE_LOADED_SOURCES]: loaded }, value, reader, { path, said });
 }
 
-/** A tree's render, in a fresh run file; `reader` (readFetching's) is told what the run asked for and did not have. */
-function renderTree(proc, tree, data, value = '', reader = null) {
-  const file = new VFile({ value, data });
-  const numbered = proc.runSync(tree, file);
-  reader?.ran(file);
-  return String(proc.stringify(numbered, file));
+/**
+ * A tree's render, in a fresh run file; `reader` (readFetching's) is told what the run asked for and did not have.
+ * `path` is the name of the file the run reads, which its messages name; `said` is given the run file once the page is
+ * made, so that a reading draw can print the messages of its run (a live website, #995).
+ */
+function renderTree(proc, tree, data, value = '', reader = null, { path, said } = {}) {
+  const file = new VFile({ value, data, ...(path ? { path } : {}) });
+  try {
+    const numbered = proc.runSync(tree, file);
+    reader?.ran(file);
+    return String(proc.stringify(numbered, file));
+  } finally {
+    said?.(file);
+  }
 }
 
 /**
@@ -1812,6 +1824,10 @@ function pageMasterName(pageSrc) {
   const name = String(pageSrc).split('/').pop();
   return name.endsWith('.emd') ? name : PAGE_MASTER_FILE;
 }
+/** The file a page is read from, as the site's main file names it: the `.emd` file it names, or a folder's `index.emd`. */
+function pageFileName(pageSrc) {
+  return String(pageSrc).endsWith('.emd') ? String(pageSrc) : `${pageSrc}/${PAGE_MASTER_FILE}`;
+}
 
 /**
  * Mount a multi-file WEBSITE master as a LIVE, `?page=`-routed site (#246 S2a). A website is
@@ -1844,7 +1860,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
   // the site is read-only.
   // `masterName` (the site master's own name, from the shell) heads no include chain here: each page
   // is assembled from its own page master, named by pageMasterName (#630).
-  const { editor = null, editorFactory, edit = !!editor, editDebounceMs, masterName: _siteMasterName, ...pipelineOptions } = options;
+  const { editor = null, editorFactory, edit = !!editor, editDebounceMs, masterName: siteMasterName, ...pipelineOptions } = options;
   const editable = !!editor || typeof editorFactory === 'function';
   const debounceMs = editDebounceMs ?? 250;
   const root = typeof target === 'string' ? document.querySelector(target) : target;
@@ -1860,8 +1876,13 @@ export async function mountLiveWebsite(target, source, options = {}) {
   const footerNode = masterChildren.find((n) => isEnscribeTag(n, 'footer') && n.kwargs?.src);
   const brandIcon = metaNode?.kwargs?.icon ?? null;
   const brandClasses = metaNode?.classes ?? [];   // #829: the <meta>'s classes go on the brand (`.logo`)
-  const navFile = { data: {} };
+  // The site prints the messages of the runs that load it, once each (delivery-modes.md, "Live surfaces"; #995): its
+  // menu's and its footer's now, and a page's the first time the page is drawn to be read (`tell`, below). Each run
+  // file is named for the file it reads (`pageFileName`), so each line names the file it is about.
+  const named = (name) => (name ? { path: name } : {});
+  const navFile = new VFile({ ...named(siteMasterName), data: {} });   // a run file of its own (#973)
   proc.runSync(masterTree, navFile);
+  routeMessagesToConsole(navFile);
   const navModel = navFile.data[ENSCRIBE_NAV_MODEL] ?? { entries: [] };
   // #246 S1.5: the left sidebar is a master opt-in (<config sidebar>), default OFF. The top bar is the
   // website's primary nav; the sidebar is a second surface a larger site asks for. Read off the master's
@@ -2010,7 +2031,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
     assembleAndNumber: ({ source, sourcePath, pipeOpts, trailingBody }) => {
       const loaded = loadedBySrc.get(sourcePath);
       const { tree: bt, data } = assembleLoaded(proc, source, loaded, pageMasterName(sourcePath));
-      const f = { data: { ...data, [ENSCRIBE_LOADED_SOURCES]: loaded } };       // carry the book's loaded library/table sources
+      const f = new VFile({ data: { ...data, [ENSCRIBE_LOADED_SOURCES]: loaded } });   // carry the book's loaded library/table sources; a run file of its own (#973)
       bt.children = spliceBookInterstitial(bt.children, trailingBody);  // #433: interstitial → last chapter (Phase 1 id-harvest)
       return { numbered: getPipeline({ ...pipelineOptions, ...pipeOpts }).runSync(bt, f), file: f };
     },
@@ -2034,7 +2055,9 @@ export async function mountLiveWebsite(target, source, options = {}) {
   if (footerNode) {
     try {
       const fsrc = await fetchSourceText(footerNode.kwargs.src, baseUrl);
-      footerHtml = `<footer class="enscribe-site-footer">${String(proc.stringify(proc.runSync(proc.parse(fsrc), { data: {} })))}</footer>`;
+      const footerFile = new VFile({ ...named(footerNode.kwargs.src), data: {} });
+      footerHtml = `<footer class="enscribe-site-footer">${String(proc.stringify(proc.runSync(proc.parse(fsrc), footerFile)))}</footer>`;
+      routeMessagesToConsole(footerFile);
     } catch (err) {
       // #405: a failed footer degrades VISIBLY in its slot, with a console account — never a
       // silent absence.
@@ -2085,6 +2108,8 @@ export async function mountLiveWebsite(target, source, options = {}) {
   // each chapter cached. Every content swap re-activates its scripts via swapLiveContent (innerHTML
   // does not run <script>); the HTML string is cached, never the live (script-activated) DOM (#462).
   const articleCache = new Map();              // slug → an article's source, and what it was last rendered as (hash-independent)
+  const told = new Set();                      // the pages whose messages the console has: each is told once (#995)
+  const tell = (slug, file) => { if (!told.has(slug)) { told.add(slug); routeMessagesToConsole(file); } };
   const changesOf = new Map();                 // slug → the reader's changes of that page (#469)
   let currentBook = null;                      // the active page's liveBook, when it is a book
 
@@ -2099,16 +2124,19 @@ export async function mountLiveWebsite(target, source, options = {}) {
     if (!pd.inline && !loadedBySrc.has(src)) loadedBySrc.set(src, {});
     const loaded = loadedBySrc.get(src) ?? {};
     // A page written inside the main file is its tree; it has no source.
-    const draw = (source, reader) => links.finish(pd.inline ? renderTree(proc, pd.tree, links.data(pd.slug)) : renderLoaded({
-      proc, source, masterName: pageMasterName(src), loaded, trailing: pd.trailing, data: links.data(pd.slug), reader,   // #404 marker 7: `trailing`
+    // A page written in the main file reads that file. `said` is given by a reading draw only: the editor's draws print
+    // nothing (delivery-modes.md, "Live surfaces").
+    const path = pd.inline ? siteMasterName : pageFileName(src);
+    const draw = (source, reader, said) => links.finish(pd.inline ? renderTree(proc, pd.tree, links.data(pd.slug), '', null, { path, said }) : renderLoaded({
+      proc, source, masterName: pageMasterName(src), loaded, trailing: pd.trailing, data: links.data(pd.slug), reader, path, said,   // #404 marker 7: `trailing`
     }), pd.slug);
     // Read and edited alike, so the page a reader comes back to is the page they left. A render is of its source and
     // of the files in hand: one fetched since (#629) makes it again, and one that lacked a file is not kept.
-    const render = (source, reader) => {
+    const render = (source, reader, said) => {
       const files = Object.keys(loaded).length;
       const kept = articleCache.get(pd.slug);
       if (kept && kept.source === source && kept.files === files) return kept.html;
-      const html = draw(source, reader);
+      const html = draw(source, reader, said);
       if (!reader?.lacks()) articleCache.set(pd.slug, { source, files, html });
       return html;
     };
@@ -2119,7 +2147,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
     // nodes on every revisit, so the second visit showed dead scripts (raw mermaid, no hover
     // previews). Re-activating is correct: the prior visit's DOM is gone. #352 asset rebase
     // rides inside the helper.
-    swapLiveContent(contentRegion, changes.any() ? htmlOf(render, changes.textOf(file)) : render(pd.source), { pageSrcDir: pd.resolved.sourcePath });
+    swapLiveContent(contentRegion, changes.any() ? htmlOf(render, changes.textOf(file)) : render(pd.source, null, (run) => tell(pd.slug, run)), { pageSrcDir: pd.resolved.sourcePath });
     // No shell on-this-page rail (maintainer decision): the article owns its layout. A `<config toc>`
     // article renders its OWN contents rail inside the content (exactly as the static site does); a
     // no-config-toc article has no ToC. The shell renders only the nav bar + this content slot.
@@ -2145,11 +2173,13 @@ export async function mountLiveWebsite(target, source, options = {}) {
     const loaded = loadedBySrc.get(src) || {};
     const fileData = () => links.data(pd.slug);
     const { tree, data } = assembleLoaded(proc, pd.source, loaded, pageMasterName(src));
-    const file = { data: { ...data, [ENSCRIBE_LOADED_SOURCES]: loaded, ...fileData() } };
+    const file = new VFile({ path: pageFileName(src), data: { ...data, [ENSCRIBE_LOADED_SOURCES]: loaded, ...fileData() } });   // #973
     tree.children = spliceBookInterstitial(tree.children, pd.bookTrailing);   // the same splice Phase 1 harvested
+    const numbered = proc.runSync(tree, file);
+    tell(pd.slug, file);   // the book's reading of its whole text, the first time the page is shown (#995)
     currentBook = liveBook({
       region: contentRegion, proc, source: pd.source, masterName: pageMasterName(src),
-      numbered: proc.runSync(tree, file), file, loaded, load: pageReader(src), changes: changesFor(pd.slug, textsIn(loaded)),
+      numbered, file, loaded, load: pageReader(src), changes: changesFor(pd.slug, textsIn(loaded)),
       control, debounceMs, assets: { pageSrcDir: src },
       pageSlug: pd.slug, fileData, trailing: pd.bookTrailing, finish: (html) => links.finish(html, pd.slug),
     });
@@ -2282,7 +2312,7 @@ export async function mountLiveDocument(target, source, options = {}) {
   // it as the document default the reader tier falls back to.
   if (type !== 'website') {
     // #824: a one-file copy of a website's page looks as the page does on the site: the site's theme and light or dark.
-    const look = site ? new Map([['theme', site.theme], ['theme-variant', site.variant]]) : null;
+    const look = site ? new Map([['theme', site.theme], ['theme-variant', site.variant], ['text-width', site.textWidth]]) : null;
     applyDocumentThemeVariant(look ?? readMasterConfig(proc, source));
     // #452: a live standalone BOOK loses its `<config theme>` at the renderChapter/extractBookPart seam, so
     // inject the token theme into the head here (the static separate-pages book does the same in pageShell).

@@ -169,10 +169,10 @@ export default defineConfig([{
   sourcemap: true,
   splitting: false,
   clean: false,
-  // Force-bundle `codemirror` (a package.json dependency, which tsup would otherwise leave as an
-  // EXTERNAL bare `import("codemirror")` a browser cannot resolve). With `splitting: false`, esbuild
-  // inlines this now-internal module and evaluates it lazily on the factory's dynamic import — so the
-  // asset is a single self-contained file AND read mode still loads nothing. Its transitive
-  // `@codemirror/*` deps are not direct deps, so they bundle in with it.
-  noExternal: ['codemirror'],
+  // Force-bundle every CodeMirror package: `codemirror` and each `@codemirror/*` one. A package.json
+  // dependency is one tsup would otherwise leave as an EXTERNAL bare `import("codemirror")` a browser
+  // cannot resolve, and `@codemirror/view` is one (declared at the release the editor needs, #986).
+  // With `splitting: false`, esbuild inlines them and evaluates them lazily on the factory's dynamic
+  // import — so the asset is a single self-contained file AND read mode still loads nothing.
+  noExternal: [/^codemirror$/, /^@codemirror\//],
 }]);

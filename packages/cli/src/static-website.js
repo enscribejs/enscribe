@@ -30,7 +30,7 @@
 import { CliError } from './lib/cli-error.js';
 import { createHash } from 'node:crypto';
 import { readFileSync, existsSync, statSync, lstatSync, readdirSync } from 'node:fs';
-import { join, dirname, extname, basename, posix } from 'node:path';
+import { join, dirname, extname, basename } from 'node:path';
 import { VFile } from 'vfile';
 import {
   publishBookPageBodies,
@@ -69,6 +69,7 @@ import { readConfigBool } from '@enscribejs/enscribe/interpreter/lib/config-help
 import { buildDocumentPipeline, renderArticleFile, renderArticleTreeFile, assembleAndNumber } from './render-document.js';
 import { diagnosticsScript } from './diagnostics.js';
 import { isMadeSvg } from './pdf-pictures.js';
+import { landsOutside } from './lib/folder-names.js';
 
 /**
  * Walk the nav tree and map each page slug → its OUTPUT nav-path: the slugified titles of the groups
@@ -312,20 +313,15 @@ function auditReferencedAssets(html, baseDir, destPrefix, shipped, warnings, lab
     // A picture in PDF (#907, "A picture in PDF"): its SVG is made where the page is placed, of the PDF, and within the
     // site, as any file the page shows is placed.
     const pdf = pdfs.get(src);
-    if (pdf !== undefined) {
-      let there = false;
-      try { there = statSync(join(baseDir, pdf)).isFile(); } catch { /* missing */ }
-      if (posix.normalize(to).startsWith('../')) warnings.push(`page "${label}": "${pdf}" is outside the site's folder — its picture is not made`);
-      else if (there) out.push({ from: join(baseDir, pdf), to, pdf });
-      else warnings.push(`page "${label}": referenced asset "${pdf}" not found under ${baseDir} — the emitted page will 404 its picture`);
-      continue;
-    }
-    const from = join(baseDir, src);
-    let ok = false;
-    try { ok = statSync(from).isFile(); } catch { /* missing */ }
-    if (ok) out.push({ from, to });
+    const from = join(baseDir, pdf ?? src);
+    let there = false;
+    try { there = statSync(from).isFile(); } catch { /* missing */ }
     // #408: a referenced asset that is not there is said, never a silent 404.
-    else warnings.push(`page "${label}": referenced asset "${src}" not found under ${baseDir} — the emitted page will 404 it`);
+    if (!there) warnings.push(`page "${label}": referenced asset "${pdf ?? src}" not found under ${baseDir} — the emitted page will 404 ${pdf === undefined ? 'it' : 'its picture'}`);
+    // A file whose place would stand outside the built site is said and not placed: a build writes only into its own
+    // output (delivery-modes.md, "The files a static page shows travel beside it"; #910).
+    else if (landsOutside(to)) warnings.push(`page "${label}" names ${pdf ?? src}, which would stand outside the built site: ${pdf === undefined ? 'it is not copied' : 'its picture is not made'}`);
+    else out.push(pdf === undefined ? { from, to } : { from, to, pdf });
   }
   return out;
 }
@@ -678,7 +674,15 @@ export function buildStaticWebsite({ masterSource, masterDir, defaultCss, siteBa
     const icon = masterMeta?.kwargs?.icon ?? null;
     if (!icon || /^(?:[a-z][a-z0-9+.-]*:|\/)/i.test(icon)) return icon; // URL/absolute: use verbatim, ship nothing
     try {
-      if (statSync(join(masterDir, icon)).isFile()) { assets.push({ from: join(masterDir, icon), to: icon }); return icon; }
+      if (statSync(join(masterDir, icon)).isFile()) {
+        // The icon is placed at its name at the site's top; one that would stand outside the built site is not (#910).
+        if (landsOutside(icon)) {
+          warnings.push(`<meta icon="${icon}"> would stand outside the built site: it is not copied, and the top bar renders without it`);
+          return null;
+        }
+        assets.push({ from: join(masterDir, icon), to: icon });
+        return icon;
+      }
     } catch { /* missing */ }
     // #405: a missing icon is said; the top bar renders without it.
     warnings.push(`<meta icon="${icon}"> not found under ${masterDir} — the top bar renders without it`);

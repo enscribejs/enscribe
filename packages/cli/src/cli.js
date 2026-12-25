@@ -16,7 +16,7 @@
 // filesystem-bound CLI surface.
 
 import { readFileSync, writeFileSync, existsSync, copyFileSync, cpSync, statSync, lstatSync, unlinkSync, rmdirSync } from 'node:fs';
-import { dirname, resolve, join, basename, extname, isAbsolute, relative, sep } from 'node:path';
+import { dirname, resolve, join, basename, extname, relative, sep } from 'node:path';
 import { createRequire } from 'node:module';
 import { buildEnscribePipeline, liftToCanonicalMdast, canonicalizeTree, missedReads, readNamedFile, preloadSources, ENSCRIBE_LOADED_SOURCES, ENSCRIBE_PAGE_TREE, KATEX_CDN_URL, DOCUMENT_FONTS_CDN_URL, writeBuiltFile, publishBookPages, extractDocumentTitle, extractTitleFromTree, suppressMessagesIfQuiet, libraryErrorText } from '@enscribejs/enscribe';
 import { ENSCRIBE_CONFIG, ENSCRIBE_FILES_READ } from '@enscribejs/enscribe/core/file-data-keys';
@@ -29,6 +29,7 @@ import { CliError } from './lib/cli-error.js';
 import { Refusal } from '@enscribejs/enscribe/core/refusal';
 import { readFailureReason, FILE_NOT_FOUND } from '@enscribejs/enscribe/core/read-failure';
 import { writeFileGuarded, copyFileGuarded, copyFolderGuarded, mkdirGuarded } from './lib/safe-write.js';
+import { leavesFolder } from './lib/folder-names.js';
 import { buildLiveFolder, buildSingleFile, copyShellAssets, singleFileWords, liveFolderWords, notThere } from './build-live.js';
 import { buildStaticWebsite, pageFileNames, EDITOR_FILES } from './static-website.js';
 import { pdfSayings, makePdfPicture, pdfLines } from './pdf-pictures.js';
@@ -1368,7 +1369,6 @@ function placeShownFiles(pages, opts, outDir, out, { saysMissing = true } = {}) 
   const elsewhere = resolve(outDir) !== sourceDir;
   // The file a page's name asks a browser for: its %-escapes read (`my%20plot.png` is `my plot.png`).
   const fileOf = (name) => { try { return decodeURIComponent(name); } catch { return name; } };
-  const leavesFolder = (name) => { const to = relative(sourceDir, resolve(sourceDir, name)); return isAbsolute(to) || to === '..' || to.startsWith('../'); };
   const shown = [];
   const linked = [];
   const pdfs = new Map();

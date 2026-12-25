@@ -411,6 +411,10 @@ and the date. The commit log is the record of every change.
 - `enscribe render` copies a picture whose name has a space in it, and an import into another folder takes its
   pictures with it. A picture path that climbs out of the page's folder (`../../up.png`) is named and not copied.
   Before, `render` could overwrite a file outside the folder.
+- `enscribe build` writes only into its output folder. On a website, a picture or the site's icon whose place would
+  stand outside the built site, such as `../../pics/a.png` shown by a page one folder deep, is named and not copied. A
+  live folder does not hold a file named `./../a.png` or `img/../../a.png`, nor a website's page at `../elsewhere`, and
+  says so, as it already did for `../a.png`. Before, each was written beside the output folder.
 - `enscribe import --from` reads a file as a file with that ending is read, for `docx`, `latex`, `quarto` and
   `rmarkdown` in any case. Before, `--from latex` lost the references, the numbers and the list of works, `--from
   docx` lost the citations, and `--from quarto` or `rmarkdown` stopped.

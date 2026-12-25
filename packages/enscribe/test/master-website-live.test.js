@@ -54,6 +54,13 @@ const FILES = {
   // #629: files the author names while editing a page, read next to it.
   'tide-gauges.emd': 'Words about tide gauges, from a file of their own.\n',
   'harbour-marks.emd': 'Words about harbour marks, from a file named just before leaving.\n',
+  // #995: a website whose menu, footer and pages each hold one mistake, for the console.
+  'marsh-site.emd': '<meta type=website>\n<title | Marsh Notes>\n</meta>\n\n<nav>\n<item src="home.emd" | Home>\n<item src="marsh-sources.emd" | Sources>\n<item src="marsh-birds.emd" | Birds>\n<item src="marsh-book.emd" | Book>\n<nav-group | Shore>\n</nav>\n\n<footer src="marsh-footer.emd" />\n',
+  'marsh-footer.emd': 'Drawn from <xref @fig:nofooter>.\n',
+  'marsh-sources.emd': 'A reference to a figure nobody drew: <xref @fig:nowhere>.\n',
+  'marsh-birds.emd': 'Herons <heronish | wade> in the shallows.\n',
+  'marsh-book.emd': '<meta type=book slug=marsh-book>\n<title | Marsh Book>\n</meta>\n\n<chapter src=marsh-spring.emd | Spring>\n',
+  'marsh-spring.emd': 'A chart nobody drew: <xref @fig:nochart>.\n',
 };
 
 function installDom(url = 'https://example.com/site/') {
@@ -305,6 +312,49 @@ export async function run() {
       const ISSUE = /(?:^|[\s(\[])#\d+/;
       assert.deepEqual(warned.filter((w) => ISSUE.test(w)), [], 'no console warning names an issue');
       console.log('PASS: a website page that cannot be fetched warns once, naming the page and no issue; the rest mounts');
+    } finally {
+      console.warn = consoleWarn;
+      restoreDom(orig);
+    }
+  }
+
+  // ── #995: a live website prints the messages of the runs that load it, once each (delivery-modes.md, "Live
+  //    surfaces"): its menu's and its footer's as it loads, each page's the first time the page is drawn to be read
+  //    (an article page, and a book page's reading of its whole text), each naming its file; a page shown again
+  //    prints nothing more ──
+  {
+    const { dom, orig } = installDom();
+    const warned = [];
+    const consoleWarn = console.warn;
+    console.warn = (...a) => { warned.push(a.join(' ')); };
+    try {
+      const root = await mountLiveWebsite('#root', FILES['marsh-site.emd'], { masterName: 'marsh-site.emd' });
+      const lines = (re) => warned.filter((w) => re.test(w));
+      const MENU = /nav-group/, FOOTER = /fig:nofooter/, SOURCES = /fig:nowhere/, BIRDS = /unknown tag <heronish>/, BOOK = /fig:nochart/;
+      const counts = () => [MENU, FOOTER, SOURCES, BIRDS, BOOK].map((re) => lines(re).length);
+      const show = async (slug, words) => {
+        popTo(dom, `?page=${slug}`);
+        for (let i = 0; i < 200 && !root.querySelector('[data-enscribe-content]').textContent.includes(words); i++) await tick(10);
+        assert.ok(root.querySelector('[data-enscribe-content]').textContent.includes(words), `the page ${slug} is shown`);
+      };
+      assert.deepEqual(counts(), [1, 1, 0, 0, 0], `as it loads, the menu's and the footer's warnings, and no page's: ${JSON.stringify(warned)}`);
+      assert.match(lines(MENU)[0], /marsh-site\.emd/, "the menu's names the site's main file");
+      assert.match(lines(FOOTER)[0], /marsh-footer\.emd:1:/, "the footer's names its file and line");
+      await show('sources', 'figure nobody drew');
+      await show('birds', 'Herons');
+      await show('marsh-book', 'Marsh Book');
+      await show('marsh-book&chapter=spring', 'chart nobody drew');
+      assert.deepEqual(counts(), [1, 1, 1, 1, 1], `each page's warning, once, when it is first shown: ${JSON.stringify(warned)}`);
+      assert.match(lines(SOURCES)[0], /marsh-sources\.emd:1:38/, "an article page's names its file and line");
+      assert.match(lines(BIRDS)[0], /marsh-birds\.emd:1:8/, "and so does the other's");
+      assert.match(lines(BOOK)[0], /marsh-spring\.emd:1:/, "a book page's names its chapter's file");
+      await show('sources', 'figure nobody drew');
+      await show('marsh-book', 'Marsh Book');
+      await show('home', 'Welcome to the site');
+      assert.deepEqual(counts(), [1, 1, 1, 1, 1], `a page shown again prints nothing more: ${JSON.stringify(warned)}`);
+      const ISSUE = /(?:^|[\s(\[])#\d+/;
+      assert.deepEqual(warned.filter((w) => ISSUE.test(w)), [], 'no console warning names an issue');
+      console.log('PASS: #995 — a live website prints its menu\'s and footer\'s warnings as it loads, and each page\'s (an article page and a book page) the first time it is shown, naming its file; once each');
     } finally {
       console.warn = consoleWarn;
       restoreDom(orig);

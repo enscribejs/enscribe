@@ -69,6 +69,25 @@ export function withItsNotes(content, numbered) {
 }
 
 /**
+ * The chapter that marks each note, by its marker's id (`noteref-N`): a note's way back leads there (#793;
+ * spec-internal-links.md, "What is not a place"). A page that lists a note it does not mark (a book's Notes chapter,
+ * with note-scope=document) sends its arrow to that chapter, as a reference to the note goes. Read from the numbered
+ * tree, as withItsNotes reads the notes a page marks. A marker outside every chapter maps to null: the cover holds it.
+ *
+ * @param {object} bookEl - the numbered tree's `<book>`
+ * @param {{ id: string, node: object }[]} parts - its chapters (collectBookParts)
+ * @returns {Map<string, string|null>} a marker's id → the id of the chapter that holds it
+ */
+export function noteMarkersOf(bookEl, parts) {
+  const marks = new Map();
+  for (const part of parts) {
+    if (part.node) discover({ children: [part.node] }, new Map([['__note-marker', (n) => marks.set(n.kwargs.refId, part.id)]]));
+  }
+  discover({ children: [bookEl] }, new Map([['__note-marker', (n) => { if (!marks.has(n.kwargs.refId)) marks.set(n.kwargs.refId, null); }]]));
+  return marks;
+}
+
+/**
  * Does the FULL render wrap this document in `.enscribe-layout--margin`? True exactly when
  * applySidenotes copies ≥1 note into the margin: one that is set there (a `sidenote:true` list item), or any note
  * when the document sets them all (`note-position=margin`), whose marker stands where a margin is beside it: not

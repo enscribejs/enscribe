@@ -45,7 +45,8 @@ import { isPageTop, placeIn, spellingsOf } from '../interpreter/lib/places.js';
  *
  * One resolver for every call site, the difference injected: every `href="#anchor"` is a candidate; `ownerOf` maps the
  * anchor → the owning page/chapter-page key, null for an anchor that stays (a place of this page or chapter, a note's
- * link and its way back, which are no places, or a place no page holds); `hrefFor(owner, anchor)` builds the scheme
+ * link, which every page that marks the note lists, or a place no page holds); a book sends a note's way back to the
+ * chapter that marks it (bookChapterOf, #793); `hrefFor(owner, anchor)` builds the scheme
  * (live: `?page=…#…`; static: a depth-relative path URL; a book: the chapter's `.html`, null to skip when the chapter
  * has no page URL).
  *
@@ -150,18 +151,21 @@ export function siteOwnerOf({ idToOwner, site }, own) {
 
 /**
  * The chapter a link `#anchor` in a book goes to (spec-internal-links.md, "Where it lands"): a cross-reference's
- * target's (the book's registry), else the chapter that holds the place (the book's places, the first in its order).
+ * target's (the book's registry); a note's way back, the chapter that marks the note (the book's `marks`, its markers'
+ * ids, render-chapter.js noteMarkersOf; #793), for a marker gets its id after the places are learned; else the chapter
+ * that holds the place (the book's places, the first in its order).
  * null: outside every chapter, the cover. undefined: the link stays as written, for the book does not hold the place,
  * or holds it only as an address made from a heading's words while another page of its website holds it as an id an
  * author wrote; the book is one page of its website, and the website's step (siteOwnerOf) sends that link there, from
  * every chapter alike. The one answer for the static pages (publish-pages.js) and the live book (live-book.js).
- * @param {{ registry: Map, places?: Map, site?: ReturnType<typeof sitePlacesOf> }} book
+ * @param {{ registry: Map, marks?: Map<string, string|null>, places?: Map, site?: ReturnType<typeof sitePlacesOf> }} book
  * @param {string} anchor
  * @returns {string|null|undefined}
  */
-export function bookChapterOf({ registry, places, site }, anchor) {
+export function bookChapterOf({ registry, marks, places, site }, anchor) {
   const registered = registry?.get(anchor);
   if (registered) return registered.chapter ?? null;
+  if (marks?.has(anchor)) return marks.get(anchor);
   const held = placeIn(places, anchor);
   if (held === undefined) return undefined;
   if (held.kind === 'address' && ownerElsewhere(site, anchor, 'id') !== undefined) return undefined;

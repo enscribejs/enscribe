@@ -397,7 +397,11 @@ rule that a hand-written chapter holds no raw HTML apply to the page's own prose
    live** (#411): the seal
    reads citations through, so a `<cite>` example resolves against the page-level docs
    example library the generator appends to any chapter whose previews cite
-   (`DOCS_EXAMPLE_LIBRARY` — its keys stay in sync with the vocabulary examples'). An
+   (`DOCS_EXAMPLE_LIBRARY` — its keys stay in sync with the vocabulary examples'). Such a
+   chapter ends with its own list of references, `<bibliography />` before the library, so
+   the works its previews cite are listed where they are cited. A book where one chapter
+   holds a list gives every other chapter that cites a list of its own, with a warning
+   (interpreter.md, "Placement"; reply 29-112), and the docs build with no warning. An
    example whose source needs a *storage-side* document-scope counterpart (a `<data>`
    store, an `@`-src consumer) still shows source only, with a one-line stated reason —
    those pulls remain sealed out. Never a silently-broken preview, and never an

@@ -12,9 +12,12 @@
 // Placement (interpreter.md, "Placement"; #521, #989):
 //   - Every <bibliography> the author wrote, not inside a box, is replaced where it stands with the
 //     __bibliography internal node (findListMarkers, one walk in document order).
-//   - Where a cited work would stand in no list (none written, or the parts' lists leave it out): find/create the
+//   - Where no book part holds a list and a cited work would stand in no list (none written): find/create the
 //     back-matter region (article-back or book-back) and push the document's list to its end (after the
 //     note-list, which uses unshift); a document with no article or book ends with it.
+//   - Where a book part holds a list (reply 29-112, rule 2): every other part that cites gets its own list at its end,
+//     and the works cited outside every part a list at the end of the book, unless a list stands at the book's level;
+//     the run says so once for each.
 //
 // What a list holds (#155; listFor): the works cited in the part it stands in, a book's part or the whole
 // document; every work of the libraries where its author asks for them (`type=full`).
@@ -29,15 +32,15 @@
 import { makeTag, makeInternalMarker } from '../../core/tag.js';
 import { ENSCRIBE_CITATIONS, ENSCRIBE_CITING, ENSCRIBE_CONFIG, ENSCRIBE_MINIPAGE_SUBRUN, ENSCRIBE_PLACES } from '../../core/file-data-keys.js';
 import { plugins } from '../lib/citation-js.js';
-import { isEnscribeTag } from '../lib/ast-helpers.js';
+import { DEFAULT_CITATION_STYLE, printsAuthorsAlone } from '../lib/citation-styles.js';
+import { findTag, isEnscribeTag } from '../lib/ast-helpers.js';
 import { escapeHtmlAttr } from '../../core/escape-html.js';
-import { findOrCreateBackMatter } from '../lib/back-matter.js'; // #264: shared home
+import { eachList, findOrCreateBackMatter } from '../lib/back-matter.js'; // #264: shared home
+import { isBookRegionTag } from '../lib/book-regions.js';
 import { descendCarried } from '../../core/walkers/cell-descent.js';
 import { markMadeFrom } from '../../core/emd-from.js';
-import { isFrameable } from '../../core/frameable-elements.js';
 import { addressOf } from '../lib/section-kinds.js';
 import { uniqueId } from '../lib/slugs.js';
-import { BOOK_REGIONS } from '../lib/book-regions.js';
 
 // The bibliography heading override (#23) is emitted as a raw hast node
 // (cite.js bibliographyHandler), so author-supplied text is HTML-escaped to avoid
@@ -137,33 +140,31 @@ function formatBibliography(cite, style, entry, idOf) {
 
 /**
  * Every list the author wrote (#989; interpreter.md, "Placement"): each `<bibliography>` marker in document order, not
- * inside a box (a figure, an aside, a minipage), for what stands in a box is an example, as its headings are
- * (heading-addresses.js, #521). Each comes with the part it stands in (`unit`): the outermost book part of a book that
- * holds it (a chapter, a preface, an appendix), or null outside every part: an article, a book's own list, and a
- * chapter file built alone, which is the whole of its document (#617), its notes standing beside it.
+ * inside a box (eachList, the one walk that finds lists). Each comes with the part it stands in (`unit`): the outermost
+ * book part of a book that holds it (a chapter, a preface, an appendix), or null outside every part: an article, a
+ * book's own list, and a chapter file built alone, which is the whole of its document (#617), its notes standing
+ * beside it.
  * @param {object[]} treeChildren
  * @returns {{ parent: object[], index: number, unit: object|null, chapter: object|null, alone: boolean }[]}
  */
 function findListMarkers(treeChildren) {
-  const out = [];
+  const markers = [];
   // `chapter`: the innermost book part around the list, which keeps its places, as a heading's (#764). `alone`: the
   // list stands directly in a region of a book, where book structuring puts a list at the book's level: a unit of the
   // book of its own (book-scaffold.js collectBookParts asks the same).
-  const visit = (arr, unit, inBook, chapter, alone) => {
-    for (const [index, child] of arr.entries()) {
-      if (!child || typeof child !== 'object') continue;
-      if (isEnscribeTag(child, 'bibliography')) { out.push({ parent: arr, index, unit, chapter, alone }); continue; }
-      if (isFrameable(child.tagname)) continue;
-      const part = inBook && isEnscribeTag(child, 'book-part');
-      const region = inBook && isEnscribeTag(child) && child.tagname in BOOK_REGIONS;
-      for (const held of [child.content, child.children]) {
-        if (Array.isArray(held)) visit(held, unit ?? (part ? child : null), inBook || isEnscribeTag(child, 'book'), part ? child : chapter, region);
-      }
-    }
-  };
-  visit(treeChildren, null, false, null, false);
-  return out;
+  eachList(treeChildren, (parent, index, path) => {
+    const book = path.findIndex((n) => isEnscribeTag(n, 'book'));
+    const parts = book < 0 ? [] : path.slice(book + 1).filter((n) => isEnscribeTag(n, 'book-part'));
+    const alone = book >= 0 && isBookRegionTag(path.at(-1)?.tagname);
+    markers.push({ parent, index, unit: parts[0] ?? null, chapter: parts.at(-1) ?? null, alone });
+  });
+  return markers;
 }
+
+/** A book's parts, each a unit of findListMarkers: the book parts its regions hold (book-structuring.js). */
+const bookParts = (treeChildren) => (findTag(treeChildren, 'book')?.content ?? [])
+  .filter((region) => isBookRegionTag(region?.tagname))
+  .flatMap((region) => (region.content ?? []).filter((n) => isEnscribeTag(n, 'book-part')));
 
 /**
  * The citations' markers inside a subtree, as it stands now: also in a table's cells and a box's body, which stand on
@@ -190,16 +191,30 @@ const worksOf = (group) => [...new Set(group.flatMap((r) => r.keys))];
 /**
  * Format a group of the record with citation-js's own engine, the one its `citation` output uses, over the data
  * `Cite#format` gives every output (cleaned): one `rebuildProcessorState` for the group, so citeproc numbers each work
- * where the group first cites it. The records `takes` accepts take their words (the narrative form's two, joined by a
- * space). If citeproc throws, each of them shows its error, and one message names the group's first citation.
+ * where the group first cites it, and a second, by the default style, for a style that prints no names (#863). The
+ * records `takes` accepts take their words (the narrative form's two, joined by a space). If citeproc throws, each of
+ * them shows its error, and one message names the group's first citation.
  */
 function formatGroup(file, { cite, style }, group, takes) {
   const clusters = group.flatMap((r) => r.clusters).map((c, i) => ({ ...structuredClone(c), citationID: `citation-${i}` }));
   const owner = [];
   group.forEach((r) => r.clusters.forEach(() => owner.push(r)));
   try {
-    const engine = plugins.config.get('@csl').engine(plugins.input.util.clean(cite.data), style, 'en-US', 'html');
-    const words = new Map(engine.rebuildProcessorState(clusters, 'html', []).map(([id, , html]) => [id, html]));
+    const data = plugins.input.util.clean(cite.data);
+    const run = (name, list) => plugins.config.get('@csl').engine(data, name, 'en-US', 'html').rebuildProcessorState(list, 'html', []);
+    // #863: a style that prints no names (a numbered style) takes the narrative forms' author parts from the default
+    // style. The default style formats the whole group, as it would a document in that style, so it tells two authors
+    // apart as it would there; only its author parts' words are kept. Every other citation, the narrative forms' number
+    // parts included, takes its words from the document style's run, without the author parts: so each number is the
+    // one a plain citation in that place takes.
+    const authorsBy = printsAuthorsAlone(style) ? style : DEFAULT_CITATION_STYLE;
+    const isAuthors = (c) => c.citationItems.every((it) => it['author-only']);
+    const own = authorsBy === style ? clusters : clusters.filter((c) => !isAuthors(c));
+    const words = new Map(run(style, own).map(([id, , html]) => [id, html]));
+    if (own !== clusters) {
+      const authorParts = new Set(clusters.filter(isAuthors).map((c) => c.citationID));
+      for (const [id, , html] of run(authorsBy, clusters)) if (authorParts.has(id)) words.set(id, html);
+    }
     const said = new Map();
     clusters.forEach((c, i) => { said.set(owner[i], [...(said.get(owner[i]) ?? []), words.get(c.citationID)]); });
     for (const r of group) if (takes(r)) r.marker.kwargs.html = said.get(r).join(' ');
@@ -210,14 +225,15 @@ function formatGroup(file, { cite, style }, group, takes) {
 }
 
 /**
- * Word every citation of the record (#763): each chapter that keeps a list of its own words its group; the document's
- * group is every record, since the document's list holds every work cited, and it words the citations no chapter's
- * group holds.
+ * Word every citation of the record (#763): each chapter that keeps a list of its own, written or added, words its
+ * group; the document's group is what the list at the document's level holds, and it words the citations no chapter's
+ * group holds: every record, since that list holds every work cited, or, where only the chapters' lists are written,
+ * the records outside every chapter, which the list added at the book's end holds (reply 29-112).
  */
-function wordCitations(file, citations, record, chapterGroups) {
-  if (!citations || record.length === 0) return;
+function wordCitations(file, citations, documentGroup, chapterGroups) {
+  if (!citations) return;
   const inChapter = new Set(chapterGroups.flat());
-  if (record.some((r) => !inChapter.has(r))) formatGroup(file, citations, record, (r) => !inChapter.has(r));
+  if (documentGroup.some((r) => !inChapter.has(r))) formatGroup(file, citations, documentGroup, (r) => !inChapter.has(r));
   for (const group of chapterGroups) if (group.length) formatGroup(file, citations, group, () => true);
 }
 
@@ -249,7 +265,8 @@ export function enscribeBibliography() {
       return;
     }
 
-    // Every list the author wrote, where it stands, with the part it stands in (interpreter.md, "Placement"; #989).
+    // Every list the author wrote, where it stands, with the part it stands in, and the book's parts (interpreter.md,
+    // "Placement"; #989).
     const markers = findListMarkers(tree.children);
 
     // #23: the bibliography heading text is a config override (the
@@ -269,13 +286,25 @@ export function enscribeBibliography() {
     // whose markers it holds now that the notes have moved: a note the page collects at the book's end has left its
     // chapter. Each part that holds a list has one group, however many lists it holds.
     const record = file?.data?.[ENSCRIBE_CITING] ?? [];
-    const groups = new Map();
-    for (const { unit } of markers) {
-      if (unit == null || groups.has(unit)) continue;
+    const groupOf = (unit) => {
       const held = new Set(citeMarkersWithin(unit));
-      groups.set(unit, record.filter((r) => held.has(r.marker)));
+      return record.filter((r) => held.has(r.marker));
+    };
+    const groups = new Map();
+    for (const { unit } of markers) if (unit != null && !groups.has(unit)) groups.set(unit, groupOf(unit));
+    // Rule 2 (reply 29-112; interpreter.md, "Placement"): where a part holds a list, as in LaTeX with refsection, every
+    // other part that cites gets a list of its own at its end, and the works cited outside every part a list at the
+    // book's end, unless a list stands at the book's level: that one holds every work.
+    const partsKeepLists = groups.size > 0;
+    const added = [];
+    for (const part of partsKeepLists ? bookParts(tree.children) : []) {
+      if (groups.has(part)) continue;
+      const group = groupOf(part);
+      if (group.length > 0) { groups.set(part, group); added.push(part); }
     }
-    wordCitations(file, citations, record, [...groups.values()]);
+    const inParts = new Set([...groups.values()].flat());
+    const outside = partsKeepLists && !markers.some(({ unit }) => unit == null) ? record.filter((r) => !inParts.has(r)) : null;
+    wordCitations(file, citations, outside ?? record, [...groups.values()]);
 
     // Each entry's id (interpreter.md, "Placement"; reply 29-109, Q2): `ref-KEY` in the first list, in document order,
     // that holds the work; `ref-KEY-2`, `ref-KEY-3` in each later list that holds it, so no two elements share an id.
@@ -336,46 +365,55 @@ export function enscribeBibliography() {
       for (const [key, id] of ids) if (!entriesIn.get(scope).has(key)) entriesIn.get(scope).set(key, id);
     };
 
+    // The lists Enscribe adds are written where an author would write them (interpreter.md, "A list Enscribe adds"):
+    // rule 2's, each part's at its end and the one of the works cited outside every part at the end of the book; else
+    // the document's list at the end, where no list is written (Q1). Then every list is filled in document order, so the
+    // first list that holds a work gives its entry the first id (Q2), whoever wrote the list.
+    const addedWorks = new Map(); // a list Enscribe writes → the works it holds, and the marker whose kind it takes
+    const write = (home, works, asks = null) => { const list = makeTag('bibliography'); addedWorks.set(list, { works, asks }); home.push(list); };
+    for (const part of added) {
+      write(part.content, worksOf(groups.get(part)));
+      const kind = part.kwargs?.type ?? 'part';
+      file?.message?.(`bibliography: this ${kind} cites works but holds no list of references. Other parts of the book hold their own lists, so Enscribe adds a list of this ${kind}'s works at its end.`, part, 'bibliography:list-added');
+    }
+    if (outside?.length > 0) {
+      write(findOrCreateBackMatter(tree.children).content, worksOf(outside));
+      file?.message?.('bibliography: the book cites works outside its parts, and no list of references stands at the book\'s level. Some of its parts hold lists of their own, so Enscribe adds a list of those works at the end of the book.', outside[0].marker, 'bibliography:list-added');
+    }
+    // Q1 (reply 29-109): where no part holds a list, every list written holds every work cited, so a cited work stands
+    // in no list only where none is written. The list holds what a marker the page does not fill (one inside a box)
+    // asks for. A document with no article or book (a chapter file built alone, #617) has no back matter: the list
+    // ends the document, as its notes do.
+    if (!partsKeepLists && markers.length === 0 && cited.length > 0) {
+      write(findOrCreateBackMatter(tree.children)?.content ?? tree.children, cited, findDeep(tree.children, 'bibliography'));
+    }
+
     // Every list in its place (#989): a part's list holds the part's works (#628, #190 split_bib: drawn from the one
     // merged registry, so a key cited in two chapters appears in each); a list outside every part holds the whole
-    // document's. JATS writes one <ref-list>: not a part's list, nor a second list of the whole document (Q4).
-    const listed = new Set();
+    // document's, or, written by Enscribe beside the parts' lists, the works cited outside every part. JATS writes one
+    // <ref-list>: not a part's list, nor a second list of the whole document (Q4).
     let documentLists = 0;
-    for (const { parent, index, unit, chapter, alone } of markers) {
+    for (const { parent, index, unit, chapter, alone } of findListMarkers(tree.children)) {
       const marker = parent[index];
+      const written = addedWorks.get(marker);
       // A list outside every part is headed at the level it stands at (#521); a part's list keeps its h2.
-      const { node, works, ids } = listFor(marker, unit ? worksOf(groups.get(unit)) : cited,
-        { chapterScoped: unit != null, level: unit == null ? marker.listHeadingLevel : undefined, copy: unit == null && documentLists > 0 });
+      const { node, ids } = listFor(written ? written.asks : marker, written?.works ?? (unit ? worksOf(groups.get(unit)) : cited),
+        { chapterScoped: unit != null, authored: !written, level: unit == null ? marker.listHeadingLevel : undefined, copy: unit == null && documentLists > 0 });
       if (unit == null) documentLists += 1;
       keep(unit, ids);
-      for (const key of works) listed.add(key);
       replaceMarker(parent, index, node);
       learnPlaces(parent[index], chapter, alone, ids);
     }
 
-    // The document's list at the end, holding every work cited, where a cited work would otherwise stand in no list
-    // (reply 29-109, Q1): with no list written, as before, and also where the parts' lists leave a work out. It holds
-    // what a marker the page does not fill (one inside a box) asks for. A document with no article or book (a chapter
-    // file built alone, #617) has no back matter: the list ends the document, as its notes do. Any list outside every
-    // part holds every work cited, so this list is never a second one of the whole document.
-    if (cited.some((key) => !listed.has(key))) {
-      const unfilled = markers.length === 0 ? findDeep(tree.children, 'bibliography') : null;
-      const { node: list, ids } = listFor(unfilled, cited, { authored: false });
-      keep(null, ids);
-      const back = findOrCreateBackMatter(tree.children);
-      if (back) back.content.push(list); else tree.children.push(list);
-      learnPlaces(list, null, isEnscribeTag(back, 'book-back'), ids);
-    }
-
     // Each citation names the entry it goes to, for each work it cites (`refs`, aligned with `keys`): in its own part's
-    // list (where it stands once the notes have moved), else in a list of the whole document, else in the first list that
-    // holds the work at all, in document order, whose entry is `ref-KEY`; `-` where no list holds it.
+    // list (where it stands once the notes have moved), else in the list outside every part, which holds every work the
+    // parts' lists do not (reply 29-112); `-` where no list holds it, a key the libraries lack.
     const partOf = new Map();
     for (const [unit, group] of groups) for (const r of group) partOf.set(r.marker, unit);
     for (const r of record) {
       const own = entriesIn.get(partOf.get(r.marker) ?? null);
       const whole = entriesIn.get(null);
-      if (r.marker?.kwargs && r.keys.length) r.marker.kwargs.refs = r.keys.map((k) => own?.get(k) ?? whole?.get(k) ?? (copies.has(k) ? `ref-${k}` : '-')).join(',');
+      if (r.marker?.kwargs && r.keys.length) r.marker.kwargs.refs = r.keys.map((k) => own?.get(k) ?? whole?.get(k) ?? '-').join(',');
     }
   };
 }

@@ -4,11 +4,12 @@
 //
 // Every surface that gives a page its document's theme gives it through this function, so the width goes wherever the
 // theme goes: the compiler (index.js, injectTheme), a book's own pages (publish-pages.js), a website's pages and the
-// one-file copy of one (static-website.js, from the site's main file), and a live book or one-file copy (browser.js,
-// applyDocumentTheme).
+// one-file copy of one (static-website.js, from the site's main file), and a live book, a live website or a one-file
+// copy (browser.js, applyDocumentTheme). A website's whole look, `wide` with it, is read from its main file by siteLook.
 
 import { KNOWN_THEMES, getThemeCss } from '../assets/theme-css.js';
 import { textWidth } from './text-width.js';
+import { readConfigBool } from './config-helpers.js';
 
 /**
  * The CSS of a document's own token values, or '' when it sets none (a default document's page is unchanged).
@@ -29,4 +30,22 @@ export function documentTokensCss(configMap, theme = configMap?.get?.('theme')) 
   // own width, inline on the root element, still wins over both.
   if (width) parts.push(`html:root { --enscribe-content-width: calc(${width} + 2 * var(--enscribe-content-padding)); }`);
   return parts.join('\n');
+}
+
+/**
+ * The look a website's main file sets, which every page of the site takes (page-columns.md, "The text's width";
+ * settings.md, "Read mode"): its theme (one Enscribe has, else none), its light or dark, and its text width and `wide`
+ * when it sets them. The built site and the live one read it here, from the main file's settings; a one-file copy of a
+ * page and the editor on a built page carry what the build read.
+ *
+ * @param {Map<string, string>|null|undefined} configMap - the website's main file's settings
+ * @returns {{theme: string|null, variant: string|null, textWidth?: string, wide?: true}}
+ */
+export function siteLook(configMap) {
+  const theme = configMap?.get?.('theme');
+  const width = configMap?.get?.('text-width');
+  return {
+    theme: KNOWN_THEMES.has(theme) ? theme : null, variant: configMap?.get?.('theme-variant') ?? null,
+    ...(width && { textWidth: width }), ...(readConfigBool(configMap, 'wide', false) && { wide: true }),
+  };
 }

@@ -72,7 +72,7 @@ import {
 } from './assets/website-nav-asset.js';
 import { bindSettingsPanel, buildDocumentTier, gearControlSpecs, readerVariant } from './assets/settings-panel.js';
 import { readersState, readersChange, sayStatus } from './assets/page-editor-asset.js';
-import { documentTokensCss } from './lib/document-tokens.js';
+import { documentTokensCss, siteLook } from './lib/document-tokens.js';
 import { editConfigKwarg } from './lib/config-source-edit.js';
 import { isEnscribeTag } from '../core/tag.js';
 
@@ -329,7 +329,8 @@ function applyDocumentThemeVariant(configMap) {
 // <style>, so a LIVE standalone book would render themeless; this re-injects it, mirroring the static
 // pageShell. Its `<config text-width>` rides with it (documentTokensCss; page-columns.md, "The text's
 // width"). Idempotent (one #enscribe-doc-theme node, replaced on re-apply); a document that sets neither
-// removes it. Book-only in practice — the live article keeps its theme from its own render (no extract).
+// removes it. Called for a live standalone book, a one-file copy of a website's page (the site's look) and a live
+// website (its main file's, #993); the live article keeps its theme from its own render (no extract).
 function applyDocumentTheme(configMap) {
   if (typeof document === 'undefined') return;
   const css = documentTokensCss(configMap);
@@ -1462,8 +1463,8 @@ function masterType(proc, source) {
  * @param {Map<string, Set<string>>} [o.linkedPlaces] - the places the site's links name on each page (compose-site.js
  *   linkedOn; #915), which a page with its heading signs off keeps
  * @param {(slug: string) => ({title: string, isDerived: boolean}|undefined)} o.pageOf
- * @param {object} [o.look] - the look the site's main file sets (`{theme, variant, textWidth, wide}`, static-website.js),
- *   which each page's run takes (page-columns.md, "The text's width"); the live website gives none yet (#993)
+ * @param {object} o.look - the look the site's main file sets (`siteLook`, lib/document-tokens.js), which each page's
+ *   run takes (page-columns.md, "The text's width")
  * @returns {{ data: (slug: string) => object, finish: (html: string, slug: string) => string }} `data`: what a run file
  *   of the page `slug` starts with; `finish`: its rendered HTML with the references to other pages resolved
  */
@@ -1898,7 +1899,10 @@ export async function mountLiveWebsite(target, source, options = {}) {
   // next. Reading never changes it per page — the master governs (the reader-tier
   // switch is the visitor's local override on top).
   const masterConfigMap = navFile.data[ENSCRIBE_CONFIG];
+  // The site's look is its main file's, on every page, as on the built site (settings.md, "Read mode"; #993): light or
+  // dark on the root, the theme and the width in the head, and `wide` in each page's run (siteLinks, below).
   applyDocumentThemeVariant(masterConfigMap);
+  applyDocumentTheme(masterConfigMap);
   const allPages = flattenNavPages(navModel.entries);
   // #419: an inline `<item | Title>` page is the zero-length-splice case (master-document.md §"Scope note:
   // websites") — a legal page whose BODY is its content, in-hand, with no `src` to fetch. It renders through
@@ -2044,7 +2048,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
   const firstSlug = pageData[0]?.slug ?? null;
   const pageBySlug = new Map(pageData.map((pd) => [pd.slug, pd]));
 
-  const links = siteLinks({ seedRegistry, idToOwner, places, linkedPlaces, pageOf: (slug) => pageBySlug.get(slug) });
+  const links = siteLinks({ seedRegistry, idToOwner, places, linkedPlaces, pageOf: (slug) => pageBySlug.get(slug), look: siteLook(masterConfigMap) });
   // Resolve `?page=` → a page (empty → the first page; unknown → not-found).
   const resolvePage = (search) => {
     const requested = new URLSearchParams(search || '').get('page');

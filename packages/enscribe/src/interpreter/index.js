@@ -180,7 +180,7 @@ import { documentTokensCss } from './lib/document-tokens.js';   // a document's 
 // static-website build injects the site MASTER's `<config theme>` and `<config text-width>` into every page's
 // universal head with documentTokensCss (site-wide, the same way it threads theme-variant / repo).
 export { KNOWN_THEMES, getThemeCss } from './assets/theme-css.js';
-export { documentTokensCss } from './lib/document-tokens.js';
+export { documentTokensCss, siteLook } from './lib/document-tokens.js';
 // DSL render registry (internal): drives live-mode asset emission for external
 // DSLs (mermaid, abc). Distinct concern from @enscribejs/enscribe/core's vocabulary
 // registry imported immediately below.

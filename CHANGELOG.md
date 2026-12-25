@@ -150,8 +150,9 @@ and the date. The commit log is the record of every change.
   page cannot read is named in the run.
 - Two settings set the text's width. `<config text-width=46rem />` makes the lines of text exactly that wide (also in
   `px`, `em`, or `ch` for a count of characters); the reader's own text width still wins. `<config wide />` lets the
-  text take each margin where no list and no margin note stands, on every page of a book. Before, only the theme or
-  the author's own CSS set the width, and an empty margin stayed empty.
+  text take each margin where no list and no margin note stands, on every page of a book. In a website's main file,
+  each sets every page of the site, and a page can set its own. Before, only the theme or the author's own CSS set the
+  width, and an empty margin stayed empty.
 - A caption, title or theorem name written as a setting (`caption="…"`) holds what any text holds: mathematics,
   emphasis, code, links, references, citations and notes. A `<caption>` written first inside a table, a drawing, a
   diagram or a minipage is its caption, also on the same line as the rest. Before, Enscribe asked for `caption="…"`.

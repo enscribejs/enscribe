@@ -1074,7 +1074,7 @@ function oneFileCopies(opts, { references, sourceOf, look }, pages, given = null
     const path = `${page.address}${slug}.html`;
     if (pages.has(path)) throw new CliError(`--one-file ${slug}: the site has a page at ${path} already`);
     const res = buildSingleFile({
-      master: source, delivery: 'inlined', site: { slug, base: opts.siteUrl, references, ...look },
+      master: source, delivery: 'inlined', site: { slug, base: opts.siteUrl, references, look },
       warn: (m) => console.warn(`enscribe build (website): ${m}`), pdfSaid: copies.pdfSaid,
       // The files the site's build fetched (#944): the copy carries each one its page read, fetched once for both.
       given,

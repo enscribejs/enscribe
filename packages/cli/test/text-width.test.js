@@ -210,7 +210,7 @@ export async function run_tests() {
       writeFileSync(join(wideSite, 'home.emd'), '<meta title="home" />\n\nThe home page.\n', 'utf8');
       writeFileSync(join(wideSite, 'plain.emd'), `<meta title="plain" />\n\n${words('page', 20)}\n`, 'utf8');
       writeFileSync(join(wideSite, 'narrow.emd'), `<meta title="narrow" />\n\n<config wide=false />\n\n${words('page', 20)}\n`, 'utf8');
-      writeFileSync(join(wideSite, 'listed.emd'), `<meta title="listed" />\n\n${articleBody('toc')}`, 'utf8');
+      writeFileSync(join(wideSite, 'listed.emd'), `<meta title="listed" />\n\n${articleBody('toc toc-location=left')}`, 'utf8');
       for (const [n, sections] of CHAPTERS) writeFileSync(join(wideSite, `${n}.emd`), chapter(n, sections), 'utf8');
       writeFileSync(join(wideSite, 'book.emd'), master(bookConfig), 'utf8');
       writeFileSync(join(wideSite, 'site.emd'), '<meta type=website>\n<title | A site>\n</meta>\n\n<config wide />\n\n<nav>\n'
@@ -363,7 +363,7 @@ export async function run_tests() {
         'the page plain': [pathToFileURL(join(out, 'plain', 'index.html')).href, { left: 0, right: 0, free: 2 * LIST }],
         'a one-file copy of the page plain': [pathToFileURL(join(out, 'plain', 'plain.html')).href, { left: 0, right: 0, free: 2 * LIST }, true],
         'the page narrow, with wide=false': [pathToFileURL(join(out, 'narrow', 'index.html')).href, { left: 0, right: 0, free: 0 }],
-        'the page listed, with a contents list': [pathToFileURL(join(out, 'listed', 'index.html')).href, { left: LIST, right: 0, free: LIST }],
+        'the page listed, with a contents list on the left': [pathToFileURL(join(out, 'listed', 'index.html')).href, { left: LIST, right: 0, free: LIST }],
         [`a chapter of the book, with <config ${WIDE_SITE[folder].bookConfig}>`]: [pathToFileURL(join(out, 'a-book', 'the-second-chapter.html')).href, book],
       };
       for (const [page, [url, k, live]] of Object.entries(pages)) {

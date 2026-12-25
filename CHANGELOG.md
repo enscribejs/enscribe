@@ -224,8 +224,10 @@ and the date. The commit log is the record of every change.
   and the chapter goes on after it. Before, the list went to the end of the book, and the chapter's words after it left
   the chapter. A list a book's master writes between two chapter files stands between them.
 - A book built with one page for each chapter, a website's books included, gives the book's list of references a page
-  of its own (`references.html`), after the last chapter, or between the two chapter files its master writes it
-  between. The list of chapters and the "previous" and "next" links show it. Before, that list was on no page.
+  of its own, named from its heading (`references.html` by default): at the end of the book, or between the two
+  chapter files its master writes it between. The list of chapters and the "previous" and "next" links show it.
+  Before, that list was on no page. A book with no chapter yet whose words cite a work has that page too, and its
+  warning says "its pages are its cover and its list of references".
 - A link to an entry of a list of references (`<a href=#ref-KEY>`) no longer gets the warning that it finds no such
   place. In a book with one page for each chapter, and on a website, it goes to the page that holds the entry.
 - A list of references written between two sections (`<bibliography />`) stands there, as a section of its own at their

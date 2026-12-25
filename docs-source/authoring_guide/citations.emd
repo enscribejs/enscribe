@@ -115,9 +115,9 @@ Here is the list for this chapter:
 
 <bibliography />
 
-When a book has one page for each chapter, the book's own list gets a page of its own. That page comes after the
-last chapter. If each chapter is a file of its own, and you write <`<bibliography />`> in the main file between two
-chapters, the page comes between those two chapters.
+When a book has one page for each chapter, the book's own list gets a page of its own. That page comes at the end of
+the book, after the last chapter and any appendix. If each chapter is a file of its own, and you write
+<`<bibliography />`> in the main file between two chapters, the page comes between those two chapters.
 
 To list every work in your libraries, cited or not, write <`<bibliography type=full />`>.
 

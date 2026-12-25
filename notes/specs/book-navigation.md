@@ -112,8 +112,8 @@ out by the rule of every page, `page-columns.md`. For a book it means:
   so no chevron stands on that side; the links at the chapter's foot lead on. (Open faults: a website with a sidebar, #970; a note
   marked in a quotation stands off its margin, #971.)
 
-Below 984 pixels the chapter arrows stand at the chapter's foot. This holds on **every** book surface —
-single-scroll (`--single-page`), separate-pages, live, and website book pages: all four read the sides
+Below 61.5em (984 pixels at the browser's default text size) the chapter arrows stand at the chapter's foot.
+This holds on **every** book surface — single-scroll (`--single-page`), separate-pages, live, and website book pages: all four read the sides
 from one placement reader (`resolveBookPlacement`) and write the same layout (`page-columns.md`, "Where
 it is built").
 

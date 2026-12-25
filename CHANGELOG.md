@@ -302,6 +302,10 @@ and the date. The commit log is the record of every change.
   abstract, with no `#` link of its own and no `id` unless its author wrote one. Before, it was listed among the
   paper's sections, and `--toc=auto` counted it.
 
+- A page Enscribe makes follows the browser's own text size: a reader who sets a larger text size in the browser's
+  settings gets it, and the gear's text size applies on top. The widths at which a page changes its layout follow it
+  too, so a book's text keeps its room. Before, the page stayed at 16 pixels whatever the browser was set to. At the
+  browser's default size a page looks as before.
 - In a book read live in the browser (built with `--live`), the link to another chapter opens it at its top, or at
   the section the link names. Before, the next chapter opened at the height the reader had left the last one.
 - A book written in one file opens live (`enscribe build book.emd --live`, and as one file): its cover and each

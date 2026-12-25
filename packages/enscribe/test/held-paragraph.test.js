@@ -276,7 +276,12 @@ const L = (...lines) => lines.join('\n') + '\n';
   const noLinkSyntax = function () { (this.data().micromarkExtensions ??= []).push({ disable: { null: [...MARKDOWN_LINK_CONSTRUCTS] } }); };
   const markdownOnly = unified().use(remarkParse).use(remarkMath).use(remarkGfm).use(noLinkSyntax);
   const LEAF = new Set(['paragraph', 'heading', 'tableCell']);
+  // Enscribe's reading gives a display read from `$$` lines a paragraph of its own (#1009; parser/from-markdown.js,
+  // displayInItsParagraph). That paragraph holds the display and nothing else, so it does not change where a paragraph
+  // ends, which is what this compares: it is seen here as the display it holds.
+  const ownParagraphOfDisplay = (node) => node.type === 'paragraph' && node.children?.length === 1 && node.children[0].type === 'math';
   const shape = (node) => {
+    if (ownParagraphOfDisplay(node)) return shape(node.children[0]);
     const out = { type: node.type };
     if (['code', 'math', 'html'].includes(node.type)) out.value = node.value;
     if (node.depth) out.depth = node.depth;

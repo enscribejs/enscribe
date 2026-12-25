@@ -258,6 +258,11 @@ and the date. The commit log is the record of every change.
   on the right took a column of its own beyond the notes, a website's page with margin notes ran its text from edge
   to edge in a narrow window, and on a phone a website's page, or one with a contents list, had wider side margins
   than a page on its own.
+- A page becomes one column where its text would be narrower than 66 characters (428 pixels in the default theme),
+  so the window width at which it does follows from its margins: a book at 1020 pixels, a book with margin notes at
+  1084, an article with a contents list at 748, one with margin notes at 812. Before, every page became one column
+  at 900 pixels: there a book's text was 308 pixels wide (244 with margin notes), and an article with a contents list
+  lost it beside the text although the text had room.
 - After a note in the margin (`<note position=margin | …>`, or every note with `note-position=margin`), the space
   before the next word stays: "three seasons.¹ Each count". Before, the words ran into the note's number.
 - A box (`<aside>`, of any type, with or without its border) has space above and below it, as a figure has. Before,

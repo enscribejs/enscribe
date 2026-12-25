@@ -43,7 +43,9 @@
   .enscribe-chapter-nav { display: none; }   /* on mobile the foot arrows REPLACE the text links (no stacking) */
 }
 @media (min-width: 984px) {
-  .enscribe-chapter-arrows { margin-top: 0; }   /* fixed children → no in-flow foot row */
+  /* fixed children → no in-flow foot row; drawn only while the page has its three columns, as there is no gap beside
+     the text in one column (default.css, "The page's columns": --enscribe-arrows-display), where the foot links lead on */
+  .enscribe-chapter-arrows { margin-top: 0; display: var(--enscribe-arrows-display, none); }
   .enscribe-layout--book {
     /* The chevron centers in the gap (--enscribe-space-12, the part of each margin's width beside the text;
        default.css, "The page's columns") between the text and a margin. Its diameter is therefore < the gap,

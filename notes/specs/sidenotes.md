@@ -28,7 +28,7 @@ A **document-level render option**, `note-position` — set as the `notePosition
 
 ## Mobile
 
-Below a breakpoint, sidenotes **fall back to the existing bottom-of-document footnote rendering** — notes return to the bottom, reusing the rendering that already exists. No new mobile UI.
+Below a breakpoint (where the page becomes one column, `page-columns.md`), sidenotes **fall back to the existing bottom-of-document footnote rendering** — notes return to the bottom, reusing the rendering that already exists. No new mobile UI.
 
 ## Alignment
 

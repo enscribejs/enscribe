@@ -1,6 +1,6 @@
 // Every contents sidebar stands in its margin by name (notes/specs/page-columns.md; toc-and-numbering.md, "The columns"): above the
 // breakpoint each part of the page takes its column by what it is, never by where it stands in the page's HTML. In a
-// real browser, for each layout with a contents sidebar, in a wide window (1600 px) and a narrower one (1000 px): the
+// real browser, for each layout with a contents sidebar, in a wide window (1600 px) and a narrower one (1100 px): the
 // grid has a column for each name, the parts stand side by side in the order the spec gives, and the text is the
 // widest; then the test reverses the parts in the page, and each must keep its column. The layouts with margin notes
 // have their own test (contents-beside-notes). Skipped, by the one rule for a test with no browser (#874;
@@ -77,7 +77,7 @@ const PAGES = [
   { page: 'site/out/a-small-book/the-first-chapter.html', what: "a website's book chapter with chapter-nav=false",
     order: ['text', 'right-margin'], empty: 1 },
 ];
-const WIDTHS = [1600, 1000];
+const WIDTHS = [1600, 1100];   // wide enough for each page's three columns (page-columns.md, "When a page becomes one column")
 
 /** Each part's left and right edge, in the page: the layout's own children, by their classes. */
 const measure = () => {

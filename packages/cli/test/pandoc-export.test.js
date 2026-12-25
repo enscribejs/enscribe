@@ -1550,6 +1550,12 @@ function thePagesOrder() {
     'two lists': 'Cite <cite @g24>.\n\n# Alpha\n\n<bibliography />\n\n# Bravo\n\nMore.\n\n<bibliography />\n\n<appendix | Charlie>\n\nThe tables.',
     'a <meta> written late': '# Alpha\n\nCite <cite @g24>.\n\n<appendix | Bravo>\n\nThe tables.\n\n<meta>\n<title | Late>\n</meta>\n\n# Charlie\n\nMore.\n\n<bibliography />\n\n# Delta',
   };
+  // #983, review: a list among subsections heads at the level the page gives it, in both tables.
+  check('a list among subsections heads like a subsection, as on the page', () => {
+    const source = `<config number-sections=true />\n\nCite <cite @g24>.\n\n# Alpha\n\nText.\n\n## Bravo\n\nA.\n\n<bibliography />\n\n## Charlie\n\nB.\n\n# Delta\n\nMore.\n\n${LIB}`;
+    const levels = (table) => nodesNamed(exportOf(source, 'probe.emd', table).tree, 'Header').map((h) => `${h.c[0]}:${named(textOf(h.c[2]))}`);
+    for (const table of ['quarto', 'pandoc']) assert.deepEqual(levels(table), ['1:Alpha', '2:Bravo', '2:References', '2:Charlie', '1:Delta'], `${table}: each heading's level`);
+  });
   // A book's (part 3): the page sorts its parts into front, body and back by their kind.
   const BOOK_ORDERINGS = {
     // (No citation: the list the page adds at the end, with no marker, is the front matter's title.)
@@ -1561,8 +1567,7 @@ function thePagesOrder() {
   // whoever resumes the export finds them. Two lists: the export writes the first only (#989's known problem of the
   // export). A book's list stands in the part it is written in (#628): in the afterword it follows, here, while the book's
   // order (inBookOrder) puts every list in the back. A list on a book's last line, where no part holds another, is the
-  // book's, at the end, as the export writes it (reply 29-112, (b)). An article's list between two sections follows the
-  // page (#983).
+  // book's, at the end, as the export writes it (reply 29-112, (b)).
   const BEHIND_THE_PAGE = new Set(['two lists', 'a book: a list, then a chapter after it, and an afterword']);
   for (const [what, body] of [...Object.entries(ORDERINGS), ...Object.entries(BOOK_ORDERINGS).map(([w, b]) => [w, `<meta type=book>\n<title | Echo>\n</meta>\n\n${b}`])]) {
     check(what, () => {

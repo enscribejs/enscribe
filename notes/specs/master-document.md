@@ -194,7 +194,8 @@ a name from `/` from the project's top:
    folder the name is read in: as written, where the page stands in that folder; behind that
    folder's name on a live website, where a page is drawn at the live folder's top and its files
    stand in its own folder; and as the file's bytes, a `data:` address, for a file a one-file page
-   carries. The list of the files a page shows and links to is the list of the names this step
+   carries and shows (a link to it keeps its name: a browser does not follow a link to a `data:`
+   address). The list of the files a page shows and links to is the list of the names this step
    writes (`delivery-modes.md` §What travels with a document). An export writes a link to a file the
    same way, as a page at the project's top does.
 

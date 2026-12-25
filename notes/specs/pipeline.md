@@ -833,7 +833,8 @@ a `__bibliography` node into the back-matter region — `<article-back>` for an
 article, `<book-back>` for a book. If the author placed an explicit
 `<bibliography>` tag, it is replaced in-place, every one of them, each holding the works cited in the part it stands
 in (interpreter.md, "Placement"). Where a cited work would stand in no list, the document's list is appended (pushed)
-to the back-matter region. The heading text is `References`
+to the back-matter region; in a book whose parts keep lists of their own, each other part that cites gets its own list
+at its end instead, and the works cited outside every part a list at the book's end (reply 29-112). The heading text is `References`
 by default, overridable with the `bibliography-heading` config key (HTML-escaped,
 since the heading is emitted as a raw node).
 

@@ -561,7 +561,7 @@ function stepTwoA() {
   });
 
   check('a code\'s language is its first class, in every spelling: the code sign\'s word, <code language=…>, a box\'s word (#17)', () => {
-    const { tree } = exportOf(ARTICLE('A sign: <` python | f(n) `>, a tag: <code language=r | g(x)>, a plain one: `h`.\n\n<``` julia | x = 1 ```>\n\n<code-block enscribe>\nA <b | bold> word.\n</code-block>'), 'probe.emd');
+    const { tree } = exportOf(ARTICLE('A sign: <`python | f(n) `>, a tag: <code language=r | g(x)>, a plain one: `h`.\n\n<``` julia | x = 1 ```>\n\n<code-block enscribe>\nA <b | bold> word.\n</code-block>'), 'probe.emd');
     assert.deepEqual(nodesNamed(tree, 'Code').map((x) => [x.c[0][1], x.c[1]]), [[['python'], 'f(n)'], [['r'], 'g(x)'], [[], 'h']]);
     assert.deepEqual(nodesNamed(tree, 'CodeBlock').map((x) => [x.c[0][1], x.c[1]]), [[['julia'], ' x = 1 '], [['enscribe'], 'A <b | bold> word.']]);
   });
@@ -1536,10 +1536,9 @@ function thePagesOrder() {
   };
   // The orderings where the page shows a list of references where it is written and the export, on hold, does not yet
   // (#983; the page's rule is #521's): registered here, each still failing, so that whoever resumes the export finds them.
-  // A book's list stands in the part it is written in (#628): in the afterword it follows, here, and in the appendix the
-  // book ends with, which waits for Ariel's ruling on a list on a book's last line (status-reference-lists-question-1.md).
-  const BEHIND_THE_PAGE = new Set(['two lists', 'a book: a list, then a chapter after it, and an afterword',
-    'a book with sections in its chapters and a glossary before an appendix']);
+  // A book's list stands in the part it is written in (#628): in the afterword it follows, here. A list on a book's last
+  // line, where no part holds another, is the book's, at the end, as the export writes it (reply 29-112, (b)).
+  const BEHIND_THE_PAGE = new Set(['two lists', 'a book: a list, then a chapter after it, and an afterword']);
   for (const [what, body] of [...Object.entries(ORDERINGS), ...Object.entries(BOOK_ORDERINGS).map(([w, b]) => [w, `<meta type=book>\n<title | Echo>\n</meta>\n\n${b}`])]) {
     check(what, () => {
       const source = `${body}\n\n${LIB}`;

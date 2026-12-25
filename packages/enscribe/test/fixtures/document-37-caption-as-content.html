@@ -12,99 +12,103 @@
 <script src="../../../../node_modules/@popperjs/core/dist/umd/popper.min.js"></script>
 <script src="../../../../node_modules/tippy.js/dist/tippy.umd.min.js"></script>
 <script src="page-files/hover-preview.js"></script><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,600;0,700;1,400;1,700&#x26;family=Source+Code+Pro:wght@400&#x26;display=swap">
-<article>
-  <article-front>
-    <title-block data-document-type="article">
-      <article-title>
-        <h1>Caption-as-content + unified frameable helper (Phase 3 slice 3c)</h1>
-      </article-title>
-      <author>
-        <name>Test</name>
-      </author>
-    </title-block>
-  </article-front>
-  <article-body>
-    <section id="sec:caption-as-child-tag">
-      <section-title>
-        <h2>Caption as child tag</h2><a class="enscribe-heading-link" href="#sec:caption-as-child-tag" aria-label="Link to this heading: Caption as child tag"></a>
-      </section-title>
-      <p>
-        Phase 3 slice 3c implements caption-as-content (Option A from the
-        Phase 0 findings): <code>&#x3C;caption></code> is a child tag position on every
-        frameable element, with the <code>caption=</code> kwarg lifting to child-tag
-        form at the normalize-to-canonical gate. Both authoring forms produce
-        the same eHTML AST.
-      </p>
-      <p>
-        A figure with the canonical child-tag caption form, exercising
-        formatted content (emphasis, <b>bold</b>) — impossible with the
-        kwarg-only shape:
-      </p>
-      <figure>
-        <img src="elephant.jpg" alt="An African elephant, photographed in Serengeti National Park.">
-        <figcaption>An African elephant, photographed in <i>Serengeti National Park</i>.</figcaption>
-      </figure>
-      <p>
-        The kwarg form (lifts to child-tag at the gate — produces identical
-        output for plain-text captions):
-      </p>
-      <figure id="fig:zebra">
-        <img src="zebra.jpg" alt="A zebra in the savanna.">
-        <figcaption><figure-label>Figure 1.</figure-label> A zebra in the savanna.</figcaption>
-      </figure>
-      <p>
-        A frame with a title and caption, both rendered at the right edges
-        of the frame:
-      </p>
-      <figure id="fig:method" class="frameable-border">
-        <p class="title">Methodology</p>
-        <p>
-          We used a forest of 500 decision trees trained on the cleaned
-          input data, with leave-one-out cross-validation for hyperparameter
-          search.
-        </p>
-        <figcaption><figure-label>Figure 2.</figure-label> A summary of our <b>methods</b> section.</figcaption>
-      </figure>
-      <p>
-        Cross-reference resolves: <a href="#fig:zebra" class="xref">figure 1</a> → figure 1, <a href="#fig:method" class="xref">figure 2</a>
-        → figure 2 (the frame opted in via +numbered).
-      </p>
-    </section>
-    <section id="sec:frame-numbering">
-      <section-title>
-        <h2>Frame numbering</h2><a class="enscribe-heading-link" href="#sec:frame-numbering" aria-label="Link to this heading: Frame numbering"></a>
-      </section-title>
-      <p>
-        Frames are numbered by their label, like figures and tables (#836). A one-off
-        callout with no label takes no number; <code>-numbered</code> says so outright:
-      </p>
-      <figure class="frameable-border">
-        <p>A bordered callout that doesn’t participate in the figure counter.</p>
-      </figure>
-      <p>This frame is numbered (it has a label) and cross-referenceable via its id:</p>
-      <figure id="fig:opt-in" class="frameable-border">
-        <p>Body content here.</p>
-        <figcaption><figure-label>Figure 3.</figure-label> Numbered frame</figcaption>
-      </figure>
-      <p>The numbered frame is figure 4 in the document figure sequence.</p>
-    </section>
-    <section id="sec:title-wiring">
-      <section-title>
-        <h2>Title wiring</h2><a class="enscribe-heading-link" href="#sec:title-wiring" aria-label="Link to this heading: Title wiring"></a>
-      </section-title>
-      <p>
-        The slice-3b frameable surface declared <code>title=</code> but didn’t wire it.
-        This slice consumes it via the unified renderFrameable helper.
-      </p>
-      <figure>
-        <p class="title">Figure title</p>
-        <img src="plot.png" alt="A plot caption.">
-        <figcaption>A plot caption.</figcaption>
-      </figure>
-      <p>Title above; caption below; image in the middle.</p>
-    </section>
-  </article-body>
-</article>
+<div class="enscribe-layout enscribe-layout--columns">
+  <main class="enscribe-body">
+    <article>
+      <article-front>
+        <title-block data-document-type="article">
+          <article-title>
+            <h1>Caption-as-content + unified frameable helper (Phase 3 slice 3c)</h1>
+          </article-title>
+          <author>
+            <name>Test</name>
+          </author>
+        </title-block>
+      </article-front>
+      <article-body>
+        <section id="sec:caption-as-child-tag">
+          <section-title>
+            <h2>Caption as child tag</h2><a class="enscribe-heading-link" href="#sec:caption-as-child-tag" aria-label="Link to this heading: Caption as child tag"></a>
+          </section-title>
+          <p>
+            Phase 3 slice 3c implements caption-as-content (Option A from the
+            Phase 0 findings): <code>&#x3C;caption></code> is a child tag position on every
+            frameable element, with the <code>caption=</code> kwarg lifting to child-tag
+            form at the normalize-to-canonical gate. Both authoring forms produce
+            the same eHTML AST.
+          </p>
+          <p>
+            A figure with the canonical child-tag caption form, exercising
+            formatted content (emphasis, <b>bold</b>) — impossible with the
+            kwarg-only shape:
+          </p>
+          <figure>
+            <img src="elephant.jpg" alt="An African elephant, photographed in Serengeti National Park.">
+            <figcaption>An African elephant, photographed in <i>Serengeti National Park</i>.</figcaption>
+          </figure>
+          <p>
+            The kwarg form (lifts to child-tag at the gate — produces identical
+            output for plain-text captions):
+          </p>
+          <figure id="fig:zebra">
+            <img src="zebra.jpg" alt="A zebra in the savanna.">
+            <figcaption><figure-label>Figure 1.</figure-label> A zebra in the savanna.</figcaption>
+          </figure>
+          <p>
+            A frame with a title and caption, both rendered at the right edges
+            of the frame:
+          </p>
+          <figure id="fig:method" class="frameable-border">
+            <figcaption class="title">Methodology</figcaption>
+            <p>
+              We used a forest of 500 decision trees trained on the cleaned
+              input data, with leave-one-out cross-validation for hyperparameter
+              search.
+            </p>
+            <figcaption><figure-label>Figure 2.</figure-label> A summary of our <b>methods</b> section.</figcaption>
+          </figure>
+          <p>
+            Cross-reference resolves: <a href="#fig:zebra" class="xref">figure 1</a> → figure 1, <a href="#fig:method" class="xref">figure 2</a>
+            → figure 2 (the frame opted in via +numbered).
+          </p>
+        </section>
+        <section id="sec:frame-numbering">
+          <section-title>
+            <h2>Frame numbering</h2><a class="enscribe-heading-link" href="#sec:frame-numbering" aria-label="Link to this heading: Frame numbering"></a>
+          </section-title>
+          <p>
+            Frames are numbered by their label, like figures and tables (#836). A one-off
+            callout with no label takes no number; <code>-numbered</code> says so outright:
+          </p>
+          <figure class="frameable-border">
+            <p>A bordered callout that doesn’t participate in the figure counter.</p>
+          </figure>
+          <p>This frame is numbered (it has a label) and cross-referenceable via its id:</p>
+          <figure id="fig:opt-in" class="frameable-border">
+            <p>Body content here.</p>
+            <figcaption><figure-label>Figure 3.</figure-label> Numbered frame</figcaption>
+          </figure>
+          <p>The numbered frame is figure 4 in the document figure sequence.</p>
+        </section>
+        <section id="sec:title-wiring">
+          <section-title>
+            <h2>Title wiring</h2><a class="enscribe-heading-link" href="#sec:title-wiring" aria-label="Link to this heading: Title wiring"></a>
+          </section-title>
+          <p>
+            The slice-3b frameable surface declared <code>title=</code> but didn’t wire it.
+            This slice consumes it via the unified renderFrameable helper.
+          </p>
+          <figure>
+            <figcaption class="title">Figure title</figcaption>
+            <img src="plot.png" alt="A plot caption.">
+            <figcaption>A plot caption.</figcaption>
+          </figure>
+          <p>Title above; caption below; image in the middle.</p>
+        </section>
+      </article-body>
+    </article>
+  </main>
+</div>
 
 </body>
 </html>

@@ -24,6 +24,8 @@
 //
 // Off (default 'bottom') this is never called → byte-identical output.
 
+import { ensurePageLayout } from './page-layout.js';   // the page's layout (notes/specs/page-columns.md)
+
 const el = (tagName, properties, children) => ({ type: 'element', tagName, properties, children });
 
 /** Deep-clone a hast subtree. hast nodes are plain JSON (no functions). */
@@ -163,32 +165,18 @@ function injectSpans(node, entries) {
 }
 
 /**
- * Mark the document's layout wrapper as a margin layout
- * (`.enscribe-layout--margin`) — the shared column the margin notes float into
- * (#33). If applyToc already wrapped the document element, add the class to that
- * wrapper (so a ToC + margin content co-mark one wrapper); otherwise wrap the
- * document element (article/book) the same way applyToc does.
+ * Mark the page's layout as one whose right margin holds notes (`.enscribe-layout--margin`): the notes float into it
+ * (#33), and margin-css.js makes it as wide as the notes (notes/specs/page-columns.md). The layout is the one applyToc
+ * built, or the page's layout around the plain document (ensurePageLayout), so a contents list and the notes share it.
  *
  * Exported and factored out of relocation so the caller marks the layout once,
  * after applySidenotes reports that at least one note moved into the column.
  */
 export function markMarginLayout(hast) {
-  const kids = hast.children ?? [];
-  const layout = kids.find((c) => c.type === 'element' && hasClass(c, 'enscribe-layout'));
-  if (layout) {
-    if (!hasClass(layout, 'enscribe-layout--margin')) {
-      layout.properties.className = [...(layout.properties.className ?? []), 'enscribe-layout--margin'];
-    }
-    return;
+  const layout = ensurePageLayout(hast);
+  if (layout && !hasClass(layout, 'enscribe-layout--margin')) {
+    layout.properties.className = [...(layout.properties.className ?? []), 'enscribe-layout--margin'];
   }
-  const idx = kids.findIndex(
-    (c) => c.type === 'element' && (c.tagName === 'article' || c.tagName === 'book'),
-  );
-  if (idx === -1) return;
-  const docEl = kids[idx];
-  kids[idx] = el('div', { className: ['enscribe-layout', 'enscribe-layout--margin'] }, [
-    el('main', { className: ['enscribe-body'] }, [docEl]),
-  ]);
 }
 
 /**

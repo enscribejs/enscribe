@@ -8,45 +8,49 @@
 </head>
 <body>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,600;0,700;1,400;1,700&#x26;family=Source+Code+Pro:wght@400&#x26;display=swap">
-<article>
-  <article-front>
-    <title-block data-document-type="article">
-      <article-title>
-        <h1>Frame border looks</h1>
-      </article-title>
-    </title-block>
-  </article-front>
-  <article-body>
-    <section id="sec:border-looks">
-      <section-title>
-        <h2>Border looks</h2><a class="enscribe-heading-link" href="#sec:border-looks" aria-label="Link to this heading: Border looks"></a>
-      </section-title>
-      <p>
-        A frameable’s border look is selected with <code>border=&#x3C;name></code>: the document names
-        the look, and the theme defines how it renders. The starter menu is <code>accent</code>,
-        <code>thick</code>, <code>dashed</code>, and <code>subtle</code>; a named look implies the border is on.
-      </p>
-      <figure class="frameable-border frameable-border-accent">
-        <p>An accent-bordered callout.</p>
-      </figure>
-      <figure class="frameable-border frameable-border-thick">
-        <p>A thick-bordered callout.</p>
-      </figure>
-      <figure class="frameable-border frameable-border-dashed">
-        <p>A dashed-bordered callout.</p>
-      </figure>
-      <figure class="frameable-border frameable-border-subtle">
-        <p>A subtle-bordered callout.</p>
-      </figure>
-      <figure class="frameable-border">
-        <p>A plain frame — default border, no named look.</p>
-      </figure>
-      <aside class="frameable-border frameable-border-accent">
-        <p>A named look works on any frameable border surface, not just on a frame.</p>
-      </aside>
-    </section>
-  </article-body>
-</article>
+<div class="enscribe-layout enscribe-layout--columns">
+  <main class="enscribe-body">
+    <article>
+      <article-front>
+        <title-block data-document-type="article">
+          <article-title>
+            <h1>Frame border looks</h1>
+          </article-title>
+        </title-block>
+      </article-front>
+      <article-body>
+        <section id="sec:border-looks">
+          <section-title>
+            <h2>Border looks</h2><a class="enscribe-heading-link" href="#sec:border-looks" aria-label="Link to this heading: Border looks"></a>
+          </section-title>
+          <p>
+            A frameable’s border look is selected with <code>border=&#x3C;name></code>: the document names
+            the look, and the theme defines how it renders. The starter menu is <code>accent</code>,
+            <code>thick</code>, <code>dashed</code>, and <code>subtle</code>; a named look implies the border is on.
+          </p>
+          <figure class="frameable-border frameable-border-accent">
+            <p>An accent-bordered callout.</p>
+          </figure>
+          <figure class="frameable-border frameable-border-thick">
+            <p>A thick-bordered callout.</p>
+          </figure>
+          <figure class="frameable-border frameable-border-dashed">
+            <p>A dashed-bordered callout.</p>
+          </figure>
+          <figure class="frameable-border frameable-border-subtle">
+            <p>A subtle-bordered callout.</p>
+          </figure>
+          <figure class="frameable-border">
+            <p>A plain frame — default border, no named look.</p>
+          </figure>
+          <aside class="frameable-border frameable-border-accent">
+            <p>A named look works on any frameable border surface, not just on a frame.</p>
+          </aside>
+        </section>
+      </article-body>
+    </article>
+  </main>
+</div>
 
 </body>
 </html>

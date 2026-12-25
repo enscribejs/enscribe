@@ -10,7 +10,7 @@
 // is on, so read mode never loads CodeMirror. A host may pass its own factory instead.
 //
 // CodeMirror is BUNDLED into the shipped editor asset (not fetched from a CDN): the tsup `editor`
-// build inlines the `codemirror` dependency into `dist/editor-codemirror.js`, and the package's
+// build inlines everything the module imports into `dist/editor-codemirror.js`, and the package's
 // `./shell/editor-codemirror.js` export ships that bundled file. Every CodeMirror import is a DYNAMIC
 // import INSIDE the factory so merely importing this module loads no CodeMirror — tsup inlines the
 // dynamically-imported modules (code-splitting off) into the same asset and evaluates them lazily,
@@ -18,6 +18,8 @@
 // nothing of the source itself: the engine gives it the source's parts (#815).
 // The authoring-helper imports (@codemirror/view, @codemirror/state) are the SAME deduped instances
 // `codemirror` bundles, so they compose with `basicSetup` without a second CodeMirror in the graph.
+// `@codemirror/view` is declared in package.json for its lowest release: an older one changed the text
+// typed on an empty line inside a part (#986).
 //
 // The helpers (#212 + #376 — "just show that they can happen", not the full suite):
 //   1. The source's parts, by their construct (#212, #815; notes/specs/source-constructs.md) — the engine finds them

@@ -14,7 +14,7 @@
  *     opaque rows (core/dsl-registry.js, through deriveMathShorthandLanguageEntries).
  *
  * Each row: the word; the environment KaTeX is given and JATS's <tex-math> holds; whether LaTeX
- * numbers the environment. A display has one number, Enscribe's (#541 tracks numbering rows), so
+ * numbers the environment. A display has one number, Enscribe's (numbering its rows is a known problem: #541, closed as not planned), so
  * a word LaTeX numbers is handed over in the math-mode form that prints no number of its own
  * (`align` as `aligned`: KaTeX gives byte-identical HTML for `aligned` and `align*`). The last
  * column decides the star: LaTeX's `align*` is `align` unnumbered, while a mathtools star

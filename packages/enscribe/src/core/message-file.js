@@ -35,3 +35,20 @@ export function placeFile(place, given) {
 export function messageFile(message) {
   return placeFile(message?.place, message?.file || message?.path);
 }
+
+/**
+ * The file a message is about, by the name the document gives it (#574; delivery-modes.md, channel 3): the place's one
+ * name, which assembly writes relative to the folder of the file the run was given, else the given file's own name. It
+ * holds no folder of the computer the run was made on, and it needs no path functions and no current folder, so it is
+ * the same on every computer. A page's record names its files so.
+ *
+ * @param {object} message - a vfile message (or a plain object with `file` and `place`)
+ * @returns {string|undefined}
+ */
+export function messageFileName(message) {
+  const place = message?.place;
+  const point = place && typeof place === 'object' && 'start' in place ? place.start : place;
+  if (point?.file) return String(point.file);
+  const given = message?.file || message?.path;
+  return given ? String(given).split(/[\\/]/).pop() : undefined;
+}

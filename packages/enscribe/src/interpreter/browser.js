@@ -277,7 +277,7 @@ function standaloneControl({ editor = null, editorFactory, edit = !!editor }) {
 // One extra transform at mount (not per-render) — tolerant: any failure yields null (OS stays in charge).
 function readMasterConfig(proc, source) {
   try {
-    const file = { data: {} };
+    const file = new VFile({ data: {} });   // a run file of its own (delivery-modes.md, "Live surfaces"; #973)
     proc.runSync(proc.parse(source), file);
     return file.data[ENSCRIBE_CONFIG] || null;
   } catch { return null; }
@@ -709,7 +709,8 @@ async function loadAndAssembleMaster(proc, source, loadSource, selfSrc = '', mas
       const tree = assemble(reader.readFile, (m) => warnings.push(m));
       if (reader.lacks()) return null;
       // #626: the files the document's data names — a library, a table's data, in any of its files.
-      const file = { data: { ...strict, [ENSCRIBE_LOADED_SOURCES]: loaded } };
+      // A run file of its own, so the messages on it are the run's (delivery-modes.md, "Live surfaces"; #973).
+      const file = new VFile({ data: { ...strict, [ENSCRIBE_LOADED_SOURCES]: loaded } });
       const numbered = proc.runSync(tree, file);
       reader.ran(file);
       return { numbered, file, warnings };
@@ -875,6 +876,8 @@ export async function mountLiveBook(target, source, options = {}) {
   }
   // #633: the editor's chapter files are the files the master names itself, as assembly read them.
   const { numbered, file: loadedFile, load } = await loadAndAssembleMaster(proc, source, loadSource, masterName, masterTree);
+  // The messages of the run that loads the book, once; a chapter opened later prints nothing more (#973, #402).
+  routeMessagesToConsole(loadedFile);
   const links = linksOfCopy(site);
   Object.assign(loadedFile.data, links.data);
   // (loadAndAssembleMaster ran the global pass once, over the whole book, reading every file it names before any
@@ -2123,7 +2126,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
     const loaded = loadedBySrc.get(src) || {};
     const fileData = () => links.data(pd.slug);
     const { tree, data } = assembleLoaded(proc, pd.source, loaded, pageMasterName(src));
-    const file = { data: { ...data, [ENSCRIBE_LOADED_SOURCES]: loaded, ...fileData() } };
+    const file = new VFile({ data: { ...data, [ENSCRIBE_LOADED_SOURCES]: loaded, ...fileData() } });   // #973
     tree.children = spliceBookInterstitial(tree.children, pd.bookTrailing);   // the same splice Phase 1 harvested
     currentBook = liveBook({
       region: contentRegion, proc, source: pd.source, masterName: pageMasterName(src),

@@ -11,7 +11,7 @@
 import assert from 'node:assert';
 import { fileURLToPath } from 'node:url';
 import { dirname, join, resolve, posix } from 'node:path';
-import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, existsSync, readdirSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { JSDOM } from 'jsdom';
@@ -501,7 +501,10 @@ export async function run_tests() {
   const root = mkdtempSync(join(tmpdir(), 'enscribe-910-'));
   const d = join(root, 'site');
   const FILES = {
-    'site/index.emd': '<meta type=website>\n<title | Marsh Notes>\n</meta>\n\n<nav>\n<item src="home.emd" +homepage | Home>\n<item src="marsh" | Marsh>\n<item src="tides" | Tides>\n</nav>\n',
+    'site/index.emd': '<meta type=website icon="../logo.svg">\n<title | Marsh Notes>\n</meta>\n\n<nav>\n<item src="home.emd" +homepage | Home>\n<item src="marsh" | Marsh>\n<item src="tides" | Tides>\n<nav-group title="Ελληνικά">\n<item src="heron" | Heron>\n</nav-group>\n</nav>\n',
+    'site/heron/index.emd': '<meta type=article slug=heron>\n<title | Heron>\n</meta>\n\n<fig src=../../pics/grey.png | A grey heron, from above the site.>\n',
+    'pics/grey.png': 'png-bytes',
+    'logo.svg': '<svg xmlns="http://www.w3.org/2000/svg"/>',
     'site/home.emd': 'Welcome.\n',
     'site/marsh/index.emd': '<meta type=article slug=marsh>\n<title | Marsh>\n</meta>\n\n<fig src=../../pics/heron.png | A heron, from above the site.>\n\n<fig src=../shared/egret.png | An egret, from the site.>\n',
     'site/tides/index.emd': '<meta type=book slug=tides>\n<title | Tides>\n</meta>\n\n<chapter src=spring.emd | Spring>\n',
@@ -512,15 +515,19 @@ export async function run_tests() {
   };
   for (const [name, text] of Object.entries(FILES)) { mkdirSync(dirname(join(root, name)), { recursive: true }); writeFileSync(join(root, name), text); }
   const { warnings, assets } = buildStaticWebsite({ masterSource: FILES['site/index.emd'], masterDir: d, defaultCss: '' });
-  assert.deepStrictEqual(assets.map((a) => posix.normalize(a.to)).filter((to) => to.startsWith('../')), [], 'no file is placed above the site\'s output');
+  // Each place as the command writes it, joined to the output folder (a leading `/` is a separator there).
+  const placed = (to) => posix.relative('/out', posix.join('/out', to));
+  assert.deepStrictEqual(assets.map((a) => a.to).filter((to) => placed(to).startsWith('../')), [], 'no file is placed above the site\'s output');
   assert.ok(assets.some((a) => posix.normalize(a.to) === 'shared/egret.png'), 'a picture from one folder up, inside the site, is copied as before');
-  for (const [page, name] of [['marsh', '../../pics/heron.png'], ['tides', '../../pics/gull.png']]) {
-    assert.ok(warnings.some((w) => w.includes(`page "${page}"`) && w.includes(`"${name}"`) && /not copied/.test(w)),
+  // The page under a group whose title gives no folder name stands at `/heron/`: its place is read as the build writes it.
+  for (const [page, name] of [['marsh', '../../pics/heron.png'], ['tides', '../../pics/gull.png'], ['heron', '../../pics/grey.png']]) {
+    assert.ok(warnings.some((w) => w.includes(`page "${page}" names ${name}, which would stand outside the built site: it is not copied`)),
       `the build names ${name}, with its page ${page}, and says it is not copied: ${JSON.stringify(warnings)}`);
   }
+  assert.ok(warnings.some((w) => w.includes('<meta icon="../logo.svg"> would stand outside the built site')), `the icon is named and not copied: ${JSON.stringify(warnings)}`);
   const built = spawnSync(process.execPath, [join(__dirname, '..', 'bin', 'enscribe.js'), 'build', join(d, 'index.emd'), '-o', join(root, 'build', 'out')], { encoding: 'utf8' });
   assert.equal(built.status, 0, built.stderr);
-  assert.ok(!existsSync(join(root, 'build', 'pics')), 'the command writes nothing outside -o');
+  assert.deepStrictEqual(readdirSync(join(root, 'build')), ['out'], 'the command writes nothing outside -o');
   assert.ok(existsSync(join(root, 'build', 'out', 'shared', 'egret.png')), 'and copies the picture inside the site');
   console.log('PASS: #910 — a website build names a picture whose place would stand above its output, with its page, and does not copy it; it writes nothing outside -o');
 }

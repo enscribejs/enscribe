@@ -1853,11 +1853,15 @@ when the libraries are: it needs no citation in the text.
     one message too, unless a list the author wrote stands at the book's level: that list holds every work. Enscribe
     adds no list of every work here: the whole book's list is the author's extra step, a list the master writes after
     the last chapter file (#997 asks for a way in a book of one file).
+  - Under either answer, Enscribe writes each list it adds as a `<bibliography>` where an author would write it, and
+    then fills every list, its own and the author's, in document order, by one rule: so the first list that holds a
+    work gives its entry the first id ("Ids").
 - **Ids** (reply 29-109, Q2). Each entry's id is `ref-{KEY}` in the first list, in document order, that holds the
   work, and `ref-{KEY}-2`, `ref-{KEY}-3` in each later list that holds it, so that no two elements share an id. A list
   takes only the id its author gave its marker.
 - **JATS** writes one `<ref-list>` (reply 29-109, Q4): the first list outside every part. A part's list and a second
-  list of the whole document are not written (`chapterScoped`, `copy`), a known problem.
+  list of the whole document are not written (`chapterScoped`, `copy`), a known problem: a work that only a part's list
+  holds is not in the export, though its citations point to it.
 
 **Book placement:** a list that stands in a book part is that part's list, holding the works the part cites; a list
 outside every part is the book's, holding every work the book cites. Book structuring keeps a list in the chapter it
@@ -1868,17 +1872,21 @@ assembler marks it `chapter-scoped`), and a list the master writes after it stan
 book's level stands where it is written (`listStandsInBody`, the rule of an article's list): between two body parts,
 it stays in `<book-body>` there; after the last, or after a back part has begun, in `<book-back>`.
 
-**The list that closes a book** (reply 29-112, (b)). A list the book's own file writes in a part, after which the book
-shows nothing but its back parts (`BOOK_PART_BACK_TYPES`: an appendix, a glossary) or nothing at all, is the book's
-list when no part holds another list: it stands at the book's level, in `<book-back>` where it is written, and holds
+**The list that closes a book** (reply 29-112, (b)). A list written at a part's own level in the book's own file,
+typed there or pulled in by an `<include>`, closes the book when the book shows nothing after it but its back parts
+(`BOOK_PART_BACK_TYPES`: an appendix, a glossary) or nothing at all. When every list the parts hold closes the book,
+the closing lists are the book's: each stands at the book's level, in `<book-back>` where it is written, and holds
 every work. What shows nothing is the fact an article's list reads (`showsSomethingAfter`, lib/back-matter.js): a
 comment, an apparatus tag (a store, a library, settings) and back matter. LaTeX and Quarto both list every work there,
 on the last line (design-reference-lists-book-end-1.md, case 1) and before the appendices
-(slice-report-reference-lists-stack-1.md). Where a part holds another list, by any route and at any depth (not in a box), the closing
-list stays in the part it is written in, as every list does, and holds that part's works (LaTeX with `refsection`). A
-list a chapter file holds is that chapter's whatever follows it (reply 29-110, (d)): the master writes the book's list.
-Book structuring decides it as it assembles the parts (`assembleBookPartContents`), and the list goes to `<book-back>`
-by the rule above.
+(slice-report-reference-lists-stack-1.md). Where a part holds any other list, by any route and at any depth, not in a
+box, the closing lists stay in the parts they are written in, as every list does, and hold their parts' works (LaTeX
+with `refsection`). A list a chapter file holds (`<chapter src=… />`) never closes the book, whatever follows it
+(reply 29-110, (d)): the master writes the book's list. A list nested in another tag (a quotation, a `<div>`) stands in
+that tag, in its part, as an article's does (#521). Book structuring decides it once the parts are assembled
+(`assembleBookPartContents`), and a closing list goes to `<book-back>` by the rule above. It finds the parts' lists
+with the walk enscribeBibliography finds every list with (`eachList`, lib/back-matter.js), on the same parts, so the
+two steps give one answer.
 
 A list Enscribe adds at the book's level goes to `<book-back>`; book-structuring creates `<book-back>` only when there
 is back-matter (appendix/glossary); if none exists, bibliography creates one and appends it to the `<book>`. A list

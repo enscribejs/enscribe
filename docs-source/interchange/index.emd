@@ -2490,7 +2490,6 @@ Word is read through Pandoc's tree (every format Pandoc reads and writes): every
 <list>
 <li> The alignment of a table's columns, such as numbers set to the right, is lost on import from every format read through Pandoc, though Pandoc reads it.
 <li> An export to Quarto or LaTeX keeps whether sections are numbered, but not how many levels of headings get numbers.
-<li> A web page Enscribe writes keeps the warnings of its run inside it, and these can name folders on the author's computer, including their user name.
 <li> A document that holds a minipage, a sealed box with its own numbering and notes, cannot be exported to LaTeX or Quarto: the export stops and writes nothing.
 <li> A labelled sub-figure in a Quarto or LaTeX paper gets a figure number of its own, so later figure numbers differ from the author's, and no warning is shown.
 </list>

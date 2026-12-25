@@ -18,8 +18,9 @@ const climbsOut = (to) => to === '..' || to.startsWith(`..${sep}`) || isAbsolute
 
 /**
  * The place of a file a document names in a folder a build writes: the name read as a web address in `dir`, a folder
- * within it ('' for its top, joined as written), as a path from the folder's top with `/` between its folders. Null
- * when the file has no place inside the folder: the name climbs out of it, or starts with `/`.
+ * within it ('' for its top, joined as written), as a path from the folder's top with `/` between its folders: ''
+ * for the folder's top itself (`./`). Null when the name has no place inside the folder: it climbs out of it, starts
+ * with `/`, or addresses no file on this computer.
  * @param {string} name - the name as the document writes it.
  * @param {string} [dir] - the folder, within the folder written, that the name is read in.
  * @returns {string|null}
@@ -29,7 +30,7 @@ export function placeOf(name, dir = '') {
   const at = fileAt(join(FOLDER, dir), name);
   if (at === null) return null;
   const to = relative(FOLDER, at);
-  return to === '' || climbsOut(to) ? null : to.split(sep).join('/');
+  return climbsOut(to) ? null : to.split(sep).join('/');
 }
 
 /** Whether a website's page name, or a path the build made, joined to a folder as written, lands outside it. */

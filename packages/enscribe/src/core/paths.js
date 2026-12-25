@@ -6,7 +6,8 @@
 // The result is the file's one name, relative to the master's folder, and every surface uses that
 // name and no other — to read the file, to fetch it, to copy it into a live folder, and to
 // recognize an include cycle. Kept as written: a `..` with nothing before it, a path starting with
-// `/`, and a URL (whether a document may name a file outside its own folder is #625's question).
+// `/`, and a URL; a document may name any file it can address (#625). The name is a web address: a
+// browser fetches it as it is, and the command line reads the file it addresses (core/file-at.js).
 //
 // POSIX-style, no `node:path` — this module runs in the browser too.
 

@@ -1325,9 +1325,9 @@ function doExportJatsPackage(opts, diag) {
         // pkg.byName is name → the (input-relative) src; resolve against the input dir and copy.
         for (const [name, src] of pkg.byName) {
           try {
-            // Each is a web address (#625): the file the src names in the input's folder, copied to where the package's
-            // href (`assets/<name>`) leads a reader, the name read as a web address in assets/.
-            copyFileSync(requireFileAt(inputDir, src), requireFileAt(assetsDir, name));
+            // The src is a web address (#625): the file it names in the input's folder, copied under the file name the
+            // package gave it (graphicHref), where its href leads.
+            copyFileSync(requireFileAt(inputDir, src), join(assetsDir, name));
             copied++;
           } catch (e) {
             missing.push(src);

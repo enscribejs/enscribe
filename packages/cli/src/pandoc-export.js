@@ -1609,7 +1609,10 @@ function pictureAddress(src, n, at) {
   const file = fileAt(at.doc.folder, src);
   if (file === null || !existsSync(file)) at.doc.say(`the picture "${src}": file not found`, n, 'file-not-found');
   if (file === null) return src;
-  return isAbsolute(src) ? file : relative(at.doc.outDir, file).split(sep).join('/');
+  // Pandoc reads a picture's target as a web address too (its LaTeX writer reads `%20` as a space), so the path is
+  // written as one: the letters a web address reads otherwise are escaped.
+  const path = isAbsolute(src) ? file : relative(at.doc.outDir, file).split(sep).join('/');
+  return path.replace(/[%?#]/g, (c) => encodeURIComponent(c));
 }
 
 /**

@@ -335,15 +335,19 @@ export function buildLiveFolder({ master, outDir, title, edit = false, delivery 
     if (isWebsite) {
       const pageFiles = filesAssemblyReads(proc, readFileSync(pageSourcePath, 'utf8'), resolved.pageDir);
       for (const childSrc of pageFiles.read) {
-        // A web address (#625): read in the page's folder, held beside the page where the live page asks for it.
-        const to = placeOf(childSrc, src);
-        if (to === null) {
+        // A URL names no file here: the live page fetches it, as a book's or an article's live folder leaves it
+        // (documentFiles).
+        if (URL_SCHEME.test(childSrc)) continue;
+        // Each name is a web address (#625): read in the page's folder, held beside the page where the live page asks for it.
+        const from = fileAt(resolved.pageDir, childSrc);
+        const to = from === null ? null : placeOf(childSrc, src);
+        if (from !== null && to === null) {
           console.warn(`the page ${src} names ${childSrc}, which is outside the site's folder: the live folder does not hold it`);
           continue;
         }
-        // A file that is not there still stops this build, in the copy's words (#941), and so does a name that addresses no
-        // file on this computer, read as written; when #941 says a missing file and goes on, both go with it.
-        copyInto(fileAt(resolved.pageDir, childSrc) ?? join(resolved.pageDir, childSrc), to);
+        // A file that is not there stops this build, in the copy's words (#941), and so does a name that addresses no file
+        // on this computer (`a%2Fb.emd`), read as written; when #941 says a missing file and goes on, both go with it.
+        copyInto(from ?? join(resolved.pageDir, childSrc), to ?? join(src, childSrc));
       }
 
       // #352: co-located page assets (figure images, data files) are deployed PER-FOLDER under the page's

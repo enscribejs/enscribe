@@ -1120,12 +1120,16 @@ function isExternalFileHref(src) {
  * `src` unchanged so the CLI can warn the reference will dangle. Identical srcs dedupe to
  * one asset. Pure string work (no fs/path — this module is browser-safe): the CLI
  * resolves each registered src against the input dir and copies it into `assets/`.
+ *
+ * A src is a web address (#625; delivery-modes.md, "A name is a web address"): the package names each asset by the file
+ * the src addresses — its last part, a `?…` or `#…` tail left out, its `%` escapes read — so a clash is a clash of files
+ * (`a/x.png` and `b/x.png?v=2` are `x.png` and `x-2.png`), and the href escapes what a web address reads otherwise.
  */
 function graphicHref(src) {
   if (!assetPackage || !isExternalFileHref(src)) return src;
   let name = assetPackage.bySrc.get(src);
   if (!name) {
-    const base = src.split(/[/\\]/).pop();          // basename without a path import
+    const base = packageFileName(src);
     name = base;
     if (assetPackage.byName.has(name)) {
       const dot = base.lastIndexOf('.');
@@ -1138,7 +1142,15 @@ function graphicHref(src) {
     assetPackage.byName.set(name, src);
     assetPackage.bySrc.set(src, name);
   }
-  return assetPackage.rewrite ? `assets/${name}` : src;
+  return assetPackage.rewrite ? `assets/${name.replace(/[%?# ]/g, (c) => encodeURIComponent(c))}` : src;
+}
+
+/** The file name an asset is held by in the package: the last part of the file its src addresses (graphicHref). */
+function packageFileName(src) {
+  const path = src.replace(/[?#].*$/, '').replace(/%(?![0-9a-f]{2})/gi, '%25');   // a stray `%` is a `%`, as fileAt reads it
+  let read = path;
+  try { read = decodeURIComponent(path); } catch { /* bytes that spell no letter: the name as written */ }
+  return read.split(/[/\\]/).pop();
 }
 
 /**

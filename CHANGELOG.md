@@ -374,7 +374,9 @@ and the date. The commit log is the record of every change.
   tail, as in `data.csv?v=2` or `part.emd#intro`, is no part of the file's name. `enscribe render` and `enscribe build`
   read such an included file, a section's file, a library and a table's data. A live folder and a one-file page hold
   them. A website build, `enscribe export-jats --package` and `enscribe export` find a picture named so. Before, only
-  the live page read them so: the command line said each was not found, and a live copy of a website stopped.
+  the live page read them so: the command line said each was not found, and a live copy of a website stopped. A name
+  with a `:` before its first `/`, such as `fig:data.csv`, is a web address of another kind, as in a browser, and is
+  not found: write the `:` as `%3A`, `fig%3Adata.csv`. Before, the command line read it as a file.
 - `enscribe import --from` reads a file as a file with that ending is read, for `docx`, `latex`, `quarto` and
   `rmarkdown` in any case. Before, `--from latex` lost the references, the numbers and the list of works, `--from
   docx` lost the citations, and `--from quarto` or `rmarkdown` stopped.

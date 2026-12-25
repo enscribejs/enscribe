@@ -372,7 +372,8 @@ function sourceFiles({ source, resolved }, file) {
     if (typeof read.content === 'string') files[name] = read.content;
     else if (read.error != null) files[name] = { error: read.error };   // already plain: the one reader's words (core/read-failure.js)
     else if (read.document) {
-      try { files[name] = readFileSync(join(resolved.pageDir, name), 'utf8'); } catch (err) { files[name] = { error: readFailureReason(err) }; }
+      // The file assembly read: the name read as a web address in the page's folder (core/file-at.js, #625).
+      try { files[name] = readFileAt(resolved.pageDir, name); } catch (err) { files[name] = { error: readFailureReason(err) }; }
     }
   }
   return files;

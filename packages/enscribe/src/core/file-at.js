@@ -19,7 +19,7 @@ const STRAY_PERCENT = /%(?![0-9a-f]{2})/gi;
  * @param {string} folder - the folder the name is written in, a path on this computer.
  * @param {string} name - the name as written.
  * @returns {string|null} the file's path; null for an address that names no file on this computer (`https:`, an
- *   escaped `/` in a folder's name).
+ *   escaped `/` in a folder's name, an escaped NUL).
  */
 export function fileAt(folder, name) {
   const base = pathToFileURL(folder);
@@ -27,7 +27,9 @@ export function fileAt(folder, name) {
   let url;
   try { url = new URL(String(name).replace(STRAY_PERCENT, '%25'), base); } catch { return null; }
   if (url.protocol !== 'file:') return null;
-  try { return fileURLToPath(url); } catch { return null; }
+  let path;
+  try { path = fileURLToPath(url); } catch { return null; }
+  return path.includes('\0') ? null : path;   // `%00` names no file: a disk path holds no NUL
 }
 
 /**

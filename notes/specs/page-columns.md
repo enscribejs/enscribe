@@ -96,6 +96,12 @@ What the switch does not yet follow:
   text, so the smallest width holds its 66 characters at any size the browser's settings give. The gear's size
   changes the text alone (`--enscribe-text-base`), not the widths, so with a larger size there the smallest width
   holds fewer characters.
+- **A text width written in pixels.** The default theme, `compact` and `modern` write the text width in `px`
+  (`--enscribe-content-width`; `tufte` writes it in `rem`), so it does not grow with the browser's text size, while
+  the smallest width does. With a large enough text size, the text width less the page's padding is narrower than
+  the smallest width, and a page with three columns has a text narrower than it: in `compact`, with the browser's
+  text at 24 pixels, a text of 568 pixels against 642. One column would give the text the same width, so the
+  reader loses nothing. Whether a text width should grow with the text is not decided.
 - **A browser without `:has()`** reads only the switches of a book; an article keeps one column there.
 
 ## The text's width: `text-width` and `wide`

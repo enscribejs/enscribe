@@ -431,7 +431,7 @@ export const WEBSITE_DROPDOWN_JS = `(${bindWebsiteDropdowns.toString()})();`;
 // A ResizeObserver keeps it true as the window or the bar changes; a bar the page no longer holds stops it. The bar
 // can grow after the page went to a heading's address (its corner's controls appear once the page's editor is ready,
 // a font arrives): then the element the address names, if it now stands under the bar, is brought below it again —
-// only where the page keeps a top clear (its computed scroll-padding-top; below 900 px it keeps none). The same dual
+// only where the page keeps a top clear (its computed scroll-padding-top; below 56.25em it keeps none). The same dual
 // delivery as bindWebsiteDropdowns: the live shell calls this once its chrome stands; a static page runs
 // BAR_HEIGHT_JS, the IIFE form, inline, right after the bar. Idempotent per bar.
 export function bindBarHeight() {

@@ -1156,7 +1156,7 @@ bibliography > :is(h2, h3, h4, h5, h6) {
  * Here are the values the page starts from, one column, and beside them the values of three columns. The margins the
  * page keeps are worked out below, in one place and one order. The block that scripts/gen-columns-switch.mjs makes from
  * all of these (further below) gives each page the values of three columns from the width its kept margins and the
- * smallest text need, in px.
+ * smallest text need, in em (a media query's em is the page's rem: the page's root follows the browser's text size).
  */
 body:has(.enscribe-layout--columns) {
   max-width: none;

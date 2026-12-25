@@ -143,7 +143,8 @@ noted. "Set by" / "Read by" name the plugins (see the roster for their sources).
 | `enscribeNotesPending` | array of `{ node, entry }` | `enscribeNumbering` (`buildNoteRegistration`, in `notes.js`) | `enscribeNotePlacement` |
 | `enscribeNumberingPending` | array of `{ node, entry }` | `enscribeNumbering` | `enscribeApplyNumbers` |
 | `enscribeCounterResetScope` (`ENSCRIBE_COUNTER_RESET_SCOPE`) | scope string (`'none'` default) | `enscribeNumbering` | `enscribeApplyNumbers` |
-| `enscribeXrefRegistry` | `Map<anchor, { number, title, type }>` | `harvestXrefRegistry` (#204, master-document render) | a read-only product — runtime consumers read the harvester's return value |
+| `enscribeXrefRegistry` | `Map<anchor, { number, title, type, chapter }>` | `harvestXrefRegistry` (#204, master-document render) | a read-only product — runtime consumers read the harvester's return value |
+| `enscribeNoteMarks` (`ENSCRIBE_NOTE_MARKS`) | `Map<marker id, chapter id \| null>` (`noteref-N` → the `<book-part>` that holds the marker, null on the cover) | `harvestXrefRegistry`, in the walk that gives each note's entry the same chapter (#999) | a book's pages and its live model (`prepareBook`, `buildLiveBook`): where a note's way back leads (#793) |
 | `enscribeMinipageSubrun` | boolean flag | the minipage deferred phase, on the child VFile (#115) | `enscribeMinipageGuard` |
 | `enscribeMinipageDepth` | number (nesting depth) | the minipage deferred phase, on the child VFile (#115) | the minipage deferred phase |
 | `enscribeListedAddresses` (`ENSCRIBE_LISTED_ADDRESSES`) | `Set<address>` | a website's builder, static or live: the places the site's links name on the page (compose-site.js `linkedOn`, #915); the book scaffold adds its lists and its chapters' links, where a book is cut into pages or live and `heading-links` is off (#643) | the compiler: a heading not in it, and in no list of the page, loses its computed address |

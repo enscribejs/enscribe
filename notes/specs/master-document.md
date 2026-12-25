@@ -205,6 +205,14 @@ its short form (`<a /notes.txt | the notes>`), and a box's own run each reach on
 name as the author wrote it. A website needs one top: a page reads its files from the site's folder,
 and writes their addresses from its place in the built site.
 
+**What keeping the name as written leaves.** A file a document names both from `/` and from a folder
+(`/ch.emd` and `ch.emd` in an article) has two names. Assembly reads it once for each, the run's
+record holds both, and an editor keeps a text for each. A loop through both names is found at its
+second turn, not at its first: `<include src=/main.emd>` in an article's `main.emd` pastes the
+article in once more before the loop is flagged. A message names a file read from `/` as the
+document writes it (`/parts/intro.emd:3:1`), not by its path from the folder the command was run
+in. Each would need the file a name addresses, which only the four places know (#625).
+
 **An address in the author's own HTML is left as written.** A document written in HTML keeps every
 tag the author wrote, with its attributes, as its built file does (`ehtml-spelling.md`, "A built
 file"); a browser reads a name from `/` in one of them from the top of its server. Enscribe writes

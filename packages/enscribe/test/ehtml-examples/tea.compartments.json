@@ -68,7 +68,7 @@
       "slots": {}
     },
     "<emd-cite>": {
-      "compartment": "<cite class=\"cite\" data-keys=\"lee2020\">(Lee, 2020)</cite>",
+      "compartment": "<cite class=\"cite\" data-keys=\"lee2020\" data-refs=\"ref-lee2020\">(Lee, 2020)</cite>",
       "slots": {}
     },
     "<emd-fig id=\"fig:cup\" src=\"cup.png\">": {

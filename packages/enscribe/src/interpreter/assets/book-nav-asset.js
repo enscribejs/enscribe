@@ -93,12 +93,13 @@ export const BOOK_NAV_DEPTH_CSS = `.enscribe-chapter-rail .enscribe-rail-section
 // `page-navigation` (the SAME flag as the bottom prev/next bar); lives here (not default.css) so a
 // `page-navigation=false` book stays byte-identical.
 //
-//  - MOBILE (< 984px, single full-width column, no gutter): the arrows render IN-FLOW at the FOOT of the
-//    chapter as tappable buttons showing the chevron + the destination chapter title (the FPP3 pattern —
+//  - MOBILE (< 61.5em, 984px at the browser's default text size; single full-width column, no gutter): the
+//    arrows render IN-FLOW at the FOOT of the chapter as tappable buttons showing the chevron + the
+//    destination chapter title (the FPP3 pattern —
 //    a reader who finishes the chapter lands right on them). The redundant text foot links
-//    (`.enscribe-chapter-nav`) are HIDDEN below 984px, so the foot has ONE coherent affordance (the
+//    (`.enscribe-chapter-nav`) are HIDDEN below 61.5em, so the foot has ONE coherent affordance (the
 //    arrows REPLACE the text links on mobile). No overlap, no shrinking the narrow column.
-//  - DESKTOP (>= 984px): each arrow is a fixed GUTTER chevron CENTERED in the gap between the text and
+//  - DESKTOP (>= 61.5em): each arrow is a fixed GUTTER chevron CENTERED in the gap between the text and
 //    a margin, placed from the book's columns (default.css: the margins' widths and the whole grid's,
 //    which no list changes; book-navigation.md, "The columns", #952) — with clearance on BOTH sides,
 //    never over a list, margin notes or the text, at any width; the text foot links stay. The mobile
@@ -138,10 +139,10 @@ export const CHAPTER_ARROWS_CSS = `.enscribe-chapter-arrows {
 .enscribe-chapter-arrow:hover,
 .enscribe-chapter-arrow:focus-visible { color: var(--enscribe-link); border-color: var(--enscribe-link); }
 .enscribe-chapter-arrow:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(0, 82, 204, 0.35); }
-@media (max-width: 983.98px) {
+@media (max-width: 61.49875em) {
   .enscribe-chapter-nav { display: none; }   /* on mobile the foot arrows REPLACE the text links (no stacking) */
 }
-@media (min-width: 984px) {
+@media (min-width: 61.5em) {
   /* fixed children → no in-flow foot row; drawn only while the page has its three columns, as there is no gap beside
      the text in one column (default.css, "The page's columns": --enscribe-arrows-display), where the foot links lead on */
   .enscribe-chapter-arrows { margin-top: 0; display: var(--enscribe-arrows-display, none); }

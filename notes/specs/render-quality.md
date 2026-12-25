@@ -631,8 +631,8 @@ styling), and the external DSLs (§9, which share the figure counter).
 - **`RQ-FRM-M1`** — a figure renders `<figure>` wrapping an optional
   `<img src alt>` (when `src` is given) and a `<figcaption>`. When numbered, the
   caption begins with `<figure-label>Figure N.</figure-label>` followed by
-  a space, then the caption text. A `name`/title adds a separate
-  `<figcaption class="title">` above the body.
+  a space, then the caption text. A title adds a `<p class="title">` above the
+  body; the `<figcaption>` is the figure's only one (#992).
 - **`RQ-FRM-M2`** — a table renders `<table>` with a `<caption>`; when numbered
   the caption begins `<table-label>Table N.</table-label>`. Headers render
   `<thead><tr><th>`, body rows `<tbody><tr><td>`. A `csv`/`tsv` block renders a
@@ -645,14 +645,14 @@ styling), and the external DSLs (§9, which share the figure counter).
 - **`RQ-FRM-M4`** — a `frame` renders `<figure class="frameable-border">` — a
   bordered callout reusing the shared frameable `<figure>` wrapper, not the
   deprecated HTML `<frame>` frameset element. A title renders as a leading
-  `<figcaption class="title">`; a caption renders `<figcaption>`.
+  `<p class="title">`; a caption renders `<figcaption>`.
 - **`RQ-FRM-M5`** — the `+border` flag adds the `frameable-border` class to the
   frameable's wrapper element; figures and tables share one figure/table counter
   respectively with the DSLs and `svg`.
 - **`RQ-FRM-M6`** (title/caption ordering) — when present, the **title** is the
   **first child** of the wrapper (rendered above the body) and carries the class
-  `title`: `<figcaption class="title">` (figure family), `<caption class="title">`
-  (table family), or `<p class="title">` (boxed prose / `aside`). The **caption**
+  `title`: `<p class="title">` (figure family and boxed prose / `aside`, #992) or
+  `<caption class="title">` (table family). The **caption**
   is the **last child** (after the body) for the figure and boxed-prose families;
   for `<table>` the `<caption>` is emitted as the table's first child (HTML
   requires `<caption>` to precede the rows), and its place there keeps it
@@ -731,20 +731,21 @@ styling), and the external DSLs (§9, which share the figure counter).
   (`RQ-FRM-M6`) are blocks of the box, as wide as the column, so they read whole
   above the rows without scrolling. Inside the box the rows still lay out as a
   table, and assistive technology still meets a table, with its rows, header
-  cells and cells. On a narrow screen (at most 480px wide) a table's text is one
+  cells and cells. On a narrow screen (at most 30em wide: 480 pixels at the browser's default text size) a table's text is one
   step smaller (`--enscribe-text-xs`). `th`/`td` are bordered
   (`border-collapse`); `th` is header-styled (subtle background, sans, accent
   colour); `thead th` carries a heavier bottom border.
 - **`RQ-FRM-S4`** — the `frameable-border` class renders a visible outline box
   around the frameable (a `border` on `.frameable-border`), setting the bordered
   callout off from the body text around it.
-- **`RQ-FRM-S5`** — `.title` (the shared title hook for `<figcaption class="title">`
-  / `<caption class="title">` / `<p class="title">`) renders **visually distinct
+- **`RQ-FRM-S5`** — `.title` (the shared title hook for `<p class="title">` /
+  `<caption class="title">`) renders **visually distinct
   from the bottom caption**: `font-weight: 700`, body-size (`--enscribe-text-base`),
   primary text colour, with bottom margin separating it from the body. Without
-  this the title would inherit the small/secondary caption look (`RQ-FRM-S2`) and
-  be indistinguishable from the caption — so the spec's "title top, caption
-  bottom, visually distinct" promise depends on this `S` predicate.
+  this a `<p class="title">` would read as body text, and a table's
+  `<caption class="title">` would inherit the small/secondary caption look
+  (`RQ-FRM-S2`) and be indistinguishable from the caption — so the spec's "title
+  top, caption bottom, visually distinct" promise depends on this `S` predicate.
 - **`RQ-FRM-S6`** — `.caption` (the boxed-prose bottom caption, `<p class="caption">`)
   renders at the same small size and secondary colour as `figcaption`/`caption`,
   so the `aside`-family caption reads as a caption rather than as body prose.

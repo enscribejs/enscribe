@@ -155,7 +155,7 @@ const S_CHECKS = {
     const t = cssRuleBody('table');
     return /display\s*:\s*block/.test(t) && scrollsSideways(t) && /border-collapse/.test(t) && !/width\s*:\s*100%/.test(t) &&
       /display\s*:\s*block/.test(cssRuleBody('caption')) && cssHasSelector(/thead|th\b/) &&
-      /@media\s*\(max-width:\s*480px\)\s*\{[\s\S]*?\btable\s*\{[^}]*font-size\s*:\s*var\(--enscribe-text-xs\)/.test(CSS);
+      /@media\s*\(max-width:\s*30em\)\s*\{[\s\S]*?\btable\s*\{[^}]*font-size\s*:\s*var\(--enscribe-text-xs\)/.test(CSS);
   },
   'RQ-FRM-S4': () => cssRuleHas(/frameable-border/, /border/),
   'RQ-FRM-S5': () => cssRuleHas(/\.title/, /font-weight\s*:\s*700/),

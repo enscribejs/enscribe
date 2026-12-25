@@ -9,8 +9,11 @@
 //     `--enscribe-keep-right`, applied in their order, for every mix of their conditions;
 //   - the values of three columns: each `--enscribe-three-<name>` of the `.enscribe-layout--columns` rule, which the
 //     page takes as `--enscribe-<name>` from its switch up.
-// It writes one media query for each switch width, in px (a media query's rem is the browser's default size, not the
-// page's 16 px), between two marker lines in default.css.
+// It writes one media query for each switch width, in em, between two marker lines in default.css. A media query
+// measures em in the browser's own text size, and the page's root follows that size (`html { font-size: 100% }`;
+// settings.md, "The browser's own text size is the base"; #855), so a media query's em is the page's rem: the width is
+// the sum as the stylesheet writes it, and it grows with the text. The script stops if the root does not follow the
+// browser, as the sum would then be wrong.
 //
 //   node scripts/gen-columns-switch.mjs            # write the block
 //   node scripts/gen-columns-switch.mjs --check    # the gate: the block is the one default.css gives (root `check:columns`)
@@ -38,10 +41,10 @@ const rules = [...source.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({
 const ruleOf = (selector) => rules.find((r) => r.selector === selector) ?? fail(`default.css holds no rule ${selector}`);
 const declared = (rule, name) => rule.declarations.find(([n]) => n === name)?.[1];
 
-const px = (() => {
-  const size = declared(ruleOf('html'), 'font-size');
-  return /^\d+px$/.test(size ?? '') ? parseFloat(size) : fail('the rule html sets no font-size in px');
-})();
+if (declared(ruleOf('html'), 'font-size') !== '100%') {
+  fail('the rule html does not set font-size: 100%: a switch is written in em, which is the page\'s rem only while the '
+    + 'page\'s root follows the browser\'s text size (#855)');
+}
 const root = ruleOf(':root');
 const columns = ruleOf(COLUMNS);
 
@@ -89,14 +92,14 @@ for (let mask = 0; mask < 2 ** conditions.length; mask++) {
   const has = new Set(conditions.filter((_, i) => mask & (1 << i)));
   const { left, right } = kept(has);
   if (left === 0 && right === 0) continue;
-  const width = +((left + smallest + right + 2 * padding) * px).toFixed(2);
+  const width = +(left + smallest + right + 2 * padding).toFixed(4);
   const selector = conditions.map((c) => (has.has(c) ? c : `:not(${c})`)).join('');
   byWidth.set(width, [...(byWidth.get(width) ?? []), selector]);
 }
 
 // One media query for each switch width, narrowest first; `:is()` forgives a selector a browser cannot read (:has()).
 const block = [...byWidth.entries()].sort(([a], [b]) => a - b).map(([width, selectors]) => [
-  `@media (min-width: ${width}px) {`,
+  `@media (min-width: ${width}em) {`,
   `  ${COLUMNS}:is(`,
   selectors.map((s) => `    ${s}`).join(',\n'),
   '  ) {',
@@ -111,5 +114,9 @@ writeMarkedLists({
   rules: [{ what: 'columns switch', names: [block], begin: BEGIN, end: END }],
   check: process.argv.includes('--check'),
   stale: () => 'the switches in default.css are not the ones its widths, kept margins and values of three columns give. Run `node scripts/gen-columns-switch.mjs`.',
-  fresh: () => `${byWidth.size} switches, at ${[...byWidth.keys()].sort((a, b) => a - b).map((w) => `${w}px`).join(', ')}, from ${keepRules.length} rules that keep a margin and a smallest text of ${smallest}rem`,
+  fresh: () => {
+    const widths = [...byWidth.keys()].sort((a, b) => a - b);
+    return `${byWidth.size} switches, at ${widths.map((w) => `${w}em`).join(', ')} (${widths.map((w) => +(w * 16).toFixed(2)).join(', ')} px at `
+      + `the browser's default text size), from ${keepRules.length} rules that keep a margin and a smallest text of ${smallest}rem`;
+  },
 });

@@ -62,6 +62,7 @@ import {
   NOT_FOUND_SLUG,
   assembleMasterDocument,
   hasMasterSrcEntries,
+  EXHIBIT_WRAPPERS,
 } from '@enscribejs/enscribe';
 import { TAGS } from '@enscribejs/enscribe/core/html-tag';
 import { ENSCRIBE_NAV_MODEL, ENSCRIBE_REGISTRY, ENSCRIBE_PAGE_LINK_RESOLVER, ENSCRIBE_SITE_PLACES, ENSCRIBE_PLACES, ENSCRIBE_CONFIG, ENSCRIBE_STRICT_ASSEMBLED, ENSCRIBE_FILES_READ, ENSCRIBE_LOADED_SOURCES, ENSCRIBE_LISTED_ADDRESSES, ENSCRIBE_SITE_LOOK } from '@enscribejs/enscribe/core/file-data-keys';
@@ -418,20 +419,33 @@ function readSiteAssets(masterDir) {
   return { dir, files: new Set(names.filter(isFile)), said: null };
 }
 
+/** The elements an exhibit stands in: a paragraph inside one is the exhibit's, not the page's prose. */
+const EXHIBITS = new Set(EXHIBIT_WRAPPERS);
+
 /** Escape a string for use inside an HTML double-quoted attribute value. */
 function escAttr(s) {
   return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
-/** A meta-description derived from a rendered page's first prose paragraph: the first `<p>…</p>`'s
- *  text with inline tags stripped, the handful of entities the renderer emits decoded, whitespace
- *  collapsed, and truncated at a word boundary to ~155 chars. '' when the page has no paragraph — the
- *  caller then omits the description tags rather than emitting a weak one. */
+/** A meta-description derived from a rendered page's first prose paragraph: the first `<p>…</p>`
+ *  that stands outside every exhibit (a figure's title or words, a box's, a table's are the exhibit's;
+ *  `EXHIBIT_WRAPPERS`, website.md "Page head metadata", #992), its text with inline tags stripped, the
+ *  handful of entities the renderer emits decoded, whitespace collapsed, and truncated at a word boundary
+ *  to ~155 chars. '' when the page has no such paragraph — the caller then omits the description tags
+ *  rather than emitting a weak one. */
 function firstParagraphText(contentHtml) {
   const html = String(contentHtml);
-  const edges = [...html.matchAll(TAGS)].filter((m) => m[3] === 'p');
-  if (edges.length < 2) return '';
-  let text = html.slice(edges[0].index + edges[0][0].length, edges[1].index)
+  let inExhibit = 0;   // how many exhibits are open where the walk stands
+  let open = null;     // the paragraph's opening tag, once found
+  let close = null;    // the paragraph's next tag: its closing tag
+  for (const m of html.matchAll(TAGS)) {
+    const name = m[3]?.toLowerCase();
+    if (EXHIBITS.has(name)) inExhibit += m[2] ? -1 : 1;
+    else if (name === 'p' && open) { close = m; break; }
+    else if (name === 'p' && !m[2] && inExhibit === 0) open = m;
+  }
+  if (!open || !close) return '';
+  let text = html.slice(open.index + open[0].length, close.index)
     .replace(TAGS, '')                                         // strip inline tags (cross-reference/cite anchors, emphasis, …)
     .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
     .replace(/&#x27;|&#39;/g, "'").replace(/&quot;/g, '"').replace(/&nbsp;/g, ' ')

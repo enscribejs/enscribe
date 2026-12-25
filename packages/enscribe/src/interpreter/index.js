@@ -1731,6 +1731,10 @@ export { emitLiveShell, emitSingleFileShell, resolveShellAssets, SINGLE_FILE_CDN
 // export through Pandoc, which reads a statement's name as an attribute.
 export { plainWords };
 
+// The elements an exhibit stands in (lib/frameable.js): exported for the website build, whose page description is the
+// first paragraph outside them (#992).
+export { EXHIBIT_WRAPPERS } from './lib/frameable.js';
+
 export function extractTitleFromTree(tree) {
   let title = '';
   (function walk(nodes) {

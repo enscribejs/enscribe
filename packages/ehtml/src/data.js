@@ -1893,32 +1893,32 @@ const _cite = Object.freeze({
       },
       {
         "source": "See <cite @goodall2024, p. 42> for details.",
-        "ehtml": "<p>See <cite class=\"cite\" data-keys=\"goodall2024\">(Goodall, 2024, p. 42)</cite> for details.</p>",
+        "ehtml": "<p>See <cite class=\"cite\" data-keys=\"goodall2024\" data-refs=\"ref-goodall2024\">(Goodall, 2024, p. 42)</cite> for details.</p>",
         "notes": "A citation with a page locator (the #409 item grammar; the kwarg long\nform `<cite @goodall2024 page=42>` renders identically). The locator\nflows through the CSL style, which renders alongside the\ncitation marker.\n",
       },
       {
         "source": "See also <cite cf. @goodall2024, pp. 42-45>.",
-        "ehtml": "<p>See also <cite class=\"cite\" data-keys=\"goodall2024\">(cf. Goodall, 2024, pp. 42–45)</cite>.</p>",
+        "ehtml": "<p>See also <cite class=\"cite\" data-keys=\"goodall2024\" data-refs=\"ref-goodall2024\">(cf. Goodall, 2024, pp. 42–45)</cite>.</p>",
         "notes": "Citation with a positional prefix and a page range (Pandoc grammar).\n",
       },
       {
         "source": "As <cite style=narrative @goodall2024> showed, the effect holds.",
-        "ehtml": "<p>As <cite class=\"cite\" data-keys=\"goodall2024\" data-citation-style=\"narrative\">Goodall (2024)</cite> showed, the effect holds.</p>",
+        "ehtml": "<p>As <cite class=\"cite\" data-keys=\"goodall2024\" data-refs=\"ref-goodall2024\" data-citation-style=\"narrative\">Goodall (2024)</cite> showed, the effect holds.</p>",
         "notes": "The narrative form (#418) — author-in-text, LaTeX \\citet, APA's\n\"narrative citation\". The author name joins the sentence; the year\nstays parenthetical. Composed from citeproc's author-only +\nsuppress-author parts, so the CSL style still owns punctuation. A\nstyle that prints no names, a numbered one, takes the author part\nfrom apa (#863).\n",
       },
       {
         "source": "Goodall showed this in <cite style=suppress-author @goodall2024>.",
-        "ehtml": "<p>Goodall showed this in <cite class=\"cite\" data-keys=\"goodall2024\" data-citation-style=\"suppress-author\">(2024)</cite>.</p>",
+        "ehtml": "<p>Goodall showed this in <cite class=\"cite\" data-keys=\"goodall2024\" data-refs=\"ref-goodall2024\" data-citation-style=\"suppress-author\">(2024)</cite>.</p>",
         "notes": "The suppress-author form (#418) — the year alone, for when the\nauthor is already named in the prose. Zotero's Suppress Author,\nPandoc's [-@key], citeproc's own per-item flag.\n",
       },
       {
         "source": "As <cite style=narrative @goodall2024, p. 42> notes, context matters.",
-        "ehtml": "<p>As <cite class=\"cite\" data-keys=\"goodall2024\" data-citation-style=\"narrative\">Goodall (2024, p. 42)</cite> notes, context matters.</p>",
+        "ehtml": "<p>As <cite class=\"cite\" data-keys=\"goodall2024\" data-refs=\"ref-goodall2024\" data-citation-style=\"narrative\">Goodall (2024, p. 42)</cite> notes, context matters.</p>",
         "notes": "A form composes with a #409 locator: the page rides the\nparenthetical part of the narrative composite.\n",
       },
       {
         "source": "The point recurs <cite @goodall2024, pp. 85, 110, 120--125>.",
-        "ehtml": "<p>The point recurs <cite class=\"cite\" data-keys=\"goodall2024\">(Goodall, 2024, pp. 85, 110, 120–125)</cite>.</p>",
+        "ehtml": "<p>The point recurs <cite class=\"cite\" data-keys=\"goodall2024\" data-refs=\"ref-goodall2024\">(Goodall, 2024, pp. 85, 110, 120–125)</cite>.</p>",
         "notes": "A locator value may be a list, and may hold ranges (#492 — Pandoc's\nreading): every number after the term belongs to the locator, and\n`--` is read as an en dash. Text after the value is the suffix: it\nkeeps its own comma or space, and gets the page's typography.\n",
       },
     ],
@@ -3640,7 +3640,7 @@ const _frame = Object.freeze({
       },
       {
         "source": "<frame type=note title=\"Important\" |\nMake sure to read this carefully.\n>\n",
-        "ehtml": "<figure class=\"frameable-border\" data-frame-type=\"note\"><figcaption class=\"title\">Important</figcaption><p>Make sure to read this carefully.</p></figure>",
+        "ehtml": "<figure class=\"frameable-border\" data-frame-type=\"note\"><p class=\"title\">Important</p><p>Make sure to read this carefully.</p></figure>",
         "notes": "With a title rendered at the top.\n",
       },
       {

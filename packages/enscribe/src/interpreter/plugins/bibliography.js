@@ -376,14 +376,14 @@ export function enscribeBibliography() {
     }
 
     // Each citation names the entry it goes to, for each work it cites (`refs`, aligned with `keys`): in its own part's
-    // list (where it stands once the notes have moved), else in a list of the whole document, else in the first list that
-    // holds the work at all, in document order, whose entry is `ref-KEY`; `-` where no list holds it.
+    // list (where it stands once the notes have moved), else in the list outside every part, which holds every work the
+    // parts' lists do not (reply 29-112); `-` where no list holds it, a key the libraries lack.
     const partOf = new Map();
     for (const [unit, group] of groups) for (const r of group) partOf.set(r.marker, unit);
     for (const r of record) {
       const own = entriesIn.get(partOf.get(r.marker) ?? null);
       const whole = entriesIn.get(null);
-      if (r.marker?.kwargs && r.keys.length) r.marker.kwargs.refs = r.keys.map((k) => own?.get(k) ?? whole?.get(k) ?? (copies.has(k) ? `ref-${k}` : '-')).join(',');
+      if (r.marker?.kwargs && r.keys.length) r.marker.kwargs.refs = r.keys.map((k) => own?.get(k) ?? whole?.get(k) ?? '-').join(',');
     }
   };
 }

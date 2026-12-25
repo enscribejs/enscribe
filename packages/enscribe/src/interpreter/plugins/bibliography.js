@@ -37,6 +37,7 @@ import { markMadeFrom } from '../../core/emd-from.js';
 import { isFrameable } from '../../core/frameable-elements.js';
 import { addressOf } from '../lib/section-kinds.js';
 import { uniqueId } from '../lib/slugs.js';
+import { BOOK_REGIONS } from '../lib/book-regions.js';
 
 // The bibliography heading override (#23) is emitted as a raw hast node
 // (cite.js bibliographyHandler), so author-supplied text is HTML-escaped to avoid
@@ -141,20 +142,26 @@ function formatBibliography(cite, style, entry, idOf) {
  * holds it (a chapter, a preface, an appendix), or null outside every part: an article, a book's own list, and a
  * chapter file built alone, which is the whole of its document (#617), its notes standing beside it.
  * @param {object[]} treeChildren
- * @returns {{ parent: object[], index: number, unit: object|null }[]}
+ * @returns {{ parent: object[], index: number, unit: object|null, chapter: object|null, alone: boolean }[]}
  */
 function findListMarkers(treeChildren) {
   const out = [];
-  const visit = (arr, unit, inBook) => {
+  // `chapter`: the innermost book part around the list, which keeps its places, as a heading's (#764). `alone`: the
+  // list stands directly in a region of a book, where book structuring puts a list at the book's level: a unit of the
+  // book of its own (book-scaffold.js collectBookParts asks the same).
+  const visit = (arr, unit, inBook, chapter, alone) => {
     for (const [index, child] of arr.entries()) {
       if (!child || typeof child !== 'object') continue;
-      if (isEnscribeTag(child, 'bibliography')) { out.push({ parent: arr, index, unit, inBook }); continue; }
+      if (isEnscribeTag(child, 'bibliography')) { out.push({ parent: arr, index, unit, chapter, alone }); continue; }
       if (isFrameable(child.tagname)) continue;
-      const within = unit ?? (inBook && isEnscribeTag(child, 'book-part') ? child : null);
-      for (const held of [child.content, child.children]) if (Array.isArray(held)) visit(held, within, inBook || isEnscribeTag(child, 'book'));
+      const part = inBook && isEnscribeTag(child, 'book-part');
+      const region = inBook && isEnscribeTag(child) && child.tagname in BOOK_REGIONS;
+      for (const held of [child.content, child.children]) {
+        if (Array.isArray(held)) visit(held, unit ?? (part ? child : null), inBook || isEnscribeTag(child, 'book'), part ? child : chapter, region);
+      }
     }
   };
-  visit(treeChildren, null, false);
+  visit(treeChildren, null, false, null, false);
   return out;
 }
 
@@ -299,24 +306,23 @@ export function enscribeBibliography() {
       const idOf = (key) => { const id = entryId(key); ids.set(key, id); return id; };
       return { node: makeBibliographyNode(headingText, headingAt(level), registry, works, { chapterScoped, full, copy, idOf }), works, ids };
     };
-    // Each list's entries are places of the part that holds it (#764; spec-internal-links.md, "Where the places come
-    // from"), learned here as the list is made, of the kind a heading's address is: Enscribe made them. A chapter's list
-    // is the chapter's; a list of an article, or of a chapter file built alone, the document's (null). In a book, a list
-    // outside every part is a part of its own (book-navigation.md, "Pagination"), known by its own id, which moves to it
-    // from the book's places, else by a key made for it here (`unitKey`), unique among the run's places and never
-    // written on the page.
+    // Each list's entries are places (#764; spec-internal-links.md, "Where the places come from"), learned here as the
+    // list is made, of the kind a heading's address is (Enscribe made them), under the chapter around the list, as a
+    // heading's are: a chapter's list, the chapter's; a list of an article, or of a chapter file built alone, the
+    // document's (null). In a book, a list that stands directly in a region (`alone`) is a part of its own
+    // (book-navigation.md, "Pagination"), known by its own id, which moves to it from the book's places, else by a key
+    // made for it here (`unitKey`), unique among the run's places and never written on the page.
     const places = file?.data?.[ENSCRIBE_PLACES];
     const used = new Set([...(places?.values() ?? [])].flatMap((held) => [...held.keys()]));
-    const scopeOf = (list, unit, inBook) => {
-      if (unit != null) return addressOf(unit);
-      if (!inBook) return null;
+    const scopeOf = (list, chapter, alone) => {
+      if (!alone) return chapter ? addressOf(chapter) : null;
       if (list.id == null) return (list.unitKey = uniqueId('bibliography', used));
-      places.get(null)?.delete(list.id);
+      places?.get(null)?.delete(list.id);
       return list.id;
     };
-    const learnPlaces = (list, unit, inBook, ids) => {
+    const learnPlaces = (list, chapter, alone, ids) => {
+      const scope = scopeOf(list, chapter, alone);
       if (!places) return;
-      const scope = scopeOf(list, unit, inBook);
       if (!places.has(scope)) places.set(scope, new Map());
       const held = places.get(scope);
       if (list.id != null && !held.has(list.id)) held.set(list.id, 'id');
@@ -335,7 +341,7 @@ export function enscribeBibliography() {
     // document's. JATS writes one <ref-list>: not a part's list, nor a second list of the whole document (Q4).
     const listed = new Set();
     let documentLists = 0;
-    for (const { parent, index, unit, inBook } of markers) {
+    for (const { parent, index, unit, chapter, alone } of markers) {
       const marker = parent[index];
       // A list outside every part is headed at the level it stands at (#521); a part's list keeps its h2.
       const { node, works, ids } = listFor(marker, unit ? worksOf(groups.get(unit)) : cited,
@@ -344,7 +350,7 @@ export function enscribeBibliography() {
       keep(unit, ids);
       for (const key of works) listed.add(key);
       replaceMarker(parent, index, node);
-      learnPlaces(parent[index], unit, inBook, ids);
+      learnPlaces(parent[index], chapter, alone, ids);
     }
 
     // The document's list at the end, holding every work cited, where a cited work would otherwise stand in no list
@@ -358,7 +364,7 @@ export function enscribeBibliography() {
       keep(null, ids);
       const back = findOrCreateBackMatter(tree.children);
       if (back) back.content.push(list); else tree.children.push(list);
-      learnPlaces(list, null, tree.children.some((c) => isEnscribeTag(c, 'book')), ids);
+      learnPlaces(list, null, isEnscribeTag(back, 'book-back'), ids);
     }
 
     // Each citation names the entry it goes to, for each work it cites (`refs`, aligned with `keys`): in its own part's

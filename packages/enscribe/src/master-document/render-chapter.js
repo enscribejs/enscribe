@@ -110,7 +110,7 @@ export function extractBookPart(html, element = 'book-part') {
  * A list of references that stands outside every chapter is a unit of the book too (#764; book-scaffold.js
  * collectBookParts): its `__bibliography` node renders the same way, to its `<bibliography>` fragment.
  *
- * @param {object} bookPartNode - a `<book-part>` node from the numbered tree
+ * @param {object} bookPartNode - a `<book-part>` node from the numbered tree, or a `__bibliography` that stands in a region
  * @param {Map} registry - the harvested cross-reference registry (L3 plumbing; not needed
  *   for cross-reference text under L1, where cross-references are baked by the global pass)
  * @param {object} opts
@@ -122,7 +122,7 @@ export function extractBookPart(html, element = 'book-part') {
  *   for the chapter's notes (#467, #773): it carries the lists that stand outside the chapter and the
  *   note-position config. Omit it and the chapter lacks the notes the book lists elsewhere, and a margin
  *   book its wrapper.
- * @returns {string} the chapter's `<book-part>` HTML fragment
+ * @returns {string} the chapter's `<book-part>` HTML fragment (a list's `<bibliography>` fragment)
  */
 export function renderChapter(bookPartNode, registry, opts = {}) {
   const { proc, file, numbered } = opts;

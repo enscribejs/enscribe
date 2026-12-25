@@ -1,0 +1,113 @@
+// The page writer's step that writes the address of every file a page shows or links to: the fourth of the four places
+// a name meets a folder or a page (#625; master-document.md §Path resolution, "A name from `/`").
+//
+// As a page is written (compileToHtml, once the page's own parts stand and before a website's links to its pages are
+// written), this step visits every `src` and `href` of the page that names a file, and writes the address `addressOf`
+// gives it from the page's place (core/paths.js; file.data[ENSCRIBE_PAGE_PLACE]): a name from `/` from the page's place
+// to the project's top, any other from the page's place to the folder its name is read in, a file a one-file page
+// carries and shows as its bytes (a link to it is not: a browser does not follow a link to a `data:` address, and a
+// one-file page carries no file it only links to). It lists each name as the document wrote it, a `?…` or `#…` tail left out: the files the page
+// shows (a `src`) and links to (an `href`), and the PDF each picture's SVG is made of (`data-enscribe-pdf`, #907). That
+// list is the one every build reads to copy, carry or make a page's files (delivery-modes.md §"What travels with a
+// document").
+//
+// It visits Enscribe's elements and the HTML a document's text holds as written (a drawing, a table written in HTML) as
+// one page: in that HTML it reads each tag by the one pattern of written HTML (core/html-tag.js) and writes the value of
+// its `src="…"` or `href="…"`. It writes nothing in code (`pre`, `code`), a script or a style. An element of a document
+// written in HTML that is not one of Enscribe's tags is the author's own (htmlElementHandler marks it): the step leaves
+// its addresses as written, and lists a name of it that is not from `/`, which a browser reads beside the page.
+
+import { addressOf, namesAFile, fromTheTop } from '../../core/paths.js';
+import { TAGS } from '../../core/html-tag.js';
+
+// What the page shows as written: code, and the text of a script or a style.
+const AS_WRITTEN = new Set(['pre', 'code', 'script', 'style']);
+
+const decodeAttr = (v) => v
+  .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)))
+  .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(Number(d)))
+  .replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+const encodeAttr = (v) => v.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+const untailed = (value) => String(value).replace(/[?#].*$/, '');
+
+/** A list of no names. */
+export const noNames = () => ({ shown: [], linked: [], pdfs: new Map() });
+
+/** The names of several pages, each once, in their order: a book's pages, written from one run. */
+export function joinNames(lists) {
+  const all = noNames();
+  for (const names of lists) {
+    if (!names) continue;
+    for (const name of names.shown) if (!all.shown.includes(name)) all.shown.push(name);
+    for (const name of names.linked) if (!all.linked.includes(name)) all.linked.push(name);
+    for (const [name, pdf] of names.pdfs) all.pdfs.set(name, pdf);
+  }
+  return all;
+}
+
+/**
+ * Write the address of every file the page shows or links to, from the page's place, and list the names.
+ * @param {object} tree - the page's HTML tree (hast), written in place.
+ * @param {{ here?: string, top?: string, carried?: object|null }} [place] - where the page stands (`addressOf`).
+ * @returns {{ shown: string[], linked: string[], pdfs: Map<string, string> }} the names, as the document wrote them
+ */
+export function writePageAddresses(tree, place = {}) {
+  const names = noNames();
+  const placeOf = { src: place, href: place.carried ? { ...place, carried: null } : place };
+  const list = (attr, value) => {
+    const name = untailed(value);
+    const into = attr === 'src' ? names.shown : names.linked;
+    if (name && !into.includes(name)) into.push(name);
+    return name;
+  };
+  const visit = (node) => {
+    if (node.type === 'raw') {
+      node.value = writeWrittenHtml(String(node.value), placeOf, list, names);
+      return;
+    }
+    if (node.type === 'element') {
+      if (AS_WRITTEN.has(node.tagName)) return;
+      const own = node.data?.authorsOwn === true;
+      const props = node.properties ?? {};
+      for (const attr of ['src', 'href']) {
+        const value = props[attr];
+        if (typeof value !== 'string' || !namesAFile(value)) continue;
+        if (own) {
+          if (!fromTheTop(value)) list(attr, value);
+          continue;
+        }
+        const name = list(attr, value);
+        if (attr === 'src' && typeof props.dataEnscribePdf === 'string') names.pdfs.set(name, untailed(props.dataEnscribePdf));
+        props[attr] = addressOf(value, placeOf[attr]);
+      }
+    }
+    for (const child of node.children ?? []) visit(child);
+  };
+  visit(tree);
+  return names;
+}
+
+/** The same step over HTML written as text: each tag's `src="…"` and `href="…"`, outside code, a script and a style. */
+function writeWrittenHtml(html, placeOf, list, names) {
+  let out = '';
+  let at = 0;
+  let code = 0;
+  for (const m of html.matchAll(TAGS)) {
+    const [tag, , close, element] = m;
+    if (element === 'pre' || element === 'code') code += close ? -1 : 1;
+    if (!element || code > 0) continue;
+    const written = tag.replace(/ (src|href)="([^"]+)"/g, (all, attr, v) => {
+      const value = decodeAttr(v);
+      if (!namesAFile(value)) return all;
+      const name = list(attr, value);
+      const pdf = attr === 'src' ? / data-enscribe-pdf="([^"]+)"/.exec(tag)?.[1] : undefined;
+      if (pdf) names.pdfs.set(name, untailed(decodeAttr(pdf)));
+      const address = addressOf(value, placeOf[attr]);
+      return address === value ? all : ` ${attr}="${encodeAttr(address)}"`;
+    });
+    if (written === tag) continue;
+    out += html.slice(at, m.index) + written;
+    at = m.index + tag.length;
+  }
+  return at === 0 ? html : out + html.slice(at);
+}

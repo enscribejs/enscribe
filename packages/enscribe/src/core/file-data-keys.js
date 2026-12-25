@@ -53,6 +53,15 @@ export const ENSCRIBE_PAGE_TREE          = 'enscribePageTree';
 // The live page fetches what the record says it missed; a build that moves a document copies or carries
 // what it read (delivery-modes.md §"What travels with a document").
 export const ENSCRIBE_FILES_READ         = 'enscribeFilesRead';
+// #625 (master-document.md §Path resolution, "A name from `/`", the fourth place): where the page stands, which the
+// page writer reads to write each name's address (core/paths.js `addressOf`): `{ here, top, carried }`, each a way
+// from the page's place ('' where it stands) or the address of a folder. A run given none writes a page that stands
+// at the project's top, in the folder its names are read in.
+export const ENSCRIBE_PAGE_PLACE         = 'enscribePagePlace';
+// #625: the names the page writer wrote, as the document wrote them: `{ shown: string[], linked: string[],
+// pdfs: Map<shown name, the PDF it is made of> }`, the files the page shows (each `src`) and links to (each `href`).
+// Set by the compiler as it writes the page (delivery-modes.md §"What travels with a document").
+export const ENSCRIBE_PAGE_NAMES         = 'enscribePageNames';
 export const ENSCRIBE_NOTES_PENDING      = 'enscribeNotesPending';
 export const ENSCRIBE_NUMBERING_PENDING  = 'enscribeNumberingPending';
 export const ENSCRIBE_COUNTER_RESET_SCOPE = 'enscribeCounterResetScope';

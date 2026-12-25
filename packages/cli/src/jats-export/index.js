@@ -36,6 +36,7 @@ import { VOCABULARY } from '@enscribejs/ehtml';
 import { mapAttributes } from '@enscribejs/enscribe/core/map-attributes';
 import { parseColonId } from '@enscribejs/enscribe/core/colon-id';
 import { displayMathTex } from '@enscribejs/enscribe/core/math-environments';
+import { addressOf } from '@enscribejs/enscribe/core/paths';
 // `formatScopedNumber` (render-quality bug-fix arc, JATS analog of slice
 // B, 2026-05-29): the shared scoped-number formatter. The `<label>`
 // emitters below derive their display number through it so JATS labels
@@ -1127,7 +1128,8 @@ function isExternalFileHref(src) {
  * (`a/x.png` and `b/x.png?v=2` are `x.png` and `x-2.png`), and the href escapes what a web address reads otherwise.
  */
 function graphicHref(src) {
-  if (!assetPackage || !isExternalFileHref(src)) return src;
+  // Not packaged: the address the page writer gives the name, from a page at the project's top (core/paths.js; #625).
+  if (!assetPackage || !isExternalFileHref(src)) return addressOf(src);
   let name = assetPackage.bySrc.get(src);
   if (!name) {
     const base = packageFileName(src);
@@ -1143,7 +1145,7 @@ function graphicHref(src) {
     assetPackage.byName.set(name, src);
     assetPackage.bySrc.set(src, name);
   }
-  return assetPackage.rewrite ? `assets/${name.replace(/[%?# ]/g, (c) => encodeURIComponent(c))}` : src;
+  return assetPackage.rewrite ? `assets/${name.replace(/[%?# ]/g, (c) => encodeURIComponent(c))}` : addressOf(src);
 }
 
 /** The file name an asset is held by in the package: the last part of the file its src addresses (graphicHref). */
@@ -1915,7 +1917,8 @@ function emitInlines(children, { inParagraph = false } = {}) {
         if (href.startsWith('#')) {
           out += `<xref rid="${escapeXmlAttr(href.slice(1))}">${text}</xref>`;
         } else {
-          out += `<ext-link ext-link-type="uri" xlink:href="${escapeXmlAttr(href)}">${text}</ext-link>`;
+          // The address the page writer gives the name, from a page at the project's top (core/paths.js; #625).
+          out += `<ext-link ext-link-type="uri" xlink:href="${escapeXmlAttr(addressOf(href))}">${text}</ext-link>`;
         }
         continue;
       }

@@ -510,6 +510,10 @@ and the date. The commit log is the record of every change.
   the live page read them so: the command line said each was not found, and a live copy of a website stopped. A name
   with a `:` before its first `/`, such as `fig:data.csv`, is a web address of another kind, as in a browser, and is
   not found: write the `:` as `%3A`, `fig%3Adata.csv`. Before, the command line read it as a file.
+- A live copy of a website (`enscribe build --live`) holds each file a page reads, shows or links to where the page
+  asks for it, as a live copy of an article does: a page written as one `.emd` file beside the main file shows its
+  pictures, and a page shows a picture, and leads to a file, that stands outside its own folder in the site. Before,
+  such a page showed each of those pictures broken, and each such link led nowhere, with no warning.
 - `enscribe import --from` reads a file as a file with that ending is read, for `docx`, `latex`, `quarto` and
   `rmarkdown` in any case. Before, `--from latex` lost the references, the numbers and the list of works, `--from
   docx` lost the citations, and `--from quarto` or `rmarkdown` stopped.

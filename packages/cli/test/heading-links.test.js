@@ -13,7 +13,7 @@ import { tmpdir } from 'node:os';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { exportPandocTree } from '../src/pandoc-export.js';
-import { pageFileNames } from '../src/static-website.js';
+import { writePageAddresses } from '../../enscribe/src/interpreter/lib/page-addresses.js';
 import { findChromium, detectDriver, openBrowser } from './delivery-browser.mjs';
 
 const CLI = join(dirname(fileURLToPath(import.meta.url)), '..', 'bin', 'enscribe.js');
@@ -88,7 +88,9 @@ export async function run_tests() {
     console.log('PASS: heading links — on a built website, a contents list and a heading\'s sign lead to their own page');
 
     // ── Words in an attribute are no tag ──────────────────────────────────────────────────────────────────────
-    assert.deepEqual(pageFileNames('<h2>A</h2><a aria-label="Link to this heading: The <pre> element"></a><img src="a.png"><pre>src="no.png"</pre><img alt="a <code> drawn" src="b.png"><code>src="no.png"</code>').shown, ['a.png', 'b.png'],
+    // The page writer reads HTML written as text so (lib/page-addresses.js, #625).
+    const written = { type: 'root', children: [{ type: 'raw', value: '<h2>A</h2><a aria-label="Link to this heading: The <pre> element"></a><img src="a.png"><pre>src="no.png"</pre><img alt="a <code> drawn" src="b.png"><code>src="no.png"</code>' }] };
+    assert.deepEqual(writePageAddresses(written).shown, ['a.png', 'b.png'],
       'a page\'s pictures are found after a heading or a description that names a tag');
     console.log('PASS: heading links — a build finds a page\'s pictures after a heading that names a tag');
 

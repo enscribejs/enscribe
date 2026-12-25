@@ -326,12 +326,13 @@ export function collectDataNodes(nodes) {
  * @param {import('vfile').VFile} file
  * @param {object} [options]
  * @param {string|null} [options.assetsDir] Directory for resolving src= paths.
+ * @param {string|null} [options.projectDir] The project's folder, where a name from `/` is read (#625).
  * @param {Array|null} [options.dataNodes] Pre-collected <data> nodes (the wave-1 shared
  *   harvest — LIVE references, never copies: the asset index strips harvested
  *   declarations from these very nodes). Omitted → collect here (standalone use, tests).
  */
 export function buildCitationIndex(tree, file, options = {}) {
-  const { assetsDir = null } = options;
+  const { assetsDir = null, projectDir } = options;
   // #133: pre-fetched <library src> content (browser/CLI async pre-load), if any.
   const loaded = file?.data?.[ENSCRIBE_LOADED_SOURCES] ?? null;
   // Visible always-renders errors collected here, injected into the body at the end.
@@ -401,7 +402,7 @@ export function buildCitationIndex(tree, file, options = {}) {
       if (src) {
         // #626: the one reader (lib/named-files.js) — the run's given files, else the disk under Node —
         // which keeps the run's record of what it read.
-        const got = readNamedFile(src, { file, loaded, assetsDir });
+        const got = readNamedFile(src, { file, loaded, assetsDir, projectDir });
         if (got.missing) {
           // Nobody could read it in this run: a URL before an async render fetches it, or a file a
           // browser has not fetched yet. The async renders read what the record says was missed.
@@ -526,7 +527,7 @@ export function buildCitationIndex(tree, file, options = {}) {
     // What keeps it from giving a style is said once, by its path, and the default applies.
     let styleForm = null;   // a style file's form, as citeproc read it (the LaTeX export follows it)
     const styleOfFile = (path) => {
-      const got = readNamedFile(path, { file, loaded, assetsDir });
+      const got = readNamedFile(path, { file, loaded, assetsDir, projectDir });
       const added = typeof got.content === 'string' ? addStyleFile(got.content) : null;
       const why = got.missing ? unreachedReason(got)
         : got.error != null ? `the file could not be read: ${got.error}`

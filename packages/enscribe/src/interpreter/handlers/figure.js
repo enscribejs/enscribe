@@ -18,6 +18,7 @@
 // `aggregateHtmlProps(mapAttributes(...))` pair the schema dispatcher uses.
 
 import { pictureWidth } from '../lib/picture-width.js';
+import { namesAFile } from '../../core/paths.js';
 import { mapAttributes } from '../../core/map-attributes.js';
 import { htmlEmit, aggregateHtmlProps } from '../lib/html-emit.js';
 import { convertChildren } from '../lib/ast-helpers.js';
@@ -26,11 +27,11 @@ import { extractFrameableChildren, renderFrameable, frameableBorderLook, readFra
 
 /**
  * A picture's file in PDF (#907): its name, a `#…` or `?…` tail left out, ends `.pdf`, in any case; null for any other
- * `src`. A name that names no file is none: a URL (any scheme, `//host/…` included), a path from the root, an `@id`, an
- * `#anchor` or a `?query`, as the list of the files a page shows reads them (`pageFileNames`' NOT_A_FILE, in the CLI).
+ * `src`. A value that names no file is none: a URL (any scheme, `//host/…` included), an `@id`, an `#anchor` or a
+ * `?query`, as the page writer reads them (core/paths.js `namesAFile`). A name from `/` is a file, from the project's top.
  */
 export const pdfFileOf = (src) => {
-  if (typeof src !== 'string' || /^(?:[a-z][a-z0-9+.-]*:|\/|@|#|\?)/i.test(src)) return null;
+  if (!namesAFile(src)) return null;
   const name = src.replace(/[?#].*$/, '');
   return /\.pdf$/i.test(name) ? name : null;
 };

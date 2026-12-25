@@ -324,14 +324,16 @@ export async function run_tests() {
       'a picture from / is written from the page, in the article and in a file of a folder below it');
     assert.ok(render.said.includes('href="notes.txt"'), `a link from / is written from the page:\n${render.said}`);
     assert.ok(!render.said.includes('Full-path words.'), 'a full path of the computer is not read');
-    assert.ok(render.said.includes(`could not load <include src=${full}> (resolved "${full.slice(1)}"): file not found`), `the full path is said not found, where it was looked for:\n${render.said}`);
+    assert.ok(render.said.includes(`could not load <include src=${full}>: file not found`), `the full path is said not found, where it was looked for:\n${render.said}`);
     assert.match(render.said, /a name that starts with \/ is looked for in the project's folder/, `the run says where it looked:\n${render.said}`);
     assert.match(render.said, /copy the file into the project, or name it by climbing out of the folder with \.\.\//, `and both ways:\n${render.said}`);
     const out = join(root, 'build', 'live');
     const live = enscribe(paper, ['build', 'main.emd', '--live', '--assets', 'cdn', '-o', out]);
     assert.equal(live.code, 0, live.said);
     for (const f of ['parts/intro.emd', 'img/plot.png', 'refs.bib', 'notes.txt']) assert.ok(existsSync(join(out, f)), `the live folder holds ${f}:\n${live.said}`);
-    assert.doesNotMatch(live.said, /\/parts\/intro\.emd|\/refs\.bib|outside/, `the live folder finds every name from / inside the article's folder:\n${live.said}`);
+    assert.doesNotMatch(live.said, /outside/, `the live folder finds every name from / inside the article's folder:\n${live.said}`);
+    assert.deepEqual(live.said.split('\n').filter((line) => /file not found/.test(line)).map((line) => line.includes('full.emd')), [true], `only the full path is not found:\n${live.said}`);
+    assert.ok(live.said.includes('the 4 files it names (/parts/intro.emd, /refs.bib, /img/plot.png, /notes.txt)'), `the run names each file as the document writes it:\n${live.said}`);
     assert.deepEqual(readdirSync(join(root, 'build')), ['live'], 'nothing is written beside the live folder');
     const { missed, root: shown } = await withPage(serveFolder(out), (el) => mountLiveShell(el, 'main.emd', {}));
     assert.deepEqual(missed.filter((m) => !m.includes('full.emd')), [], 'the live page finds every name from / in the live folder');
@@ -360,7 +362,6 @@ export async function run_tests() {
     const live = enscribe(site, ['build', 'index.emd', '--live', '--assets', 'cdn', '-o', join(root, 'live')]);
     assert.equal(live.code, 0, live.said);
     assert.doesNotMatch(live.said, /not found|outside/, `the live website finds every name from /:\n${live.said}`);
-    // (A page written as one file, home.emd, has its pictures copied by no live build yet: #1022.)
     for (const f of ['img/logo.png', 'shared.emd']) assert.ok(existsSync(join(root, 'live', f)), `the live website holds ${f}`);
   });
 
@@ -464,6 +465,8 @@ export async function run_tests() {
     assert.equal(live.code, 0, live.said);
     assert.doesNotMatch(live.said, /not found|outside/, `the live website finds every file:\n${live.said}`);
     for (const f of ['home.emd/inc.emd', 'birds/my file.emd']) assert.ok(existsSync(join(root, 'live', f)), `the live website holds ${f}`);
+    // A page written as one file beside the main file has the picture it shows in its folder of the live site (#1022).
+    assert.ok(existsSync(join(root, 'live', 'home.emd', 'my pic.png')), 'the live website holds home.emd\'s picture where its page asks for it');
   });
 
   for (const [name, fn] of cases) {

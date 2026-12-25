@@ -117,7 +117,7 @@ export async function run() {
       ['ch/deep/two.emd', '/img/x.png', 'img/x.png'],
       ['ch/one.emd', '/home/me/zotero.bib', 'home/me/zotero.bib'],
       ['', '/a/../b.emd', 'b.emd'],
-      ['', '/notes/', 'notes/'],
+      ['', '/pages/', 'pages/'],
       ['ch/one.emd', '/', './'],
     ];
     for (const [base, written, want] of cases) {

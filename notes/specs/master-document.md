@@ -148,16 +148,32 @@ one-level case). This is the rule assets and per-chapter libraries already follo
 
 **One spelling.** A path is composed once, where it is written: the including file's folder
 joined to the written path, with `.` and empty segments dropped and each `..` resolved against the
-segment before it. A `..` with nothing before it, a path starting with `/`, and a URL are kept as
-written: a document may name any file it can address (#625, ruled 12 December 2026). The result
-is the file's one name, relative to the master's folder, and every surface uses that name and no
+segment before it. **A path that starts with `/` starts at the project's root** in place of the
+including file's folder: the folder of an article, of a book's main file, or of a website's main
+file (#625; Ariel, 25 December 2026: "Yes. Take them as relative to the project root."). So
+`/img/plot.png` names the project's `img/plot.png` from every file of the project, at any depth. A
+full path of the computer (`/home/me/zotero.bib`) is read the same way, from the project's root,
+and is not found there; a file outside the project is named by climbing out of its folder
+(`../../zotero.bib`), and a run that does not find a name written from `/` says where it looked and
+both ways. A `..` with nothing before it and a URL (`//host/a.png` among them) are kept as written:
+a document may name any file it can address (#625, ruled 12 December 2026). A name that ends with
+`/` keeps it, and the project's root itself is `./`. The result is the file's one name, relative to
+the master's folder (for a website's page, the page's own folder, so `/img/logo.png` written in
+`birds/heron/` is `../../img/logo.png`), and every surface uses that name and no
 other: to read the file, to fetch it, to copy it into a live folder, and to recognize a cycle. The
 name is a web address: a browser fetches it as it is, and the command line reads the file the same
 address names (`delivery-modes.md` §What travels with a document), so `my%20part.emd` is the file
 `my part.emd`, and `part.emd#a` and `part.emd?v=2` are the file `part.emd`. The
 master's own entries are spelled the same way, so `./part.emd` written in the master and `part.emd`
 written beside it name one file. The same composition places the paths a named file writes for its
-assets and its `<data>` (§Citations; `src-rebase`).
+assets and its `<data>` (§Citations; `src-rebase`). A name written from `/` is spelled so wherever
+it stands: in the master's own text as in a named file's, in a picture's `src` and a link's `href`
+as in an include, a library or a table's data. The run is told where the project's root stands
+from the master's folder (`projectRoot`, in the one spelling): nowhere else for an article or a
+book, and for a website's page the way up from the page's folder to the site's. A website's build,
+which places a page by its menu and not by its folder, writes a name from `/` that the page shows
+or links to from the page's place in the built site, and copies the file there from the site's
+folder (`delivery-modes.md`, "The files a static page shows travel beside it").
 
 ### The files assembly reads
 

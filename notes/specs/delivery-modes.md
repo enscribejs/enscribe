@@ -123,9 +123,12 @@ and says what it copied; a file the page links to is not copied, and the run nam
 document names that is not there is named once (§What travels with a document). A file outside the
 document's folder is named and not copied (it would land outside the page's folder). A website's build
 copies each file a page shows to the same name beside the page's place in the site, and the site's icon to its
-name at the site's top. A file whose place would stand outside the built site (a page shows `../../pics/a.png`
-from one folder deep) is named, with its page, and not copied. A picture in PDF is not made there, and an icon
-there is not shown. A build writes only into its own output (#910). Whether a name lands outside a folder is read
+name at the site's top. A website's build places a page by its menu, not by its folder (`birds/heron/` is built at
+`heron/`), so a name from `/` that a page shows or links to is written from the page's place in the built site, and
+its file is copied from the site's folder to the same name at the built site's top: `/img/logo.png` in a page built
+at `heron/` is `../img/logo.png`, and the logo is copied to `img/logo.png`. A file whose place would stand outside
+the built site (a page shows `../../pics/a.png` from one folder deep) is named, with its page, and not copied. A
+picture in PDF is not made there, and an icon there is not shown. A build writes only into its own output (#910). Whether a name lands outside a folder is read
 as every build places a file: the name read as a web address in the folder (§What travels with a document), so
 `./../a.png` and `img/../../a.png` climb out as `../a.png` does, and `my%20a.png` is placed as `my a.png`. A page
 written to standard output, or a `--fragment` (not a page), copies nothing.
@@ -621,15 +624,21 @@ inside a code example is never read, so it is never on the list. Each name is in
 specified URLs"). A browser fetches it relative to the page. The command line reads the file the same address names
 in the document's folder, as a browser reads a page opened from that folder: `my%20plot.png` is the file
 `my plot.png`, a `?…` or `#…` tail is no part of the file's name, and a name that starts with `/` is read from the
-computer's root. A `%` that starts no escape is a `%`. One function reads every name so, for every read and every copy
-(`fileAt`, `core/file-at.js`), and a file's place in a folder a build writes is its name read the same way in that
-folder (`placeOf`, `packages/cli/src/lib/folder-names.js`): a live folder holds `my%20plot.png` as `my plot.png`,
-where a server finds it. A file outside the document's folder (a name from the root, or one that climbs above the
-folder) is read where it is: a one-file page carries it by its name, but a live folder cannot hold it without writing
-outside itself, so it does not, and the run says so. The live page fetches such a name from its server, which does not
-hold it there either, and shows the file missing. A picture or a link whose name starts with `/` is not on the list of
-the files a page shows or links to: it is the page's address on the server it is published on, as in any HTML page, so
-no surface copies or carries it, and no run names it. A website's live folder holds each page in a folder named for it: a
+project's root: the folder of the article, of the book's main file or of the website's main file (`master-document.md`
+§Path resolution, "One spelling"; Ariel, 25 December 2026: "Yes. Take them as relative to the project root."). A full
+path of the computer (`/home/me/zotero.bib`) is read the same way, so it is not found: the run says that a name from
+`/` is looked for in the project's folder, and that the file can be copied into the project or named by climbing out
+of the folder (`../../zotero.bib`). A `%` that starts no escape is a `%`. One function reads every name so, for every
+read and every copy (`fileAt`, `core/file-at.js`), and a file's place in a folder a build writes is its name read
+the same way in that folder (`placeOf`, `packages/cli/src/lib/folder-names.js`): a live folder holds `my%20plot.png`
+as `my plot.png`, where a server finds it. A file outside the document's folder (one that climbs above the folder) is
+read where it is: a one-file page carries it by its name, but a live folder cannot hold it without writing outside
+itself, so it does not, and the run says so. The live page fetches such a name from its server, which does not hold
+it there either, and shows the file missing. A name from `/` is inside the project, so a live folder holds it at its place from the live
+folder's top, and the live page fetches it there, never from the top of the server the folder is published on. A
+picture or a link whose name starts with `/` is on the list of the files a page shows or links to, as any other name:
+every page writes it from its own place, so a page published in a folder of its server, not at its top, still finds
+it. A website's live folder holds each page in a folder named for it: a
 page the main file names outside the site's folder (`<item src="../elsewhere">`), or a file a page reads from outside,
 is not held either, and the run says so. The names of a website's pages, in its main file, follow a rule of their own
 (a folder or a `.emd` file, `resolvePageSource`): they are joined to the site's folder as written.

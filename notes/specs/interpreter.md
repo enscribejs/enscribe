@@ -1898,7 +1898,9 @@ when the libraries are: it needs no citation in the text.
   list (a chapter, a preface, an appendix). A chapter a part holds is a part of its own: its works are not the part's,
   and a list in the part's own text holds the works that text cites (#684, "A part holds the chapters after it").
   Outside every part, the whole document: an article, a book's own list, and a chapter file built alone, which is one
-  part and the whole of its document (#617). `type=full` adds every other work of the registry after them.
+  part and the whole of its document (#617). A part's file built alone is the whole of its document too: a list in one
+  of its chapters holds every work the file cites, as its notes are the file's. `type=full` adds every other work of the
+  registry after them.
 - **A list Enscribe adds** (reply 29-112, which follows what LaTeX and Quarto do, measured in
   design-reference-lists-book-end-1.md). One question decides it: does a book part hold a list its author wrote?
   - **No** (an article, a chapter file built alone, a book whose lists stand at its level). Where a cited work would
@@ -1971,7 +1973,8 @@ two steps give one answer.
 
 A list Enscribe adds at the book's level goes to `<book-back>`; book-structuring creates `<book-back>` only when there
 is back-matter (appendix/glossary); if none exists, bibliography creates one and appends it to the `<book>`. A list
-Enscribe adds to a part stands at the end of the part.
+Enscribe adds to a part stands at the end of the part's own content: in a `<part>` that holds chapters, before them
+(#684).
 
 **HTML generation:** citation-js `format('bibliography', ...)` with
 `style`, `format: 'html'`, `lang: 'en-US'`. Each `.csl-entry` div
@@ -1981,8 +1984,9 @@ that key, the first on the page. This gives the hover-preview JavaScript somethi
 `document.getElementById('ref-KEY')`.
 
 **`__bibliography` kwargs:** `{ headingHtml, bibBodyHtml, cslEntries }`, with `type: 'full'`, `chapterScoped` (a
-part's list) and `copy` (a second list of the whole document) where they apply. The heading is
-`<h2>{text}</h2>`, or, for a list outside every part, a heading of the level it stands at, which the
+part's list) and `copy` (a second list of the whole document) where they apply. The heading of a part's list is a
+heading of its part's level, `<h2>{text}</h2>`, and `<h3>` in a chapter a part holds, as the chapter's title (#684);
+for a list outside every part, a heading of the level it stands at, which the
 heading-level step stamps on the marker (`listHeadingLevel`, #521), where `{text}` is the `bibliography-heading` config value when
 set, else `References`. The author-supplied text is HTML-escaped (the heading is
 emitted as a raw hast node).

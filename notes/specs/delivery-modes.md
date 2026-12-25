@@ -420,9 +420,10 @@ defines the single-file mode below.
   `<src>/index.emd` and resolves children with the one `new URL(child, masterUrl)` rule (no fetch fork).
   Co-located ASSETS — `<fig src>` figure images, data files, local `<a href>` targets — are deployed the
   SAME way (#352): **per-folder under the page's own `<src>/`**, mirroring the static dir-per-page tree and
-  the source layout, NOT flattened to the shell root. At render the live SPA resolves a page's page-relative
-  content references (`<img src>`, `<a href>`, …) against the page's own source dir — a runtime DOM pass
-  (`resolveWebsitePageAssets`) scoped to the content region only, so nav / chrome / engine / CSS (and a
+  the source layout, NOT flattened to the shell root. As the live SPA renders a page, the page writer writes
+  each of its page-relative content references (`<img src>`, `<a href>`, …) behind the page's own source dir,
+  and a name from `/` from the shell's folder, the live folder's top (`addressOf`; `master-document.md`, "A name
+  from `/`", the fourth place). It writes the page's content only, so nav / chrome / engine / CSS (and a
   document `<base>`, which would re-target the `?page=` nav and break middle-click / open-in-new-tab) are
   untouched. This does NOT break parity: the website contract compares the display number + scheme-normalized
   owner, *never the raw href* (raw hrefs already differ by design between the `.html`-path and `?page=`-route
@@ -449,8 +450,8 @@ editing (§"One control: View, Edit, Side by side"). An edit is in memory only (
   body and so need no such notice.
 - The CHROME (engine bundle, sibling/CDN CSS) resolves **relative to the shell's location**
   (`document.baseURI` / a relative asset base), so the folder is portable to any served sub-path — e.g.
-  served at `/live/` it resolves `/live/…`. A page's own CONTENT references, by contrast, resolve relative
-  to that page's source dir `<src>/` (#352, `resolveWebsitePageAssets`) — the shell-relative default would
+  served at `/live/` it resolves `/live/…`. A page's own CONTENT references, by contrast, are written behind
+  that page's source dir `<src>/` (#352, `addressOf`) — the shell-relative default would
   send `<img src=elephant.jpg>` to the shell root where the per-folder asset no longer sits. Routing is
   query-string (`?page=`), which is path-agnostic. (This portability is what lets the live folder be a
   sub-path demo of a static site.)
@@ -502,10 +503,9 @@ instead of fetch) and forecloses the server.
   written `\u003c`, as in the diagnostics recap). The list is the build's record of what its render read
   and what the rendered page shows (§What travels with a document); `buildSingleFile` renders the document
   once to make it, twice when the document names a file on the web, which the command fetches between the two. At mount the live page's reader reads the carried files instead of fetching, and a
-  carried picture is shown from its bytes by the content's display pass — the website's page-asset pass
-  (`resolveWebsitePageAssets`, #352) with the carried files as its base: a content `src` that names a
-  carried file gets a `data:` URL. The produced HTML is the same as the served page's; only the shown
-  picture's address differs. Nothing is written into the source: the editor shows the author's file as it
+  carried picture is shown from its bytes: the page writer writes a content `src` that names a carried file as a
+  `data:` URL (`addressOf`, given the carried files). The produced HTML is the same as the served page's; only the
+  shown picture's address differs. Nothing is written into the source: the editor shows the author's file as it
   is, and Save keeps it so. A file the document only **links to** is not carried (a linked PDF could weigh
   many megabytes in every Save); the run names it, and the link works where that file sits beside the
   page. Embedded assets (`<fig #id fmt>base64</fig>`) and `<dataset>`s travel inside the source, as ever;
@@ -619,7 +619,9 @@ yet (`file.data` `enscribeFilesRead`). Assembly's reads go into the same record.
 global pass (`runSync`): a table's data is read there, not first when the table is compiled — one named
 through the data store (`@id`) by its file's name, one inside a minipage by the box's run, which shares
 the record — so the record is whole before any part of the document is compiled. The files the page **shows** are the
-relative `src`s of the rendered page; the files it **links to** are its relative `href`s. A URL, a
+names the page writer writes as a `src`; the files it **links to** are the names it writes as an `href`
+(`addressOf`, the fourth place of `master-document.md` §Path resolution, "A name from `/`"): the step that writes
+each name's address on the page lists the name as the author wrote it. A URL, a
 `data:` address, an `@id`, an in-page `#anchor` and a `?query` route name no file; a `src=` written
 inside a code example is never read, so it is never on the list. Each name is in the one spelling of
 `master-document.md` §Path resolution.
@@ -629,13 +631,14 @@ URLs"). A browser fetches it relative to the page. The command line reads the fi
 document's folder, as a browser reads a page opened from that folder: `my%20plot.png` is the file `my plot.png`, a
 `?…` or `#…` tail is no part of the file's name, and a name that starts with `/` is read from the project's root: the
 folder of the article, of the book's main file or of the website's main file (`master-document.md` §Path resolution,
-"One spelling"; Ariel, 25 December 2026: "Yes. Take them as relative to the project root."). A full path of the
+"A name from `/`"; Ariel, 25 December 2026: "Yes. Take them as relative to the project root."). A full path of the
 computer (`/home/me/zotero.bib`) is read the same way, so it is not found: the run says that a name from `/` is looked
 for in the project's folder, and that the file can be copied into the project or named by climbing out of the folder
 (`../../zotero.bib`). A `%` that starts no escape is a `%`. One function reads every name so, for every read and every
-copy (`fileAt`, `core/file-at.js`), and a file's place in a folder a build writes is its name read the same way in
-that folder (`placeOf`, `packages/cli/src/lib/folder-names.js`): a live folder holds `my%20plot.png` as `my plot.png`,
-where a server finds it. A file outside the document's folder (one that climbs above the folder) is read where it is:
+copy (`fileAt`, `core/file-at.js`), given the folder the name is read in and the project's folder, and a file's place
+in a folder a build writes is its name read the same way in that folder (`placeOf`,
+`packages/cli/src/lib/folder-names.js`): a live folder holds `my%20plot.png` as `my plot.png`, where a server finds it,
+and `/img/plot.png` at `img/plot.png` from its top. A file outside the document's folder (one that climbs above the folder) is read where it is:
 a one-file page carries it by its name, but a live folder cannot hold it without writing outside itself, so it does
 not, and the run says so. The live page fetches such a name from its server, which does not hold it there either, and
 shows the file missing. A name from `/` is inside the project, so a live folder holds it at its place from the live
@@ -663,7 +666,8 @@ reads as a file) is shown from an SVG made of the PDF's first page, named for it
 an author's own `contour.svg`, and its name says which file it was made from. A file of that name beside the PDF is that
 SVG, the build's own, made again at each build; a copy of a folder leaves it out (`pageDirAssets`). The rule has one place:
 the figure's handler names the SVG in the page (`<img src="contour.pdf.svg">`) and the PDF beside it
-(`data-enscribe-pdf="contour.pdf"`), and the list of the files the page shows reads both (`pageFileNames`, its `pdfs`), so
+(`data-enscribe-pdf="contour.pdf"`), and the list of the files the page shows holds both (the page writer's list, its
+`pdfs`), so
 every surface knows which names are made, and none rewrites the page. The document keeps naming the PDF, and so does every
 export: LaTeX's `\includegraphics{contour.pdf}` is the author's own picture, which LaTeX reads.
 - **Where a page is built**, the build makes the SVG where it places the files the page shows, each row of the table above,

@@ -174,6 +174,21 @@ check('a formula between $$ lines is read as the sign alone on its line is, wher
     equal(body(put(['$$', 'x^2', '$$'])), body(put(['<$$x^2$$>'])), `${where}: the page of $$ lines, beside the sign's`);
   }
 });
+check('$$ … $$ is a display in the line of text, as the sign written on the same lines is (#1011; "Just as it would in Latex")', () => {
+  const pairs = [
+    ['words just above and under the $$ lines', L('Words before.', '$$', 'x^2', '$$', 'Words after.'), L('Words before.', '<$$x^2$$>', 'Words after.')],
+    ['words after the closing $$ on its line', L('Words before $$', 'x^2', '$$ and after.'), L('Words before <$$x^2$$> and after.')],
+    ['a formula in a sentence', L('Words $$x^2$$ and more.'), L('Words <$$x^2$$> and more.')],
+    ['in a box, words just under the $$ lines', L('<aside>', '$$', 'x^2', '$$', 'Words after.', '</aside>'), L('<aside>', '<$$x^2$$>', 'Words after.', '</aside>')],
+  ];
+  for (const [what, lines, sign] of pairs) {
+    equal(lifted(lines), lifted(sign), `${what}: the tree, beside the sign's`);
+    equal(body(lines), body(sign), `${what}: the page, beside the sign's`);
+  }
+  // A blank line inside ends the paragraph, so the $$ are words, as Pandoc reads them.
+  const broken = lifted(L('$$', 'a', '', 'b', '$$'));
+  ok(!broken.includes('display-math') && broken.includes('$$'), `a blank line inside $$ … $$: words, as typed: ${broken}`);
+});
 check('the parser alone, without the set, reads a lone tag as a block (the vocabulary-free reading)', () => {
   const tree = unified().use(remarkParse).use(enscribeParser()).parse(L('<b | Warning.>'));
   equal(tree.children.map((n) => n.type).join(' '), 'enscribeTag', 'enscribeParser() alone');

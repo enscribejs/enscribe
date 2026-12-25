@@ -12,6 +12,8 @@ and the date. The commit log is the record of every change.
 
 ### Breaking changes
 
+- A work that stands in two lists of references has an address in each: `ref-KEY` in the first, `ref-KEY-2` in the
+  next. Before, only the first list was filled, and every entry was `ref-KEY`.
 - `<$ … $>` and `<$$ … $$>` take no settings: everything between the two signs is the formula, a `|` included, so
   `<$ |x| $>` shows |x|. A label, a class, a flag or an environment word is written in the tag:
   `<display-math #eq:mass>` … `</display-math>`, `<math align>` … `</math>`, `<inline-math .key>` … `</inline-math>`.
@@ -216,6 +218,16 @@ and the date. The commit log is the record of every change.
   exports keep the PDF. A live page whose SVG no build has made shows the picture's words and says what makes it shown.
 
 ### Changed
+- Every list of references the author writes is filled (`<bibliography />` twice shows twice). Before, a second list
+  showed nothing. A chapter file built alone shows its list, with the works it cites, notes included; before, its list
+  stayed empty. In a book whose chapters have lists of their own, a chapter that cites works and has no list gets a list
+  at its end, and a warning says so; the works cited outside every chapter get a list at the end of the book, unless
+  the main file writes the book's list. Before, such a work was in no list.
+- A list of references written in a chapter of a book in one file stands in that chapter and holds the chapter's works,
+  and the chapter goes on after it. Before, the list went to the end of the book, and the chapter's words after it left
+  the chapter. A list after which the book shows nothing more, or only its appendices, is still the book's list, with
+  every work, when no chapter has a list of its own. A list a book's master writes between two chapter files stands
+  between them.
 - With the heading signs turned off (`heading-links=false`), a link the author writes to a heading lands on it: on the
   same page, from another chapter of a book cut into pages, and from another page of a website, built or live. Before,
   the heading had no address and the browser did not move.

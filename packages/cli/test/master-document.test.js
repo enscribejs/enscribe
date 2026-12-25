@@ -398,7 +398,9 @@ export function run_tests() {
   {
     const { html: book, warnings } = renderBibBook();
     const bibs = [...book.matchAll(/<bibliography>[\s\S]*?<\/bibliography>/g)].map((m) => m[0]);
-    const keysOf = (b) => [...b.matchAll(/id="ref-([A-Za-z0-9]+)"/g)].map((m) => m[1]);
+    // The works a list holds, by each entry's key: a work's id is `ref-KEY` in the first list that holds it and
+    // `ref-KEY-2` in a later one (#989), so the key is read from `data-csl-entry-id`, which every copy keeps.
+    const keysOf = (b) => [...b.matchAll(/data-csl-entry-id="([^"]+)"/g)].map((m) => m[1]);
 
     // TWO chapter bibs + ONE book-level bib. (Without split_bib these collapse into a
     // single document-wide bib — count === 1 — so 3 is the proof the slicing happened.)
@@ -406,8 +408,8 @@ export function run_tests() {
 
     // Each chapter's bib lists its OWN cited refs only: chapter 1 has Loomes2017 but NOT
     // chapter 2's Mantzalas2022, and vice versa.
-    const ch1 = bibs.filter((b) => /ref-Loomes2017/.test(b) && !/ref-Mantzalas2022/.test(b));
-    const ch2 = bibs.filter((b) => /ref-Mantzalas2022/.test(b) && !/ref-Loomes2017/.test(b));
+    const ch1 = bibs.filter((b) => keysOf(b).includes('Loomes2017') && !keysOf(b).includes('Mantzalas2022'));
+    const ch2 = bibs.filter((b) => keysOf(b).includes('Mantzalas2022') && !keysOf(b).includes('Loomes2017'));
     assert.equal(ch1.length, 1, 'chapter 1 bib = its cited refs only (Loomes2017, not Mantzalas2022)');
     assert.equal(ch2.length, 1, 'chapter 2 bib = its cited refs only (Mantzalas2022, not Loomes2017)');
 
@@ -417,7 +419,7 @@ export function run_tests() {
 
     // The book-level bib lists what the book cites (the one bib carrying both chapters distinct keys), and not the
     // two works of the library that it cites nowhere (#155).
-    assert.equal(bibs.filter((b) => /ref-Loomes2017/.test(b) && /ref-Mantzalas2022/.test(b)).length, 1,
+    assert.equal(bibs.filter((b) => keysOf(b).includes('Loomes2017') && keysOf(b).includes('Mantzalas2022')).length, 1,
       'the book-level bibliography lists the references of both chapters');
     assert.deepEqual(keysOf(bibs.at(-1)).sort(), ['Loomes2017', 'Mantzalas2022', 'Pellicano2014'], 'and no work the book does not cite');
 

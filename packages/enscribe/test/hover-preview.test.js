@@ -14,7 +14,7 @@ const PAGE = `<!DOCTYPE html><body>
 <p>See <a class="xref" href="#fig:tune">Figure 1</a>, a note<sup id="noteref-1" data-note-id="note-1">1</sup> and <cite class="cite" data-keys="k1">[1]</cite>.</p>
 <figure id="fig:tune"><pre class="abc">X:1</pre><figcaption><figure-label>Figure 1. </figure-label>A tune.</figcaption></figure>
 <ol><li id="note-1"><p><sup>1</sup> <span>First words.</span> <a class="note-backref">back</a></p></li></ol>
-<ul><li id="ref-k1">Doe, A Title.</li></ul>
+<div class="csl-bib-body"><div id="ref-k1" data-csl-entry-id="k1" class="csl-entry">Doe, A Title.</div></div>
 </body>`;
 
 export function run() {

@@ -46,6 +46,11 @@
   /* fixed children → no in-flow foot row; drawn only while the page has its three columns, as there is no gap beside
      the text in one column (default.css, "The page's columns": --enscribe-arrows-display), where the foot links lead on */
   .enscribe-chapter-arrows { margin-top: 0; display: var(--enscribe-arrows-display, none); }
+  /* A chevron stands in the gap between the text and a margin. A margin that `wide` gives to the text has no gap, so
+     no chevron stands on its side (default.css, "The page's columns": --enscribe-left-arrow, --enscribe-right-arrow;
+     page-columns.md, "The text's width"); the chapter's foot links lead on. */
+  .enscribe-chapter-arrow--prev { display: var(--enscribe-left-arrow, inline-flex); }
+  .enscribe-chapter-arrow--next { display: var(--enscribe-right-arrow, inline-flex); }
   .enscribe-layout--book {
     /* The chevron centers in the gap (--enscribe-space-12, the part of each margin's width beside the text;
        default.css, "The page's columns") between the text and a margin. Its diameter is therefore < the gap,
@@ -100,7 +105,7 @@
             </book-part-title>
           </title-block>
           <p>Reproducible blank data sheets for transect counts, placed in the book’s back matter.</p>
-        </book-part><nav class="enscribe-chapter-nav" aria-label="Chapter navigation"><a class="enscribe-chapter-prev" href="estimating-browse-pressure.html" rel="prev"><chapter-arrow>←</chapter-arrow><toc-num>2</toc-num><toc-title>Estimating Browse Pressure</toc-title></a></nav><nav class="enscribe-chapter-arrows" aria-label="Chapter navigation (previous / next)"><a class="enscribe-chapter-arrow enscribe-chapter-arrow--prev" href="estimating-browse-pressure.html" rel="prev" aria-label="Previous chapter: 2 Estimating Browse Pressure" title="Previous chapter: 2 Estimating Browse Pressure"><span class="enscribe-chapter-arrow-glyph" aria-hidden="true">‹</span><span class="enscribe-chapter-arrow-label">2 Estimating Browse Pressure</span></a></nav></main></div>
+        </book-part><nav class="enscribe-chapter-nav" aria-label="Chapter navigation"><a class="enscribe-chapter-prev" href="estimating-browse-pressure.html" rel="prev"><chapter-arrow>←</chapter-arrow><toc-num>2</toc-num><toc-title>Estimating Browse Pressure</toc-title></a></nav><nav class="enscribe-chapter-arrows" aria-label="Chapter navigation (previous / next)"><a class="enscribe-chapter-arrow enscribe-chapter-arrow--prev" href="estimating-browse-pressure.html" rel="prev" aria-label="Previous chapter: 2 Estimating Browse Pressure" title="Previous chapter: 2 Estimating Browse Pressure"><span class="enscribe-chapter-arrow-glyph" aria-hidden="true">‹</span><span class="enscribe-chapter-arrow-label">2 Estimating Browse Pressure</span></a></nav></main><div class="enscribe-margin-box enscribe-margin-box--right"></div></div>
 <script>(function () {
   function init() {
     var nav = document.querySelector('nav.enscribe-toc');

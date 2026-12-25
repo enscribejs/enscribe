@@ -72,7 +72,7 @@ import {
 } from './assets/website-nav-asset.js';
 import { bindSettingsPanel, buildDocumentTier, gearControlSpecs, readerVariant } from './assets/settings-panel.js';
 import { readersState, readersChange, sayStatus } from './assets/page-editor-asset.js';
-import { KNOWN_THEMES, getThemeCss } from './assets/theme-css.js';
+import { documentTokensCss } from './lib/document-tokens.js';
 import { editConfigKwarg } from './lib/config-source-edit.js';
 import { isEnscribeTag } from '../core/tag.js';
 
@@ -327,16 +327,17 @@ function applyDocumentThemeVariant(configMap) {
 // #452: inject the document's `<config theme>` tokens into the head as an id'd <style> at mount. The
 // per-chapter book render (renderChapter → extractBookPart) discards the compiler's root-prepended theme
 // <style>, so a LIVE standalone book would render themeless; this re-injects it, mirroring the static
-// pageShell. Idempotent (one #enscribe-doc-theme node, replaced on re-apply); an unknown/absent theme
+// pageShell. Its `<config text-width>` rides with it (documentTokensCss; page-columns.md, "The text's
+// width"). Idempotent (one #enscribe-doc-theme node, replaced on re-apply); a document that sets neither
 // removes it. Book-only in practice — the live article keeps its theme from its own render (no extract).
 function applyDocumentTheme(configMap) {
   if (typeof document === 'undefined') return;
-  const name = configMap?.get?.('theme');
+  const css = documentTokensCss(configMap);
   const existing = document.getElementById('enscribe-doc-theme');
-  if (!KNOWN_THEMES.has(name)) { if (existing) existing.remove(); return; }
+  if (!css) { if (existing) existing.remove(); return; }
   const style = existing ?? document.createElement('style');
   style.id = 'enscribe-doc-theme';
-  style.textContent = getThemeCss(name);
+  style.textContent = css;
   if (!existing) document.head.appendChild(style);
 }
 
@@ -2282,7 +2283,7 @@ export async function mountLiveDocument(target, source, options = {}) {
   // it as the document default the reader tier falls back to.
   if (type !== 'website') {
     // #824: a one-file copy of a website's page looks as the page does on the site: the site's theme and light or dark.
-    const look = site ? new Map([['theme', site.theme], ['theme-variant', site.variant]]) : null;
+    const look = site ? new Map([['theme', site.theme], ['theme-variant', site.variant], ['text-width', site.textWidth]]) : null;
     applyDocumentThemeVariant(look ?? readMasterConfig(proc, source));
     // #452: a live standalone BOOK loses its `<config theme>` at the renderChapter/extractBookPart seam, so
     // inject the token theme into the head here (the static separate-pages book does the same in pageShell).

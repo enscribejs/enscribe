@@ -46,6 +46,11 @@
   /* fixed children → no in-flow foot row; drawn only while the page has its three columns, as there is no gap beside
      the text in one column (default.css, "The page's columns": --enscribe-arrows-display), where the foot links lead on */
   .enscribe-chapter-arrows { margin-top: 0; display: var(--enscribe-arrows-display, none); }
+  /* A chevron stands in the gap between the text and a margin. A margin that `wide` gives to the text has no gap, so
+     no chevron stands on its side (default.css, "The page's columns": --enscribe-left-arrow, --enscribe-right-arrow;
+     page-columns.md, "The text's width"); the chapter's foot links lead on. */
+  .enscribe-chapter-arrow--prev { display: var(--enscribe-left-arrow, inline-flex); }
+  .enscribe-chapter-arrow--next { display: var(--enscribe-right-arrow, inline-flex); }
   .enscribe-layout--book {
     /* The chevron centers in the gap (--enscribe-space-12, the part of each margin's width beside the text;
        default.css, "The page's columns") between the text and a margin. Its diameter is therefore < the gap,
@@ -103,7 +108,7 @@
             This preface sits in the book’s front matter and introduces the multi-file book.
             It is authored in its own child file and assembled into the book by reference.
           </p>
-        </book-part><nav class="enscribe-chapter-nav" aria-label="Chapter navigation"><a class="enscribe-chapter-prev" href="index.html" rel="prev"><chapter-arrow>←</chapter-arrow><toc-title>Field Methods in Savanna Ecology</toc-title></a><a class="enscribe-chapter-next" href="counting-elephants.html" rel="next"><toc-num>1</toc-num><toc-title>Counting Elephants</toc-title><chapter-arrow>→</chapter-arrow></a></nav><nav class="enscribe-chapter-arrows" aria-label="Chapter navigation (previous / next)"><a class="enscribe-chapter-arrow enscribe-chapter-arrow--prev" href="index.html" rel="prev" aria-label="Previous page: Field Methods in Savanna Ecology" title="Previous page: Field Methods in Savanna Ecology"><span class="enscribe-chapter-arrow-glyph" aria-hidden="true">‹</span><span class="enscribe-chapter-arrow-label">Field Methods in Savanna Ecology</span></a><a class="enscribe-chapter-arrow enscribe-chapter-arrow--next" href="counting-elephants.html" rel="next" aria-label="Next chapter: 1 Counting Elephants" title="Next chapter: 1 Counting Elephants"><span class="enscribe-chapter-arrow-label">1 Counting Elephants</span><span class="enscribe-chapter-arrow-glyph" aria-hidden="true">›</span></a></nav></main></div>
+        </book-part><nav class="enscribe-chapter-nav" aria-label="Chapter navigation"><a class="enscribe-chapter-prev" href="index.html" rel="prev"><chapter-arrow>←</chapter-arrow><toc-title>Field Methods in Savanna Ecology</toc-title></a><a class="enscribe-chapter-next" href="counting-elephants.html" rel="next"><toc-num>1</toc-num><toc-title>Counting Elephants</toc-title><chapter-arrow>→</chapter-arrow></a></nav><nav class="enscribe-chapter-arrows" aria-label="Chapter navigation (previous / next)"><a class="enscribe-chapter-arrow enscribe-chapter-arrow--prev" href="index.html" rel="prev" aria-label="Previous page: Field Methods in Savanna Ecology" title="Previous page: Field Methods in Savanna Ecology"><span class="enscribe-chapter-arrow-glyph" aria-hidden="true">‹</span><span class="enscribe-chapter-arrow-label">Field Methods in Savanna Ecology</span></a><a class="enscribe-chapter-arrow enscribe-chapter-arrow--next" href="counting-elephants.html" rel="next" aria-label="Next chapter: 1 Counting Elephants" title="Next chapter: 1 Counting Elephants"><span class="enscribe-chapter-arrow-label">1 Counting Elephants</span><span class="enscribe-chapter-arrow-glyph" aria-hidden="true">›</span></a></nav></main><div class="enscribe-margin-box enscribe-margin-box--right"></div></div>
 <script>(function () {
   function init() {
     var nav = document.querySelector('nav.enscribe-toc');

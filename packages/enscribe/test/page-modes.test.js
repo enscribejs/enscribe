@@ -407,10 +407,14 @@ export async function run() {
   await page({ search: '?chapter=plain' }, async () => {
     const s = standIn();
     const root = await mountLiveShell('#root', 'bare.emd', { editorFactory: s.factory, editDebounceMs: 0 });
+    // Each box beside the text, and whether a list stands in it. The book's settings put its on-this-page list on the
+    // right, so every page has a box there, empty where the page has nothing for it (page-columns.md, "The rule").
     const boxes = () => [...root.querySelector('.enscribe-layout--book > main').parentNode.children]
-      .filter((el) => el.classList.contains('enscribe-margin-box')).map((el) => el.className).join(', ');
+      .filter((el) => el.classList.contains('enscribe-margin-box'))
+      .map((el) => `${el.className}${el.children.length ? '' : ' (empty)'}`).join(', ');
     const read = seen(root);
-    assert.equal(boxes(), '', 'with its chapter list off, a chapter with no section has no list beside its text');
+    assert.equal(boxes(), 'enscribe-margin-box enscribe-margin-box--right (empty)',
+      'with its chapter list off, a chapter with no section has no list beside its text, only the empty box of its on-this-page list');
     await press('edit'); s.type(`${s.text}\n<section #sec:n | New>\n\nText.\n`); await press('view');
     assert.ok(boxes() === 'enscribe-margin-box enscribe-margin-box--right' && root.querySelector('main + .enscribe-margin-box--right > nav.enscribe-onthispage'),
       `the first section brings the list, into the right margin's box, in the same layout (#952): ${boxes()}`);

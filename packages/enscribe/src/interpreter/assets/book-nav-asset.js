@@ -11,7 +11,7 @@
 // The book layout class list: the page's layout (notes/specs/page-columns.md) and what it is. Single-sourced here so
 // the static and live book bodies cannot drift, and written with the class names the compiler's page-layout.js uses.
 import { MARGIN_CSS } from './margin-css.js';
-import { PAGE_LAYOUT_CLASSES, MARGIN_BOX_CLASS } from '../lib/page-layout.js';
+import { PAGE_LAYOUT_CLASSES, MARGIN_BOX_CLASS, WIDE_LAYOUT_CLASS } from '../lib/page-layout.js';
 
 export const BOOK_LAYOUT = [...PAGE_LAYOUT_CLASSES, 'enscribe-layout--toc', 'enscribe-layout--book'].join(' ');
 
@@ -25,11 +25,26 @@ export function resolveBookPlacement(bookNav = {}) {
   return { chapterNavSide, onThisPageSide };
 }
 
+/** The sides of a book on which its settings put a list (notes/specs/page-columns.md, "The rule"): the chapter rail's
+ *  side when the rail is on (`chapter-nav`; with `combined-nav` its one list stands there, and with the rail off there
+ *  is none: buildCombinedNav), and the on-this-page list's side when that list is on and not combined. Every page of the book has a box on each of these
+ *  sides, an empty one where the page has nothing for it (the cover's on-this-page list, a chapter with no sections),
+ *  so the margins a page uses are the book's, and with `wide` the text keeps one width and one place on every page.
+ *  Shared by both book layout assemblers (composeBookBody here + applyBookToc in lib/toc.js). */
+export function bookListSides(bookNav = {}) {
+  const { chapterNavSide, onThisPageSide } = resolveBookPlacement(bookNav);
+  const rail = bookNav?.chapterNav !== false;
+  const onThisPage = bookNav?.combined !== true && bookNav?.onThisPage !== false;
+  const on = (side) => (rail && chapterNavSide === side) || (onThisPage && onThisPageSide === side);
+  return { left: on('left'), right: on('right') };
+}
+
 /** Compose a book chapter/cover body from the chrome pieces present (#221 / #459 / #952). Every page is the
  *  page's layout, whatever the book shows (notes/specs/page-columns.md; book-navigation.md, "The columns"): a box
  *  for each side's lists (`enscribe-margin-box`), the text, and the other side's box, which default.css lays out in
- *  three columns. Two navs on one side stand in its box, the chapter rail first. A side with no nav has no box,
- *  and a book keeps its margin empty, at its width, so the text keeps its width and its place. The back-to-top
+ *  three columns. Two navs on one side stand in its box, the chapter rail first. A side the book's settings put a
+ *  nav on has its box on every page, empty where the page has nothing for it (bookListSides); a book without `wide`
+ *  keeps both margins all the same, so the text keeps its width and its place. The back-to-top
  *  control rides inside `<main>` (fixed-positioned, so DOM location is immaterial). Shared by the static
  *  separate-pages build (publish-pages.js) and the live render (live-book.js); the compiler builds the same layout
  *  with lib/page-layout.js (applyBookToc in lib/toc.js, for the single scroll). */
@@ -43,15 +58,18 @@ export function composeBookBody({ rail = '', content = '', prevNext = '', onThis
   // in single-scroll) is stripped by extractBookPart, so a MARGIN book carries the class HERE instead
   // — the shell delivers MARGIN_CSS to match (see publish-pages / injectBookNavStyles / website-shell).
   // `bookNav.margin` is set from isMarginBook where the numbered tree is available. Non-margin books
-  // leave it falsy → BOOK_LAYOUT is byte-identical to before.
-  const layout = bookNav.margin ? `${BOOK_LAYOUT} enscribe-layout--margin` : BOOK_LAYOUT;
+  // leave it falsy → BOOK_LAYOUT is byte-identical to before. `bookNav.wide` is the book's `<config wide>`
+  // (resolveBookNavConfig), which the compiler's mark is stripped with too (page-columns.md, "The text's width").
+  const layout = [BOOK_LAYOUT, bookNav.margin && 'enscribe-layout--margin', bookNav.wide && WIDE_LAYOUT_CLASS].filter(Boolean).join(' ');
 
   const { chapterNavSide, onThisPageSide } = resolveBookPlacement(bookNav);
+  const kept = bookListSides(bookNav);
   // Group the present navs by their chosen side; within a side, the whole-book rail sits above the in-page
-  // on-this-page rail (reading order). A side with no nav has no box.
+  // on-this-page rail (reading order). A side the book's settings put a list on has a box on every page, empty
+  // where this page has nothing for it; any other side has none.
   const dock = (side) => {
     const inner = [chapterNavSide === side ? rail : '', onThisPageSide === side ? onThisPage : ''].filter(Boolean).join('');
-    return inner ? `<div class="${MARGIN_BOX_CLASS} ${MARGIN_BOX_CLASS}--${side}">${inner}</div>` : '';
+    return inner || kept[side] ? `<div class="${MARGIN_BOX_CLASS} ${MARGIN_BOX_CLASS}--${side}">${inner}</div>` : '';
   };
   return `<div class="${layout}">${dock('left')}${main}${dock('right')}</div>`;
 }
@@ -126,6 +144,11 @@ export const CHAPTER_ARROWS_CSS = `.enscribe-chapter-arrows {
   /* fixed children → no in-flow foot row; drawn only while the page has its three columns, as there is no gap beside
      the text in one column (default.css, "The page's columns": --enscribe-arrows-display), where the foot links lead on */
   .enscribe-chapter-arrows { margin-top: 0; display: var(--enscribe-arrows-display, none); }
+  /* A chevron stands in the gap between the text and a margin. A margin that \`wide\` gives to the text has no gap, so
+     no chevron stands on its side (default.css, "The page's columns": --enscribe-left-arrow, --enscribe-right-arrow;
+     page-columns.md, "The text's width"); the chapter's foot links lead on. */
+  .enscribe-chapter-arrow--prev { display: var(--enscribe-left-arrow, inline-flex); }
+  .enscribe-chapter-arrow--next { display: var(--enscribe-right-arrow, inline-flex); }
   .enscribe-layout--book {
     /* The chevron centers in the gap (--enscribe-space-12, the part of each margin's width beside the text;
        default.css, "The page's columns") between the text and a margin. Its diameter is therefore < the gap,

@@ -42,7 +42,7 @@ const readNavSide = (configMap, key, dflt) => {
  *   (#454; reconciles book-navigation.md's "split-by=none deferred" note with the single-page render).
  * @returns {{chapterNav:boolean, chapterNavDepth:number, chapterNavSide:string,
  *           pageNavigation:boolean, cover:boolean, backToTop:boolean, onThisPage:boolean,
- *           onThisPageSide:string, combined:boolean, splitBy:string}}
+ *           onThisPageSide:string, combined:boolean, wide:boolean, splitBy:string}}
  */
 export function resolveBookNavConfig(file, { paginated = true } = {}) {
   const configMap = file?.data?.[ENSCRIBE_CONFIG] ?? null;
@@ -76,6 +76,9 @@ export function resolveBookNavConfig(file, { paginated = true } = {}) {
     onThisPage:     readConfigBool(configMap, 'on-this-page', true),
     onThisPageSide: readNavSide(configMap, 'on-this-page-side', 'right'),   // #459 part 1
     combined:       readConfigBool(configMap, 'combined-nav', false),   // #459 part 2
+    // The book's text also takes each margin no list and no note uses, on every page (page-columns.md, "The text's
+    // width"). Not navigation, but the book's page composer reads its settings here, as it reads the lists' sides.
+    wide:           readConfigBool(configMap, 'wide', false),
     splitBy,
   };
 }

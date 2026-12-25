@@ -83,10 +83,13 @@ out by the rule of every page, `page-columns.md`. For a book it means:
   rail first.
 - **A book keeps both margins**, one for each of its lists: a list that is off, or that a page has
   nothing for, leaves its margin empty, at its width. The on-this-page rail on the cover, or on a chapter
-  with no sections, is such a list. So turning a list off or moving it changes that list and nothing
-  else. Margin notes widen the right margin to their own width.
+  with no sections, is such a list: its side still has a box on every page, an empty one there. So
+  turning a list off or moving it changes that list and nothing else. Margin notes widen the right margin
+  to their own width. With `<config wide />` the text takes, on every page, a margin that no list and no
+  note uses (`page-columns.md`, "The text's width").
 - **The chapter arrows stand in the gaps between the text and the margins** (`page-navigation`). They
-  are placed from the text's place, never from a list. (Open faults: a website with a sidebar, #970; a note
+  are placed from the text's place, never from a list. A margin that `wide` gives to the text has no gap,
+  so no chevron stands on that side; the links at the chapter's foot lead on. (Open faults: a website with a sidebar, #970; a note
   marked in a quotation stands off its margin, #971.)
 
 Below 984 pixels the chapter arrows stand at the chapter's foot. This holds on **every** book surface —

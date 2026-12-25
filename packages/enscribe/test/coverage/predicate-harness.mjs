@@ -114,7 +114,14 @@ const S_CHECKS = {
   'RQ-DOC-S8': () => ['article-front', 'book-front'].every((h) => cssRuleHas(`${h}:not(:has(:not(${TITLE_BLOCK}, .visually-hidden, .visually-hidden *)))`, /border-bottom\s*:\s*none/)),
   // #829: words hidden from the eye only — a clipped one-pixel box, out of the flow; not display:none.
   'RQ-DOC-S9': () => { const b = cssRuleBody('.visually-hidden'); return /position\s*:\s*absolute/.test(b) && /clip-path\s*:\s*inset\(50%\)/.test(b) && /width\s*:\s*1px/.test(b) && !/display\s*:\s*none/.test(b); },
-  'RQ-META-S1': () => cssRuleHas(/author/, /display\s*:\s*inline/) && cssHasSelector(/author\s*\+\s*author::before/),
+  // #976: a title block with an author is the grid of its authors, each a row (subgrid), the name in the first column and
+  // the other parts in the second; no rule writes a separator between authors.
+  'RQ-META-S1': () => /display\s*:\s*grid/.test(cssRuleBody('title-block:has(> author)')) &&
+    /grid-template-columns\s*:\s*subgrid/.test(cssRuleBody('title-block:has(> author) > author')) &&
+    /grid-column\s*:\s*1\s*;/.test(cssRuleBody('name')) && /grid-column\s*:\s*2\s*;/.test(cssRuleOf(['affiliation', 'email', 'orcid'])) &&
+    !cssHasSelector(/author\s*\+\s*author::before/),
+  // #976: the date and the keywords are lines of their own; the keywords after "Keywords:".
+  'RQ-META-S2': () => /display\s*:\s*block/.test(cssRuleOf(['date', 'keywords'])) && /content\s*:\s*"Keywords: "/.test(cssRuleBody('keywords::before')),
   'RQ-BLK-S1': () => cssRuleHas(/blockquote/, /border-left/),
   'RQ-BLK-S2': () => cssRuleHas(/\bp\b|paragraph/, /margin-bottom/) || cssRuleHas(/ul|ol|list/, /padding-left/),
   'RQ-INL-S1': () => cssRuleHas(/strong/, /font-weight\s*:\s*(700|bold)/) || cssRuleHas(/em\b/, /font-style\s*:\s*italic/),

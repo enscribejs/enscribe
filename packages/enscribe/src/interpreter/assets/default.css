@@ -180,20 +180,70 @@ article-subtitle {
   margin-bottom: var(--enscribe-space-4);
 }
 
-/* Individual author element. Multiple <author> elements render as a run. */
+/* The authors (RQ-META-S1, #976; design-title-block-look-1.md, as Quarto's default title block sets them). Each author
+ * is a row: its name in the first column, and each of its other parts (an affiliation, an email, an ORCID) in the
+ * second, one to a line. The columns set an author's parts apart, not the white space between their tags, so a title
+ * block written with no space between its tags looks the same; and nothing is written between two authors.
+ *
+ * A title block that holds an author is the grid of its authors: every child of it a whole row, each author a row of
+ * that grid (subgrid), so the second column starts at the same place for every author. In a document written in HTML
+ * each tag is a compartment, which a grid does not reach across: there each author sets its parts in two columns of
+ * its own (the rules on `author`, `name` and the parts, which hold in every compartment). */
+title-block:has(> author) {
+  display: grid;
+  grid-template-columns: fit-content(50%) 1fr;
+  column-gap: var(--enscribe-space-6);
+  row-gap: var(--enscribe-space-1);
+  align-items: baseline;
+}
+
+title-block:has(> author) > * {
+  grid-column: 1 / -1;
+}
+
 author {
-  display: inline;
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  column-gap: var(--enscribe-space-6);
+  row-gap: var(--enscribe-space-1);
+  align-items: baseline;
   font-family: var(--enscribe-font-sans);
   font-size: var(--enscribe-text-sm);
   color: var(--enscribe-text-secondary);
 }
 
-author + author::before {
-  content: ", ";
+title-block:has(> author) > author {
+  grid-template-columns: subgrid;
 }
 
-/* Wrap all authors in a block display. Achieved by making article-front a
- * flex column or by wrapping the author run with a display:block pseudo. */
+name {
+  grid-column: 1;
+}
+
+affiliation,
+email,
+orcid {
+  grid-column: 2;
+}
+
+/* The date and the keywords (RQ-META-S2): each a line of its own under the authors, in their type; the keywords after
+ * the word "Keywords:", which the stylesheet writes. */
+date,
+keywords {
+  display: block;
+  font-family: var(--enscribe-font-sans);
+  font-size: var(--enscribe-text-sm);
+  color: var(--enscribe-text-secondary);
+}
+
+title-block > date:first-of-type {
+  margin-top: var(--enscribe-space-2);
+}
+
+keywords::before {
+  content: "Keywords: ";
+  font-weight: 600;
+}
 
 /* RQ-DOC-S9 (#829): words hidden from the eye, and from nothing else. A one-pixel box out of the flow
  * that clips what it holds: it takes no room and draws nothing, yet it stays in the page's text, its

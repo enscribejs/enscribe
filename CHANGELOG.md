@@ -212,6 +212,11 @@ and the date. The commit log is the record of every change.
   exports keep the PDF. A live page whose SVG no build has made shows the picture's words and says what makes it shown.
 
 ### Changed
+- Under a document's title, each author is a row: the name, then in a column beside it each affiliation and an email,
+  one to a line, the column starting at the same place for every author, as Quarto's title block shows them. The date
+  and the keywords each stand on a line of their own, the keywords after "Keywords:". Before, the authors, their
+  affiliations, the date and the keywords ran on as one line ("Imogen Farrow University of Leeds , Tarun Banerjee
+  2025-03-04 moths, …"), with a space before each comma. The page's text is the same.
 - With the heading signs turned off (`heading-links=false`), a link the author writes to a heading lands on it: on the
   same page, from another chapter of a book cut into pages, and from another page of a website, built or live. Before,
   the heading had no address and the browser did not move.

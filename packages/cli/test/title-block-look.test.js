@@ -5,7 +5,7 @@
 // the second, one to a line; the second column starts at the same place for every author. The date and the keywords
 // each stand on a line of their own, the keywords after "Keywords:". Nothing writes a comma between authors, and the
 // columns, not the white space between the tags, set an author's parts apart: the same page with no space between the
-// title block's tags has the same boxes. A book's cover sets its authors the same way. In a document written in HTML,
+// title block's tags has the same boxes. A book's title block, on one page, sets its authors the same way. In a document written in HTML,
 // where each tag is a compartment, each author sets its parts in two columns of its own.
 //
 // Measured in Chrome at 1200 pixels and on a phone (390), for one author, two authors, an author with two affiliations,
@@ -128,10 +128,10 @@ export async function run_tests() {
     const start = html.indexOf('<title-block');
     const end = html.indexOf('</title-block>', start) + '</title-block>'.length;
     writeFileSync(tight, html.slice(0, start) + html.slice(start, end).replace(/>\s+</g, '><') + html.slice(end));
-    // A book's cover, built as separate pages.
+    // A book on one page, whose head holds its title block (a book cut into pages shows its title alone on the cover).
     const bookSrc = join(dir, 'book.emd');
     writeFileSync(bookSrc, `<meta type=book>\n<title | Moths and lights>\n${FARROW}\n<author | Tarun Banerjee>\n${TAIL}\n</meta>\n\n<chapter | One>\n\nWords.\n`);
-    const cover = join(build(bookSrc, join(dir, 'book')), 'index.html');
+    const book = build(bookSrc, join(dir, 'book.html'), '--single-page');
     // A document written in HTML: each tag a compartment.
     const htmlSrc = join(dir, 'paper.html');
     writeFileSync(htmlSrc, '<!DOCTYPE html>\n<html lang="en">\n<head><meta charset="utf-8"><title>Moths and lights</title></head>\n<body>\n<emd-article>\n<emd-meta>\n'
@@ -165,10 +165,10 @@ export async function run_tests() {
         const wide = await at(pages['an author with two affiliations'], width);
         const close = await at(tight, width);
         assert.deepEqual(close.authors, wide.authors, `${width} px: with no space between the title block's tags, the authors' boxes are the same`);
-        holds(await at(cover, width), `a book's cover, ${width} px`, [1, 0]);
+        holds(await at(book, width), `a book on one page, ${width} px`, [1, 0]);
         holds(await at(htmlDoc, width), `a document written in HTML, ${width} px`, [1, 0], { aligned: false });
       }
-      console.log('PASS: title-block-look — at 1200 px and on a phone, each author is a row, its name in the first column and its other parts in the second, one to a line, the same column for every author; the date and the keywords ("Keywords:") on lines of their own; no comma; the same with no space between the tags; on a book\'s cover; and, each author in its own columns, in a document written in HTML (Tier 2)');
+      console.log('PASS: title-block-look — at 1200 px and on a phone, each author is a row, its name in the first column and its other parts in the second, one to a line, the same column for every author; the date and the keywords ("Keywords:") on lines of their own; no comma; the same with no space between the tags; in a book\'s head; and, each author in its own columns, in a document written in HTML (Tier 2)');
     } finally {
       await browser.close();
     }

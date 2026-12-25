@@ -7,10 +7,10 @@
 
 ## Summary
 
-- **Behavior cells:** 384  ·  **fixtures:** 113  ·  **annexed (generated) elements:** 19
-- **Covered:** 74 (19%)
-- **By status:** `deferred` 18 · `gap` 290 · `needs-review` 2 · `pass` 74
-- **By disposition:** `alias` 2 · `deferred-presentation` 18 · `generic-implicit` 19 · `needs-review` 2 · `no-output` 8 · `specified` 335
+- **Behavior cells:** 402  ·  **fixtures:** 113  ·  **annexed (generated) elements:** 19
+- **Covered:** 78 (19%)
+- **By status:** `deferred` 14 · `gap` 308 · `needs-review` 2 · `pass` 78
+- **By disposition:** `alias` 2 · `deferred-presentation` 14 · `generic-implicit` 19 · `needs-review` 2 · `no-output` 8 · `specified` 357
 
 An empty **covered-by** / a `gap` status is a *visible hole*. A `divergent:#NN` cell links a filed render-quality bug. A `deferred` cell is a marked boundary, not a hole.
 
@@ -70,11 +70,15 @@ An empty **covered-by** / a `gap` status is a *visible hole*. A `divergent:#NN` 
 
 ## RQ-META — Author and meta blocks
 
-**Predicates:** `RQ-META-M1`, `RQ-META-M2`, `RQ-META-S1`, `RQ-META-M3`
+**Predicates:** `RQ-META-M1`, `RQ-META-M2`, `RQ-META-S1`, `RQ-META-S2`, `RQ-META-M3`
 
 | element | cell | disposition | covered-by | status |
 |---|---|---|---|---|
-| `affiliation` | deferred | deferred-presentation | `sweep/swp-meta.emd` | 🟡 deferred |
+| `affiliation` | base | specified | `sweep/swp-meta.emd` | 🟢 pass |
+| `affiliation` | id | specified | — | 🔴 gap |
+| `affiliation` | class | specified | — | 🔴 gap |
+| `affiliation` | form:pipe | specified | — | 🔴 gap |
+| `affiliation` | form:long | specified | — | 🔴 gap |
 | `author` | base | specified | — | 🔴 gap |
 | `author` | id | specified | — | 🔴 gap |
 | `author` | class | specified | — | 🔴 gap |
@@ -87,11 +91,25 @@ An empty **covered-by** / a `gap` status is a *visible hole*. A `divergent:#NN` 
 | `author` | form:long | specified | — | 🔴 gap |
 | `config` | no-output | no-output | `sweep/swp-meta.emd` | 🟢 pass |
 | `data` | no-output | no-output | `sweep/swp-meta.emd` | 🟢 pass |
-| `date` | deferred | deferred-presentation | `sweep/swp-meta.emd` | 🟡 deferred |
+| `date` | base | specified | `sweep/swp-meta.emd` | 🟢 pass |
+| `date` | id | specified | — | 🔴 gap |
+| `date` | class | specified | — | 🔴 gap |
+| `date` | kwarg:type | specified | — | 🔴 gap |
+| `date` | kwarg:format | specified | — | 🔴 gap |
+| `date` | form:pipe | specified | — | 🔴 gap |
+| `date` | form:long | specified | — | 🔴 gap |
 | `doi` | deferred | deferred-presentation | `sweep/swp-meta.emd` | 🟡 deferred |
 | `editor` | deferred | deferred-presentation | `sweep/swp-meta.emd` | 🟡 deferred |
-| `email` | deferred | deferred-presentation | `sweep/swp-meta.emd` | 🟡 deferred |
-| `keywords` | deferred | deferred-presentation | `sweep/swp-meta.emd` | 🟡 deferred |
+| `email` | base | specified | `sweep/swp-meta.emd` | 🟢 pass |
+| `email` | id | specified | — | 🔴 gap |
+| `email` | class | specified | — | 🔴 gap |
+| `email` | form:pipe | specified | — | 🔴 gap |
+| `email` | form:long | specified | — | 🔴 gap |
+| `keywords` | base | specified | `sweep/swp-meta.emd` | 🟢 pass |
+| `keywords` | id | specified | — | 🔴 gap |
+| `keywords` | class | specified | — | 🔴 gap |
+| `keywords` | form:pipe | specified | — | 🔴 gap |
+| `keywords` | form:long | specified | — | 🔴 gap |
 | `lang` | deferred | deferred-presentation | `sweep/swp-meta.emd` | 🟡 deferred |
 | `library` | no-output | no-output | `sweep/swp-meta.emd` | 🟢 pass |
 | `license` | deferred | deferred-presentation | `sweep/swp-meta.emd` | 🟡 deferred |

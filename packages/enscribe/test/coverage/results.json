@@ -39,6 +39,10 @@
     "kind": "S",
     "pass": true
   },
+  "RQ-META-S2": {
+    "kind": "S",
+    "pass": true
+  },
   "RQ-BLK-S1": {
     "kind": "S",
     "pass": true

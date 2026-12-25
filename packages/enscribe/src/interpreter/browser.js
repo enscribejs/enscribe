@@ -242,6 +242,20 @@ function goToId(id) {
 }
 
 /**
+ * Bring the place the address names into sight, or the page's top where it names nothing on the page: what a live page
+ * does once it stands, since the browser looked for the place before it did (website.md, "The routing invariant", point
+ * 4; delivery-modes.md, "A live page opens at the place its address names"; #734). With the control of a page that can
+ * be edited, the control's way: it keeps the place until the page comes into sight.
+ *
+ * @param {{ goTo: (id: string|null) => void }|null} [control]
+ */
+function goToAddress(control = null) {
+  const anchor = placeInAddress().replace(/^#/, '');
+  const there = anchor && typeof document !== 'undefined' && document.getElementById(anchor);
+  (control?.goTo ?? goToId)(there ? anchor : null);   // the place the address names, or the page's top
+}
+
+/**
  * Where the reader is in the page `region` holds: the block at the top of the window, and how far down the window
  * it begins. After a change of layout the same block stands at another height of the page; after a change of the
  * text it may be gone, and the height is all there is.
@@ -1034,9 +1048,11 @@ const htmlOf = (render, source) => { try { return render(source); } catch (err) 
  * @param {number} o.debounceMs
  * @param {string} [o.strictMode] - the strict mode the page reads this file in, where the page decides it (its
  *   `strictMode` option, or a book's main file); otherwise the file's own
+ * @param {string} [o.documentType] - the kind of document the page reads this file in, where it is not the file's own:
+ *   `book` for a book's chapter (#875)
  * @returns {{ frame: Element, handle: object|undefined, settle: () => void, teardown: () => void }}
  */
-function editInPlace({ region, source, undrawn = false, editor, onChange, draw, debounceMs, strictMode }) {
+function editInPlace({ region, source, undrawn = false, editor, onChange, draw, debounceMs, strictMode, documentType }) {
   const page = [...region.childNodes];
   region.insertAdjacentHTML('beforeend', buildEditFrame());
   const frame = region.lastElementChild;
@@ -1064,7 +1080,7 @@ function editInPlace({ region, source, undrawn = false, editor, onChange, draw, 
   // editor that cannot show them (no setPlaces, no text) is given none.
   const reading = buildReadingPipeline({ strictMode });
   const colour = () => {
-    if (typeof handle?.setPlaces === 'function' && typeof handle.text === 'function') handle.setPlaces(readSourceConstructs(handle.text(), {}, reading));
+    if (typeof handle?.setPlaces === 'function' && typeof handle.text === 'function') handle.setPlaces(readSourceConstructs(handle.text(), { documentType }, reading));
   };
   const colourLater = debounce(colour, debounceMs);
   const later = debounce(() => { if (frame.getAttribute('data-enscribe-mode') !== 'edit') settle(); }, debounceMs);
@@ -1234,8 +1250,10 @@ function liveBook({
     text.append(own);
     return editInPlace({
       region: text, source: textIn(src), undrawn, editor, debounceMs,
-      // A chapter is read in the strict mode of the book's main file, as assembly reads it (resolveAssemblyStrict).
+      // A chapter is read in the strict mode of the book's main file, as assembly reads it (resolveAssemblyStrict), and
+      // as part of a book (#875).
       strictMode: detectStrictMode(proc.parse(source)),
+      documentType: 'book',
       onChange: (next) => { changes.set(src, next); stale = true; control.say(); },
       // The chapter's reading view again, around the editor: its text into the page's pane, and the lists beside
       // it in their places when they changed (a list keeps its place and what the reader opened in it). A file the
@@ -1284,7 +1302,7 @@ function liveBook({
       region.innerHTML = notFoundViewHtml(`chapter "${String(chapter)}"`, coverHref(pageSlug));
       current = 'not found';
       shown = control?.show({});
-      (control?.goTo ?? goToId)(null);   // another view: it starts at its top (website.md, "The routing invariant", 4)
+      goToAddress(control);   // another view: it starts at its top (website.md, "The routing invariant", 4)
       return shown;
     }
     const stem = dest.cover ? COVER_STEM : model.parts[dest.index].stem;
@@ -1302,7 +1320,7 @@ function liveBook({
     // back: the browser restores the place after this handler, so everything up to here must stay synchronous (an
     // await before the swap would let the browser restore first, and Back would land at the top).
     const there = dest.anchor && typeof document !== 'undefined' && document.getElementById(dest.anchor);
-    if (there || another) (control?.goTo ?? goToId)(there ? dest.anchor : null);
+    if (there || another) goToAddress(control);
     return shown;
   };
   return { route, edit: () => control.show({ changes, undrawn, region, begin }), bookNav: model?.bookNav };
@@ -1349,17 +1367,21 @@ export async function mountLiveArticle(target, source, options = {}) {
   swapLiveContent(root, links.finish(html), { files, site });
 
   const control = standaloneControl({ editor, editorFactory, edit });
-  if (!control) return root;
+  // The article stands: the place its address names is there now (#734).
+  if (!control) { goToAddress(); return root; }
   const proc = getPipeline(pipelineOptions);
   const render = (edited, reader) => links.finish(renderLoaded({ proc, source: edited, masterName, loaded, data: links.data, reader }));
   const changes = pageChanges(() => source);
-  await control.show({
+  const shown = control.show({
     region: root, changes,
     begin: (adapter) => editArticle({
       region: root, file: masterName, changes, render, reading: { loaded, load }, editor: adapter, debounceMs: editDebounceMs ?? 250, assets: { files, site },
       control, pristineHtml, documentTier: { proc }, strictMode: pipelineOptions.strictMode,
     }),
   });
+  // At once, as the routers do, not when the editor has come: the reader may be reading by then.
+  goToAddress(control);
+  await shown;
   return root;
 }
 
@@ -2137,12 +2159,6 @@ export async function mountLiveWebsite(target, source, options = {}) {
     return currentBook.route();
   };
 
-  const scrollToHash = () => {
-    const anchor = placeInAddress().replace(/^#/, '');
-    const there = anchor && typeof document !== 'undefined' && document.getElementById(anchor);
-    (control?.goTo ?? goToId)(there ? anchor : null);   // the place the address names, or the page's top
-  };
-
   let currentSlug = null;
   const route = () => {
     const dest = resolvePage((typeof location !== 'undefined' && location.search) || '');
@@ -2173,7 +2189,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
     }
     // An ARTICLE `?page=…#anchor` deep-link scrolls here (after mount); a BOOK page scrolls to its section
     // anchor inside its own router once the chapter mounts.
-    if (!currentBook) scrollToHash();
+    if (!currentBook) goToAddress(control);
     return shown;
   };
 

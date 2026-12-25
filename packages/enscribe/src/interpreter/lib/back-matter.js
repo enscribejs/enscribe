@@ -29,12 +29,32 @@ export const BACK_MATTER_TAGS = new Set(['bibliography', 'note-list']);
 export const isComment = (node) => node?.type === 'html' && /^\s*<!--/.test(node.value ?? '');
 
 /**
+ * Whether the page shows something after `siblings[index]`, before a node at which `endsAt` says the sequence ends for
+ * this question (the back matter's start) or its end. What the page never shows does not count: a comment, an
+ * apparatus tag (APPARATUS_TAGS: <meta>, <config>, <data>, <library>) and back matter itself (another list, a list of
+ * notes). An article's list asks it (listStandsInBody, below), and so does the list that closes a book of one file
+ * (book-structuring.js, reply 29-112, (b)).
+ *
+ * @param {Array} siblings - a sequence of nodes
+ * @param {number} index - the place of the node asked about
+ * @param {(node: object) => boolean} [endsAt] - whether the sequence ends, for this question, at a node
+ */
+export function showsSomethingAfter(siblings, index, endsAt = () => false) {
+  for (const node of siblings.slice(index + 1)) {
+    if (endsAt(node)) return false;
+    if (isComment(node) || (node?.type === 'text' && !String(node.value ?? '').trim())) continue;
+    if (isEnscribeTag(node) && (APPARATUS_TAGS.has(node.tagname) || BACK_MATTER_TAGS.has(node.tagname))) continue;
+    return true;
+  }
+  return false;
+}
+
+/**
  * Where an article's list of references stands (#521; interpreter.md, enscribeBibliography, "Placement"; Ariel,
  * 2026-12-24: "if they choose it, that's where it goes"): in the body when it stands before the back matter begins and
- * something the body shows follows it; otherwise it is back matter, as it always was. What the body never shows does not count: a
- * comment, an apparatus tag (APPARATUS_TAGS: <meta>, <config>, <data>, <library>) and back matter itself. The back
- * matter begins at `startsBack(node)` (an appendix). Every reader of an article's list asks here; a book's lists keep
- * their own rules (a chapter's list stands in its chapter).
+ * something the body shows follows it (showsSomethingAfter); otherwise it is back matter, as it always was. The back
+ * matter begins at `startsBack(node)` (an appendix). Every reader of an article's list asks here, and so does a list a
+ * book's master writes at the book's level; a list in a book's part stands in that part.
  *
  * @param {Array} siblings - the article's sequence of nodes
  * @param {number} index - the list's place in it
@@ -43,13 +63,7 @@ export const isComment = (node) => node?.type === 'html' && /^\s*<!--/.test(node
 export function listStandsInBody(siblings, index, startsBack = () => false) {
   // After the back matter has begun (an appendix before it), the list is back matter, in its place there.
   if (siblings.slice(0, index).some(startsBack)) return false;
-  for (const node of siblings.slice(index + 1)) {
-    if (startsBack(node)) return false;
-    if (isComment(node) || (node?.type === 'text' && !String(node.value ?? '').trim())) continue;
-    if (isEnscribeTag(node) && (APPARATUS_TAGS.has(node.tagname) || BACK_MATTER_TAGS.has(node.tagname))) continue;
-    return true;
-  }
-  return false;
+  return showsSomethingAfter(siblings, index, startsBack);
 }
 
 // The configuration tags, from the vocabulary's `configuration` category (#251: today exactly {config}).

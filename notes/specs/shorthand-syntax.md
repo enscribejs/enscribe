@@ -632,6 +632,8 @@ One unclosed tag is not flagged: the long form of a tag that sits in a line of t
 
 There is no `source` field on the long-form error node — the long-form path does not go through the catch block that sets it. Downstream consumers should branch on `form` (`"long"` or `"short"`, an unclosed tag) and on `tagname` versus `source` when they need to read shape-specific fields.
 
+**Every error node is said on the stream too** (`principles.md`, "Always both channels"; #512). The compile step's handler for an error node (`interpreter/handlers/parser-errors.js`) draws its flag on the page and puts one warning on the run's file, at the node's place and in the flag's own words: `enscribe:parse-error` for an `enscribeParseError`, `enscribe:tag-error` for an `enscribeTagError`. So `enscribe render` and `enscribe build` print it with its line, as they print every warning, and a page made in the browser writes it to the console. A mark made by a check that has already put its own warning on the stream carries `warnedAs`, and is drawn only, so no mistake is said twice: the content model's mark (`shape-tokens.md`, "What the author sees"), an exhibit's second caption (`frameable.md`, "What a frameable holds beside its caption"), and a statement's `<title>` or second name (`interpreter.md`, #850).
+
 ## Worked examples
 
 The examples below are paired with their parsed structure. The structure is shown as the relevant fields of the produced node. Fields not shown are at their default (empty array, empty object, or null).

@@ -304,7 +304,7 @@ export:
     message: "A loss mark (`<lost>`) is not written as a mark; its words are written as text."
     back: text
     round-trip: degrades
-    note: JATS has no loss mark. The exporter writes the mark's words in the running text, and does not say so yet (#496).
+    note: JATS has no loss mark. The exporter writes the mark's words in the running text, and does not say so, a known problem of the JATS export.
   - id: output
     from: output
     example: The function returns <output | 42> for the test input.
@@ -2835,7 +2835,7 @@ export:
     limit: format
     back: fig
     round-trip: degrades
-    note: "The page draws the picture at that share of the column (render-quality RQ-FRM-S9, #832); the JATS file holds the picture at its own size. The exporter does not print this row's words yet (#496, #513)."
+    note: "The page draws the picture at that share of the column (render-quality RQ-FRM-S9, #832); the JATS file holds the picture at its own size. The exporter does not print this row's words: a known problem of the JATS export."
   - id: fig-align
     from: fig[align]
     example: <fig src=elephant.png align=right | An adult African elephant.>
@@ -2845,7 +2845,7 @@ export:
     limit: format
     back: fig
     round-trip: degrades
-    note: "The exporter does not print this row's words yet (#496, #513)."
+    note: "The exporter does not print this row's words: a known problem of the JATS export."
   - id: fig-table
     from: fig[type=table]
     example: |-

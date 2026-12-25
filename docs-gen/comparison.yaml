@@ -66,7 +66,7 @@ tools:
       pdf: { grade: partly, reason: "Enscribe makes no PDF itself. You export to LaTeX or Quarto, and run that tool to make the PDF.", works: ww-pdf, not-planned: "making a PDF without LaTeX or Quarto" }
       edit-in-browser: { grade: yes, reason: "The page opens in a browser, and you edit it there, with nothing installed and no account. In Firefox and Safari, Save downloads a copy.", works: ww-one-file }
       one-file: { grade: yes, reason: "One HTML file that you open in a browser, read, edit and save. Built with `--assets inlined`, it needs no network.", works: ww-one-file }
-      jats-export: { grade: partly, reason: "`enscribe export-jats` writes JATS, and its tests check it against the JATS DTD. A citation's text is its raw key.", works: ww-export, planned: [496] }
+      jats-export: { grade: partly, reason: "`enscribe export-jats` writes JATS, and its tests check it against the JATS DTD. A citation's text is its raw key.", works: ww-export, not-planned: "a citation's formatted words in JATS" }
       import: { grade: partly, reason: "From Word, LaTeX, Quarto, R Markdown and JATS. All but JATS go through Pandoc 3.10, which you install.", works: ww-import, planned: [640], not-planned: "importing without Pandoc" }
       run-code: { grade: no, reason: "Not built yet.", works: ww-running-code, planned: [39, 353] }
       open-source: { grade: yes, reason: "Free and open source, under the MIT licence.", works: ww-licence }

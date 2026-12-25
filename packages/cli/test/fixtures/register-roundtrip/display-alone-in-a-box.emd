@@ -1,0 +1,22 @@
+<meta type=article>
+<title | A formula alone in a box>
+</meta>
+
+A formula written between two `$$` lines is a paragraph holding the formula, so a box, a frame or a quotation that
+holds only one is written back the same way each time (#1009).
+
+<aside>
+$$
+x^2
+$$
+</aside>
+
+<frame |
+$$
+y = m x + b
+$$
+>
+
+> $$
+> E = m c^2
+> $$

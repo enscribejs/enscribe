@@ -21,6 +21,12 @@ and the date. The commit log is the record of every change.
   `<$$ #eq:mass | E = mc^2 $$>` shows KaTeX's red error in its place, and a reference to its label is reported as not
   found; `<$$ -numbered | a = b $$>` and `<$ .key | x $>` show the words as part of the formula. `lift`, `lower` and
   `enscribe import` write a math tag that has settings as the named tag.
+- A formula written between two `$$` lines is read as `<$$ … $$>` alone on its line is: a paragraph holding the
+  formula. So `lift` and `lower` write a box, a frame, a quotation, a list item, a theorem or another tag that holds
+  only such a formula the same way each time, as `<aside>`, `<$$x^2$$>` and `</aside>` on lines of their own. Before,
+  they wrote `<aside | <$$x^2$$>>`, and a second run wrote the box again. The page and the exports do not change, but
+  for a Markdown footnote, which Enscribe shows as typed: a formula in one now stands in the paragraph of its `[^1]:`.
+  In the tree that `liftToCanonicalMdast` gives, such a formula now stands in a paragraph of its own.
 - The registry's `assign()` (`@enscribejs/enscribe/core/registry.js`) takes the tree node an entry is about,
   `{ node }`, in place of `{ position }`, and the entry keeps that node's position; `onCollision` is given `node` in
   place of `position`. A call that still gives `{ position }` gets no error, but its entry has no position, and the
@@ -29,7 +35,7 @@ and the date. The commit log is the record of every change.
   the file the command was given: `enscribe build book/master.emd` names `book/ch1.emd`. Before, it named the main file
   with the other file's line and column. The terminal lists each file's messages under that file's name, the summary
   counts each file on its own line, and each page's record (`data-enscribe-diagnostics`) and the browser's console give
-  that file. The message about a duplicate id names the first one's file when it is another file (`first declared at
+  that file, the record by its name from the main file's folder (`ch1.emd`). The message about a duplicate id names the first one's file when it is another file (`first declared at
   book/ch1.emd:7:1`), and the tip for a Markdown form or an HTML tag is given once in each file, not once in the whole
   document.
 - On a website, a link or a cross-reference to an id that its own page's author wrote stays on that page, also when
@@ -228,6 +234,10 @@ and the date. The commit log is the record of every change.
   the chapter. A list after which the book shows nothing more, or only its appendices, is still the book's list, with
   every work, when no chapter has a list of its own. A list a book's master writes between two chapter files stands
   between them.
+- The record of warnings a page carries (`data-enscribe-diagnostics`) names no folder of the author's computer. Each
+  warning names its file as the document names it (`ch1.emd`). A warning made of Pandoc's words, such as a reader's,
+  says on the page only that Pandoc warned; the command prints Pandoc's words, unless it runs with `--quiet`. Before,
+  a warning named the path given on the command line, and the page carried Pandoc's words with the paths they name.
 - With the heading signs turned off (`heading-links=false`), a link the author writes to a heading lands on it: on the
   same page, from another chapter of a book cut into pages, and from another page of a website, built or live. Before,
   the heading had no address and the browser did not move.
@@ -266,6 +276,11 @@ and the date. The commit log is the record of every change.
 - In a book with its notes in the margin, the arrows to the next and the previous chapter are not drawn beside the
   text on a wide screen, as in a book whose lists float; the links at the chapter's foot lead on. Before, the arrows
   covered the text and its notes.
+- A book built as one page with `--toc --chapter-nav`, which shows one chapter at a time, shows that chapter's own
+  links to the previous and the next chapter once: "← 1 Wells". Before, a second bar stood under them, each number
+  touching its title and a note in the title adding its number ("← 1Wells1"). With `page-navigation=false` the
+  paging view now shows no such links, as a book does everywhere else; with `chapter-nav=false` too, the book is not
+  paged.
 - A book's text keeps one width and one place on every page, whichever lists the book shows and on whichever side:
   a list turned off or moved leaves its margin empty, and margin notes widen the right margin, not the text. The text
   is as wide as an article's, and the arrows to the next and the previous chapter stand beside it in every book.
@@ -313,6 +328,13 @@ and the date. The commit log is the record of every change.
   inside a note shows its numbers and its indent; before, it had neither.
 - Notes no longer disappear. Before, on a wide screen a note set in the margin hid all the others, and a chapter that
   is a page of its own, or a book's cover, lacked the notes listed elsewhere.
+- `enscribe build` places an `<endnotes />` written in a document's main file where it stands, as `enscribe render`
+  places it in a document of one file: in a book written in one file with `<config note-scope=document />`, an
+  `<endnotes />` after `<chapter | Notes>` gathers the book's notes in the Notes chapter. Before, the build showed a box
+  there saying the placement was "deferred", and the Notes page of a book cut into pages held only that box. The same
+  goes for the main file of a book or an article whose parts are in files of their own, under `render` and
+  `export-jats` too, and in the live view and on a website. `enscribe build --help` no longer calls the marker
+  deferred.
 - Words written right after a block's closing tag on the same line are read as a line is. Before, their first
   character was lost and the tag showed as text.
 - Code written with opening and closing tags, such as `<code>a > b</code>`, works inside a footnote or any tag
@@ -321,6 +343,13 @@ and the date. The commit log is the record of every change.
   an empty place on the page and in exports. A tag that runs over three or more lines inside a sentence no longer
   stops the whole document. `lift`, `lower` and the imports keep code and mathematics whole, and what no form can
   hold is marked, with a message that names the place.
+- Words indented inside a tag, such as a `<title>` line indented inside a `<meta>`, are read as the page reads them
+  by `lift`, `lower`, the Pandoc export and the step that finds a document's title: as words, not as code. A
+  website whose `<title>` line is indented has its own name in its bar and its pages' titles; before, a built one
+  said "Enscribe" and a live one showed no name. A website's page whose `<title>` line is indented takes its address
+  and its title from that title, as a page with the line not indented does, so its address may change. `enscribe
+  render` and `build --live` give such a page its title in the browser's tab, not its file's name. `lift` keeps an
+  indented `<aside>` body, and a `<table md>` in one, as words and a table; before, it wrote them as a code block.
 - Code in a sentence that is too long for a line of its own breaks at the edge of the column. Before, on a phone,
   a long path or address ran past the edge, and the page slid sideways.
 - A value after `=` can begin with `-`, `+` or `@` without quotes, as in `href=-notes.pdf`. Before, the link or the
@@ -333,6 +362,10 @@ and the date. The commit log is the record of every change.
 - On a website, a group's list in the top bar opens when a mouse pointer comes onto the group's name, and stays
   while the pointer moves into it; it closes a moment after the pointer leaves. A click on the name keeps it open,
   and Escape closes it. A tap, Enter and Space open it as before. Before, only a click or a key opened the list.
+- On a website, a page in a menu group whose title has no letter from a to z and no digit, such as `Ελληνικά`, or in a
+  group with no title, links to the other pages from the folder it stands in, and the other pages link to it the same
+  way, the README's links too. Before, its links climbed one folder too many, and the home page linked to it from the
+  server's root.
 - The first line of a Markdown code fence is read like the opening of a code tag: after the language it can take an
   id, classes and settings (```` ```python #code:a ````). Before, only the language was read. Words it cannot read are
   named in the run, and the code still shows. A code block written `` <``` python | `` with its code on the next line
@@ -361,6 +394,9 @@ and the date. The commit log is the record of every change.
 - Every warning about a missing picture, dataset or file is printed in the terminal too. Before, some were marked on
   the page only. A warning about something inside a tag, a setting, a table row or a library entry names its own line
   and column in the file. Before, it named the tag's line, or counted from the tag.
+- `enscribe build` of an article, a book on one page or a document written in HTML prints every warning made while
+  its page is made: a tag Enscribe does not know, an item outside a list, a link to a place that is not there. Before,
+  it printed none of these, though `enscribe render` did. An article's or a book's page held them in its record.
 - `<config theme=default />` is the default theme, as the list of settings says, and gives no warning. Before, it was
   warned about as a theme Enscribe does not know, though the page showed the default theme all the same.
 - On a website, a heading opened by its address stands below the top bar in a window 900 pixels wide or more, and in
@@ -383,6 +419,10 @@ and the date. The commit log is the record of every change.
   completions and the search panel take the page's dark colours. Before, the strip and the list were light, the
   cursor was black, and selected words and the list's words could hardly be read. On a light page the current line
   and the highlights are now tints of the page's colours, and the search panel's buttons are flat.
+- In the editor, a key typed on an empty line inside a part written over several lines, such as a tag, a code box or
+  a fence, goes in where it is typed. No other character changes. Before, `x` typed on the empty line between `A` and
+  `B` in an `<aside>` left `A` and `xBB`. The editor now uses CodeMirror's `@codemirror/view` 6.43.6 or later, which
+  mends this.
 - Enscribe puts a diagram that has a caption, a title or a number inside a `<figure>` with them, as it does for a
   drawing. Before, the caption came after the diagram with no `<figure>` around the two, which HTML does not allow, so
   a screen reader could not tell which diagram it belongs to. A captioned diagram now has a figure's space above and
@@ -393,9 +433,17 @@ and the date. The commit log is the record of every change.
 - A book, or an article written over several files, shown live prints its warnings in the browser's console, each
   naming the file it is about (`ch1.emd:1:68 — Reference target not found`). Before, it printed none of its run's
   warnings, while the same warning in a document of one file was printed.
+- A website shown live prints its runs' warnings in the browser's console, each naming the file it is about
+  (`sources.emd:1:38 — Reference target not found`). It prints the menu's and the footer's as the site loads, and a
+  page's the first time the page is shown. Before, it printed none of its runs' warnings. What drawing a book
+  page's chapter says (a tag Enscribe does not know) still prints nowhere, as on a live book.
 - `enscribe render` copies a picture whose name has a space in it, and an import into another folder takes its
   pictures with it. A picture path that climbs out of the page's folder (`../../up.png`) is named and not copied.
   Before, `render` could overwrite a file outside the folder.
+- `enscribe build` writes only into its output folder. On a website, a picture or the site's icon whose place would
+  stand outside the built site, such as `../../pics/a.png` shown by a page one folder deep, is named and not copied. A
+  live folder does not hold a file named `./../a.png` or `img/../../a.png`, nor a website's page at `../elsewhere`, and
+  says so, as it already did for `../a.png`. Before, each was written beside the output folder.
 - `enscribe import --from` reads a file as a file with that ending is read, for `docx`, `latex`, `quarto` and
   `rmarkdown` in any case. Before, `--from latex` lost the references, the numbers and the list of works, `--from
   docx` lost the citations, and `--from quarto` or `rmarkdown` stopped.
@@ -572,6 +620,8 @@ and the date. The commit log is the record of every change.
 - A quote or an apostrophe typed right after a citation curls as it does after a word: `<cite style=narrative
   @lark2019>'s view` shows "Lark (2019)’s view", and in `"<cite @lark2019>"` the second `"` shows as ”. Before, each
   curled as an opening mark: "Lark (2019)‘s", and “.
+- An export to LaTeX writes an apostrophe or a closing quotation mark right after a citation as the page shows it:
+  `\textcite{reed2015}'s`, and ``` ``\autocite{reed2015}'' ```. Before, it wrote an opening mark there.
 - `enscribe build` of a website fetches a library or a citation style that a page names by a web address, once for
   all the pages that name it, and says once that it fetched it. Before, each such page showed its citations as
   missing and said the library "needs an async render". A page built as one file (`--single-file`, or a website's

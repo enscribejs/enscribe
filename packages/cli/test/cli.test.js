@@ -789,11 +789,11 @@ export function run_tests() {
       // --chapter-nav: the single-chapter PAGING script is added atop a ToC book (absent by default).
       // (Unlike `render`, which only makes articles, a `build` BOOK reaches tocType 'book' — so the
       // flag is live here once threaded.) Match a JS-only token from the paging script (`function
-      // buildBar`), not `enscribe-chapter-showall` — that class now rides the inlined default.css (#454).
+      // resolveHash`), not `enscribe-chapter-showall` — that class now rides the inlined default.css (#454).
       const cnav = invoke(['build', bookPath, '--single-page', '--toc', '--chapter-nav']);
       assert.equal(cnav.code, 0, '#453: --chapter-nav build exits 0');
-      assert.ok(!toc.out.includes('function buildBar'), '#453: a --toc book has no paging script by default');
-      assert.ok(cnav.out.includes('function buildBar'), '#453: --chapter-nav adds the single-chapter paging script (was silently dropped)');
+      assert.ok(!toc.out.includes('function resolveHash'), '#453: a --toc book has no paging script by default');
+      assert.ok(cnav.out.includes('function resolveHash'), '#453: --chapter-nav adds the single-chapter paging script (was silently dropped)');
       console.log('PASS: build — #453 threads --theme / --toc / --chapter-nav (parity with render)');
     } finally {
       rmSync(dir, { recursive: true, force: true });

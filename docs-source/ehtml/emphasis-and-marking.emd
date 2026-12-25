@@ -4,7 +4,7 @@ Marks the author places on their own words — emphasis and the small typographi
 
 <## Specification ##>
 
-<`category`> <`inline-formatting`> · eHTML <`<abbr>`> · JATS <`abbrev`> (maps), not working yet (#496) · <`content`> <`prose`> → <`<children>`>
+<`category`> <`inline-formatting`> · eHTML <`<abbr>`> · JATS <`abbrev`> (maps), not working yet (a known problem) · <`content`> <`prose`> → <`<children>`>
 
 <table md>
 | attribute | kind | values / default | notes |
@@ -446,7 +446,7 @@ The isotope <sup | 12>C is abundant.
 
 <## Specification ##>
 
-<`category`> <`inline-formatting`> · eHTML <`<term>`> · JATS <`named-content[content-type=term]`> (maps), not working yet (#496) · <`content`> <`prose`> → <`<children>`>
+<`category`> <`inline-formatting`> · eHTML <`<term>`> · JATS <`named-content[content-type=term]`> (maps), not working yet (a known problem) · <`content`> <`prose`> → <`<children>`>
 
 <i | No kwargs or boolean flags.>
 

@@ -1,5 +1,5 @@
 {
- "_about": "The known problems of each format's import and export (reply 29-86; notes/specs/documentation.md, \"What translates\"). Hand-written: one plain line for each, in a reader's words, with no issue number. The page generator (docs-gen/generate-docs.mjs) writes each format's list at the end of its section of What translates, and the list \"all\" in a section of its own. The number beside each line is the issue it comes from, for the people who keep this file; the page does not print it. Each line's `group` puts it in one of the two short lists of its format, `basic` (\"Basic things that do not work\") or `rare` (\"Rare cases\"), reply 29-100; `upstream` names the program the fault comes from: an outside program that misreads, drops or cannot write the thing (`pandoc`, `katex`), Quarto's own program, whose work Enscribe does not do (`quarto`), or Enscribe's own code (`enscribe`), so the lines of one program can be listed from this file (replies 29-103, 29-104 and 29-113); a line written before reply 29-113 may have none. Since the page prints no mark, a line's words say whose fault it is and what an author can do meanwhile. A line that a registry of known failures names as an owner carries a `key`, which the registry gives `knownProblem()` (packages/cli/test/known-problem.js; reply 29-106). The page prints none of these.",
+ "_about": "The known problems of each format's import and export (reply 29-86; notes/specs/documentation.md, \"What translates\"). Hand-written: one plain line for each, in a reader's words, with no issue number. The page generator (docs-gen/generate-docs.mjs) writes each format's list at the end of its section of What translates, and the list \"all\" in a section of its own. The number beside each line is the issue it comes from, for the people who keep this file; the page does not print it. Each line's `group` puts it in one of the two short lists of its format, `basic` (\"Basic things that do not work\") or `rare` (\"Rare cases\"), reply 29-100; `upstream` names the program the fault comes from: an outside program that misreads, drops or cannot write the thing, such as `pandoc` or `unified-latex`; Quarto's own program, for the work Enscribe does not do, running code cells and filling in metadata such as `date: today` (`quarto`); or Enscribe's own code (`enscribe`), so the lines of one program can be listed from this file (replies 29-103, 29-104 and 29-113). A line written before reply 29-113 may have none. A line written since says whose fault it is and what an author can do meanwhile, since the page prints no mark. A line that a registry of known failures names as an owner carries a `key`, which the registry gives `knownProblem()` (packages/cli/test/known-problem.js; reply 29-106). The page prints none of these.",
  "intro": {
   "latex": "Enscribe reads a LaTeX paper through Pandoc. Pandoc carries out the commands and environments the paper defines itself, with `\\newcommand`, `\\def` or `\\newenvironment`, so what they print comes in. A command that comes from the paper's document class, or from a package Enscribe does not read, is left out where the paper uses it, and the import prints its name and its line. The import also prints the name of each package the paper loads that it does not read.",
   "quarto": "These hold for R Markdown too, which the import reads as it reads Quarto."
@@ -19,12 +19,14 @@
   },
   {
    "issue": 142,
-   "line": "A complex JATS table imported into an Enscribe file can change the spacing inside its cells on a round trip, though the cells' words, spans and ids are kept.",
-   "group": "rare"
+   "line": "Enscribe's JATS import keeps the spaces and line breaks a JATS file uses for its layout, so text such as a complex table's cells can change its spacing on a round trip, though the words, spans and ids are kept. Meanwhile, tidy the spacing in the Enscribe file by hand where it matters.",
+   "group": "rare",
+   "upstream": "enscribe",
+   "key": "jats-layout-spaces"
   },
   {
    "issue": 496,
-   "line": "Enscribe's JATS export writes a citation as its bare key and a code block as a plain paragraph, and some settings, such as the language, make a file that is not valid. Meanwhile, check the exported file with a JATS validator before you send it.",
+   "line": "Enscribe's JATS export writes a citation as its bare key and a code block as a plain paragraph; some parts, such as keywords, a DOI, a licence or the language, make a file that is not valid, others, such as a table's caption or a picture's alt text, are lost, and the export does not say what it loses. Meanwhile, check the exported file with a JATS validator before you send it, and add what is missing by hand.",
    "group": "basic",
    "upstream": "enscribe",
    "key": "jats-export-gaps"
@@ -54,13 +56,13 @@
   },
   {
    "issue": 667,
-   "line": "Enscribe's JATS export drops the words beside a figure's caption when the figure has a picture, and gives a figure whose only words are its caption no caption, with no warning. Meanwhile, put all of a figure's words in its caption.",
+   "line": "Enscribe's JATS export drops a figure's other words when the figure has a picture and its caption is given apart, and writes the words of a figure with no picture as its body, with no caption; no warning is shown. Meanwhile, give the caption with `caption=\"…\"`, and put no other words in the figure.",
    "group": "basic",
    "upstream": "enscribe"
   },
   {
    "issue": 762,
-   "line": "Enscribe's JATS export leaves out a quotation written the Markdown way, with `>`, and a code block written between backticks, and no warning is shown. Meanwhile, write them as `<blockquote>` and `<code-block>` tags.",
+   "line": "Enscribe's JATS export leaves out a quotation written the Markdown way, with `>`, and no warning is shown. Meanwhile, write the quotation as a `<blockquote>` tag.",
    "group": "basic",
    "upstream": "enscribe"
   },
@@ -110,15 +112,15 @@
   },
   {
    "issue": 664,
-   "line": "Quarto's own program makes a book project with a file for each chapter, and the export does not: a book exported to Quarto becomes one long Quarto document. Meanwhile, split the exported file into chapter files and list them in a `_quarto.yml` yourself.",
+   "line": "Enscribe's export writes a book written in one file as one long Quarto document, not a Quarto book project with a file for each chapter, and it does not export a book written as chapter files. Meanwhile, split the exported file into chapter files and list them in a `_quarto.yml` yourself.",
    "group": "basic",
-   "upstream": "quarto"
+   "upstream": "enscribe"
   },
   {
    "issue": 673,
-   "line": "Quarto's own program joins a document split into several files, and the import and export do not keep the files apart: a split Quarto document comes in as one Enscribe file, and an Enscribe document of several files goes out as one Quarto file. Meanwhile, split the file again by hand, with `<include src=…>` in Enscribe or `{{< include … >}}` in Quarto.",
+   "line": "Enscribe's import joins a Quarto document split into several files into one Enscribe file, and does not keep the split; Enscribe's export refuses a document of several files and writes nothing. Meanwhile, keep a document you need to export in one file.",
    "group": "basic",
-   "upstream": "quarto"
+   "upstream": "enscribe"
   },
   {
    "issue": 675,
@@ -160,27 +162,27 @@
   },
   {
    "issue": 742,
-   "line": "Enscribe does not keep HTML written inside a Quarto or R Markdown document, such as a table or a line break, though Pandoc reads it: each tag comes in as a red error mark. Meanwhile, write the table as a Markdown table, and the line break as a new paragraph, before the import.",
+   "line": "Enscribe does not keep HTML written inside a Quarto or R Markdown document, such as a table or a line break, though Pandoc passes each tag over as written: each tag comes in as a red error mark. Meanwhile, write the table as a Markdown table, and the line break as a new paragraph, before the import.",
    "group": "basic",
    "upstream": "enscribe"
   },
   {
    "issue": 757,
-   "line": "Quarto's own program draws a Mermaid diagram, and the import does not: it keeps the diagram as a box of its code, and references to it show an error mark. Meanwhile, put the code in Enscribe's `<diagram mermaid | …>`, which draws it.",
+   "line": "Enscribe's import keeps a Mermaid diagram from a Quarto or R Markdown document as a box of its code, though Enscribe can draw it, and references to it show an error mark. Meanwhile, put the code in Enscribe's `<diagram mermaid | …>`, which draws it.",
    "group": "basic",
-   "upstream": "quarto"
+   "upstream": "enscribe"
   },
   {
    "issue": 759,
-   "line": "Quarto's own program turns `date: today` into the day's date, and the import keeps the word \"today\", which the page prints. Meanwhile, write the date in the Enscribe file's `<meta>`.",
+   "line": "Quarto's own program turns `date: today` into the day's date, and the import keeps the word \"today\", which the page prints. Meanwhile, replace \"today\" in the Enscribe file's `<meta>` with the date.",
    "group": "basic",
    "upstream": "quarto"
   },
   {
    "issue": 760,
-   "line": "Quarto's own program hides a cell its author marked `echo: false`, such as a setup cell, and the import shows it. Meanwhile, delete the cell from the Enscribe file.",
+   "line": "Enscribe's import shows a cell its author hid from readers, such as a setup cell marked `include: false`, because Enscribe has no way to keep code without showing it. Meanwhile, delete the cell from the Enscribe file; its code is then gone from any export too.",
    "group": "basic",
-   "upstream": "quarto"
+   "upstream": "enscribe"
   },
   {
    "issue": 781,
@@ -244,7 +246,7 @@
  "latex": [
   {
    "issue": 188,
-   "line": "Pandoc leaves out a command from a LaTeX package it does not know, and the import names the command and its line; the paper's fine typesetting is lost too. Meanwhile, write what the command printed into the Enscribe file by hand.",
+   "line": "Pandoc leaves out a command from a document class or package that neither Pandoc nor Enscribe reads, and the import names the command and its line; the paper's fine typesetting is lost too. Meanwhile, write what the command printed into the Enscribe file by hand.",
    "group": "basic",
    "upstream": "pandoc"
   },
@@ -278,15 +280,9 @@
   },
   {
    "issue": 648,
-   "line": "Enscribe gives an equation numbered inside a LaTeX `subequations` environment no number, so a reference to it prints its label, and the import says nothing. Meanwhile, take the `subequations` environment out of the LaTeX file before the import.",
+   "line": "Enscribe does not read a LaTeX equation numbered inside `subequations` or `flalign`, which KaTeX, the page's mathematics, lacks: the page shows a mathematics error in its place, with no number, a reference to it prints its label, and the import says nothing. Meanwhile, take the `subequations` environment out, and write an `flalign` equation as `align`, before the import.",
    "group": "basic",
    "upstream": "enscribe"
-  },
-  {
-   "issue": 648,
-   "line": "KaTeX, which draws the page's mathematics, has no `flalign`, so a LaTeX equation numbered inside `flalign` comes in with no number, a reference to it prints its label, and the import says nothing. Meanwhile, write the equation as `align` before the import.",
-   "group": "basic",
-   "upstream": "katex"
   },
   {
    "issue": 648,
@@ -338,7 +334,7 @@
   },
   {
    "issue": 759,
-   "line": "Enscribe puts an author's `\\thanks` note in a LaTeX paper inside the author's name, where the page takes no note, and the run warns about it. Meanwhile, move the note's words into an acknowledgements section of the Enscribe file.",
+   "line": "Enscribe's import writes an author's `\\thanks` note in a LaTeX paper inside the author's tag, and the run warns about each such note, though the page shows the note. Meanwhile, move the note into the author's `<name>` tag, and the warning goes.",
    "group": "basic",
    "upstream": "enscribe"
   },
@@ -481,9 +477,9 @@
   },
   {
    "issue": 755,
-   "line": "Pandoc reads a contents list made by Word as an ordinary section titled \"Contents\", and each of its lines ends in a page number from the printed document. Meanwhile, delete that section, and write `<config toc />` for Enscribe's own contents list.",
+   "line": "Enscribe's import makes a contents list made by Word into an ordinary section titled \"Contents\", though Pandoc marks it as a contents list, and each of its lines ends in a page number from the printed document. Meanwhile, delete that section, and write `<config toc />` for Enscribe's own contents list.",
    "group": "basic",
-   "upstream": "pandoc"
+   "upstream": "enscribe"
   },
   {
    "issue": 759,
@@ -555,7 +551,7 @@
   },
   {
    "issue": 899,
-   "line": "Enscribe gives a labelled sub-figure in a Quarto or LaTeX paper a figure number of its own, so later figure numbers differ from the author's, and no warning is shown. Meanwhile, take the labels off the sub-figures in the Enscribe file.",
+   "line": "Enscribe gives a labelled sub-figure in a Quarto or LaTeX paper a figure number of its own, so later figure numbers differ from the author's, and no warning is shown. Meanwhile, take the labels off the sub-figures in the Enscribe file, and refer to the whole figure instead.",
    "group": "basic",
    "upstream": "enscribe"
   },

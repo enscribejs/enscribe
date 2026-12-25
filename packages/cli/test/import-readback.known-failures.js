@@ -21,7 +21,7 @@
 import { knownProblem } from './known-problem.js';
 
 export const CLASSES = {
-  R7: { root: 'packages/cli/src/jats-import — text keeps the XML\'s layout whitespace (a line break and the next line\'s indentation), which the parser never produces: a tag\'s content that ends with a line break renders with it directly, and trimmed when it is read back', owner: knownProblem('jats-import-gaps') /* #513, closed as not planned (reply 29-113) */ },
+  R7: { root: 'packages/cli/src/jats-import — text keeps the XML\'s layout whitespace (a line break and the next line\'s indentation), which the parser never produces: a tag\'s content that ends with a line break renders with it directly, and trimmed when it is read back', owner: knownProblem('jats-layout-spaces') /* #142's line; #513 closed as not planned (reply 29-113) */ },
   R9: { root: 'packages/enscribe/src/interpreter/lib/parse-inline.js parseInlineCellToMdast() — it runs recursive content without the flow-tag list the render pipeline passes, so a <note> read in a table cell loses the paragraph the same note keeps in prose; plain .emd shows it too', owner: 'cell-parse-steps (#531)' },
 };
 

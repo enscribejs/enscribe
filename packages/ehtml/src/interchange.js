@@ -6789,7 +6789,7 @@ export const INTERCHANGE = deepFreeze({
           "limit": "format",
           "back": "fig",
           "round-trip": "degrades",
-          "note": "The page draws the picture at that share of the column (render-quality RQ-FRM-S9, #832); the JATS file holds the picture at its own size. The exporter does not print this row's words: a known problem of JATS.",
+          "note": "The page draws the picture at that share of the column (render-quality RQ-FRM-S9, #832); the JATS file holds the picture at its own size. The exporter does not print this row's words: a known problem of the JATS export.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -6824,7 +6824,7 @@ export const INTERCHANGE = deepFreeze({
           "limit": "format",
           "back": "fig",
           "round-trip": "degrades",
-          "note": "The exporter does not print this row's words: a known problem of JATS.",
+          "note": "The exporter does not print this row's words: a known problem of the JATS export.",
           "frame": "body",
           "selectors": {
             "from": {

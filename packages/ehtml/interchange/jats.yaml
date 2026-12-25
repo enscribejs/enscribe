@@ -2835,7 +2835,7 @@ export:
     limit: format
     back: fig
     round-trip: degrades
-    note: "The page draws the picture at that share of the column (render-quality RQ-FRM-S9, #832); the JATS file holds the picture at its own size. The exporter does not print this row's words: a known problem of JATS."
+    note: "The page draws the picture at that share of the column (render-quality RQ-FRM-S9, #832); the JATS file holds the picture at its own size. The exporter does not print this row's words: a known problem of the JATS export."
   - id: fig-align
     from: fig[align]
     example: <fig src=elephant.png align=right | An adult African elephant.>
@@ -2845,7 +2845,7 @@ export:
     limit: format
     back: fig
     round-trip: degrades
-    note: "The exporter does not print this row's words: a known problem of JATS."
+    note: "The exporter does not print this row's words: a known problem of the JATS export."
   - id: fig-table
     from: fig[type=table]
     example: |-

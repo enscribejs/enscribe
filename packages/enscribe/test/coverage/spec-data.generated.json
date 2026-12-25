@@ -107,7 +107,7 @@
       "id": "RQ-DOC-S4",
       "area": "RQ-DOC",
       "kind": "S",
-      "asserts": "`<title-block>` is `display: contents`, so its children flow as direct descendants of `<article-front>` for layout."
+      "asserts": "`<title-block>` is `display: contents`, so its children flow as direct descendants of `<article-front>` for layout. A title block that holds an author is the exception: it is the grid of its authors (`RQ-META-S1`)."
     },
     {
       "id": "RQ-DOC-S5",
@@ -155,7 +155,13 @@
       "id": "RQ-META-S1",
       "area": "RQ-META",
       "kind": "S",
-      "asserts": "`<author>` renders `display: inline`, sans, in the secondary text colour; consecutive authors are separated by a comma-space via `author + author::before { content: \", \" }`, producing a comma-separated byline."
+      "asserts": "a `<title-block>` that holds an `<author>` is a grid of two columns (`title-block:has(> author)`), and every child of it spans both; each `<author>` is a row of it (`display: grid; grid-template-columns: subgrid`), sans, in the secondary text colour; its `<name>` stands in the first column and each of its other parts in the second. No rule writes a separator between authors."
+    },
+    {
+      "id": "RQ-META-S2",
+      "area": "RQ-META",
+      "kind": "S",
+      "asserts": "a title block's `<date>` and `<keywords>` are each a block of their own (a line under the authors), in the authors' type; `keywords::before` writes \"Keywords: \"."
     },
     {
       "id": "RQ-META-M3",
@@ -675,7 +681,7 @@
     },
     "affiliation": {
       "area": "RQ-META",
-      "disposition": "deferred-presentation"
+      "disposition": "specified"
     },
     "align": {
       "area": "RQ-MATH",
@@ -803,7 +809,7 @@
     },
     "date": {
       "area": "RQ-META",
-      "disposition": "deferred-presentation"
+      "disposition": "specified"
     },
     "dd": {
       "area": "RQ-BLK",
@@ -843,7 +849,7 @@
     },
     "email": {
       "area": "RQ-META",
-      "disposition": "deferred-presentation"
+      "disposition": "specified"
     },
     "endnotes": {
       "area": "RQ-NOTE",
@@ -907,7 +913,7 @@
     },
     "keywords": {
       "area": "RQ-META",
-      "disposition": "deferred-presentation"
+      "disposition": "specified"
     },
     "lang": {
       "area": "RQ-META",

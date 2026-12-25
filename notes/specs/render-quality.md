@@ -199,7 +199,7 @@ accounted for as one of three dispositions.
 | Disposition | Elements | Section |
 |---|---|---|
 | Specified — document structure | `article`, `article-front/body/back`, `article-title`, `article-subtitle`, `section`/`sub-section`/`sub-sub-section` (+ `-title`/`-subtitle`), `title`, `subtitle` | §3 |
-| Specified — author & meta | `author`, `name` | §4 |
+| Specified — author & meta | `author`, `name`, `affiliation`, `email`, `date`, `keywords` | §4 |
 | Specified — block prose | `blockquote`, `hr`, `list`, `li` (a list's item) | §6 |
 | Specified — inline prose | `em`, `strong` | §7 |
 | Specified — frameables | `fig`(`figure`), `img`, `table`, `csv`, `tsv`, `svg`, `frame`, `aside` (boxed prose), `caption` (frameable caption surface), `minipage` (sealed boxed frameable) | §8 |
@@ -215,7 +215,7 @@ accounted for as one of three dispositions.
 | No-output | `meta`, `config`, `data`, `library`, `bib-entry` | §4.3, §14 |
 | No-output — footnote placement | `endnotes` | §13 |
 | No-output — website navigation | `nav`, `nav-group`, `item` | §15.5 |
-| Specified with deferred presentation | `affiliation`, `orcid`, `email`, `date`, `publication-date`, `doi`, `license`, `lang`, `keywords`, `subject`, `version`, `editor` | §4 |
+| Specified with deferred presentation | `orcid`, `publication-date`, `doi`, `license`, `lang`, `subject`, `version`, `editor` | §4 |
 | Specified with deferred presentation | `abstract`, `glossary`, `glossary-entry` | §6.3 |
 | Specified with deferred presentation | `code-block` | §6 |
 | Specified with deferred presentation | `term` | §7.3 |
@@ -336,7 +336,8 @@ page; section titles form a visibly descending heading hierarchy.
   `sub-section-title` = `--enscribe-h3-size`, `sub-sub-section-title` =
   `--enscribe-h4-size`), forming a visible hierarchy.
 - **`RQ-DOC-S4`** — `<title-block>` is `display: contents`, so its children flow
-  as direct descendants of `<article-front>` for layout.
+  as direct descendants of `<article-front>` for layout. A title block that holds an
+  author is the exception: it is the grid of its authors (`RQ-META-S1`).
 - **`RQ-DOC-S5`** (#397) — `default.css` neutralizes browser heading defaults
   inside the outline title elements so the RQ-DOC-M4 wrap is visually inert:
   a rule selecting the native headings as children of the title elements
@@ -412,9 +413,17 @@ title/subtitle (promoted to `<article-title>`/`<article-subtitle>`, §3), one or
 more `<author>` elements, and secondary fields (`affiliation`, `email`,
 `orcid`, `date`, `keywords`, …).
 
-**Intended rendering.** Authors render as a byline — a run of names below the
-title block. On the page `<meta>` is written `<title-block>` (`RQ-DOC-M2`), and that
-container itself is invisible (it only groups).
+**Intended rendering.** On the page `<meta>` is written `<title-block>` (`RQ-DOC-M2`).
+Its authors stand under the title as Quarto's default title block sets them
+(design-title-block-look-1.md, accepted in reply 70 to session 39; Ariel, 2026-12-24:
+"Quarto way is fine."; #976): each author is a row, its name in the first column and
+what else the author holds (each affiliation, an email, an ORCID) in the second, one to
+a line, the second column starting at the same place for every author. The date and the
+keywords each stand on a line of their own, in the authors' type, the keywords after the
+word "Keywords:", which the stylesheet writes, as it once wrote the comma between
+authors. The columns set an author's parts apart, not the white space between their
+tags: a title block written with no space between its tags looks the same. A title
+block with no author keeps `display: contents` (it only groups).
 
 **Markup predicates:**
 
@@ -426,20 +435,23 @@ container itself is invisible (it only groups).
 
 **Stylesheet predicates:**
 
-- **`RQ-META-S1`** — `<author>` renders `display: inline`, sans, in the
-  secondary text colour; consecutive authors are separated by a comma-space via
-  `author + author::before { content: ", " }`, producing a comma-separated
-  byline.
+- **`RQ-META-S1`** — a `<title-block>` that holds an `<author>` is a grid of two
+  columns (`title-block:has(> author)`), and every child of it spans both; each
+  `<author>` is a row of it (`display: grid; grid-template-columns: subgrid`), sans, in
+  the secondary text colour; its `<name>` stands in the first column and each of its
+  other parts in the second. No rule writes a separator between authors.
+- **`RQ-META-S2`** — a title block's `<date>` and `<keywords>` are each a block of
+  their own (a line under the authors), in the authors' type; `keywords::before` writes
+  "Keywords: ".
 
-**Out of spec — deferred presentation.** The pipeline emits the secondary meta
-fields (`affiliation`, `email`, `orcid`, `date`, `publication-date`, `doi`,
-`license`, `keywords`, `subject`, `version`, `editor`) as their eHTML
-elements, but the default theme provides **no dedicated rule** for them and no
-link behaviour (an `<email>` is not rendered as a `mailto:` anchor; a `<doi>` or
-`<orcid>` is not rendered as a hyperlink). Under `title-block { display: contents }`
-they flow inline alongside the byline. Dedicated presentation of these fields —
-a structured author block with affiliations, linked identifiers — is theme and
-future work. This boundary is deliberate: it is named here so a fixture that
+**Out of spec — deferred presentation.** The pipeline emits the other meta fields
+(`orcid`, `publication-date`, `doi`, `license`, `subject`, `version`, `editor`) as
+their eHTML elements, but the default theme provides **no dedicated rule** for them
+and no link behaviour (a `<doi>` or an `<orcid>` is not rendered as a hyperlink; an
+`<email>` is a `mailto:` link). An `<orcid>` stands in its author's second column
+(`RQ-META-S1`). In a title block with an author, each other field is a row of the
+grid, a line of its own; in one with no author they flow inline under
+`title-block { display: contents }`. Linked identifiers are theme and future work. This boundary is deliberate: it is named here so a fixture that
 includes a realistic author block does not silently imply these fields are
 styled.
 

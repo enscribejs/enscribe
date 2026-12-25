@@ -90,8 +90,9 @@ and the date. The commit log is the record of every change.
 - In the HTML Enscribe writes, the title of a figure, a frame, a drawing, a diagram or a minipage is a
   `<p class="title">`, as a box's is, so the figure holds one `<figcaption>`, its caption, as HTML allows. Before, the
   title was a second `<figcaption class="title">`, and a screen reader could take the title for the figure's caption.
-  The page looks the same. In a link's preview, the figure's title now looks as a box's title does there, bold and at
-  the size of the page's words; before, it was small and grey, like the caption. A stylesheet that names
+  The page looks the same, in a document written in HTML too. In a link's preview, the figure's title now looks as a
+  box's title does there, bold and at the size of the page's words; before, it was small and grey, like the caption. A
+  box that holds only its title now has the space below its title that every title has. A stylesheet that names
   `figcaption.title` needs `figure > .title` instead.
 - In the HTML Enscribe writes, the title of a table is a `<p class="title">` inside the table's one `<caption>`, and
   the label and caption follow it there in a `<div>`. Before, the title was a second `<caption class="title">`, which

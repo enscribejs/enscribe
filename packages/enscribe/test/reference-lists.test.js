@@ -213,6 +213,32 @@ export function run() {
     assert.ok(pages.get('two.html').includes('href="one.html#ref-otter2020"'), (pages.get('two.html').match(/<a [^>]*>the first entry/) ?? ['no link'])[0]);
   });
 
+  // The review's cases (book-navigation.md, "Pagination"; interpreter.md, "Places").
+  check('review: a list is named after every chapter, so a chapter titled References keeps references.html', () => {
+    const files = {
+      'c1.emd': '<meta type=book-part title="One" />\n\nOtters fish <cite @otter2020>.\n',
+      'c2.emd': '<meta type=book-part title="References" />\n\nHerons fish <cite @heron2019>.\n',
+    };
+    const master = `<meta type=book title=B />\n\n<chapter src=c1.emd />\n\n<bibliography />\n\n<chapter src=c2.emd />\n\n${LIBRARY}`;
+    const { pages } = pagesOf(null, (proc) => assembleMasterDocument({ source: master, readFile: (f) => files[f], resolve: (r) => r, parse: (src) => proc.parse(src) }));
+    assert.deepEqual([...pages.keys()], ['one.html', 'references-2.html', 'references.html', 'index.html']);
+    assert.match(pages.get('references.html'), /Herons fish/, 'the chapter keeps its address');
+    assert.match(pages.get('references-2.html'), /<bibliography/, 'the list takes the next');
+  });
+  check('review: a list in a <div> before the first chapter is the cover\'s, and a link to it goes there', () => {
+    const src = `<meta type=book title=B />\n\n<div>\n\n<bibliography #refs />\n\n</div>\n\n<chapter | One>\n\nOtters fish <cite @otter2020>. See <a href=#refs | the list>.\n\n${LIBRARY}`;
+    const { pages } = pagesOf(src);
+    assert.match(pages.get('index.html'), /<bibliography id="refs"/, 'the cover shows the list');
+    assert.ok(pages.get('one.html').includes('href="index.html#refs"'), (pages.get('one.html').match(/<a [^>]*>the list/) ?? ['no link'])[0]);
+  });
+  check('review: a book with no chapter whose words cite a work: its cover, its list\'s page, and a warning that says so', () => {
+    const src = `<meta type=book title=B />\n\nOtters fish <cite @otter2020>.\n\n${LIBRARY}`;
+    const { pages, file } = pagesOf(src);
+    assert.deepEqual([...pages.keys()], ['references.html', 'index.html']);
+    const said = file.messages.filter((m) => m.ruleId === 'no-chapters').map((m) => m.reason);
+    assert.deepEqual(said, ['the book has no chapters yet: its pages are its cover and its list of references']);
+  });
+
   assert.equal(failures.length, 0, `reference-lists: ${failures.length} case(s) failed`);
   console.log('PASS: reference-lists — every list is filled by its part, its entries keep one id each, and a work in no list is in the book\'s (#989, #617)');
 }

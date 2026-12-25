@@ -12,61 +12,65 @@
 <script src="../../../../node_modules/@popperjs/core/dist/umd/popper.min.js"></script>
 <script src="../../../../node_modules/tippy.js/dist/tippy.umd.min.js"></script>
 <script src="page-files/hover-preview.js"></script><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.47/dist/katex.min.css"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,600;0,700;1,400;1,700&#x26;family=Source+Code+Pro:wght@400&#x26;display=swap">
-<article>
-  <article-front>
-    <title-block data-document-type="article">
-      <article-title>
-        <h1>Apparatus-tag reconciliation fixture</h1>
-      </article-title>
-      <author>
-        <name>Test Author</name>
-      </author>
-      <doi>10.1234/example</doi>
-    </title-block>
-  </article-front>
-  <article-body>
-    <section id="sec:reconciliation-kwargs-flags">
-      <section-title>
-        <h2><a href="#(none)" class="xref-error">??xref: (none)??</a> reconciliation — kwargs, flags</h2><a class="enscribe-heading-link" href="#sec:reconciliation-kwargs-flags" aria-label="Link to this heading: reconciliation — kwargs, flags"></a>
-      </section-title>
-      <p>
-        The <code>&#x3C;xref></code> tag now honors kwargs (<code>type</code>, <code>format</code>) as data attributes and
-        the boolean flags <code>+link</code>/<code>-link</code>, <code>+preview</code>/<code>-preview</code>.
-      </p>
-      <display-math id="eqn:newton"><span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">F</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">ma</span></span></span></span></span><equation-number>(1)</equation-number></display-math>
-      <p>
-        A default ref renders as a hyperlink with hover preview enabled:
-        <a href="#eqn:newton" class="xref">equation 1</a>.
-      </p>
-      <p>
-        With <code>-link</code>, the ref renders as a span (no anchor):
-        <xref>equation 1</xref>.
-      </p>
-      <p>
-        With <code>-preview</code>, the ref renders as an anchor but the hover-preview script
-        will skip attachment (data-no-preview=”true” stamped on the element):
-        <a href="#eqn:newton" class="xref" data-no-preview="true">equation 1</a>.
-      </p>
-      <p>
-        With a type kwarg flowing through to a data attribute, and format=number printing the number alone:
-        <a href="#eqn:newton" class="xref" data-xref-type="equation" data-xref-format="number">1</a>.
-      </p>
-    </section>
-    <section id="sec:apparatus-tag-misuse-kwargs-in-the-wrong-place">
-      <section-title>
-        <h2>Apparatus-tag misuse — kwargs in the wrong place</h2><a class="enscribe-heading-link" href="#sec:apparatus-tag-misuse-kwargs-in-the-wrong-place" aria-label="Link to this heading: Apparatus-tag misuse — kwargs in the wrong place"></a>
-      </section-title>
-      <p>
-        The previous section demonstrates correct usage. This fixture also includes
-        a top-level block with a deliberate misuse — a 
-        <title-block></title-block>-shaped kwarg
-        appearing on . The lift gate emits a “did you mean 
-        <title-block></title-block>?” hint
-        and drops the kwarg from the config map.
-      </p>
-    </section>
-  </article-body>
-</article>
+<div class="enscribe-layout enscribe-layout--columns">
+  <main class="enscribe-body">
+    <article>
+      <article-front>
+        <title-block data-document-type="article">
+          <article-title>
+            <h1>Apparatus-tag reconciliation fixture</h1>
+          </article-title>
+          <author>
+            <name>Test Author</name>
+          </author>
+          <doi>10.1234/example</doi>
+        </title-block>
+      </article-front>
+      <article-body>
+        <section id="sec:reconciliation-kwargs-flags">
+          <section-title>
+            <h2><a href="#(none)" class="xref-error">??xref: (none)??</a> reconciliation — kwargs, flags</h2><a class="enscribe-heading-link" href="#sec:reconciliation-kwargs-flags" aria-label="Link to this heading: reconciliation — kwargs, flags"></a>
+          </section-title>
+          <p>
+            The <code>&#x3C;xref></code> tag now honors kwargs (<code>type</code>, <code>format</code>) as data attributes and
+            the boolean flags <code>+link</code>/<code>-link</code>, <code>+preview</code>/<code>-preview</code>.
+          </p>
+          <display-math id="eqn:newton"><span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">F</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">ma</span></span></span></span></span><equation-number>(1)</equation-number></display-math>
+          <p>
+            A default ref renders as a hyperlink with hover preview enabled:
+            <a href="#eqn:newton" class="xref">equation 1</a>.
+          </p>
+          <p>
+            With <code>-link</code>, the ref renders as a span (no anchor):
+            <xref>equation 1</xref>.
+          </p>
+          <p>
+            With <code>-preview</code>, the ref renders as an anchor but the hover-preview script
+            will skip attachment (data-no-preview=”true” stamped on the element):
+            <a href="#eqn:newton" class="xref" data-no-preview="true">equation 1</a>.
+          </p>
+          <p>
+            With a type kwarg flowing through to a data attribute, and format=number printing the number alone:
+            <a href="#eqn:newton" class="xref" data-xref-type="equation" data-xref-format="number">1</a>.
+          </p>
+        </section>
+        <section id="sec:apparatus-tag-misuse-kwargs-in-the-wrong-place">
+          <section-title>
+            <h2>Apparatus-tag misuse — kwargs in the wrong place</h2><a class="enscribe-heading-link" href="#sec:apparatus-tag-misuse-kwargs-in-the-wrong-place" aria-label="Link to this heading: Apparatus-tag misuse — kwargs in the wrong place"></a>
+          </section-title>
+          <p>
+            The previous section demonstrates correct usage. This fixture also includes
+            a top-level block with a deliberate misuse — a 
+            <title-block></title-block>-shaped kwarg
+            appearing on . The lift gate emits a “did you mean 
+            <title-block></title-block>?” hint
+            and drops the kwarg from the config map.
+          </p>
+        </section>
+      </article-body>
+    </article>
+  </main>
+</div>
 
 </body>
 </html>

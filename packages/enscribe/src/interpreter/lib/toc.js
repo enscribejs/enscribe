@@ -20,16 +20,17 @@
 //
 // The un-glue is BOOK-ONLY by design: the article path keeps its glued link text.
 //
-// OUTPUT-NEUTRAL GUARANTEE (articles): applyToc is a strict no-op unless the ToC is
-// enabled AND (in 'auto') the threshold is met. The layout/ToC CSS lives in
-// default.css, scoped to `.enscribe-layout--toc` (and `.enscribe-layout--book` for
-// the book chrome), so it cannot affect non-ToC documents.
+// applyToc is a strict no-op unless the ToC is enabled AND (in 'auto') the threshold is
+// met. The page's layout is lib/page-layout.js's, and default.css lays it out
+// (notes/specs/page-columns.md); the ToC's own look is scoped to `.enscribe-toc` (and
+// `.enscribe-layout--book` for the book chrome).
 
 import { NAV_ITEM_TAGNAMES } from './section-kinds.js';
 import { BOOK_REGIONS } from './book-regions.js';
 import { readConfigBool } from './config-helpers.js';
 import { placeOfHref, spellingsOf } from './places.js';
-import { resolveBookPlacement } from '../assets/book-nav-asset.js';   // #459 — the shared nav-placement rule (pure module, no cycle)
+import { resolveBookPlacement, bookListSides } from '../assets/book-nav-asset.js';   // #459 — the shared nav-placement rule (pure module, no cycle)
+import { pageLayout, textElement } from './page-layout.js';   // the page's layout (notes/specs/page-columns.md)
 
 // Section-like elements that become ToC entries. `book-part` (a chapter/part) is
 // a top-level entry whose nested `section`s become its children — NAV_ITEM_TAGNAMES
@@ -534,19 +535,17 @@ function applyBookToc(hast, docIdx, bookEl, toc, bookNav = {}) {
   // appended only when on.
   if (pageNavigation) appendChapterNav(parts);
 
-  const main = el('main', { className: ['enscribe-body'] }, [bookEl]);
-
-  // Every page of a book is the same layout (notes/specs/book-navigation.md, "The columns"; #952), built here as
-  // composeBookBody builds it for the other three surfaces (resolveBookPlacement is the ONE shared placement rule): a
-  // box for each side's navs, the chapter rail first, around the text. A side with no nav has no box, and default.css
-  // keeps its margin empty, at its width.
+  // Every page of a book is the page's layout (notes/specs/page-columns.md; book-navigation.md, "The columns"), built
+  // here as composeBookBody builds it for the other three surfaces (resolveBookPlacement and bookListSides are the ONE
+  // shared placement rule): a box for each side's navs, the chapter rail first, around the text. A side the book's
+  // settings put a list on has a box even when it holds nothing (a book with no sections); any other side has none.
   const { chapterNavSide, onThisPageSide } = resolveBookPlacement(bookNav ?? {});
-  const dock = (side) => {
-    const inner = [chapterNavSide === side ? chapterRail : null, onThisPageSide === side ? onThisPage : null].filter(Boolean);
-    return inner.length ? el('div', { className: ['enscribe-book-dock', `enscribe-book-dock--${side}`] }, inner) : null;
-  };
-  const children = [dock('left'), main, dock('right')].filter(Boolean);
-  hast.children[docIdx] = el('div', { className: ['enscribe-layout', 'enscribe-layout--toc', 'enscribe-layout--book'] }, children);
+  const side = (s) => [chapterNavSide === s ? chapterRail : null, onThisPageSide === s ? onThisPage : null];
+  hast.children[docIdx] = pageLayout({
+    text: textElement(bookEl), left: side('left'), right: side('right'),
+    kinds: ['enscribe-layout--toc', 'enscribe-layout--book'],
+    kept: bookListSides(bookNav ?? {}),
+  });
   return 'book';
 }
 
@@ -577,15 +576,13 @@ export function applyToc(hast, toc, bookNav = {}) {
   // Book: the three-column reading interface (Slice C).
   if (docEl.tagName === 'book') return applyBookToc(hast, docIdx, docEl, toc, bookNav);
 
-  // Article: the single nested sidebar (unchanged since Slice 1 — glued title text).
+  // Article: the single nested sidebar (glued title text), in the left margin's box (page-columns.md).
   const entries = collectEntries(docEl);
   if (entries.length === 0) return null;
   // 'auto': only worth a sidebar past a few top-level sections.
   if (toc === 'auto' && entries.length <= 3) return null;
 
-  const nav = buildNav(entries);
-  const main = el('main', { className: ['enscribe-body'] }, [docEl]);
-  hast.children[docIdx] = el('div', { className: ['enscribe-layout', 'enscribe-layout--toc'] }, [nav, main]);
+  hast.children[docIdx] = pageLayout({ text: textElement(docEl), left: [buildNav(entries)], kinds: ['enscribe-layout--toc'] });
   return docEl.tagName;
 }
 
@@ -770,12 +767,13 @@ export function applyConfigToc(hast, cfg) {
     return 'body';
   }
 
+  // The sidebar stands in the box of the margin `toc-location` names (page-columns.md).
   const nav = buildSidebarToc(entries, cfg.title, cfg.expand);
-  const main = el('main', { className: ['enscribe-body'] }, [docEl]);
-  const layoutClasses = ['enscribe-layout', 'enscribe-layout--toc',
-    cfg.location === 'right' ? 'enscribe-layout--toc-right' : 'enscribe-layout--toc-left'];
-  const children = cfg.location === 'right' ? [main, nav] : [nav, main];
-  hast.children[docIdx] = el('div', { className: layoutClasses }, children);
+  const right = cfg.location === 'right';
+  hast.children[docIdx] = pageLayout({
+    text: textElement(docEl), left: right ? [] : [nav], right: right ? [nav] : [],
+    kinds: ['enscribe-layout--toc', right ? 'enscribe-layout--toc-right' : 'enscribe-layout--toc-left'],
+  });
   return 'sidebar';
 }
 

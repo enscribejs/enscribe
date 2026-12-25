@@ -96,7 +96,7 @@ export async function run_tests() {
         if (last.tag === 'P') assert.ok(note.arrow.top >= last.top && note.arrow.top < last.bottom, `${what}: the arrow back ends the last line, within its paragraph`);
         else assert.ok(note.arrow.top >= last.bottom, `${what}: after a list, the arrow back stands under it`);
       }
-      const lists = await p.eval(() => ['ul', 'ol'].map((kind) => [...document.querySelectorAll(`li ${kind}, article-body > ${kind}, .content > ${kind}, main ${kind}`)].filter((l) => !l.closest('nav')).map((list) => {
+      const lists = await p.eval(() => ['ul', 'ol'].map((kind) => [...document.querySelectorAll(`li ${kind}, article-body > ${kind}, .content > ${kind}, main ${kind}`)].filter((l) => !l.closest('nav') && !l.matches('note-list > ol')).map((list) => {   // the list of notes itself is no list in a note (every page has a <main> now, page-columns.md)
         const item = list.querySelector('li'); const words = document.createRange(); words.selectNodeContents(item.firstChild);
         return { inNote: !!list.closest('note-list'), marker: getComputedStyle(list).listStyleType, indent: Math.round(words.getClientRects()[0].left - list.getBoundingClientRect().left), gap: Math.round(parseFloat(getComputedStyle(item).marginBottom)) };
       })));

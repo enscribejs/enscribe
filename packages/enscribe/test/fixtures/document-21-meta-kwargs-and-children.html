@@ -8,41 +8,45 @@
 </head>
 <body>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,600;0,700;1,400;1,700&#x26;family=Source+Code+Pro:wght@400&#x26;display=swap">
-<article>
-  <article-front>
-    <title-block data-document-type="article">
-      <article-title>
-        <h1>Equivalent metadata via kwarg form</h1>
-      </article-title>
-      <author>
-        <name>Ariel Balter</name>
-      </author>
-    </title-block>
-  </article-front>
-  <article-body>
-    <section id="sec:convergence-of-kwarg-and-child-tag-forms">
-      <section-title>
-        <h2>Convergence of kwarg and child-tag 
-          <title-block></title-block>forms
-        </h2><a class="enscribe-heading-link" href="#sec:convergence-of-kwarg-and-child-tag-forms" aria-label="Link to this heading: Convergence of kwarg and child-tag forms"></a>
-      </section-title>
-      <p>
-        The two authoring forms of <code>&#x3C;meta></code> must produce the same eHTML child-tag
-        shape. The <code>&#x3C;meta></code> above uses the kwarg form; the gate lifts each
-        allowlisted kwarg to a corresponding child tag. The result is the same as
-        authoring with explicit <code>&#x3C;title></code> and <code>&#x3C;author></code> child tags.
-      </p>
-      <p>
-        This fixture exercises only the META allowlist keys that have existing
-        eHTML vocabulary entries (title, author, date, subtitle). The other
-        allowlist entries (doi, license, lang, version, keywords) lift correctly
-        but their target vocabulary entries are not yet defined — filed as a
-        finding for a separate vocabulary item, parallel to the missing
-        <code>&#x3C;abstract></code> entry the slice prompt noted.
-      </p>
-    </section>
-  </article-body>
-</article>
+<div class="enscribe-layout enscribe-layout--columns">
+  <main class="enscribe-body">
+    <article>
+      <article-front>
+        <title-block data-document-type="article">
+          <article-title>
+            <h1>Equivalent metadata via kwarg form</h1>
+          </article-title>
+          <author>
+            <name>Ariel Balter</name>
+          </author>
+        </title-block>
+      </article-front>
+      <article-body>
+        <section id="sec:convergence-of-kwarg-and-child-tag-forms">
+          <section-title>
+            <h2>Convergence of kwarg and child-tag 
+              <title-block></title-block>forms
+            </h2><a class="enscribe-heading-link" href="#sec:convergence-of-kwarg-and-child-tag-forms" aria-label="Link to this heading: Convergence of kwarg and child-tag forms"></a>
+          </section-title>
+          <p>
+            The two authoring forms of <code>&#x3C;meta></code> must produce the same eHTML child-tag
+            shape. The <code>&#x3C;meta></code> above uses the kwarg form; the gate lifts each
+            allowlisted kwarg to a corresponding child tag. The result is the same as
+            authoring with explicit <code>&#x3C;title></code> and <code>&#x3C;author></code> child tags.
+          </p>
+          <p>
+            This fixture exercises only the META allowlist keys that have existing
+            eHTML vocabulary entries (title, author, date, subtitle). The other
+            allowlist entries (doi, license, lang, version, keywords) lift correctly
+            but their target vocabulary entries are not yet defined — filed as a
+            finding for a separate vocabulary item, parallel to the missing
+            <code>&#x3C;abstract></code> entry the slice prompt noted.
+          </p>
+        </section>
+      </article-body>
+    </article>
+  </main>
+</div>
 
 </body>
 </html>

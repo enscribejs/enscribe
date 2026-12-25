@@ -5,7 +5,8 @@
 //
 // Document type detection (via <meta type=...>):
 //   - type=article (default, or absent)  → handled here → wrapped in <article>
-//   - type=book or type=book-part        → skipped (emit warning; out of scope)
+//   - type=book or type=book-part        → skipped silently: enscribeBookStructuring, which runs first,
+//                                          wrapped it (a warning only if it did not: a safety net; #618)
 //   - No <meta> at all                   → article-shaped by default
 //
 // Title promotion: <title> inside <meta> becomes <article-title>;
@@ -203,24 +204,26 @@ export function enscribeArticleStructuring() {
     // (was: warn on <meta type=book> at root) — book-structuring now
     // handles those upstream.
     //
-    // #100: an APPENDIX book-part is exempt — in an article, `<appendix>`
-    // lowers to `<book-part book-part-type="appendix">` at root, and that is
-    // article content this plugin must structure (into <article-back>), not a
-    // sign that book-structuring ran. A standalone book-part *document* is still
-    // caught by the docType check below.
+    // #100: in an ARTICLE an appendix book-part is exempt — `<appendix>` lowers
+    // to `<book-part book-part-type="appendix">` at root, and that is article
+    // content this plugin must structure (into <article-back>), not a sign that
+    // book-structuring ran. In a book or a book part every root wrapper is
+    // book-structuring's, an appendix kept as its own file included (#618;
+    // interpreter.md §3.3, "An appendix at the root"): the document's class,
+    // resolved once upstream (enscribeDocTypeResolve → file.data), says which.
+    const docType = file?.data?.[ENSCRIBE_DOC_TYPE] ?? 'article';
+    const bookDocument = docType === 'book' || docType === 'book-part';
     const bookRoot =
       findTag(children, 'book') ||
-      children.some((c) => isBookPartTag(c) && bookPartType(c) !== 'appendix');
+      children.some((c) => isBookPartTag(c) && (bookDocument || bookPartType(c) !== 'appendix'));
     if (bookRoot) {
       return; // already structured by enscribeBookStructuring
     }
 
-    // Detect document type from <meta> tag.
+    // The <meta>, whose title and subtitle are promoted below.
     const metaNode = findTag(children, 'meta');
-    // Document class resolved once upstream (enscribeDocTypeResolve → file.data).
-    const docType = file?.data?.[ENSCRIBE_DOC_TYPE] ?? 'article';
 
-    if (docType === 'book' || docType === 'book-part') {
+    if (bookDocument) {
       // Defensive: should be unreachable post-book-structuring. Keep the
       // warn-and-skip as a safety net for the case where book-structuring
       // somehow didn't fire (e.g. a future test that disables it).

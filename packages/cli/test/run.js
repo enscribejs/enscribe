@@ -77,6 +77,7 @@ import { run_tests as runQuietTests } from './quiet.test.js';
 import { run_tests as runNotesInSightTests } from './notes-in-sight.test.js';
 import { run_tests as runContentsBesideNotesTests } from './contents-beside-notes.test.js';
 import { run_tests as runTocNumGapTests } from './toc-num-gap.test.js';
+import { run_tests as runChapterNavBarTests } from './chapter-nav-bar.test.js';
 import { run_tests as runContentsColumnsTests } from './contents-columns.test.js';
 import { run_tests as runBookColumnsTests } from './book-columns.test.js';
 import { run_tests as runArticleColumnsTests } from './article-columns.test.js';
@@ -162,6 +163,7 @@ try {
   await runNotesInSightTests(); // #773: every note a page marks is on it, and in sight once (Tier 2)
   await runContentsBesideNotesTests(); // #705: contents beside the text and notes in the margin, each in its own column (Tier 2)
   await runTocNumGapTests(); // #509: a space stands after a list entry's number, whatever its width (Tier 2)
+  await runChapterNavBarTests(); // #996: the paging view keeps each chapter's own prev/next links (Tier 2)
   await runContentsColumnsTests(); // every contents sidebar's parts take their columns by name, not by their place in the page (Tier 2)
   await runBookColumnsTests(); // #952: a book's text keeps one width and one place in every combination of its lists (Tier 2)
   await runArticleColumnsTests(); // #975: an article's text, contents list and notes stand where the rule of every page puts them (Tier 2)

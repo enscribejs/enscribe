@@ -76,7 +76,7 @@ import {
 } from '../lib/apparatus-allowlists.js';
 import { createShorthandRegistry } from '../lib/shorthand-expansions.js';
 import { FLOW_TAGNAMES, INLINE_TAGNAMES, CONTENT_ATTRIBUTES } from '../lib/content-model.js';
-import { phrasing } from 'mdast-util-phrasing';
+import { isComment } from '../lib/back-matter.js';
 import { hostAcceptsLanguage, HOST_ACCEPT_SETS } from '../lib/host-accept-sets.js';
 import { DEFAULT_MATH_ENVIRONMENT, MATH_ENVIRONMENT_TAGS, starredMathEnvironment } from '../../core/math-environments.js';
 import { isMarkdownTableFormat, MARKDOWN_TABLE_FORMAT, MARKDOWN_TABLE_SRC } from '../handlers/table.js';
@@ -1013,17 +1013,6 @@ function liftStructuredKwargs(node, file) {
   }
 
   node.kwargs = newKwargs;
-  // The tag's own words are one of its fields (`spec.wordsAre`: an author's are its name; author.md, "The author's own
-  // words are its name"; #976). They go into a child of that name, first, as the field's attribute does, unless the
-  // tag holds that child already, written or lifted: then the words stay where they stand.
-  const field = spec.wordsAre;
-  if (field && Array.isArray(node.content) && ![...liftedChildren, ...node.content].some((c) => isEnscribeTag(c, field))) {
-    const words = ownWords(node.content, spec);
-    if (words.length > 0) {
-      liftedChildren.unshift(makeTag(field, words.flatMap((n) => (n.type === 'paragraph' ? n.children : [n]))));
-      node.content = node.content.filter((n) => !words.includes(n));
-    }
-  }
   // Prepend lifted children so they appear before any author-supplied child
   // tags (preserving the author's child-tag ordering for those they wrote
   // directly).
@@ -1036,6 +1025,9 @@ function liftStructuredKwargs(node, file) {
     while (lead < existingContent.length && isEnscribeTag(existingContent[lead]) && read.has(existingContent[lead].tagname)) lead++;
     node.content = [...existingContent.slice(0, lead), ...liftedChildren, ...existingContent.slice(lead)];
   }
+  // The tag's own words are one of its fields (`spec.wordsAre`: an author's are its name; author.md, "The author's own
+  // words are its name", "The name stands first"; #976).
+  if (spec.wordsAre && Array.isArray(node.content)) node.content = wordsInField(node.content, spec);
 
   // Optional child-tag validation. Opt-in per spec.validateChildren — off for
   // <meta> (behavior-preserving with the pre-migration code, which never
@@ -1064,25 +1056,41 @@ function liftStructuredKwargs(node, file) {
 }
 
 /**
- * A structured tag's own words (`wordsAre`): what it holds that is not one of its fields and sits in a line of text,
- * in order. The gate puts them into the field's child; the writer of `lower` asks it whether a field's content would
- * be read back into the field, as words written as the tag's own (lift-lower-round-trip.md, "Captions, titles and
- * names"). Words are text, Markdown's phrasing (emphasis, inline code, …), a tag that sits in a line of text (italics,
- * a note, a citation), an error mark and raw HTML, which stand where the words do, and a paragraph that holds only
- * words (the long form's line of words). Text that is only white space is a word between two words, and nothing at
- * either end: in the long form it stands between the fields. Anything else (a field, a tag that is a block) is not.
+ * A structured tag's content with its own words in its field (`spec.wordsAre`; an author's are its name: author.md, "The
+ * author's own words are its name", "The name stands first"; #976), and that field first. The same nodes, in a new
+ * array; the tag is not changed.
+ *
+ * The words are everything the tag holds that is not one of its fields, in the order written: words, markup, a note, a
+ * formula, any tag, whatever its name, so the gate may ask before its walk has given the tags their names. White space
+ * and comments at either end stay where they stand. Words that are only white space, comments and error marks make no
+ * field. One paragraph of words (the long form's line) gives its words; more than one block goes in as it is, and the
+ * page marks what the field may not hold (the content-model check). A tag that holds the field already keeps its other
+ * words where they stand.
+ *
+ * The gate calls it on each such tag; the writer of `lower` calls it to ask whether the field's words, written as the
+ * tag's own, read back as that field (lift-lower-round-trip.md, "Captions, titles and names").
  */
-export function ownWords(content, spec) {
-  const isWord = (n) => {
-    if (isEnscribeTag(n)) return !spec.childAllowlist.has(n.tagname) && INLINE_TAGNAMES.has(n.tagname);
-    if (n?.type === 'paragraph') return n.children.every(isWord);
-    return n?.type === 'text' || n?.type === 'enscribeParseError' || n?.type === 'enscribeTagError' || n?.type === 'html' || phrasing(n);
-  };
-  const isBlank = (n) => n?.type === 'text' && n.value.trim() === '';
-  const words = content.filter(isWord);
-  while (words.length && isBlank(words[0])) words.shift();
-  while (words.length && isBlank(words.at(-1))) words.pop();
-  return words;
+export function wordsInField(content, spec) {
+  const field = spec.wordsAre;
+  let out = content;
+  if (!content.some((n) => isEnscribeTag(n, field))) {
+    const isField = (n) => isEnscribeTag(n) && spec.childAllowlist.has(n.tagname);
+    const blank = (n) => n?.type === 'text' && n.value.trim() === '';
+    const aside = (n) => blank(n) || isComment(n);
+    const others = content.filter((n) => !isField(n));
+    let first = 0;
+    let end = others.length;
+    while (first < end && aside(others[first])) first++;
+    while (end > first && aside(others[end - 1])) end--;
+    const words = others.slice(first, end);
+    const makesAName = words.some((n) => !aside(n) && n?.type !== 'enscribeTagError' && n?.type !== 'enscribeParseError');
+    if (makesAName) {
+      const inner = words.length === 1 && words[0].type === 'paragraph' ? words[0].children : words;
+      out = [makeTag(field, inner), ...content.filter((n) => !words.includes(n))];
+    }
+  }
+  const at = out.findIndex((n) => isEnscribeTag(n, field));
+  return at > 0 ? [out[at], ...out.slice(0, at), ...out.slice(at + 1)] : out;
 }
 
 // ─── Group D2 helper: a frameable's caption, settled ─────────────────────────

@@ -71,7 +71,7 @@ One row for each construct both sides have. A cell says what the plain case does
 | <xref @sec:sh-library> | maps; of its 2 cases, 1 degrades | does not translate | does not come back | not measured yet |
 | <xref @sec:sh-abstract> | maps; **not working yet** in some cases (<a href="https://github.com/enscribejs/enscribe/issues/513" \| #513>) | maps; of its 3 cases, 2 degrade; **not working yet** in some cases (<a href="https://github.com/enscribejs/enscribe/issues/496" \| #496>) | maps; of its 3 cases, 2 degrade; **not working yet** in some cases (<a href="https://github.com/enscribejs/enscribe/issues/496" \| #496>) | not measured yet |
 | <xref @sec:sh-affiliation> | maps; **not working yet** in some cases (<a href="https://github.com/enscribejs/enscribe/issues/513" \| #513>) | maps with a choice | maps | not measured yet |
-| <xref @sec:sh-author> | maps; of its 5 cases, 2 degrade; **not working yet** in some cases (<a href="https://github.com/enscribejs/enscribe/issues/513" \| #513>) | maps with a choice; **not working yet** in some cases (<a href="https://github.com/enscribejs/enscribe/issues/496" \| #496>) | maps; of its 4 cases, 1 degrades; **not working yet** in some cases (<a href="https://github.com/enscribejs/enscribe/issues/496" \| #496>, <a href="https://github.com/enscribejs/enscribe/issues/513" \| #513>) | not measured yet |
+| <xref @sec:sh-author> | maps; of its 5 cases, 2 degrade; **not working yet** in some cases (<a href="https://github.com/enscribejs/enscribe/issues/513" \| #513>) | maps with a choice; **not working yet** in some cases (<a href="https://github.com/enscribejs/enscribe/issues/496" \| #496>) | maps; **not working yet** in some cases (<a href="https://github.com/enscribejs/enscribe/issues/496" \| #496>, <a href="https://github.com/enscribejs/enscribe/issues/513" \| #513>) | not measured yet |
 | <xref @sec:sh-date> | maps; **not working yet** in some cases (<a href="https://github.com/enscribejs/enscribe/issues/513" \| #513>) | maps; **not working yet** in some cases (<a href="https://github.com/enscribejs/enscribe/issues/496" \| #496>) | maps; **not working yet** in some cases (<a href="https://github.com/enscribejs/enscribe/issues/496" \| #496>, <a href="https://github.com/enscribejs/enscribe/issues/513" \| #513>) | not measured yet |
 | <xref @sec:sh-editor> | maps | maps | maps | not measured yet |
 | <xref @sec:sh-email> | maps | maps | maps | not measured yet |
@@ -442,8 +442,8 @@ One row for each construct both sides have. A cell says what the plain case does
 | Enscribe | Case | JATS | After a round trip |
 |---|---|---|---|
 | `author` |  | `contrib[contrib-type=author]` | `author` (maps) |
-| `author` | with a `<name>` child | `contrib[contrib-type=author]` | `author` (degrades) |
-| `name` |  | `string-name` | `author` (degrades) |
+| `author` | with a `<name>` child | `contrib[contrib-type=author]` | `author` (maps) |
+| `name` |  | `string-name` | `name` (maps) |
 | `affiliation` |  | `aff` | `affiliation` (maps) |
 </table>
 
@@ -1140,7 +1140,7 @@ One row for each construct both sides have. A cell says what the plain case does
 | `subtitle` | `Meta[key=subtitle]` | `subtitle` (maps) |
 | `article-subtitle` | `Meta[key=subtitle]` | `article-subtitle` (maps) |
 | `author` | `Meta[key=author]` | `author` (maps) |
-| `name` | `Meta[key=author]` | `author` (degrades) |
+| `name` | `Meta[key=author]` | `name` (maps) |
 | `date` | `Meta[key=date]` | `date` (maps) |
 | `publication-date` | `Meta[key=date]` | `date` (degrades) |
 | `keywords` | `Meta[key=keywords]` | `keywords` (maps) |

@@ -1802,9 +1802,9 @@ export:
       </author>
     disposition: maps
     to: Meta[key=author]
-    back: author
-    round-trip: degrades
-    note: "The author's name is the item; `<author | …>` comes back."
+    back: name
+    round-trip: maps
+    note: "The author's name is the item; `<author | …>` comes back, and the gate puts its words into a `<name>` (author.md, \"The author's own words are its name\")."
   - id: affiliation
     from: affiliation
     frame: meta

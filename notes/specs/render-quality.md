@@ -422,8 +422,12 @@ a line, the second column starting at the same place for every author. The date 
 keywords each stand on a line of their own, in the authors' type, the keywords after the
 word "Keywords:", which the stylesheet writes, as it once wrote the comma between
 authors. The columns set an author's parts apart, not the white space between their
-tags: a title block written with no space between its tags looks the same. A title
-block with no author keeps `display: contents` (it only groups).
+tags: a title block written with no space between its tags looks the same. Either
+column may shrink and a long word in a part breaks, so a phone's page is never wider
+than the phone. A title block with no author keeps `display: contents` (it only
+groups). In a document written in HTML each tag is a compartment, and no selector sees
+through the title block's slot to its authors: there each author sets its parts in two
+columns of its own, which need not line up from one author to the next.
 
 **Markup predicates:**
 
@@ -441,8 +445,10 @@ block with no author keeps `display: contents` (it only groups).
   the secondary text colour; its `<name>` stands in the first column and each of its
   other parts in the second. No rule writes a separator between authors.
 - **`RQ-META-S2`** — a title block's `<date>` and `<keywords>` are each a block of
-  their own (a line under the authors), in the authors' type; `keywords::before` writes
-  "Keywords: ".
+  their own (a line under the authors), in the authors' type
+  (`title-block > :is(date, keywords)`, and their slotted compartments in a document
+  written in HTML); `keywords::before` writes "Keywords: ". A `<date>` written in a
+  paragraph keeps its place in the line.
 
 **Out of spec — deferred presentation.** The pipeline emits the other meta fields
 (`orcid`, `publication-date`, `doi`, `license`, `subject`, `version`, `editor`) as

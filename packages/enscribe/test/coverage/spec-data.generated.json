@@ -161,7 +161,7 @@
       "id": "RQ-META-S2",
       "area": "RQ-META",
       "kind": "S",
-      "asserts": "a title block's `<date>` and `<keywords>` are each a block of their own (a line under the authors), in the authors' type; `keywords::before` writes \"Keywords: \"."
+      "asserts": "a title block's `<date>` and `<keywords>` are each a block of their own (a line under the authors), in the authors' type (`title-block > :is(date, keywords)`, and their slotted compartments in a document written in HTML); `keywords::before` writes \"Keywords: \". A `<date>` written in a paragraph keeps its place in the line."
     },
     {
       "id": "RQ-META-M3",

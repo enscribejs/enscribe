@@ -121,7 +121,8 @@ const S_CHECKS = {
     /grid-column\s*:\s*1\s*;/.test(cssRuleBody('name')) && /grid-column\s*:\s*2\s*;/.test(cssRuleOf(['affiliation', 'email', 'orcid'])) &&
     !cssHasSelector(/author\s*\+\s*author::before/),
   // #976: the date and the keywords are lines of their own; the keywords after "Keywords:".
-  'RQ-META-S2': () => /display\s*:\s*block/.test(cssRuleOf(['date', 'keywords'])) && /content\s*:\s*"Keywords: "/.test(cssRuleBody('keywords::before')),
+  'RQ-META-S2': () => /display\s*:\s*block/.test(cssRule((sel) => sel.trim().startsWith('title-block > :is(date, keywords)'))) &&
+    /content\s*:\s*"Keywords: "/.test(cssRuleBody('keywords::before')),
   'RQ-BLK-S1': () => cssRuleHas(/blockquote/, /border-left/),
   'RQ-BLK-S2': () => cssRuleHas(/\bp\b|paragraph/, /margin-bottom/) || cssRuleHas(/ul|ol|list/, /padding-left/),
   'RQ-INL-S1': () => cssRuleHas(/strong/, /font-weight\s*:\s*(700|bold)/) || cssRuleHas(/em\b/, /font-style\s*:\s*italic/),

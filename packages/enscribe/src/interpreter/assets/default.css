@@ -187,11 +187,14 @@ article-subtitle {
  *
  * A title block that holds an author is the grid of its authors: every child of it a whole row, each author a row of
  * that grid (subgrid), so the second column starts at the same place for every author. In a document written in HTML
- * each tag is a compartment, which a grid does not reach across: there each author sets its parts in two columns of
- * its own (the rules on `author`, `name` and the parts, which hold in every compartment). */
+ * each tag is a compartment: their boxes do take part in the title block's layout (a compartment's host steps aside),
+ * but no selector sees through the title block's slot to its authors, so there the title block is no grid, and each
+ * author sets its parts in two columns of its own (the rules on `author`, `name` and the parts, which hold in every
+ * compartment). Either column may shrink, and a long word in a part breaks, so a phone's page is never wider than the
+ * phone. */
 title-block:has(> author) {
   display: grid;
-  grid-template-columns: fit-content(50%) 1fr;
+  grid-template-columns: fit-content(50%) minmax(0, 1fr);
   column-gap: var(--enscribe-space-6);
   row-gap: var(--enscribe-space-1);
   align-items: baseline;
@@ -203,7 +206,7 @@ title-block:has(> author) > * {
 
 author {
   display: grid;
-  grid-template-columns: max-content 1fr;
+  grid-template-columns: fit-content(50%) minmax(0, 1fr);
   column-gap: var(--enscribe-space-6);
   row-gap: var(--enscribe-space-1);
   align-items: baseline;
@@ -226,10 +229,19 @@ orcid {
   grid-column: 2;
 }
 
-/* The date and the keywords (RQ-META-S2): each a line of its own under the authors, in their type; the keywords after
- * the word "Keywords:", which the stylesheet writes. */
-date,
-keywords {
+name,
+affiliation,
+email,
+orcid {
+  overflow-wrap: anywhere;
+}
+
+/* The date and the keywords of a title block (RQ-META-S2): each a line of its own under the authors, in their type; the
+ * keywords after the word "Keywords:", which the stylesheet writes. A date written elsewhere (in a paragraph) keeps its
+ * place. In a document written in HTML the two are the title block's slotted compartments, whose type their content
+ * takes in. */
+title-block > :is(date, keywords),
+title-block > slot::slotted(:is(emd-date, emd-keywords)) {
   display: block;
   font-family: var(--enscribe-font-sans);
   font-size: var(--enscribe-text-sm);

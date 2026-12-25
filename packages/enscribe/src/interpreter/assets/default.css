@@ -1325,16 +1325,17 @@ chapter-arrow {
  * (`nav.enscribe-onthispage`), each in the box of the side the author chose
  * (`.enscribe-book-dock`), around the reading column (book-navigation.md, "The
  * columns"). These elements and the `.enscribe-layout--book` wrapper appear ONLY in
- * a book (lib/toc.js, book-nav-asset.js) — so an ARTICLE ToC (`.enscribe-layout--toc`
- * without `--book`) is visually untouched. Highlight hooks (`.enscribe-toc-active`) are set at runtime by
+ * a book (lib/toc.js, book-nav-asset.js), so the rules scoped to them leave an ARTICLE's
+ * ToC (`.enscribe-layout--toc` without `--book`) untouched. The number and title of a list
+ * link (<toc-num>, below) are not scoped: every contents list writes them, an article's
+ * included (#965). Highlight hooks (`.enscribe-toc-active`) are set at runtime by
  * scroll-spy (left) and the on-this-page script (right); JS off → no highlight.
  */
 
 /* Number + title in a list link: a fixed number gutter so titles align ("1" / "2.1"
  * / "A" all start the title at the same x). These <toc-num> elements are written by
- * lib/toc.js bookLink, for a book's lists and an article's <config toc> list, and by
- * chapterLink for the foot links; the older --toc list of an article keeps its glued
- * link text (#965). A space stands
+ * lib/toc.js entryLink, for every list (a book's lists, an article's <config toc> list and
+ * its --toc sidebar; #965), and by chapterLink for the foot links. A space stands
  * after the number whatever its width (toc-and-numbering.md, "Scope and links"; #509): the
  * padding is inside the gutter, so a short number's title keeps its place, and a number
  * that fills the gutter widens it by the padding. */

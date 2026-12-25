@@ -245,6 +245,9 @@ and the date. The commit log is the record of every change.
   the section the link names. Before, the next chapter opened at the height the reader had left the last one.
 - In lists of contents (a book's lists, and an article's `<config toc>` list), a space stands between a number and its
   title, whatever the number's width: "1.1 Aerial Transects". Before, a number such as 1.1 touched its title.
+- The contents list that `enscribe build --toc` puts beside an article shows a space between a section's number and
+  its title, "1.1 Deep wells", with the number in a column of its own as in every other contents list. Before, each
+  number touched its title: "1.1Deep wells".
 - In a book with its notes in the margin, the arrows to the next and the previous chapter are not drawn beside the
   text on a wide screen, as in a book whose lists float; the links at the chapter's foot lead on. Before, the arrows
   covered the text and its notes.

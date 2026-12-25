@@ -273,7 +273,9 @@ export function run_tests() {
     // its title, an <author> its author), for chapters, appendices and glossaries alike, and the ASCII space that
     // separated it from the rest goes with it — on its own line or on one line with the title (`<title | T> <author |
     // A>`, `Origins <author | A>`); a comment beside a plain title is not title text either. Pinned to main's bytes
-    // (fixtures/untitled-book-part/written-titles-main-surfaces.json, main at be41ee5f).
+    // (fixtures/untitled-book-part/written-titles-main-surfaces.json, main at be41ee5f). The two articles' tocDocument
+    // surfaces were stored again since `toc-sidebar-num` (#965): the sidebar `--toc` puts beside an article writes a
+    // number and its title apart, `<toc-num>1</toc-num><toc-title>Body</toc-title>`, as every contents list does.
     block('A title or author written in a long form is gathered as on main', () => {
       const INPUTS = {
         "gl-title": "<meta type=book title=\"Written Titles\">\n</meta>\n\n<config number-sections />\n\n<chapter #ch:one | One>\n\nText about <xref @gl:terms>.\n\n<glossary #gl:terms>\n<title | Terms>\n</glossary>\n\n<glossary-entry #term:alpha>\n<dt | Alpha>\n<dd | The first letter.>\n</glossary-entry>\n",

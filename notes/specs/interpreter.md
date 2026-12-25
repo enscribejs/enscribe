@@ -1945,6 +1945,17 @@ the interpreter's own injected raw nodes (KaTeX output, citation HTML, table
 raw mode) emit verbatim — it does not re-enable passthrough of author HTML,
 which the `html` handler has already converted.
 
+### 4.1a The licence's place on the page
+
+Where the document's licence stands is the page's choice, not the document's (`render-quality.md` §4, "The licence";
+#921). So it is made on the page, after `toHast`, by a pass that changes only the page, as the split of blocks out of
+paragraphs and smart typography do (`lib/license-place.js`, `placeLicense`). Each `<license>` of the document's title
+block (`<article>` or `<book>` > its front > `<title-block>`) goes to the end of the document's back region
+(`<article-back>`, `<book-back>`), which the pass makes when the page has none. The tree keeps the licence in `<meta>`,
+so every reader of the tree, the JATS export among them, finds it there. A book part's title block and a box's
+(`<minipage>`) keep theirs: Quarto shows no licence for a chapter. The licence's handler (`handlers/license.js`) makes
+the link to its `href`, marked `rel="license"`, as the email's makes its `mailto:` link; the stylesheet writes "Reuse".
+
 ### 4.2 Asset injection
 
 After `toHast` produces the hast tree, the compiler runs a fixed-order

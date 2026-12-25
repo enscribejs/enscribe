@@ -54,20 +54,27 @@
                   "properties": {},
                   "children": [
                     {
-                      "type": "text",
-                      "value": "Test Author",
-                      "position": {
-                        "start": {
-                          "line": 3,
-                          "column": 13,
-                          "offset": 80
-                        },
-                        "end": {
-                          "line": 3,
-                          "column": 24,
-                          "offset": 91
+                      "type": "element",
+                      "tagName": "name",
+                      "properties": {},
+                      "children": [
+                        {
+                          "type": "text",
+                          "value": "Test Author",
+                          "position": {
+                            "start": {
+                              "line": 3,
+                              "column": 13,
+                              "offset": 80
+                            },
+                            "end": {
+                              "line": 3,
+                              "column": 24,
+                              "offset": 91
+                            }
+                          }
                         }
-                      }
+                      ]
                     }
                   ]
                 }

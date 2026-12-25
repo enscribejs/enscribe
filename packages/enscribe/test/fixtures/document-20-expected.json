@@ -54,8 +54,15 @@
                   "properties": {},
                   "children": [
                     {
-                      "type": "text",
-                      "value": "Test Author"
+                      "type": "element",
+                      "tagName": "name",
+                      "properties": {},
+                      "children": [
+                        {
+                          "type": "text",
+                          "value": "Test Author"
+                        }
+                      ]
                     }
                   ]
                 },

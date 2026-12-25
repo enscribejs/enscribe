@@ -80,6 +80,46 @@ export async function run() {
     console.log("PASS: toc:'auto' threshold");
   }
 
+  // ── #600: a heading inside an abstract is not listed, as a box's is not (ruled 2026-12-11; toc-and-numbering.md,
+  //    "Scope and links"). Inputs written for this test. ──
+  {
+    // Methods carries an id its author wrote; Background none.
+    const ABSTRACT = '<abstract>\nShort words.\n\n<## Background ##>\n\nWhy wells.\n\n<## #sec:own | Methods ##>\n\nHow wells.\n</abstract>\n\n';
+    const BODY = '<# Wells #>\n\nThe wells rise.\n\n<# Rain #>\n\nRain falls.\n\n<# Sand #>\n\nSand dries.\n';
+    const hrefsOf = (nav) => [...nav.matchAll(/<a href="#([^"]+)"/g)].map((m) => m[1]);
+    const BODY_HREFS = ['sec:wells', 'sec:rain', 'sec:sand'];
+    // The <config toc> listing, with the abstract before the body and inside its first section.
+    for (const [where, src] of [['before the body', ABSTRACT + BODY], ['inside a section', BODY.replace('The wells rise.\n', 'The wells rise.\n\n' + ABSTRACT)]]) {
+      const html = render('<config number-sections toc />\n\n' + src);
+      const listing = (html.match(/<nav class="enscribe-contents"[\s\S]*?<\/nav>/) || [''])[0];
+      assert.deepEqual(hrefsOf(listing), BODY_HREFS, `#600 (${where}): the listing names the body's sections only: ${hrefsOf(listing)}`);
+      // The abstract's headings still show where they stand, with no number, and, as a box's, with no address and no
+      // sign: an id the author wrote stays.
+      const abstract = (html.match(/<abstract>[\s\S]*?<\/abstract>/) || [''])[0];
+      assert.ok(/<sub-section>\s*<sub-section-title>\s*<h[2-6]>Background<\/h[2-6]>/.test(abstract) && /<sub-section id="sec:own">/.test(abstract)
+        && !/enscribe-heading-link/.test(abstract), `#600 (${where}): the abstract's headings show in it, with no number, no made address and no sign: ${abstract.slice(0, 400)}`);
+      assert.ok(/<h2><section-number>1<\/section-number>Wells<\/h2>/.test(html), `#600 (${where}): the body's first section is still 1`);
+    }
+    // The sidebar beside the article; and `'auto'` counts the body's three sections only, so it shows none.
+    const sidebar = (render('<config number-sections />\n\n' + ABSTRACT + BODY, { toc: true }).match(/<nav class="enscribe-toc"[\s\S]*?<\/nav>/) || [''])[0];
+    assert.deepEqual(hrefsOf(sidebar), BODY_HREFS, `#600: the sidebar names the body's sections only: ${hrefsOf(sidebar)}`);
+    assert.ok(!/enscribe-toc/.test(render(ABSTRACT + BODY, { toc: 'auto' })), "#600: 'auto' does not count the abstract's headings (3 sections: no sidebar)");
+    // A book's chapter: its "on this page" rail.
+    const BOOK = '<meta type=book>\n<title | Field book>\n</meta>\n\n<config number-sections />\n\n<chapter | Wells>\n\n'
+      + '<abstract>\nShort words.\n\n<## Background ##>\n\nWhy.\n</abstract>\n\nThe wells rise.\n\n## Deep wells\n\nLater.\n\n<chapter | Rain>\n\nRain falls.\n';
+    const right = (render(BOOK, { toc: true }).match(/<nav class="enscribe-onthispage"[\s\S]*?<\/nav>/) || [''])[0];
+    assert.deepEqual(hrefsOf(right), ['sec:deep-wells'], `#600: the "on this page" rail names the chapter's own section only: ${hrefsOf(right)}`);
+    // The book's own <config toc> listing.
+    const bookListing = (render(BOOK.replace('<config number-sections />', '<config number-sections toc />')).match(/<nav class="enscribe-contents"[\s\S]*?<\/nav>/) || [''])[0];
+    assert.deepEqual(hrefsOf(bookListing), ['sec:wells', 'sec:deep-wells', 'sec:rain'], `#600: the book's listing names its chapters and their sections only: ${hrefsOf(bookListing)}`);
+    // The abstract written in <meta>, where an importer puts it.
+    const inMeta = render('<meta type=article>\n<title | A paper>\n' + ABSTRACT + '</meta>\n\n<config number-sections toc />\n\n' + BODY);
+    assert.deepEqual(hrefsOf((inMeta.match(/<nav class="enscribe-contents"[\s\S]*?<\/nav>/) || [''])[0]), BODY_HREFS, '#600: an abstract in <meta>: the listing names the body\'s sections only');
+    // A reference reaches a heading in an abstract by the id its author wrote.
+    assert.ok(/See <a href="#sec:own" class="xref">Methods<\/a>/.test(render(ABSTRACT + BODY + '\nSee <xref @sec:own>.\n')), '#600: a reference reaches the heading by its author\'s id');
+    console.log('PASS: #600 — a heading inside an abstract, in the text or in <meta>, is in no list (an article\'s listing and sidebar, a book\'s listing and "on this page"; not counted by \'auto\'); it shows where it stands, with no made address, as a box\'s heading');
+  }
+
   // ── book reading interface (Slice C): chapters become left-rail entries (titles
   //    read through the title block), and the book renders as one scrolling
   //    document with the three-column chrome (not the old paging view) ───────────
@@ -251,6 +291,24 @@ Intro two.`;
     const bars = (html.match(/<nav class="enscribe-chapter-nav"[\s\S]*?<\/nav>/g) || []).join('\n');
     assert.ok(/enscribe-chapter-prev[^>]*>[\s\S]*?<toc-title>One<\/toc-title>/.test(bars) && !/One1|WORDSINNOTE/.test(bars), `#791: chapter Two's prev link names chapter One by its title alone: ${bars.match(/<toc-title>[^<]*/)?.[0]}`);
     console.log('PASS: #791 — a note in a heading is no word of its title: the <config toc> listing, the sidebar (foot and margin), the chapter rail, the "on this page" rail, the prev link');
+  }
+
+  // ── #965: an article's sidebar (`--toc`) lists a number and its title apart, as every list does ──
+  // (toc-and-numbering.md, "Scope and links"). Input written for this test.
+  {
+    const NUMBERED = '<# Wells #>\n\nThe wells rise.\n\n<## Deep wells ##>\n\nLater.\n\n<# Rain #>\n\nIn autumn.';
+    const linksOf = (nav) => [...nav.matchAll(/<a href="#([^"]+)">([\s\S]*?)<\/a>/g)].map((m) => [m[1], m[2]]);
+    const nav = (render('<config number-sections />\n\n' + NUMBERED, { toc: true }).match(/<nav class="enscribe-toc"[\s\S]*?<\/nav>/) || [''])[0];
+    const links = linksOf(nav);
+    assert.deepEqual(links, [
+      ['sec:wells', '<toc-num>1</toc-num><toc-title>Wells</toc-title>'],
+      ['sec:deep-wells', '<toc-num>1.1</toc-num><toc-title>Deep wells</toc-title>'],
+      ['sec:rain', '<toc-num>2</toc-num><toc-title>Rain</toc-title>'],
+    ], `#965: the sidebar lists each number and its title apart: ${JSON.stringify(links)}`);
+    // The <config toc> listing of the same document names each heading in the same words: one rule for every list.
+    const listing = (render('<config toc number-sections />\n\n' + NUMBERED).match(/<nav class="enscribe-contents"[\s\S]*?<\/nav>/) || [''])[0];
+    assert.deepEqual(links, linksOf(listing), '#965: the sidebar names each heading as the <config toc> listing does');
+    console.log('PASS: #965 — an article\'s sidebar lists "1" and "Wells" apart, as the <config toc> listing does');
   }
 
   console.log('All ToC tests passed.');

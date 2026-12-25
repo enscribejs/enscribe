@@ -65,6 +65,11 @@
    "issue": 876,
    "line": "An empty row in a one-column JATS table is lost on import, and no warning is shown.",
    "group": "rare"
+  },
+  {
+   "issue": 989,
+   "line": "Exported to JATS, a document holds one list of references: the first list of the whole document's works. A chapter's own list, and a list written a second time, are not written.",
+   "group": "rare"
   }
  ],
  "quarto": [

@@ -159,8 +159,9 @@ A list holds the works the document cites. `type=full` asks for every work of th
 document's libraries instead, as LaTeX's `\nocite{*}` does: for a reading list, or a
 list of one's own publications. Such a list needs no citation in the text.
 
-A document has at most one rendering `<bibliography>`. *Where reference data comes
-from* is the job of `<library>` (inline or `src`), never `<bibliography>`.
+A document may hold several `<bibliography>`: each shows a list where it is written, holding the works cited in the
+part it stands in (a chapter, or the whole document), and the same work in two lists has an id in each (#989). *Where
+reference data comes from* is the job of `<library>` (inline or `src`), never `<bibliography>`.
 
 ## Auto-placement
 

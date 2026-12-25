@@ -1819,9 +1819,23 @@ when the libraries are: it needs no citation in the text.
   place, after the last section, or among the back matter) is back matter, as before,
   and JATS keeps its `<ref-list>` in `<back>`. Either is found where it stands and
   replaced in place with a `__bibliography` internal node.
-- Otherwise: the back-matter region is found or created — `<article-back>` for
-  an article, `<book-back>` for a book — and `__bibliography` is appended
-  (`push`) to its content, after notes (which used `unshift`).
+- **Every list the author writes is filled** (#989; Ariel, 2026-12-24: "Whatever the author asks for unless it would
+  cause an error"). One walk finds every marker in document order, not inside a box (a marker in a box is an example,
+  #521), and replaces each where it stands. A list written twice shows twice.
+- **What a list holds: the works cited in the part it stands in.** The part is the outermost book part that holds the
+  list (a chapter, a preface, an appendix); outside every part, the whole document: an article, a book's own list, and
+  a chapter file built alone, which is one part and the whole of its document (#617). `type=full` adds every other work
+  of the registry after them.
+- **The document's list at the end, where a cited work would stand in no list** (reply 29-109, Q1): with no list
+  written, as before, and also where the parts' lists leave a cited work out. It holds every work cited. The back-matter
+  region is found or created — `<article-back>` for an article, `<book-back>` for a book — and `__bibliography` is
+  appended (`push`) to its content, after notes (which used `unshift`); a chapter file built alone has no back matter,
+  and the list ends the part.
+- **Ids** (reply 29-109, Q2). Each entry's id is `ref-{KEY}` in the first list, in document order, that holds the
+  work, and `ref-{KEY}-2`, `ref-{KEY}-3` in each later list that holds it, so that no two elements share an id. A list
+  takes only the id its author gave its marker.
+- **JATS** writes one `<ref-list>` (reply 29-109, Q4): the first list of the whole document's works. A part's list
+  and a second list of the whole document are not written (`chapterScoped`, `copy`), a known problem.
 
 **Book placement (design decision, 2026-05-29):** a book gets a **single
 document-wide bibliography** placed at the end of `<book-back>`, mirroring the
@@ -1835,7 +1849,7 @@ chapter cites (`master-document.md` §Citations).
 
 **HTML generation:** citation-js `format('bibliography', ...)` with
 `style`, `format: 'html'`, `lang: 'en-US'`. Each `.csl-entry` div
-gets `id="ref-{KEY}"` injected alongside its existing `data-csl-entry-id`
+gets its id (`ref-{KEY}`, or a later list's `ref-{KEY}-N`, above) injected alongside its existing `data-csl-entry-id`
 attribute. This gives the hover-preview JavaScript something to look up via
 `document.getElementById('ref-KEY')`.
 

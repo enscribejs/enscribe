@@ -356,6 +356,10 @@ and the date. The commit log is the record of every change.
   drawing. Before, the caption came after the diagram with no `<figure>` around the two, which HTML does not allow, so
   a screen reader could not tell which diagram it belongs to. A captioned diagram now has a figure's space above and
   below it, and a tune drawn at build time shrinks to fit a narrow column.
+- A figure, a frame, a drawing, a diagram or a minipage with a title writes its title as `<p class="title">`, as a box
+  does, so the figure holds one `<figcaption>`, its caption, as HTML allows. Before, the title was a second
+  `<figcaption class="title">`, and a screen reader could take the title for the figure's caption. The page looks the
+  same; a stylesheet that names `figcaption.title` needs `figure > .title` instead.
 - In the live editor, a file you name while typing, in an `<include>` or a `<section src>`, is fetched after the pause,
   and the page shows its text: in a book, an article and a page of a live website. Before, the page showed "child
   source not preloaded" in its place until it was loaded again.

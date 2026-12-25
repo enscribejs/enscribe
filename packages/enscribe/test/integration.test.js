@@ -1545,11 +1545,10 @@ export function run() {
 
     // Title wiring: <fig title="..."> renders the title above the
     // figure body. The unified helper places title at top via
-    // <figcaption class="title">.
+    // <p class="title">, so the figure's one <figcaption> is its caption (#992).
     assert.ok(
-      /<figcaption[^>]*class="title"[^>]*>Figure title<\/figcaption>/.test(html) ||
-        /"className":\s*\[\s*"title"\s*\][\s\S]*Figure title/.test(JSON.stringify(hast)),
-      'doc37: <fig title="..."> renders a class="title" figcaption with the title text',
+      /<p class="title">Figure title<\/p>/.test(html),
+      'doc37: <fig title="..."> renders a <p class="title"> with the title text',
     );
 
     snapshotHast('document-37', hast);

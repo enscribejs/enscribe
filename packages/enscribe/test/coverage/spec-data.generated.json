@@ -221,7 +221,7 @@
       "id": "RQ-FRM-M1",
       "area": "RQ-FRM",
       "kind": "M",
-      "asserts": "a figure renders `<figure>` wrapping an optional `<img src alt>` (when `src` is given) and a `<figcaption>`. When numbered, the caption begins with `<figure-label>Figure N.</figure-label>` followed by a space, then the caption text. A `name`/title adds a separate `<figcaption class=\"title\">` above the body."
+      "asserts": "a figure renders `<figure>` wrapping an optional `<img src alt>` (when `src` is given) and a `<figcaption>`. When numbered, the caption begins with `<figure-label>Figure N.</figure-label>` followed by a space, then the caption text. A title adds a `<p class=\"title\">` above the body; the `<figcaption>` is the figure's only one (#992)."
     },
     {
       "id": "RQ-FRM-M2",
@@ -239,7 +239,7 @@
       "id": "RQ-FRM-M4",
       "area": "RQ-FRM",
       "kind": "M",
-      "asserts": "a `frame` renders `<figure class=\"frameable-border\">` — a bordered callout reusing the shared frameable `<figure>` wrapper, not the deprecated HTML `<frame>` frameset element. A title renders as a leading `<figcaption class=\"title\">`; a caption renders `<figcaption>`."
+      "asserts": "a `frame` renders `<figure class=\"frameable-border\">` — a bordered callout reusing the shared frameable `<figure>` wrapper, not the deprecated HTML `<frame>` frameset element. A title renders as a leading `<p class=\"title\">`; a caption renders `<figcaption>`."
     },
     {
       "id": "RQ-FRM-M5",
@@ -251,7 +251,7 @@
       "id": "RQ-FRM-M6",
       "area": "RQ-FRM",
       "kind": "M",
-      "asserts": "when present, the **title** is the **first child** of the wrapper (rendered above the body) and carries the class `title`: `<figcaption class=\"title\">` (figure family), `<caption class=\"title\">` (table family), or `<p class=\"title\">` (boxed prose / `aside`). The **caption** is the **last child** (after the body) for the figure and boxed-prose families; for `<table>` the `<caption>` is emitted as the table's first child (HTML requires `<caption>` to precede the rows), and its place there keeps it visually at the top. The bottom caption is a bare `<figcaption>` / `<caption>` for the figure/table families, and a `<p class=\"caption\">` for boxed prose."
+      "asserts": "when present, the **title** is the **first child** of the wrapper (rendered above the body) and carries the class `title`: `<p class=\"title\">` (figure family and boxed prose / `aside`, #992) or `<caption class=\"title\">` (table family). The **caption** is the **last child** (after the body) for the figure and boxed-prose families; for `<table>` the `<caption>` is emitted as the table's first child (HTML requires `<caption>` to precede the rows), and its place there keeps it visually at the top. The bottom caption is a bare `<figcaption>` / `<caption>` for the figure/table families, and a `<p class=\"caption\">` for boxed prose."
     },
     {
       "id": "RQ-FRM-M7",
@@ -311,7 +311,7 @@
       "id": "RQ-FRM-S5",
       "area": "RQ-FRM",
       "kind": "S",
-      "asserts": "`.title` (the shared title hook for `<figcaption class=\"title\">` / `<caption class=\"title\">` / `<p class=\"title\">`) renders **visually distinct from the bottom caption**: `font-weight: 700`, body-size (`--enscribe-text-base`), primary text colour, with bottom margin separating it from the body. Without this the title would inherit the small/secondary caption look (`RQ-FRM-S2`) and be indistinguishable from the caption — so the spec's \"title top, caption bottom, visually distinct\" promise depends on this `S` predicate."
+      "asserts": "`.title` (the shared title hook for `<p class=\"title\">` / `<caption class=\"title\">`) renders **visually distinct from the bottom caption**: `font-weight: 700`, body-size (`--enscribe-text-base`), primary text colour, with bottom margin separating it from the body. Without this the title would inherit the small/secondary caption look (`RQ-FRM-S2`) and be indistinguishable from the caption — so the spec's \"title top, caption bottom, visually distinct\" promise depends on this `S` predicate."
     },
     {
       "id": "RQ-FRM-S6",

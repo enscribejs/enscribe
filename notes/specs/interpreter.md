@@ -630,6 +630,15 @@ silently. The warn-and-skip code path remains as a safety net for the
 case where book-structuring somehow didn't fire (e.g. a future test
 that disables it).
 
+**An appendix at the root (#100, #618).** In an article, `<appendix>` lowers to a root
+`<book-part book-part-type="appendix">`, which this plugin structures into `<article-back>`; so
+the early check does not count such a book part as book-structuring's wrapper. That holds only
+in an article. In a book the root `<book>`, and in a book part the root `<book-part>`, is the
+wrapper book-structuring made, an appendix's too: an appendix kept as its own file
+(`<meta type=book-part book-part-type=appendix>`) is already wrapped, and the plugin skips it
+silently, as it skips a chapter's file. The document's class (`file.data`, resolved upstream)
+says which.
+
 ---
 
 ### 3.3.5 enscribeBookStructuring
@@ -1150,7 +1159,9 @@ its cells (§3.1.5). A table with no format word and no file is the HTML escape 
 3. **The rows**, carried as `node._parsedCells = { headers, rows, flags }`, the shape a Markdown table
    carries. A cell is `{ text }` (literal) or `{ inline }` (parsed: the opt-in, `+parse-text`,
    `parse-columns`, `<config parse-data-tables>`; precedence per-table attribute > config >
-   literal). Header cells are always `{ text }` (#516). Opted-in cells are parsed here, before the
+   literal). Header cells are parsed when every cell is (`+parse-text`, `<config parse-data-tables>`),
+   and are `{ text }` otherwise: under `parse-columns` alone they stay as typed, since the author names
+   each column there by the words of its heading (#516). Opted-in cells are parsed here, before the
    resolution passes, so a `<note>`, `<xref>` or `<cite>` in a cell resolves as in the body.
 4. **The checks**, each said twice by one function (`reportTableProblem`): a flag in
    `_parsedCells.flags`, which the handler draws as a row across the table, and a `file.message` at
@@ -1195,7 +1206,9 @@ the table arrives as an opaque string with **no** `_htmlTable` stamp (the
 importer's in-memory stamp does not survive serialization), so the handler's raw
 branch would emit literal source. This plugin re-parses the grid, decodes each
 cell's source, parses it to canonical inline mdast (the same
-`parseInlineCellToMdast` as §3.5.5), and stamps `_htmlTable` — so the shared
+`parseInlineCellToMdast` as §3.5.5, which reads a cell as the words of one
+line, so a cell that begins like a heading, a list item or a quotation shows
+as typed, #990), and stamps `_htmlTable` — so the shared
 walkers descend it and both render channels emit it, with no handler changes. It
 also makes a hand-authored raw-HTML `<table>` whose cells carry Enscribe inline
 first-class (`<td>see <cite @k></td>` resolves).
@@ -2634,7 +2647,7 @@ All warnings use the prefix `[enscribe] warning:`.
 | `warnHandlerError(tagname, err)` | A handler threw an exception |
 | `warnValidation(tagname, msg)` | Vocabulary validation failure |
 | `warnTitlePrecedence()` | Both `<meta>` title and pipe title found |
-| `warnSkippedDocType(type)` | `book` / `book-part` doc type not handled |
+| `warnSkippedDocType(type)` | a `book` / `book-part` document that book-structuring did not wrap (a safety net, §3.3) |
 
 ### 11.2 Visible error markers currently emitted
 
@@ -2736,7 +2749,7 @@ and no gap remains open.
 | `assetsDir` | `string \| null` | `null` | Base directory for resolving `src=` paths in `<library src=...>` and `<table src=...>` |
 | `dslMode` | `'skip' \| 'live-inline' \| 'live-link' \| 'static'` | `'skip'` | External-DSL (mermaid/abc) render mode for all DSLs (see `render-quality.md` §9) |
 | `mermaidMode` / `abcMode` | same value space (`mermaidMode` excludes `'static'`) | falls back to `dslMode` | Per-DSL override of `dslMode` |
-| `toc` | `boolean \| 'auto'` | `false` | Table-of-contents sidebar: `true` always, `'auto'` past three top-level sections, `false` none. Layout CSS in `default.css` (`.enscribe-layout--toc`) |
+| `toc` | `boolean \| 'auto'` | `false` | Table-of-contents sidebar: `true` always, `'auto'` past three top-level sections, `false` none. The sidebar stands in the left margin's box of the page's layout (`page-columns.md`; `default.css`, "The page's columns") |
 | `theme` | `'default' \| 'modern' \| 'compact' \| 'tufte'` | `'default'` | Inject a theme's `:root` token overrides inline; also settable via `<config theme=…>` (the option wins). `default`, which injects nothing, is a theme like the others, in the option and in `<config theme=default>` alike, so a later `<config theme=default />` puts back the default theme; the words `<config theme>` takes are `default` and the shipped themes, read from the one list (`KNOWN_THEMES`, `assets/theme-css.js`; #978) |
 | `chapterNav` | `boolean` | off (opt-in) | Opt-in single-chapter PAGING view for a book with a ToC. The default book + ToC renders as one scrolling document with chapter-navigation chrome (the reading interface, `RQ-BOOK-M7`); `chapterNav: true` swaps in the paging script (one chapter at a time). Ignored for articles and books without a ToC |
 

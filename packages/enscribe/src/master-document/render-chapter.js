@@ -36,12 +36,10 @@ import { ENSCRIBE_CONFIG } from '../core/file-data-keys.js';
 // and applySidenotes, inside proc.stringify, finds there what it copies into the margin. It is display only: the
 // book's own lists, and so eHTML and JATS, are untouched.
 //
-// The layout wrapper (Problem B): when ANY note projects, the full render wraps the whole <book>
-// in <div class="enscribe-layout--margin"><main class="enscribe-body">, nesting EVERY book-part two
-// levels deeper — a whole-document decision. renderChapter runs the compiler per chapter, so a
-// NOTE-LESS chapter in a margin book would otherwise not wrap and its interior would indent two
-// spaces short of the full render. So when the document is a margin book we reproduce that wrapper
-// here, matching the in-context nesting depth for every chapter, note-bearing or not.
+// The layout wrapper (Problem B): the compiler puts every document in the page's layout, a div and a
+// <main> around the whole <book> (ensurePageLayout), with notes or without. renderChapter runs the
+// compiler per chapter, so each chapter's book-parts nest as deep as the full render's, and the
+// interior indents the same (notes/specs/page-columns.md).
 
 /**
  * The content of a page (a chapter's, or the cover's) with every note it marks: those the book lists elsewhere join
@@ -69,7 +67,8 @@ export function withItsNotes(content, numbered) {
 }
 
 /**
- * Does the FULL render wrap this document in `.enscribe-layout--margin`? True exactly when
+ * Does the FULL render mark this document's layout `.enscribe-layout--margin` (its right margin the notes')? The
+ * layout itself it always writes (ensurePageLayout). True exactly when
  * applySidenotes copies ≥1 note into the margin: one that is set there (a `sidenote:true` list item), or any note
  * when the document sets them all (`note-position=margin`), whose marker stands where a margin is beside it: not
  * in a table's cell, which this walk does not enter.
@@ -120,8 +119,7 @@ export function extractBookPart(html, element = 'book-part') {
  *   <config>, …); pass the same one used for the full render
  * @param {object} [opts.numbered] - the full numbered tree (proc.runSync output). Needed only
  *   for the chapter's notes (#467, #773): it carries the lists that stand outside the chapter and the
- *   note-position config. Omit it and the chapter lacks the notes the book lists elsewhere, and a margin
- *   book its wrapper.
+ *   note-position config. Omit it and the chapter lacks the notes the book lists elsewhere.
  * @returns {string} the chapter's `<book-part>` HTML fragment (a list's `<bibliography>` fragment)
  */
 export function renderChapter(bookPartNode, registry, opts = {}) {
@@ -133,18 +131,10 @@ export function renderChapter(bookPartNode, registry, opts = {}) {
   const list = isEnscribeTag(bookPartNode, '__bibliography');   // a list marks no note
   const part = numbered && !list ? { ...bookPartNode, content: withItsNotes(bookPartNode.content, numbered) } : bookPartNode;
 
-  // Wrap at the in-context nesting depth so rehype-format indents identically. extractBookPart
-  // strips the wrappers — only the depth matters. For a margin book (Problem B) the full render
-  // wraps <book> in the .enscribe-layout--margin div>main, nesting book-parts two levels deeper;
-  // reproduce that here so EVERY chapter (note-bearing or not) matches. markMarginLayout, running
-  // in the compiler, then finds this .enscribe-layout wrapper and only re-stamps the class (no-op).
+  // The compiler puts every document in the page's layout (ensurePageLayout; notes/specs/page-columns.md), so a
+  // chapter's render nests its book-parts as deep as the whole book's does, with notes or without. extractBookPart
+  // strips the wrappers — only the depth matters.
   const book = makeTag('book', [makeTag('book-body', [part])]);
-  const rootChildren = (numbered && isMarginBook(numbered, file))
-    ? [{
-        type: 'element', tagName: 'div', properties: { className: ['enscribe-layout', 'enscribe-layout--margin'] },
-        children: [{ type: 'element', tagName: 'main', properties: { className: ['enscribe-body'] }, children: [book] }],
-      }]
-    : [book];
-  const html = String(proc.stringify({ type: 'root', children: rootChildren }, file));
+  const html = String(proc.stringify({ type: 'root', children: [book] }, file));
   return extractBookPart(html, list ? 'bibliography' : 'book-part');
 }

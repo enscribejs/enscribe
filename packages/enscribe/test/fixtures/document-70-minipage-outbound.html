@@ -12,48 +12,52 @@
 <script src="../../../../node_modules/@popperjs/core/dist/umd/popper.min.js"></script>
 <script src="../../../../node_modules/tippy.js/dist/tippy.umd.min.js"></script>
 <script src="page-files/hover-preview.js"></script><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,600;0,700;1,400;1,700&#x26;family=Source+Code+Pro:wght@400&#x26;display=swap">
-<article>
-  <article-front>
-    <title-block data-document-type="article">
-      <article-title>
-        <h1>Minipage outbound references (#115)</h1>
-      </article-title>
-    </title-block>
-  </article-front>
-  <article-body>
-    <section id="sec:intro">
-      <section-title>
-        <h2>Introduction</h2><a class="enscribe-heading-link" href="#sec:intro" aria-label="Link to this heading: Introduction"></a>
-      </section-title>
-      <p>
-        The document has a section and a figure that a minipage body can reference
-        outward, while the box’s own labels stay sealed inside.
-      </p>
-      <figure id="fig:doc">
-        <img src="doc.png" alt="A document figure.">
-        <figcaption><figure-label>Figure 1.</figure-label> A document figure.</figcaption>
-      </figure>
-      <figure id="mp:out" class="frameable-border">
-        <p>
-          This box references the document figure <a href="#fig:doc" class="xref">figure 1</a> and the introduction
-          <a href="#sec:intro" class="xref">Introduction</a> — both resolve outward (read-through against the document
-          registry). It also references its own private figure <a href="#mp-out-fig:local" class="xref">figure 1</a>, which
-          resolves within the box.
-        </p>
-        <figure id="mp-out-fig:local">
-          <img src="local.png" alt="A box-private figure.">
-          <figcaption><figure-label>Figure 1.</figure-label> A box-private figure.</figcaption>
-        </figure>
-        <figcaption><minipage-label>Minipage 1.</minipage-label> A box that references the document</figcaption>
-      </figure>
-      <p>
-        The document references the box itself <a href="#mp:out" class="xref">minipage 1</a>. But an inbound reference
-        to the box’s private figure does NOT resolve — the read-through is one-way, so
-        the box’s labels never merge up into the document registry: <a href="#fig:local" class="xref-error">??xref: fig:local??</a>.
-      </p>
-    </section>
-  </article-body>
-</article>
+<div class="enscribe-layout enscribe-layout--columns">
+  <main class="enscribe-body">
+    <article>
+      <article-front>
+        <title-block data-document-type="article">
+          <article-title>
+            <h1>Minipage outbound references (#115)</h1>
+          </article-title>
+        </title-block>
+      </article-front>
+      <article-body>
+        <section id="sec:intro">
+          <section-title>
+            <h2>Introduction</h2><a class="enscribe-heading-link" href="#sec:intro" aria-label="Link to this heading: Introduction"></a>
+          </section-title>
+          <p>
+            The document has a section and a figure that a minipage body can reference
+            outward, while the box’s own labels stay sealed inside.
+          </p>
+          <figure id="fig:doc">
+            <img src="doc.png" alt="A document figure.">
+            <figcaption><figure-label>Figure 1.</figure-label> A document figure.</figcaption>
+          </figure>
+          <figure id="mp:out" class="frameable-border">
+            <p>
+              This box references the document figure <a href="#fig:doc" class="xref">figure 1</a> and the introduction
+              <a href="#sec:intro" class="xref">Introduction</a> — both resolve outward (read-through against the document
+              registry). It also references its own private figure <a href="#mp-out-fig:local" class="xref">figure 1</a>, which
+              resolves within the box.
+            </p>
+            <figure id="mp-out-fig:local">
+              <img src="local.png" alt="A box-private figure.">
+              <figcaption><figure-label>Figure 1.</figure-label> A box-private figure.</figcaption>
+            </figure>
+            <figcaption><minipage-label>Minipage 1.</minipage-label> A box that references the document</figcaption>
+          </figure>
+          <p>
+            The document references the box itself <a href="#mp:out" class="xref">minipage 1</a>. But an inbound reference
+            to the box’s private figure does NOT resolve — the read-through is one-way, so
+            the box’s labels never merge up into the document registry: <a href="#fig:local" class="xref-error">??xref: fig:local??</a>.
+          </p>
+        </section>
+      </article-body>
+    </article>
+  </main>
+</div>
 
 </body>
 </html>

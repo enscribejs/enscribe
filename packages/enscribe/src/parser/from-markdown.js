@@ -89,7 +89,37 @@ export function enscribeFromMarkdown() {
       // An ordered list's number, a mark with the `.` or `)` after it (#815). The tree builder reads it on its opening.
       listItemValue: exitListItemValue,
     },
+    transforms: [displayInItsParagraph],
   }
+}
+
+// ─── A display between `$$` lines is a paragraph holding it (#1009) ───────
+
+/**
+ * Give each display that remark-math read from `$$` lines a paragraph of its own, at the lines' place.
+ *
+ * A display sits in a line of text, so every spelling of one is read as a paragraph holding it: the sign `<$$ … $$>`
+ * alone on its line is paragraph text, and Markdown's `$$` lines are read so too, as Pandoc reads them
+ * (notes/specs/shorthand-syntax.md, "A tag that sits in a line of text"). It is done here, as the tree is read, so
+ * that every later step treats the two spellings alike: a tag whose content is words drops the paragraph of a
+ * formula alone in it, as it drops the sign's. Where the paragraph ends stays Markdown's: remark-math's display ends
+ * the paragraph before it, and the line after it starts one (#1011).
+ *
+ * @param {import('mdast').Root} tree
+ * @returns {undefined}
+ */
+function displayInItsParagraph(tree) {
+  (function walk(node) {
+    const children = Array.isArray(node?.children) ? node.children : null
+    if (!children) return
+    for (let i = 0; i < children.length; i++) {
+      const child = children[i]
+      if (child?.type !== 'math') walk(child)
+      else children[i] = child.position
+        ? { type: 'paragraph', children: [child], position: { start: { ...child.position.start }, end: { ...child.position.end } } }
+        : { type: 'paragraph', children: [child] }
+    }
+  })(tree)
 }
 
 // ─── A pipe table keeps its source rows (#478) ─────────────────────────────

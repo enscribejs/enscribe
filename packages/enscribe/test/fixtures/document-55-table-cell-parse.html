@@ -12,111 +12,115 @@
 <script src="../../../../node_modules/@popperjs/core/dist/umd/popper.min.js"></script>
 <script src="../../../../node_modules/tippy.js/dist/tippy.umd.min.js"></script>
 <script src="page-files/hover-preview.js"></script><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.47/dist/katex.min.css"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,600;0,700;1,400;1,700&#x26;family=Source+Code+Pro:wght@400&#x26;display=swap">
-<article>
-  <article-front>
-    <title-block data-document-type="article">
-      <article-title>
-        <h1>Opt-in Enscribe markup in data-table cells (#21)</h1>
-      </article-title>
-    </title-block>
-  </article-front>
-  <article-body>
-    <section id="sec:a-parsed-prose-column">
-      <section-title>
-        <h2>A parsed prose column</h2><a class="enscribe-heading-link" href="#sec:a-parsed-prose-column" aria-label="Link to this heading: A parsed prose column"></a>
-      </section-title>
-      <p>
-        Data-format tables hold data, so cells are literal by default. A <code>parse-columns</code>
-        attribute opts a single prose column into Enscribe inline markup while the data
-        columns stay literal. Long form is used (the cell content carries <code>></code>, which
-        would end pipe content early). The notes column links, emphasises, cross-refs the
-        figure below, and cites — all parsed; <code>sample</code> and <code>value</code> stay literal.
-      </p>
-      <figure id="fig:plot">
-        <img src="plot.png" alt="A reference plot, cross-referenced from a table cell.">
-        <figcaption><figure-label>Figure 1.</figure-label> A reference plot, cross-referenced from a table cell.</figcaption>
-      </figure>
-      <table id="tab:results">
-        <caption><table-label>Table 1.</table-label> Results — only the notes column parses.</caption>
-        <thead>
-          <tr>
-            <th>sample</th>
-            <th>value</th>
-            <th>notes</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>A</td>
-            <td>3.14</td>
-            <td>see <i>the docs</i> at <a href="https://example.org">the site</a></td>
-          </tr>
-          <tr>
-            <td>B</td>
-            <td>2.72</td>
-            <td>compare with <a href="#fig:plot" class="xref">figure 1</a> and <cite class="cite" data-keys="smith2020" data-refs="ref-smith2020">(Smith, 2020)</cite></td>
-          </tr>
-          <tr>
-            <td>C</td>
-            <td>1.41</td>
-            <td>uses <code>inline code</code> and inline math <inline-math><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span></span></span></span></inline-math></td>
-          </tr>
-        </tbody>
-      </table>
-    </section>
-    <section id="sec:parsing-every-cell">
-      <section-title>
-        <h2>Parsing every cell</h2><a class="enscribe-heading-link" href="#sec:parsing-every-cell" aria-label="Link to this heading: Parsing every cell"></a>
-      </section-title>
-      <p>With <code>+parse-text</code>, every cell parses — the all-cells opt-in.</p>
-      <table>
-        <caption>Every cell parsed.</caption>
-        <thead>
-          <tr>
-            <th>label</th>
-            <th>detail</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td><i>emphasised label</i></td>
-            <td>a link to <a href="https://example.org">the site</a></td>
-          </tr>
-        </tbody>
-      </table>
-    </section>
-    <section id="sec:explicit-opt-out">
-      <section-title>
-        <h2>Explicit opt-out</h2><a class="enscribe-heading-link" href="#sec:explicit-opt-out" aria-label="Link to this heading: Explicit opt-out"></a>
-      </section-title>
-      <p>
-        <code>-parse-text</code> keeps a table literal even if a document-wide default turned
-        parsing on. Here it is literal (no global default set), demonstrating the
-        attribute is accepted and leaves cells untouched.
-      </p>
-      <table>
-        <caption>Explicitly literal.</caption>
-        <thead>
-          <tr>
-            <th>token</th>
-            <th>note</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>x</td>
-            <td>this *stays* literal and &#x3C;a https://example.org | this> is not a link</td>
-          </tr>
-        </tbody>
-      </table>
-    </section>
-  </article-body>
-  <article-back>
-    <bibliography><h2>References</h2><div class="csl-bib-body">
+<div class="enscribe-layout enscribe-layout--columns">
+  <main class="enscribe-body">
+    <article>
+      <article-front>
+        <title-block data-document-type="article">
+          <article-title>
+            <h1>Opt-in Enscribe markup in data-table cells (#21)</h1>
+          </article-title>
+        </title-block>
+      </article-front>
+      <article-body>
+        <section id="sec:a-parsed-prose-column">
+          <section-title>
+            <h2>A parsed prose column</h2><a class="enscribe-heading-link" href="#sec:a-parsed-prose-column" aria-label="Link to this heading: A parsed prose column"></a>
+          </section-title>
+          <p>
+            Data-format tables hold data, so cells are literal by default. A <code>parse-columns</code>
+            attribute opts a single prose column into Enscribe inline markup while the data
+            columns stay literal. Long form is used (the cell content carries <code>></code>, which
+            would end pipe content early). The notes column links, emphasises, cross-refs the
+            figure below, and cites — all parsed; <code>sample</code> and <code>value</code> stay literal.
+          </p>
+          <figure id="fig:plot">
+            <img src="plot.png" alt="A reference plot, cross-referenced from a table cell.">
+            <figcaption><figure-label>Figure 1.</figure-label> A reference plot, cross-referenced from a table cell.</figcaption>
+          </figure>
+          <table id="tab:results">
+            <caption><table-label>Table 1.</table-label> Results — only the notes column parses.</caption>
+            <thead>
+              <tr>
+                <th>sample</th>
+                <th>value</th>
+                <th>notes</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>A</td>
+                <td>3.14</td>
+                <td>see <i>the docs</i> at <a href="https://example.org">the site</a></td>
+              </tr>
+              <tr>
+                <td>B</td>
+                <td>2.72</td>
+                <td>compare with <a href="#fig:plot" class="xref">figure 1</a> and <cite class="cite" data-keys="smith2020" data-refs="ref-smith2020">(Smith, 2020)</cite></td>
+              </tr>
+              <tr>
+                <td>C</td>
+                <td>1.41</td>
+                <td>uses <code>inline code</code> and inline math <inline-math><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span></span></span></span></inline-math></td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+        <section id="sec:parsing-every-cell">
+          <section-title>
+            <h2>Parsing every cell</h2><a class="enscribe-heading-link" href="#sec:parsing-every-cell" aria-label="Link to this heading: Parsing every cell"></a>
+          </section-title>
+          <p>With <code>+parse-text</code>, every cell parses — the all-cells opt-in.</p>
+          <table>
+            <caption>Every cell parsed.</caption>
+            <thead>
+              <tr>
+                <th>label</th>
+                <th>detail</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><i>emphasised label</i></td>
+                <td>a link to <a href="https://example.org">the site</a></td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+        <section id="sec:explicit-opt-out">
+          <section-title>
+            <h2>Explicit opt-out</h2><a class="enscribe-heading-link" href="#sec:explicit-opt-out" aria-label="Link to this heading: Explicit opt-out"></a>
+          </section-title>
+          <p>
+            <code>-parse-text</code> keeps a table literal even if a document-wide default turned
+            parsing on. Here it is literal (no global default set), demonstrating the
+            attribute is accepted and leaves cells untouched.
+          </p>
+          <table>
+            <caption>Explicitly literal.</caption>
+            <thead>
+              <tr>
+                <th>token</th>
+                <th>note</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>x</td>
+                <td>this *stays* literal and &#x3C;a https://example.org | this> is not a link</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+      </article-body>
+      <article-back>
+        <bibliography><h2>References</h2><div class="csl-bib-body">
   <div id="ref-smith2020" data-csl-entry-id="smith2020" class="csl-entry">Smith, A. (2020). On Cells. <i>J. Tables</i>.</div>
 </div></bibliography>
-  </article-back>
-</article>
+      </article-back>
+    </article>
+  </main>
+</div>
 
 </body>
 </html>

@@ -78,48 +78,44 @@ identically across all three shapes — no silently-dead keys. Per key on this s
 - `split-by` — the surface **is** `split-by=none`, so a `split-by` value is moot here and fires no
   "not built" warning (the pagination-deferred warning applies only where the book actually paginates).
 
+**The opt-in paging view (`--chapter-nav`, #996).** On the single scroll of a book with a contents list
+(`--toc`), the `--chapter-nav` build flag (not the `chapter-nav` setting above) shows one part at a time: a
+chapter, a preface, an appendix (the paging script, `chapterNav: true`). The part shown keeps its own foot
+links, the ones `page-navigation` places, and the script adds no bar of its own: a link to another part,
+those included, shows that part. So the links name each chapter as every list does ("1 Wells", never
+"1Wells"; a note in its title is no word of it: `toc-and-numbering.md`, "Scope and links"). With
+`page-navigation` off there are no foot links, as on every surface; the chapter rail, the ←/→ keys and,
+beside the rail, "Show whole book" still lead on. A page with neither the rail nor the foot links
+(`chapter-nav=false` and `page-navigation=false`) offers no way to a hidden part, so the script does not
+page it: the book stays one scroll.
+
 ## The columns (#952)
 
 A book has two navigation elements: the **whole-book chapter rail** (the ToC) and the **in-page
 section nav** (the "on this page" rail). How many of them a book shows, where they stand, and how wide
-its text is are **separate settings, and none of them changes another** (Ariel, #952: "How many lists,
-where they are, and main text width should all be individual settings. No assumptions").
+its text is are **separate settings, and none of them changes another**. Every page of a book is laid
+out by the rule of every page, `page-columns.md`. For a book it means:
 
-**One rule lays out every page of a book, on every surface.** Above the breakpoint (900 pixels), a
-book's page is a grid of three columns, named for their place: `left-margin`, `text`, `right-margin`
-(`toc-and-numbering.md`, "The columns").
-
-- **The text column has one width and one place.** It is as wide as the text width the theme or the
-  reader's settings give (`--enscribe-content-width`), and it stands in the same place on the cover,
-  on a chapter with sections and on one without. No list changes its width or its place.
-- **Each margin is as wide as what stands in it:** a list's width (`14rem`), or the margin notes'
-  width (`18rem`) in the right margin of a book that sets its notes in the margin (`sidenotes.md`). The
-  notes are a setting of their own, and they widen the margin they use; they do not change the text's
-  width where the window has room. The stylesheet works each margin's width out from what the page
-  holds, in one place (`--enscribe-book-margin-left`, `--enscribe-book-margin-right`).
+- **The text column has one width and one place** on the cover, on a chapter with sections and on one
+  without. No list changes its width or its place.
 - **A list stands in the margin of the side the author chose** (`chapter-nav-side`,
-  `on-this-page-side`). Each side's lists stand in one box (`enscribe-book-dock`), which takes its side's
-  column by its name. Two lists on one side stand one above the other, the chapter rail first. The box
-  stays in place while the text scrolls, and on a website it stays below the top bar, as an article's
-  contents sidebar does.
-- **A list that is off, or that a page has nothing for, leaves its margin empty, at its width.** The
-  on-this-page rail on the cover, or on a chapter with no sections, is such a list. So turning a list off
-  or moving it changes that list and nothing else.
+  `on-this-page-side`), in that side's box; two lists on one side stand one above the other, the chapter
+  rail first.
+- **A book keeps both margins**, one for each of its lists: a list that is off, or that a page has
+  nothing for, leaves its margin empty, at its width. The on-this-page rail on the cover, or on a chapter
+  with no sections, is such a list: its side still has a box on every page, an empty one there. So
+  turning a list off or moving it changes that list and nothing else. Margin notes widen the right margin
+  to their own width. With `<config wide />` the text takes, on every page, a margin that no list and no
+  note uses (`page-columns.md`, "The text's width").
 - **The chapter arrows stand in the gaps between the text and the margins** (`page-navigation`). They
-  are placed from the text's place, never from a list. (Open faults: a website with a sidebar, #970; a note
+  are placed from the text's place, never from a list. A margin that `wide` gives to the text has no gap,
+  so no chevron stands on that side; the links at the chapter's foot lead on. (Open faults: a website with a sidebar, #970; a note
   marked in a quotation stands off its margin, #971.)
 
-**When the window is narrower than the three columns**, the space outside them goes first; then the
-text narrows, and the margins keep their width. Below the breakpoint there are no margins: the left
-side's lists stand above the text and the right side's below it, the margin notes go back to the
-chapter's list of notes (`sidenotes.md`), and below 984 pixels the chapter arrows stand at the
-chapter's foot.
-
-This holds on **every** book surface — single-scroll (`--single-page`), separate-pages, live, and
-website book pages: all four read the sides from one placement reader (`resolveBookPlacement`), build
-the same three-part layout (`composeBookBody` for the page surfaces, `applyBookToc` for the single
-scroll), and share one stylesheet (`default.css`). A book that shows no list at all is laid out in the
-same grid, with both margins empty.
+Below 984 pixels the chapter arrows stand at the chapter's foot. This holds on **every** book surface —
+single-scroll (`--single-page`), separate-pages, live, and website book pages: all four read the sides
+from one placement reader (`resolveBookPlacement`) and write the same layout (`page-columns.md`, "Where
+it is built").
 
 The **scrollable expanding combined nav** (bookdown/Quarto style, where the current chapter's rail
 entry expands to its sections) is #459 **part 2** — see "The combined expanding nav" below.

@@ -97,7 +97,7 @@ and the date. The commit log is the record of every change.
   `enscribe import --emd` and `enscribe import-jats --emd` write such a name as `<name | Jane Goodall>` inside the
   author, and `enscribe lower` writes an author that holds only its name as `<author | Jane Goodall>`, also one written
   `<author name="Jane Goodall" />`. A name in italics, `<author | <i>Tarun</i> Banerjee>`, no longer gets the warning
-  that `<author>` does not accept `<i>`.
+  that `<author>` does not accept `<i>`, nor an editor's that `<editor>` does not.
 - A document's licence, `<license href="https://creativecommons.org/licenses/by/4.0/" | CC BY 4.0>` in its `<meta>`,
   stands at the end of the page, after its notes and its references, under the word "Reuse", its name a link to its
   address, as Quarto shows it. Before, it stood in the title block as bare words, run on after the date, with no link.

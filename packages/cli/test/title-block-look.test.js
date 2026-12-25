@@ -51,10 +51,12 @@ const CASES = {
     + '<email | bartholomewmontgomeryfitzwilliamravenscroftunderhill@exampleuniversity.org>\n</author>'),
   // An editor's row is an author's.
   'an author and two editors': ARTICLE(`${FARROW}\n<editor | Grace Hopper>\n<editor role=series-editor>\n<name | Ada Okafor>\n<affiliation | University of Lagos>\n</editor>`),
+  // The review: a title block that holds only editors is the same grid.
+  'editors only': ARTICLE('<editor | Grace Hopper>\n<editor affiliation="University of Lagos" | Ada Okafor>'),
 };
 // How many parts beside the name each case's authors hold, in order.
 const PARTS = { 'one author': [1], 'two authors': [1, 0], 'an author with two affiliations': [3, 1], 'an author with none': [0], 'a long name and email': [2],
-  'a name beside an attribute': [1], 'a name with markup and a note': [0], 'an author and two editors': [1, 0, 1] };
+  'a name beside an attribute': [1], 'a name with markup and a note': [0], 'an author and two editors': [1, 0, 1], 'editors only': [0, 1] };
 
 // The boxes of a title block: the title, each author with its name (or its words) and its other parts, the date, the
 // keywords, and what each author's ::before and the keywords' ::before write. Reads the flat tree, compartments included.
@@ -152,13 +154,13 @@ export async function run_tests() {
     writeFileSync(tight, html.slice(0, start) + html.slice(start, end).replace(/>\s+</g, '><') + html.slice(end));
     // A book on one page, whose head holds its title block (a book cut into pages shows its title alone on the cover).
     const bookSrc = join(dir, 'book.emd');
-    writeFileSync(bookSrc, `<meta type=book>\n<title | Moths and lights>\n${FARROW}\n<author | Tarun Banerjee>\n${TAIL}\n</meta>\n\n<chapter | One>\n\nWords.\n`);
+    writeFileSync(bookSrc, `<meta type=book>\n<title | Moths and lights>\n${FARROW}\n<author | Tarun Banerjee>\n<editor | Grace Hopper>\n${TAIL}\n</meta>\n\n<chapter | One>\n\nWords.\n`);
     const book = build(bookSrc, join(dir, 'book.html'), '--single-page');
     // A document written in HTML: each tag a compartment.
     const htmlSrc = join(dir, 'paper.html');
     writeFileSync(htmlSrc, '<!DOCTYPE html>\n<html lang="en">\n<head><meta charset="utf-8"><title>Moths and lights</title></head>\n<body>\n<emd-article>\n<emd-meta>\n'
       + '<emd-title>Moths and lights</emd-title>\n<emd-author><emd-name>Bartholomew Montgomery-Fitzwilliam Ravenscroft</emd-name><emd-affiliation>University of Leeds</emd-affiliation></emd-author>'
-      + '<emd-author>Tarun Banerjee</emd-author><emd-author>Ada <i>Okafor</i><emd-affiliation>University of Lagos</emd-affiliation></emd-author><emd-date>2025-03-04</emd-date><emd-keywords>moths, street lighting, counting</emd-keywords>\n</emd-meta>\n'
+      + '<emd-author>Tarun Banerjee</emd-author><emd-author>Ada <i>Okafor</i><emd-affiliation>University of Lagos</emd-affiliation></emd-author><emd-editor>Grace Hopper</emd-editor><emd-date>2025-03-04</emd-date><emd-keywords>moths, street lighting, counting</emd-keywords>\n</emd-meta>\n'
       + '<p>Words of the paper\'s first paragraph.</p>\n</emd-article>\n</body>\n</html>\n');
     mkdirSync(join(dir, 'built'));
     const htmlDoc = build(htmlSrc, join(dir, 'built', 'paper.html'));
@@ -171,6 +173,10 @@ export async function run_tests() {
     const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../../enscribe/src/interpreter/assets/default.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
     assert.ok(!/author\s*\+\s*author::before/.test(css), 'no rule writes a separator between two authors');
     console.log('PASS: title-block-look — the stylesheet writes no separator between authors');
+
+    // An editor's role stays on the page, as the attribute data-role (editor.md, "On the page").
+    assert.ok(/<editor data-role="series-editor">/.test(readFileSync(pages['an author and two editors'], 'utf8')), 'an editor\'s role stays on the page as data-role');
+    console.log('PASS: title-block-look — an editor\'s role stays on the page as data-role');
 
     // ── Tier 1: every author's name is a <name> (reply 71) ──
     const parts = (n) => (Array.isArray(n.content) ? n.content : n.children ?? []);
@@ -285,8 +291,8 @@ export async function run_tests() {
         const wide = await at(pages['an author with two affiliations'], width);
         const close = await at(tight, width);
         assert.deepEqual(close.authors, wide.authors, `${width} px: with no space between the title block's tags, the authors' boxes are the same`);
-        holds(await at(book, width), `a book on one page, ${width} px`, [1, 0]);
-        holds(await at(htmlDoc, width), `a document written in HTML, ${width} px`, [1, 0, 1], { aligned: false });
+        holds(await at(book, width), `a book on one page, ${width} px`, [1, 0, 0]);
+        holds(await at(htmlDoc, width), `a document written in HTML, ${width} px`, [1, 0, 1, 0], { aligned: false });
         await pg.setViewport({ width, height: 900 });
         await pg.goto(pathToFileURL(prosePage).href);
         const inProse = await pg.eval(() => {

@@ -121,6 +121,7 @@ const S_CHECKS = {
   // the other parts in the second; no rule writes a separator between authors.
   'RQ-META-S1': () => /display\s*:\s*grid/.test(cssRuleBody('title-block:has(> :is(author, editor))')) &&
     /grid-template-columns\s*:\s*subgrid/.test(cssRuleBody('title-block:has(> :is(author, editor)) > :is(author, editor)')) &&
+    /display\s*:\s*grid/.test(cssRuleOf(['author', 'editor'])) &&
     /grid-column\s*:\s*1\s*;/.test(cssRuleBody('name')) && /grid-column\s*:\s*2\s*;/.test(cssRuleOf(['affiliation', 'email', 'orcid'])) &&
     !cssHasSelector(/author\s*\+\s*author::before/),
   // #976: the date and the keywords are lines of their own; the keywords after "Keywords:".

@@ -1053,6 +1053,15 @@ If that final read throws, the library fails as a whole. Any other format re-thr
 first error and fails as a whole. The localizer never produces an entry: every entry
 comes from citation-js.
 
+**An entry's addresses (#492, E10).** When the libraries' entries are merged into the document's index, a `"` in
+an entry's `URL` or `DOI` is written `%22` (`withAddressQuotesEncoded`). A web address holds no `"`: RFC 3986 writes
+it `%22`, and a browser writes it so when it follows the link. citeproc writes the address into the list's link,
+`href="…"`, and escapes only `&`, `<` and `>`, so a `"` would end the attribute, and the rest of the address would be
+read as the link's attributes (§3.12, "The list's addresses"). citation-js's BibTeX reader already writes a `"` in a
+`url` field as `%22`. It does not for a `doi` field, and its CSL-JSON reader does not for either. An entry with such a
+`"` is copied into the index, so each library's own entries (`sources`, which the Pandoc export reads) keep what was
+read.
+
 **Flags (always both channels).** Every flag `buildCitationIndex` raises goes through one
 local helper. The helper pushes the page block (`libraryError` → `__library-error`,
 injected at the top of the body) and makes a `file.message` with the same sentence, which
@@ -1790,6 +1799,21 @@ holds the cited ones, then the rest of the registry, and carries
 other value (`hybrid`, which is planned) lists the cited works, with a message. A marker
 the page does not fill (one inside a box) still says what the list the page adds holds.
 
+**The list's addresses (#492, E10).** `formatBibliography` asks citation-js for each list with `hyperlinks: true`.
+That option of citation-js turns on citeproc's option `wrap_url_and_doi`, and citeproc writes each DOI or web address
+the list prints as a link. The option lasts one list: citation-js turns it off each time it hands out its engine
+(`prepareEngine`), so the citations, which take their words from the same engine, are not changed by it. Enscribe
+writes no link of its own into the list. citeproc writes the address into the link's `href` as the index holds it,
+and the index holds no `"` in one (§3.5, "An entry's addresses").
+
+**A citation is not yet a link to its entry (#492, E10).** A Quarto page and LaTeX with `hyperref` both make one
+(measured on 24 December 2026: Quarto 1.11.9 linked the authors and year of a citation in brackets and the year
+alone of a narrative one; biblatex linked the year). citeproc can write the link: its `sys.wrapCitationEntry`, with
+the engine's `apply_citation_wrapper` turned on. citation-js turns neither on and has no option for them.
+Setting both on citation-js's engine after it was built gave no link, and `apa`'s citations lost their brackets (a
+probe on 24 December 2026). So the link needs an engine Enscribe builds itself, with citeproc as a direct dependency
+of Enscribe.
+
 **The citations' words (#763).** This step formats the citations of the run's record (`enscribeCiting`, written by
 enscribeCiteResolution in citing order) and makes the lists from the same record, so a citation's number and its
 work's place in a list cannot disagree.
@@ -1872,6 +1896,23 @@ when the libraries are: it needs no citation in the text.
 - **Ids** (reply 29-109, Q2). Each entry's id is `ref-{KEY}` in the first list, in document order, that holds the
   work, and `ref-{KEY}-2`, `ref-{KEY}-3` in each later list that holds it, so that no two elements share an id. A list
   takes only the id its author gave its marker.
+- **Links** (reply 29-109, Q2). Each citation names, for each work it cites, the entry it goes to: the work's entry in
+  the first list of the citation's own part that holds it (its part where it stands once the notes have moved, #763),
+  else in the first list outside every part that holds it. Every cited work stands in one of the two (reply 29-112): a
+  part that cites keeps a list, written or added, wherever the book's parts keep lists, and a list outside every part,
+  written or added, holds the works cited outside them ("A list Enscribe adds"). The step that fills the lists knows
+  both, so it writes the targets on the citation's marker (`refs`, aligned with `keys`), and the page writes them as
+  `data-refs`, `-` for a work no list holds (a key the libraries lack). The hover preview shows each target where the
+  page holds it, and otherwise the work's first entry on the page.
+- **Places** (#764). Each list's entries are places, and the step that fills the lists records them as it makes them
+  (`spec-internal-links.md`, "Where the places come from"), under the chapter around the list, the innermost book part,
+  as a heading's address is: a chapter's list, the chapter's; a list of an article or of a chapter file built alone, the
+  document's. In a book, a list that stands directly in the book's body or back (where book structuring puts a list at
+  the book's level, and the list at the end goes) is a part of its own (`book-navigation.md`, "Pagination"): its places
+  are kept under its own id, where its author wrote one (the id moves there from the book's), else under a key the step
+  makes for it (`unitKey`, `bibliography`, `bibliography-2`, unique among the run's places). The key names the list's
+  page in the book's maps; it is never written on the page. A list elsewhere outside every part (in a `<div>` before
+  the first chapter, which the cover shows) is the book's, as any content there is.
 - **JATS** writes one `<ref-list>` (reply 29-109, Q4): the first list outside every part. A part's list and a second
   list of the whole document are not written (`chapterScoped`, `copy`), a known problem: a work that only a part's list
   holds is not in the export, though its citations point to it.
@@ -1883,7 +1924,9 @@ by page or chapter as chosen by the author"); the chapter goes on after it. A ch
 a part closed at the end of its file (reply 29-110, (d)): a list its file holds, by any route, is the chapter's (the
 assembler marks it `chapter-scoped`), and a list the master writes after it stands at the book's level. A list at the
 book's level stands where it is written (`listStandsInBody`, the rule of an article's list): between two body parts,
-it stays in `<book-body>` there; after the last, or after a back part has begun, in `<book-back>`.
+it stays in `<book-body>` there; after the last, or after a back part has begun, in `<book-back>`. One written before
+the first part, where the cover stands, goes to `<book-back>` as well (#620; the include test's case): the cover shows
+no list. A list in a `<div>` before the first part stays in the `<div>`, which the cover shows ("Places").
 
 **The list that closes a book** (reply 29-112, (b)). A list written at a part's own level in the book's own file,
 typed there or pulled in by an `<include>`, closes the book when the book shows nothing after it but its back parts
@@ -1944,6 +1987,17 @@ escaped to literal text (no HTML passthrough), and an HTML comment
 the interpreter's own injected raw nodes (KaTeX output, citation HTML, table
 raw mode) emit verbatim — it does not re-enable passthrough of author HTML,
 which the `html` handler has already converted.
+
+### 4.1a The licence's place on the page
+
+Where the document's licence stands is the page's choice, not the document's (`render-quality.md` §4, "The licence";
+#921). So it is made on the page, after `toHast`, by a pass that changes only the page, as the split of blocks out of
+paragraphs and smart typography do (`lib/license-place.js`, `placeLicense`). Each `<license>` of the document's title
+block (`<article>` or `<book>` > its front > `<title-block>`) goes to the end of the document's back region
+(`<article-back>`, `<book-back>`), which the pass makes when the page has none. The tree keeps the licence in `<meta>`,
+so every reader of the tree, the JATS export among them, finds it there. A book part's title block and a box's
+(`<minipage>`) keep theirs: Quarto shows no licence for a chapter. The licence's handler (`handlers/license.js`) makes
+the link to its `href`, marked `rel="license"`, as the email's makes its `mailto:` link; the stylesheet writes "Reuse".
 
 ### 4.2 Asset injection
 
@@ -2375,7 +2429,7 @@ Visible in the rendered output. Authors see unresolved cross-references immediat
 
 **`citeMarkerHandler`** (`__cite-marker` → resolved citation):
 ```html
-<cite class="cite" data-keys="Smith2020">(Smith, 2020)</cite>
+<cite class="cite" data-keys="Smith2020" data-refs="ref-Smith2020">(Smith, 2020)</cite>
 ```
 The citation HTML from citation-js is emitted as a raw node to preserve any
 markup citation-js produces (e.g., `<i>` for journal names). The typography step

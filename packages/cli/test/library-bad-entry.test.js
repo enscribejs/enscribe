@@ -47,7 +47,7 @@ export function run_tests() {
     {
       const { code, out, err } = invoke(['render', join(dir, 't.emd'), '--fragment']);
       assert.equal(code, 0, 'render exits 0 (always-renders)');
-      assert.ok(out.includes('data-keys="knuth1984">(Knuth, 1984)') && out.includes('data-keys="lamport1986">(Lamport, 1986)'),
+      assert.ok(out.includes('data-keys="knuth1984" data-refs="ref-knuth1984">(Knuth, 1984)') && out.includes('data-keys="lamport1986" data-refs="ref-lamport1986">(Lamport, 1986)'),
         'render: both good entries resolve');
       assert.ok(err.includes('library-load: "refs.bib" line 7: an entry could not be read and was skipped (expected "label", got "comma")'),
         `render: stderr names the bad entry by file and line — got:\n${err}`);
@@ -98,7 +98,7 @@ export function run_tests() {
       const proc = buildEnscribePipeline({ assetsDir: dir });
       const file = new VFile({ path: join(dir, 'paper.qmd') });
       const html = String(proc.stringify(proc.runSync(tree, file), file));
-      assert.ok(html.includes('data-keys="knuth1984">(Knuth, 1984)') && html.includes('data-keys="lamport1986">(Lamport, 1986)'),
+      assert.ok(html.includes('data-keys="knuth1984" data-refs="ref-knuth1984">(Knuth, 1984)') && html.includes('data-keys="lamport1986" data-refs="ref-lamport1986">(Lamport, 1986)'),
         'import: both good entries resolve');
       // The library names paper.bib, so the bad entry is named at paper.bib's own line 7 (#188's
       // comment from #539). A library written in a document file names an entry by its line in that file instead.
@@ -106,7 +106,7 @@ export function run_tests() {
         'library-load: "paper.bib" line 7: an entry could not be read and was skipped (expected "label", got "comma")'),
         `import: the bad entry is named on the stream, at paper.bib's line — got ${JSON.stringify(file.messages.map((m) => String(m.reason)))}`);
       const again = String(buildEnscribePipeline({ assetsDir: dir }).processSync(emd));
-      assert.ok(again.includes('data-keys="knuth1984">(Knuth, 1984)') && again.includes('data-keys="lamport1986">(Lamport, 1986)'),
+      assert.ok(again.includes('data-keys="knuth1984" data-refs="ref-knuth1984">(Knuth, 1984)') && again.includes('data-keys="lamport1986" data-refs="ref-lamport1986">(Lamport, 1986)'),
         'import --emd: rendering the written source keeps the good entries');
       console.log('PASS: #539 — import: the .bib is named, not copied; the render (direct and via --emd) keeps the good entries and names the bad one at its own line');
     }

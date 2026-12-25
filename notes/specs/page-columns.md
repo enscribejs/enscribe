@@ -56,6 +56,10 @@ left box stands above the text and the right box below it, and margin notes go t
 
 ## When a page becomes one column
 
+A width in pixels in this spec is the width at the browser's default text size, 16 pixels. A reader who sets a larger
+text size in the browser's settings gets every width written in `rem`, and every switch, larger in step with the text
+(`settings.md`, "The browser's own text size is the base"; #855).
+
 **The text's smallest width is 26.75rem, 428 pixels** (`--enscribe-text-min-width`). That holds 66 characters of the
 default text as Chrome draws it on the machine where it was measured: 6.48 pixels a character, in Tinos, which has
 Times New Roman's widths and stands in for Georgia where Georgia is not installed. Georgia's characters are wider, so
@@ -73,10 +77,13 @@ width.
 The stylesheet holds one switch for each width a mix of kept margins gives, made by `scripts/gen-columns-switch.mjs`
 from the stylesheet itself: the widths, the rules that keep a margin, and the values of three columns
 (`--enscribe-three-*`), which a page takes from its switch up in place of the one-column values. The script writes the
-block between its `BEGIN generated` and `END` lines, in pixels, as a media query's rem is the browser's default size
-and not the page's 16 pixels; its `--check` catches a block that no longer follows. A book's chapter arrows stand
-beside the text only while the page has its three columns (and from 984 pixels up, the arrows' own width); in one
-column the chapter's foot leads on.
+block between its `BEGIN generated` and `END` lines, in `em`. A media query measures `em` in the browser's own text
+size, and the page's root follows that size, so a switch's `em` is the page's `rem`: the switch is the sum of the
+widths as the stylesheet writes them (46.75em: 748 pixels at the default size, and 1122 at 24 pixels). The script stops
+if the page's root does not follow the browser's size (`html { font-size: 100% }`), since then the sum would be wrong.
+Its `--check` catches a block that no longer follows. A book's chapter arrows stand beside the text only while the
+page has its three columns (and from 61.5em up, the arrows' own width, 984 pixels at the default size); in one column
+the chapter's foot leads on.
 
 What the switch does not yet follow:
 
@@ -85,8 +92,16 @@ What the switch does not yet follow:
   text can be narrower than the smallest width (#987).
 - **A theme's own widths.** The switches are made from `default.css`; a theme that narrows the gap (`compact`) keeps
   narrower margins, so its pages become one column a little before their text needs to.
-- **The reader's text size.** The smallest width is a width, not a count of characters; with a larger text it holds
-  fewer of them.
+- **The text size set in the page's gear.** The browser's own size moves the smallest width and every switch with the
+  text, so the smallest width holds its 66 characters at any size the browser's settings give. The gear's size
+  changes the text alone (`--enscribe-text-base`), not the widths, so with a larger size there the smallest width
+  holds fewer characters.
+- **A text width written in pixels.** The default theme, `compact` and `modern` write the text width in `px`
+  (`--enscribe-content-width`; `tufte` writes it in `rem`), so it does not grow with the browser's text size, while
+  the smallest width does. With a large enough text size, the text width less the page's padding is narrower than
+  the smallest width, and a page with three columns has a text narrower than it: in `compact`, with the browser's
+  text at 24 pixels, a text of 568 pixels against 642. One column would give the text the same width, so the
+  reader loses nothing. Whether a text width should grow with the text is not decided.
 - **A browser without `:has()`** reads only the switches of a book; an article keeps one column there.
 
 ## The text's width: `text-width` and `wide`
@@ -148,8 +163,12 @@ off by default.
 - **A book's chapter arrows stand in the gap between the text and a margin** (`book-navigation.md`, "The columns").
   A margin `wide` frees has no gap, so no chevron stands on that side; the links at the chapter's foot lead on, as
   they do in a narrower window. A chevron beside a margin in use stands as before.
-- A website's main file does not set `wide` for its pages: each page's own `<config>` decides, as a page is an
-  article or a book.
+- **A website's main file sets `wide` for every page of the site,** as it sets the theme and `text-width` (reply
+  76: "One rule for the three: what a website's main file says about the look holds for every page, and a page's own
+  `<config>` can say otherwise."). A page's own `wide` or `wide=false` holds on that page: an article's in its own
+  file, a book's in the book's main file, which is the `<config>` of each of its pages. It reaches the pages of the
+  built site, the page the editor on a built page draws, and a one-file copy of a page. Not yet: the live copy of a
+  website, which applies none of its main file's look (#993).
 
 Other tools offer the same choice as one word: Quarto's `page-layout: full`, which "automatically expands the content
 area to use the sidebar and margin region if no content is placed within those regions", and the Jekyll theme
@@ -168,7 +187,10 @@ Every such wrapper carries `enscribe-layout--columns`. It also carries classes t
 the notes' margin; `enscribe-layout--wide`, for a document with `wide`; and `enscribe-layout--toc`, `--toc-left` and
 `--toc-right`, markers that no layout rule reads. The compiler adds `--wide` to the page's layout where it makes sure
 one is there, after the lists and the notes; a book's page composer adds it from the book's settings
-(`resolveBookNavConfig`), as it adds `--margin`. Which sides of a book get a box comes from one function,
+(`resolveBookNavConfig`), as it adds `--margin`. Both read the setting with one function, `readWide` in
+`lib/page-layout.js`: the document's own `wide`, else the look of the website it is a page of, which a website's build
+gives each page's run (`ENSCRIBE_SITE_LOOK`; the editor on a built page and a one-file copy of a page carry the same
+look, and give it to the run through `siteLinks` in `browser.js`). Which sides of a book get a box comes from one function,
 `bookListSides` in `assets/book-nav-asset.js`, which both composers call. The page's width is a registered length
 (`@property --enscribe-page-width`), worked out on the layout in its own text size, so the chapter arrows, whose text is
 larger, read that length; a text width in `em` or `ch` would be another width in theirs.

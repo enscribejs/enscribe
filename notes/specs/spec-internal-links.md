@@ -82,6 +82,11 @@ on another.
   of its numbered tree, a table row's anchor (`<a #id />` in a cell) and the id a placed asset gives its figure
   (`<fig src="@fig:map">`) included; a book's are kept by chapter. The walk that makes the heading addresses learns
   them (`heading-addresses.js`), after the assets are placed, so no page is read a second time, and no walk is added.
+  The entries of a list of references are places too (#764): the pass that makes the lists (`bibliography.js`) learns
+  each entry's id (`ref-KEY`, `ref-KEY-2`: `interpreter.md`, "Placement") as it makes it, a place of the part that
+  holds the list, of the kind a heading's address is (Enscribe made it; no author wrote it). In a book cut into pages a
+  list outside every chapter is a part of its own (`book-navigation.md`, "Pagination"), so a link to one of its
+  entries goes to its page; the list's own id, where its author wrote one, is its page's place too.
   The page being rendered knows its own places from its own run; the other pages', from the website's Phase 1. (The
   live surface's editors keep only a page's HTML, so they still route by what Phase 1 learned of the page being
   edited: #920.) `#` and `#top` are a place on every page: a browser goes to the page's top for them.
@@ -91,7 +96,8 @@ on another.
   page that holds the marker, when a page lists a note it does not mark (a book's Notes chapter, with
   `note-scope=document` or `section`; #793). That page is the chapter that marks the note, or the cover for a note
   marked before the first chapter. The book learns where each marker stands from its numbered tree, as a page learns
-  which notes it marks. A heading inside a box (a figure, an aside) has no address
+  which notes it marks. (A list's entries are made before the render, and their pass learns them: above.) A heading
+  inside a box (a figure, an aside) has no address
   (`toc-and-numbering.md`). What stands in a minipage is a document of its own, read in its own run, whose ids the box
   renames for the page (`minipage.md`, "DOM id namespace"): they are not the page's places. A link inside the box to
   one of them is renamed with it, as an in-box cross-reference is, and lands in the box unchecked; a link inside the

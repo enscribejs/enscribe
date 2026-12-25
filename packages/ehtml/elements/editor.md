@@ -65,6 +65,11 @@ content:
     orcid / email) to the canonical child-tag form; role stays a scalar
     attribute. The name is a single <name> child — no given/family split
     (a separate, later question, per the decision).
+
+    An editor's own words are its name, as an author's are (author.md,
+    "The author's own words are its name"): everything it holds that is
+    not one of its fields goes into a <name> child, and the name stands
+    first (#976; reply 71 to session 39).
 jats_counterpart:
   element: 'contrib contrib-type="editor"'
   notes: |
@@ -78,10 +83,10 @@ jats_counterpart:
     <email>).
 shorthand_examples:
   - source: '<editor | The Editor>'
-    ehtml: '<editor>The Editor</editor>'
+    ehtml: '<editor><name>The Editor</name></editor>'
     notes: |
-      Casual form — the pipe content is the editor's name (text content,
-      not lifted to a <name> child), mirroring <author | ...>.
+      Casual form — the pipe content is the editor's name: the gate puts
+      it into a <name> child, as it does an author's.
   - source: '<editor role=series-editor name="Jane Goodall" affiliation="Cambridge University" />'
     ehtml: '<editor data-role="series-editor"><name>Jane Goodall</name><affiliation>Cambridge University</affiliation></editor>'
     notes: |
@@ -167,9 +172,9 @@ Same structured fields as `<author>`: `name`, `affiliation`, `orcid`, `email` �
 
 Identical to `<author>`'s mapping (see [`<author>`](author.md)), except the contrib-type carries the editorial role.
 
-## Render-mode lowering
+## On the page
 
-In render mode, `<editor>` lowers to a `<span class="editor">` or similar, with role and affiliation displayed as appropriate.
+The page sets an editor as it sets an author (reply 71 to session 39: "`<editor>` taking the author's rules"): a row under the title, its `<name>` in the first column, each other field in the second, one to a line, the second column the same for every author and editor (`render-quality.md`, §4, `RQ-META-S1`). In a document written in HTML each sets its parts in two columns of its own, as an author does there. A title block that holds only editors is the same grid. Its role stays the attribute `data-role` on the page; the page writes no word for it.
 
 ## See also
 

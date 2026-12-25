@@ -533,7 +533,8 @@
                                     "className": [
                                       "cite"
                                     ],
-                                    "dataKeys": "smith2020"
+                                    "dataKeys": "smith2020",
+                                    "dataRefs": "ref-smith2020"
                                   },
                                   "children": [
                                     {

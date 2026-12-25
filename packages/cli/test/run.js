@@ -60,6 +60,7 @@ import { run_tests as runNotFoundTests } from './not-found.test.js';
 import { run_tests as runWebsiteAssetLinksTests } from './website-asset-links.test.js';
 import { run_tests as runDiagnosticsTests } from './diagnostics.test.js';
 import { run_tests as runDarkVariantTests } from './dark-variant.test.js';
+import { run_tests as runReaderTextSizeTests } from './reader-text-size.test.js';
 import { run_tests as runArrowsClearanceTests } from './arrows-clearance.test.js';
 import { run_tests as runWideTablesTests } from './wide-tables.test.js';
 import { run_tests as runTableAlignmentTests } from './table-alignment.test.js';
@@ -86,6 +87,8 @@ import { run_tests as runTextWidthTests } from './text-width.test.js';
 import { run_tests as runNotesInOneRunTests } from './notes-in-one-run.test.js';
 import { run_tests as runOneFileSitePageTests } from './one-file-site-page.test.js';
 import { run_tests as runFrontDoorTests } from './front-door.test.js';
+import { run_tests as runTitleBlockLookTests } from './title-block-look.test.js';
+import { run_tests as runLicenseReuseTests } from './license-reuse.test.js';
 import { run_tests as runMenuHoverTests } from './menu-hover.test.js';
 import { run_tests as runSiteHeadTests } from './site-head.test.js';
 import { run_tests as runPictureWidthTests } from './picture-width.test.js';
@@ -159,6 +162,7 @@ try {
   await runDiagnosticsTests(); // #402/#415: the reporting seam (three channels; Tier 2 browser recap)
   await runEhtmlBrowserTests(); // first eHTML slice, test 1 and conditions c, d: the library on tea.html in a browser
   await runDarkVariantTests(); // #398: derived dark variants (baked blocks; hook; Tier 2 computed styles ×4 themes)
+  await runReaderTextSizeTests(); // #855: the browser's own text size is the base of every page (Tier 2)
   await runArrowsClearanceTests(); // #420 follow-up: gutter chevrons clear ALL neighbors across the width sweep (Tier 2)
   await runNotesInSightTests(); // #773: every note a page marks is on it, and in sight once (Tier 2)
   await runContentsBesideNotesTests(); // #705: contents beside the text and notes in the margin, each in its own column (Tier 2)
@@ -172,6 +176,8 @@ try {
   await runNotesInOneRunTests(); // #816: a note's number in the margin, its words at one edge (Tier 2)
   await runOneFileSitePageTests(); // #824: a page of a website as one file, which leads to the published site (Tier 2)
   await runFrontDoorTests(); // #829: the home page's words are the README's; the head, hidden title and one-colour mark rules (Tier 2)
+  await runTitleBlockLookTests(); // #976: the title block sets its authors in rows and columns, as Quarto does (Tier 2)
+  await runLicenseReuseTests(); // #921: the licence ends the page under "Reuse", its name a rel=license link, as Quarto does (Tier 2)
   await runMenuHoverTests(); // reply 46: a group's menu in the top bar opens on hover, keyboard and tap still open it (Tier 2)
   await runSiteHeadTests(); // #727: a built page names only the icons the site has, and a shared picture only at the address it was told
   await runPictureWidthTests(); // #832: a picture's width is a share of the column, and align places it (Tier 2)

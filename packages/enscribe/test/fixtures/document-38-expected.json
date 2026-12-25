@@ -77,20 +77,27 @@
                   "properties": {},
                   "children": [
                     {
-                      "type": "text",
-                      "value": "The Enscribe Team",
-                      "position": {
-                        "start": {
-                          "line": 4,
-                          "column": 11,
-                          "offset": 114
-                        },
-                        "end": {
-                          "line": 4,
-                          "column": 28,
-                          "offset": 131
+                      "type": "element",
+                      "tagName": "name",
+                      "properties": {},
+                      "children": [
+                        {
+                          "type": "text",
+                          "value": "The Enscribe Team",
+                          "position": {
+                            "start": {
+                              "line": 4,
+                              "column": 11,
+                              "offset": 114
+                            },
+                            "end": {
+                              "line": 4,
+                              "column": 28,
+                              "offset": 131
+                            }
+                          }
                         }
-                      }
+                      ]
                     }
                   ]
                 }
@@ -1205,20 +1212,27 @@
                       "properties": {},
                       "children": [
                         {
-                          "type": "text",
-                          "value": "Guest Author",
-                          "position": {
-                            "start": {
-                              "line": 27,
-                              "column": 11,
-                              "offset": 782
-                            },
-                            "end": {
-                              "line": 27,
-                              "column": 23,
-                              "offset": 794
+                          "type": "element",
+                          "tagName": "name",
+                          "properties": {},
+                          "children": [
+                            {
+                              "type": "text",
+                              "value": "Guest Author",
+                              "position": {
+                                "start": {
+                                  "line": 27,
+                                  "column": 11,
+                                  "offset": 782
+                                },
+                                "end": {
+                                  "line": 27,
+                                  "column": 23,
+                                  "offset": 794
+                                }
+                              }
                             }
-                          }
+                          ]
                         }
                       ]
                     }

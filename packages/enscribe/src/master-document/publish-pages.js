@@ -50,6 +50,7 @@ import {
   escapeHtml,
   coverBodyHtml,
   coverWhenNoChapters,
+  hasChapters,
   resolveBookNavConfig,
   resolveBookContentsConfig,
   resolveBookThemeVariant,
@@ -335,7 +336,7 @@ function renderIndexBody(parts, opts) {
       }))
     : '';
   const { prevNext, arrows } = pageLinks(parts, null, opts);
-  const cover = coverBodyHtml(bookTitle, contentsHtml, frontHtml, { chapters: parts.length > 0, listed: Boolean(rail || contentsHtml) });
+  const cover = coverBodyHtml(bookTitle, contentsHtml, frontHtml, { chapters: hasChapters(parts), listed: Boolean(rail || contentsHtml) });
   const body = bookBodyHtml(rail, cover, prevNext, '', bookNav, arrows);
   return { body, title: bookTitle };
 }

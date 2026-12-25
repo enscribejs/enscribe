@@ -159,6 +159,7 @@ import { enscribeMinipageGuard } from './plugins/minipage-guard.js';
 import { projectMinipageBody, walkMinipageNodes, MAX_MINIPAGE_DEPTH, minipageDepthErrorNode, qualifyScopeIds, minipageScopeSlug } from './lib/minipage.js';
 import { enscribeCiteResolution } from './plugins/cite-resolution.js';
 import { enscribeBibliography } from './plugins/bibliography.js';
+import { placeLicense } from './lib/license-place.js';
 import { enscribeTagHandler, createEnscribeTagHandler, htmlNodeHandler } from './interpret-plugin.js';
 import { parseErrorHandler, tagErrorHandler } from './handlers/parser-errors.js';
 import { getDocumentFontsCss, patchKatexFontUrls, DOCUMENT_FONTS_CDN_URL, KATEX_CDN_URL } from './assets/font-loader.js';
@@ -223,7 +224,7 @@ import { readConfigBool } from './lib/config-helpers.js';
 // injected only when the margin is actually used, so default output — and the
 // existing fixtures — stay byte-identical.
 import { applySidenotes, markMarginLayout } from './lib/sidenotes.js';
-import { ensurePageLayout } from './lib/page-layout.js';   // every document in the page's layout (notes/specs/page-columns.md)
+import { ensurePageLayout, readWide } from './lib/page-layout.js';   // every document in the page's layout (notes/specs/page-columns.md)
 import { MARGIN_CSS } from './assets/margin-css.js';
 // #218: the config-driven contents-listing CSS — injected as a scoped <style> only when a
 // `<config toc>` listing is rendered (additive; non-ToC docs stay byte-identical), the same
@@ -260,7 +261,7 @@ import { BOOK_NAV_DEPTH_CSS, COMBINED_NAV_CSS, COMBINED_NAV_JS } from './assets/
 export { detectStrictMode, buildStrictOffProcessor, resolveAssemblyStrict } from './lib/strict-mode.js';   // #460: registers-off assembly
 export { INLINE_TAGNAMES, FLOW_TAGNAMES, BLOCK_SHOWING_TAGNAMES, showsParagraphBare, tagsShownBare, paragraphShowsBare, languageParser } from './lib/content-model.js';
 export { sourceConstructs } from './lib/source-constructs.js';   // the source's parts, for its colours (#815)
-export { readLinkTarget, contentAttributesOf, languageOf } from './plugins/normalize-to-canonical.js';   // the gate's own step: a link's first word is where it leads; the writer asks it too; a code's language, which the exporter asks (#17)
+export { readLinkTarget, contentAttributesOf, languageOf, wordsInField } from './plugins/normalize-to-canonical.js';   // the gate's own step: a link's first word is where it leads; the writer asks it too; a code's language, which the exporter asks (#17)
 export { leadingChildOf } from './plugins/normalize-to-canonical.js';   // the child a body may open with (an exhibit's <caption>); the writer asks it too
 export { libraryErrorText } from './handlers/cite.js';   // the one sentence for a library that cannot be loaded: `enscribe import --emd` says it too   // #483: the tags that sit in a line of text, the parser handed them, and the tags that keep their one paragraph
 export { enscribeDocTypeResolve } from './plugins/doc-type.js';
@@ -1285,6 +1286,11 @@ export function enscribeRendering(options = {}) {
     // sees corrected paragraph structure. Byte-identical for a document with no inline blocks.
     splitBlockParagraphs(hast);
 
+    // #921: the document's licence ends the page, after its notes and its references, as Quarto's page sets it under
+    // "Reuse" (interpreter.md §4.1a). A pass over the page only: the mdast tree, and the JATS export that reads it, keep
+    // the licence in <meta>.
+    placeLicense(hast);
+
     // #54: smart typography — curly quotes / en-em dashes / ellipsis on the prose
     // text of the rendered hast. Runs right after toHast, on the content tree only
     // (before any asset <style>/<script> are injected), and skips verbatim
@@ -1319,7 +1325,7 @@ export function enscribeRendering(options = {}) {
     // Every document stands in the page's layout (notes/specs/page-columns.md): the contents list or the margin notes
     // built it above; a plain document gets it here, with both margins at no width. AFTER both, so they built theirs.
     // `<config wide>` marks it here, whoever built it ("The text's width").
-    ensurePageLayout(hast, { wide: readConfigBool(configMap, 'wide', false) });
+    ensurePageLayout(hast, { wide: readWide(file) });
 
     injectStrictFlag(hast, file);
 
@@ -1723,6 +1729,10 @@ export { emitLiveShell, emitSingleFileShell, resolveShellAssets, SINGLE_FILE_CDN
 // A caption's plain words (lib/plain-words.js): the one function every place that needs words asks; exported for the
 // export through Pandoc, which reads a statement's name as an attribute.
 export { plainWords };
+
+// The elements an exhibit stands in (lib/frameable.js): exported for the website build, whose page description is the
+// first paragraph outside them (#992).
+export { EXHIBIT_WRAPPERS } from './lib/frameable.js';
 
 export function extractTitleFromTree(tree) {
   let title = '';

@@ -1332,9 +1332,8 @@ chapter-arrow {
 
 /* Number + title in a list link: a fixed number gutter so titles align ("1" / "2.1"
  * / "A" all start the title at the same x). These <toc-num> elements are written by
- * lib/toc.js bookLink, for a book's lists and an article's <config toc> list, and by
- * chapterLink for the foot links; the older --toc list of an article keeps its glued
- * link text (#965). A space stands
+ * lib/toc.js entryLink, for every list (a book's lists, an article's <config toc> list and
+ * its --toc sidebar; #965), and by chapterLink for the foot links. A space stands
  * after the number whatever its width (toc-and-numbering.md, "Scope and links"; #509): the
  * padding is inside the gutter, so a short number's title keeps its place, and a number
  * that fills the gutter widens it by the padding. */

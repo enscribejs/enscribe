@@ -18,7 +18,7 @@ import { THEOREM_PREFIXES } from '@enscribejs/enscribe/interpreter/handlers/theo
 import { NUMBERED_TAGNAMES } from '@enscribejs/enscribe/interpreter/plugins/numbering';
 import { isMetaBearing } from '@enscribejs/enscribe/interpreter/plugins/book-structuring';
 import { SECTION_TAGNAMES, findTitleNode } from '@enscribejs/enscribe/interpreter/lib/section-kinds';
-import { BACK_MATTER_TAGS } from '@enscribejs/enscribe/interpreter/lib/back-matter';
+import { BACK_MATTER_TAGS, listStandsInBody } from '@enscribejs/enscribe/interpreter/lib/back-matter';
 import { BOOK_PART_FRONT_TYPES, BOOK_PART_BACK_TYPES, COVER_OFF_LEAD_REGIONS } from '@enscribejs/enscribe/interpreter/lib/book-regions';
 import { readConfigBool } from '@enscribejs/enscribe/interpreter/lib/config-helpers';
 import { isCitationStyle, DEFAULT_CITATION_STYLE, CITATION_FORMATS } from '@enscribejs/enscribe/interpreter/lib/citation-styles';
@@ -671,10 +671,11 @@ function refusePartMeta(n, part, at) {
 /**
  * An article's top-level content in the order the page sets it (the render's article structuring:
  * article-structuring.js, with book-structuring's assembleBookPartContents): the body, then the back
- * matter in the order the author wrote it. The back matter is each list of references (and of notes),
- * wherever the author placed it, and each appendix with what follows it up to the next appendix, list or
- * the document's `<meta>`; what follows a list and is no appendix is the body's again. Settings and data make no block
- * and end nothing (interchange.md, "An appendix" and "A citation").
+ * matter in the order the author wrote it. A list of references stays in the body where it stands when the page's
+ * own rule says so (listStandsInBody, #521, #983): written before the end of the body, between two sections. The
+ * back matter is each other list of references (and of notes), and each appendix with what follows it up to the
+ * next appendix, list or the document's `<meta>`; what follows a list and is no appendix is the body's again.
+ * Settings and data make no block and end nothing (interchange.md, "An appendix" and "A citation").
  */
 function inPageOrder(children) {
   const body = [];
@@ -683,9 +684,12 @@ function inPageOrder(children) {
   // The document's `<meta>` (the first; a later one written after an appendix is the appendix's).
   const metaNode = (children ?? []).find((node) => tagOf(node) === 'meta');
   let inAppendix = false;
-  for (const node of children ?? []) {
+  const isAppendix = (node) => tagOf(node) === 'book-part' && node.kwargs?.type === 'appendix';
+  for (const [i, node] of (children ?? []).entries()) {
     const tag = tagOf(node);
-    if (tag === 'book-part' && node.kwargs?.type === 'appendix') { inAppendix = true; back.push(node); continue; }
+    if (isAppendix(node)) { inAppendix = true; back.push(node); continue; }
+    // The page's own rule for a list (article-structuring.js asks the same, on the same sequence).
+    if (tag === 'bibliography' && listStandsInBody(children, i, isAppendix)) { body.push(node); continue; }
     if (BACK_MATTER_TAGS.has(tag)) { inAppendix = false; back.push(node); continue; }
     if (node === metaNode) inAppendix = false;
     (inAppendix ? back : body).push(node);

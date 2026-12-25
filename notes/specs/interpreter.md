@@ -1792,7 +1792,10 @@ work's place in a list cannot disagree.
   output, `plugins.input.util.clean(cite.data)`. One `rebuildProcessorState` formats a group, and each marker takes
   its words (the narrative form's two, joined by a space). So a numbered style numbers each work where it is first
   cited, an author-date style tells two works of one author and year apart (2020a, 2020b) as the list does, and
-  Enscribe keeps no counter beside citeproc's.
+  Enscribe keeps no counter beside citeproc's. The works the group's list holds that no citation of the group names (a
+  `type=full` list's other works, from the one rule of what a list holds, "What a list holds") are given to the same
+  `rebuildProcessorState` as works not cited, so the citations see every work the list does: a citation of one of two
+  2020 works by one author reads 2020a when the list holds both (#982).
 - **A format error.** If citeproc throws for a group, each citation of the group shows `??cite-error: …??`, and one
   message (`cite:format-error`) names the group's first citation. The step does not format each citation alone
   again: with the data cleaned as above, no citation is known that fails in a group and not in the list, and such a

@@ -77,6 +77,36 @@ export async function run() {
     console.log("PASS: toc:'auto' threshold");
   }
 
+  // ── #600: a heading inside an abstract is not listed, as a box's is not (ruled 2026-12-11; toc-and-numbering.md,
+  //    "Scope and links"). Inputs written for this test. ──
+  {
+    const ABSTRACT = '<abstract>\nShort words.\n\n<## Background ##>\n\nWhy wells.\n\n<## Methods ##>\n\nHow wells.\n</abstract>\n\n';
+    const BODY = '<# Wells #>\n\nThe wells rise.\n\n<# Rain #>\n\nRain falls.\n\n<# Sand #>\n\nSand dries.\n';
+    const hrefsOf = (nav) => [...nav.matchAll(/<a href="#([^"]+)"/g)].map((m) => m[1]);
+    const BODY_HREFS = ['sec:wells', 'sec:rain', 'sec:sand'];
+    // The <config toc> listing, with the abstract before the body and inside its first section.
+    for (const [where, src] of [['before the body', ABSTRACT + BODY], ['inside a section', BODY.replace('The wells rise.\n', 'The wells rise.\n\n' + ABSTRACT)]]) {
+      const html = render('<config number-sections toc />\n\n' + src);
+      const listing = (html.match(/<nav class="enscribe-contents"[\s\S]*?<\/nav>/) || [''])[0];
+      assert.deepEqual(hrefsOf(listing), BODY_HREFS, `#600 (${where}): the listing names the body's sections only: ${hrefsOf(listing)}`);
+      // The abstract's headings still show where they stand, with their addresses and no number.
+      const abstract = (html.match(/<abstract>[\s\S]*?<\/abstract>/) || [''])[0];
+      assert.ok(/<sub-section id="sec:background">[\s\S]*?<h3>Background<\/h3>/.test(abstract) && /<sub-section id="sec:methods">/.test(abstract),
+        `#600 (${where}): the abstract's headings show in it, with their addresses and no number`);
+      assert.ok(/<h2><section-number>1<\/section-number>Wells<\/h2>/.test(html), `#600 (${where}): the body's first section is still 1`);
+    }
+    // The sidebar beside the article; and `'auto'` counts the body's three sections only, so it shows none.
+    const sidebar = (render('<config number-sections />\n\n' + ABSTRACT + BODY, { toc: true }).match(/<nav class="enscribe-toc"[\s\S]*?<\/nav>/) || [''])[0];
+    assert.deepEqual(hrefsOf(sidebar), BODY_HREFS, `#600: the sidebar names the body's sections only: ${hrefsOf(sidebar)}`);
+    assert.ok(!/enscribe-toc/.test(render(ABSTRACT + BODY, { toc: 'auto' })), "#600: 'auto' does not count the abstract's headings (3 sections: no sidebar)");
+    // A book's chapter: its "on this page" rail.
+    const BOOK = '<meta type=book>\n<title | Field book>\n</meta>\n\n<config number-sections />\n\n<chapter | Wells>\n\n'
+      + '<abstract>\nShort words.\n\n<## Background ##>\n\nWhy.\n</abstract>\n\nThe wells rise.\n\n## Deep wells\n\nLater.\n\n<chapter | Rain>\n\nRain falls.\n';
+    const right = (render(BOOK, { toc: true }).match(/<nav class="enscribe-onthispage"[\s\S]*?<\/nav>/) || [''])[0];
+    assert.deepEqual(hrefsOf(right), ['sec:deep-wells'], `#600: the "on this page" rail names the chapter's own section only: ${hrefsOf(right)}`);
+    console.log('PASS: #600 — a heading inside an abstract is in no list (the listing, the sidebar, "on this page"; not counted by \'auto\'), and shows where it stands with its address');
+  }
+
   // ── book reading interface (Slice C): chapters become left-rail entries (titles
   //    read through the title block), and the book renders as one scrolling
   //    document with the three-column chrome (not the old paging view) ───────────

@@ -343,7 +343,7 @@ function stepTwoA() {
     assert.equal(textOf(tree.meta.title).trim(), 'The “Probe” – one', 'the title as the page sets it');
   });
 
-  check('#988: right after a citation, a mark reads as after a word, as on the page; after a suffix, as after its last word', () => {
+  check('#988: right after a citation, a mark reads as after a word, as on the page, whatever its suffix ends with', () => {
     const lib = '\n\n<data>\n<library bibtex |\n@book{reed2015, author={Reed, Ola}, title={Maps of Moor}, publisher={Fen Press}, year={2015}}\n>\n</data>';
     const body = 'As <cite style=narrative @reed2015>\'s map shows. Then "<cite @reed2015>" in quotes, \'single <cite @reed2015>\' too, and "see <cite @reed2015, p. 3>" there.';
     const { tree } = exportOf(ARTICLE(body + lib), 'probe.emd');
@@ -351,6 +351,14 @@ function stepTwoA() {
     const after = [];
     for (const para of nodesNamed(tree, 'Para')) para.c.forEach((x, i) => { if (x.t === 'Cite' && para.c[i + 1]?.t === 'Str') after.push(para.c[i + 1].c[0]); });
     assert.deepEqual(after, ['’', '”', '’', '”'], `the marks after the four citations: ${JSON.stringify(after)}`);
+    // A suffix that ends in a dash, a space or an opening bracket: the format closes the citation after it.
+    const ends = ['", and more---"', '", passim "', '", see ("'].map((suffix) => {
+      const { tree: t } = exportOf(ARTICLE(`Then "<cite @reed2015 suffix=${suffix}>" here.${lib}`), 'probe.emd');
+      const para = nodesNamed(t, 'Para')[0];
+      const at = para.c.findIndex((x) => x.t === 'Cite');
+      return para.c[at + 1]?.t === 'Str' ? para.c[at + 1].c[0] : null;
+    });
+    assert.deepEqual(ends, ['”', '”', '”'], `the mark after a citation whose suffix ends in a dash, a space or a bracket: ${JSON.stringify(ends)}`);
   });
 
   // A probe folder: the document in doc/, the output in out/ (a path in the document is rebased to it).

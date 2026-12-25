@@ -1170,7 +1170,7 @@ See <cite @Smith2020>.
 - `__bibliography` node injected into article-back
 
 **Stage 4 — toHast:**
-- `__cite-marker` → `citeMarkerHandler`: `<cite class="cite" data-keys="Smith2020">(Smith, 2020)</cite>` (raw HTML child)
+- `__cite-marker` → `citeMarkerHandler`: `<cite class="cite" data-keys="Smith2020" data-refs="ref-Smith2020">(Smith, 2020)</cite>` (raw HTML child; `data-refs`, the entry each work goes to)
 - `__bibliography` → `bibliographyHandler`: `<bibliography>...</bibliography>`
 
 **Stage 5 — asset injection:**

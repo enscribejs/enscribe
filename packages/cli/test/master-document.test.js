@@ -334,9 +334,9 @@ export function run_tests() {
   //     section cite resolves — proving the index spans the assembled tree.
   {
     const { html: bib } = renderBibMaster();
-    assert.ok(/<cite class="cite" data-keys="Pellicano2014" data-refs="[^"]+">\(Pellicano et al\., 2014\)<\/cite>/.test(bib),
+    assert.ok(/<cite class="cite" data-keys="Pellicano2014" data-refs="ref-[^"]+">\(Pellicano et al\., 2014\)<\/cite>/.test(bib),
       'a CHILD-file cite resolves against the MASTER library (cross-file), styled author-year');
-    assert.ok(/<cite class="cite" data-keys="Loomes2017" data-refs="[^"]+">\(Loomes et al\., 2017\)<\/cite>/.test(bib),
+    assert.ok(/<cite class="cite" data-keys="Loomes2017" data-refs="ref-[^"]+">\(Loomes et al\., 2017\)<\/cite>/.test(bib),
       "the master section's own cite resolves against the master library");
     assert.ok(!bib.includes('class="cite-error" data-keys="Pellicano2014"') && !bib.includes('??cite: Pellicano2014??'),
       'the cross-file child cite is NOT an unresolved-key diagnostic');
@@ -349,10 +349,10 @@ export function run_tests() {
   //     still renders the diagnostic (always-renders).
   {
     const { html: bib, warnings } = renderBibChild();
-    const child2021 = (bib.match(/<cite class="cite" data-keys="child2021" data-refs="[^"]+">\(Childer, 2021\)<\/cite>/g) || []).length;
+    const child2021 = (bib.match(/<cite class="cite" data-keys="child2021" data-refs="ref-[^"]+">\(Childer, 2021\)<\/cite>/g) || []).length;
     assert.equal(child2021, 2,
       "a child's INLINE library resolves project-wide — cited in its own file AND the sibling (2 styled cites)");
-    assert.ok(/<cite class="cite" data-keys="methods2022" data-refs="[^"]+">\(Subby, 2022\)<\/cite>/.test(bib),
+    assert.ok(/<cite class="cite" data-keys="methods2022" data-refs="ref-[^"]+">\(Subby, 2022\)<\/cite>/.test(bib),
       "a child's <library src> in a SUBDIRECTORY loads (src rebased master-relative) and resolves");
     assert.ok(bib.includes('<cite class="cite-error" data-keys="absent">??cite: absent??</cite>'),
       'a genuinely-missing key still renders the unresolved diagnostic');
@@ -424,7 +424,7 @@ export function run_tests() {
     assert.deepEqual(keysOf(bibs.at(-1)).sort(), ['Loomes2017', 'Mantzalas2022', 'Pellicano2014'], 'and no work the book does not cite');
 
     // Cross-file citation resolution (the prior slice) still holds — the cites render styled.
-    assert.ok(/<cite class="cite" data-keys="Loomes2017" data-refs="[^"]+">\(Loomes et al\., 2017\)<\/cite>/.test(book),
+    assert.ok(/<cite class="cite" data-keys="Loomes2017" data-refs="ref-[^"]+">\(Loomes et al\., 2017\)<\/cite>/.test(book),
       'cross-file citations still resolve to styled author-year');
     assert.equal(warnings.length, 0, `the split_bib book assembles with no warnings (got: ${warnings.join('; ')})`);
     console.log('PASS: #190 — per-chapter split_bib (chapter bibs = own refs; shared ref in both; book-level = all it cites)');

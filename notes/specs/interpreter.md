@@ -1835,8 +1835,9 @@ when the libraries are: it needs no citation in the text.
   work, and `ref-{KEY}-2`, `ref-{KEY}-3` in each later list that holds it, so that no two elements share an id. A list
   takes only the id its author gave its marker.
 - **Links** (reply 29-109, Q2). Each citation names, for each work it cites, the entry it goes to: the work's entry in
-  the first list of the citation's own part that holds it, else in the first list of the whole document that holds it,
-  in document order. The step that fills the lists knows both, so it writes the targets on the citation's marker
+  the first list of the citation's own part that holds it (its part where it stands once the notes have moved, #763),
+  else in the first list outside every part that holds it, else in the first list that holds it at all, in document
+  order (`ref-{KEY}`). The step that fills the lists knows both, so it writes the targets on the citation's marker
   (`refs`, aligned with `keys`), and the page writes them as `data-refs`, `-` for a work no list holds. The hover
   preview shows each target where the page holds it, and otherwise the work's first entry on the page.
 - **JATS** writes one `<ref-list>` (reply 29-109, Q4): the first list of the whole document's works. A part's list
@@ -2324,7 +2325,7 @@ Visible in the rendered output. Authors see unresolved cross-references immediat
 
 **`citeMarkerHandler`** (`__cite-marker` → resolved citation):
 ```html
-<cite class="cite" data-keys="Smith2020">(Smith, 2020)</cite>
+<cite class="cite" data-keys="Smith2020" data-refs="ref-Smith2020">(Smith, 2020)</cite>
 ```
 The citation HTML from citation-js is emitted as a raw node to preserve any
 markup citation-js produces (e.g., `<i>` for journal names). The typography step

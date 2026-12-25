@@ -9,7 +9,8 @@
 //
 // __cite-marker kwargs: { keys, html, refs }
 //   Renders: <cite class="cite" data-keys="..." data-refs="...">FORMATTED HTML</cite>
-//   `refs`: the entry each work goes to, aligned with `keys` (bibliography.js; `-` where no list holds it).
+//   `refs`: the entry each work goes to, aligned with `keys` (bibliography.js: its own part's list, else a list of the
+//   whole document, else the first that holds it; `-` where no list holds it).
 //   The `html` string is citation-js output, e.g. "(Smith, 2020)".
 //   It is emitted via a raw node to preserve HTML entities and markup
 //   that citation-js may produce (e.g., <i> for journal names).

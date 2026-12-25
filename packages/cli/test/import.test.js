@@ -690,7 +690,7 @@ graph TD
     // (whitespace-tolerant: rehype-format indents the custom <inline-math> element.)
     assert.ok(/<td>energy[\s\S]*?<inline-math>/.test(html) && html.includes('class="katex"'),
       'doc56: cell formula renders (KaTeX)');
-    assert.ok(/<cite class="cite" data-keys="bib-smith2020" data-refs="[^"]+">\(Smith, 2020\)<\/cite>/.test(html),
+    assert.ok(/<cite class="cite" data-keys="bib-smith2020" data-refs="ref-bib-smith2020">\(Smith, 2020\)<\/cite>/.test(html),
       'doc56: cell citation resolves');
     assert.ok(/data-note-id="note-2"|href="#note-2"/.test(html),
       'doc56: cell footnote hoists to a numbered marker');
@@ -729,7 +729,7 @@ graph TD
       assert.ok(!body.includes(raw), `doc57: no raw JATS (${raw}) in rendered complex tables`);
     }
     assert.ok(html.includes('class="katex"'), 'doc57: a cell formula renders (KaTeX)');
-    assert.ok(/<cite class="cite" data-keys="bib-smith2020" data-refs="[^"]+">\(Smith, 2020\)<\/cite>/.test(html),
+    assert.ok(/<cite class="cite" data-keys="bib-smith2020" data-refs="ref-bib-smith2020">\(Smith, 2020\)<\/cite>/.test(html),
       'doc57: a cell citation resolves');
     assert.ok(/href="#tab:first"/.test(html), 'doc57: an in-cell cross-reference resolves');
     assert.ok(/data-note-id="note-1"/.test(html), 'doc57: the in-cell (table) footnote hoists to a marker');

@@ -1038,9 +1038,10 @@ function familyChapter(fam, title, sectionFn, extraSection, { keep = null, intro
   // #411: a chapter whose previews cite needs the docs example library on the page —
   // the sealed previews resolve against it through the seal's citation read-through.
   // (Multiple <data> libraries on a page merge into one registry, so this coexists
-  // with a library a chapter carries of its own.)
+  // with a library a chapter carries of its own.) It ends with its own list of the works
+  // its previews cite, as a book whose chapters hold lists asks (documentation.md; reply 29-112).
   if (/<minipage[^>]*>[\s\S]*?<cite\b[\s\S]*?<\/minipage>/.test(out)) {
-    out += `\n${DOCS_EXAMPLE_LIBRARY}\n`;
+    out += `\n<bibliography />\n\n${DOCS_EXAMPLE_LIBRARY}\n`;
   }
   return out;
 }

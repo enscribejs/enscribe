@@ -158,7 +158,7 @@ import { enscribeMinipageGuard } from './plugins/minipage-guard.js';
 import { projectMinipageBody, walkMinipageNodes, MAX_MINIPAGE_DEPTH, minipageDepthErrorNode, qualifyScopeIds, minipageScopeSlug } from './lib/minipage.js';
 import { enscribeCiteResolution } from './plugins/cite-resolution.js';
 import { enscribeBibliography } from './plugins/bibliography.js';
-import { enscribeLicensePlacement } from './plugins/license-placement.js';
+import { placeLicense } from './lib/license-place.js';
 import { enscribeTagHandler, createEnscribeTagHandler, htmlNodeHandler } from './interpret-plugin.js';
 import { parseErrorHandler, tagErrorHandler } from './handlers/parser-errors.js';
 import { getDocumentFontsCss, patchKatexFontUrls, DOCUMENT_FONTS_CDN_URL, KATEX_CDN_URL } from './assets/font-loader.js';
@@ -1000,10 +1000,6 @@ export function enscribeRendering(options = {}) {
   // 12. Bibliography: render the bibliography and inject into article-back.
   this.use(enscribeBibliography);
 
-  // 12.2 (#921). Licence placement: the document's licence leaves the title block for the end of the back matter,
-  //     after the list of notes and the references, where the page shows it under "Reuse" (render-quality.md §4).
-  this.use(enscribeLicensePlacement);
-
   // 13 (#281). Page-scoped warning suppression. A document carrying <config quiet />
   //     suppresses ITS OWN authoring warnings — the vfile `file.messages` stream
   //     (raw-HTML passthrough, mis-placed apparatus, unknown-meta-kwarg, minipage
@@ -1288,6 +1284,11 @@ export function enscribeRendering(options = {}) {
     // Runs first (before typography / asset detection / injection) so every downstream pass
     // sees corrected paragraph structure. Byte-identical for a document with no inline blocks.
     splitBlockParagraphs(hast);
+
+    // #921: the document's licence ends the page, after its notes and its references, as Quarto's page sets it under
+    // "Reuse" (interpreter.md §4.1a). A pass over the page only: the mdast tree, and the JATS export that reads it, keep
+    // the licence in <meta>.
+    placeLicense(hast);
 
     // #54: smart typography — curly quotes / en-em dashes / ellipsis on the prose
     // text of the rendered hast. Runs right after toHast, on the content tree only

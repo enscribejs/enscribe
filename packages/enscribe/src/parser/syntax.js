@@ -177,10 +177,14 @@ function isTagNameContinueCode(code) {
  * (shorthand-syntax.md, "A tag that sits in a line of text"). The parser knows none of these
  * names; without the set every tag that fills its line is a block.
  *
- * @param {{ sigils?: boolean, inlineTags?: ReadonlySet<string> }} [options]
+ * Option `displayDollars` (#1011): Markdown's display, `$$ … $$`, read as the sign `<$$ … $$>` is
+ * (`tokenizeDisplayDollars`, below). It belongs to the Markdown register, so the parser's preset turns
+ * it on with remark-math and the strict modes leave it out (parser/index.js, enscribeParser).
+ *
+ * @param {{ sigils?: boolean, inlineTags?: ReadonlySet<string>, displayDollars?: boolean }} [options]
  * @returns {import('micromark-util-types').Extension}
  */
-export function enscribeSyntax({ sigils = true, inlineTags = NO_TAGS } = {}) {
+export function enscribeSyntax({ sigils = true, inlineTags = NO_TAGS, displayDollars = false } = {}) {
   // The open list-item markers `<li>` / `<->` / `<*>` are a container (`document`, below), claimed
   // at the start of a line ahead of every flow construct, as Markdown's `-` is (#484).
   const flowConstructs = [
@@ -201,6 +205,7 @@ export function enscribeSyntax({ sigils = true, inlineTags = NO_TAGS } = {}) {
   const heldParagraph = makeHeldParagraph({
     opensConstruct: (code) => opensConstruct(code, sigils),
     enscribeFlow: [...flowConstructs],
+    displayDollars,
   })
   flowConstructs.push(heldParagraph.atTag)
 
@@ -224,6 +229,8 @@ export function enscribeSyntax({ sigils = true, inlineTags = NO_TAGS } = {}) {
       // `^{}` / `_{}` sup/sub shortcuts stay live in EVERY mode (incl. canonical):
       // they are TeX shortcuts, not part of the sigil register (#36 design call).
       ...Object.fromEntries([...SHORTCUT_CHARS].map((char) => [char, [{ tokenize: tokenizeShortcutTag }]])),
+      // Markdown's display `$$ … $$` (#1011): tried before remark-math's formula in the line, which keeps `$`.
+      ...(displayDollars ? { [DOLLAR]: [{ tokenize: tokenizeDisplayDollars }] } : {}),
     },
   }
 }
@@ -875,6 +882,99 @@ function makeSigilTagTokenizer({ multiLine, inlineTags = NO_TAGS }) {
  * @type {Tokenizer}
  */
 const tokenizeSigilTagText = makeSigilTagTokenizer({ multiLine: false })
+
+// ─── Markdown's display, `$$ … $$` (#1011) ──────────────────────────────────────────────────
+
+/**
+ * Markdown's display, `$$ … $$`: the sign `<$$ … $$>` written Markdown's way, read as the sign is
+ * (shorthand-syntax.md, "A tag that sits in a line of text"; idioms.md, "When enscribe supersedes the
+ * lexer"). A run of exactly two `$`, with no `$` before it, opens it; the same tokens as the sign's,
+ * with its content begun at once, so the held paragraph holds its lines; its words, opaque, run to the
+ * next run of exactly two `$`, a line ending crossed as in the sign; with none, it is unclosed at the
+ * end of its input (from-markdown.js makes the error). Two marks on its token: `_enscribeDollars`, read
+ * by from-markdown.js, and `_enscribeEndsAtBlankLine`, read by the held paragraph: its closer is its
+ * opener, so a blank line ends it. A single `$` and a run of three or more are remark-math's.
+ * @type {Tokenizer}
+ */
+function tokenizeDisplayDollars(effects, ok, nok) {
+  const self = this
+  /** @type {any} */ let tagToken
+  let run = 0
+
+  return start
+
+  /** @param {Code} code */
+  function start(code) {
+    if (code !== DOLLAR || self.previous === DOLLAR) return nok(code)
+    return effects.check({ tokenize: tokenizeTwoDollars, partial: true }, open, nok)(code)
+  }
+
+  /** @param {Code} code */
+  function open(code) {
+    tagToken = effects.enter('enscribeTag')
+    tagToken._enscribeDollars = true
+    tagToken._enscribeEndsAtBlankLine = true
+    effects.enter('enscribeTagRaw')
+    effects.consume(code)
+    return second
+  }
+
+  /** @param {Code} code */
+  function second(code) {
+    effects.consume(code)
+    contentBegins(self, tagToken)
+    return body
+  }
+
+  /** @param {Code} code */
+  function body(code) {
+    if (code === null) {
+      tagToken._enscribeUnclosed = true
+      return close(code)
+    }
+    if (markdownLineEnding(code)) return lineEndingInRaw(effects, code, body)
+    if (code === DOLLAR) {
+      run = 0
+      return dollars(code)
+    }
+    effects.consume(code)
+    return body
+  }
+
+  /** A run of `$` in the words: two close the formula; any other run is its words. @param {Code} code */
+  function dollars(code) {
+    if (code === DOLLAR) {
+      effects.consume(code)
+      run++
+      return dollars
+    }
+    return run === 2 ? close(code) : body(code)
+  }
+
+  /** @param {Code} code */
+  function close(code) {
+    effects.exit('enscribeTagRaw')
+    effects.exit('enscribeTag')
+    return ok(code)
+  }
+}
+
+/** Exactly two `$`, not a third. @type {Tokenizer} */
+function tokenizeTwoDollars(effects, ok, nok) {
+  let count = 0
+  return dollar
+
+  /** @param {Code} code */
+  function dollar(code) {
+    if (code === DOLLAR) {
+      if (count === 2) return nok(code)
+      effects.consume(code)
+      count++
+      return dollar
+    }
+    return count === 2 ? ok(code) : nok(code)
+  }
+}
 
 // ─── Shared named-tag helpers ─────────────────────────────────────────────────
 

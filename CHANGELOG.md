@@ -29,6 +29,19 @@ and the date. The commit log is the record of every change.
   they wrote `<aside | <$$x^2$$>>`, and a second run wrote the box again. The page and the exports do not change, but
   for a Markdown footnote, which Enscribe shows as typed: a formula in one now stands in the paragraph of its `[^1]:`.
   In the tree that `liftToCanonicalMdast` gives, such a formula now stands in a paragraph of its own.
+- Markdown's display, `$$ … $$`, is read as `<$$ … $$>` is, wherever it stands, as Pandoc and LaTeX read it:
+  - Words on the line just above or just under `$$` lines go on with the paragraph. Before, each stood in a paragraph
+    of its own, with space between.
+  - Words after an opening or a closing `$$` on its line are kept. Before, they were lost.
+  - `$$x^2$$` in a sentence, alone on a line, in a heading, in a table's cell or in a caption is a display, centred,
+    as `<$$x^2$$>` is there. Before, it was a small formula in the line.
+  - A row of the formula that begins with `-`, `+`, `#` or `>` stays in the formula, in a quotation or a list item
+    too. Before, the row became a list or a heading, and the formula lost it.
+  - A blank line ends an open `$$`, as in Pandoc and LaTeX. A `$$` with no closing `$$` before it is flagged where
+    it stands, "opens a formula with no closing `$$`", and the words after it are read again. Before, a blank line
+    stayed inside the formula; a `$$` never closed on a line of its own made the rest of the document its formula,
+    with no mark; and one never closed in a sentence showed as two dollar signs. Money is written `\$5`, as before:
+    `$$5` now opens a formula.
 - The registry's `assign()` (`@enscribejs/enscribe/core/registry.js`) takes the tree node an entry is about,
   `{ node }`, in place of `{ position }`, and the entry keeps that node's position; `onCollision` is given `node` in
   place of `position`. A call that still gives `{ position }` gets no error, but its entry has no position, and the

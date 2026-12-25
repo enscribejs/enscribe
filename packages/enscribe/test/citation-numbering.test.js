@@ -184,14 +184,16 @@ test('in a book, a chapter\'s own list of every work gives its citations their l
   const children = {
     'c1.emd': '<meta type=book-part title="One" />\n\nCites <cite @smith2020a>.\n\n<bibliography type=full />\n',
     'c2.emd': '<meta type=book-part title="Two" />\n\nCites <cite @smith2020b>.\n\n<bibliography />\n',
+    'c3.emd': '<meta type=book-part title="Three" />\n\nCites <cite @smith2020a>.\n',
   };
-  const master = `<meta type=book title=B />\n\n<config citation-style=apa />\n\n<chapter src=c1.emd />\n<chapter src=c2.emd />\n\n${TWINS}`;
+  const master = `<meta type=book title=B />\n\n<config citation-style=apa />\n\n<chapter src=c1.emd />\n<chapter src=c2.emd />\n<chapter src=c3.emd />\n\n${TWINS}`;
   const proc = buildEnscribePipeline({ embedResources: false });
   const file = new VFile({ path: 'master.emd' });
   const tree = assembleMasterDocument({ source: master, readFile: (p) => children[p], resolve: (r) => r, parse: (src) => proc.parse(src) });
   const parts = String(proc.stringify(proc.runSync(tree, file), file)).split(/<book-part[ >]/).slice(1);
   assert.deepEqual(citesOf(parts[0]), ['(Smith, 2020a)'], 'chapter one, whose list holds both works');
   assert.deepEqual(citesOf(parts[1]), ['(Smith, 2020)'], 'chapter two, whose list holds its one work');
+  assert.deepEqual(citesOf(parts[2]), ['(Smith, 2020)'], 'chapter three, whose list Enscribe adds and which holds its one work');
 });
 
 test('a marker the page does not fill, which asks for every work, words the citations against the list the page adds', () => {
@@ -200,18 +202,27 @@ test('a marker the page does not fill, which asks for every work, words the cita
   assert.deepEqual(r.cites, ['(Smith, 2020a)'], 'the citation names the same year as its work in that list');
 });
 
+const NAMESAKES = '<data>\n<library bibtex>\n' +
+  '@book{smith2019j, author={Smith, Jane}, title={Tides}, publisher={P}, year={2019}}\n' +
+  '@book{smith2019a, author={Smith, Alice}, title={Dunes}, publisher={P}, year={2019}}\n' +
+  '</library>\n</data>\n';
+/** The words of each citation of a document that cites as `cite` says, beside the list `list`, in `style`. */
+const namesakes = (cite, list, style = 'apa') => {
+  const src = `<meta type=article>\n<title | Namesakes>\n</meta>\n\n<config citation-style=${style} />\n\nA ${cite}.\n\n${list}\n\n${NAMESAKES}`;
+  const html = String(buildEnscribePipeline({ embedResources: false }).processSync(src));
+  return citesOf(html.slice(html.indexOf('<article-body'), html.indexOf('</article-body>')));
+};
+
 test('with a list of every work, a citation tells two authors of one name apart as the list does', () => {
-  const NAMESAKES = '<data>\n<library bibtex>\n' +
-    '@book{smith2019j, author={Smith, Jane}, title={Tides}, publisher={P}, year={2019}}\n' +
-    '@book{smith2019a, author={Smith, Alice}, title={Dunes}, publisher={P}, year={2019}}\n' +
-    '</library>\n</data>\n';
-  const cites = (list) => {
-    const src = `<meta type=article>\n<title | Namesakes>\n</meta>\n\n<config citation-style=apa />\n\nA <cite @smith2019j>.\n\n${list}\n\n${NAMESAKES}`;
-    const html = String(buildEnscribePipeline({ embedResources: false }).processSync(src));
-    return citesOf(html.slice(html.indexOf('<article-body'), html.indexOf('</article-body>')));
-  };
-  assert.deepEqual(cites('<bibliography type=full />'), ['(J. Smith, 2019)'], 'the list holds both Smiths');
-  assert.deepEqual(cites('<bibliography />'), ['(Smith, 2019)'], 'the list holds one Smith');
+  assert.deepEqual(namesakes('<cite @smith2019j>', '<bibliography type=full />'), ['(J. Smith, 2019)'], 'the list holds both Smiths');
+  assert.deepEqual(namesakes('<cite @smith2019j>', '<bibliography />'), ['(Smith, 2019)'], 'the list holds one Smith');
+});
+
+// #863 words a narrative citation's authors in a numbered style by a second run, in the default style (narrative-numbered
+// .test.js). That run sees the list's other works too, so the names read as apa reads them in a document with that list.
+test('in a numbered style, a narrative citation tells two authors of one name apart as a list of every work does', () => {
+  assert.deepEqual(namesakes('<cite style=narrative @smith2019j>', '<bibliography type=full />', 'vancouver'), ['J. Smith (1)'], 'the list holds both Smiths');
+  assert.deepEqual(namesakes('<cite style=narrative @smith2019j>', '<bibliography />', 'vancouver'), ['Smith (1)'], 'the list holds one Smith');
 });
 
 test('in a numbered style, a list of every work leaves the cited works their numbers', () => {

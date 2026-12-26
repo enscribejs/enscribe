@@ -182,10 +182,10 @@ check('a formula tag opened in a line holds its paragraph to its closer, as $$ d
   }
   for (const rest of ['- a', '# a', '> a']) {
     const page = body(L(`Words <display-math> ${rest}`, '', 'Next.'));
-    ok(page.startsWith('<p>Words <display-math>') && page.includes(`</display-math> ${rest}</p>`) && page.endsWith('<p>Next.</p>') && !page.includes('<tag-error>'), `the words after the opener stay on its line: ${page}`);
+    ok(page.startsWith('<p>Words <display-math>') && new RegExp(`</display-math> ?${rest}</p>`).test(page) && page.endsWith('<p>Next.</p>') && !page.includes('<tag-error>'), `the words after the opener stay on its line: ${page}`);
   }
-  const heading = render(L('# The <math> x term in context', '', 'Words.'));
-  ok(heading.includes('id="sec:the-x-term-in-context"') && /<\/display-math> x term in context<\/h2>/.test(squash(heading)) && !heading.includes('<tag-error>'), `a heading keeps its words and its address: ${squash(heading).slice(0, 300)}`);
+  const heading = body(L('# The <math> x term in context', '', 'Words.'));
+  ok(heading.includes('id="sec:the-x-term-in-context"') && /<\/display-math> ?x term in context ?<\/h2>/.test(squash(heading)) && !heading.includes('<tag-error>'), `a heading keeps its words and its address: ${squash(heading).slice(0, 300)}`);
   // Other tags in a line keep their rule: code across lines, code whose words come from a dataset, a bold.
   equal(body(L('a <code>x', '  y', 'z</code> b')), '<p>a <code>x y z</code> b</p>', 'code across lines, as before');
   ok(body(L('Before <b>some', '- text</b> after.')).includes('<ul>'), 'a bold opened in a line keeps the rule for tags in a line');

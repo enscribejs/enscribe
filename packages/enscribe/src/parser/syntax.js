@@ -1755,15 +1755,11 @@ function makeLongFormTokenizer({ multiLine, inlineTags = NO_TAGS }) {
         // line-by-line reading that decides the paragraph's extent (held-paragraph.js) does not wait on
         // it: there the opener is a tag with no content, so the paragraph ends where it would without the
         // long form.
-        // A formula tag holds its paragraph from here on too (#967), and with no closer it is unclosed, not a tag with no
-        // content.
+        // A formula tag holds its paragraph from here on too (#967). With no closer by the end of its text it is rejected,
+        // as any long form in a line is, and the named-tag tokenizer claims its opener as a tag with no content: in a
+        // table's cell that is the tag in its pipe form, whose bar `\|` the finder cannot see (shorthand-syntax.md).
         const formula = holdsMathematics(openName)
         if (formula) holdsItsParagraph()
-        if (formula && code === null) {
-          effects.exit('enscribeLongFormContent')
-          effects.exit('enscribeLongFormTag')
-          return ok(code)
-        }
         if (code !== null && (formula || !self._enscribeReadingLines)) {
           effects.exit('enscribeLongFormContent')
           effects.enter('lineEnding')

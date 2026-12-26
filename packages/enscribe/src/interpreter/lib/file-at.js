@@ -65,3 +65,18 @@ export function requireFileAt(folder, name, project) {
 export function readFileAt(folder, name, project) {
   return readFileSync(requireFileAt(folder, name, project), 'utf8');
 }
+
+/**
+ * The reader assembly is given on this computer: it reads a name in `folder`, one from `/` in `project` (readFileAt),
+ * and says which file a name addresses (fileAt), so that two names of one file are one file in the include chain
+ * (#1060; master-document.md §Recursion and cycles). A name that addresses no file on this computer is a file of its own.
+ * @param {string} folder - the folder names are read in, a path on this computer.
+ * @param {string} project - the project's folder, where a name from `/` is read.
+ * @returns {{ readFile: (name: string) => string, fileOf: (name: string) => string }}
+ */
+export function readerAt(folder, project) {
+  return {
+    readFile: (name) => readFileAt(folder, name, project),
+    fileOf: (name) => fileAt(folder, name, project) ?? name,
+  };
+}

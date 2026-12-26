@@ -120,14 +120,16 @@ export { composeRel };
  * @param {(source: string) => object} opts.parse
  * @param {(msg: string) => void} [opts.warn]
  * @param {string} [opts.selfSrc] - the master's own name (heads the include chain, #630).
+ * @param {(name: string) => string} [opts.fileOf] - the file a name addresses, as `readFile` reads it (#1060;
+ *   assembleMasterDocument).
  * @returns {{ tree: object, read: string[], named: string[] }}
  */
-export function assembleRecordingReads({ source, readFile, parse, warn, selfSrc = '' }) {
+export function assembleRecordingReads({ source, readFile, parse, warn, selfSrc = '', fileOf }) {
   const read = [];
   const ownStructural = [];
   const ownIncluded = [];
   const tree = assembleMasterDocument({
-    source, readFile, parse, warn, selfSrc,
+    source, readFile, parse, warn, selfSrc, fileOf,
     resolve: (name) => name,
     onRead: (name, includedBy, structural) => {
       if (!read.includes(name)) read.push(name);
@@ -170,11 +172,16 @@ const DATA_SRC_RE = new RegExp(String.raw`(<(?:library|fig|figure|table|csv|tsv|
  *   each read, the file's one name, the one name of the file that names it ('' for the master's own
  *   entries), and whether the entry is structural (not an `<include>`) — the recording reader of #633
  *   (assembleRecordingReads); a file that would close a cycle is not read
+ * @param {(name: string) => string} [opts.fileOf] - the file a name addresses, as the reader reads it (#1060;
+ *   master-document.md §Recursion and cycles). Two names that give one value are one file, so a loop back through
+ *   either is caught at its first return: `/main.emd` or `main.emd?v=2` in an article's `main.emd`. The command line
+ *   gives the path `fileAt` reads (readerAt, interpreter/lib/file-at.js); a browser, the address it fetches. Without
+ *   it, each name is a file of its own.
  * @returns {{ type: 'root', children: object[] }} a flat tree ready for the interpreter pipeline
  */
-export function assembleMasterDocument({ source, readFile, resolve, parse, warn = () => {}, selfSrc = '', onRead = null }) {
+export function assembleMasterDocument({ source, readFile, resolve, parse, warn = () => {}, selfSrc = '', onRead = null, fileOf = (name) => name }) {
   const master = parse(source);
-  const ctx = { readFile, resolve, parse, warn, onRead };
+  const ctx = { readFile, resolve, parse, warn, onRead, fileOf };
   // #424: the include chain is seeded with the master's OWN (master-relative) name when the
   // caller knows it, so a chain that leads back to the master (a → b → a where a is the
   // master) flags at the FIRST re-entry. Without it the cycle still terminates — the repeat
@@ -182,7 +189,7 @@ export function assembleMasterDocument({ source, readFile, resolve, parse, warn 
   // marker then names the sub-cycle rather than the full chain. Callers that know their
   // own file name should pass it.
   // #630: the master's own name in the one spelling, like every name in the chain.
-  const rootChain = selfSrc ? [composeRel('', selfSrc)] : [];
+  const rootChain = selfSrc ? [chainLink(composeRel('', selfSrc), ctx)] : [];
   const out = [];
 
   for (const node of master.children ?? []) {
@@ -221,7 +228,7 @@ export function assembleMasterDocument({ source, readFile, resolve, parse, warn 
  * message about any of it names the file.
  *
  * @param {string}   src   - the file's master-relative path
- * @param {string[]} chain - the include chain that led here (for cycle detection)
+ * @param {{name: string, file: string}[]} chain - the include chain that led here (for cycle detection)
  * @param {object}   ctx   - { readFile, resolve, parse, warn }
  * @returns {{ body: object[], metaTitle: string }}
  */
@@ -277,6 +284,10 @@ function loadFileBody(src, chain, ctx) {
 // editor shows a chapter that file (#718). One written in the master has none.
 const isBookPartEntry = (node) => isEnscribeTag(node) && (BOOK_PART_SHORTHANDS.has(node.tagname) || node.tagname === 'book-part');
 
+// A link of the include chain: the name as the document writes it, for the marker, and the file it addresses, for the
+// comparison (#1060).
+const chainLink = (name, ctx) => ({ name, file: ctx.fileOf(name) });
+
 // A source entry: an `<include>` is a splice of its file; a structural entry is its element's marker
 // followed by the same splice (`<section src=f | T>` is `<section | T>` + `<include src=f>`). Both
 // kinds occur in any loaded file and share one ancestor chain. Only the splice can fail: on a cycle or
@@ -292,16 +303,20 @@ function spliceSource(node, baseSrc, chain, ctx) {
   // tracked; re-entering a file already being spliced is the one prohibited
   // topology. The offending splice renders a visible marker naming the cycle,
   // is skipped, and assembly continues. (The same file included at two
-  // DIFFERENT sites is not a cycle — the chain only holds ancestors.)
-  if (chain.includes(composed)) {
-    const cycle = [...chain.slice(chain.indexOf(composed)), composed];
+  // DIFFERENT sites is not a cycle — the chain only holds ancestors.) A file is
+  // the one its name addresses, not the name (#1060): `/main.emd` in `main.emd`
+  // re-enters it; the marker names each file as the document writes it.
+  const link = chainLink(composed, ctx);
+  const at = chain.findIndex((c) => c.file === link.file);
+  if (at >= 0) {
+    const cycle = [...chain.slice(at).map((c) => c.name), composed];
     const display = cycle.join(' → ');
     ctx.warn(`include: cycle detected — the splice is skipped: ${display}`);
     body = [includeErrorNode(node.kwargs.src, `include cycle: ${display}`)];
   } else {
     if (ctx.onRead) ctx.onRead(composed, baseSrc, structural);
     try {
-      ({ body, metaTitle } = loadFileBody(composed, [...chain, composed], ctx));
+      ({ body, metaTitle } = loadFileBody(composed, [...chain, link], ctx));
     } catch (err) {
       // One wording for both kinds of entry, the same on the page and in the message (#620): the tag
       // and path as the author wrote them, the path they resolved to inside the document when that

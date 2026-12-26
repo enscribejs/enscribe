@@ -19,7 +19,9 @@
 // (lift-lower-round-trip.md, "Captions, titles and names").
 //
 // An editor takes the author's rules (reply 71 to session 39; editor.md, "On the page"): its words are its <name>, and
-// its row is an author's, in the same columns.
+// its row is an author's, in the same columns. Its row says its role (reply 73): the stylesheet writes "Editor", or the
+// role's words ("Series editor"), last in its second column; an author's row says nothing. No element holds that word,
+// so Chrome's own protocol measures it.
 
 import assert from 'node:assert/strict';
 import { join, dirname } from 'node:path';
@@ -53,10 +55,20 @@ const CASES = {
   'an author and two editors': ARTICLE(`${FARROW}\n<editor | Grace Hopper>\n<editor role=series-editor>\n<name | Ada Okafor>\n<affiliation | University of Lagos>\n</editor>`),
   // The review: a title block that holds only editors is the same grid.
   'editors only': ARTICLE('<editor | Grace Hopper>\n<editor affiliation="University of Lagos" | Ada Okafor>'),
+  // Reply 73: each role's word.
+  'every role': ARTICLE('<editor role=co-editor | Grace Hopper>\n<editor role=volume-editor | Ada Okafor>\n<editor role=guest-editor | Imogen Farrow>\n'
+    + '<editor role=other | Tarun Banerjee>\n<editor role=editor | Rae Ostrander>'),
+  // The review: an editor with every part says its role after all of them.
+  'an editor with every part': ARTICLE('<editor role=guest-editor>\n<name | Ada Okafor>\n<affiliation | University of Lagos>\n<affiliation | Butterfly Conservation>\n'
+    + '<orcid | 0000-0002-1825-0097>\n<email | a.okafor@example.org>\n</editor>'),
 };
 // How many parts beside the name each case's authors hold, in order.
 const PARTS = { 'one author': [1], 'two authors': [1, 0], 'an author with two affiliations': [3, 1], 'an author with none': [0], 'a long name and email': [2],
-  'a name beside an attribute': [1], 'a name with markup and a note': [0], 'an author and two editors': [1, 0, 1], 'editors only': [0, 1] };
+  'a name beside an attribute': [1], 'a name with markup and a note': [0], 'an author and two editors': [1, 0, 1], 'editors only': [0, 1],
+  'every role': [0, 0, 0, 0, 0], 'an editor with every part': [4] };
+// The word the page shows after each row, in order: an editor's role (editor.md, "On the page"); null, none (an author).
+const SAYS = { 'an author and two editors': [null, 'Editor', 'Series editor'], 'editors only': ['Editor', 'Editor'],
+  'every role': ['Co-editor', 'Volume editor', 'Guest editor', 'Editor', 'Editor'], 'an editor with every part': ['Guest editor'] };
 
 // The boxes of a title block: the title, each author with its name (or its words) and its other parts, the date, the
 // keywords, and what each author's ::before and the keywords' ::before write. Reads the flat tree, compartments included.
@@ -131,6 +143,59 @@ function holds(m, label, parts, { aligned = true } = {}) {
   assert.ok(m.overflow <= 0, `${label}: nothing is wider than the window (${m.overflow} px over)`);
 }
 
+// The word the stylesheet writes after each author and editor (`::after`), in the order of the page, compartments
+// included: { text, left, top, bottom }, or null where none is written. No element holds it, so a page's script cannot
+// measure it: Chrome's own protocol reads its box and its words.
+async function wordsAfter(pg) {
+  await pg.cdp('DOM.enable');
+  await pg.cdp('CSS.enable');
+  const { root } = await pg.cdp('DOM.getDocument', { depth: -1, pierce: true });
+  const rows = [];
+  const walk = (n) => {
+    for (const c of n.children ?? []) {
+      if (['AUTHOR', 'EDITOR'].includes(c.nodeName)) rows.push(c);
+      for (const r of c.shadowRoots ?? []) walk(r);
+      walk(c);
+    }
+  };
+  walk(root);
+  return Promise.all(rows.map(async (n) => {
+    const after = (n.pseudoElements ?? []).find((e) => e.pseudoType === 'after');
+    if (!after) return null;
+    const { computedStyle } = await pg.cdp('CSS.getComputedStyleForNode', { nodeId: after.nodeId });
+    const content = computedStyle.find((d) => d.name === 'content')?.value ?? 'none';
+    if (!content.startsWith('"')) return null;
+    const { model } = await pg.cdp('DOM.getBoxModel', { nodeId: after.nodeId });
+    return { text: JSON.parse(content), left: model.content[0], top: model.content[1], bottom: model.content[5] };
+  }));
+}
+
+// An editor's row says its role, last in its second column; an author's row says nothing (reply 73). `aligned`: every
+// row's second column starts at the same place (the title block's grid).
+function says(m, words, expected, label, { aligned = true } = {}) {
+  const near = (a, b) => Math.abs(a - b) <= 1.5;
+  assert.equal(words.length, m.authors.length, `${label}: a word, or none, for each of the ${m.authors.length} rows`);
+  assert.deepEqual(words.map((w) => w && w.text), expected, `${label}: the word after each row`);
+  const column = m.authors.find((a) => a.others.length)?.others[0].left;
+  words.forEach((w, i) => {
+    if (!w) return;
+    const a = m.authors[i];
+    if (a.others.length) {
+      assert.ok(near(w.left, a.others[0].left), `${label}: row ${i + 1}'s word "${w.text}" stands in its second column (${w.left}, ${a.others[0].left})`);
+      assert.ok(w.top >= a.others.at(-1).bottom - 1, `${label}: row ${i + 1}'s word "${w.text}" stands after its other parts, a line of its own`);
+    } else {
+      assert.ok(w.left >= a.name.right + 8, `${label}: row ${i + 1}'s word "${w.text}" stands beside its name, apart from it (${w.left} after ${a.name.right})`);
+      assert.ok(Math.abs(w.top - a.name.top) <= 4, `${label}: row ${i + 1}'s word "${w.text}" is on its name's line`);
+    }
+    if (aligned && column !== undefined) assert.ok(near(w.left, column), `${label}: row ${i + 1}'s word "${w.text}" stands in the column of every row's other parts (${w.left}, ${column})`);
+    assert.ok(w.bottom <= a.box.bottom + 1, `${label}: row ${i + 1}'s word "${w.text}" is inside its row`);
+  });
+  if (aligned) {
+    const lefts = words.filter(Boolean).map((w) => w.left);
+    assert.ok(lefts.every((l) => near(l, lefts[0])), `${label}: every row's word stands in the same column (${lefts.join(', ')})`);
+  }
+}
+
 const build = (src, out, ...args) => {
   const r = spawnSync(process.execPath, [CLI, 'build', src, ...args, '-o', out], { encoding: 'utf8' });
   assert.equal(r.status, 0, r.stderr || r.stdout);
@@ -160,7 +225,8 @@ export async function run_tests() {
     const htmlSrc = join(dir, 'paper.html');
     writeFileSync(htmlSrc, '<!DOCTYPE html>\n<html lang="en">\n<head><meta charset="utf-8"><title>Moths and lights</title></head>\n<body>\n<emd-article>\n<emd-meta>\n'
       + '<emd-title>Moths and lights</emd-title>\n<emd-author><emd-name>Bartholomew Montgomery-Fitzwilliam Ravenscroft</emd-name><emd-affiliation>University of Leeds</emd-affiliation></emd-author>'
-      + '<emd-author>Tarun Banerjee</emd-author><emd-author>Ada <i>Okafor</i><emd-affiliation>University of Lagos</emd-affiliation></emd-author><emd-editor>Grace Hopper</emd-editor><emd-date>2025-03-04</emd-date><emd-keywords>moths, street lighting, counting</emd-keywords>\n</emd-meta>\n'
+      + '<emd-author>Tarun Banerjee</emd-author><emd-author>Ada <i>Okafor</i><emd-affiliation>University of Lagos</emd-affiliation></emd-author><emd-editor>Grace Hopper</emd-editor>'
+      + '<emd-editor role="series-editor">Rae Ostrander<emd-affiliation>University of Leeds</emd-affiliation></emd-editor><emd-date>2025-03-04</emd-date><emd-keywords>moths, street lighting, counting</emd-keywords>\n</emd-meta>\n'
       + '<p>Words of the paper\'s first paragraph.</p>\n</emd-article>\n</body>\n</html>\n');
     mkdirSync(join(dir, 'built'));
     const htmlDoc = build(htmlSrc, join(dir, 'built', 'paper.html'));
@@ -287,12 +353,20 @@ export async function run_tests() {
         return pg.eval(measure);
       };
       for (const width of WIDTHS) {
-        for (const [name, file] of Object.entries(pages)) holds(await at(file, width), `${name}, ${width} px`, PARTS[name]);
+        for (const [name, file] of Object.entries(pages)) {
+          const m = await at(file, width);
+          holds(m, `${name}, ${width} px`, PARTS[name]);
+          says(m, await wordsAfter(pg), SAYS[name] ?? PARTS[name].map(() => null), `${name}, ${width} px`);
+        }
         const wide = await at(pages['an author with two affiliations'], width);
         const close = await at(tight, width);
         assert.deepEqual(close.authors, wide.authors, `${width} px: with no space between the title block's tags, the authors' boxes are the same`);
-        holds(await at(book, width), `a book on one page, ${width} px`, [1, 0, 0]);
-        holds(await at(htmlDoc, width), `a document written in HTML, ${width} px`, [1, 0, 1, 0], { aligned: false });
+        const inBook = await at(book, width);
+        holds(inBook, `a book on one page, ${width} px`, [1, 0, 0]);
+        says(inBook, await wordsAfter(pg), [null, null, 'Editor'], `a book on one page, ${width} px`);
+        const inHtml = await at(htmlDoc, width);
+        holds(inHtml, `a document written in HTML, ${width} px`, [1, 0, 1, 0, 1], { aligned: false });
+        says(inHtml, await wordsAfter(pg), [null, null, null, 'Editor', 'Series editor'], `a document written in HTML, ${width} px`, { aligned: false });
         await pg.setViewport({ width, height: 900 });
         await pg.goto(pathToFileURL(prosePage).href);
         const inProse = await pg.eval(() => {
@@ -302,7 +376,7 @@ export async function run_tests() {
         });
         assert.deepEqual(inProse, { display: 'inline', font: true }, `${width} px: a date in a paragraph stays in its line, in the paragraph's type`);
       }
-      console.log('PASS: title-block-look — at 1200 px and on a phone, each author is a row, its name in the first column and its other parts in the second, one to a line, the same column for every author; the date and the keywords ("Keywords:") on lines of their own; no comma; the same with no space between the tags; in a book\'s head; and, each author in its own columns, in a document written in HTML (Tier 2)');
+      console.log('PASS: title-block-look — at 1200 px and on a phone, each author is a row, its name in the first column and its other parts in the second, one to a line, the same column for every author; the date and the keywords ("Keywords:") on lines of their own; no comma; the same with no space between the tags; in a book\'s head; and, each author in its own columns, in a document written in HTML; an editor\'s row says its role ("Editor", "Series editor", each role\'s words) last in its second column, and an author\'s row says nothing (Tier 2)');
     } finally {
       await browser.close();
     }

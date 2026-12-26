@@ -134,7 +134,9 @@ Compiles to eHTML <`<editor>`>.
 </minipage>
 
 <i | Casual form — the pipe content is the editor's name: the gate puts
-it into a \<name\> child, as it does an author's.>
+it into a \<name\> child, as it does an author's. On the page the
+editor's row says "Editor" after its name, a word the stylesheet
+writes, so that no reader takes the editor for an author.>
 
 <# #ag-email | <`<email>`> #>
 

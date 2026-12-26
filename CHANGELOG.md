@@ -104,6 +104,10 @@ and the date. The commit log is the record of every change.
   box's title does there, bold and at the size of the page's words; before, it was small and grey, like the caption. A
   box that holds only its title now has the space below its title that every title has. A stylesheet that names
   `figcaption.title` needs `figure > .title` instead.
+- In the HTML Enscribe writes, the title of a table is a `<p class="title">` inside the table's one `<caption>`, and
+  the label and caption follow it there in a `<div>`. Before, the title was a second `<caption class="title">`, which
+  HTML does not allow either. The page looks the same; in a link's preview the title now looks as a figure's does. A
+  stylesheet that names `caption.title` needs `caption > .title` instead.
 - In the HTML Enscribe writes, the title block of a document or a book part is `<title-block>`. Before, it was
   `<meta>`, which a browser ends at once, so the title stood outside it. A stylesheet that names
   `meta[data-document-type]` needs `title-block` instead.
@@ -249,10 +253,12 @@ and the date. The commit log is the record of every change.
 ### Changed
 - Under a document's title, each author is a row: the name, then in a column beside it each affiliation and an email,
   one to a line, the column starting at the same place for every author, as Quarto's title block shows them. An editor
-  is a row the same way. The date and the keywords each stand on a line of their own, the keywords after "Keywords:".
-  Before, the authors, their affiliations, the date and the keywords ran on as one line ("Imogen Farrow University of
-  Leeds , Tarun Banerjee 2025-03-04 moths, …"), with a space before each comma. The page's words are the same (its HTML
-  gains each author's `<name>`: see "Breaking changes").
+  is a row the same way, and the page says it is an editor: last in its second column, "Editor", or its role, such as
+  "Series editor" for `role=series-editor`. The date and the keywords each stand on a line of their own, the keywords
+  after "Keywords:". Before, the authors, their affiliations, the editors, the date and the keywords ran on as one line
+  ("Imogen Farrow University of Leeds , Tarun Banerjee 2025-03-04 moths, …"), with a space before each comma, and
+  nothing told an editor from an author. The page's words are the same but for each editor's role (its HTML gains each
+  author's `<name>`: see "Breaking changes").
 - Every list of references the author writes is filled (`<bibliography />` twice shows twice). Before, a second list
   showed nothing. A chapter file built alone shows its list, with the works it cites, notes included; before, its list
   stayed empty. In a book whose chapters have lists of their own, a chapter that cites works and has no list gets a list

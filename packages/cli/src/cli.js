@@ -32,7 +32,7 @@ import { notTheFile, isWebAddress } from '@enscribejs/enscribe/core/web-address'
 import { writeFileGuarded, copyFileGuarded, copyFolderGuarded, mkdirGuarded } from './lib/safe-write.js';
 import { placeOf } from './lib/folder-names.js';
 import { fileAt, requireFileAt } from '@enscribejs/enscribe/interpreter/lib/file-at';
-import { buildLiveFolder, buildSingleFile, copyShellAssets, singleFileWords, liveFolderWords, notThere } from './build-live.js';
+import { buildLiveFolder, buildSingleFile, readLiveDocument, copyShellAssets, singleFileWords, liveFolderWords, notThere } from './build-live.js';
 import { buildStaticWebsite, EDITOR_FILES } from './static-website.js';
 import { pdfSayings, makePdfPicture, pdfLines } from './pdf-pictures.js';
 import { enscribeToJats, jatsRefusal } from './jats-export/index.js';
@@ -677,6 +677,49 @@ const thenOrNow = (value, next) => (typeof value?.then === 'function' ? value.th
 /** The files a run is given, as a run's data: none when nothing was fetched. */
 const givenData = (given) => (given ? { [ENSCRIBE_LOADED_SOURCES]: given } : undefined);
 
+/**
+ * A one-file page carries each picture it shows by a web address (#1050; delivery-modes.md, "The files it names,
+ * carried"): once the page is read, the bytes of each are fetched, once each, and the page is made again with them
+ * (`remake(pictures)`). A picture whose address does not answer, or answers with a web page, is not carried: its line
+ * says why, once, and the page's words name it among what it fetches when it is opened. A page that shows none is as
+ * it was. The run notes each address it fetched, as for a text.
+ * @param {object} res - what the read made: its `web`, `carried`, `file` and `said`
+ * @param {(pictures: object) => object} remake
+ * @returns {object|Promise<object>}
+ */
+function carryPictures(res, remake) {
+  const wanted = (res.web ?? []).filter((name) => !res.carried.includes(name));
+  if (wanted.length === 0) return res;
+  return fetchPicturesOnce(wanted).then(({ pictures, failed }) => {
+    const again = remake(pictures);
+    const notes = res.file?.messages.filter((m) => m.source === 'read' && m.ruleId === 'fetched') ?? [];
+    again.file?.messages.push(...notes);
+    for (const name of Object.keys(pictures)) again.file?.info(`fetched from the web: ${name}`, undefined, 'read:fetched');
+    for (const [name, why] of failed) again.said.push(`${res.master} shows ${name}: ${why}; the page does not hold it, and loads it when it is opened`);
+    return again;
+  });
+}
+
+/** Fetch each picture once: `pictures`, by address, those that came; `failed`, [address, why] of the others. */
+function fetchPicturesOnce(names) {
+  return Promise.all(names.map((name) => fetchPictureBytes(name).then((picture) => [name, picture, null], (e) => [name, null, readFailureReason(e)])))
+    .then((got) => ({
+      pictures: Object.fromEntries(got.filter(([, picture]) => picture).map(([name, picture]) => [name, picture])),
+      failed: got.filter(([, , why]) => why).map(([name, , why]) => [name, why]),
+    }));
+}
+
+/** Fetch a picture's bytes, for a page that carries it (#1050): what came back must be the picture (`notTheFile`). */
+async function fetchPictureBytes(url) {
+  const res = await fetch(url);
+  if (!res.ok) throw Object.assign(new CliError(`HTTP ${res.status}${res.statusText ? ' ' + res.statusText : ''}`), { status: res.status });
+  const bytes = Buffer.from(await res.arrayBuffer());
+  const type = res.headers.get('content-type');
+  const wrong = notTheFile(url, type, bytes.toString('utf8', 0, 512));
+  if (wrong) throw new CliError(wrong);
+  return { mime: (type ?? '').split(';')[0].trim() || 'application/octet-stream', b64: bytes.toString('base64') };
+}
+
 /** Fetch a library source URL's text; throws (→ a visible error) on a non-OK response. */
 async function fetchSourceText(url) {
   const res = await fetch(url);
@@ -1081,7 +1124,7 @@ export function siteAddress(given) {
  * site is published, so its links lead there from a downloaded copy.
  * @returns {Map<string, string>} outputPath → HTML
  */
-function oneFileCopies(opts, { references, sourceOf, look }, pages, given = null) {
+function oneFileCopies(opts, { references, sourceOf, look }, pages, given = null, pictures = null) {
   const copies = new Map();
   // What the copies say of their pictures in PDF is said once, with the site's own (#907): the build reads it from here.
   copies.pdfSaid = pdfSayings();
@@ -1098,8 +1141,10 @@ function oneFileCopies(opts, { references, sourceOf, look }, pages, given = null
       // A name from `/` in the page is read in the site's folder (#625).
       master: source, delivery: 'inlined', site: { slug, base: opts.siteUrl, references, look }, projectDir: dirname(resolve(opts.input)),
       warn: (m) => console.warn(`enscribe build (website): ${m}`), pdfSaid: copies.pdfSaid,
-      // The files the site's build fetched (#944): the copy carries each one its page read, fetched once for both.
+      // The files the site's build fetched (#944): the copy carries each one its page read, fetched once for both; and
+      // each picture it shows by a web address, fetched once for every copy (#1050).
       given,
+      pictures,
     });
     copies.set(path, res);
   }
@@ -1176,7 +1221,19 @@ function doBuild(opts, diag) {
         const { pages, files, editable, assets, siteAssets, warnings, site, held, given } = built;
         held.replay(diag);
         for (const w of warnings) console.warn(`enscribe build (website): ${w}`);
-        return { mode: 'website', pages, files, editable, assets, siteAssets, copies: oneFileCopies(opts, site, pages, given) };
+        const result = (copies) => ({ mode: 'website', pages, files, editable, assets, siteAssets, copies });
+        // A copy carries each picture it shows by a web address (#1050): fetched once for every copy, and the copies are
+        // made again with them; a page that shows none is made once.
+        const copies = oneFileCopies(opts, site, pages, given);
+        const wanted = [...new Set([...copies.values()].flatMap((res) => res.web.filter((name) => !res.carried.includes(name))))];
+        if (wanted.length === 0) return result(copies);
+        return fetchPicturesOnce(wanted).then(({ pictures, failed }) => withQuiet(opts.quiet, () => {
+          const noted = new VFile({ path: 'index.emd' });
+          for (const name of Object.keys(pictures)) noted.info(`fetched from the web: ${name}`, undefined, 'read:fetched');
+          diag.report(noted);
+          for (const [name, why] of failed) console.warn(`enscribe build (website): a copy shows ${name}: ${why}; the copy does not hold it, and loads it when it is opened`);
+          return result(oneFileCopies(opts, site, pages, given, pictures));
+        }));
       }));
     }
     // The document's messages print once, after its pages are made: some are made only while a page is made, such as a
@@ -1563,9 +1620,12 @@ export function run(argv, io = {}) {
           // #944: the page carries what the build fetched. The read step holds its warnings, said once the last read
           // is done (a read step writes nothing); the page shows its run's other messages when it is opened, so the
           // build says, of them, only the note of each address it fetched.
-          const read = (given) => withQuiet(opts.quiet, () => {
+          // The last read's files given, which the page is made again with once its pictures are fetched (#1050).
+          let lastGiven = null;
+          const read = (given, note, pictures = null) => withQuiet(opts.quiet, () => {
+            lastGiven = given;
             const said = [];
-            const res = buildSingleFile({ master: opts.input, title: opts.title, edit: opts.edit, delivery: opts.assetDelivery, warn: (m) => said.push(m), given });
+            const res = buildSingleFile({ master: opts.input, title: opts.title, edit: opts.edit, delivery: opts.assetDelivery, warn: (m) => said.push(m), given, pictures });
             return { ...res, said };
           });
           const written = (res) => {
@@ -1584,7 +1644,7 @@ export function run(argv, io = {}) {
             }
             return 0;
           };
-          const built = readFetching(read, { filesOf: (r) => (r.file ? [r.file] : []) });
+          const built = thenOrNow(readFetching(read, { filesOf: (r) => (r.file ? [r.file] : []) }), (res) => carryPictures(res, (pictures) => read(lastGiven, null, pictures)));
           if (typeof built?.then === 'function') return built.then(written).catch((e) => sayStopped(e, err, env));
           return written(built);
         }
@@ -1596,10 +1656,27 @@ export function run(argv, io = {}) {
           if (!opts.output) {
             throw new CliError('--live writes a live folder — give an output directory with -o <dir>');
           }
-          const res = withQuiet(opts.quiet, () =>
-            buildLiveFolder({ master: opts.input, outDir: opts.output, title: opts.title, edit: opts.edit, delivery: opts.assetDelivery }));
-          if (!opts.quiet) out.write(`${liveFolderWords(opts.output, res)}\n`);
-          return 0;
+          // #1050: the folder holds what the build fetched. The build reads first, fetching what the run missed (a read
+          // writes nothing), says each address it fetched, and then writes the folder with those files given.
+          let lastGiven = null;
+          const read = (given) => withQuiet(opts.quiet, () => { lastGiven = given; return readLiveDocument(opts.input, given); });
+          const write = (readResult) => {
+            const notes = readResult.file?.messages.filter((m) => m.source === 'read' && m.ruleId === 'fetched') ?? [];
+            if (notes.length) {
+              const noted = new VFile({ path: readResult.file.path });
+              noted.messages.push(...notes);
+              const diag = createDiagnostics({ quiet: opts.quiet, err });
+              diag.report(noted);
+              diag.summary();
+            }
+            const res = withQuiet(opts.quiet, () =>
+              buildLiveFolder({ master: opts.input, outDir: opts.output, title: opts.title, edit: opts.edit, delivery: opts.assetDelivery, given: lastGiven, read: readResult.file ? readResult : null }));
+            if (!opts.quiet) out.write(`${liveFolderWords(opts.output, res)}\n`);
+            return 0;
+          };
+          const readResult = readFetching(read, { filesOf: (r) => (r.file ? [r.file] : []) });
+          if (typeof readResult?.then === 'function') return readResult.then(write).catch((e) => sayStopped(e, err, env));
+          return write(readResult);
         }
         const diag = createDiagnostics({ quiet: opts.quiet, err });
         // #944: the build waits when the document names a file on the web, which it fetches first (readFetching).

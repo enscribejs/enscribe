@@ -616,6 +616,17 @@ and the date. The commit log is the record of every change.
   (`https://github.com/…/blob/…`), is not read as the file: the run says the address gave a web page, not the file, and
   to name the file's own address. A server that sends a data file and calls it a web page still has it read. Before,
   Enscribe read the page's HTML as the file: a table filled with pieces of it.
+- A one-file page (`enscribe build --single-file`, and a website's `--one-file` copies) carries each picture it shows
+  by a web address: the build fetches it, says that it did, and the page shows it with no network. A picture whose
+  address does not answer with it is not carried: the build says why, and its words name it among what the page loads
+  when it is opened. Before, the page kept the address, and the build said it needed no network.
+- A live folder (`enscribe build --live`) of an article or a book holds each file its build fetched (a library, a
+  citation style or a table's data named by a web address) in its `index.html`, and its page reads it there, on any
+  server and with no network. The build says each address it fetched, and its words name the files it holds. Before,
+  the build fetched nothing, and the page fetched each address when it was opened, which a browser does only when the
+  other site allows it.
+- A one-file page of a document whose only parts are named by a web address is editable: such a part holds nothing.
+  Before, it opened read-only, and the build said the document was "kept in 1 files".
 - A live copy of a website (`enscribe build --live`) holds each file a page reads, shows or links to where the page
   asks for it, as a live copy of an article does: a page written as one `.emd` file beside the main file shows its
   pictures, and a page shows a picture, and leads to a file, that stands outside its own folder in the site. Before,

@@ -17,6 +17,8 @@
 //
 // POSIX-style, no `node:path` — this module runs in the browser too.
 
+import { isWebAddress } from './web-address.js';
+
 // A URL: a scheme, or `//host/…`.
 const URL_LIKE = /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i;
 
@@ -62,13 +64,15 @@ export const namesAFile = (value) => typeof value === 'string' && value !== '' &
  * its pages). A value that names no file is written as it stands.
  * @param {string} name - the name, in the one spelling.
  * @param {{ here?: string, top?: string, carried?: object|null }} [place] - the page's place; `carried`: the files a
- *   one-file page holds, by name (`{ mime, b64 }`).
+ *   one-file page holds, by name (`{ mime, b64 }`): a file of the project by its name without its `?…`/`#…` tail, a
+ *   picture the page shows by a web address by that address as written, which its tail is part of (#1050).
  * @returns {string}
  */
 export function pageAddressOf(name, { here = '', top = '', carried = null } = {}) {
-  if (!namesAFile(name)) return name;
-  const file = carried?.[name.replace(/[?#].*$/, '')];   // a `?…`/`#…` tail is not the name
+  const onTheWeb = isWebAddress(name);
+  const file = carried?.[onTheWeb ? name : name.replace(/[?#].*$/, '')];   // a file's `?…`/`#…` tail is not its name
   if (file) return `data:${file.mime};base64,${file.b64}`;
+  if (onTheWeb || !namesAFile(name)) return name;
   if (fromTheTop(name)) return from(top, name.slice(1));
   return here === '' ? name : from(here, name);
 }

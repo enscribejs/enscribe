@@ -271,7 +271,8 @@ test('a live folder holds each file its build fetched, and says it fetched them 
   const held = blockOf(readFileSync(join(dir, 'live', 'index.html'), 'utf8'), 'enscribe-held') ?? {};
   assert.deepEqual(Object.keys(held).sort(), [`${server.base}/refs.bib`, `${server.base}/square.csl`], `the page holds both: ${Object.keys(held)}`);
   assert.equal(Buffer.from(held[`${server.base}/refs.bib`].b64, 'base64').toString('utf8'), BIB, 'as fetched');
-  assert.equal(fetchedNotes(r.said).length, 2, `the build says it fetched each once: ${r.said}`);
+  assert.equal(fetchedNotes(r.err).length, 2, `the build notes each address it fetched, once: ${r.err}`);
+  assert.match(r.out, /the 2 files it fetched from the web \(in index\.html\)/, `its words say the folder holds them: ${r.out}`);
   assert.equal(server.hits.get('/refs.bib'), 1, 'fetched once');
 });
 
@@ -452,6 +453,22 @@ test('a website\'s one-file copy carries the fetched text too, fetched once for 
   assert.ok(copy, `the copy is written: ${readdirSync(join(dir, 'out'), { recursive: true }).join(', ')}`);
   assert.equal(carriedOf(readFileSync(join(dir, 'out', copy), 'utf8'))[`${server.base}/refs.bib`], BIB, 'the copy carries the library');
   assert.equal(server.hits.get('/refs.bib'), 1, 'one fetch for the site and its copy');
+});
+
+test('a website\'s one-file copy carries a picture its page shows by a web address, fetched once (#1050)', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'enscribe-fetch-'));
+  writeFileSync(join(dir, 'index.emd'), '<meta type=website>\n<title|Herons online>\n</meta>\n\n<nav>\n<item src="home" +homepage | Home>\n<item src="heron" | Heron>\n</nav>\n');
+  writeFileSync(join(dir, 'home.emd'), '<meta type=article slug=home>\n<title|home>\n</meta>\n\nThe home page.\n');
+  writeFileSync(join(dir, 'heron.emd'), `<meta type=article slug=heron>\n<title|heron>\n</meta>\n\nA heron:\n\n<fig src="${server.base}/heron.png" | A heron.>\n`);
+  server.hits.clear();
+  const r = await cliHeard(['build', join(dir, 'index.emd'), '-o', join(dir, 'out'), '--site-url', 'https://herons.example', '--one-file', 'heron']);
+  assert.equal(r.code, 0, r.said);
+  const copy = readdirSync(join(dir, 'out'), { recursive: true }).find((p) => /heron.*\.html$/.test(p) && !/index\.html$/.test(p));
+  assert.ok(copy, `the copy is written: ${readdirSync(join(dir, 'out'), { recursive: true }).join(', ')}`);
+  const carried = blockOf(readFileSync(join(dir, 'out', copy), 'utf8'), 'enscribe-files') ?? {};
+  assert.equal(carried[`${server.base}/heron.png`]?.b64, PNG.toString('base64'), `the copy carries the picture: ${Object.keys(carried)}`);
+  assert.equal(server.hits.get('/heron.png'), 1, 'fetched once');
+  assert.equal(fetchedNotes(r.err).length, 1, `the build notes it fetched it: ${r.err}`);
 });
 
 test('the note follows the document\'s <config quiet>, in every command (review 3)', async () => {

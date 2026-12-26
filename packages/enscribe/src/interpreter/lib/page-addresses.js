@@ -19,6 +19,7 @@
 // which a browser reads beside the page.
 
 import { pageAddressOf, namesAFile, fromTheTop } from '../../core/paths.js';
+import { isWebAddress } from '../../core/web-address.js';
 import { TAGS } from '../../core/html-tag.js';
 
 // What the page shows as written: code, and the text of a script or a style.
@@ -31,8 +32,9 @@ const decodeAttr = (v) => v
 const encodeAttr = (v) => v.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
 const untailed = (value) => String(value).replace(/[?#].*$/, '');
 
-/** A list of no names. */
-export const noNames = () => ({ shown: [], linked: [], pdfs: new Map() });
+/** A list of no names. `web`: the pictures the page shows by a web address, as written (#1050), which a page that
+ *  carries its files carries; a link to one is not listed. */
+export const noNames = () => ({ shown: [], linked: [], pdfs: new Map(), web: [] });
 
 /** The names of several pages, each once, in their order: a book's pages, written from one run. */
 export function joinNames(lists) {
@@ -42,6 +44,7 @@ export function joinNames(lists) {
     for (const name of names.shown) if (!all.shown.includes(name)) all.shown.push(name);
     for (const name of names.linked) if (!all.linked.includes(name)) all.linked.push(name);
     for (const [name, pdf] of names.pdfs) all.pdfs.set(name, pdf);
+    for (const name of names.web ?? []) if (!all.web.includes(name)) all.web.push(name);
   }
   return all;
 }
@@ -50,7 +53,8 @@ export function joinNames(lists) {
  * Write the address of every file the page shows or links to, from the page's place, and list the names.
  * @param {object} tree - the page's HTML tree (hast), written in place.
  * @param {{ here?: string, top?: string, carried?: object|null }} [place] - where the page stands (`pageAddressOf`).
- * @returns {{ shown: string[], linked: string[], pdfs: Map<string, string> }} the names, as the document wrote them
+ * @returns {{ shown: string[], linked: string[], pdfs: Map<string, string>, web: string[] }} the names, as the document
+ *   wrote them
  */
 export function writePageAddresses(tree, place = {}) {
   const names = noNames();
@@ -61,9 +65,11 @@ export function writePageAddresses(tree, place = {}) {
     if (name && !into.includes(name)) into.push(name);
     return name;
   };
+  // A picture the page shows by a web address keeps its address, unless the page carries it (#1050).
+  const listWeb = (value) => { if (!names.web.includes(value)) names.web.push(value); };
   const visit = (node) => {
     if (node.type === 'raw') {
-      node.value = writeWrittenHtml(String(node.value), placeOf, list, names);
+      node.value = writeWrittenHtml(String(node.value), placeOf, list, names, listWeb);
       return;
     }
     if (node.type === 'element') {
@@ -72,6 +78,11 @@ export function writePageAddresses(tree, place = {}) {
       const props = node.properties ?? {};
       for (const attr of ['src', 'href']) {
         const value = props[attr];
+        if (!own && attr === 'src' && isWebAddress(value)) {
+          listWeb(value);
+          props.src = pageAddressOf(value, placeOf.src);
+          continue;
+        }
         if (typeof value !== 'string' || !namesAFile(value)) continue;
         if (own) {
           if (!fromTheTop(value)) list(attr, value);
@@ -99,7 +110,7 @@ const valueOf = (written) => decodeAttr(/^["']/.test(written) ? written.slice(1,
  * either quote or none, any case), outside code, a script and a style. A value the step writes anew is written in double
  * quotes; every other part of the tag stays as written.
  */
-function writeWrittenHtml(html, placeOf, list, names) {
+function writeWrittenHtml(html, placeOf, list, names, listWeb) {
   let out = '';
   let at = 0;
   let code = 0;
@@ -118,9 +129,12 @@ function writeWrittenHtml(html, placeOf, list, names) {
       const attr = a[2].toLowerCase();
       if (attr !== 'src' && attr !== 'href') continue;
       const value = valueOf(a[4]);
-      if (!namesAFile(value)) continue;
-      const listedAs = list(attr, value);
-      if (attr === 'src' && pdf) names.pdfs.set(listedAs, untailed(valueOf(pdf[4])));
+      if (attr === 'src' && isWebAddress(value)) listWeb(value);
+      else if (!namesAFile(value)) continue;
+      else {
+        const listedAs = list(attr, value);
+        if (attr === 'src' && pdf) names.pdfs.set(listedAs, untailed(valueOf(pdf[4])));
+      }
       const address = pageAddressOf(value, placeOf[attr]);
       if (address === value) continue;
       written += `${rest.slice(last, a.index)}${a[1]}${a[2]}${a[3]}"${encodeAttr(address)}"`;

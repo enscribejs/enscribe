@@ -32,8 +32,8 @@ const book = (master, children) => bookRun(master, children).h;
 /** A book of one file. */
 const oneFileRun = (body) => articleRun(`<meta type=book title=B />\n\n${body}`);
 const oneFile = (body) => oneFileRun(body).h;
-/** The book's parts, in order, each up to its end. */
-const chapterParts = (h) => h.split(/<book-part[ >]/).slice(1).map((c) => c.slice(0, c.search(/<\/book-part>|$/)));
+/** The book's parts the author wrote, in order, each up to its end: not the part of a book's list (#994). */
+const chapterParts = (h) => h.split(/<book-part[ >]/).slice(1).filter((c) => !c.startsWith('book-part-type="references"')).map((c) => c.slice(0, c.search(/<\/book-part>|$/)));
 const inBack = (h) => /<book-back[\s>][\s\S]*<bibliography/.test(h);
 /** What the run said with one rule. */
 const said = (file, rule) => file.messages.filter((m) => `${m.source}:${m.ruleId}` === rule).map((m) => m.reason);
@@ -266,7 +266,7 @@ export function run() {
   const ONE_FILE = `<meta type=book title=B />\n\n<chapter | One>\n\nOtters fish <cite @otter2020>.\n\n<chapter | Two>\n\nHerons fish <cite @heron2019>.\n\n${LIBRARY}`;
   check('#764: the book\'s list at the end is a page of its own, after the last chapter, in the rail', () => {
     const { pages } = pagesOf(ONE_FILE);
-    const listPage = [...pages].find(([name, html]) => name !== 'index.html' && /<bibliography/.test(html) && !/<book-part/.test(html));
+    const listPage = [...pages].find(([name, html]) => name !== 'index.html' && /<bibliography/.test(html) && /book-part-type="references"/.test(html));
     assert.ok(listPage, `a page holds the list: ${[...pages.keys()].join(', ')}`);
     const [name, html] = listPage;
     assert.equal(name, 'references.html', 'the page is named by its heading');
@@ -287,7 +287,7 @@ export function run() {
     const master = `<meta type=book title=B />\n\n<chapter src=c1.emd />\n\n<bibliography />\n\n<chapter src=c2.emd />\n\n${LIBRARY}`;
     const { pages } = pagesOf(null, (proc) => assembleMasterDocument({ source: master, readFile: (f) => files[f], resolve: (r) => r, parse: (src) => proc.parse(src) }));
     const names = [...pages.keys()];
-    const listName = names.find((n) => n !== 'index.html' && /<bibliography/.test(pages.get(n)) && !/<book-part/.test(pages.get(n)));
+    const listName = names.find((n) => n !== 'index.html' && /<bibliography/.test(pages.get(n)) && /book-part-type="references"/.test(pages.get(n)));
     assert.ok(listName, `a page holds the list: ${names.join(', ')}`);
     const one = names.find((n) => /Otters fish/.test(pages.get(n)));
     assert.ok(pages.get(one).includes(`href="${listName}"`), 'chapter one leads to the list');
@@ -296,9 +296,118 @@ export function run() {
   check('#764: the live book has a view of the list', () => {
     const { numbered, file, proc } = pagesOf(ONE_FILE);
     const model = buildLiveBook({ numbered, file });
-    const at = model.parts.findIndex((p) => p.list);
+    const at = model.parts.findIndex((p) => p.node.kwargs?.type === 'references');
     assert.ok(at >= 0, `a unit of the live book is the list: ${model.parts.map((p) => p.stem).join(', ')}`);
     assert.ok(/<bibliography/.test(renderLiveChapterView(model, at, { proc, file })), 'its view shows the list');
+  });
+
+  // A list at the book's level stands in a part of its own, of the type references, which holds the words written after
+  // it up to the next part (#994; interpreter.md, "Book placement"; reply 29-119, S).
+  const TWO_FILES = {
+    'c1.emd': '<meta type=book-part title="One" />\n\nOtters fish <cite @otter2020>. See <a href=#further | further reading>.\n',
+    'c2.emd': '<meta type=book-part title="Two" />\n\nHerons fish <cite @heron2019>.\n',
+  };
+  /** A book of two chapter files whose master writes a list between them, and `after` after the list. */
+  const twoFileMaster = (after, settings = '') => `<meta type=book title=B />\n\n${settings}<chapter src=c1.emd />\n\n<bibliography />\n\n${after}<chapter src=c2.emd />\n\n${LIBRARY}`;
+  const twoFileBook = (after, settings) => (proc) => assembleMasterDocument({ source: twoFileMaster(after, settings), readFile: (f) => TWO_FILES[f], resolve: (r) => r, parse: (src) => proc.parse(src) });
+  /** The part of the type references on a page: its HTML, from its tag to its end. */
+  const listPart = (h) => (h.match(/<book-part book-part-type="references"[\s\S]*?<\/book-part>/) ?? [null])[0];
+  check('#994: a list the master writes between two chapter files is a part of the type references, titled by the list\'s heading, unnumbered, holding the list with no heading of its own, then the words after it', () => {
+    const { h } = bookRun(twoFileMaster('A closing paragraph about the rivers.\n\n', '<config number-sections />\n\n'), TWO_FILES);
+    const part = listPart(h);
+    assert.ok(part, `a part of the type references: ${(h.match(/<book-part[^>]*>/g) ?? []).join(' ')}`);
+    assert.match(part, /^<book-part book-part-type="references" numbered="false" id="sec:references">/, 'unnumbered, with its address');
+    assert.match(part, /<book-part-title>\s*<h2>References<\/h2>/, 'its title is the list\'s heading, with no number');
+    assert.match(part, /<bibliography>\s*<div class="csl-bib-body">/, 'the list has no heading of its own');
+    assert.ok(part.indexOf('</bibliography>') < part.indexOf('A closing paragraph about the rivers.'), 'the words after the list are in the part, after it');
+    assert.match(h, /<book-body>[\s\S]*book-part-type="references"[\s\S]*<\/book-body>/, 'between two body parts, in the body');
+    assert.deepEqual(lists(part), [['ref-heron2019:heron2019', 'ref-otter2020:otter2020']], `it holds every work: ${JSON.stringify(lists(part))}`);
+  });
+  check('#994: the words the main file writes after a list between two chapter files are on the list\'s page, after it, and in its live view', () => {
+    const { pages, numbered, file, proc } = pagesOf(null, twoFileBook('A closing paragraph about the rivers.\n\n'));
+    const holding = [...pages.keys()].filter((n) => pages.get(n).includes('A closing paragraph about the rivers.'));
+    assert.deepEqual(holding, ['references.html'], `the words are on the list's page alone: ${JSON.stringify(holding)}`);
+    const html = pages.get('references.html');
+    assert.ok(html.indexOf('</bibliography>') < html.indexOf('A closing paragraph'), 'after the list');
+    const model = buildLiveBook({ numbered, file });
+    const at = model.parts.findIndex((p) => p.stem === 'references');
+    assert.ok(at >= 0 && renderLiveChapterView(model, at, { proc, file }).includes('A closing paragraph about the rivers.'), 'the live view of the list shows them');
+  });
+  check('#994: a heading in the words after the list is a section of the list\'s part, and the next chapter stays a part of its own', () => {
+    const { h } = bookRun(twoFileMaster('<section #further | Further reading>\n\nA closing paragraph about the rivers.\n\n'), TWO_FILES);
+    const part = listPart(h) ?? '';
+    assert.ok(/Further reading/.test(part) && /A closing paragraph/.test(part), `the section is in the part:\n${part.slice(0, 400)}`);
+    assert.ok(!/Herons fish/.test(part), 'the next chapter is not in it');
+    assert.match(h, /<\/book-part>\s*<book-part book-part-type="chapter"[^>]*>\s*<title-block>\s*<book-part-title>\s*<h2>Two</, 'chapter two follows the part');
+  });
+  check('#994: a note in the words after the list stands with the list\'s part, on its page', () => {
+    const { pages } = pagesOf(null, twoFileBook('A closing paragraph<note | A note about the rivers.> about the rivers.\n\n'));
+    const holding = [...pages.keys()].filter((n) => pages.get(n).includes('A note about the rivers.'));
+    assert.deepEqual(holding, ['references.html'], `the note is on the list's page: ${JSON.stringify(holding)}`);
+  });
+  check('#994: a link to a place in the words after the list goes to the list\'s page', () => {
+    const { pages } = pagesOf(null, twoFileBook('<section #further | Further reading>\n\nA closing paragraph about the rivers.\n\n'));
+    assert.ok(pages.get('one.html').includes('href="references.html#further"'), (pages.get('one.html').match(/<a [^>]*>further reading/) ?? ['no link'])[0]);
+  });
+  check('#994: in a one-file book, the list on the last line is a part of the type references after the last chapter, in the back', () => {
+    const h = oneFile('<chapter | One>\n\nOtters fish <cite @otter2020>.\n\n<chapter | Two>\n\nHerons fish <cite @heron2019>.\n\n<bibliography />');
+    const part = listPart(h);
+    assert.ok(part && /<bibliography>\s*<div class="csl-bib-body">/.test(part), `the part holds the list, with no heading of its own: ${part?.slice(0, 300)}`);
+    assert.match(h, /<book-back>\s*<book-part book-part-type="references"/, 'in the back');
+    assert.ok(chapterParts(h).every((c) => !/<bibliography/.test(c)), 'no chapter holds a list');
+  });
+  check('#994: a list Enscribe adds at the book\'s level stands in a part of the type references at the end of the book', () => {
+    // Q1 of reply 29-109: no list written, so the book's list is added at the end.
+    const none = oneFile('<chapter | One>\n\nOtters fish <cite @otter2020>.\n\n<chapter | Two>\n\nHerons fish <cite @heron2019>.');
+    assert.match(none, /<book-back>\s*<book-part book-part-type="references" numbered="false" id="sec:references">/, 'the list added where none is written');
+    assert.match(listPart(none) ?? '', /<book-part-title>\s*<h2>References<\/h2>/, 'titled by the list\'s heading');
+    // Rule 2 of reply 29-112: the works cited outside every part, where a part holds a list.
+    const { h, file } = oneFileRun('Words on the cover <cite @heron2019>.\n\n<chapter | One>\n\nOtters fish <cite @otter2020>.\n\n<bibliography />\n\nMore words of chapter one.');
+    assert.match(h, /<book-back>\s*<book-part book-part-type="references"/, 'the list of the works cited outside every part');
+    assert.deepEqual(lists(listPart(h) ?? ''), [['ref-heron2019:heron2019']], 'it holds them only');
+    assert.equal(said(file, 'bibliography:list-added').length, 1, 'the run says so once');
+  });
+  check('#994: a citation in the words after the book\'s list goes to the book\'s list, and no list is added for them', () => {
+    const files = {
+      'c1.emd': '<meta type=book-part title="One" />\n\nOtters fish <cite @otter2020>.\n\n<bibliography />\n',
+      'c2.emd': '<meta type=book-part title="Two" />\n\nHerons fish <cite @heron2019>.\n\n<bibliography />\n',
+    };
+    const { h, file } = bookRun(`<meta type=book title=B />\n\n<chapter src=c1.emd />\n\n<chapter src=c2.emd />\n\n<bibliography />\n\nHerons again <cite @heron2019>.\n\n${LIBRARY}`, files);
+    assert.deepEqual(said(file, 'bibliography:list-added'), [], 'nothing is added, nothing said');
+    const refs = (h.match(/Herons again <cite[^>]*data-refs="([^"]*)"/) ?? [])[1];
+    assert.ok(refs && (listPart(h) ?? '').includes(`id="${refs}"`), `the citation names an entry of the book's list: ${refs}`);
+  });
+  check('#994, (b) of reply 29-121: a list written before the first chapter stands there, in the front, in its part with the words after it, a page before chapter one', () => {
+    const src = `<meta type=book title=B />\n\nCover words.\n\n<bibliography />\n\nWords after the list.\n\n<chapter | One>\n\nOtters fish <cite @otter2020>.\n\n${LIBRARY}`;
+    const h = oneFile(src.replace(/^<meta type=book title=B \/>\n\n/, '').replace(`\n\n${LIBRARY}`, ''));
+    assert.match(h, /<book-front>[\s\S]*<book-part book-part-type="references"[\s\S]*Words after the list\.[\s\S]*<\/book-front>/, 'in the front, holding the words after the list');
+    assert.ok(!/<book-back>/.test(h), 'nothing in the back');
+    const { pages } = pagesOf(src);
+    assert.deepEqual([...pages.keys()].filter((n) => n !== 'index.html'), ['references.html', 'one.html'], 'its page comes before chapter one');
+    assert.ok(pages.get('references.html').includes('Words after the list.') && !pages.get('references.html').includes('Cover words.'), 'the words after the list are on its page');
+    assert.ok(pages.get('index.html').includes('Cover words.') && !pages.get('index.html').includes('Words after the list.'), 'the words before it stay on the cover');
+  });
+  check('#994, review: a second list in the part of a book\'s list keeps a heading of its own', () => {
+    const { h } = bookRun(`<meta type=book title=B />\n\n<chapter src=c1.emd />\n\n<chapter src=c2.emd />\n\n<bibliography />\n\n<bibliography type=full />\n\n${LIBRARY}`, TWO_FILES);
+    const part = listPart(h) ?? '';
+    assert.match(part, /<bibliography>\s*<div class="csl-bib-body">/, 'the first list has none: the part\'s title is its heading');
+    assert.match(part, /<bibliography data-bibliography-type="full"><h3>References<\/h3>/, `the second keeps its own, of the level it stands at:\n${part.slice(0, 600)}`);
+  });
+  check('#994, review: a part an author writes with the type references is titled as written, holds the list, and has a number unless it carries -numbered', () => {
+    const body = (flag) => `<config number-sections />\n\n<chapter | One>\n\nOtters fish <cite @otter2020>.\n\n<book-part type=references ${flag}| Sources>\n\n<bibliography />\n\n<chapter | Two>\n\nHerons fish <cite @heron2019>.`;
+    const numbered = oneFile(body(''));
+    const part = listPart(numbered) ?? '';
+    assert.match(part, /<book-part-title>\s*<h2><section-number>2<\/section-number>Sources<\/h2>/, `numbered as any part, titled as written:\n${part.slice(0, 400)}`);
+    assert.match(part, /<bibliography>\s*<div class="csl-bib-body">/, 'its list has no heading of its own');
+    assert.match(numbered, /<book-body>[\s\S]*book-part-type="references"[\s\S]*<\/book-body>/, 'between two chapters, in the body');
+    assert.deepEqual(lists(part), [['ref-heron2019:heron2019', 'ref-otter2020:otter2020']], 'it holds every work');
+    assert.match(listPart(oneFile(body('-numbered '))) ?? '', /<book-part-title>\s*<h2>Sources<\/h2>/, 'with -numbered, no number');
+  });
+  check('#994: the book on one page lists the list\'s part in its contents, with no number', () => {
+    const src = `<meta type=book title=B />\n\n<config number-sections />\n\n<chapter | One>\n\nOtters fish <cite @otter2020>.\n\n<chapter | Two>\n\nHerons wade.\n\n<chapter | Three>\n\nCranes.\n\n<chapter | Four>\n\nStorks.\n\n<bibliography />\n\n${LIBRARY}`;
+    const h = String(buildEnscribePipeline({ embedResources: false, toc: true }).processSync(src));
+    const rail = (h.match(/<nav class="enscribe-toc[\s\S]*?<\/nav>/) ?? [''])[0];
+    assert.ok(rail.includes('href="#sec:references">References</a>'), `the contents list it, with no number:\n${rail}`);
   });
 
   // A list's entries are places of the part that holds it (#764; spec-internal-links.md, "Where the places come from").

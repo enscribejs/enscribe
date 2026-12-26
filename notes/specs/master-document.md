@@ -348,6 +348,10 @@ master content is *inside the preceding part*, so in a separate-pages build it r
 part's page — **no "loose content" exists to assign**, and no anchor can be resolved-but-unplaced.
 This is realized today: an interlude between chapters renders on the preceding chapter's page (it is
 inside that chapter), and content before the first part renders on the book's front region (below).
+A list of references the main file writes at the book's level opens a part of its own, of the type
+`references`, which holds the list and the words written after it up to the next part (#994;
+interpreter.md, "Book placement"). So the words after a list are inside a part too, and render on
+its page.
 
 ### Content before the first part
 

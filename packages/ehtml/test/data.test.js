@@ -220,8 +220,9 @@ const SEMANTIC_FAMILIES = new Set([
   check(`every html_name_whole is emd- and the entry's own name, on an entry written with HTML's own name, and no entry's html_name (bad: ${wholeBad.join(', ') || 'none'})`, wholeBad.length === 0);
 
   // A book's parts (ehtml-spelling.md, "A book's parts"): every kind of book part, the words of `type`, has a
-  // shorthand name that is the kind, except `other`, which names no kind; and an HTML name, `emd-` and the kind,
-  // except also `glossary`, which is another entry's name. The entries live under `book-part`'s
+  // shorthand name that is the kind, except `other`, which names no kind, and `references`, the part Enscribe makes
+  // around a book's list (#994); and an HTML name, `emd-` and the kind, except also `glossary`, which is another
+  // entry's name. The entries live under `book-part`'s
   // `shorthand_expansions`; the gate reads its short names from them. No HTML name of a kind is another's.
   const bookPart = VOCABULARY['book-part'];
   const kinds = bookPart?.enscribe_attributes?.kwargs?.type?.values ?? [];
@@ -231,8 +232,8 @@ const SEMANTIC_FAMILIES = new Set([
   const badName = [];
   for (const kind of kinds) {
     const entry = expansions.get(kind);
-    if (kind === 'other') {
-      if (entry) noShort.push('other has one');
+    if (kind === 'other' || kind === 'references') {
+      if (entry) noShort.push(`${kind} has one`);
       continue;
     }
     if (!entry) { noShort.push(kind); continue; }
@@ -243,9 +244,9 @@ const SEMANTIC_FAMILIES = new Set([
   }
   const strays = [...expansions.keys()].filter((s) => !kinds.includes(s) && /^book-part /.test(expansions.get(s).expands_to));
   const sharedAfter = [...byName].filter(([, keys]) => keys.length > 1).map(([name, keys]) => `${name}: ${keys.join(', ')}`);
-  check(`every kind of book part but other has a shorthand name that is the kind (missing: ${noShort.join(', ') || 'none'})`, noShort.length === 0);
+  check(`every kind of book part but other and references has a shorthand name that is the kind (missing: ${noShort.join(', ') || 'none'})`, noShort.length === 0);
   check(`each kind's short name expands to book-part type="<kind>" (bad: ${wrongExpansion.join(', ') || 'none'}; not a kind: ${strays.join(', ') || 'none'})`, wrongExpansion.length === 0 && strays.length === 0);
-  check(`every kind but glossary and other has the HTML name emd-<kind>, and no other (bad: ${badName.join('; ') || 'none'})`, badName.length === 0);
+  check(`every kind but glossary, other and references has the HTML name emd-<kind>, and no other (bad: ${badName.join('; ') || 'none'})`, badName.length === 0);
   check(`no HTML name of a book part's kind is another element's (shared: ${sharedAfter.join('; ') || 'none'})`, sharedAfter.length === 0);
 }
 

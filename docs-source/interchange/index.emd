@@ -491,6 +491,7 @@ One row for each construct both sides have. A cell says what the plain case does
 | `book-part` | a preface | `preface` |  | `book-part` (maps); **not working yet (a known problem)** |
 | `book-part` | a foreword | `foreword` |  | `book-part` (maps); **not working yet (a known problem)** |
 | `book-part` | a dedication | `dedication` |  | `book-part` (maps); **not working yet (a known problem)** |
+| `book-part[type=references]` |  | `book-part[book-part-type=references]` |  | `book-part` (maps); **not working yet (a known problem)** |
 | `book-part` | an appendix of an article, with a reference to it | `app` |  | `book-part` (maps); **not working yet (a known problem)** |
 | `book-part` | a chapter kept as its own file | `book-part-wrapper` |  | `book-part` (maps); **not working yet (a known problem)** |
 | `section` |  | `sec` |  | `section` (maps) |
@@ -843,7 +844,7 @@ One row for each construct both sides have. A cell says what the plain case does
 | <xref @sec:sh-lang> | maps; of its 2 cases, 1 degrades | maps | maps | not measured yet |
 | <xref @sec:sh-subtitle> | maps; of its 2 cases, 1 degrades | maps; of its 2 cases, 1 degrades | maps; of its 2 cases, 1 degrades | not measured yet |
 | <xref @sec:sh-title> | maps; of its 2 cases, 1 degrades | maps; of its 3 cases, 2 degrade | maps; of its 3 cases, 2 degrade | not measured yet |
-| <xref @sec:sh-book-part> | maps | maps; of its 17 cases, 12 degrade | maps; of its 17 cases, 14 degrade | not measured yet |
+| <xref @sec:sh-book-part> | maps | maps; of its 18 cases, 12 degrade | maps; of its 18 cases, 15 degrade | not measured yet |
 | <xref @sec:sh-hr> | maps | maps; of its 2 cases, 1 degrades | maps; of its 2 cases, 1 degrades | not measured yet |
 | <xref @sec:sh-section> | maps; of its 5 cases, 1 degrades | maps; of its 6 cases, 2 degrade | maps; of its 6 cases, 3 degrade | not measured yet |
 | <xref @sec:sh-sub-section> | maps | maps; of its 6 cases, 2 degrade | maps; of its 6 cases, 3 degrade | not measured yet |
@@ -1228,6 +1229,7 @@ One row for each construct both sides have. A cell says what the plain case does
 | `book-body` |  | `Pandoc` | `article-body` (degrades) |
 | `book-back` |  | `Pandoc` | `article-back` (degrades) |
 | `book-part` |  | `Header[level=1]` | `section` (degrades) |
+| `book-part[type=references]` |  | `Header[level=1]` | `bibliography` (degrades) |
 | `book-part[type=appendix]` |  | `RawBlock[format=latex]` | `book-part[type=appendix]` (maps) |
 | `book-part` | not numbered by the page, in a document that numbers its sections (inside another construct, or below its number-depth) | `Header[level=1].unnumbered` | `section` (degrades) |
 | `book-part[numbered=false]` |  | `Header[level=1].unnumbered` | `book-part[numbered=false]` (maps) |
@@ -1544,7 +1546,7 @@ One row for each construct both sides have, the rows of Pandoc's tree included. 
 | <xref @sec:sh-lang> | maps; of its 2 cases, 1 degrades | maps | maps | not measured yet |
 | <xref @sec:sh-subtitle> | maps; of its 2 cases, 1 degrades | maps; of its 2 cases, 1 degrades | maps; of its 2 cases, 1 degrades | not measured yet |
 | <xref @sec:sh-title> | maps; of its 3 cases, 1 degrades | maps; of its 3 cases, 2 degrade | maps; of its 3 cases, 2 degrade | not measured yet |
-| <xref @sec:sh-book-part> | maps | maps; of its 17 cases, 11 degrade | maps; of its 17 cases, 14 degrade | not measured yet |
+| <xref @sec:sh-book-part> | maps | maps; of its 18 cases, 11 degrade | maps; of its 18 cases, 15 degrade | not measured yet |
 | <xref @sec:sh-hr> | maps | maps; of its 2 cases, 1 degrades | maps; of its 2 cases, 1 degrades | not measured yet |
 | <xref @sec:sh-section> | maps; of its 5 cases, 1 degrades | maps; of its 6 cases, 2 degrade | maps; of its 6 cases, 3 degrade | not measured yet |
 | <xref @sec:sh-sub-section> | maps | maps; of its 6 cases, 2 degrade | maps; of its 6 cases, 3 degrade | not measured yet |
@@ -1693,6 +1695,7 @@ Characters are written as typed: whether one prints depends on the LaTeX engine 
 | `book-body` | `RawBlock[format=latex][text=\mainmatter]` | `section` (degrades) |
 | `book-back` | `RawBlock[format=latex][text=\backmatter]` | `article-back` (degrades) |
 | `book-part[type=part]` | `RawInline[format=latex][text=\part{]` | `section` (degrades) |
+| `book-part[type=references]` | `Meta[key=biblio-title]` | `bibliography` (degrades) |
 </table>
 
 <b | Comes across whole, in one of several forms (maps with a choice)>
@@ -1902,7 +1905,7 @@ Enscribe reads a LaTeX paper through Pandoc. Pandoc carries out the commands and
 <li> A <`\label`> inside an unnumbered LaTeX display, such as <`equation*`>, makes a reference to it print the label's words, and the import says nothing.
 <li> Exported to LaTeX, some symbols, such as a two-headed arrow, the sign for identical or the box that ends a proof, stop pdfLaTeX, and XeLaTeX or LuaLaTeX print a blank in their place.
 <li> A list of references with its own heading, such as "Works cited", comes back headed "References" after it is exported to LaTeX and imported again.
-<li> Pandoc's LaTeX template prints the list of references at the end of the document, even where the author placed it with more of the article after it. Meanwhile, move the <`\printbibliography`> line in the exported file to where the list belongs.
+<li> Pandoc's LaTeX template prints the list of references at the end of the document, even where the author placed it with more of the document after it. Meanwhile, move the <`\printbibliography`> line in the exported file to where the list belongs.
 <li> An abbreviation defined with LaTeX's glossaries package shows its key in the text, such as <`nws`>, not its words.
 <li> When two LaTeX note marks both come before their words, as under a table, only the last note comes in, and a note with no mark is lost, with a warning for each.
 <li> When the import leaves out a LaTeX command that runs over several lines, its warning names the line where the command ends, not the line where it begins.
@@ -1977,7 +1980,7 @@ One row for each construct both sides have, the rows of Pandoc's tree included. 
 | <xref @sec:sh-lang> | maps; of its 2 cases, 1 degrades | maps | maps | not measured yet |
 | <xref @sec:sh-subtitle> | maps; of its 2 cases, 1 degrades | maps; of its 2 cases, 1 degrades | maps; of its 2 cases, 1 degrades | not measured yet |
 | <xref @sec:sh-title> | maps; of its 2 cases, 1 degrades | maps; of its 3 cases, 2 degrade | maps; of its 3 cases, 2 degrade | not measured yet |
-| <xref @sec:sh-book-part> | maps | maps; of its 18 cases, 13 degrade | maps; of its 18 cases, 15 degrade | not measured yet |
+| <xref @sec:sh-book-part> | maps | maps; of its 19 cases, 13 degrade | maps; of its 19 cases, 16 degrade | not measured yet |
 | <xref @sec:sh-hr> | maps | maps; of its 2 cases, 1 degrades | maps; of its 2 cases, 1 degrades | not measured yet |
 | <xref @sec:sh-section> | maps; of its 5 cases, 1 degrades | maps; of its 6 cases, 2 degrade | maps; of its 6 cases, 4 degrade | not measured yet |
 | <xref @sec:sh-sub-section> | maps | maps; of its 6 cases, 2 degrade | maps; of its 6 cases, 4 degrade | not measured yet |

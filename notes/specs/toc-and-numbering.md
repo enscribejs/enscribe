@@ -108,6 +108,11 @@ These let prefatory or appendix material (a preface, an unnumbered index chapter
 moving the document-wide depths. `-listed` drops the heading **and its subtree** from the listing —
 a prefatory part opts out wholesale, not leaving orphaned subsections behind.
 
+Book structuring writes `-numbered` itself on one part: the part of the type `references` that holds
+a book's list of references at the book's level (`interpreter.md`, "Book placement"; #994). So that
+part has no number, and the contents list it, as Quarto's sidebar lists its `references.qmd` and
+LaTeX's contents list biblatex's list with `heading=bibintoc`.
+
 The overrides are boolean attributes on the heading. `listed` and `numbered` default **on**, so the
 meaningful authored form is the opt-out — `<section -listed | …>`,
 `<book-part type="appendix" -numbered | …>`. The `+flag` / bare forms set the default (on) explicitly

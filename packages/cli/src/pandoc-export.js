@@ -16,10 +16,10 @@ import { pictureWidth } from '@enscribejs/enscribe/interpreter/lib/picture-width
 import { MATH_ENVIRONMENTS, DEFAULT_MATH_ENVIRONMENT, displayMathTex } from '@enscribejs/enscribe/core/math-environments';
 import { THEOREM_PREFIXES } from '@enscribejs/enscribe/interpreter/handlers/theorem';
 import { NUMBERED_TAGNAMES } from '@enscribejs/enscribe/interpreter/plugins/numbering';
-import { isMetaBearing } from '@enscribejs/enscribe/interpreter/plugins/book-structuring';
+import { isMetaBearing, bookLayout, referencesPartTag } from '@enscribejs/enscribe/interpreter/plugins/book-structuring';
 import { SECTION_TAGNAMES, findTitleNode } from '@enscribejs/enscribe/interpreter/lib/section-kinds';
-import { BACK_MATTER_TAGS, listStandsInBody } from '@enscribejs/enscribe/interpreter/lib/back-matter';
-import { BOOK_PART_FRONT_TYPES, BOOK_PART_BACK_TYPES, COVER_OFF_LEAD_REGIONS, PART_DIVISION_TYPE } from '@enscribejs/enscribe/interpreter/lib/book-regions';
+import { BACK_MATTER_TAGS, isReferencesPart, listHeadingWords, listStandsInBody } from '@enscribejs/enscribe/interpreter/lib/back-matter';
+import { PART_DIVISION_TYPE } from '@enscribejs/enscribe/interpreter/lib/book-regions';
 import { readConfigBool } from '@enscribejs/enscribe/interpreter/lib/config-helpers';
 import { isCitationStyle, DEFAULT_CITATION_STYLE, CITATION_FORMATS } from '@enscribejs/enscribe/interpreter/lib/citation-styles';
 import { enscribeTableCellParse } from '@enscribejs/enscribe/interpreter/plugins/table-cell-parse';
@@ -419,10 +419,10 @@ function contentOf(n, at) {
   // A statement's name is its head's, not its body's (#850).
   if (n.type === 'enscribeTag' && isStatement(n)) return children(n).filter((c) => !isTagNamed(c, 'name'));
   // A list of references holds the heading the page gives it, unnumbered, at the page's level (`listLevel`, #983; the list
-  // is Pandoc's).
+  // is Pandoc's); one the page gives none (in the part of a book's list, #994) holds none.
   if (n.type === 'enscribeTag' && n.tagname === 'bibliography') {
     const heading = at.doc.headingOf(n);
-    return heading === null ? [] : [{ type: 'enscribeTag', tagname: 'section-title', listLevel: at.doc.levelOf(n), positional: [], kwargs: {}, booleans: {}, classes: ['unnumbered'], id: null, content: [{ type: 'text', value: heading }] }];
+    return !heading ? [] : [{ type: 'enscribeTag', tagname: 'section-title', listLevel: at.doc.levelOf(n), positional: [], kwargs: {}, booleans: {}, classes: ['unnumbered'], id: null, content: [{ type: 'text', value: heading }] }];
   }
   // Content held as text (a sealed box's, `<minipage>`) is not children: a builder that reads children
   // would lose it in silence, so the export stops instead. LIFESPAN of the word "yet": pandoc-export
@@ -709,49 +709,29 @@ const BOOK_REGION_TAGS = new Set(['book-front', 'book-body', 'book-back']);
 const BLOCK_TYPES = new Set(['paragraph', 'blockquote', 'table', 'thematicBreak']);
 
 /**
- * A book's top-level content in the order and the regions the page sets (the render's book structuring,
- * book-structuring.js, with its region sets, book-regions.js): the document's `<meta>`; then the front
- * region (what stands before the first part, where the book has a cover, and each part of a front kind),
- * the body (each part of any other kind, and what follows a list and is no part), and the back (each part
- * of a back kind, and each list), each region a node of its own (`book-front`, `book-body`, `book-back`).
- * Each part holds what follows it up to the next part, list or the document's `<meta>`. Without a cover
- * (`cover=false`), what stands before the first part opens the first part of the body, else of the front,
- * else of the back (COVER_OFF_LEAD_REGIONS, #946). Settings and data
- * make no block, and stand outside the regions.
+ * A book's top-level content in the order and the regions the page sets: the document's `<meta>`, its settings and
+ * its data, which make no block and stand outside the regions; then each region the page sets, as a node of its own
+ * (`book-front`, `book-body`, `book-back`), holding each of its parts followed by what the part holds. The regions and
+ * the parts are the render's own: the export asks book structuring's layout (bookLayout, book-structuring.js; reply
+ * 29-120), so the page and the export cannot set a book apart. A list at the book's level opens a part of its own, of
+ * the type references (#994): the export writes that part's tag as the render makes it (referencesPartTag), titled by
+ * the list's heading, followed by the list and what follows it. What stands before the first part of a book with no
+ * cover leads the part the layout names, right after its heading (COVER_OFF_LEAD_REGIONS, #439, #946).
  */
 function inBookOrder(children, config) {
   const tagOf = (node) => (node?.type === 'enscribeTag' ? node.tagname : null);
   const metaNode = (children ?? []).find((node) => tagOf(node) === 'meta');
-  const outside = [];
-  const loose = [];
-  const regions = { front: [], body: [], back: [] };
-  let part = null;
-  let seenPart = false;
-  for (const node of children ?? []) {
-    const tag = tagOf(node);
-    if (node === metaNode || tag === 'config' || tag === 'data') { outside.push(node); if (node === metaNode) part = null; continue; }
-    if (tag === 'book-part') {
-      seenPart = true;
-      const type = node.kwargs?.type;
-      part = BOOK_PART_FRONT_TYPES.has(type) ? regions.front : BOOK_PART_BACK_TYPES.has(type) ? regions.back : regions.body;
-      part.push(node);
-      continue;
-    }
-    if (BACK_MATTER_TAGS.has(tag)) { part = null; regions.back.push(node); continue; }
-    if (part) part.push(node);
-    else if (!seenPart) loose.push(node);
-    else regions.body.push(node);
-  }
-  if (loose.length) {
-    // Without a cover, the first part of the first region in the render's order leads with them, right after its
-    // heading (COVER_OFF_LEAD_REGIONS: a chapter, else the front matter, else the back; #439, #946).
-    const lead = readConfigBool(config, 'cover', true) ? null : COVER_OFF_LEAD_REGIONS
-      .map((r) => [regions[r], regions[r].findIndex((x) => tagOf(x) === 'book-part')]).find(([, at]) => at >= 0);
-    if (lead) lead[0].splice(lead[1] + 1, 0, ...loose);
-    else regions.front.unshift(...loose);
-  }
+  const apart = (node) => node === metaNode || tagOf(node) === 'config' || tagOf(node) === 'data';
+  const layout = bookLayout((children ?? []).filter((node) => tagOf(node) !== 'config'), metaNode, { cover: readConfigBool(config, 'cover', true) });
+  const words = listHeadingWords(config);
+  // A part's chapters (#684) follow its own text, each with what it holds, as the export writes a book flat.
+  const written = (group) => {
+    const head = group.part ?? (group.list ? referencesPartTag(words) : group.node);
+    return [head, ...(group.lead ?? []), ...(group.list ? [group.list] : []), ...(group.held ?? []), ...(group.parts ?? []).flatMap(written)];
+  };
   const region = (tagname, content) => ({ type: 'enscribeTag', tagname, positional: [], kwargs: {}, booleans: {}, classes: [], id: null, content });
-  return [...outside, ...[['book-front', regions.front], ['book-body', regions.body], ['book-back', regions.back]]
+  return [...(children ?? []).filter(apart), ...[['book-front', layout.front], ['book-body', layout.body], ['book-back', layout.back]]
+    .map(([tagname, groups]) => [tagname, groups.flatMap(written).filter((node) => !apart(node))])
     .filter(([, content]) => content.length).map(([tagname, content]) => region(tagname, content))];
 }
 
@@ -1237,7 +1217,10 @@ const codeLanguage = (n) => (n.tagname === 'code-block' || n.tagname === 'diagra
 function metaValue(n, at, key) {
   if (key === 'abstract') return { t: 'MetaBlocks', c: blocksOf(n, at) };
   // A list of references the format's tool prints (biblatex's, citeproc's): the heading the page gives it.
-  if (key === 'biblio-title' || key === 'reference-section-title') return { t: 'MetaInlines', c: textInlines(at.doc.headingOf(n) ?? '') };
+  if (key === 'biblio-title' || key === 'reference-section-title') {
+    const words = at.doc.listTitleOf(n);
+    return words === null ? null : { t: 'MetaInlines', c: textInlines(words) };
+  }
   if (key === 'keywords') {
     // One item for each keyword, split at the commas between them; a keyword keeps its markup.
     const items = [[]];
@@ -1297,7 +1280,13 @@ const BUILDERS = {
     // A library: its entries go into the BibTeX file the metadata names, made once from the libraries
     // the render's loader read (exportPandocTree).
     if (own === 'bibliography') return [];
-    if (own) { addMeta(at.doc, own, metaValue(n, { ...at, inMeta: true }, own)); return []; }
+    if (own) {
+      // A list that names no heading of its own (in the part of a book's list, whose row names its title, #994) writes no
+      // entry.
+      const value = metaValue(n, { ...at, inMeta: true }, own);
+      if (value !== null) addMeta(at.doc, own, value);
+      return [];
+    }
     return mapNodes(children(n), { ...at, inMeta: true });
   },
   // A paragraph: its line, which ends at a block made in it (the block stands between its two parts).
@@ -1315,13 +1304,21 @@ const BUILDERS = {
     // A list of references whose row makes its heading (Quarto's): the heading, then the empty block the
     // format fills, which the list's placement moves together (exportPandocTree).
     if (n.tagname === 'bibliography') {
-      // The block carries `refs`, which the format needs: an author's id `refs` is the block's alone.
+      // The block carries `refs`, which the format needs: an author's id `refs` is the block's alone. A list the page
+      // gives no heading of its own (in the part of a book's list, whose heading its part's row writes, #994) is the
+      // block alone.
+      const block = { t: 'Div', c: [['refs', [], []], []] };
+      if (!at.doc.headingOf(n)) return [block];
       const own = attr(a);
       const heading = { t: 'Header', c: [Number(at.doc.levelOf(n) ?? a.fields.level ?? 1), own[0] === 'refs' ? ['', own[1], own[2]] : own, textInlines(at.doc.headingOf(n) ?? '')] };
       LIST_HEADINGS.add(heading);
-      return [heading, { t: 'Div', c: [['refs', [], []], []] }];
+      return [heading, block];
     }
-    return { t: 'Header', c: [sectionLevel(n, at, Number(n.listLevel ?? a.fields.level ?? 1)), attr(a), lineOf(n, at)] };
+    const heading = { t: 'Header', c: [sectionLevel(n, at, Number(n.listLevel ?? a.fields.level ?? 1)), attr(a), lineOf(n, at)] };
+    // The heading of the part of a book's list is its list's heading (#994): where the export leaves a list out, its
+    // heading goes with it.
+    if (isReferencesPart(n)) LIST_HEADINGS.add(heading);
+    return heading;
   },
   Emph: wrap('Emph'), Strong: wrap('Strong'), Underline: wrap('Underline'), Strikeout: wrap('Strikeout'),
   Superscript: wrap('Superscript'), Subscript: wrap('Subscript'), SmallCaps: wrap('SmallCaps'),
@@ -2024,7 +2021,19 @@ export function exportPandocTree(source, path, { table = 'pandoc', outDir, name,
       return file;
     },
     publicationDate: (canonical.children ?? []).some((c) => c.type === 'enscribeTag' && c.tagname === 'meta' && children(c).some((x) => x.type === 'enscribeTag' && x.tagname === 'publication-date')),
+    // The heading the page gives a list of its own: none ('') for a list in the part of a book's list, whose title is its
+    // heading (#994).
     headingOf: (n) => (n.auto ? headings[headings.length - 1] : headings[lists.indexOf(n)]) ?? null,
+    // The heading a list is printed under (#994): the part of a book's list, its title; a list, its own heading. A list
+    // with none stands in the part of a book's list, whose row names the part's title, so it names none (null); but the
+    // list the page adds, in a part the export does not write, is printed under the list's heading words.
+    listTitleOf(n) {
+      if (n.tagname === 'book-part') return plainWords(children(n));
+      const own = this.headingOf(n);
+      if (own) return own;
+      if (n.auto) return listHeadingWords(config);
+      return own === '' ? null : '';
+    },
     // The level of a list's heading on the page (#983): a list among subsections heads like one.
     levelOf: (n) => (n.auto ? levels[levels.length - 1] : levels[lists.indexOf(n)]) ?? null,
     librarySource: (n) => sources.find((x) => x.node?.position && placeOf(x.node) === placeOf(n)) ?? null,
@@ -2083,6 +2092,9 @@ export function exportPandocTree(source, path, { table = 'pandoc', outDir, name,
     // only an element with no number and no label goes unregistered (interpreter.md §3.7, the one rule). One
     // that cannot be matched to the render is taken as numbered: a loss said that did not happen is the safer error.
     numbered: (n) => {
+      // A node marked `-numbered` the render numbers not (the part of a book's list, #994, which the export makes, is such
+      // a node, and has no place in the source to be matched by).
+      if (n.booleans?.numbered === false) return false;
       const r = renderedOf(n);
       if (!r) return true;
       if ('computedNumber' in r) return r.computedNumber != null;

@@ -51,23 +51,23 @@ export async function run() {
 
   // ── membership pin (#243): the validator's accepted set is DERIVED from the vocab
   //    `book-part` `type.values` (book-structuring.js, mirroring doc-type's META_TYPE).
-  //    Pin the expected 12 so a future vocab `type.values` edit is a deliberate, caught
+  //    Pin the expected 13 so a future vocab `type.values` edit is a deliberate, caught
   //    change — not a silent validator drift — and confirm the derived validator accepts
-  //    every one (no diagnostic). ──
+  //    every one (no diagnostic). The 13th, `references`, is the part of a book's list (#994). ──
   {
     const expected = [
       'afterword', 'appendix', 'chapter', 'colophon', 'conclusion', 'dedication',
-      'foreword', 'glossary', 'introduction', 'other', 'part', 'preface',
+      'foreword', 'glossary', 'introduction', 'other', 'part', 'preface', 'references',
     ];
     const actual = [...(VOCABULARY['book-part']?.enscribe_attributes?.kwargs?.type?.values ?? [])].sort();
     assert.deepEqual(actual, expected,
-      `book-part type.values drifted from the pinned 12: {${actual.join(', ')}}`);
+      `book-part type.values drifted from the pinned 13: {${actual.join(', ')}}`);
     for (const t of expected) {
       const { messages } = render(doc(`<meta type=book-part book-part-type=${t}>`));
       assert.ok(!messages.some((m) => /unknown book-part-type/.test(m)),
         `book-part-type "${t}" must be accepted by the derived validator (no diagnostic)`);
     }
-    console.log('PASS: #243 — book-part-type validator accepts exactly the 12 vocab type.values');
+    console.log('PASS: #243 — book-part-type validator accepts exactly the 13 vocab type.values');
   }
 
   // ── #618: a book part of every kind, kept as its own file, prints no warning (console.warn): book structuring wrapped

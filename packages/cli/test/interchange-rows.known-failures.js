@@ -88,6 +88,7 @@ export const KNOWN_FAILURES = {
   'jats export book-part-foreword': { 'round trip': ['X3'] },
   'jats export book-part-part': { 'round trip': ['X3'] },
   'jats export book-part-preface': { 'round trip': ['X3'] },
+  'jats export book-part-references': { 'round trip': ['X3'] }, // #994: import-jats reads no BITS book
   'jats export book-part-subtitle': { 'round trip': ['X3'] },
   'jats export book-part-title': { 'round trip': ['X3'] },
   'jats export book-subtitle': { 'round trip': ['X3'] },

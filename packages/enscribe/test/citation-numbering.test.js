@@ -58,8 +58,11 @@ function renderBook(children, { before = '', config = '' } = {}) {
   const tree = assembleMasterDocument({ source: master, readFile: (p) => children[p], resolve: (r) => r, parse: (src) => proc.parse(src) });
   const html = String(proc.stringify(proc.runSync(tree, file), file));
   const back = html.indexOf('<book-back');
-  const parts = (back === -1 ? html : html.slice(0, back)).split(/<book-part[ >]/).slice(1);
-  return { parts, back: back === -1 ? '' : html.slice(back) };
+  // The book's list stands in a part of its own, where it is written (#994): one the master writes before the chapters
+  // stands in the front (reply 29-121, (b)). `parts` are the chapters; `back` is the book's back and that part.
+  const isList = (c) => c.startsWith('book-part-type="references"');
+  const chunks = (back === -1 ? html : html.slice(0, back)).split(/<book-part[ >]/).slice(1);
+  return { parts: chunks.filter((c) => !isList(c)), back: (back === -1 ? '' : html.slice(back)) + (chunks.find(isList) ?? '') };
 }
 
 test('a book whose chapters keep lists of their own numbers each chapter\'s works apart', () => {

@@ -1458,6 +1458,38 @@ function booksInOneFile() {
     const appendix = shapeOf(exportOf(BOOK('<config cover=false />\n\nBefore.\n\n<appendix | Data>\n\nA.'), 'probe.emd', 'latex').tree);
     assert.deepEqual(appendix, ['R:latex:\\backmatter', 'R:latex:\\appendix', 'H1:::Data', 'Para', 'Para'], `the appendix leads: ${JSON.stringify(appendix)}`);
   });
+  // #994: a list at the book's level opens a part of its own, as on the page (book structuring's layout; reply 29-120).
+  const OTTERS = '<data>\n<library bibtex>\n@book{rivera2020, author = {Rivera, Ana}, title = {Otters at Night}, publisher = {River Press}, year = {2020}}\n</library>\n</data>\n';
+  check('#994: a book\'s list is a part of its own: in Quarto an unnumbered chapter titled by its heading, its block with no heading of its own; in LaTeX its title is the heading biblatex prints, with no chapter of its own where the list stands', () => {
+    const body = `<config number-sections=true />\n\n<chapter | One>\n\nOtters fish <cite @rivera2020>.\n\n<bibliography />\n\n<appendix | Data>\n\nA.\n\n${OTTERS}`;
+    const quarto = exportOf(BOOK(body), 'probe.emd', 'quarto').tree;
+    assert.deepEqual(shapeOf(quarto), ['H1:::One', 'Para', 'H1::unnumbered:References', 'Div', 'R:latex:\\appendix', 'H1:::Data', 'Para'], JSON.stringify(shapeOf(quarto)));
+    assert.deepEqual(quarto.blocks.find((b) => b.t === 'Div').c, [['refs', [], []], []], 'the list\'s block holds no heading of its own');
+    const latex = exportOf(BOOK(body), 'probe.emd', 'latex').tree;
+    assert.ok(!shapeOf(latex).some((s) => s.endsWith(':References')), `no chapter of its own: ${JSON.stringify(shapeOf(latex))}`);
+    assert.equal(textOf(latex.meta['biblio-title'].c).trim(), 'References', 'its title is the heading biblatex prints');
+  });
+  check('#994, review: a part an author writes with the type references gives LaTeX its title, and its list names no other', () => {
+    const body = `<chapter | One>\n\nOtters fish <cite @rivera2020>.\n\n<book-part type=references -numbered | Sources>\n\n<bibliography />\n\n${OTTERS}`;
+    const latex = exportOf(BOOK(body), 'probe.emd', 'latex').tree;
+    assert.equal(textOf(latex.meta['biblio-title'].c).trim(), 'Sources');
+  });
+  check('#994, review: where the export leaves out a later list, its part\'s heading goes with it', () => {
+    const body = `<chapter | One>\n\nOtters fish <cite @rivera2020>.\n\n<bibliography />\n\n<appendix | Data>\n\nThe tables.\n\n<bibliography />\n\n${OTTERS}`;
+    const shape = shapeOf(exportOf(BOOK(body), 'probe.emd', 'quarto').tree);
+    assert.deepEqual(shape.filter((x) => x.endsWith(':References')), ['H1::unnumbered:References'], JSON.stringify(shape));
+    assert.ok(!shape.at(-1).startsWith('H'), `the export ends with no bare heading: ${JSON.stringify(shape)}`);
+  });
+  check('#994, (b) of reply 29-121: a list written before the first chapter is written there, with the words after it', () => {
+    const body = `Cover words.\n\n<bibliography />\n\nWords after the list.\n\n<chapter | One>\n\nOtters fish <cite @rivera2020>.\n\n${OTTERS}`;
+    const shape = shapeOf(exportOf(BOOK(body), 'probe.emd', 'quarto').tree);
+    assert.deepEqual(shape, ['Para', 'H1::unnumbered:References', 'Div', 'Para', 'H1:::One', 'Para'], JSON.stringify(shape));
+  });
+  check('#994: a list a chapter of a one-file book holds stays in the chapter, before the next one, as on the page (#628)', () => {
+    const body = `<chapter | One>\n\nOtters fish <cite @rivera2020>.\n\n<bibliography />\n\nMore of chapter one.\n\n<chapter | Two>\n\nHerons wade.\n\n${OTTERS}`;
+    const shape = shapeOf(exportOf(BOOK(body), 'probe.emd', 'quarto').tree);
+    assert.ok(shape.indexOf('Div') >= 0 && shape.indexOf('Div') < shape.indexOf('H1:::Two'), `the list stands in chapter one: ${JSON.stringify(shape)}`);
+  });
   check('\\backmatter stands after the last part the page numbers, so an appendix after a glossary keeps its letter', () => {
     const body = '<config number-sections=true />\n\n<chapter | One>\n\nC.\n\n<glossary | Terms>\n\nG.\n\n<appendix | Data>\n\nA.';
     assert.deepEqual(shapeOf(exportOf(BOOK(body), 'probe.emd', 'latex').tree), ['R:latex:\\mainmatter', 'H1:::One', 'Para', 'H1::unnumbered:Terms', 'Para', 'R:latex:\\appendix', 'H1:::Data', 'Para']);

@@ -410,9 +410,10 @@ function rebaseChildData(dataNode, childSrc) {
  * numbering/ownership fall out of the existing structural passes, no provenance threading needed.
  *
  * Insertion goes BEFORE any trailing document-level back-matter run (config / bibliography / note-list — a
- * `BACK_MATTER_TAGS` boundary, matching book-structuring's `assembleBookPartContents`), which resets the
- * absorb cursor: inserting after it would strand the interstitial as a loose `<book-body>` sibling. A
- * chapter-scoped `<bibliography>` is NOT a boundary (it lives inside its chapter), mirroring `isBackMatter`.
+ * `BACK_MATTER_TAGS` boundary, matching book-structuring's grouping, `groupParts`), which ends the last chapter:
+ * inserting after it would put the interstitial in the part a book's list opens (#994), or leave it outside every
+ * part after a list of notes. A chapter-scoped `<bibliography>` is NOT a boundary (it lives inside its chapter),
+ * mirroring `isBackMatter`.
  *
  * The body is DEEP-CLONED per call (#428): a website book is assembled + `runSync`'d TWICE (Phase 1 harvest,
  * Phase 2 render), and `runSync` mutates nodes in place and is not idempotent — so each phase must splice a

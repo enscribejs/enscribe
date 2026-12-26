@@ -523,10 +523,9 @@ function emitBook(bookNode, bookType, lang) {
 function emitBookFrontRegion(bookFront) {
   const content = Array.isArray(bookFront.content) ? bookFront.content : [];
   const meta = content.find(c => isEnscribeTag(c, 'meta'));
-  const frontParts = content.filter(c =>
-    isEnscribeTag(c, 'book-part') &&
-    BOOK_FRONT_PART_TYPES.has(c.kwargs?.type ?? 'other'),
-  );
+  // Every part of the front region: a preface, a foreword, a dedication, and the part of a book's list written before
+  // the first chapter (#994; reply 29-121, (b)).
+  const frontParts = content.filter(c => isEnscribeTag(c, 'book-part'));
 
   let out = '';
   if (meta) {
@@ -588,41 +587,58 @@ function emitBookBackRegion(bookBack) {
 }
 
 /**
+ * A part's content as BITS splits it: its `<meta>` (synthesized by `restructureBookPart` in book-structuring.js), which
+ * becomes `<book-part-meta>`; its lists of notes (chapter-scope footnotes) and of references, which stand in its
+ * `<back>`, since BITS lets a part's `<back>` hold an `<fn-group>` and a `<ref-list>`, and not its body
+ * (BITS-book-part2.ent, body-model and back-model; #994); the book parts it holds (`held`: a part's chapters, #684); and
+ * the rest, its body.
+ */
+function partContent(part) {
+  const content = Array.isArray(part.content) ? part.content : [];
+  const meta = content.find(c => isEnscribeTag(c, 'meta'));
+  const body = [];
+  const back = [];
+  const held = [];
+  for (const child of content) {
+    if (child === meta) continue;
+    if (isEnscribeTag(child, 'book-part')) held.push(child);
+    else (isEnscribeTag(child, '__note-list') || isEnscribeTag(child, '__bibliography') ? back : body).push(child);
+  }
+  return { meta, body, back, held };
+}
+
+/** A part's `<back>`: its lists of notes and of references, in the order they stand; nothing where they write nothing
+ *  (a chapter's own list writes nothing: emitBlock, `chapterScoped`). */
+function emitPartBack(lists, indent) {
+  const pad = ' '.repeat(indent);
+  const back = lists.map((list) => (isEnscribeTag(list, '__note-list') ? emitFnGroupJats(list, indent + 4) : emitBlock(list, indent + 4))).join('');
+  return back ? `${pad}  <back>\n${back}${pad}  </back>\n` : '';
+}
+
+/**
  * Emit a single BITS `<book-part>`. The book-part's `<meta>` child
  * (synthesized by `restructureBookPart` in book-structuring.js) becomes
  * `<book-part-meta>`; the remaining content becomes the book-part's
- * `<body>`. If the book-part contains a `__note-list` (chapter-scope
- * footnotes), it's separated and emitted in `<back>` per BITS
- * convention. A book part it holds (a chapter a part holds, #684) is a
- * `<book-part>` of its own, at the end of the `<body>`, after the part's own
- * text, where BITS places it (BITS-book-part2.ent: a body is para-level*,
- * sec-level*, book-part.class*).
+ * `<body>`. A `__note-list` (chapter-scope footnotes) and a list of
+ * references (`__bibliography`) it holds are separated and emitted in
+ * `<back>`: BITS lets a part's `<back>` hold an `<fn-group>` and a
+ * `<ref-list>`, and not its `<body>` (BITS-book-part2.ent, body-model and
+ * back-model). The part that holds a book's list is such a part (#994):
+ * its words in `<body>`, its list in `<back>`. A chapter's own list writes
+ * nothing (emitBlock: `chapterScoped`), so it makes no `<back>`. A book part
+ * it holds (a chapter a part holds, #684) is a `<book-part>` of its own, at
+ * the end of the `<body>`, after the part's own text, where BITS places it
+ * (BITS-book-part2.ent: a body is para-level*, sec-level*, book-part.class*).
  */
 function emitBookPart(bookPart, indent) {
   const pad = ' '.repeat(indent);
   const partType = bookPart.kwargs?.type ?? 'other';
   const id = bookPart.id ? ` id="${escapeXmlAttr(bookPart.id)}"` : '';
-  const content = Array.isArray(bookPart.content) ? bookPart.content : [];
 
   // Book structuring gives every book part a <meta> holding its
   // `<book-part-title>` — made from the tag's own content, or empty for
   // an untitled part (the title rule, #506). The JATS path just reads it.
-  const meta = content.find(c => isEnscribeTag(c, 'meta'));
-  // Body = everything except meta and per-part note-lists (which
-  // move to <back> below).
-  const bodyContent = [];
-  const backNoteLists = [];
-  const heldParts = [];
-  for (const child of content) {
-    if (child === meta) continue;
-    if (isEnscribeTag(child, '__note-list')) {
-      backNoteLists.push(child);
-    } else if (isEnscribeTag(child, 'book-part')) {
-      heldParts.push(child);
-    } else {
-      bodyContent.push(child);
-    }
-  }
+  const { meta, body: bodyContent, back, held: heldParts } = partContent(bookPart);
 
   // <book-part-meta> emission: only when meta has content.
   // BITS allows an empty meta but it's noisier than necessary.
@@ -638,14 +654,9 @@ function emitBookPart(bookPart, indent) {
   out += emitBodyChildren(bodyContent, indent + 4);
   for (const held of heldParts) out += emitBookPart(held, indent + 4);
   out += `${pad}  </body>\n`;
-  // Per-book-part footnotes (chapter-scope note-position) → <back>.
-  if (backNoteLists.length > 0) {
-    out += `${pad}  <back>\n`;
-    for (const nl of backNoteLists) {
-      out += emitFnGroupJats(nl, indent + 4);
-    }
-    out += `${pad}  </back>\n`;
-  }
+  // Per-book-part footnotes (chapter-scope note-position) and the part's
+  // list of references → <back>, in the order they stand.
+  out += emitPartBack(back, indent);
   out += `${pad}</book-part>\n`;
   return out;
 }
@@ -683,36 +694,24 @@ const BOOK_FRONT_PART_ELEMENTS = {
 };
 
 /**
- * Emit a BITS named front-matter part (`<preface>` / `<foreword>` /
- * `<dedication>`) from a front-matter book-part. Unlike `<book-part>`,
- * the named parts are non-recursive: their content model is
- * `(book-part-meta?, named-book-part-body?, back?)` — the body is wrapped
- * in `<named-book-part-body>`, not `<body>` (#4). The `book-part-type`
- * kwarg selects the element; an unrecognized type falls back to
- * `emitBookPart` defensively (emitBookFrontRegion only passes
- * BOOK_FRONT_PART_TYPES members, so the fallback is unreachable today).
+ * Emit a part of the front matter (`<front-matter>` admits these, not `<book-part>`, #4): a preface, a foreword or a
+ * dedication as its BITS element (`<preface>` / `<foreword>` / `<dedication>`), and any other part, such as the part
+ * of a book's list written before the first chapter (#994), as BITS's `<front-matter-part>`, its type as
+ * `book-part-type`. Unlike `<book-part>`, these are non-recursive: their content model is
+ * `(book-part-meta?, named-book-part-body?, back?)` — the body is wrapped in `<named-book-part-body>`, not `<body>`
+ * (#4). The content splits as a `<book-part>`'s does (partContent).
  */
 function emitNamedFrontPart(part, indent) {
-  const elName = BOOK_FRONT_PART_ELEMENTS[part.kwargs?.type];
-  if (!elName) return emitBookPart(part, indent); // defensive fallback
+  const type = part.kwargs?.type ?? 'other';
+  const elName = BOOK_FRONT_PART_ELEMENTS[type] ?? 'front-matter-part';
+  const typeAttr = BOOK_FRONT_PART_ELEMENTS[type] ? '' : ` book-part-type="${escapeXmlAttr(type)}"`;
 
   const pad = ' '.repeat(indent);
   const id = part.id ? ` id="${escapeXmlAttr(part.id)}"` : '';
-  const content = Array.isArray(part.content) ? part.content : [];
-
-  // Same content split as emitBookPart: <meta> → <book-part-meta>;
-  // __note-list → <back>; everything else → the body.
-  const meta = content.find(c => isEnscribeTag(c, 'meta'));
-  const bodyContent = [];
-  const backNoteLists = [];
-  for (const child of content) {
-    if (child === meta) continue;
-    if (isEnscribeTag(child, '__note-list')) backNoteLists.push(child);
-    else bodyContent.push(child);
-  }
+  const { meta, body: bodyContent, back } = partContent(part);
   const hasMetaContent = meta && Array.isArray(meta.content) && meta.content.length > 0;
 
-  let out = `${pad}<${elName}${id}>\n`;
+  let out = `${pad}<${elName}${typeAttr}${id}>\n`;
   if (hasMetaContent) {
     out += `${pad}  <book-part-meta>\n`;
     out += emitBookPartMetaChildren(meta, indent + 4);
@@ -726,13 +725,7 @@ function emitNamedFrontPart(part, indent) {
     out += emitBodyChildren(bodyContent, indent + 4);
     out += `${pad}  </named-book-part-body>\n`;
   }
-  if (backNoteLists.length > 0) {
-    out += `${pad}  <back>\n`;
-    for (const nl of backNoteLists) {
-      out += emitFnGroupJats(nl, indent + 4);
-    }
-    out += `${pad}  </back>\n`;
-  }
+  out += emitPartBack(back, indent);
   out += `${pad}</${elName}>\n`;
   return out;
 }
@@ -1998,7 +1991,9 @@ function emitRefListJats(node, indent) {
   const pad = ' '.repeat(indent);
   const entries = Array.isArray(node.kwargs?.cslEntries) ? node.kwargs.cslEntries : [];
   let out = `${pad}<ref-list>\n`;
-  out += `${pad}  <title>References</title>\n`;
+  // A list with no heading of its own, in the part that holds a book's list, whose title is its heading, has no title
+  // either (#994; interpreter.md, "Book placement").
+  if (node.kwargs?.headingHtml !== '') out += `${pad}  <title>References</title>\n`;
   for (const entry of entries) {
     out += emitRefJats(entry, indent + 2);
   }

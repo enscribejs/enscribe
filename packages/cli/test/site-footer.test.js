@@ -23,10 +23,15 @@ import { createServer } from 'node:http';
 import { run } from '../src/cli.js';
 import { browserToUse, openBrowser } from './delivery-browser.mjs';
 
+/** Run the command; its error stream and its warnings (a website's build says them with console.warn, cli.js). */
 function invoke(argv) {
   const out = []; const err = [];
-  const code = run(argv, { stdout: { write: (s) => out.push(s) }, stderr: { write: (s) => err.push(s) } });
-  return { code, out: out.join(''), err: err.join('') };
+  const warn = console.warn;
+  console.warn = (...words) => err.push(`${words.join(' ')}\n`);
+  try {
+    const code = run(argv, { stdout: { write: (s) => out.push(s) }, stderr: { write: (s) => err.push(s) } });
+    return { code, out: out.join(''), err: err.join('') };
+  } finally { console.warn = warn; }
 }
 
 const FOOTER_WORDS = 'The footer of the site, written once';

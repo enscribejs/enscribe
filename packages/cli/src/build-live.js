@@ -21,7 +21,7 @@
 import { readFileSync, writeFileSync, copyFileSync, statSync } from 'node:fs';
 import { dirname, basename, join, resolve, extname, relative, sep } from 'node:path';
 import { createRequire } from 'node:module';
-import { buildEnscribePipeline, assembleRecordingReads, hasMasterSrcEntries, emitLiveShell, emitSingleFileShell, extractDocumentTitle, getInlineDisplayHead, collectDslNames, SINGLE_FILE_ASSETS } from '@enscribejs/enscribe';
+import { buildEnscribePipeline, assembleRecordingReads, hasMasterSrcEntries, emitLiveShell, emitSingleFileShell, extractDocumentTitle, getInlineDisplayHead, collectDslNames, SINGLE_FILE_ASSETS, siteFooterSource } from '@enscribejs/enscribe';
 import { ENSCRIBE_NAV_MODEL, ENSCRIBE_FILES_READ, ENSCRIBE_LOADED_SOURCES, ENSCRIBE_PAGE_NAMES } from '@enscribejs/enscribe/core/file-data-keys';
 import { classifyDocType } from '@enscribejs/enscribe/interpreter/lib/classify-doc-type';
 import { FILE_NOT_FOUND } from '@enscribejs/enscribe/core/read-failure';
@@ -267,9 +267,20 @@ export function buildLiveFolder({ master, outDir, title, edit = false, delivery 
   const missing = [];   // and every one it names that is not there
   let diagrams = null;  // whether it draws a diagram; null for a website, whose pages are not rendered here
   if (isWebsite) {
+    // The site's footer (master-document.md, the footer's line; #1052): its file, held where the live page fetches it, at
+    // its name from the live folder's top, as the main file names it. Read off the main file before its run changes it.
+    // One that is not there, or stands outside the site's folder, is said; the live page then shows the footer's marker.
+    const footerSrc = siteFooterSource(tree.children);
     const file = { data: {} };
     proc.runSync(tree, file);
     children = collectWebsitePageSrcs(file.data[ENSCRIBE_NAV_MODEL]);
+    if (footerSrc) {
+      const from = fileAt(masterDir, footerSrc, masterDir);
+      const to = from === null ? null : placeOf(footerSrc);
+      if (from === null || to === null) console.warn(`${masterName} names the footer ${footerSrc}, which is outside its folder: the live folder does not hold it`);
+      else if (!isFileOn(from)) console.warn(`${masterName} names the footer ${footerSrc}: ${FILE_NOT_FOUND}; every page shows the footer's marker`);
+      else copyInto(from, to);
+    }
   } else {
     // #626: a book or an article: every file it reads, shows or links to (documentFiles) is copied to its
     // one name; one it names that is not there is said, once — the page shows it missing.

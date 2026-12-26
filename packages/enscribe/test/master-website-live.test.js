@@ -194,6 +194,8 @@ export async function run() {
       const footer = root.querySelector('.enscribe-site-footer');
       assert.ok(footer && /Built with enscribe/.test(footer.textContent), '<footer src> renders site-wide');
       assert.ok(!root.querySelector('[data-enscribe-content] .enscribe-site-footer'), 'the footer is OUTSIDE the content region');
+      // #1052: the footer is its file's blocks, with nothing of a page around them.
+      assert.ok(!footer.querySelector('main, .enscribe-layout, link, style'), 'the footer holds no <main>, no page layout and no head assets');
       // aria-current on the active (Home) page.
       assert.strictEqual(activeHref(root), '?page=home', 'aria-current marks the active page (Home)');
       console.log('PASS: S2b — brand (meta title+icon), <nav-group> dropdown + non-link sidebar label, footer, aria-current');

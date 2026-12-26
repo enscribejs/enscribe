@@ -65,9 +65,10 @@ import { missedReads } from './lib/named-files.js';
 import { VFile } from 'vfile';
 // The library of HTML documents (ehtml-spelling.md, "Where Enscribe's added parts go"): `enscribe.defineElements()`.
 export { defineElements } from '../elements/library.js';
+import { siteFooter, siteFooterSource, notAFooterFile, FOOTER_ERROR_HTML } from '../master-document/site-footer.js';   // a website's footer (#1052)
 import { ENSCRIBE_LOADED_SOURCES, ENSCRIBE_NAV_MODEL, ENSCRIBE_CONFIG, ENSCRIBE_PAGE_LINK_RESOLVER, ENSCRIBE_SITE_PLACES, ENSCRIBE_LISTED_ADDRESSES, ENSCRIBE_SITE_LOOK, ENSCRIBE_PAGE_PLACE } from '../core/file-data-keys.js';
 import { pageAddressOf, fromTheTop } from '../core/paths.js';
-import { notTheFile, isWebAddress, webAddressAnswer, PART_NOT_READ } from '../core/web-address.js';
+import { notTheFile, isWebAddress } from '../core/web-address.js';
 import { sitePlacesOf, siteOwnerOf, ownerOfPlace, pageOfOwner } from '../master-document/cross-page-links.js';
 import { readConfigBool } from './lib/config-helpers.js';
 import { classifyDocType } from './lib/classify-doc-type.js';
@@ -1864,7 +1865,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
   const masterTree = proc.parse(source);
   const masterChildren = masterTree.children ?? [];
   const metaNode = masterChildren.find((n) => isEnscribeTag(n, 'meta'));
-  const footerNode = masterChildren.find((n) => isEnscribeTag(n, 'footer') && n.kwargs?.src);
+  const footerSrc = siteFooterSource(masterChildren);   // the site's footer, its file (site-footer.js; #1052)
   const brandIcon = metaNode?.kwargs?.icon ?? null;
   const brandClasses = metaNode?.classes ?? [];   // #829: the <meta>'s classes go on the brand (`.logo`)
   // The site prints the messages of the runs that load it, once each (delivery-modes.md, "Live surfaces"; #995): its
@@ -2058,23 +2059,27 @@ export async function mountLiveWebsite(target, source, options = {}) {
     return pageBySlug.has(requested) ? { slug: requested, notFound: false } : { slug: requested, notFound: true };
   };
 
-  // The site-wide <footer src>: fetched ONCE (base-relative), rendered OUTSIDE the content region
-  // so it survives a page swap. Rendered minimally (its inner article-shell is a later cosmetic
-  // refinement); a fetch failure degrades to no footer.
+  // The site-wide <footer src>: fetched ONCE (base-relative), rendered OUTSIDE the content region so it survives a page
+  // swap. Its file is rendered as the engine renders any file alone, and siteFooter keeps its blocks, as the built site
+  // does (master-document.md, the footer's line; #1052); what it holds of a page is said with the run's messages. A
+  // fetch failure degrades to the footer's marker.
   let footerHtml = '';
   // #405: a failed footer degrades VISIBLY in its slot, with a console account — never a silent absence.
   const footerFailed = (why) => {
     console.warn(`enscribe website: <footer src> failed to load: ${why}`);
-    footerHtml = `<div class="enscribe-footer-error" role="alert">⚠ footer failed to load</div>`;
+    footerHtml = FOOTER_ERROR_HTML;
   };
   // The site's footer is a part of the site (#1050; master-document.md, "A part is a file of the project"): one named by
-  // a web address is not read.
-  if (footerNode && isWebAddress(footerNode.kwargs.src) && webAddressAnswer('part') === 'refused') footerFailed(PART_NOT_READ);
-  else if (footerNode) {
+  // a web address is not read, by the one answer (notAFooterFile, as the built site and the live folder's build ask).
+  const footerNotRead = footerSrc ? notAFooterFile(footerSrc) : null;
+  if (footerNotRead) footerFailed(footerNotRead);
+  else if (footerSrc) {
     try {
-      const fsrc = await fetchSourceText(footerNode.kwargs.src, baseUrl);
-      const footerFile = new VFile({ ...named(footerNode.kwargs.src), data: {} });
-      footerHtml = `<footer class="enscribe-site-footer">${String(proc.stringify(proc.runSync(proc.parse(fsrc), footerFile)))}</footer>`;
+      const fsrc = await fetchSourceText(footerSrc, baseUrl);
+      const footerFile = new VFile({ ...named(footerSrc), data: {} });
+      const footer = siteFooter(String(proc.stringify(proc.runSync(proc.parse(fsrc), footerFile))));
+      if (footer.said) footerFile.message(footer.said);
+      footerHtml = footer.html;
       routeMessagesToConsole(footerFile);
     } catch (err) {
       footerFailed(readFailureReason(err));

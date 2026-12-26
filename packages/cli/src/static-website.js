@@ -41,6 +41,10 @@ import {
   buildWebsiteSidebar,
   buildShellActions,
   composeWebsiteShellPage,
+  siteFooter,
+  siteFooterSource,
+  notAFooterFile,
+  FOOTER_ERROR_HTML,
   documentTokensCss,
   siteLook,
   pageLook,
@@ -688,7 +692,8 @@ export function buildStaticWebsite({ masterSource, masterDir, defaultCss, siteBa
   //   same depth-relative `up` treatment the favicon links get (the topBar's `?page=` hrefs are
   //   already relativized per page by staticize — the icon src needs the same, so the once-built
   //   bar becomes a per-page build; buildWebsiteTopBar is a cheap string join).
-  const masterMeta = (navProc.parse(masterSource).children ?? []).find((n) => n?.type === 'enscribeTag' && n.tagname === 'meta');
+  const masterChildren = navProc.parse(masterSource).children ?? [];
+  const masterMeta = masterChildren.find((n) => n?.type === 'enscribeTag' && n.tagname === 'meta');
   const brandClasses = masterMeta?.classes ?? [];   // #829: the <meta>'s classes go on the brand (`.logo`)
   const brandIconRel = (() => {
     const icon = masterMeta?.kwargs?.icon ?? null;
@@ -711,6 +716,35 @@ export function buildStaticWebsite({ masterSource, masterDir, defaultCss, siteBa
     // #405: a missing icon is said; the top bar renders without it.
     warnings.push(`<meta icon="${icon}"> not found under ${masterDir} — the top bar renders without it`);
     return null;
+  })();
+  // The site's footer (master-document.md, the footer's line; #1052): its file, rendered as the engine renders any file
+  // alone, made into the footer by siteFooter as the live copy makes it, the same on every page. What it holds of a page
+  // is said in the warnings; a file that cannot be read shows the footer's marker, with a warning, as the live copy does.
+  const footerHtml = (() => {
+    const src = siteFooterSource(masterChildren);
+    if (!src) return '';
+    const notAFile = notAFooterFile(src);
+    if (notAFile) { warnings.push(`<footer src="${src}">: ${notAFile} — every page shows the footer's marker`); return FOOTER_ERROR_HTML; }
+    let source;
+    try { source = readFileAt(masterDir, src, masterDir); } catch (err) {
+      warnings.push(`<footer src="${src}">: could not load "${src}": ${readFailureReason(err)} — every page shows the footer's marker`);
+      return FOOTER_ERROR_HTML;
+    }
+    // Read in the footer's own folder, as a page's files are read in the page's (master-document.md, path resolution).
+    const footerPath = fileAt(masterDir, src, masterDir) ?? join(masterDir, src);
+    try {
+      const footerFile = renderArticleFile({ value: source, path: footerPath, data: { ...givenFiles } },
+        { assetsDir: dirname(footerPath), projectDir: masterDir, documentFontsCss: 'skip', katexCss: 'skip' });
+      onRun?.(footerFile);
+      diagnostics?.report(footerFile);
+      const footer = siteFooter(String(footerFile));
+      if (footer.said) warnings.push(footer.said);
+      return footer.html;
+    } catch (err) {
+      // A footer that fails to render degrades as a page does (#405): its marker, and a warning; the build goes on.
+      warnings.push(`<footer src="${src}"> failed to render: ${err.message} — every page shows the footer's marker`);
+      return FOOTER_ERROR_HTML;
+    }
   })();
   // #392 chrome corner: the GitHub mark (`<config repo=…>` on the master) and the gear; before them the one control, on
   // a page that has an editor (#719).
@@ -967,6 +1001,7 @@ export function buildStaticWebsite({ masterSource, masterDir, defaultCss, siteBa
       },
       themeVariant, sidebar: siteSidebar,
       themeCss,   // the page's look (above); the site's for a view with no settings of its own
+      footer: footerHtml,
     });
     pageMap.set(outPath, staticize(html, outPath));
   }

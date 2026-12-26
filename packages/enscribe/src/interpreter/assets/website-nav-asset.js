@@ -313,16 +313,16 @@ export function buildWebsiteSidebar(entries) {
   return `<nav class="enscribe-site-sidebar" aria-label="Site navigation">${toHtml(list)}</nav>`;
 }
 
-/** The persistent shell: the top nav bar + the page content + the site-wide footer. The shell's job
- *  is the NAV BAR; the PAGE owns its own layout (an article's `<config toc>` rail, a book's 3-col
- *  chapter-rail/reading-column/on-this-page) from default.css + WEBSITE_SHELL_CSS — exactly the model
- *  the STATIC website shell uses (`.content`). The shell imposes NO on-this-page rail and NO
- *  content-column grid (which crushed a book and double-railed a config-toc article). An opted-in
- *  sidebar (`<config sidebar>`) sits to the left of the content; without it the content is a plain
- *  full-width `.content` block. route() swaps ONLY `[data-enscribe-content]`; the bar/sidebar/footer
- *  survive a page swap. */
-export function composeWebsiteShell({ topBar = '', sidebar = '', footer = '' }) {
-  const content = `<div class="content" data-enscribe-content></div>`;   // the page's text is its <main> (page-columns.md), as on the static site
+/** The frame of a website's page, on both shells (master-document.md; #1052): the top nav bar + the page content +
+ *  the site-wide footer (site-footer.js). The shell's job is the NAV BAR; the PAGE owns its own layout (an article's
+ *  `<config toc>` rail, a book's 3-col chapter-rail/reading-column/on-this-page) from default.css + WEBSITE_SHELL_CSS.
+ *  The shell imposes NO on-this-page rail and NO content-column grid (which crushed a book and double-railed a
+ *  config-toc article). An opted-in sidebar (`<config sidebar>`) sits to the left of the content; without it the
+ *  content is a plain full-width `.content` block. The live shell gives the empty region its router fills (the
+ *  default): route() swaps ONLY `[data-enscribe-content]`, and the bar/sidebar/footer survive a page swap. The built
+ *  page (website-shell.js, composeWebsiteShellPage) gives its own `.content`, the page already in it. */
+export function composeWebsiteShell({ topBar = '', sidebar = '', footer = '', content = `<div class="content" data-enscribe-content></div>` }) {
+  // the page's text is its <main> (page-columns.md), as on the static site
   const body = sidebar
     ? `<div class="enscribe-site-withsidebar">${sidebar}${content}</div>`
     : content;

@@ -17,7 +17,7 @@
 // This module is a PURE string builder (no fs), like composeBookBody / pageShell — the caller
 // (the CLI static-website build) reads default.css and passes it in.
 
-import { WEBSITE_NAV_CSS, WEBSITE_DROPDOWN_JS, BAR_HEIGHT_JS } from '../interpreter/assets/website-nav-asset.js';
+import { WEBSITE_NAV_CSS, WEBSITE_DROPDOWN_JS, BAR_HEIGHT_JS, composeWebsiteShell } from '../interpreter/assets/website-nav-asset.js';
 import { SETTINGS_PANEL_JS } from '../interpreter/assets/settings-panel.js';
 import { pageEditorScripts } from '../interpreter/assets/page-editor-asset.js';
 import {
@@ -177,6 +177,8 @@ export function buildWebsiteDslHead(dslNames) {
  * @param {string} o.title      - the page `<title>`.
  * @param {string} o.topBar     - the website top bar (buildWebsiteTopBar output).
  * @param {string} o.content    - the page's content fragment (article or book body).
+ * @param {string} [o.footer]  - the site's footer, the same on every page (site-footer.js, siteFooter; #1052); '' for a
+ *        site that has none.
  * @param {string} [o.dslHead] - the runtime of the page's own diagrams (buildWebsiteDslHead output),
  *        put last in the body, after the shell's scripts; '' (the default) for a page with none. #298, #717.
  * @param {object} [o.pageEditor] - what the page's editor needs to know (pageEditorScripts), on a site whose author
@@ -198,7 +200,7 @@ export function buildWebsiteDslHead(dslNames) {
  * shell's bindBarHeight() call): the page below it is laid out, and scrolled to a heading's address, with that
  * height already said; a script at the end of the body ran after the browser had scrolled.
  */
-export function composeWebsiteShellPage({ defaultCss, title, topBar, content, dslHead = '', headMeta = '', themeVariant, sidebar = '', themeCss = '', pageEditor = null }) {
+export function composeWebsiteShellPage({ defaultCss, title, topBar, content, dslHead = '', headMeta = '', themeVariant, sidebar = '', themeCss = '', pageEditor = null, footer = '' }) {
   const variantAttr = themeVariant === 'light' || themeVariant === 'dark'
     ? ` data-theme-variant="${themeVariant}"` : '';
   // #452: the site MASTER's `<config theme>` tokens — a separate <style> AFTER the universal head style so its
@@ -206,14 +208,13 @@ export function composeWebsiteShellPage({ defaultCss, title, topBar, content, ds
   // / no master theme) ⇒ the head is byte-unchanged. A page's OWN theme, rendered inside its content fragment,
   // still wins locally over this site default.
   const themeStyle = themeCss ? `\n<style>\n${themeCss}\n</style>` : '';
-  // #456: the opt-in `<config sidebar>` left nav — parity with the live shell (composeWebsiteShell), which
-  // wraps `${sidebar}${content}` in `.enscribe-site-withsidebar`. Absent (default) ⇒ the byte-unchanged
-  // single-column body. The sidebar's `?page=` links are relativized per page by the caller's `staticize`.
+  // The frame is the live shell's (composeWebsiteShell: the bar, the opt-in `<config sidebar>` left nav, the content,
+  // the site's footer; #456, #1052), so one place decides where each stands. The built page gives its own content box,
+  // the page in it, and the script that measures the bar right after the bar (#782). The sidebar's `?page=` links are
+  // relativized per page by the caller's `staticize`.
   const editor = pageEditor ? pageEditorScripts(pageEditor) : { content: (html) => html, open: '' };
   const contentBlock = `<div class="content">\n${editor.content(content)}\n</div>`;
-  const body = sidebar
-    ? `<div class="enscribe-site-withsidebar">\n${sidebar}\n${contentBlock}\n</div>`
-    : contentBlock;
+  const frame = composeWebsiteShell({ topBar: `${topBar}\n<script>${BAR_HEIGHT_JS}</script>\n`, sidebar, content: contentBlock, footer });
   return `<!DOCTYPE html>
 <html lang="en"${variantAttr}>
 <head>
@@ -227,9 +228,7 @@ ${universalHeadStyle(defaultCss)}
 </head>
 <body>
 <div class="enscribe-site">
-${topBar}
-<script>${BAR_HEIGHT_JS}</script>
-${body}
+${frame}
 </div>
 ${SHELL_BODY_SCRIPTS}${editor.open ? `\n${editor.open}` : ''}${dslHead ? `\n${dslHead}` : ''}
 </body>

@@ -572,7 +572,7 @@ export async function run_tests() {
   const root = mkdtempSync(join(tmpdir(), 'enscribe-910-'));
   const d = join(root, 'site');
   const FILES = {
-    'site/index.emd': '<meta type=website icon="../logo.svg">\n<title | Marsh Notes>\n</meta>\n\n<nav>\n<item src="home.emd" +homepage | Home>\n<item src="marsh" | Marsh>\n<item src="tides" | Tides>\n<nav-group title="Ελληνικά">\n<item src="heron" | Heron>\n</nav-group>\n</nav>\n',
+    'site/index.emd': '<meta type=website icon="../logo.svg">\n<title | Marsh Notes>\n</meta>\n\n<nav>\n<item src="home.emd" +homepage | Home>\n<item src="marsh" | Marsh>\n<item src="tides" | Tides>\n<nav-group title="—">\n<item src="heron" | Heron>\n</nav-group>\n</nav>\n',
     'site/heron/index.emd': '<meta type=article slug=heron>\n<title | Heron>\n</meta>\n\n<fig src=../../pics/grey.png | A grey heron, from above the site.>\n',
     'pics/grey.png': 'png-bytes',
     'logo.svg': '<svg xmlns="http://www.w3.org/2000/svg"/>',

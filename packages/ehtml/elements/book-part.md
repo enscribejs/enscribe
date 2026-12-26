@@ -385,7 +385,7 @@ The `enscribeBookStructuring` plugin places book-parts automatically based on th
 | glossary | book-back |
 | afterword | book-back |
 | colophon | book-back |
-| references | where its list is written: book-body between two body parts, else book-back |
+| references | where its list is written: book-front before the first part of the body or the back, book-body between two body parts, else book-back |
 | other | book-body (default) |
 
 This placement is machine-readable: the `type.regions` map in this element's frontmatter lists the front- and back-matter types (body is the default — the complement), and the engine derives its book-region routing sets from it, so the table and the structural plugin cannot disagree.

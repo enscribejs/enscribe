@@ -665,7 +665,7 @@ tree and skips.
 | chapter, part, introduction, conclusion, other | `<book-body>` |
 | preface, foreword, dedication | `<book-front>` |
 | appendix, glossary, colophon, afterword | `<book-back>` |
-| references | where its list is written ("Book placement"): `<book-body>` between two body parts, else `<book-back>` |
+| references | where its list is written ("Book placement"): `<book-front>` before the first part of the body or the back, `<book-body>` between two body parts, else `<book-back>` |
 
 Per `book-part.md` §"Where book-parts appear".
 
@@ -1926,7 +1926,9 @@ when the libraries are: it needs no citation in the text.
   list of the whole document are not written (`chapterScoped`, `copy`), a known problem: a work that only a part's list
   holds is not in the export, though its citations point to it. A part of the type `references` is BITS's
   `<book-part book-part-type="references">`, with its title; its `<ref-list>` stands in the part's `<back>`, after the
-  words written after the list, since BITS lets a part's `<back>` hold a `<ref-list>` and not its `<body>`.
+  words written after the list, since BITS lets a part's `<back>` hold a `<ref-list>` and not its `<body>`. In
+  `<book-front>` it is BITS's `<front-matter-part book-part-type="references">`, as every part there but a preface, a
+  foreword and a dedication, which have elements of their own: BITS's `<front-matter>` holds no `<book-part>`.
 
 **Book placement:** a list that stands in a book part is that part's list, holding the works the part cites; a list
 outside every part is the book's, holding every work the book cites. Book structuring keeps a list in the chapter it
@@ -1936,8 +1938,11 @@ a part closed at the end of its file (reply 29-110, (d)): a list its file holds,
 assembler marks it `chapter-scoped`), and a list the master writes after it stands at the book's level. A list at the
 book's level stands where it is written (`listStandsInBody`, the rule of an article's list): between two body parts,
 it stays in `<book-body>` there; after the last, or after a back part has begun, in `<book-back>`. One written before
-the first part, where the cover stands, goes to `<book-back>` as well (#620; the include test's case): the cover shows
-no list. A list in a `<div>` before the first part stays in the `<div>`, which the cover shows ("Places").
+the first part of the body or the back stands there too, in `<book-front>`, in its part, a page before chapter one, as
+a preface is (reply 29-121, (b); Ariel, 2026-12-24: "if they choose it, that's where it goes"). This replaces #620's
+rule, which sent such a list to `<book-back>` so that the cover shows no list: the cover still shows none, since the
+list stands in a part of its own ("The part that holds a book's list"). A list in a `<div>` before the first part stays
+in the `<div>`, which the cover shows ("Places").
 
 **The part that holds a book's list** (#994; reply 29-119). A list at the book's level opens a part of the book of its
 own, of the type `references`: LaTeX prints biblatex's list of a book as an unnumbered chapter, and Quarto's book keeps
@@ -1948,8 +1953,9 @@ it carries `-numbered`, so it has no number and is listed. The part holds the li
 after it, up to the next part or the document's `<meta>`, as every part holds what follows its tag: words, headings,
 notes, other lists. So the steps that go by the tree treat those words as any part's: a heading there is a section of
 the part, a note stands with the part, a place there is the part's, and a book cut into pages shows them on the part's
-page. The part goes where its list is written, by the rule above, asked of the part (`listStandsInBody`): between two
-body parts it stands in `<book-body>`, and otherwise in `<book-back>`, with the words it holds. A part an author writes
+page. The part goes where its list is written, by the rule above, asked of the part (`listStandsInBody`): before the
+first part of the body or the back it stands in `<book-front>`, between two body parts in `<book-body>`, and otherwise
+in `<book-back>`, with the words it holds. A part an author writes
 with this type (`<book-part type=references | …>`) goes by the same rule. It has a number unless its author writes
 `-numbered`, as every part: the flag says that a part has no number, not the type (reply 29-120, question 1 (a)). A
 list Enscribe adds at the book's level stands in such a part too ("A list Enscribe adds"). The first list that stands

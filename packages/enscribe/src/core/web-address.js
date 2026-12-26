@@ -61,7 +61,8 @@ export const hasNoScheme = (name) => typeof name === 'string' && name.startsWith
 
 // Where a web page's first tag would stand (reply 42-64): after white space, which in JavaScript holds a byte-order
 // mark (U+FEFF), and HTML comments, each ending where HTML's parser ends it: `<!-->` and `<!--->` are whole comments,
-// and any other ends at its first `-->` or `--!>`. A comment that never ends holds what follows it. Read by position,
+// and any other ends at its first `-->` or `--!>`; `<?…>`, as an XML declaration, ends at its first `>` (reply 42-66).
+// A comment that never ends holds what follows it. Read by position,
 // one comment at a time, so a long lead costs time in step with its length and no stack: a single pattern over the
 // whole lead overflowed the stack on ten million spaces in the suite's runner.
 const SPACE = /\s*/y;
@@ -73,6 +74,12 @@ function pageStart(text) {
     SPACE.lastIndex = at;
     SPACE.test(text);
     at = SPACE.lastIndex;
+    if (text.startsWith('<?', at)) {                            // <?xml …?>, which HTML reads as a comment
+      const end = text.indexOf('>', at + 2);
+      if (end === -1) return at;
+      at = end + 1;
+      continue;
+    }
     if (!text.startsWith('<!--', at)) return at;
     if (text.startsWith('>', at + 4)) { at += 5; continue; }     // <!-->
     if (text.startsWith('->', at + 4)) { at += 6; continue; }    // <!--->
@@ -85,8 +92,8 @@ function pageStart(text) {
 
 /**
  * Whether what a web address answered is not the file: the server says it sent a web page (`text/html`), and what came
- * back begins as one (after any white space, byte-order mark and HTML comments, `<!doctype html` or `<html`, in any
- * case; reply 42-64). No reader of a file a document uses reads HTML, so such an answer is never the file; a server
+ * back begins as one (after any white space, byte-order mark and HTML comments, an XML declaration among them,
+ * `<!doctype html` or `<html`, in any case; replies 42-64 and 42-66). No reader of a file a document uses reads HTML, so such an answer is never the file; a server
  * that sends data and calls it a web page, as a server program does by default, has it read (reply 42-63). An answer
  * of no type said is read as it comes. A name that is not a web address is a file of the page's own folder, not judged
  * here. Both fetches ask it, the command line's and the browser's; it holds for every site alike.

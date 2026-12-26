@@ -172,9 +172,10 @@ function walkEntries(content, assignSlug, file) {
           body.push(structuredClone(nodes[i]));
           i += 1;
         }
-        // A page is a part of the website (#1050; master-document.md, "A part is a file of the project"): one named by a
-        // web address is not read. The page carries the rule's sentence, and every build shows its failed page with it.
-        const why = partNotRead(src);   // a page is a part (fileRole('item', 'src')): #1050, #1072
+        // A page is a part of the website (#1050, #1072; master-document.md, "A part is a file of the project", "A part's
+        // name names a file"): one named by a web address, or by a name that names no file, is not read. The page carries
+        // the reason (partNotRead), and every build shows its failed page with it.
+        const why = partNotRead(src);
         const refused = why === null ? null : `could not load <item src=${src}>: ${why}`;
         entries.push({ kind: 'page', title, slug, src, body, ...(refused ? { refused } : {}) });
       } else {

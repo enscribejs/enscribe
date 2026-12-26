@@ -254,17 +254,21 @@ at the computer's root. A website's build gives each page's run the page's path 
 computer too. A file that one page reads from `/` and another page reads from its own folder then has one name, and
 the summary counts it on one line. The command gives the terminal's channel that folder; the browser's console,
 which has no folder of the computer, names such a file as the document writes it, its address from the live folder's
-top. The words of a message are the engine's, and the engine is not given the command's folder: a duplicate id's
-"first declared at" names a file read from `/` as the document writes it (`/parts/intro.emd:1:1`), in the terminal
-too. The terminal and the summary list a message under the file the command read (#1064): the reporter asks the one
+top. A message whose words name another place, as a duplicate id's "first declared at", keeps that place beside its
+words (#1074; reply 42-65). Each channel writes those words with the namer it names the message's own file with,
+through one function (`messageWords`, `core/message-file.js`). The terminal names the file the command read: `first
+declared at paper/parts/intro.emd:1:1` for `enscribe render paper/main.emd`. The page's record names it by the
+document's name: `first declared at /parts/intro.emd:1:1`, or `parts/ch1.emd:1:1` for a file named from a folder. The
+browser's console names it as it names the message's own file. The message's own words hold the document's name, for
+any reader of the message that is not a channel. So no channel that reaches a published page writes a path the author
+did not write: not the folder the command was run in, and no folder of the computer. The terminal and the summary list a message under the file the command read (#1064): the reporter asks the one
 reader of a name (`fileAt`, "A name is a web address", below) which file the place's name addresses, and writes that
 file's path from the folder of the run's file, joined to that folder as the command spelled it. So `enscribe render
 ../x/paper/main.emd` lists `../x/paper/parts/intro.emd`, and a full path given stays full. So an escape in a
 name is its letter, and a `?…` or `#…` tail is no part of it: `parts/my%20intro.emd` is listed under
 `paper/parts/my intro.emd`, and `parts/tail.emd?v=2` under `paper/parts/tail.emd`. A name that addresses no file on
 the computer is listed as the name joined above. The page's record and the browser's console name the file as the
-document writes it, which is its address, and so do the engine's own words, which keep the escape ("first declared at
-paper/parts/my%20intro.emd"). A website's page runs on a file of its own, given the page's file, whether the page is
+document writes it, which is its address, and so do their words for another place a message names. A website's page runs on a file of its own, given the page's file, whether the page is
 read straight from its file or put together from it and the files it names. Text of the website's
 main file that a page shows (written after its `<item src>`) says no file of its own yet, so a message
 about it names the page's file (#974). A message whose place says no file, a place in the master's own

@@ -1402,11 +1402,11 @@ diagnostics seam, about the later declaration's tree node and naming the first
 origin's position when known. When the first declaration stands in another file
 (a chapter's, an included file's, or the master's), the message names that file
 before its line, as every message names a file (`delivery-modes.md`,
-"Diagnostics"; #619), in the console's form: "first declared at
-book/ch1.emd:7:1". A file read from `/` is named as the document writes it
-("first declared at /parts/intro.emd:1:1"), in the terminal too: the engine is
-not given the command's folder (`delivery-modes.md`, "A message names its own
-file"; #1061). Being about the node, the warning names the node's
+"Diagnostics"; #619). The message keeps the first declaration's place beside
+its words, and each channel names that file as it names the message's own
+(`delivery-modes.md`, "A message names its own file"; #1074): "first declared
+at book/ch1.emd:7:1" in the terminal for `enscribe build book/master.emd`, and
+"first declared at ch1.emd:7:1" in the page's record. Being about the node, the warning names the node's
 line in the command line, and in a document written in HTML the library hands the
 node's element to the browser's console (`ehtml-spelling.md`, "Messages"). The
 detection lives in the shared registry's `assign()` (one sink wired by

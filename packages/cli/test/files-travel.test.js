@@ -14,6 +14,8 @@
 //     surface; a name that starts with `/` is read from the project's root, at any depth: an article's folder, a
 //     website's folder, and a website's page writes it from its own place in the built site; and so in a link in
 //     its short form, a picture declared in `<data>`, a box, and a one-file copy of a website's page (reply 57)
+//   - a loop back through a name from `/` or a `?…` tail is caught at its first return, as the file the name
+//     addresses: an article, a book, a website's page (#1060)
 //
 // The live pages are mounted with the real browser entry in jsdom; files are served by their full
 // path, so a file the folder lacks is a 404.
@@ -363,6 +365,43 @@ export async function run_tests() {
     assert.equal(live.code, 0, live.said);
     assert.doesNotMatch(live.said, /not found|outside/, `the live website finds every name from /:\n${live.said}`);
     for (const f of ['img/logo.png', 'shared.emd']) assert.ok(existsSync(join(root, 'live', f)), `the live website holds ${f}`);
+  });
+
+  // #1060: the include chain compares the files names address, as the first place reads them (fileAt), so a loop back
+  // through a name from `/` or a `?…` tail is caught at its first return (master-document.md §Recursion and cycles).
+  kase('a loop back through a name from / or a ?… tail is caught at its first return: an article, a book, a website\'s page (#1060)', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'enscribe-travel-'));
+    for (const [folder, back] of [['top', '/notes.emd'], ['tail', 'notes.emd?v=2']]) {
+      writeTree(join(root, folder), {
+        'notes.emd': '<meta type=article>\n<title | N>\n</meta>\n\nNotes lead.\n\n<include src=q.emd />\n\nNotes end.\n',
+        'q.emd': `Q words.\n\n<include src="${back}" />\n`,
+      });
+      const r = enscribe(join(root, folder), ['render', 'notes.emd', '--fragment', '--no-embed']);
+      assert.equal(r.code, 0, r.said);
+      assert.equal(count(r.said, 'Notes lead.'), 1, `an article, back through ${back}: its text appears once:\n${r.said}`);
+      assert.ok(r.said.includes(`cycle detected — the splice is skipped: notes.emd → q.emd → ${back}`), `the run names the loop as the document writes it:\n${r.said}`);
+    }
+    writeTree(join(root, 'book'), {
+      'atlas.emd': '<meta type=book>\n<title | Atlas>\n</meta>\n\nAtlas lead.\n\n<chapter src=maps/coast.emd />\n',
+      'maps/coast.emd': '<meta title="Coast" />\n\nCoast words.\n\n<include src=/atlas.emd />\n\nCoast end.\n',
+    });
+    const book = enscribe(join(root, 'book'), ['build', 'atlas.emd', '-o', join(root, 'book-out')]);
+    assert.equal(book.code, 0, book.said);
+    assert.deepEqual(readdirSync(join(root, 'book-out')).sort(), ['coast.html', 'index.html'],
+      'a book, back through /atlas.emd: one chapter page; the book is not pasted into its chapter as a second chapter');
+    assert.ok(book.said.includes('cycle detected — the splice is skipped: atlas.emd → maps/coast.emd → /atlas.emd'), `the run names the loop:\n${book.said}`);
+    writeTree(join(root, 'site'), {
+      'index.emd': '<meta type=website>\n<title | S>\n</meta>\n\n<nav>\n<item src="home.emd" +homepage | Home>\n<item src="birds/heron" | Heron>\n</nav>\n',
+      'home.emd': '<meta type=article>\n<title | H>\n</meta>\n\nHome words.\n',
+      'birds/heron/index.emd': '<meta type=article>\n<title | Heron>\n</meta>\n\nHeron lead.\n\n<include src=part.emd />\n',
+      'birds/heron/part.emd': 'Part words.\n\n<include src=/birds/heron/index.emd />\n',
+    });
+    const site = enscribe(join(root, 'site'), ['build', 'index.emd', '-o', join(root, 'site-out')]);
+    assert.equal(site.code, 0, site.said);
+    const heron = readFileSync(join(root, 'site-out', 'heron', 'index.html'), 'utf8');
+    assert.equal(count(heron.match(/<main[\s\S]*?<\/main>/)?.[0] ?? '', 'Heron lead.'), 1,
+      'a website\'s page two folders deep, back through /birds/heron/index.emd: its text appears once');
+    assert.ok(site.said.includes('cycle detected — the splice is skipped: index.emd → part.emd → /birds/heron/index.emd'), `the run names the loop:\n${site.said}`);
   });
 
   // Reply 57: a name from `/` stays as written in the tree, and four places give it its meaning. These are the places

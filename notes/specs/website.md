@@ -127,6 +127,17 @@ leading number stays, a second name takes `-2`). It is the rule of a heading's a
 same rule, so `slug=Foo_Bar` is `foo-bar`. The same rule names a group's folder and a book's chapter page
 (`render-quality.md`, `RQ-BOOK-M8`).
 
+**How long a name made from a title may be** (`titleName`, `lib/slugs.js`; #1054; ruled in reply 39-81, from
+`question-long-page-name-1.md`): a page's name made from its title keeps at most its first 80 characters (a letter with
+its marks is one), cut back to the end of a whole word, and never more than 200 bytes, so a long title still builds
+and its page keeps a name an author can read. A name with no word break in them, such as one in Chinese, is cut at a
+whole character. This is a book's chapter page, a website's page named from its `<meta>` title or its menu title, and
+a group's folder. Two names alike once cut take `-2`, `-3`, as two pages of one title do. The run says each name it
+cut, once, with the name it wrote. A name the author gives, a `<meta slug>`, an id or a file's own name, is not cut:
+if it is too long for a file, the run says so and stops. A heading's address stays whole, as Pandoc's and Quarto's do,
+since an address is no file (`toc-and-numbering.md`, "A heading's address"). lwarp, the one tool measured that names a
+page after its title, cuts at 80 characters; Pandoc's chunked HTML and tex4ht stop.
+
 Slug **collisions are governed by always-render, never a build error**:
 
 - two **derived** slugs that collide are **uniquified** (a suffix appended) so both pages get working

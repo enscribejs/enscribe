@@ -255,7 +255,7 @@ check('a tag that a blank line ends, read again from its block: the review\'s ca
   ok(flagsOf(afterCloser) === 1 && whole(afterCloser) && afterCloser.includes('<p>After.</p>'), `after a closing tag on its line: ${afterCloser}`);
   // In the words of another unclosed tag: both flagged, its opener not shown again, the fence whole.
   const inWords = body(L('Text <b | words $$ x', ...fence, '', 'After.'));
-  ok(flagsOf(inWords) === 2 && !inWords.includes('&#x3C;b') && whole(inWords), `in another unclosed tag's words: ${inWords}`);
+  ok(flagsOf(inWords) === 2 && !inWords.replace(/<tag-error>[\s\S]*?<\/tag-error>/g, '').includes('&#x3C;b') && whole(inWords), `in another unclosed tag's words: ${inWords}`);
   // Nothing in a formula tag's opening tag reads as Markdown; inside another tag's words its > is its own.
   const settings = body(L('Use <math title=a*b*c> x', ...fence, '', 'After.'));
   ok(flagsOf(settings) === 1 && !settings.includes('<i>') && whole(settings), `an opener whose settings would read as Markdown: ${settings}`);

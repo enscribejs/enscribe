@@ -151,10 +151,13 @@ function reparse(error, processor, inParagraph) {
   const opener = openerText(error, inParagraph);
   const lead = opener === undefined ? '' : opener.replace(ASCII_PUNCTUATION, '\\$&');
   const reparsed = processor.parse(lead + error.content);
+  // A tag that a blank line ends, left open in these words, is read again from its block first, while the escaped
+  // opener read ahead of them is still there to be taken off (#1049).
+  readAgainFromBlock(reparsed, processor, lead + error.content);
   // The escapes in the opener read ahead of the content are the recovery's, not the author's: their parts go (#815).
   if (lead) visit(reparsed, (node) => { if (node.constructs) node.constructs = node.constructs.filter((part) => part.start.offset >= lead.length); });
   const joins = opener !== undefined && takeOffOpener(reparsed, opener, lead.length, inParagraph);
-  recoverUnclosed(reparsed, processor, lead + error.content);
+  recoverUnclosed(reparsed, processor);
   const blocks = Array.isArray(reparsed.children) ? reparsed.children : [];
   const first = blocks[0];
   let gap;
@@ -294,55 +297,62 @@ function marker(error) {
 /**
  * Markdown's `$$` and a formula tag opened in a line hold their paragraph's lines up to a blank line, which ends them
  * (`endsAtBlankLine`). Left open, what they took is not enough to read again: the blocks after the blank line were read
- * without the lines they held, so a fence or a long form opened there was cut. So the document is read again from the
- * start of the top-level block that holds the flag, as it reads with the opener escaped, and the flag is put back where
- * the opener stands (shorthand-syntax.md, "A tag that a blank line ends"). The opener is written as characters of its
- * own Unicode kind that the text holds nowhere else, one for each, so that every place keeps its line and offset and
- * the reading can find the opener again; they read as the escaped opener reads. Starting at a top-level block, the
- * parser takes a quotation's or a list item's marks off as always.
+ * without the lines they held, so a fence or a long form opened there was cut. So the document is read again from
+ * where the top-level block that holds the flag begins, with the opener read as a word whose characters mean nothing,
+ * and the flag is put back where the opener stands (shorthand-syntax.md, "A tag that a blank line ends"). The opener is
+ * written as characters of its own Unicode kind that the words read hold nowhere else, one for each of its characters:
+ * a currency sign for each `$` of `$$`, a mathematical sign for each character of a formula tag's opening tag. So every
+ * place keeps its line and offset, nothing inside the opener reads as Markdown, and the flag can be found again.
+ * Starting at a top-level block, the parser takes a quotation's or a list item's marks off as always. Only a flag that
+ * stands in a paragraph is read again: in a heading or a table's cell, which are one line, it holds nothing, and its
+ * flag keeps its whole source. Where the text does not hold the opener where the flag says, or no sign is free, the
+ * flag is left to the walk, which reads again what the opener took.
  *
  * @param {object} tree - a root, parsed from `source`
  * @param {import('unified').Processor} processor
  * @param {string} source
  */
-function readAgainFromBlock(tree, processor, source) {
+export function readAgainFromBlock(tree, processor, source) {
+  if (!tree || tree.type !== 'root' || !Array.isArray(tree.children) || typeof source !== 'string') return;
   let text = source;
-  /** @type {Array<{ open: string, close: string, error: object }>} */
+  /** @type {Array<{ mark: string, at: number, error: object }>} */
   const flags = [];
+  const skipped = new Set();
   for (let i = 0; i < tree.children.length; ) {
     const block = tree.children[i];
-    const error = firstEndedAtBlankLine(block);
+    const error = firstEndedAtBlankLine(block, skipped);
+    const start = block.position?.start;
     const at = error?.position?.start?.offset;
     const opener = error && openerOf(error);
-    const from = block.position?.start ? block.position.start.offset - (block.position.start.column - 1) : undefined;
-    // Only where the text holds the opener where the error says (a tree read from other words is left as it is).
-    if (!error || typeof at !== 'number' || typeof from !== 'number' || text.slice(at, at + opener.length) !== opener) {
+    if (!error) {
       i++;
       continue;
     }
-    const open = unusedOf(text, opener.startsWith('$') ? CURRENCY : MATH_SIGNS, flags);
-    const close = opener.startsWith('$') ? open : unusedOf(text, MATH_SIGNS, flags, open);
-    text = opener.startsWith('$')
-      ? text.slice(0, at) + open + open + text.slice(at + 2)
-      : text.slice(0, at) + open + text.slice(at + 1, at + opener.length - 1) + close + text.slice(at + opener.length);
-    flags.push({ open, close, opener, error });
-    const read = processor.parse(text.slice(from));
-    placeIn(read.children, lineRecord(text, from));
-    putFlagsBack(read, flags);
+    const sign = typeof at === 'number' && start && text.slice(at, at + opener.length) === opener
+      ? unusedSign(text.slice(start.offset), opener.startsWith('$') ? CURRENCY : MATH_SIGNS, flags, start.offset)
+      : undefined;
+    if (!sign) {
+      skipped.add(error);
+      continue;
+    }
+    const mark = sign.repeat(opener.length);
+    text = text.slice(0, at) + mark + text.slice(at + opener.length);
+    flags.push({ mark, at, error });
+    const read = processor.parse(text.slice(start.offset));
+    placeIn(read.children, lineRecord(text, start));
+    putFlagsBack(read, flags.filter((f) => f.at >= start.offset));
     tree.children.splice(i, tree.children.length - i, ...read.children);
   }
 }
 
 /** Currency signs, the kind `$` is; mathematical signs, the kind `<` and `>` are: candidates for an opener's stand-in. */
-const CURRENCY = ['\u20C0', '\u20BF', '\u20BE', '\u20BD', '\u20BC', '\u20BB', '\u20BA', '\u20B9'];
-const MATH_SIGNS = ['\u2AFF', '\u2AFE', '\u2AFD', '\u2AFC', '\u2AFB', '\u2AFA', '\u2AF9', '\u2AF8'];
+const CURRENCY = Array.from({ length: 0x20c0 - 0x20a0 + 1 }, (_, k) => String.fromCodePoint(0x20c0 - k));
+const MATH_SIGNS = Array.from({ length: 0x2aff - 0x2a00 + 1 }, (_, k) => String.fromCodePoint(0x2aff - k));
 
-/** A candidate the text holds nowhere and no flag already uses. */
-function unusedOf(text, candidates, flags, also) {
-  const used = new Set(flags.flatMap((f) => [f.open, f.close]).concat(also ?? []));
-  const free = candidates.find((c) => !used.has(c) && !text.includes(c));
-  if (!free) throw new Error('recover-unclosed-tags: no unused stand-in for an opener');
-  return free;
+/** A candidate the words to be read hold nowhere, and no flag among them uses. */
+function unusedSign(words, candidates, flags, from) {
+  const used = new Set(flags.filter((f) => f.at >= from).map((f) => f.mark[0]));
+  return candidates.find((c) => !used.has(c) && !words.includes(c));
 }
 
 /** The opener as typed: Markdown's `$$`, or a formula tag's opening tag. */
@@ -350,12 +360,13 @@ function openerOf(error) {
   return error.form === 'short' ? '$$' : error.opener;
 }
 
-/** The first unclosed error in `node`, in document order, that a blank line ended. */
-function firstEndedAtBlankLine(node) {
+/** The first unclosed error in `node`, in document order, that a blank line ended and that stands in a paragraph. */
+function firstEndedAtBlankLine(node, skipped) {
   let found;
-  visit(node, (n) => {
+  visit(node, (n, index, parent) => {
     if (found) return false;
-    if (n.endsAtBlankLine && isUnclosed(n) && (n.form === 'short' || typeof n.opener === 'string')) {
+    if (n.endsAtBlankLine && isUnclosed(n) && !skipped.has(n) && parent?.type === 'paragraph'
+      && (n.form === 'short' || typeof n.opener === 'string')) {
       found = n;
       return false;
     }
@@ -364,50 +375,42 @@ function firstEndedAtBlankLine(node) {
   return found;
 }
 
-/** The record of `text` from `from`, a line's start: each line's first character, where it stands in `text`. */
-function lineRecord(text, from) {
-  let line = 1;
-  for (let k = 0; k < from; k++) if (text[k] === '\n' || (text[k] === '\r' && text[k + 1] !== '\n')) line++;
-  const places = [{ at: 0, line, column: 1, offset: from }];
-  for (let k = from; k < text.length; k++) {
+/** The record of `text` from where `start` stands: each line's first character, where it stands in `text`. */
+function lineRecord(text, start) {
+  let line = start.line;
+  const places = [{ at: 0, line, column: start.column, offset: start.offset }];
+  for (let k = start.offset; k < text.length; k++) {
     if (text[k] === '\n' || (text[k] === '\r' && text[k + 1] !== '\n')) {
       line++;
-      places.push({ at: k + 1 - from, line, column: 1, offset: k + 1 });
+      places.push({ at: k + 1 - start.offset, line, column: 1, offset: k + 1 });
     }
   }
   return places;
 }
 
-/**
- * Where a stand-in stands in a text node, the flag goes: the opener's characters are taken off, the words stay. A formula
- * tag's opener stands between two stand-ins; where Markdown read part of its inside as something else, the closing one
- * is taken off where it stands.
- */
+/** Where a flag's stand-ins stand in a text node, the flag goes; the words before and after it keep their places. */
 function putFlagsBack(tree, flags) {
-  const closing = new Set();
   visit(tree, 'text', (node, index, parent) => {
-    for (const close of closing) {
-      if (node.value.includes(close)) {
-        node.value = node.value.slice(node.value.indexOf(close) + 1);
-        closing.delete(close);
-      }
-    }
     for (const flag of flags) {
-      const start = node.value.indexOf(flag.open);
+      const start = node.value.indexOf(flag.mark);
       if (start < 0) continue;
-      let end = flag.open === flag.close ? start + 2 : node.value.indexOf(flag.close, start + 1) + 1;
-      if (end <= start) {
-        end = node.value.length;
-        closing.add(flag.close);
-      }
+      const end = start + flag.mark.length;
+      const opened = flag.error.position.start;
+      const closed = { ...opened, column: opened.column + flag.mark.length, offset: opened.offset + flag.mark.length };
       const pieces = [];
-      if (start > 0) pieces.push({ type: 'text', value: node.value.slice(0, start) });
+      if (start > 0) pieces.push(withPlace({ type: 'text', value: node.value.slice(0, start) }, node.position?.start, opened));
       pieces.push(marker(flag.error));
-      if (end < node.value.length) pieces.push({ type: 'text', value: node.value.slice(end) });
+      if (end < node.value.length) pieces.push(withPlace({ type: 'text', value: node.value.slice(end) }, closed, node.position?.end));
       parent.children.splice(index, 1, ...pieces);
       // The words after the flag are visited next: they may hold another flag.
       return index + (start > 0 ? 1 : 0) + 1;
     }
     return undefined;
   });
+}
+
+/** A node with the place it stands at, where both ends are known. */
+function withPlace(node, start, end) {
+  if (start && end) node.position = { start, end };
+  return node;
 }

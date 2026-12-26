@@ -552,8 +552,8 @@ instead of fetch) and forecloses the server.
 - **Editable when the document is one file (the principled line).** Edit needs a single source of
   truth, and the editor edits one file: the page is editable IFF the master names no other document
   file of the project (`namesFilesOfTheProject`, beside the structural gate `hasMasterSrcEntries`, #426: a part
-  named by a web address is refused and holds nothing, #1050) and is an article: not a website, and not a
-  book, whose editor edits a chapter's own file (a book written in one file has none, #783). Then it
+  named by a web address, or by a name that names no file, is refused and holds nothing, #1050, #1072) and is an
+  article: not a website, and not a book, whose editor edits a chapter's own file (a book written in one file has none, #783). Then it
   wires the editor and honors `?edit`. A master with section, chapter or included files is carried
   whole and renders whole, **read-only**, and the run says so; so does a book written in one file; a
   website's pages are not carried (below).

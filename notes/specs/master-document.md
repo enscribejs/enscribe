@@ -229,13 +229,16 @@ by a web address (measured, `design-web-address-files-1.md`); Enscribe shows the
 for any part it cannot load.
 
 **A part's name names a file (#1072).** A part's `src` that names no file is not read either, on any
-surface: a name that is only a fragment (`#x`) or a query (`?q`), or nothing, by the engine's one test
-of a name (`namesAFile`, `core/paths.js`; "A name is a web address" in `delivery-modes.md`: a `#…` or
-`?…` tail is no part of a file's name). Read as an address, such a name asks for the page itself, which
-a live page would read as the part. The box and the run say: `could not load <include src=#x>: the
-name names no file: write the part's file name`. One function says why a part's name is not read
-(`partNotRead`, `core/paths.js`): a web address, or a name that names no file. Every gate a part
-passes asks it: assembly, the website's menu for a page, and the live website's footer.
+surface. A name names no file when nothing is left of it, or only `/`, once its `#…` or `?…` tail is
+taken off ("A name is a web address" in `delivery-modes.md`: such a tail is no part of a file's name)
+and it is read in the one spelling, its `./` and `..` read (`joinPath`): `#x`, `?q`, `./#x`, `.`,
+`a/../?q`, `/`, `/#x`, or nothing. Read as an address, such a name asks for the folder or the page
+itself, which a live page would read as the part. The box and the run say: `could not load <include
+src=#x>: the name names no file: write the part's file name`. A name that begins with `@` names a file
+here: `@` means a stored item only where a figure, a table or a code block names one, and no part reads
+one. A name with a file before its tail (`ch.emd#sec`) is read as that file, as before. One function
+says why a part's name is not read (`partNotRead`, `core/paths.js`): a web address, or a name that names
+no file. Assembly, the website's menu for a page, and the live website's footer ask it.
 
 **An address in the author's own HTML is left as written.** A document written in HTML keeps every
 tag the author wrote, with its attributes, as its built file does (`ehtml-spelling.md`, "A built

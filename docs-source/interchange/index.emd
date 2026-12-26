@@ -1905,7 +1905,7 @@ Enscribe reads a LaTeX paper through Pandoc. Pandoc carries out the commands and
 <li> A <`\label`> inside an unnumbered LaTeX display, such as <`equation*`>, makes a reference to it print the label's words, and the import says nothing.
 <li> Exported to LaTeX, some symbols, such as a two-headed arrow, the sign for identical or the box that ends a proof, stop pdfLaTeX, and XeLaTeX or LuaLaTeX print a blank in their place.
 <li> A list of references with its own heading, such as "Works cited", comes back headed "References" after it is exported to LaTeX and imported again.
-<li> Pandoc's LaTeX template prints the list of references at the end of the document, even where the author placed it with more of the article after it. Meanwhile, move the <`\printbibliography`> line in the exported file to where the list belongs.
+<li> Pandoc's LaTeX template prints the list of references at the end of the document, even where the author placed it with more of the document after it. Meanwhile, move the <`\printbibliography`> line in the exported file to where the list belongs.
 <li> An abbreviation defined with LaTeX's glossaries package shows its key in the text, such as <`nws`>, not its words.
 <li> When two LaTeX note marks both come before their words, as under a table, only the last note comes in, and a note with no mark is lost, with a warning for each.
 <li> When the import leaves out a LaTeX command that runs over several lines, its warning names the line where the command ends, not the line where it begins.

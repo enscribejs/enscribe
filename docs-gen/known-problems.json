@@ -327,7 +327,7 @@
   },
   {
    "issue": 983,
-   "line": "Pandoc's LaTeX template prints the list of references at the end of the document, even where the author placed it with more of the article after it. Meanwhile, move the `\\printbibliography` line in the exported file to where the list belongs.",
+   "line": "Pandoc's LaTeX template prints the list of references at the end of the document, even where the author placed it with more of the document after it. Meanwhile, move the `\\printbibliography` line in the exported file to where the list belongs.",
    "group": "rare",
    "upstream": "pandoc"
   },

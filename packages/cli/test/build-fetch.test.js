@@ -168,10 +168,16 @@ test('a part named by a web address is not read, and the run says the rule, not 
   writeFileSync(join(dir, 'doc.emd'), `Opening words.\n\n<include src=${server.base}/part.emd />\n\n<section src=${server.base}/part.emd | From the web>\n\nClosing words.\n`);
   server.hits.clear();
   for (const argv of [['render', join(dir, 'doc.emd'), '-o', join(dir, 'doc.html')], ['build', join(dir, 'doc.emd'), '--live', '-o', join(dir, 'live')]]) {
-    const r = await cli(argv);
-    assert.equal(r.code, 0, `${argv[0]}: ${r.err}`);
+    // A live folder's build says its lines with console.warn.
+    const warned = [];
+    const warn = console.warn;
+    console.warn = (m) => warned.push(String(m));
+    let r;
+    try { r = await cli(argv); } finally { console.warn = warn; }
+    const said = [r.err, ...warned].join('\n');
+    assert.equal(r.code, 0, `${argv[0]}: ${said}`);
     assert.equal(server.hits.get('/part.emd') ?? 0, 0, `${argv.join(' ')}: the part is not asked for`);
-    assert.doesNotMatch(r.err, /file not found/, `${argv.join(' ')}: not "file not found": ${r.err}`);
+    assert.doesNotMatch(said, /file not found/, `${argv.join(' ')}: not "file not found": ${said}`);
   }
   const r = await cli(['render', join(dir, 'doc.emd'), '-o', join(dir, 'doc.html')]);
   assert.equal(r.err.split('\n').filter((l) => l.includes(PART_NOT_READ)).length, 2, `the rule, once for each part: ${r.err}`);
@@ -191,11 +197,17 @@ test('a website\'s page named by a web address shows the failed page with the ru
   const failed = readFileSync(join(dir, 'site', 'from-the-web', 'index.html'), 'utf8');
   assert.match(failed, new RegExp(PART_NOT_READ), `the failed page says the rule:\n${failed.slice(0, 400)}`);
   assert.doesNotMatch(built.err, /file not found/, built.err);
-  const live = await cli(['build', join(dir, 'index.emd'), '--live', '-o', join(dir, 'live')]);
-  assert.equal(live.code, 0, live.err);
+  // A live folder's build says its lines with console.warn, as it says a file that is not there.
+  const warned = [];
+  const warn = console.warn;
+  console.warn = (m) => warned.push(String(m));
+  let live;
+  try { live = await cli(['build', join(dir, 'index.emd'), '--live', '-o', join(dir, 'live')]); } finally { console.warn = warn; }
+  const said = [live.err, ...warned].join('\n');
+  assert.equal(live.code, 0, said);
   assert.equal(server.hits.get('/page.emd') ?? 0, 0, 'the live copy does not ask for it either');
-  assert.match(live.err, new RegExp(PART_NOT_READ), `the live copy says the rule: ${live.err}`);
-  assert.doesNotMatch(live.err, /file not found/, live.err);
+  assert.match(said, new RegExp(PART_NOT_READ), `the live copy says the rule: ${said}`);
+  assert.doesNotMatch(said, /file not found/, said);
 });
 
 test('a web page that answers a name ending in .csv is not read as the table, and the run says why (#1050)', async () => {

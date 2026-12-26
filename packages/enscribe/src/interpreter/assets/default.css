@@ -604,6 +604,13 @@ a.xref:hover {
   text-decoration: underline;
 }
 
+/* A reference with no words to a target with no title and no number (#843; xref.md, "Labeled element that is not
+ * numbered"): its link holds six no-break spaces, and this draws a line under them, in the link's colour. It uses no
+ * value of a theme, so it looks the same in every theme and in print. */
+a.xref-blank {
+  text-decoration: underline;
+}
+
 /* Unresolved cross-reference: error color, wavy underline. */
 a.xref-error {
   color: var(--enscribe-error);

@@ -226,11 +226,11 @@ export function run() {
     // Config prefix override: eqn:newton → "Eq. 1"
     assert.ok(html.includes('>Eq. 1<'), 'doc6: config prefix override renders "Eq. 1"');
 
-    // Unnumbered labeled: eqn:energy → "energy" (label-tail)
-    assert.ok(html.includes('>energy<'), 'doc6: unnumbered labeled cross-reference uses label-tail "energy"');
-
-    // Unnumbered labeled: eqn:alt-form → "alt-form" (label-tail)
-    assert.ok(html.includes('>alt-form<'), 'doc6: unnumbered labeled cross-reference uses label-tail "alt-form"');
+    // Unnumbered labeled, no title: a blank link named by its kind (#843)
+    for (const id of ['eqn:energy', 'eqn:alt-form']) {
+      assert.ok(html.includes(`<a href="#${id}" class="xref xref-blank" aria-label="Eq.">${'\u00a0'.repeat(6)}</a>`),
+        `doc6: the unnumbered labelled ${id} is a blank link, named by the document's word for its kind`);
+    }
 
     // Numbered figure: fig:elephant → "figure 1"
     assert.ok(html.includes('>figure 1<'), 'doc6: figure cross-reference renders "figure 1"');
@@ -518,13 +518,14 @@ export function run() {
         `doc75: exactly one ${kind} is numbered`);
     }
     // Which one is numbered: a <xref> reads its target's number, so "figure 1" on fig:chart
-    // says the numbered figure is the labelled one (and "sketch" says -numbered won).
+    // says the numbered figure is the labelled one (and a blank link says -numbered won, #843).
     for (const [id, text] of [
-      ['eqn:energy', 'equation 1'], ['fig:chart', 'figure 1'], ['fig:sketch', 'sketch'],
+      ['eqn:energy', 'equation 1'], ['fig:chart', 'figure 1'],
       ['tab:data', 'table 1'], ['thm:main', 'theorem 1'], ['box:key', 'box 1'],
     ]) {
       assert.ok(html.includes(`<a href="#${id}" class="xref">${text}</a>`), `doc75: <xref @${id}> reads "${text}"`);
     }
+    assert.ok(html.includes(`<a href="#fig:sketch" class="xref xref-blank" aria-label="figure">${'\u00a0'.repeat(6)}</a>`), 'doc75: <xref @fig:sketch> is a blank link');
 
     snapshotHast('document-75', hast);
     console.log('PASS: integration doc75 (number-*=labeled — only what carries an id is numbered; the tag\'s flag wins)');
@@ -581,7 +582,7 @@ export function run() {
     }
     assert.ok(/\(<a href="#eqn:model" class="xref" data-xref-format="number">1<\/a>\)/.test(html), 'doc77: an equation in parentheses reads "(1)"');
     assert.ok(/Equation\s+<xref data-xref-format="number">1<\/xref>/.test(html), 'doc77: -link prints the number in a <xref>');
-    assert.ok(html.includes('<a href="#eqn:aside" class="xref" data-xref-format="number">aside</a>'), 'doc77: an unnumbered target prints its label\'s tail');
+    assert.ok(html.includes(`<a href="#eqn:aside" class="xref xref-blank" aria-label="equation" data-xref-format="number">${'\u00a0'.repeat(6)}</a>`), 'doc77: an unnumbered target is a blank link (#843)');
     assert.ok(/accepted prints the default text:\s+<a href="#eqn:model" class="xref">equation 1<\/a>/.test(html),
       'doc77: format=name (reserved, not built) prints the default text with no data-xref-format');
 

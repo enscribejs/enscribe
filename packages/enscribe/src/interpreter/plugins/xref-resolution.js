@@ -27,9 +27,10 @@
 // values and warns on any other (xref:invalid-format, the default text).
 //
 // When the entry.number is null (target registered but unnumbered), the
-// title (a section or book part) or the label-tail of the id is used as link
-// text: #eqn:energy → "energy". `format` does not change that; format=number
-// on such a target warns (xref:no-number).
+// title (a section or book part) is the link text; with no title the reference
+// has no words, a blank link whose spoken name is the kind's word (#843; xref.md,
+// "Labeled element that is not numbered"). `format` does not change that;
+// format=number on such a target warns (xref:no-number).
 
 import { VOCABULARY } from '@enscribejs/ehtml';
 import { makeInternalMarker } from '../../core/tag.js';
@@ -77,30 +78,24 @@ const DEFAULT_FORMAT = FORMAT_KWARG.default;
  *   1. entry.number !== null, known prefix  →  "equation 3"  (or config word)
  *   2. entry.number !== null, unknown prefix → "3"            (just number)
  *   3. entry.number !== null, format=number  → "3"            (just number, whatever the prefix)
- *   4. entry.number === null                 →  "energy"      (title, else label-tail; any format)
+ *   4. entry.number === null                 →  "Methods"     (title, else no words: a blank link, #843; any format)
  *
  * @param {string|null} format - an accepted `format` value (processXref has checked it), or null
  * @param {Function} numberText - how the number is written (the render's: formatScopedNumber); a
  *   writer that prints the number itself passes a placeholder (referenceAroundNumber)
  */
 function computeXrefText(id, entry, config, format, numberText = formatScopedNumber) {
-  const parsed = parseColonId(id);
-  const prefix    = parsed ? parsed.prefix : null;
-  const labelTail = parsed ? parsed.tail   : id;
-
   if (entry.number === null) {
     // Target exists but is unnumbered. A titled structural target — a section or book-part whose
     // heading numbering is off (#246/core: numbering is opt-in) — shows its TITLE ("see Methods");
-    // everything else falls back to the label-tail (an author-unnumbered float labelled "energy",
-    // a code block). The title is stored on the registry entry by numbering.js's section/book-part
-    // visitors; floats/code carry none, so their label-tail behaviour is unchanged.
-    return entry.data?.title || labelTail;
+    // the title is stored on the registry entry by numbering.js's section/book-part visitors. Anything
+    // else (a float written -numbered or of a kind the document does not number, a code listing) has no
+    // name, and the reference no words: a blank link (#843; Ariel, 2026-12-25: "the object doesn't have
+    // a name, but can have a link"), named for a listener by spokenName.
+    return entry.data?.title || '';
   }
 
-  const prefixWord =
-    (prefix && config?.get(`xref-prefix-${prefix}`)) ||
-    (prefix && DEFAULT_PREFIXES[prefix]) ||
-    null;
+  const prefixWord = kindWord(id, config);
 
   // Phase 4 slice 4a (2026-05-29): chapter-prefix path rendering. When
   // the target entry's data.scope is present (set by the numbering
@@ -118,6 +113,17 @@ function computeXrefText(id, entry, config, format, numberText = formatScopedNum
 
   return FORMAT_TEXT.get(format ?? DEFAULT_FORMAT)(prefixWord, numberStr);
 }
+
+/** The word a reference prints for its target's kind, from the id's prefix: the document's (`xref-prefix-{prefix}`),
+ *  else the dictionary's (DEFAULT_PREFIXES); null for a prefix with none. */
+function kindWord(id, config) {
+  const prefix = parseColonId(id)?.prefix ?? null;
+  return (prefix && config?.get(`xref-prefix-${prefix}`)) || (prefix && DEFAULT_PREFIXES[prefix]) || null;
+}
+
+/** What a listener hears for a reference with no words (#843): the word of its target's kind, as a numbered reference
+ *  to that kind prints it ("equation"), else the id. */
+const spokenName = (id, config) => kindWord(id, config) ?? id;
 
 /** The `format` a <xref> asks for when it is an accepted value, else null (the default text applies). */
 function acceptedFormat(node) {
@@ -163,13 +169,16 @@ function ownWords(node) {
 
 function makeXrefMarker(targetId, entry, config, srcNode, format) {
   const text = computeXrefText(targetId, entry, config, format);
+  const own = ownWords(srcNode);
   return makeInternalMarker('__xref-marker', {
     // The words the reference prints, decided here and nowhere else: the words the author gave it, kept as they were
-    // read (their markup included), else the text made above. The page's handler (handlers/xref.js) and the plain
-    // words (lib/plain-words.js) read them as any content is read.
-    content: ownWords(srcNode) ?? [{ type: 'text', value: text }],
+    // read (their markup included), else the text made above; none where that is empty (#843). The page's handler
+    // (handlers/xref.js) and the plain words (lib/plain-words.js) read them as any content is read.
+    content: own ?? (text ? [{ type: 'text', value: text }] : []),
     kwargs: {
       targetId,
+      // A reference with no words names its link for a listener (#843): the page writes it as `aria-label`.
+      ...(own || text ? {} : { spokenName: spokenName(targetId, config) }),
       // The made text, for the readers that do not read the words yet (the JATS and Pandoc exports, #961).
       text,
       // Author kwargs flow through to data-attributes on the rendered anchor

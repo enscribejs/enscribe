@@ -36,7 +36,7 @@ export const XREF_ELEMENT = VOCABULARY.xref.html_output.element;
  * @returns {import('hast').Element}
  */
 export function xrefMarkerHandler(state, node) {
-  const { targetId, xrefType, xrefFormat, linkFlag, previewFlag } = node.kwargs;
+  const { targetId, xrefType, xrefFormat, linkFlag, previewFlag, spokenName } = node.kwargs;
   // The words the reference prints, as the resolver decided them: its own, else the text it made (xref.md, "Pipe
   // content").
   const children = convertChildren(state, node, node.content);
@@ -66,6 +66,13 @@ export function xrefMarkerHandler(state, node) {
     href: `#${targetId}`,
     className: ['xref'],
   };
+  // A reference with no words (#843; xref.md, "Labeled element that is not numbered"): the page draws a blank, six
+  // no-break spaces the stylesheet underlines (`a.xref-blank`), which keep its width and the space written after it;
+  // its spoken name says where it goes.
+  if (spokenName) {
+    properties.className.push('xref-blank');
+    properties.ariaLabel = spokenName;
+  }
   if (xrefType) properties['data-xref-type'] = xrefType;
   if (xrefFormat) properties['data-xref-format'] = xrefFormat;
   if (previewFlag === false) properties['data-no-preview'] = 'true';
@@ -73,9 +80,13 @@ export function xrefMarkerHandler(state, node) {
     type: 'element',
     tagName: 'a',
     properties,
-    children,
+    children: spokenName ? [{ type: 'text', value: BLANK }] : children,
   };
 }
+
+/** The blank a reference with no words shows (#843): six no-break spaces, which no tidying of the page's whitespace
+ *  folds away. */
+const BLANK = '\u00a0'.repeat(6);
 
 /**
  * Handler for __xref-error nodes (unresolved cross-references).

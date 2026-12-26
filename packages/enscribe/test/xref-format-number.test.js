@@ -39,7 +39,8 @@ const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
  *  with `data-xref-format="number"` (`number`). Exactly one of each is expected. */
 function linkText(html, id, which) {
   const attrs = which === 'number' ? ' data-xref-format="number"' : '';
-  const all = [...html.matchAll(new RegExp(`<a href="#${escapeRe(id)}" class="xref"${escapeRe(attrs)}>([^<]*)</a>`, 'g'))];
+  // A blank link (#843) carries its class and its spoken name before the format.
+  const all = [...html.matchAll(new RegExp(`<a href="#${escapeRe(id)}" class="xref(?: xref-blank)?"(?: aria-label="[^"]*")?${escapeRe(attrs)}>([^<]*)</a>`, 'g'))];
   assert.equal(all.length, 1, `exactly one ${which} link to #${id} (found ${all.length})`);
   return all[0][1];
 }
@@ -173,12 +174,13 @@ function aTargetWithNoNumber() {
       'C <xref @code:hello> / Listing <xref @code:hello format=number>.', '',
       'D <xref @sec:m format=number> again.', '',
     ].join('\n'));
-    // What <xref> prints today: the section's title, the label's tail. format=number changes nothing.
+    // What <xref> prints: the section's title; a blank for a target with no title (#843). format=number changes nothing.
+    const blank = '\u00a0'.repeat(6);
     assert.equal(linkText(html, 'sec:m', 'plain'), 'Methods');
-    assert.equal(linkText(html, 'fig:un', 'plain'), 'un');
-    assert.equal(linkText(html, 'code:hello', 'plain'), 'hello');
-    assert.equal(linkText(html, 'fig:un', 'number'), 'un', 'an unnumbered float prints its label tail under format=number');
-    assert.equal(linkText(html, 'code:hello', 'number'), 'hello', 'a code listing prints its label tail under format=number');
+    assert.equal(linkText(html, 'fig:un', 'plain'), blank);
+    assert.equal(linkText(html, 'code:hello', 'plain'), blank);
+    assert.equal(linkText(html, 'fig:un', 'number'), blank, 'an unnumbered float is a blank under format=number');
+    assert.equal(linkText(html, 'code:hello', 'number'), blank, 'a code listing is a blank under format=number');
     assert.equal((html.match(/<a href="#sec:m" class="xref" data-xref-format="number">Methods<\/a>/g) ?? []).length, 2,
       'an unnumbered section prints its title under format=number (twice written, twice printed)');
     const noNumber = rule(messages, 'xref:no-number');

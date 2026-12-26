@@ -1701,7 +1701,7 @@
                   "children": [
                     {
                       "type": "text",
-                      "value": "A target with no number prints its label's tail: ",
+                      "value": "A target with no number shows a blank link: ",
                       "position": {
                         "start": {
                           "line": 34,
@@ -1710,8 +1710,8 @@
                         },
                         "end": {
                           "line": 34,
-                          "column": 50,
-                          "offset": 1239
+                          "column": 45,
+                          "offset": 1234
                         }
                       }
                     },
@@ -1721,14 +1721,16 @@
                       "properties": {
                         "href": "#eqn:aside",
                         "className": [
-                          "xref"
+                          "xref",
+                          "xref-blank"
                         ],
+                        "ariaLabel": "equation",
                         "data-xref-format": "number"
                       },
                       "children": [
                         {
                           "type": "text",
-                          "value": "aside"
+                          "value": "      "
                         }
                       ]
                     },
@@ -1738,13 +1740,13 @@
                       "position": {
                         "start": {
                           "line": 34,
-                          "column": 81,
-                          "offset": 1270
+                          "column": 76,
+                          "offset": 1265
                         },
                         "end": {
                           "line": 34,
-                          "column": 82,
-                          "offset": 1271
+                          "column": 77,
+                          "offset": 1266
                         }
                       }
                     }
@@ -1757,8 +1759,8 @@
                     },
                     "end": {
                       "line": 34,
-                      "column": 82,
-                      "offset": 1271
+                      "column": 77,
+                      "offset": 1266
                     }
                   }
                 },
@@ -1774,12 +1776,12 @@
                         "start": {
                           "line": 36,
                           "column": 1,
-                          "offset": 1273
+                          "offset": 1268
                         },
                         "end": {
                           "line": 36,
                           "column": 55,
-                          "offset": 1327
+                          "offset": 1322
                         }
                       }
                     },
@@ -1806,12 +1808,12 @@
                         "start": {
                           "line": 36,
                           "column": 84,
-                          "offset": 1356
+                          "offset": 1351
                         },
                         "end": {
                           "line": 36,
                           "column": 85,
-                          "offset": 1357
+                          "offset": 1352
                         }
                       }
                     }
@@ -1820,12 +1822,12 @@
                     "start": {
                       "line": 36,
                       "column": 1,
-                      "offset": 1273
+                      "offset": 1268
                     },
                     "end": {
                       "line": 36,
                       "column": 85,
-                      "offset": 1357
+                      "offset": 1352
                     }
                   }
                 }
@@ -1845,7 +1847,7 @@
     "end": {
       "line": 37,
       "column": 1,
-      "offset": 1358
+      "offset": 1353
     }
   }
 }

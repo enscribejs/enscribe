@@ -287,6 +287,21 @@ test('a one-file page of a document whose only part is named by a web address is
   assert.doesNotMatch(r.said, /read-only|kept in \d+ files?/, `the part holds nothing, so the page is one file: ${r.said}`);
 });
 
+test('a command does not fetch an address with no scheme, and says why in the reader\'s words (reply 42-64)', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'enscribe-fetch-'));
+  const bare = server.base.replace(/^https?:/, '');   // `//127.0.0.1:…`: `//` and a host, with no scheme
+  writeFileSync(join(dir, 'doc.emd'), `First <cite @birch2002>.\n\n<bibliography />\n\n<fig src="${bare}/heron.png" | A heron.>\n\n<data>\n<library src="${bare}/refs.bib" />\n</data>\n`);
+  server.hits.clear();
+  const r = await cli(['render', join(dir, 'doc.emd'), '-o', join(dir, 'doc.html')]);
+  assert.equal(r.code, 0, r.err);
+  assert.match(r.err, new RegExp(`could not load library source "${bare}/refs\\.bib": a command cannot fetch an address without its scheme`), `the library's line says why: ${r.err}`);
+  assert.doesNotMatch(r.err, /Failed to parse URL/, `not Node's words: ${r.err}`);
+  const one = await cliHeard(['build', join(dir, 'doc.emd'), '--single-file', '--assets', 'inlined', '-o', join(dir, 'one.html')]);
+  assert.match(one.said, new RegExp(`${bare}/heron\\.png[^\\n]*a command cannot fetch an address without its scheme`), `the picture's line says why: ${one.said}`);
+  assert.equal(server.hits.get('/refs.bib') ?? 0, 0, 'nothing is asked of the server');
+  assert.equal(server.hits.get('/heron.png') ?? 0, 0, 'nor for the picture');
+});
+
 test('a server program that sends a library and calls it a web page has it read (reply 42-63)', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'enscribe-fetch-'));
   writeFileSync(join(dir, 'doc.emd'), `First <cite @birch2002>.\n\n<bibliography />\n\n<data>\n<library src="${server.base}/export.php?format=bibtex" />\n</data>\n`);

@@ -91,6 +91,19 @@ export async function run() {
     console.log('PASS: #1050 — a web page that a web address answers with, and that begins as one, is not the file');
   });
 
+  kase('a web page that begins with comments or a byte-order mark begins as a web page (reply 42-64)', () => {
+    const doc = '<!DOCTYPE html>\n<html lang="en"><body>About yields.csv</body></html>\n';
+    assert.equal(notTheFile(`${WEB}yields.csv`, 'text/html', `<!-- Served by a site of my own -->\n${doc}`), WEB_PAGE_NOT_FILE, 'a comment before the doctype');
+    assert.equal(notTheFile(`${WEB}yields.csv`, 'text/html', `\uFEFF  <!-- one -->\n<!--two-->\n<html><body>x</body></html>`), WEB_PAGE_NOT_FILE,
+      'a byte-order mark, white space and two comments before `<html`');
+    assert.equal(notTheFile(`${WEB}yields.csv`, 'text/html', `\uFEFF${doc}`), WEB_PAGE_NOT_FILE, 'a byte-order mark alone');
+    assert.equal(notTheFile(`${WEB}refs.bib`, 'text/html', '<!-- exported -->\n@article{k1, title={A}, year={2001}}\n'), null,
+      'data after a comment is not a web page, so it is read');
+    assert.equal(notTheFile(`${WEB}yields.csv`, 'text/html', '<!-- a comment that never ends <html>'), null, 'a comment that never ends holds what follows it');
+    assert.equal(notTheFile(`${WEB}yields.csv`, 'text/plain', `<!-- c -->\n${doc}`), null, 'the server did not say it sent a web page');
+    console.log('PASS: reply 42-64 — a web page that begins with comments or a byte-order mark is not the file; data after a comment is');
+  });
+
   kase('the assembler does not read a part named by a web address', () => {
     const files = { 'main.emd': `Opening words.\n\n<include src=${WEB}part.emd />\n\n<section src=${WEB}sec.emd | From the web>\n\n<include src=//example.org/shared/p2.emd />\n\nClosing words.\n` };
     const reads = [];

@@ -15,7 +15,7 @@
 //     website's folder, and a website's page writes it from its own place in the built site; and so in a link in
 //     its short form, a picture declared in `<data>`, a box, and a one-file copy of a website's page (reply 57)
 //   - a loop back through a name from `/` or a `?…` tail is caught at its first return, as the file the name
-//     addresses: an article, a book, a website's page (#1060)
+//     addresses: an article and its one-file page, a book, a website's page (#1060)
 //
 // The live pages are mounted with the real browser entry in jsdom; files are served by their full
 // path, so a file the folder lacks is a 404.
@@ -369,7 +369,7 @@ export async function run_tests() {
 
   // #1060: the include chain compares the files names address, as the first place reads them (fileAt), so a loop back
   // through a name from `/` or a `?…` tail is caught at its first return (master-document.md §Recursion and cycles).
-  kase('a loop back through a name from / or a ?… tail is caught at its first return: an article, a book, a website\'s page (#1060)', async () => {
+  kase('a loop back through a name from / or a ?… tail is caught at its first return: an article and its one-file page, a book, a website\'s page (#1060)', async () => {
     const root = mkdtempSync(join(tmpdir(), 'enscribe-travel-'));
     for (const [folder, back] of [['top', '/notes.emd'], ['tail', 'notes.emd?v=2']]) {
       writeTree(join(root, folder), {
@@ -380,6 +380,15 @@ export async function run_tests() {
       assert.equal(r.code, 0, r.said);
       assert.equal(count(r.said, 'Notes lead.'), 1, `an article, back through ${back}: its text appears once:\n${r.said}`);
       assert.ok(r.said.includes(`cycle detected — the splice is skipped: notes.emd → q.emd → ${back}`), `the run names the loop as the document writes it:\n${r.said}`);
+      // Its one-file page carries what the run read, and catches the loop at the same step, from what it carries.
+      const one = enscribe(join(root, folder), ['build', 'notes.emd', '--single-file', '--assets', 'cdn', '-o', 'notes.html']);
+      assert.equal(one.code, 0, one.said);
+      const { source, files } = readOneFilePage(readFileSync(join(root, folder, 'notes.html'), 'utf8'));
+      assert.deepEqual(Object.keys(files), ['q.emd'], `the one-file page carries the file the run read, not the loop's name:\n${one.said}`);
+      const { missed, root: shown } = await withPage(() => null, (el) => mountLiveDocument(el, source, { masterName: 'notes.emd', files }));
+      assert.deepEqual(missed, [], 'the one-file page fetches nothing');
+      assert.equal(count(page(shown), 'Notes lead.'), 1, `the one-file page, back through ${back}: its text appears once`);
+      assert.ok(shown.innerHTML.includes(`include cycle: notes.emd → q.emd → ${back}`), `the one-file page names the loop as the run does:\n${page(shown)}`);
     }
     writeTree(join(root, 'book'), {
       'atlas.emd': '<meta type=book>\n<title | Atlas>\n</meta>\n\nAtlas lead.\n\n<chapter src=maps/coast.emd />\n',

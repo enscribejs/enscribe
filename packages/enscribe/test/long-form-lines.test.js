@@ -164,10 +164,18 @@ check('a formula tag opened in a line holds its paragraph to its closer, as $$ d
   const open = body(L('Words <display-math> x', '', 'Next paragraph.'));
   ok(open.includes('<tag-error>') && open.includes('<p>Next paragraph.</p>'), `never closed: a flag, then the next paragraph: ${open}`);
   ok(body(L('Words <display-math>', 'x', '', 'y', '</display-math> after.')).includes('<tag-error>'), 'a blank line inside: unclosed');
-  // The review's cases (#967): an opener that ends its paragraph is unclosed too; the words after an unclosed opener go
-  // on with its line, as after an unclosed short form; in a heading or a table's cell they stay, after the flag.
+  // An opener with nothing after it in its paragraph keeps the rule for tags in a line: a tag with no content, as before
+  // (way 3; shorthand-syntax.md). The words after an unclosed opener go on with its line, as after an unclosed short
+  // form; in a heading or a table's cell they stay, after the flag.
   for (const end of [L('Words <display-math>', '', 'Next.'), L('Words <display-math>')]) {
-    ok(body(end).includes('<tag-error>'), `an opener that ends its paragraph is flagged: ${body(end)}`);
+    ok(/^<p>Words <display-math>[\s\S]*<\/display-math><\/p>/.test(body(end)) && !body(end).includes('<tag-error>'), `an opener that ends its paragraph is an empty formula, as before: ${body(end)}`);
+  }
+  // A formula tag in its pipe form in a table's cell, its bar written \| as a cell asks, with a name and without one:
+  // the formula, as before this branch (reply 54 to session 41).
+  const cell = (tag) => body(L('| A | B |', '|---|---|', `| North | ${tag} |`));
+  for (const [tag, want] of [['<math #eq:c \\| z=3>', /<display-math id="eq:c">/], ['<math \\| z=3>', /<display-math>/], ['<inline-math \\| z=3>', /<inline-math>/]]) {
+    const page = cell(tag);
+    ok(want.test(page) && !page.includes('<tag-error>'), `${tag} in a table's cell is its formula: ${page}`);
   }
   for (const rest of ['- a', '# a', '> a']) {
     const page = body(L(`Words <display-math> ${rest}`, '', 'Next.'));

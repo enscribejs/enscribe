@@ -191,9 +191,14 @@ read-through) cover, with HTML assertions + hast snapshots:
   address, the slug keeps the id's own case and does not normalize it, because Enscribe compares ids as they are
   written: two ids that differ only in case, or only in how an accent is encoded, name two boxes. So
   `<minipage #mp:начало>` gives the slug `mp-начало`, and the box's first note has the id `mp-начало-note-1`. Two
-  boxes whose ids differ only in letters outside a to z (`#mp:čaj` and `#mp:ćaj`) get two slugs. The pass reaches
-  what a node carries beside its body, as the other walkers do (`core/walkers/cell-descent.js`): a table's cells,
-  and the parts read from an attribute (a caption written as `caption=`), so a note, an id or a link written in a
+  boxes whose ids differ only in letters outside a to z (`#mp:čaj` and `#mp:ćaj`) get two slugs. **No two boxes
+  share a slug:** two whose ids still give one, because they differ only in what is not a letter, a mark or a digit
+  (`#mp:x` and `#mp-x`, `#mp:x` and `#mp:x!`, `#mp:🙂` and `#mp:🙃`), get two as well. The later box gets `-2`
+  (then `-3`, …), by the rule of a heading's address (`uniqueId`, `lib/slugs.js`; reply 126). The slugs are given
+  in the document's order, in the one run of the document, so a book cut into pages gives each box the slug it has in
+  the whole book; a box nested in a box is given its slug in its outer box's run, and takes the outer prefix too.
+  The pass reaches what a node carries beside its body, as the other walkers do (`core/walkers/cell-descent.js`): a
+  table's cells, and the parts read from an attribute (a caption written as `caption=`), so a note, an id or a link written in a
   cell of a data table read with `+parse-text`, of a
   Markdown table or of an HTML table, or in such a part, is renamed like one in the box's words. A link there to a
   place of the page stays as written, as any outbound reference does. Acting on the structured mdast
@@ -202,12 +207,10 @@ read-through) cover, with HTML assertions + hast snapshots:
   defined in the box (the document labels the sub-run resolves read-through) — are left untouched, so the one-way
   seal holds. **Nesting composes:** the pass descends a nested box's `node.minipageResolved` (already qualified
   with the inner slug by that box's own sub-run), so inner ids also pick up the outer prefix
-  (`outer-inner-fig:x`) and a repeated nested example stays unique. Two narrow boundaries remain documented
-  rather than guarded: (a) `<svg>`-internal ids (mermaid/abc marker/clip defs, referenced by `url(#id)` this
+  (`outer-inner-fig:x`) and a repeated nested example stays unique. One narrow boundary remains documented
+  rather than guarded: `<svg>`-internal ids (mermaid/abc marker/clip defs, referenced by `url(#id)` this
   does not track) live in the box's string content, which the pass does not descend, so they are left intact and
-  two diagram boxes can still share an SVG-internal id; (b) the slug fold is not injective, so two box ids
-  that differ only in what is not a letter, a mark or a digit fold to one slug, and their members collide with no
-  message: `#mp:x` and `#mp-x`, `#mp:x` and `#mp:x!`, `#mp:🙂` and `#mp:🙃`.
+  two diagram boxes can still share an SVG-internal id.
 - **Book-typed body (deliberate non-goal).** The body is processed as an article; a `<meta type=book>` body is
   out of scope (`projectMinipageBody` falls back to splicing the resolved root as-is).
 

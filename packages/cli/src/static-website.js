@@ -174,6 +174,8 @@ function readSitePages(entries, masterDir) {
   const pages = flattenNavPages(entries).map((page) => {
     // #417: an inline `<item | Title>` page has no file: its body is in the main file; its slug derives from the nav title.
     if (page.src == null) return named(page, { sourcePath: join(masterDir, `${page.slug || 'index'}.emd`), pageDir: masterDir }, '');
+    // A page named by a web address is not read (#1050): the website's step gave it the rule's sentence.
+    if (page.refused) return { page, resolved: null, source: null, failed: true, slugWarnings: [] };
     const resolved = resolvePageSource(masterDir, page.src);
     if (!resolved) return { page, resolved: null, source: null, failed: true, slugWarnings: [] };
     return named(page, resolved, readFileSync(resolved.sourcePath, 'utf8'));
@@ -531,9 +533,11 @@ export function buildStaticWebsite({ masterSource, masterDir, defaultCss, siteBa
         // #405: the page cannot be read — it degrades to an ERROR PAGE AT ITS OWN ADDRESS
         // (the decision: never a silent skip, never a chrome link into a 404). The nav
         // entry keeps its structurer slug; the stub emits after the render loop.
-        // The page's file is not there: the one wording, as the live site says it (principles.md; #919).
-        warnings.push(`could not load "${page.src}": ${FILE_NOT_FOUND} — its address ships the failed-page view`);
-        failedPages.push({ slug: page.slug, title: page.title || page.slug, reason: `could not load "${page.src}": ${FILE_NOT_FOUND}` });
+        // The page's file is not there: the one wording, as the live site says it (principles.md; #919). A page named by
+        // a web address says the rule's sentence instead (#1050).
+        const reason = page.refused ?? `could not load "${page.src}": ${FILE_NOT_FOUND}`;
+        warnings.push(`${reason} — its address ships the failed-page view`);
+        failedPages.push({ slug: page.slug, title: page.title || page.slug, reason });
         continue;
       }
       // ONE parse serves classification, the structural assembly gate (#426), and the marker-7

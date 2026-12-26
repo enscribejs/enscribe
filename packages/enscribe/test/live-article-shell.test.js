@@ -104,7 +104,7 @@ function installDom() {
   global.fetch = async (url) => {
     const name = String(url).split('/').pop();
     if (Object.prototype.hasOwnProperty.call(SERVED, name)) {
-      return { ok: true, status: 200, statusText: 'OK', text: async () => SERVED[name] };
+      return { ok: true, status: 200, statusText: 'OK', headers: new Headers(), text: async () => SERVED[name] };
     }
     return { ok: false, status: 404, statusText: 'Not Found', text: async () => '' };
   };

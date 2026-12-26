@@ -65,7 +65,7 @@ function installDom(files, query = '') {
     const key = u.href.startsWith(BASE) ? decodeURIComponent(u.href.slice(BASE.length).replace(/[?#].*$/, '')) : u.href;
     requests.push({ key, cache: init?.cache });
     if (Object.prototype.hasOwnProperty.call(files, key)) {
-      return { ok: true, status: 200, statusText: 'OK', text: async () => files[key] };
+      return { ok: true, status: 200, statusText: 'OK', headers: new Headers(), text: async () => files[key] };
     }
     return { ok: false, status: 404, statusText: 'Not Found', text: async () => '' };
   };

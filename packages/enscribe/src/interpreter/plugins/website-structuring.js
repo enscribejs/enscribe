@@ -39,6 +39,7 @@ import { isEnscribeTag } from '../lib/ast-helpers.js';
 import { slugifyPage, uniqueId } from '../lib/slugs.js';
 import { extractDocumentTitle } from '../index.js';
 import { ENSCRIBE_DOC_TYPE, ENSCRIBE_NAV_MODEL } from '../../core/file-data-keys.js';
+import { isWebAddress, fileRole, webAddressAnswer, PART_NOT_READ } from '../../core/web-address.js';
 
 /** The filename stem of a `src` (drop directory + extension): `resources/a.emd` → `a`. */
 function srcStem(src) {
@@ -163,7 +164,11 @@ function walkEntries(content, assignSlug, file) {
           body.push(structuredClone(nodes[i]));
           i += 1;
         }
-        entries.push({ kind: 'page', title, slug, src, body });
+        // A page is a part of the website (#1050; master-document.md, "A part is a file of the project"): one named by a
+        // web address is not read. The page carries the rule's sentence, and every build shows its failed page with it.
+        const refused = isWebAddress(src) && webAddressAnswer(fileRole('item', 'src')) === 'refused'
+          ? `could not load <item src=${src}>: ${PART_NOT_READ}` : null;
+        entries.push({ kind: 'page', title, slug, src, body, ...(refused ? { refused } : {}) });
       } else {
         // Inline page — open marker; gather following non-entry siblings as its body
         // (peer-closed by the next <item>/<nav-group> or end of this array).

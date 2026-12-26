@@ -211,7 +211,21 @@ record holds both, and an editor keeps a text for each. A loop through both name
 second turn, not at its first: `<include src=/main.emd>` in an article's `main.emd` pastes the
 article in once more before the loop is flagged. A message names a file read from `/` as the
 document writes it (`/parts/intro.emd:3:1`), not by its path from the folder the command was run
-in. Each would need the file a name addresses, which only the four places know (#625).
+in. Each would need the file a name addresses, which only the four places know (#625). Each is a
+bug, filed once `path-meaning` was on `main`: the second name (#1060) and the message (#1061).
+
+**A part is a file of the project, never a web address (#1050).** A part's `src` that is a web
+address (a scheme and `//`, as `https://…`, or `//` and a host) is not read, on any surface: the
+command line, a live folder, a one-file page and the editor alike. This holds for an `<include>`'s, a
+section's at every depth, a book part's, a website's page (§Website structure) and the website's
+`<footer src>`. Assembly does not fetch such a part,
+and does not look for it on the disk. It splices the box of a part it could not load, with the rule's
+own sentence: `could not load <include src=https://…>: a part of the document is a file of the
+project, and is not read from the web: download it into the project, and name it there`. The run
+says the same, once. The rule for every file a document names by a web address is in
+`delivery-modes.md`, "A file named by a web address". Quarto and LaTeX both stop on an include named
+by a web address (measured, `design-web-address-files-1.md`); Enscribe shows the box and goes on, as
+for any part it cannot load.
 
 **An address in the author's own HTML is left as written.** A document written in HTML keeps every
 tag the author wrote, with its attributes, as its built file does (`ehtml-spelling.md`, "A built
@@ -435,7 +449,10 @@ The two structural tags are `<item>` (a page) and `<nav-group>` (a grouping):
 
 - **An external page** — `<item src="about.emd" | About>`. `src` names the page's child `.emd`; the pipe
   gives the menu label and overrides the child's own title, exactly as `<section src | Title>` does in an
-  article.
+  article. A page is a part of the website, so a `src` that is a web address is not read (§Path
+  resolution, "A part is a file of the project"): the website's step that reads the menu
+  (`website-structuring.js`) marks the page with the rule's sentence, and every build shows the
+  failed-page view at its address with that sentence, as for a page whose file it could not read.
 - **An inline page** — `<item | Welcome>` followed by body content, authored in the master instead of a
   child file. Same inline form as `<section | Title>` + body: an open marker, peer-closed by the next entry.
   (So a website, like an article, mixes inline and referenced content freely.)

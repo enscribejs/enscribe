@@ -259,10 +259,12 @@ export function enscribeXrefResolution() {
       const marker = makeXrefMarker(targetId, entry, config, node, format);
       if (format === 'number' && entry.number === null && !ownWords(node)) {
         // The author asked for a number and the target has none: it prints what <xref> prints
-        // without a format (its title or label tail). A working link, so no flag in the page.
-        // A reference with words of its own prints them, and no number, so there is nothing to say.
+        // without a format (its title, else nothing: a blank link, #843). A working link, so no flag
+        // in the page. A reference with words of its own prints them, and no number, so there is
+        // nothing to say.
+        const shows = marker.kwargs.text ? `prints "${marker.kwargs.text}"` : 'shows a blank link';
         file?.message?.(
-          `xref-resolution: <xref @${targetId} format=number> — ${targetId} has no number, so the reference prints "${marker.kwargs.text}"`,
+          `xref-resolution: <xref @${targetId} format=number> — ${targetId} has no number, so the reference ${shows}`,
           node, 'xref:no-number');
       }
       return [marker];

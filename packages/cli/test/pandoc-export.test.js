@@ -963,7 +963,9 @@ function stepTwoB() {
     const { tree, reports } = exportOf(ARTICLE(body), 'probe.emd', 'latex');
     const see = tree.blocks.flatMap((b) => [...nodesOf([b])]).find((b) => b.t === 'Para' && b.c[0]?.t === 'Str' && b.c[0].c === 'See');
     const text = see.c.map((x) => (x.t === 'RawInline' ? x.c[1] : x.t === 'Str' ? x.c : x.t === 'Space' || x.t === 'SoftBreak' ? ' ' : `<${x.t}>`)).join('');
-    assert.equal(text, 'See equation \\ref{eqn:one}, theorem \\ref{thm:one}, figure \\ref{fig:two}, \\hyperref[sec:intro]{Introduction}, \\hyperref[eqn:free]{free}, equation \\ref*{eqn:one}, Introduction and \\ref{eqn:one}.');
+    // A reference with no words to a target with no title and no number (#843): the render gives it none, so the link
+    // holds none; how an export shows the blank is not decided (xref.md; interchange.md, "A reference").
+    assert.equal(text, 'See equation \\ref{eqn:one}, theorem \\ref{thm:one}, figure \\ref{fig:two}, \\hyperref[sec:intro]{Introduction}, \\hyperref[eqn:free]{}, equation \\ref*{eqn:one}, Introduction and \\ref{eqn:one}.');
     assert.deepEqual(reports.filter((r) => /reference/i.test(r)), [latexMessage('xref-words'), latexMessage('xref-words'), latexMessage('xref-words')], JSON.stringify(reports));
     assert.ok(/does not keep/.test(latexMessage('xref-words')), latexMessage('xref-words'));
   });

@@ -188,6 +188,8 @@ function aTargetWithNoNumber() {
     for (const id of ['sec:m', 'fig:un', 'code:hello']) {
       assert.ok(noNumber.some((m) => m.reason.includes(id)), `the warning names ${id}`);
     }
+    assert.ok(noNumber.some((m) => m.reason.includes('fig:un') && m.reason.endsWith('so the reference shows a blank link')),
+      `a target with no title: the warning says the reference shows a blank link (#843): ${JSON.stringify(noNumber.map((m) => m.reason))}`);
     assert.ok(noNumber.every((m) => m.line != null), 'each warning carries the reference\'s position');
     assert.ok(!html.includes('xref-error'), 'no flag in the document: the link works and points at the right target');
     console.log('PASS: #540 — an unnumbered target prints what <xref> prints today; one xref:no-number per reference, on the stream only');

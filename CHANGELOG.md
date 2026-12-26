@@ -605,6 +605,9 @@ and the date. The commit log is the record of every change.
   the live page read them so: the command line said each was not found, and a live copy of a website stopped. A name
   with a `:` before its first `/`, such as `fig:data.csv`, is a web address of another kind, as in a browser, and is
   not found: write the `:` as `%3A`, `fig%3Adata.csv`. Before, the command line read it as a file.
+- A loop back to a file through another of its names is caught at its first return: `<include src=/notes.emd />` or
+  `<include src="notes.emd?v=2" />` in a file that `notes.emd` includes, on the command line and live alike. Before, the
+  document was pasted in once more, and the loop was caught at its second return.
 - A live copy of a website (`enscribe build --live`) holds each file a page reads, shows or links to where the page
   asks for it, as a live copy of an article does: a page written as one `.emd` file beside the main file shows its
   pictures, and a page shows a picture, and leads to a file, that stands outside its own folder in the site. Before,

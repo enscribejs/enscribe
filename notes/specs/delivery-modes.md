@@ -257,7 +257,14 @@ the summary counts it on one line. The command gives the terminal's channel that
 which has no folder of the computer, names such a file as the document writes it, its address from the live folder's
 top. The words of a message are the engine's, and the engine is not given the command's folder: a duplicate id's
 "first declared at" names a file read from `/` as the document writes it (`/parts/intro.emd:1:1`), in the terminal
-too. A website's page runs on a file of its own, given the page's file, whether the page is
+too. The terminal and the summary list a message under the file the command read (#1064): the reporter asks the one
+reader of a name (`fileAt`, "A name is a web address", below) which file the place's name addresses, and writes that
+file's path from the folder the command runs in, or its full path when the command was given one. So an escape in a
+name is its letter, and a `?…` or `#…` tail is no part of it: `parts/my%20intro.emd` is listed under
+`paper/parts/my intro.emd`, and `parts/tail.emd?v=2` under `paper/parts/tail.emd`. A name that addresses no file on
+the computer is listed as the name joined above. The page's record and the browser's console name the file as the
+document writes it, which is its address, and so do the engine's own words, which keep the escape ("first declared at
+paper/parts/my%20intro.emd"). A website's page runs on a file of its own, given the page's file, whether the page is
 read straight from its file or put together from it and the files it names. Text of the website's
 main file that a page shows (written after its `<item src>`) says no file of its own yet, so a message
 about it names the page's file (#974). A message whose place says no file, a place in the master's own
@@ -664,7 +671,8 @@ folder of the article, of the book's main file or of the website's main file (`m
 computer (`/home/me/zotero.bib`) is read the same way, so it is not found: the run says that a name from `/` is looked
 for in the project's folder, and that the file can be copied into the project or named by climbing out of the folder
 (`../../zotero.bib`). A `%` that starts no escape is a `%`. One function reads every name so, for every read and every
-copy (`fileAt`, `interpreter/lib/file-at.js`), given the folder the name is read in and the project's folder, and a
+copy (`fileAt`, `interpreter/lib/file-at.js`), given the folder the name is read in and the project's folder; the
+terminal names the file a message is about by it too ("A message names its own file", above; #1064); and a
 file's place in a folder a build writes is its name read the same way in that folder (`placeOf`,
 `packages/cli/src/lib/folder-names.js`): a live folder holds `my%20plot.png` as `my plot.png`, where a server finds it,
 and `/img/plot.png` at `img/plot.png` from its top. A file outside the document's folder (one that climbs above the folder) is read where it is:

@@ -214,6 +214,31 @@ export async function run_tests() {
         assert.equal(panelFailures.length, 0,
           `${label}: the OPEN settings panel must stay on-screen and clear the gutter chevrons (984–1700px × {900,600}h) — got: ${panelFailures.join('; ')}`);
         console.log(`PASS: #430 settings-panel clearance — ${label}: open panel stays on-screen + clears the gutter chevrons across 984–1700px × {900,600}h`);
+
+        // #1056: on a phone, and with the browser's text large, the open panel stays inside the window too (settings.md,
+        // "How it opens"): with the browser's text at 16 and 24 px (15rem is 360 px there), in windows of 320, 360 and 480 px.
+        const phoneFailures = [];
+        for (const size of [16, 24]) {
+          await page.setDefaultFontSize(size);
+          await page.goto(pathToFileURL(htmlPath).href);
+          for (const w of [320, 360, 480]) {
+            await page.setViewport({ width: w, height: 800 });
+            const r = await page.eval(() => {
+              const d = document.querySelector('details.enscribe-shell-settings');
+              if (d) d.open = true;
+              const el = document.querySelector('.enscribe-settings-panel');
+              const b = el ? el.getBoundingClientRect() : null;
+              return { panel: b && { left: b.left, right: b.right }, innerWidth: window.innerWidth };
+            });
+            if (!r.panel) { phoneFailures.push(`the browser's text at ${size}px, ${w}px: panel did not render when opened`); continue; }
+            if (r.panel.left < -0.5 || r.panel.right > r.innerWidth + 0.5) {
+              phoneFailures.push(`the browser's text at ${size}px, ${w}px: panel off-screen (l ${r.panel.left.toFixed(0)} r ${r.panel.right.toFixed(0)} vw ${r.innerWidth})`);
+            }
+          }
+        }
+        await page.setDefaultFontSize(16);   // the next page is measured at the browser's default size
+        assert.equal(phoneFailures.length, 0, `${label}: the OPEN settings panel must stay inside a phone's window — got: ${phoneFailures.join('; ')}`);
+        console.log(`PASS: #1056 settings-panel on a phone — ${label}: open panel stays inside the window at 320, 360 and 480px, the browser's text at 16 and 24px (Tier 2)`);
       }
     }
 

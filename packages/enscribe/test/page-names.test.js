@@ -19,7 +19,8 @@ const BOOK = '<meta type=book title="Rivers of the world" />\n\n'
   + '<chapter | Введение в дельты>\n\nSee <xref @ch:arxi>.\n\n'
   + '<chapter | 河口>\n\nThe mouth.\n\n'
   + '<chapter | Résumé and Café>\n\nA pause.\n\n'
-  + '<chapter | —>\n\nA rest.\n';
+  + '<chapter | —>\n\nA rest.\n\n'
+  + '<chapter #ch:pause | — · —>\n\nAnother rest.\n';
 
 function runOf(source) {
   const proc = buildEnscribePipeline(OPTIONS);
@@ -38,6 +39,15 @@ export function run() {
     assert.deepEqual(names, ['αρχή-του-ποταμού', 'введение-в-дельты', '河口', 'résumé-and-café', 'ölüdeniz', 'foo-bar', '', 'résumé-2']);
   });
 
+  // Where Pandoc's rule differs (reply 39-80): an invisible character is no word break, and the Turkish İ is i. A final
+  // Greek sigma stays ς, as a Greek author types it (Pandoc gives σ; not ruled, asked in the report).
+  check('an invisible character joins its word, and the Turkish İ is i, as Pandoc writes them', () => {
+    const names = ['می\u200cخواهم', 'Donau\u00addampf', 'İletişim', 'I\u0307letişim', 'word\u200djoined', 'ΟΔΟΣ'].map(slugifyPage);
+    assert.deepEqual(names, ['میخواهم', 'donaudampf', 'iletişim', 'iletişim', 'wordjoined', 'οδος']);
+    const html = String(buildEnscribePipeline(OPTIONS).processSync('<meta type=article>\n<title | T>\n</meta>\n\n<# İletişim #>\n\nText.\n'));
+    assert.ok(html.includes('id="sec:iletişim"'), 'a heading\'s address moves with the rule');
+  });
+
   check('a heading\'s address is the same name after sec:', () => {
     for (const words of ['Αρχή του ποταμού', '河口', 'Résumé and Café', 'Results 2']) {
       assert.equal(headingAddress(words), `sec:${slugifyPage(words)}`, words);
@@ -47,8 +57,9 @@ export function run() {
   check('a book cut into pages: each chapter\'s page is named from its title, in its own letters', () => {
     const { proc, file, numbered } = runOf(BOOK);
     const pages = publishBookPages({ numbered, file, proc, defaultCss: '' });
+    // A title with no letter and no digit names no page: the chapter is named from its id, else its type (reply 39-80).
     assert.deepEqual([...pages.keys()].sort(),
-      ['index.html', 'résumé-and-café.html', 'section.html', 'αρχή-του-ποταμού.html', 'введение-в-дельты.html', '河口.html'].sort());
+      ['chapter.html', 'ch-pause.html', 'index.html', 'résumé-and-café.html', 'αρχή-του-ποταμού.html', 'введение-в-дельты.html', '河口.html'].sort());
     const rail = [...pages.get('index.html').matchAll(/href="([^"#]*\.html)"/g)].map((m) => m[1]);
     for (const name of ['αρχή-του-ποταμού.html', 'введение-в-дельты.html', '河口.html']) assert.ok(rail.includes(name), `the cover links ${name}`);
     assert.ok(pages.get('введение-в-дельты.html').includes('href="αρχή-του-ποταμού.html#ch:arxi"'), 'a reference to another chapter leads to its page');
@@ -57,7 +68,7 @@ export function run() {
   check('the live book: the same names, as the chapters\' routes', () => {
     const { file, numbered } = runOf(BOOK);
     const model = buildLiveBook({ numbered, file });
-    assert.deepEqual(model.parts.map((p) => p.stem), ['αρχή-του-ποταμού', 'введение-в-дельты', '河口', 'résumé-and-café', 'section']);
+    assert.deepEqual(model.parts.map((p) => p.stem), ['αρχή-του-ποταμού', 'введение-в-дельты', '河口', 'résumé-and-café', 'chapter', 'ch-pause']);
   });
 
   check('a link whose target is written as a page\'s name leads to that page', () => {

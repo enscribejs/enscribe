@@ -319,6 +319,39 @@ export async function run_tests() {
     }
   }
 
+  // ── #1064: the terminal lists a message under the file the command read: an escape in the name is its letter, and a
+  //    `?…` tail is no part of it, from a folder and from `/`. The page's record keeps the name as the document writes
+  //    it, which is its address. ──
+  {
+    const dir = mkdtempSync(join(tmpdir(), 'enscribe-1064-'));
+    const cwd = process.cwd();
+    try {
+      mkdirSync(join(dir, 'paper', 'parts'), { recursive: true });
+      writeFileSync(join(dir, 'paper', 'main.emd'), 'The paper begins.\n\n<include src=parts/my%20intro.emd />\n\n<include src=/parts/caf%C3%A9.emd />\n\n<include src=parts/tail.emd?v=2 />\n');
+      writeFileSync(join(dir, 'paper', 'parts', 'my intro.emd'), 'Spaced.\n\nA tag Enscribe does not know: <owlwatch | at night>.\n');
+      writeFileSync(join(dir, 'paper', 'parts', 'café.emd'), 'Accented.\n\nA tag Enscribe does not know: <wrenwatch | at noon>.\n');
+      writeFileSync(join(dir, 'paper', 'parts', 'tail.emd'), 'Tailed.\n\nA tag Enscribe does not know: <kitewatch | at dawn>.\n');
+      process.chdir(dir);
+      const typed = invoke(['render', 'paper/main.emd', '-o', 'paper.html']);
+      assert.equal(typed.code, 0, typed.err);
+      const lines = typed.err.split('\n');
+      for (const name of ['paper/parts/my intro.emd', 'paper/parts/café.emd', 'paper/parts/tail.emd']) {
+        assert.ok(lines.includes(name) && lines.includes(`  ${name}: 1`), `#1064: the terminal and the summary list ${name}, the file the command read:\n${typed.err}`);
+      }
+      assert.ok(!typed.err.includes('%20') && !typed.err.includes('%C3') && !typed.err.includes('?v=2'), `#1064: no heading keeps the escape or the tail:\n${typed.err}`);
+      const page = readFileSync(join(dir, 'paper.html'), 'utf8');
+      assert.ok(page.includes('"file":"parts/my%20intro.emd"') && page.includes('"file":"/parts/caf%C3%A9.emd"'),
+        `#1064: the page's record names each file as the document writes it, its address`);
+      // Given a path on the computer, the full path of the file read.
+      const full = invoke(['render', join(dir, 'paper', 'main.emd'), '-o', join(dir, 'paper-full.html')]);
+      assert.ok(full.err.split('\n').includes(join(dir, 'paper', 'parts', 'my intro.emd')), `#1064: a full path given, the full path read:\n${full.err}`);
+      console.log('PASS: #1064 — the terminal lists a message under the file the command read: an escape is its letter, a tail no part of it');
+    } finally {
+      process.chdir(cwd);
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
+
   // ── #619: a message about a chapter's file names that file, on every channel. The terminal lists each file's
   //    messages under its name, the summary counts each file on its own line, and each page's record names the file.
   //    The name is the chapter's path joined to the folder of the main file, as the command was given it. ──

@@ -58,8 +58,8 @@ left box stands above the text and the right box below it, and margin notes go t
 
 **The page's room is the width of the box it stands in.** On a page of its own and in a live folder, that box is the
 page's root: as wide as the window, less a classic scrollbar. On a website it is the box that holds the page
-(`.content`): as wide as the window, or, beside a sidebar, the window less the sidebar's column and the gap beside it
-(`master-document.md`). The stylesheet names each of these boxes the room (`container: enscribe-room / inline-size`),
+(`.content`): as wide as the window, or, beside a sidebar, what the sidebar's column and the gap beside it leave of the
+site's frame (`master-document.md`). The stylesheet names each of these boxes the room (`container: enscribe-room / inline-size`),
 and the nearest one around a page is the one its switch reads (#987). Naming a box the room changes nothing else: the
 fixed chapter arrows and the button back to the top still stand in the window.
 

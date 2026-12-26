@@ -567,9 +567,12 @@ function makeReader(self, dollars) {
    * makes every such reading, so the second reading below is the first one's kind, with the same extensions and the
    * same setting (#1038).
    * @param {Point} from
+   * @param {Code} [before] the character before `from`, where the reading starts after one (a second reading starts
+   *   right after an opening run, and the finder asks what stands before a `<`: syntax.js, `atLineStart`)
    */
-  function lineReader(from) {
+  function lineReader(from, before = null) {
     const reader = self.parser.text(from)
+    reader.previous = before
     // A long form opened in a line does not read past a line ending here (syntax.js), so a scan still waiting for its
     // closer never hides a later open tag from the question (#596).
     reader._enscribeReadingLines = true
@@ -585,8 +588,8 @@ function makeReader(self, dollars) {
    * @returns {false | 'tag' | 'line'}
    */
   function openAsIfEndedHere(probe) {
-    const after = waitingSpan(probe)
-    if (!after) {
+    const waiting = waitingSpan(probe)
+    if (!waiting) {
       probe._enscribeSecondReading = undefined
       return enscribeTagOpen(probe)
     }
@@ -595,9 +598,10 @@ function makeReader(self, dollars) {
     // not once more for each line before it. A second reading may have an opener of its own waiting (a backtick after
     // a `$`), which is asked the same way; each is another kind or length of run, since a run like the first would
     // have closed it.
+    const { after, before } = waiting
     let second = probe._enscribeSecondReading
     if (!second || second.at !== after.offset) {
-      second = probe._enscribeSecondReading = { at: after.offset, reader: lineReader(after), from: after, line: after.line, skips: 0 }
+      second = probe._enscribeSecondReading = { at: after.offset, reader: lineReader(after, before), from: after, line: after.line, skips: firstLineAfter(after.line) }
     }
     for (; second.skips < lineStarts.length; second.skips++) {
       const start = lineStarts[second.skips]
@@ -608,6 +612,18 @@ function makeReader(self, dollars) {
     second.from = end
     return openAsIfEndedHere(second.reader)
   }
+
+  /** The index of the first line in `lineStarts` below line `line`: they are in the order of their lines. */
+  function firstLineAfter(line) {
+    let low = 0
+    let high = lineStarts.length
+    while (low < high) {
+      const middle = (low + high) >> 1
+      if (lineStarts[middle].line > line) high = middle
+      else low = middle + 1
+    }
+    return low
+  }
 }
 
 /**
@@ -615,7 +631,7 @@ function makeReader(self, dollars) {
  * `mathText`), if one is still waiting for its closer at the end of what `probe` has read (#1038). Read incrementally,
  * as enscribeTagOpen reads, and from the start again where the reading has rewound its events.
  * @param {any} probe
- * @returns {Point | undefined}
+ * @returns {{ after: Point, before: Code } | undefined} where the run ends, and its last character
  */
 function waitingSpan(probe) {
   const events = probe.events
@@ -632,11 +648,13 @@ function waitingSpan(probe) {
       seen.after = undefined
     } else if (seen.span && !seen.after && kind === 'exit' && (token.type === 'codeTextSequence' || token.type === 'mathTextSequence')) {
       seen.after = token.end
+      const run = probe.sliceSerialize(token)
+      seen.before = run.charCodeAt(run.length - 1)
     }
   }
   seen.length = events.length
   seen.lastEvent = events[events.length - 1]
-  return seen.after
+  return seen.after ? { after: seen.after, before: seen.before } : undefined
 }
 
 /**

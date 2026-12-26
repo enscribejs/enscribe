@@ -54,6 +54,10 @@ and the date. The commit log is the record of every change.
   that file, the record by its name from the main file's folder (`ch1.emd`). The message about a duplicate id names the first one's file when it is another file (`first declared at
   book/ch1.emd:7:1`), and the tip for a Markdown form or an HTML tag is given once in each file, not once in the whole
   document.
+- A message about a file named from `/` names it from the project's folder, as the command was given the main file:
+  for `enscribe render paper/main.emd`, a warning in `/parts/intro.emd` is headed `paper/parts/intro.emd`, in the
+  terminal and in its summary, so a terminal opens it. Before, it was headed `/parts/intro.emd`, which a terminal opens
+  at the computer's root. The browser's console names it as the document writes it.
 - On a website, a link or a cross-reference to an id that its own page's author wrote stays on that page, also when
   the author of a later page wrote the same id (the build warns of that id as a duplicate anchor). Before, it went to
   the later page. A link from a third page still goes to the later page.

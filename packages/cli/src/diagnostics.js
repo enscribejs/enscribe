@@ -46,12 +46,13 @@ import { messageFile, messageFileName } from '@enscribejs/enscribe/core/message-
  * was given is that file itself, so its lines are what they were.
  *
  * @param {import('vfile').VFile} file - the run's file
+ * @param {string} [top] - the project's folder (createDiagnostics)
  * @returns {import('vfile').VFile[]}
  */
-function byFile(file) {
+function byFile(file, top) {
   const groups = new Map();
   for (const m of file.messages) {
-    const name = messageFile(m) ?? file.path;
+    const name = messageFile(m, top) ?? file.path;
     if (!groups.has(name)) groups.set(name, []);
     groups.get(name).push(m);
   }
@@ -84,15 +85,17 @@ export function messageKind(m) {
  * @param {object} [o]
  * @param {boolean} [o.quiet] - the --quiet flag: silence channels 1+2 (channel 3 unaffected).
  * @param {{ write: (s: string) => void }} [o.err] - the stderr sink (injected for tests).
+ * @param {string} [o.top] - the project's folder, as the command spelled it: the folder of the main file it was given,
+ *   which a file named from `/` is named from (#1061; core/message-file.js).
  */
-export function createDiagnostics({ quiet = false, err = process.stderr } = {}) {
+export function createDiagnostics({ quiet = false, err = process.stderr, top } = {}) {
   const files = [];
   return {
     /** Channel 1: print this document's messages now; remember them for the summary. */
     report(file) {
       if (!file || !Array.isArray(file.messages) || file.messages.length === 0) return;
       files.push(file);
-      if (!quiet) err.write(linesFor(byFile(file)) + '\n');
+      if (!quiet) err.write(linesFor(byFile(file, top)) + '\n');
     },
     /** Channel 2: the grouped end-of-run summary. Silent when there is nothing to say. */
     summary() {
@@ -100,7 +103,7 @@ export function createDiagnostics({ quiet = false, err = process.stderr } = {}) 
       const total = files.reduce((n, f) => n + f.messages.length, 0);
       // Each file once, with the messages of every run about it (#619): two pages of a website can include one file.
       const named = new Map();
-      for (const f of files.flatMap((run) => byFile(run))) {
+      for (const f of files.flatMap((run) => byFile(run, top))) {
         const name = f.path || f.history?.[0] || '(input)';
         named.set(name, [...(named.get(name) ?? []), ...f.messages]);
       }

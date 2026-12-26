@@ -525,8 +525,12 @@ Site chrome is minimal and mostly metadata:
     longest title and at least 12rem. In a narrower window, where the bar scrolls away with the page and its items
     wrap onto more lines, the list stands just under the bar, across the bar's width within its padding, and its
     titles wrap: so it stays inside a phone's window at any text size the browser gives, wherever the group stands
-    in the bar (#1058). That is where Quarto's bar, on a narrow screen, opens a group's pages too: below the bar,
-    across its width, not hanging from the name.
+    in the bar (#1058). The list lies over the page, as it does in a wide window. Quarto's bar does more on a
+    narrow screen: it folds all its items behind a button, and once they are shown they stand one under another
+    in a column, where a group's list opens in place, across the column's width, pushing the items below it down
+    (Bootstrap's `_navbar.scss`, which Quarto ships: `.navbar-nav .dropdown-menu { position: static; }` until the
+    bar is wide). Enscribe's bar does not fold; it wraps. So only the list's place is taken from Quarto: across
+    the bar's width, not hanging from the name.
   - **On hover.** When a mouse pointer comes onto a group, its list opens, as a click would open it: the
     `<details>` is open, so the page's own state says so and everything above holds for it. When the pointer leaves
     the menu, the list closes after a short wait (300 ms), so that a pointer that leaves for a moment, moving down

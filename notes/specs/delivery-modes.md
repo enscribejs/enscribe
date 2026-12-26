@@ -240,13 +240,12 @@ at one seam (`packages/cli/src/diagnostics.js`); no pipeline plugin knows channe
 
 **A message names its own file (#619).** A book or an article may be written over several files, and
 each place in the tree says the file it stands in (`recursive-content-spec.md`, "Where a node stands").
-One function (`core/message-file.js`) says which file a message is about, and every channel asks it:
-the terminal, the summary, the page's record and the browser's console. The terminal and the summary
-name the file by the path the command was given, as below; the page's record names it by the place's
-one name alone (#574, above). A message whose place says a
-file names that file, by its one name joined to the folder of the file the run was given, as the
-command spelled it: for `enscribe build book/master.emd`, a warning about a place in `ch1.emd` names
-`book/ch1.emd`. A file named from `/` is named from the project's top (#1061; `master-document.md`, "A name from
+One function (`core/message-file.js`) says which file a message is about, by the name the document gives it. The
+page's record and the browser's console name the file by it: the record by the place's one name alone (#574, above).
+The terminal and the summary ask the one reader of a name which file that name addresses (#1064, below), and name it
+by the path the command was given. A message whose place says a file names that file there by the folder of the file
+the run was given, as the command spelled it, joined to the file's path from that folder: for `enscribe build
+book/master.emd`, a warning about a place in `ch1.emd` names `book/ch1.emd`. A file named from `/` is named from the project's top (#1061; `master-document.md`, "A name from
 `/`"): the rest of its name joined to the project's folder (a website's, its main file's), spelled as the run's own
 file is spelled. So for `enscribe render paper/main.emd`, a warning in `/parts/intro.emd` is listed under
 `paper/parts/intro.emd`, which a terminal opens. It is never listed under `/parts/intro.emd`, which a terminal opens
@@ -259,7 +258,8 @@ top. The words of a message are the engine's, and the engine is not given the co
 "first declared at" names a file read from `/` as the document writes it (`/parts/intro.emd:1:1`), in the terminal
 too. The terminal and the summary list a message under the file the command read (#1064): the reporter asks the one
 reader of a name (`fileAt`, "A name is a web address", below) which file the place's name addresses, and writes that
-file's path from the folder the command runs in, or its full path when the command was given one. So an escape in a
+file's path from the folder of the run's file, joined to that folder as the command spelled it. So `enscribe render
+../x/paper/main.emd` lists `../x/paper/parts/intro.emd`, and a full path given stays full. So an escape in a
 name is its letter, and a `?…` or `#…` tail is no part of it: `parts/my%20intro.emd` is listed under
 `paper/parts/my intro.emd`, and `parts/tail.emd?v=2` under `paper/parts/tail.emd`. A name that addresses no file on
 the computer is listed as the name joined above. The page's record and the browser's console name the file as the

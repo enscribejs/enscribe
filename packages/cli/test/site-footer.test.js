@@ -7,7 +7,7 @@
 // - The same sites built without the footer: every page is the same as with it, but for the footer (the footer adds
 //   itself and nothing else; whitespace between tags aside).
 // - The live build copies the footer's file into the live folder; in a real browser the live copy shows the same
-//   footer, in the same form.
+//   footer, in the same form; and on both shells the footer stands in the page's room, beside a sidebar too.
 // - A footer that holds what belongs to a page (a heading, a note, a link to a page by its name, a picture) is said in
 //   one line of the build's warnings; a footer whose file is not there shows its marker on every built page, with a
 //   warning.
@@ -160,9 +160,30 @@ export async function run_tests() {
         if (got.main || got.layout || got.assets) faults.push(`${where}: the footer holds ${[got.main && 'a <main>', got.layout && 'a page layout', got.assets && 'head assets'].filter(Boolean).join(', ')}`);
         if (got.mains !== 1) faults.push(`${where}: the page holds ${got.mains} <main>, not 1`);
       }
+      // The footer stands in the page's room (master-document.md, the footer's line): in its middle, as wide as the room
+      // or 84rem (1344 px), whichever is less; beside a sidebar, the room the sidebar leaves.
+      for (const folder of ['plain-with', 'side-with']) {
+        for (const surface of ['out', 'live']) {
+          for (const width of [800, 1100, 1600, 1920]) {
+            await p.setViewport({ width, height: 900 });
+            await p.goto(`http://127.0.0.1:${server.address().port}/${folder}/${surface}/`);
+            await p.waitFor('.enscribe-site-footer', 8000);
+            const box = await p.eval(() => {
+              const r = (el) => { const b = el.getBoundingClientRect(); return { left: b.left, right: b.right }; };
+              return { room: r(document.querySelector('.enscribe-site > .content, .enscribe-site-withsidebar > .content')), footer: r(document.querySelector('.enscribe-site-footer')) };
+            });
+            const where = `${folder.startsWith('side') ? 'a website with a sidebar' : 'a website'}, ${surface === 'out' ? 'built' : 'live'}, ${width} px`;
+            const want = Math.min(1344, box.room.right - box.room.left);
+            const middle = (b) => (b.left + b.right) / 2;
+            if (Math.abs((box.footer.right - box.footer.left) - want) > 1 || Math.abs(middle(box.footer) - middle(box.room)) > 1) {
+              faults.push(`${where}: the footer stands at ${Math.round(box.footer.left)}–${Math.round(box.footer.right)}, not ${want} px wide in the middle of its room (${Math.round(box.room.left)}–${Math.round(box.room.right)})`);
+            }
+          }
+        }
+      }
     }
     assert.deepEqual(faults, [], `a website's footer:\n  ${faults.join('\n  ')}`);
-    console.log('PASS: site-footer — on every page of a built website, with and without a sidebar, the footer holds its file\'s blocks and none of a page\'s parts, and adds itself and nothing else; the live build copies its file and the live copy shows it alike; a footer holding a page\'s parts is said in one line, and a missing one shows its marker (Tier 2)');
+    console.log('PASS: site-footer — on every page of a built website, with and without a sidebar, the footer holds its file\'s blocks and none of a page\'s parts, and adds itself and nothing else; the live build copies its file and the live copy shows it alike; the footer stands in the page\'s room beside a sidebar too; a footer holding a page\'s parts is said in one line, and a missing one shows its marker (Tier 2)');
   } finally {
     if (browser) await browser.close();
     if (server) server.close();

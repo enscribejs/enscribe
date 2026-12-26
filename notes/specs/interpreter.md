@@ -1406,8 +1406,9 @@ before its line, as every message names a file (`delivery-modes.md`,
 its words, and each channel names that file as it names the message's own
 (`delivery-modes.md`, "A message names its own file"; #1074): "first declared
 at book/ch1.emd:7:1" in the terminal for `enscribe build book/master.emd`, and
-"first declared at ch1.emd:7:1" in the page's record. Being about the node, the warning names the node's
-line in the command line, and in a document written in HTML the library hands the
+"first declared at ch1.emd:7:1" in the page's record. Being about the node,
+the warning names the node's line in the command line, and in a document written
+in HTML the library hands the
 node's element to the browser's console (`ehtml-spelling.md`, "Messages"). The
 detection lives in the shared registry's `assign()` (one sink wired by
 `ensureRegistry`, so every registerable — sections, figures/tables/equations,

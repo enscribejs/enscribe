@@ -240,13 +240,12 @@ at one seam (`packages/cli/src/diagnostics.js`); no pipeline plugin knows channe
 
 **A message names its own file (#619).** A book or an article may be written over several files, and
 each place in the tree says the file it stands in (`recursive-content-spec.md`, "Where a node stands").
-One function (`core/message-file.js`) says which file a message is about, and every channel asks it:
-the terminal, the summary, the page's record and the browser's console. The terminal and the summary
-name the file by the path the command was given, as below; the page's record names it by the place's
-one name alone (#574, above). A message whose place says a
-file names that file, by its one name joined to the folder of the file the run was given, as the
-command spelled it: for `enscribe build book/master.emd`, a warning about a place in `ch1.emd` names
-`book/ch1.emd`. A file named from `/` is named from the project's top (#1061; `master-document.md`, "A name from
+One function (`core/message-file.js`) says which file a message is about, by the name the document gives it. The
+page's record and the browser's console name the file by it: the record by the place's one name alone (#574, above).
+The terminal and the summary ask the one reader of a name which file that name addresses (#1064, below), and name it
+by the path the command was given. A message whose place says a file names that file there by the folder of the file
+the run was given, as the command spelled it, joined to the file's path from that folder: for `enscribe build
+book/master.emd`, a warning about a place in `ch1.emd` names `book/ch1.emd`. A file named from `/` is named from the project's top (#1061; `master-document.md`, "A name from
 `/`"): the rest of its name joined to the project's folder (a website's, its main file's), spelled as the run's own
 file is spelled. So for `enscribe render paper/main.emd`, a warning in `/parts/intro.emd` is listed under
 `paper/parts/intro.emd`, which a terminal opens. It is never listed under `/parts/intro.emd`, which a terminal opens
@@ -257,7 +256,15 @@ the summary counts it on one line. The command gives the terminal's channel that
 which has no folder of the computer, names such a file as the document writes it, its address from the live folder's
 top. The words of a message are the engine's, and the engine is not given the command's folder: a duplicate id's
 "first declared at" names a file read from `/` as the document writes it (`/parts/intro.emd:1:1`), in the terminal
-too. A website's page runs on a file of its own, given the page's file, whether the page is
+too. The terminal and the summary list a message under the file the command read (#1064): the reporter asks the one
+reader of a name (`fileAt`, "A name is a web address", below) which file the place's name addresses, and writes that
+file's path from the folder of the run's file, joined to that folder as the command spelled it. So `enscribe render
+../x/paper/main.emd` lists `../x/paper/parts/intro.emd`, and a full path given stays full. So an escape in a
+name is its letter, and a `?…` or `#…` tail is no part of it: `parts/my%20intro.emd` is listed under
+`paper/parts/my intro.emd`, and `parts/tail.emd?v=2` under `paper/parts/tail.emd`. A name that addresses no file on
+the computer is listed as the name joined above. The page's record and the browser's console name the file as the
+document writes it, which is its address, and so do the engine's own words, which keep the escape ("first declared at
+paper/parts/my%20intro.emd"). A website's page runs on a file of its own, given the page's file, whether the page is
 read straight from its file or put together from it and the files it names. Text of the website's
 main file that a page shows (written after its `<item src>`) says no file of its own yet, so a message
 about it names the page's file (#974). A message whose place says no file, a place in the master's own
@@ -667,7 +674,8 @@ folder of the article, of the book's main file or of the website's main file (`m
 computer (`/home/me/zotero.bib`) is read the same way, so it is not found: the run says that a name from `/` is looked
 for in the project's folder, and that the file can be copied into the project or named by climbing out of the folder
 (`../../zotero.bib`). A `%` that starts no escape is a `%`. One function reads every name so, for every read and every
-copy (`fileAt`, `interpreter/lib/file-at.js`), given the folder the name is read in and the project's folder, and a
+copy (`fileAt`, `interpreter/lib/file-at.js`), given the folder the name is read in and the project's folder; the
+terminal names the file a message is about by it too ("A message names its own file", above; #1064); and a
 file's place in a folder a build writes is its name read the same way in that folder (`placeOf`,
 `packages/cli/src/lib/folder-names.js`): a live folder holds `my%20plot.png` as `my plot.png`, where a server finds it,
 and `/img/plot.png` at `img/plot.png` from its top. A file outside the document's folder (one that climbs above the folder) is read where it is:

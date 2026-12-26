@@ -32,6 +32,7 @@ import { resolvePageSource, pageDirAssets } from './static-website.js';
 import { renderArticleFile } from './render-document.js';
 import { landsOutside, placeOf } from './lib/folder-names.js';
 import { fileAt, readFileAt } from '@enscribejs/enscribe/interpreter/lib/file-at';
+import { isWebAddress } from '@enscribejs/enscribe/core/web-address';
 
 const require = createRequire(import.meta.url);
 
@@ -138,12 +139,14 @@ function filesAssemblyReads(proc, source, dir, projectDir = dir) {
 }
 
 /** The external page `src`s of a website nav model (descending `<nav-group>`s), deduped, document order.
- *  The per-nav-model core (#316/1-E), reused by buildLiveFolder's single pass. */
-function collectWebsitePageSrcs(navModel) {
+ *  The per-nav-model core (#316/1-E), reused by buildLiveFolder's single pass. A page named by a web address has no
+ *  file to hold: `onRefused` is told the rule's sentence the website's step gave it (#1050). */
+function collectWebsitePageSrcs(navModel, onRefused = () => {}) {
   const srcs = [];
   const walk = (entries) => {
     for (const e of entries ?? []) {
       if (e.kind === 'group') walk(e.children);
+      else if (e.kind === 'page' && e.refused) onRefused(e.refused);   // named by a web address: not read (#1050)
       else if (e.kind === 'page' && e.src) srcs.push(e.src);
     }
   };
@@ -178,16 +181,15 @@ export function discoverWebsitePages(masterSource) {
 // relative to the master's folder, or from `/`. The same page says whether it holds a diagram (`diagrams`), whose
 // library no delivery puts inside (#715). `file` is the run's file, whose record says what the run missed.
 // `projectDir`: the project's folder, the site's for a website's page (#625).
-const URL_SCHEME = /^[a-z][a-z0-9+.-]*:\/\//i;
 function documentFiles(masterPath, given = null, projectDir = dirname(masterPath)) {
   const file = renderArticleFile({ value: readFileSync(masterPath, 'utf8'), path: masterPath, ...(given ? { data: { [ENSCRIBE_LOADED_SOURCES]: given } } : {}) },
     { assetsDir: dirname(masterPath), projectDir });
   const record = file.data[ENSCRIBE_FILES_READ] instanceof Map ? [...file.data[ENSCRIBE_FILES_READ]] : [];
   const documents = record.filter(([, r]) => r.document).map(([name]) => name);
-  const read = [...documents, ...record.filter(([name, r]) => !r.document && !URL_SCHEME.test(name)).map(([name]) => name)];
-  const fetched = record.filter(([name, r]) => URL_SCHEME.test(name) && typeof r.content === 'string');
+  const read = [...documents, ...record.filter(([name, r]) => !r.document && !isWebAddress(name)).map(([name]) => name)];
+  const fetched = record.filter(([name, r]) => isWebAddress(name) && typeof r.content === 'string');
   // A web address the command could not fetch: the reader's words (a run that fetched nothing holds none).
-  const unfetched = record.filter(([name, r]) => URL_SCHEME.test(name) && r.error != null);
+  const unfetched = record.filter(([name, r]) => isWebAddress(name) && r.error != null);
   const html = String(file);
   const page = file.data[ENSCRIBE_PAGE_NAMES];
   const shown = page.shown.filter((name) => !read.includes(name));
@@ -269,7 +271,8 @@ export function buildLiveFolder({ master, outDir, title, edit = false, delivery 
   if (isWebsite) {
     const file = { data: {} };
     proc.runSync(tree, file);
-    children = collectWebsitePageSrcs(file.data[ENSCRIBE_NAV_MODEL]);
+    // A page named by a web address is not held, and the live page shows its failed page with the rule (#1050).
+    children = collectWebsitePageSrcs(file.data[ENSCRIBE_NAV_MODEL], (why) => console.warn(`enscribe build (--live): ${why} — skipped`));
   } else {
     // #626: a book or an article: every file it reads, shows or links to (documentFiles) is copied to its
     // one name; one it names that is not there is said, once — the page shows it missing.
@@ -341,7 +344,7 @@ export function buildLiveFolder({ master, outDir, title, edit = false, delivery 
       for (const childSrc of pageFiles.read) {
         // A URL names no file here: the live page fetches it, as a book's or an article's live folder leaves it
         // (documentFiles).
-        if (URL_SCHEME.test(childSrc)) continue;
+        if (isWebAddress(childSrc)) continue;
         // Each name is a web address (#625): read in the page's folder, held beside the page where the live page asks for
         // it; one from `/`, read in the site's folder and held from the live folder's top.
         const from = fileAt(resolved.pageDir, childSrc, masterDir);
@@ -374,7 +377,7 @@ export function buildLiveFolder({ master, outDir, title, edit = false, delivery 
       // held; one that is not there (or a folder), the live page shows missing.
       const pageDoc = documentFiles(pageSourcePath, null, masterDir);
       for (const name of [...pageDoc.read, ...pageDoc.shown, ...pageDoc.linked]) {
-        if (URL_SCHEME.test(name) || pageDoc.pdfs.has(name)) continue;
+        if (isWebAddress(name) || pageDoc.pdfs.has(name)) continue;
         const from = fileAt(resolved.pageDir, name, masterDir);
         const to = from === null ? null : placeOf(name, src);
         if (from === null || !isFileOn(from) || (to !== null && held.has(to))) continue;

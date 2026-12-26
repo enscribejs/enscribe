@@ -33,6 +33,7 @@ import { composeRel, dirOf, lookedForFromTheTop } from '../core/paths.js';
 import { QUOTED_VALUE } from '../core/quoted-value.js';
 import { placesSpliced, placesInFile } from '../core/content-places.js';
 import { readFailureReason, FILE_NOT_FOUND } from '../core/read-failure.js';
+import { isWebAddress, webAddressAnswer, PART_NOT_READ } from '../core/web-address.js';
 import { BOOK_PART_SHORTHANDS } from '../interpreter/plugins/normalize-to-canonical.js';
 import { BACK_MATTER_TAGS } from '../interpreter/lib/back-matter.js';
 import { SECTION_TAGNAMES } from '../interpreter/lib/section-kinds.js';
@@ -293,7 +294,14 @@ function spliceSource(node, baseSrc, chain, ctx) {
   // topology. The offending splice renders a visible marker naming the cycle,
   // is skipped, and assembly continues. (The same file included at two
   // DIFFERENT sites is not a cycle — the chain only holds ancestors.)
-  if (chain.includes(composed)) {
+  if (isWebAddress(node.kwargs.src) && webAddressAnswer('part') === 'refused') {
+    // Every file the assembler splices is a part, and a part is a file of the project (#1050; §Path resolution, "A
+    // part is a file of the project"): one named by a web address is not read, from the disk or from the web, here or
+    // in a browser, whose loader fetches only what this reader asks for. The box and the run say the rule.
+    const sentence = `could not load <${node.tagname} src=${asWritten(node.kwargs.src)}>: ${PART_NOT_READ}`;
+    ctx.warn(`include: ${sentence}`);
+    body = [structural ? masterSrcErrorNode(node.kwargs.src, sentence) : includeErrorNode(node.kwargs.src, sentence)];
+  } else if (chain.includes(composed)) {
     const cycle = [...chain.slice(chain.indexOf(composed)), composed];
     const display = cycle.join(' → ');
     ctx.warn(`include: cycle detected — the splice is skipped: ${display}`);

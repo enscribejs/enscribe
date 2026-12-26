@@ -21,9 +21,7 @@ import { readFileAt } from './file-at.js';
 import { ENSCRIBE_LOADED_SOURCES, ENSCRIBE_FILES_READ } from '../../core/file-data-keys.js';
 import { readFailureReason, FILE_NOT_FOUND } from '../../core/read-failure.js';
 import { lookedForFromTheTop } from '../../core/paths.js';
-
-/** A name that is a web address: it carries a scheme (`https://`). */
-export const URL_SCHEME = /^[a-z][a-z0-9+.-]*:\/\//i;
+import { isWebAddress, webAddressAnswer, PART_NOT_READ } from '../../core/web-address.js';
 
 /**
  * Why a file nobody could read in this run was not read (readNamedFile's `missing`), in the words every reader of a
@@ -52,13 +50,15 @@ export function filesReadRecord(file) {
  * @param {string|null} [opts.assetsDir] - the folder the names resolve in (Node only).
  * @param {string|null} [opts.projectDir] - the project's folder, where a name from `/` is read (Node only): the main
  *   file's folder, `assetsDir`, unless the run is given another (a website's page, the site's).
+ * @param {'part'|'used'|'shown'|'linked'} opts.role - what the file is to the document, as the vocabulary says of the
+ *   caller's attribute (core/web-address.js `fileRole`): a web address gets what the rule gives that role (#1050).
  * @returns {{ content: string } | { error: string, from: 'given'|'disk' } | { missing: true, url: boolean }}
  *   `error`: why it could not be read, in plain words, with no error code and no path (core/read-failure.js):
  *   `file not found` for a file that is not there, on the disk or on the web (#919).
  *   `missing`: nobody could read it here — not given, and no disk to read it from (a browser, before
  *   its fetch; a URL, before the command line fetches it).
  */
-export function readNamedFile(src, { file = null, loaded = file?.data?.[ENSCRIBE_LOADED_SOURCES] ?? null, assetsDir = null, projectDir = assetsDir } = {}) {
+export function readNamedFile(src, { file = null, loaded = file?.data?.[ENSCRIBE_LOADED_SOURCES] ?? null, assetsDir = null, projectDir = assetsDir, role } = {}) {
   const record = filesReadRecord(file);
   if (record?.has(src)) return record.get(src);
   let result;
@@ -67,14 +67,19 @@ export function readNamedFile(src, { file = null, loaded = file?.data?.[ENSCRIBE
     result = entry?.error != null
       ? { error: String(entry.error), from: 'given' }   // already plain: lib/preload-library-sources.js
       : { content: typeof entry?.content === 'string' ? entry.content : '' };
-  } else if (assetsDir && !URL_SCHEME.test(src)) {
+  } else if (isWebAddress(src)) {
+    // A web address gets what the rule gives what the file is to the document (#1050; delivery-modes.md, "A file named
+    // by a web address"): a file the document uses is fetched by the run's fetch (readFetching), which reads what this
+    // record says the run missed; a part is not read.
+    result = webAddressAnswer(role) === 'fetched' ? { missing: true, url: true } : { error: PART_NOT_READ, from: 'given' };
+  } else if (assetsDir) {
     try { result = { content: readFileAt(assetsDir, src, projectDir) }; }
     catch (err) {
       const reason = readFailureReason(err);
       result = { error: reason === FILE_NOT_FOUND ? `${reason}${lookedForFromTheTop(src)}` : reason, from: 'disk' };
     }
   } else {
-    result = { missing: true, url: URL_SCHEME.test(src) };
+    result = { missing: true, url: false };
   }
   if (record) record.set(src, result);
   return result;

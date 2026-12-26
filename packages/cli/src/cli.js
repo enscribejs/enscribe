@@ -28,6 +28,7 @@ import { createDiagnostics, diagnosticsScript } from './diagnostics.js';
 import { CliError } from './lib/cli-error.js';
 import { Refusal } from '@enscribejs/enscribe/core/refusal';
 import { readFailureReason, FILE_NOT_FOUND } from '@enscribejs/enscribe/core/read-failure';
+import { notTheFile, fileRole, isWebAddress } from '@enscribejs/enscribe/core/web-address';
 import { writeFileGuarded, copyFileGuarded, copyFolderGuarded, mkdirGuarded } from './lib/safe-write.js';
 import { placeOf } from './lib/folder-names.js';
 import { fileAt, requireFileAt } from '@enscribejs/enscribe/interpreter/lib/file-at';
@@ -600,8 +601,6 @@ function doRender(opts, diag) {
   });
 }
 
-// #133: a src string is a URL (async-only) when it carries a scheme.
-const URL_SCHEME = /^[a-z][a-z0-9+.-]*:\/\//i;
 
 /** The `src` of each `<library>` in an imported tree, in document order. */
 function librarySources(tree) {
@@ -637,7 +636,7 @@ function librarySources(tree) {
  */
 function readFetching(read, { fetches = () => true, filesOf = (r) => [r.file] } = {}) {
   const first = read(null, null);
-  const urls = fetches(first) ? [...new Set(filesOf(first).flatMap((file) => missedReads(file)).filter((s) => URL_SCHEME.test(s)))] : [];
+  const urls = fetches(first) ? [...new Set(filesOf(first).flatMap((file) => missedReads(file)).filter((s) => isWebAddress(s)))] : [];
   if (urls.length === 0) return first;
   return preloadSources(urls, fetchSourceText).then((given) => {
     const said = new Set();
@@ -683,6 +682,9 @@ async function fetchSourceText(url) {
   const res = await fetch(url);
   // The answer alone: each message names the address itself (#919), and a 404 is `file not found` (core/read-failure.js).
   if (!res.ok) throw Object.assign(new CliError(`HTTP ${res.status}${res.statusText ? ' ' + res.statusText : ''}`), { status: res.status });
+  // What came back must be the file (#1050; core/web-address.js, the browser's fetch asks the same check).
+  const wrong = notTheFile(url, res.headers.get('content-type'));
+  if (wrong) throw new CliError(wrong);
   return res.text();
 }
 
@@ -962,8 +964,8 @@ export function importAst(ast, opts, file, diag, table = tableFor(opts.input, op
       // engine's own words, as rendering the .emd would say it (reply 21-6). The HTML path renders,
       // and the engine says it there. The engine's one reader reads it, so the reason is the same plain one (#713).
       for (const src of librarySources(tree)) {
-        if (URL_SCHEME.test(src)) continue; // fetched, and reported, when the .emd is rendered
-        const got = readNamedFile(src, { assetsDir: target });
+        if (isWebAddress(src)) continue; // fetched, and reported, when the .emd is rendered
+        const got = readNamedFile(src, { assetsDir: target, role: fileRole('library', 'src') });
         if (got.error != null) file.message(`library-load: ${libraryErrorText(src, got.error)}`, undefined, 'library:load-failed');
       }
       return writeImported(tree, file, diag);

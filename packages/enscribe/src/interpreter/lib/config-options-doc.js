@@ -184,6 +184,9 @@ export const CONFIG_OPTIONS_DOC = [
 
 /** The wildcard <config> kwarg prefix, documented once as a pattern (it is not a fixed key —
  *  any `xref-prefix-<type>` is accepted). */
+/** What the file a setting's value names is to the document (#1050; core/web-address.js), or null for a setting that names no file. */
+export const settingFileRole = (key) => CONFIG_OPTIONS_DOC.find((o) => o.key === key)?.file ?? null;
+
 export const CONFIG_WILDCARD_DOC = {
   pattern: 'xref-prefix-<type>',
   // Numbering, not Citations: xref-prefix-* overrides the CROSS-reference label word for a

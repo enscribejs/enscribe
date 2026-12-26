@@ -78,6 +78,9 @@ export function walkMinipageNodes(node, fn) {
   if (Array.isArray(node.children)) {
     for (const c of node.children) walkMinipageNodes(c, fn);
   }
+  // What a node carries beside its body, as every walker reaches it: a table's cells, a part read from an attribute
+  // (#1075; core/walkers/cell-descent.js). A box written in a cell is run like any box.
+  descendCarried(node, (nodes) => { for (const c of nodes) walkMinipageNodes(c, fn); });
 }
 
 /**

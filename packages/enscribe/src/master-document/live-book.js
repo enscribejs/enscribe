@@ -431,10 +431,11 @@ export function resolveRoute(chapter, hash, model) {
  *   site's numbers and links, as its reading render has them (#718).
  * @param {object[]} [opts.trailing] - content a website's main file adds to the last chapter (#433).
  * @param {Map} [opts.addresses] - see buildLiveBook.
- * @param {(src: string) => string} [opts.fileOf] - the file a name addresses, as read mode compares it (#1060).
+ * @param {string|null} [opts.here] - the book's folder from the project's top, from which the include chain compares
+ *   names as read mode does (#1060; assembleMasterDocument).
  * @returns {{ rebuild: () => { numbered: object, file: object, model: object } }}
  */
-export function createIncrementalRebuilder({ masterSource, sources, proc, loadedSources = {}, pageSlug = null, masterName = '', readFallback = null, fileData = () => ({}), trailing, addresses, fileOf }) {
+export function createIncrementalRebuilder({ masterSource, sources, proc, loadedSources = {}, pageSlug = null, masterName = '', readFallback = null, fileData = () => ({}), trailing, addresses, here = null }) {
   // Memoize parse by source string; return a CLONE so the cached tree stays pristine while
   // runSync mutates the assembled clones. Cache-miss == a source seen for the first time
   // (the edited chapter on each edit), so exactly one re-parse per edit.
@@ -469,7 +470,7 @@ export function createIncrementalRebuilder({ masterSource, sources, proc, loaded
       },
       warn: () => {},
       selfSrc: masterName,
-      fileOf,   // #1060
+      here,   // #1060
     });
     const file = new VFile({ data: { ...strict, [ENSCRIBE_LOADED_SOURCES]: loadedSources, ...fileData() } });   // a run file of its own (#973)
     tree.children = spliceBookInterstitial(tree.children, trailing);

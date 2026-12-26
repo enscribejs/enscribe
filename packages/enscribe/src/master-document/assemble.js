@@ -29,7 +29,7 @@
 // <toc> placement marker, which leaves a placeholder (DEFERRED_MARKERS, below).
 
 import { isEnscribeTag } from '../core/tag.js';
-import { composeRel, dirOf, lookedForFromTheTop } from '../core/paths.js';
+import { composeRel, dirOf, lookedForFromTheTop, pathFromTheTop } from '../core/paths.js';
 import { QUOTED_VALUE } from '../core/quoted-value.js';
 import { placesSpliced, placesInFile } from '../core/content-places.js';
 import { readFailureReason, FILE_NOT_FOUND } from '../core/read-failure.js';
@@ -120,16 +120,15 @@ export { composeRel };
  * @param {(source: string) => object} opts.parse
  * @param {(msg: string) => void} [opts.warn]
  * @param {string} [opts.selfSrc] - the master's own name (heads the include chain, #630).
- * @param {(name: string) => string} [opts.fileOf] - the file a name addresses, as `readFile` reads it (#1060;
- *   assembleMasterDocument).
+ * @param {string|null} [opts.here] - the master's folder from the project's top (#1060; assembleMasterDocument).
  * @returns {{ tree: object, read: string[], named: string[] }}
  */
-export function assembleRecordingReads({ source, readFile, parse, warn, selfSrc = '', fileOf }) {
+export function assembleRecordingReads({ source, readFile, parse, warn, selfSrc = '', here = null }) {
   const read = [];
   const ownStructural = [];
   const ownIncluded = [];
   const tree = assembleMasterDocument({
-    source, readFile, parse, warn, selfSrc, fileOf,
+    source, readFile, parse, warn, selfSrc, here,
     resolve: (name) => name,
     onRead: (name, includedBy, structural) => {
       if (!read.includes(name)) read.push(name);
@@ -172,16 +171,15 @@ const DATA_SRC_RE = new RegExp(String.raw`(<(?:library|fig|figure|table|csv|tsv|
  *   each read, the file's one name, the one name of the file that names it ('' for the master's own
  *   entries), and whether the entry is structural (not an `<include>`) — the recording reader of #633
  *   (assembleRecordingReads); a file that would close a cycle is not read
- * @param {(name: string) => string} [opts.fileOf] - the file a name addresses, as the reader reads it (#1060;
- *   master-document.md §Recursion and cycles). Two names that give one value are one file, so a loop back through
- *   either is caught at its first return: `/main.emd` or `main.emd?v=2` in an article's `main.emd`. The command line
- *   gives the path `fileAt` reads (readerAt, interpreter/lib/file-at.js); a browser, the address it fetches. Without
- *   it, each name is a file of its own.
+ * @param {string|null} [opts.here] - the master's folder from the project's top: '' for a master at the top, a website
+ *   page's own folder for that page (#1060; master-document.md §Recursion and cycles). The include chain compares the
+ *   path each name gives from the project's top (pathFromTheTop), so a loop back through another name of a file
+ *   (`/main.emd`, `main.emd?v=2` in `main.emd`) is caught at its first return. Without it, each name is a file of its own.
  * @returns {{ type: 'root', children: object[] }} a flat tree ready for the interpreter pipeline
  */
-export function assembleMasterDocument({ source, readFile, resolve, parse, warn = () => {}, selfSrc = '', onRead = null, fileOf = (name) => name }) {
+export function assembleMasterDocument({ source, readFile, resolve, parse, warn = () => {}, selfSrc = '', onRead = null, here = null }) {
   const master = parse(source);
-  const ctx = { readFile, resolve, parse, warn, onRead, fileOf };
+  const ctx = { readFile, resolve, parse, warn, onRead, here };
   // #424: the include chain is seeded with the master's OWN (master-relative) name when the
   // caller knows it, so a chain that leads back to the master (a → b → a where a is the
   // master) flags at the FIRST re-entry. Without it the cycle still terminates — the repeat
@@ -285,8 +283,8 @@ function loadFileBody(src, chain, ctx) {
 const isBookPartEntry = (node) => isEnscribeTag(node) && (BOOK_PART_SHORTHANDS.has(node.tagname) || node.tagname === 'book-part');
 
 // A link of the include chain: the name as the document writes it, for the marker, and the file it addresses, for the
-// comparison (#1060).
-const chainLink = (name, ctx) => ({ name, file: ctx.fileOf(name) });
+// comparison: its path from the project's top, or the name itself where the reader gave no `here` (#1060).
+const chainLink = (name, ctx) => ({ name, file: ctx.here == null ? name : pathFromTheTop(name, ctx.here) });
 
 // A source entry: an `<include>` is a splice of its file; a structural entry is its element's marker
 // followed by the same splice (`<section src=f | T>` is `<section | T>` + `<include src=f>`). Both
@@ -303,9 +301,9 @@ function spliceSource(node, baseSrc, chain, ctx) {
   // tracked; re-entering a file already being spliced is the one prohibited
   // topology. The offending splice renders a visible marker naming the cycle,
   // is skipped, and assembly continues. (The same file included at two
-  // DIFFERENT sites is not a cycle — the chain only holds ancestors.) A file is
-  // the one its name addresses, not the name (#1060): `/main.emd` in `main.emd`
-  // re-enters it; the marker names each file as the document writes it.
+  // DIFFERENT sites is not a cycle — the chain only holds ancestors.) Two names are
+  // one file when they give one path from the project's top (#1060): `/main.emd` in
+  // `main.emd` re-enters it. The marker names each file as the document writes it.
   const link = chainLink(composed, ctx);
   const at = chain.findIndex((c) => c.file === link.file);
   if (at >= 0) {

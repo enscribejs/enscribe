@@ -29,9 +29,9 @@ import { CliError } from './lib/cli-error.js';
 import { writeFileGuarded, copyFileGuarded, mkdirGuarded } from './lib/safe-write.js';
 import { pdfSayings, pdfSvg, makePdfPicture, pdfLines } from './pdf-pictures.js';
 import { resolvePageSource, pageDirAssets } from './static-website.js';
-import { renderArticleFile } from './render-document.js';
+import { renderArticleFile, folderFromTheTop } from './render-document.js';
 import { landsOutside, placeOf } from './lib/folder-names.js';
-import { fileAt, readerAt } from '@enscribejs/enscribe/interpreter/lib/file-at';
+import { fileAt, readFileAt } from '@enscribejs/enscribe/interpreter/lib/file-at';
 
 const require = createRequire(import.meta.url);
 
@@ -132,7 +132,8 @@ function filesAssemblyReads(proc, source, dir, projectDir = dir) {
   const { read, named } = assembleRecordingReads({
     source,
     parse: (s) => proc.parse(s),
-    ...readerAt(dir, projectDir),   // a web address, read in the master's folder (#625); the chain compares files (#1060)
+    readFile: (name) => readFileAt(dir, name, projectDir),   // a web address, read in the master's folder (#625)
+    here: folderFromTheTop(projectDir, dir),   // the include chain compares paths from the project's top (#1060)
   });
   return { read, named };
 }

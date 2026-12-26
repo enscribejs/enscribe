@@ -70,11 +70,11 @@ import { pageAddressOf, fromTheTop, lookedForFromTheTop } from '@enscribejs/ensc
 import { readFailureReason, FILE_NOT_FOUND } from '@enscribejs/enscribe/core/read-failure';
 import { classifyDocType } from '@enscribejs/enscribe/interpreter/lib/classify-doc-type';
 import { readConfigBool } from '@enscribejs/enscribe/interpreter/lib/config-helpers';
-import { buildDocumentPipeline, renderArticleFile, renderArticleTreeFile, assembleAndNumber } from './render-document.js';
+import { buildDocumentPipeline, renderArticleFile, renderArticleTreeFile, assembleAndNumber, folderFromTheTop } from './render-document.js';
 import { diagnosticsScript } from './diagnostics.js';
 import { isMadeSvg } from './pdf-pictures.js';
 import { placeOf } from './lib/folder-names.js';
-import { fileAt, readFileAt, readerAt } from '@enscribejs/enscribe/interpreter/lib/file-at';
+import { fileAt, readFileAt } from '@enscribejs/enscribe/interpreter/lib/file-at';
 
 /**
  * Walk the nav tree and map each page slug → its OUTPUT nav-path: the slugified titles of the groups
@@ -563,7 +563,8 @@ export function buildStaticWebsite({ masterSource, masterDir, defaultCss, siteBa
         assembledStrictMode = strict.mode;
         tree = assembleMasterDocument({
           source,
-          ...readerAt(resolved.pageDir, masterDir),   // a web address, read in the page's folder; from `/`, the site's (#625, #1060)
+          readFile: (rel) => readFileAt(resolved.pageDir, rel, masterDir),   // a web address, read in the page's folder; from `/`, the site's (#625)
+          here: folderFromTheTop(masterDir, resolved.pageDir),   // the include chain compares paths from the site's top (#1060)
           resolve: (rel) => rel,
           parse: strict.parse,
           warn: (m) => warnings.push(`page "${page.src}": ${m}`),

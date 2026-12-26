@@ -14,9 +14,9 @@
 // `assetsDir` and `projectDir` (the site's folder, #625) and its other options stay at the library defaults — by design (a 45-page site does not
 // inline ~260 KB of KaTeX CSS into every page). The construction is identical either way.
 
-import { dirname, basename } from 'node:path';
+import { dirname, basename, relative, sep } from 'node:path';
 import { VFile } from 'vfile';
-import { readerAt } from '@enscribejs/enscribe/interpreter/lib/file-at';
+import { readFileAt } from '@enscribejs/enscribe/interpreter/lib/file-at';
 import { buildEnscribePipeline, buildRenderingPipeline, readHtmlDocument, extractTitleFromTree, assembleMasterDocument, hasMasterSrcEntries, spliceBookInterstitial, resolveAssemblyStrict, recordAssemblyRead } from '@enscribejs/enscribe';
 
 /**
@@ -74,9 +74,9 @@ export function runArticleFile(source, pipeOpts = {}) {
     tree = assembleMasterDocument({
       source: value,
       // A name is a web address, read in the master's folder; one from `/`, in the project's folder: the master's, or the
-      // site's for a website's page, which its build gives as `projectDir` (interpreter/lib/file-at.js; #625). The
-      // include chain compares the files names address (#1060).
-      ...readerAt(base, pipeOpts.projectDir ?? base),
+      // site's for a website's page, which its build gives as `projectDir` (interpreter/lib/file-at.js; #625).
+      readFile: (rel) => readFileAt(base, rel, pipeOpts.projectDir ?? base),
+      here: folderFromTheTop(pipeOpts.projectDir ?? base, base),   // the include chain compares paths from the top (#1060)
       resolve: (rel) => rel,
       parse: mode === 'off'
         ? (s) => { if (!masterParseServed && s === value) { masterParseServed = true; return parsed; } return proc.parse(s); }
@@ -87,6 +87,17 @@ export function runArticleFile(source, pipeOpts = {}) {
     });
   }
   return { tree: proc.runSync(tree, file), file, proc };
+}
+
+/**
+ * A folder of this computer as a path from the project's top, in the one spelling ('' for the project's own folder):
+ * the `here` from which assembly compares the names a document writes (#1060; master-document.md §Recursion and cycles).
+ * @param {string} projectDir - the project's folder: an article's or a book's own, or a website's.
+ * @param {string} folder - the folder of the file whose names are read.
+ * @returns {string}
+ */
+export function folderFromTheTop(projectDir, folder) {
+  return relative(projectDir, folder).split(sep).join('/');
 }
 
 /**
@@ -179,9 +190,9 @@ export function assembleAndNumber({ source, sourcePath, masterDir, warn, pipeOpt
   const tree = !hasMasterSrcEntries(masterTree) ? (mode === 'off' ? masterTree : strictParse(source)) : assembleMasterDocument({
     source,
     // A name is a web address, read in the master's folder; one from `/`, in the project's folder: the master's, or the
-    // site's for a website's book page, which its build gives as `projectDir` (interpreter/lib/file-at.js; #625). The
-    // include chain compares the files names address (#1060).
-    ...readerAt(masterDir, pipeOpts.projectDir ?? masterDir),
+    // site's for a website's book page, which its build gives as `projectDir` (interpreter/lib/file-at.js; #625).
+    readFile: (rel) => readFileAt(masterDir, rel, pipeOpts.projectDir ?? masterDir),
+    here: folderFromTheTop(pipeOpts.projectDir ?? masterDir, masterDir),   // the include chain compares paths from the top (#1060)
     resolve: (rel) => rel,
     parse: mode === 'off'
       ? (s) => { if (!masterParseServed && s === source) { masterParseServed = true; return masterTree; } return proc.parse(s); }

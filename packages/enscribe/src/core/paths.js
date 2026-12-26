@@ -46,6 +46,35 @@ export function joinPath(dir, src) {
   return `${fromTheTop(dir) ? '/' : ''}${parts.join('/')}`;
 }
 
+/**
+ * The path from the project's top of the file a name addresses, to compare two names: two names that give one path are
+ * one file (#1060; master-document.md §Recursion and cycles). It is used only to compare: it reads, fetches, places
+ * and writes nothing, which the four places do. A name from `/` loses its `/`; any other name is joined to `here`, the
+ * folder of the main file it is spelled from. For a name that names a file, a `?…` or `#…` tail is no part of it and a
+ * `%XX` is the letter it stands for, but a `%2F`, which names no folder. A web address stays as written, its `?…`
+ * included: a server may answer each differently. Nothing is resolved against a web address, so a `..` above the top
+ * stays a `..`, and two different files never give one path.
+ * @param {string} name - a name in the one spelling (composeRel).
+ * @param {string} here - the main file's folder, from the project's top: '' for a main file at the top.
+ * @returns {string}
+ */
+export function pathFromTheTop(name, here) {
+  if (!namesAFile(name)) return name;
+  const path = readEscapes(name.replace(/[?#].*$/, ''));
+  return fromTheTop(path) ? joinPath('', path.slice(1)) : joinPath(here, path);
+}
+
+// A `%` not followed by two hex digits starts no escape: it is the letter `%` (as interpreter/lib/file-at.js reads it).
+const STRAY_PERCENT = /%(?![0-9a-f]{2})/gi;
+
+/** Each `%XX` of a name read as the letter it stands for, but a `%2F`; a run that is no UTF-8 is left as written. */
+function readEscapes(name) {
+  return name.split(/(%2F)/i).map((part) => {
+    if (/^%2F$/i.test(part)) return part;
+    try { return decodeURIComponent(part.replace(STRAY_PERCENT, '%25')); } catch { return part; }
+  }).join('');
+}
+
 // A value that names no file: a URL (any scheme, `data:` among them, and `//host/…`), a store `@id`, an in-page
 // `#anchor`, a `?query` route.
 const NAMES_NO_FILE = /^(?:[a-z][a-z0-9+.-]*:|\/\/|@|#|\?)/i;

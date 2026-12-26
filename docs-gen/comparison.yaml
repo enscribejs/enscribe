@@ -119,7 +119,7 @@ tools:
       plain-text: { grade: partly, reason: "A notebook is an `.ipynb` file in JSON, with outputs stored inside it. Plain Markdown needs Jupytext, a separate tool.", source: "https://nbformat.readthedocs.io/en/latest/format_description.html", read: "2026-12-22" }
       cross-references: { grade: partly, reason: "Not in JupyterLab or Notebook; an extension or Jupyter Book adds it.", source: "https://jupyter-notebook.readthedocs.io/en/stable/examples/Notebook/Typesetting%20Equations.html", read: "2026-12-22" }
       citation-styles: { grade: partly, reason: "nbconvert cites BibTeX keys in LaTeX and PDF only; you pick a style by writing a template.", source: "https://nbconvert.readthedocs.io/en/latest/latex_citations.html", read: "2026-12-22" }
-      citation-links: { grade: no, reason: "The page of nbconvert on citations does not say that a citation links to its entry.", source: "https://nbconvert.readthedocs.io/en/latest/latex_citations.html", read: "2026-12-25" }
+      citation-links: { grade: partly, reason: "Run with nbconvert 7.17.1: in a PDF made with a template you write to print the list, each citation links to its entry. In a web page a citation stays the words you typed, with no link. Its page on citations says nothing of links.", source: "https://nbconvert.readthedocs.io/en/latest/latex_citations.html", read: "2026-12-25" }
       equation-numbers: { grade: partly, reason: "Typeset, not numbered.", source: "https://jupyter-notebook.readthedocs.io/en/stable/examples/Notebook/Typesetting%20Equations.html", read: "2026-12-22" }
       theorems: { grade: partly, reason: "Only with an extension or Jupyter Book.", source: "https://github.com/jupyter-book/jupyterlab-myst", read: "2026-12-22" }
       books-websites: { grade: partly, reason: "Only with Jupyter Book, a separate install.", source: "https://jupyterbook.org/latest/authoring/table-of-contents", read: "2026-12-22" }
@@ -138,7 +138,7 @@ tools:
       plain-text: { grade: yes, reason: "You write a `.typ` text file.", source: "https://typst.app/docs/reference/syntax/", read: "2026-12-22" }
       cross-references: { grade: yes, reason: "A label and `@label`; Typst writes the word and the number, as a link.", source: "https://typst.app/docs/reference/model/ref/", read: "2026-12-22" }
       citation-styles: { grade: yes, reason: "Built-in styles, or a CSL file you give it.", source: "https://typst.app/docs/reference/model/bibliography/", read: "2026-12-22" }
-      citation-links: { grade: no, reason: "Its pages on citations and the bibliography do not say that a citation links to its entry.", source: "https://typst.app/docs/reference/model/cite/", read: "2026-12-25" }
+      citation-links: { grade: yes, reason: "Run with Typst 0.15.1: in a PDF each citation links to its entry in the bibliography. Its pages on citations do not say so.", source: "https://typst.app/docs/reference/model/cite/", read: "2026-12-25" }
       equation-numbers: { grade: yes, reason: "Its own notation, not TeX; numbered when you turn it on.", source: "https://typst.app/docs/reference/math/equation/", read: "2026-12-22" }
       theorems: { grade: partly, reason: "Through a package, such as theorion.", source: "https://typst.app/universe/package/theorion/", read: "2026-12-22" }
       books-websites: { grade: yes, reason: "One PDF from chapter files; a multi-page website is experimental.", source: "https://typst.app/docs/reference/bundle/", read: "2026-12-22" }

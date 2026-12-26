@@ -41,6 +41,20 @@ test('a box in a box: a note in the inner box\'s table cell takes both boxes\' n
   assert.ok(ids(html).some((id) => id.startsWith('mp-outer-mp-inner-note')), JSON.stringify(ids(html)));
 });
 
+// A box written in a table's cell is run like any box (#1075; minipage.md, the deferred phase): its words and its notes
+// show. Before, the cell held only its label, and nothing said so.
+test('a box in a data table\'s cell shows its words and its note', () => {
+  const html = render('<table csv +parse-text>\nKind\n"<minipage #mp:c | Words of the box in a cell.<note | The note of the box in a cell.>>"\n</table>');
+  assert.ok(html.includes('Words of the box in a cell.'), `its words: ${html}`);
+  assert.ok(html.includes('The note of the box in a cell.') || /mp-c-note-1/.test(html), `its note: ${html}`);
+  assert.ok(!html.includes('<tag-error'), `no flag: ${html}`);
+});
+
+test('a box in a Markdown table\'s cell shows its words', () => {
+  const html = render('| Kind |\n|---|\n| <minipage #mp:d \\| Words of the box in a Markdown cell.> |');
+  assert.ok(html.includes('Words of the box in a Markdown cell.'), `its words: ${html}`);
+});
+
 export function run() {
   const failed = [];
   for (const [name, fn] of CASES) {

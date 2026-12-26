@@ -636,6 +636,20 @@ export async function run_tests() {
   console.log('PASS: #403 — cross-page duplicate anchor warns at the merge (last-wins stays, silence dies)');
 }
 
+// ── #999: the site's registry is the pages' registries merged, and a page's registry goes into what a node carries, a
+// table's cells among them (xref-registry.js, harvestXrefRegistry): a reference from another page to a formula labelled
+// in a cell resolves. Before, the formula was not in the site's registry, and the reference was an error.
+{
+  const dir = mkdtempSync(join(tmpdir(), 'enscribe-cell-anchor-'));
+  writeFileSync(join(dir, 'index.emd'), '<meta type=website>\n<title | Wells>\n</meta>\n\n<nav>\n<item src="a.emd" | Alpha>\n<item src="b.emd" | Beta>\n</nav>\n');
+  writeFileSync(join(dir, 'a.emd'), '<section #sec:a1 | Alpha>\n\n| Well | Depth |\n|---|---|\n| North | <math #eq:acell \\| z=3> |\n');
+  writeFileSync(join(dir, 'b.emd'), '<section #sec:b1 | Beta>\n\nSee <xref @eq:acell>.\n');
+  const { pages: p4 } = buildStaticWebsite({ masterSource: readFileSync(join(dir, 'index.emd'), 'utf8'), masterDir: dir, defaultCss: '/* css */' });
+  const link = /<a href="([^"]*#eq:acell)" class="([^"]+)"[^>]*>([^<]*)<\/a>/.exec(p4.get('beta/index.html') ?? '');
+  assert.deepEqual(link && [link[2], link[3]], ['xref', '1'], `the reference on the Beta page resolves to the formula's number: ${link?.[0]}`);
+  console.log('PASS: #999 — a reference from another page to a formula labelled in a table cell finds it (the site registry merges what each page\'s registry found in its cells)');
+}
+
 // ── #460 — the website surface applies document-wide strict to a multi-file ARTICLE page ─
 // A website page that is itself a multi-file article (a master with <config strict-mode> + an
 // <include>) assembles INSIDE the emitter (static-website.js, so its interstitial can splice into

@@ -173,4 +173,30 @@ export function run() {
   walk(twoPage);
   assert.deepEqual(backs.sort(), [...markers].sort(), 'each link back on the page leads to one of the added markers');
   console.log(`PASS: compartmentsOf — two notes in one paragraph, one with an id of the author's: each marker (${markers.join(', ')}) is added to its own note and shown by its own slot, and the links back lead to them`);
+
+  // A table with a title and a caption (#1004): the table's one <caption> holds the title's <p class="title"> and the
+  // caption's <div>, each an element of its own with its link, so the title's compartment and the caption's each show
+  // their own words, once, and the table's compartment can be written.
+  {
+    const [table, caption] = ['table', 'caption'].map((key) => VOCABULARY[key].html_name);
+    const doc = `<!DOCTYPE html><html><head><title>A titled table</title></head><body><${article}>
+<${table} id="tab:depths" format="csv">
+<${title}>Depths</${title}>
+<${caption}>Wells measured at dawn.</${caption}>
+Well,Depth
+North,4
+</${table}>
+</${article}></body></html>`;
+    const tableFile = new VFile({ path: join(EHTML, 'titled-table.html'), value: doc });
+    const tableRead = readHtmlDocument(doc, { file: tableFile });
+    const tableProc = buildRenderingPipeline({ assetsDir: EHTML });
+    tableProc.stringify(tableProc.runSync(tableRead.tree, tableFile), tableFile);
+    const parts = compartmentsOf(tableRead.nodes, tableFile.data[ENSCRIBE_PAGE_TREE]);
+    const of = (tag) => [...parts.tags].find(([link]) => tableRead.nodes[link]?.tagName === tag)?.[1];
+    const words = (node) => toHtml(node).replace(/<[^>]+>/g, '');
+    assert.ok(!words(of(caption).compartment).includes('Depths'), `the caption's compartment holds no words of the title: ${toHtml(of(caption).compartment)}`);
+    assert.ok(!words(of(title).compartment).includes('Wells'), `the title's compartment holds no words of the caption: ${toHtml(of(title).compartment)}`);
+    assert.deepEqual(parts.unwritable.map((u) => u.why), [], 'the table\'s compartments can all be written');
+    console.log('PASS: compartmentsOf — a table with a title and a caption: each shows its own words, once, and the table\'s compartment can be written (#1004)');
+  }
 }

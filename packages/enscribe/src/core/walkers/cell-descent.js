@@ -11,7 +11,8 @@
 // data table that opted in, #21 — `headers[].inline` and `rows[][].inline`) and
 // `_htmlTable` (#106, the JATS importer — `rows[].cells[].inline`). Every walk that must see cell content
 // (cross-references / cites / notes / math) as body content descends those inline arrays here: discover.js,
-// walk-replace.js, numbering's scoped walk (#475) and the plugins that keep a walk of their own; walk-normalize.js
+// walk-replace.js, numbering's scoped walk (#475), the cross-reference registry's harvest (xref-registry.js, #999) and
+// the plugins that keep a walk of their own; walk-normalize.js
 // deliberately does not. This is the one descent they share, kept here so the two stamps live in a single place — a
 // prior copy of this logic drifted (see walk-replace.js's header). No-op for any node without a stamp → byte-identical.
 

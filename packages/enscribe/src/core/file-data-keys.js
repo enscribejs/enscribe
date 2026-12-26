@@ -63,6 +63,10 @@ export const ENSCRIBE_COUNTER_RESET_SCOPE = 'enscribeCounterResetScope';
 // layer (a cross-chapter cross-reference whose target chapter was never rendered still has its
 // number+title here). Built from numbering's output — never re-numbered.
 export const ENSCRIBE_XREF_REGISTRY      = 'enscribeXrefRegistry';
+// The chapter that marks each note, by its marker's id (`noteref-N`) → the id of the <book-part> that holds the marker,
+// or null outside every one (a book's cover): where a note's way back leads (#793). Learned by harvestXrefRegistry in the
+// walk that gives each note's own entry the same chapter (#999; spec-internal-links.md, "What is not a place").
+export const ENSCRIBE_NOTE_MARKS         = 'enscribeNoteMarks';
 // S1 (#246): the website navigation model — the ordered page/group tree built by
 // enscribeWebsiteStructuring from the master's <nav> (the Quarto-style tree that is
 // BOTH the site's page set and its menu). Shape: { entries: [...] } where each entry is
@@ -111,10 +115,11 @@ export const ENSCRIBE_PLACES             = 'enscribePlaces';
 // address; a website's site pass reads them all, for the page each lands on (compose-site.js; #915).
 export const ENSCRIBE_LINKED_PLACES      = 'enscribeLinkedPlaces';
 export const ENSCRIBE_SITE_PLACES        = 'enscribeSitePlaces';
-// The look a website's main file sets, given to each of its pages' runs: `{ theme, variant, textWidth, wide }` (theme
-// and light or dark reach a page through its head; `wide` through its layout, page-columns.md, "The text's width"). A
-// website's build gives it each page it renders, and a one-file copy of a page the same look it carries. Absent off a
-// website: a document's own settings alone decide (lib/page-layout.js readWide).
+// The look a website's main file sets, given to each of its pages' runs: `{ theme, variant, textWidth, wide }` (the
+// theme, the width and light or dark reach a page through its head; `wide` through its layout, page-columns.md, "The
+// text's width"). A website's build, built or live, gives it each page it renders (lib/document-tokens.js siteLook), and
+// a one-file copy of a page the same look it carries. Absent off a website: a document's own settings alone decide
+// (lib/page-layout.js readWide).
 export const ENSCRIBE_SITE_LOOK          = 'enscribeSiteLook';
 
 // #817: the tips the run has said in each file (core/markdown-forms.js, sayTipOnce): a Map from the file a tip's place

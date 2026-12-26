@@ -166,6 +166,29 @@ export async function run_tests() {
           }
           const glyph = document.querySelector('.enscribe-chapter-arrow--prev .enscribe-chapter-arrow-glyph');
           out.glyph = glyph ? parseFloat(getComputedStyle(glyph).fontSize) : null;
+          // #1051 (reply 84, C): each chevron drawn takes a click anywhere in a square 24 px across around its middle,
+          // whatever its own size (WCAG 2.2, 2.5.8: such a square fits inside the target): at the square's four
+          // corners and the middles of its four sides, 11.5 px out. And the area that takes the click, the chevron's
+          // box grown by the stylesheet's ::after (which draws nothing), for the neighbours' check below.
+          out.misses = {};
+          out.area = {};
+          const POINTS = [[11.5, 0], [-11.5, 0], [0, 11.5], [0, -11.5], [11.5, 11.5], [11.5, -11.5], [-11.5, 11.5], [-11.5, -11.5]];
+          for (const k of ['prev', 'next']) {
+            const el = document.querySelector(sels[k]);
+            if (!el || !el.getClientRects().length) continue;
+            const b = el.getBoundingClientRect();
+            const cx = (b.left + b.right) / 2;
+            const cy = (b.top + b.bottom) / 2;
+            out.misses[k] = [];
+            for (const [dx, dy] of POINTS) {
+              const hit = document.elementFromPoint(cx + dx, cy + dy);
+              if (!hit || hit.closest(sels[k]) !== el) out.misses[k].push(`(${dx}, ${dy})`);
+            }
+            const after = getComputedStyle(el, '::after');
+            const side = after.content && after.content !== 'none' ? parseFloat(after.width) || 0 : 0;
+            const grow = Math.max(0, (side - (b.right - b.left)) / 2);
+            out.area[k] = { left: b.left - grow, right: b.right + grow, top: b.top - grow, bottom: b.bottom + grow };
+          }
           return out;
         }, { ...CHEVRONS, ...NEIGHBORS });
 
@@ -186,7 +209,10 @@ export async function run_tests() {
         for (const ck of Object.keys(CHEVRONS)) {
           for (const nk of Object.keys(NEIGHBORS)) {
             if (intersect(rects[ck], rects[nk])) failures.push(`${w}px: ${ck} ∩ ${nk}`);
+            // The area that takes a click keeps clear of them too: it covers no word of the text and no list.
+            if (intersect(rects.area[ck], rects[nk])) failures.push(`${w}px: the ${ck} chevron's area to click ∩ ${nk}`);
           }
+          if (rects.misses[ck]?.length) failures.push(`${w}px: a click in the 24 px square around the ${ck} chevron's middle misses it at ${rects.misses[ck].join(', ')} (its circle ${(rects[ck].right - rects[ck].left).toFixed(1)} px)`);
         }
         // Horizontal gutter clearance (the scroll-independent invariant): the chevron sits between the
         // content edge and the rail edge with room on each side.
@@ -206,7 +232,7 @@ export async function run_tests() {
       assert.ok(drawnAt.length > 0, `${label}: no width of the sweep draws a chevron`);
       assert.ok(minClearance >= 4,
         `${label}: chevrons must keep a comfortable gutter clearance (>=4px each side); worst was ${minClearance}px`);
-      console.log(`PASS: chapter-arrow clearance — ${label}: zero intersections 984–1700px, chevrons drawn from ${drawnAt[0]}px (the page's three columns), each two thirds of the gap and at most 32px, its glyph 0.7 of it; min gutter clearance ${minClearance}px (Tier 2)`);
+      console.log(`PASS: chapter-arrow clearance — ${label}: zero intersections 984–1700px, chevrons drawn from ${drawnAt[0]}px (the page's three columns), each two thirds of the gap and at most 32px, its glyph 0.7 of it, taking a click anywhere in a square 24 px across around its middle, its area to click clear of every neighbour; min gutter clearance ${minClearance}px (Tier 2)`);
 
       // #430: the OPEN settings panel is a bigger footprint than the closed corner, so it introduces two
       // real geometry risks the sweep must guard: (1) OFF-SCREEN spill at a narrow viewport (the panel

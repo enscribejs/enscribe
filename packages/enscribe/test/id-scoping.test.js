@@ -153,5 +153,22 @@ export function run() {
     assert.ok(html.includes('id="mp-Box-note-1"') && html.includes('id="mp-box-note-1"'), 'each keeps its own case');
   }
 
-  console.log('PASS: id-scoping — minipage member ids are scope-qualified; ids stay unique and box references resolve (#267, #1053)');
+  // 11) No two boxes share a slug (reply 126): two ids that still fold to one slug, because they differ only in what is not
+  //     a letter, a mark or a digit, get two; the later box gets `-2`, by the rule of a heading's address (uniqueId). Each
+  //     box's note mark still leads to its own note.
+  {
+    const box = (id, w) => `<minipage #${id} |\nBox ${w}.<note | The note of box ${w}.>\n>`;
+    for (const [a, b, slug] of [['mp:x', 'mp-x', 'mp-x'], ['mp:x', 'mp:x!', 'mp-x'], ['mp:🙂', 'mp:🙃', 'mp']]) {
+      const html = render(`${box(a, 'one')}\n\n${box(b, 'two')}`);
+      assertNoDuplicateIds(html, `two boxes #${a} and #${b}`);
+      assert.ok(html.includes(`id="${slug}-note-1"`) && html.includes(`id="${slug}-2-note-1"`), `#${a} and #${b}: ${slug} for the first box, ${slug}-2 for the later one`);
+      assert.ok(html.includes(`href="#${slug}-2-note-1"`) && html.includes(`href="#${slug}-note-1"`), `#${a} and #${b}: each note mark leads to its own box's note`);
+    }
+    // A third box whose own id is the second one's slug is told apart from it too.
+    const three = render(`${box('mp:x', 'one')}\n\n${box('mp-x', 'two')}\n\n${box('mp:x-2', 'three')}`);
+    assertNoDuplicateIds(three, 'three boxes #mp:x, #mp-x and #mp:x-2');
+    assert.ok(three.includes('id="mp-x-2-2-note-1"'), 'the third box, whose slug was taken, gets -2 on its own: mp-x-2-2');
+  }
+
+  console.log('PASS: id-scoping — minipage member ids are scope-qualified; ids stay unique and box references resolve (#267, #1053, reply 126)');
 }

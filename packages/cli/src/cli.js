@@ -660,15 +660,15 @@ function readFetching(read, { fetches = () => true, filesOf = (r) => [r.file] } 
 /**
  * A diagnostics seam that holds the files it is given (`report`), to say them later: a read step writes nothing
  * (#944), and a website's build reports each page as it reads it. `files` are the files it was given, in order;
- * `replay(diag)` says each through the command's own seam, with what it holds then. (The site's builder reports with
- * `report` alone.)
+ * `replay(diag, top)` says each through the command's own seam, with what it holds then, and with the project's folder
+ * spelled as the builder spells those files (#1061). (The site's builder reports with `report` alone.)
  */
 function holdReports() {
   const files = [];
   return {
     report: (file) => { if (!files.includes(file)) files.push(file); },
     get files() { return [...files]; },
-    replay: (diag) => { for (const file of files) diag.report(file); },
+    replay: (diag, top) => { for (const file of files) diag.report(file, top); },
   };
 }
 
@@ -1228,7 +1228,10 @@ function doBuild(opts, diag) {
       });
       return thenOrNow(readFetching(readSite, { filesOf: (r) => r.held.files }), (built) => withQuiet(opts.quiet, () => {
         const { pages, files, editable, assets, siteAssets, warnings, site, held, given } = built;
-        held.replay(diag);
+        // The builder gives each page's run the page's path on the computer (joined to masterDir), so a file a page
+        // reads from `/` is named from the site's folder spelled the same way (#1061; delivery-modes.md, "A message
+        // names its own file"): one file a page reads from `/` and another from its folder has one name.
+        held.replay(diag, masterDir);
         for (const w of warnings) console.warn(`enscribe build (website): ${w}`);
         const result = (copies) => ({ mode: 'website', pages, files, editable, assets, siteAssets, copies });
         // A copy carries each picture it shows by a web address (#1050): fetched once for every copy; each copy's shell

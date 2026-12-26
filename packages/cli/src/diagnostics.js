@@ -89,21 +89,27 @@ export function messageKind(m) {
  *   which a file named from `/` is named from (#1061; core/message-file.js).
  */
 export function createDiagnostics({ quiet = false, err = process.stderr, top } = {}) {
-  const files = [];
+  const runs = [];
   return {
-    /** Channel 1: print this document's messages now; remember them for the summary. */
-    report(file) {
+    /**
+     * Channel 1: print this document's messages now; remember them for the summary.
+     * @param {import('vfile').VFile} file - the run's file
+     * @param {string} [runTop] - the project's folder spelled as this run spells its own file, when a builder gives its
+     *   runs files spelled otherwise than the command was given its file: a website's build gives each page's run the
+     *   page's path on the computer (delivery-modes.md, "A message names its own file"). The command's `top` otherwise.
+     */
+    report(file, runTop = top) {
       if (!file || !Array.isArray(file.messages) || file.messages.length === 0) return;
-      files.push(file);
-      if (!quiet) err.write(linesFor(byFile(file, top)) + '\n');
+      runs.push([file, runTop]);
+      if (!quiet) err.write(linesFor(byFile(file, runTop)) + '\n');
     },
     /** Channel 2: the grouped end-of-run summary. Silent when there is nothing to say. */
     summary() {
-      if (quiet || files.length === 0) return;
-      const total = files.reduce((n, f) => n + f.messages.length, 0);
+      if (quiet || runs.length === 0) return;
+      const total = runs.reduce((n, [f]) => n + f.messages.length, 0);
       // Each file once, with the messages of every run about it (#619): two pages of a website can include one file.
       const named = new Map();
-      for (const f of files.flatMap((run) => byFile(run, top))) {
+      for (const f of runs.flatMap(([run, runTop]) => byFile(run, runTop))) {
         const name = f.path || f.history?.[0] || '(input)';
         named.set(name, [...(named.get(name) ?? []), ...f.messages]);
       }

@@ -1829,13 +1829,23 @@ the list prints as a link. The option lasts one list: citation-js turns it off e
 writes no link of its own into the list. citeproc writes the address into the link's `href` as the index holds it,
 and the index holds no `"` in one (§3.5, "An entry's addresses").
 
-**A citation is not yet a link to its entry (#492, E10).** A Quarto page and LaTeX with `hyperref` both make one
-(measured on 24 December 2026: Quarto 1.11.9 linked the authors and year of a citation in brackets and the year
-alone of a narrative one; biblatex linked the year). citeproc can write the link: its `sys.wrapCitationEntry`, with
-the engine's `apply_citation_wrapper` turned on. citation-js turns neither on and has no option for them.
-Setting both on citation-js's engine after it was built gave no link, and `apa`'s citations lost their brackets (a
-probe on 24 December 2026). So the link needs an engine Enscribe builds itself, with citeproc as a direct dependency
-of Enscribe.
+**A citation is not yet a link to its entry (#492, E10; ruled in reply 54 to session 41, `design-citation-links-1.md`).**
+A Quarto page and LaTeX with `hyperref` both make one, one link for each work: brackets and the author's own words
+("see", "and elsewhere") stay outside it, and in a numbered style each number is a link. They differ on which words of
+an author-date citation carry it: Quarto links the names and the year, biblatex the year alone (measured on 25
+December 2026 with Quarto 1.11.9 and biblatex 3.19). Enscribe writes no link, for this reason. citeproc has one way to
+mark each work's words in a citation, its `sys.wrapCitationEntry` with the engine's
+`development_extensions.apply_citation_wrapper` turned on. Both are read while citeproc formats, so they work on the
+engine citation-js hands out, when each work's data carries a `system_id` (citeproc 2.4.63). But with the wrapper on,
+citeproc leaves out the style's brackets around the citation, puts the author's "see" and "and elsewhere" inside the
+work's words, and in a numbered style gives each number no work's id; its documentation does not describe the
+wrapper. Following Quarto with it would mean writing three of citeproc's own output rules again inside Enscribe:
+where the brackets go, where the author's words go, and which number is which work. An engine Enscribe builds
+itself, with citeproc as a direct dependency, would be the same library and would change none of this. A preview of
+the entry is shown when a reader points at a citation (`data-refs`). A part that holds a list of every work and a list
+of the works cited is left as it is for the same reason: its citations can agree on a year's letter ("2020a") with
+only one of the two lists (the bullet "Formatting" below says why), and giving both lists the letters of the whole
+part, as LaTeX does, would mean Enscribe formatting its lists through citeproc itself, in place of citation-js.
 
 **The citations' words (#763).** This step formats the citations of the run's record (`enscribeCiting`, written by
 enscribeCiteResolution in citing order) and makes the lists from the same record, so a citation's number and its
@@ -1868,8 +1878,8 @@ work's place in a list cannot disagree.
   citations against the list of every work, and each list is formatted alone: a year in the list of the works cited
   can lack the letter the citation shows ("Smith, J. (2020)" there, "(Smith, 2020a)" in the text). LaTeX gives every
   list of one section the letters of the whole section (biblatex 3.19, measured on 25 December 2026); a list would
-  take them here only if Enscribe formatted the lists through citeproc itself, as "A citation is not yet a link to its
-  entry" says of the links, since citation-js's list output registers only the works it prints.
+  take them here only if Enscribe formatted the lists through citeproc itself, since citation-js's list output registers
+  only the works it prints. The case is left as it is ("A citation is not yet a link to its entry").
 - **The narrative form's authors in a style with none (#863).** A numbered style prints no names in a citation,
   so citeproc prints `[NO_PRINTED_FORM]` for the narrative form's author part. The bibliography step asks citeproc
   once for each style whether the style prints the authors alone: citeproc formats a made-up work's authors with

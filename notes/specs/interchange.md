@@ -1780,7 +1780,13 @@ are kept.
   when the `.emd` goes to standard output, relative to the current folder, where a
   redirect puts it. `-o` that names no plain file, a link or a device such as
   `/dev/stdout`, is standard output, as for the render. An absolute path, and an address with a scheme, are written as
-  they stand. The HTML path renders with the source's folder as the base, so the same
+  they stand. Enscribe reads a name that starts with one `/` from the project's folder, the folder of the `.emd`, and not
+  from the computer's root (`master-document.md`, "A name from `/`"), where LaTeX and Pandoc read a path of the
+  computer. The import does not rewrite such a path into a climb out of the folder: which folder the file belongs in is
+  the author's to say, and a rewritten path would be the import's guess (reply 42-58). The import says so instead, where
+  the file is not in the project's folder: a picture by the look below, and a bibliography by the engine's line for a
+  library it cannot load. Both lines end with the same words, which say where the file was looked for and the two ways
+  out. The HTML path renders with the source's folder as the base, so the same
   paths resolve there, and the document's citations with them. **A page written to a file
   in another folder takes the pictures it shows with it** (#756), as a rendered page does
   (`delivery-modes.md`, "What travels with a document"), by the same step: each is copied
@@ -1798,12 +1804,17 @@ are kept.
   (`library-load: could not load library source "…": …`), and finishes. The import names
   only the files the document names: it does not look for a `.bib` the document does
   not name, as Pandoc does not. **A picture that is not there** (#639): each picture the
-  page names, a figure's or one in running text, is looked for from the source's folder,
-  where Pandoc read the document. Where no file is there, the run says so, one line for
+  page names, a figure's or one in running text, is looked for where the output's reader looks for it. A name from `/`
+  is looked for in the project's folder: the folder the import writes paths from (above), which is the source's folder
+  for a page. Any other name is looked for from the source's folder, where Pandoc read the document, since the import
+  rebases it to name the same file. Where no file is there, the run says so, one line for
   each, and once for a file however its path is written (`a.png`, `./a.png`). A picture the
   import does not write (one inside a link, a figure's panels after its first) is not
   looked for. A path is read as written, with its %-escapes read, and without a `?` or a
-  `#` and what follows. The line is "The picture `kingfisher.png`: file not found." Not
+  `#` and what follows. The line is "The picture `kingfisher.png`: file not found." For a name from `/` the line goes
+  on in the engine's words, which say where the file was looked for (`core/paths.js`, `lookedForFromTheTop`): "The
+  picture `/home/me/heron.png`: file not found (a name that starts with / is looked for in the project's folder: copy
+  the file into the project, or name it by climbing out of the folder with ../)." Not
   looked for: a picture the import writes out (below), one given as an address (a
   scheme, as `https:` or `data:`, or `//` and a host), and one with no path. The look
   needs the source's folder, so it is made where the import is given one (`enscribe

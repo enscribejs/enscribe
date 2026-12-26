@@ -46,8 +46,9 @@ and the date. The commit log is the record of every change.
 - A formula tag opened in the middle of a line (`<display-math>`, `<math>`, `<inline-math>`, or an environment tag
   such as `<align>`) holds its paragraph to its closing tag, as `$$` does: a row of the formula that begins with `-`,
   `+`, `#` or `>` is the formula's, and the words after the closing tag go on in the paragraph. Before, such a row
-  became a list or a heading, the display was empty, and the closing tag showed as text. A blank line ends it: one with
-  no closing tag by then still shows an empty formula, as before.
+  became a list or a heading, the display was empty, and the closing tag showed as text. A blank line ends it: one whose
+  words run onto a later line and meet no closing tag is flagged where it opens, and the lines it held read as they did.
+  One whose words stay on its line still shows an empty formula, as before.
 - The registry's `assign()` (`@enscribejs/enscribe/core/registry.js`) takes the tree node an entry is about,
   `{ node }`, in place of `{ position }`, and the entry keeps that node's position; `onCollision` is given `node` in
   place of `position`. A call that still gives `{ position }` gets no error, but its entry has no position, and the

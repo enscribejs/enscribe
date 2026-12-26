@@ -65,6 +65,11 @@ and the date. The commit log is the record of every change.
   terminal and in its summary, so a terminal opens it. Before, it was headed `/parts/intro.emd`, which a terminal opens
   at the computer's root. A website's build names it by its path on the computer, as it names its pages. The browser's
   console names it as the document writes it.
+- A message about a file whose name holds an escape or a `?…` or `#…` tail is headed with the file the command
+  read: for `enscribe render paper/main.emd`, a warning in `parts/my%20intro.emd` is headed
+  `paper/parts/my intro.emd`, and one in `parts/tail.emd?v=2` is headed `paper/parts/tail.emd`, in the terminal and
+  in its summary. Before, the heading kept the escape or the tail, which names no file. The page's record and the
+  browser's console keep the name as the document writes it.
 - On a website, a link or a cross-reference to an id that its own page's author wrote stays on that page, also when
   the author of a later page wrote the same id (the build warns of that id as a duplicate anchor). Before, it went to
   the later page. A link from a third page still goes to the later page.
@@ -465,6 +470,11 @@ and the date. The commit log is the record of every change.
   page has the rest of the window beside it: in a wide window a book's text is as wide as its settings make it, 712
   pixels in the default theme. Before, the sidebar and the page stood in a frame at most 84rem (1344 pixels) wide in
   the middle of the window, and a book's text stayed at 496 pixels in any wider window.
+- A website's footer, written once in its main file (`<footer src="footer.emd">`), shows on every page of the built
+  site and of the live copy, as the words of its file, below the page and in its room: beside a sidebar, in the room
+  the sidebar leaves. A footer that holds what belongs to a page (a heading, a note, a link to a page by its name, a
+  picture) is said in one line of the build's warnings. Before, the built site had no footer, and the live copy showed
+  "⚠ footer failed to load", its file not copied.
 - A book's chapter arrows (‹ and ›) stand in the gaps beside the text wherever the text stands, beside a website's
   sidebar too, and stay at the window's middle while the reader scrolls the chapter, but never below its end: on a
   page that ends higher, such as a book's cover or a short chapter, they stand at its end, beside the links at its
@@ -473,7 +483,8 @@ and the date. The commit log is the record of every change.
 - In a book, each chapter arrow is two thirds of the gap beside the text, and at most as large as before, so it keeps
   clear of the text and the lists in every theme. In the `compact` theme, whose gap is narrower, the arrows are
   smaller: about 19 pixels across at the browser's default text size, in place of 32. Before, they were as large there
-  as in the default theme, and touched the text and the lists.
+  as in the default theme, and touched the text and the lists. Now, whatever its size, an arrow takes a click anywhere
+  in a square 24 pixels across around its middle, or a little narrower than the gap where the gap is narrower.
 - After a note in the margin (`<note position=margin | …>`, or every note with `note-position=margin`), the space
   before the next word stays: "three seasons.¹ Each count". Before, the words ran into the note's number.
 - A box (`<aside>`, of any type, with or without its border) has space above and below it, as a figure has. Before,
@@ -529,6 +540,10 @@ and the date. The commit log is the record of every change.
   item or a heading, and flagged. Where the backtick's partner comes on a later line, the lines between stay in the
   paragraph, in the code, even when they begin like a list item, as Pandoc reads them; before, such a line could start
   a list.
+- A `$$` left without its partner, or a formula tag opened in a line and never closed, no longer cuts a code block, a
+  box or a list written in the lines after it: the page shows the flag where it stands, and the rest as it reads with
+  the `$$` written `\$\$`, a footnote after it on its line included, and emphasis written around it. Before, such a
+  block was cut at its first blank line, and what followed was misread.
 - Code and mathematics written by name (`<inline-code>`, `<inline-math>`, `<display-math>`) show. Before, they left
   an empty place on the page and in exports. A tag that runs over three or more lines inside a sentence no longer
   stops the whole document. `lift`, `lower` and the imports keep code and mathematics whole, and what no form can
@@ -614,8 +629,11 @@ and the date. The commit log is the record of every change.
   a narrower window the bar scrolls away. Before, the bar could cover the heading. The settings button is a gear that
   reads clearly at its size. A long heading can break one word earlier, to leave room for its `#`.
 - The gear's sliders start at the page's own text size, line spacing and text width, and Reset puts them back there.
-  Before, they started at the default theme's values on every page, so in `compact` one step down in "Text size" made
-  the text larger.
+  Where a page's own value lies outside a slider's range, such as a text width under 540 or over 1000 pixels that a
+  document sets, the slider's range grows to take it in, also when the reader has set another value; a value the
+  reader sets there shows on every page. Before, the sliders started at the default theme's values on every page, so
+  in `compact` one step down in "Text size" made the text larger, and a slider could not reach a page's value outside
+  its range.
 - A built website links only the icons its `assets` folder has, copies a shortcut (a symbolic link) in that folder as
   the file it points to, and names a shortcut that points to nothing. A page shared elsewhere shows the site's own
   picture only when the build has `--site-url` and the site has `assets/icon-512.png`. Before, it showed Enscribe's
@@ -675,8 +693,13 @@ and the date. The commit log is the record of every change.
   itself so no longer stops with "that path is a directory".
 - A file named by a web address that answers with a web page, such as the page GitHub shows about a file
   (`https://github.com/…/blob/…`), is not read as the file: the run says the address gave a web page, not the file, and
-  to name the file's own address. A server that sends a data file and calls it a web page still has it read. Before,
-  Enscribe read the page's HTML as the file: a table filled with pieces of it.
+  to name the file's own address. So is such a page that begins with HTML comments or a byte-order mark. A server that
+  sends a data file and calls it a web page still has it read. Before, Enscribe read the page's HTML as the file: a
+  table filled with pieces of it.
+- A command given a library, a citation style or a table's data named by `//` and a host, with no scheme, or a picture
+  a one-file page carries named so, says that it cannot fetch an address without its scheme, and to write it with one,
+  as `https://…`. Before, it said Node's words, "Failed to parse URL from //…". A page still reads such an address on
+  its own scheme.
 - A one-file page (`enscribe build --single-file`, and a website's `--one-file` copies) carries each picture it shows
   by a web address: the build fetches it, says that it did, and the page shows it with no network. A picture the build
   could not get, or one a browser does not show as a picture (a picture in PDF), is not carried: the build says why,
@@ -742,6 +765,10 @@ and the date. The commit log is the record of every change.
   in other series), the import says so once, naming the lines.
 - A link inside a minipage to an id of the box (`<a href=#section-2>` beside `<section #section-2>`) leads to it.
   Before, the box renamed the id for the page, as it does every id in it, and the link led nowhere.
+- Two minipages whose ids differ only in signs, such as `<minipage #mp:x>` and `<minipage #mp-x>`, give the ids inside
+  them two prefixes: the later box's first note is `mp-x-2-note-1`, as a heading's address gets `-2`. So do two
+  minipages with no id at the same line and column of two files of one book. Before, the two boxes' notes and labels
+  shared ids, and a link in the second box led into the first.
 - Commands no longer end with Node's two warning lines about `punycode`, which Node 22 before 22.14 printed after every
   command. Before, they came from an old program citation-js used to fetch from the web, which Enscribe does not load
   any more.

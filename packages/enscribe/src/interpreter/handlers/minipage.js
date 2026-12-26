@@ -6,7 +6,7 @@
 // string held on node.content) — the main pipeline never descends into it, so
 // the body's floats, labels, and footnotes never touch the document. The body
 // is processed in its own pipeline run by the deferred phase
-// (plugins/minipage-deferred.js), which stamps the resolved eHTML mdast onto
+// (the box pass, enscribeMinipageDeferred in interpreter/index.js), which stamps the resolved eHTML mdast onto
 // `node.minipageResolved`. This handler splices that resolved body into the
 // <figure> shell.
 //
@@ -44,7 +44,7 @@ export function minipageHandler(state, node, vocab) {
   const { captionHast, titleHast } = extractFrameableChildren(state, node);
 
   // The sealed body's resolved eHTML mdast, stamped by the deferred phase
-  // (plugins/minipage-deferred.js). Absent only if the deferred phase did not
+  // (the box pass, enscribeMinipageDeferred in interpreter/index.js). Absent only if the deferred phase did not
   // run (e.g. an isolated unit test of this handler) — render an empty box then.
   // #267: the sealed body restarts ids per box (auto note-N / noteref-N, author colon-ids), so
   // two boxes would collide on id="note-1" / id="fig:x" in the assembled document. The ids are

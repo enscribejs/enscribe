@@ -54,6 +54,8 @@ async function startServer() {
     // A picture shown by a web address, and a web page at a picture's address (#1050: a one-file page carries the one).
     if (q.url === '/heron.png') { s.writeHead(200, { 'content-type': 'image/png' }); s.end(PNG); return; }
     if (q.url === '/page.png') { s.writeHead(200, { 'content-type': 'text/html' }); s.end(WEB_PAGE); return; }
+    // A web page at a picture's address whose comment before its first tag runs past 512 bytes (reply 42-64, review).
+    if (q.url === '/long.png') { s.writeHead(200, { 'content-type': 'text/html' }); s.end(`<!-- ${'a long note of my own. '.repeat(40)}-->\n${WEB_PAGE}`); return; }
     // A picture a server sends as text (a raw file on GitHub comes so), and a picture in PDF (#1050).
     if (q.url === '/raw.png') { s.writeHead(200, { 'content-type': 'text/plain; charset=utf-8' }); s.end(PNG); return; }
     if (q.url === '/plot.pdf') { s.writeHead(200, { 'content-type': 'application/pdf' }); s.end('%PDF-1.4\n%my own\n'); return; }
@@ -256,12 +258,14 @@ test('a one-file page carries a picture it shows by a web address, and needs no 
 
 test('a picture whose address answers with a web page is not carried, and the build says the page needs the network for it (#1050)', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'enscribe-fetch-'));
-  writeFileSync(join(dir, 'doc.emd'), `A picture:\n\n<fig src="${server.base}/page.png" | Not a picture.>\n`);
+  writeFileSync(join(dir, 'doc.emd'), `A picture:\n\n<fig src="${server.base}/page.png" | Not a picture.>\n\n<fig src="${server.base}/long.png" | Nor this.>\n`);
   const r = await cliHeard(['build', join(dir, 'doc.emd'), '--single-file', '--assets', 'inlined', '-o', join(dir, 'one.html')]);
   assert.equal(r.code, 0, r.said);
   const carried = blockOf(readFileSync(join(dir, 'one.html'), 'utf8'), 'enscribe-files') ?? {};
   assert.equal(carried[`${server.base}/page.png`], undefined, 'not carried');
-  assert.match(r.said, new RegExp(`It needs the network for the 1 file it names on the web and does not hold: ${server.base}/page\\.png`), r.said);
+  // The check reads the whole answer: a comment before the page's first tag that runs past 512 bytes (reply 42-64).
+  assert.equal(carried[`${server.base}/long.png`], undefined, `a page with a long comment first is not carried either: ${Object.keys(carried)}`);
+  assert.match(r.said, new RegExp(`It needs the network for the 2 files it names on the web and does not hold: ${server.base}/page\\.png, ${server.base}/long\\.png`), r.said);
   assert.doesNotMatch(r.said, /It needs no network/, r.said);
 });
 
@@ -285,6 +289,21 @@ test('a one-file page of a document whose only part is named by a web address is
   const r = await cliHeard(['build', join(dir, 'doc.emd'), '--single-file', '-o', join(dir, 'one.html')]);
   assert.equal(r.code, 0, r.said);
   assert.doesNotMatch(r.said, /read-only|kept in \d+ files?/, `the part holds nothing, so the page is one file: ${r.said}`);
+});
+
+test('a command does not fetch an address with no scheme, and says why in the reader\'s words (reply 42-64)', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'enscribe-fetch-'));
+  const bare = server.base.replace(/^https?:/, '');   // `//127.0.0.1:…`: `//` and a host, with no scheme
+  writeFileSync(join(dir, 'doc.emd'), `First <cite @birch2002>.\n\n<bibliography />\n\n<fig src="${bare}/heron.png" | A heron.>\n\n<data>\n<library src="${bare}/refs.bib" />\n</data>\n`);
+  server.hits.clear();
+  const r = await cli(['render', join(dir, 'doc.emd'), '-o', join(dir, 'doc.html')]);
+  assert.equal(r.code, 0, r.err);
+  assert.match(r.err, new RegExp(`could not load library source "${bare}/refs\\.bib": a command cannot fetch an address without its scheme: write it with one, as https://`), `the library's line says why: ${r.err}`);
+  assert.doesNotMatch(r.err, /Failed to parse URL/, `not Node's words: ${r.err}`);
+  const one = await cliHeard(['build', join(dir, 'doc.emd'), '--single-file', '--assets', 'inlined', '-o', join(dir, 'one.html')]);
+  assert.match(one.said, new RegExp(`${bare}/heron\\.png[^\\n]*a command cannot fetch an address without its scheme`), `the picture's line says why: ${one.said}`);
+  assert.equal(server.hits.get('/refs.bib') ?? 0, 0, 'nothing is asked of the server');
+  assert.equal(server.hits.get('/heron.png') ?? 0, 0, 'nor for the picture');
 });
 
 test('a server program that sends a library and calls it a web page has it read (reply 42-63)', async () => {

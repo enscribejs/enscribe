@@ -40,7 +40,7 @@
  * a node at any depth stands in the file. The record goes with the words it describes. A tag with no
  * record (one an importer built, or one whose words were read already) is read as before.
  *
- * Option `recover`: a function `(tree, processor)` run on each tree the inner pipeline parses,
+ * Option `recover`: a function `(tree, processor, source)` run on each tree the inner pipeline parses,
  * before its nodes are placed. The render pipeline passes the always-render recovery
  * (interpreter/plugins/recover-unclosed-tags.js `recoverUnclosed`), so an unclosed tag inside a
  * tag's content flags at its opener and the rest of that content renders after it, as at the top
@@ -63,7 +63,7 @@
  * only what the body is, and set aside (`setAside`), for the gate to flag and the writer to write back. The caller
  * says which tag and which child, as it says which attributes: no tag is named here.
  *
- * @param {{ processor: import('unified').Processor, inlineTags?: ReadonlySet<string>, recover?: (tree: object, processor: import('unified').Processor) => void }} options
+ * @param {{ processor: import('unified').Processor, inlineTags?: ReadonlySet<string>, recover?: (tree: object, processor: import('unified').Processor, source: string) => void }} options
  * @returns {(tree: import('mdast').Root) => void}
  */
 
@@ -95,7 +95,7 @@ export default function remarkRecursiveContent(options = {}) {
       mode === 'sigil' && processorSigil ? processorSigil :
       processor
     const parser = recover
-      ? { parse: (source) => { const parsed = proc.parse(source); recover(parsed, proc); return parsed } }
+      ? { parse: (source) => { const parsed = proc.parse(source); recover(parsed, proc, source); return parsed } }
       : proc
     processNodes(tree, parser, 0, flowTagnames, inlineTags, { attributesOf: contentAttributesOf, leadingChildOf })
   }

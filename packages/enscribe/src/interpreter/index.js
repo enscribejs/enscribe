@@ -157,6 +157,7 @@ import { enscribeNumbering, fillNumbering, numberSections } from './plugins/numb
 import { enscribeXrefResolution } from './plugins/xref-resolution.js';
 import { enscribeMinipageGuard } from './plugins/minipage-guard.js';
 import { projectMinipageBody, walkMinipageNodes, MAX_MINIPAGE_DEPTH, minipageDepthErrorNode, qualifyScopeIds, minipageScopeSlug } from './lib/minipage.js';
+import { uniqueId } from './lib/slugs.js';
 import { enscribeCiteResolution } from './plugins/cite-resolution.js';
 import { enscribeBibliography } from './plugins/bibliography.js';
 import { placeLicense } from './lib/license-place.js';
@@ -919,6 +920,9 @@ export function enscribeRendering(options = {}) {
       // stays private. See makeReadThroughRegistry.
       const parentRegistry = ensureRegistry(file);
       let proc = null; // built lazily; documents with no minipage build nothing
+      // The slugs given in this run, so that no two boxes share one: the later of two boxes whose ids give one slug gets
+      // `-2`, by the rule of a heading's address (uniqueId; minipage.md, "DOM id namespace"; reply 126).
+      const slugs = new Set();
       walkMinipageNodes(tree, (node) => {
         if (depth + 1 > MAX_MINIPAGE_DEPTH) {
           node.minipageResolved = [minipageDepthErrorNode()];
@@ -992,7 +996,7 @@ export function enscribeRendering(options = {}) {
         // (not on the serialized hast) qualifies a table/csv colon-id on node.id before it is
         // baked into raw HTML, and composes with nesting: this same pass ran in the inner box's
         // sub-run, so descending node.minipageResolved adds the outer prefix to inner ids too.
-        qualifyScopeIds(node.minipageResolved, minipageScopeSlug(node));
+        qualifyScopeIds(node.minipageResolved, uniqueId(minipageScopeSlug(node), slugs));
       });
     };
   });
@@ -1605,7 +1609,7 @@ export function liftToCanonicalMdast(source, { recover = false, file } = {}) {
   // `recover`: the tree the page reads, an unclosed tag split into its flagged opener and what it took,
   // read again as flow (the render's always-render recovery, recover-unclosed-tags.js). `lift` writes
   // source back, so it keeps the tag as typed; the Pandoc export (#536) writes what the page shows.
-  if (recover) recoverUnclosed(outerTree, topLevel);
+  if (recover) recoverUnclosed(outerTree, topLevel, String(source));
   unified()
     .use(remarkRecursiveContent, { processor: inner, flowTagnames: FLOW_TAGNAMES, inlineTags: INLINE_TAGNAMES, contentAttributesOf, leadingChildOf, ...(recover ? { recover: recoverUnclosed } : {}) })
     .runSync(outerTree);
@@ -1722,6 +1726,8 @@ export { buildWebsiteTopBar, buildWebsiteSidebar, WEBSITE_NAV_CSS, buildShellAct
 // per-page-type composition (decorateBookPage / composeArticlePage) so the book top nav is visible
 // by construction. composeWebsiteShellPage is the full-document builder the static build calls.
 export { composeWebsiteShellPage, WEBSITE_SHELL_CSS, collectDslNames, buildWebsiteDslHead } from '../master-document/website-shell.js';
+// A website's footer, on both shells (site-footer.js; #1052): the built site and the live build find and make it so.
+export { siteFooter, siteFooterSource, notAFooterFile, FOOTER_ERROR_HTML } from '../master-document/site-footer.js';
 // The pinned external-DSL CDN URLs — re-exported (symmetry with KATEX_CDN_URL above) so the static-website
 // page shell's runtime-script assertions can reference the same versioned URLs the shell emits (#298).
 export { MERMAID_CDN_URL, ABCJS_CDN_URL } from './dsl/registry.js';

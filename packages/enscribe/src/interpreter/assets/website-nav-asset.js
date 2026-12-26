@@ -243,9 +243,17 @@ body:has(.enscribe-site) { max-width: none; margin: 0; padding: 0; }
      whole window: the sidebar stands at its left edge, and the rest is the page's room (master-document.md; reply 80,
      which lifted an 84rem limit that held a book's text at 496 px in any wider window). */
   .enscribe-site-withsidebar {
-    display: grid; gap: var(--enscribe-space-8, 2rem); align-items: start;
-    grid-template-columns: 14rem minmax(0, 1fr);
+    display: grid; column-gap: var(--enscribe-space-8, 2rem); align-items: start;
+    grid-template-columns: 14rem minmax(0, 1fr); grid-template-rows: auto 1fr;
   }
+  /* The site's footer stands in the page's room, below the content (master-document.md, the footer's line): the
+     content's column's second row, with its own margin above it, as on a site with no sidebar; the sidebar spans both
+     rows, so it stays beside the page and the footer as the reader scrolls. The first row is the page's height and the
+     second takes the rest, so beside a sidebar taller than the page the footer still follows the page, and the
+     sidebar's length goes below it. The footer's marker, where its file could not be read, stands there too. */
+  .enscribe-site-withsidebar > .enscribe-site-sidebar { grid-row: 1 / span 2; }
+  .enscribe-site-withsidebar > :is(.enscribe-site-footer, .enscribe-footer-error) { grid-column: 2; }
+  .enscribe-site-withsidebar > .enscribe-site-footer { width: 100%; }   /* its column's width, at most 84rem (its own rule) */
   .enscribe-site-sidebar {
     position: sticky; top: calc(var(--enscribe-site-nav-height) + 0.5rem);
     max-height: calc(100vh - var(--enscribe-site-nav-height) - 1rem); overflow: auto;
@@ -313,20 +321,23 @@ export function buildWebsiteSidebar(entries) {
   return `<nav class="enscribe-site-sidebar" aria-label="Site navigation">${toHtml(list)}</nav>`;
 }
 
-/** The persistent shell: the top nav bar + the page content + the site-wide footer. The shell's job
- *  is the NAV BAR; the PAGE owns its own layout (an article's `<config toc>` rail, a book's 3-col
- *  chapter-rail/reading-column/on-this-page) from default.css + WEBSITE_SHELL_CSS — exactly the model
- *  the STATIC website shell uses (`.content`). The shell imposes NO on-this-page rail and NO
- *  content-column grid (which crushed a book and double-railed a config-toc article). An opted-in
- *  sidebar (`<config sidebar>`) sits to the left of the content; without it the content is a plain
- *  full-width `.content` block. route() swaps ONLY `[data-enscribe-content]`; the bar/sidebar/footer
- *  survive a page swap. */
-export function composeWebsiteShell({ topBar = '', sidebar = '', footer = '' }) {
-  const content = `<div class="content" data-enscribe-content></div>`;   // the page's text is its <main> (page-columns.md), as on the static site
+/** The frame of a website's page, on both shells (master-document.md; #1052): the top nav bar + the page content +
+ *  the site-wide footer (site-footer.js). The shell's job is the NAV BAR; the PAGE owns its own layout (an article's
+ *  `<config toc>` rail, a book's 3-col chapter-rail/reading-column/on-this-page) from default.css + WEBSITE_SHELL_CSS.
+ *  The shell imposes NO on-this-page rail and NO content-column grid (which crushed a book and double-railed a
+ *  config-toc article). An opted-in sidebar (`<config sidebar>`) sits to the left of the content; without it the
+ *  content is a plain full-width `.content` block. The live shell gives the empty region its router fills (the
+ *  default): route() swaps ONLY `[data-enscribe-content]`, and the bar/sidebar/footer survive a page swap. The built
+ *  page (website-shell.js, composeWebsiteShellPage) gives its own `.content`, the page already in it. */
+export function composeWebsiteShell({ topBar = '', sidebar = '', footer = '', content = `<div class="content" data-enscribe-content></div>` }) {
+  // the page's text is its <main> (page-columns.md), as on the static site
+  // The footer stands with the content, in the page's room (master-document.md, the footer's line): in the sidebar's
+  // frame it is the content's column's second row (the frame's rules, below), and on a site with no sidebar it follows
+  // the content, as wide as the window, which is the room there.
   const body = sidebar
-    ? `<div class="enscribe-site-withsidebar">${sidebar}${content}</div>`
-    : content;
-  return `${topBar}${body}${footer}`;
+    ? `<div class="enscribe-site-withsidebar">${sidebar}${content}${footer}</div>`
+    : `${content}${footer}`;
+  return `${topBar}${body}`;
 }
 
 /** Move `aria-current="page"` to the active page's link in BOTH the top bar and the sidebar, WITHOUT

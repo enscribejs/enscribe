@@ -2,9 +2,10 @@
 //
 // A book or an article may be written over several files. Assembly writes each file's one name into every place of
 // what it read from that file (master-document.md, "The files assembly reads"; recursive-content-spec.md, "A place
-// says its file"), and a message made with a node keeps the node's place. This is the one place that reads the name:
-// every channel that turns a message into words asks it (the terminal and its summary, the page's record, the
-// browser's console), and so does a step that keeps a count for each file.
+// says its file"), and a message made with a node keeps the node's place. This is the one place that reads the name a
+// place gives (`placeName`): the page's record and the browser's console name the file by it, and so does a step that
+// keeps a count for each file. The terminal and its summary ask the command's one reader of a name which file it
+// addresses (packages/cli/src/diagnostics.js, #1064), and name the file as `placeFile` does when it addresses none.
 //
 // POSIX-style, no `node:path`: this module runs in the browser too.
 
@@ -14,10 +15,11 @@ import { composeRel, fromTheTop, joinPath } from './paths.js';
  * The file a place stands in, as the command was given its file: the place's one name joined to the folder of
  * `given`, or `given` itself when the place says no file (the master's own text) or there is no place. A name from `/`
  * is from the project's top (#1061; master-document.md, "A name from `/`"): joined to `top`, the project's folder
- * spelled as the run's own file is, so a terminal opens it. With no `top` it is named as the document writes it: so
- * does a browser, which has no folder of the computer (its address from the live folder's top), and so do the engine's
- * own words, which are not given the folder (a duplicate id's "first declared at", core/registry.js;
- * delivery-modes.md, "A message names its own file").
+ * spelled as the run's own file is. The terminal names the file the command read (#1064) and names it so only when
+ * the name addresses no file on the computer. With no `top` it is named as the document writes it: so does a browser,
+ * which has no folder of the computer (its address from the live folder's top), and so do the engine's own words,
+ * which are not given the folder (a duplicate id's "first declared at", core/registry.js; delivery-modes.md, "A message
+ * names its own file").
  *
  * @param {object|null|undefined} place - a position `{ start, end }` or a point
  * @param {string} [given] - the path of the file the run was given, as the command spelled it
@@ -26,8 +28,7 @@ import { composeRel, fromTheTop, joinPath } from './paths.js';
  * @returns {string|undefined}
  */
 export function placeFile(place, given, top) {
-  const point = place && typeof place === 'object' && 'start' in place ? place.start : place;
-  const name = point?.file;
+  const name = placeName(place);
   if (!name) return given || undefined;
   if (fromTheTop(name)) return top !== undefined ? joinPath(top, name.slice(1)) : name;
   return given ? composeRel(String(given), name) : name;
@@ -42,7 +43,28 @@ export function placeFile(place, given, top) {
  * @returns {string|undefined}
  */
 export function messageFile(message, top) {
-  return placeFile(message?.place, message?.file || message?.path, top);
+  return placeFile(message?.place, runFile(message), top);
+}
+
+/**
+ * The one name of the file a place stands in, as assembly wrote it (#619): none for a place in the run's own file, or
+ * for no place.
+ * @param {object|null|undefined} place - a position `{ start, end }` or a point
+ * @returns {string|undefined}
+ */
+export function placeName(place) {
+  const point = place && typeof place === 'object' && 'start' in place ? place.start : place;
+  return point?.file ? String(point.file) : undefined;
+}
+
+/**
+ * The file the run was given, as a message holds it: VFile sets a message's `file` to the run's own path.
+ * @param {object} message - a vfile message (or a plain object with `file` or `path`)
+ * @returns {string|undefined}
+ */
+export function runFile(message) {
+  const given = message?.file || message?.path;
+  return given ? String(given) : undefined;
 }
 
 /**
@@ -55,9 +77,8 @@ export function messageFile(message, top) {
  * @returns {string|undefined}
  */
 export function messageFileName(message) {
-  const place = message?.place;
-  const point = place && typeof place === 'object' && 'start' in place ? place.start : place;
-  if (point?.file) return String(point.file);
-  const given = message?.file || message?.path;
-  return given ? String(given).split(/[\\/]/).pop() : undefined;
+  const name = placeName(message?.place);
+  if (name) return name;
+  const given = runFile(message);
+  return given ? given.split(/[\\/]/).pop() : undefined;
 }

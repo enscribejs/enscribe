@@ -186,10 +186,12 @@ body:has(.enscribe-site) { max-width: none; margin: 0; padding: 0; }
    3-col) from default.css + WEBSITE_SHELL_CSS — the SAME .content model the static website shell uses.
    The shell imposes no on-this-page rail and no content-column grid. An opted-in config-sidebar sits
    to the left of the content; without it the content is a plain full-width .content block. */
-/* The content is the page's room (page-columns.md, "When a page becomes one column"; #987): the page's switches ask its
-   width, not the window's, so beside the sidebar a page has its three columns only where the room left to it holds
-   them. Without a sidebar, and below 56.25em where the sidebar stands above the page, it is as wide as the window. */
-.enscribe-site .content { container: enscribe-room / inline-size; }
+/* The site's content box is the page's room (page-columns.md, "When a page becomes one column"; #987): the page's
+   switches ask its width, not the window's, so beside the sidebar a page has its three columns only where the room left
+   to it holds them. Without a sidebar, and below 56.25em where the sidebar stands above the page, it is as wide as the
+   window. Named by its place in the site's frame: the editor's pane that holds the page also carries \`content\`, for
+   the site's other rules (live-edit-view.js, buildEditFrame), and is not a room (its frame draws no box in View). */
+.enscribe-site > .content, .enscribe-site-withsidebar > .content { container: enscribe-room / inline-size; }
 .enscribe-site-sidebar { padding: 1.5rem 1rem; }
 .enscribe-site-sidebar ul { list-style: none; margin: 0; padding-left: 0.75rem; }
 .enscribe-site-sidebar > ul { padding-left: 0; }

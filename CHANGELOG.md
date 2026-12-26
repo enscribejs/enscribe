@@ -473,7 +473,8 @@ and the date. The commit log is the record of every change.
 - In a book, each chapter arrow is two thirds of the gap beside the text, and at most as large as before, so it keeps
   clear of the text and the lists in every theme. In the `compact` theme, whose gap is narrower, the arrows are
   smaller: about 19 pixels across at the browser's default text size, in place of 32. Before, they were as large there
-  as in the default theme, and touched the text and the lists.
+  as in the default theme, and touched the text and the lists. Now, whatever its size, an arrow takes a click anywhere
+  in a square 24 pixels across around its middle, or a little narrower than the gap where the gap is narrower.
 - After a note in the margin (`<note position=margin | …>`, or every note with `note-position=margin`), the space
   before the next word stays: "three seasons.¹ Each count". Before, the words ran into the note's number.
 - A box (`<aside>`, of any type, with or without its border) has space above and below it, as a figure has. Before,

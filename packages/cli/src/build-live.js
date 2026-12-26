@@ -21,7 +21,7 @@
 import { readFileSync, writeFileSync, copyFileSync, statSync } from 'node:fs';
 import { dirname, basename, join, resolve, extname, relative, sep } from 'node:path';
 import { createRequire } from 'node:module';
-import { buildEnscribePipeline, assembleRecordingReads, namesFilesOfTheProject, emitLiveShell, emitSingleFileShell, extractDocumentTitle, getInlineDisplayHead, collectDslNames, SINGLE_FILE_ASSETS, siteFooterSource, notAFooterFile } from '@enscribejs/enscribe';
+import { buildEnscribePipeline, assembleRecordingReads, namesFilesOfTheProject, emitLiveShell, emitSingleFileShell, extractDocumentTitle, getInlineDisplayHead, collectDslNames, SINGLE_FILE_ASSETS, siteFooterSource, notAFooterFile, footerFolderOf } from '@enscribejs/enscribe';
 import { ENSCRIBE_NAV_MODEL, ENSCRIBE_FILES_READ, ENSCRIBE_LOADED_SOURCES, ENSCRIBE_PAGE_NAMES } from '@enscribejs/enscribe/core/file-data-keys';
 import { classifyDocType } from '@enscribejs/enscribe/interpreter/lib/classify-doc-type';
 import { FILE_NOT_FOUND } from '@enscribejs/enscribe/core/read-failure';
@@ -296,15 +296,26 @@ export function buildLiveFolder({ master, outDir, title, edit = false, delivery 
         copyInto(from, to);
         // The files the footer reads, shows and links to, held where the live page asks for them, as a page's are (#1062):
         // read in the footer's folder, held in its folder in the live folder.
-        const folder = to.includes('/') ? to.slice(0, to.lastIndexOf('/')) : '';
-        const footerDoc = documentFiles(from, null, masterDir);
-        for (const name of [...footerDoc.read, ...footerDoc.shown, ...footerDoc.linked]) {
+        const folder = footerFolderOf(footerSrc);
+        let footerDoc = null;
+        try { footerDoc = documentFiles(from, null, masterDir); } catch (err) {
+          console.warn(`${masterName}: the footer ${footerSrc} could not be read for the files it names (${err.message}): the live folder holds only the footer`);
+        }
+        for (const name of footerDoc ? [...footerDoc.read, ...footerDoc.shown, ...footerDoc.linked] : []) {
           if (isWebAddress(name) || footerDoc.pdfs.has(name)) continue;
           const at = fileAt(dirname(from), name, masterDir);
           const there = at === null ? null : placeOf(name, folder);
           if (at === null || !isFileOn(at)) continue;
           if (there === null) console.warn(`${masterName}: the footer names ${name}, which is outside the site's folder: the live folder does not hold it`);
           else copyInto(at, there);
+        }
+        // A picture in PDF the footer shows: its SVG made in the footer's folder, as a page's is in the page's (#907).
+        for (const [name, pdf] of footerDoc?.pdfs ?? []) {
+          const at = fileAt(dirname(from), pdf, masterDir);
+          const there = placeOf(name, folder);
+          if (at !== null && there !== null && isFileOn(at) && !landsOutside(relative(masterDir, at))) {
+            makePdfPicture(at, join(out, there), relative(masterDir, at).split(sep).join('/'), said);
+          }
         }
       }
     }

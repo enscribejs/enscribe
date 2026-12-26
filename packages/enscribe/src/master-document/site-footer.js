@@ -12,6 +12,17 @@ import { isWebAddress, webAddressAnswer, PART_NOT_READ } from '../core/web-addre
 export const FOOTER_ERROR_HTML = '<div class="enscribe-footer-error" role="alert">⚠ footer failed to load</div>';
 
 /**
+ * The footer's folder as the main file names it ('' at the site's top, `parts/` for `parts/footer.emd`): where its names
+ * are read, and where both shells hold its files (#1062). One answer, for the built site, the live copy and the live
+ * folder's build.
+ * @param {string} src - the footer's `src`
+ * @returns {string}
+ */
+export function footerFolderOf(src) {
+  return String(src).replace(/^\/+/, '').replace(/^(?:\.\/)+/, '').replace(/[^/]*$/, '');
+}
+
+/**
  * The footer's file, as the site's main file names it: the `src` of its `<footer>`, or null when it has none.
  * @param {Array<object>} masterChildren - the main file's top-level nodes, as the engine reads it
  * @returns {string|null}
@@ -77,7 +88,7 @@ export function siteFooter(html) {
     const names = found.map((p) => p.name);
     const list = names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
     said = `the site's footer holds ${list}, which belong to a page: the footer stands outside every page, so `
-      + `${found.map((p) => `${p.its} ${p.fate}`).join('; ')} (a footer holds text and links to web addresses)`;
+      + `${found.map((p) => `${p.its} ${p.fate}`).join('; ')} (a footer holds what a page's words hold: text, links and pictures)`;
   }
   return { html: `<footer class="enscribe-site-footer">${inner}</footer>`, said };
 }

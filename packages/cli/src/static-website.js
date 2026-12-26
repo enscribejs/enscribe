@@ -30,7 +30,7 @@
 import { CliError } from './lib/cli-error.js';
 import { createHash } from 'node:crypto';
 import { readFileSync, existsSync, statSync, lstatSync, readdirSync } from 'node:fs';
-import { join, dirname, extname, basename, relative, sep } from 'node:path';
+import { join, dirname, extname, basename } from 'node:path';
 import { VFile } from 'vfile';
 import {
   publishBookPageBodies,
@@ -56,6 +56,7 @@ import {
   allocatePageSlug,
   rewriteCrossPageHrefs,
   siteOwnerOf,
+  footerFolderOf,
   ownerOfPlace,
   sitePlacesOf,
   routesToAddresses,
@@ -644,16 +645,16 @@ export function buildStaticWebsite({ masterSource, masterDir, defaultCss, siteBa
   // (the engine drops the href + flags `xref-error`, the label stays); a derived (un-pinned) slug → warn.
   // `<a page#place>` (spec-internal-links.md, "A link to a place"): the page's URL with `#place` after it, or the
   // chapter page of a book that holds the place; the engine says a place the page does not hold.
-  const makePageLinkResolver = (outPath, currentSlug) => {
+  const makePageLinkResolver = (outPath, currentSlug, say = (m) => warnings.push(m)) => {
     const relTo = relToFor(outPath);
     return (slug, { empty, place = null }) => {
       if (!navPathOf.has(slug)) {
-        warnings.push(`"${currentSlug}": <a ${slug}> → no page has slug "${slug}" — link rendered inert (always-renders)`);
+        say(`"${currentSlug}": <a ${slug}> → no page has slug "${slug}" — link rendered inert (always-renders)`);
         return { broken: true, label: empty ? slug : undefined };
       }
       const info = pageInfo.get(slug);
       if (info?.isDerived) {
-        warnings.push(
+        say(
           `"${currentSlug}": <a ${slug}> resolves to a DERIVED slug (from "${info.src}"'s title) — pin ` +
           `<meta slug="${slug}"> there so a title rename does not silently break the link`,
         );
@@ -737,29 +738,47 @@ export function buildStaticWebsite({ masterSource, masterDir, defaultCss, siteBa
     // Read in the footer's own folder, as a page's files are read in the page's (master-document.md, path resolution).
     const footerPath = fileAt(masterDir, src, masterDir) ?? join(masterDir, src);
     const footerDir = dirname(footerPath);
-    const folder = relative(masterDir, footerDir).split(sep).join('/');   // its folder in the built site; '' at the top
-    const prefix = folder === '' ? '' : `${folder}/`;
+    // Its folder, as the main file names it ('' at the site's top), where the built site holds its files: the same as the
+    // live copy reads it (browser.js).
+    const folder = footerFolderOf(src);
+    // What it says, it says once, under its name: its own messages and its links' warnings.
+    const said = new Set();
+    const sayOnce = (m) => { if (!said.has(m)) { said.add(m); warnings.push(m); } };
     let first = true;
-    return (outPath, slug) => {
-      const up = upFrom(outPath);
+    // Its HTML depends only on the page's depth, so it is rendered once for each depth a page stands at.
+    const byDepth = new Map();
+    const render = (outPath, up) => {
       try {
         const footerFile = renderArticleFile({ value: source, path: footerPath, data: {
+          // What a page's run has of the site (below, PASS 2), as the footer's own: it is no page.
+          ...seedRegistry(),
           ...givenFiles,
-          [ENSCRIBE_PAGE_LINK_RESOLVER]: makePageLinkResolver(outPath, slug),
-          [ENSCRIBE_PAGE_PLACE]: { top: up, here: `${up}${prefix}` },
+          [ENSCRIBE_PAGE_LINK_RESOLVER]: makePageLinkResolver(outPath, 'the footer', sayOnce),
+          [ENSCRIBE_SITE_PLACES]: sitePlacesOf(places),
+          [ENSCRIBE_SITE_LOOK]: look,
+          [ENSCRIBE_PAGE_PLACE]: { top: up, here: `${up}${folder}` },
         } }, { assetsDir: footerDir, projectDir: masterDir, documentFontsCss: 'skip', katexCss: 'skip' });
         if (first) { onRun?.(footerFile); diagnostics?.report(footerFile); }
-        const footer = siteFooter(String(footerFile));
-        if (first && footer.said) warnings.push(footer.said);
-        assets.push(...auditReferencedAssets(footerFile.data[ENSCRIBE_PAGE_NAMES], footerDir, masterDir, prefix, shippedAssetDests, warnings, 'the footer'));
         first = false;
+        // A cross-reference to a place on a page leads to that page, as a page's does.
+        const html = rewriteCrossPageHrefs(String(footerFile), null, {
+          ownerOf: siteOwnerOf({ idToOwner, site: sitePlacesOf(places) }, footerFile.data[ENSCRIBE_PLACES]), hrefFor: crossPageHref(outPath),
+        });
+        const footer = siteFooter(html);
+        if (footer.said) sayOnce(footer.said);
+        assets.push(...auditReferencedAssets(footerFile.data[ENSCRIBE_PAGE_NAMES], footerDir, masterDir, folder, shippedAssetDests, warnings, 'the footer'));
         return footer.html;
       } catch (err) {
         // A footer that fails to render degrades as a page does (#405): its marker, and a warning; the build goes on.
-        if (first) warnings.push(`<footer src="${src}"> failed to render: ${err.message} — every page shows the footer's marker`);
         first = false;
+        sayOnce(`<footer src="${src}"> failed to render: ${err.message} — every page shows the footer's marker`);
         return FOOTER_ERROR_HTML;
       }
+    };
+    return (outPath) => {
+      const up = upFrom(outPath);
+      if (!byDepth.has(up)) byDepth.set(up, render(outPath, up));
+      return byDepth.get(up);
     };
   })();
   // #392 chrome corner: the GitHub mark (`<config repo=…>` on the master) and the gear; before them the one control, on
@@ -1017,7 +1036,7 @@ export function buildStaticWebsite({ masterSource, masterDir, defaultCss, siteBa
       },
       themeVariant, sidebar: siteSidebar,
       themeCss,   // the page's look (above); the site's for a view with no settings of its own
-      footer: footerFor(outPath, slug),
+      footer: footerFor(outPath),
     });
     pageMap.set(outPath, staticize(html, outPath));
   }

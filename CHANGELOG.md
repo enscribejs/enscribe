@@ -84,6 +84,12 @@ and the date. The commit log is the record of every change.
   before `#sec:1results`). Where two headings have the same words, the `-2` goes to the later one. A title with
   mathematics has one address in a book on one page and in a book cut into pages. An id you write yourself never
   changes. A link from elsewhere to such a heading needs its address changed.
+- Some pages have a new name. A book's chapter page, a website's page and a website's folder keep the letters of a
+  title with accents or in another script, as a heading's address does. "Résumé and Café" gives
+  `résumé-and-café.html`, before `r-sum-and-caf.html`, and "Αρχή του ποταμού" gives `αρχή-του-ποταμού.html`, before
+  `section.html`. A page's own `<meta slug>` keeps them too, and a link written with such a name, `<a αρχή | …>`,
+  leads to its page. A name made only of the letters a to z and digits does not change. A link from elsewhere to such
+  a page needs its address changed.
 - A tag whose opening ends a line in the middle of a sentence ends at its closing tag in the same paragraph, as
   `<em>` and then `important</em>` on the next line do. So `<cite @smith2020>` at the end of a line, with a `</cite>`
   later in its paragraph, holds the words between them. Before, such a tag ended with its line, and `<em>` came out

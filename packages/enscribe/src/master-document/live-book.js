@@ -98,7 +98,7 @@ export const coverHref = (pageSlug = null) => (pageSlug ? `?page=${pageSlug}` : 
 
 // #404 total ownership: the owner sentinel for content that belongs to NO chapter — the book's
 // FRONT region (pre-first-part loose content), which renders on the COVER on both surfaces. A
-// stem can never collide with it (stems are slugified [a-z0-9-]).
+// stem can never collide with it (a stem is a slug, which holds no `:`).
 export const COVER_STEM = '::cover';
 
 /** A section's route href: the owning chapter's route + the section anchor — used by cross-chapter

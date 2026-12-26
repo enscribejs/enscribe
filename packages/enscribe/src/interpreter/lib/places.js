@@ -28,8 +28,11 @@ export function placeOfHref(href) {
   return typeof href === 'string' && href.startsWith('#') ? href.slice(1) : null;
 }
 
-// A bare page slug: slugifyPage's output. Any `:`/`/`/`.`/`#` means a real URL/path/fragment, not a slug.
-const PAGE_SLUG_RE = /^[a-z0-9][a-z0-9-]*$/;
+// A bare page slug, written as slugifyPage writes one (spec-internal-links.md, "Authoring form"; #588): letters and digits
+// of any script and `-`, beginning with a letter or a digit, in lower case. Any `:`/`/`/`.`/`#` means a real
+// URL/path/fragment, and a capital letter an ordinary address, not a slug.
+const PAGE_SLUG_RE = /^[\p{L}\p{N}][\p{L}\p{M}\p{N}-]*$/u;
+const isPageSlug = (s) => PAGE_SLUG_RE.test(s) && s === s.toLowerCase();
 
 /**
  * The page a link leads to and the place on it, when its address is a page's name (`<a design | …>`, place null) or a
@@ -45,7 +48,7 @@ export function pagePlaceOf(href) {
   const slug = hash < 0 ? href : href.slice(0, hash);
   const place = hash < 0 ? null : href.slice(hash + 1);
   // `page#` is the page: `#` alone is the page's top.
-  return PAGE_SLUG_RE.test(slug) ? { slug, place: place === '' ? null : place } : null;
+  return isPageSlug(slug) ? { slug, place: place === '' ? null : place } : null;
 }
 
 /** A run's places, as the address pass kept them; undefined for a run that learned none (a minipage's own run). */

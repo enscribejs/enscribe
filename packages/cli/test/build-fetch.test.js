@@ -25,12 +25,20 @@ const CSL = '<?xml version="1.0" encoding="utf-8"?>\n<style xmlns="http://purl.o
   '<citation><layout prefix="[" suffix="]" delimiter=","><text variable="citation-number"/></layout></citation>' +
   '<bibliography><layout><text variable="citation-number" prefix="[" suffix="] "/><text variable="title"/></layout></bibliography></style>';
 
+// A web page about a data file, as a file's page on GitHub is (#1050).
+const WEB_PAGE = '<!DOCTYPE html>\n<html lang="en" data-color-mode="auto">\n<body><p>About yields.csv</p></body>\n</html>\n';
+const PART_NOT_READ = 'a part of the document is a file of the project, and is not read from the web';
+
 /** A server of the test's own, on this machine: it serves the two files and counts each request by path. */
 async function startServer() {
   const hits = new Map();
   const server = createServer((q, s) => {
     hits.set(q.url, (hits.get(q.url) ?? 0) + 1);
-    const body = q.url === '/refs.bib' ? BIB : q.url === '/square.csl' ? CSL : null;
+    // #1050: a part (`/part.emd`, `/page.emd`) is there to be asked for, which it must not be; `/yields.csv` answers with a
+    // web page about the file, as a file's page on GitHub does, which must not be read as the table.
+    if (q.url === '/yields.csv') { s.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); s.end(WEB_PAGE); return; }
+    const body = q.url === '/refs.bib' ? BIB : q.url === '/square.csl' ? CSL : q.url === '/part.emd' ? 'Words from the web.\n'
+      : q.url === '/page.emd' ? 'A page from the web.\n' : null;
     if (body == null) { s.writeHead(404); s.end('not here'); return; }
     s.writeHead(200, { 'content-type': 'text/plain' });
     s.end(body);
@@ -153,6 +161,51 @@ test('an address nothing listens on: the file is said once, the page is written,
   assert.equal(fetchedNotes(r.err).length, 0, 'nothing was fetched');
   assert.match(r.err, new RegExp(`could not load library source "${dead}/refs\\.bib": fetch failed`), r.err);
   assert.match(r.err, new RegExp(`citation-style="${dead}/square\\.csl": the file could not be read: fetch failed; the default, apa, applies`), r.err);
+});
+
+test('a part named by a web address is not read, and the run says the rule, not "file not found" (#1050)', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'enscribe-fetch-'));
+  writeFileSync(join(dir, 'doc.emd'), `Opening words.\n\n<include src=${server.base}/part.emd />\n\n<section src=${server.base}/part.emd | From the web>\n\nClosing words.\n`);
+  server.hits.clear();
+  for (const argv of [['render', join(dir, 'doc.emd'), '-o', join(dir, 'doc.html')], ['build', join(dir, 'doc.emd'), '--live', '-o', join(dir, 'live')]]) {
+    const r = await cli(argv);
+    assert.equal(r.code, 0, `${argv[0]}: ${r.err}`);
+    assert.equal(server.hits.get('/part.emd') ?? 0, 0, `${argv.join(' ')}: the part is not asked for`);
+    assert.doesNotMatch(r.err, /file not found/, `${argv.join(' ')}: not "file not found": ${r.err}`);
+  }
+  const r = await cli(['render', join(dir, 'doc.emd'), '-o', join(dir, 'doc.html')]);
+  assert.equal(r.err.split('\n').filter((l) => l.includes(PART_NOT_READ)).length, 2, `the rule, once for each part: ${r.err}`);
+  const html = readFileSync(join(dir, 'doc.html'), 'utf8');
+  assert.doesNotMatch(html, /Words from the web/, 'the part is not on the page');
+  assert.match(html, /Opening words\.[\s\S]*Closing words\./, 'the rest of the page is');
+});
+
+test('a website\'s page named by a web address shows the failed page with the rule, on both builds (#1050)', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'enscribe-fetch-'));
+  writeFileSync(join(dir, 'index.emd'), `<meta type=website>\n<title | Trees>\n</meta>\n\n<nav>\n<item src="home.emd" +homepage | Home>\n<item src="${server.base}/page.emd" | From the web>\n</nav>\n`);
+  writeFileSync(join(dir, 'home.emd'), 'The home page.\n');
+  server.hits.clear();
+  const built = await cli(['build', join(dir, 'index.emd'), '-o', join(dir, 'site')]);
+  assert.equal(built.code, 0, built.err);
+  assert.equal(server.hits.get('/page.emd') ?? 0, 0, 'the page is not asked for');
+  const failed = readFileSync(join(dir, 'site', 'from-the-web', 'index.html'), 'utf8');
+  assert.match(failed, new RegExp(PART_NOT_READ), `the failed page says the rule:\n${failed.slice(0, 400)}`);
+  assert.doesNotMatch(built.err, /file not found/, built.err);
+  const live = await cli(['build', join(dir, 'index.emd'), '--live', '-o', join(dir, 'live')]);
+  assert.equal(live.code, 0, live.err);
+  assert.equal(server.hits.get('/page.emd') ?? 0, 0, 'the live copy does not ask for it either');
+  assert.match(live.err, new RegExp(PART_NOT_READ), `the live copy says the rule: ${live.err}`);
+  assert.doesNotMatch(live.err, /file not found/, live.err);
+});
+
+test('a web page that answers a name ending in .csv is not read as the table, and the run says why (#1050)', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'enscribe-fetch-'));
+  writeFileSync(join(dir, 'doc.emd'), `The yields:\n\n<table csv src=${server.base}/yields.csv />\n`);
+  const r = await cli(['render', join(dir, 'doc.emd'), '-o', join(dir, 'doc.html')]);
+  assert.equal(r.code, 0, r.err);
+  const html = readFileSync(join(dir, 'doc.html'), 'utf8');
+  assert.doesNotMatch(html, /<td>[^<]*(DOCTYPE|lang=)/, 'no piece of the web page stands in a cell');
+  assert.match(r.err, /gave a web page, not the file/, `the run says why: ${r.err}`);
 });
 
 test('a document that names no web address is read once, as before, and nothing is fetched', async () => {

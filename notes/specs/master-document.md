@@ -228,6 +228,15 @@ says the same, once. The rule for every file a document names by a web address i
 by a web address (measured, `design-web-address-files-1.md`); Enscribe shows the box and goes on, as
 for any part it cannot load.
 
+**A part's name names a file (#1072).** A part's `src` that names no file is not read either, on any
+surface: a name that is only a fragment (`#x`) or a query (`?q`), or nothing, by the engine's one test
+of a name (`namesAFile`, `core/paths.js`; "A name is a web address" in `delivery-modes.md`: a `#…` or
+`?…` tail is no part of a file's name). Read as an address, such a name asks for the page itself, which
+a live page would read as the part. The box and the run say: `could not load <include src=#x>: the
+name names no file: write the part's file name`. One function says why a part's name is not read
+(`partNotRead`, `core/web-address.js`): a web address, or a name that names no file. Every gate a part
+passes asks it: assembly, the website's menu for a page, and the live website's footer.
+
 **An address in the author's own HTML is left as written.** A document written in HTML keeps every
 tag the author wrote, with its attributes, as its built file does (`ehtml-spelling.md`, "A built
 file"); a browser reads a name from `/` in one of them from the top of its server. Enscribe writes

@@ -66,7 +66,7 @@ Every <`--enscribe-*`> token a theme may retune, its default, and which shipped 
 | `--enscribe-text-muted` | text | Muted text — the least-emphasis tier. | `#888` | `tufte` |
 | `--enscribe-link` | accent | Link colour. | `#0052cc` | `modern`, `tufte` |
 | `--enscribe-link-hover` | accent | Link colour on hover. | `#003d99` | `modern`, `tufte` |
-| `--enscribe-link-visited` | accent | Visited-link colour. | `#0052cc` | `modern`, `tufte` |
+| `--enscribe-link-visited` | accent | The colour of a visited link that has no colour of its own. | `#0052cc` | `modern`, `tufte` |
 | `--enscribe-bg` | surface | Page background. | `#ffffff` | `tufte` |
 | `--enscribe-bg-subtle` | surface | Subtle raised background — e.g. the active chapter tint. | `#f7f7f7` | `tufte` |
 | `--enscribe-bg-code` | surface | Code background. | `#f5f5f5` | `tufte` |

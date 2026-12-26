@@ -28,16 +28,16 @@ const SRC = join(dirname(fileURLToPath(import.meta.url)), '..', 'src');
 // ─── The statement ────────────────────────────────────────────────────────────────────────
 {
   const none = new Set();
-  assert.deepEqual(enscribeParser().plugins, [remarkMath, remarkGfm, [remarkEnscribe, { sigils: true, inlineTags: none }]],
-    'the registers: remark-math, remark-gfm, then Enscribe (last, so its constructs are tried first); no tags sit in a line');
-  assert.deepEqual(enscribeParser({ sigils: false }).plugins, [remarkMath, remarkGfm, [remarkEnscribe, { sigils: false, inlineTags: none }]],
+  assert.deepEqual(enscribeParser().plugins, [remarkMath, remarkGfm, [remarkEnscribe, { sigils: true, inlineTags: none, displayDollars: true }]],
+    'the registers: remark-math, remark-gfm, then Enscribe (last, so its constructs are tried first, Markdown\'s `$$` read as the sign: #1011); no tags sit in a line');
+  assert.deepEqual(enscribeParser({ sigils: false }).plugins, [remarkMath, remarkGfm, [remarkEnscribe, { sigils: false, inlineTags: none, displayDollars: true }]],
     'sigils: false reaches remarkEnscribe');
-  assert.deepEqual(enscribeParser({ markdown: false, sigils: true }).plugins, [[remarkEnscribe, { sigils: true, inlineTags: none }]],
-    'markdown: false leaves the Markdown extensions out');
+  assert.deepEqual(enscribeParser({ markdown: false, sigils: true }).plugins, [[remarkEnscribe, { sigils: true, inlineTags: none, displayDollars: false }]],
+    'markdown: false leaves the Markdown extensions out, Markdown\'s `$$` with them');
   console.log('PASS: enscribeParser() states the registers in one order, Enscribe last');
-  assert.deepEqual(languageParser().plugins, [remarkMath, remarkGfm, [remarkEnscribe, { sigils: true, inlineTags: INLINE_TAGNAMES }]],
+  assert.deepEqual(languageParser().plugins, [remarkMath, remarkGfm, [remarkEnscribe, { sigils: true, inlineTags: INLINE_TAGNAMES, displayDollars: true }]],
     'languageParser(): the same registers, handed the tags that sit in a line of text');
-  assert.deepEqual(languageParser({ markdown: false, sigils: false }).plugins, [[remarkEnscribe, { sigils: false, inlineTags: INLINE_TAGNAMES }]],
+  assert.deepEqual(languageParser({ markdown: false, sigils: false }).plugins, [[remarkEnscribe, { sigils: false, inlineTags: INLINE_TAGNAMES, displayDollars: false }]],
     'languageParser() passes the other options through');
   assert.ok(INLINE_TAGNAMES.has('b') && INLINE_TAGNAMES.has('note') && !INLINE_TAGNAMES.has('aside'), 'the set is the vocabulary\'s source_position');
   console.log('PASS: languageParser() is enscribeParser() handed the tags that sit in a line (the vocabulary\'s source_position)');

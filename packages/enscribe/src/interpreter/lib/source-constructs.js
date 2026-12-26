@@ -36,7 +36,7 @@ function wordsOf(node) {
 /** Markdown's words, by the node that holds them: the parts between the node's marks, or its children. */
 const MARKDOWN_WORDS = {
   heading: 'md-heading', emphasis: 'md-emphasis', strong: 'md-strong', delete: 'md-strikethrough',
-  inlineCode: 'md-code', code: 'md-code', inlineMath: 'md-math', math: 'md-math',
+  inlineCode: 'md-code', code: 'md-code', inlineMath: 'md-math',
 };
 
 /**
@@ -170,7 +170,6 @@ export function sourceConstructs(tree, { read, example, fenceLanguage, isBook = 
     const kids = (node.children ?? []).filter((c) => c.position);
     if (kids.length) span(kind, kids[0].position.start, kids[kids.length - 1].position.end);
     else if (marks.length >= 2) span(kind, marks[0].end, marks[marks.length - 1].start);
-    else if (marks.length === 1 && node.type === 'math') span(kind, marks[0].end, node.position.end);
   }
 
   walk(tree);

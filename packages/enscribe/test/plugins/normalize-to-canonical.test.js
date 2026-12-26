@@ -39,7 +39,8 @@ function parseAuthoredShorthand(source) {
  * and return the normalized node.
  */
 function parseAndNormalize(source) {
-  const tree = unified().use(remarkParse).use(remarkMath).parse(source);
+  // Enscribe's reading of Markdown (remark-math's `$` and, since #1011, `$$` read as the sign).
+  const tree = unified().use(remarkParse).use(enscribeParser()).parse(source);
   enscribeNormalizeMarkdown()(tree);
   function findTag(nodes) {
     for (const n of nodes) {
@@ -114,12 +115,12 @@ export function run() {
     console.log('PASS: normalize-to-canonical: bare $...$ normalizes to canonical inline-math node');
   }
 
-  // --- bare $$...$$ normalizes to canonical $$ node ---
+  // --- bare $$...$$ is read as the sign (#1011) and normalizes to canonical display-math ---
   {
-    const tree = unified().use(remarkParse).use(remarkMath).parse('\n$$\nx = \\frac{-b}{2a}\n$$\n');
+    const tree = unified().use(remarkParse).use(enscribeParser()).parse('\n$$\nx = \\frac{-b}{2a}\n$$\n');
     enscribeNormalizeMarkdown()(tree);
-    const mathNode = tree.children.find((n) => n.type === 'enscribeTag');
-    assert.ok(mathNode, '$$ math node found after normalization');
+    const mathNode = tree.children[0]?.children?.find((n) => n.type === 'enscribeTag');
+    assert.ok(mathNode, '$$ math node found after normalization, in the paragraph that holds it');
     assert.equal(mathNode.tagname, 'display-math', 'tagname is canonical display-math');
     assert.equal(mathNode.isOpaqueContent, true, 'isOpaqueContent true');
     assert.equal(mathNode.contentHandler, 'math-display', 'contentHandler is math-display');
@@ -251,22 +252,21 @@ export function run() {
     console.log('PASS: normalize-to-canonical: authored sigil tagname rewritten to canonical by group A');
   }
 
-  // ── math.meta discarded ───────────────────────────────────────────────────
+  // ── Markdown's display keeps the words after its opening `$$` (#1011) ─────────────────────
 
-  // --- math.meta field is silently discarded ---
+  // --- the parser makes no remark-math display node; the words are the formula's ---
   {
-    // remark-math sets math.meta from info string of fenced code blocks:
-    // ```math\ntex\n``` → { type: 'math', meta: 'math', value: 'tex' }
-    // The canonical enscribeTag has no analog for meta; it is discarded.
-    const mathNode = { type: 'math', meta: 'some-meta', value: 'E = mc^2' };
-    const tree = { type: 'root', children: [mathNode] };
+    // remark-math's display block took the words after its opening `$$` as its `meta` and dropped them. Enscribe reads
+    // `$$ … $$` as the sign (parser/index.js, MARKDOWN_DISPLAY_CONSTRUCTS), so they are the formula's.
+    const tree = unified().use(remarkParse).use(enscribeParser()).parse('$$ some words\nE = mc^2\n$$\n');
+    let blocks = 0;
+    (function walk(n) { if (n.type === 'math') blocks++; for (const c of n.children ?? []) walk(c); })(tree);
+    assert.equal(blocks, 0, 'no remark-math display node');
     enscribeNormalizeMarkdown()(tree);
-    const result = tree.children[0];
-    assert.equal(result.type, 'enscribeTag', 'normalized to enscribeTag');
-    assert.equal(result.tagname, 'display-math', 'tagname is canonical display-math');
-    assert.equal(result.content, 'E = mc^2', 'content is the value');
-    assert.equal(result.meta, undefined, 'meta not present on normalized node');
-    console.log('PASS: normalize-to-canonical: math.meta is silently discarded');
+    const node = tree.children[0]?.children?.find((n) => n.type === 'enscribeTag');
+    assert.equal(node?.tagname, 'display-math', 'tagname is canonical display-math');
+    assert.ok(String(node.content).includes('some words') && String(node.content).includes('E = mc^2'), `the words are the formula's: ${node.content}`);
+    console.log('PASS: normalize-to-canonical: Markdown\'s display keeps the words after its opening $$ (#1011)');
   }
 
   // ── Tree is unchanged when no math present ────────────────────────────────

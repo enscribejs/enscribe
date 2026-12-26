@@ -15,7 +15,7 @@ import remarkMath from 'remark-math';
 // GFM as the parser registers it: remark-gfm's two parts without its second pass over the text, which
 // is inline and touches no block (idioms.md, "An address in text is a link").
 import { remarkGfmReadOnce as remarkGfm } from '../src/parser/index.js';
-import { enscribeParser, MARKDOWN_LINK_CONSTRUCTS } from '../src/parser/index.js';
+import { enscribeParser, MARKDOWN_LINK_CONSTRUCTS, MARKDOWN_DISPLAY_CONSTRUCTS } from '../src/parser/index.js';
 import { buildEnscribePipeline } from '../src/interpreter/index.js';
 
 const parser = (opts) => unified().use(remarkParse).use(enscribeParser(opts));
@@ -268,20 +268,15 @@ const L = (...lines) => lines.join('\n') + '\n';
 // The held paragraph restates Markdown's paragraph continuation (micromark's content construct
 // does not export it). Wherever no Enscribe construct can start, the two must read every input
 // into the same blocks: the block structure from Enscribe's parser equals the one from
-// remark-math + remark-gfm alone, with Markdown's link syntax off as in Enscribe's reading
-// (MARKDOWN_LINK_CONSTRUCTS). Only blocks are compared — what is inside a paragraph or a
+// remark-math + remark-gfm alone, with Markdown's link syntax and remark-math's display block off as in Enscribe's
+// reading (MARKDOWN_LINK_CONSTRUCTS, MARKDOWN_DISPLAY_CONSTRUCTS; #1011). Only blocks are compared — what is inside a paragraph or a
 // heading is the inline step's, which this does not touch. (This cannot be red first: before
 // #562, Enscribe used Markdown's paragraph itself.)
 {
-  const noLinkSyntax = function () { (this.data().micromarkExtensions ??= []).push({ disable: { null: [...MARKDOWN_LINK_CONSTRUCTS] } }); };
+  const noLinkSyntax = function () { (this.data().micromarkExtensions ??= []).push({ disable: { null: [...MARKDOWN_LINK_CONSTRUCTS, ...MARKDOWN_DISPLAY_CONSTRUCTS] } }); };
   const markdownOnly = unified().use(remarkParse).use(remarkMath).use(remarkGfm).use(noLinkSyntax);
   const LEAF = new Set(['paragraph', 'heading', 'tableCell']);
-  // Enscribe's reading gives a display read from `$$` lines a paragraph of its own (#1009; parser/from-markdown.js,
-  // displayInItsParagraph). That paragraph holds the display and nothing else, so it does not change where a paragraph
-  // ends, which is what this compares: it is seen here as the display it holds.
-  const ownParagraphOfDisplay = (node) => node.type === 'paragraph' && node.children?.length === 1 && node.children[0].type === 'math';
   const shape = (node) => {
-    if (ownParagraphOfDisplay(node)) return shape(node.children[0]);
     const out = { type: node.type };
     if (['code', 'math', 'html'].includes(node.type)) out.value = node.value;
     if (node.depth) out.depth = node.depth;

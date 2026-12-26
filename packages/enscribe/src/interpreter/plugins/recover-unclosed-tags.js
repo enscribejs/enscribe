@@ -28,9 +28,7 @@
 //
 // The split is made only where blocks may stand: in the document, a block quote, a list item or a
 // footnote definition. Elsewhere (a heading, a table cell) the tag could only run to the end of its
-// line, and the flag stands alone with its whole source, as for any other parse error; a long form
-// opened in a line (a formula tag, #967), whose error keeps only its opener, is followed there by the
-// words it took, as typed.
+// line, and the flag stands alone with its whole source, as for any other parse error.
 //
 // Runs after strict-mode resolution and before recursive-content, so the recovered flow is processed
 // by the rest of the pipeline exactly as top-level flow is. An unclosed tag inside another tag's
@@ -122,14 +120,6 @@ export function recoverUnclosed(tree, processor) {
       }
       tree.children.splice(i, 1, head, ...blocks);
       i += blocks.length;
-    } else if (!flow && isUnclosed(child) && child.form === 'long' && typeof child.opener === 'string') {
-      // Where no block may stand (a heading, a table's cell), a long form opened in a line (a formula tag, #967) is
-      // not split; its flag stands at its opener, and the words it took follow it as words, as typed, so the heading
-      // or the cell keeps them.
-      const words = { type: 'text', value: child.content };
-      if (child.contentPlaces?.length && child.position) words.position = { start: placeAt(child.contentPlaces, 0), end: child.position.end };
-      tree.children.splice(i, 1, marker(child), words);
-      i += 1;
     } else {
       recoverUnclosed(child, processor); // descend: a list holds list items, a list item blocks
     }
@@ -191,19 +181,15 @@ function openerPlaces(opener, start) {
 /**
  * The opener the content must be read behind, or undefined where the content starts a line of its
  * own. A short-form error's `source` is its opener followed by its content. A long form's content
- * starts on the line after its opener (a multi-line long form's opener ends its line), unless words
- * follow its opener on its line, as after a formula tag opened in a line (#967): then it is read
- * behind its opener, kept as typed (`opener`), as a short form's is. At block position a content
- * whose first line is empty starts on the next line too. An opener over more than one line is not
- * read behind (its lines would be placed wrongly).
+ * starts on the line after its opener (a multi-line long form's opener ends its line), and at block
+ * position a content whose first line is empty starts on the next line too. An opener over more
+ * than one line is not read behind (its lines would be placed wrongly).
  */
 function openerText(error, inParagraph) {
-  const firstLine = typeof error.content === 'string' ? error.content.split(/\r\n|\r|\n/, 1)[0] : '';
-  let opener;
-  if (error.form === 'short' && typeof error.source === 'string') opener = error.source.slice(0, error.source.length - error.content.length);
-  else if (error.form === 'long' && typeof error.opener === 'string' && /\S/.test(firstLine)) opener = error.opener;
-  else return undefined;
+  if (error.form !== 'short' || typeof error.source !== 'string') return undefined;
+  const opener = error.source.slice(0, error.source.length - error.content.length);
   if (opener === '' || /[\r\n]/.test(opener)) return undefined;
+  const firstLine = error.content.split(/\r\n|\r|\n/, 1)[0];
   return inParagraph || /\S/.test(firstLine) ? opener : undefined;
 }
 

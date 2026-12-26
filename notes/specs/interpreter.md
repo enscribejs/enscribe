@@ -688,6 +688,21 @@ it absorbs anything, it makes the part's title element from the tag's
 own content (the title rule, §3.4), so the title and the body never
 share one array.
 
+**A part holds the chapters after it** (#684; Ariel, 2026-12-24: "As latex
+does."). The same pass keeps a part (`book-part-type="part"`) open: each
+part of the body after it (a chapter, an introduction, a conclusion, a part
+of kind `other`) goes inside it, with its own body, until the next part, a
+part of the front or the back (a preface, an appendix), or a back-matter
+tag. What stands between the part's tag and its first chapter is the
+part's own text; what stands before the first part belongs to no part. A
+part written in its own file (`<part src>`) is its tag followed by the
+file's content (`master-document.md`), so the chapters in that file, and
+those the master names after it, are inside it by the same pass. A
+single-file `<meta type=book-part>` document is gathered by the same pass
+before it is wrapped, so a chapter written in it takes the text after it.
+This is the one place that decides which chapters a part holds: the
+numbering, the lists and the pages read the tree it makes.
+
 **The book part's title and `<meta>`:** `restructureBookPart` gives
 every book part a `<meta>` (the one written for it, or a synthesized
 one) holding its `<book-part-title>` — except a glossary, which has a
@@ -700,10 +715,10 @@ written for the part — `<title>` or `<book-part-title>`, in its
 body — is its title; with neither, the
 `<book-part-title>` is empty. The same `<meta>` gathers any `<author>`
 at the top of the part (the edited-volume case where a chapter has its
-own author distinct from the book-level author). A book part nested in
-another's content (a chapter inside a single-file
-`<meta type=book-part>` document) absorbs no body, so its whole content
-is its own: its title is made from it before it is restructured.
+own author distinct from the book-level author). A book part's title is
+made from its own content once, in the gathering pass, before any body
+joins it: a chapter a part holds keeps the title the pass made when it is
+restructured with its part.
 
 **Book-part shorthand expansion:** the gate (normalize-to-canonical
 §"Group A1.7") expands `<chapter>` / `<part>` / `<appendix>` /
@@ -768,8 +783,12 @@ figure in appendix A is "Figure A.1", and a figure in the chapter headed
 no number (front matter, a `-numbered` chapter, back matter other than an
 appendix) leaves the scope as it was: before the first chapter there is no
 number, and after a chapter it is that chapter's, as LaTeX's book class
-counts. One rule (`bookPartNumbers`) numbers the part's heading and its
-elements' scope, so the two cannot disagree. It numbers the parts whether
+counts. A part (`<part>`, #684) is numbered on a count of its own, in
+Roman numerals (its heading reads "Part I", a reference "part I"), and
+takes no number of the chapters' count: the chapters are numbered straight
+through the book, inside a part or not, and a figure in a part's own text
+counts on with the chapter before it. One rule (`bookPartNumbers`) numbers
+the part's heading and its elements' scope, so the two cannot disagree. It numbers the parts whether
 or not the book shows its headings' numbers (`number-sections` off with
 `counter-reset-scope=chapter`, or `number-depth=0`): the elements carry the
 number the heading would show. A document with no `<book>` around its parts
@@ -834,6 +853,9 @@ inside `<article-body>`.
   same depth or deeper; attach this section to the innermost remaining open
   parent (or to the top-level result if the stack is empty); push onto the
   stack.
+- If the node is a book part (a chapter a part holds, #684): it is of a
+  higher level than every section, so it ends them all and stands in the
+  array itself, after the part's own sections (the delimiter rule, #572).
 - If the node is not a section: attach it to the innermost open section's
   content, or to the top-level result if no section is open.
 
@@ -1888,10 +1910,13 @@ when the libraries are: it needs no citation in the text.
 - **Every list the author writes is filled** (#989; Ariel, 2026-12-24: "Whatever the author asks for unless it would
   cause an error"). One walk finds every marker in document order, not inside a box (a marker in a box is an example,
   #521), and replaces each where it stands. A list written twice shows twice.
-- **What a list holds: the works cited in the part it stands in.** The part is the outermost book part that holds the
-  list (a chapter, a preface, an appendix); outside every part, the whole document: an article, a book's own list, and
-  a chapter file built alone, which is one part and the whole of its document (#617). `type=full` adds every other work
-  of the registry after them.
+- **What a list holds: the works cited in the part it stands in.** The part is the innermost book part that holds the
+  list (a chapter, a preface, an appendix). A chapter a part holds is a part of its own: its works are not the part's,
+  and a list in the part's own text holds the works that text cites (#684, "A part holds the chapters after it").
+  Outside every part, the whole document: an article, a book's own list, and a chapter file built alone, which is one
+  part and the whole of its document (#617). A part's file built alone is the whole of its document too: a list in one
+  of its chapters holds every work the file cites, as its notes are the file's. `type=full` adds every other work of the
+  registry after them.
 - **A list Enscribe adds** (reply 29-112, which follows what LaTeX and Quarto do, measured in
   design-reference-lists-book-end-1.md). One question decides it: does a book part hold a list its author wrote?
   - **No** (an article, a chapter file built alone, a book whose lists stand at its level). Where a cited work would
@@ -1900,7 +1925,8 @@ when the libraries are: it needs no citation in the text.
     `<book-back>` for a book — and `__bibliography` is appended (`push`) to its content, after notes (which used
     `unshift`); a chapter file built alone has no back matter, and the list ends the part.
   - **Yes** (a book whose parts keep lists of their own; LaTeX's `refsection`). Every other part that cites works gets
-    a list of its own, appended at the end of the part's content, holding the part's works, and the run says so once
+    a list of its own, at the end of the part's own content (before the chapters a `<part>` holds, where its notes
+    stand), holding the part's works, and the run says so once
     for that part (`bibliography:list-added`, at the part's tag). The works cited outside every part (on the cover, or in
     a note the page collects at the book's end) go in a list appended to `<book-back>`, holding those works only, with
     one message too, unless a list the author wrote stands at the book's level: that list holds every work. Enscribe
@@ -1948,7 +1974,8 @@ no list. A list in a `<div>` before the first part stays in the `<div>`, which t
 typed there or pulled in by an `<include>`, closes the book when the book shows nothing after it but its back parts
 (`BOOK_PART_BACK_TYPES`: an appendix, a glossary) or nothing at all. When every list the parts hold closes the book,
 the closing lists are the book's: each stands at the book's level, in `<book-back>` where it is written, and holds
-every work. What shows nothing is the fact an article's list reads (`showsSomethingAfter`, lib/back-matter.js): a
+every work. One written in the last chapter of a `<part>` stands after the part, at the book's level, as one written in
+a chapter that no part holds stands after the chapter (#684). What shows nothing is the fact an article's list reads (`showsSomethingAfter`, lib/back-matter.js): a
 comment, an apparatus tag (a store, a library, settings) and back matter. LaTeX and Quarto both list every work there,
 on the last line (design-reference-lists-book-end-1.md, case 1) and before the appendices
 (slice-report-reference-lists-stack-1.md). Where a part holds any other list, by any route and at any depth, not in a
@@ -1962,7 +1989,8 @@ two steps give one answer.
 
 A list Enscribe adds at the book's level goes to `<book-back>`; book-structuring creates `<book-back>` only when there
 is back-matter (appendix/glossary); if none exists, bibliography creates one and appends it to the `<book>`. A list
-Enscribe adds to a part stands at the end of the part.
+Enscribe adds to a part stands at the end of the part's own content: in a `<part>` that holds chapters, before them
+(#684).
 
 **HTML generation:** citation-js `format('bibliography', ...)` with
 `style`, `format: 'html'`, `lang: 'en-US'`. Each `.csl-entry` div
@@ -1972,8 +2000,9 @@ that key, the first on the page. This gives the hover-preview JavaScript somethi
 `document.getElementById('ref-KEY')`.
 
 **`__bibliography` kwargs:** `{ headingHtml, bibBodyHtml, cslEntries }`, with `type: 'full'`, `chapterScoped` (a
-part's list) and `copy` (a second list of the whole document) where they apply. The heading is
-`<h2>{text}</h2>`, or, for a list outside every part, a heading of the level it stands at, which the
+part's list) and `copy` (a second list of the whole document) where they apply. The heading of a part's list is a
+heading of its part's level, `<h2>{text}</h2>`, and `<h3>` in a chapter a part holds, as the chapter's title (#684);
+for a list outside every part, a heading of the level it stands at, which the
 heading-level step stamps on the marker (`listHeadingLevel`, #521), where `{text}` is the `bibliography-heading` config value when
 set, else `References`. The author-supplied text is HTML-escaped (the heading is
 emitted as a raw hast node).

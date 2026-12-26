@@ -98,17 +98,17 @@ shorthand_examples:
         <author | Author Name>
       </meta>
 
-      <part | Part I: Foundations>
+      <part | Foundations>
       <chapter | First Principles>
       Content.
 
       <chapter | Background>
       Content.
 
-      <part | Part II: Applications>
+      <part | Applications>
       <chapter | Practical Examples>
       Content.
-    ehtml: '<book><book-front><title-block data-document-type="book"><book-title><h1>The Comprehensive Guide</h1></book-title><author><name>Author Name</name></author></title-block></book-front><book-body><book-part book-part-type="part"><title-block><book-part-title><h2>Part I: Foundations</h2></book-part-title></title-block></book-part><book-part book-part-type="chapter"><title-block><book-part-title><h2>First Principles</h2></book-part-title></title-block><p>Content.</p></book-part><book-part book-part-type="chapter"><title-block><book-part-title><h2>Background</h2></book-part-title></title-block><p>Content.</p></book-part><book-part book-part-type="part"><title-block><book-part-title><h2>Part II: Applications</h2></book-part-title></title-block></book-part><book-part book-part-type="chapter"><title-block><book-part-title><h2>Practical Examples</h2></book-part-title></title-block><p>Content.</p></book-part></book-body></book>'
+    ehtml: '<book><book-front><title-block data-document-type="book"><book-title><h1>The Comprehensive Guide</h1></book-title><author><name>Author Name</name></author></title-block></book-front><book-body><book-part book-part-type="part"><title-block><book-part-title><h2>Foundations</h2></book-part-title></title-block><book-part book-part-type="chapter"><title-block><book-part-title><h3>First Principles</h3></book-part-title></title-block><p>Content.</p></book-part><book-part book-part-type="chapter"><title-block><book-part-title><h3>Background</h3></book-part-title></title-block><p>Content.</p></book-part></book-part><book-part book-part-type="part"><title-block><book-part-title><h2>Applications</h2></book-part-title></title-block><book-part book-part-type="chapter"><title-block><book-part-title><h3>Practical Examples</h3></book-part-title></title-block><p>Content.</p></book-part></book-part></book-body></book>'
 interpreter_strategy: schema
 related_plugins:
   - name: enscribeBookStructuring
@@ -236,14 +236,18 @@ Content.
   <author | The Author>
 </meta>
 
-<part | Part I: Foundations>
+<part | Foundations>
 <chapter | First Chapter>
 Content.
 
-<part | Part II: Applications>
+<part | Applications>
 <chapter | Second Chapter>
 Content.
 ```
+
+Each part holds the chapters after it, and Enscribe numbers it: with `<config number-sections />` the headings read
+"Part I Foundations", "1 First Chapter", "Part II Applications", "2 Second Chapter" (`book-part.md`, "Recursive
+nesting").
 
 **Edited volume with multiple authors.**
 

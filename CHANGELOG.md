@@ -179,6 +179,13 @@ and the date. The commit log is the record of every change.
   behind their chapter's number ("Box 2.2" for the first box of chapter 2). `<config counter-reset-scope=none />`
   gives one count through the book, for every kind alike. Cross-references, the JATS export and the LaTeX export's
   counters (`\newtheorem{remark}{Remark}[chapter]`) carry the new numbers.
+- In a book, a part (`<part>`) holds the chapters after it, as LaTeX's `\part` does: its heading reads "Part I", its
+  chapters are numbered straight through the book, and the contents and the chapter list show them under it. A part's
+  page shows its heading and its own text, and a figure there counts on with the chapter before it. Before, a part took
+  a chapter's number ("2 The First Part"), every chapter after it a number one higher, and its chapters stood beside it
+  on the page, in the lists and in the HTML. A reference to a part reads "part I"; in the LaTeX export, a reference to
+  a part or a chapter of such a book is LaTeX's own `\ref`, and Quarto and Pandoc write the part as an unnumbered
+  chapter.
 
 ### New
 

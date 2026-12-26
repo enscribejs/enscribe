@@ -135,8 +135,8 @@ and its page keeps a name an author can read. In a script written without spaces
 Thai), every letter ends a word, so such a name, and a name with no word break in what it keeps, is cut at a whole
 character: "第一章", an ideographic space and a long Chinese title keep their first 67 characters, 199 bytes. This is a
 book's chapter page, a website's page named from its `<meta>` title or its menu title, a group's folder, and the file
-Save suggests for a page kept as one file whose address holds no file name (reply 127); Save says nothing of the cut,
-since the name stands in the save picker, where the reader can change it.
+Save suggests for a page kept as one file whose address holds no file name (reply 127). Save says nothing of the cut:
+the reader sees the name, in the save picker or on the downloaded file, and can rename it.
 Two pages' names alike once cut take `-2`, `-3`, as two pages of one title do; two groups alike share
 a folder, as two groups of one title do. The run says each name it cut, once, with the name it wrote (a live view, in
 the browser's console), and how to choose another: a shorter title, a `<meta slug>` for a page's own file, or a

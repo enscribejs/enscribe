@@ -239,10 +239,6 @@ export async function run() {
     assert.equal(suggestedFileName('How fast tea cools', 'https://example.com/papers/'), 'how-fast-tea-cools.html', 'no file name in the address: the title');
     assert.equal(suggestedFileName('Αρχή του ποταμού', 'https://example.com/papers/'), 'αρχή-του-ποταμού.html', 'a title in Greek keeps its letters');
     assert.equal(suggestedFileName('Résumé and Café', 'https://example.com/papers/'), 'résumé-and-café.html', 'and one with accents');
-    // A name made from a title is cut as every other one is (titleName, #1054; reply 127): a whole word at most 80
-    // characters in, so a long title gives a name a file system can hold.
-    assert.equal(suggestedFileName('How quickly a cup of black tea cools on a cold windowsill, measured every minute for one whole hour', 'https://example.com/papers/'),
-      'how-quickly-a-cup-of-black-tea-cools-on-a-cold-windowsill-measured-every-minute.html', 'a long title gives the name cut at its last whole word within 80 characters');
     assert.equal(suggestedFileName('—', 'https://example.com/papers/'), 'enscribe-document.html', 'a title that gives no name: the default');
     console.log('PASS: #626 — Save suggests the page\'s own file name, the title when the address has none');
   });

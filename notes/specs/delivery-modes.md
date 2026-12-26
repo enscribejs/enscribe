@@ -570,7 +570,8 @@ instead of fetch) and forecloses the server.
   (there is no file to write back into) — and only when the page is editable. Save suggests the page's own
   file name (the last part of its address), so the reader replaces the file they opened; the document's
   title is the fallback when the page has no file name, named by the one rule of a page's name
-  (`website.md`, "What a slug keeps"; reply 39-80): "How fast tea cools" gives
+  (`website.md`, "What a slug keeps"; reply 39-80) and cut as every name made from a title is (`website.md`,
+  "How long a name made from a title may be"; reply 127): "How fast tea cools" gives
   `how-fast-tea-cools.html`, "Αρχή του ποταμού" `αρχή-του-ποταμού.html`, and a title that gives no
   name `enscribe-document.html`. The write path (`writeSavedFile`) lives beside
   `serializeSavedFile` in `master-document/save-single-file.js`; the vessel structure is unchanged (no

@@ -22,7 +22,7 @@ export async function run_tests() {
   );
   const BIB = '@article{KeyA, title={Title A}, author={Ann Author}, year={2020}, journal={J}}';
   const origFetch = global.fetch;
-  global.fetch = async () => ({ ok: true, status: 200, statusText: 'OK', text: async () => BIB });
+  global.fetch = async () => ({ ok: true, status: 200, statusText: 'OK', headers: new Headers(), text: async () => BIB });
   try {
     const out = sink();
     const err = sink();

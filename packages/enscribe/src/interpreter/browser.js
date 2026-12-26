@@ -63,6 +63,7 @@ import { VFile } from 'vfile';
 export { defineElements } from '../elements/library.js';
 import { ENSCRIBE_LOADED_SOURCES, ENSCRIBE_NAV_MODEL, ENSCRIBE_CONFIG, ENSCRIBE_PAGE_LINK_RESOLVER, ENSCRIBE_SITE_PLACES, ENSCRIBE_LISTED_ADDRESSES, ENSCRIBE_SITE_LOOK, ENSCRIBE_PAGE_PLACE } from '../core/file-data-keys.js';
 import { pageAddressOf, fromTheTop } from '../core/paths.js';
+import { notTheFile, isWebAddress, webAddressAnswer, PART_NOT_READ } from '../core/web-address.js';
 import { sitePlacesOf, siteOwnerOf, ownerOfPlace, pageOfOwner } from '../master-document/cross-page-links.js';
 import { readConfigBool } from './lib/config-helpers.js';
 import { classifyDocType } from './lib/classify-doc-type.js';
@@ -537,6 +538,9 @@ async function fetchSourceText(src, baseUrl) {
   const url = fromTheTop(src) && top ? new URL(src.slice(1), top).href : baseUrl ? new URL(src, baseUrl).href : src;
   const res = await fetch(url, { cache: 'no-cache' });
   if (!res.ok) throw Object.assign(new Error(`HTTP ${res.status}${res.statusText ? ' ' + res.statusText : ''}`), { status: res.status });
+  // What a web address answered must be the file (#1050; core/web-address.js, the command line's fetch asks the same).
+  const wrong = notTheFile(src, res.headers.get('content-type'));
+  if (wrong) throw new Error(wrong);
   return res.text();
 }
 
@@ -1752,7 +1756,7 @@ function carriedFilesReader(files) {
   return async (src) => {
     const carried = files[src];
     if (!carried) {
-      if (/^[a-z][a-z0-9+.-]*:\/\//i.test(src)) return fromWeb(src);
+      if (isWebAddress(src)) return fromWeb(src);
       throw Object.assign(new Error(`"${src}" is not in this page`), { status: 404 });   // not found, as on the command line
     }
     const bin = atob(carried.b64);
@@ -1905,8 +1909,16 @@ export async function mountLiveWebsite(target, source, options = {}) {
   // must never take down the whole mount. A failed fetch/parse records {p, error}; the model
   // marks the slug as an error page, the router renders the shared failed-page view for it,
   // and every other page mounts normally.
+  // #405: a page that cannot be loaded is said; the rest of the site mounts. `reason` is what its failed page shows,
+  // in the built site's words (static-website.js); `why` is what the console says.
+  const failedToLoad = (p, reason, why) => {
+    console.warn(`[enscribe] website page "${p.slug ?? p.src}" failed to load: ${why} — the rest of the site mounts; this page shows the failed-page view`);
+    return { p, error: reason };
+  };
   const fetched = await Promise.all(allPages.map((p) => (async () => {
     if (p.src == null) return { p, inline: true };   // #419: an inline page's body is in-hand — nothing to fetch
+    // A page named by a web address is not read (#1050): the website's step gave it the rule's sentence.
+    if (p.refused) return failedToLoad(p, p.refused, p.refused);
     // #331: each website page is deployed in its OWN directory — master at `<src>/index.emd`, its book
     // children BESIDE it (build-live.js). Fetch the master at `<src>/index.emd`, and resolve a book page's
     // chapter children MASTER-RELATIVE (`new URL(childSrc, masterUrl)` → `<src>/<childSrc>`) via the
@@ -1940,11 +1952,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
       if (!isBook) assembled = r.assemble();   // a fresh tree: the site's own pass runs it
     }
     return { p, src, isBook, loaded, assembled };
-  })().catch((err) => {
-    // #405: a page that cannot be loaded is said; the rest of the site mounts.
-    console.warn(`[enscribe] website page "${p.slug ?? p.src}" failed to load: ${readFailureReason(err)} — the rest of the site mounts; this page shows the failed-page view`);
-    return { p, error: `could not load "${p.src}": ${readFailureReason(err)}` };   // the built site's words (static-website.js)
-  })));
+  })().catch((err) => failedToLoad(p, `could not load "${p.src}": ${readFailureReason(err)}`, readFailureReason(err)))));
   // Assemble a book master to a FRESH pre-runSync tree from its cached (pre-fetched) children — re-parse
   // only, no re-fetch. resolve is identity (the loaded map is keyed by the raw child src).
   // SLUG IDENTITY (#318): the live path now holds each page's source, so resolvePageSlug reads its
@@ -2044,17 +2052,22 @@ export async function mountLiveWebsite(target, source, options = {}) {
   // so it survives a page swap. Rendered minimally (its inner article-shell is a later cosmetic
   // refinement); a fetch failure degrades to no footer.
   let footerHtml = '';
-  if (footerNode) {
+  // #405: a failed footer degrades VISIBLY in its slot, with a console account — never a silent absence.
+  const footerFailed = (why) => {
+    console.warn(`enscribe website: <footer src> failed to load: ${why}`);
+    footerHtml = `<div class="enscribe-footer-error" role="alert">⚠ footer failed to load</div>`;
+  };
+  // The site's footer is a part of the site (#1050; master-document.md, "A part is a file of the project"): one named by
+  // a web address is not read.
+  if (footerNode && isWebAddress(footerNode.kwargs.src) && webAddressAnswer('part') === 'refused') footerFailed(PART_NOT_READ);
+  else if (footerNode) {
     try {
       const fsrc = await fetchSourceText(footerNode.kwargs.src, baseUrl);
       const footerFile = new VFile({ ...named(footerNode.kwargs.src), data: {} });
       footerHtml = `<footer class="enscribe-site-footer">${String(proc.stringify(proc.runSync(proc.parse(fsrc), footerFile)))}</footer>`;
       routeMessagesToConsole(footerFile);
     } catch (err) {
-      // #405: a failed footer degrades VISIBLY in its slot, with a console account — never a
-      // silent absence.
-      console.warn(`enscribe website: <footer src> failed to load: ${readFailureReason(err)}`);
-      footerHtml = `<div class="enscribe-footer-error" role="alert">⚠ footer failed to load</div>`;
+      footerFailed(readFailureReason(err));
     }
   }
 

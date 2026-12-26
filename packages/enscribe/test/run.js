@@ -131,6 +131,7 @@ import { run as runIncludeLoops } from './include-loops.test.js';
 import { run as runAssemblyReads } from './assembly-reads.test.js';
 import { run as runMessageFile } from './message-file.test.js';
 import { run as runLiveReads } from './live-reads.test.js';
+import { run as runWebAddress } from './web-address.test.js';
 import { run as runRenderParity } from './render-parity.test.js';
 import { run as runCrossPageLinks } from './cross-page-links.test.js';
 import { run as runNoteWayBack } from './note-way-back.test.js';
@@ -341,6 +342,7 @@ const suites = [
   ['assembly-reads',           runAssemblyReads],
   ['message-file',             runMessageFile],
   ['live-reads',               runLiveReads],
+  ['web-address',              runWebAddress],     // #1050: a file named by a web address, by what it is to the document
   ['render-parity',                runRenderParity],
   ['cross-page-links',             runCrossPageLinks],
   ['note-way-back',                runNoteWayBack],

@@ -1,0 +1,174 @@
+// A file named by a web address (#1050; delivery-modes.md, "A file named by a web address"; master-document.md, "A part
+// is a file of the project"). One rule, by what the file is to the document: a part is not read from the web, a file the
+// document uses is fetched, a file the page shows or links to keeps its address. What a file is comes from the
+// vocabulary (`file:` on each attribute that names a file) and, for the setting citation-style, from the list of
+// settings. One function answers, for the command line and the browser alike (core/web-address.js). What comes back
+// must be the file: a web page answered for a name whose ending says another kind of file is not read.
+//
+// Every input is my own. The web addresses are under example.org; nothing here reaches the network: the live page's
+// fetch is a stub that records each request.
+
+import assert from 'node:assert/strict';
+import { JSDOM, VirtualConsole } from 'jsdom';
+import { buildEnscribePipeline } from '../src/interpreter/index.js';
+import { assembleMasterDocument } from '../src/master-document/assemble.js';
+import { mountLiveDocument, mountLiveWebsite } from '../src/interpreter/browser.js';
+import { readNamedFile } from '../src/interpreter/lib/named-files.js';
+import { CONFIG_OPTIONS_DOC } from '../src/interpreter/lib/config-options-doc.js';
+import { fileRole, webAddressAnswer, notTheFile, PART_NOT_READ, WEB_PAGE_NOT_FILE } from '../src/core/web-address.js';
+
+const BASE = 'https://example.com/w/';
+const WEB = 'https://example.org/shared/';
+
+// A jsdom page at BASE; fetch answers each address from `answers` (`{ type, text }`), else 404, and records it.
+function installDom(answers, query = '') {
+  const vc = new VirtualConsole();
+  vc.on('jsdomError', (err) => { if (!/Not implemented/.test(err && err.message)) throw err; });
+  const dom = new JSDOM('<!DOCTYPE html><html><body><div id="root"></div></body></html>', { url: BASE + query, virtualConsole: vc });
+  const orig = { window: global.window, document: global.document, location: global.location, history: global.history, fetch: global.fetch, warn: console.warn };
+  global.window = dom.window;
+  global.document = dom.window.document;
+  Object.defineProperty(global, 'location', { value: dom.window.location, configurable: true, writable: true });
+  Object.defineProperty(global, 'history', { value: dom.window.history, configurable: true, writable: true });
+  const requests = [];
+  global.fetch = async (url) => {
+    const href = new URL(String(url), dom.window.location.href).href;
+    requests.push(href);
+    const got = answers[href];
+    if (!got) return { ok: false, status: 404, statusText: 'Not Found', headers: { get: () => null }, text: async () => '' };
+    return { ok: true, status: 200, statusText: 'OK', headers: { get: (n) => (n.toLowerCase() === 'content-type' ? got.type : null) }, text: async () => got.text };
+  };
+  console.warn = () => {};
+  const restore = () => {
+    global.window = orig.window;
+    global.document = orig.document;
+    Object.defineProperty(global, 'location', { value: orig.location, configurable: true, writable: true });
+    Object.defineProperty(global, 'history', { value: orig.history, configurable: true, writable: true });
+    global.fetch = orig.fetch;
+    console.warn = orig.warn;
+  };
+  return { dom, requests, restore };
+}
+
+const tick = (ms = 20) => new Promise((r) => setTimeout(r, ms));
+const text = (el) => el.textContent.replace(/\s+/g, ' ').replace(/[’]/g, "'");
+
+export async function run() {
+  let passed = 0;
+  const failures = [];
+  const cases = [];
+  const kase = (name, fn) => cases.push([name, fn]);
+
+  kase('what a file is comes from the vocabulary, and one function answers', () => {
+    assert.equal(fileRole('item', 'src'), 'part', "a website's page is a part");
+    for (const [tag, attr] of [['library', 'src'], ['dataset', 'src'], ['table', 'src']]) assert.equal(fileRole(tag, attr), 'used', `<${tag} ${attr}> names a file the document uses`);
+    assert.equal(fileRole('fig', 'src'), 'shown', 'a picture is shown');
+    assert.equal(fileRole('meta', 'icon'), 'shown', "a website's icon is shown");
+    assert.equal(fileRole('a', 'href'), 'linked', 'a link is linked');
+    assert.equal(fileRole('fig', 'caption'), null, 'an attribute that names no file has no role');
+    assert.equal(CONFIG_OPTIONS_DOC.find((o) => o.key === 'citation-style')?.file, 'used', "the setting citation-style names a file the document uses");
+    assert.deepEqual(['part', 'used', 'shown', 'linked'].map(webAddressAnswer), ['refused', 'fetched', 'kept', 'kept'], 'a part is refused, a used file fetched, a shown or linked one kept');
+    console.log('PASS: #1050 — what a file is comes from the vocabulary and the list of settings; one function answers for each role');
+  });
+
+  kase('what comes back must be the file', () => {
+    assert.equal(notTheFile(`${WEB}yields.csv`, 'text/html; charset=utf-8'), WEB_PAGE_NOT_FILE, 'a web page for a name that ends in .csv is not the file');
+    assert.equal(notTheFile('https://github.example/x/blob/main/refs.bib?plain=1#top', 'TEXT/HTML'), WEB_PAGE_NOT_FILE, 'the ending is read without the ? and # tail, the type in any case');
+    assert.equal(notTheFile(`${WEB}yields.csv`, 'text/plain'), null, 'a file of text is the file');
+    assert.equal(notTheFile(`${WEB}yields.csv`, null), null, 'no type said: read as it comes');
+    assert.equal(notTheFile(`${WEB}page.html`, 'text/html'), null, 'a web page named .html is the file');
+    assert.equal(notTheFile(`${WEB}page.htm`, 'text/html'), null, 'and .htm');
+    assert.equal(notTheFile(`${WEB}styles/apa`, 'text/html'), null, 'a name with no ending is read as it comes');
+    assert.equal(notTheFile('https://data.example.org', 'text/html'), null, 'a host alone has no ending: its last label is not one');
+    assert.equal(notTheFile('//example.org/shared/yields.csv', 'text/html'), WEB_PAGE_NOT_FILE, 'an address with `//` and a host is judged too');
+    assert.equal(notTheFile('yields.csv', 'text/html'), null, "a name of the page's own folder is not judged");
+    assert.match(WEB_PAGE_NOT_FILE, /gave a web page, not the file/, `the reason, in plain words: ${WEB_PAGE_NOT_FILE}`);
+    console.log('PASS: #1050 — a web page that answers a name whose ending says another kind of file is not the file');
+  });
+
+  kase('the assembler does not read a part named by a web address', () => {
+    const files = { 'main.emd': `Opening words.\n\n<include src=${WEB}part.emd />\n\n<section src=${WEB}sec.emd | From the web>\n\n<include src=//example.org/shared/p2.emd />\n\nClosing words.\n` };
+    const reads = [];
+    const warnings = [];
+    const proc = buildEnscribePipeline({});
+    const tree = assembleMasterDocument({
+      source: files['main.emd'],
+      readFile: (p) => { reads.push(p); throw Object.assign(new Error(`ENOENT: ${p}`), { code: 'ENOENT' }); },
+      resolve: (rel) => rel,
+      parse: (s) => proc.parse(s),
+      warn: (m) => warnings.push(m),
+      selfSrc: 'main.emd',
+    });
+    const file = { data: {} };
+    const html = String(proc.stringify(proc.runSync(tree, file), file));
+    assert.deepEqual(reads, [], 'neither part is read: not from the disk, not from the web');
+    assert.equal(warnings.length, 3, `one line for each part, the one named with \`//\` and a host too: ${JSON.stringify(warnings)}`);
+    assert.ok(warnings.every((w) => w.includes(PART_NOT_READ) && !/file not found/.test(w)), `each says the rule's sentence, not "file not found": ${JSON.stringify(warnings)}`);
+    assert.ok(warnings[0].includes(`<include src=${WEB}part.emd>`) && warnings[1].includes(`<section src=${WEB}sec.emd>`), `each names its tag as written: ${JSON.stringify(warnings)}`);
+    assert.match(html, /Opening words\.[\s\S]*Closing words\./, 'the rest of the document is there');
+    assert.match(html, /From the web/, "the section still opens with its title");
+    assert.ok(html.includes(PART_NOT_READ.slice(0, 40)), 'the page shows the box with the sentence');
+    console.log('PASS: #1050 — the assembler reads no part named by a web address, and says the rule, not "file not found"');
+  });
+
+  kase('the reader of the files a document uses fetches a web address only for such a file', () => {
+    assert.deepEqual(readNamedFile(`${WEB}refs.bib`, { file: { data: {} }, role: 'used' }), { missing: true, url: true }, 'a library is fetched by the run');
+    assert.throws(() => readNamedFile(`${WEB}part.emd`, { file: { data: {} }, role: 'part' }), /reads a file the document uses/, "a part given to it is the caller's mistake");
+    assert.throws(() => readNamedFile(`${WEB}refs.bib`, { file: { data: {} } }), /reads a file the document uses/, 'and so is no role');
+    console.log('PASS: #1050 — the reader of the files a document uses fetches a web address only for such a file');
+  });
+
+  kase("a live website reads neither a page nor a footer named by a web address", async () => {
+    const master = ['<meta type=website>', '<title | Web site>', '</meta>', '', '<nav>', '<item src="home.emd" +homepage | Home>',
+      `<item src="${WEB}page.emd" | From the web>`, '</nav>', '', `<footer src="${WEB}footer.emd" />`].join('\n');
+    const { dom, requests, restore } = installDom({ [`${BASE}home.emd/index.emd`]: { type: 'text/plain', text: 'The home page.\n' },
+      [`${WEB}page.emd`]: { type: 'text/plain', text: 'A page from the web.\n' }, [`${WEB}footer.emd`]: { type: 'text/plain', text: 'A footer from the web.\n' } }, '?page=from-the-web');
+    const warned = [];
+    console.warn = (...a) => warned.push(a.join(' '));
+    try {
+      const root = await mountLiveWebsite('#root', master);
+      await tick(50);
+      assert.deepEqual(requests.filter((r) => r.startsWith(WEB)), [], `the site asks the web for nothing: ${JSON.stringify(requests)}`);
+      assert.match(text(root), /a part of the document is a file of the project/, `the page's failed view says the rule:\n${text(root).slice(0, 500)}`);
+      assert.doesNotMatch(text(root), /from the web\./i, 'neither the page nor the footer is shown');
+      assert.ok(root.querySelector('.enscribe-footer-error'), 'the footer shows that it could not be loaded');
+      assert.ok(warned.some((w) => /<footer src> failed to load: a part of the document is a file of the project/.test(w)), `the console says why for the footer: ${JSON.stringify(warned)}`);
+      assert.ok(warned.some((w) => /website page "from-the-web" failed to load: could not load <item src=/.test(w)), `and for the page: ${JSON.stringify(warned)}`);
+    } finally { restore(); }
+    console.log('PASS: #1050 — a live website reads neither a page nor a footer named by a web address, and says the rule for each');
+  });
+
+  kase('a live page fetches no part named by a web address', async () => {
+    const { dom, requests, restore } = installDom({ [`${WEB}part.emd`]: { type: 'text/plain', text: 'Words from the web.\n' } });
+    try {
+      const root = dom.window.document.getElementById('root');
+      await mountLiveDocument(root, `Opening words.\n\n<include src=${WEB}part.emd />\n`, { masterName: 'paper.emd' });
+      await tick(50);
+      assert.deepEqual(requests.filter((r) => r.startsWith(WEB)), [], `the page asks the web for nothing: ${JSON.stringify(requests)}`);
+      assert.doesNotMatch(text(root), /Words from the web/, 'the part is not on the page');
+      assert.match(text(root), /a part of the document is a file of the project/, `the page says the rule:\n${text(root).slice(0, 400)}`);
+    } finally { restore(); }
+    console.log('PASS: #1050 — a live page fetches no part named by a web address, and says the rule');
+  });
+
+  kase("a live page does not read a web page as a table's data", async () => {
+    const page = '<!DOCTYPE html>\n<html lang="en">\n<body><p>About yields.csv</p></body>\n</html>\n';
+    const { dom, restore } = installDom({ [`${WEB}yields.csv`]: { type: 'text/html; charset=utf-8', text: page } });
+    try {
+      const root = dom.window.document.getElementById('root');
+      await mountLiveDocument(root, `The yields:\n\n<table csv src=${WEB}yields.csv />\n`, { masterName: 'paper.emd' });
+      await tick(50);
+      assert.doesNotMatch(root.innerHTML, /DOCTYPE|lang=/, 'no piece of the web page stands in a cell');
+      assert.match(text(root), /gave a web page, not the file/, `the page says why:\n${text(root).slice(0, 400)}`);
+    } finally { restore(); }
+    console.log("PASS: #1050 — a live page does not read a web page as a table's data, and says why");
+  });
+
+  for (const [name, fn] of cases) {
+    try { await fn(); passed++; } catch (err) { failures.push(`${name}: ${err.message}`); console.log(`FAIL: ${name}\n${err.message}`); }
+  }
+  console.log(`web-address (#1050): ${passed}/${cases.length} passed`);
+  if (failures.length) throw new Error(`web-address: ${failures.length} case(s) failed:\n${failures.join('\n')}`);
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) run().catch((e) => { console.error(e.message); process.exit(1); });

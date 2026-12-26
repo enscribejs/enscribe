@@ -35,6 +35,7 @@ const _a = Object.freeze({
       },
       "kwargs": {
         "href": {
+          "file": "linked",
           "maps_to": {
             "html": "href",
           },
@@ -2345,6 +2346,7 @@ const _dataset = Object.freeze({
           "notes": "Attribute-form equivalent of the format-word positional\n(`<dataset #id format=csv>…</dataset>`). Stored verbatim as a hint for\nthe @id consumer (a <table> without its own format word uses it; a\n<diagram> whose engine disagrees with it is a visible error). The store\nnever interprets the bytes.\n",
         },
         "src": {
+          "file": "used",
           "notes": "A file that holds the dataset's data, in place of words written in the\ndataset (#860). A table that uses the dataset loads the file in its one\nread (table.md, \"Reading a data table\"), through the engine's one reader\nof named files, with one rule for the format: the table's word, else the\ndataset's, else the file's ending (`.csv`, `.tsv`, `.json`, `.yaml`,\n`.yml`). A dataset with `src=` holds no words, so it may be written\n`<dataset #id src=\"…\" />`; one with both `src=` and words is flagged, the\nfile kept, as an embedded asset with both is.\n",
         },
       },
@@ -3434,6 +3436,7 @@ const _fig = Object.freeze({
       },
       "kwargs": {
         "src": {
+          "file": "shown",
           "handled_by": "handler",
           "notes": "URL of an image to embed. The handler generates an <img> child\nelement from this kwarg. When src is present, the figure renders\nas an image with a caption. A picture in PDF, which no browser shows,\nis shown from the SVG a build makes of it, named for it\n(`contour.pdf` is shown as `contour.pdf.svg`; delivery-modes.md,\n\"A picture in PDF\").\n\nAsset reference (#190): when src is `@id` it pulls in an asset\ndeclared inside `<data>`, either embedded —\n`<fig #id png>base64</fig>` (the format flag is one of png, jpg,\njpeg, svg, gif, webp) — or external — `<fig #id src=\"path\" />`. An\nembedded reference resolves to a `data:<mime>;base64,…` URI; an\nexternal one resolves to the declared path (rebased master-relative\nfor a cross-file child) as a plain `<img src=\"path\">`. The placed\nfigure adopts the id, so it numbers and cross-references (`<xref @id>`)\nas that id; the `<data>` declaration itself renders nothing.\nRe-placing one asset is legitimate — each `<fig src=\"@id\" />` renders\nand numbers, but only the first adopts the id (the cross-reference\nanchor); give a later placement its own `#id` to reference it. An\nunresolved `@id`, or an embedded format outside the list above,\nrenders a visible asset-error rather than a broken image. Assets\nmerge project-wide across an assembled document; the same id declared\nin two `<data>` blocks is last-wins with a visible collision flag.\n(JATS `<graphic>` export of assets is done — an embedded asset\nprojects to a `data:` URI, an external one to its file path,\npackaged into an `assets/` dir on `export-jats --package`;\nDTD-valid. The opaque-store design is `notes/specs/data-store.md`.)\n",
         },
@@ -4039,6 +4042,7 @@ const _item = Object.freeze({
       },
       "kwargs": {
         "src": {
+          "file": "part",
           "maps_to": {
             "html": "data-src",
           },
@@ -4392,6 +4396,7 @@ const _library = Object.freeze({
           "notes": "Attribute-form equivalent of the format-word positional. When both the\npositional and the kwarg are omitted, the library-load plugin\nauto-detects the format via citation-js (works reliably for BibTeX and\nCSL-JSON). A named format is passed to citation-js as a forceType.\n",
         },
         "src": {
+          "file": "used",
           "maps_to": {
             "html": "data-src",
           },
@@ -4453,6 +4458,7 @@ const _license = Object.freeze({
       },
       "kwargs": {
         "href": {
+          "file": "linked",
           "maps_to": {
             "html": "href",
           },
@@ -4727,6 +4733,7 @@ const _meta = Object.freeze({
           "notes": "For a single-file book-part (type=book-part) only: sets the\nbook-part-type on the generated <book-part> wrapper (#176). This is how\na standalone book-part file declares whether it is an appendix, preface,\netc. — a single-file appendix needs book-part-type=appendix (#100), so it\nis not always \"chapter\". Read by enscribeBookStructuring; allowlisted but\nnot lifted (a structural kwarg, like type — it configures the wrapper, it\nis not a descriptive <meta> field). Default \"chapter\" when unset. An\nunknown value is reported with a non-fatal diagnostic and the document\nstill renders (always-renders). Ignored on type=article / type=book\ndocuments, which route their book-parts by the <chapter> / <appendix> /\n… shorthand instead.\n",
         },
         "icon": {
+          "file": "shown",
           "maps_to": {
             "html": "data-icon",
           },
@@ -6906,6 +6913,7 @@ const _table = Object.freeze({
           "notes": "The table's title, at its head; like the words of the text, it can hold mathematics, emphasis, code, a link, a citation or a reference (#515).\n`title=\"…\"` is read as the same words in a `<title>` child are\n(notes/specs/recursive-content-spec.md, \"Attributes that are content\").\n",
         },
         "src": {
+          "file": "used",
           "notes": "Where the table's data comes from. Either a path to a data file,\nrelative to the file that names it, read through the engine's one reader\nof named files (the run's given files, else the disk), so that a table\nloads its file the same way on the command line, in a built page and in\nthe browser's editor; OR an @id reference (#313 slice 2) to a stored\n<dataset> declared in <data> — e.g. <table src=\"@sales\"> shows the\n<dataset #sales csv>…</dataset> as a grid. The format is the table's\nword, else the dataset's word, else the file's ending (`.csv`, `.tsv`,\n`.json`, `.yaml`, `.yml`); with none of them, the table is flagged and\nwarned about. The rows are read once, before anything is built\n(\"Reading a data table\" below). An unresolved/wrong-kind @id is a\nvisible asset-error (never a silently-empty table). `src` takes a data\nformat. A Markdown table's rows are written in the document, so\n`<table md src=…>` and a `<dataset>` of Markdown rows are flagged in the\ndocument and warned about; to keep Markdown rows in a file, use\n`<include src=…>`.\n",
         },
         "type": {

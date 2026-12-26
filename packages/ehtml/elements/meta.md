@@ -76,6 +76,7 @@ enscribe_attributes:
         documents, which route their book-parts by the <chapter> / <appendix> /
         … shorthand instead.
     icon:
+      file: shown
       maps_to: data-icon
       notes: |
         Optional brand icon for a website's top bar (#246): the path or URL of the

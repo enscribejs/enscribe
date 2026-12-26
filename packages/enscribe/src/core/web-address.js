@@ -1,0 +1,70 @@
+// The one rule for a file a document names by a web address (#1050; delivery-modes.md, "A file named by a web
+// address"; master-document.md, "A part is a file of the project"). What Enscribe does with such a file depends on what
+// the file is to the document, and on nothing else:
+//
+//   part   — a file that holds part of the document (an included file, a section's or a book part's file, a website's
+//            page): a file of the project, not read from the web, on any surface;
+//   used   — a file the document uses (a library, a citation style's file, a table's or a dataset's data): fetched;
+//   shown  — a file the page shows (a picture, a website's icon): its address kept, the reader's browser loads it;
+//   linked — a file the page links to: its address kept.
+//
+// What a file is to the document is the vocabulary's: each attribute that names a file says it (`file:`), as a
+// positional entry says `kind: word` or `kind: address` (source-constructs.md). Every reader asks `webAddressAnswer`
+// with the role of what it reads, on the command line and in a browser alike. Both fetches ask `notTheFile` of what
+// came back. Browser-safe: it reads the vocabulary's data and nothing else.
+
+import { VOCABULARY } from '@enscribejs/ehtml';
+
+/** A web address: a scheme and `//` (`https://…`), or `//` and a host, which a browser reads on the page's own scheme. A
+ *  scheme without `//` (`data:`, `mailto:`) names no file on another site. */
+export const WEB_ADDRESS = /^(?:[a-z][a-z0-9+.-]*:)?\/\//i;
+
+/** Whether a name is a web address. */
+export const isWebAddress = (name) => typeof name === 'string' && WEB_ADDRESS.test(name);
+
+/**
+ * What the file an attribute names is to the document, as the vocabulary says (`file:` on the attribute), or null for an
+ * attribute that names no file.
+ * @param {string} tagname
+ * @param {string} attribute
+ * @returns {'part'|'used'|'shown'|'linked'|null}
+ */
+export function fileRole(tagname, attribute) {
+  return VOCABULARY[tagname]?.enscribe_attributes?.kwargs?.[attribute]?.file ?? null;
+}
+
+const ANSWERS = { part: 'refused', used: 'fetched', shown: 'kept', linked: 'kept' };
+
+/**
+ * What a file named by a web address gets, by what it is to the document: a part is refused, a file the document uses
+ * is fetched, a file the page shows or links to keeps its address.
+ * @param {'part'|'used'|'shown'|'linked'} role
+ * @returns {'refused'|'fetched'|'kept'}
+ */
+export function webAddressAnswer(role) {
+  return ANSWERS[role];
+}
+
+/** Why a part named by a web address is not read: the rule's own sentence, which the run and the page say. */
+export const PART_NOT_READ = 'a part of the document is a file of the project, and is not read from the web: download it into the project, and name it there';
+
+/** Why what a web address answered is not read as the file. */
+export const WEB_PAGE_NOT_FILE = "the address gave a web page, not the file: name the file's own address";
+
+/**
+ * Whether what a web address answered is not the file: the server says it sent a web page (`text/html`), and the last
+ * part of the address's path says another kind of file by its ending (any ending but `.html` and `.htm`). An address
+ * whose path has no ending (a host alone, `…/styles/apa`), and an answer of no type said, are read as they come. A name
+ * that is not a web address is a file of the page's own folder, not judged here. Both fetches ask it, the command
+ * line's and the browser's; it holds for every site alike.
+ * @param {string} name - the name as the document writes it
+ * @param {string|null} contentType - the answer's `content-type`
+ * @returns {string|null} why it is not the file, or null
+ */
+export function notTheFile(name, contentType) {
+  if (!isWebAddress(name) || !/^\s*text\/html\b/i.test(contentType ?? '')) return null;
+  let path;
+  try { path = new URL(name, 'https://host.invalid/').pathname; } catch { return null; }
+  const ending = /\.([^./]+)$/.exec(path)?.[1].toLowerCase();
+  return ending && ending !== 'html' && ending !== 'htm' ? WEB_PAGE_NOT_FILE : null;
+}

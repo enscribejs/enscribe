@@ -200,6 +200,13 @@ and the date. The commit log is the record of every change.
   and every page did so for a picture or a link. A full path of the computer, such as `/home/me/zotero.bib`, is no
   longer read, and the run says where it looked: copy the file into the project, or name it from the document's folder
   by climbing out of it, as in `../../zotero.bib`.
+- A part of a document named by a web address (`https://…`, or `//` and a host) is not read from the web, on any page
+  Enscribe makes: an `<include src=…>`, a section's or a chapter's `src`, and a website's page or footer. The page
+  shows a box in its place (a website's page shows the page that could not be loaded), and the run says that a part
+  of the document is a file of the project: download it into the project, and name it there. Before, a live folder, a
+  one-file page and the editor fetched such a part and showed it, while the command line said "file not found", and a
+  live copy of a website skipped such a page with the same words. A library, a citation style and a table's data named
+  by a web address are fetched, as before.
 - In a book, a part (`<part>`) holds the chapters after it, as LaTeX's `\part` does: its heading reads "Part I", its
   chapters are numbered straight through the book, and the contents and the chapter list show them under it. A part's
   page shows its heading and its own text, and a figure there counts on with the chapter before it. Before, a part took
@@ -618,6 +625,10 @@ and the date. The commit log is the record of every change.
   the live page read them so: the command line said each was not found, and a live copy of a website stopped. A name
   with a `:` before its first `/`, such as `fig:data.csv`, is a web address of another kind, as in a browser, and is
   not found: write the `:` as `%3A`, `fig%3Adata.csv`. Before, the command line read it as a file.
+- A file named by a web address that answers with a web page, such as the page GitHub shows about a file
+  (`https://github.com/…/blob/…`), is not read as the file when the name's ending says another kind of file: the run
+  says the address gave a web page, not the file, and to name the file's own address. Before, Enscribe read the page's
+  HTML as the file: a table filled with pieces of it.
 - A live copy of a website (`enscribe build --live`) holds each file a page reads, shows or links to where the page
   asks for it, as a live copy of an article does: a page written as one `.emd` file beside the main file shows its
   pictures, and a page shows a picture, and leads to a file, that stands outside its own folder in the site. Before,

@@ -246,7 +246,9 @@ export function bindSettingsPanel() {
   }
   // The page's own value of a knob, as the page shows it (settings.md, "Where each slider starts"; #1055): its theme's,
   // its document's or its site's, in the slider's unit. The text size and the width are measured, since a theme may
-  // write them in any unit or as a sum (a document's text-width is a calc()); the line spacing is a plain number.
+  // write them in any unit or as a sum (a document's text-width is a calc()); the line spacing is a plain number. The
+  // text size is measured on the root, where the token stands (in body a size in em would count twice); the width in
+  // the body, where the page's columns read it.
   function pageValue(k) {
     var spec = VARS[k];
     var view = root.ownerDocument && root.ownerDocument.defaultView;   // the page's window (not a global: jsdom has none)
@@ -254,20 +256,23 @@ export function bindSettingsPanel() {
     if (k === 'lineHeight') return parseFloat(view.getComputedStyle(root).getPropertyValue(spec.v));
     var probe = document.createElement('div');
     probe.style.cssText = 'position:absolute;visibility:hidden;pointer-events:none;' + (k === 'fontSize' ? 'font-size:' : 'width:') + 'var(' + spec.v + ')';
-    document.body.appendChild(probe);
+    (k === 'fontSize' ? root : document.body).appendChild(probe);
     var px = k === 'fontSize' ? parseFloat(view.getComputedStyle(probe).fontSize) : probe.getBoundingClientRect().width;
     probe.remove();
     if (!(px > 0)) return NaN;   // nothing measured (a page not laid out): the slider keeps its place
     return k === 'fontSize' ? px / parseFloat(view.getComputedStyle(root).fontSize) : px;
   }
-  // Each slider the reader has not moved shows the page's own value (at its nearest step: a range input rounds).
-  function showPageValues(panel) {
-    Array.prototype.forEach.call(panel.querySelectorAll('input[data-reader]'), function (inp) {
-      var k = inp.getAttribute('data-reader');
-      if (!VARS[k] || ls(k) != null) return;
-      var v = pageValue(k);
-      if (isFinite(v)) inp.value = String(+v.toFixed(4));
-    });
+  // A slider the reader has not moved shows the page's own value (at its nearest step: a range input rounds). Where
+  // nothing can be measured it keeps its place, or, after Reset, goes back to the value the markup gave it.
+  function showPageValue(inp, afterReset) {
+    var k = inp.getAttribute('data-reader');
+    if (!VARS[k] || ls(k) != null) return;
+    var v = pageValue(k);
+    if (isFinite(v)) inp.value = String(+v.toFixed(4));
+    else if (afterReset) inp.value = inp.defaultValue;
+  }
+  function showPageValues(panel, afterReset) {
+    Array.prototype.forEach.call(panel.querySelectorAll('input[data-reader]'), function (inp) { showPageValue(inp, afterReset); });
   }
 
   // APPLY persisted reader settings on load — the reader overrides the document default.
@@ -291,9 +296,11 @@ export function bindSettingsPanel() {
       if (!VARS[k]) return;
       if (savedKnobs[k] != null) inp.value = savedKnobs[k];
       inp.addEventListener('input', function () { save(k, inp.value); applyKnob(k, inp.value); });
+      // The page's look can change while the panel is open (a theme picked in the editor's tier, a live website's Back):
+      // so a slider the reader has not moved reads the page again as the reader takes hold of it, before it moves.
+      ['pointerdown', 'keydown', 'focusin'].forEach(function (type) { inp.addEventListener(type, function () { showPageValue(inp, false); }); });
     });
-    // The page's own values: now, and each time the panel opens (a live website's page can have a look of its own).
-    showPageValues(panel);
+    // The page's own values each time the panel opens (a live website's page can have a look of its own).
     var holder = panel.closest('details');
     if (holder) holder.addEventListener('toggle', function () { if (holder.open) showPageValues(panel); });
     var reset = panel.querySelector('[data-reader="reset"]');
@@ -303,7 +310,7 @@ export function bindSettingsPanel() {
         save('variant', null);
         applyVariant(docDefaultVariant);
         if (vsel) vsel.value = docDefaultVariant;
-        showPageValues(panel);   // each slider back at the page's own value
+        showPageValues(panel, true);   // each slider back at the page's own value
       });
     }
   });

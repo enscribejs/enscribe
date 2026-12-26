@@ -36,8 +36,12 @@ There are exactly two places a person changes display settings, and they are dif
   anything: the text size, line spacing and text width its theme, its document or its site gives it, not
   the default theme's. So one step down makes the text smaller on every page, in `compact` too. Reset
   takes the reader's values away and puts each slider back at the page's own. A page of a live website
-  can have a look of its own, so the sliders read the page each time the panel opens. A slider shows a
-  value at its nearest step, and a value outside its range at its nearest end (#1055).
+  can have a look of its own, and a theme picked in the editor's tier changes the look while the panel
+  stays open, so a slider the reader has not moved reads the page each time the panel opens and again as
+  the reader takes hold of it, before it moves. A slider shows a value at its nearest step (#1055).
+  Not yet followed: a page's value outside a slider's range (a text width under 540 px or over 1000 px,
+  as a document's `text-width` can give) shows at the slider's nearest end, and from there the slider
+  cannot move toward the page's own value: moved to that end, it moves the text the other way.
 - **The browser's own text size is the base.** A reader who sets a larger text size once, in the
   browser's settings, gets it on every page Enscribe makes: the stylesheet sets no fixed size on the
   page's root (`html { font-size: 100% }`), so every size written in `rem` follows the browser's, and

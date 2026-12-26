@@ -90,6 +90,11 @@ and the date. The commit log is the record of every change.
   `αρχή-του-ποταμού.html`, before `section.html`; a website's page is the folder `résumé-and-café/`. A page's own
   `<meta slug>` keeps them too. A name made only of the letters a to z and digits does not change. A link from
   elsewhere to such a page needs its address changed.
+- Some headings' addresses and pages' names change where a title holds a character that shows nothing or a Turkish
+  `İ`, as Pandoc writes them. A zero-width joiner or a soft hyphen no longer splits its word (`#sec:میخواهم`, before
+  `#sec:می-خواهم`), and `İ` gives `i` (`#sec:iletişim`, before an `i` with a dot above). A chapter whose title has no
+  letter and no digit, such as `—`, is named from its id, else its type, as an untitled chapter is (`ch-rest.html` or
+  `chapter.html`, before `section.html`).
 - A link whose address is one word in lower case in any script, such as `<a αρχή | …>`, is a link to the website's
   page of that name, as a word of the letters a to z already was. Before, it was an ordinary address. Off a website
   such a link goes nowhere and the run warns of it, as for an English word.

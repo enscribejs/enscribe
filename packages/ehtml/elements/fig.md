@@ -36,6 +36,7 @@ enscribe_attributes:
       be inverted too.
   kwargs:
     src:
+      file: shown
       handled_by: handler
       notes: |
         URL of an image to embed. The handler generates an <img> child

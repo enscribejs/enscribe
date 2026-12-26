@@ -159,10 +159,11 @@ export const CHAPTER_ARROWS_CSS = `.enscribe-chapter-arrows {
   .enscribe-chapter-arrow--next { display: var(--enscribe-right-arrow, inline-flex); }
   .enscribe-layout--book {
     /* The chevron centers in the gap (--enscribe-space-12, the part of each margin's width beside the text;
-       default.css, "The page's columns") between the text and a margin. Its diameter is therefore < the gap,
-       and the clearance each side is (--enscribe-space-12 - this) / 2. At 3rem gap / 2rem diameter that is
-       0.5rem each side. */
-    --enscribe-book-arrow-size: 2rem;
+       default.css, "The page's columns") between the text and a margin. It is two thirds of the gap wide, and
+       at most 2rem, so at least a sixth of the gap stays clear on each side in every theme (book-navigation.md,
+       "The columns"; #1051): 2rem in the default theme's 3rem gap (0.5rem each side), about 1.17rem in compact's
+       1.75rem, and 2rem still where an author widens the gap. */
+    --enscribe-book-arrow-size: min(2rem, calc(var(--enscribe-space-12) * 2 / 3));
   }
   .enscribe-chapter-arrow {
     position: absolute;
@@ -177,7 +178,7 @@ export const CHAPTER_ARROWS_CSS = `.enscribe-chapter-arrows {
     max-width: none;
     padding: 0;
     border-radius: 50%;
-    font-size: 1.4rem;
+    font-size: calc(var(--enscribe-book-arrow-size) * 0.7);   /* 1.4rem in a 2rem chevron: the glyph follows its size */
     line-height: 1;
     opacity: 0.5;
     box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
@@ -185,6 +186,7 @@ export const CHAPTER_ARROWS_CSS = `.enscribe-chapter-arrows {
   }
   .enscribe-chapter-arrow--next { margin-left: 0; }
   .enscribe-chapter-arrow-label { display: none; }   /* bare chevron in the gutter */
+  .enscribe-chapter-arrow-glyph { font-size: inherit; }   /* the chevron's own size, above */
   .enscribe-chapter-arrow:hover,
   .enscribe-chapter-arrow:focus-visible { opacity: 1; }
   /* Each chevron stands CENTERED in the gap between the text and its margin, on every book surface: its box is the

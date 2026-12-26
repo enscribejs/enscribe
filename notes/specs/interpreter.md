@@ -868,8 +868,8 @@ inside `<article-body>`.
 
 **The title rule (sections and book parts).** Every section and every
 book part has a title element. It is made from the tag's **own
-content** — what follows the pipe, or what the long form encloses; the
-two forms are equivalent, so `<section>Methods</section>` is
+content** — what follows the pipe, or a phrase the long form encloses
+(below); for a phrase the two forms are equivalent, so `<section>Methods</section>` is
 `<section | Methods>`. The body is what follows the tag. The step that
 gathers the body — this plugin for a section, `assembleBookPartContents`
 for a book part (§3.3.5) — makes the title element first, so title and
@@ -889,21 +889,50 @@ is its title, an `<author>` its author), so `<chapter>\n<title | Origins>\n</cha
 is titled "Origins", and the ASCII space that separated a metadata tag
 from the rest goes with it (`<title | Origins> <author | Ann>` on one
 line leaves nothing; ASCII space at a title's ends is not title text).
-Only the rest of the own content is read by the rule above — except
-where a glossary's long form asks whether it is a phrase, which the
-parser records for the whole own content: metadata on a line of its own
-beside a phrase makes that content two blocks, so it is the body, as on
-`main`.
+Only the rest of the own content is read by the rule below. Every
+structural tag sets the same metadata aside, on lines of its own or
+several to a line, and its comments with it (`ownContentParts`; a section's
+written `<title>` is its title only between closed tags, below).
 
-**Which tags' own content is a title, and when a glossary's is a body.**
-The own content of the three section depths and of every book part is its
-title — these tags are delimiters, LaTeX's heading commands — with one
-exception, stated for an author: **between `<glossary>` and `</glossary>`,
-a phrase alone is the glossary's title (`<glossary>Glossary</glossary>`, as
-for a chapter); anything else written there — its entries, a definition
-list, paragraphs, a figure — is its body** (Ariel's ruling 19-8). A phrase
-is one paragraph of running text, formatting included:
-`<glossary>*Terms*</glossary>` is titled *Terms*, as a chapter would be.
+**When the own content is a title, and when it is text.** One rule for the
+three section depths and every book part (`ownContentIsTitle`): what follows
+the pipe is the title, and so is what the long form encloses when, its
+metadata and comments set aside, it is a phrase or nothing
+(`<chapter>Frogs</chapter>` is `<chapter | Frogs>`; `<chapter>`, "Origins",
+`<author | Ann>`, `</chapter>` is titled "Origins"). A phrase is one paragraph
+of running text, formatting included: the parser's record when the whole
+content is one paragraph (`paragraphUnwrapped`, `recursive-content-spec.md`,
+"One paragraph, as the parser reads it"), or one paragraph left beside the
+metadata. **Anything else written between the two tags — a second
+paragraph, a figure, a list, a heading, entries, or a phrase beside a written
+`<title>` — is text, not title** (#572, #621; Ariel's ruling 19-8 for a
+glossary, and on 2026-12-25 for every structural tag: "It can be a
+warning---that the closure will be ignored. But doesn't need to break the
+document."). What that text is depends on the tag:
+
+- **A chapter, a part, a section, and every book part that is not an environment
+  (all but a glossary today), is not closed in the shorthand** — it is a delimiter, LaTeX's heading command, and
+  a closing tag means no more than `\end{section}` would in LaTeX. Its closing
+  tag is ignored. The gate (`normalize-to-canonical.js`) reads such a tag as the
+  HTML reader reads one (`ehtml-spelling.md`, "Reading a document written in
+  HTML"): a `<title>` written between the tags is its title, as if written after
+  the pipe, and everything else stands after the tag, where it is gathered with
+  what follows, up to the next tag of the same or a higher level. So the closed
+  form and the eHTML spelling (`<emd-chapter>` holding its `<emd-title>` first,
+  then its text) are one tree. With no `<title>`, the tag has no title, as
+  `<chapter />` has none; metadata written several to a line stands after the
+  tag tag by tag, as metadata on lines of its own does. The run warns at each
+  such tag, by its kind, that it is not closed in the shorthand, that its
+  closing tag is ignored, that a `<title>` there is its title, how to write it
+  (`<chapter | Title>`, then the text), and its eHTML name (`<emd-chapter>`,
+  from the vocabulary) (`structure:closed-in-shorthand`); the page shows no
+  mark, since it reads as the author meant. A phrase or metadata alone between
+  the tags closes in no text: it is the second spelling of the pipe, ruled on
+  2026-12-11, and gets no warning.
+- **A glossary is an environment** (`enclosesItsBody`, below)**: between
+  `<glossary>` and `</glossary>` its text is its body**, which the tags enclose,
+  with no warning. A phrase is its title, as for a chapter:
+`<glossary>*Terms*</glossary>` is titled *Terms*.
 The parser reads a line that begins with a tag and goes on after its closer
 as running text, whatever the tags are (`shorthand-syntax.md`, "A tag holds
 its paragraph open"), so a glossary whose long form holds only tags written
@@ -924,8 +953,8 @@ of `<glossary-entry>`), derived in `lib/section-kinds.js`
 (`BODY_ENCLOSING_BOOK_PARTS`). Whether the own content is a phrase is the
 parser's: recursive content records that it unwrapped one paragraph of
 running text (`paragraphUnwrapped`, `recursive-content-spec.md`).
-`ownContentIsTitle` reads the two, with the parser's recorded form; no tag
-name is tested. A
+`ownContentIsTitle` reads the parser's recorded form and that record, and
+`enclosesItsBody` the vocabulary's fact; no tag name is tested. A
 glossary, in every form (`<glossary />` and `<glossary | >` included),
 has a title element only when a title is written for it — its pipe
 content (`<glossary | Glossary of Terms>`, followed by its entries), a
@@ -951,10 +980,10 @@ choice"). A structural tag marks where a part of the
 document starts and carries its title; it does not enclose its body,
 which is what follows up to the next tag of the same or a higher level
 (Ariel, 2026-12-11: such tags "are delimiters as in latex, not
-containers. The containers are implicit."). Text wrapped in a long form
-is therefore title text. Not yet built: a part holding the chapters
-that follow it, and a mark plus a warning for text wrapped in a
-structural tag (#572). The title tagname of each structural tag,
+containers. The containers are implicit."). Text written between a
+structural tag's opening and closing tags is therefore its text, after it,
+and the closing tag is ignored (above); a part holds the chapters that follow
+it (#684). The title tagname of each structural tag,
 the builder of a title element from own content, and the reader
 (`findTitleNode`, used by numbering, the book scaffold, the cross-reference
 registry) live in `lib/section-kinds.js`.
@@ -1403,7 +1432,10 @@ origin's position when known. When the first declaration stands in another file
 (a chapter's, an included file's, or the master's), the message names that file
 before its line, as every message names a file (`delivery-modes.md`,
 "Diagnostics"; #619), in the console's form: "first declared at
-book/ch1.emd:7:1". Being about the node, the warning names the node's
+book/ch1.emd:7:1". A file read from `/` is named as the document writes it
+("first declared at /parts/intro.emd:1:1"), in the terminal too: the engine is
+not given the command's folder (`delivery-modes.md`, "A message names its own
+file"; #1061). Being about the node, the warning names the node's
 line in the command line, and in a document written in HTML the library hands the
 node's element to the browser's console (`ehtml-spelling.md`, "Messages"). The
 detection lives in the shared registry's `assign()` (one sink wired by
@@ -1435,9 +1467,11 @@ registered under registry type `glossary-entry` with `numbered: false`, so
 path a code block's label takes (`glossary-entry.md`, "Cross-referencing"). Its term
 (`<dt>`) is its name, as a section's title is (reply 29-91), so the entry is registered
 with the term's plain words as its title, and a reference on its page prints the term
-(`Otter`), by the table of §3.9's rule for a target with a title. An empty term leaves
-the label's tail (`otter`). An entry with no id is not registered, as an element with no
-number and no label is not.
+(`Otter`), by the table of §3.9's rule for a target with a title. An entry with an empty
+term has no name, so a reference to it with no words is a blank link, named for a listener
+by its id, since the prefix `term` has no word (xref.md, "Labeled element that is not
+numbered"; #843). An entry with no id is not registered, as an element with no number and
+no label is not.
 
 **The numbering decision** (#836; ruled 2026-12-17). This is the one statement of how
 an element of a counted kind gets a number; every other page that speaks of numbering
@@ -1612,7 +1646,7 @@ the entry's number:
 | Known prefix + numbered | `"equation 3"`, `"figure 1"`, etc. |
 | Unknown prefix + numbered | just `"3"` |
 | `format=number` + numbered | just the number, whatever the prefix: `"3"`, `"2.1"`, `"A"` |
-| Unnumbered target | its title (a section or book part), else the label-tail of id (e.g., `"newton"` from `eqn:newton`); the same under `format=number`, which also warns `xref:no-number` unless the reference has words of its own |
+| Unnumbered target | its title (a section or book part), else no words: a blank link, its spoken name the kind's word (xref.md, "Labeled element that is not numbered"; Ariel, 2026-12-25, #843); the same under `format=number`, which also warns `xref:no-number` unless the reference has words of its own |
 
 The built-in words are one dictionary, `DEFAULT_PREFIXES` in
 `core/xref-prefixes.js` (id prefix → word); the reference pages publish it

@@ -76,6 +76,7 @@ enscribe_attributes:
         documents, which route their book-parts by the <chapter> / <appendix> /
         … shorthand instead.
     icon:
+      file: shown
       maps_to: data-icon
       notes: |
         Optional brand icon for a website's top bar (#246): the path or URL of the
@@ -91,7 +92,8 @@ enscribe_attributes:
         menu moves only the URL, while authored links re-resolve untouched. Optional:
         when absent the slug is derived from the <meta> title (slugifyPage). The value
         is normalized by the same rule (website.md, "What a slug keeps"): lower case,
-        the letters and digits of every script kept, a run of anything else one `-`,
+        the letters and digits of every script kept, what shows nothing left out,
+        a run of anything else one `-`,
         so `slug=Foo_Bar` becomes `foo-bar` and `slug=Ελληνικά` becomes `ελληνικά`
         — author the matching <a foo-bar> link in that normalized form. Slugs are
         unique site-wide. Under the #404 routing invariant a cross-page reference's

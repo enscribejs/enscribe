@@ -80,6 +80,12 @@
    "issue": 989,
    "line": "Exported to JATS, a document holds one list of references: the first list that stands outside every chapter. A chapter's own list, and a list written a second time, are not written, so a work that only a chapter's list holds is missing from the export.",
    "group": "rare"
+  },
+  {
+   "issue": 1057,
+   "line": "Exported to JATS, a reference with no words of its own to a figure, table, equation, statement, box or code listing that has no number is an empty `<xref>`, where the page shows a short blank link. Meanwhile, write the words of the link into the `<xref>` in the exported file by hand.",
+   "group": "rare",
+   "upstream": "enscribe"
   }
  ],
  "quarto": [
@@ -246,6 +252,12 @@
    "issue": 954,
    "line": "An empty `_metadata.yml` in a Quarto project makes the import warn that the file was not read, though it holds nothing.",
    "group": "rare"
+  },
+  {
+   "issue": 1057,
+   "line": "Exported to Quarto, a reference with no words of its own to a figure, table, equation, statement, box or code listing that has no number shows the target's id, such as \"#fig:off\", where the page shows a short blank link. Meanwhile, write the words of the link in the exported file by hand.",
+   "group": "rare",
+   "upstream": "enscribe"
   }
  ],
  "latex": [
@@ -443,6 +455,12 @@
    "issue": 922,
    "line": "A theorem environment declared in the author's own package file beside a LaTeX paper is not read: its theorems come in as plain words, and references to them fail.",
    "group": "rare"
+  },
+  {
+   "issue": 1057,
+   "line": "Exported to LaTeX, a reference with no words of its own to a figure, table, equation, statement, box or code listing that has no number is a link with nothing in it, which the PDF does not show, where the page shows a short blank link. Meanwhile, write the words of the link in the exported file by hand.",
+   "group": "rare",
+   "upstream": "enscribe"
   }
  ],
  "word": [

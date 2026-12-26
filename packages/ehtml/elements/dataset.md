@@ -44,6 +44,7 @@ enscribe_attributes:
         <diagram> whose engine disagrees with it is a visible error). The store
         never interprets the bytes.
     src:
+      file: used
       notes: |
         A file that holds the dataset's data, in place of words written in the
         dataset (#860). A table that uses the dataset loads the file in its one

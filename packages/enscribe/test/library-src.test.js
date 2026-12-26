@@ -52,7 +52,7 @@ export async function run() {
     global.document = { baseURI: 'https://example.com/article/' };
     global.fetch = async (url) => {
       assert.ok(String(url).includes('refs.bib'), 'fetch called with the resolved URL');
-      return { ok: true, status: 200, statusText: 'OK', text: async () => BIB_A };
+      return { ok: true, status: 200, statusText: 'OK', headers: new Headers(), text: async () => BIB_A };
     };
     try {
       const out = await renderAsync(docWithSrc('refs.bib'));

@@ -139,7 +139,7 @@ function installFetchStub(...dirs) {
     for (const d of rel == null ? [] : dirs) {
       const p = join(d, rel);
       if (existsSync(p) && statSync(p).isFile()) {
-        return { ok: true, status: 200, statusText: 'OK', text: async () => readFileSync(p, 'utf8') };
+        return { ok: true, status: 200, statusText: 'OK', headers: new Headers(), text: async () => readFileSync(p, 'utf8') };
       }
     }
     return { ok: false, status: 404, statusText: 'Not Found', text: async () => '' };

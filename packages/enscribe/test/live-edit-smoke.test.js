@@ -39,7 +39,7 @@ function installDom() {
   global.fetch = async (url) => {
     const name = String(url).split('/').pop();
     if (Object.prototype.hasOwnProperty.call(CHILDREN, name)) {
-      return { ok: true, status: 200, statusText: 'OK', text: async () => CHILDREN[name] };
+      return { ok: true, status: 200, statusText: 'OK', headers: new Headers(), text: async () => CHILDREN[name] };
     }
     return { ok: false, status: 404, statusText: 'Not Found', text: async () => '' };
   };
@@ -167,7 +167,7 @@ export async function run() {
       const u = new URL(String(url), dom.window.location.href);
       const key = u.href.startsWith('https://example.com/book/') ? u.href.slice('https://example.com/book/'.length).replace(/[?#].*$/, '') : null;
       return key != null && Object.prototype.hasOwnProperty.call(FILES, key)
-        ? { ok: true, status: 200, statusText: 'OK', text: async () => FILES[key] }
+        ? { ok: true, status: 200, statusText: 'OK', headers: new Headers(), text: async () => FILES[key] }
         : { ok: false, status: 404, statusText: 'Not Found', text: async () => '' };
     };
     const given = { text: null, places: null };
@@ -208,7 +208,7 @@ export async function run() {
       const u = new URL(String(url), dom.window.location.href);
       const key = u.href.startsWith('https://example.com/book/') ? u.href.slice('https://example.com/book/'.length).replace(/[?#].*$/, '') : null;
       return key != null && Object.prototype.hasOwnProperty.call(FILES, key)
-        ? { ok: true, status: 200, statusText: 'OK', text: async () => FILES[key] }
+        ? { ok: true, status: 200, statusText: 'OK', headers: new Headers(), text: async () => FILES[key] }
         : { ok: false, status: 404, statusText: 'Not Found', text: async () => '' };
     };
     const { editor, state } = makeFakeEditor();
@@ -253,7 +253,7 @@ export async function run() {
       const key = u.href.startsWith('https://example.com/book/') ? u.href.slice('https://example.com/book/'.length).replace(/[?#].*$/, '') : null;
       fetched.push(key);
       return key != null && Object.prototype.hasOwnProperty.call(FILES, key)
-        ? { ok: true, status: 200, statusText: 'OK', text: async () => FILES[key] }
+        ? { ok: true, status: 200, statusText: 'OK', headers: new Headers(), text: async () => FILES[key] }
         : { ok: false, status: 404, statusText: 'Not Found', text: async () => '' };
     };
     const { editor, state } = makeFakeEditor();

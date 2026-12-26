@@ -49,6 +49,8 @@ import { makeErrorNode, injectBodyErrors } from '../lib/error-injection.js';
 import { DEFAULT_CITATION_STYLE, isCitationStyle, citationStyles, namesStyleFile, addStyleFile } from '../lib/citation-styles.js';
 import { libraryErrorText } from '../handlers/cite.js';
 import { readNamedFile, unreachedReason } from '../lib/named-files.js';
+import { fileRole } from '../../core/web-address.js';
+import { settingFileRole } from '../lib/config-options-doc.js';
 import { placeAt } from '../../core/content-places.js';
 
 
@@ -402,7 +404,7 @@ export function buildCitationIndex(tree, file, options = {}) {
       if (src) {
         // #626: the one reader (lib/named-files.js) — the run's given files, else the disk under Node —
         // which keeps the run's record of what it read.
-        const got = readNamedFile(src, { file, loaded, assetsDir, projectDir });
+        const got = readNamedFile(src, { file, loaded, assetsDir, projectDir, role: fileRole('library', 'src') });
         if (got.missing) {
           // Nobody could read it in this run: a URL before an async render fetches it, or a file a
           // browser has not fetched yet. The async renders read what the record says was missed.
@@ -527,7 +529,7 @@ export function buildCitationIndex(tree, file, options = {}) {
     // What keeps it from giving a style is said once, by its path, and the default applies.
     let styleForm = null;   // a style file's form, as citeproc read it (the LaTeX export follows it)
     const styleOfFile = (path) => {
-      const got = readNamedFile(path, { file, loaded, assetsDir, projectDir });
+      const got = readNamedFile(path, { file, loaded, assetsDir, projectDir, role: settingFileRole('citation-style') });
       const added = typeof got.content === 'string' ? addStyleFile(got.content) : null;
       const why = got.missing ? unreachedReason(got)
         : got.error != null ? `the file could not be read: ${got.error}`

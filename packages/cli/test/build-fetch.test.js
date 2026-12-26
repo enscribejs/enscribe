@@ -25,12 +25,42 @@ const CSL = '<?xml version="1.0" encoding="utf-8"?>\n<style xmlns="http://purl.o
   '<citation><layout prefix="[" suffix="]" delimiter=","><text variable="citation-number"/></layout></citation>' +
   '<bibliography><layout><text variable="citation-number" prefix="[" suffix="] "/><text variable="title"/></layout></bibliography></style>';
 
+// A web page about a data file, as a file's page on GitHub is (#1050).
+const WEB_PAGE = '<!DOCTYPE html>\n<html lang="en" data-color-mode="auto">\n<body><p>About yields.csv</p></body>\n</html>\n';
+const PART_NOT_READ = 'a part of the document is a file of the project, and is not read from the web';
+// A picture of one pixel, my own.
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
+/** The carried or held block of a page (`enscribe-files`, `enscribe-held`), as an object, or null. */
+const blockOf = (html, id) => {
+  const m = html.match(new RegExp(`<script type="application/json" id="${id}">([\\s\\S]*?)</script>`));
+  return m ? JSON.parse(m[1]) : null;
+};
+/** A command whose lines go to console.warn too (a one-file page's and a live folder's builds). */
+async function cliHeard(argv) {
+  const warned = [];
+  const warn = console.warn;
+  console.warn = (m) => warned.push(String(m));
+  try { const r = await cli(argv); return { ...r, said: [r.err, r.out, ...warned].join('\n') }; } finally { console.warn = warn; }
+}
+
 /** A server of the test's own, on this machine: it serves the two files and counts each request by path. */
 async function startServer() {
   const hits = new Map();
   const server = createServer((q, s) => {
     hits.set(q.url, (hits.get(q.url) ?? 0) + 1);
-    const body = q.url === '/refs.bib' ? BIB : q.url === '/square.csl' ? CSL : null;
+    // #1050: a part (`/part.emd`, `/page.emd`) is there to be asked for, which it must not be; `/yields.csv` answers with a
+    // web page about the file, as a file's page on GitHub does, which must not be read as the table.
+    if (q.url === '/yields.csv') { s.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); s.end(WEB_PAGE); return; }
+    // A picture shown by a web address, and a web page at a picture's address (#1050: a one-file page carries the one).
+    if (q.url === '/heron.png') { s.writeHead(200, { 'content-type': 'image/png' }); s.end(PNG); return; }
+    if (q.url === '/page.png') { s.writeHead(200, { 'content-type': 'text/html' }); s.end(WEB_PAGE); return; }
+    // A picture a server sends as text (a raw file on GitHub comes so), and a picture in PDF (#1050).
+    if (q.url === '/raw.png') { s.writeHead(200, { 'content-type': 'text/plain; charset=utf-8' }); s.end(PNG); return; }
+    if (q.url === '/plot.pdf') { s.writeHead(200, { 'content-type': 'application/pdf' }); s.end('%PDF-1.4\n%my own\n'); return; }
+    // A server program that sends BibTeX and calls it a web page, as PHP does by default (reply 42-63).
+    if (q.url === '/export.php?format=bibtex') { s.writeHead(200, { 'content-type': 'text/html; charset=UTF-8' }); s.end(BIB); return; }
+    const body = q.url === '/refs.bib' ? BIB : q.url === '/square.csl' ? CSL : q.url === '/part.emd' ? 'Words from the web.\n'
+      : q.url === '/page.emd' ? 'A page from the web.\n' : null;
     if (body == null) { s.writeHead(404); s.end('not here'); return; }
     s.writeHead(200, { 'content-type': 'text/plain' });
     s.end(body);
@@ -153,6 +183,117 @@ test('an address nothing listens on: the file is said once, the page is written,
   assert.equal(fetchedNotes(r.err).length, 0, 'nothing was fetched');
   assert.match(r.err, new RegExp(`could not load library source "${dead}/refs\\.bib": fetch failed`), r.err);
   assert.match(r.err, new RegExp(`citation-style="${dead}/square\\.csl": the file could not be read: fetch failed; the default, apa, applies`), r.err);
+});
+
+test('a part named by a web address is not read, and the run says the rule, not "file not found" (#1050)', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'enscribe-fetch-'));
+  writeFileSync(join(dir, 'doc.emd'), `Opening words.\n\n<include src=${server.base}/part.emd />\n\n<section src=${server.base}/part.emd | From the web>\n\nClosing words.\n`);
+  server.hits.clear();
+  for (const argv of [['render', join(dir, 'doc.emd'), '-o', join(dir, 'doc.html')], ['build', join(dir, 'doc.emd'), '--live', '-o', join(dir, 'live')]]) {
+    // A live folder's build says its lines with console.warn.
+    const warned = [];
+    const warn = console.warn;
+    console.warn = (m) => warned.push(String(m));
+    let r;
+    try { r = await cli(argv); } finally { console.warn = warn; }
+    const said = [r.err, ...warned].join('\n');
+    assert.equal(r.code, 0, `${argv[0]}: ${said}`);
+    assert.equal(server.hits.get('/part.emd') ?? 0, 0, `${argv.join(' ')}: the part is not asked for`);
+    assert.doesNotMatch(said, /file not found/, `${argv.join(' ')}: not "file not found": ${said}`);
+  }
+  const r = await cli(['render', join(dir, 'doc.emd'), '-o', join(dir, 'doc.html')]);
+  assert.equal(r.err.split('\n').filter((l) => l.includes(PART_NOT_READ)).length, 2, `the rule, once for each part: ${r.err}`);
+  const html = readFileSync(join(dir, 'doc.html'), 'utf8');
+  assert.doesNotMatch(html, /Words from the web/, 'the part is not on the page');
+  assert.match(html, /Opening words\.[\s\S]*Closing words\./, 'the rest of the page is');
+});
+
+test('a website\'s page named by a web address shows the failed page with the rule, on both builds (#1050)', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'enscribe-fetch-'));
+  writeFileSync(join(dir, 'index.emd'), `<meta type=website>\n<title | Trees>\n</meta>\n\n<nav>\n<item src="home.emd" +homepage | Home>\n<item src="${server.base}/page.emd" | From the web>\n</nav>\n`);
+  writeFileSync(join(dir, 'home.emd'), 'The home page.\n');
+  server.hits.clear();
+  const built = await cli(['build', join(dir, 'index.emd'), '-o', join(dir, 'site')]);
+  assert.equal(built.code, 0, built.err);
+  assert.equal(server.hits.get('/page.emd') ?? 0, 0, 'the page is not asked for');
+  const failed = readFileSync(join(dir, 'site', 'from-the-web', 'index.html'), 'utf8');
+  assert.match(failed, new RegExp(PART_NOT_READ), `the failed page says the rule:\n${failed.slice(0, 400)}`);
+  assert.doesNotMatch(built.err, /file not found/, built.err);
+  // A live folder's build says its lines with console.warn, as it says a file that is not there.
+  const warned = [];
+  const warn = console.warn;
+  console.warn = (m) => warned.push(String(m));
+  let live;
+  try { live = await cli(['build', join(dir, 'index.emd'), '--live', '-o', join(dir, 'live')]); } finally { console.warn = warn; }
+  const said = [live.err, ...warned].join('\n');
+  assert.equal(live.code, 0, said);
+  assert.equal(server.hits.get('/page.emd') ?? 0, 0, 'the live copy does not ask for it either');
+  assert.match(said, new RegExp(PART_NOT_READ), `the live copy says the rule: ${said}`);
+  assert.doesNotMatch(said, /file not found/, said);
+});
+
+test('a web page that answers a name ending in .csv is not read as the table, and the run says why (#1050)', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'enscribe-fetch-'));
+  writeFileSync(join(dir, 'doc.emd'), `The yields:\n\n<table csv src=${server.base}/yields.csv />\n`);
+  const r = await cli(['render', join(dir, 'doc.emd'), '-o', join(dir, 'doc.html')]);
+  assert.equal(r.code, 0, r.err);
+  const html = readFileSync(join(dir, 'doc.html'), 'utf8');
+  assert.doesNotMatch(html, /<td>[^<]*(DOCTYPE|lang=)/, 'no piece of the web page stands in a cell');
+  assert.match(r.err, /gave a web page, not the file/, `the run says why: ${r.err}`);
+});
+
+test('a one-file page carries a picture it shows by a web address, and needs no network (#1050)', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'enscribe-fetch-'));
+  writeFileSync(join(dir, 'doc.emd'), `A heron:\n\n<fig src="${server.base}/heron.png" | A heron.>\n`);
+  server.hits.clear();
+  const r = await cliHeard(['build', join(dir, 'doc.emd'), '--single-file', '--assets', 'inlined', '-o', join(dir, 'one.html')]);
+  assert.equal(r.code, 0, r.said);
+  assert.equal(server.hits.get('/heron.png'), 1, 'the picture is fetched once');
+  const carried = blockOf(readFileSync(join(dir, 'one.html'), 'utf8'), 'enscribe-files') ?? {};
+  assert.equal(carried[`${server.base}/heron.png`]?.b64, PNG.toString('base64'), `the page carries the picture under its address: ${Object.keys(carried)}`);
+  assert.match(r.said, /It needs no network\./, r.said);
+});
+
+test('a picture whose address answers with a web page is not carried, and the build says the page needs the network for it (#1050)', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'enscribe-fetch-'));
+  writeFileSync(join(dir, 'doc.emd'), `A picture:\n\n<fig src="${server.base}/page.png" | Not a picture.>\n`);
+  const r = await cliHeard(['build', join(dir, 'doc.emd'), '--single-file', '--assets', 'inlined', '-o', join(dir, 'one.html')]);
+  assert.equal(r.code, 0, r.said);
+  const carried = blockOf(readFileSync(join(dir, 'one.html'), 'utf8'), 'enscribe-files') ?? {};
+  assert.equal(carried[`${server.base}/page.png`], undefined, 'not carried');
+  assert.match(r.said, new RegExp(`It needs the network for the 1 file it names on the web and does not hold: ${server.base}/page\\.png`), r.said);
+  assert.doesNotMatch(r.said, /It needs no network/, r.said);
+});
+
+test('a live folder holds each file its build fetched, and says it fetched them (#1050)', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'enscribe-fetch-'));
+  writeFileSync(join(dir, 'doc.emd'), ARTICLE(server.base));
+  server.hits.clear();
+  const r = await cliHeard(['build', join(dir, 'doc.emd'), '--live', '-o', join(dir, 'live')]);
+  assert.equal(r.code, 0, r.said);
+  const held = blockOf(readFileSync(join(dir, 'live', 'index.html'), 'utf8'), 'enscribe-held') ?? {};
+  assert.deepEqual(Object.keys(held).sort(), [`${server.base}/refs.bib`, `${server.base}/square.csl`], `the page holds both: ${Object.keys(held)}`);
+  assert.equal(Buffer.from(held[`${server.base}/refs.bib`].b64, 'base64').toString('utf8'), BIB, 'as fetched');
+  assert.equal(fetchedNotes(r.err).length, 2, `the build notes each address it fetched, once: ${r.err}`);
+  assert.match(r.out, /the 2 files it fetched from the web \(in index\.html\)/, `its words say the folder holds them: ${r.out}`);
+  assert.equal(server.hits.get('/refs.bib'), 1, 'fetched once');
+});
+
+test('a one-file page of a document whose only part is named by a web address is editable (#1050)', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'enscribe-fetch-'));
+  writeFileSync(join(dir, 'doc.emd'), `Words.\n\n<include src=${server.base}/part.emd />\n`);
+  const r = await cliHeard(['build', join(dir, 'doc.emd'), '--single-file', '-o', join(dir, 'one.html')]);
+  assert.equal(r.code, 0, r.said);
+  assert.doesNotMatch(r.said, /read-only|kept in \d+ files?/, `the part holds nothing, so the page is one file: ${r.said}`);
+});
+
+test('a server program that sends a library and calls it a web page has it read (reply 42-63)', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'enscribe-fetch-'));
+  writeFileSync(join(dir, 'doc.emd'), `First <cite @birch2002>.\n\n<bibliography />\n\n<data>\n<library src="${server.base}/export.php?format=bibtex" />\n</data>\n`);
+  const r = await cli(['render', join(dir, 'doc.emd'), '-o', join(dir, 'doc.html')]);
+  assert.equal(r.code, 0, r.err);
+  assert.doesNotMatch(r.err, /gave a web page/, `what came back is not a web page: ${r.err}`);
+  assert.match(readFileSync(join(dir, 'doc.html'), 'utf8'), /Bark of the Birch/, 'the library is read');
 });
 
 test('a document that names no web address is read once, as before, and nothing is fetched', async () => {
@@ -315,6 +456,62 @@ test('a website\'s one-file copy carries the fetched text too, fetched once for 
   assert.ok(copy, `the copy is written: ${readdirSync(join(dir, 'out'), { recursive: true }).join(', ')}`);
   assert.equal(carriedOf(readFileSync(join(dir, 'out', copy), 'utf8'))[`${server.base}/refs.bib`], BIB, 'the copy carries the library');
   assert.equal(server.hits.get('/refs.bib'), 1, 'one fetch for the site and its copy');
+});
+
+test('a website\'s one-file copy carries a picture its page shows by a web address, fetched once (#1050)', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'enscribe-fetch-'));
+  writeFileSync(join(dir, 'index.emd'), '<meta type=website>\n<title|Herons online>\n</meta>\n\n<nav>\n<item src="home" +homepage | Home>\n<item src="heron" | Heron>\n</nav>\n');
+  writeFileSync(join(dir, 'home.emd'), '<meta type=article slug=home>\n<title|home>\n</meta>\n\nThe home page.\n');
+  writeFileSync(join(dir, 'heron.emd'), `<meta type=article slug=heron>\n<title|heron>\n</meta>\n\nA heron:\n\n<fig src="${server.base}/heron.png" | A heron.>\n`);
+  server.hits.clear();
+  const r = await cliHeard(['build', join(dir, 'index.emd'), '-o', join(dir, 'out'), '--site-url', 'https://herons.example', '--one-file', 'heron']);
+  assert.equal(r.code, 0, r.said);
+  const copy = readdirSync(join(dir, 'out'), { recursive: true }).find((p) => /heron.*\.html$/.test(p) && !/index\.html$/.test(p));
+  assert.ok(copy, `the copy is written: ${readdirSync(join(dir, 'out'), { recursive: true }).join(', ')}`);
+  const carried = blockOf(readFileSync(join(dir, 'out', copy), 'utf8'), 'enscribe-files') ?? {};
+  assert.equal(carried[`${server.base}/heron.png`]?.b64, PNG.toString('base64'), `the copy carries the picture: ${Object.keys(carried)}`);
+  assert.equal(server.hits.get('/heron.png'), 1, 'fetched once');
+  assert.equal(fetchedNotes(r.err).length, 1, `the build notes it fetched it: ${r.err}`);
+});
+
+test('a website\'s one-file copies say their lines once, and are not made again for their pictures (#1050, review)', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'enscribe-fetch-'));
+  writeFileSync(join(dir, 'index.emd'), '<meta type=website>\n<title|Herons online>\n</meta>\n\n<nav>\n<item src="home" +homepage | Home>\n<item src="heron" | Heron>\n</nav>\n');
+  writeFileSync(join(dir, 'home.emd'), '<meta type=article slug=home>\n<title|home>\n</meta>\n\nThe home page.\n');
+  writeFileSync(join(dir, 'heron.emd'), `<meta type=article slug=heron>\n<title|heron>\n</meta>\n\n<fig src="${server.base}/heron.png" | A heron.>\n\n<fig src="gone.png" | Not there.>\n`);
+  const r = await cliHeard(['build', join(dir, 'index.emd'), '-o', join(dir, 'out'), '--site-url', 'https://herons.example', '--one-file', 'heron']);
+  assert.equal(r.code, 0, r.said);
+  const gone = r.said.split('\n').filter((l) => /names gone\.png/.test(l));
+  assert.equal(gone.length, 1, `the copy's line of a missing picture, once:\n${r.said}`);
+});
+
+test('a picture a server sends as text is carried as a picture; a picture in PDF is not carried, and the build says why (#1050, review)', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'enscribe-fetch-'));
+  writeFileSync(join(dir, 'doc.emd'), `<fig src="${server.base}/raw.png" | Sent as text.>\n\n<fig src="${server.base}/plot.pdf" | A plot in PDF.>\n`);
+  const r = await cliHeard(['build', join(dir, 'doc.emd'), '--single-file', '--assets', 'inlined', '-o', join(dir, 'one.html')]);
+  assert.equal(r.code, 0, r.said);
+  const carried = blockOf(readFileSync(join(dir, 'one.html'), 'utf8'), 'enscribe-files') ?? {};
+  assert.equal(carried[`${server.base}/raw.png`]?.mime, 'image/png', `typed by its ending: ${JSON.stringify(carried[`${server.base}/raw.png`]?.mime)}`);
+  assert.equal(carried[`${server.base}/plot.pdf`], undefined, 'a picture in PDF is not carried: no browser shows it as a picture');
+  assert.match(r.said, new RegExp(`${server.base}/plot\\.pdf: .*not a picture`), `the build says why: ${r.said}`);
+  assert.match(r.said, new RegExp(`It needs the network for the 1 file it names on the web and does not hold: ${server.base}/plot\\.pdf`), r.said);
+});
+
+test('a live folder says each file it could not fetch, and its words name it (#1050, review)', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'enscribe-fetch-'));
+  writeFileSync(join(dir, 'doc.emd'), `Cites <cite @ash2001>.\n\n<data>\n<library src="${server.base}/gone.bib" />\n</data>\n`);
+  const r = await cliHeard(['build', join(dir, 'doc.emd'), '--live', '--assets', 'inlined', '-o', join(dir, 'live')]);
+  assert.equal(r.code, 0, r.said);
+  assert.equal(r.said.split('\n').filter((l) => l.includes(`${server.base}/gone.bib`) && /file not found/.test(l)).length, 1, `said once, in the reader's words:\n${r.said}`);
+  assert.match(r.said, new RegExp(`it needs the network for the 1 file it names on the web and does not hold: ${server.base}/gone\\.bib`), r.said);
+});
+
+test('a picture\'s note follows the document\'s <config quiet> (#1050, review)', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'enscribe-fetch-'));
+  writeFileSync(join(dir, 'doc.emd'), `<config quiet />\n\n<fig src="${server.base}/heron.png" | A heron.>\n`);
+  const r = await cliHeard(['build', join(dir, 'doc.emd'), '--single-file', '-o', join(dir, 'one.html')]);
+  assert.equal(r.code, 0, r.said);
+  assert.equal(fetchedNotes(r.err).length, 0, `a quiet document's build notes nothing: ${r.err}`);
 });
 
 test('the note follows the document\'s <config quiet>, in every command (review 3)', async () => {

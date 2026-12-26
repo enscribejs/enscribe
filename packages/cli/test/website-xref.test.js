@@ -89,7 +89,7 @@ function installDom(url = 'https://example.com/site/', files = FILES) {
     let name = segs[segs.length - 1];
     if (name === 'index.emd' && segs.length >= 2) name = segs[segs.length - 2];
     return Object.prototype.hasOwnProperty.call(files, name)
-      ? { ok: true, status: 200, statusText: 'OK', text: async () => files[name] }
+      ? { ok: true, status: 200, statusText: 'OK', headers: new Headers(), text: async () => files[name] }
       : { ok: false, status: 404, statusText: 'Not Found', text: async () => '' };
   };
   return { dom, orig };

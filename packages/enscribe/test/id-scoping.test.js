@@ -12,7 +12,7 @@
 
 import assert from 'node:assert/strict';
 import { buildEnscribePipeline } from '../src/interpreter/index.js';
-import { qualifyScopeIds } from '../src/interpreter/lib/minipage.js';
+import { qualifyScopeIds, minipageScopeSlug } from '../src/interpreter/lib/minipage.js';
 
 const render = (s) => String(buildEnscribePipeline({}).processSync(s));
 // Real `id=` attributes only — the leading \s excludes data-*-id substrings (e.g. data-note-id).
@@ -109,5 +109,49 @@ export function run() {
     assert.ok(html.includes('href="#mp-t-tab:x"'), 'an in-box cross-reference into the raw table id is rewritten in lockstep');
   }
 
-  console.log('PASS: id-scoping — minipage member ids are scope-qualified; ids stay unique and box references resolve (#267)');
+  // 9) #1053: the slug keeps the letters and digits of every script in the box's id (minipage.md, "DOM id
+  //    namespace"). Two boxes whose ids differ only in letters outside a to z get two prefixes, so their notes and
+  //    their labels do not share an id, and each box's reference leads into its own box.
+  {
+    const twoBoxes = (a, b, body) => `<minipage #mp:${a} |\n${body('one')}\n>\n\n<minipage #mp:${b} |\n${body('two')}\n>`;
+    const noted = (w) => `Box ${w}.<note | The note of box ${w}.>`;
+    for (const [a, b, what] of [
+      ['начало', 'конец', 'Cyrillic ids'],
+      ['čaj', 'ćaj', 'Latin ids that differ only in an accent'],
+      ['कि', 'की', 'Devanagari ids that differ only in a vowel sign'],
+    ]) {
+      const html = render(twoBoxes(a, b, noted));
+      assertNoDuplicateIds(html, `two boxes with ${what}`);
+      for (const id of [a, b]) {
+        assert.ok(html.includes(`id="mp-${id}-note-1"`), `${what}: the note of #mp:${id} has the id mp-${id}-note-1`);
+        assert.ok(html.includes(`href="#mp-${id}-note-1"`), `${what}: the note mark of #mp:${id} leads to its own note`);
+      }
+    }
+    // The same table label in two boxes, as a sealed box allows: each reference leads to its own box's table.
+    const tabled = (w) => `<table #tbl:итог md caption="Totals of box ${w}">\n| a | b |\n|---|---|\n| 1 | 2 |\n</table>\n\nSee <xref @tbl:итог>.`;
+    const html = render(twoBoxes('ящик', 'коробка', tabled));
+    assertNoDuplicateIds(html, 'the same table label in two boxes with Cyrillic ids');
+    for (const id of ['ящик', 'коробка']) {
+      assert.ok(html.includes(`id="mp-${id}-tbl:итог"`), `the table of #mp:${id} has the id mp-${id}-tbl:итог`);
+      assert.ok(html.includes(`href="#mp-${id}-tbl:итог"`), `the reference in #mp:${id} leads to its own table`);
+    }
+  }
+
+  // 10) What the slug keeps, unit by unit, and what it must not change: an id in a to z keeps its case (two boxes
+  //     that differ only in case stay two), a run of anything but a letter or a digit is one hyphen, a vowel sign or
+  //     an accent written as its own mark stays with its letter, and a bare box keeps its position.
+  {
+    assert.equal(minipageScopeSlug({ id: 'mp:начало' }), 'mp-начало', 'Cyrillic letters are kept');
+    assert.equal(minipageScopeSlug({ id: 'mp:Alpha' }), 'mp-Alpha', 'an id keeps its case');
+    assert.equal(minipageScopeSlug({ id: 'mp:alpha' }), 'mp-alpha', 'an id keeps its case (lower)');
+    assert.equal(minipageScopeSlug({ id: 'mp:a_b..c2' }), 'mp-a-b-c2', 'a run of signs is one hyphen; digits are kept');
+    assert.equal(minipageScopeSlug({ id: 'mp:e\u0301te\u0301' }), 'mp-e\u0301te\u0301', 'an accent written as its own mark stays');
+    assert.equal(minipageScopeSlug({ id: 'mp:٣' }), 'mp-٣', 'a digit of another script is kept');
+    assert.equal(minipageScopeSlug({ position: { start: { line: 4, column: 1 } } }), 'mp-l4c1', 'a bare box keeps its position');
+    const html = render('<minipage #mp:Box |\nUpper<note | u.>.\n>\n\n<minipage #mp:box |\nLower<note | l.>.\n>');
+    assertNoDuplicateIds(html, 'two boxes whose ids differ only in case');
+    assert.ok(html.includes('id="mp-Box-note-1"') && html.includes('id="mp-box-note-1"'), 'each keeps its own case');
+  }
+
+  console.log('PASS: id-scoping — minipage member ids are scope-qualified; ids stay unique and box references resolve (#267, #1053)');
 }

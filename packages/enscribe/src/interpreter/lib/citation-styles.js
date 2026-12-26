@@ -6,7 +6,7 @@
 // the author gives as a CSL file is added to that register here (addStyleFile, #923).
 
 import { plugins } from './citation-js.js';
-import { URL_SCHEME } from './named-files.js';
+import { isWebAddress } from '../../core/web-address.js';
 
 /** citation-js's register of CSL styles (plugin-csl's `styles`). */
 const styles = () => plugins.config.get('@csl').styles;
@@ -25,7 +25,7 @@ export const isCitationStyle = (name) => styles().has(String(name));
 // files and adds its words here; citeproc, the one reader of CSL, says whether it can use them.
 
 /** Does the setting's value name a CSL file: a path that ends in `.csl`, or a web address? */
-export const namesStyleFile = (value) => URL_SCHEME.test(String(value)) || /\.csl$/i.test(String(value));
+export const namesStyleFile = (value) => isWebAddress(String(value)) || /\.csl$/i.test(String(value));
 
 // The names this module added for files' styles. They are not styles citation-js has of its own, so the list of those
 // leaves them out.

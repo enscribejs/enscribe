@@ -164,6 +164,48 @@ choices — assembly reconciles them so you don't have to.
 with it is the site's <`assets/icon-512.png`>, and it is named only when the build is
 told where the site is published: <`--site-url https://example.org/`>.
 
+<# A file named by a web address #>
+
+A document can name a file by its web address. What Enscribe does with it depends on
+what the file is to the document:
+
+<list>
+<li> <b | A part of the document> — an included file, a section's or a chapter's file, a
+website's page or footer — is a file of the project. Enscribe does not read it from the
+web. The page shows a box in its place, and a website's page shows the page that could
+not be loaded. The run says why. Download the file into the project, and name it there.
+<li> <b | A file the document uses> — a library, a citation style, a table's data — is
+fetched when Enscribe builds the document, and the build says that it fetched it. A page
+made as one file, and a live folder of an article or a book, hold a copy, so they show it
+with no network; any other page fetches it when it opens.
+<li> <b | A file the page shows or links to> — a picture, a website's icon, a link —
+keeps its address, and the reader's browser loads it. A page made as one file carries
+each picture it shows that the build could fetch.
+</list>
+
+<``` #code:mf-web enscribe |
+<table csv src=https://example.org/data/yields.csv />
+
+<fig src=https://example.org/pictures/heron.png | A heron at dusk.>
+
+<include src=https://example.org/parts/methods.emd />
+```>
+
+Here Enscribe fetches the table's data, the reader's browser loads the picture, and
+the included file is not read: the page shows a box in its place.
+
+The address must name the file itself. A site's page about a file, such as a file's
+page on GitHub, is a web page. Enscribe does not read it as the file, and the run says
+so. On GitHub, the button Raw leads to the file's own address.
+
+<b | What Enscribe cannot change.> A browser reads a file from another site only when
+that site allows it. A page that fetches a file from a site that does not allow it,
+such as one named while you edit, shows a box in its place. Raw files on GitHub are allowed, and many
+sites allow nothing. A picture is not affected: a browser shows a picture from any
+site. A file behind a login is not fetched. A file on the web can change or go away:
+Enscribe fetches it anew at each build, and a build without the network cannot fetch
+it.
+
 <# Going deeper #>
 
 This chapter is the common path. The parts an author rarely has to think about —

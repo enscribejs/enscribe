@@ -32,9 +32,9 @@ An unnumbered unlabeled equation:
 
 Reference to numbered labeled with config prefix override (renders "Eq. 1"): see <xref @eqn:newton>.
 
-Reference to numbered labeled without override would use default prefix. The second equation has no label and cannot be referenced. The third is unnumbered labeled (renders label-tail "energy"): see <xref @eqn:energy>.
+Reference to numbered labeled without override would use default prefix. The second equation has no label and cannot be referenced. The third is unnumbered labeled (renders a blank link): see <xref @eqn:energy>.
 
-Reference to a second unnumbered labeled (renders "alt-form"): see <xref @eqn:alt-form>.
+Reference to a second unnumbered labeled (renders a blank link): see <xref @eqn:alt-form>.
 
 Reference to missing label (produces error): <xref @eqn:nonexistent>.
 

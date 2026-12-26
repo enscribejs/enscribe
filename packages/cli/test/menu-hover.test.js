@@ -3,7 +3,7 @@
 // the pointer moves down into it or leaves the name sideways for a moment; it closes a short time after the pointer
 // leaves; Escape closes it with the pointer still on it; a click on the name keeps it open; one list is open at a
 // time. With the keyboard: Tab does not open it, Enter does, Escape closes it and gives the focus back. On a phone a
-// tap opens it. A page alone in the bar stays a link. Skipped by the one rule for a test with no browser (#874;
+// tap opens it. In a window narrower than 56.25em the pointer does not open it, and a click does. A page alone in the bar stays a link. Skipped by the one rule for a test with no browser (#874;
 // delivery-browser.mjs, browserToUse).
 
 import assert from 'node:assert/strict';
@@ -168,6 +168,28 @@ export async function run_tests() {
       if (!after.focus) faults.push('after Escape, the focus is not on the group\'s name');
     }
 
+    // A window narrower than 56.25em, with a mouse: the list stands under the whole bar there, so the pointer coming
+    // onto a name does not open it (master-document.md, "On hover"); a click does, and the pointer leaving does not
+    // close it. At 600 px, and at 1200 px with the browser's text at 24 px (56.25em is 1350 px there), so the script
+    // asks the width in em as the stylesheet does.
+    for (const [size, width] of [[16, 600], [24, 1200]]) {
+      const n = await browser.page(false);
+      if (size !== 16) await n.setDefaultFontSize(size);
+      await n.setViewport({ width, height: 800 });
+      await n.goto(url);
+      const where = `${width} px at ${size} px text`;
+      if (await n.eval(() => parseFloat(getComputedStyle(document.documentElement).fontSize)) !== size) faults.push(`${where}: the page's text is not ${size} px`);
+      const name = await n.eval(() => { const b = document.querySelector('details.enscribe-site-dropdown > summary').getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; });
+      await n.mouseMove(name.x, name.y, 4);
+      await wait(100);
+      await expect(n, [], `${where}, with the pointer on the group's name`);
+      await n.mouseClick(name.x, name.y);
+      await expect(n, ['Guides'], `${where}, after a click on the name`);
+      await n.mouseMove(name.x, 700, 4);
+      await wait(PAST_THE_WAIT);
+      await expect(n, ['Guides'], `${where}, after a click on the name and the pointer gone`);
+    }
+
     // A phone: a finger; a tap opens the list, and a second tap closes it.
     const q = await browser.page(false, { phone: true });
     await q.goto(url);
@@ -183,7 +205,7 @@ export async function run_tests() {
     await expect(q, [], 'on a phone, after a second tap on the name');
 
     assert.deepEqual(faults, [], `a group's menu in the top bar:\n  ${faults.join('\n  ')}`);
-    console.log(`PASS: menu-hover — a mouse opens a group's list on its name; it stays while the pointer moves down into it (${STEPS} steps), pauses in the gap or leaves the name sideways, closes after the pointer leaves, closes on Escape under the pointer without taking the focus from elsewhere, stays after a click on the name, closes on Enter, and one list is open at a time; Tab does not open it, Enter does, Escape closes it; a tap opens and closes it on a phone, and a finger that does not tap opens nothing; a page alone stays a link (Tier 2)`);
+    console.log(`PASS: menu-hover — a mouse opens a group's list on its name; it stays while the pointer moves down into it (${STEPS} steps), pauses in the gap or leaves the name sideways, closes after the pointer leaves, closes on Escape under the pointer without taking the focus from elsewhere, stays after a click on the name, closes on Enter, and one list is open at a time; Tab does not open it, Enter does, Escape closes it; a tap opens and closes it on a phone, and a finger that does not tap opens nothing; below 56.25em (600 px, and 1200 px at 24 px text) the pointer does not open it and a click does; a page alone stays a link (Tier 2)`);
   } finally {
     if (browser) await browser.close();
     rmSync(dir, { recursive: true, force: true });

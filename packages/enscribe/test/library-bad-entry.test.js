@@ -300,7 +300,7 @@ export async function run() {
     const origFetch = global.fetch;
     const origDoc = global.document;
     global.document = { baseURI: 'https://example.com/article/' };
-    global.fetch = async () => ({ ok: true, status: 200, statusText: 'OK', text: async () => between(BAD_KINDS['a field line ending in a backslash']) });
+    global.fetch = async () => ({ ok: true, status: 200, statusText: 'OK', headers: new Headers(), text: async () => between(BAD_KINDS['a field line ending in a backslash']) });
     // the browser's stream channel is the console (routeMessagesToConsole): capture it
     const origWarn = console.warn;
     const consoleLines = [];

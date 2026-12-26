@@ -15,6 +15,7 @@ enscribe_attributes:
     maps_to: class
   kwargs:
     href:
+      file: linked
       maps_to: href
       notes: |
         The URL or fragment identifier the anchor points to. Required

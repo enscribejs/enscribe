@@ -64,6 +64,37 @@ function build(master, out) {
   if (r.status !== 0) throw new Error(`build failed for ${master}: ${r.stderr || r.stdout}`);
 }
 
+/** #1056: on a phone, and with the browser's text large, the gear's open panel stays inside the window (settings.md,
+ *  "How it opens"): with the browser's text at 16 and 24 px (15rem is 360 px there), in windows of 320, 360 and 480 px.
+ *  The page's root must be at that size (or the check would test nothing), the panel shown, inside the window, and
+ *  nothing in it may scroll sideways. Returns the faults; leaves the browser's text at its default size. */
+async function panelOnAPhone(page, url) {
+  const faults = [];
+  for (const size of [16, 24]) {
+    await page.setDefaultFontSize(size);
+    await page.goto(url);
+    await page.waitFor('details.enscribe-shell-settings', 8000);
+    for (const w of [320, 360, 480]) {
+      await page.setViewport({ width: w, height: 800 });
+      const r = await page.eval(() => {
+        const d = document.querySelector('details.enscribe-shell-settings');
+        d.open = true;
+        const el = d.querySelector('.enscribe-settings-panel');
+        const b = el.getBoundingClientRect();
+        return { root: getComputedStyle(document.documentElement).fontSize, left: b.left, right: b.right, width: b.width,
+          scroll: el.scrollWidth, client: el.clientWidth, innerWidth: window.innerWidth };
+      });
+      const where = `the browser's text at ${size}px, ${w}px`;
+      if (r.root !== `${size}px`) faults.push(`${where}: the page's root is ${r.root}, not ${size}px`);
+      if (!(r.width > 0)) { faults.push(`${where}: the panel is not shown when opened`); continue; }
+      if (r.left < -0.5 || r.right > r.innerWidth + 0.5) faults.push(`${where}: panel off-screen (l ${r.left.toFixed(0)} r ${r.right.toFixed(0)} vw ${r.innerWidth})`);
+      if (r.scroll > r.client + 1) faults.push(`${where}: the panel's content is ${r.scroll}px wide in ${r.client}px: it scrolls sideways`);
+    }
+  }
+  await page.setDefaultFontSize(16);   // what is measured next is measured at the browser's default size
+  return faults;
+}
+
 export async function run_tests() {
   const driver = await detectDriver();
   const chromium = findChromium();
@@ -101,11 +132,19 @@ export async function run_tests() {
     writeFileSync(join(noRail, 'home.emd'), '<meta title="home" />\n\nThe home page.\n');
     build(join(noRail, 'book.emd'), join(dir, 'norail-book'));
     build(join(noRail, 'index.emd'), join(dir, 'norail-site'));
+    // #1051: a book in compact, whose gap beside the text (1.75rem, 28 px) is narrower than the default theme's: its
+    // chevrons are two thirds of the gap, and keep clear of the text and the lists there too.
+    const compactBook = join(dir, 'compact');
+    mkdirSync(compactBook);
+    writeFileSync(join(compactBook, 'book.emd'), '<meta type=book>\n<title | A book>\n</meta>\n\n<config theme=compact />\n\n'
+      + ['first', 'second', 'third'].map(chapter).join('\n'));
+    build(join(compactBook, 'book.emd'), join(dir, 'compact-book'));
     const PAGES = [
       ['static website book page', join(dir, 'web/guide/first-chapter.html')],
       ['standalone book page', join(dir, 'book/counting-elephants.html')],
       ['standalone book page with chapter-nav=false', join(dir, 'norail-book/the-second-chapter.html')],
       ['static website book page with chapter-nav=false', join(dir, 'norail-site/a-book/the-second-chapter.html')],
+      ['standalone book page in compact', join(dir, 'compact-book/the-second-chapter.html')],
     ];
 
     browser = await openBrowser(driver, /-core$/.test(driver.name) ? chromium : undefined);
@@ -146,10 +185,34 @@ export async function run_tests() {
             const el = document.querySelector(sel);
             out[k] = el && el.getClientRects().length ? (({ left, right, top, bottom }) => ({ left, right, top, bottom }))(el.getBoundingClientRect()) : null;
           }
+          // #1051: the page's gap beside the text (--enscribe-space-12, measured in the book's layout, where the
+          // chevron reads it), and the glyph's size in the chevron drawn on the left.
+          const layout = document.querySelector('.enscribe-layout--book');
+          if (layout) {
+            const probe = document.createElement('div');
+            probe.style.cssText = 'position:absolute;visibility:hidden;width:var(--enscribe-space-12)';
+            layout.append(probe);
+            out.gap = probe.getBoundingClientRect().width;
+            probe.remove();
+          }
+          const glyph = document.querySelector('.enscribe-chapter-arrow--prev .enscribe-chapter-arrow-glyph');
+          out.glyph = glyph ? parseFloat(getComputedStyle(glyph).fontSize) : null;
           return out;
         }, { ...CHEVRONS, ...NEIGHBORS });
 
         if (rects.prev || rects.next) drawnAt.push(w);
+        // #1051: each chevron drawn is two thirds of the gap and at most 2rem (32 px), its glyph 0.7 of that; and the
+        // compact page has compact's gap (1.75rem), or it would test the default theme again.
+        if (label.includes('compact') && Math.abs(rects.gap - 28) > 0.5) failures.push(`${w}px: the gap is ${rects.gap}px, not compact's 28`);
+        for (const ck of Object.keys(CHEVRONS)) {
+          const c = rects[ck];
+          if (!c) continue;
+          const want = Math.min(32, (rects.gap * 2) / 3);
+          if (Math.abs((c.right - c.left) - want) > 0.5) failures.push(`${w}px: the ${ck} chevron is ${(c.right - c.left).toFixed(1)}px wide, not ${want.toFixed(1)} (two thirds of the ${rects.gap}px gap, at most 32)`);
+        }
+        if (rects.prev && Math.abs(rects.glyph - 0.7 * (rects.prev.right - rects.prev.left)) > 0.5) {
+          failures.push(`${w}px: the chevron's glyph is ${rects.glyph}px, not 0.7 of its ${(rects.prev.right - rects.prev.left).toFixed(1)}px`);
+        }
         const intersect = (a, b) => a && b && a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
         for (const ck of Object.keys(CHEVRONS)) {
           for (const nk of Object.keys(NEIGHBORS)) {
@@ -174,7 +237,7 @@ export async function run_tests() {
       assert.ok(drawnAt.length > 0, `${label}: no width of the sweep draws a chevron`);
       assert.ok(minClearance >= 4,
         `${label}: chevrons must keep a comfortable gutter clearance (>=4px each side); worst was ${minClearance}px`);
-      console.log(`PASS: chapter-arrow clearance — ${label}: zero intersections 984–1700px, chevrons drawn from ${drawnAt[0]}px (the page's three columns); min gutter clearance ${minClearance}px (Tier 2)`);
+      console.log(`PASS: chapter-arrow clearance — ${label}: zero intersections 984–1700px, chevrons drawn from ${drawnAt[0]}px (the page's three columns), each two thirds of the gap and at most 32px, its glyph 0.7 of it; min gutter clearance ${minClearance}px (Tier 2)`);
 
       // #430: the OPEN settings panel is a bigger footprint than the closed corner, so it introduces two
       // real geometry risks the sweep must guard: (1) OFF-SCREEN spill at a narrow viewport (the panel
@@ -214,6 +277,10 @@ export async function run_tests() {
         assert.equal(panelFailures.length, 0,
           `${label}: the OPEN settings panel must stay on-screen and clear the gutter chevrons (984–1700px × {900,600}h) — got: ${panelFailures.join('; ')}`);
         console.log(`PASS: #430 settings-panel clearance — ${label}: open panel stays on-screen + clears the gutter chevrons across 984–1700px × {900,600}h`);
+
+        const phoneFailures = await panelOnAPhone(page, pathToFileURL(htmlPath).href);
+        assert.equal(phoneFailures.length, 0, `${label}: the OPEN settings panel must stay inside a phone's window — got: ${phoneFailures.join('; ')}`);
+        console.log(`PASS: #1056 settings-panel on a phone — ${label}: open panel stays inside the window at 320, 360 and 480px, the browser's text at 16 and 24px, with nothing in it scrolling sideways (Tier 2)`);
       }
     }
 
@@ -280,6 +347,13 @@ export async function run_tests() {
       const file = join(dir, 'one-control.html');
       const { html } = buildSingleFile({ master: join(FIX, 'delivery-doc.emd'), delivery: 'inlined', warn: () => {} });
       writeFileSync(file, html, 'utf8');
+      // #1056: the gear in the floating corner of a page with no bar, on a phone, as on a website's bar above.
+      {
+        const p = await browser.page(false);
+        const phoneFailures = await panelOnAPhone(p, pathToFileURL(file).href);
+        assert.equal(phoneFailures.length, 0, `a one-file page's floating corner: the OPEN settings panel must stay inside a phone's window — got: ${phoneFailures.join('; ')}`);
+        console.log('PASS: #1056 settings-panel on a phone — a one-file page\'s floating corner: open panel stays inside the window at 320, 360 and 480px, the browser\'s text at 16 and 24px, with nothing in it scrolling sideways (Tier 2)');
+      }
       const failures = [];
       for (const w of [360, 390, 600, 768, 959, 960, 1024, 1200, 1440, 1700]) {
         const p = await browser.page(true);

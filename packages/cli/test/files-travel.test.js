@@ -101,7 +101,7 @@ async function withPage(serve, fn, at = BASE) {
     const u = new URL(String(url), dom.window.location.href);
     const rel = u.href.startsWith(BASE) ? decodeURIComponent(u.href.slice(BASE.length).replace(/[?#].*$/, '')) : u.href;
     const body = serve(rel);
-    if (body != null) return { ok: true, status: 200, statusText: 'OK', text: async () => body };
+    if (body != null) return { ok: true, status: 200, statusText: 'OK', headers: new Headers(), text: async () => body };
     missed.push(rel);
     return { ok: false, status: 404, statusText: 'Not Found', text: async () => '' };
   };

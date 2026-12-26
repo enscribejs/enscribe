@@ -12,11 +12,14 @@
 //   linkFlag    — true (default) emits <a>; false (-link) emits the entry's element, XREF_ELEMENT
 //   previewFlag — true (default) allows hover-preview; false (-preview) adds
 //                 data-no-preview="true" so hover-preview.js skips attachment
+//   spokenName  — for a reference with no words (#843): what a listener hears, the kind's word; flows to aria-label
 // Its content is the words it prints, as the resolver decided them (#502): the reference's own words when the author
-// gave it any, their markup converted as any inline content is, else one text node holding `text`.
+// gave it any, their markup converted as any inline content is, else one text node holding `text`, else none (a
+// target with no title and no number, #843), which the page draws as a blank.
 //
 //   Renders: <a href="#targetId" class="xref" [data-*]>TEXT</a>
-//        or  <span class="xref" [data-*]>TEXT</span>      (when -link)
+//        or  <a href="#targetId" class="xref xref-blank" aria-label="NAME" [data-*]>six no-break spaces</a>  (no words)
+//        or  <xref [data-*]>TEXT</xref>      (when -link; with no words, nothing)
 //
 // __xref-error kwargs: { targetId }
 //   Renders: <a href="#targetId" class="xref-error">??xref: targetId??</a>
@@ -36,7 +39,7 @@ export const XREF_ELEMENT = VOCABULARY.xref.html_output.element;
  * @returns {import('hast').Element}
  */
 export function xrefMarkerHandler(state, node) {
-  const { targetId, xrefType, xrefFormat, linkFlag, previewFlag } = node.kwargs;
+  const { targetId, xrefType, xrefFormat, linkFlag, previewFlag, spokenName } = node.kwargs;
   // The words the reference prints, as the resolver decided them: its own, else the text it made (xref.md, "Pipe
   // content").
   const children = convertChildren(state, node, node.content);
@@ -66,6 +69,14 @@ export function xrefMarkerHandler(state, node) {
     href: `#${targetId}`,
     className: ['xref'],
   };
+  // A reference with no words (#843; xref.md, "Labeled element that is not numbered"): the page draws a blank, six
+  // no-break spaces the stylesheet underlines (`a.xref-blank`), which keep its width and the space written after it;
+  // its spoken name says where it goes.
+  const blank = children.length === 0;
+  if (blank) {
+    properties.className.push('xref-blank');
+    if (spokenName) properties.ariaLabel = spokenName;
+  }
   if (xrefType) properties['data-xref-type'] = xrefType;
   if (xrefFormat) properties['data-xref-format'] = xrefFormat;
   if (previewFlag === false) properties['data-no-preview'] = 'true';
@@ -73,9 +84,13 @@ export function xrefMarkerHandler(state, node) {
     type: 'element',
     tagName: 'a',
     properties,
-    children,
+    children: blank ? [{ type: 'text', value: BLANK }] : children,
   };
 }
+
+/** The blank a reference with no words shows (#843): six no-break spaces, which no tidying of the page's whitespace
+ *  folds away. */
+const BLANK = '\u00a0'.repeat(6);
 
 /**
  * Handler for __xref-error nodes (unresolved cross-references).

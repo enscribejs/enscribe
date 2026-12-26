@@ -27,6 +27,9 @@
 // and every book-only/website-only key (the tier renders only where the edited buffer carries the
 // <config> it rewrites — an article surface; masters are unseen there, see notes/specs/settings.md).
 // The gear guard in config-options-doc.test.js pins this shape.
+//
+// `file` (#1050): a setting whose value can name a file says what that file is to the document, as an attribute of the
+// vocabulary does (`file: used`): core/web-address.js reads it to decide what a web address there gets.
 
 import { KNOWN_THEMES } from '../assets/theme-css.js';
 import { DEFAULT_CITATION_STYLE, citationStyles } from './citation-styles.js';
@@ -99,7 +102,7 @@ export const CONFIG_OPTIONS_DOC = [
 
   // ── Citations & bibliography ─────────────────────────────────────────────────
   // The styles are read when asked, as the render asks (#492): a style citation-js gains is offered, with no list here to update.
-  { key: 'citation-style', family: 'Citations & bibliography', type: 'valued',
+  { key: 'citation-style', family: 'Citations & bibliography', type: 'valued', file: 'used',
     get values() { return `a CSL style that citation-js has (${citationStyles().join(', ')}), or the path or web address of a CSL file`; }, default: DEFAULT_CITATION_STYLE, scope: 'all',
     gear: { label: 'Citation style', get options() { return citationStyles(); } },
     description: 'The bibliography and in-text citation style.',
@@ -178,6 +181,9 @@ export const CONFIG_OPTIONS_DOC = [
   { key: 'quiet', family: 'Display / DSL / strict', type: 'boolean', values: null, default: 'off', scope: 'all',
     description: 'Suppress THIS document’s authoring warnings (raw-HTML passthrough, mis-placed apparatus, …) from build/console output. Page-scoped — a quiet page hushes while other pages still warn. Gates emission only; rendering and the inline error markers are unchanged. The supported way to quiet teaching/demo pages that deliberately show warnings-worthy markup.' },
 ].filter((e) => !e.skip);
+
+/** What the file a setting's value names is to the document (#1050; core/web-address.js), or null for a setting that names no file. */
+export const settingFileRole = (key) => CONFIG_OPTIONS_DOC.find((o) => o.key === key)?.file ?? null;
 
 /** The wildcard <config> kwarg prefix, documented once as a pattern (it is not a fixed key —
  *  any `xref-prefix-<type>` is accepted). */

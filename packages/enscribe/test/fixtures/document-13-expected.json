@@ -312,7 +312,7 @@
                   "children": [
                     {
                       "type": "text",
-                      "value": "Reference to labeled code block (resolves to label-tail \"hello\"): see ",
+                      "value": "Reference to labeled code block (resolves to a blank link): see ",
                       "position": {
                         "start": {
                           "line": 19,
@@ -321,8 +321,8 @@
                         },
                         "end": {
                           "line": 19,
-                          "column": 71,
-                          "offset": 450
+                          "column": 65,
+                          "offset": 444
                         }
                       }
                     },
@@ -332,13 +332,15 @@
                       "properties": {
                         "href": "#code:hello",
                         "className": [
-                          "xref"
-                        ]
+                          "xref",
+                          "xref-blank"
+                        ],
+                        "ariaLabel": "listing"
                       },
                       "children": [
                         {
                           "type": "text",
-                          "value": "hello"
+                          "value": "      "
                         }
                       ]
                     },
@@ -348,13 +350,13 @@
                       "position": {
                         "start": {
                           "line": 19,
-                          "column": 89,
-                          "offset": 468
+                          "column": 83,
+                          "offset": 462
                         },
                         "end": {
                           "line": 19,
-                          "column": 90,
-                          "offset": 469
+                          "column": 84,
+                          "offset": 463
                         }
                       }
                     }
@@ -367,8 +369,8 @@
                     },
                     "end": {
                       "line": 19,
-                      "column": 90,
-                      "offset": 469
+                      "column": 84,
+                      "offset": 463
                     }
                   }
                 },
@@ -384,12 +386,12 @@
                         "start": {
                           "line": 21,
                           "column": 1,
-                          "offset": 471
+                          "offset": 465
                         },
                         "end": {
                           "line": 21,
                           "column": 51,
-                          "offset": 521
+                          "offset": 515
                         }
                       }
                     },
@@ -416,12 +418,12 @@
                         "start": {
                           "line": 21,
                           "column": 71,
-                          "offset": 541
+                          "offset": 535
                         },
                         "end": {
                           "line": 21,
                           "column": 72,
-                          "offset": 542
+                          "offset": 536
                         }
                       }
                     }
@@ -430,12 +432,12 @@
                     "start": {
                       "line": 21,
                       "column": 1,
-                      "offset": 471
+                      "offset": 465
                     },
                     "end": {
                       "line": 21,
                       "column": 72,
-                      "offset": 542
+                      "offset": 536
                     }
                   }
                 }
@@ -458,7 +460,7 @@
     "end": {
       "line": 22,
       "column": 1,
-      "offset": 543
+      "offset": 537
     }
   }
 }

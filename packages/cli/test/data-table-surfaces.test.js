@@ -148,7 +148,7 @@ function installPage(dir) {
     const rel = u.href.startsWith(BASE) ? decodeURIComponent(u.href.slice(BASE.length).replace(/[?#].*$/, '')) : null;
     const p = rel != null ? join(dir, rel) : null;
     fetched.push(rel ?? u.href);
-    if (p && existsSync(p) && statSync(p).isFile()) return { ok: true, status: 200, statusText: 'OK', text: async () => readFileSync(p, 'utf8') };
+    if (p && existsSync(p) && statSync(p).isFile()) return { ok: true, status: 200, statusText: 'OK', headers: new Headers(), text: async () => readFileSync(p, 'utf8') };
     return { ok: false, status: 404, statusText: 'Not Found', text: async () => '' };
   };
   const undo = () => {

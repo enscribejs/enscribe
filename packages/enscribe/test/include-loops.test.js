@@ -66,7 +66,7 @@ function installDom(files, query = '', web = {}) {
       return { ok: true, status: 200, statusText: 'OK', text: async () => web[u.href] };
     }
     if (key != null && Object.prototype.hasOwnProperty.call(files, key)) {
-      return { ok: true, status: 200, statusText: 'OK', text: async () => files[key] };
+      return { ok: true, status: 200, statusText: 'OK', headers: new Headers(), text: async () => files[key] };
     }
     return { ok: false, status: 404, statusText: 'Not Found', text: async () => '' };
   };
@@ -454,21 +454,22 @@ export async function run() {
         assert.ok(!coastBody(edited).includes('Atlas lead.'), 'the book editor, after an edit: the book is not pasted into its chapter');
       } finally { restore(); }
     }
-    // Two different files are never one: a web address keeps its `?…`, so `…?f=a.emd` and `…?f=b.emd` are two files,
-    // and each shows its words.
+    // Two web addresses that differ in their `?…` are two names, and neither is taken for a loop: since #1050 a part
+    // named by a web address is not read at all, and each include shows the rule's own sentence.
     {
-      const files = { 'feed.emd': '<meta type=article title="F" />\n\nFeed lead.\n\n<include src="https://data.example.org/get?f=a.emd" />\n' };
+      const files = { 'feed.emd': '<meta type=article title="F" />\n\nFeed lead.\n\n<include src="https://data.example.org/get?f=a.emd" />\n\n<include src="https://data.example.org/get?f=b.emd" />\n' };
       const web = {
-        'https://data.example.org/get?f=a.emd': 'A words.\n\n<include src="https://data.example.org/get?f=b.emd" />\n',
+        'https://data.example.org/get?f=a.emd': 'A words.\n',
         'https://data.example.org/get?f=b.emd': 'B words.\n',
       };
-      const { restore } = installDom(files, '', web);
+      const { fetched, restore } = installDom(files, '', web);
       try {
         const root = await mountLiveShell('#root', 'feed.emd', {});
         await tick();
-        assert.ok(root.textContent.includes('A words.') && root.textContent.includes('B words.'),
-          'two web addresses that differ in their `?…` are two files: each shows its words');
+        assert.equal((root.innerHTML.match(/a part of the document is a file of the project/g) || []).length, 2,
+          'two web addresses that differ in their `?…`: each include is refused with the rule\'s sentence');
         assert.doesNotMatch(root.innerHTML, /include cycle/, 'two web addresses that differ in their `?…`: no loop is flagged');
+        assert.ok(!fetched.some((f) => f.startsWith('https://data.example.org/')), 'and neither is fetched');
       } finally { restore(); }
     }
     // An article, read and edited, through a name from `/` and through a `?…` tail.

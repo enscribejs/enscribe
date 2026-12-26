@@ -90,6 +90,7 @@ enscribe_attributes:
         `title="…"` is read as the same words in a `<title>` child are
         (notes/specs/recursive-content-spec.md, "Attributes that are content").
     src:
+      file: used
       notes: |
         Where the table's data comes from. Either a path to a data file,
         relative to the file that names it, read through the engine's one reader

@@ -14,6 +14,7 @@ enscribe_attributes:
     maps_to: class
   kwargs:
     href:
+      file: linked
       maps_to: href
       notes: |
         Optional URL of the license terms (e.g. https://creativecommons.org/licenses/by/4.0/).

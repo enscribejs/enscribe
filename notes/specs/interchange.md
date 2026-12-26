@@ -201,7 +201,11 @@ paper.emd
 - **A reference.** Pandoc's tree has no cross-reference. An `<xref>` becomes a link to
   its target's id, holding the words the render prints for it, and its row says that
   the format does not keep it up to date. A format with references of its own states
-  them in its table.
+  them in its table. A reference the render gives no words (a target with no title and
+  no number, a blank link on the page: xref.md, #843) is a link with none, which the
+  rule for a link with no words fills with the link's address; in LaTeX and JATS it is a
+  link with nothing in it. Each is a known problem of its format (#1057); the rule to
+  come is that each export writes the page's blank (reply 29-124).
 - **Quotation marks and dashes** are written as the page shows them. The render's own
   rule (`smart-typography.js`, #54) runs over Pandoc's tree, as it runs over the page:
   curly quotation marks, the dashes, the ellipsis and the arrows, in text, with the

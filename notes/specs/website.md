@@ -113,11 +113,34 @@ resolves at the nav tier, but **both build surfaces now load each page's source*
 
 **What a slug keeps** (`slugifyPage`, `lib/slugs.js`; #588, ruled by Ariel on 2026-12-11: "Do what pandoc and quarto
 do"): the words in lower case, the letters and digits of every script kept (a vowel sign or an accent belongs to its
-letter), a run of anything else one `-`, none at the ends. It is the rule of a heading's address
+letter), a run of anything else one `-`, none at the ends. What shows nothing is left out, so it splits no
+word, as Pandoc leaves it out (reply 39-80): Unicode's default-ignorable and format characters, such as a zero-width
+joiner or non-joiner, a soft hyphen, an emoji's variation selector or a direction mark (`می‌خواهم`, written with a
+zero-width non-joiner, gives `میخواهم`; `Donau`, a soft hyphen and `dampf` give `donaudampf`; `Hello ❤️` gives
+`hello`). The Turkish `İ` is `i`, its one lower-case letter, as a Turkish author types it (reply 39-80; JavaScript's
+lower case adds a dot above, and Pandoc's default rule gives `i` by dropping every mark, which this rule does not). A
+word-final Greek `Σ` is `ς`, as a Greek author types it, where Pandoc writes `σ`. The name is in NFC. Pandoc's rule
+differs in other ways too, which stay as #643 has them for a heading (`Q&A` gives `q-a`, an underscore is a `-`, a
+leading number stays, a second name takes `-2`). It is the rule of a heading's address
 (`toc-and-numbering.md`, "A heading's address") without its `sec:`: `Résumé and Café` gives `résumé-and-café`,
 `Αρχή του ποταμού` gives `αρχή-του-ποταμού`, and `河口` gives `河口`. An explicit `<meta slug>` goes through the
-same rule, so `slug=Foo_Bar` is `foo-bar`. The same rule names a group's folder and a book's chapter page
-(`render-quality.md`, `RQ-BOOK-M8`).
+same rule, so `slug=Foo_Bar` is `foo-bar`. The same rule names a group's folder, a book's chapter page
+(`render-quality.md`, `RQ-BOOK-M8`), and the file Save suggests for a page kept as one file whose address holds no
+file name (`delivery-modes.md`, "Mode: Single-file").
+
+**How long a name made from a title may be** (`titleName`, `lib/slugs.js`; #1054; ruled in reply 39-81, from
+`question-long-page-name-1.md`): a page's name made from its title keeps at most its first 80 characters (a letter with
+its marks is one), cut back to the end of a whole word, and never more than 200 bytes, so a long title still builds
+and its page keeps a name an author can read. In a script written without spaces between words (Chinese, Japanese,
+Thai), every letter ends a word, so such a name, and a name with no word break in what it keeps, is cut at a whole
+character: "第一章", an ideographic space and a long Chinese title keep their first 67 characters, 199 bytes. This is a book's chapter page, a website's page named from its `<meta>` title or its menu title, and
+a group's folder. Two pages' names alike once cut take `-2`, `-3`, as two pages of one title do; two groups alike share
+a folder, as two groups of one title do. The run says each name it cut, once, with the name it wrote (a live view, in
+the browser's console), and how to choose another: a shorter title, a `<meta slug>` for a page's own file, or a
+shorter label for a page written in the menu. A name the author gives, a `<meta slug>`, an id or a file's own name, is not cut:
+if it is too long for a file, the run says so and stops. A heading's address stays whole, as Pandoc's and Quarto's do,
+since an address is no file (`toc-and-numbering.md`, "A heading's address"). lwarp, the one tool measured that names a
+page after its title, cuts at 80 characters; Pandoc's chunked HTML and tex4ht stop.
 
 Slug **collisions are governed by always-render, never a build error**:
 

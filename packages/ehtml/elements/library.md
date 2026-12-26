@@ -44,6 +44,7 @@ enscribe_attributes:
         auto-detects the format via citation-js (works reliably for BibTeX and
         CSL-JSON). A named format is passed to citation-js as a forceType.
     src:
+      file: used
       maps_to: data-src
       required: false
       notes: |

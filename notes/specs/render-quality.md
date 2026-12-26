@@ -1097,8 +1097,10 @@ required to).
   The `-link` flag renders `<xref>TEXT</xref>` instead (no anchor).
 - **`RQ-XREF-M2`** — resolved ref text is `{prefix-word} {number}` for a known
   id prefix (`figure 3`, `equation 1`, `table 2`, `section 2.1`, `theorem 4`,
-  `listing 1` for code), the bare number for an unknown prefix, and the id's
-  label-tail for an unnumbered target. The prefix word is config-overridable per
+  `listing 1` for code), the bare number for an unknown prefix, and for an
+  unnumbered target its title where it has one, else no words: a blank link with a
+  line under it, its spoken name the kind's word (xref.md, "Labeled element that is
+  not numbered"; Ariel, 2026-12-25, #843). The prefix word is config-overridable per
   document (`xref-prefix-eqn=Eq.` yields `Eq. 3`). In a book the number is
   chapter-prefixed (§15). A ref with words of its own (`<xref @id | the first
   part>`) has those words as its text, their markup kept, whatever `format` says.
@@ -1318,10 +1320,12 @@ cross-references, and edited-volume (per-chapter) authorship.
   per-chapter URL (the title slug — number-free, so a chapter URL is stable whether or not section
   numbering is on; an `index.html` lands the set). The slug keeps the letters and digits of every script, by the
   rule of a website page's slug (`website.md`, "What a slug keeps"; #588): `Αρχή του ποταμού` gives
-  `αρχή-του-ποταμού.html`, `河口` gives `河口.html`, `Ölüdeniz` gives `ölüdeniz.html`. A title with no letter and no
-  digit of any script gives `section.html`. A chapter counts as untitled here when its title has
-  no text once spacing is collapsed (an empty title, one of only a no-break space, or one holding only an
-  image). An untitled chapter's URL is the slug of its
+  `αρχή-του-ποταμού.html`, `河口` gives `河口.html`, `Ölüdeniz` gives `ölüdeniz.html`. A chapter counts as untitled here
+  when its title gives no name: it has no text once spacing is collapsed (an empty title, one of only a no-break space,
+  or one holding only an image), or no letter and no digit of any script (`—`; reply 39-80), as a heading with none is
+  named by what it is (`toc-and-numbering.md`, "A heading's address"). An id that gives no name (`#_`) is passed over the
+  same way, for the type. A name made from a title keeps at most 80 characters and 200 bytes, cut back to the end of a
+  word (`website.md`, "How long a name made from a title may be"; #1054); a name from an id is not cut. An untitled chapter's URL is the slug of its
   authored id, or, with no id, of its book-part type (`chapter.html`, `chapter-2.html`,
   `appendix.html`, `preface.html`) — so an author who wants a stable address gives the chapter an id
   or a title. Titled chapters are named first, then untitled chapters with an id, then untitled

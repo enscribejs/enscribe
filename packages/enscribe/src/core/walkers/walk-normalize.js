@@ -31,7 +31,9 @@
 // mdast node with one canonical node. The 1-to-N form exists for the literal print of
 // a GFM footnote definition (`liftFootnoteDefinition`), which splices its `[^1]: `
 // prefix into the body's first paragraph and the body's other blocks after it (no
-// wrapper element). Each returned node is descended into (it may carry further
+// wrapper element), and for a chapter, a part or a section written closed around its
+// text (`readClosedStructuralTag`, #572), which returns the tag and its text after it.
+// Each returned node is descended into (it may carry further
 // normalizable content). A `null`/empty-array return deletes the node.
 
 import { isEnscribeTag } from '../tag.js';
@@ -62,9 +64,11 @@ function walkNormalizeNodes(nodes, predicate, process) {
         // 1-to-N: splice the fragment in place and DO NOT advance — the while loop
         // re-visits each spliced node from `i`, so any raw mdast among them (e.g. a
         // footnote body's strong/emphasis) is itself normalized, and its children are
-        // descended into by the normal loop. The 1-to-N producer must not return a node
-        // that re-matches `predicate` (else re-visiting loops); liftFootnoteDefinition
-        // returns only paragraphs and the body's blocks, so it terminates.
+        // descended into by the normal loop. A 1-to-N producer must not return a node
+        // its own rule matches again (else re-visiting loops): liftFootnoteDefinition
+        // returns only paragraphs and the body's blocks; readClosedStructuralTag returns
+        // the tag in the pipe's form, which its rule no longer matches, so a second visit
+        // (by another part of `predicate`, such as its bare words) keeps it as it is.
         nodes.splice(i, 1, ...result);
       } else {
         nodes.splice(i, 1, result);

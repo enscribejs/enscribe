@@ -2024,13 +2024,15 @@
                       "properties": {
                         "href": "#tab:unnumbered",
                         "className": [
-                          "xref"
-                        ]
+                          "xref",
+                          "xref-blank"
+                        ],
+                        "ariaLabel": "table"
                       },
                       "children": [
                         {
                           "type": "text",
-                          "value": "unnumbered"
+                          "value": "      "
                         }
                       ]
                     },

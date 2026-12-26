@@ -450,7 +450,7 @@ export function chapterNavBar(parts, i, chapterHref = (p) => `#${p.id}`) {
 }
 
 /** A single prev/next chapter arrow (#293) — `‹` prev / `›` next. ONE control with two responsive
- *  renderings (styled in CHAPTER_ARROWS_CSS): a compact fixed GUTTER chevron on the desktop reading
+ *  renderings (styled in CHAPTER_ARROWS_CSS): a compact GUTTER chevron on the desktop reading
  *  layout, and an in-flow tappable FOOT button on mobile that also shows the destination chapter
  *  title (the FPP3 pattern). So the markup carries BOTH a glyph span (always) and a title-label span
  *  (shown only in the mobile foot rendering; hidden in the desktop gutter). The glyph is aria-hidden

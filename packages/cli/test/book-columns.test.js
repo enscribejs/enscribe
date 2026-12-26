@@ -89,7 +89,7 @@ const build = (cwd, args) => {
 };
 
 /** The text's box (the reading column, or an article's first paragraph), each list's box, and each chapter arrow drawn
- *  beside the text (fixed in place). */
+ *  beside the text. */
 const measure = () => {
   const box = (el) => { const b = el.getBoundingClientRect(); return { left: b.left, right: b.right, top: b.top, bottom: b.bottom }; };
   const shown = (el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
@@ -203,6 +203,9 @@ export async function run_tests() {
               }
               const fault = inItsGap(a, seen.text);
               if (fault) faults.push(`${where}: ${fault}`);
+              // At the window's middle (900 px tall: 450), but never below the text's end nor above its top.
+              const middle = (a.top + a.bottom) / 2, height = Math.max(seen.text.top, Math.min(450, seen.text.bottom));
+              if (Math.abs(middle - height) > 1) faults.push(`${where}: a chapter arrow's middle is ${Math.round(middle)} px from the window's top, not ${Math.round(height)} (the window's middle, or the text's end where it stands higher)`);
             }
             const want = width >= ARROWS_BESIDE ? 2 : 0;
             if (stem === 'the-second-chapter' && surface !== 'one page' && seen.arrows.length !== want) {

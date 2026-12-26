@@ -45,13 +45,14 @@ export function bookListSides(bookNav = {}) {
  *  three columns. Two navs on one side stand in its box, the chapter rail first. A side the book's settings put a
  *  nav on has its box on every page, empty where the page has nothing for it (bookListSides); a book without `wide`
  *  keeps both margins all the same, so the text keeps its width and its place. The back-to-top
- *  control rides inside `<main>` (fixed-positioned, so DOM location is immaterial). Shared by the static
+ *  control rides inside `<main>` (fixed-positioned, so its place there is immaterial). Shared by the static
  *  separate-pages build (publish-pages.js) and the live render (live-book.js); the compiler builds the same layout
  *  with lib/page-layout.js (applyBookToc in lib/toc.js, for the single scroll). */
 export function composeBookBody({ rail = '', content = '', prevNext = '', onThisPage = '', backToTop = '', arrows = '', bookNav = {} }) {
-  // `arrows` (#293): the persistent edge prev/next chapter arrows. Like back-to-top they are
-  // fixed-positioned, so DOM location is immaterial — they ride inside `<main>` (per-chapter, so the
-  // live router re-renders them with the right targets on each chapter swap).
+  // `arrows` (#293): the persistent edge prev/next chapter arrows, per chapter (so the live router re-renders them
+  // with the right targets on each chapter swap). Their box must be the LAST child of `<main>`: it is as wide as the
+  // text, which places the arrows in the gaps beside it, and it sticks at the window's middle only within `<main>`,
+  // from its end up (CHAPTER_ARROWS_CSS; book-navigation.md, "The columns"; #970).
   const main = `<main class="enscribe-body">${content}${prevNext}${backToTop}${arrows}</main>`;
 
   // #467: on the per-chapter surfaces the compiler's markMarginLayout (which stamps --margin + wraps
@@ -99,13 +100,11 @@ export const BOOK_NAV_DEPTH_CSS = `.enscribe-chapter-rail .enscribe-rail-section
 //    a reader who finishes the chapter lands right on them). The redundant text foot links
 //    (`.enscribe-chapter-nav`) are HIDDEN below 61.5em, so the foot has ONE coherent affordance (the
 //    arrows REPLACE the text links on mobile). No overlap, no shrinking the narrow column.
-//  - DESKTOP (>= 61.5em): each arrow is a fixed GUTTER chevron CENTERED in the gap between the text and
-//    a margin, placed from the book's columns (default.css: the margins' widths and the whole grid's,
-//    which no list changes; book-navigation.md, "The columns", #952) — with clearance on BOTH sides,
-//    never over a list, margin notes or the text, at any width; the text foot links stay. The mobile
-//    title label is hidden here (bare chevron). (#420 shipped the chevrons here but its calc omitted the
-//    grid's own horizontal padding, dropping the right chevron onto the on-this-page rail at every
-//    desktop width — corrected below.)
+//  - DESKTOP (>= 61.5em): each arrow is a GUTTER chevron CENTERED in the gap between the text and a
+//    margin, placed from the text: their box stands at the text's end, as wide as the text, and sticks at
+//    the window's middle (book-navigation.md, "The columns"; #952, #970) — with clearance on BOTH sides,
+//    never over a list, margin notes or the text, at any width, beside a website's sidebar too; the text
+//    foot links stay. The mobile title label is hidden here (bare chevron).
 //
 // Guarded by a headless width-sweep-vs-all-neighbors check (packages/cli/test/arrows-clearance.test.js):
 // both chevrons rect-intersect none of {column, left rail, right rail, back-to-top} across 984–1700px;

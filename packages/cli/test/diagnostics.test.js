@@ -363,6 +363,45 @@ export async function run_tests() {
     }
   }
 
+  // ── #1074 (way B, reply 42-65): no channel that reaches a published page writes a path the author did not write. A
+  //    duplicate id whose first declaration stands in another file, named from a folder (a book's chapter) and from `/`
+  //    (an article's part): the page's record names that file by the document's name, whatever path the command was
+  //    given; the terminal names the file the command read. ──
+  {
+    const dir = mkdtempSync(join(tmpdir(), 'enscribe-1074-'));
+    const cwd = process.cwd();
+    try {
+      mkdirSync(join(dir, 'book', 'parts'), { recursive: true });
+      mkdirSync(join(dir, 'paper', 'parts'), { recursive: true });
+      writeFileSync(join(dir, 'book', 'main.emd'), 'The book begins.\n\n<include src=parts/ch1.emd />\n\n<section #sec:again | Second>\n');
+      writeFileSync(join(dir, 'book', 'parts', 'ch1.emd'), '<section #sec:again | First>\n\nA chapter.\n');
+      writeFileSync(join(dir, 'paper', 'main.emd'), 'The paper begins.\n\n<include src=/parts/intro.emd />\n\n<section #sec:twice | Second>\n');
+      writeFileSync(join(dir, 'paper', 'parts', 'intro.emd'), '<section #sec:twice | First>\n\nThe introduction.\n');
+      const recordOf = (html) => html.match(/<script data-enscribe-diagnostics>([\s\S]*?)<\/script>/)?.[1] ?? '';
+      for (const [doc, inRecord] of [['book', 'first declared at parts/ch1.emd:1:1'], ['paper', 'first declared at /parts/intro.emd:1:1']]) {
+        // Given a full path: the page holds no folder of the computer, and its record names the file as the document does.
+        const full = invoke(['render', join(dir, doc, 'main.emd'), '-o', join(dir, `${doc}-full.html`)]);
+        assert.equal(full.code, 0, full.err);
+        const page = readFileSync(join(dir, `${doc}-full.html`), 'utf8');
+        assert.ok(!page.includes(dir), `#1074: the ${doc}'s page holds no folder of the computer:\n${recordOf(page)}`);
+        assert.ok(recordOf(page).includes(inRecord), `#1074: the ${doc}'s record says "${inRecord}":\n${recordOf(page)}`);
+        const read = join(dir, doc, 'parts', doc === 'book' ? 'ch1.emd' : 'intro.emd');
+        assert.ok(full.err.includes(`first declared at ${read}:1:1`), `#1074: the terminal names the file the command read, in full:\n${full.err}`);
+        // Given a path from the folder above: the terminal names it so, and the record is the same.
+        process.chdir(dir);
+        const typed = invoke(['render', `${doc}/main.emd`, '-o', `${doc}-typed.html`]);
+        assert.ok(typed.err.includes(`first declared at ${doc}/parts/${doc === 'book' ? 'ch1.emd' : 'intro.emd'}:1:1`),
+          `#1074: the terminal names the file from the folder above, as the command was given it:\n${typed.err}`);
+        assert.equal(recordOf(readFileSync(join(dir, `${doc}-typed.html`), 'utf8')), recordOf(page), `#1074: the ${doc}'s record does not depend on how the command was given`);
+        process.chdir(cwd);
+      }
+      console.log('PASS: #1074 — no channel that reaches a published page writes a path the author did not write; the terminal names the file the command read');
+    } finally {
+      process.chdir(cwd);
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
+
   // ── #619: a message about a chapter's file names that file, on every channel. The terminal lists each file's
   //    messages under its name, the summary counts each file on its own line, and each page's record names the file.
   //    The name is the chapter's path joined to the folder of the main file, as the command was given it. ──

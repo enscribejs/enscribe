@@ -229,9 +229,6 @@ and the date. The commit log is the record of every change.
   one-file page and the editor fetched such a part and showed it, while the command line said "file not found", and a
   live copy of a website skipped such a page with the same words. A library, a citation style and a table's data named
   by a web address are fetched, as before.
-- A command given a library, a citation style, a table's data or a picture named by `//` and a host, with no scheme,
-  says that it cannot fetch an address without its scheme, and to write it with one, as `https://…`. Before, it said
-  Node's words, "Failed to parse URL from //…". A page still reads such an address on its own scheme.
 - In a book, a part (`<part>`) holds the chapters after it, as LaTeX's `\part` does: its heading reads "Part I", its
   chapters are numbered straight through the book, and the contents and the chapter list show them under it. A part's
   page shows its heading and its own text, and a figure there counts on with the chapter before it. Before, a part took
@@ -676,6 +673,10 @@ and the date. The commit log is the record of every change.
   to name the file's own address. So is such a page that begins with HTML comments or a byte-order mark. A server that
   sends a data file and calls it a web page still has it read. Before, Enscribe read the page's HTML as the file: a
   table filled with pieces of it.
+- A command given a library, a citation style or a table's data named by `//` and a host, with no scheme, or a picture
+  a one-file page carries named so, says that it cannot fetch an address without its scheme, and to write it with one,
+  as `https://…`. Before, it said Node's words, "Failed to parse URL from //…". A page still reads such an address on
+  its own scheme.
 - A one-file page (`enscribe build --single-file`, and a website's `--one-file` copies) carries each picture it shows
   by a web address: the build fetches it, says that it did, and the page shows it with no network. A picture the build
   could not get, or one a browser does not show as a picture (a picture in PDF), is not carried: the build says why,

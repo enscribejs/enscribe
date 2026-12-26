@@ -740,8 +740,9 @@ async function fetchPictureBytes(url) {
   const res = await answerOf(url);
   const bytes = Buffer.from(await res.arrayBuffer());
   const type = res.headers.get('content-type');
-  // The whole answer, as the check reads it: a page's comments before its first tag can run long (reply 42-64).
-  const wrong = notTheFile(url, type, bytes.toString('utf8'));
+  // The whole answer: a page's comments before its first tag can run long (reply 42-64). The check reads the bytes as
+  // text only when the server says it sent a web page, so a picture is not decoded.
+  const wrong = notTheFile(url, type, bytes);
   if (wrong) throw new CliError(wrong);
   return { mime: (type ?? '').split(';')[0].trim() || 'application/octet-stream', b64: bytes.toString('base64') };
 }

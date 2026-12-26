@@ -39,13 +39,32 @@ export function run() {
     assert.deepEqual(names, ['αρχή-του-ποταμού', 'введение-в-дельты', '河口', 'résumé-and-café', 'ölüdeniz', 'foo-bar', '', 'résumé-2']);
   });
 
-  // Where Pandoc's rule differs (reply 39-80): an invisible character is no word break, and the Turkish İ is i. A final
-  // Greek sigma stays ς, as a Greek author types it (Pandoc gives σ; not ruled, asked in the report).
-  check('an invisible character joins its word, and the Turkish İ is i, as Pandoc writes them', () => {
+  // Reply 39-80: an invisible character is no word break, as in Pandoc, and the Turkish İ is i, its one lower-case letter,
+  // as a Turkish author types it (Pandoc's default rule gives i too, by dropping every mark, which Enscribe does not). A
+  // final Greek sigma stays ς, as a Greek author types it (Pandoc gives σ; not ruled, asked in the report).
+  check('an invisible character joins its word, and the Turkish İ is i', () => {
     const names = ['می\u200cخواهم', 'Donau\u00addampf', 'İletişim', 'I\u0307letişim', 'word\u200djoined', 'ΟΔΟΣ'].map(slugifyPage);
     assert.deepEqual(names, ['میخواهم', 'donaudampf', 'iletişim', 'iletişim', 'wordjoined', 'οδος']);
     const html = String(buildEnscribePipeline(OPTIONS).processSync('<meta type=article>\n<title | T>\n</meta>\n\n<# İletişim #>\n\nText.\n'));
     assert.ok(html.includes('id="sec:iletişim"'), 'a heading\'s address moves with the rule');
+  });
+
+  // From the review: what shows nothing is every character Unicode calls default-ignorable (an emoji's variation
+  // selector too), the result is in NFC whatever was dropped, and a link reads its target as the rule writes a name.
+  check('every character that shows nothing is left out, and the name is in NFC', () => {
+    const names = ['Hello \u2764\uFE0F', 'a\u034Fb', 'Cafe\u00AD\u0301', '\u0130\u0301x', 'I\u200D\u0307stanbul'].map(slugifyPage);
+    // I, a joiner, a combining dot: the joiner left out, the I and its dot are İ, which is i.
+    assert.deepEqual(names, ['hello', 'ab', 'caf\u00E9', '\u00EDx', 'istanbul']);
+    for (const name of names) assert.equal(name, name.normalize('NFC'), `${JSON.stringify(name)} is in NFC`);
+  });
+  check('a link typed with a character that shows nothing leads to the page the rule names', () => {
+    assert.deepEqual(pagePlaceOf('می\u200cخواهم'), { slug: 'میخواهم', place: null });
+    assert.deepEqual(pagePlaceOf('donau\u00addampf#sec:x'), { slug: 'donaudampf', place: 'sec:x' });
+  });
+  check('a chapter whose title and id give no name is named from its type', () => {
+    const { proc, file, numbered } = runOf('<meta type=book title="Rivers" />\n\n<chapter #_ | —>\n\nA rest.\n\n<chapter | \u200B>\n\nAnother.\n');
+    const pages = publishBookPages({ numbered, file, proc, defaultCss: '' });
+    assert.deepEqual([...pages.keys()].sort(), ['chapter-2.html', 'chapter.html', 'index.html']);
   });
 
   check('a heading\'s address is the same name after sec:', () => {

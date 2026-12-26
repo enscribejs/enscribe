@@ -55,7 +55,11 @@ export async function run_tests() {
       ['a page of a built website', join(site, 'out', 'index.html'), 1]];
     for (const [what, file, theme] of pages) {
       for (const size of [16, 24]) {
-        for (const [window, width, step] of [['a wide window', 1280, 1], ['a phone', size === 16 ? 400 : 640, 0.95]]) {
+        // 640 px is a phone's window with the browser's text at 24 px (30em is 720 px), not at 16 (480 px): so the phone's
+        // width is measured in em, as the browser's text size.
+        const frames = [['a wide window', 1280, 1], ['a phone', size === 16 ? 400 : 640, 0.95]];
+        if (size === 16) frames.push(['a window of 640 px, wider than a phone at 16 px', 640, 1]);
+        for (const [frame, width, step] of frames) {
           const p = await browser.page(false);
           await p.setDefaultFontSize(size);
           await p.setViewport({ width, height: 800 });
@@ -70,7 +74,7 @@ export async function run_tests() {
             const larger = px(words);
             return { root, text, larger };
           });
-          const where = `${what}, the browser at ${size}px, ${window} (${width}px)`;
+          const where = `${what}, the browser at ${size}px, ${frame} (${width}px)`;
           if (got.root !== size) faults.push(`${where}: the page's root is ${got.root}px`);
           if (Math.abs(got.text - size * theme * step) > 0.1) faults.push(`${where}: its text is ${got.text}px, not ${(size * theme * step).toFixed(2)}px`);
           if (Math.abs(got.larger - size * 1.2 * step) > 0.1) faults.push(`${where}: the gear's 1.2 gives ${got.larger}px, not ${(size * 1.2 * step).toFixed(2)}px`);

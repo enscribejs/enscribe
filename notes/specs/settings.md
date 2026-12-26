@@ -35,15 +35,15 @@ There are exactly two places a person changes display settings, and they are dif
 - **The browser's own text size is the base.** A reader who sets a larger text size once, in the
   browser's settings, gets it on every page Enscribe makes: the stylesheet sets no fixed size on the
   page's root (`html { font-size: 100% }`), so every size written in `rem` follows the browser's, and
-  the gear's text size applies on top of it, in every window. In a window 30em wide or narrower (a
-  phone), the text is a step smaller: 0.95 of the page's text size, whatever set it, the theme or the
-  gear (#1044). A reader who keeps the browser's default sees what they saw before (#855). The widths at which the window
-  changes the layout (the website's bar, a phone) are written in `em`, which a media query measures in
-  the browser's own size, and the widths at which a page switches its columns in `rem`, on the room the
-  page has (`page-columns.md`); so the widths written in `rem` always fit them: a reader with larger
-  text gets the narrower layout at a wider window (56.25em is 900 px at the default size). A text width
-  written in `px`, as three themes write theirs, does not grow with the text (`page-columns.md`, "When a
-  page becomes one column").
+  the gear's text size applies on top of it, in every window. A reader who keeps the browser's default
+  sees what they saw before (#855). In a window 30em wide or narrower (a phone), the running text is a
+  step smaller: 0.95 of the page's text size, whatever set it, the theme or the gear (#1044). The widths
+  at which the window changes the layout (the website's bar, a phone) are written in `em`, which a media
+  query measures in the browser's own size, and the widths at which a page switches its columns in
+  `rem`, on the room the page has (`page-columns.md`); so the widths written in `rem` always fit them: a
+  reader with larger text gets the narrower layout at a wider window (56.25em is 900 px at the default
+  size). A text width written in `px`, as three themes write theirs, does not grow with the text
+  (`page-columns.md`, "When a page becomes one column").
   Two tiers change display settings; the browser's own size is the base beneath both.
 
 ### 2. The document tier — document-level appearance, for the author

@@ -91,7 +91,9 @@ and the date. The commit log is the record of every change.
   before `section.html`; a website's page is the folder `résumé-and-café/`. A chapter whose title has no letter and no
   digit, such as `—`, is named from its id, else its type, as an untitled chapter is; before, it was `section.html`. A
   page's own `<meta slug>` keeps them too. A name made only of the letters a to z and digits does not change. A link
-  from elsewhere to such a page needs its address changed.
+  from elsewhere to such a page needs its address changed. A name made from a title keeps at most its first 80
+  characters and 200 bytes, cut at the end of a word, and the run says each name it cut; a heading's address, a
+  `<meta slug>` and an id stay whole. Before, a title of about 250 letters stopped the build with "could not write".
 - A link whose address is one word in lower case in any script, such as `<a αρχή | …>`, is a link to the website's
   page of that name, as a word of the letters a to z already was. Before, it was an ordinary address. Off a website
   such a link goes nowhere and the run warns of it, as for an English word.

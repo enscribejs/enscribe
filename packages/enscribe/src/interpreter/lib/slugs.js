@@ -19,8 +19,47 @@ export function slugifyPage(s) {
  *  (places.js, pagePlaceOf). Only for String.replace: it is global. */
 export const SHOWS_NOTHING = /[\p{Default_Ignorable_Code_Point}\p{Cf}]/gu;
 
+// How long a name made from a title may be (#1054; website.md, "How long a name made from a title may be"; reply 39-81):
+// lwarp's 80 characters, and a cap in bytes that leaves room under a file system's 255 for `-2` and `.html`.
+const TITLE_NAME_CHARACTERS = 80;
+const TITLE_NAME_BYTES = 200;
+// A character of a name: a letter, a digit or a `-`, with the marks that belong to it (website.md: "a letter with its
+// marks is one"). Read by this pattern, not by Intl.Segmenter, so Node and every browser count alike (Firefox has the
+// segmenter only from 125, and an older ICU counts some conjuncts otherwise).
+const CHARACTER = /\P{M}\p{M}*/gu;
+// The scripts written without spaces between words, where every letter ends a word: Chinese, Japanese, Thai, Lao,
+// Khmer, Burmese (session 42's note: such a name "is cut at a whole character").
+const SPACELESS = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]/u;
+const bytesOf = (text) => new TextEncoder().encode(text).length;
+
+/**
+ * A page's name made from its title (#1054): its name by the one rule (slugifyPage), keeping at most its first 80
+ * characters (a letter with its marks is one), cut back to the end of a whole word, and never more than 200 bytes; a
+ * name with no word break in what it keeps, and one cut beside a letter of a script written without spaces, is cut at a
+ * whole character. A book's chapter page, a website's page named
+ * from its title, and a group's folder take it; a name the author gives (`<meta slug>`, an id) and a heading's address
+ * take slugifyPage whole. `whole` is the uncut name when it cut, so the run can say what it did, else null.
+ * @param {string} title
+ * @returns {{ name: string, whole: string|null }}
+ */
+export function titleName(title) {
+  const whole = slugifyPage(title);
+  const characters = whole.match(CHARACTER) ?? [];
+  if (characters.length <= TITLE_NAME_CHARACTERS && bytesOf(whole) <= TITLE_NAME_BYTES) return { name: whole, whole: null };
+  const kept = characters.slice(0, TITLE_NAME_CHARACTERS);
+  while (bytesOf(kept.join('')) > TITLE_NAME_BYTES) kept.pop();
+  let name = kept.join('');
+  // The end of a whole word: where the cut falls on a break or beside a letter of a script written without spaces, else
+  // back to the last break it keeps.
+  const next = characters[kept.length] ?? '';
+  const endsWord = next === '-' || SPACELESS.test(kept[kept.length - 1] ?? '') || SPACELESS.test(next);
+  if (!endsWord && name.includes('-')) name = name.slice(0, name.lastIndexOf('-'));
+  return { name: name.replace(/-+$/, ''), whole };
+}
+
 /** A heading's address from the words of its title (#643; toc-and-numbering.md, "A heading's address"): `sec:`, then the
- *  name the words make (slugifyPage). Null when the words hold no letter and no digit. */
+ *  name the words make (slugifyPage), whole however long (an address is no file, #1054). Null when the words hold no
+ *  letter and no digit. */
 export function headingAddress(words) {
   const kept = slugifyPage(words);
   return kept ? `sec:${kept}` : null;

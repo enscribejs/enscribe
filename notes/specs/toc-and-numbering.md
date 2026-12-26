@@ -156,7 +156,8 @@ heading's section or book part.
   `-` for each run of anything that is no letter and no digit. Letters and digits of every script are kept:
   "Résumé des données" is `sec:résumé-des-données`, "方法" is `sec:方法`. What shows nothing (a zero-width
   joiner, a soft hyphen, a variation selector) is left out, and the Turkish "İ" is `i`: the one rule of a page's name
-  (`website.md`, "What a slug keeps"). The words are the title's plain words
+  (`website.md`, "What a slug keeps"). The address is never cut, however long the title: it is no file
+  (`website.md`, "How long a name made from a title may be"; #1054). The words are the title's plain words
   (`frameable.md`, "A caption's plain words", the one function every place that needs them asks): not its number,
   not the words of a footnote in it; mathematics counts by its source (`$k_0$` is `k-0`).
 - **Two headings never share one.** Addresses are given in the order of the document. A second heading with the same

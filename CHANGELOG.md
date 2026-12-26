@@ -671,8 +671,8 @@ and the date. The commit log is the record of every change.
 - A file named by a web address that answers with a web page, such as the page GitHub shows about a file
   (`https://github.com/…/blob/…`), is not read as the file: the run says the address gave a web page, not the file, and
   to name the file's own address. So is such a page that begins with HTML comments, a byte-order mark or an XML
-  declaration (`<?xml …?>`). A server that sends a data file, or a CSL style, and calls it a web page still has it read. Before, Enscribe read the page's HTML as the file: a
-  table filled with pieces of it.
+  declaration (`<?xml …?>`). A server that sends a data file, or a CSL style, and calls it a web page still has it
+  read. Before, Enscribe read the page's HTML as the file: a table filled with pieces of it.
 - A command given a library, a citation style or a table's data named by `//` and a host, with no scheme, or a picture
   a one-file page carries named so, says that it cannot fetch an address without its scheme, and to write it with one,
   as `https://…`. Before, it said Node's words, "Failed to parse URL from //…". A page still reads such an address on

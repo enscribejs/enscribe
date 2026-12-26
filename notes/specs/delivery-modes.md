@@ -775,8 +775,8 @@ a document uses reads HTML. It begins as one when, after any white space, byte-o
 (`<!-- … -->`), it begins `<!doctype html` or `<html`, in any case (reply 42-64). A comment ends where HTML's parser
 ends it: at its first `-->` or `--!>`, and `<!-->` and `<!--->` are whole comments. HTML's parser reads `<?…>` as a
 comment too, ended at its first `>`, so an XML declaration (`<?xml version="1.0"?>`) before an XHTML page is skipped
-(reply 42-66). A CSL style begins with one and then `<style`, so it is still read. The check reads the whole answer. The reader says it
-could not read the file, for the reason `the address gave a web page, not the file: name the file's own address`. A
+(reply 42-66). A CSL style begins with one and then `<style`, so it is still read. The check reads the whole answer.
+The reader says it could not read the file, for the reason `the address gave a web page, not the file: name the file's own address`. A
 server that sends a data file and calls it a web page, as a server program does by default (`…/export.php`), has it
 read, since what came back does not begin as a web page; no list of endings is kept (reply 42-63). A name that is not a
 web address is a file of the page's own folder, and is not judged. Both fetches ask one check, the command line's and

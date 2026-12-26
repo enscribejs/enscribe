@@ -37,6 +37,7 @@ import { run_tests as runLibrarySrcTests } from './library-src.test.js';
 import { run_tests as runBuildFetchTests } from './build-fetch.test.js';
 import { run_tests as runLibraryBadEntryTests } from './library-bad-entry.test.js';
 import { run_tests as runUntitledBookPartTests } from './untitled-book-part.test.js';
+import { run_tests as runWrappedTextJatsTests } from './wrapped-text-jats.test.js';
 import { run_tests as runJatsExportSilentTests } from './jats-export-silent.test.js';
 import { run_tests as runTableSrcTests } from './table-src.test.js';
 import { run_tests as runDataTableSurfacesTests } from './data-table-surfaces.test.js';
@@ -194,6 +195,7 @@ try {
   await runBuildFetchTests(); // #944: every command fetches a file named by a web address, from a server of the test's own
   runLibraryBadEntryTests(); // #539: a .bib with an entry the reader cannot read — render stderr, export-jats ref-list, import
   runUntitledBookPartTests(); // #506/#510: a book part with no title has an empty title element holding its number, on every surface; an empty one never stops
+  runWrappedTextJatsTests(); // #572, #621: what a closed chapter, part or section holds is its text in JATS, never its title
   runJatsExportSilentTests(); // #576/#578/#591/#496: export-jats reads a document by render's route, and writes no empty or refused file in silence
   await runTableSrcTests(); // #413 L5: URL <table src> preload (mocked fetch), the library-src analog
   await runDataTableSurfacesTests(); // #860 #862 #871: a data table's one read, on the command line, a built page, the editor and both exports

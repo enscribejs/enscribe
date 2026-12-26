@@ -151,8 +151,9 @@ joined to the written path, with `.` and empty segments dropped and each `..` re
 segment before it. A `..` with nothing before it and a URL (`//host/a.png` among them) are kept as
 written: a document may name any file it can address (#625, ruled 12 December 2026). A name that
 starts with `/` is kept as written too (below). The result is the file's one name, relative to the
-master's folder, and every surface uses that name and no other: to read the file, to fetch it, to
-copy it into a live folder, and to recognize a cycle. The name is a web address: a browser fetches
+master's folder, and every surface uses that name and no other: to read the file, to fetch it, and to
+copy it into a live folder. A loop is recognized by the file a name addresses, not by the name
+(§Recursion and cycles). The name is a web address: a browser fetches
 it as it is, and the command line reads the file the same address names (`delivery-modes.md` §What
 travels with a document), so `my%20part.emd` is the file `my part.emd`, and `part.emd#a` and
 `part.emd?v=2` are the file `part.emd`. The master's own entries are spelled the same way, so
@@ -206,12 +207,14 @@ name as the author wrote it. A website needs one top: a page reads its files fro
 and writes their addresses from its place in the built site.
 
 **What keeping the name as written leaves.** A file a document names both from `/` and from a folder
-(`/ch.emd` and `ch.emd` in an article) has two names. Assembly reads it once for each, the run's
-record holds both, and an editor keeps a text for each. A loop through both names is found at its
-second turn, not at its first: `<include src=/main.emd>` in an article's `main.emd` pastes the
-article in once more before the loop is flagged. A message names a file read from `/` as the
-document writes it (`/parts/intro.emd:3:1`), not by its path from the folder the command was run
-in. Each would need the file a name addresses, which only the four places know (#625).
+(`/ch.emd` and `ch.emd` in an article) has two names. A loop through both names is caught at its
+first return, because the loop check compares the files the names address (§Recursion and cycles;
+#1060). The rest goes by name. Assembly reads the file once for each name, as it reads a file named
+at two places. The run's record holds both names, because a surface that copies or carries a file
+looks it up by the name the document writes. An editor keeps a text for each name. A message names
+a file read from `/` as the document writes it (`/parts/intro.emd:3:1`), not by its path from the
+folder the command was run in (#1061). Each would need the file a name addresses, which only the
+four places know (#625).
 
 **An address in the author's own HTML is left as written.** A document written in HTML keeps every
 tag the author wrote, with its attributes, as its built file does (`ehtml-spelling.md`, "A built
@@ -284,6 +287,12 @@ Includes may include, to any depth — there is **no fixed depth limit**; the on
 is a **cycle**. A cycle is detected at assembly time (the chain of including files is tracked) and
 degrades visibly per always-renders: the offending include renders as a flagged marker naming the
 cycle (`??include cycle: a.emd → b.emd → a.emd??`), that splice is skipped, and assembly continues.
+Two names in the chain are one file when they address one file, as the place that reads them reads
+them (#1060): on this computer, the path `fileAt` gives (the first place); in a browser, the address
+the page fetches, with no `?…` or `#…` tail (the second place). So in an article's `main.emd`,
+`<include src=/main.emd />` and `<include src="main.emd?v=2" />` each lead back to `main.emd`, and
+each loop is caught at its first return. The marker names the files as the document writes them
+(`??include cycle: main.emd → /main.emd??`).
 The chain begins with the master's own name on every surface (the command line, the live page, the
 editors, each page master of a website, named as the static build names it: its file name, or
 `index.emd` for a page given as a folder), so a file

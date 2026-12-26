@@ -738,8 +738,9 @@ and the date. The commit log is the record of every change.
 - A link inside a minipage to an id of the box (`<a href=#section-2>` beside `<section #section-2>`) leads to it.
   Before, the box renamed the id for the page, as it does every id in it, and the link led nowhere.
 - Two minipages whose ids differ only in signs, such as `<minipage #mp:x>` and `<minipage #mp-x>`, give the ids inside
-  them two prefixes: the later box's first note is `mp-x-2-note-1`, as a heading's address gets `-2`. Before, the two
-  boxes' notes and labels shared ids, and a link in the second box led into the first.
+  them two prefixes: the later box's first note is `mp-x-2-note-1`, as a heading's address gets `-2`. So do two
+  minipages with no id at the same line and column of two files of one book. Before, the two boxes' notes and labels
+  shared ids, and a link in the second box led into the first.
 - Commands no longer end with Node's two warning lines about `punycode`, which Node 22 before 22.14 printed after every
   command. Before, they came from an old program citation-js used to fetch from the web, which Enscribe does not load
   any more.

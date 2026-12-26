@@ -28,6 +28,20 @@ const CSL = '<?xml version="1.0" encoding="utf-8"?>\n<style xmlns="http://purl.o
 // A web page about a data file, as a file's page on GitHub is (#1050).
 const WEB_PAGE = '<!DOCTYPE html>\n<html lang="en" data-color-mode="auto">\n<body><p>About yields.csv</p></body>\n</html>\n';
 const PART_NOT_READ = 'a part of the document is a file of the project, and is not read from the web';
+// A picture of one pixel, my own.
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
+/** The carried or held block of a page (`enscribe-files`, `enscribe-held`), as an object, or null. */
+const blockOf = (html, id) => {
+  const m = html.match(new RegExp(`<script type="application/json" id="${id}">([\\s\\S]*?)</script>`));
+  return m ? JSON.parse(m[1]) : null;
+};
+/** A command whose lines go to console.warn too (a one-file page's and a live folder's builds). */
+async function cliHeard(argv) {
+  const warned = [];
+  const warn = console.warn;
+  console.warn = (m) => warned.push(String(m));
+  try { const r = await cli(argv); return { ...r, said: [r.err, r.out, ...warned].join('\n') }; } finally { console.warn = warn; }
+}
 
 /** A server of the test's own, on this machine: it serves the two files and counts each request by path. */
 async function startServer() {
@@ -37,6 +51,9 @@ async function startServer() {
     // #1050: a part (`/part.emd`, `/page.emd`) is there to be asked for, which it must not be; `/yields.csv` answers with a
     // web page about the file, as a file's page on GitHub does, which must not be read as the table.
     if (q.url === '/yields.csv') { s.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); s.end(WEB_PAGE); return; }
+    // A picture shown by a web address, and a web page at a picture's address (#1050: a one-file page carries the one).
+    if (q.url === '/heron.png') { s.writeHead(200, { 'content-type': 'image/png' }); s.end(PNG); return; }
+    if (q.url === '/page.png') { s.writeHead(200, { 'content-type': 'text/html' }); s.end(WEB_PAGE); return; }
     // A server program that sends BibTeX and calls it a web page, as PHP does by default (reply 42-63).
     if (q.url === '/export.php?format=bibtex') { s.writeHead(200, { 'content-type': 'text/html; charset=UTF-8' }); s.end(BIB); return; }
     const body = q.url === '/refs.bib' ? BIB : q.url === '/square.csl' ? CSL : q.url === '/part.emd' ? 'Words from the web.\n'
@@ -220,6 +237,50 @@ test('a web page that answers a name ending in .csv is not read as the table, an
   const html = readFileSync(join(dir, 'doc.html'), 'utf8');
   assert.doesNotMatch(html, /<td>[^<]*(DOCTYPE|lang=)/, 'no piece of the web page stands in a cell');
   assert.match(r.err, /gave a web page, not the file/, `the run says why: ${r.err}`);
+});
+
+test('a one-file page carries a picture it shows by a web address, and needs no network (#1050)', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'enscribe-fetch-'));
+  writeFileSync(join(dir, 'doc.emd'), `A heron:\n\n<fig src="${server.base}/heron.png" | A heron.>\n`);
+  server.hits.clear();
+  const r = await cliHeard(['build', join(dir, 'doc.emd'), '--single-file', '--assets', 'inlined', '-o', join(dir, 'one.html')]);
+  assert.equal(r.code, 0, r.said);
+  assert.equal(server.hits.get('/heron.png'), 1, 'the picture is fetched once');
+  const carried = blockOf(readFileSync(join(dir, 'one.html'), 'utf8'), 'enscribe-files') ?? {};
+  assert.equal(carried[`${server.base}/heron.png`]?.b64, PNG.toString('base64'), `the page carries the picture under its address: ${Object.keys(carried)}`);
+  assert.match(r.said, /It needs no network\./, r.said);
+});
+
+test('a picture whose address answers with a web page is not carried, and the build says the page needs the network for it (#1050)', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'enscribe-fetch-'));
+  writeFileSync(join(dir, 'doc.emd'), `A picture:\n\n<fig src="${server.base}/page.png" | Not a picture.>\n`);
+  const r = await cliHeard(['build', join(dir, 'doc.emd'), '--single-file', '--assets', 'inlined', '-o', join(dir, 'one.html')]);
+  assert.equal(r.code, 0, r.said);
+  const carried = blockOf(readFileSync(join(dir, 'one.html'), 'utf8'), 'enscribe-files') ?? {};
+  assert.equal(carried[`${server.base}/page.png`], undefined, 'not carried');
+  assert.match(r.said, new RegExp(`It needs the network for the 1 file it names on the web and does not hold: ${server.base}/page\\.png`), r.said);
+  assert.doesNotMatch(r.said, /It needs no network/, r.said);
+});
+
+test('a live folder holds each file its build fetched, and says it fetched them (#1050)', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'enscribe-fetch-'));
+  writeFileSync(join(dir, 'doc.emd'), ARTICLE(server.base));
+  server.hits.clear();
+  const r = await cliHeard(['build', join(dir, 'doc.emd'), '--live', '-o', join(dir, 'live')]);
+  assert.equal(r.code, 0, r.said);
+  const held = blockOf(readFileSync(join(dir, 'live', 'index.html'), 'utf8'), 'enscribe-held') ?? {};
+  assert.deepEqual(Object.keys(held).sort(), [`${server.base}/refs.bib`, `${server.base}/square.csl`], `the page holds both: ${Object.keys(held)}`);
+  assert.equal(Buffer.from(held[`${server.base}/refs.bib`].b64, 'base64').toString('utf8'), BIB, 'as fetched');
+  assert.equal(fetchedNotes(r.said).length, 2, `the build says it fetched each once: ${r.said}`);
+  assert.equal(server.hits.get('/refs.bib'), 1, 'fetched once');
+});
+
+test('a one-file page of a document whose only part is named by a web address is editable (#1050)', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'enscribe-fetch-'));
+  writeFileSync(join(dir, 'doc.emd'), `Words.\n\n<include src=${server.base}/part.emd />\n`);
+  const r = await cliHeard(['build', join(dir, 'doc.emd'), '--single-file', '-o', join(dir, 'one.html')]);
+  assert.equal(r.code, 0, r.said);
+  assert.doesNotMatch(r.said, /read-only|kept in \d+ files?/, `the part holds nothing, so the page is one file: ${r.said}`);
 });
 
 test('a server program that sends a library and calls it a web page has it read (reply 42-63)', async () => {

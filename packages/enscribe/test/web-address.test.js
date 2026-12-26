@@ -12,7 +12,8 @@ import assert from 'node:assert/strict';
 import { JSDOM, VirtualConsole } from 'jsdom';
 import { buildEnscribePipeline } from '../src/interpreter/index.js';
 import { assembleMasterDocument } from '../src/master-document/assemble.js';
-import { mountLiveDocument, mountLiveWebsite } from '../src/interpreter/browser.js';
+import { mountLiveDocument, mountLiveWebsite, mountLiveShell } from '../src/interpreter/browser.js';
+import { ENSCRIBE_PAGE_NAMES } from '../src/core/file-data-keys.js';
 import { readNamedFile } from '../src/interpreter/lib/named-files.js';
 import { CONFIG_OPTIONS_DOC } from '../src/interpreter/lib/config-options-doc.js';
 import { fileRole, webAddressAnswer, notTheFile, PART_NOT_READ, WEB_PAGE_NOT_FILE } from '../src/core/web-address.js';
@@ -137,6 +138,31 @@ export async function run() {
       assert.ok(warned.some((w) => /website page "from-the-web" failed to load: could not load <item src=/.test(w)), `and for the page: ${JSON.stringify(warned)}`);
     } finally { restore(); }
     console.log('PASS: #1050 — a live website reads neither a page nor a footer named by a web address, and says the rule for each');
+  });
+
+  kase('the page writer lists apart the pictures a page shows by a web address, and no link', () => {
+    const proc = buildEnscribePipeline({});
+    const file = { data: {} };
+    proc.stringify(proc.runSync(proc.parse(`<fig src=${WEB}heron.png | A heron.>\n\nSee <a href=${WEB}notes.pdf | the notes>.\n\n<fig src=pic.png | A local one.>\n`), file), file);
+    const names = file.data[ENSCRIBE_PAGE_NAMES];
+    assert.deepEqual([...names.web], [`${WEB}heron.png`], `the picture shown by a web address is listed apart: ${JSON.stringify([...names.web])}`);
+    assert.deepEqual([...names.shown], ['pic.png'], 'the files of the project stay where they were');
+    assert.ok(![...names.linked].some((n) => n.startsWith(WEB)), 'a link to a web address is not listed');
+    console.log('PASS: #1050 — the page writer lists apart the pictures a page shows by a web address, and no link');
+  });
+
+  kase('a live folder\'s page reads a held file before it fetches it', async () => {
+    const bib = '@article{k1, author={Doe, Jo}, title={Held Words}, journal={J}, year={2001}}\n';
+    const { dom, requests, restore } = installDom({ [`${BASE}paper.emd`]: { type: 'text/plain', text: `Cites <cite @k1>.\n\n<bibliography />\n\n<data>\n<library src=${WEB}refs.bib />\n</data>\n` } });
+    try {
+      const root = dom.window.document.getElementById('root');
+      await mountLiveShell(root, 'paper.emd', { held: { [`${WEB}refs.bib`]: { mime: 'text/plain', b64: Buffer.from(bib).toString('base64') } } });
+      await tick(50);
+      assert.deepEqual(requests.filter((r) => r.startsWith(WEB)), [], `the page asks the web for nothing it holds: ${JSON.stringify(requests)}`);
+      assert.match(text(root), /Held Words/, `the library comes from the held block:\n${text(root).slice(0, 400)}`);
+      assert.ok(requests.includes(`${BASE}paper.emd`), 'a file of the folder is still fetched from the folder');
+    } finally { restore(); }
+    console.log("PASS: #1050 — a live folder's page reads a held file before it fetches it, and fetches the folder's own");
   });
 
   kase('a live page fetches no part named by a web address', async () => {

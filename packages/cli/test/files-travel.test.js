@@ -422,15 +422,30 @@ export async function run_tests() {
     writeTree(join(root, 'site'), {
       'index.emd': '<meta type=website>\n<title | S>\n</meta>\n\n<nav>\n<item src="home.emd" +homepage | Home>\n<item src="birds/heron" | Heron>\n</nav>\n',
       'home.emd': '<meta type=article>\n<title | H>\n</meta>\n\nHome words.\n',
-      'birds/heron/index.emd': '<meta type=article>\n<title | Heron>\n</meta>\n\nHeron lead.\n\n<include src=part.emd />\n',
+      'birds/heron/index.emd': '<meta type=article>\n<title | Heron>\n</meta>\n\nHeron lead.\n\n<include src=part.emd />\n\n<include src=x.emd />\n',
       'birds/heron/part.emd': 'Part words.\n\n<include src=/birds/heron/index.emd />\n',
+      // The page's x.emd and the site's /x.emd are two files: the page's folder, not the site's top, is where it stands.
+      'birds/heron/x.emd': 'Heron x words.\n\n<include src=/x.emd />\n',
+      'x.emd': 'Top x words.\n',
     });
-    const site = enscribe(join(root, 'site'), ['build', 'index.emd', '-o', join(root, 'site-out')]);
+    const site = enscribe(join(root, 'site'), ['build', 'index.emd', '-o', join(root, 'site-out'), '--site-url', 'https://example.org/site/', '--one-file', 'heron']);
     assert.equal(site.code, 0, site.said);
     const heron = readFileSync(join(root, 'site-out', 'heron', 'index.html'), 'utf8');
-    assert.equal(count(heron.match(/<main[\s\S]*?<\/main>/)?.[0] ?? '', 'Heron lead.'), 1,
+    const heronMain = heron.match(/<main[\s\S]*?<\/main>/)?.[0] ?? '';
+    assert.equal(count(heronMain, 'Heron lead.'), 1,
       'a website\'s page two folders deep, back through /birds/heron/index.emd: its text appears once');
+    assert.ok(heronMain.includes('Heron x words.') && heronMain.includes('Top x words.'), 'the page\'s x.emd and the site\'s /x.emd are two files');
     assert.ok(site.said.includes('cycle detected — the splice is skipped: index.emd → part.emd → /birds/heron/index.emd'), `the run names the loop:\n${site.said}`);
+    // Its one-file copy reads what it carries, from the page's folder in the site, which the build writes in it.
+    const copyHtml = readFileSync(join(root, 'site-out', 'heron', 'heron.html'), 'utf8');
+    const copy = readOneFilePage(copyHtml);
+    const copySite = JSON.parse(new JSDOM(copyHtml).window.document.getElementById('enscribe-site').textContent);
+    const copyMaster = JSON.parse(copyHtml.match(/opts\.masterName = ("[^"]*");/)[1]);
+    const { root: copied } = await withPage(() => null, (el) => mountLiveDocument(el, copy.source, { masterName: copyMaster, files: copy.files, site: copySite }),
+      'https://example.org/site/heron/heron.html');
+    assert.equal(count(page(copied), 'Heron lead.'), 1, `the copy: the page's text appears once:\n${page(copied)}`);
+    assert.ok(copied.innerHTML.includes('include cycle: index.emd → part.emd → /birds/heron/index.emd'), `the copy names the loop as the site does:\n${page(copied)}`);
+    assert.ok(page(copied).includes('Heron x words.') && page(copied).includes('Top x words.'), 'the copy keeps x.emd and /x.emd apart');
   });
 
   // #1060: a live website's page catches a loop back through its own file, named from `/`, at its first return, as the

@@ -3,7 +3,7 @@
 // THE CASE (always-render invariant): a tag whose closer never comes — a long-form `<tag>` with no
 // `</tag>`, a short-form `<tag | …` or `<$$ …` with no closing `>` — makes the finder take everything
 // after its opener, to the end of its input, as the tag's content, and from-markdown flags the whole
-// span as one `enscribeTagError`. Its handler (handlers/parser-errors.js `tagErrorHandler`) renders
+// span as one `enscribeTagError`. Its handler (handlers/parser-errors.js, `createParserErrorHandlers`) renders
 // only the inline `<tag-error>` marker, so without this pass every block after the opener vanishes.
 // The always-render invariant (notes/specs/principles.md) requires the opposite: malformed input flags
 // inline AND the rest of the document still renders. Since a paragraph holds its lines while a tag in

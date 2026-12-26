@@ -176,6 +176,12 @@
       "asserts": "each `<license>` of a back region is a line of its own (`display: block`); the first writes \"Reuse\" before it as a block, in the look of the bibliography's heading (`:is(article-back, book-back) > license:first-of-type::before`); a licence after another writes no word."
     },
     {
+      "id": "RQ-META-S4",
+      "area": "RQ-META",
+      "kind": "S",
+      "asserts": "each `<editor>` writes the word for its role after its other parts, in its second column: `editor::after` writes \"Editor\" (`grid-column: 2`), and `editor[data-role=\"…\"]::after` writes the words of each other role of `editor.md`'s list, as `editor.md`'s table (\"On the page\") gives them; no rule writes a word after an `<author>`. In a document written in HTML the compartment's `<editor>` carries `data-role`, so the same rules hold there. (The harness checks that each role has its rule; the browser test of the title block measures each word and its place, and that an author has none.)"
+    },
+    {
       "id": "RQ-META-M3",
       "area": "RQ-META",
       "kind": "M",
@@ -245,7 +251,7 @@
       "id": "RQ-FRM-M2",
       "area": "RQ-FRM",
       "kind": "M",
-      "asserts": "a table renders `<table>` with a `<caption>`; when numbered the caption begins `<table-label>Table N.</table-label>`. Headers render `<thead><tr><th>`, body rows `<tbody><tr><td>`. A `csv`/`tsv` block renders a real `<table>` — the `<csv>`/`<tsv>` element does not appear in output."
+      "asserts": "a table renders `<table>` with its one `<caption>`; when numbered the caption's label is `<table-label>Table N.</table-label>`. With a title, the `<caption>` holds the title's `<p class=\"title\">` and then the label and caption in a `<div>` (#1004). Headers render `<thead><tr><th>`, body rows `<tbody><tr><td>`. A `csv`/`tsv` block renders a real `<table>` — the `<csv>`/`<tsv>` element does not appear in output."
     },
     {
       "id": "RQ-FRM-M3",
@@ -269,7 +275,7 @@
       "id": "RQ-FRM-M6",
       "area": "RQ-FRM",
       "kind": "M",
-      "asserts": "when present, the **title** is the **first child** of the wrapper (rendered above the body) and carries the class `title`: `<p class=\"title\">` (figure family and boxed prose / `aside`, #992) or `<caption class=\"title\">` (table family). The **caption** is the **last child** (after the body) for the figure and boxed-prose families; for `<table>` the `<caption>` is emitted as the table's first child (HTML requires `<caption>` to precede the rows), and its place there keeps it visually at the top. The bottom caption is a bare `<figcaption>` / `<caption>` for the figure/table families, and a `<p class=\"caption\">` for boxed prose."
+      "asserts": "when present, the **title** is the **first child** of the wrapper (rendered above the body) and carries the class `title`: `<p class=\"title\">` (figure family and boxed prose / `aside`, #992); in the table family it is the first child of the table's one `<caption>` (#1004). The **caption** is the **last child** (after the body) for the figure and boxed-prose families; for `<table>` the `<caption>` is emitted as the table's first child (HTML requires `<caption>` to precede the rows), and its place there keeps it visually at the top. The bottom caption is a bare `<figcaption>` / `<caption>` for the figure/table families, and a `<p class=\"caption\">` for boxed prose."
     },
     {
       "id": "RQ-FRM-M7",
@@ -329,7 +335,7 @@
       "id": "RQ-FRM-S5",
       "area": "RQ-FRM",
       "kind": "S",
-      "asserts": "`.title` (the shared title hook for `<p class=\"title\">` / `<caption class=\"title\">`) renders **visually distinct from the bottom caption**: `font-weight: 700`, body-size (`--enscribe-text-base`), primary text colour, with bottom margin separating it from the body. Without this a `<p class=\"title\">` would read as body text, and a table's `<caption class=\"title\">` would inherit the small/secondary caption look (`RQ-FRM-S2`) and be indistinguishable from the caption — so the spec's \"title top, caption bottom, visually distinct\" promise depends on this `S` predicate."
+      "asserts": "`.title` (the shared title hook, `<p class=\"title\">` in every exhibit) renders **visually distinct from the bottom caption**: `font-weight: 700`, body-size (`--enscribe-text-base`), primary text colour, with bottom margin separating it from the body. Without this a `<p class=\"title\">` would read as body text, or, in a table's `<caption>`, inherit the small/secondary caption look (`RQ-FRM-S2`) and be indistinguishable from the caption — so the spec's \"title top, caption bottom, visually distinct\" promise depends on this `S` predicate."
     },
     {
       "id": "RQ-FRM-S6",

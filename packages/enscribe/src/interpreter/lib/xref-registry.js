@@ -13,7 +13,8 @@
 // re-numbers — `number` is formatted exactly as a cross-reference renders it (via
 // formatScopedNumber), so a harvested number equals the cross-reference text.
 
-import { ENSCRIBE_REGISTRY, ENSCRIBE_XREF_REGISTRY } from '../../core/file-data-keys.js';
+import { ENSCRIBE_REGISTRY, ENSCRIBE_XREF_REGISTRY, ENSCRIBE_NOTE_MARKS } from '../../core/file-data-keys.js';
+import { descendCarried } from '../../core/walkers/cell-descent.js';
 import { formatScopedNumber } from './scoped-number.js';
 import { isEnscribeTag } from './ast-helpers.js';
 import { TITLE_TAGNAME_MAP, addressOf, titleTextOf } from './section-kinds.js';   // #506: the title rule's reader
@@ -47,6 +48,13 @@ function titleOf(node) {
  * the lazy live path (L2/L3) need to resolve a cross-CHAPTER reference to the page /
  * chapter that owns it: the chapter's address (addressOf).
  *
+ * The same walk learns where each note's marker stands (spec-internal-links.md, "What is not a place"; #999): the
+ * chapter that marks a note is its own entry's chapter, read once the walk is done, since a book may list the note
+ * before its marker (an `<endnotes />` on the cover); and it is where the note's way back leads, kept on
+ * file.data[ENSCRIBE_NOTE_MARKS] by the marker's id (#793). The walk goes into what a node carries, a table's cells and
+ * the parts read from its attributes, as every walk that must see them does (core/walkers/cell-descent.js), so a
+ * marker in a cell is met.
+ *
  * @param {object} tree - the numbered mdast tree
  * @param {object} file - the VFile carrying file.data[ENSCRIBE_REGISTRY]
  * @returns {Map<string, {number: string|null, title: string, type: string, chapter: string|null}>}
@@ -55,34 +63,42 @@ function titleOf(node) {
 export function harvestXrefRegistry(tree, file) {
   const registry = file?.data?.[ENSCRIBE_REGISTRY] ?? null;
   const out = new Map();
-  const noteOwner = new Map();   // a note's id → the chapter that marks it, whose page lists it (#773)
+  const noteChapter = new Map();   // a note's id → the chapter that marks it, whose page lists it (#773, #999)
+  const marks = new Map();         // a marker's id (noteref-N) → that chapter: where the note's way back leads (#793)
 
-  if (registry) {
-    const visit = (node, chapter) => {
-      if (node == null) return;
-      // Entering a book-part sets the owning chapter for everything inside it.
-      const owner = (isEnscribeTag(node, 'book-part')) ? addressOf(node) : chapter;
-      if (isEnscribeTag(node, '__note-marker')) noteOwner.set(node.kwargs.noteId, owner);
-      if (isEnscribeTag(node) && typeof node.id === 'string' && node.id.includes(':') && !out.has(node.id)) {
-        const entry = registry.findByLabel(node.id);
-        if (entry) {
-          out.set(node.id, {
-            // formatScopedNumber is the single source of truth computeXrefText uses,
-            // so the harvested number is exactly the cross-reference display number.
-            number: formatScopedNumber(entry.number, entry.data?.scope),
-            title: titleOf(node),
-            type: entry.type,
-            chapter: noteOwner.get(node.id) ?? owner,
-          });
-        }
+  const visit = (node, chapter) => {
+    if (node == null) return;
+    // Entering a book-part sets the owning chapter for everything inside it.
+    const owner = (isEnscribeTag(node, 'book-part')) ? addressOf(node) : chapter;
+    if (isEnscribeTag(node, '__note-marker')) {
+      noteChapter.set(node.kwargs.noteId, owner);
+      marks.set(node.kwargs.refId, owner);
+    }
+    if (registry && isEnscribeTag(node) && typeof node.id === 'string' && node.id.includes(':') && !out.has(node.id)) {
+      const entry = registry.findByLabel(node.id);
+      if (entry) {
+        out.set(node.id, {
+          // formatScopedNumber is the single source of truth computeXrefText uses,
+          // so the harvested number is exactly the cross-reference display number.
+          number: formatScopedNumber(entry.number, entry.data?.scope),
+          title: titleOf(node),
+          type: entry.type,
+          chapter: owner,
+        });
       }
-      const content = Array.isArray(node.content) ? node.content : null;
-      if (content && !node.isOpaqueContent) for (const c of content) visit(c, owner);
-      if (Array.isArray(node.children)) for (const c of node.children) visit(c, owner);
-    };
-    visit(tree, null);
-  }
+    }
+    const content = Array.isArray(node.content) ? node.content : null;
+    if (content && !node.isOpaqueContent) for (const c of content) visit(c, owner);
+    if (Array.isArray(node.children)) for (const c of node.children) visit(c, owner);
+    descendCarried(node, (nodes) => { for (const c of nodes) visit(c, owner); });
+  };
+  visit(tree, null);
+  // A note's entry takes the chapter that marks it, whichever the walk met first, the marker or the note's list.
+  for (const [id, entry] of out) if (noteChapter.has(id)) entry.chapter = noteChapter.get(id);
 
-  if (file?.data) file.data[ENSCRIBE_XREF_REGISTRY] = out;
+  if (file?.data) {
+    file.data[ENSCRIBE_XREF_REGISTRY] = out;
+    file.data[ENSCRIBE_NOTE_MARKS] = marks;
+  }
   return out;
 }

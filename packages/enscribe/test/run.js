@@ -131,6 +131,7 @@ import { run as runMessageFile } from './message-file.test.js';
 import { run as runLiveReads } from './live-reads.test.js';
 import { run as runRenderParity } from './render-parity.test.js';
 import { run as runCrossPageLinks } from './cross-page-links.test.js';
+import { run as runNoteWayBack } from './note-way-back.test.js';
 import { run as runRenderChapterParity } from './render-chapter-parity.test.js';
 import { run_tests as runMarginBookParity } from './margin-book-parity.test.js';
 import { run_tests as runMarginBookConsumption } from './margin-book-consumption.test.js';
@@ -145,6 +146,7 @@ import { run as runMasterBookLive } from './master-book-live.test.js';
 import { run as runMasterWebsiteLive } from './master-website-live.test.js';
 import { run as runSingleFileDoc } from './single-file-doc.test.js';
 import { run as runAlwaysRenderRecovery } from './always-render-recovery.test.js';
+import { run as runParserErrorsHandler } from './handlers/parser-errors.test.js';
 import { run as runCodeBlockFenceParity } from './code-block-fence-parity.test.js';
 import { run as runFencedCode } from './fenced-code.test.js';
 import { run as runSaveSingleFile } from './save-single-file.test.js';
@@ -216,6 +218,7 @@ const suites = [
   ['handlers/xref',                runXrefHandler],
   ['handlers/code-block',          runCodeBlockHandler],
   ['always-render-recovery',       runAlwaysRenderRecovery],
+  ['handlers/parser-errors',       runParserErrorsHandler],
   ['code-block-fence-parity',      runCodeBlockFenceParity],
   ['fenced-code',                  runFencedCode],
   ['handlers/inline-code',         runInlineCodeHandler],
@@ -333,6 +336,7 @@ const suites = [
   ['live-reads',               runLiveReads],
   ['render-parity',                runRenderParity],
   ['cross-page-links',             runCrossPageLinks],
+  ['note-way-back',                runNoteWayBack],
   ['render-chapter-parity',        runRenderChapterParity],
   ['margin-book-parity',           runMarginBookParity],
   ['margin-book-consumption',      runMarginBookConsumption],

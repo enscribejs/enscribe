@@ -155,8 +155,8 @@ row 2026-12-22):
 - **An HTML tag Enscribe has a tag for** is found by the tag's own entry in the vocabulary, which names the HTML
   tags it stands for (`html_counterparts`, `packages/ehtml/SPEC.md`). The tip ends the warning the tag gets: "unknown
   tag" in a sentence, and the error "no closing tag" when the tag stands alone on its line, read as a long form
-  that is never closed. An error of the reading is drawn on the page and is not yet on the run's channel (#512), so
-  there the tip stands in the error's words on the page. Its example is built from the tag: `src=` for a picture,
+  that is never closed. An error of the reading is drawn on the page and said on the run's channel in the same
+  words (#512), so there the tip ends the error's words in both. Its example is built from the tag: `src=` for a picture,
   the words for a heading. Each tag's first warning in a file carries the tip; a later warning of the same tag keeps
   today's words, since each still says where it is.
 - **A code block opened the Quarto way** is found where the gate reads a fence's first line: a first word that

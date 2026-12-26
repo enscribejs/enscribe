@@ -50,7 +50,7 @@ const MEANING = {
   'text-muted': 'Muted text — the least-emphasis tier.',
   'link': 'Link colour.',
   'link-hover': 'Link colour on hover.',
-  'link-visited': 'Visited-link colour.',
+  'link-visited': 'The colour of a visited link that has no colour of its own.',
   'bg': 'Page background.',
   'bg-subtle': 'Subtle raised background — e.g. the active chapter tint.',
   'bg-code': 'Code background.',

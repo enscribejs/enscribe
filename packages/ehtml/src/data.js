@@ -3157,12 +3157,12 @@ const _editor = Object.freeze({
       {
         "source": "<editor | The Editor>",
         "ehtml": "<editor><name>The Editor</name></editor>",
-        "notes": "Casual form — the pipe content is the editor's name: the gate puts\nit into a <name> child, as it does an author's.\n",
+        "notes": "Casual form — the pipe content is the editor's name: the gate puts\nit into a <name> child, as it does an author's. On the page the\neditor's row says \"Editor\" after its name, a word the stylesheet\nwrites, so that no reader takes the editor for an author.\n",
       },
       {
         "source": "<editor role=series-editor name=\"Jane Goodall\" affiliation=\"Cambridge University\" />",
         "ehtml": "<editor data-role=\"series-editor\"><name>Jane Goodall</name><affiliation>Cambridge University</affiliation></editor>",
-        "notes": "Kwarg form. name / affiliation / orcid / email lift to child tags at\nthe gate (unified to <author>'s shape, #338); role stays a scalar\nattribute (data-role) — the one field that differs from <author>.\n",
+        "notes": "Kwarg form. name / affiliation / orcid / email lift to child tags at\nthe gate (unified to <author>'s shape, #338); role stays a scalar\nattribute (data-role) — the one field that differs from <author>.\nOn the page the row ends with the role's words, \"Series editor\",\nunder the affiliation; a role not in the list says \"Editor\".\n",
       },
     ],
     "interpreter_strategy": "schema",

@@ -242,6 +242,31 @@ orcid {
   overflow-wrap: anywhere;
 }
 
+/* An editor's row says its role (RQ-META-S4; editor.md, "On the page"; reply 73 to session 39), so that no reader takes
+ * an editor for a co-author: the word stands last in the editor's second column, after its other parts, as "Keywords:"
+ * stands before the keywords. The role is the attribute data-role, which the <editor> of a compartment carries too. No
+ * role, `editor` and `other` say "Editor"; each other role of editor.md's list has its words here. */
+editor::after {
+  content: "Editor";
+  grid-column: 2;
+}
+
+editor[data-role="co-editor"]::after {
+  content: "Co-editor";
+}
+
+editor[data-role="series-editor"]::after {
+  content: "Series editor";
+}
+
+editor[data-role="volume-editor"]::after {
+  content: "Volume editor";
+}
+
+editor[data-role="guest-editor"]::after {
+  content: "Guest editor";
+}
+
 /* The date and the keywords of a title block (RQ-META-S2): each a line of its own under the authors, in their type; the
  * keywords after the word "Keywords:", which the stylesheet writes. A date written elsewhere (in a paragraph) keeps its
  * place. In a document written in HTML the two are the title block's slotted compartments, whose type their content
@@ -558,7 +583,13 @@ a:hover {
   text-decoration: underline;
 }
 
-a:visited {
+/* A visited link takes the visited colour where nothing else colours it (master-document.md, "Site chrome"; #769).
+   The rule is `:visited` alone: it weighs more than `a` and as much as a rule with one class, and it stands before every
+   rule that colours a link, so a link with a colour of its own keeps it once the reader has opened its page (the
+   website's bar, a menu's items, a book's chapter arrows), and a pointer over a visited link shows the hover colour, as
+   over any link. Not `a:where(:visited)`, which would weigh less still: Safari never matches `:visited` inside `:where()`
+   or `:is()`. */
+:visited {
   color: var(--enscribe-link-visited);
 }
 
@@ -893,15 +924,15 @@ table-label
   margin-right: var(--enscribe-space-1);
 }
 
-/* RQ-FRM-S5 (#70): the frameable TITLE — <p class="title"> (figure family and
- * boxed prose / aside, #992) or <caption class="title"> (table family) — is
- * rendered ABOVE the body and must read as a prominent title, visually distinct
- * from the bottom caption (which is small + secondary). Without this rule a
- * <p class="title"> would read as body text and a <caption class="title"> as the
- * plain caption. This shared `.title` hook styles both element forms uniformly
- * across the frameable families. A title keeps its space below where it is the
- * last element of what holds it (an exhibit that holds only its title, a title's
- * part of a document written in HTML), where `p:last-child` would take it away. */
+/* RQ-FRM-S5 (#70): the frameable TITLE — a <p class="title"> in every exhibit
+ * (#992), the first part of a table's one <caption> (#1004) — is rendered ABOVE
+ * the body and must read as a prominent title, visually distinct from the
+ * caption (which is small + secondary). Without this rule a <p class="title">
+ * would read as body text, or in a table's <caption> as the plain caption. This
+ * shared `.title` hook styles it uniformly across the frameable families. A title
+ * keeps its space below where it is the last element of what holds it (an exhibit
+ * that holds only its title, a title's part of a document written in HTML), where
+ * `p:last-child` would take it away. */
 .title,
 p.title:last-child {
   font-size: var(--enscribe-text-base);

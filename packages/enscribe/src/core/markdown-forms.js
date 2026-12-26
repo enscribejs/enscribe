@@ -151,15 +151,15 @@ export const MARKDOWN_FORMS = Object.freeze([
     happens: 'differs', warns: ['unknown-tag'], html: ['&#x3C;https ://example.com>'],
     says: 'the address with a space after `https` (#485), and a warning that `https` is no tag' }),
   row({ id: 'address-in-brackets-alone', from: 'CommonMark', type: '<https://example.com>', shown: '`<https://example.com>` alone on a line',
-    happens: 'differs', html: ['<tag-error>'], says: 'an error on the page: the tag has no closing tag' }),
+    happens: 'differs', warns: ['tag-error'], html: ['<tag-error>'], says: 'an error on the page and a warning: the tag has no closing tag' }),
   row({ id: 'email-in-brackets', from: 'CommonMark', type: 'Write to <me@example.com>.', shown: '`<me@example.com>`',
     happens: 'differs', warns: ['unknown-tag'], html: ['&#x3C;me>'], says: '`<me>`: the rest of the address is lost (#896)' }),
   row({ id: 'html-list', from: 'HTML', type: '<ul>\n<li>one</li>\n</ul>', shown: '`<ul>` and `<li>`', happens: 'differs',
     warns: ['item-outside-a-list', 'raw-html-passthrough', 'unknown-tag'], html: ['&#x3C;li>'], tip: 'html-tag',
     says: 'the tags as text: `<li>` stands only in a list, and is said, and `</li>` passes through as HTML; the message for `<ul>` ends with the tip toward `<list>`' }),
   row({ id: 'html-picture-alone', from: 'HTML', type: '<img src="cup.png" alt="A cup">', shown: '`<img src="cup.png" alt="A cup">` alone on a line',
-    happens: 'differs', html: ['<tag-error>', 'Enscribe\'s tag for a picture is'],
-    says: 'an error on the page: the tag has no closing tag, and the error ends with the tip for `<img>`' }),
+    happens: 'differs', warns: ['tag-error'], html: ['<tag-error>', 'Enscribe\'s tag for a picture is'],
+    says: 'an error on the page and a warning: the tag has no closing tag, and both end with the tip for `<img>`' }),
 
   // ── Shown as typed ───────────────────────────────────────────────────────────────────────────────────
   row({ id: 'link', from: 'CommonMark', type: ['See [my site](https://example.com).', 'See [my site](https://example.com "The title").'],

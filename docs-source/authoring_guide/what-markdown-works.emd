@@ -65,10 +65,10 @@ This chapter shows what Enscribe does with each Markdown form an author is likel
 | `\label{eq:e}` in the mathematics | the formula, with no number and no label. The run says: In Enscribe a label goes on the tag, not inside the mathematics, so `\label{eq:e}` is not a label. Write `<display-math #eq:e>` … `</display-math>`. |
 | `\(E = mc^2\)` | the words `(E = mc^2)`: each backslash is an escape, as in CommonMark |
 | `<https://example.com>` in a sentence | the address with a space after `https` (<a href="https://github.com/enscribejs/enscribe/issues/485" \| #485>), and a warning that `https` is no tag |
-| `<https://example.com>` alone on a line | an error on the page: the tag has no closing tag |
+| `<https://example.com>` alone on a line | an error on the page and a warning: the tag has no closing tag |
 | `<me@example.com>` | `<me>`: the rest of the address is lost (<a href="https://github.com/enscribejs/enscribe/issues/896" \| #896>) |
 | `<ul>` and `<li>` | the tags as text: `<li>` stands only in a list, and is said, and `</li>` passes through as HTML; the message for `<ul>` ends with the tip toward `<list>`. The run says: unknown tag `<ul>`. Enscribe's tag for a list is `<list>`: `<list><li> …</list>`. |
-| `<img src="cup.png" alt="A cup">` alone on a line | an error on the page: the tag has no closing tag, and the error ends with the tip for `<img>` |
+| `<img src="cup.png" alt="A cup">` alone on a line | an error on the page and a warning: the tag has no closing tag, and both end with the tip for `<img>` |
 </table>
 
 <## #sec:markdown-works-as-typed | Shown as typed ##>

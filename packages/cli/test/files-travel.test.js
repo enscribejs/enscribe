@@ -86,11 +86,11 @@ function enscribe(cwd, args) {
 
 const count = (hay, needle) => hay.split(needle).length - 1;
 
-// The globals the browser entry needs, on a jsdom page at BASE; fetch serves `serve(rel)`.
-async function withPage(serve, fn) {
+// The globals the browser entry needs, on a jsdom page at `at` (BASE unless given); fetch serves `serve(rel)`.
+async function withPage(serve, fn, at = BASE) {
   const vc = new VirtualConsole();
   vc.on('jsdomError', (err) => { if (!/Not implemented/.test(err && err.message)) throw err; });
-  const dom = new JSDOM('<!DOCTYPE html><html><body><div id="enscribe-book-root"></div></body></html>', { url: BASE, virtualConsole: vc });
+  const dom = new JSDOM('<!DOCTYPE html><html><body><div id="enscribe-book-root"></div></body></html>', { url: at, virtualConsole: vc });
   const orig = { window: global.window, document: global.document, location: global.location, history: global.history, fetch: global.fetch, warn: console.warn };
   global.window = dom.window;
   global.document = dom.window.document;
@@ -389,6 +389,26 @@ export async function run_tests() {
       assert.deepEqual(missed, [], 'the one-file page fetches nothing');
       assert.equal(count(page(shown), 'Notes lead.'), 1, `the one-file page, back through ${back}: its text appears once`);
       assert.ok(shown.innerHTML.includes(`include cycle: notes.emd → q.emd → ${back}`), `the one-file page names the loop as the run does:\n${page(shown)}`);
+    }
+    // Two different files are never one (#1060): `x.emd` and the `x.emd` one folder up stay two, on the command line and
+    // in a one-file page, also one published at a host's root, where a web address cannot climb above the top.
+    writeTree(join(root, 'two'), {
+      'proj/main.emd': '<meta type=article>\n<title | M>\n</meta>\n\nMain words.\n\n<include src=x.emd />\n',
+      'proj/x.emd': 'Inner x words.\n\n<include src=../x.emd />\n',
+      'x.emd': 'Outer x words.\n',
+    });
+    const proj = join(root, 'two', 'proj');
+    const two = enscribe(proj, ['render', 'main.emd', '--fragment', '--no-embed']);
+    assert.equal(two.code, 0, two.said);
+    assert.ok(two.said.includes('Inner x words.') && two.said.includes('Outer x words.') && !two.said.includes('include cycle'),
+      `x.emd and ../x.emd are two files on the command line:\n${two.said}`);
+    const twoOne = enscribe(proj, ['build', 'main.emd', '--single-file', '--assets', 'cdn', '-o', 'main.html']);
+    assert.equal(twoOne.code, 0, twoOne.said);
+    const carriedTwo = readOneFilePage(readFileSync(join(proj, 'main.html'), 'utf8'));
+    for (const at of ['https://host.example/main.html', 'https://host.example/a/b/main.html']) {
+      const { root: shown } = await withPage(() => null, (el) => mountLiveDocument(el, carriedTwo.source, { masterName: 'main.emd', files: carriedTwo.files }), at);
+      assert.ok(page(shown).includes('Inner x words.') && page(shown).includes('Outer x words.') && !shown.innerHTML.includes('include cycle'),
+        `the one-file page at ${at}: x.emd and ../x.emd are two files:\n${page(shown)}`);
     }
     writeTree(join(root, 'book'), {
       'atlas.emd': '<meta type=book>\n<title | Atlas>\n</meta>\n\nAtlas lead.\n\n<chapter src=maps/coast.emd />\n',

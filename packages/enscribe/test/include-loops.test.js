@@ -10,6 +10,9 @@
 //   - a loop through the master is caught at its first return on every live surface, as on the
 //     command line: renderMasterAsync, the live shell (book and article), the book editor's
 //     preview, the article editor's preview, a live website's book page, and the single file
+//   - #1060: a loop through another name of the master (a name from `/`, a `?…` tail) is caught at its
+//     first return on every live surface, after an edit too; and two different files are never taken
+//     for one (a web address keeps its `?…`)
 //
 // Every live case runs the real browser entry in jsdom, with each file served by its full URL
 // path (never by its last segment), so a wrongly composed folder 404s.
@@ -42,8 +45,9 @@ function assembleCli(files, masterName, reads = [], warnings = []) {
   return String(proc.stringify(proc.runSync(tree, file), file));
 }
 
-// A jsdom page at `${BASE}${query}`; fetch serves `files` by the URL's full path under BASE.
-function installDom(files, query = '') {
+// A jsdom page at `${BASE}${query}`; fetch serves `files` by the URL's full path under BASE, and `web` by the whole
+// web address, its `?…` included.
+function installDom(files, query = '', web = {}) {
   const vc = new VirtualConsole();
   vc.on('jsdomError', (err) => { if (!/Not implemented/.test(err && err.message)) throw err; });
   const dom = new JSDOM('<!DOCTYPE html><html><body><div id="root"></div></body></html>', { url: BASE + query, virtualConsole: vc });
@@ -57,6 +61,9 @@ function installDom(files, query = '') {
     const u = new URL(String(url), dom.window.location.href);
     const key = u.href.startsWith(BASE) ? decodeURIComponent(u.href.slice(BASE.length).replace(/[?#].*$/, '')) : null;
     fetched.push(key ?? u.href);
+    if (Object.prototype.hasOwnProperty.call(web, u.href)) {
+      return { ok: true, status: 200, statusText: 'OK', text: async () => web[u.href] };
+    }
     if (key != null && Object.prototype.hasOwnProperty.call(files, key)) {
       return { ok: true, status: 200, statusText: 'OK', text: async () => files[key] };
     }
@@ -413,6 +420,23 @@ export async function run() {
         assert.ok(edited.includes('Typed words.'), 'the book editor: the edit is drawn');
         assert.match(edited, atlasChain, 'the book editor, after an edit: caught at the first return');
         assert.ok(!coastBody(edited).includes('Atlas lead.'), 'the book editor, after an edit: the book is not pasted into its chapter');
+      } finally { restore(); }
+    }
+    // Two different files are never one: a web address keeps its `?…`, so `…?f=a.emd` and `…?f=b.emd` are two files,
+    // and each shows its words.
+    {
+      const files = { 'feed.emd': '<meta type=article title="F" />\n\nFeed lead.\n\n<include src="https://data.example.org/get?f=a.emd" />\n' };
+      const web = {
+        'https://data.example.org/get?f=a.emd': 'A words.\n\n<include src="https://data.example.org/get?f=b.emd" />\n',
+        'https://data.example.org/get?f=b.emd': 'B words.\n',
+      };
+      const { restore } = installDom(files, '', web);
+      try {
+        const root = await mountLiveShell('#root', 'feed.emd', {});
+        await tick();
+        assert.ok(root.textContent.includes('A words.') && root.textContent.includes('B words.'),
+          'two web addresses that differ in their `?…` are two files: each shows its words');
+        assert.doesNotMatch(root.innerHTML, /include cycle/, 'two web addresses that differ in their `?…`: no loop is flagged');
       } finally { restore(); }
     }
     // An article, read and edited, through a name from `/` and through a `?…` tail.

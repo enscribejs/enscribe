@@ -242,6 +242,32 @@ check('a $$ or a formula tag left open before a blank line: the page reads as wi
     equal(flagBack, body(escapedOf(src, opener)), `reads as with ${opener} escaped: ${JSON.stringify(src)}`);
   }
 });
+check('a tag that a blank line ends, read again from its block: the review\'s cases (#1049)', () => {
+  const fence = ['```', 'code', '', 'more', '```'];
+  const flagsOf = (page) => (page.match(/<tag-error>/g) ?? []).length;
+  const whole = (page) => /<pre><code>code more ?<\/code><\/pre>/.test(page.replace(/\s+/g, ' ').replace(/> </g, '><'));
+  // Many strays: each flagged, the page made.
+  const nine = body(Array.from({ length: 9 }, (_, k) => `P${k} $$ x.`).join('\n\n') + '\n');
+  ok(flagsOf(nine) === 9, `nine stray $$, nine flags: ${nine}`);
+  ok(flagsOf(body(Array.from({ length: 5 }, (_, k) => `P${k} <math> x\ny`).join('\n\n') + '\n')) === 5, 'five formula tags that held lines, five flags');
+  // A block that begins after a closing tag on the same line.
+  const afterCloser = body(L('<aside>', 'box', '</aside>Use $$ x', ...fence, '', 'After.'));
+  ok(flagsOf(afterCloser) === 1 && whole(afterCloser) && afterCloser.includes('<p>After.</p>'), `after a closing tag on its line: ${afterCloser}`);
+  // In the words of another unclosed tag: both flagged, its opener not shown again, the fence whole.
+  const inWords = body(L('Text <b | words $$ x', ...fence, '', 'After.'));
+  ok(flagsOf(inWords) === 2 && !inWords.includes('&#x3C;b') && whole(inWords), `in another unclosed tag's words: ${inWords}`);
+  // Nothing in a formula tag's opening tag reads as Markdown; inside another tag's words its > is its own.
+  const settings = body(L('Use <math title=a*b*c> x', ...fence, '', 'After.'));
+  ok(flagsOf(settings) === 1 && !settings.includes('<i>') && whole(settings), `an opener whose settings would read as Markdown: ${settings}`);
+  const inAside = body(L('<aside | Words <math> x', ...fence, '', 'more>'));
+  ok(flagsOf(inAside) === 1 && whole(inAside) && /<p>more<\/p>\s*<\/aside>/.test(inAside), `inside another tag's words: ${inAside}`);
+  // In a heading or a table's cell, one line, the flag keeps its whole source, as before.
+  const heading = render(L('# Title $$ x', '', 'Words.'));
+  ok(heading.includes('id="sec:title"'), `a heading keeps its address: ${heading.slice(0, 300)}`);
+  // The words beside the flag keep their places: a later warning keeps its line and column.
+  const file = buildEnscribePipeline({ embedResources: false }).processSync(L('[^1]: The note.', '', 'Use $$ x[^1]', ...fence, '', 'After.'));
+  ok(file.messages.some((m) => /markdown-as-typed/.test(m.ruleId ?? '') && m.line === 3 && m.column === 9), `a later warning keeps its place: ${file.messages.map((m) => `${m.line}:${m.column} ${m.ruleId}`).join(' | ')}`);
+});
 check('the parser alone, without the set, reads a lone tag as a block (the vocabulary-free reading)', () => {
   const tree = unified().use(remarkParse).use(enscribeParser()).parse(L('<b | Warning.>'));
   equal(tree.children.map((n) => n.type).join(' '), 'enscribeTag', 'enscribeParser() alone');

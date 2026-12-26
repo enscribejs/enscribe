@@ -748,7 +748,10 @@ December: "I accept the rules about web content"; `design-web-address-files-1.md
   (`master-document.md`, "A part is a file of the project").
 - **A file the document uses** (a library, a citation style's file, a table's or a dataset's data) is fetched by every
   command that reads a document and by every page, and a command says so (below, "Every command reads a file named by
-  a web address", which lists the commands; `import` and `import-jats` fetch nothing yet).
+  a web address", which lists the commands; `import` and `import-jats` fetch nothing yet). A page reads `//` and a host
+  on its own scheme; a command has no page, so it does not fetch such a name. It says, in the reader's words, that the
+  address cannot be fetched without its scheme, and that the author can write it with one (`https://…`). Enscribe does
+  not guess the scheme (reply 42-64).
 - **A file the page shows or links to** (a picture, a website's icon, a link) keeps its address: the reader's browser
   loads it.
 
@@ -766,8 +769,9 @@ address is its caller's mistake, and throws.
 
 **What comes back must be the file.** A web address can answer with a web page about the file, not the file: the
 address of a file's page on GitHub (`https://github.com/…/blob/…`) answers with GitHub's page. When the server says it
-sent a web page (`text/html`) and what came back begins as one (after any white space, `<!doctype html` or `<html`, in
-any case), the answer is not read as the file: no reader of a file a document uses reads HTML. The reader says it
+sent a web page (`text/html`) and what came back begins as one, the answer is not read as the file: no reader of a file
+a document uses reads HTML. It begins as one when, after any white space, byte-order mark and HTML comments
+(`<!-- … -->`), it begins `<!doctype html` or `<html`, in any case (reply 42-64). The reader says it
 could not read the file, for the reason `the address gave a web page, not the file: name the file's own address`. A
 server that sends a data file and calls it a web page, as a server program does by default (`…/export.php`), has it
 read, since what came back does not begin as a web page; no list of endings is kept (reply 42-63). A name that is not a

@@ -156,6 +156,9 @@ export function run_tests() {
     // And every case: since `glossary-xref` (#794) a reference to a glossary entry resolves, so `<xref @term:alpha>` is a
     // link printing the entry's term, "Alpha" (reply 29-91; its JATS an <xref>), the page that holds it takes the hover preview's style and script, and
     // a separate page carries no messages script, since nothing is reported; those surfaces were stored again.
+    // And an untitled glossary: since `bare-reference` (#843) a reference with no words to a target with no title and no
+    // number is a blank link, so `<xref @gl:terms>` to it is a blank named by its id (its JATS an empty <xref>); in each
+    // surface that one reference was stored again.
     block('A glossary holds its entries: unchanged from main', () => {
       const BOOK = "<meta type=book title=\"Glossed Book\">\n</meta>\n\n<config number-sections />\n\n<chapter #ch:one | One>\n\nText about <xref @term:alpha> and <xref @gl:terms>.\n\n";
       const ENTRIES = "<glossary-entry #term:alpha>\n<dt | Alpha>\n<dd | The first letter.>\n</glossary-entry>\n<glossary-entry #term:beta>\n<dt | Beta>\n<dd | The second letter.>\n</glossary-entry>\n";
@@ -277,7 +280,9 @@ export function run_tests() {
     // A>`, `Origins <author | A>`); a comment beside a plain title is not title text either. Pinned to main's bytes
     // (fixtures/untitled-book-part/written-titles-main-surfaces.json, main at be41ee5f). The two articles' tocDocument
     // surfaces were stored again since `toc-sidebar-num` (#965): the sidebar `--toc` puts beside an article writes a
-    // number and its title apart, `<toc-num>1</toc-num><toc-title>Body</toc-title>`, as every contents list does.
+    // number and its title apart, `<toc-num>1</toc-num><toc-title>Body</toc-title>`, as every contents list does. And a
+    // glossary with no title: since `bare-reference` (#843) a reference to it with no words is a blank link named by its id
+    // (its JATS an empty <xref>); in each surface that one reference was stored again.
     block('A title or author written in a long form is gathered as on main', () => {
       const INPUTS = {
         "gl-title": "<meta type=book title=\"Written Titles\">\n</meta>\n\n<config number-sections />\n\n<chapter #ch:one | One>\n\nText about <xref @gl:terms>.\n\n<glossary #gl:terms>\n<title | Terms>\n</glossary>\n\n<glossary-entry #term:alpha>\n<dt | Alpha>\n<dd | The first letter.>\n</glossary-entry>\n",

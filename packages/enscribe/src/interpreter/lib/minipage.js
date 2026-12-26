@@ -81,21 +81,21 @@ export function walkMinipageNodes(node, fn) {
 }
 
 /**
- * The document-unique scope slug for a minipage box (#267). A minipage is a SEALED
- * sub-run with its own private registry, so its members' ids (auto note-N / noteref-N
+ * The scope slug a minipage box asks for (#267); the box pass makes it unique in its run (uniqueId).
+ * A minipage is a SEALED sub-run with its own private registry, so its members' ids (auto note-N / noteref-N
  * and author colon-ids) restart per box and collide across boxes in the assembled
  * document. The box's own id is globally unique (an authored colon-id is a registry
  * label; the books' generated boxes carry `#mp:…`), so it is the natural qualifier.
- * A bare (id-less) box falls back to its source position — unique within a document.
+ * A bare (id-less) box falls back to its source position: its line and column, which two files of a book can share.
  * The slug keeps the letters and digits of every script, as written and in their own case, and a run of anything
  * else (the `:` of a `mp:…` id) is one hyphen (#1053; minipage.md, "DOM id namespace"). These are the letters a
  * heading's address keeps (lib/slugs.js), but neither lower-cased nor normalized: Enscribe compares ids as written,
  * so two ids that differ only in case, or only in how an accent is encoded, name two boxes.
  *
- * Known narrow boundary (see notes/specs/minipage.md): the fold is not injective, so two
- * boxes whose ids differ ONLY in what is not a letter, a mark or a digit (`#mp:x` vs `#mp-x`,
- * `#mp:x` vs `#mp:x!`, `#mp:🙂` vs `#mp:🙃`) fold to one slug and their members would collide.
- * It is documented rather than guarded. The `'mp'` last-resort
+ * The fold is not injective: two boxes whose ids differ ONLY in what is not a letter, a mark or a
+ * digit (`#mp:x` vs `#mp-x`, `#mp:x` vs `#mp:x!`, `#mp:🙂` vs `#mp:🙃`) fold to one slug. The box
+ * pass (index.js) makes each slug unique in its run, the later box's with `-2` (uniqueId; reply
+ * 126), so their members never collide. The `'mp'` last-resort
  * (both id AND position absent) is unreachable on a parsed document — the parser always
  * stamps a position — and only a hand-built positionless node would reach it.
  *
@@ -150,7 +150,7 @@ const REF_KWARG_BY_TAG = {
  * notes/specs/minipage.md). Mutates the nodes in place.
  *
  * @param {Array} bodyMdast - the minipage's resolved body mdast nodes (node.minipageResolved)
- * @param {string} slug     - the box's document-unique scope slug (minipageScopeSlug)
+ * @param {string} slug     - the box's scope slug, unique in its run (minipageScopeSlug, made unique by the box pass)
  */
 export function qualifyScopeIds(bodyMdast, slug) {
   const visit = (n, fn) => {

@@ -246,7 +246,13 @@ name the file by the path the command was given, as below; the page's record nam
 one name alone (#574, above). A message whose place says a
 file names that file, by its one name joined to the folder of the file the run was given, as the
 command spelled it: for `enscribe build book/master.emd`, a warning about a place in `ch1.emd` names
-`book/ch1.emd`. A website's page runs on a file of its own, given the page's file, whether the page is
+`book/ch1.emd`. A file named from `/` is named from the project's top (#1061; `master-document.md`, "A name from
+`/`"): the rest of its name joined to the folder of the main file the command was given, which is the project's
+folder (a website's, its main file's), as the command spelled it. So for `enscribe render paper/main.emd`, a warning
+in `/parts/intro.emd` names `paper/parts/intro.emd`, which a terminal opens; it never names `/parts/intro.emd`, which
+a terminal opens at the computer's root. The command gives the terminal's channel that folder; the browser's console,
+which has no folder of the computer, names such a file as the document writes it, its address from the live folder's
+top. A website's page runs on a file of its own, given the page's file, whether the page is
 read straight from its file or put together from it and the files it names. Text of the website's
 main file that a page shows (written after its `<item src>`) says no file of its own yet, so a message
 about it names the page's file (#974). A message whose place says no file, a place in the master's own

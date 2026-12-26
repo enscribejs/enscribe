@@ -1804,10 +1804,11 @@ are kept.
   (`library-load: could not load library source "…": …`), and finishes. The import names
   only the files the document names: it does not look for a `.bib` the document does
   not name, as Pandoc does not. **A picture that is not there** (#639): each picture the
-  page names, a figure's or one in running text, is looked for where the output's reader looks for it. A name from `/`
-  is looked for in the project's folder: the folder the import writes paths from (above), which is the source's folder
-  for a page. Any other name is looked for from the source's folder, where Pandoc read the document, since the import
-  rebases it to name the same file. Where no file is there, the run says so, one line for
+  page names, a figure's or one in running text, is looked for. A name from `/` is looked for where the output's
+  reader looks for it, in the project's folder: the folder the import writes paths from (above), which is the source's
+  folder for a page. Any other name is looked for from the source's folder, where Pandoc read the document. (A
+  figure's picture is rebased to name that file from the folder of the `.emd`; a picture in running text becomes a
+  link, written as the document wrote it, above.) Where no file is there, the run says so, one line for
   each, and once for a file however its path is written (`a.png`, `./a.png`). A picture the
   import does not write (one inside a link, a figure's panels after its first) is not
   looked for. A path is read as written, with its %-escapes read, and without a `?` or a

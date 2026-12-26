@@ -2232,12 +2232,12 @@ let _lookedFor = new Set(); // per run: the files looked for, so each is said on
 let _unshown = new Set(); // per run: the pictures the output names that browsers do not show, as it names them
 
 /**
- * A picture the page names, looked for (#639; notes/specs/interchange.md, "Paths an import writes") where the output's
- * reader looks for it. A name from `/` is looked for in the project's folder, the folder the import writes paths from,
+ * A picture the page names, looked for (#639; notes/specs/interchange.md, "Paths an import writes"). A name from `/` is
+ * looked for where the output's reader looks for it, in the project's folder, the folder the import writes paths from,
  * as the engine reads it (#625; core/file-at.js, the one reader of a name): the import writes it as it stands, so a path
  * of the computer is not found there. Any other is looked for from the source's folder, where Pandoc read the
- * document, since the import rebases it to name the same file: its path as written, with its %-escapes read, and
- * without a `?` or a `#` and what follows. One line when no file is there, once for a file however its path is
+ * document (a figure's is rebased to name that file; a picture in running text is a link, written as written): its
+ * path as written, with its %-escapes read, and without a `?` or a `#` and what follows. One line when no file is there, once for a file however its path is
  * written; for a name from `/` it ends with the engine's words for where it looked. An address and a picture with no
  * path are not looked for; nor is anything when the run has no folder (a row's example). Called where the import
  * writes a picture, so a picture it does not write is not looked for.

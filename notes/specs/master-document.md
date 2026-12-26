@@ -521,6 +521,12 @@ Site chrome is minimal and mostly metadata:
   below it: a native disclosure (`<details>`, its name the `<summary>`). The list opens by a click or a tap on
   the name, and by Enter or Space while the name has the keyboard's focus. A click elsewhere closes it, and so does
   Escape, which gives the focus back to the name. One list is open at a time.
+  - **Where the list stands.** In a window 56.25em wide and up it hangs from the group's name, as wide as its
+    longest title and at least 12rem. In a narrower window, where the bar scrolls away with the page and its items
+    wrap onto more lines, the list stands just under the bar, across the bar's width within its padding, and its
+    titles wrap: so it stays inside a phone's window at any text size the browser gives, wherever the group stands
+    in the bar (#1058). That is where Quarto's bar, on a narrow screen, opens a group's pages too: below the bar,
+    across its width, not hanging from the name.
   - **On hover.** When a mouse pointer comes onto a group, its list opens, as a click would open it: the
     `<details>` is open, so the page's own state says so and everything above holds for it. When the pointer leaves
     the menu, the list closes after a short wait (300 ms), so that a pointer that leaves for a moment, moving down

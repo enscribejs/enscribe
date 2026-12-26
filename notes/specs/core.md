@@ -249,10 +249,12 @@ The build/run seam above doubles as a **standing rule**:
 > `url`, and other Node built-ins.** Build-time code (which may use them
 > freely) lives behind the build/run seam.
 
-The known server-only paths are the five `✗` items above (asset-injection's
+The known server-only paths are the `✗` items above (asset-injection's
 `fs` reads, `font-loader.js`, `table.js`'s `<table src=…>` branch,
-`library-load.js`, and `dsl/node-assets.js`'s DSL bundle loaders + jsdom static
-renderer) — recorded so the client-side-build arc has a visible target list.
+`library-load.js`, `dsl/node-assets.js`'s DSL bundle loaders + jsdom static
+renderer, and `lib/file-at.js`, which reads the file a name addresses on this
+computer only when a run is given a folder, which a browser never gives: it
+fetches the name) — recorded so the client-side-build arc has a visible target list.
 **An earlier change began that arc.** The tsup browser bundle (entry
 `src/interpreter/browser.js`) ships these modules but neutralizes their Node
 calls two ways: (1) the build stubs `fs`/`path`/`url`/`module` so the imports

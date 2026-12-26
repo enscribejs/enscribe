@@ -378,6 +378,17 @@ export async function run_tests() {
       writeFileSync(join(dir, 'paper', 'main.emd'), 'The paper begins.\n\n<include src=/parts/intro.emd />\n\n<section #sec:twice | Second>\n');
       writeFileSync(join(dir, 'paper', 'parts', 'intro.emd'), '<section #sec:twice | First>\n\nThe introduction.\n');
       const recordOf = (html) => html.match(/<script data-enscribe-diagnostics>([\s\S]*?)<\/script>/)?.[1] ?? '';
+      // The first declaration in the main file's own text, the second in a chapter (review): its place names no file, so
+      // the record names the main file by its own name, and the terminal by the path the command read.
+      mkdirSync(join(dir, 'essay', 'parts'), { recursive: true });
+      writeFileSync(join(dir, 'essay', 'main.emd'), '<section #sec:once | First>\n\nWords.\n\n<include src=parts/ch2.emd />\n');
+      writeFileSync(join(dir, 'essay', 'parts', 'ch2.emd'), '<section #sec:once | Second>\n\nMore words.\n');
+      const essay = invoke(['render', join(dir, 'essay', 'main.emd'), '-o', join(dir, 'essay-full.html')]);
+      assert.equal(essay.code, 0, essay.err);
+      const essayPage = readFileSync(join(dir, 'essay-full.html'), 'utf8');
+      assert.ok(!essayPage.includes(dir), `#1074: a first declaration in the main file's own text: the page holds no folder of the computer:\n${recordOf(essayPage)}`);
+      assert.ok(recordOf(essayPage).includes('first declared at main.emd:1:1'), `#1074: the record names the main file by its own name:\n${recordOf(essayPage)}`);
+      assert.ok(essay.err.includes(`first declared at ${join(dir, 'essay', 'main.emd')}:1:1`), `#1074: the terminal names it by the path the command read:\n${essay.err}`);
       for (const [doc, inRecord] of [['book', 'first declared at parts/ch1.emd:1:1'], ['paper', 'first declared at /parts/intro.emd:1:1']]) {
         // Given a full path: the page holds no folder of the computer, and its record names the file as the document does.
         const full = invoke(['render', join(dir, doc, 'main.emd'), '-o', join(dir, `${doc}-full.html`)]);

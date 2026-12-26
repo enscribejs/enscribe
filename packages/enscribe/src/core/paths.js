@@ -1,11 +1,13 @@
 // The one spelling of a path a document writes (master-document.md §Path resolution, "One
-// spelling"; #620, #630), and the page's address of a name (#625; "A name from `/`", the fourth place).
+// spelling"; #620, #630), the path a name gives from the project's top, to compare two names (#1060), and
+// the page's address of a name (#625; "A name from `/`", the fourth place).
 //
 // A path is composed once, where it is written: the including file's folder joined to the written
 // path, with `.` and empty segments dropped and each `..` resolved against the segment before it.
 // The result is the file's one name, relative to the master's folder, and every surface uses that
-// name and no other — to read the file, to fetch it, to copy it into a live folder, and to
-// recognize an include cycle. Kept as written: a `..` with nothing before it and a URL (`//host/…`
+// name and no other — to read the file, to fetch it, and to copy it into a live folder. An include
+// loop is recognized by the path a name gives from the project's top (pathFromTheTop, #1060), so two
+// names of one file are one file. Kept as written: a `..` with nothing before it and a URL (`//host/…`
 // among them); a document may name any file it can address (#625). A name that starts with `/` is
 // kept as written too: it names a file from the project's top folder, in whatever file it stands
 // (Ariel, 25 December 2026: "Take them as relative to the project root"), and four places give it

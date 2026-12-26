@@ -302,16 +302,10 @@ for (const tag of MATH_ENVIRONMENT_TAGS) {
 // Confirm contentHandler values. These are authoritative in dsl-registry.js;
 // if they change, these assertions catch the drift.
 const _mathHandler = getContentHandler('$');
-const _mathDisplayHandler = getContentHandler('$$');
 const _tableHandler = getContentHandler('table');
 if (_mathHandler !== 'math') {
   throw new Error(
     `normalize-to-canonical: expected getContentHandler('$') === 'math', got '${_mathHandler}'`,
-  );
-}
-if (_mathDisplayHandler !== 'math-display') {
-  throw new Error(
-    `normalize-to-canonical: expected getContentHandler('$$') === 'math-display', got '${_mathDisplayHandler}'`,
   );
 }
 if (_tableHandler !== 'table') {
@@ -1346,15 +1340,8 @@ const NORMALIZATIONS = [
       standingWhere(node, makeOpaqueTag('inline-math', node.value, { contentHandler: _mathHandler })),
   },
 
-  // remark-math: display math
-  // remark-math produces: { type: 'math', meta: null|string, value: '<LaTeX>' }
-  // Canonical target: enscribeTag with tagname 'display-math'.
-  // Note: math.meta has no canonical analog and is discarded — correct.
-  {
-    predicate: (node) => node.type === 'math',
-    normalize: (node) =>
-      standingWhere(node, makeOpaqueTag('display-math', node.value, { contentHandler: _mathDisplayHandler })),
-  },
+  // remark-math's display block (`math`) is not read (parser/index.js, MARKDOWN_DISPLAY_CONSTRUCTS): Markdown's
+  // `$$ … $$` is read as the sign, so it reaches the gate as the sign's tag (#1011).
 
   // Markdown: fenced (and indented) code → the code block, its first line read as the sign's opener (#480).
   {

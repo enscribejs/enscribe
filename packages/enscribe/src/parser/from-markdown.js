@@ -89,37 +89,7 @@ export function enscribeFromMarkdown() {
       // An ordered list's number, a mark with the `.` or `)` after it (#815). The tree builder reads it on its opening.
       listItemValue: exitListItemValue,
     },
-    transforms: [displayInItsParagraph],
   }
-}
-
-// ─── A display between `$$` lines is a paragraph holding it (#1009) ───────
-
-/**
- * Give each display that remark-math read from `$$` lines a paragraph of its own, at the lines' place.
- *
- * A display sits in a line of text, so every spelling of one is read as a paragraph holding it: the sign `<$$ … $$>`
- * alone on its line is paragraph text, and Markdown's `$$` lines are read so too, as Pandoc reads them
- * (notes/specs/shorthand-syntax.md, "A tag that sits in a line of text"). It is done here, as the tree is read, so
- * that every later step treats the two spellings alike: a tag whose content is words drops the paragraph of a
- * formula alone in it, as it drops the sign's. Where the paragraph ends stays Markdown's: remark-math's display ends
- * the paragraph before it, and the line after it starts one (#1011).
- *
- * @param {import('mdast').Root} tree
- * @returns {undefined}
- */
-function displayInItsParagraph(tree) {
-  (function walk(node) {
-    const children = Array.isArray(node?.children) ? node.children : null
-    if (!children) return
-    for (let i = 0; i < children.length; i++) {
-      const child = children[i]
-      if (child?.type !== 'math') walk(child)
-      else children[i] = child.position
-        ? { type: 'paragraph', children: [child], position: { start: { ...child.position.start }, end: { ...child.position.end } } }
-        : { type: 'paragraph', children: [child] }
-    }
-  })(tree)
 }
 
 // ─── A pipe table keeps its source rows (#478) ─────────────────────────────
@@ -257,6 +227,9 @@ function exitEnscribeTag(token) {
   // literal text, not an attribute). NB source[0] is `<` here, so the `^{…}` sup
   // shortcut (handled above by the source[0] === '^' branch) is unaffected.
   const parseSource = source.startsWith('<^') ? `<${FOOTNOTE_SIGIL_TAGNAME} |` + source.slice(2) : source;
+  // Markdown's display, `$$ … $$` (#1011): the sign `<$$ … $$>` written Markdown's way, made into the sign's node below
+  // (shorthand-syntax.md, "A tag that sits in a line of text"). Its two `$$` are Markdown's marks, as typed.
+  const dollars = token._enscribeDollars === true
 
   // A tag the finder ran to the end of its input without its closer (#562). The error is made
   // here, without the grammar: the grammar would read all of it to fail on it, or, for a sigil
@@ -276,7 +249,30 @@ function exitEnscribeTag(token) {
     node.form = 'short'
     node.content = raw.slice(opener.length)
     node.contentPlaces = placesFrom(record, opener.length)
-    node.error = sigil ? `sigil has no closing \`${sigil[1]}>\`` : 'tag has no closing `>`'
+    // Markdown's `$$` names what the author wrote, not the sign (#1011).
+    node.error = dollars ? 'opens a formula with no closing `$$`'
+      : sigil ? `sigil has no closing \`${sigil[1]}>\`` : 'tag has no closing `>`'
+    this.exit(token)
+    return
+  }
+
+  // Markdown's display, closed: built as the grammar builds the sign `<$$ … $$>`, without the grammar, so the finder's
+  // closer (the next run of exactly two `$`) is the one: the grammar would close the sign at the first `$$>`, which a
+  // longer run of dollars before a `>` holds. Its two `$$` are Markdown's marks (source-constructs.md), and its words, a
+  // formula, are kept as typed.
+  if (dollars) {
+    const record = recordOf(pieces, this.data.inTable)
+    const marks = node.constructs ?? []
+    Object.assign(node, {
+      type: 'enscribeTag', form: 'short', tagname: '$$', positional: [], booleans: {}, kwargs: {}, id: null,
+      classes: [], atRefs: [], content: source.slice(2, -2), isOpaqueContent: true, selfClosing: false,
+      contentHandler: getContentHandler('$$'),
+    })
+    node.contentPlaces = placesFrom(record, 2)
+    node.constructs = [...marks,
+      { kind: 'md-mark', start: placeAt(record, 0), end: endAt(record, 2) },
+      { kind: 'words', start: placeAt(record, 2), end: placeAt(record, source.length - 2) },
+      { kind: 'md-mark', start: placeAt(record, source.length - 2), end: endAt(record, source.length) }]
     this.exit(token)
     return
   }
@@ -338,7 +334,7 @@ function exitEnscribeTag(token) {
 const MARKDOWN_MARK_TOKENS = [
   'emphasisSequence', 'strongSequence', 'strikethroughSequence', 'atxHeadingSequence', 'setextHeadingLineSequence',
   'listItemMarker', 'blockQuoteMarker', 'tableCellDivider', 'tableDelimiterMarker', 'tableDelimiterFiller',
-  'codeFencedFenceSequence', 'codeTextSequence', 'mathTextSequence', 'mathFlowFenceSequence', 'thematicBreakSequence',
+  'codeFencedFenceSequence', 'codeTextSequence', 'mathTextSequence', 'thematicBreakSequence',
   'gfmFootnoteCallLabelMarker', 'gfmFootnoteCallMarker', 'gfmFootnoteDefinitionLabelMarker',
   'gfmFootnoteDefinitionMarker', 'definitionMarker', 'taskListCheckMarker',
 ]

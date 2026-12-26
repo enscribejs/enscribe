@@ -713,7 +713,7 @@ function genericAttrs(node) {
  * (inBody, bodyChildSource); an importer gives a caption one paragraph (`table-caption-blocks`). Should another come, it
  * is the marker of a node with no source form (noSourceForm).
  */
-const PART_BLOCKS = new Set(['paragraph', 'heading', 'blockquote', 'code', 'math', 'table', 'thematicBreak']);
+const PART_BLOCKS = new Set(['paragraph', 'heading', 'blockquote', 'code', 'table', 'thematicBreak']);
 /** A block of a part's content: a Markdown block, or a list, which is the `<list>` tag from the gate on (#484). */
 const isPartBlock = (c) => PART_BLOCKS.has(c?.type) || isListTag(c);
 const fitsAnAttribute = (part) => {

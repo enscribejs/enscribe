@@ -160,7 +160,7 @@ extraction.>
 | `+numbered` / `-numbered` | flag |  | Whether this equation is numbered; with no flag and no setting for its kind, it is numbered when it has a label. |
 </table>
 
-Produced by: canonical <`<display-math>`>; markdown <`$$`> on lines of their own, the formula between.
+Produced by: canonical <`<display-math>`>; markdown <`$$`> before and after the formula, on lines of their own or in a sentence.
 
 In HTML: <`<emd-display-math>`>. Its flags are attributes of the same names. A flag that is off has the value false: <`numbered="false"`>. The shorthand's bare word is the attribute <`environment`>.
 

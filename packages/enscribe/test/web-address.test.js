@@ -118,7 +118,13 @@ export async function run() {
       'an XML declaration, a comment, then `<html`');
     const csl = '<?xml version="1.0" encoding="utf-8"?>\n<style xmlns="http://purl.org/net/xbiblio/csl" class="in-text" version="1.0"><info><title>Mine</title></info></style>\n';
     assert.equal(notTheFile(`${WEB}square.csl`, 'text/html', csl), null, 'a CSL style begins with one and then `<style`: it is read');
-    assert.equal(notTheFile(`${WEB}yields.csv`, 'text/html', '<?xml version="1.0" never ends <html>'), null, 'a declaration that never ends holds what follows it');
+    assert.equal(notTheFile(`${WEB}yields.csv`, 'text/html', '<?xml version="1.0" never ends <html>'), null, '`<html` inside a declaration is not where the page starts');
+    assert.equal(notTheFile(`${WEB}yields.csv`, 'text/html', '<?xml version="1.0" <html'), null, 'a declaration that never ends holds what follows it');
+    // HTML ends `<?…>` at its first `>`, not at `?>` as XML would (review).
+    assert.equal(notTheFile(`${WEB}yields.csv`, 'text/html', '<?xml-stylesheet href="a>b"?><html>'), null, 'it ends at the `>` inside the quotes, so `"?><html>` is not where the page starts');
+    assert.equal(notTheFile(`${WEB}yields.csv`, 'text/html', '<?a > <html>'), WEB_PAGE_NOT_FILE, 'it ends at the first `>`, with no `?` before it');
+    assert.equal(notTheFile(`${WEB}yields.csv`, 'text/html', '\uFEFF<?xml version="1.0"?>\n<?xml-stylesheet href="s.xsl"?>\n<!-- c -->\n<!DOCTYPE html>'), WEB_PAGE_NOT_FILE,
+      'a byte-order mark, two declarations and a comment, then the doctype');
     console.log('PASS: reply 42-66 — an XHTML page after an XML declaration is not the file; a CSL style still is');
   });
 

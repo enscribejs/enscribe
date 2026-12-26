@@ -317,6 +317,7 @@ test('an XML declaration is skipped: a CSL style called a web page is read, an X
   const html = readFileSync(join(dir, 'doc.html'), 'utf8');
   assert.deepEqual(citesOf(html.slice(html.indexOf('<article-body'), html.indexOf('</article-body>'))), ['[1]'], `the style is read, though its server calls it a web page: ${r.err}`);
   assert.match(r.err, new RegExp(`${server.base}/xhtml\\.csv[^\\n]*the address gave a web page, not the file`), `the XHTML page is not read as the table: ${r.err}`);
+  assert.ok(!html.includes('About yields.csv'), 'no piece of the page lands in a table cell');
 });
 
 test('a server program that sends a library and calls it a web page has it read (reply 42-63)', async () => {

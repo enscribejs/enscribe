@@ -101,6 +101,16 @@ export function hasMasterSrcEntries(tree) {
   return (tree?.children ?? []).some(isSourceEntry);
 }
 
+/**
+ * Whether a master names another file of the project: a source entry whose `src` is not a web address. A part named by
+ * one is refused and holds nothing (#1050; §Path resolution, "A part is a file of the project"), so a master whose
+ * entries are all such is still one file: a one-file page of it is editable (delivery-modes.md §Mode: Single-file).
+ * Assembly still runs for it (hasMasterSrcEntries), to show each refused part's box.
+ */
+export function namesFilesOfTheProject(tree) {
+  return (tree?.children ?? []).some((node) => isSourceEntry(node) && !(isWebAddress(node.kwargs.src) && webAddressAnswer('part') === 'refused'));
+}
+
 // The one spelling of a path (master-document.md §Path resolution, "One spelling"): composed in
 // core/paths.js, re-exported here for the package's existing public export.
 export { composeRel };

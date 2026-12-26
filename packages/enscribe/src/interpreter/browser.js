@@ -543,9 +543,10 @@ async function fetchSourceText(src, baseUrl) {
   const res = await fetch(url, { cache: 'no-cache' });
   if (!res.ok) throw Object.assign(new Error(`HTTP ${res.status}${res.statusText ? ' ' + res.statusText : ''}`), { status: res.status });
   // What a web address answered must be the file (#1050; core/web-address.js, the command line's fetch asks the same).
-  const wrong = notTheFile(src, res.headers.get('content-type'));
+  const text = await res.text();
+  const wrong = notTheFile(src, res.headers.get('content-type'), text);
   if (wrong) throw new Error(wrong);
-  return res.text();
+  return text;
 }
 
 /** The default reader of a live page: fetch, relative to the document's base URL. */
@@ -1755,12 +1756,14 @@ function linksOfCopy(site, files = null) {
 }
 
 // #626: the reader of a one-file page — a carried file by its one name, as text; a URL from the web;
-// any other name is not in the page (its read fails visibly, as a missing file's does).
-function carriedFilesReader(files) {
+// any other name is not in the page (its read fails visibly, as a missing file's does). A live folder's page (#1050)
+// gives `otherwise`, its reader of the folder: a name it does not hold is fetched as it always is.
+function carriedFilesReader(files, otherwise = null) {
   const fromWeb = fetchReader();
   return async (src) => {
     const carried = files[src];
     if (!carried) {
+      if (otherwise) return otherwise(src);
       if (isWebAddress(src)) return fromWeb(src);
       throw Object.assign(new Error(`"${src}" is not in this page`), { status: 404 });   // not found, as on the command line
     }
@@ -2304,7 +2307,7 @@ export async function mountLiveShell(target, url, options = {}) {
  * @returns {Promise<Element>} the mounted element.
  */
 export async function mountLiveDocument(target, source, options = {}) {
-  const { edit: asked, editorFactory, editDebounceMs, masterName, files = null, site = null, ...pipelineOptions } = options;
+  const { edit: asked, editorFactory, editDebounceMs, masterName, files = null, held = null, site = null, ...pipelineOptions } = options;
   const el = typeof target === 'string'
     ? (typeof document !== 'undefined' ? document.querySelector(target) : null)
     : target;
@@ -2328,8 +2331,11 @@ export async function mountLiveDocument(target, source, options = {}) {
   const type = masterType(proc, source);
   const mountOptions = { ...pipelineOptions, editorFactory, edit, editDebounceMs, masterName };
   // #626: a one-file page passes the files it carries; its reader reads them, and its display pass shows
-  // its pictures from them (delivery-modes.md §Mode: Single-file). A website's pages are not carried.
-  const carried = { ...(files && { files, loadSource: carriedFilesReader(files) }), ...(site && { site }) };
+  // its pictures from them (delivery-modes.md §Mode: Single-file). A website's pages are not carried. A live folder
+  // passes the texts its build fetched (#1050, "What a page carries"): its reader reads a held name first, and fetches
+  // any other from the folder, as it always does.
+  const carried = { ...(files && { files, loadSource: carriedFilesReader(files) }),
+    ...(held && !files && { loadSource: carriedFilesReader(held, fetchReader()) }), ...(site && { site }) };
   // #392: standalone shells (article/book — no top bar) get the FLOATING chrome corner (the website type
   // renders the corner inside its own top bar instead). #430: first honor the document's <config
   // theme-variant> default on the root (the live variant-drop fix) so the corner's bindSettingsPanel captures

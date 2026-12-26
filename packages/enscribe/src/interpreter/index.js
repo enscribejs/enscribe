@@ -1657,7 +1657,7 @@ export { writeBuiltFile } from '../elements/built-file.js';
 // dependency direction). It is pure over its injected readFile/resolve/parse, so
 // the relocation from the CLI package was behavior-neutral; see
 // src/master-document/assemble.js.
-export { assembleMasterDocument, assembleRecordingReads, spliceBookInterstitial, isMasterSrcEntry, isIncludeEntry, composeRel, hasMasterSrcEntries, MASTER_SRC_TAGS } from '../master-document/assemble.js';
+export { assembleMasterDocument, assembleRecordingReads, spliceBookInterstitial, isMasterSrcEntry, isIncludeEntry, composeRel, hasMasterSrcEntries, namesFilesOfTheProject, MASTER_SRC_TAGS } from '../master-document/assemble.js';
 // #626: the one reader of a library or a table's data, and the run's record of what it read
 // (delivery-modes.md §"What travels with a document").
 export { readNamedFile, recordAssemblyRead, missedReads, filesReadRecord } from './lib/named-files.js';

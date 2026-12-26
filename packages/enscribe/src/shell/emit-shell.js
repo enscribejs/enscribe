@@ -172,7 +172,7 @@ const NOSCRIPT_FALLBACK =
  *   read by the caller (build-live.js) — this module stays pure. The master is still fetched at runtime.
  * @returns {string} the shell HTML.
  */
-export function emitLiveShell({ master, title, edit = false, assetBase = './', assets, inline } = {}) {
+export function emitLiveShell({ master, title, edit = false, assetBase = './', assets, inline, held = null } = {}) {
   if (!master || typeof master !== 'string') {
     throw new Error('emitLiveShell: `master` (the master document filename) is required');
   }
@@ -205,7 +205,7 @@ ${inlineHeadAssets(inline)}
 <!-- ${edit ? 'Defaults to the editor (data-enscribe-edit); remove it to read.' : 'Read by default; add `data-enscribe-edit` to default to the editor, or use `?edit`.'} -->
 ${editorTemplate}${NOSCRIPT_FALLBACK}
 <div id="enscribe-book-root"${editAttr}></div>
-
+${heldFilesBlock(held)}
 <!-- The engine bundle (IIFE → window.enscribe), inlined. -->
 ${inlineScriptTag(inline.engine)}
 
@@ -217,7 +217,7 @@ ${inlineScriptTag(inline.engine)}
   // (External-DSL diagram libs — mermaid/abc — are not bundled, so a diagram still loads its lib from
   // the CDN; text + math + fonts are fully offline. See delivery-modes.md.)
   const opts = { editorFactory: ${editorFactoryExpr}, documentFontsCss: 'skip', katexCss: 'skip', hoverPreviewMode: 'inline' };
-  if (new URLSearchParams(location.search).has('edit')) opts.edit = true;
+  if (new URLSearchParams(location.search).has('edit')) opts.edit = true;${held && Object.keys(held).length ? HELD_FILES_LINE : ''}
 
   window.enscribe
     .mountLiveShell('#enscribe-book-root', '${masterLiteral}', opts)
@@ -254,7 +254,7 @@ ${HEAD_ASSET_LINKS}
 <!-- ${edit ? 'Defaults to the editor (data-enscribe-edit); remove it to read.' : 'Read by default; add `data-enscribe-edit` to default to the editor, or use `?edit`.'} -->
 ${NOSCRIPT_FALLBACK}
 <div id="enscribe-book-root"${editAttr}></div>
-
+${heldFilesBlock(held)}
 <!-- The engine bundle (IIFE → window.enscribe). -->
 <script src="${a.engine}"></script>
 
@@ -267,7 +267,7 @@ ${NOSCRIPT_FALLBACK}
   // The #213 host switch: \`?edit\` flips it at runtime; otherwise the \`data-enscribe-edit\` on the
   // mount <div> decides (default: read). The engine is unchanged.
   const opts = { editorFactory: () => import('${a.editor}').then((m) => m.codeMirrorEditorFactory()) };
-  if (new URLSearchParams(location.search).has('edit')) opts.edit = true;
+  if (new URLSearchParams(location.search).has('edit')) opts.edit = true;${held && Object.keys(held).length ? HELD_FILES_LINE : ''}
 
   window.enscribe
     .mountLiveShell('#enscribe-book-root', '${masterLiteral}', opts)
@@ -294,6 +294,15 @@ function carriedFilesBlock(files) {
     : '';
 }
 const CARRIED_FILES_LINE = "\n  { const carried = document.getElementById('enscribe-files'); if (carried) opts.files = JSON.parse(carried.textContent); }";
+
+// #1050: the texts a live folder's build fetched, held in its page beside the shell, in the form of the carried block
+// (delivery-modes.md, "What a page carries"): the page's reader reads a held name before it fetches one from the folder.
+function heldFilesBlock(held) {
+  return held && Object.keys(held).length
+    ? `<script type="application/json" id="enscribe-held">${JSON.stringify(held).replace(/</g, '\\u003c')}</script>\n`
+    : '';
+}
+const HELD_FILES_LINE = "\n  { const held = document.getElementById('enscribe-held'); if (held) opts.held = JSON.parse(held.textContent); }";
 
 // A one-file copy of a website's page (#824): where the site is published, the page's own address and each page's.
 function siteBlock(site) {

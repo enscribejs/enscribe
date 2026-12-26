@@ -52,19 +52,18 @@ export const PART_NOT_READ = 'a part of the document is a file of the project, a
 export const WEB_PAGE_NOT_FILE = "the address gave a web page, not the file: name the file's own address";
 
 /**
- * Whether what a web address answered is not the file: the server says it sent a web page (`text/html`), and the last
- * part of the address's path says another kind of file by its ending (any ending but `.html` and `.htm`). An address
- * whose path has no ending (a host alone, `…/styles/apa`), and an answer of no type said, are read as they come. A name
- * that is not a web address is a file of the page's own folder, not judged here. Both fetches ask it, the command
- * line's and the browser's; it holds for every site alike.
+ * Whether what a web address answered is not the file: the server says it sent a web page (`text/html`), and what came
+ * back begins as one (after any white space, `<!doctype html` or `<html`, in any case). No reader of a file a document
+ * uses reads HTML, so such an answer is never the file; a server that sends data and calls it a web page, as a server
+ * program does by default, has it read (reply 42-63). An answer of no type said is read as it comes. A name that is not
+ * a web address is a file of the page's own folder, not judged here. Both fetches ask it, the command line's and the
+ * browser's; it holds for every site alike.
  * @param {string} name - the name as the document writes it
  * @param {string|null} contentType - the answer's `content-type`
+ * @param {string} text - what came back
  * @returns {string|null} why it is not the file, or null
  */
-export function notTheFile(name, contentType) {
+export function notTheFile(name, contentType, text) {
   if (!isWebAddress(name) || !/^\s*text\/html\b/i.test(contentType ?? '')) return null;
-  let path;
-  try { path = new URL(name, 'https://host.invalid/').pathname; } catch { return null; }
-  const ending = /\.([^./]+)$/.exec(path)?.[1].toLowerCase();
-  return ending && ending !== 'html' && ending !== 'htm' ? WEB_PAGE_NOT_FILE : null;
+  return /^\s*<(?:!doctype\s+html|html)\b/i.test(String(text ?? '')) ? WEB_PAGE_NOT_FILE : null;
 }

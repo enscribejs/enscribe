@@ -47,7 +47,6 @@ import {
   lookTokensCss,
   collectDslNames,
   buildWebsiteDslHead,
-  slugifyPage,
   titleName,
   resolvePageSlug,
   allocatePageSlug,
@@ -81,8 +80,8 @@ import { fileAt, readFileAt } from '@enscribejs/enscribe/interpreter/lib/file-at
  * Walk the nav tree and map each page slug → its OUTPUT nav-path: the slugified titles of the groups
  * it sits under, then the page's own slug (`references/eHTML/export`). The home page (the first nav
  * page) maps to `''` (the dist root). The group nesting is NOT in flattenNavPages's flat list, so this
- * walks the tree directly. Group segments use slugifyPage — the same slugifier website-structuring uses
- * for page slugs (one implementation, no drift).
+ * walks the tree directly. Group segments use titleName — the name website-structuring makes of a page's title
+ * (one implementation, no drift; a long group title is cut, #1054).
  *
  * @param {Array} entries - ENSCRIBE_NAV_MODEL.entries (the page / group tree)
  * @param {string} homeSlug - the first nav page's slug (it maps to the root)
@@ -98,7 +97,7 @@ function buildNavPaths(entries, homeSlug, warnings = []) {
         // website.md, "URL schemes and the parity contract"), so a nav-path never holds an empty folder.
         // A folder's name is made from the group's title, so a long one is cut (titleName, #1054), and the run says so.
         const { name: folder, whole } = titleName(e.title);
-        if (folder && whole) warnings.push(`group "${String(e.title).slice(0, 40)}…": its title is too long for a name: its folder is named "${folder}".`);
+        if (folder && whole) warnings.push(`group "${[...String(e.title)].slice(0, 40).join('')}…": its title is too long for a name: its folder is named "${folder}".`);
         walk(e.children, folder ? [...prefix, folder] : prefix);
       }
       else if (e?.kind === 'page') map.set(e.slug, e.slug === homeSlug ? '' : [...prefix, e.slug].join('/'));
@@ -143,8 +142,11 @@ function settlePageSlug(page, source, usedSlugs, warnings) {
   });
   // #1054: a name made from a long title is cut (titleName); the run says so, once, with the name it wrote.
   if (cutFrom) {
-    warnings.push(`page "${page.src ?? page.slug}": its title is too long for a name: the page is named "${slug}". `
-      + 'To choose the name, give it a <meta slug>.');
+    // A page written in the menu has no file and no <meta slug>: it is named by its label, and a shorter one renames it.
+    const letters = [...String(page.title ?? '')];
+    const who = page.src ? `page "${page.src}"` : `the menu's page "${letters.slice(0, 40).join('')}…"`;
+    const choose = page.src ? 'give it a <meta slug>' : 'give it a shorter label in the menu';
+    warnings.push(`${who}: its title is too long for a name: the page is named "${slug}". To choose the name, ${choose}.`);
   }
   return { slug, pinned, pageTitle };
 }
@@ -505,7 +507,7 @@ export function buildStaticWebsite({ masterSource, masterDir, defaultCss, siteBa
   // 2. PRE-PASS (#300/#299 slice 1): a page's SLUG is its stable identity, via the ONE three-tier
   //    resolver (resolvePageSlug — the single home in website-structuring.js, retiring this file's
   //    private META_SLUG_RE + inline title fallback): (1) `<meta slug>`, else (2) `<meta title>`,
-  //    else (3) the nav menu title, through the one slugifyPage. We harvest every page up front (so
+  //    else (3) the nav menu title, through the one rule (titleName, #1054). We harvest every page up front (so
   //    an `<a {slug}>` can target ANY page), REMAP the nav model's page.slug to it (so buildNavPaths
   //    + the chrome + every link key use it uniformly), and build slug → {title, isDerived, src}.
   //    Collisions are ALWAYS-RENDER (allocatePageSlug; never a build error): a derived (tier 2/3)

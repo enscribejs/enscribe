@@ -183,9 +183,11 @@ export function assignSlugStems(parts, kept = new Map()) {
 export function sayCutNames(parts, file, suffix = '') {
   for (const p of parts) {
     if (!p.nameCutFrom) continue;
-    const words = p.clean.length > 40 ? `${p.clean.slice(0, 40)}…` : p.clean;
-    file?.message?.(`"${words}" is too long for a name: its page is named "${p.stem}${suffix}". To choose the name, give `
-      + 'the chapter an id.', p.node, 'page-name:cut');
+    const letters = [...p.clean];
+    const words = letters.length > 40 ? `${letters.slice(0, 40).join('')}…` : p.clean;
+    // A titled chapter is named from its title, whatever id it has (RQ-BOOK-M8): a shorter title gives another name.
+    file?.message?.(`"${words}" is too long for a name: its page is named "${p.stem}${suffix}". To choose another `
+      + 'name, shorten the title.', p.node, 'page-name:cut');
   }
 }
 

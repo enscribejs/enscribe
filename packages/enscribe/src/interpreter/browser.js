@@ -53,6 +53,10 @@ import {
 import { preloadSources } from './lib/preload-library-sources.js';
 import { readFailureReason } from '../core/read-failure.js';
 import { routeMessagesToConsole } from './lib/diagnostics-format.js';
+// The names a book's pages take are given when its live view is built, after the load's messages are printed: the names
+// a long title gave (#1054) are said then, once.
+const isCutName = (m) => m.source === 'page-name' && m.ruleId === 'cut';
+const sayCutNamesOnce = (file) => routeMessagesToConsole({ messages: (file?.messages ?? []).filter(isCutName) });
 import { serializeSavedFile, writeSavedFile, suggestedFileName } from '../master-document/save-single-file.js';
 import { COVER_STEM, diagramScripts } from '../master-document/live-book.js';
 import { fileOfChapter } from '../master-document/book-scaffold.js';
@@ -920,6 +924,7 @@ export async function mountLiveBook(target, source, options = {}) {
     control: standaloneControl({ editor, editorFactory, edit }),
     debounceMs: editDebounceMs, fileData: () => links.data, finish: links.finish,
   });
+  sayCutNamesOnce(loadedFile);
   // #221: inject the active book-nav CSS once (no-op at defaults — a default book adds none).
   injectBookNavStyles(book.bookNav);
   if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
@@ -1970,9 +1975,10 @@ export async function mountLiveWebsite(target, source, options = {}) {
     // isBook is false. composeSiteRegistry numbers `pd.tree`; the render stringifies `pd.tree` — the
     // SAME source-less seam an external page's marker-7 interstitial tree already uses. No live-only path.
     if (inline) {
-      const { slug: baseSlug, pinned, title } = resolvePageSlug({ source: '', navTitle: p.title || p.slug, src: null });
+      const { slug: baseSlug, pinned, title, cutFrom } = resolvePageSlug({ source: '', navTitle: p.title || p.slug, src: null });
       const slug = allocatePageSlug(baseSlug, pinned, usedSlugs,
         (kind, s) => console.warn(`enscribe website: page slug collision (${kind}: "${s}"${kind === 'pinned' ? ' — pinned slugs are not renamed; the pages collide on ?page=' : ''})`));
+      if (cutFrom) console.warn(`enscribe website: a page's title is too long for a name: the page is named "${slug}"`);
       p.slug = slug;
       return {
         resolved: { sourcePath: `${slug}.emd`, pageDir: '' }, source: '',
@@ -1980,11 +1986,12 @@ export async function mountLiveWebsite(target, source, options = {}) {
         title: title || p.title || slug, isDerived: !pinned,
       };
     }
-    const { slug: baseSlug, pinned, title } = resolvePageSlug({ source: src, navTitle: p.title || p.slug, src: p.src });
+    const { slug: baseSlug, pinned, title, cutFrom } = resolvePageSlug({ source: src, navTitle: p.title || p.slug, src: p.src });
     // #403 (deferred row): the live surface now passes the allocator's collision callback —
     // a pinned <meta slug> duplicate warns instead of silently colliding (static parity).
     const slug = allocatePageSlug(baseSlug, pinned, usedSlugs,
       (kind, s) => console.warn(`enscribe website: page slug collision (${kind}: "${s}"${kind === 'pinned' ? ' — pinned slugs are not renamed; the pages collide on ?page=' : ''})`));
+    if (cutFrom) console.warn(`enscribe website: page "${p.src}": its title is too long for a name: the page is named "${slug}"`);
     p.slug = slug;                             // remap the nav model entry → the chrome's ?page= links use it
     if (loaded) loadedBySrc.set(p.src, loaded);
     // #404 marker 7 (live surface, mirroring the static build): interstitial master content
@@ -2177,6 +2184,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
     tree.children = spliceBookInterstitial(tree.children, pd.bookTrailing);   // the same splice Phase 1 harvested
     const numbered = proc.runSync(tree, file);
     showRunLook(file);   // the book's look in the head (pageLook), as on the built site
+    const firstShown = !told.has(pd.slug);
     tell(pd.slug, file);   // the book's reading of its whole text, the first time the page is shown (#995)
     currentBook = liveBook({
       region: contentRegion, proc, source: pd.source, masterName: pageMasterName(src),
@@ -2184,6 +2192,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
       control, debounceMs,
       pageSlug: pd.slug, fileData, trailing: pd.bookTrailing, finish: (html) => links.finish(html, pd.slug),
     });
+    if (firstShown) sayCutNamesOnce(file);
     // #420: the conditional book-nav CSS, as the standalone mount injects it. Idempotent-update: navigating between
     // books with different nav configs refreshes the one style element.
     injectBookNavStyles(currentBook.bookNav);

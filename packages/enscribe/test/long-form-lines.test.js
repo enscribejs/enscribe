@@ -160,10 +160,11 @@ check('a formula tag opened in a line holds its paragraph to its closer, as $$ d
   // Words after the opener, and an environment tag with a row that begins with -.
   ok(oneParagraph(body(L('Words <display-math gather> a \\\\', '+ c', '</display-math> after.'))), 'words after the opener');
   ok(oneParagraph(body(L('Words <align>', 'a &= b \\\\', '- c', '</align> end.'))), 'an environment tag, a row that begins with -');
-  // Never closed: flagged where it opens, and the next paragraph as before. A blank line ends it, as it ends a $$.
+  // Never closed: a blank line ends it, as it ends a $$, and with no closer by then it keeps the rule for tags in a line:
+  // a tag with no content, an empty formula, and the words after it, as on main; nothing says so yet (#958).
   const open = body(L('Words <display-math> x', '', 'Next paragraph.'));
-  ok(open.includes('<tag-error>') && open.includes('<p>Next paragraph.</p>'), `never closed: a flag, then the next paragraph: ${open}`);
-  ok(body(L('Words <display-math>', 'x', '', 'y', '</display-math> after.')).includes('<tag-error>'), 'a blank line inside: unclosed');
+  ok(/^<p>Words <display-math>[\s\S]*<\/display-math> ?x<\/p><p>Next paragraph\.<\/p>$/.test(open) && !open.includes('<tag-error>'), `never closed: an empty formula, the words, then the next paragraph: ${open}`);
+  ok(!body(L('Words <display-math>', 'x', '', 'y', '</display-math> after.')).includes('<tag-error>'), 'a blank line inside: an empty formula, no flag');
   // An opener with nothing after it in its paragraph keeps the rule for tags in a line: a tag with no content, as before
   // (way 3; shorthand-syntax.md). The words after an unclosed opener go on with its line, as after an unclosed short
   // form; in a heading or a table's cell they stay, after the flag.
@@ -173,16 +174,18 @@ check('a formula tag opened in a line holds its paragraph to its closer, as $$ d
   // A formula tag in its pipe form in a table's cell, its bar written \| as a cell asks, with a name and without one:
   // the formula, as before this branch (reply 54 to session 41).
   const cell = (tag) => body(L('| A | B |', '|---|---|', `| North | ${tag} |`));
-  for (const [tag, want] of [['<math #eq:c \\| z=3>', /<display-math id="eq:c">/], ['<math \\| z=3>', /<display-math>/], ['<inline-math \\| z=3>', /<inline-math>/]]) {
+  for (const [tag, want] of [['<math #eq:c \\| z=3>', /<display-math id="eq:c">/], ['<math \\| z=3>', /<display-math>/], ['<inline-math \\| z=3>', /<inline-math>/],
+    // with words after it in the cell, and two in one cell (reply 56 to session 41)
+    ['<math \\| z=3> km', /<display-math>[\s\S]*<\/display-math> km/], ['<math \\| z=3> and <math \\| y=2>', /<\/display-math> and <display-math>/]]) {
     const page = cell(tag);
     ok(want.test(page) && !page.includes('<tag-error>'), `${tag} in a table's cell is its formula: ${page}`);
   }
   for (const rest of ['- a', '# a', '> a']) {
     const page = body(L(`Words <display-math> ${rest}`, '', 'Next.'));
-    ok(page.startsWith('<p>Words <tag-error>') && page.includes(`</tag-error> ${rest}</p>`) && page.endsWith('<p>Next.</p>'), `the words after the opener stay on its line: ${page}`);
+    ok(page.startsWith('<p>Words <display-math>') && page.includes(`</display-math> ${rest}</p>`) && page.endsWith('<p>Next.</p>') && !page.includes('<tag-error>'), `the words after the opener stay on its line: ${page}`);
   }
   const heading = render(L('# The <math> x term in context', '', 'Words.'));
-  ok(heading.includes('id="sec:the-x-term-in-context"') && /<\/tag-error> x term in context<\/h2>/.test(squash(heading)), `a heading keeps its words and its address: ${squash(heading).slice(0, 300)}`);
+  ok(heading.includes('id="sec:the-x-term-in-context"') && /<\/display-math> x term in context<\/h2>/.test(squash(heading)) && !heading.includes('<tag-error>'), `a heading keeps its words and its address: ${squash(heading).slice(0, 300)}`);
   // Other tags in a line keep their rule: code across lines, code whose words come from a dataset, a bold.
   equal(body(L('a <code>x', '  y', 'z</code> b')), '<p>a <code>x y z</code> b</p>', 'code across lines, as before');
   ok(body(L('Before <b>some', '- text</b> after.')).includes('<ul>'), 'a bold opened in a line keeps the rule for tags in a line');

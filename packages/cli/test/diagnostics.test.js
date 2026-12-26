@@ -275,6 +275,7 @@ export async function run_tests() {
   //    root. A website's page in a folder names it from the site's folder. ──
   {
     const dir = mkdtempSync(join(tmpdir(), 'enscribe-1061-'));
+    const cwd = process.cwd();
     try {
       mkdirSync(join(dir, 'paper', 'parts'), { recursive: true });
       writeFileSync(join(dir, 'paper', 'main.emd'), 'The paper begins.\n\n<include src=/parts/intro.emd />\n');
@@ -293,8 +294,27 @@ export async function run_tests() {
       const site = invoke(['build', join(dir, 'site', 'index.emd'), '-o', join(dir, 'out')]);
       assert.equal(site.code, 0, site.err);
       assert.ok(site.err.split('\n').includes(join(dir, 'site', 'parts', 'note.emd')), `#1061: a website's page names it from the site's folder:\n${site.err}`);
+      // The command given a path from the folder above: the article's file is named from that folder, as the command
+      // spelled it (review, finding 3).
+      process.chdir(dir);
+      const typed = invoke(['render', 'paper/main.emd', '-o', 'paper-typed.html']);
+      assert.equal(typed.code, 0, typed.err);
+      const typedLines = typed.err.split('\n');
+      assert.ok(typedLines.includes('paper/parts/intro.emd') && typedLines.includes('  paper/parts/intro.emd: 1'),
+        `#1061: a path given from the folder above names paper/parts/intro.emd, in the terminal and the summary:\n${typed.err}`);
+      // A website given the same way names each page by its path on the computer; a file one page reads from `/` and
+      // another from its own folder has that one name, and the summary counts it on one line (review, finding 2).
+      writeFileSync(join(dir, 'site', 'index.emd'), '<meta type=website>\n<title | Birds>\n</meta>\n\n<nav>\n<item src="birds/heron.emd" +homepage | Heron>\n<item src="about.emd" | About>\n</nav>\n');
+      writeFileSync(join(dir, 'site', 'about.emd'), 'About.\n\n<include src=parts/note.emd />\n');
+      const typedSite = invoke(['build', 'site/index.emd', '-o', 'out-typed']);
+      assert.equal(typedSite.code, 0, typedSite.err);
+      const note = join(dir, 'site', 'parts', 'note.emd');
+      const siteLines = typedSite.err.split('\n');
+      assert.ok(typedSite.err.includes('2 messages in 1 file') && siteLines.includes(`  ${note}: 2`) && !siteLines.includes('site/parts/note.emd'),
+        `#1061: a website given from the folder above names the file both pages read by one name, counted on one line:\n${typedSite.err}`);
       console.log("PASS: #1061 — a message about a file named from / names it from the project's top, on an article and a website's page");
     } finally {
+      process.chdir(cwd);
       rmSync(dir, { recursive: true, force: true });
     }
   }

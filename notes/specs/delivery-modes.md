@@ -513,9 +513,15 @@ instead of fetch) and forecloses the server.
   carried under that address ("What a page carries"). **A picture the page shows by a web address is carried too
   (#1050):** after its render, the command fetches the bytes of each picture on the page writer's list of them
   (`web`), once each, and the page carries each under its address, shown from its bytes, as Quarto's and Pandoc's
-  self-contained pages download theirs. A picture whose address does not answer, or answers with a web page (the one
-  check, "What comes back must be the file"), is not carried: the page loads it from its address when it is opened,
-  and the build's line says the page needs the network for it.
+  self-contained pages download theirs. The page is not made again: only its shell is written again with them, so
+  its run's lines are said once. A picture is carried only when it is one a browser shows: its type, as the server
+  says it, or by the address's ending when the server says another kind (a raw file on GitHub comes as text), is a
+  picture's (`image/…`); a picture in PDF named by a web address is not. A picture whose address does not answer,
+  answers with a web page (the one check, "What comes back must be the file"), or is no picture a browser shows, is
+  not carried: the build says why, once, the page loads it from its address when it is opened, and the build's line
+  with Enscribe inside (`--assets inlined`) says the page needs the network for it. Each address the command fetched
+  is noted as a text's is ("The run says it reached out"), on the run's file of the page that shows it, and follows
+  its `<config quiet>`.
 - **A page of a website, as one file (#824).** A website's build can make a one-file copy of one of its pages, from the
   same source as the page and each time the site is built, so the two cannot drift apart: `enscribe build <site.emd>
   --site-url <address> --one-file <slug>` writes it beside the page, named after it (`<slug>.html`). The build command
@@ -632,8 +638,11 @@ each name's address on the page lists the name as the author wrote it. A URL, a
 `data:` address, an `@id`, an in-page `#anchor` and a `?query` route name no file; a `src=` written
 inside a code example is never read, so it is never on the list. Each name is in the one spelling of
 `master-document.md` §Path resolution. The page writer lists apart each picture the page shows by a web address
-(each `src` that is one, as written: `web`), so that a page that carries its files can carry it (#1050; "A file named
-by a web address"). A link to a web address is not listed: a page carries no file it only links to.
+(an `<img>`'s `src` that is one, as written: `web`), so that a page that carries its files can carry it (#1050; "A file
+named by a web address"). A link to a web address is not listed: a page carries no file it only links to. Nor is any
+other `src` named by one, a video's, a frame's or a script's: each keeps its address. In a document written in HTML,
+the author's own tags keep their addresses as written (#625, "An address in the author's own HTML is left as
+written"), so a picture there keeps its address too.
 
 **A name is a web address** (#625; Ariel, 12 December 2026: "Use resources that can be accessed via properly specified
 URLs"). A browser fetches it relative to the page. The command line reads the file the same address names in the
@@ -762,7 +771,7 @@ Enscribe does not rewrite one site's addresses into another's: the check holds f
 - A file on the web can change or go away. Enscribe fetches it anew at each build, and keeps no copy between builds.
   A build without the network cannot fetch it. Pandoc and biber do the same.
 - A server can call a file a web page by mistake, or name the wrong kind. The check reads what the server says, and
-  the name's ending.
+  how what came back begins.
 
 **Every command reads a file named by a web address (#944).** A library's `src` or a citation style's file can be a web
 address. Every command that reads a document reads it the way the live page does: the command line's one function
@@ -785,7 +794,10 @@ is read once, as before. Design: `design-build-fetch-1.md`, accepted in reply 27
   `index.html` holds each fetched text in a block of held files (`<script type="application/json"
   id="enscribe-held">`, the form of the carried block), and its page's reader reads a name from that block before it
   fetches a name from the folder. So the page shows the file on any server, and with no network, whether or not the
-  other site lets a page read it. Not yet: the live copy of a website, whose build reads no page and so fetches
+  other site lets a page read it. A file the command could not fetch is said once, in the reader's words, and the page
+  fetches it when it is opened. A live folder holds no picture: the reader's browser loads each picture the page shows
+  by a web address. Its words with Enscribe inside (`--assets inlined`) name each file the page needs the network
+  for, as a one-file page's do. Not yet: the live copy of a website, whose build reads no page and so fetches
   nothing (its pages fetch the address when they are opened, where the other site allows it), and `import` and
   `import-jats`, whose page fetches nothing yet (import and export are on hold, 2026-12-23).
 - **The run says it reached out.** For each address it fetched, the run says so once, as a note, not a warning:

@@ -208,8 +208,8 @@ and writes their addresses from its place in the built site.
 
 **What keeping the name as written leaves.** A file a document names both from `/` and from a folder
 (`/ch.emd` and `ch.emd` in an article) has two names. A loop through both names is caught at its
-first return, because the loop check compares the files the names address (§Recursion and cycles;
-#1060). The rest goes by name. Assembly reads the file once for each name, as it reads a file named
+first return, because the loop check compares the paths the names give from the project's top
+(§Recursion and cycles; #1060). The rest goes by name. Assembly reads the file once for each name, as it reads a file named
 at two places. The run's record holds both names, because a surface that copies or carries a file
 looks it up by the name the document writes. An editor keeps a text for each name. A message names
 a file read from `/` as the document writes it (`/parts/intro.emd:3:1`), not by its path from the
@@ -237,10 +237,10 @@ from there; none keeps a list of its own, and nothing parses a file only to find
 
 - **The command line** reads from the master's folder. A build that moves a document takes the record
   of the run that rendered it, assembly's reads among them (`delivery-modes.md` §What travels with a
-  document). A live website copies each page's own files from one assembly of that page, its chain not
-  seeded with the page's own name, so a loop back to the page lists the page too and the copy is never
-  short of what the live page reads (the live page names a website page's own file by a rule of its
-  own).
+  document). A live website copies each page's own files from one assembly of that page, whose chain
+  begins with the page's own name and whose `here` is the page's folder, as the live page's are (#1060).
+  So the copy holds every file the live page reads, and no second name of the page that leads back to
+  it.
 - **The browser**'s reader is the set of files fetched so far. A name not fetched yet is recorded as
   missing; the missing files are fetched and assembly runs again, until nothing is missing: one
   pass per level of depth. Only the last pass's warnings are said. (The libraries and tables' data
@@ -287,15 +287,35 @@ Includes may include, to any depth — there is **no fixed depth limit**; the on
 is a **cycle**. A cycle is detected at assembly time (the chain of including files is tracked) and
 degrades visibly per always-renders: the offending include renders as a flagged marker naming the
 cycle (`??include cycle: a.emd → b.emd → a.emd??`), that splice is skipped, and assembly continues.
-Two names in the chain are one file when they address one file, as the place that reads them reads
-them (#1060): on this computer, the path `fileAt` gives (the first place); in a browser, the address
-the page fetches, with no `?…` or `#…` tail (the second place). So in an article's `main.emd`,
-`<include src=/main.emd />` and `<include src="main.emd?v=2" />` each lead back to `main.emd`, and
-each loop is caught at its first return. The marker names the files as the document writes them
+Two names in the chain are one file when they give one path from the project's top (#1060; ruled in
+reply 126, "way B"). One function makes that path, `pathFromTheTop` (`core/paths.js`), and it is used
+only to compare: reading, fetching, placing and writing a name stay with the four places.
+- A name from `/` loses its `/`. Any other name is joined to `here`, the main file's folder from the
+  project's top: nothing for an article or a book, whose main file stands at the top; a website
+  page's own folder, for that page.
+- For a name that names a file, a `?…` or `#…` tail is cut and each `%XX` is read, as the four places
+  read them (a `%2F` stays, since it names no folder). A web address stays as written, its `?…`
+  included, since its server may answer each differently.
+
+So in an article's `main.emd`, `<include src=/main.emd />` and `<include src="main.emd?v=2" />` each
+lead back to `main.emd`, and each loop is caught at its first return, on every surface. Two different
+files never give one path: `x.emd` and `../x.emd` stay two, also on a page published at a host's top,
+since nothing is resolved against a web address. A name that climbs out of the project and back in
+(`../proj/x.emd` written in `proj/main.emd`) gives another path, so a loop through it is caught at its
+second return. The marker names the files as the document writes them
 (`??include cycle: main.emd → /main.emd??`).
+
+Every surface gives assembly its `here`. The command line has it from the two folders it reads in (the
+main file's and the project's). A live page, a one-file page and their editors stand at their
+document's top. A live website's page, a one-file copy of a website's page and an editor on a built
+page have it from what the build wrote beside them, with the file the page is written in (below). A
+reader that is given no `here` compares names as written.
 The chain begins with the master's own name on every surface (the command line, the live page, the
 editors, each page master of a website, named as the static build names it: its file name, or
-`index.emd` for a page given as a folder), so a file
+`index.emd` for a page given as a folder). A live website's page has its name from the live build,
+which writes in the live page, for each page, the file `resolvePageSource` found for it, from the
+site's folder: a page given as `<item src=home>` is the file `home.emd`, not the folder `home/`, when
+that is what the site holds (#1060). So a file
 that leads back to the master is caught at its first return, the same way live and built.
 
 A structural entry keeps its element whatever happens to its file: when the file closes a cycle or

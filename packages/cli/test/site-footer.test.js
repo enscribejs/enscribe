@@ -1,0 +1,148 @@
+// A website's footer on every page of both shells (notes/specs/master-document.md, the footer's line; #1052). The
+// footer is the site's content: the blocks of the footer's file inside `<footer class="enscribe-site-footer">`, with
+// no layout, no `<main>` and no head assets of its own, on the built site and in the live copy alike.
+//
+// - Built, with and without a sidebar: every page holds the footer once, holding the file's words and none of a
+//   page's parts, and the page holds one `<main>`.
+// - The same sites built without the footer: every page is the same as with it, but for the footer (the footer adds
+//   itself and nothing else; whitespace between tags aside).
+// - The live build copies the footer's file into the live folder; in a real browser the live copy shows the same
+//   footer, in the same form.
+// - A footer that holds what belongs to a page (a heading, a note, a link to a page by its name, a picture) is said in
+//   one line of the build's warnings; a footer whose file is not there shows its marker on every built page, with a
+//   warning.
+//
+// The live copy's part is skipped, by the one rule for a test with no browser (#874; delivery-browser.mjs,
+// browserToUse). Every input below was written for this test.
+
+import assert from 'node:assert/strict';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync, statSync, existsSync, rmSync } from 'node:fs';
+import { join, relative, extname } from 'node:path';
+import { tmpdir } from 'node:os';
+import { createServer } from 'node:http';
+import { run } from '../src/cli.js';
+import { browserToUse, openBrowser } from './delivery-browser.mjs';
+
+function invoke(argv) {
+  const out = []; const err = [];
+  const code = run(argv, { stdout: { write: (s) => out.push(s) }, stderr: { write: (s) => err.push(s) } });
+  return { code, out: out.join(''), err: err.join('') };
+}
+
+const FOOTER_WORDS = 'The footer of the site, written once';
+const page = (title, body) => `<meta type=article title="${title}" />\n\n${body}\n`;
+/** A website in `dir`: a home page, a page with a contents list and a note, a book; its main file with or without a
+ *  sidebar and with or without the footer line. */
+function writeSite(dir, { sidebar, footer, footerSource = `${FOOTER_WORDS}: <a https://example.org | a web address>, *emphasis* and \`code\`.\n` }) {
+  for (const d of ['home', 'notes', 'book']) mkdirSync(join(dir, d), { recursive: true });
+  writeFileSync(join(dir, 'home', 'index.emd'), page('Home', 'Words on the home page.'));
+  writeFileSync(join(dir, 'notes', 'index.emd'), page('Notes', '<config toc toc-location=left />\n\n<# One #>\n\nWords of the notes.<note | A note.>\n\n<# Two #>\n\nMore words.'));
+  writeFileSync(join(dir, 'book', 'index.emd'), '<meta type=book>\n<title | A book>\n</meta>\n\n<chapter | The first chapter>\n\nWords of the first chapter.\n\n<chapter | The second chapter>\n\nWords of the second.\n');
+  if (footerSource != null) writeFileSync(join(dir, 'footer.emd'), footerSource);
+  writeFileSync(join(dir, 'site.emd'), '<meta type=website>\n<title | A site>\n</meta>\n\n' + (sidebar ? '<config sidebar />\n\n' : '')
+    + '<nav>\n<item src="home" +homepage | Home>\n<item src="notes" | Notes>\n<item src="book" | The book>\n</nav>\n'
+    + (footer ? '\n<footer src="footer.emd" />\n' : ''));
+}
+const pagesOf = (dir) => { const out = []; (function walk(d) { for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) walk(p); else if (f.endsWith('.html')) out.push(relative(dir, p)); } })(dir); return out.sort(); };
+const FOOTER = /<footer class="enscribe-site-footer">([\s\S]*?)<\/footer>/g;
+/** A page's HTML with its footer taken out and the whitespace between tags dropped. */
+const withoutFooter = (html) => html.replace(FOOTER, '').replace(/>\s+</g, '><').trim();
+
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.emd': 'text/plain', '.json': 'application/json', '.svg': 'image/svg+xml' };
+const serve = async (root) => {
+  const server = createServer((req, res) => {
+    let p = join(root, decodeURIComponent(new URL(req.url, 'http://x').pathname));
+    if (existsSync(p) && statSync(p).isDirectory()) p = join(p, 'index.html');
+    if (!p.startsWith(root) || !existsSync(p) || !statSync(p).isFile()) { res.writeHead(404); res.end(); return; }
+    res.writeHead(200, { 'Content-Type': TYPES[extname(p)] ?? 'application/octet-stream' });
+    res.end(readFileSync(p));
+  });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  return server;
+};
+
+export async function run_tests() {
+  const dir = mkdtempSync(join(tmpdir(), 'enscribe-site-footer-'));
+  let browser = null;
+  let server = null;
+  try {
+    const faults = [];
+    for (const sidebar of [false, true]) {
+      const kind = sidebar ? 'a website with a sidebar' : 'a website';
+      const withF = join(dir, `${sidebar ? 'side' : 'plain'}-with`), without = join(dir, `${sidebar ? 'side' : 'plain'}-without`);
+      writeSite(withF, { sidebar, footer: true });
+      writeSite(without, { sidebar, footer: false });
+      for (const [src, args] of [[withF, ['-o', join(withF, 'out')]], [without, ['-o', join(without, 'out')]], [withF, ['--live', '-o', join(withF, 'live')]]]) {
+        const r = invoke(['build', join(src, 'site.emd'), ...args]);
+        assert.equal(r.code, 0, `${kind}: build ${args.join(' ')}: ${r.err}`);
+      }
+      const pages = pagesOf(join(withF, 'out'));
+      assert.ok(pages.length >= 4, `${kind}: the built site has its pages`);
+      for (const p of pages) {
+        const html = readFileSync(join(withF, 'out', p), 'utf8');
+        const footers = [...html.matchAll(FOOTER)];
+        if (footers.length !== 1) { faults.push(`${kind}, ${p}: ${footers.length} footers, not 1`); continue; }
+        const inner = footers[0][1];
+        if (!inner.includes(FOOTER_WORDS)) faults.push(`${kind}, ${p}: the footer does not hold its file's words`);
+        for (const [what, re] of [['a <main>', /<main\b/], ['a page layout', /enscribe-layout/], ['a head asset', /<(link|style)\b/]]) {
+          if (re.test(inner)) faults.push(`${kind}, ${p}: the footer holds ${what}`);
+        }
+        const mains = (html.match(/<main\b/g) ?? []).length;
+        if (mains !== 1) faults.push(`${kind}, ${p}: the page holds ${mains} <main>, not 1`);
+        // The footer adds itself and nothing else.
+        const plain = join(without, 'out', p);
+        if (!existsSync(plain)) faults.push(`${kind}, ${p}: no such page without the footer`);
+        else if (withoutFooter(html) !== withoutFooter(readFileSync(plain, 'utf8'))) faults.push(`${kind}, ${p}: the page differs from the one built without the footer, besides the footer`);
+      }
+      if (!existsSync(join(withF, 'live', 'footer.emd'))) faults.push(`${kind}: the live build does not copy footer.emd`);
+    }
+
+    // A footer that holds what belongs to a page, and one whose file is not there.
+    const parts = join(dir, 'parts');
+    writeSite(parts, { sidebar: false, footer: true, footerSource: `${FOOTER_WORDS}.\n\n<# A heading #>\n\nWords.<note | A note.> <a home | Home>.\n\n<fig src=mark.png | A mark.>\n` });
+    const partsRun = invoke(['build', join(parts, 'site.emd'), '-o', join(parts, 'out')]);
+    assert.equal(partsRun.code, 0, partsRun.err);
+    const said = partsRun.err.split('\n').filter((l) => /footer/i.test(l) && /heading/.test(l) && /note/.test(l));
+    if (said.length !== 1) faults.push(`a footer with a heading, a note, a page link and a picture: ${said.length} warning lines name them, not 1:\n${partsRun.err}`);
+    else for (const w of ['link to a page', 'picture']) if (!said[0].includes(w)) faults.push(`the footer's warning does not name ${w}: ${said[0]}`);
+    const missing = join(dir, 'missing');
+    writeSite(missing, { sidebar: false, footer: true, footerSource: null });
+    const missingRun = invoke(['build', join(missing, 'site.emd'), '-o', join(missing, 'out')]);
+    assert.equal(missingRun.code, 0, missingRun.err);
+    if (!/footer/i.test(missingRun.err)) faults.push(`a footer whose file is not there: the build says nothing:\n${missingRun.err}`);
+    for (const p of pagesOf(join(missing, 'out'))) {
+      if (!readFileSync(join(missing, 'out', p), 'utf8').includes('enscribe-footer-error')) faults.push(`a footer whose file is not there: ${p} does not show the marker`);
+    }
+
+    // The live copy shows the same footer, in a real browser.
+    const use = await browserToUse();
+    if (!use) {
+      console.log('SKIP: site-footer, the live copy in a real browser — no browser to run in (#874).');
+    } else {
+      server = await serve(dir);
+      browser = await openBrowser(use.driver, use.executable);
+      const p = await browser.page(false);
+      for (const folder of ['plain-with', 'side-with']) {
+        await p.goto(`http://127.0.0.1:${server.address().port}/${folder}/live/`);
+        await p.waitFor('.enscribe-body', 8000);
+        await p.waitFor('.enscribe-site-footer, .enscribe-footer-error', 8000);
+        const got = await p.eval(() => {
+          const f = document.querySelector('footer.enscribe-site-footer');
+          return { footer: !!f, words: f?.textContent ?? '', main: f ? !!f.querySelector('main') : null, layout: f ? !!f.querySelector('.enscribe-layout') : null,
+            assets: f ? f.querySelectorAll('link, style').length : null, mains: document.querySelectorAll('main').length };
+        });
+        const where = `the live copy of ${folder.startsWith('side') ? 'a website with a sidebar' : 'a website'}`;
+        if (!got.footer) { faults.push(`${where}: no footer`); continue; }
+        if (!got.words.includes(FOOTER_WORDS)) faults.push(`${where}: the footer does not hold its file's words`);
+        if (got.main || got.layout || got.assets) faults.push(`${where}: the footer holds ${[got.main && 'a <main>', got.layout && 'a page layout', got.assets && 'head assets'].filter(Boolean).join(', ')}`);
+        if (got.mains !== 1) faults.push(`${where}: the page holds ${got.mains} <main>, not 1`);
+      }
+    }
+    assert.deepEqual(faults, [], `a website's footer:\n  ${faults.join('\n  ')}`);
+    console.log('PASS: site-footer — on every page of a built website, with and without a sidebar, the footer holds its file\'s blocks and none of a page\'s parts, and adds itself and nothing else; the live build copies its file and the live copy shows it alike; a footer holding a page\'s parts is said in one line, and a missing one shows its marker (Tier 2)');
+  } finally {
+    if (browser) await browser.close();
+    if (server) server.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+}

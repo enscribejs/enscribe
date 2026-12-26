@@ -108,9 +108,13 @@ out by the rule of every page, `page-columns.md`. For a book it means:
   to their own width. With `<config wide />` the text takes, on every page, a margin that no list and no
   note uses (`page-columns.md`, "The text's width").
 - **The chapter arrows stand in the gaps between the text and the margins** (`page-navigation`). They
-  are placed from the text's place, never from a list. A margin that `wide` gives to the text has no gap,
-  so no chevron stands on that side; the links at the chapter's foot lead on. (Open faults: a website with a sidebar, #970; a note
-  marked in a quotation stands off its margin, #971.)
+  are placed from the text's place, never from a list or the window: their box stands at the end of the
+  text, as wide as the text, and while the page has its three columns it stays at the window's middle as
+  the reader scrolls (sticky, with no height), and each arrow stands in the middle of its gap, half a gap
+  and half an arrow outside the text. So they stand beside the text wherever the text stands, beside a
+  website's sidebar too (#970). Once the end of the chapter rises past the window's middle, they go up
+  with it. A margin that `wide` gives to the text has no gap, so no chevron stands on that side; the links
+  at the chapter's foot lead on. (Open fault: a note marked in a quotation stands off its margin, #971.)
 
 Below 61.5em (984 pixels at the browser's default text size) the chapter arrows stand at the chapter's foot.
 This holds on **every** book surface — single-scroll (`--single-page`), separate-pages, live, and website book pages: all four read the sides

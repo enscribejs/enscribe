@@ -198,9 +198,9 @@ read-through) cover, with HTML assertions + hast snapshots:
   in the document's order, in the one run of the document, so a book cut into pages gives each box the slug it has in
   the whole book; a box nested in a box is given its slug in its outer box's run, and takes the outer prefix too.
   The pass reaches what a node carries beside its body, as the other walkers do (`core/walkers/cell-descent.js`): a
-  table's cells, and the parts read from an attribute (a caption written as `caption=`), so a note, an id or a link written in a
-  cell of a data table read with `+parse-text`, of a
-  Markdown table or of an HTML table, or in such a part, is renamed like one in the box's words. A link there to a
+  table's cells, and the parts read from an attribute (a caption written as `caption=`), so a note, an id or a link
+  written in a cell of a data table read with `+parse-text`, of a Markdown table or of an HTML table, or in such a
+  part, is renamed like one in the box's words. A link there to a
   place of the page stays as written, as any outbound reference does. Acting on the structured mdast
   (not the serialized hast) means a `<table>`/`<csv>` colon-id is qualified on `node.id` **before** the handler
   bakes it into a raw-HTML (`type:'raw'`) string — no regex over the literal. Outbound references — targets NOT

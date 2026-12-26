@@ -232,6 +232,8 @@ export async function run() {
       'x.emd?v=2', 'x.emd#k', 'my%20a.emd', 'my a.emd', 'not%65s.emd', 'nots.emd', '%E2%82%AC.emd', '€.emd',
       'fig%3Adata.emd', 'C%3A/x.emd', '/fig%3Adata.emd', 'a\\b.emd', 'a/b.emd', 'tab\tname.emd', 'tabname.emd',
       'a%2Fb.emd', 'x%C3.emd', '100%.emd', 'a%00.emd', '%2e%2e/x.emd',
+      // A scheme with no `//` is no web address (web-address.js) and no file: the first place reads none.
+      'fig:data.emd', 'mailto:me@example.org',
     ];
     let compared = 0;
     for (const here of ['', 'birds/heron']) {

@@ -24,7 +24,7 @@ Where localized recovery is genuinely hard to implement, the resulting shortfall
 
 - **A misspelt document type or book-part type** is warned about, but nothing is marked in the page (#586).
 - **A misspelt field in `<meta>` or `<author>`** drops its value with a warning, and nothing is marked in the page (#589).
-- **A `$$`, or a formula tag opened in a line whose words run onto a later line, left open before a blank line,** is flagged at its line, and the lines it held are read again; but a block that those lines opened and that runs past the blank line (a fence that holds a blank line, a long form, a loose list) is cut at the blank line, and what follows it is misread (#1049). A tag written later on the opener's line is hidden from the reading at each line's end too, so a note opened there cannot hold its paragraph past the blank line (#1049).
+- **A tag written later on the line of an open `$$`, or of an open formula tag,** is hidden from the reading at each line's end, so a note opened there cannot hold its paragraph past the blank line that ends the formula (#1049). (A fence, a long form or a loose list opened in the lines such a formula held is read whole: the recovery reads the document again from the top-level block that holds it.)
 - **A warning raised inside a `<minipage>`** does not reach the document's warnings (#583). A mistake in the box's content keeps its mark in the page; a bad setting in the box reaches the author on neither channel.
 
 **Closed gaps.** The previously-tracked gaps are closed:

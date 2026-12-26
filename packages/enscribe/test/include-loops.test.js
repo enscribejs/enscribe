@@ -20,7 +20,8 @@
 import assert from 'node:assert/strict';
 import { JSDOM, VirtualConsole } from 'jsdom';
 import { buildEnscribePipeline, composeRel } from '../src/interpreter/index.js';
-import { pageAddressOf } from '../src/core/paths.js';
+import { relative } from 'node:path';
+import { pageAddressOf, pathFromTheTop, namesAFile } from '../src/core/paths.js';
 import { fileAt } from '../src/interpreter/lib/file-at.js';
 import { writePageAddresses } from '../src/interpreter/lib/page-addresses.js';
 import { assembleMasterDocument } from '../src/master-document/assemble.js';
@@ -218,6 +219,37 @@ export async function run() {
       assert.equal(fileAt(folder, name, project), want, `fileAt(${JSON.stringify(folder)}, ${JSON.stringify(name)}, ${JSON.stringify(project)})`);
     }
     console.log('PASS: #625 — a name from `/` is read in the project\'s folder, any other in its own');
+    passed++;
+  }
+
+  // ── the path a name gives from the project's top, to compare two names (#1060): it reads a name as the first place
+  //    does, so two names give one path exactly when the first place reads one file from both, and a name it reads no
+  //    file from has a key that no path gives ─────────────────────────────────────────────────────────────────────
+  {
+    const project = '/srv/site';
+    const names = [
+      'x.emd', './x.emd', 'a/../x.emd', '../x.emd', '../../x.emd', '/x.emd', '/../x.emd', '/a/b.emd', '/',
+      'x.emd?v=2', 'x.emd#k', 'my%20a.emd', 'my a.emd', 'not%65s.emd', 'nots.emd', '%E2%82%AC.emd', '€.emd',
+      'fig%3Adata.emd', 'C%3A/x.emd', '/fig%3Adata.emd', 'a\\b.emd', 'a/b.emd', 'tab\tname.emd', 'tabname.emd',
+      'a%2Fb.emd', 'x%C3.emd', '100%.emd', 'a%00.emd', '%2e%2e/x.emd',
+    ];
+    let compared = 0;
+    for (const here of ['', 'birds/heron']) {
+      for (const name of names) {
+        const key = pathFromTheTop(name, here);
+        const at = fileAt(here ? `${project}/${here}` : project, name, project);
+        if (at === null) {
+          assert.ok(key.startsWith('\0'), `pathFromTheTop(${JSON.stringify(name)}, ${JSON.stringify(here)}): the first place reads no file, so the key is one no path gives (${JSON.stringify(key)})`);
+        } else {
+          assert.equal(key, relative(project, at), `pathFromTheTop(${JSON.stringify(name)}, ${JSON.stringify(here)}) is the path the first place reads`);
+          compared++;
+        }
+      }
+    }
+    assert.ok(compared > 40, 'most names are read as files');
+    assert.equal(pathFromTheTop('https://data.example.org/get?f=a.emd', ''), 'https://data.example.org/get?f=a.emd', 'a web address stays as written, its `?…` included');
+    assert.ok(!namesAFile('https://data.example.org/get?f=a.emd'));
+    console.log('PASS: #1060 — the path a name gives from the project\'s top is the path the first place reads; a name it reads no file from has a key no path gives');
     passed++;
   }
 
@@ -531,5 +563,5 @@ export async function run() {
     passed++;
   }
 
-  console.log(`include-loops (#630, #1060): ${passed}/15 passed`);
+  console.log(`include-loops (#630, #1060): ${passed}/16 passed`);
 }

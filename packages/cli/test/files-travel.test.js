@@ -422,11 +422,15 @@ export async function run_tests() {
     writeTree(join(root, 'site'), {
       'index.emd': '<meta type=website>\n<title | S>\n</meta>\n\n<nav>\n<item src="home.emd" +homepage | Home>\n<item src="birds/heron" | Heron>\n</nav>\n',
       'home.emd': '<meta type=article>\n<title | H>\n</meta>\n\nHome words.\n',
-      'birds/heron/index.emd': '<meta type=article>\n<title | Heron>\n</meta>\n\nHeron lead.\n\n<include src=part.emd />\n\n<include src=x.emd />\n',
+      'birds/heron/index.emd': '<meta type=article>\n<title | Heron>\n</meta>\n\nHeron lead.\n\n<include src=part.emd />\n\n<include src=x.emd />\n\n<include src=fig%3Adata.emd />\n',
       'birds/heron/part.emd': 'Part words.\n\n<include src=/birds/heron/index.emd />\n',
       // The page's x.emd and the site's /x.emd are two files: the page's folder, not the site's top, is where it stands.
       'birds/heron/x.emd': 'Heron x words.\n\n<include src=/x.emd />\n',
       'x.emd': 'Top x words.\n',
+      // A `:` written `%3A`, as a name with a `:` must be (a web address of another kind, else): the page's file and the
+      // site's are two files.
+      'birds/heron/fig:data.emd': 'Heron colon words.\n\n<include src=/fig%3Adata.emd />\n',
+      'fig:data.emd': 'Top colon words.\n',
     });
     const site = enscribe(join(root, 'site'), ['build', 'index.emd', '-o', join(root, 'site-out'), '--site-url', 'https://example.org/site/', '--one-file', 'heron']);
     assert.equal(site.code, 0, site.said);
@@ -435,6 +439,7 @@ export async function run_tests() {
     assert.equal(count(heronMain, 'Heron lead.'), 1,
       'a website\'s page two folders deep, back through /birds/heron/index.emd: its text appears once');
     assert.ok(heronMain.includes('Heron x words.') && heronMain.includes('Top x words.'), 'the page\'s x.emd and the site\'s /x.emd are two files');
+    assert.ok(heronMain.includes('Heron colon words.') && heronMain.includes('Top colon words.'), 'the page\'s fig%3Adata.emd and the site\'s /fig%3Adata.emd are two files');
     assert.ok(site.said.includes('cycle detected — the splice is skipped: index.emd → part.emd → /birds/heron/index.emd'), `the run names the loop:\n${site.said}`);
     // Its one-file copy reads what it carries, from the page's folder in the site, which the build writes in it.
     const copyHtml = readFileSync(join(root, 'site-out', 'heron', 'heron.html'), 'utf8');
@@ -475,6 +480,25 @@ export async function run_tests() {
       assert.equal(count(page(shown), 'Home lead.'), 1, `src=${item}, live: the page's words show once:\n${page(shown)}`);
       assert.ok(shown.innerHTML.includes(chain), `src=${item}, live: the loop is caught at its first return, as built:\n${page(shown)}`);
     }
+    // A page given as `<item src=sub/page>` that is the file `sub/page.emd` reads its names from the site's top, as the
+    // build reads them: its x.emd is the site's, which includes /sub/x.emd, another file. Live as built, both show.
+    const sub = join(root, 'sub');
+    writeTree(sub, {
+      'index.emd': '<meta type=website>\n<title | S>\n</meta>\n\n<nav>\n<item src="sub/page" | Page>\n</nav>\n',
+      'sub/page.emd': '<meta type=article>\n<title | P>\n</meta>\n\nPage lead.\n\n<include src=x.emd />\n',
+      'x.emd': 'Top x words.\n\n<include src=/sub/x.emd />\n',
+      'sub/x.emd': 'Sub x words.\n',
+    });
+    const subBuilt = enscribe(sub, ['build', 'index.emd', '-o', join(sub, 'out')]);
+    assert.equal(subBuilt.code, 0, subBuilt.said);
+    const subMain = readFileSync(join(sub, 'out', 'index.html'), 'utf8').match(/<main[\s\S]*?<\/main>/)?.[0] ?? '';
+    assert.ok(subMain.includes('Top x words.') && subMain.includes('Sub x words.'), 'src=sub/page, built: both files show');
+    const subLive = enscribe(sub, ['build', 'index.emd', '--live', '--assets', 'cdn', '-o', join(sub, 'live')]);
+    assert.equal(subLive.code, 0, subLive.said);
+    const subBlock = new JSDOM(readFileSync(join(sub, 'live', 'index.html'), 'utf8')).window.document.getElementById('enscribe-pages');
+    const { root: subShown } = await withPage(serveFolder(join(sub, 'live')), (el) => mountLiveShell(el, 'index.emd', subBlock ? { pages: JSON.parse(subBlock.textContent) } : {}));
+    assert.ok(page(subShown).includes('Top x words.') && page(subShown).includes('Sub x words.') && !subShown.innerHTML.includes('include cycle'),
+      `src=sub/page, live: both files show, as built:\n${page(subShown)}`);
   });
 
   // Reply 57: a name from `/` stays as written in the tree, and four places give it its meaning. These are the places

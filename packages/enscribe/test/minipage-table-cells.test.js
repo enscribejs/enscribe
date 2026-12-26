@@ -55,6 +55,22 @@ test('a box in a Markdown table\'s cell shows its words', () => {
   assert.ok(html.includes('Words of the box in a Markdown cell.'), `its words: ${html}`);
 });
 
+// The review of #1075: two bare boxes in cells take names of their own (a box in a data table's cell has no place in
+// the file); a box written in a box's own caption is run too.
+test('two bare boxes in data table cells: each note\'s ids are their own, and every link lands', () => {
+  const html = render('<table csv +parse-text>\nKind\n"<minipage | First bare box.<note | First note.>>"\n"<minipage | Second bare box.<note | Second note.>>"\n</table>');
+  const all = ids(html);
+  assert.equal(new Set(all).size, all.length, `ids are unique: ${JSON.stringify(all)}`);
+  for (const target of links(html)) assert.ok(all.includes(target), `#${target} leads to an id on the page: ${JSON.stringify(all)}`);
+  assert.ok(html.includes('First bare box.') && html.includes('Second bare box.'), 'both boxes show their words');
+});
+
+test('a box in a box\'s caption shows its words and its note', () => {
+  const html = render('<minipage #mp:o caption="Outer <minipage #mp:cap | Box in the caption.<note | Caption box note.>>" | Outer words.>');
+  assert.ok(html.includes('Box in the caption.'), `its words: ${html}`);
+  assert.ok(ids(html).some((id) => id.startsWith('mp-cap-note')), `its note: ${JSON.stringify(ids(html))}`);
+});
+
 export function run() {
   const failed = [];
   for (const [name, fn] of CASES) {

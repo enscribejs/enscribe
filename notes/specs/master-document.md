@@ -234,7 +234,7 @@ of a name (`namesAFile`, `core/paths.js`; "A name is a web address" in `delivery
 `?…` tail is no part of a file's name). Read as an address, such a name asks for the page itself, which
 a live page would read as the part. The box and the run say: `could not load <include src=#x>: the
 name names no file: write the part's file name`. One function says why a part's name is not read
-(`partNotRead`, `core/web-address.js`): a web address, or a name that names no file. Every gate a part
+(`partNotRead`, `core/paths.js`): a web address, or a name that names no file. Every gate a part
 passes asks it: assembly, the website's menu for a page, and the live website's footer.
 
 **An address in the author's own HTML is left as written.** A document written in HTML keeps every

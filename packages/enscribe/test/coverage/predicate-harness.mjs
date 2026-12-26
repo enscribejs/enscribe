@@ -134,6 +134,18 @@ const S_CHECKS = {
     const line = cssRuleBody(':is(article-back, book-back) > license');
     return /content\s*:\s*"Reuse"/.test(word) && /display\s*:\s*block/.test(word) && /font-size/.test(heading) && /display\s*:\s*block/.test(line);
   },
+  // Reply 73 (#976): an editor's row says its role, a word written last in its second column: "Editor", and a rule for
+  // each other role of editor.md's list, named by the attribute the role maps to, so that a role added to the list
+  // without its word fails here. Each word, its place, and that no author has one are measured in the browser test of
+  // the title block (packages/cli/test/title-block-look.test.js), which reads what the page shows.
+  'RQ-META-S4': () => {
+    const base = cssRuleBody('editor::after');
+    const role = VOCABULARY.editor.enscribe_attributes.kwargs.role;
+    const attribute = role.maps_to.html;
+    const named = role.values.filter((v) => v !== role.default && v !== 'other');
+    return /content\s*:\s*"Editor"/.test(base) && /grid-column\s*:\s*2\s*;/.test(base) && named.length > 0 &&
+      named.every((v) => /content\s*:\s*"[^"]+"/.test(cssRuleBody(`editor[${attribute}="${v}"]::after`)));
+  },
   'RQ-BLK-S1': () => cssRuleHas(/blockquote/, /border-left/),
   'RQ-BLK-S2': () => cssRuleHas(/\bp\b|paragraph/, /margin-bottom/) || cssRuleHas(/ul|ol|list/, /padding-left/),
   'RQ-INL-S1': () => cssRuleHas(/strong/, /font-weight\s*:\s*(700|bold)/) || cssRuleHas(/em\b/, /font-style\s*:\s*italic/),

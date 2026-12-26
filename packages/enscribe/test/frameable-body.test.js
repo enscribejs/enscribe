@@ -103,6 +103,25 @@ check('a figure with a title and no number or caption has no <figcaption>', () =
   const html = body('<fig src=t.png title="Only a title" -numbered />\n');
   equal(html, '<figure><p class="title">Only a title</p><img src="t.png" alt=""></figure>', 'the figure');
 });
+// A table's title is a paragraph too, the first part of its one <caption> (#1004): a <table> cannot hold a <p>.
+const captions = (html) => (html.match(/<caption[\s>]/g) ?? []).length;
+const TABLES = [
+  ['a table written as csv', '<csv #tbl:t title="Its title" caption="Its caption" |\na,b\n1,2\n>\n'],
+  ['a Markdown table', '<table md #tbl:t title="Its title" caption="Its caption" |\n| a | b |\n|---|---|\n| 1 | 2 |\n>\n'],
+];
+for (const [what, source] of TABLES) {
+  check(`${what} with a title and a caption: one <caption>, the title a <p class="title"> first in it, the caption a <div>`, () => {
+    const html = body(source);
+    const table = (/<table[^>]*>[\s\S]*<\/table>/.exec(html) ?? [html])[0];
+    equal(String(captions(table)), '1', `the <caption>s in ${table}`);
+    // The title and the caption are each an element of their own, carrying its link (#1004): a <p class="title">, then a <div>.
+    equal(/^<table[^>]*><caption><p class="title">Its title<\/p><div><table-label>Table 1\.<\/table-label> Its caption<\/div><\/caption>/.test(table), true, `the title, the label and the caption in the one <caption>: ${table.slice(0, 220)}`);
+  });
+}
+check('a table with a title and no number or caption: its <caption> holds the title alone', () => {
+  const html = body('<csv title="Only a title" -numbered |\na,b\n1,2\n>\n');
+  equal(/^<table><caption><p class="title">Only a title<\/p><\/caption><thead>/.test(html), true, `the table: ${html.slice(0, 200)}`);
+});
 check('a numbered figure with a title and no caption: the label alone is the <figcaption>', () => {
   const html = body('<fig #fig:n src=t.png title="Title and number" />\n');
   equal(html, `<figure id="fig:n"><p class="title">Title and number</p><img src="t.png" alt=""><figcaption><figure-label>Figure 1.</figure-label></figcaption></figure>`, 'the figure');

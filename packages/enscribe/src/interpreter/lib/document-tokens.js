@@ -3,12 +3,14 @@
 // win over its defaults; the reader's own settings, set on the page's root element, still win over them.
 //
 // Every surface that gives a page its document's theme gives it through this function, so the width goes wherever the
-// theme goes: the compiler (index.js, injectTheme), a book's own pages (publish-pages.js), a website's pages and the
-// one-file copy of one (static-website.js, from the site's main file), and a live book or one-file copy (browser.js,
-// applyDocumentTheme).
+// theme goes: the compiler (index.js, injectTheme), a book's own pages (publish-pages.js) and a live book (browser.js,
+// applyDocumentTheme). On a website a page's look is decided by pageLook (the page's own, else the site's, read by
+// siteLook), and every surface writes it in the page's head with lookTokensCss: the built site (static-website.js), and
+// the live site, the editor on a built page and a one-file copy at each draw (browser.js, showRunLook).
 
 import { KNOWN_THEMES, getThemeCss } from '../assets/theme-css.js';
 import { textWidth } from './text-width.js';
+import { readConfigBool } from './config-helpers.js';
 
 /**
  * The CSS of a document's own token values, or '' when it sets none (a default document's page is unchanged).
@@ -30,3 +32,45 @@ export function documentTokensCss(configMap, theme = configMap?.get?.('theme')) 
   if (width) parts.push(`html:root { --enscribe-content-width: calc(${width} + 2 * var(--enscribe-content-padding)); }`);
   return parts.join('\n');
 }
+
+/**
+ * The look a website's main file sets, which every page of the site takes (page-columns.md, "The text's width";
+ * settings.md, "Read mode"): its theme (one Enscribe has, else none), its light or dark, and its text width and `wide`
+ * when it sets them. The built site and the live one read it here, from the main file's settings; a one-file copy of a
+ * page and the editor on a built page carry what the build read.
+ *
+ * @param {Map<string, string>|null|undefined} configMap - the website's main file's settings
+ * @returns {{theme: string|null, variant: string|null, textWidth?: string, wide?: true}}
+ */
+export function siteLook(configMap) {
+  const theme = configMap?.get?.('theme');
+  const width = configMap?.get?.('text-width');
+  return {
+    theme: KNOWN_THEMES.has(theme) ? theme : null, variant: configMap?.get?.('theme-variant') ?? null,
+    ...(width && { textWidth: width }), ...(readConfigBool(configMap, 'wide', false) && { wide: true }),
+  };
+}
+
+/**
+ * The look of a page (page-columns.md, "Where it is built"; reply 77: "the author's own setting holds, for all three"):
+ * the document's own theme, text width and `wide`, an article's in its own file and a book's in its main file, else the
+ * look of the website it is a page of. `theme=default` is the document's own choice, no theme, and holds as any other.
+ * On a website, light or dark is the site's (settings.md, "Read mode"). Off a website (`site` absent) the document's
+ * own alone. The one place that decides it: `readWide`, and every surface that writes a page of a website.
+ *
+ * @param {{theme, variant, textWidth?, wide?}|null|undefined} site - the website's look (siteLook)
+ * @param {Map<string, string>|null|undefined} configMap - the document's own settings
+ * @returns {{theme: string|null, variant: string|null, textWidth?: string, wide?: true}}
+ */
+export function pageLook(site, configMap) {
+  const own = siteLook(configMap);
+  const width = own.textWidth ?? site?.textWidth;
+  return {
+    theme: configMap?.get?.('theme') === 'default' ? null : own.theme ?? site?.theme ?? null,
+    variant: site ? site.variant : own.variant,
+    ...(width && { textWidth: width }), ...(readConfigBool(configMap, 'wide', site?.wide === true) && { wide: true }),
+  };
+}
+
+/** The CSS of a look's theme and text width (documentTokensCss), or '' when it sets neither. */
+export const lookTokensCss = (look) => documentTokensCss(new Map([['text-width', look?.textWidth]]), look?.theme ?? undefined);

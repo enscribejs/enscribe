@@ -13,7 +13,11 @@
 // - a website's main file sets `text-width` for its pages, a page can set its own, and a page's own theme leaves the
 //   site's width as it is;
 // - a website's main file sets `wide` for its pages, and a page's own `<config>` can say otherwise (an article's own
-//   file, a book's main file); a one-file copy of a page has the page's width (reply 76).
+//   file, a book's main file); a one-file copy of a page has the page's width (reply 76);
+// - the live copy of a website takes its main file's theme, width and `wide`, as the built site does (#993);
+// - a page of a website keeps its own theme and width, a book in its main file as an article in its own, `theme=default`
+//   too, and shows its own theme alone, not laid over the site's: built, live and as a one-file copy; in the live copy,
+//   a move to another page and back shows each page's own (reply 77).
 //
 // Skipped, by the one rule for a test with no browser (#874; delivery-browser.mjs, browserToUse).
 
@@ -194,9 +198,26 @@ export async function run_tests() {
     writeFileSync(join(widthSite, 'plain.emd'), `<meta title="plain" />\n\n${words('page', 20)}\n`, 'utf8');
     writeFileSync(join(widthSite, 'own.emd'), `<meta title="own" />\n\n<config text-width=30rem />\n\n${words('page', 20)}\n`, 'utf8');
     writeFileSync(join(widthSite, 'themed.emd'), `<meta title="themed" />\n\n<config theme=tufte />\n\n${words('page', 20)}\n`, 'utf8');
+    for (const [n, sections] of CHAPTERS) writeFileSync(join(widthSite, `${n}.emd`), chapter(n, sections), 'utf8');
+    writeFileSync(join(widthSite, 'book.emd'), master('text-width=30rem'), 'utf8');
     writeFileSync(join(widthSite, 'site.emd'), '<meta type=website>\n<title | A site>\n</meta>\n\n<config text-width=40rem />\n\n<nav>\n'
-      + '<item src="plain" +homepage | Plain>\n<item src="own" | Own>\n<item src="themed" | Themed>\n</nav>\n', 'utf8');
+      + '<item src="plain" +homepage | Plain>\n<item src="own" | Own>\n<item src="themed" | Themed>\n<item src="book" | The book>\n</nav>\n', 'utf8');
     build(widthSite, ['site.emd', '-o', 'out']);
+    build(widthSite, ['site.emd', '--live', '-o', 'live']);
+
+    // A website whose main file sets only a theme: its pages, built and live, have the theme's width, and a page with a
+    // theme of its own has its own: an article in its own file, a book in its main file (#993; reply 77).
+    const themeSite = join(dir, 'theme-site');
+    mkdirSync(themeSite);
+    writeFileSync(join(themeSite, 'plain.emd'), `<meta title="plain" />\n\n${words('page', 20)}\n`, 'utf8');
+    writeFileSync(join(themeSite, 'themed.emd'), `<meta title="themed" />\n\n<config theme=tufte />\n\n${words('page', 20)}\n`, 'utf8');
+    writeFileSync(join(themeSite, 'unthemed.emd'), `<meta title="unthemed" />\n\n<config theme=default />\n\n${words('page', 20)}\n`, 'utf8');
+    for (const [n, sections] of CHAPTERS) writeFileSync(join(themeSite, `${n}.emd`), chapter(n, sections), 'utf8');
+    writeFileSync(join(themeSite, 'book.emd'), master('theme=tufte'), 'utf8');
+    writeFileSync(join(themeSite, 'site.emd'), '<meta type=website>\n<title | A site>\n</meta>\n\n<config theme=compact />\n\n<nav>\n'
+      + '<item src="plain" +homepage | Plain>\n<item src="themed" | Themed>\n<item src="unthemed" | Unthemed>\n<item src="book" | The book>\n</nav>\n', 'utf8');
+    build(themeSite, ['site.emd', '-o', 'out', '--one-file', 'a-book', '--site-url', 'https://example.org/site/']);
+    build(themeSite, ['site.emd', '--live', '-o', 'live']);
 
     // A website whose main file sets `wide`: each page takes it, unless its own `<config>` says otherwise; a book's own
     // is in its main file. Two sites, as a site holds one book: one whose book says nothing, one whose book turns it off.
@@ -223,6 +244,7 @@ export async function run_tests() {
       // A one-file copy of a page that takes the site's `wide`, and of one that turns it off.
       const copies = articles ? ['--one-file', 'plain', '--one-file', 'narrow', '--site-url', 'https://example.org/site/'] : [];
       build(wideSite, ['site.emd', '-o', 'out', ...copies]);
+      build(wideSite, ['site.emd', '--live', '-o', 'live']);
     }
 
     server = await serve(dir);
@@ -305,11 +327,8 @@ export async function run_tests() {
       for (const [name, k] of Object.entries(BOOKS)) {
         if (width < 800) continue;
         const rel = stemOf(name);
+        // A book keeps its own width on a website too, as an article does (page-columns.md, "The text's width"; reply 77).
         const seen = [];
-        // A book on a website takes the site's width, as it takes the site's theme (page-columns.md, "The text's
-        // width"): its own text-width is measured on its other surfaces.
-        const onSite = k.text ? { ...k, text: undefined } : k;
-        const seenOnSite = [];
         for (const [page, chapterStem] of Object.entries(PAGES)) {
           const urls = {
             'on its own pages': pathToFileURL(join(dir, rel, 'own', `${chapterStem ?? 'index'}.html`)).href,
@@ -323,13 +342,10 @@ export async function run_tests() {
             const where = `${name}, ${page}, ${surface}`;
             const between = chapterStem === 'the-second-chapter' && surface !== 'on one page';
             // The cover holds no note; each chapter marks one.
-            const kind = surface === 'on a website' ? onSite : k;
-            const group = kind === k ? seen : seenOnSite;
-            group.push([where, check(`${where}, ${width} px`, kind, width, await p.eval(measure), { arrows: between, noted: chapterStem !== null })]);
+            seen.push([where, check(`${where}, ${width} px`, k, width, await p.eval(measure), { arrows: between, noted: chapterStem !== null })]);
           }
         }
         onePlace(name, width, seen);
-        if (seenOnSite.length) onePlace(`${name}, on a website`, width, seenOnSite);
       }
     }
 
@@ -355,12 +371,64 @@ export async function run_tests() {
 
     // A website's main file sets the width of its pages; a page's own width wins on that page, and a page's own theme
     // does not change the site's width.
-    for (const [page, want] of [['plain', 640], ['own', 480], ['themed', 640]]) {
-      await p.goto(pathToFileURL(join(widthSite, 'out', page === 'plain' ? 'index.html' : join(page, 'index.html'))).href);
-      const m = await p.eval(measure);
-      looked++;
-      if (!m.text || !near(m.text.right - m.text.left, want)) faults.push(`a website with text-width=40rem in its main file, the page ${page}: the text is ${m.text ? px(m.text.right - m.text.left) : 'not'} px wide, not ${want}`);
+    // The same, and a website that sets only a theme, in the live copy too (#993).
+    // Each page: its name, its file on the built site, its address in the live copy, and its text's width.
+    const TUFTE = 672 - 2 * PAD;   // tufte's text, 42rem
+    const sitePages = [
+      ['a website with text-width=40rem in its main file', 'width-site', [
+        ['the page plain', 'index.html', 'page=plain', 640], ['the page own', 'own/index.html', 'page=own', 480],
+        ['the page themed', 'themed/index.html', 'page=themed', 640],
+        ['a chapter of a book with its own text-width=30rem', 'a-book/the-second-chapter.html', 'page=a-book&chapter=the-second-chapter', 480]]],
+      ['a website with theme=compact in its main file', 'theme-site', [
+        ['the page plain', 'index.html', 'page=plain', 640 - 2 * PAD], ['the page themed', 'themed/index.html', 'page=themed', TUFTE],
+        ['the page unthemed, with theme=default', 'unthemed/index.html', 'page=unthemed', TEXT],
+        ['a chapter of a book with its own theme=tufte', 'a-book/the-second-chapter.html', 'page=a-book&chapter=the-second-chapter', TUFTE]]],
+    ];
+    const lookOf = () => { const t = document.querySelector('.enscribe-body p'); return t ? `${getComputedStyle(t).fontSize} on ${getComputedStyle(document.body).backgroundColor}` : null; };
+    const looks = {};
+    for (const [name, folder, pages] of sitePages) {
+      for (const [page, file, query, want] of pages) {
+        for (const live of [false, true]) {
+          await open(live ? `http://127.0.0.1:${port}/${folder}/live/?${query}` : pathToFileURL(join(dir, folder, 'out', file)).href, live,
+            page.includes('chapter') ? 'Words of the second chapter' : 'Words of the page');
+          const m = await p.eval(measure);
+          looks[`${folder}: ${page}${live ? ', live' : ''}`] = await p.eval(lookOf);
+          looked++;
+          if (!m.text || !near(m.text.right - m.text.left, want)) faults.push(`${name}, ${page}${live ? ', live' : ''}: the text is ${m.text ? px(m.text.right - m.text.left) : 'not'} px wide, not ${want}`);
+        }
+      }
     }
+    // A page with its own theme shows that theme alone: the tufte article and the tufte book, built and live, have one
+    // text size and one background, tufte's, not compact's laid under it.
+    const tufteLooks = Object.entries(looks).filter(([k]) => k.startsWith('theme-site') && /tufte|themed/.test(k) && !/unthemed/.test(k));
+    for (const [k, v] of tufteLooks) {
+      if (v !== tufteLooks[0][1]) faults.push(`a website with theme=compact in its main file: ${k} looks ${v}, ${tufteLooks[0][0]} ${tufteLooks[0][1]}: a page's own theme shows alone`);
+    }
+    if (tufteLooks[0][1] === looks['theme-site: the page plain']) faults.push(`a website with theme=compact in its main file: a page with its own theme=tufte looks as a page with none (${looks['theme-site: the page plain']})`);
+    // In the live copy, a move from the book's page to a page with none of its own, and back, shows each page's look.
+    const liveText = async (want) => {
+      for (let i = 0; i < 400; i++) {
+        if (await p.eval((w) => (document.querySelector('.enscribe-body')?.textContent ?? '').includes(w), want).catch(() => false)) return;
+        await new Promise((r) => setTimeout(r, 25));
+      }
+    };
+    await open(`http://127.0.0.1:${port}/theme-site/live/?page=a-book&chapter=the-second-chapter`, true, 'Words of the second chapter');
+    await p.eval(() => document.querySelector('header a[href*="page=plain"]').click());
+    await liveText('Words of the page');
+    await new Promise((r) => setTimeout(r, 150));
+    const away = await p.eval(measure);
+    await p.eval(() => history.back());
+    await liveText('Words of the second chapter');
+    await new Promise((r) => setTimeout(r, 150));
+    const back = await p.eval(measure);
+    looked += 2;
+    if (!away.text || !near(away.text.right - away.text.left, 640 - 2 * PAD)) faults.push(`the live copy of a website with theme=compact: from the tufte book's page to the page plain, the text is ${away.text ? px(away.text.right - away.text.left) : 'not'} px wide, not ${640 - 2 * PAD}`);
+    if (!back.text || !near(back.text.right - back.text.left, TUFTE)) faults.push(`the live copy of a website with theme=compact: back to the tufte book's page, the text is ${back.text ? px(back.text.right - back.text.left) : 'not'} px wide, not ${TUFTE}`);
+    // A one-file copy of the book's page keeps the book's theme too.
+    await open(`${pathToFileURL(join(themeSite, 'out', 'a-book', 'a-book.html')).href}?chapter=the-second-chapter`, true, 'Words of the second chapter');
+    const copy = await p.eval(measure);
+    looked++;
+    if (!copy.text || !near(copy.text.right - copy.text.left, TUFTE)) faults.push(`a website with theme=compact in its main file, a one-file copy of the book with its own theme=tufte, its second chapter: the text is ${copy.text ? px(copy.text.right - copy.text.left) : 'not'} px wide, not ${TUFTE}`);
 
     // A website's main file sets `wide` for its pages; a page's own `<config>` says otherwise on that page.
     for (const [folder, { book }] of Object.entries(WIDE_SITE)) {
@@ -373,9 +441,17 @@ export async function run_tests() {
         'the page listed, with a contents list on the left': [pathToFileURL(join(out, 'listed', 'index.html')).href, { left: LIST, right: 0, free: LIST }],
         [`a chapter of the book, with <config ${WIDE_SITE[folder].bookConfig}>`]: [pathToFileURL(join(out, 'a-book', 'the-second-chapter.html')).href, book],
       };
-      for (const [page, [url, k, live]] of Object.entries(pages)) {
+      // The live copy of the site (#993).
+      const live = `http://127.0.0.1:${port}/${folder}/live/`;
+      Object.assign(pages, {
+        'the page plain, live': [`${live}?page=plain`, { left: 0, right: 0, free: 2 * LIST }, true],
+        'the page narrow, with wide=false, live': [`${live}?page=narrow`, { left: 0, right: 0, free: 0 }, true],
+        'the page listed, with a contents list on the left, live': [`${live}?page=listed`, { left: LIST, right: 0, free: LIST }, true],
+        [`a chapter of the book, with <config ${WIDE_SITE[folder].bookConfig}>, live`]: [`${live}?page=a-book&chapter=the-second-chapter`, book, true],
+      });
+      for (const [page, [url, k, isLive]] of Object.entries(pages)) {
         if (folder !== 'wide-site' && !page.startsWith('a chapter')) continue;
-        await open(url, live, live ? 'Words of the page' : '');
+        await open(url, isLive, !isLive ? '' : page.startsWith('a chapter') ? 'Words of the second chapter' : page.includes('listed') ? 'Words of the article' : 'Words of the page');
         check(`a website with wide in its main file (${folder}), ${page}, 1600 px`, k, 1600, await p.eval(measure));
       }
     }
@@ -385,7 +461,8 @@ export async function run_tests() {
       + `with wide, text-width or both, on every surface at ${WIDTHS.join(', ')} px (books down to 800; ${looked} pages looked at): `
       + 'the text has the width and the place the rule gives, one place on every page, a chevron only in the gap beside a '
       + 'margin in use; the reader\'s width wins, a bad value warns and changes nothing, and a website\'s main file sets its '
-      + 'pages\' width, over a page\'s own theme, and wide, which a page\'s own <config> can turn off (Tier 2)');
+      + 'pages\' width, over a page\'s own theme, and wide, which a page\'s own <config> can turn off; a page of a website, '
+      + 'a book as an article, keeps its own theme and width, built, live and copied, and shows its own theme alone (Tier 2)');
   } finally {
     if (browser) await browser.close();
     if (server) server.close();

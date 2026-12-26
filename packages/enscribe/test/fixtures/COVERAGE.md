@@ -70,7 +70,7 @@ An empty **covered-by** / a `gap` status is a *visible hole*. A `divergent:#NN` 
 
 ## RQ-META — Author and meta blocks
 
-**Predicates:** `RQ-META-M1`, `RQ-META-M2`, `RQ-META-M4`, `RQ-META-S1`, `RQ-META-S2`, `RQ-META-S3`, `RQ-META-M3`
+**Predicates:** `RQ-META-M1`, `RQ-META-M2`, `RQ-META-M4`, `RQ-META-S1`, `RQ-META-S2`, `RQ-META-S3`, `RQ-META-S4`, `RQ-META-M3`
 
 | element | cell | disposition | covered-by | status |
 |---|---|---|---|---|

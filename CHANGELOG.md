@@ -104,6 +104,10 @@ and the date. The commit log is the record of every change.
   box's title does there, bold and at the size of the page's words; before, it was small and grey, like the caption. A
   box that holds only its title now has the space below its title that every title has. A stylesheet that names
   `figcaption.title` needs `figure > .title` instead.
+- In the HTML Enscribe writes, the title of a table is a `<p class="title">` inside the table's one `<caption>`, and
+  the label and caption follow it there in a `<div>`. Before, the title was a second `<caption class="title">`, which
+  HTML does not allow either. The page looks the same; in a link's preview the title now looks as a figure's does. A
+  stylesheet that names `caption.title` needs `caption > .title` instead.
 - In the HTML Enscribe writes, the title block of a document or a book part is `<title-block>`. Before, it was
   `<meta>`, which a browser ends at once, so the title stood outside it. A stylesheet that names
   `meta[data-document-type]` needs `title-block` instead.
@@ -257,12 +261,17 @@ and the date. The commit log is the record of every change.
   exports keep the PDF. A live page whose SVG no build has made shows the picture's words and says what makes it shown.
 
 ### Changed
+- An export to Quarto writes a list of references that the page shows with more of the article after it where the page
+  shows it, with its heading at the page's level and its `::: {#refs}` block. Before, it wrote the list after the last
+  section. An export to LaTeX still prints it at the end, where Pandoc's template puts it.
 - Under a document's title, each author is a row: the name, then in a column beside it each affiliation and an email,
   one to a line, the column starting at the same place for every author, as Quarto's title block shows them. An editor
-  is a row the same way. The date and the keywords each stand on a line of their own, the keywords after "Keywords:".
-  Before, the authors, their affiliations, the date and the keywords ran on as one line ("Imogen Farrow University of
-  Leeds , Tarun Banerjee 2025-03-04 moths, …"), with a space before each comma. The page's words are the same (its HTML
-  gains each author's `<name>`: see "Breaking changes").
+  is a row the same way, and the page says it is an editor: last in its second column, "Editor", or its role, such as
+  "Series editor" for `role=series-editor`. The date and the keywords each stand on a line of their own, the keywords
+  after "Keywords:". Before, the authors, their affiliations, the editors, the date and the keywords ran on as one line
+  ("Imogen Farrow University of Leeds , Tarun Banerjee 2025-03-04 moths, …"), with a space before each comma, and
+  nothing told an editor from an author. The page's words are the same but for each editor's role (its HTML gains each
+  author's `<name>`: see "Breaking changes").
 - Every list of references the author writes is filled (`<bibliography />` twice shows twice). Before, a second list
   showed nothing. A chapter file built alone shows its list, with the works it cites, notes included; before, its list
   stayed empty. In a book whose chapters have lists of their own, a chapter that cites works and has no list gets a list
@@ -384,6 +393,15 @@ and the date. The commit log is the record of every change.
   inside a note shows its numbers and its indent; before, it had neither.
 - Notes no longer disappear. Before, on a wide screen a note set in the margin hid all the others, and a chapter that
   is a page of its own, or a book's cover, lacked the notes listed elsewhere.
+- In a book that collects its notes in one chapter (`note-scope=document`), cut into pages or read live, the arrow
+  beside each note on that chapter's page leads back to the note's number, in the chapter that marks it or on the
+  cover. Before, it led nowhere: it pointed at a place on its own page that is not there.
+- In a book cut into pages or read live, a note's number and a reference to the note (`<xref @note:dawn>`) lead to the
+  page that holds the note: the chapter that marks it, or the cover. Before, they could lead to another page: the cover,
+  when the book lists its notes there with `<endnotes />`; the page of the notes, when the note stands in a table's
+  cell, in a caption written as `caption="…"`, or in a part after the Notes chapter; and the Notes page, for a note
+  marked on the cover. On a website, a reference from another page to a formula labelled in a table's cell or in such
+  a caption now finds it; before, it was an error.
 - `enscribe build` places an `<endnotes />` written in a document's main file where it stands, as `enscribe render`
   places it in a document of one file: in a book written in one file with `<config note-scope=document />`, an
   `<endnotes />` after `<chapter | Notes>` gathers the book's notes in the Notes chapter. Before, the build showed a box
@@ -422,6 +440,13 @@ and the date. The commit log is the record of every change.
   group with no title, links to the other pages from the folder it stands in, and the other pages link to it the same
   way, the README's links too. Before, its links climbed one folder too many, and the home page linked to it from the
   server's root.
+- The live copy of a website (`build --live`) takes the theme, `text-width` and `wide` its main file sets, on every
+  page that sets none of its own, as the built site does. Before, its pages kept the default theme.
+- A page of a website that sets its own theme shows that theme alone, on the built site, in the live copy, in the
+  editor and in a one-file copy: a book in its main file as an article in its own, and `theme=default` too. Its own
+  `text-width` holds there as well. Before, an article's own theme was laid over the site's (a `tufte` article on a
+  `compact` site kept `compact`'s text size), `theme=default` gave the site's theme, and a book's own theme was not
+  read.
 - The first line of a Markdown code fence is read like the opening of a code tag: after the language it can take an
   id, classes and settings (```` ```python #code:a ````). Before, only the language was read. Words it cannot read are
   named in the run, and the code still shows. A code block written `` <``` python | `` with its code on the next line
@@ -450,6 +475,10 @@ and the date. The commit log is the record of every change.
 - Every warning about a missing picture, dataset or file is printed in the terminal too. Before, some were marked on
   the page only. A warning about something inside a tag, a setting, a table row or a library entry names its own line
   and column in the file. Before, it named the tag's line, or counted from the tag.
+- A tag left open, a tag whose inside Enscribe cannot read, and an escape Enscribe does not know, such as `\q`, are
+  printed in the terminal by `enscribe render` and `enscribe build` as warnings, with the line each stands on, in the
+  words of their mark on the page, and the page's record of warnings holds them. Before, they were marked on the page
+  only, and the terminal, the summary and the page's record said nothing of them.
 - `enscribe build` of an article, a book on one page or a document written in HTML prints every warning made while
   its page is made: a tag Enscribe does not know, an item outside a list, a link to a place that is not there. Before,
   it printed none of these, though `enscribe render` did. An article's or a book's page held them in its record.

@@ -33,7 +33,8 @@
 // Shown in the #909 branch: the page of a fixture with its title block written <meta>
 // fails the gate; a <title> or <textarea> that holds an element fails it.
 //
-// ONE <figcaption> IN A FIGURE (#992). A parser keeps a second <figcaption> where it stands, so the
+// ONE <figcaption> IN A FIGURE (#992), ONE <caption> IN A TABLE (#1004). A parser keeps a second <figcaption> or
+// <caption> where it stands, so the
 // nesting comparison cannot see it; HTML allows a <figure> one <figcaption>, as its first or its last
 // child. The gate reads each page's figures and checks that too (figureCaptionFaults). A titled figure
 // held two before #992: its title was a <figcaption class="title">, and is now a <p class="title">.
@@ -253,6 +254,13 @@ export function figureCaptionFaults(html) {
   const faults = [];
   (function walk(node) {
     const kids = (node.children ?? []).filter((c) => c.type === 'element');
+    // A table holds one <caption>, as its first child (#1004).
+    if (node.tagName === 'table') {
+      const at = kids.flatMap((c, i) => (c.tagName === 'caption' ? [i] : []));
+      const id = node.properties?.id ? `#${node.properties.id}` : '(no id)';
+      if (at.length > 1) faults.push(`<table> ${id} holds ${at.length} <caption>s`);
+      else if (at.length === 1 && at[0] !== 0) faults.push(`<table> ${id} holds its <caption> not first`);
+    }
     if (node.tagName === 'figure') {
       const at = kids.flatMap((c, i) => (c.tagName === 'figcaption' ? [i] : []));
       const id = node.properties?.id ? `#${node.properties.id}` : '(no id)';

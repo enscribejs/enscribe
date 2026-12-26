@@ -422,7 +422,9 @@ a line, the second column starting at the same place for every author. Every aut
 is a `<name>`, whichever way it was written (`author.md`, "The author's own words are its
 name"), so one rule sets it in the first column, with its markup and its note. An editor is
 set as an author is, its name a `<name>` too (`editor.md`, "On the page"; reply 71 to session
-39). The date and the
+39), and the stylesheet writes the word for its role last in its second column: "Editor", or
+the role's words, such as "Series editor" (reply 73), so that no reader takes an editor for a
+co-author. The date and the
 keywords each stand on a line of their own, in the authors' type, the keywords after the
 word "Keywords:", which the stylesheet writes, as it once wrote the comma between
 authors. The columns set an author's parts apart, not the white space between their
@@ -480,6 +482,14 @@ book's options, nor a chapter's front matter. LaTeX's standard classes have no f
   (`display: block`); the first writes "Reuse" before it as a block, in the look of the
   bibliography's heading (`:is(article-back, book-back) > license:first-of-type::before`);
   a licence after another writes no word.
+- **`RQ-META-S4`** — each `<editor>` writes the word for its role after its other parts,
+  in its second column: `editor::after` writes "Editor" (`grid-column: 2`), and
+  `editor[data-role="…"]::after` writes the words of each other role of `editor.md`'s
+  list, as `editor.md`'s table ("On the page") gives them; no rule writes a word after an
+  `<author>`. In a document written in HTML the compartment's `<editor>` carries
+  `data-role`, so the same rules hold there. (The harness checks that each role has its
+  rule; the browser test of the title block measures each word and its place, and that an
+  author has none.)
 
 **Out of spec — deferred presentation.** The pipeline emits the other meta fields
 (`orcid`, `publication-date`, `doi`, `subject`, `version`) as
@@ -633,8 +643,10 @@ styling), and the external DSLs (§9, which share the figure counter).
   caption begins with `<figure-label>Figure N.</figure-label>` followed by
   a space, then the caption text. A title adds a `<p class="title">` above the
   body; the `<figcaption>` is the figure's only one (#992).
-- **`RQ-FRM-M2`** — a table renders `<table>` with a `<caption>`; when numbered
-  the caption begins `<table-label>Table N.</table-label>`. Headers render
+- **`RQ-FRM-M2`** — a table renders `<table>` with its one `<caption>`; when numbered
+  the caption's label is `<table-label>Table N.</table-label>`. With a title, the
+  `<caption>` holds the title's `<p class="title">` and then the label and caption
+  in a `<div>` (#1004). Headers render
   `<thead><tr><th>`, body rows `<tbody><tr><td>`. A `csv`/`tsv` block renders a
   real `<table>` — the `<csv>`/`<tsv>` element does not appear in output.
 - **`RQ-FRM-M3`** — an `svg` renders an inline HTML-native `<svg>` with source
@@ -651,8 +663,8 @@ styling), and the external DSLs (§9, which share the figure counter).
   respectively with the DSLs and `svg`.
 - **`RQ-FRM-M6`** (title/caption ordering) — when present, the **title** is the
   **first child** of the wrapper (rendered above the body) and carries the class
-  `title`: `<p class="title">` (figure family and boxed prose / `aside`, #992) or
-  `<caption class="title">` (table family). The **caption**
+  `title`: `<p class="title">` (figure family and boxed prose / `aside`, #992); in the
+  table family it is the first child of the table's one `<caption>` (#1004). The **caption**
   is the **last child** (after the body) for the figure and boxed-prose families;
   for `<table>` the `<caption>` is emitted as the table's first child (HTML
   requires `<caption>` to precede the rows), and its place there keeps it
@@ -738,13 +750,13 @@ styling), and the external DSLs (§9, which share the figure counter).
 - **`RQ-FRM-S4`** — the `frameable-border` class renders a visible outline box
   around the frameable (a `border` on `.frameable-border`), setting the bordered
   callout off from the body text around it.
-- **`RQ-FRM-S5`** — `.title` (the shared title hook for `<p class="title">` /
-  `<caption class="title">`) renders **visually distinct
+- **`RQ-FRM-S5`** — `.title` (the shared title hook, `<p class="title">` in every
+  exhibit) renders **visually distinct
   from the bottom caption**: `font-weight: 700`, body-size (`--enscribe-text-base`),
   primary text colour, with bottom margin separating it from the body. Without
-  this a `<p class="title">` would read as body text, and a table's
-  `<caption class="title">` would inherit the small/secondary caption look
-  (`RQ-FRM-S2`) and be indistinguishable from the caption — so the spec's "title
+  this a `<p class="title">` would read as body text, or, in a table's `<caption>`,
+  inherit the small/secondary caption look (`RQ-FRM-S2`) and be indistinguishable
+  from the caption — so the spec's "title
   top, caption bottom, visually distinct" promise depends on this `S` predicate.
 - **`RQ-FRM-S6`** — `.caption` (the boxed-prose bottom caption, `<p class="caption">`)
   renders at the same small size and secondary colour as `figcaption`/`caption`,

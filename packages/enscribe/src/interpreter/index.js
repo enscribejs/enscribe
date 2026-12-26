@@ -161,7 +161,7 @@ import { enscribeCiteResolution } from './plugins/cite-resolution.js';
 import { enscribeBibliography } from './plugins/bibliography.js';
 import { placeLicense } from './lib/license-place.js';
 import { enscribeTagHandler, createEnscribeTagHandler, htmlNodeHandler } from './interpret-plugin.js';
-import { parseErrorHandler, tagErrorHandler } from './handlers/parser-errors.js';
+import { createParserErrorHandlers } from './handlers/parser-errors.js';
 import { getDocumentFontsCss, patchKatexFontUrls, DOCUMENT_FONTS_CDN_URL, KATEX_CDN_URL } from './assets/font-loader.js';
 // Re-exported so consumers using documentFontsCss:'link' can reference the same
 // font CDN URL (symmetry with the KATEX_CDN_URL export below).
@@ -178,10 +178,11 @@ import {
 import { KNOWN_THEMES } from './assets/theme-css.js';
 import { documentTokensCss } from './lib/document-tokens.js';   // a document's theme and text width, one <style>
 // #452: re-exported for the CLI, a first-class consumer of the theme tokens, like composeWebsiteShellPage. The
-// static-website build injects the site MASTER's `<config theme>` and `<config text-width>` into every page's
-// universal head with documentTokensCss (site-wide, the same way it threads theme-variant / repo).
+// static-website build reads the site MASTER's look (siteLook), gives each page's run that look (its `wide`), and writes
+// each page's own look (pageLook: the page's own theme and width, else the site's) in its head with lookTokensCss
+// (page-columns.md, "Where it is built").
 export { KNOWN_THEMES, getThemeCss } from './assets/theme-css.js';
-export { documentTokensCss } from './lib/document-tokens.js';
+export { documentTokensCss, siteLook, pageLook, lookTokensCss } from './lib/document-tokens.js';
 // DSL render registry (internal): drives live-mode asset emission for external
 // DSLs (mermaid, abc). Distinct concern from @enscribejs/enscribe/core's vocabulary
 // registry imported immediately below.
@@ -974,7 +975,10 @@ export function enscribeRendering(options = {}) {
         // was DEFERRED: capturing them means turning this load-bearing minimal childFile into a
         // real VFile and adding a cross-environment (node/browser) debug channel to the core
         // interpreter — not the trivially-clean few-liner #427 gated it on. The box's error markers
-        // render as visible HTML regardless, so a broken demo still shows on the page.
+        // render as visible HTML regardless, so a broken demo still shows on the page. Its parser's
+        // error nodes are warned about when the host draws them (handlers/parser-errors.js, #512);
+        // a mark that one of the sub-run's own checks made, which warned on the sub-run's file, is
+        // drawn only (`warnedAs`), so its warning is lost with that file (#958, the minipage line).
         // The box's words, read as a document, stand where they stand in the file (#524).
         const body = proc.parse(bodySource);
         if (node.contentPlaces) placeIn(body.children, node.contentPlaces);
@@ -1269,9 +1273,9 @@ export function enscribeRendering(options = {}) {
         html: htmlNodeHandler,
         // Parser-error node renderers — the always-renders guarantee
         // (notes/specs/principles.md) requires enscribeParseError and
-        // enscribeTagError nodes to render visibly at their source location.
-        enscribeParseError: parseErrorHandler,
-        enscribeTagError: tagErrorHandler,
+        // enscribeTagError nodes to render visibly at their source location,
+        // and to warn on the run's file in the same words (#512).
+        ...createParserErrorHandlers({ file }),
         // A tag outside the vocabulary in a loose HTML document: the element as the author wrote it, around what
         // Enscribe made of its children (ehtml-spelling.md, "Strict and loose").
         enscribeHtmlElement: htmlElementHandler,

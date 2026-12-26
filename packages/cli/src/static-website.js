@@ -41,8 +41,10 @@ import {
   buildWebsiteSidebar,
   buildShellActions,
   composeWebsiteShellPage,
-  KNOWN_THEMES,
   documentTokensCss,
+  siteLook,
+  pageLook,
+  lookTokensCss,
   collectDslNames,
   buildWebsiteDslHead,
   slugifyPage,
@@ -701,27 +703,16 @@ export function buildStaticWebsite({ masterSource, masterDir, defaultCss, siteBa
   // master's, uniform across every page — NOT per-page-document, which would flip appearance jarringly
   // between pages of one site). Passed to composeWebsiteShellPage in the framing pass, which stamps
   // data-theme-variant on <html> for light/dark and nothing otherwise (auto/absent → follow the OS).
-  const themeVariant = navFile.data?.[ENSCRIBE_CONFIG]?.get?.('theme-variant') ?? null;
-  // #452: the site's document-tier token THEME — `<config theme=…>` on the website MASTER, read the SAME
-  // site-wide way as theme-variant above (a website's look is the master's, uniform across every page). The
-  // compiler injects a theme only when a PAGE carries its own `<config theme>`; the MASTER theme reached no
-  // page. Inject the master theme's tokens into every page's universal head (composeWebsiteShellPage), so a
-  // `<config theme=tufte>` master themes the whole site. Unknown/absent → '' → head byte-unchanged. A page's
-  // own `<config theme>` still renders in its content and overrides locally (the same page-local escape the
-  // per-page pipeline already gives).
-  const siteTheme = navFile.data?.[ENSCRIBE_CONFIG]?.get?.('theme');
-  // The site's text width rides with its theme, on every page (page-columns.md, "The text's width"); a page's own
-  // `<config text-width>` renders in its content and wins there, as its own theme does.
-  const siteThemeCss = documentTokensCss(navFile.data?.[ENSCRIBE_CONFIG]);
-  // The site's look, which every page takes (page-columns.md, "The text's width"): the theme, light or dark and the
-  // width reach a page through its head (above); `wide` through the page's run, which is given the look
-  // (ENSCRIBE_SITE_LOOK), and a one-file copy of a page carries it. The width and `wide` only when the main file sets
-  // them.
-  const siteTextWidth = navFile.data?.[ENSCRIBE_CONFIG]?.get?.('text-width');
-  const look = {
-    theme: KNOWN_THEMES.has(siteTheme) ? siteTheme : null, variant: themeVariant,
-    ...(siteTextWidth && { textWidth: siteTextWidth }), ...(readConfigBool(siteConfig, 'wide', false) && { wide: true }),
-  };
+  // The look each page's run is given (siteLook, which the live website calls too): light or dark is stamped on each
+  // page's root, and `wide` reaches the page through its run (ENSCRIBE_SITE_LOOK); a one-file copy of a page carries it.
+  const look = siteLook(siteConfig);
+  const themeVariant = look.variant;
+  // #452, reply 77: each page's head holds its look (pageLook): the page's own theme and text width, an article's in its
+  // own file and a book's in its main file, else the master's, so a `<config theme=tufte>` master themes every page
+  // that sets none, and a page that sets its own shows it alone (page-columns.md, "Where it is built"). Written per page
+  // below; this is the master's, for a page that has no settings of its own (a not-found or failed page's view).
+  // Unknown/absent → '' → head byte-unchanged.
+  const siteThemeCss = documentTokensCss(siteConfig);
   // #430: the settings gear joins the corner (reader tier — always available on a static website page;
   // the SETTINGS_PANEL_JS inline script wires it). The document tier is the editor's to put in. With the gear always
   // present, the corner renders even on a repo-less site (the empty-corner case retires).
@@ -821,6 +812,8 @@ export function buildStaticWebsite({ masterSource, masterDir, defaultCss, siteBa
         onRun?.(file);
         diagnostics?.report(file);
         const bookRecap = diagnosticsScript(file.messages);
+        // Each of the book's pages has the book's look in its head (pageLook: its own theme and width, else the site's).
+        const bookThemeCss = lookTokensCss(pageLook(look, file.data[ENSCRIBE_CONFIG]));
         // A chapter can be edited when the file it is written in is a chapter's, and is there (#719). The book's source
         // is published for those: a book written wholly in its main file keeps it.
         const sources = editable ? sourceFiles(data, file, masterDir) : {};
@@ -841,7 +834,7 @@ export function buildStaticWebsite({ masterSource, masterDir, defaultCss, siteBa
             // A book chapter's static file is `<stem>.html` (its cover is `index.html`).
             const chapterStem = fname === 'index.html' ? null : fname.replace(/\.html$/, '');
             const editor = canEdit(chapterStem) ? { slug, chapter: chapterStem, mark: markOf(body, entry.names, resolved.pageDir, masterDir) } : null;
-            rendered.push({ outPath, slug, title: entry.title, content: body + bookRecap, editor });
+            rendered.push({ outPath, slug, title: entry.title, content: body + bookRecap, editor, themeCss: bookThemeCss });
             assets.push(...auditReferencedAssets(entry.names, resolved.pageDir, masterDir, destPrefix, shippedAssetDests, warnings, slug));
           }
         }
@@ -890,7 +883,8 @@ export function buildStaticWebsite({ masterSource, masterDir, defaultCss, siteBa
         const pageNames = pageFile.data[ENSCRIBE_PAGE_NAMES];   // the files the page shows and links to (#625)
         const editor = editable && page.src != null ? { slug, chapter: null, mark: markOf(content, pageNames, resolved.pageDir, masterDir) } : null;
         if (editor) publishSource(data, sourceFiles(data, pageFile, masterDir), { trailing: page.body?.length ? page.body : undefined });
-        rendered.push({ outPath, slug, title: page.title, content: content + diagnosticsScript(pageFile.messages), editor });
+        rendered.push({ outPath, slug, title: page.title, content: content + diagnosticsScript(pageFile.messages), editor,
+          themeCss: lookTokensCss(pageLook(look, pageFile.data[ENSCRIBE_CONFIG])) });   // the page's look in its head
         assets.push(...auditReferencedAssets(pageNames, resolved.pageDir, masterDir, destPrefix, shippedAssetDests, warnings, slug));
       }
     } catch (err) {
@@ -935,7 +929,7 @@ export function buildStaticWebsite({ masterSource, masterDir, defaultCss, siteBa
   // FRAMING PASS — frame each rendered fragment in the universal shell, with the runtime of the diagrams
   // the page itself holds (#298, #717), then staticize its `?page=` chrome links for the page's depth. (The
   // authored `<a {slug}>` content links were already resolved per fragment in PHASE 2.)
-  for (const { outPath, slug, title, content, page, editor } of rendered) {
+  for (const { outPath, slug, title, content, page, editor, themeCss = siteThemeCss } of rendered) {
     // A redirect stub (cover-OFF book root) is hosted as-is — no shell, no head, no CTA.
     if (page != null) { pageMap.set(outPath, staticize(page, outPath)); continue; }
     // #393/W12 — the per-page head: the `<title>` suffixed with the site name (the home page stays the
@@ -954,7 +948,7 @@ export function buildStaticWebsite({ masterSource, masterDir, defaultCss, siteBa
         files: { engine: `${up}${EDITOR_FILES.engine}`, editor: `${up}${EDITOR_FILES.editor}`, styles: `${up}${EDITOR_FILES.styles}`, source: SOURCE_FILE, references: `${up}${REFERENCES_FILE}` },
       },
       themeVariant, sidebar: siteSidebar,
-      themeCss: siteThemeCss,
+      themeCss,   // the page's look (above); the site's for a view with no settings of its own
     });
     pageMap.set(outPath, staticize(html, outPath));
   }

@@ -2501,6 +2501,7 @@ Word is read through Pandoc's tree (every format Pandoc reads and writes): every
 
 <list>
 <li> When Pandoc skips something it cannot read, such as a missing <`\input`> file, the imported document shows no mark where it stood, and only the import's warning names it.
+<li> An import from a format read through Pandoc writes a link to a file beside the source, such as a picture in running text, as the document wrote it, so the link leads nowhere when the Enscribe file is written into another folder. A figure's picture is rewritten so that it still finds its file. Meanwhile, write the Enscribe file beside the source, or correct the link by hand.
 <li> A picture that an EPUB book links by a web address is said to be missing on import, under a wrong name that Pandoc's EPUB reader gives it.
 <li> When you name the format by hand with a name that is no format, such as <`tex`>, the import stops and wrongly advises changing the file or updating Pandoc.
 <li> A code block that shows code from a dataset comes back from a round trip through Quarto or LaTeX with one more line break at its end, though the page looks the same.

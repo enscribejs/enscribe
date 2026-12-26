@@ -534,6 +534,12 @@
    "upstream": "enscribe"
   },
   {
+   "issue": 625,
+   "line": "An import from a format read through Pandoc writes a link to a file beside the source, such as a picture in running text, as the document wrote it, so the link leads nowhere when the Enscribe file is written into another folder. A figure's picture is rewritten so that it still finds its file. Meanwhile, write the Enscribe file beside the source, or correct the link by hand.",
+   "group": "rare",
+   "upstream": "enscribe"
+  },
+  {
    "issue": 670,
    "line": "Enscribe's export stops on a document that holds a minipage, a sealed box with its own numbering and notes, and writes nothing to LaTeX or Quarto. Meanwhile, export a copy of the document without the minipage.",
    "group": "basic",

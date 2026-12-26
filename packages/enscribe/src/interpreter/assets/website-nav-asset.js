@@ -176,15 +176,16 @@ body:has(.enscribe-site) { max-width: none; margin: 0; padding: 0; }
   background: var(--enscribe-bg, #fff); box-shadow: 0 2px 8px rgba(0,0,0,0.1); z-index: 110;
 }
 .enscribe-site-dropdown[open] > .enscribe-site-dropdown-panel { display: block; }
-/* The list stands a little below the name. This strip fills the gap, so a pointer moving down from the name into
-   the list never leaves the menu on the way (master-document.md, "A group's menu"). It exists only while the list
-   is open. */
+/* From 56.25em up the list stands a little below the name, and this strip fills the gap, so a pointer moving down
+   from the name into the list never leaves the menu on the way (master-document.md, "On hover"). In a narrower
+   window the list stands under the whole bar, and a pointer does not open it (bindWebsiteDropdowns), so there is no
+   way down to fill. The strip exists only while the list is open. */
 .enscribe-site-dropdown-panel::before {
   content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: calc(0.4rem + 1px);
 }
 .enscribe-site-dropdown-item {
   display: block; padding: 0.35rem 0.9rem; font-size: 0.9rem;
-  color: var(--enscribe-text-muted, #57606a); text-decoration: none;
+  color: var(--enscribe-text-muted, #57606a); text-decoration: none; overflow-wrap: break-word;
 }
 .enscribe-site-dropdown-item:hover { background: var(--enscribe-bg-subtle, #f6f8fa); color: var(--enscribe-text-primary, #1f2328); }
 .enscribe-site-dropdown-item[aria-current="page"] { color: var(--enscribe-text-primary, #1f2328); font-weight: 600; }
@@ -405,8 +406,14 @@ export function bindWebsiteDropdowns() {
   });
   // A mouse coming onto a group opens its list, as a click would, and closes any other. Moves within the menu are
   // not comings (relatedTarget inside), so after Escape the list opens again only when the pointer comes back.
+  // Only where the list hangs from its name: in a window 56.25em wide and up, the width WEBSITE_NAV_CSS asks. In a
+  // narrower one the list stands under the whole bar, and the way down to it crosses the bar's padding and, in a bar
+  // of several rows, perhaps another group's name, which would open that group's list in the same place. There a
+  // click opens it, as a tap does (master-document.md, "On hover"). Where matchMedia is missing, as before.
+  var WIDE = '(min-width: 56.25em)';
   document.addEventListener('pointerover', function (ev) {
     if (ev.pointerType !== 'mouse') return;
+    if (window.matchMedia && !window.matchMedia(WIDE).matches) return;
     var d = dropdownOf(ev.target);
     if (!d || dropdownOf(ev.relatedTarget) === d) return;
     clearTimeout(closeTimer);

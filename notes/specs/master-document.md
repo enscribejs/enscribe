@@ -522,21 +522,26 @@ Site chrome is minimal and mostly metadata:
   the name, and by Enter or Space while the name has the keyboard's focus. A click elsewhere closes it, and so does
   Escape, which gives the focus back to the name. One list is open at a time.
   - **Where the list stands.** In a window 56.25em wide and up it hangs from the group's name, as wide as its
-    longest title and at least 12rem. In a narrower window, where the bar scrolls away with the page and its items
-    wrap onto more lines, the list stands just under the bar, across the bar's width within its padding, and its
-    titles wrap: so it stays inside a phone's window at any text size the browser gives, wherever the group stands
-    in the bar (#1058). The list lies over the page, as it does in a wide window. Quarto's bar does more on a
-    narrow screen: it folds all its items behind a button, and once they are shown they stand one under another
-    in a column, where a group's list opens in place, across the column's width, pushing the items below it down
-    (Bootstrap's `_navbar.scss`, which Quarto ships: `.navbar-nav .dropdown-menu { position: static; }` until the
-    bar is wide). Enscribe's bar does not fold; it wraps. So only the list's place is taken from Quarto: across
-    the bar's width, not hanging from the name.
-  - **On hover.** When a mouse pointer comes onto a group, its list opens, as a click would open it: the
-    `<details>` is open, so the page's own state says so and everything above holds for it. When the pointer leaves
-    the menu, the list closes after a short wait (300 ms), so that a pointer that leaves for a moment, moving down
-    or across to the list, finds it still there. The W3C's tutorial on fly-out menus asks for such a wait (its
-    example waits a second); a short one keeps the list from lingering over the page. The list
-    stands a little below the name, and a strip fills the gap, so the pointer can move down without leaving.
+    longest title and at least 12rem. In a narrower window, where the bar scrolls away with the page and a group may
+    stand on any of the bar's rows, the list stands just under the bar, across the bar's width within its padding,
+    and its titles wrap, a word too long for a line breaking where it must: so it stays inside a phone's window at
+    any text size the browser gives, wherever the group stands in the bar (#1058). The list lies over the page, as
+    it does in a wide window. Quarto's bar does more on a narrow screen: it folds all its items behind a button, and
+    once they are shown they stand one under another in a column, where a group's list opens in place, across the
+    column's width, pushing the items below it down (Bootstrap's `_navbar.scss`, which Quarto ships:
+    `.navbar-nav .dropdown-menu { position: static; }` until the bar is wide). Enscribe's bar does not fold; it
+    wraps. So only the list's place is taken from Quarto: across the bar's width, not hanging from the name.
+  - **On hover.** In a window 56.25em wide and up, when a mouse pointer comes onto a group, its list opens, as a
+    click would open it: the `<details>` is open, so the page's own state says so and everything above holds for it.
+    When the pointer leaves the menu, the list closes after a short wait (300 ms), so that a pointer that leaves for
+    a moment, moving down or across to the list, finds it still there. The W3C's tutorial on fly-out menus asks for
+    such a wait (its example waits a second); a short one keeps the list from lingering over the page. The list
+    stands a little below the name, and a strip fills the gap, so the pointer can move down without leaving. In a
+    narrower window a pointer does not open a list; a click does, as a tap does on a phone. There the list stands
+    under the whole bar, away from the name: the way down to it crosses the bar's padding and, in a bar of several
+    rows, perhaps another group's name, which would open that group's list in the same place, so that the reader
+    would not see the change. Quarto's lists open on a click at any width: Bootstrap's dropdowns are "toggled by
+    clicking, not by hovering" (its page on dropdowns, https://getbootstrap.com/docs/5.3/components/dropdowns/).
   - A click on the name of a list the hover opened keeps it open, and the pointer leaving no longer closes it.
     Escape closes it while the pointer is still on it, and the pointer opens it again only after leaving and
     coming back. Escape gives the focus back to the name only if the focus was in the list, so a reader typing

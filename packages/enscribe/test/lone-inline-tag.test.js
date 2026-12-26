@@ -215,6 +215,33 @@ check('$$ … $$ is the sign written Markdown\'s way: a display wherever it stan
     ok(page.includes('$$') && !page.includes('<tag-error>') && !page.includes('<display-math'), `${mode}: $$ is two characters: ${page}`);
   }
 });
+check('a $$ or a formula tag left open before a blank line: the page reads as with its opener escaped, apart from the flag (#1049)', () => {
+  // shorthand-syntax.md, "A tag that a blank line ends" (reply 56 to session 41): the document is read again from the
+  // start of the top-level block that holds the flag. Each input, its flag written back as the opener's own text, reads
+  // as the same input with the opener escaped.
+  const fence = ['```', 'code', '', 'more code', '```'];
+  const cases = [
+    [L('Use $$ for a display:', ...fence, '', '## Next section', '', 'Words.'), '$$'],
+    [L('> Use $$ for a display:', ...fence.map((l) => `> ${l}`.trimEnd()), '', 'After the quote.'), '$$'],
+    [L('- Use $$ for a display:', ...fence.map((l) => (l ? `  ${l}` : '')), '- second item'), '$$'],
+    [L('Use $$ for a box:', '<aside>', 'one', '', 'two', '</aside>', '', 'Words.'), '$$'],
+    [L('Use $$ for a list:', '- one', '', '- two', '', 'Words.'), '$$'],
+    [L('Use $$ alone.', '', 'Next paragraph.'), '$$'],
+    [L('Use $$ for a display:', '```', 'code', '```', '', 'Words.'), '$$'],
+    [L('Before.', '', 'Use $$ here:', ...fence, '', 'After.'), '$$'],
+    [L('Words <math> x', ...fence, '', 'After.'), '<math>'],
+    [L('> Words <math> x', ...fence.map((l) => `> ${l}`.trimEnd()), '', 'After the quote.'), '<math>'],
+  ];
+  const escapedOf = (src, opener) => src.replace(opener, () => (opener === '$$' ? '\\$\\$' : `\\${opener}`));
+  const asText = (opener) => opener.replace(/</g, '&#x3C;');
+  for (const [src, opener] of cases) {
+    const page = body(src);
+    const flags = (page.match(/<tag-error>/g) ?? []).length;
+    ok(flags === 1, `one flag: ${JSON.stringify(src)} — ${page}`);
+    const flagBack = page.replace(/<tag-error>[\s\S]*?<\/tag-error>/, () => asText(opener));
+    equal(flagBack, body(escapedOf(src, opener)), `reads as with ${opener} escaped: ${JSON.stringify(src)}`);
+  }
+});
 check('the parser alone, without the set, reads a lone tag as a block (the vocabulary-free reading)', () => {
   const tree = unified().use(remarkParse).use(enscribeParser()).parse(L('<b | Warning.>'));
   equal(tree.children.map((n) => n.type).join(' '), 'enscribeTag', 'enscribeParser() alone');

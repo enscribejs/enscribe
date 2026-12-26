@@ -8,8 +8,12 @@
 // Each slider shows its value at its nearest step (a range input rounds to its steps): compact's 0.875rem shows as
 // 0.9, tufte's 1.72 as 1.7 and its 42rem (672 px) as 680, and 688 px as 680. Also: a slider the reader moved keeps
 // its place while the others show the page's own values; and when the page's look changes while the panel is open
-// (a theme picked in the editor's tier), a slider the reader takes hold of reads the page again before it moves. Skipped, by the one rule for a
-// test with no browser (#874; delivery-browser.mjs, browserToUse). Every input below was written for this test.
+// (a theme picked in the editor's tier), a slider the reader takes hold of reads the page again before it moves.
+// A slider's range takes in the value it shows: two more pages set a text width outside the slider's 540–1000 px,
+// 30rem (528 px, shown as 520 on a range from 520) and 70rem (1168 px, shown as 1160 on a range to 1180); on every
+// page each slider's range holds the page's own value, grown in the slider's own steps; on the narrow page the reader
+// steps right and back to 520; and the 520 the reader set there shows on the home page. Skipped, by the one rule for
+// a test with no browser (#874; delivery-browser.mjs, browserToUse). Every input below was written for this test.
 
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
@@ -31,7 +35,11 @@ const PAGES = [
   ['compact', 'compact', '<config theme=compact />\n\n', { fontSize: '0.9', lineHeight: '1.45', width: '640' }],
   ['tufte', 'tufte', '<config theme=tufte />\n\n', { fontSize: '1', lineHeight: '1.7', width: '680' }],
   ['a document with text-width=40rem', 'measure', '<config text-width=40rem />\n\n', { fontSize: '1', lineHeight: '1.65', width: '680' }],
+  ['a document with text-width=30rem, narrower than the slider\'s range', 'narrow', '<config text-width=30rem />\n\n', { fontSize: '1', lineHeight: '1.65', width: '520' }],
+  ['a document with text-width=70rem, wider than the slider\'s range', 'wide', '<config text-width=70rem />\n\n', { fontSize: '1', lineHeight: '1.65', width: '1160' }],
 ];
+// Each slider's range as the panel is built (buildSettingsPanel's READER_KNOBS), from which a range grows.
+const BUILT = { fontSize: { min: 0.85, max: 1.3 }, lineHeight: { min: 1.3, max: 2 }, width: { min: 540, max: 1000 } };
 
 export async function run_tests() {
   const dir = mkdtempSync(join(tmpdir(), 'enscribe-gear-sliders-'));
@@ -43,7 +51,8 @@ export async function run_tests() {
       writeFileSync(join(dir, folder, 'index.emd'), `<meta type=article title="${title}" />\n\n${config}Words of the ${folder} page, about the tide tables.\n`);
     }
     writeFileSync(join(dir, 'index.emd'), '<meta type=website>\n<title | Field Notes>\n</meta>\n\n<nav>\n'
-      + '<item src="home" +homepage | Home>\n<item src="compact" | Compact>\n<item src="tufte" | Tufte>\n<item src="measure" | Measure>\n</nav>\n');
+      + '<item src="home" +homepage | Home>\n<item src="compact" | Compact>\n<item src="tufte" | Tufte>\n<item src="measure" | Measure>\n'
+      + '<item src="narrow" | Narrow>\n<item src="wide" | Wide>\n</nav>\n');
     const built = invoke(['build', join(dir, 'index.emd'), '-o', join(dir, 'out')]);
     assert.equal(built.code, 0, built.err);
 
@@ -76,6 +85,37 @@ export async function run_tests() {
       const shown = await sliders();
       for (const k of Object.keys(want)) {
         if (shown[k] !== want[k]) faults.push(`${what}: the slider ${k} starts at ${shown[k]}, not at the page's own ${want[k]}`);
+      }
+      // Each slider's range holds the page's own value, measured here as the page shows it, and a range that grew
+      // grew in the slider's own steps, so its stops stay where they were.
+      const ranges = await p.eval(() => {
+        const root = document.documentElement;
+        const probe = (css, where) => {
+          const d = document.createElement('div');
+          d.style.cssText = `position:absolute;visibility:hidden;${css}`;
+          where.append(d);
+          const r = { width: d.getBoundingClientRect().width, size: parseFloat(getComputedStyle(d).fontSize) };
+          d.remove();
+          return r;
+        };
+        const own = {
+          width: probe('width:var(--enscribe-content-width)', document.body).width,
+          fontSize: probe('font-size:var(--enscribe-text-base)', root).size / parseFloat(getComputedStyle(root).fontSize),
+          lineHeight: parseFloat(getComputedStyle(root).getPropertyValue('--enscribe-line-height')),
+        };
+        const out = {};
+        for (const inp of document.querySelectorAll('input[data-reader]')) {
+          const k = inp.getAttribute('data-reader');
+          out[k] = { min: +inp.min, max: +inp.max, step: +inp.step, own: own[k] };
+        }
+        return out;
+      });
+      for (const [k, r] of Object.entries(ranges)) {
+        if (!(r.own >= r.min - 1e-6 && r.own <= r.max + 1e-6)) faults.push(`${what}: the slider ${k} runs ${r.min}–${r.max}, without the page's own ${+r.own.toFixed(4)}`);
+        for (const [end, built] of [['min', BUILT[k].min], ['max', BUILT[k].max]]) {
+          const steps = (r[end] - built) / r.step;
+          if (Math.abs(steps - Math.round(steps)) > 1e-6) faults.push(`${what}: the slider ${k} has its ${end} at ${r[end]}, not a whole number of steps (${r.step}) from ${built}`);
+        }
       }
       // One step down in "Text size" makes the text smaller.
       const before = await textPx();
@@ -127,8 +167,34 @@ export async function run_tests() {
       const stepped = await textPx();
       if (!(stepped < changed)) faults.push(`the look changed while the panel was open (text ${changed}px): the left arrow on "Text size" takes it to ${stepped}px`);
     }
+    // On the narrow page (528 px) the reader steps the width slider right and back with the arrows: back at the range's
+    // first stop, 520. The range did not shrink to the reader's 540 between the two steps. The 520 the reader then
+    // has shows on the home page too, whose own range is 540–1000.
+    {
+      const p = await browser.page(false);
+      await p.setViewport({ width: 1280, height: 800 });
+      const narrow = pathToFileURL(join(dir, 'out', 'narrow', 'index.html')).href;
+      await p.goto(narrow);
+      await p.eval(() => { try { localStorage.clear(); } catch { /* storage off */ } });
+      await p.goto(narrow);
+      const open = () => p.eval(async () => {
+        document.querySelector('details.enscribe-shell-settings').open = true;
+        await new Promise((r) => setTimeout(r, 50));
+        return document.querySelector('input[data-reader="width"]').value;
+      });
+      await open();
+      await p.focus('input[data-reader="width"]');
+      await p.press('ArrowRight');
+      const right = await p.eval(() => document.querySelector('input[data-reader="width"]').value);
+      await p.press('ArrowLeft');
+      const back = await p.eval(() => document.querySelector('input[data-reader="width"]').value);
+      if (back !== '520') faults.push(`on a page 528 px wide, the width slider stepped right (to ${right}) and back shows ${back}, not 520`);
+      await p.goto(pathToFileURL(join(dir, 'out', 'index.html')).href);
+      const onHome = await open();
+      if (onHome !== back) faults.push(`a width of ${back} px the reader set on the narrow page shows as ${onHome} on the home page`);
+    }
     assert.deepEqual(faults, [], `where the gear's sliders start:\n  ${faults.join('\n  ')}`);
-    console.log('PASS: gear-sliders — on a page in the default theme, compact, tufte and with its own text-width, each of the gear\'s sliders starts at the page\'s own value, one step down in "Text size" makes the text smaller, a moved slider keeps its place beside the others, Reset puts the page and the sliders back, and a slider taken hold of after the look changed reads the page again (Tier 2)');
+    console.log('PASS: gear-sliders — on a page in the default theme, compact, tufte and with its own text-width, each of the gear\'s sliders starts at the page\'s own value, one step down in "Text size" makes the text smaller, a moved slider keeps its place beside the others, Reset puts the page and the sliders back, and a slider taken hold of after the look changed reads the page again; on pages 528 and 1168 px wide each slider\'s range takes in the page\'s own value, in its own steps, the arrows step back to it, and a value the reader set there shows on the home page (Tier 2)');
   } finally {
     if (browser) await browser.close();
     rmSync(dir, { recursive: true, force: true });

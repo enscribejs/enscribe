@@ -124,8 +124,9 @@ differs in other ways too, which stay as #643 has them for a heading (`Q&A` give
 leading number stays, a second name takes `-2`). It is the rule of a heading's address
 (`toc-and-numbering.md`, "A heading's address") without its `sec:`: `Résumé and Café` gives `résumé-and-café`,
 `Αρχή του ποταμού` gives `αρχή-του-ποταμού`, and `河口` gives `河口`. An explicit `<meta slug>` goes through the
-same rule, so `slug=Foo_Bar` is `foo-bar`. The same rule names a group's folder and a book's chapter page
-(`render-quality.md`, `RQ-BOOK-M8`).
+same rule, so `slug=Foo_Bar` is `foo-bar`. The same rule names a group's folder, a book's chapter page
+(`render-quality.md`, `RQ-BOOK-M8`), and the file Save suggests for a page kept as one file whose address holds no
+file name (`delivery-modes.md`, "Mode: Single-file").
 
 Slug **collisions are governed by always-render, never a build error**:
 

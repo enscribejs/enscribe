@@ -546,7 +546,10 @@ instead of fetch) and forecloses the server.
   hard-failing. Save is offered ONLY for the single-file vessel — a served/live document stays preview-only
   (there is no file to write back into) — and only when the page is editable. Save suggests the page's own
   file name (the last part of its address), so the reader replaces the file they opened; the document's
-  title is the fallback when the page has no file name. The write path (`writeSavedFile`) lives beside
+  title is the fallback when the page has no file name, named by the one rule of a page's name
+  (`website.md`, "What a slug keeps"; reply 39-80): "How fast tea cools" gives
+  `how-fast-tea-cools.html`, "Αρχή του ποταμού" `αρχή-του-ποταμού.html`, and a title that gives no
+  name `enscribe-document.html`. The write path (`writeSavedFile`) lives beside
   `serializeSavedFile` in `master-document/save-single-file.js`; the vessel structure is unchanged (no
   `emitSingleFileShell` edit — the pristine HTML is snapshotted at runtime).
 - **The status beside Save says what happened (#708).** It compares the editor's text with the text last

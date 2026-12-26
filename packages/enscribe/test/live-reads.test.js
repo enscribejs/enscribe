@@ -234,7 +234,12 @@ export async function run() {
   kase("Save suggests the page's own name", async () => {
     assert.equal(suggestedFileName('How fast tea cools', 'file:///home/u/papers/paper.html'), 'paper.html', 'the page\'s own name, from its address');
     assert.equal(suggestedFileName('How fast tea cools', 'https://example.com/papers/paper.html?edit'), 'paper.html', 'the query is not part of the name');
-    assert.equal(suggestedFileName('How fast tea cools', 'https://example.com/papers/'), 'How-fast-tea-cools.html', 'no file name in the address: the title');
+    // No file name in the address: the title, named by the one rule of a page's name (website.md, "What a slug keeps";
+    // reply 39-80): lower case, the letters of every script kept.
+    assert.equal(suggestedFileName('How fast tea cools', 'https://example.com/papers/'), 'how-fast-tea-cools.html', 'no file name in the address: the title');
+    assert.equal(suggestedFileName('Αρχή του ποταμού', 'https://example.com/papers/'), 'αρχή-του-ποταμού.html', 'a title in Greek keeps its letters');
+    assert.equal(suggestedFileName('Résumé and Café', 'https://example.com/papers/'), 'résumé-and-café.html', 'and one with accents');
+    assert.equal(suggestedFileName('—', 'https://example.com/papers/'), 'enscribe-document.html', 'a title that gives no name: the default');
     console.log('PASS: #626 — Save suggests the page\'s own file name, the title when the address has none');
   });
 

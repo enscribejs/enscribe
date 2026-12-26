@@ -397,6 +397,10 @@ and the date. The commit log is the record of every change.
 - A book written in one file opens live (`enscribe build book.emd --live`, and as one file): its cover and each
   chapter, read in the browser; its chapters have no file of their own to edit. Before, the page showed only "Failed
   to mount the live shell: mountLiveBook: source is not a multi-file master".
+- Save, on a page kept as one file that has no file name of its own in its address, suggests a name made from the
+  title as a page's name is: "How fast tea cools" gives `how-fast-tea-cools.html`, and a title in Greek or with
+  accents keeps its letters (`αρχή-του-ποταμού.html`). Before, it kept capitals and only the letters a to z, so such
+  a title gave `enscribe-document.html` or lost its accents (`R-sum-and-Caf.html`).
 - An article read live in the browser opens at the section its address names (`paper/#sec:results`), as a built page
   does. Before, it opened at its top and stayed there.
 - In lists of contents (a book's lists, and an article's `<config toc>` list), a space stands between a number and its

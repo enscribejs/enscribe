@@ -37,7 +37,7 @@ import { DEFAULT_CITATION_STYLE, printsAuthorsAlone } from '../lib/citation-styl
 import { findTag, isEnscribeTag } from '../lib/ast-helpers.js';
 import { escapeHtmlAttr } from '../../core/escape-html.js';
 import { eachList, findOrCreateBackMatter } from '../lib/back-matter.js'; // #264: shared home
-import { isBookRegionTag } from '../lib/book-regions.js';
+import { bookPartUnits, isBookRegionTag, isHeldPart, ownContentEnd } from '../lib/book-regions.js';
 import { descendCarried } from '../../core/walkers/cell-descent.js';
 import { markMadeFrom } from '../../core/emd-from.js';
 import { addressOf } from '../lib/section-kinds.js';
@@ -145,35 +145,37 @@ function formatBibliography(cite, style, entry, idOf) {
 
 /**
  * Every list the author wrote (#989; interpreter.md, "Placement"): each `<bibliography>` marker in document order, not
- * inside a box (eachList, the one walk that finds lists). Each comes with the part it stands in (`unit`): the outermost
- * book part of a book that holds it (a chapter, a preface, an appendix), or null outside every part: an article, a
- * book's own list, and a chapter file built alone, which is the whole of its document (#617), its notes standing
- * beside it.
+ * inside a box (eachList, the one walk that finds lists). Each comes with the part it stands in (`unit`): the innermost
+ * book part of a book that holds it (a chapter, a preface, an appendix; a chapter a part holds is a unit of its own,
+ * #684), or null outside every part: an article, a book's own list, and a chapter file built alone, which is the whole
+ * of its document (#617), its notes standing beside it.
  * @param {object[]} treeChildren
- * @returns {{ parent: object[], index: number, unit: object|null, chapter: object|null, alone: boolean }[]}
+ * @returns {{ parent: object[], index: number, unit: object|null, chapter: object|null, depth: number, alone: boolean }[]}
  */
 function findListMarkers(treeChildren) {
   const markers = [];
-  // `chapter`: the innermost book part around the list, which keeps its places, as a heading's (#764). `alone`: the
-  // list stands directly in a region of a book, where book structuring puts a list at the book's level: a unit of the
-  // book of its own (book-scaffold.js collectBookParts asks the same).
+  // `chapter`: the innermost book part around the list, which keeps its places, as a heading's (#764), and is the list's
+  // unit. `depth`: how many book parts stand around it, so its heading is of its part's level (#684). `alone`: the list
+  // stands directly in a region of a book, where book structuring puts a list at the book's level: a unit of the book of
+  // its own (book-scaffold.js collectBookParts asks the same).
   eachList(treeChildren, (parent, index, path) => {
     const book = path.findIndex((n) => isEnscribeTag(n, 'book'));
     const parts = book < 0 ? [] : path.slice(book + 1).filter((n) => isEnscribeTag(n, 'book-part'));
+    const part = parts.at(-1) ?? null;
     const alone = book >= 0 && isBookRegionTag(path.at(-1)?.tagname);
-    markers.push({ parent, index, unit: parts[0] ?? null, chapter: parts.at(-1) ?? null, alone });
+    markers.push({ parent, index, unit: part, chapter: part, depth: parts.length, alone });
   });
   return markers;
 }
 
-/** A book's parts, each a unit of findListMarkers: the book parts its regions hold (book-structuring.js). */
-const bookParts = (treeChildren) => (findTag(treeChildren, 'book')?.content ?? [])
-  .filter((region) => isBookRegionTag(region?.tagname))
-  .flatMap((region) => (region.content ?? []).filter((n) => isEnscribeTag(n, 'book-part')));
+/** A book's parts, each a unit of findListMarkers: every book part, in reading order, a part before the chapters it
+ *  holds (book-regions.js, bookPartUnits; #684). */
+const bookParts = (treeChildren) => bookPartUnits(findTag(treeChildren, 'book'));
 
 /**
  * The citations' markers inside a subtree, as it stands now: also in a table's cells and a box's body, which stand on
- * their node apart from its content. A chapter's group of the record is the records whose markers it holds (#763).
+ * their node apart from its content, but not in a book part it holds, a unit of its own (#684). A chapter's group of the
+ * record is the records whose markers it holds (#763).
  * @param {object} unit
  * @returns {object[]}
  */
@@ -182,6 +184,7 @@ function citeMarkersWithin(unit) {
   const visitAll = (nodes) => { for (const c of nodes) visit(c); };
   const visit = (node) => {
     if (node == null) return;
+    if (isHeldPart(unit, node)) return;   // a book part the unit holds is a unit of its own (#684)
     if (isEnscribeTag(node, '__cite-marker')) out.push(node);
     for (const held of [node.content, node.children, node.minipageResolved]) if (Array.isArray(held)) visitAll(held);
     descendCarried(node, visitAll);
@@ -407,11 +410,12 @@ export function enscribeBibliography() {
     // the document's list at the end, where no list is written (Q1). Then every list is filled in document order, so the
     // first list that holds a work gives its entry the first id (Q2), whoever wrote the list.
     const addedWorks = new Map(); // a list Enscribe writes → the works it holds, and the marker whose kind it takes
-    const write = (home, works, asks = null) => { const list = makeTag('bibliography'); addedWorks.set(list, { works, asks }); home.push(list); };
+    const write = (home, works, asks = null, at = home.length) => { const list = makeTag('bibliography'); addedWorks.set(list, { works, asks }); home.splice(at, 0, list); };
     for (const part of added) {
-      write(part.content, worksOf(groups.get(part)));
+      // At the end of the part's own content, before any chapter it holds, as its notes (#684; ownContentEnd).
+      write(part.content, worksOf(groups.get(part)), null, ownContentEnd(part));
       const kind = part.kwargs?.type ?? 'part';
-      file?.message?.(`bibliography: this ${kind} cites works but holds no list of references. Other parts of the book hold their own lists, so Enscribe adds a list of this ${kind}'s works at its end.`, part, 'bibliography:list-added');
+      file?.message?.(`bibliography: this ${kind} cites works but holds no list of references of its own. Other parts of the book hold their own lists, so Enscribe adds a list of this ${kind}'s works at the end of its own text.`, part, 'bibliography:list-added');
     }
     if (outside?.length > 0) {
       write(findOrCreateBackMatter(tree.children).content, worksOf(outside));
@@ -444,10 +448,11 @@ export function enscribeBibliography() {
     wordCitations(file, citations, outside ?? record, groups, held);
 
     let documentLists = 0;
-    for (const { parent, index, unit, chapter, alone, marker, written, asks, citedHere } of lists) {
-      // A list outside every part is headed at the level it stands at (#521); a part's list keeps its h2.
+    for (const { parent, index, unit, chapter, depth, alone, marker, written, asks, citedHere } of lists) {
+      // A list outside every part is headed at the level it stands at (#521); a part's list at its part's level: h2, and
+      // h3 in a chapter a part holds, as the chapter's title (#684).
       const { node, ids } = listFor(asks, citedHere,
-        { chapterScoped: unit != null, authored: !written, level: unit == null ? marker.listHeadingLevel : undefined, copy: unit == null && documentLists > 0 });
+        { chapterScoped: unit != null, authored: !written, level: unit == null ? marker.listHeadingLevel : depth, copy: unit == null && documentLists > 0 });
       if (unit == null) documentLists += 1;
       keep(unit, ids);
       replaceMarker(parent, index, node);

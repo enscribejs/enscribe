@@ -26,7 +26,7 @@
 // `.enscribe-layout--book` for the book chrome).
 
 import { NAV_ITEM_TAGNAMES } from './section-kinds.js';
-import { BOOK_REGIONS } from './book-regions.js';
+import { BOOK_REGIONS, PART_DIVISION_TYPE, bookPartsInOrder } from './book-regions.js';
 import { readConfigBool } from './config-helpers.js';
 import { placeOfHref, spellingsOf } from './places.js';
 import { resolveBookPlacement, bookListSides } from '../assets/book-nav-asset.js';   // #459 — the shared nav-placement rule (pure module, no cycle)
@@ -205,26 +205,32 @@ function buildNav(entries) {
  * back lettered) are already in the hast — read, never recompute.
  */
 function collectBookParts(bookEl) {
-  const parts = [];
-  for (const region of bookEl.children ?? []) {
-    if (region.type !== 'element' || !(region.tagName in BOOK_REGIONS)) continue;
-    const regionKey = BOOK_REGIONS[region.tagName];
-    for (const child of region.children ?? []) {
-      if (child.type !== 'element' || child.tagName !== 'book-part') continue;
-      const { number, clean: cleanTitle } = titleParts(child);
-      parts.push({
-        el: child,
-        type: child.properties?.['book-part-type'] ?? 'other',
-        region: regionKey,
-        number,
-        clean: cleanTitle,
-        id: child.properties?.id ?? null,
-        sections: collectEntries(child),
-      });
-    }
-  }
-  return parts;
+  // The one walk of a book's parts (book-regions.js, bookPartsInOrder; #684): a part, then the chapters it holds, each
+  // with the entry of the part it stands in (`within`).
+  const entryOf = new Map();
+  const isBookPartEl = (c) => c.type === 'element' && c.tagName === 'book-part';
+  return bookPartsInOrder(bookEl.children ?? [], {
+    regionOf: (r) => (r.type === 'element' && r.tagName in BOOK_REGIONS ? BOOK_REGIONS[r.tagName] : null),
+    partsIn: (n) => (n.children ?? []).filter(isBookPartEl),
+  }).map(({ node, region, within }) => {
+    const { number, clean: cleanTitle } = titleParts(node);
+    const entry = {
+      el: node,
+      type: node.properties?.['book-part-type'] ?? 'other',
+      region,
+      number,
+      clean: cleanTitle,
+      id: node.properties?.id ?? null,
+      sections: collectEntries(node).filter((e) => e.el.tagName !== 'book-part'),   // its own; a part's chapters are entries of their own
+      within: within ? entryOf.get(within) : null,
+    };
+    entryOf.set(node, entry);
+    return entry;
+  });
 }
+
+/** Whether a listed entry is a part (`<part>`), which stands above the depths and holds its chapters (#684). */
+const isPartEntry = (e) => (e.type ?? e.el?.properties?.['book-part-type']) === PART_DIVISION_TYPE;
 
 /** A nested rail list of a chapter's sections, pruned to `levels` depth (chapter-nav-
  *  depth minus one). Used only when chapter-nav-depth >= 2 (#221); reuses entryLink so the
@@ -276,7 +282,8 @@ export function buildChapterRail(parts, chapterHref = (p) => `#${p.id}`, activeI
   // with sections); the collapse/show is CSS (COMBINED_NAV_CSS) and the click-to-expand is the
   // enhancement script (COMBINED_NAV_JS). Off (the default) → byte-identical to the separate rail.
   const { navDepth = 1, sectionHref = (p, s) => `#${s.id}`, combined = false } = opts;
-  const items = parts.map((p) => {
+  // A part's chapters stand under its entry (#684), at every depth: chapter-nav-depth counts from the chapter.
+  const item = (p) => {
     const linkProps = { href: chapterHref(p) };
     const isActive = activeId != null && p.id === activeId;
     if (isActive) {
@@ -296,6 +303,8 @@ export function buildChapterRail(parts, chapterHref = (p) => `#${p.id}`, activeI
       }, [text('›')]));
     }
     if (sub) liChildren.push(sub);
+    const held = parts.filter((q) => q.within === p);
+    if (held.length) liChildren.push(el('ul', { className: ['enscribe-rail-part-chapters'] }, held.map(item)));
     const liClass = ['enscribe-rail-item', `enscribe-rail-item--${p.region}`];
     // The current chapter is statically OPEN (its sections shown, no JS) — the ruling's static-
     // correctness constraint. Only when it actually HAS a rendered section list (so `on-this-page=false`,
@@ -303,7 +312,8 @@ export function buildChapterRail(parts, chapterHref = (p) => `#${p.id}`, activeI
     // COMBINED_NAV_JS toggles `--open` on any chapter on click.
     if (combined && isActive && sub) liClass.push('enscribe-rail-item--open');
     return el('li', { className: liClass }, liChildren);
-  });
+  };
+  const items = parts.filter((p) => !p.within).map(item);
   const details = el('details', { className: ['enscribe-toc-details'], open: true }, [
     el('summary', { className: ['enscribe-toc-summary'] }, [text('Chapters')]),
     el('ul', {}, items),
@@ -493,7 +503,10 @@ function appendChapterNav(parts) {
   parts.forEach((p, i) => {
     const bar = chapterNavBar(parts, i);
     if (!bar) return;
-    p.el.children = [...(p.el.children ?? []), bar];
+    // A part's bar ends its own text, before the first chapter it holds (#684).
+    const kids = p.el.children ?? [];
+    const first = kids.findIndex((c) => c.type === 'element' && c.tagName === 'book-part');
+    p.el.children = first < 0 ? [...kids, bar] : [...kids.slice(0, first), bar, ...kids.slice(first)];
   });
 }
 
@@ -638,11 +651,15 @@ export function readTocConfig(configMap) {
  *  #230: a listed heading (the default) carries no attribute; an opted-out heading renders
  *  the transparent `listed="false"` form, so the prune test is `properties.listed === 'false'`. */
 function pruneForToc(entries, depth, level = 1) {
-  if (level > depth) return [];
   const out = [];
   for (const e of entries) {
     if (e.el.properties?.listed === 'false') continue;
-    out.push({ ...e, children: pruneForToc(e.children, depth, level + 1) });
+    // A part stands above the depth (#684; toc-and-numbering.md, "A book's parts"): it is listed wherever its
+    // chapters are, and the chapters it holds keep their level; its own sections are one level down, as a chapter's.
+    const part = isPartEntry(e);
+    if (level > depth && !part) continue;
+    const children = e.children.flatMap((c) => pruneForToc([c], depth, part && c.el.tagName === 'book-part' ? level : level + 1));
+    out.push({ ...e, children });
   }
   return out;
 }
@@ -690,10 +707,13 @@ export function buildContentsListing(parts, { chapterHref, sectionHref, title = 
       return { id: s.id, clean: s.clean, number: s.number, children: sectionEntries(part, s.children, level + 1) };
     });
   };
-  const entries = parts.map((p) => {
+  // A part's chapters stand under its entry, at the chapters' level (#684): a part stands above the depth.
+  const entryOf = (p) => {
     hrefById.set(p.id, chapterHref(p));
-    return { id: p.id, clean: p.clean, number: p.number, children: sectionEntries(p, p.sections, 2) };
-  });
+    const held = parts.filter((q) => q.within === p).map(entryOf);
+    return { id: p.id, clean: p.clean, number: p.number, children: [...sectionEntries(p, p.sections, 2), ...held] };
+  };
+  const entries = parts.filter((p) => !p.within).map(entryOf);
   return contentsNav(entries, title, (e) => hrefById.get(e.id) ?? `#${e.id}`);
 }
 

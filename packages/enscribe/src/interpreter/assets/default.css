@@ -1589,6 +1589,12 @@ body:has(.enscribe-layout--columns) {
   display: none;
 }
 
+/* A part that holds the chapter the paging script shows (#684): the part stays, and only its own content (its heading
+ * and its own text) is hidden; the chapters it holds are shown or hidden each on its own. */
+book-part.chapter-around > :not(book-part) {
+  display: none;
+}
+
 /* Prev / next chapter links at the foot of each chapter (static in the one-scroll
  * book; the opt-in paging script reuses the same bar). */
 .enscribe-chapter-nav {

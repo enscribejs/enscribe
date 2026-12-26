@@ -251,6 +251,9 @@ and the date. The commit log is the record of every change.
   exports keep the PDF. A live page whose SVG no build has made shows the picture's words and says what makes it shown.
 
 ### Changed
+- An export to Quarto writes a list of references that the page shows with more of the article after it where the page
+  shows it, with its heading at the page's level and its `::: {#refs}` block. Before, it wrote the list after the last
+  section. An export to LaTeX still prints it at the end, where Pandoc's template puts it.
 - Under a document's title, each author is a row: the name, then in a column beside it each affiliation and an email,
   one to a line, the column starting at the same place for every author, as Quarto's title block shows them. An editor
   is a row the same way, and the page says it is an editor: last in its second column, "Editor", or its role, such as

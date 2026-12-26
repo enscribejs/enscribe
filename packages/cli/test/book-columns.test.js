@@ -10,7 +10,13 @@
 //   widen the right margin);
 // - in a window below the breakpoint (800 px) the page is one column, and the text is as wide as an article's again;
 // - no list stands on the text, no chapter arrow stands on the text or on a list, and a chapter between two others
-//   shows both arrows beside its text where the window is wide enough for them (984 px), and none there below.
+//   shows both arrows beside its text where the window is wide enough for them (984 px), and none there below;
+// - each arrow beside the text stands in the middle of its gap, half a gap (1.5rem) outside the text.
+//
+// And on a website with a sidebar, built and live, where the page stands in the room the sidebar leaves it
+// (page-columns.md): the arrows of a chapter between two others stand in the middle of their gaps there too, at the
+// window's middle, at the chapter's top and after the reader scrolls to its middle, where the page has its three
+// columns, and none stand beside the text where it is one column (#970).
 //
 // Skipped, by the one rule for a test with no browser (#874; delivery-browser.mjs, browserToUse).
 
@@ -54,6 +60,14 @@ const ARTICLE = `<meta type=article>\n<title | An article>\n</meta>\n\n${'Words 
 const PAGES = { 'cover': null, 'chapter with sections': 'the-first-chapter', 'chapter without sections': 'the-second-chapter' };
 const WIDTHS = [1600, 1100, 950, 800];
 const ARROWS_BESIDE = 984;   // CHAPTER_ARROWS_CSS: from this width the arrows stand beside the text
+const GAP = 48;   // the gap between the text and a margin, --enscribe-space-12 (3rem)
+
+// Beside a website's sidebar: two of the combinations, at windows where the sidebar stands beside the page. The room
+// is the window less the sidebar's column and gap (16rem); the page has its three columns where the room holds its
+// kept margins (two lists, 1020 px; a list and the notes, 1084 px), its text and its padding.
+const SIDEBAR_CONFIGS = { 'default': 1020, 'margin notes': 1084 };
+const SIDEBAR_WIDTHS = [1100, 1300, 1600, 1920];
+const SIDEBAR_ROOM = (width) => width - 256;
 
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.emd': 'text/plain', '.svg': 'image/svg+xml' };
 const serve = async (root) => {
@@ -75,19 +89,27 @@ const build = (cwd, args) => {
 };
 
 /** The text's box (the reading column, or an article's first paragraph), each list's box, and each chapter arrow drawn
- *  beside the text (fixed in place). */
+ *  beside the text. */
 const measure = () => {
   const box = (el) => { const b = el.getBoundingClientRect(); return { left: b.left, right: b.right, top: b.top, bottom: b.bottom }; };
   const shown = (el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
   const body = document.querySelector('.enscribe-body');
   const text = body ?? [...document.querySelectorAll('p')].find((p) => shown(p) && p.textContent.length > 200);
   const lists = [...document.querySelectorAll('.enscribe-chapter-rail, .enscribe-onthispage')].filter(shown).map(box);
+  // An arrow drawn beside the text is taken out of the page's flow; below 984 px the arrows are a row at the chapter's
+  // foot, in the flow.
   const arrows = [...document.querySelectorAll('.enscribe-chapter-arrow')]
-    .filter((a) => shown(a) && getComputedStyle(a).position === 'fixed').map(box);
+    .filter((a) => shown(a) && getComputedStyle(a).position !== 'static').map(box);
   return { text: text ? box(text) : null, lists, arrows };
 };
 
 const overlaps = (a, b) => a.left < b.right - 0.5 && a.right > b.left + 0.5 && a.top < b.bottom - 0.5 && a.bottom > b.top + 0.5;
+/** An arrow beside the text stands in the middle of its gap: its middle half a gap outside the text, on its side. */
+const inItsGap = (a, text) => {
+  const middle = (a.left + a.right) / 2, side = middle < (text.left + text.right) / 2 ? 'left' : 'right';
+  const want = side === 'left' ? text.left - GAP / 2 : text.right + GAP / 2;
+  return Math.abs(middle - want) > 1 ? `the ${side} chapter arrow's middle is at ${Math.round(middle)}, not in the middle of its gap (${want})` : null;
+};
 
 export async function run_tests() {
   const use = await browserToUse();
@@ -119,6 +141,17 @@ export async function run_tests() {
       writeFileSync(join(site, 'site.emd'), '<meta type=website>\n<title | A site>\n</meta>\n\n<nav>\n'
         + '<item src="home" +homepage | Home>\n<item src="book" | The book>\n</nav>\n', 'utf8');
       build(site, ['site.emd', '-o', 'out']);
+      if (name in SIDEBAR_CONFIGS) {
+        const beside = join(book, 'sidebar-site');
+        mkdirSync(beside, { recursive: true });
+        for (const [n, s] of CHAPTERS) writeFileSync(join(beside, `${n}.emd`), chapter(n, s), 'utf8');
+        writeFileSync(join(beside, 'book.emd'), master(config), 'utf8');
+        writeFileSync(join(beside, 'home.emd'), '<meta title="home" />\n\nThe home page.\n', 'utf8');
+        writeFileSync(join(beside, 'site.emd'), '<meta type=website>\n<title | A site>\n</meta>\n\n<config sidebar />\n\n<nav>\n'
+          + '<item src="home" +homepage | Home>\n<item src="book" | The book>\n</nav>\n', 'utf8');
+        build(beside, ['site.emd', '-o', 'out']);
+        build(beside, ['site.emd', '--live', '-o', 'live']);
+      }
       books[name] = book;
     }
     server = await serve(dir);
@@ -168,6 +201,11 @@ export async function run_tests() {
               for (const l of seen.lists) {
                 if (overlaps(a, l)) faults.push(`${where}: a chapter arrow (${Math.round(a.left)}–${Math.round(a.right)}) stands on a list (${Math.round(l.left)}–${Math.round(l.right)})`);
               }
+              const fault = inItsGap(a, seen.text);
+              if (fault) faults.push(`${where}: ${fault}`);
+              // At the window's middle (900 px tall: 450), but never below the text's end nor above its top.
+              const middle = (a.top + a.bottom) / 2, height = Math.max(seen.text.top, Math.min(450, seen.text.bottom));
+              if (Math.abs(middle - height) > 1) faults.push(`${where}: a chapter arrow's middle is ${Math.round(middle)} px from the window's top, not ${Math.round(height)} (the window's middle, or the text's end where it stands higher)`);
             }
             const want = width >= ARROWS_BESIDE ? 2 : 0;
             if (stem === 'the-second-chapter' && surface !== 'one page' && seen.arrows.length !== want) {
@@ -193,11 +231,61 @@ export async function run_tests() {
         }
       }
     }
+
+    // Beside a website's sidebar (#970): the chapter between two others, built and live, at the chapter's top and after
+    // the reader scrolls to its middle.
+    let besideLooked = 0;
+    for (const [name, switchAt] of Object.entries(SIDEBAR_CONFIGS)) {
+      const rel = books[name].slice(dir.length + 1);
+      for (const width of SIDEBAR_WIDTHS) {
+        await p.setViewport({ width, height: 900 });
+        const three = SIDEBAR_ROOM(width) >= switchAt;
+        for (const [surface, url, live] of [
+          ['a website with a sidebar', pathToFileURL(join(books[name], 'sidebar-site', 'out', 'a-book', 'the-second-chapter.html')).href, false],
+          ['the live copy of a website with a sidebar', `http://127.0.0.1:${port}/${rel}/sidebar-site/live/?page=a-book&chapter=the-second-chapter`, true],
+        ]) {
+          await p.goto(url);
+          if (live) {
+            await p.waitFor('.enscribe-body', 8000);
+            await p.eval(async () => {
+              for (let i = 0; i < 200; i++) {
+                const body = document.querySelector('.enscribe-body');
+                if (body && body.textContent.includes('Words of the second chapter')) return;
+                await new Promise((r) => setTimeout(r, 20));
+              }
+            });
+          }
+          for (const at of ['at the chapter\'s top', 'scrolled to the chapter\'s middle']) {
+            if (at !== 'at the chapter\'s top') {
+              await p.eval(() => { window.scrollTo(0, (document.documentElement.scrollHeight - window.innerHeight) / 2); });
+              await p.eval(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+            }
+            const seen = await p.eval(measure);
+            const where = `${name}, the chapter without sections, on ${surface}, ${width} px (room ${SIDEBAR_ROOM(width)} px), ${at}`;
+            besideLooked++;
+            if (!seen.text) { faults.push(`${where}: no text`); continue; }
+            const want = three ? 2 : 0;
+            if (seen.arrows.length !== want) faults.push(`${where}: ${seen.arrows.length} chapter arrows beside the text, not ${want}`);
+            for (const a of seen.arrows) {
+              for (const l of seen.lists) {
+                if (overlaps(a, l)) faults.push(`${where}: a chapter arrow (${Math.round(a.left)}–${Math.round(a.right)}) stands on a list (${Math.round(l.left)}–${Math.round(l.right)})`);
+              }
+              const fault = inItsGap(a, seen.text);
+              if (fault) faults.push(`${where}: ${fault}`);
+              const middle = (a.top + a.bottom) / 2;
+              if (Math.abs(middle - 450) > 1) faults.push(`${where}: a chapter arrow's middle is ${Math.round(middle)} px from the window's top, not at the window's middle (450)`);
+            }
+          }
+        }
+      }
+    }
     assert.deepEqual(faults, [], `a book's text and its arrows, in every combination of its lists:\n  ${faults.join('\n  ')}`);
     console.log(`PASS: book-columns — in ${Object.keys(CONFIGS).length} combinations of a book's lists and notes, on its `
       + `cover and two chapters, on its own pages, one page, a website and the live folder (${rows.length} pages looked at), `
       + `the text has one width and one place at each of ${WIDTHS.join(', ')} px, as wide as an article's at 1600 and 800 px, `
-      + 'no list stands on the text, and no chapter arrow on the text or a list (Tier 2)');
+      + 'no list stands on the text, and no chapter arrow on the text or a list, each arrow in the middle of its gap; and '
+      + `beside a website's sidebar, built and live (${besideLooked} looks), the arrows in the middle of their gaps at the `
+      + 'window\'s middle, at the chapter\'s top and scrolled to its middle, where the page has its three columns (Tier 2)');
   } finally {
     if (browser) await browser.close();
     if (server) server.close();

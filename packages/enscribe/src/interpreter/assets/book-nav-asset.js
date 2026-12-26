@@ -45,13 +45,14 @@ export function bookListSides(bookNav = {}) {
  *  three columns. Two navs on one side stand in its box, the chapter rail first. A side the book's settings put a
  *  nav on has its box on every page, empty where the page has nothing for it (bookListSides); a book without `wide`
  *  keeps both margins all the same, so the text keeps its width and its place. The back-to-top
- *  control rides inside `<main>` (fixed-positioned, so DOM location is immaterial). Shared by the static
+ *  control rides inside `<main>` (fixed-positioned, so its place there is immaterial). Shared by the static
  *  separate-pages build (publish-pages.js) and the live render (live-book.js); the compiler builds the same layout
  *  with lib/page-layout.js (applyBookToc in lib/toc.js, for the single scroll). */
 export function composeBookBody({ rail = '', content = '', prevNext = '', onThisPage = '', backToTop = '', arrows = '', bookNav = {} }) {
-  // `arrows` (#293): the persistent edge prev/next chapter arrows. Like back-to-top they are
-  // fixed-positioned, so DOM location is immaterial — they ride inside `<main>` (per-chapter, so the
-  // live router re-renders them with the right targets on each chapter swap).
+  // `arrows` (#293): the persistent edge prev/next chapter arrows, per chapter (so the live router re-renders them
+  // with the right targets on each chapter swap). Their box must be the LAST child of `<main>`: it is as wide as the
+  // text, which places the arrows in the gaps beside it, and it sticks at the window's middle only within `<main>`,
+  // from its end up (CHAPTER_ARROWS_CSS; book-navigation.md, "The columns"; #970).
   const main = `<main class="enscribe-body">${content}${prevNext}${backToTop}${arrows}</main>`;
 
   // #467: on the per-chapter surfaces the compiler's markMarginLayout (which stamps --margin + wraps
@@ -99,13 +100,11 @@ export const BOOK_NAV_DEPTH_CSS = `.enscribe-chapter-rail .enscribe-rail-section
 //    a reader who finishes the chapter lands right on them). The redundant text foot links
 //    (`.enscribe-chapter-nav`) are HIDDEN below 61.5em, so the foot has ONE coherent affordance (the
 //    arrows REPLACE the text links on mobile). No overlap, no shrinking the narrow column.
-//  - DESKTOP (>= 61.5em): each arrow is a fixed GUTTER chevron CENTERED in the gap between the text and
-//    a margin, placed from the book's columns (default.css: the margins' widths and the whole grid's,
-//    which no list changes; book-navigation.md, "The columns", #952) — with clearance on BOTH sides,
-//    never over a list, margin notes or the text, at any width; the text foot links stay. The mobile
-//    title label is hidden here (bare chevron). (#420 shipped the chevrons here but its calc omitted the
-//    grid's own horizontal padding, dropping the right chevron onto the on-this-page rail at every
-//    desktop width — corrected below.)
+//  - DESKTOP (>= 61.5em): each arrow is a GUTTER chevron CENTERED in the gap between the text and a
+//    margin, placed from the text: their box stands at the text's end, as wide as the text, and sticks at
+//    the window's middle (book-navigation.md, "The columns"; #952, #970) — with clearance on BOTH sides,
+//    never over a list, margin notes or the text, at any width, beside a website's sidebar too; the text
+//    foot links stay. The mobile title label is hidden here (bare chevron).
 //
 // Guarded by a headless width-sweep-vs-all-neighbors check (packages/cli/test/arrows-clearance.test.js):
 // both chevrons rect-intersect none of {column, left rail, right rail, back-to-top} across 984–1700px;
@@ -143,9 +142,16 @@ export const CHAPTER_ARROWS_CSS = `.enscribe-chapter-arrows {
   .enscribe-chapter-nav { display: none; }   /* on mobile the foot arrows REPLACE the text links (no stacking) */
 }
 @media (min-width: 61.5em) {
-  /* fixed children → no in-flow foot row; drawn only while the page has its three columns, as there is no gap beside
-     the text in one column (default.css, "The page's columns": --enscribe-arrows-display), where the foot links lead on */
-  .enscribe-chapter-arrows { margin-top: 0; display: var(--enscribe-arrows-display, none); }
+  /* Drawn only while the page has its three columns, as there is no gap beside the text in one column (default.css,
+     "The page's columns": --enscribe-arrows-display), where the foot links lead on. The box stands at the end of the
+     text and is as wide as it; with no height, it stays at the window's middle while the reader scrolls (sticky), and
+     goes up with the chapter's end once that rises past the middle. Nothing here reads the window's width, so the
+     arrows stand beside the text wherever the text stands, beside a website's sidebar too (book-navigation.md,
+     "The columns"; #970). */
+  .enscribe-chapter-arrows {
+    margin-top: 0; display: var(--enscribe-arrows-display, none);
+    position: sticky; bottom: 50vh; height: 0; z-index: 20;
+  }
   /* A chevron stands in the gap between the text and a margin. A margin that \`wide\` gives to the text has no gap, so
      no chevron stands on its side (default.css, "The page's columns": --enscribe-left-arrow, --enscribe-right-arrow;
      page-columns.md, "The text's width"); the chapter's foot links lead on. */
@@ -159,8 +165,8 @@ export const CHAPTER_ARROWS_CSS = `.enscribe-chapter-arrows {
     --enscribe-book-arrow-size: 2rem;
   }
   .enscribe-chapter-arrow {
-    position: fixed;
-    top: 50%;
+    position: absolute;
+    top: 0;
     transform: translateY(-50%);
     z-index: 20;
     justify-content: center;
@@ -181,19 +187,10 @@ export const CHAPTER_ARROWS_CSS = `.enscribe-chapter-arrows {
   .enscribe-chapter-arrow-label { display: none; }   /* bare chevron in the gutter */
   .enscribe-chapter-arrow:hover,
   .enscribe-chapter-arrow:focus-visible { opacity: 1; }
-  /* Sit the chevron CENTERED in the gap between the text and a margin, on every book surface. A margin's width
-     holds the gap beside the text (default.css, "The page's columns"), so the gap's centre is half a gap inside
-     it. The offset is, from the viewport edge:
-       grid-box margin  +  the grid's own horizontal padding  +  the margin's width  -  (the gap + the chevron) / 2.
-     The grid-box margin is max(0px, (100vw - the page's width)/2) — 0px when the grid fills the viewport,
-     as it does when the window is narrower than the page's width. The --enscribe-content-padding term was
-     the missing piece in #420 (it sized the grid box but not its padding). */
-  .enscribe-chapter-arrow--prev {
-    left: calc(max(0px, (100vw - var(--enscribe-page-width)) / 2) + var(--enscribe-content-padding) + var(--enscribe-margin-left) - (var(--enscribe-space-12) + var(--enscribe-book-arrow-size)) / 2);
-  }
-  .enscribe-chapter-arrow--next {
-    right: calc(max(0px, (100vw - var(--enscribe-page-width)) / 2) + var(--enscribe-content-padding) + var(--enscribe-margin-right) - (var(--enscribe-space-12) + var(--enscribe-book-arrow-size)) / 2);
-  }
+  /* Each chevron stands CENTERED in the gap between the text and its margin, on every book surface: its box is the
+     text's width, so the gap's middle is half a gap outside the box's edge, and the chevron's middle stands there. */
+  .enscribe-chapter-arrow--prev { left: calc(-1 * (var(--enscribe-space-12) + var(--enscribe-book-arrow-size)) / 2); }
+  .enscribe-chapter-arrow--next { right: calc(-1 * (var(--enscribe-space-12) + var(--enscribe-book-arrow-size)) / 2); }
 }`;
 
 // #459 part 2 — the scrollable expanding COMBINED nav. Engaged by `<config combined-nav>`: the chapter

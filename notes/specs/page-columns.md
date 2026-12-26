@@ -58,12 +58,13 @@ left box stands above the text and the right box below it, and margin notes go t
 
 **The page's room is the width of the box it stands in.** On a page of its own and in a live folder, that box is the
 page's root: as wide as the window, less a classic scrollbar. On a website it is the box that holds the page
-(`.content`): as wide as the window, or, beside a sidebar, what the sidebar's column and the gap beside it leave of the
-site's frame (`master-document.md`). The stylesheet names each of these boxes the room (`container: enscribe-room / inline-size`),
-and the nearest one around a page is the one its switch reads (#987). Naming a box the room changes nothing else: the
-fixed chapter arrows and the button back to the top still stand in the window. The editor's frame around a page is
-not a room: in View it draws no box of its own, so the page stands in the room around it, and Side by side lays the
-page out in one column by rules of its own (`delivery-modes.md`, "One control: View, Edit, Side by side").
+(`.content`): as wide as the window, or, beside a sidebar, what the sidebar's column and the gap beside it leave of
+the site's frame (`master-document.md`). The stylesheet names each of these boxes the room
+(`container: enscribe-room / inline-size`), and the nearest one around a page is the one its switch reads (#987).
+Naming a box the room changes nothing else: the button back to the top still stands in the window, and the chapter
+arrows stand beside the text (`book-navigation.md`, "The columns"). The editor's frame around a page is not a room: in
+View it draws no box of its own, so the page stands in the room around it, and Side by side lays the page out in one
+column by rules of its own (`delivery-modes.md`, "One control: View, Edit, Side by side").
 
 A width in pixels in this spec is the width at the browser's default text size, 16 pixels. A reader who sets a larger
 text size in the browser's settings gets every width written in `rem`, and every switch, larger in step with the text
@@ -207,9 +208,8 @@ the page's head (`lookTokensCss`), so a page with a theme of its own shows that 
 the built site for each page (`static-website.js`), and the live site, the editor on a built page and a one-file copy
 at each draw, from the run that drew the page (`showRunLook`, `browser.js`), so a theme the author changes shows at
 once. An article's own theme also stands in its content, where the compiler writes it for any article. Which sides of a book get a box comes from one function,
-`bookListSides` in `assets/book-nav-asset.js`, which both composers call. The page's width is a registered length
-(`@property --enscribe-page-width`), worked out on the layout in its own text size, so the chapter arrows, whose text is
-larger, read that length; a text width in `em` or `ch` would be another width in theirs.
+`bookListSides` in `assets/book-nav-asset.js`, which both composers call. Nothing places the chapter arrows from the
+page's width or the window's: they stand in a box at the end of the text (`book-navigation.md`, "The columns"; #970).
 
 The page's text is its one `<main>`. Whatever holds the page around it (a website's content region) is a plain block,
 on the static site and in the live one.

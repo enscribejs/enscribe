@@ -406,6 +406,11 @@ and the date. The commit log is the record of every change.
   page has the rest of the window beside it: in a wide window a book's text is as wide as its settings make it, 712
   pixels in the default theme. Before, the sidebar and the page stood in a frame at most 84rem (1344 pixels) wide in
   the middle of the window, and a book's text stayed at 496 pixels in any wider window.
+- A book's chapter arrows (‹ and ›) stand in the gaps beside the text wherever the text stands, beside a website's
+  sidebar too, and stay at the window's middle while the reader scrolls the chapter, but never below its end: on a
+  page that ends higher, such as a book's cover or a short chapter, they stand at its end, beside the links at its
+  foot. Before, they were fixed at the window's middle and placed from the window's width, as if the page stood in its
+  middle: beside a sidebar they stood on the chapter list and on the text.
 - After a note in the margin (`<note position=margin | …>`, or every note with `note-position=margin`), the space
   before the next word stays: "three seasons.¹ Each count". Before, the words ran into the note's number.
 - A box (`<aside>`, of any type, with or without its border) has space above and below it, as a figure has. Before,

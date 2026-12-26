@@ -1293,15 +1293,6 @@ body:has(.enscribe-layout--columns) {
   padding: 0;
 }
 
-/* The page's width, as a length: the layout works it out in its own text size, and what reads it inside the page (the
- * chapter arrows, whose text is larger) gets that length, not the sum again in its own size, where a text width in
- * `em` or `ch` would be another width. */
-@property --enscribe-page-width {
-  syntax: '<length>';
-  inherits: true;
-  initial-value: 0px;
-}
-
 .enscribe-layout--columns {
   --enscribe-list-width: 14rem;
   --enscribe-margin-notes-width: 18rem;

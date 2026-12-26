@@ -262,12 +262,23 @@ export function bindSettingsPanel() {
     if (!(px > 0)) return NaN;   // nothing measured (a page not laid out): the slider keeps its place
     return k === 'fontSize' ? px / parseFloat(view.getComputedStyle(root).fontSize) : px;
   }
+  // A slider's range takes in the value it shows, the page's own or the reader's (settings.md, "Where each slider
+  // starts"): where that value lies outside it, the range grows to the first of the slider's steps at or beyond it,
+  // counted in its own steps, so its other stops stay where they were (a range input counts its steps from its min).
+  // It never shrinks, so a reader who steps away from the page's value can step back to it.
+  function takeIn(inp, v) {
+    if (!isFinite(v)) return;
+    var min = parseFloat(inp.min), max = parseFloat(inp.max), step = parseFloat(inp.step);
+    if (v < min) inp.min = String(+(min - Math.ceil((min - v) / step - 1e-9) * step).toFixed(4));
+    if (v > max) inp.max = String(+(max + Math.ceil((v - max) / step - 1e-9) * step).toFixed(4));
+  }
   // A slider the reader has not moved shows the page's own value (at its nearest step: a range input rounds). Where
   // nothing can be measured it keeps its place, or, after Reset, goes back to the value the markup gave it.
   function showPageValue(inp, afterReset) {
     var k = inp.getAttribute('data-reader');
     if (!VARS[k] || ls(k) != null) return;
     var v = pageValue(k);
+    takeIn(inp, v);
     if (isFinite(v)) inp.value = String(+v.toFixed(4));
     else if (afterReset) inp.value = inp.defaultValue;
   }
@@ -294,7 +305,7 @@ export function bindSettingsPanel() {
     Array.prototype.forEach.call(panel.querySelectorAll('input[data-reader]'), function (inp) {
       var k = inp.getAttribute('data-reader');
       if (!VARS[k]) return;
-      if (savedKnobs[k] != null) inp.value = savedKnobs[k];
+      if (savedKnobs[k] != null) { takeIn(inp, parseFloat(savedKnobs[k])); inp.value = savedKnobs[k]; }
       inp.addEventListener('input', function () { save(k, inp.value); applyKnob(k, inp.value); });
       // The page's look can change while the panel is open (a theme picked in the editor's tier, a live website's Back):
       // so a slider the reader has not moved reads the page again as the reader takes hold of it, before it moves.

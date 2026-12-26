@@ -2,7 +2,7 @@
 //
 // A page has its three columns only where its text keeps the smallest width; narrower than that it is one column. So
 // the width at which a page switches is the margins it keeps, the text's smallest width and the page's padding on each
-// side. A stylesheet cannot add up custom properties in a media query, so this script does it, from default.css itself:
+// side. A stylesheet cannot add up custom properties in a query, so this script does it, from default.css itself:
 //   - the widths: the page's padding and gap (`:root`), and in the `.enscribe-layout--columns` rule a list's width, the
 //     notes' width and the text's smallest width;
 //   - the margins a page keeps: the rules `.enscribe-layout--columns<condition>` that set `--enscribe-keep-left` or
@@ -43,6 +43,14 @@ const declared = (rule, name) => rule.declarations.find(([n]) => n === name)?.[1
 
 const root = ruleOf(':root');
 const columns = ruleOf(COLUMNS);
+
+// The switches ask the page's room, and the page's root is the room on every page (page-columns.md): with no such rule,
+// no switch would ever match, and every page would be one column.
+const ROOM = 'enscribe-room';
+if (!rules.some((r) => r.selector === 'html' && declared(r, 'container') === `${ROOM} / inline-size`)) {
+  fail(`default.css holds no rule html { container: ${ROOM} / inline-size }: the switches ask the page's room, and the `
+    + 'page\'s root is the room on every page');
+}
 
 /** A length in rem from a custom property of :root or the columns rule, or a sum of them in calc(var() + var()). */
 function rem(value) {
@@ -96,7 +104,7 @@ for (let mask = 0; mask < 2 ** conditions.length; mask++) {
 // One query on the room for each switch width, narrowest first; `:is()` forgives a selector a browser cannot read
 // (:has()).
 const block = [...byWidth.entries()].sort(([a], [b]) => a - b).map(([width, selectors]) => [
-  `@container enscribe-room (min-width: ${width}rem) {`,
+  `@container ${ROOM} (min-width: ${width}rem) {`,
   `  ${COLUMNS}:is(`,
   selectors.map((s) => `    ${s}`).join(',\n'),
   '  ) {',

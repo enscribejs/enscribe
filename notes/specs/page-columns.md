@@ -1,6 +1,6 @@
 # The page's columns
 
-How every page Enscribe writes is laid out across the window: an article, and a book's page (its cover, a chapter,
+How every page Enscribe writes is laid out across the room it has: an article, and a book's page (its cover, a chapter,
 the whole book on one page), on its own, on a website and in a live folder. One rule lays out all of them. The
 book's lists are `book-navigation.md`'s; an article's contents list is `toc-and-numbering.md`'s; margin notes are
 `sidenotes.md`'s. This spec says where each of them stands, and how wide the text and the margins are.
@@ -63,7 +63,7 @@ site's frame (`master-document.md`). The stylesheet names each of these boxes th
 and the nearest one around a page is the one its switch reads (#987). Naming a box the room changes nothing else: the
 fixed chapter arrows and the button back to the top still stand in the window. The editor's frame around a page is
 not a room: in View it draws no box of its own, so the page stands in the room around it, and Side by side lays the
-page out in one column by rules of its own (`delivery-modes.md`, "One control").
+page out in one column by rules of its own (`delivery-modes.md`, "One control: View, Edit, Side by side").
 
 A width in pixels in this spec is the width at the browser's default text size, 16 pixels. A reader who sets a larger
 text size in the browser's settings gets every width written in `rem`, and every switch, larger in step with the text
@@ -119,7 +119,7 @@ or not.
 
 **`text-width` is the width of a line of text,** as a length: `46rem`, `740px`, `40em` or `70ch`.
 
-- The text is exactly that wide wherever the window has room for it, on a phone too. The setting adds the page's
+- The text is exactly that wide wherever its room holds it, on a phone too. The setting adds the page's
   padding on both sides and sets the value a theme sets, `--enscribe-content-width`; every layout reads that value,
   and puts its own padding in the place of the page's (a phone's is smaller).
 - With no setting, the theme decides, as before.
@@ -162,7 +162,7 @@ off by default.
 
 - With both settings, the text is `text-width` wide and takes the free margins as well: `<config wide
   text-width=40rem />` in a book with no list gives a text of 640 and 544 pixels, 1184 in all.
-- In a narrower window the text narrows and the margins in use keep their width. A margin `wide` frees is not a
+- In a narrower room the text narrows and the margins in use keep their width. A margin `wide` frees is not a
   margin the page keeps, so the page becomes one column where the margins in use and the text's smallest width say
   ("When a page becomes one column"). A book with one list and `wide` becomes one column at 748 pixels, as an article
   with a contents list does. A page with `wide` and nothing beside its text is one column at every width, up to its

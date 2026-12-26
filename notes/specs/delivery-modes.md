@@ -510,7 +510,12 @@ instead of fetch) and forecloses the server.
   many megabytes in every Save); the run names it, and the link works where that file sits beside the
   page. Embedded assets (`<fig #id fmt>base64</fig>`) and `<dataset>`s travel inside the source, as ever;
   an `@id`, `data:` or URL `src` names no file, except a web address whose text the command fetched, which is
-  carried under that address ("What a page carries").
+  carried under that address ("What a page carries"). **A picture the page shows by a web address is carried too
+  (#1050):** after its render, the command fetches the bytes of each picture on the page writer's list of them
+  (`web`), once each, and the page carries each under its address, shown from its bytes, as Quarto's and Pandoc's
+  self-contained pages download theirs. A picture whose address does not answer, or answers with a web page (the one
+  check, "What comes back must be the file"), is not carried: the page loads it from its address when it is opened,
+  and the build's line says the page needs the network for it.
 - **A page of a website, as one file (#824).** A website's build can make a one-file copy of one of its pages, from the
   same source as the page and each time the site is built, so the two cannot drift apart: `enscribe build <site.emd>
   --site-url <address> --one-file <slug>` writes it beside the page, named after it (`<slug>.html`). The build command
@@ -529,7 +534,8 @@ instead of fetch) and forecloses the server.
   opened from the disk may not ask another place for a download.
 - **Editable when the document is one file (the principled line).** Edit needs a single source of
   truth, and the editor edits one file: the page is editable IFF the master names no other document
-  file (the structural gate `hasMasterSrcEntries`, #426) and is an article: not a website, and not a
+  file of the project (`namesFilesOfTheProject`, beside the structural gate `hasMasterSrcEntries`, #426: a part
+  named by a web address is refused and holds nothing, #1050) and is an article: not a website, and not a
   book, whose editor edits a chapter's own file (a book written in one file has none, #783). Then it
   wires the editor and honors `?edit`. A master with section, chapter or included files is carried
   whole and renders whole, **read-only**, and the run says so; so does a book written in one file; a
@@ -625,7 +631,9 @@ names the page writer writes as a `src`; the files it **links to** are the names
 each name's address on the page lists the name as the author wrote it. A URL, a
 `data:` address, an `@id`, an in-page `#anchor` and a `?query` route name no file; a `src=` written
 inside a code example is never read, so it is never on the list. Each name is in the one spelling of
-`master-document.md` §Path resolution.
+`master-document.md` §Path resolution. The page writer lists apart each picture the page shows by a web address
+(each `src` that is one, as written: `web`), so that a page that carries its files can carry it (#1050; "A file named
+by a web address"). A link to a web address is not listed: a page carries no file it only links to.
 
 **A name is a web address** (#625; Ariel, 12 December 2026: "Use resources that can be accessed via properly specified
 URLs"). A browser fetches it relative to the page. The command line reads the file the same address names in the
@@ -771,8 +779,14 @@ is read once, as before. Design: `design-build-fetch-1.md`, accepted in reply 27
 - **What a page carries.** A one-file page (`build --single-file`, and each of a website's `--one-file` copies)
   carries each fetched text inside it, in its block of carried files, under the address the document names: its
   reader reads a name from that block first (§Mode: Single-file), so the page shows the text with no network. An
-  editable website publishes the text with each page's other files, from the run's record. Not yet: a live folder,
-  whose page fetches the address itself when it is opened (where the server allows it), and `import` and
+  editable website publishes the text with each page's other files, from the run's record. **A live folder** (`build
+  --live`, of an article or a book) **holds each one too (#1050):** its build reads the document first, as every
+  command does, fetching what the run missed (a read step writes nothing), and then writes the folder; its
+  `index.html` holds each fetched text in a block of held files (`<script type="application/json"
+  id="enscribe-held">`, the form of the carried block), and its page's reader reads a name from that block before it
+  fetches a name from the folder. So the page shows the file on any server, and with no network, whether or not the
+  other site lets a page read it. Not yet: the live copy of a website, whose build reads no page and so fetches
+  nothing (its pages fetch the address when they are opened, where the other site allows it), and `import` and
   `import-jats`, whose page fetches nothing yet (import and export are on hold, 2026-12-23).
 - **The run says it reached out.** For each address it fetched, the run says so once, as a note, not a warning:
   "fetched from the web: https://…" (`read:fetched`, a message with no `fatal`). So an author can see that a build
@@ -798,7 +812,10 @@ everything is inside: fonts and KaTeX go into the shell's head, and the library 
 write (`hoverPreviewMode: 'inline'`, `interpreter.md` §10.2). The one exception is a diagram's library
 (Mermaid, abcjs), which still loads from the web; with no network it costs that diagram, with a mark that
 says so, and nothing else on the page. **The build's line says the exception where it applies (#715):** a
-document with a diagram "needs no network, except to draw its diagrams"; one without "needs no network".
+document with a diagram "needs no network, except to draw its diagrams"; one without "needs no network". A page that
+will fetch a file named by a web address when it is opened, because the build could not fetch it or what came back
+was not the file (#1050), needs the network for it, and the line names each: "It needs the network for the 1 file it
+names on the web and does not hold: https://…".
 The build knows it from the one render that lists the files a document names (§"What travels with a
 document"), by the marker every diagram carries in the page (`collectDslNames`), not from the source. It
 renders none of a website's pages, so for a website it says "except to draw a diagram if a page has one".
@@ -1017,7 +1034,7 @@ document** — and the split lands on the very view-vs-edit boundary above:
 - **Single-file** — **built.** `build --single-file` carries the `.emd` exactly as written in a
   `<template>` and the files it reads and shows beside it (§What travels with a document), and mounts
   it via `mountLiveDocument` with the carried files as its reader; editable iff the document is one
-  file (no `<… src>` entry, `hasMasterSrcEntries`), else read-only, and the run says so; chrome +
+  file (no `<… src>` entry that names a file of the project, `namesFilesOfTheProject`), else read-only, and the run says so; chrome +
   display assets load from the web (the **pinned npm package**, the engine's own version, on
   jsDelivr — *not* `raw.githubusercontent.com`, which serves `text/plain`+`nosniff` and won't execute)
   under the **`--assets cdn`** default; **`--assets inlined`** (#364/#365) instead embeds the engine +

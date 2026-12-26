@@ -455,6 +455,11 @@ and the date. The commit log is the record of every change.
   `text-width` holds there as well. Before, an article's own theme was laid over the site's (a `tufte` article on a
   `compact` site kept `compact`'s text size), `theme=default` gave the site's theme, and a book's own theme was not
   read.
+- On a website, the brand, the bar's links, a menu's items and the repository's mark keep their colours after the
+  reader has opened their pages, and so do a book's chapter arrows and a note's way back to its mark. A link in a
+  page's text still takes the visited colour. A pointer over a visited link shows the hover colour, as over any link.
+  Before, a link whose page the reader had opened turned to the visited colour, blue in the default theme, also under
+  the pointer.
 - The first line of a Markdown code fence is read like the opening of a code tag: after the language it can take an
   id, classes and settings (```` ```python #code:a ````). Before, only the language was read. Words it cannot read are
   named in the run, and the code still shows. A code block written `` <``` python | `` with its code on the next line

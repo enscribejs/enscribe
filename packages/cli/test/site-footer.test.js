@@ -88,10 +88,12 @@ export async function run_tests() {
         const footers = [...html.matchAll(FOOTER)];
         if (footers.length !== 1) { faults.push(`${kind}, ${p}: ${footers.length} footers, not 1`); continue; }
         const inner = footers[0][1];
-        // Its place: after the page's frame (the bar, the sidebar, the content), the last thing in the site's box.
-        if (!(html.indexOf('<footer class="enscribe-site-footer">') > html.indexOf('<div class="content"') && /<\/footer>\s*<\/div>/.test(html))) {
-          faults.push(`${kind}, ${p}: the footer does not stand after the content, last in the site's box`);
-        }
+        // Its place: after the content, the last thing in the box that holds the content: the sidebar's frame, beside a
+        // sidebar (whose next end tag closes the site's box too), or the site's box.
+        const afterContent = html.indexOf('<footer class="enscribe-site-footer">') > html.indexOf('<div class="content"');
+        const last = sidebar ? /<\/footer><\/div>\s*<\/div>/.test(html) && html.indexOf('<div class="enscribe-site-withsidebar">') < html.indexOf('<footer class="enscribe-site-footer">')
+          : /<\/footer>\s*<\/div>/.test(html) && !html.includes('enscribe-site-withsidebar">');
+        if (!(afterContent && last)) faults.push(`${kind}, ${p}: the footer does not stand after the content, last in the box that holds it`);
         if (!inner.includes(FOOTER_WORDS)) faults.push(`${kind}, ${p}: the footer does not hold its file's words`);
         for (const [what, re] of [['a <main>', /<main\b/], ['a page layout', /enscribe-layout/], ['a head asset', /<(link|style)\b/]]) {
           if (re.test(inner)) faults.push(`${kind}, ${p}: the footer holds ${what}`);
@@ -161,18 +163,30 @@ export async function run_tests() {
         if (got.mains !== 1) faults.push(`${where}: the page holds ${got.mains} <main>, not 1`);
       }
       // The footer stands in the page's room (master-document.md, the footer's line): in its middle, as wide as the room
-      // or 84rem (1344 px), whichever is less; beside a sidebar, the room the sidebar leaves.
-      for (const folder of ['plain-with', 'side-with']) {
+      // or 84rem (1344 px), whichever is less; beside a sidebar, the room the sidebar leaves; and its own margin (2.5rem,
+      // 40 px) below the page, also beside a sidebar taller than the page (the site `tall-with`: 25 pages in its menu).
+      const tall = join(dir, 'tall-with');
+      writeSite(tall, { sidebar: true, footer: true });
+      writeFileSync(join(tall, 'home', 'index.emd'), page('Home', 'A short page.'));
+      const items = Array.from({ length: 25 }, (_, i) => `p${i + 1}`);
+      for (const it of items) { mkdirSync(join(tall, it), { recursive: true }); writeFileSync(join(tall, it, 'index.emd'), page(`Page ${it}`, 'Words.')); }
+      writeFileSync(join(tall, 'site.emd'), readFileSync(join(tall, 'site.emd'), 'utf8').replace('</nav>', `${items.map((it) => `<item src="${it}" | Page ${it}>`).join('\n')}\n</nav>`));
+      for (const args of [['-o', join(tall, 'out')], ['--live', '-o', join(tall, 'live')]]) {
+        const r = invoke(['build', join(tall, 'site.emd'), ...args]);
+        assert.equal(r.code, 0, `the site with a tall sidebar: build ${args.join(' ')}: ${r.err}`);
+      }
+      for (const folder of ['plain-with', 'side-with', 'tall-with']) {
         for (const surface of ['out', 'live']) {
           for (const width of [800, 1100, 1600, 1920]) {
             await p.setViewport({ width, height: 900 });
             await p.goto(`http://127.0.0.1:${server.address().port}/${folder}/${surface}/`);
             await p.waitFor('.enscribe-site-footer', 8000);
             const box = await p.eval(() => {
-              const r = (el) => { const b = el.getBoundingClientRect(); return { left: b.left, right: b.right }; };
+              const r = (el) => { const b = el.getBoundingClientRect(); return { left: b.left, right: b.right, top: b.top, bottom: b.bottom }; };
               return { room: r(document.querySelector('.enscribe-site > .content, .enscribe-site-withsidebar > .content')), footer: r(document.querySelector('.enscribe-site-footer')) };
             });
-            const where = `${folder.startsWith('side') ? 'a website with a sidebar' : 'a website'}, ${surface === 'out' ? 'built' : 'live'}, ${width} px`;
+            const where = `${{ 'plain-with': 'a website', 'side-with': 'a website with a sidebar', 'tall-with': 'a short page beside a tall sidebar' }[folder]}, ${surface === 'out' ? 'built' : 'live'}, ${width} px`;
+            if (Math.abs((box.footer.top - box.room.bottom) - 40) > 1) faults.push(`${where}: the footer stands ${Math.round(box.footer.top - box.room.bottom)} px below the page, not 40 (its margin)`);
             const want = Math.min(1344, box.room.right - box.room.left);
             const middle = (b) => (b.left + b.right) / 2;
             if (Math.abs((box.footer.right - box.footer.left) - want) > 1 || Math.abs(middle(box.footer) - middle(box.room)) > 1) {

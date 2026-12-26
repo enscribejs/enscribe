@@ -65,8 +65,14 @@ export function run() {
     assert.deepEqual(pagePlaceOf('河口#sec:河口'), { slug: '河口', place: 'sec:河口' });
     assert.equal(pagePlaceOf('Ελληνικά'), null, 'a capital letter: an ordinary address');
     assert.equal(pagePlaceOf('ελληνικά.html'), null, 'a dot: an ordinary address');
+    // The name is compared as the rule writes it: an accent typed as a mark of its own (NFD) is the same letter.
+    assert.deepEqual(pagePlaceOf('re\u0301sume\u0301'), { slug: 'r\u00e9sum\u00e9', place: null }, 'an accent typed apart');
+    // Whatever the rule writes is a page's name, a title that begins with an accent mark too.
+    for (const title of ['\u0301Arxi', '河口 2', 'Ölüdeniz']) assert.ok(pagePlaceOf(slugifyPage(title)), `the name of "${title}"`);
     const html = String(buildEnscribePipeline(OPTIONS).processSync('<meta type=article>\n<title | T>\n</meta>\n\nSee <a ελληνικά | the Greek page>.\n'));
     assert.ok(html.includes('data-page-slug="ελληνικά"'), 'the page marks the link for the website to resolve');
+    const typedApart = String(buildEnscribePipeline(OPTIONS).processSync('<meta type=article>\n<title | T>\n</meta>\n\nSee <a re\u0301sume\u0301 | the summary>.\n'));
+    assert.ok(typedApart.includes('data-page-slug="r\u00e9sum\u00e9"'), 'a link with an accent typed apart is marked with the page\'s name');
   });
 
   if (failed) throw new Error(`page-names: ${failed} check(s) failed`);

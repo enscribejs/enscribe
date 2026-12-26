@@ -108,33 +108,42 @@ for (const type of BODY_ENCLOSING_BOOK_PARTS) {
 }
 
 /**
- * Whether a structural tag's own content is its TITLE (the title rule). True for every section and
- * book part, except a book part written in the LONG form of a body-enclosing type (a glossary): there a
- * phrase alone between the tags is its title (`<glossary>Glossary</glossary>`), and anything else —
- * entries, a definition list, paragraphs, a figure — is its body (Ariel's ruling 19-8). "A phrase" is
- * the parser's own record: the content was one paragraph of running text, as the parser reads it,
- * which recursive content unwrapped (`paragraphUnwrapped`; recursive-content-spec.md, "One paragraph,
- * as the parser reads it" — tags written several to a line count, and so does one alone on its line
- * that sits in a line of text, #483), so no element is
- * named here. Reads the
- * parser's recorded form and that record, so call it before any body is absorbed.
+ * Whether a structural tag's own content is its TITLE (the title rule; interpreter.md, "When the own content is a
+ * title, and when it is text"). One rule for every section and book part: what follows the pipe is the title, and so is
+ * what the long form encloses when it is a phrase alone, or nothing (`<chapter>Frogs</chapter>` is `<chapter | Frogs>`).
+ * Anything else between the two tags (paragraphs, a figure, a heading, entries) is text, not title (#572, #621;
+ * Ariel's ruling 19-8 for a glossary, and on 2026-12-25 for every structural tag). What that text is, is the tag's
+ * kind (enclosesItsBody): a glossary encloses it; any other tag is not closed in the shorthand, and the gate reads it as
+ * the HTML reader reads one (normalize-to-canonical.js, readClosedStructuralTag). "A phrase" is the parser's own record:
+ * the content was one paragraph of running text, as the parser reads it, which recursive content unwrapped
+ * (`paragraphUnwrapped`; recursive-content-spec.md, "One paragraph, as the parser reads it" — tags written several to
+ * a line count, and so does one alone on its line that sits in a line of text, #483), so no element is named here.
+ * Reads the parser's recorded form and that record, so call it before any body is absorbed.
  */
 export function ownContentIsTitle(node) {
-  if (node?.tagname !== 'book-part' || node.form !== 'long') return true;
-  if (!BODY_ENCLOSING_BOOK_PARTS.has(node.kwargs?.type)) return true;
-  return node.paragraphUnwrapped === true;
+  if (node?.form !== 'long') return true;
+  const own = Array.isArray(node.content) ? node.content : [];
+  return own.length === 0 || node.paragraphUnwrapped === true;
+}
+
+/**
+ * Whether a structural tag's long form encloses its body: a book part of a body-enclosing type, an environment
+ * (BODY_ENCLOSING_BOOK_PARTS: a glossary), as LaTeX's `theglossary` holds its entries. Every other section and book part
+ * is a delimiter, a heading command: its closing tag ends nothing.
+ */
+export function enclosesItsBody(node) {
+  return node?.tagname === 'book-part' && BODY_ENCLOSING_BOOK_PARTS.has(node.kwargs?.type);
 }
 
 /**
  * Whether a structural tag always has a title element — an empty one when no title is written,
- * which is where its number appears. True for every section and book part except one of a
- * body-enclosing type (a glossary), in every form: a glossary is titled only when a title is
- * written for it (its pipe content, a phrase alone in its long form, or a `<title>` written for
- * it), as JATS's `<glossary>` has
- * `title?` and an article is titled only from its `<meta>`; it is never numbered.
+ * which is where its number appears. True for every section and book part except one that encloses its body (a
+ * glossary), in every form: a glossary is titled only when a title is written for it (its pipe content, a phrase alone
+ * in its long form, or a `<title>` written for it), as JATS's `<glossary>` has `title?` and an article is titled only
+ * from its `<meta>`; it is never numbered.
  */
 export function alwaysHasTitleElement(node) {
-  return !(node?.tagname === 'book-part' && BODY_ENCLOSING_BOOK_PARTS.has(node.kwargs?.type));
+  return !enclosesItsBody(node);
 }
 
 /**

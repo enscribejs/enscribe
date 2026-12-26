@@ -85,7 +85,7 @@ import { tipText, sayTipOnce } from '../../core/markdown-forms.js';
 import { sayMarkdownTips } from '../lib/markdown-finder.js';
 import { defaultEnscribeTagAttrs } from '../lib/default-tag-attrs.js';
 import remarkRecursiveContent from '../../parser/recursive-content.js';
-import { SECTION_TAGNAMES } from '../lib/section-kinds.js';
+import { SECTION_TAGNAMES, ownContentIsTitle, enclosesItsBody } from '../lib/section-kinds.js';
 import { tagnamesInCategory } from '../lib/vocab-categories.js';
 import { rowLengthFlags } from '../lib/table-rows.js';
 import { VOCABULARY } from '@enscribejs/ehtml';
@@ -1158,6 +1158,32 @@ function flagStatement(node, file) {
   return node;
 }
 
+// #572, #621 (interpreter.md, "When the own content is a title, and when it is text"; Ariel, 2026-12-25: "It can be a
+// warning---that the closure will be ignored. But doesn't need to break the document."): a chapter, a part or a section
+// is not closed in the shorthand. Written closed around more than a phrase, its closing tag is ignored, and the tag is
+// read as the HTML reader reads one (read-elements.js, readOutline; ehtml-spelling.md): a <title> written between the
+// tags is its title, as the pipe's words are, and everything else stands after the tag, where the structural steps
+// gather it with what follows, up to the next tag of its level. So the closed form and the eHTML spelling are one tree.
+// The run says so; the page shows no mark, since it reads as the author meant. A glossary encloses its body
+// (enclosesItsBody), and a phrase alone between the tags is the pipe's second spelling: neither is read here.
+const STRUCTURAL_TAGNAMES = new Set([...SECTION_TAGNAMES, 'book-part']);
+const CLOSED_IN_SHORTHAND_RULE = 'structure:closed-in-shorthand';
+const isClosedStructuralTag = (node) => isEnscribeTag(node) && STRUCTURAL_TAGNAMES.has(node.tagname)
+  && !ownContentIsTitle(node) && !enclosesItsBody(node);
+function readClosedStructuralTag(node, file) {
+  // The tag by the name the author knows it by: a book part by its kind (`<chapter>`, `<part>`, `<preface>`).
+  const name = node.tagname === 'book-part' && node.kwargs?.type ? node.kwargs.type : node.tagname;
+  file?.message?.(`<${name}> is not closed in the shorthand, so </${name}> is ignored: what stands between the two tags `
+    + `is the ${name}'s text. Write <${name} | Title>, then the text. A closed <${name}> is how a document written in HTML `
+    + '(eHTML) spells it.', node, CLOSED_IN_SHORTHAND_RULE);
+  const own = node.content;
+  const title = own.find((child) => isEnscribeTag(child, 'title'));
+  node.content = title && Array.isArray(title.content) ? title.content : [];
+  node.form = 'short';
+  delete node.paragraphUnwrapped;
+  return [node, ...own.filter((child) => child !== title)];
+}
+
 // #857: a code block has no caption and no title (#820: a listing with a caption is a figure that holds its code). One
 // written on it is not shown, and the run says so, and how to write one; the attribute is kept, so `lift` and `lower`
 // write it back and the author's words stay in the source.
@@ -1547,6 +1573,12 @@ const NORMALIZATIONS = [
   {
     predicate: (node) => isEnscribeTag(node) && isStatement(node.tagname) && flagsStatement(node),
     normalize: (node, file) => flagStatement(node, file),
+  },
+  // A chapter, a part or a section written closed around its text: its closing tag is ignored (#572, #621). One node
+  // becomes the tag and its text after it; the tag returned no longer matches (its form is the pipe's).
+  {
+    predicate: isClosedStructuralTag,
+    normalize: (node, file) => readClosedStructuralTag(node, file),
   },
   // A code block's caption or title is not shown, and the run says so (#857); a fence's is said where it is read.
   {

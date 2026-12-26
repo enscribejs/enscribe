@@ -28,6 +28,10 @@
 //     tag is open when the last Enscribe tag token the text tokenizer entered has not been exited
 //     and its content has begun (`_enscribeContent`, set by the finder in syntax.js). Each line is
 //     read once; each paragraph that holds a `<` is so read twice in all (reading once: #582).
+//   - The question is asked of the paragraph as if it ended at that line (#1038): a code span or a formula still
+//     waiting for its closer is its characters for the question, as Markdown reads one that never closes, and the
+//     words after it are read by a second reading of the same kind (`lineReader`). The reading itself goes on, and a
+//     closer on a later line still closes the span. So a lone backtick or `$` hides no later tag.
 //
 // GFM's table reads a line as a possible table head and waits for the next one, its delimiter
 // row, before it answers. While it waits it is the current construct, not concrete, and the
@@ -506,6 +510,7 @@ function makeReader(self, dollars) {
   let textTo = -1      // the offset of the start of the last text chunk written to `text`
   let scanned = 0      // how many of `content`'s events have been looked at
   /** @type {any} */ let lastScanned
+  /** @type {Array<Point>} */ const lineStarts = [] // where each text chunk written to `text` begins, for a second reading's skips
 
   return { readLine }
 
@@ -546,20 +551,98 @@ function makeReader(self, dollars) {
       // The reading of this paragraph's lines, one at a time: a long form opened in a line does not
       // read past a line ending here (syntax.js), so a scan still waiting for its closer never hides a
       // later open tag from the question asked at each line's end (#596).
-      if (!text) { text = self.parser.text(token.start); text._enscribeReadingLines = true }
+      if (!text) text = lineReader(token.start)
       else text.defineSkip(token.start)
+      lineStarts.push(token.start)
       text.write(content.sliceStream(token))
       textTo = token.start.offset
     }
     scanned = events.length
     lastScanned = events[events.length - 1]
-    return (open = text ? enscribeTagOpen(text) : false)
+    return (open = text ? openAsIfEndedHere(text) : false)
+  }
+
+  /**
+   * The library's inline step, as the paragraph's lines are read for the question at each line's end: one function
+   * makes every such reading, so the second reading below is the first one's kind, with the same extensions and the
+   * same setting (#1038).
+   * @param {Point} from
+   */
+  function lineReader(from) {
+    const reader = self.parser.text(from)
+    // A long form opened in a line does not read past a line ending here (syntax.js), so a scan still waiting for its
+    // closer never hides a later open tag from the question (#596).
+    reader._enscribeReadingLines = true
+    return reader
+  }
+
+  /**
+   * Is a tag open at the end of what `probe` has read, asked of the paragraph as if it ended here (#1038;
+   * shorthand-syntax.md, "A code span or a formula waiting for its closer hides nothing")? A code span or a formula
+   * still waiting for its closer is then its characters, as Markdown reads one that never closes, and the words after
+   * it are read. The reading itself goes on: a closer on a later line still closes it.
+   * @param {any} probe
+   * @returns {false | 'tag' | 'line'}
+   */
+  function openAsIfEndedHere(probe) {
+    const after = waitingSpan(probe)
+    if (!after) {
+      probe._enscribeSecondReading = undefined
+      return enscribeTagOpen(probe)
+    }
+    // The second reading starts right after the waiting opener, so the opener is its characters there. It is kept, and
+    // written each new line as `text` is, while that opener waits: each line is read once more for each opener waiting,
+    // not once more for each line before it. A second reading may have an opener of its own waiting (a backtick after
+    // a `$`), which is asked the same way; each is another kind or length of run, since a run like the first would
+    // have closed it.
+    let second = probe._enscribeSecondReading
+    if (!second || second.at !== after.offset) {
+      second = probe._enscribeSecondReading = { at: after.offset, reader: lineReader(after), from: after, line: after.line, skips: 0 }
+    }
+    for (; second.skips < lineStarts.length; second.skips++) {
+      const start = lineStarts[second.skips]
+      if (start.line > second.line) second.reader.defineSkip(start)
+    }
+    const end = probe.now()
+    second.reader.write(probe.sliceStream({ start: second.from, end }))
+    second.from = end
+    return openAsIfEndedHere(second.reader)
   }
 }
 
 /**
+ * Where the opening run of a code span or a formula in the line ends (the library's `codeText` and remark-math's
+ * `mathText`), if one is still waiting for its closer at the end of what `probe` has read (#1038). Read incrementally,
+ * as enscribeTagOpen reads, and from the start again where the reading has rewound its events.
+ * @param {any} probe
+ * @returns {Point | undefined}
+ */
+function waitingSpan(probe) {
+  const events = probe.events
+  const seen = probe._enscribeSpanSeen ?? (probe._enscribeSpanSeen = { length: 0, lastEvent: undefined, span: undefined, after: undefined })
+  if (seen.length > events.length || (seen.length > 0 && events[seen.length - 1] !== seen.lastEvent)) {
+    seen.length = 0
+    seen.span = undefined
+    seen.after = undefined
+  }
+  for (let index = seen.length; index < events.length; index++) {
+    const [kind, token] = events[index]
+    if (token.type === 'codeText' || token.type === 'mathText') {
+      seen.span = kind === 'enter' ? token : undefined
+      seen.after = undefined
+    } else if (seen.span && !seen.after && kind === 'exit' && (token.type === 'codeTextSequence' || token.type === 'mathTextSequence')) {
+      seen.after = token.end
+    }
+  }
+  seen.length = events.length
+  seen.lastEvent = events[events.length - 1]
+  return seen.after
+}
+
+/**
  * Is the last Enscribe tag the child text tokenizer entered still open, with its content begun? And if it is, does a
- * blank line end it (`line`: Markdown's `$$`, marked so by its tokenizer, #1011) or not (`tag`)?
+ * blank line end it (`line`: Markdown's `$$` and a formula tag opened in a line, marked so by their tokenizers, #1011,
+ * #967) or not (`tag`)?
  * Read incrementally: the events read last time are not read again, unless the child has since
  * rewound them (an attempt that failed), in which case they are read from the start.
  * @param {any} probe

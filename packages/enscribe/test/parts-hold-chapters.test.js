@@ -281,6 +281,21 @@ export async function run() {
     assert.deepEqual([levelOf(two, 'Two'), listLevel(two)], [3, 3], 'a chapter in a part, and the list Enscribe adds to it');
   });
 
+  // With the lists of every work (#982): a part's own text and a chapter it holds are each worded against their own lists.
+  check('a part\'s list of every work gives its years to the part\'s own citations, not to those of a chapter it holds', () => {
+    const library = '<data>\n<library bibtex>\n'
+      + '@book{quill2020a, author={Quill, John}, title={Floods}, publisher={P}, year={2020}}\n'
+      + '@book{quill2020b, author={Quill, John}, title={Rains}, publisher={P}, year={2020}}\n'
+      + '</library>\n</data>\n';
+    const html = pageOf('<meta type=book title="Waters" />\n\n<config citation-style=apa />\n\n<part | Rivers>\n\nThe part cites <cite @quill2020a>.\n\n'
+      + '<bibliography type=full />\n\n<chapter | One>\n\nOne cites <cite @quill2020a>.\n\n<bibliography />\n\n' + library);
+    const [, part, one] = html.split(/<book-part[ >]/);
+    const citesOf = (h) => [...h.matchAll(/<cite class="cite"[^>]*>([\s\S]*?)<\/cite>/g)].map((m) => words(m[1]));
+    const yearsIn = (h) => words(/<bibliography[\s\S]*?<\/bibliography>/.exec(h)?.[0] ?? '').match(/\(2020[a-z]?\)/g) ?? [];
+    assert.deepEqual([citesOf(part), yearsIn(part)], [['(Quill, 2020a)'], ['(2020a)', '(2020b)']], 'the part: its list holds both works');
+    assert.deepEqual([citesOf(one), yearsIn(one)], [['(Quill, 2020)'], ['(2020)']], 'One: its list holds the one work it cites');
+  });
+
   check('a list that ends the book, written in a part\'s last chapter, is the book\'s: it stands after the part and holds every work', () => {
     const html = pageOf('<meta type=book title="Waters" />\n\n<config citation-style=apa />\n\n<chapter | Opening>\n\nIt cites <cite @ash2001>.\n\n'
       + '<part | Rivers>\n\n<chapter | One>\n\nOne cites <cite @birch2002>.\n\n<bibliography />\n\n' + LIBRARY);

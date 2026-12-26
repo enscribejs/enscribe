@@ -21,6 +21,7 @@ import { join, relative, extname } from 'node:path';
 import { tmpdir } from 'node:os';
 import { createServer } from 'node:http';
 import { run } from '../src/cli.js';
+import { PART_NOT_READ } from '@enscribejs/enscribe/core/web-address';
 import { browserToUse, openBrowser } from './delivery-browser.mjs';
 
 /** Run the command; its error stream and its warnings (a website's build says them with console.warn, cli.js). */
@@ -114,6 +115,12 @@ export async function run_tests() {
     const said = partsRun.err.split('\n').filter((l) => l.includes("the site's footer holds"));
     if (said.length !== 1) faults.push(`a footer with a heading, a note, a page link, a file link, an equation and a picture: ${said.length} warning lines name them, not 1:\n${partsRun.err}`);
     else for (const w of ['a heading', 'a note', 'a numbered figure, table, equation or statement', 'a link to a page by its name', 'a picture or a link to a file']) if (!said[0].includes(w)) faults.push(`the footer's warning does not name ${w}: ${said[0]}`);
+    // A link to a page by its name, alone in a footer, is said too, though the footer's run gives it no address.
+    const pageLink = join(dir, 'page-link');
+    writeSite(pageLink, { sidebar: false, footer: true, footerSource: `${FOOTER_WORDS}: <a {home} | the home page>.\n` });
+    const pageLinkRun = invoke(['build', join(pageLink, 'site.emd'), '-o', join(pageLink, 'out')]);
+    assert.equal(pageLinkRun.code, 0, pageLinkRun.err);
+    if (!pageLinkRun.err.split('\n').some((l) => l.includes("the site's footer holds") && l.includes('a link to a page by its name'))) faults.push(`a footer with a link to a page by its name ({home}): the build does not say so:\n${pageLinkRun.err}`);
     // Links and pictures at web addresses are a footer's own: nothing is said of them.
     const web = join(dir, 'web');
     writeSite(web, { sidebar: false, footer: true, footerSource: `${FOOTER_WORDS}: <a https://example.org | a web address>, ![a badge](https://example.org/badge.png).\n` });
@@ -128,14 +135,19 @@ export async function run_tests() {
     for (const p of pagesOf(join(missing, 'out'))) {
       if (!readFileSync(join(missing, 'out', p), 'utf8').includes('enscribe-footer-error')) faults.push(`a footer whose file is not there: ${p} does not show the marker`);
     }
-    // A footer named by a web address: the marker, and the reason.
+    // A footer named by a web address is a part of the site, which is not read from the web (#1050): the marker, and the
+    // rule's own sentence, on the built site and from the live folder's build (the live copy says it too:
+    // packages/enscribe/test/web-address.test.js).
     const remote = join(dir, 'remote');
     writeSite(remote, { sidebar: false, footer: false });
     writeFileSync(join(remote, 'site.emd'), readFileSync(join(remote, 'site.emd'), 'utf8') + '\n<footer src="https://example.org/footer.emd" />\n');
     const remoteRun = invoke(['build', join(remote, 'site.emd'), '-o', join(remote, 'out')]);
     assert.equal(remoteRun.code, 0, remoteRun.err);
-    if (!remoteRun.err.includes('named by a web address')) faults.push(`a footer named by a web address: the build does not say why:\n${remoteRun.err}`);
+    if (!remoteRun.err.includes(PART_NOT_READ)) faults.push(`a footer named by a web address: the build does not say the rule:\n${remoteRun.err}`);
     if (!readFileSync(join(remote, 'out', 'index.html'), 'utf8').includes('enscribe-footer-error')) faults.push('a footer named by a web address: the home page does not show the marker');
+    const remoteLive = invoke(['build', join(remote, 'site.emd'), '--live', '-o', join(remote, 'live')]);
+    assert.equal(remoteLive.code, 0, remoteLive.err);
+    if (!remoteLive.err.includes(PART_NOT_READ)) faults.push(`a footer named by a web address: the live folder's build does not say the rule:\n${remoteLive.err}`);
 
     // The live copy shows the same footer, in a real browser.
     const use = await browserToUse();

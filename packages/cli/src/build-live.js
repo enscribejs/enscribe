@@ -290,8 +290,8 @@ export function buildLiveFolder({ master, outDir, title, edit = false, delivery 
     else if (footerSrc) {
       const from = fileAt(masterDir, footerSrc, masterDir);
       const to = from === null ? null : placeOf(footerSrc);
-      if (from === null || to === null) console.warn(`${masterName} names the footer ${footerSrc}, which is outside its folder: the live folder does not hold it`);
-      else if (!isFileOn(from)) console.warn(`${masterName} names the footer ${footerSrc}: ${FILE_NOT_FOUND}; every page shows the footer's marker`);
+      if (from === null || to === null) console.warn(`${masterName} names the footer ${footerSrc}, which is not a file in its folder: the live folder does not hold it`);
+      else if (!isFileOn(from)) console.warn(`${masterName} names the footer ${footerSrc}: ${FILE_NOT_FOUND}; the live folder does not hold it`);
       else copyInto(from, to);
     }
   } else {

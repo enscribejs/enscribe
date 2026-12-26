@@ -1420,13 +1420,15 @@ function booksInOneFile() {
     const running = JSON.stringify(exportOf(BOOK('<config number-theorems=true />\n\n<chapter | One>\n\n<theorem | A.>'), 'probe.emd', 'latex').tree.meta['header-includes']);
     assert.ok(running.includes('\\\\newtheorem{theorem}{Theorem}') && !running.includes('[chapter]'), running);
   });
-  check('a part: LaTeX\'s \\part, said; in Quarto a chapter with its title, said', () => {
+  check('a part: LaTeX\'s \\part, numbered as the page numbers it (#684); in Quarto an unnumbered chapter with its title, said', () => {
     const body = '<part #part:one | The First Part>\n\n<chapter | Origins>\n\nText.';
     const latex = exportOf(BOOK(body), 'probe.emd', 'latex');
     assert.deepEqual(shapeOf(latex.tree), ['R:latex:\\mainmatter', 'P:\\part{The First Part}\\label{part:one}', 'H1:::Origins', 'Para']);
-    assert.ok(latex.reports.includes(said('latex', 'book-part-part')), JSON.stringify(latex.reports));
+    assert.ok(!latex.reports.some((r) => /apart from the chapters/.test(r)), JSON.stringify(latex.reports));
     const quarto = exportOf(BOOK(body), 'probe.emd', 'quarto');
-    assert.deepEqual(shapeOf(quarto.tree), ['H1:part:one:part:The First Part', 'H1:::Origins', 'Para']);
+    const part = quarto.tree.blocks.find((b) => b.t === 'Header' && b.c[1][0] === 'part:one');
+    assert.ok(part && part.c[1][1].includes('part') && part.c[1][1].includes('unnumbered'), `the part's heading: ${JSON.stringify(part?.c[1])}`);
+    assert.deepEqual(shapeOf(quarto.tree).slice(1), ['H1:::Origins', 'Para']);
     assert.ok(quarto.reports.includes(said('quarto', 'book-part-part')), JSON.stringify(quarto.reports));
   });
   check('a kind with no form of its own is a chapter with its title, each kind said once', () => {
@@ -1471,6 +1473,11 @@ function booksInOneFile() {
     assert.deepEqual(nodesNamed(tree, 'Cite').map((c) => c.c[0].map((x) => x.citationId).join(';')), ['fig-a']);
     // The preface's figure is numbered on the page, so it carries its label; Quarto's number for it is not known.
     assert.deepEqual(nodesNamed(tree, 'Link').map((l) => l.c[2][0]), ['#fig-p']);
+  });
+  check('Quarto: after a part, which Quarto writes unnumbered, a reference to a figure in a chapter is still Quarto\'s (#684)', () => {
+    const body = '<config number-sections=true />\n\n<chapter | Open>\n\nSee <xref @fig:b>.\n\n<part | Rivers>\n\n<chapter | Two>\n\n<fig #fig:b src=elephant.png | In chapter two.>';
+    const { tree } = exportOf(BOOK(body), 'probe.emd', 'quarto');
+    assert.deepEqual(nodesNamed(tree, 'Cite').map((c) => c.c[0].map((x) => x.citationId).join(';')), ['fig-b']);
   });
 
   assert.equal(failures.length, 0, `${failures.length} of the book cases fail:\n    - ${failures.join('\n    - ')}`);
@@ -1640,12 +1647,12 @@ function sectionReferences() {
     const off = latex(ARTICLE('<section #sec:a | A>\n\nR1 <xref @sec:a>.')).tree;
     assert.equal(para(off, 'R1'), 'R1 \\hyperref[sec:a]{A}.');
   });
-  check('5. a book with a part the page numbers: a reference to a part or a chapter keeps its words (LaTeX numbers them otherwise)', () => {
+  check('5. a book with a part the page numbers: a reference to a part or a chapter is LaTeX\'s \\ref, since LaTeX numbers them as the page does (#684)', () => {
     const { tree, reports } = latex(BOOK('<chapter #ch:0 | Opening>\n\nR1 <xref @ch:0>.\n\nR2 <xref @part:1>.\n\nR3 <xref @ch:1>.\n\n<part #part:1 | Part one>\n\n<chapter #ch:1 | First>\n\nW.'));
-    assert.equal(para(tree, 'R1'), 'R1 \\hyperref[ch:0]{1}.');
-    assert.equal(para(tree, 'R2'), 'R2 \\hyperref[part:1]{part 2}.');
-    assert.equal(para(tree, 'R3'), 'R3 \\hyperref[ch:1]{3}.');
-    assert.ok(reports.some((m) => WORDS.test(m)), reports.join(' | '));
+    assert.equal(para(tree, 'R1'), 'R1 \\ref{ch:0}.');
+    assert.equal(para(tree, 'R2'), 'R2 part \\ref{part:1}.');
+    assert.equal(para(tree, 'R3'), 'R3 \\ref{ch:1}.');
+    assert.ok(!reports.some((m) => WORDS.test(m)), reports.join(' | '));
   });
   check('6. LaTeX, as Quarto: a heading the page does not number is written unnumbered (inside a section the page does not number, below number-depth, in a box), so the section after a box keeps the page\'s number', () => {
     for (const table of ['latex', 'quarto']) {

@@ -53,7 +53,7 @@ import { ENSCRIBE_NOTES_PENDING, ENSCRIBE_CONFIG } from '../../core/file-data-ke
 import { findTag } from '../lib/ast-helpers.js';
 import { findOrCreateBackMatter } from '../lib/back-matter.js'; // #264: shared home
 import { resolveConfigEnum } from '../lib/config-helpers.js';
-import { isBookRegionTag } from '../lib/book-regions.js';
+import { isBookRegionTag, bookPartUnits, isHeldPart, ownContentEnd } from '../lib/book-regions.js';
 import { notePlacement } from './notes.js';
 import { markMadeFrom } from '../../core/emd-from.js';
 
@@ -92,22 +92,10 @@ function findCollectionUnits(treeChildren, scope) {
   const book = findTag(treeChildren, 'book');
   if (book) {
     if (scope === 'chapter') {
-      // Per-book-part collection. Gather book-parts from front/body/back
-      // in document order. Nested book-parts (parts containing chapters)
-      // are NOT individually collected — the outermost book-part absorbs
-      // their notes (matches the "outermost-section" rule's parallel for
-      // books).
-      const units = [];
-      for (const region of book.content ?? []) {
-        if (!isEnscribeTag(region)) continue;
-        if (!isBookRegionTag(region.tagname)) continue;
-        for (const child of region.content ?? []) {
-          if (isEnscribeTag(child) && child.tagname === 'book-part') {
-            units.push(child);
-          }
-        }
-      }
-      return units;
+      // Per-book-part collection: every book part of the book, in reading order, a part before the chapters it holds
+      // (book-regions.js, bookPartUnits; #684). Each collects the notes of its own content: a chapter a part holds is a
+      // unit of its own, which the part's walk leaves out (isHeldPart).
+      return bookPartUnits(book);
     }
     // scope === 'section': sections inside each book-part's content,
     // flattened. Recurse through nested book-parts.
@@ -182,6 +170,7 @@ function collectMatchingNodes(root, targetNodes) {
   const found = [];
   const visit = (node) => {
     if (node == null) return;
+    if (isHeldPart(root, node)) return;   // a book part the unit holds collects its own notes (#684)
     if (targetNodes.has(node)) found.push(node);
     if (Array.isArray(node.children)) {
       for (const child of node.children) visit(child);
@@ -203,14 +192,15 @@ function collectMatchingNodes(root, targetNodes) {
 // the trailing content), so the search descends both .content and .children. Unlike
 // <bibliography>, <endnotes> is NOT a BACK_MATTER_TAGS boundary, so a child's marker is
 // already absorbed into its book-part by book-structuring — no chapter-scoped stamping.
-function findEndnotesWithParent(root) {
+function findEndnotesWithParent(root, unit = null) {
   for (const arr of [root.content, root.children]) {
     if (!Array.isArray(arr)) continue;
     const idx = arr.findIndex((n) => isEnscribeTag(n, 'endnotes'));
     if (idx !== -1) return { parent: arr, index: idx };
     for (const child of arr) {
-      if (child && typeof child === 'object') {
-        const found = findEndnotesWithParent(child);
+      // A chapter's own marker is not its part's (#684): a unit's search stops at the book parts it holds.
+      if (child && typeof child === 'object' && !(unit && isHeldPart(unit, child))) {
+        const found = findEndnotesWithParent(child, unit);
         if (found) return found;
       }
     }
@@ -412,7 +402,7 @@ export function enscribeNotePlacement() {
       // Only a BOOK collects end-notes per chapter, so only a chapter (scope=chapter) honors an
       // in-unit <endnotes> marker. For an article (scope=section) the per-unit list is footnotes —
       // an <endnotes> marker there relocates the document-level end-notes residual (Step 5).
-      const at = scope === 'chapter' ? findEndnotesWithParent(unit) : null;
+      const at = scope === 'chapter' ? findEndnotesWithParent(unit, unit) : null;
       if (unitPending && unitPending.length > 0) {
         const items = unitPending.map(makeNoteListItem);
         const placements = new Set(unitPending.map(({ node }) => notePlacement(node)));
@@ -424,7 +414,7 @@ export function enscribeNotePlacement() {
           at.parent.splice(at.index, 1, ...markMadeFrom([list], at.parent[at.index]));   // the list carries its tag's link
         } else {
           if (!Array.isArray(unit.content)) unit.content = [];
-          unit.content.push(list);
+          unit.content.splice(ownContentEnd(unit), 0, list);   // a part's list ends its own text, before its chapters (#684)
         }
       } else if (at) {
         at.parent.splice(at.index, 1); // marker, no notes in this unit → drop it

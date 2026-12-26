@@ -19,7 +19,7 @@ import { NUMBERED_TAGNAMES } from '@enscribejs/enscribe/interpreter/plugins/numb
 import { isMetaBearing } from '@enscribejs/enscribe/interpreter/plugins/book-structuring';
 import { SECTION_TAGNAMES, findTitleNode } from '@enscribejs/enscribe/interpreter/lib/section-kinds';
 import { BACK_MATTER_TAGS, listStandsInBody } from '@enscribejs/enscribe/interpreter/lib/back-matter';
-import { BOOK_PART_FRONT_TYPES, BOOK_PART_BACK_TYPES, COVER_OFF_LEAD_REGIONS } from '@enscribejs/enscribe/interpreter/lib/book-regions';
+import { BOOK_PART_FRONT_TYPES, BOOK_PART_BACK_TYPES, COVER_OFF_LEAD_REGIONS, PART_DIVISION_TYPE } from '@enscribejs/enscribe/interpreter/lib/book-regions';
 import { readConfigBool } from '@enscribejs/enscribe/interpreter/lib/config-helpers';
 import { isCitationStyle, DEFAULT_CITATION_STYLE, CITATION_FORMATS } from '@enscribejs/enscribe/interpreter/lib/citation-styles';
 import { enscribeTableCellParse } from '@enscribejs/enscribe/interpreter/plugins/table-cell-parse';
@@ -813,19 +813,16 @@ function latexReference(n, at) {
  * theorem the render numbers (LaTeX's rows write its environment and its `\\label`), a figure or a
  * table the render numbers, with a caption (the row it takes makes Pandoc's figure or table, whose
  * `\\caption` and `\\label` Pandoc's writer writes, and LaTeX numbers only a captioned one), or a
- * heading the render numbers (a section, a chapter, an appendix), but in a book with a part the render
- * numbers.
+ * heading the render numbers (a section, a part, a chapter, an appendix).
  */
 function latexNumbers(target, at) {
   if (target.type !== 'enscribeTag' || !at.doc.numbered(target)) return false;
   if (target.tagname === 'display-math' || AMSTHM_STYLE[target.tagname]) return true;
   // A heading: LaTeX numbers exactly the headings the page numbers, with the page's numbers, since each
   // one the page does not number is written unnumbered (`<kind>-not-numbered`, measured in compiled PDFs,
-  // reply 28-17). But LaTeX numbers a part apart from the chapters (`\\part`), and so the chapters after
-  // it otherwise than the page, where a part takes a number of the chapters' count: in a book with a part
-  // the page numbers, a reference to a heading keeps its words. Until #684 decides how the page numbers a
-  // part; then this exclusion is looked at again.
-  if (SECTION_TAGNAMES.includes(target.tagname) || target.tagname === 'book-part') return !at.doc.numbersAPart();
+  // reply 28-17). A part too: LaTeX numbers it apart from the chapters, in Roman numerals, and the chapters
+  // straight through, as the page does (#684).
+  if (SECTION_TAGNAMES.includes(target.tagname) || target.tagname === 'book-part') return true;
   const kind = at.doc.rows.take(target, { ...at, inline: false, inMeta: false })?.deciding?.selectors.to?.name;
   return (kind === 'Figure' || (kind === 'Table' && !tableUnread(target, at))) && frameParts(target).hasCaption;
 }
@@ -990,7 +987,10 @@ function quartoNumbering(root, doc) {
       }
       const part = top && x.tagname === 'book-part';
       const depth = SECTION_TAGNAMES.indexOf(x.tagname);
-      if (sections && top && (part || depth >= 0) && doc.numbered(x)) {
+      // A part (`<part>`, #684) is written unnumbered (its row, book-part-part): Quarto counts it as no chapter, and
+      // elements in its own text have no number of Quarto's that is known, as after any chapter Quarto does not number.
+      const division = part && x.kwargs?.type === PART_DIVISION_TYPE;
+      if (sections && top && (part || depth >= 0) && doc.numbered(x) && !division) {
         const level = part ? 1 : depth + 1 + (afterPart ? 1 : 0);
         levels.length = level;
         levels[level - 1] = (levels[level - 1] ?? 0) + 1;
@@ -2063,21 +2063,6 @@ export function exportPandocTree(source, path, { table = 'pandoc', outDir, name,
         walk(canonical);
       }
       return this.ids.get(id) ?? null;
-    },
-    // Whether the document holds a part the render numbers, which LaTeX numbers apart from the chapters
-    // (latexNumbers).
-    numbersAPart() {
-      if (this.partNumbered === undefined) {
-        let found = false;
-        const walk = (x) => {
-          if (found || !x || typeof x !== 'object') return;
-          if (x.type === 'enscribeTag' && x.tagname === 'book-part' && x.kwargs?.type === 'part' && this.numbered(x)) found = true;
-          for (const k of ['children', 'content']) if (Array.isArray(x[k])) x[k].forEach(walk);
-        };
-        walk(canonical);
-        this.partNumbered = found;
-      }
-      return this.partNumbered;
     },
     // A node the render's run numbered, as it numbered it. One the numbering never reached is not numbered:
     // only an element with no number and no label goes unregistered (interpreter.md §3.7, the one rule). One

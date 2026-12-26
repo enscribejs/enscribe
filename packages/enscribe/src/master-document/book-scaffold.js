@@ -28,7 +28,7 @@
 
 import { isEnscribeTag } from '../interpreter/lib/ast-helpers.js';
 import { chapterListDepth, readTocConfig } from '../interpreter/lib/toc.js';
-import { slugifyPage, uniqueId } from '../interpreter/lib/slugs.js';
+import { slugifyPage, titleName, uniqueId } from '../interpreter/lib/slugs.js';
 import { addressOf, findTitleNode, isSectionTagname, titleTextOf } from '../interpreter/lib/section-kinds.js';
 import { plainWords } from '../interpreter/lib/plain-words.js';
 import { readConfigBool } from '../interpreter/lib/config-helpers.js';
@@ -157,12 +157,36 @@ export function assignSlugStems(parts, kept = new Map()) {
     ...units.filter((q) => !titled(q) && !idNames(q)),
   ];
   const order = [...byName(parts.filter((q) => !ofList(q))), ...byName(parts.filter(ofList))];
-  for (const p of order) p.stem = kept.get(keyOf.get(p)) ?? uniqueId(slugifyPage(nameOf(p)) || 'section', used);
+  // A name made from a title is cut to its length (titleName, #1054), and the part keeps the whole one for the run to say
+  // (sayCutNames); a name from an id or a type is the author's, whole.
+  const nameMadeOf = (p) => {
+    if (!titled(p)) return slugifyPage(nameOf(p));
+    const { name, whole } = titleName(p.clean);
+    if (whole) p.nameCutFrom = whole;
+    return name;
+  };
+  for (const p of order) p.stem = kept.get(keyOf.get(p)) ?? uniqueId(nameMadeOf(p) || 'section', used);
   // `index` is the cover's page (COVER_PAGE_STEM). A chapter whose name came out as `index` — from its
   // title, its id or its type — would be overwritten by the cover and lost (#506), so it alone moves,
   // last, to the next free name; every other chapter keeps the name it was given above.
   for (const p of order) if (p.stem === COVER_PAGE_STEM) p.stem = uniqueId(COVER_PAGE_STEM, used);
   for (const p of parts) kept.set(keyOf.get(p), p.stem);
+}
+
+/**
+ * The run says each chapter's name that a long title gave, once, with the name it wrote (#1054; website.md, "How long a
+ * name made from a title may be"): `.html` after it for a book cut into pages, nothing for the live book's routes.
+ * @param {object[]} parts - the book's parts, after assignSlugStems
+ * @param {import('vfile').VFile} file
+ * @param {string} [suffix]
+ */
+export function sayCutNames(parts, file, suffix = '') {
+  for (const p of parts) {
+    if (!p.nameCutFrom) continue;
+    const words = p.clean.length > 40 ? `${p.clean.slice(0, 40)}…` : p.clean;
+    file?.message?.(`"${words}" is too long for a name: its page is named "${p.stem}${suffix}". To choose the name, give `
+      + 'the chapter an id.', p.node, 'page-name:cut');
+  }
 }
 
 /** The file the chapter at this address is written in, by the map assignSlugStems keeps; null for the main file's own. */

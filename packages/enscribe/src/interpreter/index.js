@@ -1730,7 +1730,7 @@ export { MERMAID_CDN_URL, ABCJS_CDN_URL } from './dsl/registry.js';
 // resolvePageSlug / allocatePageSlug (#300/#299 slice 1): the ONE three-tier slug resolver + the
 // always-render collision allocator, reused by the static build so both builders compute the same slug.
 export { resolvePageSlug, allocatePageSlug } from './plugins/website-structuring.js';
-export { slugifyPage } from './lib/slugs.js';
+export { slugifyPage, titleName } from './lib/slugs.js';
 // The editor's frame and words (#216/#718): the source pane beside the page, one for article, chapter and
 // website page. browser.js fills it and wires the one control.
 export { buildEditFrame, SAVE_STATUS } from '../master-document/live-edit-view.js';

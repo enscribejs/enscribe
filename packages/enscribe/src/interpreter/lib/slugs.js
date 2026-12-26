@@ -19,8 +19,37 @@ export function slugifyPage(s) {
  *  (places.js, pagePlaceOf). Only for String.replace: it is global. */
 export const SHOWS_NOTHING = /[\p{Default_Ignorable_Code_Point}\p{Cf}]/gu;
 
+// How long a name made from a title may be (#1054; website.md, "How long a name made from a title may be"; reply 39-81):
+// lwarp's 80 characters, and a cap in bytes that leaves room under a file system's 255 for `-2` and `.html`.
+const TITLE_NAME_CHARACTERS = 80;
+const TITLE_NAME_BYTES = 200;
+const GRAPHEMES = new Intl.Segmenter('und', { granularity: 'grapheme' });
+const bytesOf = (text) => new TextEncoder().encode(text).length;
+
+/**
+ * A page's name made from its title (#1054): its name by the one rule (slugifyPage), keeping at most its first 80
+ * characters (a letter with its marks is one), cut back to the end of a whole word, and never more than 200 bytes; a
+ * name with no word break in what it keeps is cut at a whole character. A book's chapter page, a website's page named
+ * from its title, and a group's folder take it; a name the author gives (`<meta slug>`, an id) and a heading's address
+ * take slugifyPage whole. `whole` is the uncut name when it cut, so the run can say what it did, else null.
+ * @param {string} title
+ * @returns {{ name: string, whole: string|null }}
+ */
+export function titleName(title) {
+  const whole = slugifyPage(title);
+  const characters = [...GRAPHEMES.segment(whole)].map((g) => g.segment);
+  if (characters.length <= TITLE_NAME_CHARACTERS && bytesOf(whole) <= TITLE_NAME_BYTES) return { name: whole, whole: null };
+  const kept = characters.slice(0, TITLE_NAME_CHARACTERS);
+  while (bytesOf(kept.join('')) > TITLE_NAME_BYTES) kept.pop();
+  let name = kept.join('');
+  // The end of a whole word: where the cut falls on a break, or back to the last break it keeps.
+  if (characters[kept.length] !== '-' && name.includes('-')) name = name.slice(0, name.lastIndexOf('-'));
+  return { name: name.replace(/-+$/, ''), whole };
+}
+
 /** A heading's address from the words of its title (#643; toc-and-numbering.md, "A heading's address"): `sec:`, then the
- *  name the words make (slugifyPage). Null when the words hold no letter and no digit. */
+ *  name the words make (slugifyPage), whole however long (an address is no file, #1054). Null when the words hold no
+ *  letter and no digit. */
 export function headingAddress(words) {
   const kept = slugifyPage(words);
   return kept ? `sec:${kept}` : null;

@@ -1641,9 +1641,10 @@ function makeLongFormTokenizer({ multiLine, inlineTags = NO_TAGS }) {
         // (`<xref @tab:x>` ending a line). The line-by-line reading of the paragraph's extent does not wait on it.
         if (!multiLine) {
           if (atLineStart) return beginLineContent(code)
-          // A formula tag is open from its opener in a line too: no setting stands for its words, so it is never a tag
-          // with no content, and the line-by-line reading holds its paragraph to its closer; a blank line ends it, as
-          // it ends a `$$` (#967; shorthand-syntax.md, "A long form whose closer starts a later line").
+          // A formula tag is open from its opener in a line too: no setting stands for its words, and the line-by-line
+          // reading holds its paragraph to its closer; a blank line ends it, as it ends a `$$` (#967; shorthand-syntax.md,
+          // "A long form whose closer starts a later line"). An opener that ends its text is rejected below, as any
+          // long form's is: in a table's cell that is a tag in its pipe form, whose bar `\|` the finder cannot see.
           const formula = holdsMathematics(openName)
           if (formula) holdsItsParagraph()
           if (self._enscribeReadingLines && !formula) return nok(code)
@@ -1658,16 +1659,7 @@ function makeLongFormTokenizer({ multiLine, inlineTags = NO_TAGS }) {
         effects.exit('enscribeLongFormOpen')
         return multiLineContent(code)
       }
-      if (code === null) {
-        // A formula tag's opener that ends its paragraph is unclosed, not a tag with no content (#967).
-        if (!multiLine && holdsMathematics(openName)) {
-          holdsItsParagraph()
-          effects.exit('enscribeLongFormOpen')
-          effects.exit('enscribeLongFormTag')
-          return ok(code)
-        }
-        return nok(code)
-      }
+      if (code === null) return nok(code)
       // Spaces or tabs after the opener's `>`, then the line ending: still the multi-line form.
       // The whitespace is not part of the construct (#482, C — the same rule as at every closer,
       // endAtCloser); without this, `<aside> ` read as an empty short form and left its body and

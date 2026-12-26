@@ -87,12 +87,15 @@ export function walkMinipageNodes(node, fn) {
  * document. The box's own id is globally unique (an authored colon-id is a registry
  * label; the books' generated boxes carry `#mp:…`), so it is the natural qualifier.
  * A bare (id-less) box falls back to its source position — unique within a document.
- * Non-alphanumerics (the `:` of a `mp:…` id) fold to a hyphen so the slug is selector-safe.
+ * The slug keeps the letters and digits of every script, as written and in their own case, and a run of anything
+ * else (the `:` of a `mp:…` id) is one hyphen (#1053; minipage.md, "DOM id namespace"). These are the letters a
+ * heading's address keeps (lib/slugs.js), but neither lower-cased nor normalized: Enscribe compares ids as written,
+ * so two ids that differ only in case, or only in how an accent is encoded, name two boxes.
  *
  * Known narrow boundary (see notes/specs/minipage.md): the fold is not injective, so two
- * boxes whose ids differ ONLY by colon-vs-hyphen at the same spot (`#mp:x` vs `#mp-x`) fold
- * to one slug and their members would collide. This is pathological — colon-form is the
- * steered convention — so it is documented rather than guarded. The `'mp'` last-resort
+ * boxes whose ids differ ONLY in what is not a letter, a mark or a digit (`#mp:x` vs `#mp-x`,
+ * `#mp:x` vs `#mp:x!`, `#mp:🙂` vs `#mp:🙃`) fold to one slug and their members would collide.
+ * It is documented rather than guarded. The `'mp'` last-resort
  * (both id AND position absent) is unreachable on a parsed document — the parser always
  * stamps a position — and only a hand-built positionless node would reach it.
  *
@@ -102,7 +105,7 @@ export function walkMinipageNodes(node, fn) {
 export function minipageScopeSlug(node) {
   const raw = node.id
     || (node.position?.start ? `mp-l${node.position.start.line}c${node.position.start.column}` : 'mp');
-  return String(raw).replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'mp';
+  return String(raw).replace(/[^\p{L}\p{M}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '') || 'mp';
 }
 
 // Internal-marker tagnames whose kwargs carry an id-valued REFERENCE to another in-box id.

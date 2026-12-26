@@ -108,6 +108,15 @@ and the date. The commit log is the record of every change.
 - A link whose address is one word in lower case in any script, such as `<a αρχή | …>`, is a link to the website's
   page of that name, as a word of the letters a to z already was. Before, it was an ordinary address. Off a website
   such a link goes nowhere and the run warns of it, as for an English word.
+- The ids inside a minipage whose id has accents or is in another script keep that id's letters: the first note of
+  `<minipage #mp:начало>` has the id `mp-начало-note-1`, before `mp-note-1`. Before, two such boxes gave their notes
+  and labels the same ids, and a link in the second box led into the first. A box whose id has no accent and no
+  letter or digit of another script keeps its ids.
+- Some headings have a new address. A title with accents or in another script keeps its letters (`#sec:résumé`,
+  before `#sec:r-sum`), and a numbered page with its contents list at the side drops the number (`#sec:results`,
+  before `#sec:1results`). Where two headings have the same words, the `-2` goes to the later one. A title with
+  mathematics has one address in a book on one page and in a book cut into pages. An id you write yourself never
+  changes. A link from elsewhere to such a heading needs its address changed.
 - A tag whose opening ends a line in the middle of a sentence ends at its closing tag in the same paragraph, as
   `<em>` and then `important</em>` on the next line do. So `<cite @smith2020>` at the end of a line, with a `</cite>`
   later in its paragraph, holds the words between them. Before, such a tag ended with its line, and `<em>` came out

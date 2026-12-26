@@ -234,6 +234,25 @@ export function run_tests() {
         assert.equal(said(page), 1, `the missing file is said once on the HTML path too: ${page.err}`);
         assert.ok(engineWords(page, 'gone.bib'), `in the engine's words: ${page.err}`);
         console.log('PASS: import names the bibliography files the document names (another folder, standard output, several files, one missing and reported as the engine reports it), and the HTML path resolves the citations');
+
+        // A path of the computer (#625; reply 42-58): written as it stands, and said. Enscribe looks for a name from `/` in
+        // the project's folder (the .emd's; the source's, on the HTML path), not at the computer's root, so neither file is
+        // found there, though both are on the computer: the picture is said by the import's own line, the bibliography by
+        // the engine's, and both lines end with where the file was looked for and the two ways out.
+        const far = join(bibDir, 'far.md');
+        const farBib = join(bibDir, 'more.bib');
+        const farPic = join(bibDir, 'probe.png');
+        writeFileSync(far, `---\nbibliography: [${farBib}]\n---\n\nAs shown [@other2023].\n\n![A probe.](${farPic})\n`);
+        const hint = 'file not found (a name that starts with / is looked for in the project\'s folder: copy the file into the project, or name it by climbing out of the folder with ../)';
+        for (const [how, args] of [['--emd', ['import', far, '--emd', '-o', join(bibDir, 'out', 'far.emd')]], ['the HTML path', ['import', far, '--fragment']]]) {
+          const r = invoke(args);
+          assert.equal(r.code, 0, `${how}: the import exits 0`);
+          assert.ok(r.err.includes(`The picture \`${farPic}\`: ${hint}`), `${how}: the picture's line says where it looked:\n${r.err}`);
+          assert.ok(r.err.includes(`library-load: could not load library source "${farBib}": ${hint}`), `${how}: the bibliography's line too:\n${r.err}`);
+        }
+        const farEmd = readFileSync(join(bibDir, 'out', 'far.emd'), 'utf8');
+        assert.ok(farEmd.includes(`<library src=${farBib} />`) && farEmd.includes(`src=${farPic}`), `each path written as it stands: ${farEmd}`);
+        console.log('PASS: import writes a path of the computer as it stands, and says, for a picture and a bibliography, that a name from / is looked for in the project\'s folder (#625)');
       } finally {
         rmSync(bibDir, { recursive: true, force: true });
       }

@@ -62,7 +62,7 @@ import { VFile } from 'vfile';
 // The library of HTML documents (ehtml-spelling.md, "Where Enscribe's added parts go"): `enscribe.defineElements()`.
 export { defineElements } from '../elements/library.js';
 import { ENSCRIBE_LOADED_SOURCES, ENSCRIBE_NAV_MODEL, ENSCRIBE_CONFIG, ENSCRIBE_PAGE_LINK_RESOLVER, ENSCRIBE_SITE_PLACES, ENSCRIBE_LISTED_ADDRESSES, ENSCRIBE_SITE_LOOK, ENSCRIBE_PAGE_PLACE } from '../core/file-data-keys.js';
-import { pageAddressOf, fromTheTop } from '../core/paths.js';
+import { pageAddressOf, fromTheTop, dirOf } from '../core/paths.js';
 import { sitePlacesOf, siteOwnerOf, ownerOfPlace, pageOfOwner } from '../master-document/cross-page-links.js';
 import { readConfigBool } from './lib/config-helpers.js';
 import { classifyDocType } from './lib/classify-doc-type.js';
@@ -1805,23 +1805,10 @@ function carriedFilesReader(files) {
 // A live website deploys each page in its own folder, its page master at `<src>/index.emd` (#331,
 // build-live.js). What heads the page's include chain (#630) is the name the static build gives the
 // page master (static-website.js, `basename(resolvePageSource(…).sourcePath)`), the name its own
-// files use for it: its file name for a page given as a file (`<item src=home.emd>` → `home.emd`),
-// `index.emd` for a page given as a folder (`<item src=bk>`).
+// files use for it: its file name for a page given as a file (`<item src=home.emd>` → `home.emd`, and
+// `<item src=home>` when the site holds `home.emd`), `index.emd` for a page given as a folder
+// (`<item src=bk>`). The live build says which (mountLiveWebsite's `pages`, #1060).
 const PAGE_MASTER_FILE = 'index.emd';
-function pageMasterName(pageSrc) {
-  const name = String(pageSrc).split('/').pop();
-  return name.endsWith('.emd') ? name : PAGE_MASTER_FILE;
-}
-/**
- * A live website page's folder from the site's top, from which its include chain compares names (#1060): the folder of
- * the `.emd` file it names, or the folder it names.
- */
-function pageFolder(pageSrc) {
-  const src = String(pageSrc);
-  if (!src.endsWith('.emd')) return src;
-  const slash = src.lastIndexOf('/');
-  return slash < 0 ? '' : src.slice(0, slash);
-}
 /**
  * The folder from the project's top of a page that stands at its document's top ('') or is a one-file copy of a website's
  * page (`site`), whose folder the copy does not carry: then none, and its include chain compares names as written (#1060).
@@ -1863,7 +1850,13 @@ export async function mountLiveWebsite(target, source, options = {}) {
   // the site is read-only.
   // `masterName` (the site master's own name, from the shell) heads no include chain here: each page
   // is assembled from its own page master, named by pageMasterName (#630).
-  const { editor = null, editorFactory, edit = !!editor, editDebounceMs, masterName: siteMasterName, ...pipelineOptions } = options;
+  const { editor = null, editorFactory, edit = !!editor, editDebounceMs, masterName: siteMasterName, pages = null, ...pipelineOptions } = options;
+  // Each page's file, from the site's folder, as the live build found it (`enscribe-pages`, #1060; emitLiveShell). Its name
+  // heads the page's include chain (#630), and its folder is the `here` the chain compares names from. A live folder
+  // built without it gives the file the page's `src` names (pageFileName).
+  const fileOfPage = (src) => pages?.[src] ?? pageFileName(src);
+  const pageMasterName = (src) => fileOfPage(src).split('/').pop();
+  const pageFolder = (src) => dirOf(fileOfPage(src));
   const editable = !!editor || typeof editorFactory === 'function';
   const debounceMs = editDebounceMs ?? 250;
   const root = typeof target === 'string' ? document.querySelector(target) : target;
@@ -2307,7 +2300,8 @@ export async function mountLiveShell(target, url, options = {}) {
  * @returns {Promise<Element>} the mounted element.
  */
 export async function mountLiveDocument(target, source, options = {}) {
-  const { edit: asked, editorFactory, editDebounceMs, masterName, files = null, site = null, ...pipelineOptions } = options;
+  // `pages`: a live website's page files, from its shell (emitLiveShell, #1060); for the website's mount only.
+  const { edit: asked, editorFactory, editDebounceMs, masterName, files = null, site = null, pages = null, ...pipelineOptions } = options;
   const el = typeof target === 'string'
     ? (typeof document !== 'undefined' ? document.querySelector(target) : null)
     : target;
@@ -2362,7 +2356,7 @@ export async function mountLiveDocument(target, source, options = {}) {
     if (!editable) injectFloatingShellActions();
   }
   return type === 'book' ? mountLiveBook(target, source, { ...mountOptions, ...carried })
-    : type === 'website' ? mountLiveWebsite(target, source, mountOptions)
+    : type === 'website' ? mountLiveWebsite(target, source, { ...mountOptions, pages })
     : mountLiveArticle(target, source, { ...mountOptions, ...carried, pristineHtml });
 }
 

@@ -76,7 +76,7 @@ export function runArticleFile(source, pipeOpts = {}) {
       // A name is a web address, read in the master's folder; one from `/`, in the project's folder: the master's, or the
       // site's for a website's page, which its build gives as `projectDir` (interpreter/lib/file-at.js; #625).
       readFile: (rel) => readFileAt(base, rel, pipeOpts.projectDir ?? base),
-      here: folderFromTheTop(pipeOpts.projectDir ?? base, base),   // the include chain compares paths from the top (#1060)
+      here: fromTheProjectTop(pipeOpts.projectDir ?? base, base),   // the include chain compares paths from the top (#1060)
       resolve: (rel) => rel,
       parse: mode === 'off'
         ? (s) => { if (!masterParseServed && s === value) { masterParseServed = true; return parsed; } return proc.parse(s); }
@@ -90,14 +90,15 @@ export function runArticleFile(source, pipeOpts = {}) {
 }
 
 /**
- * A folder of this computer as a path from the project's top, in the one spelling ('' for the project's own folder):
- * the `here` from which assembly compares the names a document writes (#1060; master-document.md §Recursion and cycles).
+ * A folder or a file of this computer as a path from the project's top, in the one spelling ('' for the project's own
+ * folder): for a main file's folder, the `here` from which assembly compares the names a document writes (#1060;
+ * master-document.md §Recursion and cycles); for a website page's file, what the live build tells the live page.
  * @param {string} projectDir - the project's folder: an article's or a book's own, or a website's.
- * @param {string} folder - the folder of the file whose names are read.
+ * @param {string} path - the folder or the file.
  * @returns {string}
  */
-export function folderFromTheTop(projectDir, folder) {
-  return relative(projectDir, folder).split(sep).join('/');
+export function fromTheProjectTop(projectDir, path) {
+  return relative(projectDir, path).split(sep).join('/');
 }
 
 /**
@@ -192,7 +193,7 @@ export function assembleAndNumber({ source, sourcePath, masterDir, warn, pipeOpt
     // A name is a web address, read in the master's folder; one from `/`, in the project's folder: the master's, or the
     // site's for a website's book page, which its build gives as `projectDir` (interpreter/lib/file-at.js; #625).
     readFile: (rel) => readFileAt(masterDir, rel, pipeOpts.projectDir ?? masterDir),
-    here: folderFromTheTop(pipeOpts.projectDir ?? masterDir, masterDir),   // the include chain compares paths from the top (#1060)
+    here: fromTheProjectTop(pipeOpts.projectDir ?? masterDir, masterDir),   // the include chain compares paths from the top (#1060)
     resolve: (rel) => rel,
     parse: mode === 'off'
       ? (s) => { if (!masterParseServed && s === source) { masterParseServed = true; return masterTree; } return proc.parse(s); }

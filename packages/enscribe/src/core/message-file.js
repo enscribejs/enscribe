@@ -13,13 +13,16 @@ import { composeRel, fromTheTop, joinPath } from './paths.js';
 /**
  * The file a place stands in, as the command was given its file: the place's one name joined to the folder of
  * `given`, or `given` itself when the place says no file (the master's own text) or there is no place. A name from `/`
- * is from the project's top (#1061; master-document.md, "A name from `/`"): joined to `top`, the project's folder as
- * the command spelled it, so a terminal opens it; with no `top` (a browser, which has no folder of the computer), it is
- * named as the document writes it, its address from the live folder's top.
+ * is from the project's top (#1061; master-document.md, "A name from `/`"): joined to `top`, the project's folder
+ * spelled as the run's own file is, so a terminal opens it. With no `top` it is named as the document writes it: so
+ * does a browser, which has no folder of the computer (its address from the live folder's top), and so do the engine's
+ * own words, which are not given the folder (a duplicate id's "first declared at", core/registry.js;
+ * delivery-modes.md, "A message names its own file").
  *
  * @param {object|null|undefined} place - a position `{ start, end }` or a point
  * @param {string} [given] - the path of the file the run was given, as the command spelled it
- * @param {string} [top] - the project's folder, as the command spelled it: the folder of the main file it was given
+ * @param {string} [top] - the project's folder, spelled as `given` is: the folder of the main file the command was
+ *   given, or a website's folder by its path on the computer, as its build names its pages
  * @returns {string|undefined}
  */
 export function placeFile(place, given, top) {

@@ -39,13 +39,13 @@ const page = (title, body) => `<meta type=article title="${title}" />\n\n${body}
 /** A website in `dir`: a home page, a page with a contents list and a note, a book; its main file with or without a
  *  sidebar and with or without the footer line. */
 function writeSite(dir, { sidebar, footer, footerSource = `${FOOTER_WORDS}: <a https://example.org | a web address>, *emphasis* and \`code\`.\n` }) {
-  for (const d of ['home', 'notes', 'book']) mkdirSync(join(dir, d), { recursive: true });
+  for (const d of ['home', 'tides', 'book']) mkdirSync(join(dir, d), { recursive: true });
   writeFileSync(join(dir, 'home', 'index.emd'), page('Home', 'Words on the home page.'));
-  writeFileSync(join(dir, 'notes', 'index.emd'), page('Notes', '<config toc toc-location=left />\n\n<# One #>\n\nWords of the notes.<note | A note.>\n\n<# Two #>\n\nMore words.'));
+  writeFileSync(join(dir, 'tides', 'index.emd'), page('Tides', '<config toc toc-location=left />\n\n<# One #>\n\nWords about the tides.<note | A note.>\n\n<# Two #>\n\nMore words.'));
   writeFileSync(join(dir, 'book', 'index.emd'), '<meta type=book>\n<title | A book>\n</meta>\n\n<chapter | The first chapter>\n\nWords of the first chapter.\n\n<chapter | The second chapter>\n\nWords of the second.\n');
   if (footerSource != null) writeFileSync(join(dir, 'footer.emd'), footerSource);
   writeFileSync(join(dir, 'site.emd'), '<meta type=website>\n<title | A site>\n</meta>\n\n' + (sidebar ? '<config sidebar />\n\n' : '')
-    + '<nav>\n<item src="home" +homepage | Home>\n<item src="notes" | Notes>\n<item src="book" | The book>\n</nav>\n'
+    + '<nav>\n<item src="home" +homepage | Home>\n<item src="tides" | Tides>\n<item src="book" | The book>\n</nav>\n'
     + (footer ? '\n<footer src="footer.emd" />\n' : ''));
 }
 const pagesOf = (dir) => { const out = []; (function walk(d) { for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) walk(p); else if (f.endsWith('.html')) out.push(relative(dir, p)); } })(dir); return out.sort(); };

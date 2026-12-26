@@ -61,7 +61,8 @@ cue to pin it with `<meta slug=…>`.
 - `<a {slug} | {label}>` — a link to the page with that slug; the pipe is the visible text. A target is a slug when
   it is written as one (`pagePlaceOf`, `lib/places.js`): letters (with their accents and vowel signs) and digits of
   any script in lower case, and `-`, not beginning with `-` (`website.md`, "What a slug keeps"; #588). An accent typed
-  as a mark of its own reads as the same letter. A target with a capital letter, a `:`, a `/` or a `.` is an ordinary
+  as a mark of its own reads as the same letter, and what shows nothing (a zero-width joiner, a soft hyphen) is left
+  out, as the rule leaves it out of the page's name. A target with a capital letter, a `:`, a `/` or a `.` is an ordinary
   address. So `<a αρχή | …>` is a link to a page, as `<a data | …>` is.
 - `<a {slug}>` — no pipe; the visible text defaults to the target page's title. (Any other link with no words shows its address: `packages/ehtml/elements/a.md`.)
 - External links keep the explicit-href form `<a href="https://…" | label>`, unchanged.

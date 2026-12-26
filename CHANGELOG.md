@@ -79,17 +79,19 @@ and the date. The commit log is the record of every change.
   2020a)" where the list holds "Smith, J. (2020a)" and "(2020b)", and "(J. Smith, 2019)" where it holds two authors
   named Smith. Before, the citation read "(Smith, 2020)" and "(Smith, 2019)", since only the list saw the works no one
   cites.
-- Some headings have a new address. A title with accents or in another script keeps its letters (`#sec:résumé`,
-  before `#sec:r-sum`), and a numbered page with its contents list at the side drops the number (`#sec:results`,
-  before `#sec:1results`). Where two headings have the same words, the `-2` goes to the later one. A title with
-  mathematics has one address in a book on one page and in a book cut into pages. An id you write yourself never
-  changes. A link from elsewhere to such a heading needs its address changed.
+- Some headings have a new address. A title with accents or in another script keeps its letters (`#sec:résumé`, before
+  `#sec:r-sum`); a character that shows nothing, such as a zero-width joiner or a soft hyphen, is left out and splits
+  no word, and a Turkish `İ` gives `i`. A numbered page with its contents list at the side drops the number
+  (`#sec:results`, before `#sec:1results`). Where two headings have the same words, the `-2` goes to the later one. A
+  title with mathematics has one address in a book on one page and in a book cut into pages. An id you write yourself
+  never changes. A link from elsewhere to such a heading needs its address changed.
 - Some pages have a new name. A book's chapter page, a website's page and a website's folder keep the letters of a
   title with accents or in another script, as a heading's address does. A chapter titled "Résumé and Café" is
-  `résumé-and-café.html`, before `r-sum-and-caf.html`, and one titled "Αρχή του ποταμού" is
-  `αρχή-του-ποταμού.html`, before `section.html`; a website's page is the folder `résumé-and-café/`. A page's own
-  `<meta slug>` keeps them too. A name made only of the letters a to z and digits does not change. A link from
-  elsewhere to such a page needs its address changed.
+  `résumé-and-café.html`, before `r-sum-and-caf.html`, and one titled "Αρχή του ποταμού" is `αρχή-του-ποταμού.html`,
+  before `section.html`; a website's page is the folder `résumé-and-café/`. A chapter whose title has no letter and no
+  digit, such as `—`, is named from its id, else its type, as an untitled chapter is; before, it was `section.html`. A
+  page's own `<meta slug>` keeps them too. A name made only of the letters a to z and digits does not change. A link
+  from elsewhere to such a page needs its address changed.
 - A link whose address is one word in lower case in any script, such as `<a αρχή | …>`, is a link to the website's
   page of that name, as a word of the letters a to z already was. Before, it was an ordinary address. Off a website
   such a link goes nowhere and the run warns of it, as for an English word.

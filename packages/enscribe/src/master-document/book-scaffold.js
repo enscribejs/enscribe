@@ -140,16 +140,21 @@ export function assignSlugStems(parts, kept = new Map()) {
     return [p, `${inFile.get(p.src)} ${p.src ?? ''}`];
   }));
   const authoredId = (p) => p.node.id;
-  const nameOf = (p) => p.clean || authoredId(p) || bookPartType(p.node);
+  // The first of a chapter's title, its id and its type that gives a name (reply 39-80; render-quality.md RQ-BOOK-M8):
+  // a title or an id with no letter and no digit (`—`, `#_`) gives none, as a heading with none is named by what it is.
+  const names = (words) => Boolean(words) && slugifyPage(words) !== '';
+  const titled = (p) => names(p.clean);
+  const idNames = (p) => names(authoredId(p));
+  const nameOf = (p) => (titled(p) ? p.clean : idNames(p) ? authoredId(p) : bookPartType(p.node));
   // Titled chapters are named first, then untitled ones with an id, then untitled ones named from
   // their type: a titled chapter's address never depends on its untitled siblings, and an id names
   // its chapter before a type can take that name (`<chapter #chapter />` is `chapter.html`). The parts of the
   // lists of references are named after every chapter, by the same order, so a list never takes a chapter's address
   // (a chapter titled "References" keeps `references.html`; #764).
   const byName = (units) => [
-    ...units.filter((q) => q.clean),
-    ...units.filter((q) => !q.clean && authoredId(q)),
-    ...units.filter((q) => !q.clean && !authoredId(q)),
+    ...units.filter((q) => titled(q)),
+    ...units.filter((q) => !titled(q) && idNames(q)),
+    ...units.filter((q) => !titled(q) && !idNames(q)),
   ];
   const order = [...byName(parts.filter((q) => !ofList(q))), ...byName(parts.filter(ofList))];
   for (const p of order) p.stem = kept.get(keyOf.get(p)) ?? uniqueId(slugifyPage(nameOf(p)) || 'section', used);

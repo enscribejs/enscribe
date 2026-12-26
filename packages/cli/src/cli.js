@@ -683,9 +683,10 @@ async function fetchSourceText(url) {
   // The answer alone: each message names the address itself (#919), and a 404 is `file not found` (core/read-failure.js).
   if (!res.ok) throw Object.assign(new CliError(`HTTP ${res.status}${res.statusText ? ' ' + res.statusText : ''}`), { status: res.status });
   // What came back must be the file (#1050; core/web-address.js, the browser's fetch asks the same check).
-  const wrong = notTheFile(url, res.headers.get('content-type'));
+  const text = await res.text();
+  const wrong = notTheFile(url, res.headers.get('content-type'), text);
   if (wrong) throw new CliError(wrong);
-  return res.text();
+  return text;
 }
 
 /**

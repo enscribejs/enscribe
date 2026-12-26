@@ -539,9 +539,10 @@ async function fetchSourceText(src, baseUrl) {
   const res = await fetch(url, { cache: 'no-cache' });
   if (!res.ok) throw Object.assign(new Error(`HTTP ${res.status}${res.statusText ? ' ' + res.statusText : ''}`), { status: res.status });
   // What a web address answered must be the file (#1050; core/web-address.js, the command line's fetch asks the same).
-  const wrong = notTheFile(src, res.headers.get('content-type'));
+  const text = await res.text();
+  const wrong = notTheFile(src, res.headers.get('content-type'), text);
   if (wrong) throw new Error(wrong);
-  return res.text();
+  return text;
 }
 
 /** The default reader of a live page: fetch, relative to the document's base URL. */

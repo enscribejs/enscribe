@@ -613,9 +613,9 @@ and the date. The commit log is the record of every change.
   with a `:` before its first `/`, such as `fig:data.csv`, is a web address of another kind, as in a browser, and is
   not found: write the `:` as `%3A`, `fig%3Adata.csv`. Before, the command line read it as a file.
 - A file named by a web address that answers with a web page, such as the page GitHub shows about a file
-  (`https://github.com/…/blob/…`), is not read as the file when the name's ending says another kind of file: the run
-  says the address gave a web page, not the file, and to name the file's own address. Before, Enscribe read the page's
-  HTML as the file: a table filled with pieces of it.
+  (`https://github.com/…/blob/…`), is not read as the file: the run says the address gave a web page, not the file, and
+  to name the file's own address. A server that sends a data file and calls it a web page still has it read. Before,
+  Enscribe read the page's HTML as the file: a table filled with pieces of it.
 - A live copy of a website (`enscribe build --live`) holds each file a page reads, shows or links to where the page
   asks for it, as a live copy of an article does: a page written as one `.emd` file beside the main file shows its
   pictures, and a page shows a picture, and leads to a file, that stands outside its own folder in the site. Before,

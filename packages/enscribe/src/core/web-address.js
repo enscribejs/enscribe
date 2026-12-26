@@ -15,8 +15,9 @@
 
 import { VOCABULARY } from '@enscribejs/ehtml';
 
-/** A web address: a scheme and `//` (`https://…`). */
-export const WEB_ADDRESS = /^[a-z][a-z0-9+.-]*:\/\//i;
+/** A web address: a scheme and `//` (`https://…`), or `//` and a host, which a browser reads on the page's own scheme. A
+ *  scheme without `//` (`data:`, `mailto:`) names no file on another site. */
+export const WEB_ADDRESS = /^(?:[a-z][a-z0-9+.-]*:)?\/\//i;
 
 /** Whether a name is a web address. */
 export const isWebAddress = (name) => typeof name === 'string' && WEB_ADDRESS.test(name);
@@ -51,17 +52,19 @@ export const PART_NOT_READ = 'a part of the document is a file of the project, a
 export const WEB_PAGE_NOT_FILE = "the address gave a web page, not the file: name the file's own address";
 
 /**
- * Whether what a name's address answered is not the file: the server says it sent a web page (`text/html`), and the
- * name's ending, without its `?…` or `#…` tail, says another kind of file (any ending but `.html` and `.htm`). A name
- * with no ending, and an answer of no type said, are read as they come. Both fetches ask it, the command line's and the
- * browser's; it holds for every site alike.
- * @param {string} name - the name as fetched
+ * Whether what a web address answered is not the file: the server says it sent a web page (`text/html`), and the last
+ * part of the address's path says another kind of file by its ending (any ending but `.html` and `.htm`). An address
+ * whose path has no ending (a host alone, `…/styles/apa`), and an answer of no type said, are read as they come. A name
+ * that is not a web address is a file of the page's own folder, not judged here. Both fetches ask it, the command
+ * line's and the browser's; it holds for every site alike.
+ * @param {string} name - the name as the document writes it
  * @param {string|null} contentType - the answer's `content-type`
  * @returns {string|null} why it is not the file, or null
  */
 export function notTheFile(name, contentType) {
-  if (!/^\s*text\/html\b/i.test(contentType ?? '')) return null;
-  const last = String(name).replace(/[?#].*$/, '').split('/').pop();
-  const ending = /\.([^.]+)$/.exec(last)?.[1].toLowerCase();
+  if (!isWebAddress(name) || !/^\s*text\/html\b/i.test(contentType ?? '')) return null;
+  let path;
+  try { path = new URL(name, 'https://host.invalid/').pathname; } catch { return null; }
+  const ending = /\.([^./]+)$/.exec(path)?.[1].toLowerCase();
   return ending && ending !== 'html' && ending !== 'htm' ? WEB_PAGE_NOT_FILE : null;
 }

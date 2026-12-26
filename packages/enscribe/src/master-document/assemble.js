@@ -289,11 +289,6 @@ function spliceSource(node, baseSrc, chain, ctx) {
 
   let body;
   let metaTitle = '';
-  // Cycle detection (§Recursion and cycles): the chain of including files is
-  // tracked; re-entering a file already being spliced is the one prohibited
-  // topology. The offending splice renders a visible marker naming the cycle,
-  // is skipped, and assembly continues. (The same file included at two
-  // DIFFERENT sites is not a cycle — the chain only holds ancestors.)
   if (isWebAddress(node.kwargs.src) && webAddressAnswer('part') === 'refused') {
     // Every file the assembler splices is a part, and a part is a file of the project (#1050; §Path resolution, "A
     // part is a file of the project"): one named by a web address is not read, from the disk or from the web, here or
@@ -302,6 +297,11 @@ function spliceSource(node, baseSrc, chain, ctx) {
     ctx.warn(`include: ${sentence}`);
     body = [structural ? masterSrcErrorNode(node.kwargs.src, sentence) : includeErrorNode(node.kwargs.src, sentence)];
   } else if (chain.includes(composed)) {
+    // Cycle detection (§Recursion and cycles): the chain of including files is
+    // tracked; re-entering a file already being spliced is the one prohibited
+    // topology. The offending splice renders a visible marker naming the cycle,
+    // is skipped, and assembly continues. (The same file included at two
+    // DIFFERENT sites is not a cycle — the chain only holds ancestors.)
     const cycle = [...chain.slice(chain.indexOf(composed)), composed];
     const display = cycle.join(' → ');
     ctx.warn(`include: cycle detected — the splice is skipped: ${display}`);

@@ -171,11 +171,12 @@ what the file is to the document:
 
 <list>
 <li> <b | A part of the document> — an included file, a section's or a chapter's file, a
-website's page — is a file of the project. Enscribe does not read it from the web. The
-page shows a box in its place, and the run says why. Download the file into the
-project, and name it there.
+website's page or footer — is a file of the project. Enscribe does not read it from the
+web. The page shows a box in its place, and a website's page shows the page that could
+not be loaded. The run says why. Download the file into the project, and name it there.
 <li> <b | A file the document uses> — a library, a citation style, a table's data — is
-fetched by every command and every page, and the run says that it fetched it.
+fetched when Enscribe builds the document and when a page opens it, and a build says
+that it fetched it.
 <li> <b | A file the page shows or links to> — a picture, a website's icon, a link —
 keeps its address, and the reader's browser loads it.
 </list>

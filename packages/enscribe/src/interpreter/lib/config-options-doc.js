@@ -182,11 +182,11 @@ export const CONFIG_OPTIONS_DOC = [
     description: 'Suppress THIS document’s authoring warnings (raw-HTML passthrough, mis-placed apparatus, …) from build/console output. Page-scoped — a quiet page hushes while other pages still warn. Gates emission only; rendering and the inline error markers are unchanged. The supported way to quiet teaching/demo pages that deliberately show warnings-worthy markup.' },
 ].filter((e) => !e.skip);
 
-/** The wildcard <config> kwarg prefix, documented once as a pattern (it is not a fixed key —
- *  any `xref-prefix-<type>` is accepted). */
 /** What the file a setting's value names is to the document (#1050; core/web-address.js), or null for a setting that names no file. */
 export const settingFileRole = (key) => CONFIG_OPTIONS_DOC.find((o) => o.key === key)?.file ?? null;
 
+/** The wildcard <config> kwarg prefix, documented once as a pattern (it is not a fixed key —
+ *  any `xref-prefix-<type>` is accepted). */
 export const CONFIG_WILDCARD_DOC = {
   pattern: 'xref-prefix-<type>',
   // Numbering, not Citations: xref-prefix-* overrides the CROSS-reference label word for a

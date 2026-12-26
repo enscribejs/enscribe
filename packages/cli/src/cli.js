@@ -28,7 +28,7 @@ import { createDiagnostics, diagnosticsScript } from './diagnostics.js';
 import { CliError } from './lib/cli-error.js';
 import { Refusal } from '@enscribejs/enscribe/core/refusal';
 import { readFailureReason, FILE_NOT_FOUND } from '@enscribejs/enscribe/core/read-failure';
-import { notTheFile, fileRole, isWebAddress } from '@enscribejs/enscribe/core/web-address';
+import { notTheFile, isWebAddress } from '@enscribejs/enscribe/core/web-address';
 import { writeFileGuarded, copyFileGuarded, copyFolderGuarded, mkdirGuarded } from './lib/safe-write.js';
 import { placeOf } from './lib/folder-names.js';
 import { fileAt, requireFileAt } from '@enscribejs/enscribe/interpreter/lib/file-at';
@@ -965,7 +965,7 @@ export function importAst(ast, opts, file, diag, table = tableFor(opts.input, op
       // and the engine says it there. The engine's one reader reads it, so the reason is the same plain one (#713).
       for (const src of librarySources(tree)) {
         if (isWebAddress(src)) continue; // fetched, and reported, when the .emd is rendered
-        const got = readNamedFile(src, { assetsDir: target, role: fileRole('library', 'src') });
+        const got = readNamedFile(src, { assetsDir: target });
         if (got.error != null) file.message(`library-load: ${libraryErrorText(src, got.error)}`, undefined, 'library:load-failed');
       }
       return writeImported(tree, file, diag);

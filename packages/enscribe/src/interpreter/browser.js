@@ -63,7 +63,7 @@ import { VFile } from 'vfile';
 export { defineElements } from '../elements/library.js';
 import { ENSCRIBE_LOADED_SOURCES, ENSCRIBE_NAV_MODEL, ENSCRIBE_CONFIG, ENSCRIBE_PAGE_LINK_RESOLVER, ENSCRIBE_SITE_PLACES, ENSCRIBE_LISTED_ADDRESSES, ENSCRIBE_SITE_LOOK, ENSCRIBE_PAGE_PLACE } from '../core/file-data-keys.js';
 import { pageAddressOf, fromTheTop } from '../core/paths.js';
-import { notTheFile } from '../core/web-address.js';
+import { notTheFile, isWebAddress, webAddressAnswer, PART_NOT_READ } from '../core/web-address.js';
 import { sitePlacesOf, siteOwnerOf, ownerOfPlace, pageOfOwner } from '../master-document/cross-page-links.js';
 import { readConfigBool } from './lib/config-helpers.js';
 import { classifyDocType } from './lib/classify-doc-type.js';
@@ -538,8 +538,8 @@ async function fetchSourceText(src, baseUrl) {
   const url = fromTheTop(src) && top ? new URL(src.slice(1), top).href : baseUrl ? new URL(src, baseUrl).href : src;
   const res = await fetch(url, { cache: 'no-cache' });
   if (!res.ok) throw Object.assign(new Error(`HTTP ${res.status}${res.statusText ? ' ' + res.statusText : ''}`), { status: res.status });
-  // What came back must be the file (#1050; core/web-address.js, the command line's fetch asks the same check).
-  const wrong = notTheFile(url, res.headers.get('content-type'));
+  // What a web address answered must be the file (#1050; core/web-address.js, the command line's fetch asks the same).
+  const wrong = notTheFile(src, res.headers.get('content-type'));
   if (wrong) throw new Error(wrong);
   return res.text();
 }
@@ -1756,7 +1756,7 @@ function carriedFilesReader(files) {
   return async (src) => {
     const carried = files[src];
     if (!carried) {
-      if (/^[a-z][a-z0-9+.-]*:\/\//i.test(src)) return fromWeb(src);
+      if (isWebAddress(src)) return fromWeb(src);
       throw Object.assign(new Error(`"${src}" is not in this page`), { status: 404 });   // not found, as on the command line
     }
     const bin = atob(carried.b64);
@@ -2052,17 +2052,22 @@ export async function mountLiveWebsite(target, source, options = {}) {
   // so it survives a page swap. Rendered minimally (its inner article-shell is a later cosmetic
   // refinement); a fetch failure degrades to no footer.
   let footerHtml = '';
-  if (footerNode) {
+  // #405: a failed footer degrades VISIBLY in its slot, with a console account — never a silent absence.
+  const footerFailed = (why) => {
+    console.warn(`enscribe website: <footer src> failed to load: ${why}`);
+    footerHtml = `<div class="enscribe-footer-error" role="alert">⚠ footer failed to load</div>`;
+  };
+  // The site's footer is a part of the site (#1050; master-document.md, "A part is a file of the project"): one named by
+  // a web address is not read.
+  if (footerNode && isWebAddress(footerNode.kwargs.src) && webAddressAnswer('part') === 'refused') footerFailed(PART_NOT_READ);
+  else if (footerNode) {
     try {
       const fsrc = await fetchSourceText(footerNode.kwargs.src, baseUrl);
       const footerFile = new VFile({ ...named(footerNode.kwargs.src), data: {} });
       footerHtml = `<footer class="enscribe-site-footer">${String(proc.stringify(proc.runSync(proc.parse(fsrc), footerFile)))}</footer>`;
       routeMessagesToConsole(footerFile);
     } catch (err) {
-      // #405: a failed footer degrades VISIBLY in its slot, with a console account — never a
-      // silent absence.
-      console.warn(`enscribe website: <footer src> failed to load: ${readFailureReason(err)}`);
-      footerHtml = `<div class="enscribe-footer-error" role="alert">⚠ footer failed to load</div>`;
+      footerFailed(readFailureReason(err));
     }
   }
 

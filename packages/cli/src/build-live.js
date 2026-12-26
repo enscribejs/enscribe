@@ -342,10 +342,8 @@ export function buildLiveFolder({ master, outDir, title, edit = false, delivery 
       const pageFiles = filesAssemblyReads(proc, readFileSync(pageSourcePath, 'utf8'), resolved.pageDir, masterDir);
       const held = new Set();   // the places this page's files are held at
       for (const childSrc of pageFiles.read) {
-        // A URL names no file here: the live page fetches it, as a book's or an article's live folder leaves it
-        // (documentFiles).
-        if (isWebAddress(childSrc)) continue;
-        // Each name is a web address (#625): read in the page's folder, held beside the page where the live page asks for
+        // The assembler reads no part named by a web address (#1050), so each name here is a file of the site. Each is
+        // read as a web address reads (#625): in the page's folder, held beside the page where the live page asks for
         // it; one from `/`, read in the site's folder and held from the live folder's top.
         const from = fileAt(resolved.pageDir, childSrc, masterDir);
         const to = from === null ? null : placeOf(childSrc, src);

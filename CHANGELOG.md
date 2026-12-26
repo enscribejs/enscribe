@@ -198,12 +198,13 @@ and the date. The commit log is the record of every change.
   and every page did so for a picture or a link. A full path of the computer, such as `/home/me/zotero.bib`, is no
   longer read, and the run says where it looked: copy the file into the project, or name it from the document's folder
   by climbing out of it, as in `../../zotero.bib`.
-- A part of a document named by a web address is not read from the web, on any page Enscribe makes: an
-  `<include src=https://…>`, a section's or a chapter's `src`, and a website's page. The page shows a box in its
-  place, and the run says that a part of the document is a file of the project: download it into the project, and
-  name it there. Before, a live folder, a one-file page and the editor fetched such a part and showed it, while the
-  command line said "file not found", and a live copy of a website stopped. A library, a citation style and a table's
-  data named by a web address are fetched, as before.
+- A part of a document named by a web address (`https://…`, or `//` and a host) is not read from the web, on any page
+  Enscribe makes: an `<include src=…>`, a section's or a chapter's `src`, and a website's page or footer. The page
+  shows a box in its place (a website's page shows the page that could not be loaded), and the run says that a part
+  of the document is a file of the project: download it into the project, and name it there. Before, a live folder, a
+  one-file page and the editor fetched such a part and showed it, while the command line said "file not found", and a
+  live copy of a website skipped such a page with the same words. A library, a citation style and a table's data named
+  by a web address are fetched, as before.
 - In a book, a part (`<part>`) holds the chapters after it, as LaTeX's `\part` does: its heading reads "Part I", its
   chapters are numbered straight through the book, and the contents and the chapter list show them under it. A part's
   page shows its heading and its own text, and a figure there counts on with the chapter before it. Before, a part took

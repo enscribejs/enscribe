@@ -24,7 +24,7 @@ Where localized recovery is genuinely hard to implement, the resulting shortfall
 
 - **A misspelt document type or book-part type** is warned about, but nothing is marked in the page (#586).
 - **A misspelt field in `<meta>` or `<author>`** drops its value with a warning, and nothing is marked in the page (#589).
-- **A `$$`, or a formula tag opened in a line, left open before a blank line** is flagged at its line, but a block that the lines it held opened (a fence that holds a blank line, a long form, a loose list) is cut at the blank line, and what follows it is misread (#1049).
+- **A `$$`, or a formula tag opened in a line, left open before a blank line** holds the lines up to the blank line, so a block that those lines opened (a fence that holds a blank line, a long form, a loose list) is cut at the blank line, and what follows it is misread (#1049). The `$$` is flagged at its line; the formula tag is an empty formula, and nothing says so yet (#958).
 - **A warning raised inside a `<minipage>`** does not reach the document's warnings (#583). A mistake in the box's content keeps its mark in the page; a bad setting in the box reaches the author on neither channel.
 
 **Closed gaps.** The previously-tracked gaps are closed:

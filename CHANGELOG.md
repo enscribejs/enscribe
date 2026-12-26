@@ -497,6 +497,9 @@ and the date. The commit log is the record of every change.
 - On a website, a group's list in the top bar opens when a mouse pointer comes onto the group's name, and stays
   while the pointer moves into it; it closes a moment after the pointer leaves. A click on the name keeps it open,
   and Escape closes it. A tap, Enter and Space open it as before. Before, only a click or a key opened the list.
+- On a website, in a window narrower than 900 pixels at the browser's default text size, such as a phone's, a group's
+  list in the top bar opens just under the bar, across its width, and its titles wrap. Before, it hung from the
+  group's name and ran past the window's right edge, and while it was open the page scrolled sideways.
 - On a website, a page in a menu group whose title has no letter from a to z and no digit, such as `Ελληνικά`, or in a
   group with no title, links to the other pages from the folder it stands in, and the other pages link to it the same
   way, the README's links too. Before, its links climbed one folder too many, and the home page linked to it from the

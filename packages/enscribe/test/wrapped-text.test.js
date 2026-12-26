@@ -12,6 +12,7 @@
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
 import { VFile } from 'vfile';
+import { VOCABULARY } from '@enscribejs/ehtml';
 import { buildEnscribePipeline } from '../src/interpreter/index.js';
 
 const OPTIONS = { embedResources: false, hoverPreviewMode: 'link', dslMode: 'live-link' };
@@ -31,7 +32,16 @@ const INPUTS = {
   h: BOOK + '<preface>\nA word first.\n\nThis book is about ponds.\n</preface>\n\n<chapter | Frogs>\n\nText.\n',
   i: BOOK + '<config number-sections />\n\n<chapter #ch:a>\n<section #sec:reeds | Reeds>\nReeds grow tall.\n</chapter>\n\nAfter.\n',
   j: ARTICLE + '<section>Frogs</section>\n\nFrogs sing at dusk.\n',
+  // From the review: metadata written between the tags is set aside before the phrase is asked about (as book
+  // structuring sets it aside, interpreter.md §3.3.5), on a line of its own or several to a line.
+  k: BOOK + '<chapter>\nOrigins\n<author | Ann Author>\n</chapter>\n\nChapter words.\n',
+  l: ARTICLE + '<section>\nOrigins\n<!-- a note to self -->\n</section>\n\nText.\n',
+  m: BOOK + '<chapter>\n<title | Origins> <author | Ann Author>\n\nChapter words.\n</chapter>\n',
+  n: BOOK + '<chapter>\n<title | Origins>\n</chapter>\n\nChapter words.\n',
+  o: BOOK + '<chapter | One>\n\nText.\n\n<glossary>\n<author | Ann Author>\n\nTerms\n</glossary>\n',
 };
+// The tag's HTML name, as the vocabulary gives it: a book part's kind by its own name, else the tag's.
+const htmlName = (kind) => (VOCABULARY['book-part'].shorthand_expansions ?? []).find((e) => e.shorthand === kind)?.html_name ?? VOCABULARY[kind]?.html_name;
 
 function pageOf(source) {
   const file = new VFile({ path: 'ponds.emd', value: source });
@@ -70,7 +80,11 @@ export function run() {
   const expectWarning = (messages, tag) => {
     const w = warned(messages);
     assert.equal(w.length, 1, `one warning: ${messages.map((m) => m.reason).join(' | ')}`);
-    for (const piece of [`<${tag}>`, `</${tag}>`, 'is ignored', `<${tag} | Title>`, 'eHTML']) assert.ok(w[0].reason.includes(piece), `the warning says ${piece}: ${w[0].reason}`);
+    // Each by its own name (reply 39-78): that it is not closed in the shorthand, that its closing tag is ignored, how to
+    // write it, and that the closed form is eHTML's, by the vocabulary's HTML name.
+    for (const piece of [`${tag} is not closed in the shorthand`, 'its closing tag is ignored', 'a <title> there is its title', `<${tag} | Title>`, `<${htmlName(tag)}>`]) {
+      assert.ok(w[0].reason.includes(piece), `the warning says ${piece}: ${w[0].reason}`);
+    }
   };
   const noWarning = (messages) => assert.deepEqual(warned(messages).map((m) => m.reason), [], 'no warning');
   const noOtherWarning = (messages) => assert.deepEqual(messages.filter((m) => !warned(messages).includes(m)).map((m) => m.reason), [], 'no other message');
@@ -150,6 +164,43 @@ export function run() {
     const page = readPage(html);
     assert.deepEqual(page.headings, ['0 h1 "Ponds"', '1 h2 "Frogs"']);
     assert.deepEqual(page.under, ['"Frogs sing at dusk." under "Frogs"']);
+    noWarning(messages);
+  });
+
+  check('k: a phrase beside an author written on its own line is the chapter\'s title, as on main, with no warning', () => {
+    const { html, messages } = pageOf(INPUTS.k);
+    const page = readPage(html);
+    assert.deepEqual(page.headings, ['0 h1 "Ponds"', '1 h2 "Origins"']);
+    assert.deepEqual(page.under, ['"Chapter words." under "Origins"']);
+    assert.ok(html.includes('Ann Author'), 'the author is on the page');
+    noWarning(messages);
+  });
+  check('l: a phrase beside a comment is the section\'s title, with no warning', () => {
+    const { html, messages } = pageOf(INPUTS.l);
+    const page = readPage(html);
+    assert.deepEqual(page.headings, ['0 h1 "Ponds"', '1 h2 "Origins"']);
+    assert.deepEqual(page.under, ['"Text." under "Origins"']);
+    noWarning(messages);
+  });
+  check('m: a <title> on one line with an author, then text: the title is the chapter\'s, the text its text', () => {
+    const { html, messages } = pageOf(INPUTS.m);
+    const page = readPage(html);
+    assert.deepEqual(page.headings, ['0 h1 "Ponds"', '1 h2 "Origins"']);
+    assert.deepEqual(page.under, ['"Chapter words." under "Origins"']);
+    assert.ok(html.includes('Ann Author'), 'the author is on the page');
+    expectWarning(messages, 'chapter'); noOtherWarning(messages);
+  });
+  check('n: a closed chapter that holds only its <title> is titled by it, with no warning: no text is closed in', () => {
+    const { html, messages } = pageOf(INPUTS.n);
+    const page = readPage(html);
+    assert.deepEqual(page.headings, ['0 h1 "Ponds"', '1 h2 "Origins"']);
+    assert.deepEqual(page.under, ['"Chapter words." under "Origins"']);
+    noWarning(messages);
+  });
+  check('o: a glossary: a phrase beside its metadata is its title, by the same rule', () => {
+    const { html, messages } = pageOf(INPUTS.o);
+    const page = readPage(html);
+    assert.deepEqual(page.headings, ['0 h1 "Ponds"', '1 h2 "One"', '1 h2 "Terms"']);
     noWarning(messages);
   });
 

@@ -116,6 +116,30 @@ export async function run() {
     console.log('PASS: #1050 — the assembler reads no part named by a web address, and says the rule, not "file not found"');
   });
 
+  kase('the assembler does not read a part whose name names no file (#1072)', () => {
+    const files = { 'main.emd': 'Opening words.\n\n<include src="#x" />\n\n<include src="?q" />\n\nClosing words.\n' };
+    const reads = [];
+    const warnings = [];
+    const proc = buildEnscribePipeline({});
+    const tree = assembleMasterDocument({
+      source: files['main.emd'],
+      readFile: (p) => { reads.push(p); throw Object.assign(new Error(`EISDIR: ${p}`), { code: 'EISDIR' }); },
+      resolve: (rel) => rel,
+      parse: (s) => proc.parse(s),
+      warn: (m) => warnings.push(m),
+      selfSrc: 'main.emd',
+    });
+    const file = { data: {} };
+    const html = String(proc.stringify(proc.runSync(tree, file), file));
+    assert.deepEqual(reads, [], `neither part is read: ${JSON.stringify(reads)}`);
+    assert.equal(warnings.length, 2, `one line for each part: ${JSON.stringify(warnings)}`);
+    assert.ok(warnings[0].includes('could not load <include src=#x>: the name names no file') && warnings[1].includes('<include src=?q>: the name names no file'),
+      `each says the name names no file: ${JSON.stringify(warnings)}`);
+    assert.match(html, /Opening words\.[\s\S]*Closing words\./, 'the rest of the document is there');
+    assert.ok(html.includes('the name names no file'), 'the page shows the box with the sentence');
+    console.log('PASS: #1072 — the assembler reads no part whose name names no file, and says so');
+  });
+
   kase('the reader of the files a document uses fetches a web address only for such a file', () => {
     assert.deepEqual(readNamedFile(`${WEB}refs.bib`, { file: { data: {} }, role: 'used' }), { missing: true, url: true }, 'a library is fetched by the run');
     assert.throws(() => readNamedFile(`${WEB}part.emd`, { file: { data: {} }, role: 'part' }), /reads a file the document uses/, "a part given to it is the caller's mistake");
@@ -197,6 +221,20 @@ export async function run() {
       assert.ok(requests.includes(`${BASE}paper.emd`), 'a file of the folder is still fetched from the folder');
     } finally { restore(); }
     console.log("PASS: #1050 — a live folder's page reads a held file before it fetches it, and fetches the folder's own");
+  });
+
+  kase('a live page fetches no part whose name names no file (#1072)', async () => {
+    const source = 'The words before.\n\n<include src="#x" />\n\nThe words after.\n';
+    const { dom, requests, restore } = installDom({ [`${BASE}paper.emd`]: { type: 'text/plain', text: source } });
+    try {
+      const root = dom.window.document.getElementById('root');
+      await mountLiveDocument(root, source, { masterName: 'paper.emd' });
+      await tick(50);
+      assert.deepEqual(requests.filter((r) => r.startsWith(BASE)), [], `the page asks for nothing, not itself: ${JSON.stringify(requests)}`);
+      assert.equal((text(root).match(/The words before\./g) ?? []).length, 1, `the page is not read as the part:\n${text(root).slice(0, 400)}`);
+      assert.match(text(root), /the name names no file/, `the page says why:\n${text(root).slice(0, 400)}`);
+    } finally { restore(); }
+    console.log('PASS: #1072 — a live page fetches no part whose name names no file, and says so');
   });
 
   kase('a live page fetches no part named by a web address', async () => {

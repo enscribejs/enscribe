@@ -70,7 +70,10 @@ export function walkMinipageNodes(node, fn) {
   if (!node || typeof node !== 'object') return;
   if (isEnscribeTag(node, 'minipage')) {
     fn(node);
-    return; // do not descend the sealed body
+    // Not its sealed body, but what it carries beside it: its own caption written as `caption=`, which the page shows
+    // in the parent's run (#1075).
+    descendCarried(node, (nodes) => { for (const c of nodes) walkMinipageNodes(c, fn); });
+    return;
   }
   if (isEnscribeTag(node) && Array.isArray(node.content) && !node.isOpaqueContent) {
     for (const c of node.content) walkMinipageNodes(c, fn);
@@ -98,16 +101,18 @@ export function walkMinipageNodes(node, fn) {
  * Known narrow boundary (see notes/specs/minipage.md): the fold is not injective, so two
  * boxes whose ids differ ONLY in what is not a letter, a mark or a digit (`#mp:x` vs `#mp-x`,
  * `#mp:x` vs `#mp:x!`, `#mp:🙂` vs `#mp:🙃`) fold to one slug and their members would collide.
- * It is documented rather than guarded. The `'mp'` last-resort
- * (both id AND position absent) is unreachable on a parsed document — the parser always
- * stamps a position — and only a hand-built positionless node would reach it.
+ * It is documented rather than guarded. A bare box with no position, as one in a cell of a data
+ * table read with `+parse-text` (its words are parsed on their own), takes `placeless`: the box pass
+ * gives it its order among such boxes, `mp-n1`, `mp-n2` (#1075). The `'mp'` last-resort is for a
+ * caller that gives none.
  *
  * @param {object} node - the minipage mdast node
+ * @param {string} [placeless] - the slug of a bare box with no position
  * @returns {string} a slug safe to prefix onto child ids
  */
-export function minipageScopeSlug(node) {
+export function minipageScopeSlug(node, placeless) {
   const raw = node.id
-    || (node.position?.start ? `mp-l${node.position.start.line}c${node.position.start.column}` : 'mp');
+    || (node.position?.start ? `mp-l${node.position.start.line}c${node.position.start.column}` : placeless ?? 'mp');
   return String(raw).replace(/[^\p{L}\p{M}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '') || 'mp';
 }
 

@@ -333,8 +333,6 @@ and the date. The commit log is the record of every change.
   exports keep the PDF. A live page whose SVG no build has made shows the picture's words and says what makes it shown.
 
 ### Changed
-- A box (`<minipage>`) written in a table's cell, of a data table read with `+parse-text` or of a Markdown table,
-  shows its words and its notes. Before, the cell showed only the box's label, "Minipage 1.", and nothing said so.
 - An export to Quarto writes a list of references that the page shows with more of the article after it where the page
   shows it, with its heading at the page's level and its `::: {#refs}` block. Before, it wrote the list after the last
   section. An export to LaTeX still prints it at the end, where Pandoc's template puts it.
@@ -800,6 +798,9 @@ and the date. The commit log is the record of every change.
   LaTeX file or in LaTeX written in a Markdown file, comes in bold; before, it was left out with what it held.
 - A note, an id or a link in a table's cell inside a minipage leads where it should: the box renames it with its
   other ids. Before, a note's mark in such a cell led nowhere, and a link to a row's anchor there found nothing.
+- A box (`<minipage>`) written in a table's cell, in a table's `caption=` or in a box's own caption shows its words,
+  and its notes where the cell can hold them (a data table read with `+parse-text`, an HTML table). Before, it showed
+  only its label, "Minipage 1.", and nothing said so. Two boxes with no id in such cells take ids of their own.
 - An article with its contents on the right (`toc-location=right`) and its notes in the margin shows its text, its
   notes and its contents side by side, in that order. Before, the text stood in the narrow column meant for the
   contents, and the notes were drawn over the contents.

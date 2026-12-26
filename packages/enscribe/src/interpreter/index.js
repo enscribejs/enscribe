@@ -919,6 +919,7 @@ export function enscribeRendering(options = {}) {
       // stays private. See makeReadThroughRegistry.
       const parentRegistry = ensureRegistry(file);
       let proc = null; // built lazily; documents with no minipage build nothing
+      let placeless = 0; // bare boxes with no place in the file, in the order of the walk
       walkMinipageNodes(tree, (node) => {
         if (depth + 1 > MAX_MINIPAGE_DEPTH) {
           node.minipageResolved = [minipageDepthErrorNode()];
@@ -992,7 +993,9 @@ export function enscribeRendering(options = {}) {
         // (not on the serialized hast) qualifies a table/csv colon-id on node.id before it is
         // baked into raw HTML, and composes with nesting: this same pass ran in the inner box's
         // sub-run, so descending node.minipageResolved adds the outer prefix to inner ids too.
-        qualifyScopeIds(node.minipageResolved, minipageScopeSlug(node));
+        // A bare box with no place in the file (one in a data table's cell) is named by its order among such boxes (#1075).
+        if (!node.id && !node.position?.start) placeless++;
+        qualifyScopeIds(node.minipageResolved, minipageScopeSlug(node, `mp-n${placeless}`));
       });
     };
   });

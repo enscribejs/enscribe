@@ -109,8 +109,9 @@ const measure = () => {
   const shown = (el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
   const body = document.querySelector('.enscribe-body');
   const note = [...document.querySelectorAll('sidenote')].find((n) => shown(n) && getComputedStyle(n).display !== 'none');
+  // A chevron drawn beside the text is taken out of the page's flow; the row at the chapter's foot is in it.
   const arrows = [...document.querySelectorAll('.enscribe-chapter-arrow')]
-    .filter((a) => shown(a) && getComputedStyle(a).position === 'fixed')
+    .filter((a) => shown(a) && getComputedStyle(a).position !== 'static')
     .map((a) => ({ ...box(a), side: a.classList.contains('enscribe-chapter-arrow--prev') ? 'left' : 'right' }));
   let ch = null;
   if (body) {

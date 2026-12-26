@@ -327,7 +327,7 @@
   },
   {
    "issue": 983,
-   "line": "Pandoc's LaTeX template prints the list of references at the end of the document, even where the author placed it with more of the article after it. Meanwhile, move the `\\printbibliography` line in the exported file to where the list belongs.",
+   "line": "Pandoc's LaTeX template prints the list of references at the end of the document, even where the author placed it with more of the document after it. Meanwhile, move the `\\printbibliography` line in the exported file to where the list belongs.",
    "group": "rare",
    "upstream": "pandoc"
   },
@@ -526,6 +526,18 @@
    "line": "When Pandoc skips something it cannot read, such as a missing `\\input` file, the imported document shows no mark where it stood, and only the import's warning names it.",
    "group": "rare",
    "upstream": "pandoc"
+  },
+  {
+   "issue": 625,
+   "line": "Enscribe looks for a file named from `/`, such as `/home/me/refs.bib`, in the project's folder, the folder of the Enscribe file, and not at the computer's root, where LaTeX and Pandoc look. So a picture or a bibliography that a document names by a full path of the computer is not found, and the import says so for each. Copy the file into the project's folder, or name it by climbing out of the folder with `../`.",
+   "group": "basic",
+   "upstream": "enscribe"
+  },
+  {
+   "issue": 625,
+   "line": "An import from a format read through Pandoc writes a link to a file beside the source, such as a picture in running text, as the document wrote it, so the link leads nowhere when the Enscribe file is written into another folder. A figure's picture is rewritten so that it still finds its file. Meanwhile, write the Enscribe file beside the source, or correct the link by hand.",
+   "group": "rare",
+   "upstream": "enscribe"
   },
   {
    "issue": 670,

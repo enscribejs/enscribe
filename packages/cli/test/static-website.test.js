@@ -195,7 +195,7 @@ export async function run_tests() {
     console.log('PASS: static-website — shell frames book/article (top nav in body, #295 gone), pretty depth-relative URLs, no /index.html / absolute / ?page=');
   }
 
-  // ── #1010: a group whose title gives no slug (no letter a to z and no digit, or no title) adds no folder (website.md,
+  // ── #1010: a group whose title gives no slug (no letter and no digit of any script, or no title) adds no folder (website.md,
   //    "URL schemes and the parity contract"): its page stands where a page outside any group stands, and every link to
   //    it and from it counts the folders it stands in, the README's links too. A group titled Shore beside it keeps its
   //    folder.
@@ -203,7 +203,7 @@ export async function run_tests() {
     const dir = mkdtempSync(join(tmpdir(), 'enscribe-group-1010-'));
     mkdirSync(join(dir, 'heron'));
     writeFileSync(join(dir, 'index.emd'), '<meta type=website>\n<title | Birds>\n</meta>\n\n<nav>\n<item src="home.emd" | Home>\n'
-      + '<nav-group title="Ελληνικά">\n<item src="heron" | Heron>\n</nav-group>\n<nav-group title="Shore">\n<item src="gull.emd" | Gull>\n</nav-group>\n'
+      + '<nav-group title="—">\n<item src="heron" | Heron>\n</nav-group>\n<nav-group title="Shore">\n<item src="gull.emd" | Gull>\n</nav-group>\n'
       + '<nav-group>\n<item src="tern.emd" | Tern>\n</nav-group>\n</nav>\n');
     writeFileSync(join(dir, 'home.emd'), '<meta type=article>\n<title | Home>\n</meta>\n\nWelcome.\n');
     writeFileSync(join(dir, 'heron', 'index.emd'), '<meta type=article slug=heron>\n<title | Heron>\n</meta>\n\nHeron words.\n');
@@ -212,7 +212,7 @@ export async function run_tests() {
     const masterSource = readFileSync(join(dir, 'index.emd'), 'utf8');
     const { pages: built } = buildStaticWebsite({ masterSource, masterDir: dir, defaultCss: '' });
     assert.deepEqual([...built.keys()].sort(), ['heron/index.html', 'index.html', 'shore/gull/index.html', 'tern/index.html'],
-      'the page under the Greek group stands at heron/, and the page under the untitled group at tern/');
+      'the page under the group titled "—" stands at heron/, and the page under the untitled group at tern/');
     const home = built.get('index.html');
     const heron = built.get('heron/index.html');
     assert.ok(home.includes('href="heron/"'), 'home links the page as heron/');
@@ -225,6 +225,27 @@ export async function run_tests() {
     assert.equal(paths.heron, 'heron', 'the README links the page where it stands');
     assert.equal(paths.tern, 'tern', 'and the page under the untitled group');
     console.log('PASS: static-website (#1010) — a group whose title gives no slug adds no folder; the links count the folders a page stands in');
+  }
+
+  // ── #588: a slug keeps the letters and digits of every script (website.md, "What a slug keeps"; Ariel, 2026-12-11: "Do
+  //    what pandoc and quarto do"). A group titled in Greek is a folder in Greek letters, a page with a Greek title and no
+  //    slug of its own is named from it, and a link written with that name leads to it.
+  {
+    const dir = mkdtempSync(join(tmpdir(), 'enscribe-scripts-588-'));
+    writeFileSync(join(dir, 'index.emd'), '<meta type=website>\n<title | Rivers>\n</meta>\n\n<nav>\n<item src="home.emd" | Home>\n'
+      + '<nav-group title="Ελληνικά">\n<item src="arxi.emd" | Arxi>\n</nav-group>\n<item src="kakou.emd" | Kakou>\n</nav>\n');
+    writeFileSync(join(dir, 'home.emd'), '<meta type=article>\n<title | Home>\n</meta>\n\nSee <a αρχή | the source> and <a 河口 | the mouth>.\n');
+    writeFileSync(join(dir, 'arxi.emd'), '<meta type=article>\n<title | Αρχή>\n</meta>\n\nThe source.\n');
+    writeFileSync(join(dir, 'kakou.emd'), '<meta type=article>\n<title | 河口>\n</meta>\n\nThe mouth.\n');
+    const masterSource = readFileSync(join(dir, 'index.emd'), 'utf8');
+    const { pages: built } = buildStaticWebsite({ masterSource, masterDir: dir, defaultCss: '' });
+    assert.deepEqual([...built.keys()].sort(), ['index.html', 'ελληνικά/αρχή/index.html', '河口/index.html'].sort(),
+      'the Greek group is a folder in its own letters, and each page is named from its title');
+    const home = built.get('index.html');
+    assert.ok(home.includes('href="ελληνικά/αρχή/">the source</a>'), 'a link written with the Greek name leads to the page');
+    assert.ok(home.includes('href="河口/">the mouth</a>'), 'and one written in Chinese characters');
+    assert.ok(built.get('河口/index.html').includes('href="../ελληνικά/αρχή/"'), 'the other page links it, one folder up');
+    console.log('PASS: static-website (#588) — a group\'s folder and a page\'s name keep the letters of every script, and a link written with such a name leads to the page');
   }
 
   // ── #298: a page that holds external-DSL diagrams loads each used DSL's LIVE runtime from its pinned CDN
@@ -551,7 +572,7 @@ export async function run_tests() {
   const root = mkdtempSync(join(tmpdir(), 'enscribe-910-'));
   const d = join(root, 'site');
   const FILES = {
-    'site/index.emd': '<meta type=website icon="../logo.svg">\n<title | Marsh Notes>\n</meta>\n\n<nav>\n<item src="home.emd" +homepage | Home>\n<item src="marsh" | Marsh>\n<item src="tides" | Tides>\n<nav-group title="Ελληνικά">\n<item src="heron" | Heron>\n</nav-group>\n</nav>\n',
+    'site/index.emd': '<meta type=website icon="../logo.svg">\n<title | Marsh Notes>\n</meta>\n\n<nav>\n<item src="home.emd" +homepage | Home>\n<item src="marsh" | Marsh>\n<item src="tides" | Tides>\n<nav-group title="—">\n<item src="heron" | Heron>\n</nav-group>\n</nav>\n',
     'site/heron/index.emd': '<meta type=article slug=heron>\n<title | Heron>\n</meta>\n\n<fig src=../../pics/grey.png | A grey heron, from above the site.>\n',
     'pics/grey.png': 'png-bytes',
     'logo.svg': '<svg xmlns="http://www.w3.org/2000/svg"/>',

@@ -17,6 +17,9 @@
 import assert from 'node:assert/strict';
 import { JSDOM, VirtualConsole } from 'jsdom';
 import { buildEnscribePipeline, composeRel } from '../src/interpreter/index.js';
+import { pageAddressOf } from '../src/core/paths.js';
+import { fileAt } from '../src/interpreter/lib/file-at.js';
+import { writePageAddresses } from '../src/interpreter/lib/page-addresses.js';
 import { assembleMasterDocument } from '../src/master-document/assemble.js';
 import { renderMasterAsync, mountLiveShell, mountLiveBook, mountLiveArticle } from '../src/interpreter/browser.js';
 import { emitSingleFileShell } from '../src/shell/emit-shell.js';
@@ -107,16 +110,107 @@ export async function run() {
       ['ch/one.emd', '../book.emd', 'book.emd'],
       ['ch/one.emd', '../../outside.emd', '../outside.emd'],
       ['ch/deep/two.emd', '../../x/../y.emd', 'y.emd'],
-      ['', '/abs.emd', '/abs.emd'],
       ['ch/one.emd', 'https://example.org/a/../b.emd', 'https://example.org/a/../b.emd'],
-      // beneath a file that was itself named by a URL or a `/` path: the plain join, not respelled
+      ['ch/one.emd', '//cdn.example.org/a.png', '//cdn.example.org/a.png'],
+      // beneath a file that was itself named by a URL: the plain join, not respelled
       ['https://example.org/d/a.emd', 'b.emd', 'https://example.org/d/b.emd'],
-      ['/abs/a.emd', 'b.emd', '/abs/b.emd'],
+      // a name from `/` names a file from the project's top, and is kept as written, in whatever file it stands (#625;
+      // master-document.md, "A name from `/`"): its meaning is given where it is read, fetched, placed or written
+      ['', '/abs.emd', '/abs.emd'],
+      ['ch/deep/two.emd', '/img/x.png', '/img/x.png'],
+      ['ch/one.emd', '/home/me/zotero.bib', '/home/me/zotero.bib'],
+      ['', '/a/../b.emd', '/a/../b.emd'],
+      ['ch/one.emd', '/', '/'],
+      // a name written in a file named from `/` is spelled from that file's folder and keeps its `/`; so is one in the
+      // file a command was given, a path of this computer (core/message-file.js joins a message's file to it)
+      ['/book/main.emd', 'parts/ch2.emd', '/book/parts/ch2.emd'],
+      ['/book/parts/ch2.emd', '../x.emd', '/book/x.emd'],
+      ['/a.emd', '../x.emd', '/../x.emd'],
+      ['/srv/book/book.emd', 'parts/ch2.emd', '/srv/book/parts/ch2.emd'],
     ];
     for (const [base, written, want] of cases) {
       assert.equal(composeRel(base, written), want, `composeRel(${JSON.stringify(base)}, ${JSON.stringify(written)})`);
     }
-    console.log('PASS: #630 — one spelling: `.` and empty segments dropped, `..` resolved; leading `..`, `/` and URLs kept');
+    console.log('PASS: #630 #625 — one spelling: `.` and empty segments dropped, `..` resolved; leading `..`, URLs and a name from `/` kept');
+    passed++;
+  }
+
+  // ── the page's address of a name: the fourth place (#625; master-document.md, "A name from `/`") ──────────
+  {
+    const CARRIED = { '/img/c.png': { mime: 'image/png', b64: 'AAA' }, 'pic.png': { mime: 'image/png', b64: 'BBB' } };
+    const cases = [
+      // [name, the page's place, address]
+      ['/img/x.png', {}, 'img/x.png'],
+      ['/img/x.png', { top: '../' }, '../img/x.png'],
+      ['/img/x.png', { top: '../../', here: '' }, '../../img/x.png'],
+      ['/', {}, './'],
+      ['/', { top: '../' }, '../'],
+      ['/#x', {}, './#x'],
+      ['/notes.txt?v=2', { top: '../' }, '../notes.txt?v=2'],
+      ['/../zotero.bib', {}, '../zotero.bib'],
+      ['pic.png', {}, 'pic.png'],
+      ['./pic.png', { top: '../' }, './pic.png'],
+      ['pic.png', { here: 'birds/heron' }, 'birds/heron/pic.png'],
+      ['/img/x.png', { here: 'birds/heron' }, 'img/x.png'],
+      ['pic.png', { here: 'https://example.org/site/heron/', top: 'https://example.org/site/' }, 'https://example.org/site/heron/pic.png'],
+      ['/img/x.png', { here: 'https://example.org/site/heron/', top: 'https://example.org/site/' }, 'https://example.org/site/img/x.png'],
+      ['/img/c.png', { carried: CARRIED, top: '../' }, 'data:image/png;base64,AAA'],
+      ['pic.png?v=1', { carried: CARRIED }, 'data:image/png;base64,BBB'],
+      // a value that names no file is written as it stands
+      ['https://example.org/a.png', { top: '../' }, 'https://example.org/a.png'],
+      ['//cdn.example.org/a.png', { top: '../' }, '//cdn.example.org/a.png'],
+      ['#sec:a', { here: 'birds' }, '#sec:a'],
+      ['?page=guide', { here: 'birds' }, '?page=guide'],
+      ['data:image/png;base64,CCC', { top: '../' }, 'data:image/png;base64,CCC'],
+      ['', { top: '../' }, ''],
+    ];
+    for (const [name, place, want] of cases) {
+      assert.equal(pageAddressOf(name, place), want,
+        `pageAddressOf(${JSON.stringify(name)}, ${JSON.stringify(place)})`);
+    }
+    console.log('PASS: #625 — the page writes a name from `/` from its place to the top, any other name from its place to the name\'s folder, a carried file as its bytes');
+    passed++;
+  }
+
+  // ── the page writer over HTML written as text: a drawing, a table written in HTML (#625, #352) ──────────
+  {
+    const page = (value) => ({ type: 'root', children: [{ type: 'raw', value }] });
+    const cases = [
+      // [HTML written as text, the page's place, as the page is written]
+      ['<image\n  href=\'heron.png\' width="10"/>', { here: 'birds' }, '<image\n  href="birds/heron.png" width="10"/>'],
+      ['<image HREF="/img/a.png"/>', { top: '../' }, '<image HREF="../img/a.png"/>'],
+      ['<img src=pic.png alt="a src=\'no.png\'">', { here: 'b' }, '<img src="b/pic.png" alt="a src=\'no.png\'">'],
+      ['<IMG SRC="/x.png">', {}, '<IMG SRC="x.png">'],
+      ['<a href="#x">x</a> <a href="?page=p">p</a> <a href="https://e.org/a">a</a>', { here: 'b', top: '../' }, '<a href="#x">x</a> <a href="?page=p">p</a> <a href="https://e.org/a">a</a>'],
+      ['<pre><img src="/x.png"></pre><code>src="/y.png"</code>', { top: '../' }, '<pre><img src="/x.png"></pre><code>src="/y.png"</code>'],
+    ];
+    for (const [html, place, want] of cases) {
+      const tree = page(html);
+      writePageAddresses(tree, place);
+      assert.equal(tree.children[0].value, want, `writePageAddresses(${JSON.stringify(html)}, ${JSON.stringify(place)})`);
+    }
+    const listed = writePageAddresses(page('<image\n href=\'a.png\'/><img SRC=/b.png><a HREF="c.pdf">c</a>'));
+    assert.deepEqual([listed.shown, listed.linked], [['/b.png'], ['a.png', 'c.pdf']], 'each name is listed, however its attribute is written');
+    console.log('PASS: #625 — the page writer reads each attribute of HTML written as text as HTML spells it: any space before it, either quote or none, any case');
+    passed++;
+  }
+
+  // ── reading a file on this computer: the first place (#625) ──────────────────────────────────────────────
+  {
+    const project = '/srv/site';
+    const cases = [
+      // [the folder a name is read in, name, the file]
+      ['/srv/site/birds/heron', 'pic.png', '/srv/site/birds/heron/pic.png'],
+      ['/srv/site/birds/heron', '/img/logo.png', '/srv/site/img/logo.png'],
+      ['/srv/site/birds/heron', '/', '/srv/site/'],
+      ['/srv/site/birds/heron', '/../zotero.bib', '/srv/zotero.bib'],
+      ['/srv/site/birds/heron', '/home/me/zotero.bib', '/srv/site/home/me/zotero.bib'],
+      ['/srv/site/birds/heron', '/my%20a.png?v=2#x', '/srv/site/my a.png'],
+    ];
+    for (const [folder, name, want] of cases) {
+      assert.equal(fileAt(folder, name, project), want, `fileAt(${JSON.stringify(folder)}, ${JSON.stringify(name)}, ${JSON.stringify(project)})`);
+    }
+    console.log('PASS: #625 — a name from `/` is read in the project\'s folder, any other in its own');
     passed++;
   }
 
@@ -281,5 +375,5 @@ export async function run() {
     passed++;
   }
 
-  console.log(`include-loops (#630): ${passed}/11 passed`);
+  console.log(`include-loops (#630): ${passed}/14 passed`);
 }

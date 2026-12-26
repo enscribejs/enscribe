@@ -56,9 +56,20 @@ function stamp(nodes, outlineDepth) {
  * @returns {(tree: import('mdast').Root, file: import('vfile').VFile) => void}
  */
 export function enscribeHeadingLevels() {
-  return (tree, file) => {
-    const config = file?.data?.[ENSCRIBE_CONFIG];
-    if (!readConfigBool(config, 'heading-tags', true)) return; // host-level opt-out: no stamps, no wraps
-    stamp(tree.children ?? [], 0);
-  };
+  return (tree, file) => stampHeadingLevels(tree.children ?? [], 0, file);
+}
+
+/**
+ * Stamp the level of every heading in `nodes`, which stand inside `depth` outline containers, where the run stamps
+ * levels at all (the `heading-tags` setting, on by default: off, nothing is stamped and nothing wrapped). This step
+ * stamps the whole tree; a step that adds a part after it stamps that part by the same rule (the part around a list of
+ * references Enscribe adds at a book's end, bibliography.js; interpreter.md, "A list Enscribe adds").
+ *
+ * @param {Array} nodes
+ * @param {number} depth - the outline containers around them (a book's region is none)
+ * @param {import('vfile').VFile} file - the run's file, which holds its settings
+ */
+export function stampHeadingLevels(nodes, depth, file) {
+  if (!readConfigBool(file?.data?.[ENSCRIBE_CONFIG], 'heading-tags', true)) return; // host-level opt-out: no stamps, no wraps
+  stamp(nodes, depth);
 }

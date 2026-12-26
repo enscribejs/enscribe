@@ -1293,15 +1293,6 @@ body:has(.enscribe-layout--columns) {
   padding: 0;
 }
 
-/* The page's width, as a length: the layout works it out in its own text size, and what reads it inside the page (the
- * chapter arrows, whose text is larger) gets that length, not the sum again in its own size, where a text width in
- * `em` or `ch` would be another width. */
-@property --enscribe-page-width {
-  syntax: '<length>';
-  inherits: true;
-  initial-value: 0px;
-}
-
 .enscribe-layout--columns {
   --enscribe-list-width: 14rem;
   --enscribe-margin-notes-width: 18rem;
@@ -1810,10 +1801,12 @@ emd-note
 /* ─── Responsive ────────────────────────────────────────────────────────────── */
 
 @media (max-width: 30em) {
+  /* On a phone the text is a step smaller than the page's text size, whatever set it: the theme, or the reader's gear,
+     which writes the same token on the page's root (settings.md, the reader tier; #1044). */
   body {
     margin: var(--enscribe-space-6) auto;
     padding: 0 var(--enscribe-space-4);
-    font-size: 0.95rem;
+    font-size: calc(var(--enscribe-text-base) * 0.95);
   }
 
   /* The page's padding on a phone, as the body's: every page stands in its layout (above). */

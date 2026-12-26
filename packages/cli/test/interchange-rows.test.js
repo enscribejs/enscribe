@@ -7,7 +7,8 @@
 //
 //   from        the example holds the construct `from` names: for an export row, in the
 //               canonical tree the example reads as, or, for an element the pipeline makes
-//               (article-title, note-list), in the eHTML the example renders to; for an import
+//               (article-title, note-list; the part of a book's list, by the attribute its row
+//               tests, as the page writes it), in the eHTML the example renders to; for an import
 //               row, in the example's XML;
 //   converter   the command runs, or refuses the input, and refuses only a `none` row;
 //   valid       an export output is valid against the format's DTD (xmllint, as the export tests
@@ -209,6 +210,8 @@ const WORD_RULE_LIST = {
   'pandoc export cite-suppress-author': { to: 'W1', back: 'W1' },
   'pandoc export bibliography': { to: 'W1', back: 'W1' },
   'pandoc export bibliography-full': { to: 'W1', back: 'W1' },
+  // The part that holds a book's list (#994): it comes back as the list, whose heading's words the setting holds.
+  'pandoc export book-part-references': { back: 'W6' },
   'pandoc export data': { to: 'W7', back: 'W7' },
   'pandoc export library': { to: 'W7', back: 'W7' },
   'pandoc export library-converted': { to: 'W7', back: 'W7' },
@@ -216,6 +219,7 @@ const WORD_RULE_LIST = {
   'latex export bibliography-full': { to: 'W1', back: 'W1' },
   'latex export bibliography-id': { to: 'W1', back: 'W1' },
   'latex export bibliography-auto': { back: 'W6' },
+  'latex export book-part-references': { back: 'W6' },
   'latex export glossary': { to: 'W2' },
   // LaTeX's own rows for an SVG picture (#536, step 2b): as Pandoc's drawing and figure rows.
   'latex export svg': { to: 'W5' },
@@ -547,10 +551,30 @@ function* walkTree(node) {
 function countIn(src, sel) {
   let n = 0;
   for (const x of walkTree(src.gate)) if (meetsSelector(sel, enscribeView(x))) n++;
-  if (n > 0 || sel.classes.length > 0 || sel.attrs.length > 0) return n;
+  const tests = pageTests(sel);
+  if (n > 0 || tests === null) return n;
   const names = [sel.name, ...Object.keys(VOCABULARY).filter((k) => k !== sel.name && sameName(k, sel.name))];
-  for (const name of names) n += (src.html().match(new RegExp(`<${name}[\\s>/]`, 'g')) ?? []).length;
+  for (const name of names) n += (src.html().match(new RegExp(`<${name}(?=[\\s>/])${tests}`, 'g')) ?? []).length;
   return n;
+}
+
+/**
+ * A selector's attribute tests as the page writes them on the element (the vocabulary's `maps_to`), each a look-ahead
+ * for the element's opening tag, so that an element the pipeline makes is found in the render by the attribute its row
+ * tests (the part of a book's list, `book-part[type=references]`, #994); null where a test has no such form (a class, a
+ * test that is not `=`, an attribute the page does not write).
+ */
+function pageTests(sel) {
+  if (sel.classes.length > 0) return null;
+  const kwargs = VOCABULARY[sel.name]?.enscribe_attributes?.kwargs ?? {};
+  let tests = '';
+  for (const a of sel.attrs) {
+    const m = kwargs[a.name]?.maps_to;
+    const attr = typeof m === 'string' ? m : m?.html;
+    if (a.op !== '=' || !attr) return null;
+    tests += `(?=[^>]*\\s${attr}="${String(a.value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}")`;
+  }
+  return tests;
 }
 
 /** The node of the canonical tree a selector names, for its words (null where only the render has it). */
@@ -627,9 +651,9 @@ function ownWords(inside, whole) {
 }
 
 /** The inner HTML of each element of this name in a render, nesting-aware; and a render's words. */
-function renderInner(html, name) {
+function renderInner(html, name, tests = '') {
   const out = [];
-  const open = new RegExp(`<${name}(?=[\\s>/])[^>]*>`, 'g');
+  const open = new RegExp(`<${name}(?=[\\s>/])${tests}[^>]*>`, 'g');
   while (open.exec(html)) {
     const tag = new RegExp(`<(/?)${name}(?=[\\s>/])[^>]*>`, 'g');
     tag.lastIndex = open.lastIndex;
@@ -700,9 +724,10 @@ function exportInstances(src, fromSel) {
   const whole = wordsIn(wordsOf(src.gate));
   const nodes = [...walkTree(src.gate)].filter((x) => meetsSelector(fromSel, enscribeView(x)));
   if (nodes.length > 0) return nodes.map((n) => ownWords(wordsIn(wordsOf(n)), whole));
-  if (fromSel.classes.length > 0 || fromSel.attrs.length > 0) return [];
+  const tests = pageTests(fromSel);
+  if (tests === null) return [];
   const html = src.html();
-  return renderInner(html, fromSel.name).map((inner) => ownWords(htmlWords(inner), htmlWords(html)));
+  return renderInner(html, fromSel.name, tests).map((inner) => ownWords(htmlWords(inner), htmlWords(html)));
 }
 
 /**

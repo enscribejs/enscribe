@@ -272,13 +272,16 @@ paper.emd
   the document, and an appendix's own metadata has no form yet. A book's appendices are
   a book's ("A book").
 - **A book** in one file (`<meta type=book>`; part 3) is written as the page sets it: the
-  export makes the page's three regions as nodes of its own, as the render's book
-  structuring makes them (each part, chosen by its kind, `book-regions.js`, holding what
-  follows it up to the next part, list or the document's `<meta>`; what stands before the
-  first part is front matter, or, with `cover=false`, leads the first chapter, else the
-  first part of the front, else of the back, in the one order of `book-regions.js`,
-  `COVER_OFF_LEAD_REGIONS`, #946), and each region
-  and each part is written by its row; no kind of part is named in the exporter.
+  export asks the render's book structuring for the book's layout (`bookLayout`,
+  book-structuring.js; reply 29-120), so the page and the export cannot set a book apart.
+  The layout gives the page's three regions, which the export makes as nodes of its own,
+  and in each its parts: each part holds what follows it up to the next part or the
+  document's `<meta>`, and a list at the book's level opens a part of its own (#994; "The
+  part of a book's list", below); what stands before the first part is front matter, or,
+  with `cover=false`, leads the first chapter, else the first part of the front, else of
+  the back, in the one order of `book-regions.js`, `COVER_OFF_LEAD_REGIONS`, #946. A list a
+  chapter holds stays in it (#628), as on the page. Each region and each part is written by
+  its row; no kind of part is named in the exporter.
   - **The class.** LaTeX's book class, and Quarto's `documentclass: book` for a format it
     makes with LaTeX, written as the entry a row of the metadata names with its value
     (`meta-book`, `Meta[key=documentclass][documentclass=book]`). LaTeX's writer is told
@@ -318,6 +321,19 @@ paper.emd
     an entry of a map in the metadata (`crossref:chapters`). An appendix Quarto numbers on
     from the chapters (3 where the page has A) is said in one line ("An appendix" in
     Quarto: the same line for an article whose sections are numbered).
+  - **The part of a book's list** (#994; its type is `references`). The export makes the
+    part's tag as the render makes it (`referencesPartTag`), titled by the list's heading,
+    and writes it, then the list, then what follows the list. In Pandoc's tree and in
+    Quarto it is a first-level heading with its title, unnumbered, and the list's block,
+    which holds no heading of its own: as Quarto's book writes its `references.qmd`. In
+    LaTeX, biblatex prints a book's list as an unnumbered chapter of its own, under the
+    heading the metadata names (`biblio-title`), so the part's title is that heading, and
+    the part writes no heading where it stands: one written there would be a second
+    chapter of that name. Its list, which has no heading of its own, names none in the
+    metadata. Where the export writes only a document's first list ("A citation"), a
+    later list's part goes with it, its heading included. Pandoc's template prints the list at the end of the book, so the
+    words written after a list stand where they are written, without its heading, a known
+    problem of Pandoc's template, as the list's place is (#983).
   - **What stops the export.** A part written round its body (a glossary's long form), and
     a title, a subtitle or a `<meta>` written for a part, after it or in its own title, stop
     the export in one line, as for an appendix. A part's own author written after it is
@@ -363,12 +379,14 @@ paper.emd
   page gives it, the level of the section it is written in, read from the page's own
   heading (`<hN>`, level N−1), so a list among subsections heads like a subsection. It is the block Pandoc fills (`refs`), known by what made it, not by
   its id, which an author's element may carry too,
-  holding the heading the page gives it; the importer keeps no such block, so the
+  holding the heading the page gives it (none in the part of a book's list, whose title
+  is its heading, "A book"); the importer keeps no such block, so the
   heading comes back as a section (a gap of the import, #637). The list the page adds
   to a document that cites and places none is left to the format's tool, which adds it
   at the end under the heading the metadata names (`reference-section-title`), so it
   comes back as the page's own. In LaTeX, biblatex prints the list at the end under the
-  page's heading (`biblio-title`), where Pandoc's template puts `\printbibliography`,
+  page's heading (`biblio-title`: the list's own, or the title of the part that holds a
+  book's list), where Pandoc's template puts `\printbibliography`,
   after the appendices: a list that stands before an appendix on the page is printed
   after it, and the run says so in one line. A list that stands between two sections is
   printed at the end too, where the template puts it: Pandoc's, a known problem marked
@@ -1778,7 +1796,13 @@ are kept.
   when the `.emd` goes to standard output, relative to the current folder, where a
   redirect puts it. `-o` that names no plain file, a link or a device such as
   `/dev/stdout`, is standard output, as for the render. An absolute path, and an address with a scheme, are written as
-  they stand. The HTML path renders with the source's folder as the base, so the same
+  they stand. Enscribe reads a name that starts with one `/` from the project's folder, the folder of the `.emd`, and not
+  from the computer's root (`master-document.md`, "A name from `/`"), where LaTeX and Pandoc read a path of the
+  computer. The import does not rewrite such a path into a climb out of the folder: which folder the file belongs in is
+  the author's to say, and a rewritten path would be the import's guess (reply 42-58). The import says so instead, where
+  the file is not in the project's folder: a picture by the look below, and a bibliography by the engine's line for a
+  library it cannot load. Both lines end with the same words, which say where the file was looked for and the two ways
+  out. The HTML path renders with the source's folder as the base, so the same
   paths resolve there, and the document's citations with them. **A page written to a file
   in another folder takes the pictures it shows with it** (#756), as a rendered page does
   (`delivery-modes.md`, "What travels with a document"), by the same step: each is copied
@@ -1796,12 +1820,18 @@ are kept.
   (`library-load: could not load library source "…": …`), and finishes. The import names
   only the files the document names: it does not look for a `.bib` the document does
   not name, as Pandoc does not. **A picture that is not there** (#639): each picture the
-  page names, a figure's or one in running text, is looked for from the source's folder,
-  where Pandoc read the document. Where no file is there, the run says so, one line for
+  page names, a figure's or one in running text, is looked for. A name from `/` is looked for where the output's
+  reader looks for it, in the project's folder: the folder the import writes paths from (above), which is the source's
+  folder for a page. Any other name is looked for from the source's folder, where Pandoc read the document. (A
+  figure's picture is rebased to name that file from the folder of the `.emd`; a picture in running text becomes a
+  link, written as the document wrote it, above.) Where no file is there, the run says so, one line for
   each, and once for a file however its path is written (`a.png`, `./a.png`). A picture the
   import does not write (one inside a link, a figure's panels after its first) is not
   looked for. A path is read as written, with its %-escapes read, and without a `?` or a
-  `#` and what follows. The line is "The picture `kingfisher.png`: file not found." Not
+  `#` and what follows. The line is "The picture `kingfisher.png`: file not found." For a name from `/` the line goes
+  on in the engine's words, which say where the file was looked for (`core/paths.js`, `lookedForFromTheTop`): "The
+  picture `/home/me/heron.png`: file not found (a name that starts with / is looked for in the project's folder: copy
+  the file into the project, or name it by climbing out of the folder with ../)." Not
   looked for: a picture the import writes out (below), one given as an address (a
   scheme, as `https:` or `data:`, or `//` and a host), and one with no path. The look
   needs the source's folder, so it is made where the import is given one (`enscribe
@@ -3126,7 +3156,9 @@ would be rows nothing runs. It fails, naming the row, when:
 
 - the example, in its frame, does not hold the construct `from` names: for an export
   row, in the canonical tree it reads as, or, for an element the pipeline makes
-  (`article-title`, `note-list`), in the eHTML it renders to; for an import row, in
+  (`article-title`, `note-list`), in the eHTML it renders to, with the attributes
+  `from` tests as the page writes them (`book-part[type=references]`, the part of a
+  book's list, is `<book-part book-part-type="references">`, #994); for an import row, in
   its XML, or in its stored tree for a row of Pandoc's tree. For a row of Pandoc's tree,
   a node holds it when the importer says the node takes the row (the importer reports
   the rows each node it maps takes, its cases decided) and the node's view meets the

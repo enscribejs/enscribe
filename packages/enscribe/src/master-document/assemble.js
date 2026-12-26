@@ -29,10 +29,10 @@
 // <toc> placement marker, which leaves a placeholder (DEFERRED_MARKERS, below).
 
 import { isEnscribeTag } from '../core/tag.js';
-import { composeRel, dirOf } from '../core/paths.js';
+import { composeRel, dirOf, lookedForFromTheTop } from '../core/paths.js';
 import { QUOTED_VALUE } from '../core/quoted-value.js';
 import { placesSpliced, placesInFile } from '../core/content-places.js';
-import { readFailureReason } from '../core/read-failure.js';
+import { readFailureReason, FILE_NOT_FOUND } from '../core/read-failure.js';
 import { BOOK_PART_SHORTHANDS } from '../interpreter/plugins/normalize-to-canonical.js';
 import { BACK_MATTER_TAGS } from '../interpreter/lib/back-matter.js';
 import { SECTION_TAGNAMES } from '../interpreter/lib/section-kinds.js';
@@ -305,11 +305,13 @@ function spliceSource(node, baseSrc, chain, ctx) {
     } catch (err) {
       // One wording for both kinds of entry, the same on the page and in the message (#620): the tag
       // and path as the author wrote them, the path they resolved to inside the document when that
-      // differs, then the reason — never a path from the author's computer (#574). A structural
-      // entry's marker (its number and title, #413 S1) is still emitted below.
+      // differs, then the reason — never a path from the author's computer (#574). A name from `/` that is not
+      // there says where it was looked for, and what the author can do (#625; §Path resolution, "A name from `/`").
+      // A structural entry's marker (its number and title, #413 S1) is still emitted below.
       const written = node.kwargs.src;
       const resolved = composed !== written ? ` (resolved "${composed}")` : '';
-      const sentence = `could not load <${node.tagname} src=${asWritten(written)}>${resolved}: ${readFailureReason(err)}`;
+      const reason = readFailureReason(err);
+      const sentence = `could not load <${node.tagname} src=${asWritten(written)}>${resolved}: ${reason}${reason === FILE_NOT_FOUND ? lookedForFromTheTop(composed) : ''}`;
       ctx.warn(`include: ${sentence}`);
       body = [structural ? masterSrcErrorNode(written, sentence) : includeErrorNode(written, sentence)];
     }
@@ -408,9 +410,10 @@ function rebaseChildData(dataNode, childSrc) {
  * numbering/ownership fall out of the existing structural passes, no provenance threading needed.
  *
  * Insertion goes BEFORE any trailing document-level back-matter run (config / bibliography / note-list — a
- * `BACK_MATTER_TAGS` boundary, matching book-structuring's `assembleBookPartContents`), which resets the
- * absorb cursor: inserting after it would strand the interstitial as a loose `<book-body>` sibling. A
- * chapter-scoped `<bibliography>` is NOT a boundary (it lives inside its chapter), mirroring `isBackMatter`.
+ * `BACK_MATTER_TAGS` boundary, matching book-structuring's grouping, `groupParts`), which ends the last chapter:
+ * inserting after it would put the interstitial in the part a book's list opens (#994), or leave it outside every
+ * part after a list of notes. A chapter-scoped `<bibliography>` is NOT a boundary (it lives inside its chapter),
+ * mirroring `isBackMatter`.
  *
  * The body is DEEP-CLONED per call (#428): a website book is assembled + `runSync`'d TWICE (Phase 1 harvest,
  * Phase 2 render), and `runSync` mutates nodes in place and is not idempotent — so each phase must splice a

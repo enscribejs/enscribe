@@ -87,15 +87,14 @@ export function isMarginBook(numbered, file) {
 
 /**
  * Extract the OUTERMOST `<book-part>…</book-part>` fragment from rendered HTML,
- * matching nested book-parts (a <part> containing <chapter>s) correctly; with `element`, the outermost of that
- * element (a list of references' `<bibliography>`, #764).
+ * matching nested book-parts (a <part> containing <chapter>s) correctly.
  */
-export function extractBookPart(html, element = 'book-part') {
+export function extractBookPart(html) {
   let start = -1;
   let depth = 0;
   for (const m of html.matchAll(TAGS)) {
     const [tag, , close, name] = m;
-    if (name !== element || (start < 0 && close)) continue;
+    if (name !== 'book-part' || (start < 0 && close)) continue;
     if (start < 0) start = m.index;
     depth += close ? -1 : 1;
     if (depth === 0) return html.slice(start, m.index + tag.length);
@@ -106,10 +105,9 @@ export function extractBookPart(html, element = 'book-part') {
 /**
  * Render one chapter (a <book-part> from the numbered runSync tree) to its HTML
  * content fragment: the in-context full-render fragment, with the notes the book lists elsewhere.
- * A list of references that stands outside every chapter is a unit of the book too (#764; book-scaffold.js
- * collectBookParts): its `__bibliography` node renders the same way, to its `<bibliography>` fragment.
+ * The part of a book's list of references (#764, #994) is a part, and renders the same way.
  *
- * @param {object} bookPartNode - a `<book-part>` node from the numbered tree, or a `__bibliography` that stands in a region
+ * @param {object} bookPartNode - a `<book-part>` node from the numbered tree
  * @param {Map} registry - the harvested cross-reference registry (L3 plumbing; not needed
  *   for cross-reference text under L1, where cross-references are baked by the global pass)
  * @param {object} opts
@@ -122,7 +120,7 @@ export function extractBookPart(html, element = 'book-part') {
  *   note-position config. Omit it and the chapter lacks the notes the book lists elsewhere.
  * @param {object|null} [opts.within] - the part (`<part>`) that holds this chapter, from the book's list of pages
  *   (book-scaffold.js, collectBookParts, `within`), or null: the chapter is rendered at its depth inside it (#684)
- * @returns {string} the chapter's `<book-part>` HTML fragment (a list's `<bibliography>` fragment)
+ * @returns {string} the chapter's `<book-part>` HTML fragment
  */
 export function renderChapter(bookPartNode, registry, opts = {}) {
   const { proc, file, numbered, within = null } = opts;
@@ -130,11 +128,10 @@ export function renderChapter(bookPartNode, registry, opts = {}) {
     throw new Error('renderChapter: opts.proc must be a configured pipeline (buildEnscribePipeline(options))');
   }
 
-  const list = isEnscribeTag(bookPartNode, '__bibliography');   // a list marks no note and holds no chapter
   // A page shows one book part (#684; book-navigation.md, "A part's page"): a part's page shows its heading and its own
   // text, and leaves out the chapters it holds, each of which has a page of its own.
   const ownContent = (Array.isArray(bookPartNode.content) ? bookPartNode.content : []).filter((c) => !isEnscribeTag(c, 'book-part'));
-  const part = list ? bookPartNode : { ...bookPartNode, content: numbered ? withItsNotes(ownContent, numbered) : ownContent };
+  const part = { ...bookPartNode, content: numbered ? withItsNotes(ownContent, numbered) : ownContent };
   // A chapter a part holds stands one level deeper in the book: it is rendered inside a shell of its part (the part
   // with this chapter alone in it), and taken out of it below.
   const placed = within ? { ...within, content: [part] } : part;
@@ -144,7 +141,6 @@ export function renderChapter(bookPartNode, registry, opts = {}) {
   // strips the wrappers — only the depth matters.
   const book = makeTag('book', [makeTag('book-body', [placed])]);
   const html = String(proc.stringify({ type: 'root', children: [book] }, file));
-  if (list) return extractBookPart(html, 'bibliography');
   const outer = extractBookPart(html);
   return within ? extractBookPart(outer.slice(outer.indexOf('>') + 1)) : outer;
 }

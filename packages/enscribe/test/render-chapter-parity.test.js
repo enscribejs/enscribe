@@ -110,8 +110,9 @@ export async function run() {
     console.log('PASS: L1 — harvested registry number == the baked cross-reference text (consistent)');
   }
 
-  // ── (4) a list of references that stands in a region of the book is a unit too (#764): its fragment is its slice of
-  //    the full render, in <book-back> (the book's list at the end) and in <book-body> (between two chapter files).
+  // ── (4) a list of references at the book's level stands in a part of its own, of the type references (#764, #994):
+  //    the part's fragment, the list and the words after it, is its slice of the full render, in <book-back> (the
+  //    book's list at the end) and in <book-body> (between two chapter files).
   {
     const LIB = '<data>\n<library format=bibtex>\n@book{otter2020, author = {Rivera, Ana}, title = {Otters at Night}, publisher = {River Press}, year = {2020}}\n'
       + '@book{heron2019, author = {Okafor, Ben}, title = {Herons by Day}, publisher = {Marsh Books}, year = {2019}}\n</library>\n</data>';
@@ -119,19 +120,19 @@ export async function run() {
     const books = {
       'the book\'s list at the end': (p) => p.parse(`<meta type=book title=B />\n\n<chapter | One>\n\nOtters fish <cite @otter2020>.\n\n<chapter | Two>\n\nHerons wade <cite @heron2019>.\n\n${LIB}`),
       'a list between two chapter files': (p) => assembleMasterDocument({ source: `<meta type=book title=B />\n\n<chapter src=c1.emd />\n\n<bibliography />\n\n<chapter src=c2.emd />\n\n${LIB}`, readFile: (f) => files[f], resolve: (r) => r, parse: (src) => p.parse(src) }),
+      'a list between two chapter files, with words after it': (p) => assembleMasterDocument({ source: `<meta type=book title=B />\n\n<chapter src=c1.emd />\n\n<bibliography />\n\nA closing paragraph.\n\nAnd one more.\n\n<chapter src=c2.emd />\n\n${LIB}`, readFile: (f) => files[f], resolve: (r) => r, parse: (src) => p.parse(src) }),
     };
     for (const [label, make] of Object.entries(books)) {
       const p = buildEnscribePipeline({});
       const f = new VFile({ path: 'book.emd' });
       const n = p.runSync(make(p), f);
-      const lists = [];
-      const walk = (node) => { if (node?.tagname === '__bibliography') lists.push(node); for (const c of [...(node?.children ?? []), ...(Array.isArray(node?.content) ? node.content : [])]) walk(c); };
-      walk(n);
-      const full = String(p.stringify(n, f)).match(/<bibliography\b[\s\S]*?<\/bibliography>/g) ?? [];
-      assert.strictEqual(lists.length, 1, `${label}: one list`);
-      assert.strictEqual(renderChapter(lists[0], harvestXrefRegistry(n, f), { proc: p, file: f, numbered: n }), full[0], `${label}: the list's fragment is its slice of the full render`);
+      // The part, by its type.
+      const lists = collectBookParts(n).filter((part) => part.kwargs?.type === 'references');
+      const full = String(p.stringify(n, f)).match(/<book-part book-part-type="references"[\s\S]*?<\/book-part>/g) ?? [];
+      assert.strictEqual(lists.length, 1, `${label}: one part of the type references`);
+      assert.strictEqual(renderChapter(lists[0], harvestXrefRegistry(n, f), { proc: p, file: f, numbered: n }), full[0], `${label}: the part's fragment is its slice of the full render`);
     }
-    console.log('PASS: L1 — a list of references outside every chapter renders byte-identically to its in-context fragment (#764)');
+    console.log('PASS: L1 — the part that holds a book\'s list, with the words after it, renders byte-identically to its in-context fragment (#764, #994)');
   }
 
   console.log('All chapter-granularity render-parity (L1) checks passed.');

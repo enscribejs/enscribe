@@ -241,8 +241,9 @@ export function referencesPart(list, words, held = []) {
 /**
  * Where each group of a book goes (interpreter.md, "Region routing by `book-part-type`" and "Book placement"), without
  * changing a node: the groups of groupParts in each region, in order, and the document's `<meta>` left out (the caller
- * sets it first). A part goes by its type (book-regions.js); the part of a book's list goes where its list is written, by
- * the rule of an article's list asked of the part (listStandsInBody: between two body parts, the body; otherwise the
+ * sets it first). A part goes by its type (book-regions.js); the part of a book's list goes where its list is written
+ * (reply 29-121, (b)): before the first part of the body or the back, the front, a page before chapter one; after it,
+ * by the rule of an article's list asked of the part (listStandsInBody: between two body parts, the body; otherwise the
  * back), as a part an author writes with that type does; a list of notes is back matter; what stands before the first
  * part is the front's, the cover's. Without a cover (`cover=false`) it has no page there, so it leads the first part of
  * the first region in the one order of book-regions.js (COVER_OFF_LEAD_REGIONS; #439, #946), right after its title, a part
@@ -261,17 +262,18 @@ export function bookLayout(children, metaNode, { cover = true } = {}) {
   const regions = { front: [], body: [], back: [] };
   const frontLoose = [];
   let seenBookPart = false;
+  let pastFront = false;   // a part of the body or the back has begun
   for (const [index, group] of groups.entries()) {
     if (group.node === metaNode && metaNode != null) continue;
     if (group.part && !isReferencesPart(group.part)) {
       seenBookPart = true;
       const type = bookPartType(group.part);
       if (BOOK_PART_FRONT_TYPES.has(type)) regions.front.push(group);
-      else if (BOOK_PART_BACK_TYPES.has(type)) regions.back.push(group);
-      else regions.body.push(group);
+      else if (BOOK_PART_BACK_TYPES.has(type)) { pastFront = true; regions.back.push(group); }
+      else { pastFront = true; regions.body.push(group); }
     } else if (group.part || group.list) {
-      // The part of a book's list stands where the list is written (reply 29-109, Q3; #994).
-      (seenBookPart && listStandsInBody(heads, index, isBackPart) ? regions.body : regions.back).push(group);
+      // The part of a book's list stands where the list is written (reply 29-109, Q3; #994; reply 29-121, (b)).
+      (!pastFront ? regions.front : listStandsInBody(heads, index, isBackPart) ? regions.body : regions.back).push(group);
     } else if (isBackMatter(group.node)) {
       regions.back.push(group);
     } else if (!seenBookPart) {

@@ -353,6 +353,10 @@ and the date. The commit log is the record of every change.
   1084, an article with a contents list at 748, one with margin notes at 812. Before, every page became one column
   at 900 pixels: there a book's text was 308 pixels wide (244 with margin notes), and an article with a contents list
   lost it beside the text although the text had room.
+- On a website with a sidebar, a page has its three columns only where the room beside the sidebar holds them, and
+  is one column below that, as in a narrow window, on the built site and in the live copy. Before, the page took its
+  three columns by the window's width, and beside the sidebar a book's text could be 188 pixels wide. A browser that
+  cannot query a box's size (Chrome before 106, Firefox before 110, Safari before 16) shows every page in one column.
 - After a note in the margin (`<note position=margin | …>`, or every note with `note-position=margin`), the space
   before the next word stays: "three seasons.¹ Each count". Before, the words ran into the note's number.
 - A box (`<aside>`, of any type, with or without its border) has space above and below it, as a figure has. Before,

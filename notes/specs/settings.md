@@ -39,13 +39,17 @@ There are exactly two places a person changes display settings, and they are dif
   can have a look of its own, and a theme picked in the editor's tier changes the look while the panel
   stays open, so a slider the reader has not moved reads the page each time the panel opens and again as
   the reader takes hold of it, before it moves. A slider shows a value at its nearest step (#1055).
-  A slider's range takes in the value it shows, the page's own or the reader's. Where that value lies
-  outside the range (a text width under 540 px or over 1000 px, as a document's `text-width` can give),
-  the range grows to the first of the slider's steps at or beyond it, counted in the slider's own steps,
-  so its other stops stay where they were: a page 528 px wide gives a range from 520 px, and its slider
-  shows 520. So from the page's own value the slider moves both ways, and a value the reader sets on
-  such a page shows on every other page too. The range does not shrink again while the page is open, so
-  a reader who steps away from the page's value can step back to it.
+  A slider's range takes in the page's own value and the reader's. Where one lies outside the range (a
+  text width under 540 px or over 1000 px, as a document's `text-width` can give), the range grows to the
+  first of the slider's steps at or beyond it, counted in the slider's own steps, so its other stops stay
+  where they were: a page 528 px wide gives a range from 520 px, and its slider shows 520. So the slider
+  reaches the page's own value, also where the reader has set another, and a value the reader sets on
+  such a page shows on every other page too. The page's own value is measured with the reader's lifted
+  for that moment and put back before anything is drawn. As at the range's first ends, a slider that
+  shows the stop at an end of its range moves only away from it. The range does not shrink again while
+  the gear stays on the page, so a reader who steps away from a value can step back to it; on a live
+  website the bar, and the gear with it, stays from page to page, so a range grown on one page stays
+  grown on the next.
 - **The browser's own text size is the base.** A reader who sets a larger text size once, in the
   browser's settings, gets it on every page Enscribe makes: the stylesheet sets no fixed size on the
   page's root (`html { font-size: 100% }`), so every size written in `rem` follows the browser's, and

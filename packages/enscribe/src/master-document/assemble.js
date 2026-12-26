@@ -101,9 +101,10 @@ export function hasMasterSrcEntries(tree) {
 }
 
 /**
- * Whether a master names another file of the project: a source entry whose `src` is not a web address. A part named by
- * one is refused and holds nothing (#1050; §Path resolution, "A part is a file of the project"), so a master whose
- * entries are all such is still one file: a one-file page of it is editable (delivery-modes.md §Mode: Single-file).
+ * Whether a master names another file of the project: a source entry whose `src` partNotRead lets through, not a web
+ * address and not a name that names no file. Such a part is refused and holds nothing (#1050, #1072; §Path
+ * resolution, "A part is a file of the project", "A part's name names a file"), so a master whose entries are all such
+ * is still one file: a one-file page of it is editable (delivery-modes.md §Mode: Single-file).
  * Assembly still runs for it (hasMasterSrcEntries), to show each refused part's box.
  */
 export function namesFilesOfTheProject(tree) {

@@ -55,21 +55,24 @@ const NAMES_NO_FILE = /^(?:[a-z][a-z0-9+.-]*:|\/\/|@|#|\?)/i;
 /** Whether a `src` or an `href` names a file: a name, not a URL, an `@id`, an `#anchor` or a `?query`. */
 export const namesAFile = (value) => typeof value === 'string' && value !== '' && !NAMES_NO_FILE.test(value);
 
-/** The words for a part whose name names no file (#1072): only a fragment, only a query, or nothing. */
+/** The words for a part whose name names no file (#1072): nothing is left of it, or only `/` (partNotRead). */
 export const PART_NAMES_NO_FILE = "the name names no file: write the part's file name";
 
 /**
  * Why a part's name is not read, or null (master-document.md, "A part is a file of the project" and "A part's name
  * names a file"; #1050, #1072). A part is a file of the project: a web address is not read as one, and neither is a
- * name that names no file, which read as an address asks for the page itself. Every gate a part passes asks it: the
- * assembler, the website's menu for a page, the live website's footer.
+ * name that names no file. The name is judged as it is read: its `#…` or `?…` tail taken off, and read in the one
+ * spelling (joinPath, so `./` and `..` are read). When nothing is left, or only `/`, it asks for the folder or the page
+ * itself: `#x`, `?q`, `./#x`, `.`, `a/../?q`, `/`, or nothing. A name that begins with `@` names a file here: `@` means
+ * a stored item only for a figure, a table or a code block, never for a part. The assembler, the website's menu for a
+ * page and the live website's footer ask it.
  * @param {string} name - the part's `src` as written
  * @returns {string|null}
  */
 export function partNotRead(name) {
   if (isWebAddress(name) && webAddressAnswer('part') === 'refused') return PART_NOT_READ;
-  if (!namesAFile(name)) return PART_NAMES_NO_FILE;
-  return null;
+  const read = joinPath('', String(name ?? '').trim().replace(/[?#].*$/, ''));
+  return read === '' || read === '/' ? PART_NAMES_NO_FILE : null;
 }
 
 /**

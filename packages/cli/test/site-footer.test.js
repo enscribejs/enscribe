@@ -120,7 +120,9 @@ export async function run_tests() {
     writeSite(pageLink, { sidebar: false, footer: true, footerSource: `${FOOTER_WORDS}: <a {home} | the home page>.\n` });
     const pageLinkRun = invoke(['build', join(pageLink, 'site.emd'), '-o', join(pageLink, 'out')]);
     assert.equal(pageLinkRun.code, 0, pageLinkRun.err);
-    if (!pageLinkRun.err.split('\n').some((l) => l.includes("the site's footer holds") && l.includes('a link to a page by its name'))) faults.push(`a footer with a link to a page by its name ({home}): the build does not say so:\n${pageLinkRun.err}`);
+    const pageLinkSaid = pageLinkRun.err.split('\n').find((l) => l.includes("the site's footer holds")) ?? '';
+    if (!pageLinkSaid.includes('a link to a page by its name')) faults.push(`a footer with a link to a page by its name ({home}): the build does not say so:\n${pageLinkRun.err}`);
+    if (pageLinkSaid.includes('a picture or a link to a file')) faults.push(`a footer with only a link to a page by its name ({home}) is said to hold a picture or a link to a file:\n${pageLinkSaid}`);
     // Links and pictures at web addresses are a footer's own: nothing is said of them.
     const web = join(dir, 'web');
     writeSite(web, { sidebar: false, footer: true, footerSource: `${FOOTER_WORDS}: <a https://example.org | a web address>, ![a badge](https://example.org/badge.png).\n` });

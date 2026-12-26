@@ -17,7 +17,7 @@
 //
 // POSIX-style, no `node:path` — this module runs in the browser too.
 
-import { isWebAddress } from './web-address.js';
+import { isWebAddress, webAddressAnswer, PART_NOT_READ } from './web-address.js';
 
 // A URL: a scheme, or `//host/…`.
 const URL_LIKE = /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i;
@@ -54,6 +54,23 @@ const NAMES_NO_FILE = /^(?:[a-z][a-z0-9+.-]*:|\/\/|@|#|\?)/i;
 
 /** Whether a `src` or an `href` names a file: a name, not a URL, an `@id`, an `#anchor` or a `?query`. */
 export const namesAFile = (value) => typeof value === 'string' && value !== '' && !NAMES_NO_FILE.test(value);
+
+/** The words for a part whose name names no file (#1072): only a fragment, only a query, or nothing. */
+export const PART_NAMES_NO_FILE = "the name names no file: write the part's file name";
+
+/**
+ * Why a part's name is not read, or null (master-document.md, "A part is a file of the project" and "A part's name
+ * names a file"; #1050, #1072). A part is a file of the project: a web address is not read as one, and neither is a
+ * name that names no file, which read as an address asks for the page itself. Every gate a part passes asks it: the
+ * assembler, the website's menu for a page, the live website's footer.
+ * @param {string} name - the part's `src` as written
+ * @returns {string|null}
+ */
+export function partNotRead(name) {
+  if (isWebAddress(name) && webAddressAnswer('part') === 'refused') return PART_NOT_READ;
+  if (!namesAFile(name)) return PART_NAMES_NO_FILE;
+  return null;
+}
 
 /**
  * The address a page writes for a name a document writes: the fourth place (master-document.md §Path resolution, "A

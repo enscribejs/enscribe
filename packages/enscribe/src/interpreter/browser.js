@@ -66,8 +66,8 @@ import { VFile } from 'vfile';
 // The library of HTML documents (ehtml-spelling.md, "Where Enscribe's added parts go"): `enscribe.defineElements()`.
 export { defineElements } from '../elements/library.js';
 import { ENSCRIBE_LOADED_SOURCES, ENSCRIBE_NAV_MODEL, ENSCRIBE_CONFIG, ENSCRIBE_PAGE_LINK_RESOLVER, ENSCRIBE_SITE_PLACES, ENSCRIBE_LISTED_ADDRESSES, ENSCRIBE_SITE_LOOK, ENSCRIBE_PAGE_PLACE } from '../core/file-data-keys.js';
-import { pageAddressOf, fromTheTop } from '../core/paths.js';
-import { notTheFile, isWebAddress, webAddressAnswer, PART_NOT_READ } from '../core/web-address.js';
+import { pageAddressOf, fromTheTop, partNotRead } from '../core/paths.js';
+import { notTheFile, isWebAddress } from '../core/web-address.js';
 import { sitePlacesOf, siteOwnerOf, ownerOfPlace, pageOfOwner } from '../master-document/cross-page-links.js';
 import { readConfigBool } from './lib/config-helpers.js';
 import { classifyDocType } from './lib/classify-doc-type.js';
@@ -2069,7 +2069,8 @@ export async function mountLiveWebsite(target, source, options = {}) {
   };
   // The site's footer is a part of the site (#1050; master-document.md, "A part is a file of the project"): one named by
   // a web address is not read.
-  if (footerNode && isWebAddress(footerNode.kwargs.src) && webAddressAnswer('part') === 'refused') footerFailed(PART_NOT_READ);
+  const footerNotRead = footerNode ? partNotRead(footerNode.kwargs.src) : null;   // #1050, #1072
+  if (footerNotRead !== null) footerFailed(footerNotRead);
   else if (footerNode) {
     try {
       const fsrc = await fetchSourceText(footerNode.kwargs.src, baseUrl);

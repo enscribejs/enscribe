@@ -51,11 +51,23 @@ export const PART_NOT_READ = 'a part of the document is a file of the project, a
 /** Why what a web address answered is not read as the file. */
 export const WEB_PAGE_NOT_FILE = "the address gave a web page, not the file: name the file's own address";
 
+/** The reader's words for an address with no scheme (`//` and a host), which a command does not fetch: a page reads it on
+ *  its own scheme, and a command has no page (delivery-modes.md, "A file named by a web address"; reply 42-64). Enscribe
+ *  does not guess the scheme. */
+export const NO_SCHEME = 'a command cannot fetch an address without its scheme (a page reads it on its own): write it with one, as https://…';
+
+/** Whether a web address has no scheme: `//` and a host. */
+export const hasNoScheme = (name) => typeof name === 'string' && name.startsWith('//');
+
+// What may stand before a web page's first tag and is no part of the test: white space, which in JavaScript holds a
+// byte-order mark (U+FEFF), and HTML comments (reply 42-64). A comment that never ends holds what follows it.
+const BEFORE_THE_PAGE = /^(?:\s|<!--[\s\S]*?-->)*/;
+
 /**
  * Whether what a web address answered is not the file: the server says it sent a web page (`text/html`), and what came
- * back begins as one (after any white space, `<!doctype html` or `<html`, in any case). No reader of a file a document
- * uses reads HTML, so such an answer is never the file; a server that sends data and calls it a web page, as a server
- * program does by default, has it read (reply 42-63). An answer of no type said is read as it comes. A name that is not
+ * back begins as one (after any white space, byte-order mark and HTML comments, `<!doctype html` or `<html`, in any
+ * case; reply 42-64). No reader of a file a document uses reads HTML, so such an answer is never the file; a server
+ * that sends data and calls it a web page, as a server program does by default, has it read (reply 42-63). An answer of no type said is read as it comes. A name that is not
  * a web address is a file of the page's own folder, not judged here. Both fetches ask it, the command line's and the
  * browser's; it holds for every site alike.
  * @param {string} name - the name as the document writes it
@@ -65,5 +77,5 @@ export const WEB_PAGE_NOT_FILE = "the address gave a web page, not the file: nam
  */
 export function notTheFile(name, contentType, text) {
   if (!isWebAddress(name) || !/^\s*text\/html\b/i.test(contentType ?? '')) return null;
-  return /^\s*<(?:!doctype\s+html|html)\b/i.test(String(text ?? '')) ? WEB_PAGE_NOT_FILE : null;
+  return /^<(?:!doctype\s+html|html)\b/i.test(String(text ?? '').replace(BEFORE_THE_PAGE, '')) ? WEB_PAGE_NOT_FILE : null;
 }

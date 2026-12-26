@@ -28,7 +28,7 @@ import { createDiagnostics, diagnosticsScript } from './diagnostics.js';
 import { CliError } from './lib/cli-error.js';
 import { Refusal } from '@enscribejs/enscribe/core/refusal';
 import { readFailureReason, FILE_NOT_FOUND } from '@enscribejs/enscribe/core/read-failure';
-import { notTheFile, isWebAddress } from '@enscribejs/enscribe/core/web-address';
+import { notTheFile, isWebAddress, hasNoScheme, NO_SCHEME } from '@enscribejs/enscribe/core/web-address';
 import { dirOf } from '@enscribejs/enscribe/core/paths';
 import { writeFileGuarded, copyFileGuarded, copyFolderGuarded, mkdirGuarded } from './lib/safe-write.js';
 import { placeOf } from './lib/folder-names.js';
@@ -720,22 +720,35 @@ function fetchPicturesOnce(names) {
     }));
 }
 
-/** Fetch a picture's bytes, for a page that carries it (#1050): what came back must be the picture (`notTheFile`). */
-async function fetchPictureBytes(url) {
+/**
+ * What a web address answers, for the command line. An address with no scheme (`//` and a host) is not fetched: a page
+ * reads it on its own scheme, and a command has no page (reply 42-64; delivery-modes.md, "A file named by a web
+ * address"). An answer that is not OK is an error, and each message names the address itself (#919); a 404 is `file
+ * not found` (core/read-failure.js).
+ * @param {string} url
+ * @returns {Promise<Response>}
+ */
+async function answerOf(url) {
+  if (hasNoScheme(url)) throw new CliError(NO_SCHEME);
   const res = await fetch(url);
   if (!res.ok) throw Object.assign(new CliError(`HTTP ${res.status}${res.statusText ? ' ' + res.statusText : ''}`), { status: res.status });
+  return res;
+}
+
+/** Fetch a picture's bytes, for a page that carries it (#1050): what came back must be the picture (`notTheFile`). */
+async function fetchPictureBytes(url) {
+  const res = await answerOf(url);
   const bytes = Buffer.from(await res.arrayBuffer());
   const type = res.headers.get('content-type');
-  const wrong = notTheFile(url, type, bytes.toString('utf8', 0, 512));
+  // The whole answer, as the check reads it: a page's comments before its first tag can run long (reply 42-64).
+  const wrong = notTheFile(url, type, bytes.toString('utf8'));
   if (wrong) throw new CliError(wrong);
   return { mime: (type ?? '').split(';')[0].trim() || 'application/octet-stream', b64: bytes.toString('base64') };
 }
 
 /** Fetch a library source URL's text; throws (→ a visible error) on a non-OK response. */
 async function fetchSourceText(url) {
-  const res = await fetch(url);
-  // The answer alone: each message names the address itself (#919), and a 404 is `file not found` (core/read-failure.js).
-  if (!res.ok) throw Object.assign(new CliError(`HTTP ${res.status}${res.statusText ? ' ' + res.statusText : ''}`), { status: res.status });
+  const res = await answerOf(url);
   // What came back must be the file (#1050; core/web-address.js, the browser's fetch asks the same check).
   const text = await res.text();
   const wrong = notTheFile(url, res.headers.get('content-type'), text);

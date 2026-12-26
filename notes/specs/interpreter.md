@@ -1822,8 +1822,8 @@ where the brackets go, where the author's words go, and which number is which wo
 itself, with citeproc as a direct dependency, would be the same library and would change none of this. A preview of
 the entry is shown when a reader points at a citation (`data-refs`). A part that holds a list of every work and a list
 of the works cited is left as it is for the same reason: its citations can agree on a year's letter ("2020a") with
-only one of the two lists, and giving both lists the letters of the whole part, as LaTeX does, would need Enscribe to
-format its lists through citeproc itself.
+only one of the two lists (the bullet "Formatting" below says why), and giving both lists the letters of the whole
+part, as LaTeX does, would mean Enscribe formatting its lists through citeproc itself, in place of citation-js.
 
 **The citations' words (#763).** This step formats the citations of the run's record (`enscribeCiting`, written by
 enscribeCiteResolution in citing order) and makes the lists from the same record, so a citation's number and its
@@ -1856,8 +1856,8 @@ work's place in a list cannot disagree.
   citations against the list of every work, and each list is formatted alone: a year in the list of the works cited
   can lack the letter the citation shows ("Smith, J. (2020)" there, "(Smith, 2020a)" in the text). LaTeX gives every
   list of one section the letters of the whole section (biblatex 3.19, measured on 25 December 2026); a list would
-  take them here only if Enscribe formatted the lists through citeproc itself, as "A citation is not yet a link to its
-  entry" says of the links, since citation-js's list output registers only the works it prints.
+  take them here only if Enscribe formatted the lists through citeproc itself, since citation-js's list output registers
+  only the works it prints. The case is left as it is ("A citation is not yet a link to its entry").
 - **The narrative form's authors in a style with none (#863).** A numbered style prints no names in a citation,
   so citeproc prints `[NO_PRINTED_FORM]` for the narrative form's author part. The bibliography step asks citeproc
   once for each style whether the style prints the authors alone: citeproc formats a made-up work's authors with

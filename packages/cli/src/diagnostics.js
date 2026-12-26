@@ -40,7 +40,7 @@
 import { dirname, join, relative, resolve } from 'node:path';
 import { reporter } from 'vfile-reporter';
 import { VFile } from 'vfile';
-import { messageFile, messageFileName, placeName, runFile } from '@enscribejs/enscribe/core/message-file';
+import { messageFile, messageFileName, messageWords, placeName, runFile } from '@enscribejs/enscribe/core/message-file';
 import { fileAt } from '@enscribejs/enscribe/interpreter/lib/file-at';
 
 /**
@@ -66,6 +66,20 @@ function fileTheCommandRead(m, top) {
 }
 
 /**
+ * A message as the terminal says it (#1074; delivery-modes.md, "A message names its own file"): another place its words
+ * name is named as the terminal names a file, the file the command read (fileTheCommandRead). A message that names no
+ * other place is itself; one that does is said by a copy, and the run keeps its own.
+ * @param {object} m - a vfile message
+ * @param {string} [top]
+ * @returns {object}
+ */
+function asTheTerminalSays(m, top) {
+  if (!m.words) return m;
+  const words = messageWords(m, (other) => fileTheCommandRead(other, top));
+  return Object.assign(Object.create(Object.getPrototypeOf(m)), m, { reason: words, message: words });
+}
+
+/**
  * A run's messages by the file each is about (#619; delivery-modes.md, "A message names its own file"): one file
  * object for each, which vfile-reporter lists under the file's name. A run whose messages are all about the file it
  * was given is that file itself, so its lines are what they were.
@@ -79,9 +93,9 @@ function byFile(file, top) {
   for (const m of file.messages) {
     const name = fileTheCommandRead(m, top) ?? file.path;
     if (!groups.has(name)) groups.set(name, []);
-    groups.get(name).push(m);
+    groups.get(name).push(asTheTerminalSays(m, top));
   }
-  if (groups.size === 1 && groups.has(file.path)) return [file];
+  if (groups.size === 1 && groups.has(file.path) && !file.messages.some((m) => m.words)) return [file];
   return [...groups].map(([name, list]) => {
     const named = new VFile(name ? { path: name } : {});
     named.messages = list;
@@ -168,7 +182,8 @@ export function diagnosticsScript(messages) {
   const list = (messages ?? []).map((m) => {
     // #574 (delivery-modes.md, channel 3): a message that carries an outside program's words keeps its kind, its line
     // and the program; its words, which name files by the paths the program opened, stay in the terminal.
-    const o = { message: m.program ? `${m.program} warned while reading this file. The command prints what it said, unless it runs with --quiet.` : String(m.reason ?? m.message ?? m) };
+    // Another place the words name is named by the document's name, as the record names the message's file (#1074).
+    const o = { message: m.program ? `${m.program} warned while reading this file. The command prints what it said, unless it runs with --quiet.` : messageWords(m, messageFileName) };
     // The file by the name the document gives it, never the path the command was given (#574).
     const file = messageFileName(m);
     if (file) o.file = file;

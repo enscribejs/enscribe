@@ -23,6 +23,7 @@ import { find, html as htmlSchema, svg as svgSchema } from 'property-information
 import { VFile } from 'vfile';
 import { buildRenderingPipeline, KATEX_CDN_URL, DOCUMENT_FONTS_CDN_URL } from '../interpreter/index.js';
 import { ENSCRIBE_PAGE_TREE } from '../core/file-data-keys.js';
+import { messageFile, messageWords } from '../core/message-file.js';
 import { readElements, enscribeNames, rootNames } from './read-elements.js';
 import { compartmentsOf, compartmentStylesheets } from './compartments.js';
 
@@ -188,8 +189,10 @@ class Library {
     for (const message of file.messages) {
       const link = message.ancestors?.at(-1)?.data?.emdFrom;
       const el = link === undefined ? null : element(link);
-      if (el?.nodeType === 1) console.warn(`${startTag(el)}: ${message.reason}`, el);
-      else console.warn(message.reason);
+      // Another place the words name is named as the console names a message's file (#1074).
+      const words = messageWords(message, messageFile);
+      if (el?.nodeType === 1) console.warn(`${startTag(el)}: ${words}`, el);
+      else console.warn(words);
     }
   }
 

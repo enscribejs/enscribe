@@ -68,6 +68,25 @@ export function runFile(message) {
 }
 
 /**
+ * A message's words, with another place they name written by a channel's namer (#1074; delivery-modes.md, "A message
+ * names its own file"). A message that names another place, as a duplicate id's "first declared at", keeps it beside its
+ * words: `words` is `{ before, place, after }`. The place is written between them as its file, then its line and column;
+ * its file is what `nameOf` gives, the namer the channel names a message's own file with, asked of a message about that
+ * place. With no file, the line and column alone. A message with no other place is its words as made.
+ *
+ * @param {object|string} message - a vfile message (or a plain object with `reason`, `file` and `words`)
+ * @param {(message: object) => string|undefined} nameOf - the channel's namer of the file a message is about
+ * @returns {string}
+ */
+export function messageWords(message, nameOf) {
+  const words = message?.words;
+  if (!words?.place) return String(message?.reason ?? message?.message ?? message ?? '');
+  const start = words.place.start ?? words.place;
+  const name = nameOf({ place: words.place, file: message.file, path: message.path });
+  return `${words.before}${name ? `${name}:` : ''}${start.line}:${start.column}${words.after}`;
+}
+
+/**
  * The file a message is about, by the name the document gives it (#574; delivery-modes.md, channel 3): the place's one
  * name, which assembly writes relative to the folder of the file the run was given, else the given file's own name. It
  * holds no folder of the computer the run was made on, and it needs no path functions and no current folder, so it is

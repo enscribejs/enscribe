@@ -535,9 +535,10 @@ instead of fetch) and forecloses the server.
   its run's lines are said once. A picture is carried only when it is one a browser shows: its type, as the server
   says it, or by the address's ending when the server says another kind (a raw file on GitHub comes as text), is a
   picture's (`image/…`); a picture in PDF named by a web address is not. A picture whose address does not answer,
-  answers with a web page (the one check, "What comes back must be the file"), or is no picture a browser shows, is
-  not carried: the build says why, once, the page loads it from its address when it is opened, and the build's line
-  with Enscribe inside (`--assets inlined`) says the page needs the network for it. Each address the command fetched
+  answers with a web page (the one check, "What comes back must be the file"), is named by `//` and a host (which a
+  command does not fetch, "A file named by a web address"), or is no picture a browser shows, is not carried: the
+  build says why, once, the page loads it from its address when it is opened, and the build's line with Enscribe
+  inside (`--assets inlined`) says the page needs the network for it. Each address the command fetched
   is noted as a text's is ("The run says it reached out"), on the run's file of the page that shows it, and follows
   its `<config quiet>`.
 - **A page of a website, as one file (#824).** A website's build can make a one-file copy of one of its pages, from the
@@ -756,7 +757,10 @@ December: "I accept the rules about web content"; `design-web-address-files-1.md
   (`master-document.md`, "A part is a file of the project").
 - **A file the document uses** (a library, a citation style's file, a table's or a dataset's data) is fetched by every
   command that reads a document and by every page, and a command says so (below, "Every command reads a file named by
-  a web address", which lists the commands; `import` and `import-jats` fetch nothing yet).
+  a web address", which lists the commands; `import` and `import-jats` fetch nothing yet). A page reads `//` and a host
+  on its own scheme; a command has no page, so it does not fetch such a name. It says, in the reader's words, that the
+  address cannot be fetched without its scheme, and that the author can write it with one (`https://…`). Enscribe does
+  not guess the scheme (reply 42-64).
 - **A file the page shows or links to** (a picture, a website's icon, a link) keeps its address: the reader's browser
   loads it.
 
@@ -776,8 +780,10 @@ address is its caller's mistake, and throws.
 
 **What comes back must be the file.** A web address can answer with a web page about the file, not the file: the
 address of a file's page on GitHub (`https://github.com/…/blob/…`) answers with GitHub's page. When the server says it
-sent a web page (`text/html`) and what came back begins as one (after any white space, `<!doctype html` or `<html`, in
-any case), the answer is not read as the file: no reader of a file a document uses reads HTML. The reader says it
+sent a web page (`text/html`) and what came back begins as one, the answer is not read as the file: no reader of a file
+a document uses reads HTML. It begins as one when, after any white space, byte-order mark and HTML comments
+(`<!-- … -->`), it begins `<!doctype html` or `<html`, in any case (reply 42-64). A comment ends where HTML's parser
+ends it: at its first `-->` or `--!>`, and `<!-->` and `<!--->` are whole comments. The check reads the whole answer. The reader says it
 could not read the file, for the reason `the address gave a web page, not the file: name the file's own address`. A
 server that sends a data file and calls it a web page, as a server program does by default (`…/export.php`), has it
 read, since what came back does not begin as a web page; no list of endings is kept (reply 42-63). A name that is not a

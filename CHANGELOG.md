@@ -482,7 +482,9 @@ and the date. The commit log is the record of every change.
   written with a bar, when it closes on the same line. Before, the footnote ended at the code's first `>`.
 - A footnote, or any tag whose words run over several lines, holds them when a lone backtick or a dollar sign, such as
   money written `$5`, stands earlier in its paragraph. Before, the tag was cut where its next line began like a list
-  item or a heading, and flagged.
+  item or a heading, and flagged. Where the backtick's partner comes on a later line, the lines between stay in the
+  paragraph, in the code, even when they begin like a list item, as Pandoc reads them; before, such a line could start
+  a list.
 - Code and mathematics written by name (`<inline-code>`, `<inline-math>`, `<display-math>`) show. Before, they left
   an empty place on the page and in exports. A tag that runs over three or more lines inside a sentence no longer
   stops the whole document. `lift`, `lower` and the imports keep code and mathematics whole, and what no form can

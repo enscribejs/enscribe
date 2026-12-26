@@ -390,7 +390,9 @@ export async function run() {
         bounded += 1;
         // An item marker's place takes the spaces after it, as a list's marker does.
         const own = source.slice(n.position.start.offset, n.position.end.offset).trimEnd();
-        if (!(OPENS[n.form] ?? /^</).test(own) || !/[>}]$/.test(own)) differ.push(`${name}: <${n.tagname}> at ${fmt(n.position.start)} does not stand on its signs: ${JSON.stringify(own.slice(0, 30))}`);
+        // Markdown's display, `$$ … $$`, stands on its two `$$` (#1011).
+        const markdownDisplay = n.tagname === '$$' && /^\$\$[\s\S]*\$\$$/.test(own);
+        if (!markdownDisplay && (!(OPENS[n.form] ?? /^</).test(own) || !/[>}]$/.test(own))) differ.push(`${name}: <${n.tagname}> at ${fmt(n.position.start)} does not stand on its signs: ${JSON.stringify(own.slice(0, 30))}`);
         if (typeof n.content === 'string' && n.contentPlaces) {
           kept += 1;
           for (const d of wordsAgainst(source, n.content, (i) => placeOf(n.contentPlaces, i))) differ.push(`${name}: <${n.tagname}>, read: ${d}`);

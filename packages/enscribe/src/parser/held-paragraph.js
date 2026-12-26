@@ -69,12 +69,14 @@ const TAB_SIZE = 4 // micromark's `constants.tabSize`: the indent of an indented
  * @param {{
  *   opensConstruct: (code: Code) => boolean,
  *   enscribeFlow: Array<Construct>,
+ *   displayDollars?: boolean,
  * }} options
  *   opensConstruct: is this the character after `<` that begins an Enscribe construct?
  *   enscribeFlow: Enscribe's own flow constructs at `<` (whole-line block tags).
+ *   displayDollars: Markdown's `$$` opens a construct too (syntax.js, #1011), so a line that holds one is read.
  * @returns {{ atTag: Construct, firstLineHeld: Construct, anywhere: Construct }}
  */
-export function makeHeldParagraph({ opensConstruct, enscribeFlow }) {
+export function makeHeldParagraph({ opensConstruct, enscribeFlow, displayDollars = false }) {
   /** @type {Construct} */
   const openerAhead = { tokenize: tokenizeOpenerAhead, partial: true }
   /** Asked at a paragraph's start: do the other `null` constructs take these lines? */
@@ -139,7 +141,8 @@ export function makeHeldParagraph({ opensConstruct, enscribeFlow }) {
       const self = this
       /** @type {any} */ let previous
       let firstLine = true
-      let reader = makeReader(self)
+      /** @type {false | 'tag' | 'line'} */ let heldFor = false // what is open at the end of the last line read
+      let reader = makeReader(self, displayDollars)
       /** @type {Construct} */
       const held = { tokenize: tokenizeHeld, concrete: true, heldParagraph: true }
       /** @type {Construct} */
@@ -226,6 +229,7 @@ export function makeHeldParagraph({ opensConstruct, enscribeFlow }) {
         }
         firstLine = false
         const open = reader.readLine(previous.start, code)
+        heldFor = open
         return effects.attempt(open ? held : free, nextChunk, contentEnd)(code)
       }
 
@@ -250,7 +254,11 @@ export function makeHeldParagraph({ opensConstruct, enscribeFlow }) {
           // one has nothing to slice).
           const end = self.now()
           const lineBlank = end.offset === previous.start.offset || /^[ \t]*$/.test(self.sliceSerialize({ start: previous.start, end }))
-          return effects.check({ tokenize: endsHere(lineBlank), partial: true }, nok, consumeEol)(code)
+          const hold = effects.check({ tokenize: endsHere(lineBlank), partial: true }, nok, consumeEol)
+          // A tag that a blank line ends (Markdown's `$$`, whose closer is its opener; #1011) holds no blank line: the
+          // paragraph ends before one, and the tag is unclosed there.
+          if (heldFor === 'line') return effects.check({ tokenize: tokenizeNextLineBlank, partial: true }, nok, hold)(code)
+          return hold(code)
         }
 
         /** @type {State} */
@@ -457,20 +465,44 @@ export function makeHeldParagraph({ opensConstruct, enscribeFlow }) {
 }
 
 /**
+ * Is the line after this line ending blank (nothing but spaces or tabs), or is there none?
+ * @type {Tokenizer}
+ */
+function tokenizeNextLineBlank(effects, ok, nok) {
+  return function start(code) {
+    effects.enter('lineEnding')
+    effects.consume(code)
+    effects.exit('lineEnding')
+    return after
+  }
+
+  /** @type {State} */
+  function after(code) {
+    return markdownSpace(code) ? factorySpace(effects, rest, 'whitespace')(code) : rest(code)
+  }
+
+  /** @type {State} */
+  function rest(code) {
+    return code === null || markdownLineEnding(code) ? ok(code) : nok(code)
+  }
+}
+
+/**
  * The paragraph's reader. A child content tokenizer of the parser is written the paragraph's
  * lines, one at a time; it takes link definitions off the paragraph's start, as Markdown's content
  * step does, and the text chunks it then leaves are written, as they are finished, to a child text
- * tokenizer — the inline step's own. Both are made at the first line that holds a `<`, and are
- * first written the lines before it: a code span or a math span opened earlier decides what a
- * later `<` is.
+ * tokenizer — the inline step's own. Both are made at the first line that holds a `<` (or a `$$`,
+ * where Markdown's display opens a construct: #1011), and are first written the lines before it: a
+ * code span or a math span opened earlier decides what a later `<` or `$$` is.
  * @param {TokenizeContext} self — the flow tokenizer the paragraph runs in
+ * @param {boolean} dollars — a `$$` opens a construct
  */
-function makeReader(self) {
+function makeReader(self, dollars) {
   /** @type {any} */ let content
   /** @type {any} */ let text
   /** @type {Array<{start: Point, stream: Array<any>}>} */ let unread = []
   let readTo = -1      // the offset of the start of the last line read
-  let open = false     // whether a tag is open at the end of that line
+  /** @type {false | 'tag' | 'line'} */ let open = false // whether a tag is open at the end of that line, and of which kind
   let textTo = -1      // the offset of the start of the last text chunk written to `text`
   let scanned = 0      // how many of `content`'s events have been looked at
   /** @type {any} */ let lastScanned
@@ -479,10 +511,10 @@ function makeReader(self) {
 
   /**
    * Read the line that begins at `start` and ends at the current point with the line ending
-   * `eol`, unless it was read already; is a tag open at its end?
+   * `eol`, unless it was read already; is a tag open at its end, and of which kind (enscribeTagOpen)?
    * @param {Point} start
    * @param {Code} eol
-   * @returns {boolean}
+   * @returns {false | 'tag' | 'line'}
    */
   function readLine(start, eol) {
     if (start.offset <= readTo) return open
@@ -493,7 +525,7 @@ function makeReader(self) {
     readTo = start.offset
     if (!content) {
       unread.push({ start, stream })
-      if (!stream.some((chunk) => typeof chunk === 'string' && chunk.includes('<'))) return (open = false)
+      if (!stream.some((chunk) => typeof chunk === 'string' && (chunk.includes('<') || (dollars && chunk.includes('$$'))))) return (open = false)
       content = self.parser.content(unread[0].start)
       unread.forEach((line, index) => {
         if (index) content.defineSkip(line.start)
@@ -526,11 +558,12 @@ function makeReader(self) {
 }
 
 /**
- * Is the last Enscribe tag the child text tokenizer entered still open, with its content begun?
+ * Is the last Enscribe tag the child text tokenizer entered still open, with its content begun? And if it is, does a
+ * blank line end it (`line`: Markdown's `$$`, marked so by its tokenizer, #1011) or not (`tag`)?
  * Read incrementally: the events read last time are not read again, unless the child has since
  * rewound them (an attempt that failed), in which case they are read from the start.
  * @param {any} probe
- * @returns {boolean}
+ * @returns {false | 'tag' | 'line'}
  */
 function enscribeTagOpen(probe) {
   const events = probe.events
@@ -547,7 +580,8 @@ function enscribeTagOpen(probe) {
   }
   seen.length = events.length
   seen.lastEvent = events[events.length - 1]
-  return Boolean(seen.tag && !seen.tag.end && seen.tag._enscribeContent)
+  if (!(seen.tag && !seen.tag.end && seen.tag._enscribeContent)) return false
+  return seen.tag._enscribeEndsAtBlankLine ? 'line' : 'tag'
 }
 
 /** The flow constructs keyed on a character, without those every line is offered (`null`). */

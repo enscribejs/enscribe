@@ -29,6 +29,20 @@ and the date. The commit log is the record of every change.
   they wrote `<aside | <$$x^2$$>>`, and a second run wrote the box again. The page and the exports do not change, but
   for a Markdown footnote, which Enscribe shows as typed: a formula in one now stands in the paragraph of its `[^1]:`.
   In the tree that `liftToCanonicalMdast` gives, such a formula now stands in a paragraph of its own.
+- Markdown's display, `$$ … $$`, is read as `<$$ … $$>` is, wherever it stands, as Pandoc and LaTeX read it:
+  - Words on the line just above or just under `$$` lines go on with the paragraph. Before, each stood in a paragraph
+    of its own, with space between.
+  - Words after an opening or a closing `$$` on its line are kept. Before, they were lost.
+  - `$$x^2$$` in a sentence, alone on a line, in a heading, in a table's cell or in a caption is a display, centred,
+    as `<$$x^2$$>` is there. Before, it was a small formula in the line. Inside a tag's words, a `>` in the formula
+    still ends the tag, as in `$x$`: write `<$$ … $$>` there.
+  - A row of the formula that begins with `-`, `+`, `#` or `>` stays in the formula, in a quotation or a list item
+    too. Before, the row became a list or a heading, and the formula lost it.
+  - A blank line ends an open `$$`, as in Pandoc and LaTeX. A `$$` with no closing `$$` before it is flagged where
+    it stands, "opens a formula with no closing `$$`", and the words after it are read again. Before, a blank line
+    stayed inside the formula; a `$$` never closed on a line of its own made the rest of the document its formula,
+    with no mark; and one never closed in a sentence showed as two dollar signs. Money is written `\$5`, as before:
+    `$$5` now opens a formula.
 - The registry's `assign()` (`@enscribejs/enscribe/core/registry.js`) takes the tree node an entry is about,
   `{ node }`, in place of `{ position }`, and the entry keeps that node's position; `onCollision` is given `node` in
   place of `position`. A call that still gives `{ position }` gets no error, but its entry has no position, and the
@@ -61,6 +75,10 @@ and the date. The commit log is the record of every change.
   `<label>`.
 - The list of references holds only the works the document cites. Before, it listed every work in the bibliography
   file. `<bibliography type=full>` lists them all; before, that setting did nothing.
+- With a list of every work (`<bibliography type=full>`), a citation tells works apart as the list does: "(Smith,
+  2020a)" where the list holds "Smith, J. (2020a)" and "(2020b)", and "(J. Smith, 2019)" where it holds two authors
+  named Smith. Before, the citation read "(Smith, 2020)" and "(Smith, 2019)", since only the list saw the works no one
+  cites.
 - Some headings have a new address. A title with accents or in another script keeps its letters (`#sec:résumé`,
   before `#sec:r-sum`), and a numbered page with its contents list at the side drops the number (`#sec:results`,
   before `#sec:1results`). Where two headings have the same words, the `-2` goes to the later one. A title with
@@ -437,6 +455,11 @@ and the date. The commit log is the record of every change.
   `text-width` holds there as well. Before, an article's own theme was laid over the site's (a `tufte` article on a
   `compact` site kept `compact`'s text size), `theme=default` gave the site's theme, and a book's own theme was not
   read.
+- On a website, the brand, the bar's links, a menu's items and the repository's mark keep their colours after the
+  reader has opened their pages, and so do a book's chapter arrows and a note's way back to its mark. A link in a
+  page's text still takes the visited colour. A pointer over a visited link shows the hover colour, as over any link.
+  Before, a link whose page the reader had opened turned to the visited colour, blue in the default theme, also under
+  the pointer.
 - The first line of a Markdown code fence is read like the opening of a code tag: after the language it can take an
   id, classes and settings (```` ```python #code:a ````). Before, only the language was read. Words it cannot read are
   named in the run, and the code still shows. A code block written `` <``` python | `` with its code on the next line

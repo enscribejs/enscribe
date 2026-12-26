@@ -190,12 +190,15 @@ export const CHAPTER_ARROWS_CSS = `.enscribe-chapter-arrows {
   .enscribe-chapter-arrow:hover,
   .enscribe-chapter-arrow:focus-visible { opacity: 1; }
   /* A chevron takes a click anywhere in a square 24 px across around its middle, whatever its size, as WCAG 2.2 asks
-     of a target (2.5.8: a square 24 by 24 CSS pixels fits inside it). The square draws nothing and moves nothing; it
-     is centred on the chevron's box, so its border does not count. compact's chevron, about 18.7 px, takes a click up
-     to 12 px either side of its middle, still 2 px clear of the text and the margin in its 28 px gap; the default
-     theme's round 2rem one takes it in the square's corners too (book-navigation.md, "The columns"; #1051). */
+     of a target (2.5.8: a square 24 by 24 CSS pixels fits inside it), and never wider than the gap it stands in less
+     a pixel on each side, so that rounding never puts it over the text or into the margin (a gap narrower than
+     26 px: a small text size in the browser, or a gap an author narrows). The square draws nothing and moves nothing; it is centred on the chevron's box, so
+     its border does not count. compact's chevron, about 18.7 px, takes a click up to 12 px either side of its
+     middle; the default theme's round 2rem one takes it in the square's corners too (book-navigation.md, "The
+     columns"; #1051). */
   .enscribe-chapter-arrow::after {
-    content: ""; position: absolute; left: 50%; top: 50%; width: 24px; height: 24px; transform: translate(-50%, -50%);
+    content: ""; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    width: min(24px, var(--enscribe-space-12) - 2px); height: min(24px, var(--enscribe-space-12) - 2px);
   }
   /* Each chevron stands CENTERED in the gap between the text and its margin, on every book surface: its box is the
      text's width, so the gap's middle is half a gap outside the box's edge, and the chevron's middle stands there. */

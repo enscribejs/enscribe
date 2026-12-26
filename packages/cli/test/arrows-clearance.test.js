@@ -119,8 +119,8 @@ export async function run_tests() {
     browser = await openBrowser(driver, /-core$/.test(driver.name) ? chromium : undefined);
 
     // #1051 (reply 84, C): in compact, the square that takes a click around a chevron is 24 px where the gap beside the
-    // text holds it, and the gap's width where it does not (the browser's text at 12 px makes compact's gap 21 px):
-    // it never reaches over the text or into the margin. At the browser's default size (16 px) the chevron, about
+    // text holds it with a pixel to spare on each side, and the gap's width less those two pixels where it does not
+    // (the browser's text at 12 px makes compact's gap 21 px): it never reaches over the text or into the margin. At the browser's default size (16 px) the chevron, about
     // 18.7 px across, takes a click at the square's corners and side middles, 11.5 px out, where its circle does not
     // reach; at 12 px, 10 px out. A click just inside the text's edge is the text's. Before the sweep, so that this
     // page's own fault shows first.
@@ -154,7 +154,7 @@ export async function run_tests() {
             // The square's span across the page, and the gap's: between the text's edge and the margin's.
             const area = { left: cx - side / 2, right: cx + side / 2 };
             const room = k === 'prev' ? { left: text.left - gap, right: text.left } : { left: text.right, right: text.right + gap };
-            out.chevrons[k] = { circle: b.right - b.left, side, misses: out1(Math.min(24, gap) / 2 - 0.5), edge, area, room };
+            out.chevrons[k] = { circle: b.right - b.left, side, misses: out1(Math.min(24, gap - 2) / 2 - 0.5), edge, area, room };
           }
           return out;
         });
@@ -162,15 +162,15 @@ export async function run_tests() {
         if (m.rem !== size) faults.push(`${where}: the page's text is ${m.rem} px`);
         if (!Object.keys(m.chevrons).length) faults.push(`${where}: no chevron drawn at 1300 px`);
         for (const [k, c] of Object.entries(m.chevrons)) {
-          const want = Math.min(24, m.gap);
-          if (Math.abs(c.side - want) > 0.5) faults.push(`${where}: the square around the ${k} chevron is ${c.side} px, not ${want.toFixed(1)} (24, or the ${m.gap.toFixed(1)} px gap where it is narrower)`);
+          const want = Math.min(24, m.gap - 2);
+          if (Math.abs(c.side - want) > 0.5) faults.push(`${where}: the square around the ${k} chevron is ${c.side} px, not ${want.toFixed(1)} (24, or the ${m.gap.toFixed(1)} px gap less a pixel on each side)`);
           if (c.area.left < c.room.left - 0.5 || c.area.right > c.room.right + 0.5) faults.push(`${where}: the square around the ${k} chevron spans ${c.area.left.toFixed(1)}–${c.area.right.toFixed(1)}, past its gap ${c.room.left.toFixed(1)}–${c.room.right.toFixed(1)}`);
           if (c.misses.length) faults.push(`${where}: a click in the square around the ${k} chevron (its circle ${c.circle.toFixed(1)} px) misses it at ${c.misses.join(', ')}`);
           if (c.edge) faults.push(`${where}: a click just inside the text's edge goes to the ${k} chevron`);
         }
       }
       assert.deepEqual(faults, [], `the area that takes a click around a chevron, in compact:\n  ${faults.join('\n  ')}`);
-      console.log('PASS: chapter-arrow click area — in compact at 1300 px, with the browser\'s text at 16 px (gap 28) and at 12 px (gap 21), each chevron takes a click anywhere in a square 24 px across, or the gap\'s width where that is narrower, which stays inside its gap; a click just inside the text\'s edge is the text\'s (Tier 2)');
+      console.log('PASS: chapter-arrow click area — in compact at 1300 px, with the browser\'s text at 16 px (gap 28) and at 12 px (gap 21), each chevron takes a click anywhere in a square 24 px across, or the gap\'s width less a pixel on each side where that is narrower, which stays inside its gap; a click just inside the text\'s edge is the text\'s (Tier 2)');
     }
 
     const page = await browser.page(false);

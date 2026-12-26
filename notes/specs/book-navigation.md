@@ -123,18 +123,20 @@ out by the rule of every page, `page-columns.md`. For a book it means:
   reader scrolls (sticky, with no height), and each arrow stands in the middle of its gap, half a gap and
   half an arrow outside the text. Each arrow is two thirds of the gap wide, and at most 2rem, so it keeps
   clear of the text and the margin in every theme: 2rem in the default theme's 3rem gap, about 1.17rem in
-  `compact`'s 1.75rem, and 2rem still where an author widens the gap (#1051). Whatever its size, an arrow
-  takes a click anywhere in a square 24 px across around its middle, as WCAG 2.2 asks of a target (2.5.8,
-  Target Size (Minimum): a square of 24 by 24 CSS pixels fits inside it). The square draws nothing and moves
-  nothing. `compact`'s arrow, about 18.7 px across, takes a click up to 12 px either side of its middle, and
-  the square still stands inside its gap, 2 px clear of the text and of the margin. The default theme's round
-  2rem arrow takes a click in the square's corners too, where its circle does not reach. So they stand
-  beside the text wherever the text stands, beside a website's sidebar too (#970). They stand no lower than the
+  `compact`'s 1.75rem, and 2rem still where an author widens the gap (#1051). So they stand beside the
+  text wherever the text stands, beside a website's sidebar too (#970). They stand no lower than the
   chapter's end: on a page that ends above the window's middle, such as a book's cover or a short chapter,
   they stand at its end, beside the links at its foot, and on a longer one they go up with its end once
   that rises past the middle. A margin that `wide` gives to the text has no gap, so no chevron stands on
-  that side; the links at the chapter's foot lead on. (Open fault: a note marked in a quotation stands off
-  its margin, #971.)
+  that side; the links at the chapter's foot lead on. Whatever its size, an arrow takes a click anywhere in
+  a square 24 px across around its middle, as WCAG 2.2 asks of a target (2.5.8, Target Size (Minimum): a
+  square of 24 by 24 CSS pixels fits inside it), and never wider than its gap less a pixel on each side, so
+  that rounding never puts it over the text or into the margin; where the gap is narrower than 26 px (a small
+  text size in the browser, or a gap an author narrows), the square is the gap's width less those two
+  pixels. The square draws nothing and moves
+  nothing. `compact`'s arrow, about 18.7 px across, takes a click up to 12 px either side of its middle,
+  and the default theme's round 2rem arrow takes one in the square's corners too, where its circle does
+  not reach (#1051). (Open fault: a note marked in a quotation stands off its margin, #971.)
 
 Below 61.5em (984 pixels at the browser's default text size) the chapter arrows stand at the chapter's foot.
 This holds on **every** book surface — single-scroll (`--single-page`), separate-pages, live, and website book pages: all four read the sides

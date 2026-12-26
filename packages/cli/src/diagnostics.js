@@ -36,9 +36,34 @@
 //     channel 3: the artifact keeps its record — #415's point is that the terminal can be
 //     ignored, the artifact travels.
 
+import { dirname, isAbsolute, relative, resolve } from 'node:path';
 import { reporter } from 'vfile-reporter';
 import { VFile } from 'vfile';
 import { messageFile, messageFileName } from '@enscribejs/enscribe/core/message-file';
+import { fileAt } from '@enscribejs/enscribe/interpreter/lib/file-at';
+
+/**
+ * The file a message is about, as the command read it (#1064; delivery-modes.md, "A message names its own file"). The
+ * one reader of a name (`fileAt`) says which file the place's name addresses: in the folder of the run's file, or, for
+ * a name from `/`, in the project's folder. So an escape is its letter and a `?…` or `#…` tail is no part of it. The
+ * file's path is written from the folder the command runs in, or in full when the run's file was given in full. A
+ * message whose place says no file, and a name that addresses no file on this computer, are named as
+ * core/message-file.js joins them.
+ *
+ * @param {object} m - a vfile message
+ * @param {string} [top] - the project's folder, spelled as the run's file is (createDiagnostics)
+ * @returns {string|undefined}
+ */
+function fileTheCommandRead(m, top) {
+  const joined = messageFile(m, top);
+  const given = m?.file || m?.path;
+  const point = m?.place && typeof m.place === 'object' && 'start' in m.place ? m.place.start : m?.place;
+  if (!point?.file || !given) return joined;
+  const folder = dirname(String(given));
+  const at = fileAt(resolve(folder), point.file, resolve(top ?? folder));
+  if (at === null) return joined;
+  return isAbsolute(String(given)) ? at : relative(process.cwd(), at);
+}
 
 /**
  * A run's messages by the file each is about (#619; delivery-modes.md, "A message names its own file"): one file
@@ -52,7 +77,7 @@ import { messageFile, messageFileName } from '@enscribejs/enscribe/core/message-
 function byFile(file, top) {
   const groups = new Map();
   for (const m of file.messages) {
-    const name = messageFile(m, top) ?? file.path;
+    const name = fileTheCommandRead(m, top) ?? file.path;
     if (!groups.has(name)) groups.set(name, []);
     groups.get(name).push(m);
   }

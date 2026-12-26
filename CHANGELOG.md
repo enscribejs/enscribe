@@ -59,6 +59,10 @@ and the date. The commit log is the record of every change.
   terminal and in its summary, so a terminal opens it. Before, it was headed `/parts/intro.emd`, which a terminal opens
   at the computer's root. A website's build names it by its path on the computer, as it names its pages. The browser's
   console names it as the document writes it.
+- A message about a file whose name holds an escape or a `?…` tail is headed with the file the command read: a
+  warning in `parts/my%20intro.emd` is headed `paper/parts/my intro.emd`, and one in `parts/tail.emd?v=2` is headed
+  `paper/parts/tail.emd`, in the terminal and in its summary. Before, the heading kept the escape or the tail, which
+  names no file. The page's record and the browser's console keep the name as the document writes it.
 - On a website, a link or a cross-reference to an id that its own page's author wrote stays on that page, also when
   the author of a later page wrote the same id (the build warns of that id as a duplicate anchor). Before, it went to
   the later page. A link from a third page still goes to the later page.

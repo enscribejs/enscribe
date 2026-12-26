@@ -1801,10 +1801,12 @@ emd-note
 /* ─── Responsive ────────────────────────────────────────────────────────────── */
 
 @media (max-width: 30em) {
+  /* On a phone the text is a step smaller than the page's text size, whatever set it: the theme, or the reader's gear,
+     which writes the same token on the page's root (settings.md, the reader tier; #1044). */
   body {
     margin: var(--enscribe-space-6) auto;
     padding: 0 var(--enscribe-space-4);
-    font-size: 0.95rem;
+    font-size: calc(var(--enscribe-text-base) * 0.95);
   }
 
   /* The page's padding on a phone, as the body's: every page stands in its layout (above). */

@@ -14,7 +14,8 @@
 //     __bibliography internal node (findListMarkers, one walk in document order).
 //   - Where no book part holds a list and a cited work would stand in no list (none written): find/create the
 //     back-matter region (article-back or book-back) and push the document's list to its end (after the
-//     note-list, which uses unshift); a document with no article or book ends with it.
+//     note-list, which uses unshift), in a book in a part of the type references (#994); a document with no article
+//     or book ends with it.
 //   - Where a book part holds a list (reply 29-112, rule 2): every other part that cites gets its own list at its end,
 //     and the works cited outside every part a list at the end of the book, unless a list stands at the book's level;
 //     the run says so once for each.
@@ -36,12 +37,14 @@ import { plugins } from '../lib/citation-js.js';
 import { DEFAULT_CITATION_STYLE, printsAuthorsAlone } from '../lib/citation-styles.js';
 import { findTag, isEnscribeTag } from '../lib/ast-helpers.js';
 import { escapeHtmlAttr } from '../../core/escape-html.js';
-import { eachList, findOrCreateBackMatter } from '../lib/back-matter.js'; // #264: shared home
-import { bookPartUnits, isBookRegionTag, isHeldPart, ownContentEnd } from '../lib/book-regions.js';
+import { eachList, findOrCreateBackMatter, isReferencesPart, listHeadingWords } from '../lib/back-matter.js'; // #264: shared home
+import { bookPartUnits, isHeldPart, ownContentEnd } from '../lib/book-regions.js';
+import { referencesPart, restructureBookPart } from './book-structuring.js';
+import { addressAddedPart } from './heading-addresses.js';
+import { stampHeadingLevels } from './heading-levels.js';
 import { descendCarried } from '../../core/walkers/cell-descent.js';
 import { markMadeFrom } from '../../core/emd-from.js';
 import { addressOf } from '../lib/section-kinds.js';
-import { uniqueId } from '../lib/slugs.js';
 
 // The bibliography heading override (#23) is emitted as a raw hast node
 // (cite.js bibliographyHandler), so author-supplied text is HTML-escaped to avoid
@@ -79,11 +82,10 @@ const EMPTY_BIB_BODY = '<p><em>No citations resolved.</em></p>';
  * (`bibBodyHtml`, a placeholder where there are none), and the JATS path reads their fields (`cslEntries`), so
  * both list the same works. `full` says on the page that the list holds every work (`data-bibliography-type`).
  */
-function makeBibliographyNode(heading, headingHtml, { cite, style, cslById }, works, { chapterScoped = false, full = false, copy = false, idOf } = {}) {
+function makeBibliographyNode(headingHtml, { cite, style, cslById }, works, { chapterScoped = false, full = false, copy = false, idOf } = {}) {
   return makeInternalMarker('__bibliography', {
     kwargs: {
-      heading, // the heading's words: a list outside every chapter of a book cut into pages is named and titled by them (#764)
-      headingHtml, // "References" heading HTML (may be overridden later)
+      headingHtml, // "References" heading HTML (may be overridden later); empty in the part of a book's list (#994)
       bibBodyHtml: works.length ? formatBibliography(cite, style, works, idOf) : EMPTY_BIB_BODY,
       cslEntries: works.map((key) => cslById.get(key)), // structured CSL-JSON entries (JATS path)
       ...(full ? { type: 'full' } : {}),
@@ -148,29 +150,33 @@ function formatBibliography(cite, style, entry, idOf) {
  * inside a box (eachList, the one walk that finds lists). Each comes with the part it stands in (`unit`): the innermost
  * book part of a book that holds it (a chapter, a preface, an appendix; a chapter a part holds is a unit of its own,
  * #684), or null outside every part: an article, a book's own list, and a chapter file built alone, which is the whole
- * of its document (#617), its notes standing beside it.
+ * of its document (#617), its notes standing beside it. The part of a book's list (of the type references, #994) is that
+ * list's own, so it counts as no part.
  * @param {object[]} treeChildren
- * @returns {{ parent: object[], index: number, unit: object|null, chapter: object|null, depth: number, alone: boolean }[]}
+ * @returns {{ parent: object[], index: number, unit: object|null, chapter: object|null, depth: number, headless: boolean }[]}
  */
 function findListMarkers(treeChildren) {
   const markers = [];
-  // `chapter`: the innermost book part around the list, which keeps its places, as a heading's (#764), and is the list's
-  // unit. `depth`: how many book parts stand around it, so its heading is of its part's level (#684). `alone`: the list
-  // stands directly in a region of a book, where book structuring puts a list at the book's level: a unit of the book of
-  // its own (book-scaffold.js collectBookParts asks the same).
+  const titled = new Set();   // the parts of a book's list whose first list is met
+  // `chapter`: the innermost book part around the list, which keeps its places, as a heading's (#764): the part of a
+  // book's list too. `depth`: how many book parts stand around it, so its heading is of its part's level (#684).
+  // `headless`: the list is the first that stands directly in the part of a book's list, whose title is its heading; a
+  // later one there keeps its own.
   eachList(treeChildren, (parent, index, path) => {
     const book = path.findIndex((n) => isEnscribeTag(n, 'book'));
     const parts = book < 0 ? [] : path.slice(book + 1).filter((n) => isEnscribeTag(n, 'book-part'));
-    const part = parts.at(-1) ?? null;
-    const alone = book >= 0 && isBookRegionTag(path.at(-1)?.tagname);
-    markers.push({ parent, index, unit: part, chapter: part, depth: parts.length, alone });
+    const unit = parts.filter((n) => !isReferencesPart(n)).at(-1) ?? null;
+    const holder = path.at(-1);
+    const headless = isReferencesPart(holder) && !titled.has(holder);
+    if (headless) titled.add(holder);
+    markers.push({ parent, index, unit, chapter: parts.at(-1) ?? null, depth: parts.length, headless });
   });
   return markers;
 }
 
 /** A book's parts, each a unit of findListMarkers: every book part, in reading order, a part before the chapters it
- *  holds (book-regions.js, bookPartUnits; #684). */
-const bookParts = (treeChildren) => bookPartUnits(findTag(treeChildren, 'book'));
+ *  holds (book-regions.js, bookPartUnits; #684), but the part of a book's list, which is the book's list's own (#994). */
+const bookParts = (treeChildren) => bookPartUnits(findTag(treeChildren, 'book')).filter((n) => !isReferencesPart(n));
 
 /**
  * The citations' markers inside a subtree, as it stands now: also in a table's cells and a box's body, which stand on
@@ -313,8 +319,7 @@ export function enscribeBibliography() {
     // #23: the bibliography heading text is a config override (the
     // `bibliography-heading` key); the default stays "References". headingHtml is
     // emitted raw, so the author-supplied text is HTML-escaped before the wrapper.
-    const headingText =
-      file?.data?.[ENSCRIBE_CONFIG]?.get('bibliography-heading') ?? 'References';
+    const headingText = listHeadingWords(file?.data?.[ENSCRIBE_CONFIG]);
     // The list's heading is a heading of the level it stands at: a section of level L heads with h(L+1), so a list at the
     // end or between two sections has an h2, and one among subsections an h3 (#521).
     const headingAt = (level = 1) => `<h${level + 1}>${escapeHtmlAttr(headingText)}</h${level + 1}>`;
@@ -359,7 +364,7 @@ export function enscribeBibliography() {
 
     // A list of the works it holds (#155, worksOfList): those cited in its part; where its author asks for every work
     // (`type=full`), the rest of the registry after them.
-    const listFor = (marker, citedHere, { chapterScoped = false, authored = true, level, copy = false } = {}) => {
+    const listFor = (marker, citedHere, { chapterScoped = false, authored = true, level, copy = false, headless = false } = {}) => {
       const type = marker?.kwargs?.type ?? 'cited-only';
       const full = isFullList(marker);
       if (!full && type !== 'cited-only') {
@@ -373,24 +378,16 @@ export function enscribeBibliography() {
       }
       const ids = new Map();   // this list's entries: key → id
       const idOf = (key) => { const id = entryId(key); ids.set(key, id); return id; };
-      return { node: makeBibliographyNode(headingText, headingAt(level), registry, works, { chapterScoped, full, copy, idOf }), works, ids };
+      // In the part of a book's list, the part's title is its first list's heading (#994).
+      return { node: makeBibliographyNode(headless ? '' : headingAt(level), registry, works, { chapterScoped, full, copy, idOf }), works, ids };
     };
     // Each list's entries are places (#764; spec-internal-links.md, "Where the places come from"), learned here as the
     // list is made, of the kind a heading's address is (Enscribe made them), under the chapter around the list, as a
-    // heading's are: a chapter's list, the chapter's; a list of an article, or of a chapter file built alone, the
-    // document's (null). In a book, a list that stands directly in a region (`alone`) is a part of its own
-    // (book-navigation.md, "Pagination"), known by its own id, which moves to it from the book's places, else by a key
-    // made for it here (`unitKey`), unique among the run's places and never written on the page.
+    // heading's are: a chapter's list, the chapter's; the book's list, the part of the type references that holds it
+    // (#994); a list of an article, or of a chapter file built alone, the document's (null).
     const places = file?.data?.[ENSCRIBE_PLACES];
-    const used = new Set([...(places?.values() ?? [])].flatMap((held) => [...held.keys()]));
-    const scopeOf = (list, chapter, alone) => {
-      if (!alone) return chapter ? addressOf(chapter) : null;
-      if (list.id == null) return (list.unitKey = uniqueId('bibliography', used));
-      places?.get(null)?.delete(list.id);
-      return list.id;
-    };
-    const learnPlaces = (list, chapter, alone, ids) => {
-      const scope = scopeOf(list, chapter, alone);
+    const learnPlaces = (list, chapter, ids) => {
+      const scope = chapter ? addressOf(chapter) : null;
       if (!places) return;
       if (!places.has(scope)) places.set(scope, new Map());
       const held = places.get(scope);
@@ -410,7 +407,20 @@ export function enscribeBibliography() {
     // the document's list at the end, where no list is written (Q1). Then every list is filled in document order, so the
     // first list that holds a work gives its entry the first id (Q2), whoever wrote the list.
     const addedWorks = new Map(); // a list Enscribe writes → the works it holds, and the marker whose kind it takes
-    const write = (home, works, asks = null, at = home.length) => { const list = makeTag('bibliography'); addedWorks.set(list, { works, asks }); home.splice(at, 0, list); };
+    const write = (home, works, asks = null, at = home.length) => { const list = makeTag('bibliography'); addedWorks.set(list, { works, asks }); home.splice(at, 0, list); return list; };
+    // At a book's level, the list stands in a part of the type references, made by book structuring's maker, the one
+    // place such a part is made (#994). This step runs after the headings' levels and addresses are given, so it gives
+    // the part its own by those steps' rules. A document with no book has no such part.
+    const book = findTag(tree.children, 'book');
+    const writeAtBookLevel = (works, asks = null) => {
+      const back = findOrCreateBackMatter(tree.children);
+      if (!book || !back) { write(back?.content ?? tree.children, works, asks); return; }
+      const part = referencesPart(write([], works, asks), headingText);
+      restructureBookPart(part);
+      back.content.push(part);
+      stampHeadingLevels([part], 0, file);   // a book's region is no outline container
+      addressAddedPart(part, file);
+    };
     for (const part of added) {
       // At the end of the part's own content, before any chapter it holds, as its notes (#684; ownContentEnd).
       write(part.content, worksOf(groups.get(part)), null, ownContentEnd(part));
@@ -418,7 +428,7 @@ export function enscribeBibliography() {
       file?.message?.(`bibliography: this ${kind} cites works but holds no list of references of its own. Other parts of the book hold their own lists, so Enscribe adds a list of this ${kind}'s works at the end of its own text.`, part, 'bibliography:list-added');
     }
     if (outside?.length > 0) {
-      write(findOrCreateBackMatter(tree.children).content, worksOf(outside));
+      writeAtBookLevel(worksOf(outside));
       file?.message?.('bibliography: the book cites works outside its parts, and no list of references stands at the book\'s level. Some of its parts hold lists of their own, so Enscribe adds a list of those works at the end of the book.', outside[0].marker, 'bibliography:list-added');
     }
     // Q1 (reply 29-109): where no part holds a list, every list written holds every work cited, so a cited work stands
@@ -426,7 +436,7 @@ export function enscribeBibliography() {
     // asks for. A document with no article or book (a chapter file built alone, #617) has no back matter: the list
     // ends the document, as its notes do.
     if (!partsKeepLists && markers.length === 0 && cited.length > 0) {
-      write(findOrCreateBackMatter(tree.children)?.content ?? tree.children, cited, findDeep(tree.children, 'bibliography'));
+      writeAtBookLevel(cited, findDeep(tree.children, 'bibliography'));
     }
 
     // Every list in its place (#989): a part's list holds the part's works (#628, #190 split_bib: drawn from the one
@@ -448,15 +458,16 @@ export function enscribeBibliography() {
     wordCitations(file, citations, outside ?? record, groups, held);
 
     let documentLists = 0;
-    for (const { parent, index, unit, chapter, depth, alone, marker, written, asks, citedHere } of lists) {
-      // A list outside every part is headed at the level it stands at (#521); a part's list at its part's level: h2, and
-      // h3 in a chapter a part holds, as the chapter's title (#684).
+    for (const { parent, index, unit, chapter, depth, headless, marker, written, asks, citedHere } of lists) {
+      // A list outside every part is headed at the level it stands at (#521), but the first in the part of a book's
+      // list, whose title is its heading (#994); a part's list at its part's level: h2, and h3 in a chapter a part
+      // holds, as the chapter's title (#684).
       const { node, ids } = listFor(asks, citedHere,
-        { chapterScoped: unit != null, authored: !written, level: unit == null ? marker.listHeadingLevel : depth, copy: unit == null && documentLists > 0 });
+        { chapterScoped: unit != null, authored: !written, level: unit == null ? marker.listHeadingLevel : depth, copy: unit == null && documentLists > 0, headless });
       if (unit == null) documentLists += 1;
       keep(unit, ids);
       replaceMarker(parent, index, node);
-      learnPlaces(parent[index], chapter, alone, ids);
+      learnPlaces(parent[index], chapter, ids);
     }
 
     // Each citation names the entry it goes to, for each work it cites (`refs`, aligned with `keys`): in its own part's

@@ -1,46 +1,94 @@
 // The one spelling of a path a document writes (master-document.md §Path resolution, "One
-// spelling"; #620, #630).
+// spelling"; #620, #630), and the page's address of a name (#625; "A name from `/`", the fourth place).
 //
 // A path is composed once, where it is written: the including file's folder joined to the written
 // path, with `.` and empty segments dropped and each `..` resolved against the segment before it.
 // The result is the file's one name, relative to the master's folder, and every surface uses that
 // name and no other — to read the file, to fetch it, to copy it into a live folder, and to
-// recognize an include cycle. Kept as written: a `..` with nothing before it, a path starting with
-// `/`, and a URL (whether a document may name a file outside its own folder is #625's question).
+// recognize an include cycle. Kept as written: a `..` with nothing before it and a URL (`//host/…`
+// among them); a document may name any file it can address (#625). A name that starts with `/` is
+// kept as written too: it names a file from the project's top folder, in whatever file it stands
+// (Ariel, 25 December 2026: "Take them as relative to the project root"), and four places give it
+// that meaning, each one function: reading a file on this computer (interpreter/lib/file-at.js), fetching in
+// the browser (fetchSourceText, interpreter/browser.js), placing a copy in a folder a build writes
+// (placeOf, packages/cli/src/lib/folder-names.js), and writing the page's address (`pageAddressOf`,
+// here). The name is a web address: a browser fetches it as it is, and the command line reads the
+// file it addresses.
 //
 // POSIX-style, no `node:path` — this module runs in the browser too.
 
-const KEPT_AS_WRITTEN = /^(?:\/|[a-z][a-z0-9+.-]*:)/i;
+// A URL: a scheme, or `//host/…`.
+const URL_LIKE = /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i;
+
+/** Whether a name as written starts at the project's top: one `/`, not a URL's `//`. */
+export const fromTheTop = (src) => typeof src === 'string' && src.startsWith('/') && !src.startsWith('//');
 
 /**
  * Join a folder (master-relative, '' for the master's own folder) and a path written there, in the
- * one spelling. A path starting with `/` or a URL scheme passes through unchanged; '' stays ''.
+ * one spelling. A URL and a name from `/` pass through unchanged; '' stays ''. Beneath a folder
+ * named from `/` (a file a document named from the top, or the file a command was given, a path of
+ * this computer), the name is spelled from that folder and keeps its `/`.
  * @param {string} dir - the folder the path is written in.
  * @param {string} src - the path as written.
  * @returns {string}
  */
 export function joinPath(dir, src) {
-  if (!src || KEPT_AS_WRITTEN.test(src)) return src;
-  // A file that was itself named by a URL or a `/` path keeps the plain join beneath it: its
-  // folder is not a master-relative name, so it is not respelled (`https://` keeps its `//`).
-  if (KEPT_AS_WRITTEN.test(dir)) return `${dir}/${src}`;
+  if (!src || URL_LIKE.test(src) || fromTheTop(src)) return src;
+  // A file that was itself named by a URL keeps the plain join beneath it: its folder is no
+  // master-relative name, so it is not respelled (`https://` keeps its `//`).
+  if (URL_LIKE.test(dir)) return `${dir}/${src}`;
   const parts = [];
   for (const part of (dir ? `${dir}/${src}` : src).split('/')) {
     if (part === '' || part === '.') continue;
     if (part === '..' && parts.length > 0 && parts[parts.length - 1] !== '..') parts.pop();
     else parts.push(part);
   }
-  return parts.join('/');
+  return `${fromTheTop(dir) ? '/' : ''}${parts.join('/')}`;
+}
+
+// A value that names no file: a URL (any scheme, `data:` among them, and `//host/…`), a store `@id`, an in-page
+// `#anchor`, a `?query` route.
+const NAMES_NO_FILE = /^(?:[a-z][a-z0-9+.-]*:|\/\/|@|#|\?)/i;
+
+/** Whether a `src` or an `href` names a file: a name, not a URL, an `@id`, an `#anchor` or a `?query`. */
+export const namesAFile = (value) => typeof value === 'string' && value !== '' && !NAMES_NO_FILE.test(value);
+
+/**
+ * The address a page writes for a name a document writes: the fourth place (master-document.md §Path resolution, "A
+ * name from `/`"). A file the page carries (a one-file page) is written as its bytes. A name from `/` is written from the
+ * page's place to the project's top (`top`); any other name from the page's place to the folder its name is read in
+ * (`here`), as written where the page stands in that folder. `here` and `top` are each a way from the page's place,
+ * '' where the page stands, or the address of a folder (where a website is published, for a one-file copy of one of
+ * its pages). A value that names no file is written as it stands.
+ * @param {string} name - the name, in the one spelling.
+ * @param {{ here?: string, top?: string, carried?: object|null }} [place] - the page's place; `carried`: the files a
+ *   one-file page holds, by name (`{ mime, b64 }`).
+ * @returns {string}
+ */
+export function pageAddressOf(name, { here = '', top = '', carried = null } = {}) {
+  if (!namesAFile(name)) return name;
+  const file = carried?.[name.replace(/[?#].*$/, '')];   // a `?…`/`#…` tail is not the name
+  if (file) return `data:${file.mime};base64,${file.b64}`;
+  if (fromTheTop(name)) return from(top, name.slice(1));
+  return here === '' ? name : from(here, name);
+}
+
+/** A name written from a folder that is a way from the page ('' where it stands, `../`) or the address of one. */
+function from(folder, rest) {
+  if (URL_LIKE.test(folder)) return new URL(rest, folder.endsWith('/') ? folder : `${folder}/`).href;
+  const written = `${folder}${folder === '' || folder.endsWith('/') ? '' : '/'}${rest}`;
+  return written === '' || /^[?#]/.test(written) ? `./${written}` : written;   // the top itself: `./`, `./#x`
 }
 
 /**
- * The folder of a master-relative file path ('' for a file in the master's own folder).
+ * The folder of a master-relative file path ('' for a file in the master's own folder; `/` for a file named from the
+ * project's top folder itself, `/a.emd`).
  * @param {string} file
  * @returns {string}
  */
 export function dirOf(file) {
   const slash = file.lastIndexOf('/');
-  return slash >= 0 ? file.slice(0, slash) : '';
+  return slash > 0 ? file.slice(0, slash) : slash === 0 ? '/' : '';
 }
 
 /**
@@ -52,4 +100,16 @@ export function dirOf(file) {
  */
 export function composeRel(baseSrc, src) {
   return joinPath(dirOf(baseSrc), src);
+}
+
+/**
+ * What a run adds to `file not found` for a name written from `/`: where it looked, and what the author can do
+ * (master-document.md §Path resolution, "A name from `/`"). Nothing for any other name.
+ * @param {string} written - the name as the author wrote it.
+ * @returns {string}
+ */
+export function lookedForFromTheTop(written) {
+  return fromTheTop(written)
+    ? ' (a name that starts with / is looked for in the project\'s folder: copy the file into the project, or name it by climbing out of the folder with ../)'
+    : '';
 }

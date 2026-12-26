@@ -11,12 +11,12 @@
 // buildEnscribePipeline — no whitelisting, no defaults injected here — so a caller gets exactly what
 // an inline `buildEnscribePipeline(pipeOpts)` gave it. A standalone build passes the full set
 // (embedResources / dslMode / toc / theme / chapterNav / assetsDir); a website page passes only
-// `assetsDir` and its other options stay at the library defaults — by design (a 45-page site does not
+// `assetsDir` and `projectDir` (the site's folder, #625) and its other options stay at the library defaults — by design (a 45-page site does not
 // inline ~260 KB of KaTeX CSS into every page). The construction is identical either way.
 
-import { readFileSync } from 'node:fs';
-import { join, dirname, basename } from 'node:path';
+import { dirname, basename } from 'node:path';
 import { VFile } from 'vfile';
+import { readFileAt } from '@enscribejs/enscribe/interpreter/lib/file-at';
 import { buildEnscribePipeline, buildRenderingPipeline, readHtmlDocument, extractTitleFromTree, assembleMasterDocument, hasMasterSrcEntries, spliceBookInterstitial, resolveAssemblyStrict, recordAssemblyRead } from '@enscribejs/enscribe';
 
 /**
@@ -73,8 +73,10 @@ export function runArticleFile(source, pipeOpts = {}) {
     let masterParseServed = false;
     tree = assembleMasterDocument({
       source: value,
-      readFile: (p) => readFileSync(p, 'utf8'),
-      resolve: (rel) => join(base, rel),
+      // A name is a web address, read in the master's folder; one from `/`, in the project's folder: the master's, or the
+      // site's for a website's page, which its build gives as `projectDir` (interpreter/lib/file-at.js; #625).
+      readFile: (rel) => readFileAt(base, rel, pipeOpts.projectDir ?? base),
+      resolve: (rel) => rel,
       parse: mode === 'off'
         ? (s) => { if (!masterParseServed && s === value) { masterParseServed = true; return parsed; } return proc.parse(s); }
         : strictParse,
@@ -175,8 +177,10 @@ export function assembleAndNumber({ source, sourcePath, masterDir, warn, pipeOpt
   // master-document.md, "A book written in one file opens live").
   const tree = !hasMasterSrcEntries(masterTree) ? (mode === 'off' ? masterTree : strictParse(source)) : assembleMasterDocument({
     source,
-    readFile: (p) => readFileSync(p, 'utf8'),
-    resolve: (rel) => join(masterDir, rel),
+    // A name is a web address, read in the master's folder; one from `/`, in the project's folder: the master's, or the
+    // site's for a website's book page, which its build gives as `projectDir` (interpreter/lib/file-at.js; #625).
+    readFile: (rel) => readFileAt(masterDir, rel, pipeOpts.projectDir ?? masterDir),
+    resolve: (rel) => rel,
     parse: mode === 'off'
       ? (s) => { if (!masterParseServed && s === source) { masterParseServed = true; return masterTree; } return proc.parse(s); }
       : strictParse,

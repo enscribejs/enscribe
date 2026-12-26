@@ -84,6 +84,15 @@ and the date. The commit log is the record of every change.
   before `#sec:1results`). Where two headings have the same words, the `-2` goes to the later one. A title with
   mathematics has one address in a book on one page and in a book cut into pages. An id you write yourself never
   changes. A link from elsewhere to such a heading needs its address changed.
+- Some pages have a new name. A book's chapter page, a website's page and a website's folder keep the letters of a
+  title with accents or in another script, as a heading's address does. A chapter titled "Résumé and Café" is
+  `résumé-and-café.html`, before `r-sum-and-caf.html`, and one titled "Αρχή του ποταμού" is
+  `αρχή-του-ποταμού.html`, before `section.html`; a website's page is the folder `résumé-and-café/`. A page's own
+  `<meta slug>` keeps them too. A name made only of the letters a to z and digits does not change. A link from
+  elsewhere to such a page needs its address changed.
+- A link whose address is one word in lower case in any script, such as `<a αρχή | …>`, is a link to the website's
+  page of that name, as a word of the letters a to z already was. Before, it was an ordinary address. Off a website
+  such a link goes nowhere and the run warns of it, as for an English word.
 - A tag whose opening ends a line in the middle of a sentence ends at its closing tag in the same paragraph, as
   `<em>` and then `important</em>` on the next line do. So `<cite @smith2020>` at the end of a line, with a `</cite>`
   later in its paragraph, holds the words between them. Before, such a tag ended with its line, and `<em>` came out
@@ -179,6 +188,16 @@ and the date. The commit log is the record of every change.
   behind their chapter's number ("Box 2.2" for the first box of chapter 2). `<config counter-reset-scope=none />`
   gives one count through the book, for every kind alike. Cross-references, the JATS export and the LaTeX export's
   counters (`\newtheorem{remark}{Remark}[chapter]`) carry the new numbers.
+- A file name that starts with `/` is read from the project's folder: the folder of an article, of a book's main file
+  or of a website's main file, from whichever file names it. So `/img/plot.png` is the project's `img/plot.png` in a
+  chapter's file in a folder of its own, and on a website's page three folders down. This holds for an `<include>`, a
+  section's or a chapter's file, a library, a table's data, a picture and a link, on every page Enscribe makes, and a
+  page published in a folder of its server, not at its top, still finds the file. Before, the command line read an
+  included, section's or chapter's file named so from the folder of the document's main file (for a website's page,
+  the page's own folder), and a library from the computer's root; a live page asked its server's top for each of them,
+  and every page did so for a picture or a link. A full path of the computer, such as `/home/me/zotero.bib`, is no
+  longer read, and the run says where it looked: copy the file into the project, or name it from the document's folder
+  by climbing out of it, as in `../../zotero.bib`.
 - In a book, a part (`<part>`) holds the chapters after it, as LaTeX's `\part` does: its heading reads "Part I", its
   chapters are numbered straight through the book, and the contents and the chapter list show them under it. A part's
   page shows its heading and its own text, and a figure there counts on with the chapter before it. Before, a part took
@@ -302,6 +321,14 @@ and the date. The commit log is the record of every change.
   chapter files its master writes it between. The list of chapters and the "previous" and "next" links show it.
   Before, that list was on no page. A book with no chapter yet whose words cite a work has that page too, and its
   warning says "its pages are its cover and its list of references".
+- A book's own list of references stands in a chapter of its own, titled by the list's heading and with no number, as
+  in LaTeX and Quarto: the list written in the main file, and the one Enscribe adds at the end of the book. The words
+  the main file writes after the list, up to the next chapter, are in that chapter, with their notes and headings. In
+  a book with one page for each chapter they are on the list's page; before, they were on no page. A list written before
+  the first chapter stands there, a page before chapter one; before, it went to the end of the book. The contents of a
+  book on one page list that chapter; before, they left the book's list out. The JATS export writes the chapter as a
+  `<book-part book-part-type="references">`. The Quarto export writes a list a chapter of a book in one file holds in
+  that chapter, as the page shows it; before, it wrote the list at the end of the book.
 - A link to an entry of a list of references (`<a href=#ref-KEY>`) no longer gets the warning that it finds no such
   place. In a book with one page for each chapter, and on a website, it goes to the page that holds the entry.
 - The record of warnings a page carries (`data-enscribe-diagnostics`) names no folder of the author's computer. Each
@@ -341,6 +368,10 @@ and the date. The commit log is the record of every change.
   settings gets it, and the gear's text size applies on top. The widths at which a page changes its layout follow it
   too, so a book's text keeps its room. Before, the page stayed at 16 pixels whatever the browser was set to. At the
   browser's default size a page looks as before.
+- On a phone (a window 30em wide or narrower, 480 pixels at the browser's default text size), the gear's text size
+  changes the text, as in a wider window, and the text is a step smaller than the page's text size, the theme's or the
+  gear's. Before, the text there was 0.95rem whatever the gear or the theme said: the gear did nothing on a phone, and
+  `compact`'s text was larger on a phone (15.2 pixels) than in a wide window (14).
 - In a book read live in the browser (built with `--live`), the link to another chapter opens it at its top, or at
   the section the link names. Before, the next chapter opened at the height the reader had left the last one.
 - A book written in one file opens live (`enscribe build book.emd --live`, and as one file): its cover and each
@@ -571,9 +602,26 @@ and the date. The commit log is the record of every change.
   stand outside the built site, such as `../../pics/a.png` shown by a page one folder deep, is named and not copied. A
   live folder does not hold a file named `./../a.png` or `img/../../a.png`, nor a website's page at `../elsewhere`, and
   says so, as it already did for `../a.png`. Before, each was written beside the output folder.
+- A file a document names is read by its web address: `my%20notes.emd` is the file `my notes.emd`, and a `?…` or `#…`
+  tail, as in `data.csv?v=2` or `part.emd#intro`, is no part of the file's name. `enscribe render` and `enscribe build`
+  read such an included file, a section's file, a library and a table's data. A live folder and a one-file page hold
+  them. A website build, `enscribe export-jats --package` and `enscribe export` find a picture named so. Before, only
+  the live page read them so: the command line said each was not found, and a live copy of a website stopped. A name
+  with a `:` before its first `/`, such as `fig:data.csv`, is a web address of another kind, as in a browser, and is
+  not found: write the `:` as `%3A`, `fig%3Adata.csv`. Before, the command line read it as a file.
+- A live copy of a website (`enscribe build --live`) holds each file a page reads, shows or links to where the page
+  asks for it, as a live copy of an article does: a page written as one `.emd` file beside the main file shows its
+  pictures, and a page shows a picture, and leads to a file, that stands outside its own folder in the site. Before,
+  such a page showed each of those pictures broken, and each such link led nowhere, with no warning.
 - `enscribe import --from` reads a file as a file with that ending is read, for `docx`, `latex`, `quarto` and
   `rmarkdown` in any case. Before, `--from latex` lost the references, the numbers and the list of works, `--from
   docx` lost the citations, and `--from quarto` or `rmarkdown` stopped.
+- `enscribe import` says when a picture that a document names by a path of the computer, such as `/home/me/fig.png`,
+  is not in the project's folder: the folder of the `.emd` it writes, or the source's folder when it writes a page.
+  Enscribe reads a name that starts with `/` from there, and the import writes the path as it stands. The line names
+  the picture, says where it was looked for, and says that the file can be copied into the project or named by
+  climbing out of the folder with `../`. A bibliography named so is said by the engine's line, with the same words.
+  Before, the import looked for such a picture at the computer's root, and said nothing when it was there.
 - Importing a LaTeX file brings in tables and pictures in `\resizebox`, `\scalebox`, `\rotatebox` or `\adjustbox`,
   `table*`, `sidewaystable`, `wraptable`, `wrapfigure` and `sidewaysfigure`, tables with `\cline` or `\cmidrule`, and
   `longtable`, with their captions and references. Before, some lost their caption or vanished. A heading across the

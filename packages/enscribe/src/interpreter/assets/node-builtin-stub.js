@@ -27,6 +27,7 @@ const unavailable = (name) => () => {
 
 export const readFileSync = unavailable('fs.readFileSync');
 export const fileURLToPath = unavailable('url.fileURLToPath');
+export const pathToFileURL = unavailable('url.pathToFileURL');
 export const dirname = unavailable('path.dirname');
 export const join = unavailable('path.join');
 export const resolve = unavailable('path.resolve');

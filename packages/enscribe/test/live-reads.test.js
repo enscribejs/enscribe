@@ -195,14 +195,16 @@ export async function run() {
     console.log('PASS: #626 — a one-file page renders from the files it carries, and fetches nothing');
   });
 
-  // ── a library named by a path from the computer's root is read as written ──────
-  kase("a library named from the computer's root", async () => {
+  // ── a library named from the project's root; a full path of the computer is not read (#625) ──────
+  kase("a library named from the project's root, and not by a full path", async () => {
     const dir = mkdtempSync(join(tmpdir(), 'enscribe-live-reads-'));
     writeFileSync(join(dir, 'zotero.bib'), BIB);
-    const proc = buildEnscribePipeline({ assetsDir: tmpdir() });
-    const file = { data: {} };
-    const html = String(proc.stringify(proc.runSync(proc.parse(`Cites <cite @k1>.\n\n<data>\n<library src=${join(dir, 'zotero.bib')} />\n</data>\n`), file), file));
-    assert.match(html, /Doe/, 'the citation resolves from the library at its absolute path');
+    const proc = buildEnscribePipeline({ assetsDir: dir });
+    const run = (src) => { const file = { data: {} }; return String(proc.stringify(proc.runSync(proc.parse(`Cites <cite @k1>.\n\n<data>\n<library src=${src} />\n</data>\n`), file), file)); };
+    assert.match(run('/zotero.bib'), /Doe/, 'the citation resolves from the library named from the project\'s root');
+    const full = run(join(dir, 'zotero.bib'));
+    assert.doesNotMatch(full, /Doe/, 'a full path of the computer is looked for in the project, and not found there');
+    assert.match(full, /a name that starts with \/ is looked for in the project['’]s folder/, `the page says where it looked (its typography curls the apostrophe):\n${full.slice(0, 600)}`);
   });
 
   // ── a table inside a minipage loads on the live page ────────────────────────────

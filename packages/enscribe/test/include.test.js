@@ -182,14 +182,16 @@ export function run() {
     const between = bookOf({ ...base, 'between.emd': 'Between cites <cite @h2>.\n\n<bibliography />\n', 'ch/one.emd': '<meta title="One" />\n\nOne cites <cite @h1>.\n' });
     assert.match(chapterOne(between), /<bibliography>[\s\S]*?csl-entry-id="h2"[\s\S]*?<\/bibliography>/, 'an included list between chapters is the chapter-before\'s list');
     assert.ok(!/<book-back>[\s\S]*<bibliography>/.test(between), 'and not the book\'s');
-    // a list in a file the master includes BEFORE the first chapter stands at book level: the book's list
+    // a list in a file the master includes BEFORE the first chapter stands at book level: the book's list, where it is
+    // written, in the front, in a part of its own (#994; reply 29-121, (b), which replaces #620's rule that sent it to the
+    // back), with the words after it
     const front = render({
       'book.emd': `<meta type=book title="B" />\n\nLead cites <cite @h3>.\n\n<include src=front.emd />\n\n<chapter src=ch/one.emd />\n\n${LIB}`,
       'front.emd': 'Front words.\n\n<bibliography />\n',
       'ch/one.emd': '<meta title="One" />\n\nOne cites <cite @h1>.\n',
     }, 'book.emd');
-    assert.match(front, /<book-back>[\s\S]*?<bibliography>[\s\S]*?csl-entry-id="h1"[\s\S]*?csl-entry-id="h3"/, 'a list standing before the first chapter is the book\'s list');
-    assert.ok(!/<book-front>[\s\S]*?<bibliography>[\s\S]*?<\/book-front>/.test(front), 'and no empty list is left in the front matter');
+    assert.match(front, /<book-front>[\s\S]*?<book-part book-part-type="references"[\s\S]*?<bibliography>[\s\S]*?csl-entry-id="h1"[\s\S]*?csl-entry-id="h3"[\s\S]*?<\/book-front>/, 'a list standing before the first chapter is the book\'s list, in the front, in its part');
+    assert.ok(!/<book-back>/.test(front), 'and nothing is left in the back');
     // an article: a section file's list is the article's list, and it stands where it is written, between that section
     // and the next (#521; ruled by Ariel, 2026-12-24: "if they choose it, that's where it goes")
     const article = render({

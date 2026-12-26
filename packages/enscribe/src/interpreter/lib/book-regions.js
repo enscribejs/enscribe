@@ -18,7 +18,10 @@
 //     FRONT ∪ BACK keeps the two passes in lockstep.
 //
 // Body is the default, so a special region type is classified by adding it to the
-// vocab `type.regions` map — the natural and only place to do it.
+// vocab `type.regions` map — the natural and only place to do it. The one type with no
+// region of its own is `references`, the part of a book's list (#994): it stands where
+// its list is written, which book-structuring.js (bookLayout) decides, and it is numbered
+// as a body part unless it carries -numbered, as the part book structuring makes does.
 
 import { VOCABULARY } from '@enscribejs/ehtml';
 import { tagnamesInCategory } from './vocab-categories.js';
@@ -67,8 +70,8 @@ export function joinsAPart(type) {
  * A book's parts in reading order, each region's in turn (#684): each part of a region, then the parts it holds, each
  * with the part it stands in (`within`, null for one a region holds). The one walk both lists of a book's pages take,
  * the one on the tree before HTML (book-scaffold.js) and the one on the HTML tree (toc.js), so their parts cannot
- * differ; each says how to read its tree, and book-scaffold.js's also takes the lists of references that stand in a
- * region, each a page of its own (#764).
+ * differ; each says how to read its tree. A book's list of references at the book's level stands in a part of its own
+ * (#994), which the walk takes as every part.
  *
  * @param {object[]} regions - the book's region nodes, in order
  * @param {{ regionOf: (node: object) => string|null, partsIn: (node: object) => object[] }} tree - a region node's

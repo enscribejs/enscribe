@@ -191,7 +191,8 @@ import { ensureRegistry, makeReadThroughRegistry } from '../core/registry.js';
 import { placeIn } from '../core/content-places.js';
 import { Refusal } from '../core/refusal.js';
 // Phase 8 Slice 2: <config theme=…> flows here via the config map on file.data.
-import { ENSCRIBE_CONFIG, ENSCRIBE_DOC_TYPE, ENSCRIBE_LISTED_ADDRESSES, ENSCRIBE_STRICT_MODE, ENSCRIBE_LOADED_SOURCES, ENSCRIBE_MINIPAGE_SUBRUN, ENSCRIBE_MINIPAGE_DEPTH, ENSCRIBE_REGISTRY, ENSCRIBE_CITATIONS, ENSCRIBE_CITING, ENSCRIBE_PAGE_LINK_RESOLVER, ENSCRIBE_FILES_READ, ENSCRIBE_PAGE_TREE } from '../core/file-data-keys.js';
+import { ENSCRIBE_CONFIG, ENSCRIBE_DOC_TYPE, ENSCRIBE_LISTED_ADDRESSES, ENSCRIBE_STRICT_MODE, ENSCRIBE_LOADED_SOURCES, ENSCRIBE_MINIPAGE_SUBRUN, ENSCRIBE_MINIPAGE_DEPTH, ENSCRIBE_REGISTRY, ENSCRIBE_CITATIONS, ENSCRIBE_CITING, ENSCRIBE_PAGE_LINK_RESOLVER, ENSCRIBE_FILES_READ, ENSCRIBE_PAGE_TREE, ENSCRIBE_PAGE_PLACE, ENSCRIBE_PAGE_NAMES } from '../core/file-data-keys.js';
+import { writePageAddresses } from './lib/page-addresses.js';
 import { filesReadRecord } from './lib/named-files.js';
 // #318: the render-time `<a {slug}>` page-link resolver — a hast tree-pass run in the compiler (just
 // before serialization) when the website builder has injected a resolver on file.data. Imported for USE
@@ -626,6 +627,9 @@ function refuseOwnParser(processor) {
  * @param {'bottom'|'margin'} [options.notePosition='bottom'] Note render position (#33). 'bottom' (default) keeps numbered notes at the foot of the document; 'margin' projects each note's content into a wide margin column beside its marker (Tufte-style sidenotes) and injects the scoped sidenote CSS, falling back to the bottom rendering below a breakpoint. Display-only — markers, numbering, the note tree, and JATS are unchanged, and bottom-mode output (default) is byte-identical. Also settable per-document via `<config note-position=…>`; the option wins.
  * @param {boolean} [options.chapterNav] Opt-in single-chapter PAGING view (Slice C made the one-scroll reading interface the book default). When `true`, a book rendered with a ToC also gets the progressive-enhancement paging script that shows one chapter at a time (ToC as selector, ←/→ keys, hash deep links, "show whole book"; the chapter's own prev/next links, which `page-navigation` places). Defaults OFF — the default book + ToC renders as one scrolling document with chapter-navigation chrome (left chapter rail, per-chapter prev/next, right "on this page" rail). Ignored for articles and for books without a ToC.
  * @param {string|null} [options.assetsDir=null] Base directory for resolving `src=` paths in `<library src=…>` and `<table src=…>` (server-side only).
+ * @param {string|null} [options.projectDir] The project's folder, where a name from `/` in those is read (#625;
+ *   master-document.md §Path resolution, "A name from `/`"): the main file's folder, which `assetsDir` is unless the run
+ *   is a website's page, whose project's folder is the site's (server-side only).
  * @param {boolean} [options.smartTypography=true] Smart typography (#54): curly quotes, en/em dashes, and ellipses in prose display output. A display-projection on the HTML side only — never the canonical AST / `.emd` / JATS. `false` disables it.
  * @param {'off'|'sigil'|'canonical'} [options.strictMode='off'] Strictness register switch (#36). Each value names the loosest register still interpreted. 'off' (default) interprets all three registers — today's behavior, byte-identical. 'sigil' turns the markdown register off: `*`, `#`, `-`, `>`, `` ` ``, `[](…)`, `$…$` pass through as literal characters (no escaping) while canonical tags and sigils stay live everywhere, including inside tag pipe bodies; would-be-markdown text is flagged with a visible lint. 'canonical' turns markdown AND sigils off (`<# #>`, `<$ $>`, `<->`, `<*>` also literal), leaving only canonical named tags — the canonical `<li>` and the `^{}`/`_{}` shortcuts stay live; would-be-markdown and would-be-sigil text is flagged. The flag CSS is injected only for a non-`off` rung. Native inferences (blank-line→paragraph, section nesting) stay on in all states. eHTML / JATS are unaffected. Also settable per-document via `<config strict-mode=…>`; the option wins.
  */
@@ -729,6 +733,9 @@ export function enscribeRendering(options = {}) {
   const cssMode = options.katexCss ?? (embed ? 'inline' : 'link');
   const hoverMode = options.hoverPreviewMode ?? 'inline';
   const assetsDir = options.assetsDir ?? null;
+  // The project's folder (#625), where a name from `/` is read: given for a website's page, the site's; when not given,
+  // the main file's folder, `assetsDir` (the one reader, lib/named-files.js, says so).
+  const projectDir = options.projectDir;
   // Phase 8 Slice 1: table-of-contents. false (default) / true / 'auto'
   // (show only past a few top-level sections). Off → applyToc is a no-op.
   const tocOption = options.toc ?? false;
@@ -820,7 +827,7 @@ export function enscribeRendering(options = {}) {
   this.use(function enscribeDataIndexes() {
     return (tree, file) => {
       const dataNodes = collectDataNodes(tree.children ?? []);
-      buildCitationIndex(tree, file, { assetsDir, dataNodes });
+      buildCitationIndex(tree, file, { assetsDir, projectDir, dataNodes });
       buildAssetIndex(tree, file, { dataNodes });
     };
   });
@@ -835,7 +842,7 @@ export function enscribeRendering(options = {}) {
   //     <xref> / <cite> in an opted-in cell is tree-resident when those passes run — the shared walkers
   //     (discover / walkReplace) descend the stamped cells, so cell footnotes register/number/hoist and
   //     cell cross-references/cites resolve exactly like body ones.
-  this.use(enscribeTableCellParse, { assetsDir });
+  this.use(enscribeTableCellParse, { assetsDir, projectDir });
 
   // 5.6 (#571, #590): the content-model check. A tag holding a kind its declaration does not allow
   //     is flagged once in the page and once on the stream (shape-tokens.md, "What a tag may hold
@@ -1365,11 +1372,20 @@ export function enscribeRendering(options = {}) {
       replaceDslContractsWithSvg(hast, dsl);
     }
 
+    // #625 (master-document.md §Path resolution, "A name from `/`", the fourth place): each file the page shows or links
+    // to is given its address from the page's place, and the run keeps the names of this page, the files every build
+    // copies, carries or makes for it (delivery-modes.md §"What travels with a document"). Before the website's links to
+    // its pages, which are addresses already. (A book's pages are written from one run: its publisher keeps each page's
+    // names, publish-pages.js.)
+    const names = writePageAddresses(hast, file?.data?.[ENSCRIBE_PAGE_PLACE] ?? {});
+    if (file?.data) file.data[ENSCRIBE_PAGE_NAMES] = names;
+
     // #318: resolve authored `<a {slug}>` internal page links — but ONLY when a website builder injected a
     // resolver on file.data (a standalone document has none, so its `<a data-page-slug>` marker is left
     // untouched, byte-identical to before). LAST hast mutation before serialization, so every other pass
-    // (smartTypography, asset injection, formatHtml) saw the unmodified markers exactly as before; the one
-    // mechanism the static build and the live SPA both call, the URL scheme being the resolver's (no parse5).
+    // (smartTypography, asset injection, formatHtml, the page writer's addresses) saw the unmodified markers exactly
+    // as before; the one mechanism the static build and the live SPA both call, the URL scheme being the resolver's
+    // (no parse5).
     const pageLinkResolver = file?.data?.[ENSCRIBE_PAGE_LINK_RESOLVER];
     if (pageLinkResolver) resolvePageSlugLinksInTree(hast, pageLinkResolver);
 
@@ -1407,9 +1423,12 @@ function keptTextHandler(state, node) {
   return state.applyData(node, result);
 }
 
-/** An HTML element node (`enscribeHtmlElement`): the element as written, around what Enscribe made of its children. */
+/**
+ * An HTML element node (`enscribeHtmlElement`): the element as written, around what Enscribe made of its children. It is
+ * the author's own, so the page writer leaves its addresses as written (lib/page-addresses.js).
+ */
 function htmlElementHandler(state, node) {
-  return { type: 'element', tagName: node.tagName, properties: { ...node.properties }, children: state.all(node) };
+  return { type: 'element', tagName: node.tagName, properties: { ...node.properties }, children: state.all(node), data: { authorsOwn: true } };
 }
 
 /**

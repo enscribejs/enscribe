@@ -22,7 +22,7 @@ Select a mark to see why the tool has it, and where we read it. On a narrow scre
 
 <!-- BEGIN generated: comparison (scripts/gen-comparison.mjs) -->
 
-We read each tool's own documentation on 22 December 2026.
+We read each tool's own documentation between 22 December and 25 December 2026.
 
 The versions we read: Quarto 1.11.10; rmarkdown 2.33; JupyterLab 4.7.0 and nbconvert 7.18.0; Typst 0.15.1; mystmd 1.15.0; LaTeX 2026-11-01; Word in Microsoft 365, version 2611 (paid); Stencila 2.19.0.
 
@@ -32,6 +32,7 @@ What you need,Enscribe,Quarto,R Markdown,Jupyter,Typst,MyST,LaTeX,Word,Stencila
 <a href=#cmp-plain-text | Plain text>,"<a href=#cmp-plain-text title=""Enscribe"" | Yes>","<a href=#cmp-plain-text title=""Quarto"" | Yes>","<a href=#cmp-plain-text title=""R Markdown"" | Yes>","<a href=#cmp-plain-text title=""Jupyter"" | Partly>","<a href=#cmp-plain-text title=""Typst"" | Yes>","<a href=#cmp-plain-text title=""MyST"" | Yes>","<a href=#cmp-plain-text title=""LaTeX"" | Yes>","<a href=#cmp-plain-text title=""Word"" | No>","<a href=#cmp-plain-text title=""Stencila"" | Yes>"
 <a href=#cmp-cross-references | Cross-references>,"<a href=#cmp-cross-references title=""Enscribe"" | Yes>","<a href=#cmp-cross-references title=""Quarto"" | Yes>","<a href=#cmp-cross-references title=""R Markdown"" | Partly>","<a href=#cmp-cross-references title=""Jupyter"" | Partly>","<a href=#cmp-cross-references title=""Typst"" | Yes>","<a href=#cmp-cross-references title=""MyST"" | Yes>","<a href=#cmp-cross-references title=""LaTeX"" | Yes>","<a href=#cmp-cross-references title=""Word"" | Yes>","<a href=#cmp-cross-references title=""Stencila"" | Partly>"
 <a href=#cmp-citation-styles | Citation styles>,"<a href=#cmp-citation-styles title=""Enscribe"" | Partly><note | Planned: <a https://github.com/enscribejs/enscribe/issues/945 | #945>.>","<a href=#cmp-citation-styles title=""Quarto"" | Yes>","<a href=#cmp-citation-styles title=""R Markdown"" | Yes>","<a href=#cmp-citation-styles title=""Jupyter"" | Partly>","<a href=#cmp-citation-styles title=""Typst"" | Yes>","<a href=#cmp-citation-styles title=""MyST"" | Partly>","<a href=#cmp-citation-styles title=""LaTeX"" | Yes>","<a href=#cmp-citation-styles title=""Word"" | Partly>","<a href=#cmp-citation-styles title=""Stencila"" | Partly>"
+<a href=#cmp-citation-links | Citation links>,"<a href=#cmp-citation-links title=""Enscribe"" | No><note | Planned: <a https://github.com/enscribejs/enscribe/issues/492 | #492>.>","<a href=#cmp-citation-links title=""Quarto"" | Yes>","<a href=#cmp-citation-links title=""R Markdown"" | Yes>","<a href=#cmp-citation-links title=""Jupyter"" | No>","<a href=#cmp-citation-links title=""Typst"" | No>","<a href=#cmp-citation-links title=""MyST"" | No>","<a href=#cmp-citation-links title=""LaTeX"" | Yes>","<a href=#cmp-citation-links title=""Word"" | No>","<a href=#cmp-citation-links title=""Stencila"" | No>"
 <a href=#cmp-equation-numbers | Equation numbers>,"<a href=#cmp-equation-numbers title=""Enscribe"" | Yes>","<a href=#cmp-equation-numbers title=""Quarto"" | Yes>","<a href=#cmp-equation-numbers title=""R Markdown"" | Partly>","<a href=#cmp-equation-numbers title=""Jupyter"" | Partly>","<a href=#cmp-equation-numbers title=""Typst"" | Yes>","<a href=#cmp-equation-numbers title=""MyST"" | Yes>","<a href=#cmp-equation-numbers title=""LaTeX"" | Yes>","<a href=#cmp-equation-numbers title=""Word"" | Yes>","<a href=#cmp-equation-numbers title=""Stencila"" | Yes>"
 <a href=#cmp-theorems | Theorems>,"<a href=#cmp-theorems title=""Enscribe"" | Yes>","<a href=#cmp-theorems title=""Quarto"" | Yes>","<a href=#cmp-theorems title=""R Markdown"" | Partly>","<a href=#cmp-theorems title=""Jupyter"" | Partly>","<a href=#cmp-theorems title=""Typst"" | Partly>","<a href=#cmp-theorems title=""MyST"" | Yes>","<a href=#cmp-theorems title=""LaTeX"" | Partly>","<a href=#cmp-theorems title=""Word"" | No>","<a href=#cmp-theorems title=""Stencila"" | Partly>"
 <a href=#cmp-books-websites | Books and websites>,"<a href=#cmp-books-websites title=""Enscribe"" | Yes>","<a href=#cmp-books-websites title=""Quarto"" | Yes>","<a href=#cmp-books-websites title=""R Markdown"" | Yes>","<a href=#cmp-books-websites title=""Jupyter"" | Partly>","<a href=#cmp-books-websites title=""Typst"" | Yes>","<a href=#cmp-books-websites title=""MyST"" | Yes>","<a href=#cmp-books-websites title=""LaTeX"" | Yes>","<a href=#cmp-books-websites title=""Word"" | Yes>","<a href=#cmp-books-websites title=""Stencila"" | Yes>"
@@ -43,7 +44,7 @@ What you need,Enscribe,Quarto,R Markdown,Jupyter,Typst,MyST,LaTeX,Word,Stencila
 <a href=#cmp-import | Import>,"<a href=#cmp-import title=""Enscribe"" | Partly><note | Planned: <a https://github.com/enscribejs/enscribe/issues/640 | #640>. Not planned: importing without Pandoc.>","<a href=#cmp-import title=""Quarto"" | Partly>","<a href=#cmp-import title=""R Markdown"" | Partly>","<a href=#cmp-import title=""Jupyter"" | Partly>","<a href=#cmp-import title=""Typst"" | Partly>","<a href=#cmp-import title=""MyST"" | Partly>","<a href=#cmp-import title=""LaTeX"" | Partly>","<a href=#cmp-import title=""Word"" | Partly>","<a href=#cmp-import title=""Stencila"" | Partly>"
 <a href=#cmp-run-code | Run code>,"<a href=#cmp-run-code title=""Enscribe"" | No><note | Planned: <a https://github.com/enscribejs/enscribe/issues/39 | #39>, <a https://github.com/enscribejs/enscribe/issues/353 | #353>.>","<a href=#cmp-run-code title=""Quarto"" | Yes>","<a href=#cmp-run-code title=""R Markdown"" | Yes>","<a href=#cmp-run-code title=""Jupyter"" | Yes>","<a href=#cmp-run-code title=""Typst"" | Partly>","<a href=#cmp-run-code title=""MyST"" | Partly>","<a href=#cmp-run-code title=""LaTeX"" | Partly>","<a href=#cmp-run-code title=""Word"" | No>","<a href=#cmp-run-code title=""Stencila"" | Yes>"
 <a href=#cmp-open-source | Open source>,"<a href=#cmp-open-source title=""Enscribe"" | Yes>","<a href=#cmp-open-source title=""Quarto"" | Yes>","<a href=#cmp-open-source title=""R Markdown"" | Yes>","<a href=#cmp-open-source title=""Jupyter"" | Yes>","<a href=#cmp-open-source title=""Typst"" | Yes>","<a href=#cmp-open-source title=""MyST"" | Yes>","<a href=#cmp-open-source title=""LaTeX"" | Yes>","<a href=#cmp-open-source title=""Word"" | No>","<a href=#cmp-open-source title=""Stencila"" | Yes>"
-Number of Yes,9,11,7,4,7,9,7,5,6
+Number of Yes,9,12,8,4,7,9,8,5,6
 </table>
 </minipage>
 
@@ -92,6 +93,21 @@ MyST,Partly,"BibTeX or DOIs; on the web only numbered or narrative, no CSL style
 LaTeX,Yes,"BibTeX or biblatex, many styles. <a https://latexref.xyz/Using-BibTeX.html | Its documentation>, read 22 December 2026."
 Word,Partly,"Its own list of sources, in a few styles such as APA, Chicago, IEEE and MLA. Microsoft documents no BibTeX or CSL. <a https://support.microsoft.com/en-us/word/add-citations-in-a-word-document | Its documentation>, read 22 December 2026."
 Stencila,Partly,"Any CSL style, but the docs do not say how to cite or where the bibliography goes. <a https://stencila.io/docs/themes/tokens/nodes/citations/ | Its documentation>, read 22 December 2026."
+</table>
+
+<## #cmp-citation-links | A citation links to its entry ##>
+
+<table csv +parse-text>
+Tool,Grade,"Why, and where we read it"
+Enscribe,No,"A citation is not a link to its entry yet. Pointing at a citation shows its entry. Planned: <a https://github.com/enscribejs/enscribe/issues/492 | #492>. See <a what-works#ww-citations | What Works Today>, row “Citations”."
+Quarto,Yes,"In a web page each citation links to its entry, as the examples on its page on citations show. <a https://quarto.org/docs/authoring/citations.html | Its documentation>, read 25 December 2026."
+R Markdown,Yes,"Through Pandoc, when you set `link-citations: true`. It is off by default. <a https://pandoc.org/MANUAL.html | Its documentation>, read 25 December 2026."
+Jupyter,No,"The page of nbconvert on citations does not say that a citation links to its entry. <a https://nbconvert.readthedocs.io/en/latest/latex_citations.html | Its documentation>, read 25 December 2026."
+Typst,No,"Its pages on citations and the bibliography do not say that a citation links to its entry. <a https://typst.app/docs/reference/model/cite/ | Its documentation>, read 25 December 2026."
+MyST,No,"Clicking a citation shows the work's details, such as its abstract. The page does not say that a citation links to its entry. <a https://mystmd.org/guide/citations | Its documentation>, read 25 December 2026."
+LaTeX,Yes,"With biblatex and the hyperref package, each citation links to its entry. <a https://mirrors.ctan.org/macros/latex/contrib/biblatex/doc/biblatex.pdf | Its documentation>, read 25 December 2026."
+Word,No,"Its page on citations does not say that a citation links to the bibliography. <a https://support.microsoft.com/en-us/word/add-citations-in-a-word-document | Its documentation>, read 25 December 2026."
+Stencila,No,"Its page on citations names only their colour and style. <a https://stencila.io/docs/themes/tokens/nodes/citations/ | Its documentation>, read 25 December 2026."
 </table>
 
 <## #cmp-equation-numbers | Mathematics, with equation numbers ##>

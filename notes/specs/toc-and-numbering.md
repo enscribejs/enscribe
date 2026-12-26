@@ -61,6 +61,24 @@ need not agree. A heading may be numbered but not listed (deep subsections numbe
 but kept out of a shallow ToC), or listed but not numbered. Collapsing the two into a single "depth"
 knob is the mistake this separation exists to avoid.
 
+## A book's parts
+
+A part (`<part>`) holds the chapters after it (#684; `interpreter.md`, "A part holds the chapters after it"; Ariel,
+2026-12-24: "As latex does."). Its number and the lists follow LaTeX's book class:
+
+- **The numbers.** A part is numbered on a count of its own, in Roman numerals. Its heading writes the word with
+  the number, "Part I", in the page, as a statement writes "Theorem 1"; the word is the one a reference to a part
+  prints (`part`, which `<config xref-prefix-part=…>` changes), with a capital, and a reference reads "part I". The
+  chapters are numbered straight through the book, across the parts: a part takes no number of the chapters' count.
+  A section in a part's own text, outside every chapter, carries no number, as a section before the first chapter
+  does; a figure there counts on with the chapter before it (`interpreter.md`, "The chapter's number is the one its
+  heading shows"). A `-numbered` part gets no number, and the parts' count does not move.
+- **The depths count from the chapter**, as LaTeX's `tocdepth` and `secnumdepth` do. A part stands above them:
+  `toc-depth`, `number-depth` and `chapter-nav-depth` count a chapter as level 1 inside a part as outside one, and a
+  part is listed wherever its chapters are, and numbered wherever they are (`number-depth` 1 and more).
+- **The lists.** The contents and the chapter list show a part's chapters under its entry. `-listed` keeps its one
+  rule: a part marked `-listed` leaves the contents with everything under it, its chapters too.
+
 ## Placement
 
 When `toc` is on, the contents are placed **automatically at the top** of the document, after the title

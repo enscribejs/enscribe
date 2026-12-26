@@ -300,14 +300,14 @@ paper.emd
     `\backmatter` after the last part of the back the page numbers, so that an appendix
     before it keeps its letter. In Pandoc's tree and in Quarto a region is what it holds.
   - **The kinds.** A part of a kind LaTeX has a form for is written in it: a part is LaTeX's
-    `\part` (`\part*` where the page does not number it), numbered apart from the chapters, so the chapters after it are numbered
-    otherwise than on the page, where a part takes a number of the chapters' count; the
-    run says so in one line, and a reference to a heading of such a book is its words
-    ("A reference", in LaTeX's table). A kind with no form of its own (an introduction, a
+    `\part` (`\part*` where the page does not number it), numbered apart from the chapters, as the
+    page numbers it (#684): LaTeX writes "Part I", and numbers the chapters straight through, as
+    the page does. A kind with no form of its own (an introduction, a
     conclusion, a part of another kind; a preface, a foreword, a dedication, a glossary,
     an afterword, a colophon) is a chapter with its title, unnumbered where the page does
-    not number it, and the run says which kinds, once each. Quarto, which has no part in
-    one file, writes a part as a chapter with its title, said. Quarto marks each such
+    not number it, and the run says which kinds, once each. Pandoc's tree and Quarto, which have no
+    part in one file, write a part as an unnumbered chapter with its title, so the chapters after it
+    are numbered as on the page, and the run says that the part's number has no form there. Quarto marks each such
     chapter with its kind as a class (`{.unnumbered .preface}`), so an import can read
     it back; LaTeX has no such mark.
   - **Numbers.** Where the book numbers its sections, LaTeX's book class numbers figures,
@@ -426,14 +426,12 @@ paper.emd
   - **A reference** to a target whose form in LaTeX carries a number of LaTeX's own,
     the render's (a numbered display or theorem, which LaTeX's rows write; a numbered
     figure or table with a caption, whose `\caption` and `\label` Pandoc's writer
-    writes; a section, a chapter or an appendix the page numbers, which LaTeX numbers
+    writes; a section, a part, a chapter or an appendix the page numbers, which LaTeX numbers
     as the page does, since the export writes unnumbered every heading the page does
     not number, "Section numbering"), is the words the render prints round the number,
     by the render's own composer (`FORMAT_TEXT`, through `referenceAroundNumber`), and
     LaTeX's `\ref{id}` for the number, so LaTeX keeps it right. A reference to any other
-    target (one the render does not number; a part, and every heading of a book with a
-    part the page numbers, which LaTeX numbers otherwise than the page, "A book", #684;
-    a figure with no caption; a table the render could not read; a box; a target the
+    target (one the render does not number; a figure with no caption; a table the render could not read; a box; a target the
     export cannot find) is its words linked to the id (`\hyperref`), which its row says
     LaTeX does not keep up to date. A reference that
     links nothing (`-link`) is `\ref*`, which prints the number and links nothing, or

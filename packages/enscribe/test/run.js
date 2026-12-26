@@ -113,6 +113,7 @@ import { run as runBibliographyInPlace } from './bibliography-in-place.test.js';
 import { run as runReferenceLists } from './reference-lists.test.js';
 import { run as runChapterNav } from './lib/chapter-nav.test.js';
 import { run as runCoverReadingOrder } from './cover-reading-order.test.js';
+import { run as runPartsHoldChapters } from './parts-hold-chapters.test.js';
 import { run as runConfigOptions } from './config-options.test.js';
 import { run as runMapAttributes } from './map-attributes.test.js';
 import { run as runDslRegistry } from './dsl-registry.test.js';
@@ -326,6 +327,7 @@ const suites = [
   ['glossary-xref',                runGlossaryXref],
   ['lib/chapter-nav',              runChapterNav],
   ['cover-reading-order',          runCoverReadingOrder],
+  ['parts-hold-chapters',          runPartsHoldChapters],   // #684: a part holds the chapters after it, on every surface
   ['config-options',               runConfigOptions],
   ['plugins/html-table-cells',     runHtmlTableCells],
   ['smart-typography',             runSmartTypography],

@@ -1248,7 +1248,7 @@ One row for each construct both sides have. A cell says what the plain case does
 | `sub-sub-section[sec-type]` | `Header[level=3]` | A section's type is not written. (a limit of Pandoc's tree) | `sub-sub-section` (degrades) |
 | `sub-sub-section[numbering-style]` | `Header[level=3]` | A section's numbering style is not written. (a limit of Pandoc's tree) | `sub-sub-section` (degrades) |
 | `hr[type=scene-break]` | `HorizontalRule` | A break's type is not written. (a limit of Pandoc's tree) | `hr` (degrades) |
-| `book-part[type=part]` | `Header[level=1].part` | A part is written as a chapter with its title, marked with its kind (a class): one file of the format has no part, so its chapters are not inside it. (a limit of Pandoc's tree) | `section` (degrades) |
+| `book-part[type=part]` | `Header[level=1].unnumbered.part` | A part is written as an unnumbered chapter with its title, marked with its kind (a class): one file of the format has no part, so its chapters are not inside it and its number (Part I) is not written; the chapters after it are numbered as on the page. (a limit of Pandoc's tree) | `section` (degrades) |
 | `book-part[type=introduction]` | `Header[level=1].introduction` | An introduction is written as a chapter with its title, marked with its kind (a class): the format has no introduction of its own. (a limit of Pandoc's tree) | `section` (degrades) |
 | `book-part[type=conclusion]` | `Header[level=1].conclusion` | A conclusion is written as a chapter with its title, marked with its kind (a class): the format has no conclusion of its own. (a limit of Pandoc's tree) | `section` (degrades) |
 | `book-part[type=other]` | `Header[level=1].other` | A part of another kind is written as a chapter with its title, marked with its kind (a class): the format has no part of that kind. (a limit of Pandoc's tree) | `section` (degrades) |
@@ -1544,7 +1544,7 @@ One row for each construct both sides have, the rows of Pandoc's tree included. 
 | <xref @sec:sh-lang> | maps; of its 2 cases, 1 degrades | maps | maps | not measured yet |
 | <xref @sec:sh-subtitle> | maps; of its 2 cases, 1 degrades | maps; of its 2 cases, 1 degrades | maps; of its 2 cases, 1 degrades | not measured yet |
 | <xref @sec:sh-title> | maps; of its 3 cases, 1 degrades | maps; of its 3 cases, 2 degrade | maps; of its 3 cases, 2 degrade | not measured yet |
-| <xref @sec:sh-book-part> | maps | maps; of its 17 cases, 12 degrade | maps; of its 17 cases, 14 degrade | not measured yet |
+| <xref @sec:sh-book-part> | maps | maps; of its 17 cases, 11 degrade | maps; of its 17 cases, 14 degrade | not measured yet |
 | <xref @sec:sh-hr> | maps | maps; of its 2 cases, 1 degrades | maps; of its 2 cases, 1 degrades | not measured yet |
 | <xref @sec:sh-section> | maps; of its 5 cases, 1 degrades | maps; of its 6 cases, 2 degrade | maps; of its 6 cases, 3 degrade | not measured yet |
 | <xref @sec:sh-sub-section> | maps | maps; of its 6 cases, 2 degrade | maps; of its 6 cases, 3 degrade | not measured yet |
@@ -1600,7 +1600,7 @@ Characters are written as typed: whether one prints depends on the LaTeX engine 
 |---|---|---|---|---|
 | `bibliography` | standing before an appendix, as the page sets it | `Meta[key=biblio-title]` | biblatex prints the list of references at the end of the document, after the appendices, where the page shows it before them. (a limit of LaTeX) | `bibliography` (degrades) |
 | `bibliography[id]` |  | `Meta[key=biblio-title]` | The id of a list of references is not written: biblatex's list has none. (a limit of LaTeX) | `bibliography` (degrades) |
-| `xref` | to a target LaTeX does not number as the render does (one the render does not number, a part and every heading of a book with a part the render numbers, a figure with no caption, a box) | `RawInline[format=latex]` | A cross-reference to a target LaTeX does not number as the page does is written as the words Enscribe prints for it, linked to the target (`\hyperref`) unless it links nothing: LaTeX does not keep them up to date. (a limit of LaTeX) | `a` (degrades) |
+| `xref` | to a target LaTeX does not number as the render does (one the render does not number, a figure with no caption, a box) | `RawInline[format=latex]` | A cross-reference to a target LaTeX does not number as the page does is written as the words Enscribe prints for it, linked to the target (`\hyperref`) unless it links nothing: LaTeX does not keep them up to date. (a limit of LaTeX) | `a` (degrades) |
 | `xref[type]` |  | `RawInline[format=latex]` | The `type` of a reference is not written. (a limit of LaTeX) | `xref` (degrades) |
 </table>
 
@@ -1692,6 +1692,7 @@ Characters are written as typed: whether one prints depends on the LaTeX engine 
 | `book-front` | `RawBlock[format=latex][text=\frontmatter]` | `section` (degrades) |
 | `book-body` | `RawBlock[format=latex][text=\mainmatter]` | `section` (degrades) |
 | `book-back` | `RawBlock[format=latex][text=\backmatter]` | `article-back` (degrades) |
+| `book-part[type=part]` | `RawInline[format=latex][text=\part{]` | `section` (degrades) |
 </table>
 
 <b | Comes across whole, in one of several forms (maps with a choice)>
@@ -1710,7 +1711,6 @@ Characters are written as typed: whether one prints depends on the LaTeX engine 
 <table md>
 | Enscribe | LaTeX | What is lost | After a round trip |
 |---|---|---|---|
-| `book-part[type=part]` | `RawInline[format=latex][text=\part{]` | A part is LaTeX's own part (`\part`), which LaTeX numbers apart from the chapters, so the chapters after it are numbered otherwise than on the page, where a part takes a number of the chapters' count. (a limit of LaTeX) | `section` (degrades) |
 | `book-part[type=introduction]` | `Header[level=1]` | An introduction is written as a chapter with its title: LaTeX has no introduction of its own, and its kind is not written. (a limit of LaTeX) | `section` (degrades) |
 | `book-part[type=conclusion]` | `Header[level=1]` | A conclusion is written as a chapter with its title: LaTeX has no conclusion of its own, and its kind is not written. (a limit of LaTeX) | `section` (degrades) |
 | `book-part[type=other]` | `Header[level=1]` | A part of another kind is written as a chapter with its title: LaTeX has no other of its own, and its kind is not written. (a limit of LaTeX) | `section` (degrades) |

@@ -19,6 +19,9 @@ needs:
   - id: citation-styles
     row: "Citation styles"
     heading: "Citations, in a style you choose"
+  - id: citation-links
+    row: "Citation links"
+    heading: "A citation links to its entry"
   - id: equation-numbers
     row: "Equation numbers"
     heading: "Mathematics, with equation numbers"
@@ -59,6 +62,7 @@ tools:
       plain-text: { grade: yes, reason: "You write a `.emd` text file, and `enscribe build` makes the page.", works: ww-source-file }
       cross-references: { grade: yes, reason: "You label a figure, a table, an equation, a section or a theorem, and refer to it. Enscribe writes “figure 1” and links it.", works: ww-basics }
       citation-styles: { grade: partly, reason: "Citations and the list of references work from a BibTeX, CSL-JSON or RIS file, in any CSL style: one of the three citation-js has, `apa`, `vancouver` and `harvard1`, or a style's own CSL file. Every style is written in English.", works: ww-citations, planned: [945] }
+      citation-links: { grade: no, reason: "A citation is not a link to its entry yet. Pointing at a citation shows its entry.", works: ww-citations, planned: [492] }
       equation-numbers: { grade: yes, reason: "You write TeX, in a line or displayed. A labelled equation shows its number, such as (1).", works: ww-basics }
       theorems: { grade: yes, reason: "Theorems, definitions and proofs are built in. Enscribe numbers them, and you refer to one by its label.", works: ww-theorems }
       books-websites: { grade: yes, reason: "A book from chapter files, and a website of many pages, as this site is.", works: ww-books-websites }
@@ -77,6 +81,7 @@ tools:
       plain-text: { grade: yes, reason: "You write `.qmd` text files, in any text editor.", source: "https://quarto.org/docs/get-started/hello/text-editor.html", read: "2026-12-22" }
       cross-references: { grade: yes, reason: "Labels such as `#fig-` and `@fig-…`; numbers and links. Sections need `number-sections`.", source: "https://quarto.org/docs/authoring/cross-references.html", read: "2026-12-22" }
       citation-styles: { grade: yes, reason: "Any CSL style.", source: "https://quarto.org/docs/authoring/citations.html", read: "2026-12-22" }
+      citation-links: { grade: yes, reason: "In a web page each citation links to its entry, as the examples on its page on citations show.", source: "https://quarto.org/docs/authoring/citations.html", read: "2026-12-25" }
       equation-numbers: { grade: yes, reason: "TeX notation; a labelled equation is numbered.", source: "https://quarto.org/docs/authoring/cross-references.html", read: "2026-12-22" }
       theorems: { grade: yes, reason: "Built in, eleven kinds; proofs are not numbered.", source: "https://quarto.org/docs/authoring/cross-references.html", read: "2026-12-22" }
       books-websites: { grade: yes, reason: "Books and websites.", source: "https://quarto.org/docs/books/", read: "2026-12-22" }
@@ -95,6 +100,7 @@ tools:
       plain-text: { grade: yes, reason: "You write an `.Rmd` text file.", source: "https://pkg.yihui.org/rmarkdown-book/basics.html", read: "2026-12-22" }
       cross-references: { grade: partly, reason: "Only with the add-on bookdown.", source: "https://pkg.yihui.org/rmarkdown-cookbook/cross-ref.html", read: "2026-12-22" }
       citation-styles: { grade: yes, reason: "Any CSL style, through Pandoc.", source: "https://pkg.yihui.org/rmarkdown-cookbook/bibliography.html", read: "2026-12-22" }
+      citation-links: { grade: yes, reason: "Through Pandoc, when you set `link-citations: true`. It is off by default.", source: "https://pandoc.org/MANUAL.html", read: "2026-12-25" }
       equation-numbers: { grade: partly, reason: "Typeset, but numbers only with bookdown, and weak in Word.", source: "https://pkg.yihui.org/bookdown/markdown-extensions-by-bookdown.html", read: "2026-12-22" }
       theorems: { grade: partly, reason: "Only with bookdown.", source: "https://pkg.yihui.org/bookdown/markdown-extensions-by-bookdown.html", read: "2026-12-22" }
       books-websites: { grade: yes, reason: "Websites with `render_site()`; books need bookdown.", source: "https://pkg.yihui.org/rmarkdown-book/rmarkdown-site.html", read: "2026-12-22" }
@@ -113,6 +119,7 @@ tools:
       plain-text: { grade: partly, reason: "A notebook is an `.ipynb` file in JSON, with outputs stored inside it. Plain Markdown needs Jupytext, a separate tool.", source: "https://nbformat.readthedocs.io/en/latest/format_description.html", read: "2026-12-22" }
       cross-references: { grade: partly, reason: "Not in JupyterLab or Notebook; an extension or Jupyter Book adds it.", source: "https://jupyter-notebook.readthedocs.io/en/stable/examples/Notebook/Typesetting%20Equations.html", read: "2026-12-22" }
       citation-styles: { grade: partly, reason: "nbconvert cites BibTeX keys in LaTeX and PDF only; you pick a style by writing a template.", source: "https://nbconvert.readthedocs.io/en/latest/latex_citations.html", read: "2026-12-22" }
+      citation-links: { grade: no, reason: "The page of nbconvert on citations does not say that a citation links to its entry.", source: "https://nbconvert.readthedocs.io/en/latest/latex_citations.html", read: "2026-12-25" }
       equation-numbers: { grade: partly, reason: "Typeset, not numbered.", source: "https://jupyter-notebook.readthedocs.io/en/stable/examples/Notebook/Typesetting%20Equations.html", read: "2026-12-22" }
       theorems: { grade: partly, reason: "Only with an extension or Jupyter Book.", source: "https://github.com/jupyter-book/jupyterlab-myst", read: "2026-12-22" }
       books-websites: { grade: partly, reason: "Only with Jupyter Book, a separate install.", source: "https://jupyterbook.org/latest/authoring/table-of-contents", read: "2026-12-22" }
@@ -131,6 +138,7 @@ tools:
       plain-text: { grade: yes, reason: "You write a `.typ` text file.", source: "https://typst.app/docs/reference/syntax/", read: "2026-12-22" }
       cross-references: { grade: yes, reason: "A label and `@label`; Typst writes the word and the number, as a link.", source: "https://typst.app/docs/reference/model/ref/", read: "2026-12-22" }
       citation-styles: { grade: yes, reason: "Built-in styles, or a CSL file you give it.", source: "https://typst.app/docs/reference/model/bibliography/", read: "2026-12-22" }
+      citation-links: { grade: no, reason: "Its pages on citations and the bibliography do not say that a citation links to its entry.", source: "https://typst.app/docs/reference/model/cite/", read: "2026-12-25" }
       equation-numbers: { grade: yes, reason: "Its own notation, not TeX; numbered when you turn it on.", source: "https://typst.app/docs/reference/math/equation/", read: "2026-12-22" }
       theorems: { grade: partly, reason: "Through a package, such as theorion.", source: "https://typst.app/universe/package/theorion/", read: "2026-12-22" }
       books-websites: { grade: yes, reason: "One PDF from chapter files; a multi-page website is experimental.", source: "https://typst.app/docs/reference/bundle/", read: "2026-12-22" }
@@ -149,6 +157,7 @@ tools:
       plain-text: { grade: yes, reason: "You write `.md` files, or Markdown cells in notebooks.", source: "https://mystmd.org/guide/quickstart-myst-markdown", read: "2026-12-22" }
       cross-references: { grade: yes, reason: "A label and `[](#label)`; numbers and links.", source: "https://mystmd.org/guide/cross-references", read: "2026-12-22" }
       citation-styles: { grade: partly, reason: "BibTeX or DOIs; on the web only numbered or narrative, no CSL style.", source: "https://mystmd.org/guide/citations", read: "2026-12-22" }
+      citation-links: { grade: no, reason: "Clicking a citation shows the work's details, such as its abstract. The page does not say that a citation links to its entry.", source: "https://mystmd.org/guide/citations", read: "2026-12-25" }
       equation-numbers: { grade: yes, reason: "TeX notation, numbered by default.", source: "https://mystmd.org/guide/math", read: "2026-12-22" }
       theorems: { grade: yes, reason: "Built-in proof directives, numbered.", source: "https://mystmd.org/guide/proofs-and-theorems", read: "2026-12-22" }
       books-websites: { grade: yes, reason: "A multi-page website from a table of contents.", source: "https://mystmd.org/guide/table-of-contents", read: "2026-12-22" }
@@ -167,6 +176,7 @@ tools:
       plain-text: { grade: yes, reason: "You write `.tex` text files.", source: "https://www.learnlatex.org/en/lesson-02", read: "2026-12-22" }
       cross-references: { grade: yes, reason: "`\\label` and `\\ref`; links with hyperref.", source: "https://latexref.xyz/_005clabel.html", read: "2026-12-22" }
       citation-styles: { grade: yes, reason: "BibTeX or biblatex, many styles.", source: "https://latexref.xyz/Using-BibTeX.html", read: "2026-12-22" }
+      citation-links: { grade: yes, reason: "With biblatex and the hyperref package, each citation links to its entry.", source: "https://mirrors.ctan.org/macros/latex/contrib/biblatex/doc/biblatex.pdf", read: "2026-12-25" }
       equation-numbers: { grade: yes, reason: "The `equation` environment numbers it.", source: "https://latexref.xyz/equation.html", read: "2026-12-22" }
       theorems: { grade: partly, reason: "You declare each kind with `\\newtheorem`; proofs come from amsthm.", source: "https://ctan.org/pkg/amsthm", read: "2026-12-22" }
       books-websites: { grade: yes, reason: "A book from `\\include`d chapters; no website.", source: "https://latexref.xyz/Splitting-the-input.html", read: "2026-12-22" }
@@ -185,6 +195,7 @@ tools:
       plain-text: { grade: no, reason: "A `.docx` is a zipped file; you edit it in Word.", source: "https://support.microsoft.com/en-US/Office/vba/open-xml-formats-and-file-name-extensions", read: "2026-12-22" }
       cross-references: { grade: yes, reason: "In the desktop app, captions and cross-reference fields; not in Word for the web.", source: "https://support.microsoft.com/en-us/word/create-a-cross-reference", read: "2026-12-22" }
       citation-styles: { grade: partly, reason: "Its own list of sources, in a few styles such as APA, Chicago, IEEE and MLA. Microsoft documents no BibTeX or CSL.", source: "https://support.microsoft.com/en-us/word/add-citations-in-a-word-document", read: "2026-12-22" }
+      citation-links: { grade: no, reason: "Its page on citations does not say that a citation links to the bibliography.", source: "https://support.microsoft.com/en-us/word/add-citations-in-a-word-document", read: "2026-12-25" }
       equation-numbers: { grade: yes, reason: "In the desktop app, you type an equation in UnicodeMath, or in LaTeX with Microsoft 365. A number comes from a caption.", source: "https://support.microsoft.com/en-us/office/linear-format-equations-using-unicodemath-and-latex-in-word-2e00618d-b1fd-49d8-8cb4-8d17f25754f8", read: "2026-12-22" }
       theorems: { grade: no, reason: "None.", source: "https://learn.microsoft.com/en-us/office/vba/api/word.captionlabels", read: "2026-12-22" }
       books-websites: { grade: yes, reason: "In the desktop app, a master document gathers many documents into one. Word makes no website.", source: "https://learn.microsoft.com/en-us/office/vba/api/word.subdocuments.addfromfile", read: "2026-12-22" }
@@ -203,6 +214,7 @@ tools:
       plain-text: { grade: yes, reason: "You write Stencila Markdown (`.smd`).", source: "https://stencila.io/docs/formats/smd/", read: "2026-12-22" }
       cross-references: { grade: partly, reason: "Figures and tables are numbered, but you type the reference and its number yourself.", source: "https://stencila.io/docs/documents/figures/", read: "2026-12-22" }
       citation-styles: { grade: partly, reason: "Any CSL style, but the docs do not say how to cite or where the bibliography goes.", source: "https://stencila.io/docs/themes/tokens/nodes/citations/", read: "2026-12-22" }
+      citation-links: { grade: no, reason: "Its page on citations names only their colour and style.", source: "https://stencila.io/docs/themes/tokens/nodes/citations/", read: "2026-12-25" }
       equation-numbers: { grade: yes, reason: "TeX, AsciiMath or MathML; the examples show numbers.", source: "https://stencila.io/docs/documents/math/", read: "2026-12-22" }
       theorems: { grade: partly, reason: "Its schema has theorem, lemma and proof types, but no definition type. The author's guide does not show them, and you type the label.", source: "https://stencila.io/docs/schema/claim-type/", read: "2026-12-22" }
       books-websites: { grade: yes, reason: "Websites; no book.", source: "https://stencila.io/docs/sites/configuration/", read: "2026-12-22" }

@@ -37,6 +37,7 @@ import { run_tests as runLibrarySrcTests } from './library-src.test.js';
 import { run_tests as runBuildFetchTests } from './build-fetch.test.js';
 import { run_tests as runLibraryBadEntryTests } from './library-bad-entry.test.js';
 import { run_tests as runUntitledBookPartTests } from './untitled-book-part.test.js';
+import { run_tests as runWrappedTextJatsTests } from './wrapped-text-jats.test.js';
 import { run_tests as runJatsExportSilentTests } from './jats-export-silent.test.js';
 import { run_tests as runTableSrcTests } from './table-src.test.js';
 import { run_tests as runDataTableSurfacesTests } from './data-table-surfaces.test.js';
@@ -61,6 +62,7 @@ import { run_tests as runWebsiteAssetLinksTests } from './website-asset-links.te
 import { run_tests as runDiagnosticsTests } from './diagnostics.test.js';
 import { run_tests as runDarkVariantTests } from './dark-variant.test.js';
 import { run_tests as runReaderTextSizeTests } from './reader-text-size.test.js';
+import { run_tests as runGearSlidersTests } from './gear-sliders.test.js';
 import { run_tests as runArrowsClearanceTests } from './arrows-clearance.test.js';
 import { run_tests as runWideTablesTests } from './wide-tables.test.js';
 import { run_tests as runTableAlignmentTests } from './table-alignment.test.js';
@@ -90,6 +92,7 @@ import { run_tests as runFrontDoorTests } from './front-door.test.js';
 import { run_tests as runTitleBlockLookTests } from './title-block-look.test.js';
 import { run_tests as runLicenseReuseTests } from './license-reuse.test.js';
 import { run_tests as runMenuHoverTests } from './menu-hover.test.js';
+import { run_tests as runGroupMenuPhoneTests } from './group-menu-phone.test.js';
 import { run_tests as runVisitedLinksTests } from './visited-links.test.js';
 import { run_tests as runSiteFooterTests } from './site-footer.test.js';
 import { run_tests as runSiteHeadTests } from './site-head.test.js';
@@ -165,6 +168,7 @@ try {
   await runEhtmlBrowserTests(); // first eHTML slice, test 1 and conditions c, d: the library on tea.html in a browser
   await runDarkVariantTests(); // #398: derived dark variants (baked blocks; hook; Tier 2 computed styles ×4 themes)
   await runReaderTextSizeTests(); // #855: the browser's own text size is the base of every page (Tier 2)
+  await runGearSlidersTests(); // #1055: each of the gear's sliders starts at the page's own value (Tier 2)
   await runArrowsClearanceTests(); // #420 follow-up: gutter chevrons clear ALL neighbors across the width sweep (Tier 2)
   await runNotesInSightTests(); // #773: every note a page marks is on it, and in sight once (Tier 2)
   await runContentsBesideNotesTests(); // #705: contents beside the text and notes in the margin, each in its own column (Tier 2)
@@ -181,6 +185,7 @@ try {
   await runTitleBlockLookTests(); // #976: the title block sets its authors in rows and columns, as Quarto does (Tier 2)
   await runLicenseReuseTests(); // #921: the licence ends the page under "Reuse", its name a rel=license link, as Quarto does (Tier 2)
   await runMenuHoverTests(); // reply 46: a group's menu in the top bar opens on hover, keyboard and tap still open it (Tier 2)
+  await runGroupMenuPhoneTests(); // #1058: on a phone a group's list stands under the bar, across its width, its titles wrapped (Tier 2)
   await runVisitedLinksTests(); // #769: what a reader has opened changes no colour of the bar, its menu, the sidebar or a book's arrows (Tier 2)
   await runSiteFooterTests(); // #1052: a website's footer, its file's blocks, on every page of the built site and the live copy (Tier 2)
   await runSiteHeadTests(); // #727: a built page names only the icons the site has, and a shared picture only at the address it was told
@@ -196,6 +201,7 @@ try {
   await runBuildFetchTests(); // #944: every command fetches a file named by a web address, from a server of the test's own
   runLibraryBadEntryTests(); // #539: a .bib with an entry the reader cannot read — render stderr, export-jats ref-list, import
   runUntitledBookPartTests(); // #506/#510: a book part with no title has an empty title element holding its number, on every surface; an empty one never stops
+  runWrappedTextJatsTests(); // #572, #621: what a closed chapter, part or section holds is its text in JATS, never its title
   runJatsExportSilentTests(); // #576/#578/#591/#496: export-jats reads a document by render's route, and writes no empty or refused file in silence
   await runTableSrcTests(); // #413 L5: URL <table src> preload (mocked fetch), the library-src analog
   await runDataTableSurfacesTests(); // #860 #862 #871: a data table's one read, on the command line, a built page, the editor and both exports

@@ -2372,13 +2372,15 @@
                       "properties": {
                         "href": "#fig:sketch",
                         "className": [
-                          "xref"
-                        ]
+                          "xref",
+                          "xref-blank"
+                        ],
+                        "ariaLabel": "figure"
                       },
                       "children": [
                         {
                           "type": "text",
-                          "value": "sketch"
+                          "value": "      "
                         }
                       ]
                     },

@@ -59,7 +59,7 @@
       <p>With format=number the author writes the word: Equation <xref ref-type="disp-formula" rid="eqn:model">1</xref>, Figure <xref ref-type="fig" rid="fig:scatter">1</xref>, Table <xref ref-type="table" rid="tab:data">1</xref>, Theorem <xref ref-type="statement" rid="thm:main">1</xref> and Section <xref ref-type="sec" rid="sec:model">1</xref>.</p>
       <p>An equation in parentheses: (<xref ref-type="disp-formula" rid="eqn:model">1</xref>).</p>
       <p>Without a link: Equation <xref ref-type="disp-formula" rid="eqn:model">1</xref>.</p>
-      <p>A target with no number prints its label's tail: <xref ref-type="disp-formula" rid="eqn:aside">aside</xref>.</p>
+      <p>A target with no number shows a blank link: <xref ref-type="disp-formula" rid="eqn:aside"></xref>.</p>
       <p>A value that is not accepted prints the default text: <xref ref-type="disp-formula" rid="eqn:model">equation 1</xref>.</p>
     </sec>
   </body>

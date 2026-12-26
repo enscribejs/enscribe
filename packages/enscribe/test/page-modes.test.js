@@ -59,7 +59,7 @@ async function page({ search = '', wide = true, storage = sharedStorage(), tab =
   set('performance', { now: () => Date.now(), getEntriesByType: (type) => (type === 'navigation' ? [{ type: came }] : []) });
   set('fetch', async (url) => {
     const name = new URL(String(url), `https://example.com${at}`).pathname.replace(at, '');
-    return name in SERVED ? { ok: true, status: 200, statusText: 'OK', text: async () => SERVED[name] } : { ok: false, status: 404, statusText: 'Not Found', text: async () => '' };
+    return name in SERVED ? { ok: true, status: 200, statusText: 'OK', headers: new Headers(), text: async () => SERVED[name] } : { ok: false, status: 404, statusText: 'Not Found', text: async () => '' };
   });
   try {
     await body({ window, document: window.document, narrow: () => { media.matches = false; media.listeners.forEach((f) => f(media)); } });

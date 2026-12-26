@@ -14,6 +14,7 @@ enscribe_attributes:
     maps_to: class
   kwargs:
     src:
+      file: part
       maps_to: data-src
       notes: |
         For an EXTERNAL page: the child `.emd` file that supplies the page's INITIAL

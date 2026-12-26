@@ -27,7 +27,7 @@ export async function run_tests() {
   const CSV = 'sample,value\nAlpha,42\n';
   const origFetch = global.fetch;
   let fetched = null;
-  global.fetch = async (url) => { fetched = url; return { ok: true, status: 200, statusText: 'OK', text: async () => CSV }; };
+  global.fetch = async (url) => { fetched = url; return { ok: true, status: 200, statusText: 'OK', headers: new Headers(), text: async () => CSV }; };
   try {
     const out = sink();
     const err = sink();

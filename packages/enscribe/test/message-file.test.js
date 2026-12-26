@@ -22,6 +22,7 @@ import { buildEnscribePipeline, assembleMasterDocument } from '../src/interprete
 import { formatDiagnostic } from '../src/interpreter/lib/diagnostics-format.js';
 import { joinPath, dirOf } from '../src/core/paths.js';
 import { placeAt, endAt, placesWithin } from '../src/core/content-places.js';
+import { placeFile, messageFile } from '../src/core/message-file.js';
 
 const MAIN = 'book/master.emd';
 
@@ -132,6 +133,17 @@ export async function run() {
   const ch1 = FILES['book/ch1.emd'];
   const ch2 = FILES['book/parts/ch2.emd'];
   const inc = FILES['book/parts/inc.emd'];
+
+  check('a file named from / is named from the project\'s top where the command gives it, and as written where none is (#1061)', () => {
+    const at = (file) => ({ start: { line: 3, column: 1, file }, end: { line: 3, column: 9, file } });
+    assert.equal(placeFile(at('/parts/intro.emd'), 'paper/main.emd', 'paper'), 'paper/parts/intro.emd', 'joined to the top the command gave');
+    assert.equal(placeFile(at('/parts/intro.emd'), 'site/birds/heron.emd', 'site'), 'site/parts/intro.emd', "a website's page: the site's folder, not the page's");
+    assert.equal(placeFile(at('/parts/intro.emd'), '/tmp/w/paper/main.emd', '/tmp/w/paper'), '/tmp/w/paper/parts/intro.emd', 'a full path given');
+    assert.equal(placeFile(at('/parts/intro.emd'), 'main.emd', ''), 'parts/intro.emd', 'the top is the folder the command runs in');
+    assert.equal(placeFile(at('/parts/intro.emd'), 'paper/main.emd'), '/parts/intro.emd', 'no top given (the browser): as the document writes it');
+    assert.equal(placeFile(at('parts/intro.emd'), 'paper/main.emd', 'paper'), 'paper/parts/intro.emd', 'a name from a folder: as before');
+    assert.equal(messageFile({ file: 'paper/main.emd', place: at('/parts/intro.emd') }, 'paper'), 'paper/parts/intro.emd', 'a message, the same');
+  });
 
   check('a reference in a chapter names the chapter\'s file, joined to the main file\'s folder', () => {
     assert.equal(lineOf(file, 'Reference target not found: fig:nowhere'),

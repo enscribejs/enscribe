@@ -26,12 +26,30 @@ There are exactly two places a person changes display settings, and they are dif
 - **What:** text size, line spacing, text width, and the light/dark switch.
 - **Where it is available:** on **every page of both the static site and the live site** — every
   surface that ships the settings gear. It is the visitor's own control, present in read mode.
+- **How it opens:** the gear's panel drops below the gear, its right edge under the gear's. It is at
+  least 15rem wide where the window has room (its content can widen it to 20rem), and never wider than
+  the window less 1.5rem. The gear stands within 1.5rem of the window's right edge, on the website's bar
+  and in the floating corner of a page with no bar, so the panel stays inside the window at every width
+  and every text size the browser gives: a phone whose browser text is large sees the whole panel
+  (#1056). A desktop's classic scrollbar counts in the window's width here, so in a window narrower than
+  16.5rem (the panel's 15rem and the 1.5rem) the panel can reach past the window's left edge by up to
+  the scrollbar's width.
 - **How it is stored:** visitor-local, in `localStorage` per origin. It is *not* written into the
   document; it never changes the published source.
 - **How it applies:** by CSS cascade. The three sliders write inline custom properties on the root
   (`--enscribe-text-base` / `--enscribe-line-height` / `--enscribe-content-width`), which beat every
   stylesheet `:root`; the light/dark switch stamps `data-theme-variant` on the root directly. Because
   it is an inline root override, the reader tier **wins over the document tier by construction**.
+- **Where each slider starts:** at the page's own value, as the page shows it before the reader changes
+  anything: the text size, line spacing and text width its theme, its document or its site gives it, not
+  the default theme's. So one step down makes the text smaller on every page, in `compact` too. Reset
+  takes the reader's values away and puts each slider back at the page's own. A page of a live website
+  can have a look of its own, and a theme picked in the editor's tier changes the look while the panel
+  stays open, so a slider the reader has not moved reads the page each time the panel opens and again as
+  the reader takes hold of it, before it moves. A slider shows a value at its nearest step (#1055).
+  Not yet followed: a page's value outside a slider's range (a text width under 540 px or over 1000 px,
+  as a document's `text-width` can give) shows at the slider's nearest end, and from there the slider
+  cannot move toward the page's own value: moved to that end, it moves the text the other way.
 - **The browser's own text size is the base.** A reader who sets a larger text size once, in the
   browser's settings, gets it on every page Enscribe makes: the stylesheet sets no fixed size on the
   page's root (`html { font-size: 100% }`), so every size written in `rem` follows the browser's, and

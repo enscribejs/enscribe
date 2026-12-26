@@ -282,9 +282,10 @@ export function run() {
     assert.equal(resolved.tagname, '__xref-marker',
       `expected __xref-marker, got ${resolved.tagname}`);
     assert.equal(resolved.kwargs.targetId, 'sec:intro');
-    // Unnumbered section: display text is the label-tail ("intro").
-    assert.equal(resolved.kwargs.text, 'intro',
-      'unnumbered section cross-reference uses label-tail as text');
+    // An unnumbered section with no title has no name: the reference has no words, and its spoken name is the
+    // kind's word (#843; xref.md, "Labeled element that is not numbered").
+    assert.equal(resolved.kwargs.text, '', 'an untitled, unnumbered section gives a reference no words');
+    assert.equal(resolved.kwargs.spokenName, 'section', 'its spoken name is the kind\'s word');
     console.log('PASS: numbering/xref-resolution: <xref @sec:intro> resolves (AUD-09)');
   }
 
@@ -438,9 +439,9 @@ export function run() {
     assert.equal(resolved.tagname, '__xref-marker',
       `expected __xref-marker, got ${resolved.tagname}`);
     assert.equal(resolved.kwargs.targetId, 'code:snippet');
-    // Code block is unnumbered: display text is the label-tail ("snippet").
-    assert.equal(resolved.kwargs.text, 'snippet',
-      'unnumbered code-block cross-reference uses label-tail as text');
+    // Code block is unnumbered and has no title: the reference has no words, named by its kind (#843).
+    assert.equal(resolved.kwargs.text, '', 'an unnumbered code-block gives a reference no words');
+    assert.equal(resolved.kwargs.spokenName, 'listing', 'its spoken name is the kind\'s word');
     console.log('PASS: numbering/xref-resolution: <xref @code:snippet> resolves (PG-6 end-to-end)');
   }
 

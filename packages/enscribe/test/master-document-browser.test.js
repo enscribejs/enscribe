@@ -53,7 +53,7 @@ function installStubs(children = CHILDREN) {
     const href = String(url);
     const name = href.startsWith(base) ? decodeURIComponent(href.slice(base.length)) : null;
     if (name != null && Object.prototype.hasOwnProperty.call(children, name)) {
-      return { ok: true, status: 200, statusText: 'OK', text: async () => children[name] };
+      return { ok: true, status: 200, statusText: 'OK', headers: new Headers(), text: async () => children[name] };
     }
     return { ok: false, status: 404, statusText: 'Not Found', text: async () => '' };
   };

@@ -1583,7 +1583,7 @@ the entry's number:
 | Known prefix + numbered | `"equation 3"`, `"figure 1"`, etc. |
 | Unknown prefix + numbered | just `"3"` |
 | `format=number` + numbered | just the number, whatever the prefix: `"3"`, `"2.1"`, `"A"` |
-| Unnumbered target | its title (a section or book part), else the label-tail of id (e.g., `"newton"` from `eqn:newton`); the same under `format=number`, which also warns `xref:no-number` unless the reference has words of its own |
+| Unnumbered target | its title (a section or book part), else no words: a blank link, its spoken name the kind's word (xref.md, "Labeled element that is not numbered"; Ariel, 2026-12-25, #843); the same under `format=number`, which also warns `xref:no-number` unless the reference has words of its own |
 
 The built-in words are one dictionary, `DEFAULT_PREFIXES` in
 `core/xref-prefixes.js` (id prefix → word); the reference pages publish it

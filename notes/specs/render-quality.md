@@ -1096,8 +1096,10 @@ required to).
   The `-link` flag renders `<xref>TEXT</xref>` instead (no anchor).
 - **`RQ-XREF-M2`** — resolved ref text is `{prefix-word} {number}` for a known
   id prefix (`figure 3`, `equation 1`, `table 2`, `section 2.1`, `theorem 4`,
-  `listing 1` for code), the bare number for an unknown prefix, and the id's
-  label-tail for an unnumbered target. The prefix word is config-overridable per
+  `listing 1` for code), the bare number for an unknown prefix, and for an
+  unnumbered target its title where it has one, else no words: a blank link with a
+  line under it, its spoken name the kind's word (xref.md, "Labeled element that is
+  not numbered"; Ariel, 2026-12-25, #843). The prefix word is config-overridable per
   document (`xref-prefix-eqn=Eq.` yields `Eq. 3`). In a book the number is
   chapter-prefixed (§15). A ref with words of its own (`<xref @id | the first
   part>`) has those words as its text, their markup kept, whatever `format` says.

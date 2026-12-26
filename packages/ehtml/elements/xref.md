@@ -197,13 +197,21 @@ The prefix word comes from the built-in prefix dictionary keyed by the id prefix
 
 **Labeled element that is not numbered.**
 
-If the target has no number, the rendered text is its title when it has one: a section or book part while section numbering is off, or a front-matter part such as a preface (`<xref @sec:methods>  →  Methods`). Otherwise it is the label-tail, the part of the id after the colon: a float authored with `-numbered`, or a code listing:
+If the target has no number, the rendered text is its title when it has one: a section or book part while section numbering is off, or a front-matter part such as a preface (`<xref @sec:methods>  →  Methods`). Otherwise the reference has no words: a float authored with `-numbered`, a float of a kind whose numbers the document turns off (`<config number-figures=false />`), or a code listing. The page shows a blank link to the target, with a line under it:
 
 ```
 <display-math #eqn:energy -numbered>H = T + V</display-math>
 
-See <xref @eqn:energy>.  →  energy
+See <xref @eqn:energy>.  →  "See ", a blank link to the equation, "."
 ```
+
+Ariel ruled so on 25 December 2026 (#843): "A simple rule would be that the object doesn't have a name, but can have a link." and "If an author gives no words, then there is a blank space with an underline showing its a link. It's what they wrote. I do believe that this is sometimes the best behavior because it demonstrates the consistent logic that an author can internalize for future use." This replaces the rule of 18 December, under which such a reference printed the part of the id after the colon ("energy").
+
+- **Words of the author's own** are the way to give such a reference words: `<xref @eqn:energy | the energy>` prints "the energy", as for any target (Pipe content).
+- **How the blank looks.** The link holds nothing. The stylesheet draws it as a blank about two letters wide with a line under it, in the link's colour (`default.css`, `a.xref:empty`). It uses no value of a theme, so it looks the same in every theme, light and dark, and in print.
+- **What a screen reader says.** The link's spoken name (`aria-label`) is the word a numbered reference to the same kind prints ("equation", or the document's `xref-prefix-eqn`), so a listener hears where the link goes. A target whose prefix has no word is named by its id.
+- **No warning.** The run says nothing about such a reference (#958 lists it among an author's mistakes Enscribe does not report yet). A reference written `format=number` to it still warns (`xref:no-number`).
+- **A reference written `-link`** has no link to draw a blank for: it shows nothing.
 
 **Unresolved target.**
 

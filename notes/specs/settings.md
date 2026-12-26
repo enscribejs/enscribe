@@ -35,8 +35,9 @@ There are exactly two places a person changes display settings, and they are dif
 - **The browser's own text size is the base.** A reader who sets a larger text size once, in the
   browser's settings, gets it on every page Enscribe makes: the stylesheet sets no fixed size on the
   page's root (`html { font-size: 100% }`), so every size written in `rem` follows the browser's, and
-  the gear's text size applies on top of it (not yet in a window 30em wide or narrower, #1044). A reader
-  who keeps the browser's default sees what they saw before (#855). The widths at which the window
+  the gear's text size applies on top of it, in every window. In a window 30em wide or narrower (a
+  phone), the text is a step smaller: 0.95 of the page's text size, whatever set it, the theme or the
+  gear (#1044). A reader who keeps the browser's default sees what they saw before (#855). The widths at which the window
   changes the layout (the website's bar, a phone) are written in `em`, which a media query measures in
   the browser's own size, and the widths at which a page switches its columns in `rem`, on the room the
   page has (`page-columns.md`); so the widths written in `rem` always fit them: a reader with larger

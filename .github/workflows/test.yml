@@ -110,8 +110,8 @@ jobs:
       # The one rule for every exhibit's label, its selector made from the code's words (frameable.md).
       - name: Exhibit labels' rule freshness guard
         run: npm run check:labels
-      # Where each page becomes one column: one media query for each combination of kept margins, made from the
-      # margins' widths, the text's smallest width and the page's padding in default.css (page-columns.md).
+      # Where each page becomes one column: one query on the page's room for each combination of kept margins, made
+      # from the margins' widths, the text's smallest width and the page's padding in default.css (page-columns.md).
       - name: Columns switch freshness guard
         run: npm run check:columns
       # The rules for a document written in HTML: the tags in a line of text and the tags hidden until the library

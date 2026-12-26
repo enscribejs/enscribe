@@ -157,7 +157,7 @@ export const CONFIG_OPTIONS_DOC = [
   // ── Display / DSL / strict ───────────────────────────────────────────────────
   { key: 'theme', family: 'Display / DSL / strict', type: 'valued', values: 'default | modern | compact | tufte', default: 'default', scope: 'all',
     gear: { label: 'Theme', options: [...KNOWN_THEMES], optionLabels: { modern: 'Modern', compact: 'Compact', tufte: 'Tufte' } },
-    description: 'Inject a theme’s :root token overrides after the base stylesheet. default (or unset) injects nothing.' },
+    description: 'Inject a theme’s :root token overrides after the base stylesheet. default (or unset) injects nothing. In a book’s main file it sets every page; in a website’s main file, every page that does not set its own theme, where default is a page’s own choice too.' },
   { key: 'theme-variant', family: 'Display / DSL / strict', type: 'valued', values: 'light | dark | auto', default: 'auto', scope: 'all',
     gear: { label: 'Default appearance', options: ['auto', 'light', 'dark'], optionLabels: { auto: 'Auto (system)', light: 'Light', dark: 'Dark' }, noUnset: true },
     description: 'The document-tier light/dark default (#398). light/dark pin the variant (data-theme-variant on <html> in standalone builds); auto follows the OS via prefers-color-scheme. The reader-tier switch overrides locally.' },

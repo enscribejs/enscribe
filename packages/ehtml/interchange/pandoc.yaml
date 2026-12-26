@@ -3699,8 +3699,8 @@ export:
 
       The story.
     disposition: degrades
-    to: Header[level=1].part
-    message: "A part is written as a chapter with its title, marked with its kind (a class): one file of the format has no part, so its chapters are not inside it."
+    to: Header[level=1].unnumbered.part
+    message: "A part is written as an unnumbered chapter with its title, marked with its kind (a class): one file of the format has no part, so its chapters are not inside it and its number (Part I) is not written; the chapters after it are numbered as on the page."
     limit: format
     back: section
     round-trip: degrades

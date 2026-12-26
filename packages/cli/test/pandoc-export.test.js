@@ -730,11 +730,13 @@ function theSecondReviewsCases() {
     for (const id of ['tbl-a', 'lnk', 'refs']) assert.equal(seen.filter((i) => i === id).length, 1, `${id}: ${JSON.stringify(seen)}`);
     void reports;
   });
-  check('10. smaller: a split mark holds no space at its ends; the list stands at the end; a lost mark\'s words as typed; a table\'s dataset said in the render\'s words', () => {
+  check('10. smaller: a split mark holds no space at its ends; the list stands where the page puts it; a lost mark\'s words as typed; a table\'s dataset said in the render\'s words', () => {
     const split = inDir(ARTICLE('<b | bold <aside | In bold.> after>')).tree;
     for (const s of all(split, 'Strong')) assert.ok(s.c.length && s.c[0].t !== 'Space' && s.c[s.c.length - 1].t !== 'Space', JSON.stringify(s));
     const list = inDir(ARTICLE(`Cite <cite @g24>.\n\n<bibliography />\n\nAfter the list.\n\n${LIB}`));
-    assert.equal(list.tree.blocks[list.tree.blocks.length - 1].c?.[0]?.[0], 'refs', 'the list where the page puts it: at the end');
+    // The page keeps a list with words after it where it is written (listStandsInBody, #521, #983).
+    const at = list.tree.blocks.findIndex((b) => b.t === 'Div' && b.c?.[0]?.[0] === 'refs');
+    assert.ok(at >= 0 && textOf(list.tree.blocks[at + 1]?.c ?? []).includes('After the list.'), 'the list where the page puts it: before the words after it');
     const latex = inDir(ARTICLE(`Cite <cite @g24>.\n\n<bibliography #mylist />\n\nAfter the list.\n\n${LIB}`), {}, 'latex');
     assert.ok(!latex.reports.some((r) => /after what follows it/.test(r)), JSON.stringify(latex.reports));
     assert.ok(latex.reports.includes(INTERCHANGE.latex.export.find((r) => r.id === 'bibliography-id')?.message ?? '(no row)'), JSON.stringify(latex.reports));
@@ -1213,7 +1215,8 @@ function quartoForms() {
   check('the list of references written before an appendix stands before it, as on the page; one written after it stands where it is', () => {
     const shape = (tree) => tree.blocks.map((b) => (b.t === 'Header' ? `H:${textOf(b.c[2]).trim()}` : b.t === 'RawBlock' ? b.c[1] : b.t === 'Div' ? `Div:${b.c[0][0]}` : b.t));
     const before = quarto(`<config bibliography-heading="Works cited" />\n\nCite <cite @g24>.\n\n<bibliography #references />\n\nAfter the list.\n\n<appendix | Data>\n\nThe tables.\n\n${LIBRARY}`).tree;
-    assert.deepEqual(shape(before), ['Para', 'Para', 'H:Works cited', 'Div:refs', '\\appendix', 'H:Data', 'Para']);
+    // Words after it keep it in the body where it is written, as on the page (#983).
+    assert.deepEqual(shape(before), ['Para', 'H:Works cited', 'Div:refs', 'Para', '\\appendix', 'H:Data', 'Para']);
     // What follows a list is the body's again, written before the appendices (the review's case 2).
     const after = quarto(`<config bibliography-heading="Works cited" />\n\nCite <cite @g24>.\n\n<appendix | Data>\n\nThe tables.\n\n<bibliography #references />\n\nThe end.\n\n${LIBRARY}`).tree;
     assert.deepEqual(shape(after), ['Para', 'Para', '\\appendix', 'H:Data', 'Para', 'H:Works cited', 'Div:refs']);
@@ -1237,7 +1240,7 @@ function theReviewOfQuartoForms() {
     assert.deepEqual(shape(own), ['Para', 'H1:Works cited', 'Div:refs']);
     assert.deepEqual(idsOf(own).filter((i) => i === 'refs'), ['refs']);
     const section = quarto(`<section #refs | Sources>\n\nCite <cite @g24>.\n\n<bibliography />\n\nMore.\n\n${LIBRARY}`).tree;
-    assert.deepEqual(shape(section), ['H1:Sources', 'Para', 'Para', 'H1:References', 'Div:refs']);
+    assert.deepEqual(shape(section), ['H1:Sources', 'Para', 'H1:References', 'Div:refs', 'Para'], 'where the page puts it: before the words after it (#983)');
   });
   check('2. a section after a list that follows an appendix is the body\'s, before the appendix, at its own level', () => {
     const { tree } = quarto(`<config bibliography-heading="Works cited" />\n\nCite <cite @g24>.\n\n<appendix | Data>\n\nThe tables.\n\n<bibliography #references />\n\n# Afterword\n\nClosing.\n\n${LIBRARY}`);
@@ -1417,13 +1420,15 @@ function booksInOneFile() {
     const running = JSON.stringify(exportOf(BOOK('<config number-theorems=true />\n\n<chapter | One>\n\n<theorem | A.>'), 'probe.emd', 'latex').tree.meta['header-includes']);
     assert.ok(running.includes('\\\\newtheorem{theorem}{Theorem}') && !running.includes('[chapter]'), running);
   });
-  check('a part: LaTeX\'s \\part, said; in Quarto a chapter with its title, said', () => {
+  check('a part: LaTeX\'s \\part, numbered as the page numbers it (#684); in Quarto an unnumbered chapter with its title, said', () => {
     const body = '<part #part:one | The First Part>\n\n<chapter | Origins>\n\nText.';
     const latex = exportOf(BOOK(body), 'probe.emd', 'latex');
     assert.deepEqual(shapeOf(latex.tree), ['R:latex:\\mainmatter', 'P:\\part{The First Part}\\label{part:one}', 'H1:::Origins', 'Para']);
-    assert.ok(latex.reports.includes(said('latex', 'book-part-part')), JSON.stringify(latex.reports));
+    assert.ok(!latex.reports.some((r) => /apart from the chapters/.test(r)), JSON.stringify(latex.reports));
     const quarto = exportOf(BOOK(body), 'probe.emd', 'quarto');
-    assert.deepEqual(shapeOf(quarto.tree), ['H1:part:one:part:The First Part', 'H1:::Origins', 'Para']);
+    const part = quarto.tree.blocks.find((b) => b.t === 'Header' && b.c[1][0] === 'part:one');
+    assert.ok(part && part.c[1][1].includes('part') && part.c[1][1].includes('unnumbered'), `the part's heading: ${JSON.stringify(part?.c[1])}`);
+    assert.deepEqual(shapeOf(quarto.tree).slice(1), ['H1:::Origins', 'Para']);
     assert.ok(quarto.reports.includes(said('quarto', 'book-part-part')), JSON.stringify(quarto.reports));
   });
   check('a kind with no form of its own is a chapter with its title, each kind said once', () => {
@@ -1501,6 +1506,11 @@ function booksInOneFile() {
     // The preface's figure is numbered on the page, so it carries its label; Quarto's number for it is not known.
     assert.deepEqual(nodesNamed(tree, 'Link').map((l) => l.c[2][0]), ['#fig-p']);
   });
+  check('Quarto: after a part, which Quarto writes unnumbered, a reference to a figure in a chapter is still Quarto\'s (#684)', () => {
+    const body = '<config number-sections=true />\n\n<chapter | Open>\n\nSee <xref @fig:b>.\n\n<part | Rivers>\n\n<chapter | Two>\n\n<fig #fig:b src=elephant.png | In chapter two.>';
+    const { tree } = exportOf(BOOK(body), 'probe.emd', 'quarto');
+    assert.deepEqual(nodesNamed(tree, 'Cite').map((c) => c.c[0].map((x) => x.citationId).join(';')), ['fig-b']);
+  });
 
   assert.equal(failures.length, 0, `${failures.length} of the book cases fail:\n    - ${failures.join('\n    - ')}`);
   console.log('PASS: pandoc-export — a book in one file: LaTeX\'s book class and its regions, Quarto\'s one file, parts, kinds, the page\'s order, a chapter\'s author, numbers within chapters');
@@ -1572,11 +1582,19 @@ function thePagesOrder() {
   const exportOrder = (source, table) => nodesNamed(exportOf(source, 'probe.emd', table).tree, 'Header').map((h) => named(textOf(h.c[2]))).filter(Boolean);
   const ORDERINGS = {
     'a list before an appendix': 'Cite <cite @g24>.\n\n# Alpha\n\nText.\n\n<bibliography />\n\n<appendix | Bravo>\n\nThe tables.',
+    // #983: a list written between two sections stays there, as on the page.
+    'a list between two sections': 'Cite <cite @g24>.\n\n# Alpha\n\nText.\n\n<bibliography />\n\n# Bravo\n\nMore.',
     'a list after an appendix': 'Cite <cite @g24>.\n\n# Alpha\n\n<appendix | Bravo>\n\nThe tables.\n\n<bibliography />',
     'a section after a list after an appendix': 'Cite <cite @g24>.\n\n# Alpha\n\n<appendix | Bravo>\n\nThe tables.\n\n<bibliography />\n\n# Charlie\n\nMore.',
     'two lists': 'Cite <cite @g24>.\n\n# Alpha\n\n<bibliography />\n\n# Bravo\n\nMore.\n\n<bibliography />\n\n<appendix | Charlie>\n\nThe tables.',
     'a <meta> written late': '# Alpha\n\nCite <cite @g24>.\n\n<appendix | Bravo>\n\nThe tables.\n\n<meta>\n<title | Late>\n</meta>\n\n# Charlie\n\nMore.\n\n<bibliography />\n\n# Delta',
   };
+  // #983, review: a list among subsections heads at the level the page gives it, in both tables.
+  check('a list among subsections heads like a subsection, as on the page', () => {
+    const source = `<config number-sections=true />\n\nCite <cite @g24>.\n\n# Alpha\n\nText.\n\n## Bravo\n\nA.\n\n<bibliography />\n\n## Charlie\n\nB.\n\n# Delta\n\nMore.\n\n${LIB}`;
+    const levels = (table) => nodesNamed(exportOf(source, 'probe.emd', table).tree, 'Header').map((h) => `${h.c[0]}:${named(textOf(h.c[2]))}`);
+    for (const table of ['quarto', 'pandoc']) assert.deepEqual(levels(table), ['1:Alpha', '2:Bravo', '2:References', '2:Charlie', '1:Delta'], `${table}: each heading's level`);
+  });
   // A book's (part 3): the page sorts its parts into front, body and back by their kind.
   const BOOK_ORDERINGS = {
     // (No citation: the list the page adds at the end, with no marker, is the front matter's title.)
@@ -1584,10 +1602,11 @@ function thePagesOrder() {
     'a book: a list, then a chapter after it, and an afterword': '<chapter | Alpha>\n\nCite <cite @g24>.\n\n<afterword | Bravo>\n\nThe end.\n\n<bibliography />\n\n<chapter | Charlie>\n\nMore.\n\n<appendix | Delta>\n\nData.',
     'a book with sections in its chapters and a glossary before an appendix': '<config number-sections=true />\n\n<chapter | Alpha>\n\nCite <cite @g24>.\n\n<section | Bravo>\n\nText.\n\n<glossary | Charlie>\n\nTerms.\n\n<appendix | Delta>\n\nData.\n\n<bibliography />',
   };
-  // The orderings where the page shows a list of references where it is written and the export, on hold, does not yet
-  // (#983; the page's rule is #521's): registered here, each still failing, so that whoever resumes the export finds them.
-  // A book's list stands in the part it is written in (#628): in the afterword it follows, here. A list on a book's last
-  // line, where no part holds another, is the book's, at the end, as the export writes it (reply 29-112, (b)).
+  // The orderings where the export, on hold, does not follow the page yet: registered here, each still failing, so that
+  // whoever resumes the export finds them. Two lists: the export writes the first only (#989's known problem of the
+  // export). A book's list stands in the part it is written in (#628): in the afterword it follows, here, while the book's
+  // order (inBookOrder) puts every list in the back. A list on a book's last line, where no part holds another, is the
+  // book's, at the end, as the export writes it (reply 29-112, (b)).
   const BEHIND_THE_PAGE = new Set(['two lists', 'a book: a list, then a chapter after it, and an afterword']);
   for (const [what, body] of [...Object.entries(ORDERINGS), ...Object.entries(BOOK_ORDERINGS).map(([w, b]) => [w, `<meta type=book>\n<title | Echo>\n</meta>\n\n${b}`])]) {
     check(what, () => {
@@ -1595,9 +1614,8 @@ function thePagesOrder() {
       const page = pageOrder(source).filter((w) => w !== 'Echo');
       assert.ok(page.length >= 3, `the page has its headings: ${JSON.stringify(page)}`);
       if (BEHIND_THE_PAGE.has(what)) {
-        // Registered, not mended (#983; the page's rule, #521; replies 29-92 and 29-93): the page shows a list of references where it is
-        // written, and the Pandoc export, on hold, still writes it at the end. The page is right; the export is behind
-        // it. When the export follows the page, this fails: take the ordering out of BEHIND_THE_PAGE.
+        // Registered, not mended (above): the page is right, and the export, on hold, is behind it. When the export
+        // follows the page, this fails: take the ordering out of BEHIND_THE_PAGE.
         for (const table of ['quarto', 'pandoc']) assert.notDeepEqual(exportOrder(source, table), page, `${table}: the export now follows the page; take "${what}" out of BEHIND_THE_PAGE`);
         return;
       }
@@ -1606,7 +1624,7 @@ function thePagesOrder() {
   }
 
   assert.equal(failures.length, 0, `${failures.length} of the page's orderings fail:\n    - ${failures.join('\n    - ')}`);
-  console.log('PASS: pandoc-export — the export\'s headings stand in the page\'s order, read from the render, for five orderings of lists, appendices and a late <meta>, and three of a book\'s parts');
+  console.log('PASS: pandoc-export — the export\'s headings stand in the page\'s order, read from the render, for six orderings of lists, appendices and a late <meta>, and three of a book\'s parts');
 }
 
 /**
@@ -1661,12 +1679,12 @@ function sectionReferences() {
     const off = latex(ARTICLE('<section #sec:a | A>\n\nR1 <xref @sec:a>.')).tree;
     assert.equal(para(off, 'R1'), 'R1 \\hyperref[sec:a]{A}.');
   });
-  check('5. a book with a part the page numbers: a reference to a part or a chapter keeps its words (LaTeX numbers them otherwise)', () => {
+  check('5. a book with a part the page numbers: a reference to a part or a chapter is LaTeX\'s \\ref, since LaTeX numbers them as the page does (#684)', () => {
     const { tree, reports } = latex(BOOK('<chapter #ch:0 | Opening>\n\nR1 <xref @ch:0>.\n\nR2 <xref @part:1>.\n\nR3 <xref @ch:1>.\n\n<part #part:1 | Part one>\n\n<chapter #ch:1 | First>\n\nW.'));
-    assert.equal(para(tree, 'R1'), 'R1 \\hyperref[ch:0]{1}.');
-    assert.equal(para(tree, 'R2'), 'R2 \\hyperref[part:1]{part 2}.');
-    assert.equal(para(tree, 'R3'), 'R3 \\hyperref[ch:1]{3}.');
-    assert.ok(reports.some((m) => WORDS.test(m)), reports.join(' | '));
+    assert.equal(para(tree, 'R1'), 'R1 \\ref{ch:0}.');
+    assert.equal(para(tree, 'R2'), 'R2 part \\ref{part:1}.');
+    assert.equal(para(tree, 'R3'), 'R3 \\ref{ch:1}.');
+    assert.ok(!reports.some((m) => WORDS.test(m)), reports.join(' | '));
   });
   check('6. LaTeX, as Quarto: a heading the page does not number is written unnumbered (inside a section the page does not number, below number-depth, in a box), so the section after a box keeps the page\'s number', () => {
     for (const table of ['latex', 'quarto']) {

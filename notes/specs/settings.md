@@ -36,12 +36,13 @@ There are exactly two places a person changes display settings, and they are dif
   browser's settings, gets it on every page Enscribe makes: the stylesheet sets no fixed size on the
   page's root (`html { font-size: 100% }`), so every size written in `rem` follows the browser's, and
   the gear's text size applies on top of it (not yet in a window 30em wide or narrower, #1044). A reader
-  who keeps the browser's default sees what they saw before (#855). The widths at which a page changes
-  its layout are written in `em` (or `rem`, which a media query measures the same way), in the browser's
-  own size, so the widths written in `rem` always fit them: a reader with larger text gets the narrower
-  layout at a wider window (56.25em is 900 px at the default size). A text width written in `px`, as
-  three themes write theirs, does not grow with the text (`page-columns.md`, "When a page becomes one
-  column").
+  who keeps the browser's default sees what they saw before (#855). The widths at which the window
+  changes the layout (the website's bar, a phone) are written in `em`, which a media query measures in
+  the browser's own size, and the widths at which a page switches its columns in `rem`, on the room the
+  page has (`page-columns.md`); so the widths written in `rem` always fit them: a reader with larger
+  text gets the narrower layout at a wider window (56.25em is 900 px at the default size). A text width
+  written in `px`, as three themes write theirs, does not grow with the text (`page-columns.md`, "When a
+  page becomes one column").
   Two tiers change display settings; the browser's own size is the base beneath both.
 
 ### 2. The document tier — document-level appearance, for the author
@@ -97,18 +98,21 @@ Two questions: what governs **read mode**, and what the **editor preview** shows
 ### Read mode
 
 1. **The master `<config>` is the site-wide / document default.** A website's appearance is the
-   website master's `<config>`, uniform across every page (a per-page appearance that flipped between
-   pages of one site would be jarring) — the same site-wide read as `repo` / `editable` / the site
-   icon. A standalone document's appearance is its own master `<config>`. This is the static behavior
+   website master's `<config>` on every page that sets none of its own — the same site-wide read as `repo` /
+   `editable` / the site icon. A page that sets its own theme, `text-width` or `wide` keeps it, an article in its own
+   file and a book in its main file (reply 77, "the author's own setting holds"; `page-columns.md`, "Where it is
+   built"); light or dark stays the master's, uniform across every page (a per-page variant that flipped between
+   pages of one site would be jarring). A standalone document's appearance is its own master `<config>`. This is the static behavior
    since #431; **the live site must match it** — the live-website mount stamps the master's
-   `theme-variant` and injects the master's `theme`, exactly as the static build does server-side.
+   `theme-variant`, and each page shows its look (the master's theme, `text-width` and `wide`, or its own), exactly as
+   the static build does server-side (#993; `page-columns.md`, "The text's width").
    (This parity is the render-parity invariant — see `render-parity.md`.)
 2. **The reader tier overrides on top**, locally and per visitor, by cascade. A reader who sets dark
    sees dark regardless of the document default.
 
 A page's *own* `<config theme-variant>` does **not** override the master in read mode on a website —
-the master governs site-wide. (A page's own `<config theme>` token theme renders in that page's own
-content and so takes local effect; the variant, being a root stamp, is the master's site-wide.)
+the master governs site-wide. (A page's own `<config theme>` holds on that page, written in the page's head as its
+look, `pageLook`; the variant, being a root stamp, is the master's site-wide.)
 
 ### While editing
 

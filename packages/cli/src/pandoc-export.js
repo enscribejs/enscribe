@@ -18,7 +18,8 @@ import { THEOREM_PREFIXES } from '@enscribejs/enscribe/interpreter/handlers/theo
 import { NUMBERED_TAGNAMES } from '@enscribejs/enscribe/interpreter/plugins/numbering';
 import { isMetaBearing, bookLayout, referencesPartTag } from '@enscribejs/enscribe/interpreter/plugins/book-structuring';
 import { SECTION_TAGNAMES, findTitleNode } from '@enscribejs/enscribe/interpreter/lib/section-kinds';
-import { BACK_MATTER_TAGS, isReferencesPart, listHeadingWords } from '@enscribejs/enscribe/interpreter/lib/back-matter';
+import { BACK_MATTER_TAGS, isReferencesPart, listHeadingWords, listStandsInBody } from '@enscribejs/enscribe/interpreter/lib/back-matter';
+import { PART_DIVISION_TYPE } from '@enscribejs/enscribe/interpreter/lib/book-regions';
 import { readConfigBool } from '@enscribejs/enscribe/interpreter/lib/config-helpers';
 import { isCitationStyle, DEFAULT_CITATION_STYLE, CITATION_FORMATS } from '@enscribejs/enscribe/interpreter/lib/citation-styles';
 import { enscribeTableCellParse } from '@enscribejs/enscribe/interpreter/plugins/table-cell-parse';
@@ -415,11 +416,11 @@ function contentOf(n, at) {
   }
   // A statement's name is its head's, not its body's (#850).
   if (n.type === 'enscribeTag' && isStatement(n)) return children(n).filter((c) => !isTagNamed(c, 'name'));
-  // A list of references holds the heading the page gives it, unnumbered (the list is Pandoc's); one the page gives
-  // none (in the part of a book's list, #994) holds none.
+  // A list of references holds the heading the page gives it, unnumbered, at the page's level (`listLevel`, #983; the list
+  // is Pandoc's); one the page gives none (in the part of a book's list, #994) holds none.
   if (n.type === 'enscribeTag' && n.tagname === 'bibliography') {
     const heading = at.doc.headingOf(n);
-    return !heading ? [] : [{ type: 'enscribeTag', tagname: 'section-title', positional: [], kwargs: {}, booleans: {}, classes: ['unnumbered'], id: null, content: [{ type: 'text', value: heading }] }];
+    return !heading ? [] : [{ type: 'enscribeTag', tagname: 'section-title', listLevel: at.doc.levelOf(n), positional: [], kwargs: {}, booleans: {}, classes: ['unnumbered'], id: null, content: [{ type: 'text', value: heading }] }];
   }
   // Content held as text (a sealed box's, `<minipage>`) is not children: a builder that reads children
   // would lose it in silence, so the export stops instead. LIFESPAN of the word "yet": pandoc-export
@@ -668,13 +669,18 @@ function refusePartMeta(n, part, at) {
   }
 }
 
+/** An appendix of an article: a part of the type `appendix`, which ends the body (inPageOrder) and before which LaTeX
+ *  prints no list (listsBeforeAppendix). */
+const isAppendix = (x) => x?.type === 'enscribeTag' && x.tagname === 'book-part' && x.kwargs?.type === 'appendix';
+
 /**
  * An article's top-level content in the order the page sets it (the render's article structuring:
  * article-structuring.js, with book-structuring's assembleBookPartContents): the body, then the back
- * matter in the order the author wrote it. The back matter is each list of references (and of notes),
- * wherever the author placed it, and each appendix with what follows it up to the next appendix, list or
- * the document's `<meta>`; what follows a list and is no appendix is the body's again. Settings and data make no block
- * and end nothing (interchange.md, "An appendix" and "A citation").
+ * matter in the order the author wrote it. A list of references stays in the body where it stands when the page's
+ * own rule says so (listStandsInBody, #521, #983): written before the end of the body, between two sections. The
+ * back matter is each other list of references (and of notes), and each appendix with what follows it up to the
+ * next appendix, list or the document's `<meta>`; what follows a list and is no appendix is the body's again.
+ * Settings and data make no block and end nothing (interchange.md, "An appendix" and "A citation").
  */
 function inPageOrder(children) {
   const body = [];
@@ -683,9 +689,12 @@ function inPageOrder(children) {
   // The document's `<meta>` (the first; a later one written after an appendix is the appendix's).
   const metaNode = (children ?? []).find((node) => tagOf(node) === 'meta');
   let inAppendix = false;
-  for (const node of children ?? []) {
+  for (const [i, node] of (children ?? []).entries()) {
     const tag = tagOf(node);
-    if (tag === 'book-part' && node.kwargs?.type === 'appendix') { inAppendix = true; back.push(node); continue; }
+    if (isAppendix(node)) { inAppendix = true; back.push(node); continue; }
+    // The page's own rule for a list: article-structuring.js asks it too, and gets the same answer. It asks on its own
+    // sequence, where an appendix holds what follows it; a list after an appendix stays out of the body in both.
+    if (tag === 'bibliography' && listStandsInBody(children, i, isAppendix)) { body.push(node); continue; }
     if (BACK_MATTER_TAGS.has(tag)) { inAppendix = false; back.push(node); continue; }
     if (node === metaNode) inAppendix = false;
     (inAppendix ? back : body).push(node);
@@ -713,9 +722,10 @@ function inBookOrder(children, config) {
   const apart = (node) => node === metaNode || tagOf(node) === 'config' || tagOf(node) === 'data';
   const layout = bookLayout((children ?? []).filter((node) => tagOf(node) !== 'config'), metaNode, { cover: readConfigBool(config, 'cover', true) });
   const words = listHeadingWords(config);
+  // A part's chapters (#684) follow its own text, each with what it holds, as the export writes a book flat.
   const written = (group) => {
     const head = group.part ?? (group.list ? referencesPartTag(words) : group.node);
-    return [head, ...(group.lead ?? []), ...(group.list ? [group.list] : []), ...(group.held ?? [])];
+    return [head, ...(group.lead ?? []), ...(group.list ? [group.list] : []), ...(group.held ?? []), ...(group.parts ?? []).flatMap(written)];
   };
   const region = (tagname, content) => ({ type: 'enscribeTag', tagname, positional: [], kwargs: {}, booleans: {}, classes: [], id: null, content });
   return [...(children ?? []).filter(apart), ...[['book-front', layout.front], ['book-body', layout.body], ['book-back', layout.back]]
@@ -783,19 +793,16 @@ function latexReference(n, at) {
  * theorem the render numbers (LaTeX's rows write its environment and its `\\label`), a figure or a
  * table the render numbers, with a caption (the row it takes makes Pandoc's figure or table, whose
  * `\\caption` and `\\label` Pandoc's writer writes, and LaTeX numbers only a captioned one), or a
- * heading the render numbers (a section, a chapter, an appendix), but in a book with a part the render
- * numbers.
+ * heading the render numbers (a section, a part, a chapter, an appendix).
  */
 function latexNumbers(target, at) {
   if (target.type !== 'enscribeTag' || !at.doc.numbered(target)) return false;
   if (target.tagname === 'display-math' || AMSTHM_STYLE[target.tagname]) return true;
   // A heading: LaTeX numbers exactly the headings the page numbers, with the page's numbers, since each
   // one the page does not number is written unnumbered (`<kind>-not-numbered`, measured in compiled PDFs,
-  // reply 28-17). But LaTeX numbers a part apart from the chapters (`\\part`), and so the chapters after
-  // it otherwise than the page, where a part takes a number of the chapters' count: in a book with a part
-  // the page numbers, a reference to a heading keeps its words. Until #684 decides how the page numbers a
-  // part; then this exclusion is looked at again.
-  if (SECTION_TAGNAMES.includes(target.tagname) || target.tagname === 'book-part') return !at.doc.numbersAPart();
+  // reply 28-17). A part too: LaTeX numbers it apart from the chapters, in Roman numerals, and the chapters
+  // straight through, as the page does (#684).
+  if (SECTION_TAGNAMES.includes(target.tagname) || target.tagname === 'book-part') return true;
   const kind = at.doc.rows.take(target, { ...at, inline: false, inMeta: false })?.deciding?.selectors.to?.name;
   return (kind === 'Figure' || (kind === 'Table' && !tableUnread(target, at))) && frameParts(target).hasCaption;
 }
@@ -960,7 +967,10 @@ function quartoNumbering(root, doc) {
       }
       const part = top && x.tagname === 'book-part';
       const depth = SECTION_TAGNAMES.indexOf(x.tagname);
-      if (sections && top && (part || depth >= 0) && doc.numbered(x)) {
+      // A part (`<part>`, #684) is written unnumbered (its row, book-part-part): Quarto counts it as no chapter, and
+      // elements in its own text have no number of Quarto's that is known, as after any chapter Quarto does not number.
+      const division = part && x.kwargs?.type === PART_DIVISION_TYPE;
+      if (sections && top && (part || depth >= 0) && doc.numbered(x) && !division) {
         const level = part ? 1 : depth + 1 + (afterPart ? 1 : 0);
         levels.length = level;
         levels[level - 1] = (levels[level - 1] ?? 0) + 1;
@@ -1298,11 +1308,11 @@ const BUILDERS = {
       const block = { t: 'Div', c: [['refs', [], []], []] };
       if (!at.doc.headingOf(n)) return [block];
       const own = attr(a);
-      const heading = { t: 'Header', c: [Number(a.fields.level ?? 1), own[0] === 'refs' ? ['', own[1], own[2]] : own, textInlines(at.doc.headingOf(n) ?? '')] };
+      const heading = { t: 'Header', c: [Number(at.doc.levelOf(n) ?? a.fields.level ?? 1), own[0] === 'refs' ? ['', own[1], own[2]] : own, textInlines(at.doc.headingOf(n) ?? '')] };
       LIST_HEADINGS.add(heading);
       return [heading, block];
     }
-    const heading = { t: 'Header', c: [sectionLevel(n, at, Number(a.fields.level ?? 1)), attr(a), lineOf(n, at)] };
+    const heading = { t: 'Header', c: [sectionLevel(n, at, Number(n.listLevel ?? a.fields.level ?? 1)), attr(a), lineOf(n, at)] };
     // The heading of the part of a book's list is its list's heading (#994): where the export leaves a list out, its
     // heading goes with it.
     if (isReferencesPart(n)) LIST_HEADINGS.add(heading);
@@ -1960,6 +1970,7 @@ export function exportPandocTree(source, path, { table = 'pandoc', outDir, name,
   })(canonical, false);
   // The lists of references the page shows, in order, each with its heading (the render's run).
   const headings = [];
+  const levels = [];
   let everyWork = false; // whether the list the export writes asks for every work of the libraries (`type=full`)
   (function walk(x) {
     if (!x || typeof x !== 'object') return;
@@ -1967,6 +1978,9 @@ export function exportPandocTree(source, path, { table = 'pandoc', outDir, name,
       // The export writes one list, the first the page shows (below): the request for every work is that list's.
       if (headings.length === 0) everyWork = x.kwargs?.type === 'full';
       headings.push(textOfHtml(String(x.kwargs?.headingHtml ?? '')));
+      // The level the page heads it at (`<hN>`, the level of the section it is written in, plus one): N - 1 (#983).
+      const h = /^\s*<h([1-6])\b/.exec(String(x.kwargs?.headingHtml ?? ''));
+      levels.push(h ? Number(h[1]) - 1 : null);
     }
     for (const k of ['children', 'content']) if (Array.isArray(x[k])) x[k].forEach(walk);
   })(rendered);
@@ -2005,6 +2019,8 @@ export function exportPandocTree(source, path, { table = 'pandoc', outDir, name,
       if (n.auto) return listHeadingWords(config);
       return own === '' ? null : '';
     },
+    // The level of a list's heading on the page (#983): a list among subsections heads like one.
+    levelOf: (n) => (n.auto ? levels[levels.length - 1] : levels[lists.indexOf(n)]) ?? null,
     librarySource: (n) => sources.find((x) => x.node?.position && placeOf(x.node) === placeOf(n)) ?? null,
     outDir: resolve(outDir ?? process.cwd()),
     rendered: renderedOf,
@@ -2057,21 +2073,6 @@ export function exportPandocTree(source, path, { table = 'pandoc', outDir, name,
       }
       return this.ids.get(id) ?? null;
     },
-    // Whether the document holds a part the render numbers, which LaTeX numbers apart from the chapters
-    // (latexNumbers).
-    numbersAPart() {
-      if (this.partNumbered === undefined) {
-        let found = false;
-        const walk = (x) => {
-          if (found || !x || typeof x !== 'object') return;
-          if (x.type === 'enscribeTag' && x.tagname === 'book-part' && x.kwargs?.type === 'part' && this.numbered(x)) found = true;
-          for (const k of ['children', 'content']) if (Array.isArray(x[k])) x[k].forEach(walk);
-        };
-        walk(canonical);
-        this.partNumbered = found;
-      }
-      return this.partNumbered;
-    },
     // A node the render's run numbered, as it numbered it. One the numbering never reached is not numbered:
     // only an element with no number and no label goes unregistered (interpreter.md §3.7, the one rule). One
     // that cannot be matched to the render is taken as numbered: a loss said that did not happen is the safer error.
@@ -2096,7 +2097,6 @@ export function exportPandocTree(source, path, { table = 'pandoc', outDir, name,
   // appendices stand where the page puts them.
   const ordered = { ...canonical, children: type === 'book' ? inBookOrder(canonical.children, config) : inPageOrder(canonical.children) };
   // The lists of references that stand before an appendix, which LaTeX prints after it.
-  const isAppendix = (x) => x?.type === 'enscribeTag' && x.tagname === 'book-part' && x.kwargs?.type === 'appendix';
   const flat = ordered.children.flatMap((x) => (BOOK_REGION_TAGS.has(x?.tagname) ? x.content : [x]));
   doc.listsBeforeAppendix = new Set(flat.filter((x, i) => x?.type === 'enscribeTag' && x.tagname === 'bibliography' && flat.slice(i + 1).some(isAppendix)));
   // What Quarto numbers, and how, in the order the export writes the document.

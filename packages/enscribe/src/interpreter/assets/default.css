@@ -116,8 +116,9 @@
 
 /* The browser's own text size is the base (#855; settings.md, the reader tier): a reader who sets a larger size in the
  * browser's settings gets it, and every size in rem follows; at the browser's default (16px) nothing changes. A media
- * query measures its em in that same size, so every width at which a page changes its layout is written in em, and the
- * columns written in rem always fit them: 46.75em is 748px at the default size, 30em is 480px. */
+ * query measures its em in that same size, so every width at which the window changes the layout is written in em, and
+ * a page's switches are in rem, on its room (below); the columns written in rem always fit them: 46.75rem is 748px at
+ * the default size, 30em is 480px. */
 html {
   font-size: 100%;
   -webkit-text-size-adjust: 100%;
@@ -583,7 +584,13 @@ a:hover {
   text-decoration: underline;
 }
 
-a:visited {
+/* A visited link takes the visited colour where nothing else colours it (master-document.md, "Site chrome"; #769).
+   The rule is `:visited` alone: it weighs more than `a` and as much as a rule with one class, and it stands before every
+   rule that colours a link, so a link with a colour of its own keeps it once the reader has opened its page (the
+   website's bar, a menu's items, a book's chapter arrows), and a pointer over a visited link shows the hover colour, as
+   over any link. Not `a:where(:visited)`, which would weigh less still: Safari never matches `:visited` inside `:where()`
+   or `:is()`. */
+:visited {
   color: var(--enscribe-link-visited);
 }
 
@@ -1255,6 +1262,15 @@ bibliography > :is(h2, h3, h4, h5, h6),
 
 /* ─── The page's columns (notes/specs/page-columns.md) ──────────────────────── */
 
+/* The page's room (page-columns.md, "When a page becomes one column"; #987): the width of the box the page stands in,
+ * which its switches (the block further below) ask. The page's root is the room on every page. A frame that holds a
+ * page names its own box the room too, and the nearest one counts: a website's own content box, with a sidebar or
+ * without one (website-nav-asset.js). Naming a box the room changes nothing else: what is fixed still stands in the
+ * window. */
+html {
+  container: enscribe-room / inline-size;
+}
+
 /*
  * Every page stands in one layout (lib/page-layout.js; composeBookBody for a book's pages): the wrapper
  * `.enscribe-layout--columns`, a box for each margin a list stands in (`.enscribe-margin-box--left`, `--right`; for a
@@ -1270,7 +1286,7 @@ bibliography > :is(h2, h3, h4, h5, h6),
  * Here are the values the page starts from, one column, and beside them the values of three columns. The margins the
  * page keeps are worked out below, in one place and one order. The block that scripts/gen-columns-switch.mjs makes from
  * all of these (further below) gives each page the values of three columns from the width its kept margins and the
- * smallest text need, in em (a media query's em is the page's rem: the page's root follows the browser's text size).
+ * smallest text need, in rem, on the page's room (above).
  */
 body:has(.enscribe-layout--columns) {
   max-width: none;
@@ -1382,7 +1398,7 @@ body:has(.enscribe-layout--columns) {
 }
 
 /* ── BEGIN generated: where a page has its three columns (scripts/gen-columns-switch.mjs) — do not edit; made from the widths, the kept margins and the values of three columns above. ── */
-@media (min-width: 46.75em) {
+@container enscribe-room (min-width: 46.75rem) {
   .enscribe-layout--columns:is(
     :not(.enscribe-layout--book:where(:not(.enscribe-layout--wide))):has(> .enscribe-margin-box--left):not(:has(> .enscribe-margin-box--right)):not(.enscribe-layout--margin),
     :not(.enscribe-layout--book:where(:not(.enscribe-layout--wide))):not(:has(> .enscribe-margin-box--left)):has(> .enscribe-margin-box--right):not(.enscribe-layout--margin)
@@ -1402,7 +1418,7 @@ body:has(.enscribe-layout--columns) {
     --enscribe-arrows-display: var(--enscribe-three-arrows-display);
   }
 }
-@media (min-width: 50.75em) {
+@container enscribe-room (min-width: 50.75rem) {
   .enscribe-layout--columns:is(
     :not(.enscribe-layout--book:where(:not(.enscribe-layout--wide))):not(:has(> .enscribe-margin-box--left)):not(:has(> .enscribe-margin-box--right)).enscribe-layout--margin,
     :not(.enscribe-layout--book:where(:not(.enscribe-layout--wide))):not(:has(> .enscribe-margin-box--left)):has(> .enscribe-margin-box--right).enscribe-layout--margin
@@ -1422,7 +1438,7 @@ body:has(.enscribe-layout--columns) {
     --enscribe-arrows-display: var(--enscribe-three-arrows-display);
   }
 }
-@media (min-width: 63.75em) {
+@container enscribe-room (min-width: 63.75rem) {
   .enscribe-layout--columns:is(
     .enscribe-layout--book:where(:not(.enscribe-layout--wide)):not(:has(> .enscribe-margin-box--left)):not(:has(> .enscribe-margin-box--right)):not(.enscribe-layout--margin),
     .enscribe-layout--book:where(:not(.enscribe-layout--wide)):has(> .enscribe-margin-box--left):not(:has(> .enscribe-margin-box--right)):not(.enscribe-layout--margin),
@@ -1445,7 +1461,7 @@ body:has(.enscribe-layout--columns) {
     --enscribe-arrows-display: var(--enscribe-three-arrows-display);
   }
 }
-@media (min-width: 67.75em) {
+@container enscribe-room (min-width: 67.75rem) {
   .enscribe-layout--columns:is(
     .enscribe-layout--book:where(:not(.enscribe-layout--wide)):not(:has(> .enscribe-margin-box--left)):not(:has(> .enscribe-margin-box--right)).enscribe-layout--margin,
     :not(.enscribe-layout--book:where(:not(.enscribe-layout--wide))):has(> .enscribe-margin-box--left):not(:has(> .enscribe-margin-box--right)).enscribe-layout--margin,
@@ -1579,6 +1595,12 @@ body:has(.enscribe-layout--columns) {
  * any article, nothing here paginates. Progressive enhancement throughout.
  */
 .chapter-hidden {
+  display: none;
+}
+
+/* A part that holds the chapter the paging script shows (#684): the part stays, and only its own content (its heading
+ * and its own text) is hidden; the chapters it holds are shown or hidden each on its own. */
+book-part.chapter-around > :not(book-part) {
   display: none;
 }
 

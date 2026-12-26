@@ -1,6 +1,6 @@
 # The page's columns
 
-How every page Enscribe writes is laid out across the window: an article, and a book's page (its cover, a chapter,
+How every page Enscribe writes is laid out across the room it has: an article, and a book's page (its cover, a chapter,
 the whole book on one page), on its own, on a website and in a live folder. One rule lays out all of them. The
 book's lists are `book-navigation.md`'s; an article's contents list is `toc-and-numbering.md`'s; margin notes are
 `sidenotes.md`'s. This spec says where each of them stands, and how wide the text and the margins are.
@@ -12,7 +12,7 @@ has two settings of its own, `text-width` and `wide` ("The text's width", below)
 
 ## The rule
 
-In a window wide enough for its margins and its text's smallest width ("When a page becomes one column", below), a
+Where a page has room for its margins and its text's smallest width ("When a page becomes one column", below), a
 page is a grid of three columns, named for their place: `left-margin`, `text`, `right-margin`. Each part takes its
 column by its name, never by its place in the page's HTML.
 
@@ -44,17 +44,26 @@ column by its name, never by its place in the page's HTML.
   notes (`book-navigation.md`, "The stacking rule"). So an article's contents list on the right stands in the right
   margin, over its notes, as a book's list does.
 - **A page with nothing beside its text** is the same layout with both margins at no width: one column at the text
-  width, in the middle of the window.
+  width, in the middle of its room.
 
 The stylesheet works each margin's width out from what the page holds, in one place and in one order: the boxes the
 page holds, its notes, the margins a book keeps, and with `wide` the margins nothing stands in (`default.css`, "The
 page's columns"). `margin-css.js` only floats the notes into the right margin.
 
-**When the window is narrower than the three columns**, the space outside them goes first; then the text narrows,
+**When the page's room is narrower than the three columns**, the space outside them goes first; then the text narrows,
 and the margins keep their width, down to the text's smallest width. Narrower than that, the page is one column: the
 left box stands above the text and the right box below it, and margin notes go to the page's list of notes.
 
 ## When a page becomes one column
+
+**The page's room is the width of the box it stands in.** On a page of its own and in a live folder, that box is the
+page's root: as wide as the window, less a classic scrollbar. On a website it is the box that holds the page
+(`.content`): as wide as the window, or, beside a sidebar, what the sidebar's column and the gap beside it leave of the
+site's frame (`master-document.md`). The stylesheet names each of these boxes the room (`container: enscribe-room / inline-size`),
+and the nearest one around a page is the one its switch reads (#987). Naming a box the room changes nothing else: the
+fixed chapter arrows and the button back to the top still stand in the window. The editor's frame around a page is
+not a room: in View it draws no box of its own, so the page stands in the room around it, and Side by side lays the
+page out in one column by rules of its own (`delivery-modes.md`, "One control: View, Edit, Side by side").
 
 A width in pixels in this spec is the width at the browser's default text size, 16 pixels. A reader who sets a larger
 text size in the browser's settings gets every width written in `rem`, and every switch, larger in step with the text
@@ -77,19 +86,15 @@ width.
 The stylesheet holds one switch for each width a mix of kept margins gives, made by `scripts/gen-columns-switch.mjs`
 from the stylesheet itself: the widths, the rules that keep a margin, and the values of three columns
 (`--enscribe-three-*`), which a page takes from its switch up in place of the one-column values. The script writes the
-block between its `BEGIN generated` and `END` lines, in `em`. A media query measures `em` in the browser's own text
-size, and the page's root follows that size, so a switch's `em` is the page's `rem`: the switch is the sum of the
-widths as the stylesheet writes them (46.75em: 748 pixels at the default size, and 1122 at 24 pixels). The script stops
-if the page's root does not follow the browser's size (`html { font-size: 100% }`), since then the sum would be wrong.
-Its `--check` catches a block that no longer follows. A book's chapter arrows stand beside the text only while the
-page has its three columns (and from 61.5em up, the arrows' own width, 984 pixels at the default size); in one column
-the chapter's foot leads on.
+block between its `BEGIN generated` and `END` lines, as queries on the page's room (`@container enscribe-room`), in
+`rem`: the switch is the sum of the widths as the stylesheet writes them (46.75rem: 748 pixels at the default size,
+and 1122 at 24 pixels). A `rem` is the page's root's text size in a query too, so the sum holds in any room, whatever
+text size the room's own box has: a website's `.content` has the body's. Its `--check` catches a block that no longer
+follows. A book's chapter arrows stand beside the text only while the page has its three columns (and from 61.5em up,
+the arrows' own width, 984 pixels at the default size); in one column the chapter's foot leads on.
 
 What the switch does not yet follow:
 
-- **The room a page has, not the window.** A website with a sidebar (`<config sidebar>`) takes 16rem of the window
-  beside the page, and a classic scrollbar about 15 pixels; the switch is set on the window's width, so there the
-  text can be narrower than the smallest width (#987).
 - **A theme's own widths.** The switches are made from `default.css`; a theme that narrows the gap (`compact`) keeps
   narrower margins, so its pages become one column a little before their text needs to.
 - **The text size set in the page's gear.** The browser's own size moves the smallest width and every switch with the
@@ -103,6 +108,8 @@ What the switch does not yet follow:
   text at 24 pixels, a text of 568 pixels against 642. One column would give the text the same width, so the
   reader loses nothing. Whether a text width should grow with the text is not decided.
 - **A browser without `:has()`** reads only the switches of a book; an article keeps one column there.
+- **A browser without queries on a box's size** (Chrome before 106, Firefox before 110, Safari before 16) reads no
+  switch: every page is one column there.
 
 ## The text's width: `text-width` and `wide`
 
@@ -112,7 +119,7 @@ or not.
 
 **`text-width` is the width of a line of text,** as a length: `46rem`, `740px`, `40em` or `70ch`.
 
-- The text is exactly that wide wherever the window has room for it, on a phone too. The setting adds the page's
+- The text is exactly that wide wherever its room holds it, on a phone too. The setting adds the page's
   padding on both sides and sets the value a theme sets, `--enscribe-content-width`; every layout reads that value,
   and puts its own padding in the place of the page's (a phone's is smaller).
 - With no setting, the theme decides, as before.
@@ -123,9 +130,9 @@ or not.
   applies (`lib/text-width.js` says what a text width is, for the check and for the stylesheet).
 - It reaches a page wherever the document's theme reaches it, written in the same `<style>` after the theme
   (`lib/document-tokens.js`): an article's own page; every page of a book, set once in its main file; every page of a
-  website, set in its main file, where a page can set its own; a one-file copy of a website's page. A book on a
-  website takes the site's, as it takes the site's theme. Not yet: the live copy of a website applies neither its
-  main file's theme nor its `text-width` (#993).
+  website, set in its main file, where a page can set its own, built or live; a one-file copy of a website's page. A
+  book on a website keeps its own, set in its main file, as an article keeps its own, and takes the site's where it
+  sets none; its theme does the same (reply 77: "the author's own setting holds, for all three").
 - A width a document sets weighs more than a theme's, wherever each is written. So a website's `text-width` holds on
   a page that sets only a theme of its own, and a page's own `text-width` holds over the website's.
 
@@ -155,7 +162,7 @@ off by default.
 
 - With both settings, the text is `text-width` wide and takes the free margins as well: `<config wide
   text-width=40rem />` in a book with no list gives a text of 640 and 544 pixels, 1184 in all.
-- In a narrower window the text narrows and the margins in use keep their width. A margin `wide` frees is not a
+- In a narrower room the text narrows and the margins in use keep their width. A margin `wide` frees is not a
   margin the page keeps, so the page becomes one column where the margins in use and the text's smallest width say
   ("When a page becomes one column"). A book with one list and `wide` becomes one column at 748 pixels, as an article
   with a contents list does. A page with `wide` and nothing beside its text is one column at every width, up to its
@@ -167,8 +174,8 @@ off by default.
   76: "One rule for the three: what a website's main file says about the look holds for every page, and a page's own
   `<config>` can say otherwise."). A page's own `wide` or `wide=false` holds on that page: an article's in its own
   file, a book's in the book's main file, which is the `<config>` of each of its pages. It reaches the pages of the
-  built site, the page the editor on a built page draws, and a one-file copy of a page. Not yet: the live copy of a
-  website, which applies none of its main file's look (#993).
+  built site, the page the editor on a built page draws, a one-file copy of a page, and the pages of the live copy of
+  the website.
 
 Other tools offer the same choice as one word: Quarto's `page-layout: full`, which "automatically expands the content
 area to use the sidebar and margin region if no content is placed within those regions", and the Jekyll theme
@@ -190,7 +197,16 @@ one is there, after the lists and the notes; a book's page composer adds it from
 (`resolveBookNavConfig`), as it adds `--margin`. Both read the setting with one function, `readWide` in
 `lib/page-layout.js`: the document's own `wide`, else the look of the website it is a page of, which a website's build
 gives each page's run (`ENSCRIBE_SITE_LOOK`; the editor on a built page and a one-file copy of a page carry the same
-look, and give it to the run through `siteLinks` in `browser.js`). Which sides of a book get a box comes from one function,
+look, and the live website reads it from its main file; each gives it to the run through `siteLinks` in `browser.js`).
+One function reads the look a page's run is given from a website's main file, `siteLook` in `lib/document-tokens.js`,
+for the built site and the live one; the theme and the width in the head are `documentTokensCss` of the same
+settings. **One function decides the look of a page of a website,** `pageLook` in the same file: the document's own
+theme, `text-width` and `wide` (an article's in its own file, a book's in its main file), else the site's, with the
+site's light or dark; `theme=default` is a page's own choice too. `readWide` asks it, and every surface writes it in
+the page's head (`lookTokensCss`), so a page with a theme of its own shows that theme alone, not laid over the site's:
+the built site for each page (`static-website.js`), and the live site, the editor on a built page and a one-file copy
+at each draw, from the run that drew the page (`showRunLook`, `browser.js`), so a theme the author changes shows at
+once. An article's own theme also stands in its content, where the compiler writes it for any article. Which sides of a book get a box comes from one function,
 `bookListSides` in `assets/book-nav-asset.js`, which both composers call. The page's width is a registered length
 (`@property --enscribe-page-width`), worked out on the layout in its own text size, so the chapter arrows, whose text is
 larger, read that length; a text width in `em` or `ch` would be another width in theirs.

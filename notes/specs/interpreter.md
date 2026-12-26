@@ -690,6 +690,26 @@ it absorbs anything, it makes the part's title element from the tag's
 own content (the title rule, §3.4), so the title and the body never
 share one array.
 
+**A part holds the chapters after it** (#684; Ariel, 2026-12-24: "As latex
+does."). The same pass keeps a part (`book-part-type="part"`) open: each
+part of the body after it (a chapter, an introduction, a conclusion, a part
+of kind `other`) goes inside it, with its own body, until the next part, a
+part of the front or the back (a preface, an appendix), a back-matter
+tag, or a part of the type `references`: a list at the book's level opens
+one, and it stands beside the part, not in it (#994, "Book placement").
+What stands between the part's tag and its first chapter is the part's
+own text; what stands before the first part belongs to no part. A single-
+file `<meta type=book-part>` document keeps a list its own: it opens no
+part of the type `references` (#617). A
+part written in its own file (`<part src>`) is its tag followed by the
+file's content (`master-document.md`), so the chapters in that file, and
+those the master names after it, are inside it by the same pass. A
+single-file `<meta type=book-part>` document is gathered by the same pass
+before it is wrapped, so a chapter written in it takes the text after it.
+This is the one place that decides which chapters a part holds
+(`groupParts`, book-structuring.js): the numbering, the lists, the pages
+and the Pandoc export read the tree it makes or its groups.
+
 **The book part's title and `<meta>`:** `restructureBookPart` gives
 every book part a `<meta>` (the one written for it, or a synthesized
 one) holding its `<book-part-title>` — except a glossary, which has a
@@ -702,10 +722,10 @@ written for the part — `<title>` or `<book-part-title>`, in its
 body — is its title; with neither, the
 `<book-part-title>` is empty. The same `<meta>` gathers any `<author>`
 at the top of the part (the edited-volume case where a chapter has its
-own author distinct from the book-level author). A book part nested in
-another's content (a chapter inside a single-file
-`<meta type=book-part>` document) absorbs no body, so its whole content
-is its own: its title is made from it before it is restructured.
+own author distinct from the book-level author). A book part's title is
+made from its own content once, in the gathering pass, before any body
+joins it: a chapter a part holds keeps the title the pass made when it is
+restructured with its part.
 
 **Book-part shorthand expansion:** the gate (normalize-to-canonical
 §"Group A1.7") expands `<chapter>` / `<part>` / `<appendix>` /
@@ -770,8 +790,12 @@ figure in appendix A is "Figure A.1", and a figure in the chapter headed
 no number (front matter, a `-numbered` chapter, back matter other than an
 appendix) leaves the scope as it was: before the first chapter there is no
 number, and after a chapter it is that chapter's, as LaTeX's book class
-counts. One rule (`bookPartNumbers`) numbers the part's heading and its
-elements' scope, so the two cannot disagree. It numbers the parts whether
+counts. A part (`<part>`, #684) is numbered on a count of its own, in
+Roman numerals (its heading reads "Part I", a reference "part I"), and
+takes no number of the chapters' count: the chapters are numbered straight
+through the book, inside a part or not, and a figure in a part's own text
+counts on with the chapter before it. One rule (`bookPartNumbers`) numbers
+the part's heading and its elements' scope, so the two cannot disagree. It numbers the parts whether
 or not the book shows its headings' numbers (`number-sections` off with
 `counter-reset-scope=chapter`, or `number-depth=0`): the elements carry the
 number the heading would show. A document with no `<book>` around its parts
@@ -836,6 +860,9 @@ inside `<article-body>`.
   same depth or deeper; attach this section to the innermost remaining open
   parent (or to the top-level result if the stack is empty); push onto the
   stack.
+- If the node is a book part (a chapter a part holds, #684): it is of a
+  higher level than every section, so it ends them all and stands in the
+  array itself, after the part's own sections (the delimiter rule, #572).
 - If the node is not a section: attach it to the innermost open section's
   content, or to the top-level result if no section is open.
 
@@ -1799,7 +1826,8 @@ is cited there, not in the chapter), in citing order, from its group of the reco
 holds the cited ones, then the rest of the registry, and carries
 `data-bibliography-type="full"` on the page. `type=cited-only` is the default; any
 other value (`hybrid`, which is planned) lists the cited works, with a message. A marker
-the page does not fill (one inside a box) still says what the list the page adds holds.
+the page does not fill (one inside a box) still says what the list the page adds holds. The citations are worded
+against the lists by the same rule, once every list stands where it goes ("The citations' words", Formatting).
 
 **The list's addresses (#492, E10).** `formatBibliography` asks citation-js for each list with `hyperlinks: true`.
 That option of citation-js turns on citeproc's option `wrap_url_and_doi`, and citeproc writes each DOI or web address
@@ -1808,13 +1836,23 @@ the list prints as a link. The option lasts one list: citation-js turns it off e
 writes no link of its own into the list. citeproc writes the address into the link's `href` as the index holds it,
 and the index holds no `"` in one (§3.5, "An entry's addresses").
 
-**A citation is not yet a link to its entry (#492, E10).** A Quarto page and LaTeX with `hyperref` both make one
-(measured on 24 December 2026: Quarto 1.11.9 linked the authors and year of a citation in brackets and the year
-alone of a narrative one; biblatex linked the year). citeproc can write the link: its `sys.wrapCitationEntry`, with
-the engine's `apply_citation_wrapper` turned on. citation-js turns neither on and has no option for them.
-Setting both on citation-js's engine after it was built gave no link, and `apa`'s citations lost their brackets (a
-probe on 24 December 2026). So the link needs an engine Enscribe builds itself, with citeproc as a direct dependency
-of Enscribe.
+**A citation is not yet a link to its entry (#492, E10; ruled in reply 54 to session 41, `design-citation-links-1.md`).**
+A Quarto page and LaTeX with `hyperref` both make one, one link for each work: brackets and the author's own words
+("see", "and elsewhere") stay outside it, and in a numbered style each number is a link. They differ on which words of
+an author-date citation carry it: Quarto links the names and the year, biblatex the year alone (measured on 25
+December 2026 with Quarto 1.11.9 and biblatex 3.19). Enscribe writes no link, for this reason. citeproc has one way to
+mark each work's words in a citation, its `sys.wrapCitationEntry` with the engine's
+`development_extensions.apply_citation_wrapper` turned on. Both are read while citeproc formats, so they work on the
+engine citation-js hands out, when each work's data carries a `system_id` (citeproc 2.4.63). But with the wrapper on,
+citeproc leaves out the style's brackets around the citation, puts the author's "see" and "and elsewhere" inside the
+work's words, and in a numbered style gives each number no work's id; its documentation does not describe the
+wrapper. Following Quarto with it would mean writing three of citeproc's own output rules again inside Enscribe:
+where the brackets go, where the author's words go, and which number is which work. An engine Enscribe builds
+itself, with citeproc as a direct dependency, would be the same library and would change none of this. A preview of
+the entry is shown when a reader points at a citation (`data-refs`). A part that holds a list of every work and a list
+of the works cited is left as it is for the same reason: its citations can agree on a year's letter ("2020a") with
+only one of the two lists (the bullet "Formatting" below says why), and giving both lists the letters of the whole
+part, as LaTeX does, would mean Enscribe formatting its lists through citeproc itself, in place of citation-js.
 
 **The citations' words (#763).** This step formats the citations of the run's record (`enscribeCiting`, written by
 enscribeCiteResolution in citing order) and makes the lists from the same record, so a citation's number and its
@@ -1832,9 +1870,23 @@ work's place in a list cannot disagree.
   'html')`, from `lib/citation-js.js`, the engine its `citation` output uses, over the data `Cite#format` gives every
   output, `plugins.input.util.clean(cite.data)`. One `rebuildProcessorState` formats a group (and a second, for a style
   that prints no names: the next item), and each marker takes
-  its words (the narrative form's two, joined by a space). So a numbered style numbers each work where it is first
-  cited, an author-date style tells two works of one author and year apart (2020a, 2020b) as the list does, and
-  Enscribe keeps no counter beside citeproc's.
+  its words (the narrative form's two, joined by a space). So a numbered style that numbers in citing order numbers
+  each work where it is first cited, one that sorts its list numbers each work by its place in the list, an
+  author-date style tells two works of one author and year apart (2020a, 2020b) as the list does, and Enscribe keeps
+  no counter beside citeproc's. The step words the citations after it has written the lists it adds ("A list Enscribe
+  adds") and before it fills any list, so it knows each list's kind and works as the filling does. The works a group's
+  lists hold that no citation of the group names (a `type=full` list's other works, by the one rule of what a list
+  holds, "What a list holds") are registered as works not cited (`updateUncitedItems`) on each run's engine before its
+  `rebuildProcessorState`, so the citations see every work the lists do: a citation of one of two 2020 works by one
+  author reads 2020a when the list holds both, and one of two authors named Smith reads "J. Smith" (#982).
+  `rebuildProcessorState` itself is given no works not cited: citeproc registers that list only after it has worded the
+  citations, and the empty list clears the works again when it ends, since citation-js keeps the engine for the next
+  run, with that run's data. A part that holds two lists, one of every work and one of the works cited, words its
+  citations against the list of every work, and each list is formatted alone: a year in the list of the works cited
+  can lack the letter the citation shows ("Smith, J. (2020)" there, "(Smith, 2020a)" in the text). LaTeX gives every
+  list of one section the letters of the whole section (biblatex 3.19, measured on 25 December 2026); a list would
+  take them here only if Enscribe formatted the lists through citeproc itself, since citation-js's list output registers
+  only the works it prints. The case is left as it is ("A citation is not yet a link to its entry").
 - **The narrative form's authors in a style with none (#863).** A numbered style prints no names in a citation,
   so citeproc prints `[NO_PRINTED_FORM]` for the narrative form's author part. The bibliography step asks citeproc
   once for each style whether the style prints the authors alone: citeproc formats a made-up work's authors with
@@ -1846,7 +1898,8 @@ work's place in a list cannot disagree.
   the document style's run, which leaves the author parts out. So the number is the one a plain citation in that
   place takes: "Goodall (1)".
 - **A format error.** If citeproc throws for a group, each citation of the group shows `??cite-error: …??`, and one
-  message (`cite:format-error`) names the group's first citation. The step does not format each citation alone
+  message (`cite:format-error`) names the group's first citation. The run that threw clears the works it registered
+  as not cited from its engine first, so the next run does not find them. The step does not format each citation alone
   again: with the data cleaned as above, no citation is known that fails in a group and not in the list, and such a
   citation stops the list too.
 - **Why the engine once,** not the `citation` output's `citationsPre`: called once for each citation, that formats
@@ -1874,11 +1927,14 @@ when the libraries are: it needs no citation in the text.
 - **Every list the author writes is filled** (#989; Ariel, 2026-12-24: "Whatever the author asks for unless it would
   cause an error"). One walk finds every marker in document order, not inside a box (a marker in a box is an example,
   #521), and replaces each where it stands. A list written twice shows twice.
-- **What a list holds: the works cited in the part it stands in.** The part is the outermost book part that holds the
-  list (a chapter, a preface, an appendix); outside every part, the whole document: an article, a book's own list, and
-  a chapter file built alone, which is one part and the whole of its document (#617). `type=full` adds every other work
-  of the registry after them. A part of the type `references` is the book's list's own ("Book placement"), so here and
-  below it counts as no part: its list is outside every part, and holds the book's works.
+- **What a list holds: the works cited in the part it stands in.** The part is the innermost book part that holds the
+  list (a chapter, a preface, an appendix). A chapter a part holds is a part of its own: its works are not the part's,
+  and a list in the part's own text holds the works that text cites (#684, "A part holds the chapters after it").
+  Outside every part, the whole document: an article, a book's own list, and a chapter file built alone, which is one
+  part and the whole of its document (#617). A part's file built alone is the whole of its document too: a list in one
+  of its chapters holds every work the file cites, as its notes are the file's. `type=full` adds every other work of the
+  registry after them. A part of the type `references` is the book's list's own ("Book placement"), so here and below it
+  counts as no part: its list is outside every part, and holds the book's works.
 - **A list Enscribe adds** (reply 29-112, which follows what LaTeX and Quarto do, measured in
   design-reference-lists-book-end-1.md). One question decides it: does a book part hold a list its author wrote?
   - **No** (an article, a chapter file built alone, a book whose lists stand at its level). Where a cited work would
@@ -1888,7 +1944,8 @@ when the libraries are: it needs no citation in the text.
     `unshift`); in a book, the list stands in a part of the type `references`, which is appended ("Book placement").
     A chapter file built alone has no back matter, and the list ends the part.
   - **Yes** (a book whose parts keep lists of their own; LaTeX's `refsection`). Every other part that cites works gets
-    a list of its own, appended at the end of the part's content, holding the part's works, and the run says so once
+    a list of its own, at the end of the part's own content (before the chapters a `<part>` holds, where its notes
+    stand), holding the part's works, and the run says so once
     for that part (`bibliography:list-added`, at the part's tag). The works cited outside every part (on the cover, or in
     a note the page collects at the book's end) go in a list, in a part of the type `references` appended to
     `<book-back>`, holding those works only, with one message too, unless a list the author wrote stands at the book's
@@ -1966,7 +2023,8 @@ of the level it stands at.
 typed there or pulled in by an `<include>`, closes the book when the book shows nothing after it but its back parts
 (`BOOK_PART_BACK_TYPES`: an appendix, a glossary) or nothing at all. When every list the parts hold closes the book,
 the closing lists are the book's: each stands at the book's level, in `<book-back>` where it is written, and holds
-every work. What shows nothing is the fact an article's list reads (`showsSomethingAfter`, lib/back-matter.js): a
+every work. One written in the last chapter of a `<part>` stands after the part, at the book's level, as one written in
+a chapter that no part holds stands after the chapter (#684). What shows nothing is the fact an article's list reads (`showsSomethingAfter`, lib/back-matter.js): a
 comment, an apparatus tag (a store, a library, settings) and back matter. LaTeX and Quarto both list every work there,
 on the last line (design-reference-lists-book-end-1.md, case 1) and before the appendices
 (slice-report-reference-lists-stack-1.md). The closing lists leave their part: the first opens a part of the type
@@ -1981,7 +2039,8 @@ two steps give one answer.
 
 A list Enscribe adds at the book's level goes to `<book-back>`, in a part of the type `references`; book-structuring
 creates `<book-back>` only when there is back-matter (appendix/glossary); if none exists, bibliography creates one and
-appends it to the `<book>`. A list Enscribe adds to a part stands at the end of the part.
+appends it to the `<book>`. A list Enscribe adds to a part stands at the end of the part's own content: in a `<part>`
+that holds chapters, before them (#684).
 
 **HTML generation:** citation-js `format('bibliography', ...)` with
 `style`, `format: 'html'`, `lang: 'en-US'`. Each `.csl-entry` div
@@ -1991,8 +2050,9 @@ that key, the first on the page. This gives the hover-preview JavaScript somethi
 `document.getElementById('ref-KEY')`.
 
 **`__bibliography` kwargs:** `{ headingHtml, bibBodyHtml, cslEntries }`, with `type: 'full'`, `chapterScoped` (a
-part's list) and `copy` (a second list of the whole document) where they apply. The heading is
-`<h2>{text}</h2>`, or, for a list outside every part, a heading of the level it stands at, which the
+part's list) and `copy` (a second list of the whole document) where they apply. The heading of a part's list is a
+heading of its part's level, `<h2>{text}</h2>`, and `<h3>` in a chapter a part holds, as the chapter's title (#684);
+for a list outside every part, a heading of the level it stands at, which the
 heading-level step stamps on the marker (`listHeadingLevel`, #521), where `{text}` is the `bibliography-heading` config value when
 set, else `References` (`listHeadingWords`). The first list that stands directly in a part of the type `references`
 has no heading (`headingHtml` is empty): the part's title is its heading. The author-supplied text is HTML-escaped (the heading is

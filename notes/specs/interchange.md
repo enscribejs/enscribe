@@ -300,14 +300,14 @@ paper.emd
     `\backmatter` after the last part of the back the page numbers, so that an appendix
     before it keeps its letter. In Pandoc's tree and in Quarto a region is what it holds.
   - **The kinds.** A part of a kind LaTeX has a form for is written in it: a part is LaTeX's
-    `\part` (`\part*` where the page does not number it), numbered apart from the chapters, so the chapters after it are numbered
-    otherwise than on the page, where a part takes a number of the chapters' count; the
-    run says so in one line, and a reference to a heading of such a book is its words
-    ("A reference", in LaTeX's table). A kind with no form of its own (an introduction, a
+    `\part` (`\part*` where the page does not number it), numbered apart from the chapters, as the
+    page numbers it (#684): LaTeX writes "Part I", and numbers the chapters straight through, as
+    the page does. A kind with no form of its own (an introduction, a
     conclusion, a part of another kind; a preface, a foreword, a dedication, a glossary,
     an afterword, a colophon) is a chapter with its title, unnumbered where the page does
-    not number it, and the run says which kinds, once each. Quarto, which has no part in
-    one file, writes a part as a chapter with its title, said. Quarto marks each such
+    not number it, and the run says which kinds, once each. Pandoc's tree and Quarto, which have no
+    part in one file, write a part as an unnumbered chapter with its title, so the chapters after it
+    are numbered as on the page, and the run says that the part's number has no form there. Quarto marks each such
     chapter with its kind as a class (`{.unnumbered .preface}`), so an import can read
     it back; LaTeX has no such mark.
   - **Numbers.** Where the book numbers its sections, LaTeX's book class numbers figures,
@@ -371,10 +371,13 @@ paper.emd
   says so); otherwise it stops with one line naming the file, and writes nothing. A
   library in another format is converted, and keeps the keys the document cites. **The
   list of references** stands where the page puts it: the export writes an article's
-  top-level content in the order the page sets it, the body first, then the back
-  matter (each list of references or of notes, wherever the author placed it, and each
-  appendix, in the order the author wrote them), so a list written before an appendix
-  stands before it. It is the block Pandoc fills (`refs`), known by what made it, not by
+  top-level content in the order the page sets it, by the page's own rule for a list
+  (`listStandsInBody`, lib/back-matter.js; #521): a list with more of the body after it
+  stays in the body where it stands (#983); then the back matter (each list after the
+  body, each list of notes, and each appendix, in the order the author wrote them), so a
+  list written before an appendix stands before it. Its heading stands at the level the
+  page gives it, the level of the section it is written in, read from the page's own
+  heading (`<hN>`, level N−1), so a list among subsections heads like a subsection. It is the block Pandoc fills (`refs`), known by what made it, not by
   its id, which an author's element may carry too,
   holding the heading the page gives it (none in the part of a book's list, whose title
   is its heading, "A book"); the importer keeps no such block, so the
@@ -385,8 +388,12 @@ paper.emd
   page's heading (`biblio-title`: the list's own, or the title of the part that holds a
   book's list), where Pandoc's template puts `\printbibliography`,
   after the appendices: a list that stands before an appendix on the page is printed
-  after it, and the run says so in one line. Pandoc's LaTeX reader reads no list back. A list
-  after the first is one the page leaves empty, and it is written as nothing. **A list that
+  after it, and the run says so in one line. A list that stands between two sections is
+  printed at the end too, where the template puts it: Pandoc's, a known problem marked
+  `pandoc` (#983; replies 29-114 and 29-116). Pandoc's LaTeX reader reads no list back. A list
+  after the first is not written: the export writes one list, a known problem (#989); in
+  LaTeX a second list stops the export with one line, since Pandoc's metadata holds one
+  `biblio-title`. **A list that
   asks for every work** (`type=full`) is written with the format's own request for that:
   the entry `nocite: "@*"` of the metadata, which Quarto reads, and from which Pandoc's
   LaTeX writer writes `\nocite{*}`. It comes back as the same setting.
@@ -434,14 +441,12 @@ paper.emd
   - **A reference** to a target whose form in LaTeX carries a number of LaTeX's own,
     the render's (a numbered display or theorem, which LaTeX's rows write; a numbered
     figure or table with a caption, whose `\caption` and `\label` Pandoc's writer
-    writes; a section, a chapter or an appendix the page numbers, which LaTeX numbers
+    writes; a section, a part, a chapter or an appendix the page numbers, which LaTeX numbers
     as the page does, since the export writes unnumbered every heading the page does
     not number, "Section numbering"), is the words the render prints round the number,
     by the render's own composer (`FORMAT_TEXT`, through `referenceAroundNumber`), and
     LaTeX's `\ref{id}` for the number, so LaTeX keeps it right. A reference to any other
-    target (one the render does not number; a part, and every heading of a book with a
-    part the page numbers, which LaTeX numbers otherwise than the page, "A book", #684;
-    a figure with no caption; a table the render could not read; a box; a target the
+    target (one the render does not number; a figure with no caption; a table the render could not read; a box; a target the
     export cannot find) is its words linked to the id (`\hyperref`), which its row says
     LaTeX does not keep up to date. A reference that
     links nothing (`-link`) is `\ref*`, which prints the number and links nothing, or

@@ -1531,6 +1531,30 @@ ${dateXml}
   validateWithXmllint('untitled-book-part', jats);
 }
 
+// ─── #684: a part holds the chapters after it; BITS writes each one inside the part's <body> ──────────
+// BITS-book-part2.ent: a book part's <body> is (para-level*, sec-level*, book-part.class*), so the part's own text comes
+// first, then each chapter it holds as a <book-part> of its own, with its sections and figures.
+{
+  const src = [
+    '<meta type=book title="Probe Book" />', '',
+    '<config number-sections />', '',
+    '<part #part:p | Rivers>', '', 'Part text.', '',
+    '<chapter #ch:one | Sources>', '', '<section #sec:springs | Springs>', '', 'Chapter text.', '',
+    '<figure #fig:spring | A spring.>', '',
+    '<chapter #ch:two | Deltas>', '', 'More text.', '',
+  ].join('\n');
+  const proc = buildEnscribePipeline({ assetsDir: FIXTURES_DIR });
+  const jats = enscribeToJats(proc.runSync(proc.parse(src)));
+  const at = (s) => jats.indexOf(s);
+  const order = ['<book-part book-part-type="part" id="part:p">', 'Part text.', '<book-part book-part-type="chapter" id="ch:one">',
+    'id="sec:springs"', 'id="fig:spring"', '<book-part book-part-type="chapter" id="ch:two">', 'More text.'].map(at);
+  check('#684 BITS: the part\'s <body> holds its own text, then each chapter as a <book-part>, with its sections and figures',
+    order.every((i, k) => i >= 0 && (k === 0 || i > order[k - 1])));
+  check('#684 BITS: the part\'s label is "Part I", the chapters\' 1 and 2',
+    /<label>Part I<\/label>/.test(jats) && /id="ch:one">\s*<book-part-meta>\s*<title-group>\s*<label>1<\/label>/.test(jats) && /id="ch:two">\s*<book-part-meta>\s*<title-group>\s*<label>2<\/label>/.test(jats));
+  validateWithXmllint('part-holds-chapters', jats);
+}
+
 // ─── #543: a display's environment word reaches JATS through the one table ───────────────
 // The exporter writes the TeX the math handler sets (displayMathTex, core/math-environments.js):
 // the word's environment around the body, nothing for no word or `equation`, the body as

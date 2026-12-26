@@ -29,6 +29,20 @@ and the date. The commit log is the record of every change.
   they wrote `<aside | <$$x^2$$>>`, and a second run wrote the box again. The page and the exports do not change, but
   for a Markdown footnote, which Enscribe shows as typed: a formula in one now stands in the paragraph of its `[^1]:`.
   In the tree that `liftToCanonicalMdast` gives, such a formula now stands in a paragraph of its own.
+- Markdown's display, `$$ … $$`, is read as `<$$ … $$>` is, wherever it stands, as Pandoc and LaTeX read it:
+  - Words on the line just above or just under `$$` lines go on with the paragraph. Before, each stood in a paragraph
+    of its own, with space between.
+  - Words after an opening or a closing `$$` on its line are kept. Before, they were lost.
+  - `$$x^2$$` in a sentence, alone on a line, in a heading, in a table's cell or in a caption is a display, centred,
+    as `<$$x^2$$>` is there. Before, it was a small formula in the line. Inside a tag's words, a `>` in the formula
+    still ends the tag, as in `$x$`: write `<$$ … $$>` there.
+  - A row of the formula that begins with `-`, `+`, `#` or `>` stays in the formula, in a quotation or a list item
+    too. Before, the row became a list or a heading, and the formula lost it.
+  - A blank line ends an open `$$`, as in Pandoc and LaTeX. A `$$` with no closing `$$` before it is flagged where
+    it stands, "opens a formula with no closing `$$`", and the words after it are read again. Before, a blank line
+    stayed inside the formula; a `$$` never closed on a line of its own made the rest of the document its formula,
+    with no mark; and one never closed in a sentence showed as two dollar signs. Money is written `\$5`, as before:
+    `$$5` now opens a formula.
 - The registry's `assign()` (`@enscribejs/enscribe/core/registry.js`) takes the tree node an entry is about,
   `{ node }`, in place of `{ position }`, and the entry keeps that node's position; `onCollision` is given `node` in
   place of `position`. A call that still gives `{ position }` gets no error, but its entry has no position, and the
@@ -61,6 +75,10 @@ and the date. The commit log is the record of every change.
   `<label>`.
 - The list of references holds only the works the document cites. Before, it listed every work in the bibliography
   file. `<bibliography type=full>` lists them all; before, that setting did nothing.
+- With a list of every work (`<bibliography type=full>`), a citation tells works apart as the list does: "(Smith,
+  2020a)" where the list holds "Smith, J. (2020a)" and "(2020b)", and "(J. Smith, 2019)" where it holds two authors
+  named Smith. Before, the citation read "(Smith, 2020)" and "(Smith, 2019)", since only the list saw the works no one
+  cites.
 - Some headings have a new address. A title with accents or in another script keeps its letters (`#sec:résumé`,
   before `#sec:r-sum`), and a numbered page with its contents list at the side drops the number (`#sec:results`,
   before `#sec:1results`). Where two headings have the same words, the `-2` goes to the later one. A title with
@@ -161,6 +179,13 @@ and the date. The commit log is the record of every change.
   behind their chapter's number ("Box 2.2" for the first box of chapter 2). `<config counter-reset-scope=none />`
   gives one count through the book, for every kind alike. Cross-references, the JATS export and the LaTeX export's
   counters (`\newtheorem{remark}{Remark}[chapter]`) carry the new numbers.
+- In a book, a part (`<part>`) holds the chapters after it, as LaTeX's `\part` does: its heading reads "Part I", its
+  chapters are numbered straight through the book, and the contents and the chapter list show them under it. A part's
+  page shows its heading and its own text, and a figure there counts on with the chapter before it. Before, a part took
+  a chapter's number ("2 The First Part"), every chapter after it a number one higher, and its chapters stood beside it
+  on the page, in the lists and in the HTML. A reference to a part reads "part I"; in the LaTeX export, a reference to
+  a part or a chapter of such a book is LaTeX's own `\ref`, and Quarto and Pandoc write the part as an unnumbered
+  chapter.
 
 ### New
 
@@ -251,6 +276,9 @@ and the date. The commit log is the record of every change.
   exports keep the PDF. A live page whose SVG no build has made shows the picture's words and says what makes it shown.
 
 ### Changed
+- An export to Quarto writes a list of references that the page shows with more of the article after it where the page
+  shows it, with its heading at the page's level and its `::: {#refs}` block. Before, it wrote the list after the last
+  section. An export to LaTeX still prints it at the end, where Pandoc's template puts it.
 - Under a document's title, each author is a row: the name, then in a column beside it each affiliation and an email,
   one to a line, the column starting at the same place for every author, as Quarto's title block shows them. An editor
   is a row the same way, and the page says it is an editor: last in its second column, "Editor", or its role, such as
@@ -358,6 +386,16 @@ and the date. The commit log is the record of every change.
   1084, an article with a contents list at 748, one with margin notes at 812. Before, every page became one column
   at 900 pixels: there a book's text was 308 pixels wide (244 with margin notes), and an article with a contents list
   lost it beside the text although the text had room.
+- A page has its three columns where the box it stands in holds them, not the window. So on a website with a
+  sidebar it has them only where the room beside the sidebar holds them, and is one column below that, as in a narrow
+  window, on the built site and in the live copy. Before, a page took them by the window's width, and beside the
+  sidebar a book's text could be 188 pixels wide. A page of its own measures the window less a scrollbar the browser
+  draws beside it, so in such a browser it becomes one column about 15 pixels sooner than before. A browser that
+  cannot query a box's size (Chrome before 106, Firefox before 110, Safari before 16) shows every page in one column.
+- On a website with a sidebar, in a window 900 pixels wide or more, the sidebar stands at the window's left edge, and a
+  page has the rest of the window beside it: in a wide window a book's text is as wide as its settings make it, 712
+  pixels in the default theme. Before, the sidebar and the page stood in a frame at most 84rem (1344 pixels) wide in
+  the middle of the window, and a book's text stayed at 496 pixels in any wider window.
 - After a note in the margin (`<note position=margin | …>`, or every note with `note-position=margin`), the space
   before the next word stays: "three seasons.¹ Each count". Before, the words ran into the note's number.
 - A box (`<aside>`, of any type, with or without its border) has space above and below it, as a figure has. Before,
@@ -388,6 +426,15 @@ and the date. The commit log is the record of every change.
   inside a note shows its numbers and its indent; before, it had neither.
 - Notes no longer disappear. Before, on a wide screen a note set in the margin hid all the others, and a chapter that
   is a page of its own, or a book's cover, lacked the notes listed elsewhere.
+- In a book that collects its notes in one chapter (`note-scope=document`), cut into pages or read live, the arrow
+  beside each note on that chapter's page leads back to the note's number, in the chapter that marks it or on the
+  cover. Before, it led nowhere: it pointed at a place on its own page that is not there.
+- In a book cut into pages or read live, a note's number and a reference to the note (`<xref @note:dawn>`) lead to the
+  page that holds the note: the chapter that marks it, or the cover. Before, they could lead to another page: the cover,
+  when the book lists its notes there with `<endnotes />`; the page of the notes, when the note stands in a table's
+  cell, in a caption written as `caption="…"`, or in a part after the Notes chapter; and the Notes page, for a note
+  marked on the cover. On a website, a reference from another page to a formula labelled in a table's cell or in such
+  a caption now finds it; before, it was an error.
 - `enscribe build` places an `<endnotes />` written in a document's main file where it stands, as `enscribe render`
   places it in a document of one file: in a book written in one file with `<config note-scope=document />`, an
   `<endnotes />` after `<chapter | Notes>` gathers the book's notes in the Notes chapter. Before, the build showed a box
@@ -426,6 +473,18 @@ and the date. The commit log is the record of every change.
   group with no title, links to the other pages from the folder it stands in, and the other pages link to it the same
   way, the README's links too. Before, its links climbed one folder too many, and the home page linked to it from the
   server's root.
+- The live copy of a website (`build --live`) takes the theme, `text-width` and `wide` its main file sets, on every
+  page that sets none of its own, as the built site does. Before, its pages kept the default theme.
+- A page of a website that sets its own theme shows that theme alone, on the built site, in the live copy, in the
+  editor and in a one-file copy: a book in its main file as an article in its own, and `theme=default` too. Its own
+  `text-width` holds there as well. Before, an article's own theme was laid over the site's (a `tufte` article on a
+  `compact` site kept `compact`'s text size), `theme=default` gave the site's theme, and a book's own theme was not
+  read.
+- On a website, the brand, the bar's links, a menu's items and the repository's mark keep their colours after the
+  reader has opened their pages, and so do a book's chapter arrows and a note's way back to its mark. A link in a
+  page's text still takes the visited colour. A pointer over a visited link shows the hover colour, as over any link.
+  Before, a link whose page the reader had opened turned to the visited colour, blue in the default theme, also under
+  the pointer.
 - The first line of a Markdown code fence is read like the opening of a code tag: after the language it can take an
   id, classes and settings (```` ```python #code:a ````). Before, only the language was read. Words it cannot read are
   named in the run, and the code still shows. A code block written `` <``` python | `` with its code on the next line
@@ -454,6 +513,10 @@ and the date. The commit log is the record of every change.
 - Every warning about a missing picture, dataset or file is printed in the terminal too. Before, some were marked on
   the page only. A warning about something inside a tag, a setting, a table row or a library entry names its own line
   and column in the file. Before, it named the tag's line, or counted from the tag.
+- A tag left open, a tag whose inside Enscribe cannot read, and an escape Enscribe does not know, such as `\q`, are
+  printed in the terminal by `enscribe render` and `enscribe build` as warnings, with the line each stands on, in the
+  words of their mark on the page, and the page's record of warnings holds them. Before, they were marked on the page
+  only, and the terminal, the summary and the page's record said nothing of them.
 - `enscribe build` of an article, a book on one page or a document written in HTML prints every warning made while
   its page is made: a tag Enscribe does not know, an item outside a list, a link to a place that is not there. Before,
   it printed none of these, though `enscribe render` did. An article's or a book's page held them in its record.

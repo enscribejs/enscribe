@@ -155,8 +155,8 @@ row 2026-12-22):
 - **An HTML tag Enscribe has a tag for** is found by the tag's own entry in the vocabulary, which names the HTML
   tags it stands for (`html_counterparts`, `packages/ehtml/SPEC.md`). The tip ends the warning the tag gets: "unknown
   tag" in a sentence, and the error "no closing tag" when the tag stands alone on its line, read as a long form
-  that is never closed. An error of the reading is drawn on the page and is not yet on the run's channel (#512), so
-  there the tip stands in the error's words on the page. Its example is built from the tag: `src=` for a picture,
+  that is never closed. An error of the reading is drawn on the page and said on the run's channel in the same
+  words (#512), so there the tip ends the error's words in both. Its example is built from the tag: `src=` for a picture,
   the words for a heading. Each tag's first warning in a file carries the tip; a later warning of the same tag keeps
   today's words, since each still says where it is.
 - **A code block opened the Quarto way** is found where the gate reads a fence's first line: a first word that
@@ -169,9 +169,11 @@ row 2026-12-22):
 
 The default is: delegate the lexer. There is one circumstance that overrides the default — a construct for which remark's tokenizer cannot recognize what enscribe needs to treat as that construct.
 
-The example is math. remark-math's tokenizer recognizes delimiter-shaped math: `$...$` and `$$...$$`. It does not recognize environment-shaped math — `\begin{matrix}...\end{matrix}` and similar. Enscribe intends to support a wider LaTeX math surface than the delimiter forms. For the environment forms, there is no remark wheel to reuse, so enscribe provides its own: the environment named as display math's leading word (`<math matrix>`, `<math align>`), with the tags `<matrix>`, `<cases>`, `<align>`, `<eqnarray>` kept as its shorthands (#543). That is not superseding remark — it is covering ground remark never covered.
+The example is math. remark-math's tokenizer recognizes delimiter-shaped math: `$...$` and `$$...$$` (Enscribe finds `$$...$$` itself since #1011: below). It does not recognize environment-shaped math — `\begin{matrix}...\end{matrix}` and similar. Enscribe intends to support a wider LaTeX math surface than the delimiter forms. For the environment forms, there is no remark wheel to reuse, so enscribe provides its own: the environment named as display math's leading word (`<math matrix>`, `<math align>`), with the tags `<matrix>`, `<cases>`, `<align>`, `<eqnarray>` kept as its shorthands (#543). That is not superseding remark — it is covering ground remark never covered.
 
 Genuine lexer supersession — enscribe replacing remark's tokenizer for a construct remark *does* tokenize — is reserved for the case where remark's coverage of that construct is inadequate for enscribe's needs. It is a deliberate, per-construct, spec-recorded decision. It is never done reflexively, and it is never done merely to avoid the normalization pass.
+
+**Recorded: `$$ … $$` (#1011, accepted 2026-12-25).** Enscribe finds Markdown's display, `$$ … $$`, with the reader of its own sign `<$$ … $$>`; remark-math keeps `$…$` and runs of three or more. remark-math's coverage of `$$` falls short in two ways. Its `$$` on lines of their own is a block that ends the paragraph around it and drops the words after its opening `$$`, where Pandoc and LaTeX keep one paragraph with the display in it, as Ariel ruled for a display on 2026-12-24 ("Just as it would in Latex"). And its `$$` in a line is two characters when no closer follows, so the paragraph, which must decide at each line's end whether a formula is still open, cannot know whether to wait: it would hold lines for a `$$` that the full reading then turns into two dollar signs, the fault of #596. As the sign's spelling, `$$` is open from its first two characters, so both readings agree, and an unclosed one is flagged and read again as an unclosed sign is. The difference from the sign is one rule: a blank line ends an open `$$` (`shorthand-syntax.md`, "A tag that sits in a line of text").
 
 The consequence over time: the remark dependency shrinks *gracefully*, not by a hard cut. Each construct stays delegated for as long as remark's tokenizer is an adequate wheel for it. If enscribe eventually supersedes the lexer for enough constructs, the remark dependency falls away on its own — but that is an organic outcome of per-construct adequacy decisions, not a goal pursued for its own sake.
 

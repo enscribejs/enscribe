@@ -71,7 +71,8 @@ enscribe_attributes:
         (the next numbered chapter continues unbroken), and its sections carry no number.
         A figure, a table or an equation in it counts on with the numbered chapter
         before it (with no chapter number before the first), as in LaTeX's book
-        class (#560).
+        class (#560). A `-numbered` part gets no number and the parts' count does
+        not move; its chapters are numbered on, as in any part (#684).
         (Front-matter and non-appendix back-matter already carry no number by
         region.) See notes/specs/toc-and-numbering.md. The default renders no
         attribute; -numbered renders numbered="false".
@@ -103,7 +104,7 @@ shorthand_expansions:
   - shorthand: part
     expands_to: 'book-part type="part"'
     html_name: emd-part
-    notes: 'Named major divisions ("Part I: Foundations").'
+    notes: 'A named major division that holds the chapters after it ("Part I Foundations"; Enscribe writes "Part I").'
   - shorthand: appendix
     expands_to: 'book-part type="appendix"'
     html_name: emd-appendix
@@ -162,7 +163,7 @@ shorthand_examples:
   - source: |
       <meta type=book />
 
-      <part | Part I: Foundations>
+      <part | Foundations>
       <chapter | First Chapter>
       Content.
 
@@ -177,25 +178,25 @@ shorthand_examples:
           <book-part book-part-type="part">
             <title-block>
               <book-part-title>
-                <h2>Part I: Foundations</h2>
+                <h2>Foundations</h2>
               </book-part-title>
             </title-block>
-          </book-part>
-          <book-part book-part-type="chapter">
-            <title-block>
-              <book-part-title>
-                <h2>First Chapter</h2>
-              </book-part-title>
-            </title-block>
-            <p>Content.</p>
-          </book-part>
-          <book-part book-part-type="chapter">
-            <title-block>
-              <book-part-title>
-                <h2>Second Chapter</h2>
-              </book-part-title>
-            </title-block>
-            <p>Content.</p>
+            <book-part book-part-type="chapter">
+              <title-block>
+                <book-part-title>
+                  <h3>First Chapter</h3>
+                </book-part-title>
+              </title-block>
+              <p>Content.</p>
+            </book-part>
+            <book-part book-part-type="chapter">
+              <title-block>
+                <book-part-title>
+                  <h3>Second Chapter</h3>
+                </book-part-title>
+              </title-block>
+              <p>Content.</p>
+            </book-part>
           </book-part>
         </book-body>
       </book>
@@ -345,7 +346,7 @@ is a chapter **titled** "The chapter content begins here." with nothing in its b
 
 **A glossary is the exception: it holds its entries.** In a book `<glossary>` is a book part (placed in the back matter), but it is an environment, not a heading — as in LaTeX, Quarto and JATS — so what is written between `<glossary>` and `</glossary>` is its body, exactly as in an article — its entries, a definition list, paragraphs — unless it is a phrase alone, which is its title, as for a chapter. Give it a title with the pipe form, `<glossary | Glossary of Terms>` followed by its entries, with a phrase alone in the long form, or with a `<title>` among the entries of the long form; a glossary with none of these has no title, whatever its form. See `glossary.md`.
 
-**A structural tag marks where a part of the document starts and carries its title. It does not enclose its body. The body is what follows, up to the next tag of the same or a higher level. The long form `<chapter>Title</chapter>` is a second spelling of `<chapter | Title>` and nothing more.** (Ariel, 2026-12-11: these tags "are delimiters as in latex, not containers. The containers are implicit.") Sections follow the same rule, and the hierarchy follows from the order of the tags, as LaTeX's `\part`, `\chapter`, `\section` imply it: a part holds the chapters that follow it, until the next part or the back matter, as a chapter holds the sections that follow it. (Not yet built: a part holding the chapters after it, and a mark plus a warning when text is wrapped in a structural tag — #572.)
+**A structural tag marks where a part of the document starts and carries its title. It does not enclose its body. The body is what follows, up to the next tag of the same or a higher level. The long form `<chapter>Title</chapter>` is a second spelling of `<chapter | Title>` and nothing more.** (Ariel, 2026-12-11: these tags "are delimiters as in latex, not containers. The containers are implicit.") Sections follow the same rule, and the hierarchy follows from the order of the tags, as LaTeX's `\part`, `\chapter`, `\section` imply it: a part holds the chapters that follow it, until the next part or the back matter, as a chapter holds the sections that follow it (#684). (Not yet built: a mark plus a warning when text is wrapped in a structural tag — #572.)
 
 ## A chapter with no title
 
@@ -412,12 +413,16 @@ The structural plugin always gives a book part its `<meta>` and its `<book-part-
 Book-parts can contain other book-parts. The most common pattern is parts containing chapters:
 
 ```
-<part | Part I: Foundations>
+<part | Foundations>
 <chapter | First Chapter>
 Content.
 ```
 
 In eHTML, this is `<book-part book-part-type="part">` containing `<book-part book-part-type="chapter">`.
+
+**A part holds the chapters after it, as LaTeX's `\part` does** (#684; Ariel, 2026-12-24: "As latex does."). Each part of the body that follows a part (a chapter, an introduction, a conclusion, a part of kind `other`) is inside it, until the next part, a part of the front or the back (a preface, an appendix), or a list such as `<bibliography>`. What stands between the part's tag and its first chapter is the part's own text. What stands before the first part belongs to no part.
+
+A part is numbered on a count of its own, in Roman numerals, and its heading says so: "Part I Foundations", where the author wrote `<part | Foundations>`. The chapters are numbered straight through the book, across the parts: a part takes no number of the chapters' count. So a figure in a part's own text counts on with the chapter before it, as a figure in a `-numbered` chapter does. A reference to a part reads "part I". A part's page, in a book cut into pages, shows its heading and its own text; the chapter list shows its chapters under it (`notes/specs/book-navigation.md`).
 
 ## Attributes
 
@@ -472,7 +477,7 @@ Useful when a chapter is conceptually a chapter (it's body-matter) but shouldn't
 **Nested book-parts.**
 
 ```
-<part | Part I>
+<part | Beginnings>
 <chapter | Chapter One>
 Content.
 

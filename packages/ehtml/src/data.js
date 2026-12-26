@@ -1454,7 +1454,7 @@ const _book_part = Object.freeze({
             "html": "numbered",
           },
           "default": true,
-          "notes": "Whether this book-part participates in numbering. On by default; -numbered\nputs it outside the numbered sequence, regardless of number-depth (#218) —\ne.g. an \"Introduction\" chapter with no number: no number, no counter advance\n(the next numbered chapter continues unbroken), and its sections carry no number.\nA figure, a table or an equation in it counts on with the numbered chapter\nbefore it (with no chapter number before the first), as in LaTeX's book\nclass (#560).\n(Front-matter and non-appendix back-matter already carry no number by\nregion.) See notes/specs/toc-and-numbering.md. The default renders no\nattribute; -numbered renders numbered=\"false\".\n",
+          "notes": "Whether this book-part participates in numbering. On by default; -numbered\nputs it outside the numbered sequence, regardless of number-depth (#218) —\ne.g. an \"Introduction\" chapter with no number: no number, no counter advance\n(the next numbered chapter continues unbroken), and its sections carry no number.\nA figure, a table or an equation in it counts on with the numbered chapter\nbefore it (with no chapter number before the first), as in LaTeX's book\nclass (#560). A `-numbered` part gets no number and the parts' count does\nnot move; its chapters are numbered on, as in any part (#684).\n(Front-matter and non-appendix back-matter already carry no number by\nregion.) See notes/specs/toc-and-numbering.md. The default renders no\nattribute; -numbered renders numbered=\"false\".\n",
         },
       },
     },
@@ -1506,7 +1506,7 @@ const _book_part = Object.freeze({
         "shorthand": "part",
         "expands_to": "book-part type=\"part\"",
         "html_name": "emd-part",
-        "notes": "Named major divisions (\"Part I: Foundations\").",
+        "notes": "A named major division that holds the chapters after it (\"Part I Foundations\"; Enscribe writes \"Part I\").",
       },
       {
         "shorthand": "appendix",
@@ -1566,8 +1566,8 @@ const _book_part = Object.freeze({
         "ehtml": "<book>\n  <book-front>\n    <title-block data-document-type=\"book\"></title-block>\n  </book-front>\n  <book-body>\n    <book-part book-part-type=\"chapter\">\n      <title-block>\n        <book-part-title>\n          <h2>Origins</h2>\n        </book-part-title>\n      </title-block>\n      <p>Content of the chapter.</p>\n    </book-part>\n  </book-body>\n</book>\n",
       },
       {
-        "source": "<meta type=book />\n\n<part | Part I: Foundations>\n<chapter | First Chapter>\nContent.\n\n<chapter | Second Chapter>\nContent.\n",
-        "ehtml": "<book>\n  <book-front>\n    <title-block data-document-type=\"book\"></title-block>\n  </book-front>\n  <book-body>\n    <book-part book-part-type=\"part\">\n      <title-block>\n        <book-part-title>\n          <h2>Part I: Foundations</h2>\n        </book-part-title>\n      </title-block>\n    </book-part>\n    <book-part book-part-type=\"chapter\">\n      <title-block>\n        <book-part-title>\n          <h2>First Chapter</h2>\n        </book-part-title>\n      </title-block>\n      <p>Content.</p>\n    </book-part>\n    <book-part book-part-type=\"chapter\">\n      <title-block>\n        <book-part-title>\n          <h2>Second Chapter</h2>\n        </book-part-title>\n      </title-block>\n      <p>Content.</p>\n    </book-part>\n  </book-body>\n</book>\n",
+        "source": "<meta type=book />\n\n<part | Foundations>\n<chapter | First Chapter>\nContent.\n\n<chapter | Second Chapter>\nContent.\n",
+        "ehtml": "<book>\n  <book-front>\n    <title-block data-document-type=\"book\"></title-block>\n  </book-front>\n  <book-body>\n    <book-part book-part-type=\"part\">\n      <title-block>\n        <book-part-title>\n          <h2>Foundations</h2>\n        </book-part-title>\n      </title-block>\n      <book-part book-part-type=\"chapter\">\n        <title-block>\n          <book-part-title>\n            <h3>First Chapter</h3>\n          </book-part-title>\n        </title-block>\n        <p>Content.</p>\n      </book-part>\n      <book-part book-part-type=\"chapter\">\n        <title-block>\n          <book-part-title>\n            <h3>Second Chapter</h3>\n          </book-part-title>\n        </title-block>\n        <p>Content.</p>\n      </book-part>\n    </book-part>\n  </book-body>\n</book>\n",
       },
       {
         "source": "<meta type=book />\n\n<preface | A Note from the Author>\nI wrote this book because...\n\n<chapter | Chapter One>\nBody content.\n\n<appendix | Notation>\nNotation conventions used in this book.\n",
@@ -1739,8 +1739,8 @@ const _book = Object.freeze({
         "notes": "Typical authoring path: <meta type=book> at the top with no <book>\nwrapper. The structural plugin generates <book> + the three region\nwrappers. Each book-part contains its own <meta> with the promoted\n<book-part-title>; no <book-part-meta> wrapper.\n",
       },
       {
-        "source": "<meta type=book>\n  <title | The Comprehensive Guide>\n  <author | Author Name>\n</meta>\n\n<part | Part I: Foundations>\n<chapter | First Principles>\nContent.\n\n<chapter | Background>\nContent.\n\n<part | Part II: Applications>\n<chapter | Practical Examples>\nContent.\n",
-        "ehtml": "<book><book-front><title-block data-document-type=\"book\"><book-title><h1>The Comprehensive Guide</h1></book-title><author><name>Author Name</name></author></title-block></book-front><book-body><book-part book-part-type=\"part\"><title-block><book-part-title><h2>Part I: Foundations</h2></book-part-title></title-block></book-part><book-part book-part-type=\"chapter\"><title-block><book-part-title><h2>First Principles</h2></book-part-title></title-block><p>Content.</p></book-part><book-part book-part-type=\"chapter\"><title-block><book-part-title><h2>Background</h2></book-part-title></title-block><p>Content.</p></book-part><book-part book-part-type=\"part\"><title-block><book-part-title><h2>Part II: Applications</h2></book-part-title></title-block></book-part><book-part book-part-type=\"chapter\"><title-block><book-part-title><h2>Practical Examples</h2></book-part-title></title-block><p>Content.</p></book-part></book-body></book>",
+        "source": "<meta type=book>\n  <title | The Comprehensive Guide>\n  <author | Author Name>\n</meta>\n\n<part | Foundations>\n<chapter | First Principles>\nContent.\n\n<chapter | Background>\nContent.\n\n<part | Applications>\n<chapter | Practical Examples>\nContent.\n",
+        "ehtml": "<book><book-front><title-block data-document-type=\"book\"><book-title><h1>The Comprehensive Guide</h1></book-title><author><name>Author Name</name></author></title-block></book-front><book-body><book-part book-part-type=\"part\"><title-block><book-part-title><h2>Foundations</h2></book-part-title></title-block><book-part book-part-type=\"chapter\"><title-block><book-part-title><h3>First Principles</h3></book-part-title></title-block><p>Content.</p></book-part><book-part book-part-type=\"chapter\"><title-block><book-part-title><h3>Background</h3></book-part-title></title-block><p>Content.</p></book-part></book-part><book-part book-part-type=\"part\"><title-block><book-part-title><h2>Applications</h2></book-part-title></title-block><book-part book-part-type=\"chapter\"><title-block><book-part-title><h3>Practical Examples</h3></book-part-title></title-block><p>Content.</p></book-part></book-part></book-body></book>",
       },
     ],
     "interpreter_strategy": "schema",

@@ -118,20 +118,29 @@ export function extractBookPart(html) {
  * @param {object} [opts.numbered] - the full numbered tree (proc.runSync output). Needed only
  *   for the chapter's notes (#467, #773): it carries the lists that stand outside the chapter and the
  *   note-position config. Omit it and the chapter lacks the notes the book lists elsewhere.
+ * @param {object|null} [opts.within] - the part (`<part>`) that holds this chapter, from the book's list of pages
+ *   (book-scaffold.js, collectBookParts, `within`), or null: the chapter is rendered at its depth inside it (#684)
  * @returns {string} the chapter's `<book-part>` HTML fragment
  */
 export function renderChapter(bookPartNode, registry, opts = {}) {
-  const { proc, file, numbered } = opts;
+  const { proc, file, numbered, within = null } = opts;
   if (!proc || typeof proc.stringify !== 'function') {
     throw new Error('renderChapter: opts.proc must be a configured pipeline (buildEnscribePipeline(options))');
   }
 
-  const part = numbered ? { ...bookPartNode, content: withItsNotes(bookPartNode.content, numbered) } : bookPartNode;
+  // A page shows one book part (#684; book-navigation.md, "A part's page"): a part's page shows its heading and its own
+  // text, and leaves out the chapters it holds, each of which has a page of its own.
+  const ownContent = (Array.isArray(bookPartNode.content) ? bookPartNode.content : []).filter((c) => !isEnscribeTag(c, 'book-part'));
+  const part = { ...bookPartNode, content: numbered ? withItsNotes(ownContent, numbered) : ownContent };
+  // A chapter a part holds stands one level deeper in the book: it is rendered inside a shell of its part (the part
+  // with this chapter alone in it), and taken out of it below.
+  const placed = within ? { ...within, content: [part] } : part;
 
   // The compiler puts every document in the page's layout (ensurePageLayout; notes/specs/page-columns.md), so a
   // chapter's render nests its book-parts as deep as the whole book's does, with notes or without. extractBookPart
   // strips the wrappers — only the depth matters.
-  const book = makeTag('book', [makeTag('book-body', [part])]);
+  const book = makeTag('book', [makeTag('book-body', [placed])]);
   const html = String(proc.stringify({ type: 'root', children: [book] }, file));
-  return extractBookPart(html);
+  const outer = extractBookPart(html);
+  return within ? extractBookPart(outer.slice(outer.indexOf('>') + 1)) : outer;
 }

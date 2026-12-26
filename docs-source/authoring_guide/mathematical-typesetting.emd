@@ -2,7 +2,7 @@ Mathematical content a DSL owns — inline and displayed math, multi-line alignm
 
 <# #ag-display-math | <`<math>`> and <`<$$ … $$>`> #>
 
-Compiles to eHTML <`<display-math>`>; markdown <`$$`> on lines of their own, the formula between.
+Compiles to eHTML <`<display-math>`>; markdown <`$$`> before and after the formula, on lines of their own or in a sentence.
 
 <code #code:ag-display-math-1 language=enscribe>
 <$$ \sum_{i=1}^{n} x_i = X $$>

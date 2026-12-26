@@ -589,18 +589,21 @@ function emitBookBackRegion(bookBack) {
  * A part's content as BITS splits it: its `<meta>` (synthesized by `restructureBookPart` in book-structuring.js), which
  * becomes `<book-part-meta>`; its lists of notes (chapter-scope footnotes) and of references, which stand in its
  * `<back>`, since BITS lets a part's `<back>` hold an `<fn-group>` and a `<ref-list>`, and not its body
- * (BITS-book-part2.ent, body-model and back-model; #994); and the rest, its body.
+ * (BITS-book-part2.ent, body-model and back-model; #994); the book parts it holds (`held`: a part's chapters, #684); and
+ * the rest, its body.
  */
 function partContent(part) {
   const content = Array.isArray(part.content) ? part.content : [];
   const meta = content.find(c => isEnscribeTag(c, 'meta'));
   const body = [];
   const back = [];
+  const held = [];
   for (const child of content) {
     if (child === meta) continue;
-    (isEnscribeTag(child, '__note-list') || isEnscribeTag(child, '__bibliography') ? back : body).push(child);
+    if (isEnscribeTag(child, 'book-part')) held.push(child);
+    else (isEnscribeTag(child, '__note-list') || isEnscribeTag(child, '__bibliography') ? back : body).push(child);
   }
-  return { meta, body, back };
+  return { meta, body, back, held };
 }
 
 /** A part's `<back>`: its lists of notes and of references, in the order they stand; nothing where they write nothing
@@ -621,7 +624,10 @@ function emitPartBack(lists, indent) {
  * `<ref-list>`, and not its `<body>` (BITS-book-part2.ent, body-model and
  * back-model). The part that holds a book's list is such a part (#994):
  * its words in `<body>`, its list in `<back>`. A chapter's own list writes
- * nothing (emitBlock: `chapterScoped`), so it makes no `<back>`.
+ * nothing (emitBlock: `chapterScoped`), so it makes no `<back>`. A book part
+ * it holds (a chapter a part holds, #684) is a `<book-part>` of its own, at
+ * the end of the `<body>`, after the part's own text, where BITS places it
+ * (BITS-book-part2.ent: a body is para-level*, sec-level*, book-part.class*).
  */
 function emitBookPart(bookPart, indent) {
   const pad = ' '.repeat(indent);
@@ -631,7 +637,7 @@ function emitBookPart(bookPart, indent) {
   // Book structuring gives every book part a <meta> holding its
   // `<book-part-title>` — made from the tag's own content, or empty for
   // an untitled part (the title rule, #506). The JATS path just reads it.
-  const { meta, body: bodyContent, back } = partContent(bookPart);
+  const { meta, body: bodyContent, back, held: heldParts } = partContent(bookPart);
 
   // <book-part-meta> emission: only when meta has content.
   // BITS allows an empty meta but it's noisier than necessary.
@@ -645,6 +651,7 @@ function emitBookPart(bookPart, indent) {
   }
   out += `${pad}  <body>\n`;
   out += emitBodyChildren(bodyContent, indent + 4);
+  for (const held of heldParts) out += emitBookPart(held, indent + 4);
   out += `${pad}  </body>\n`;
   // Per-book-part footnotes (chapter-scope note-position) and the part's
   // list of references → <back>, in the order they stand.

@@ -27,11 +27,12 @@ import { enscribeNormalizeToCanonical } from '../plugins/normalize-to-canonical.
 import { unwrapSingleParagraph } from '../../core/paragraph-unwrap.js';
 import { withoutPlaces } from '../../core/content-places.js';
 
-// The constructs that begin a block, by their names in micromark, CommonMark's, remark-math's and GFM's. A cell has
+// The constructs that begin a block, by their names in micromark, CommonMark's and GFM's (remark-math's display block is
+// read nowhere: parser/index.js, MARKDOWN_DISPLAY_CONSTRUCTS). A cell has
 // none of them (table.md, "What 'parse' means").
 export const CELL_BLOCK_CONSTRUCTS = Object.freeze([
   'headingAtx', 'setextUnderline', 'list', 'blockQuote', 'codeFenced', 'codeIndented', 'thematicBreak', 'htmlFlow',
-  'mathFlow', 'table', 'gfmFootnoteDefinition',
+  'table', 'gfmFootnoteDefinition',
 ]);
 
 /** Switch off the constructs that begin a block, for the reader of a cell. @this {import('unified').Processor} */

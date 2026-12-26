@@ -861,8 +861,8 @@ inside `<article-body>`.
 
 **The title rule (sections and book parts).** Every section and every
 book part has a title element. It is made from the tag's **own
-content** — what follows the pipe, or what the long form encloses; the
-two forms are equivalent, so `<section>Methods</section>` is
+content** — what follows the pipe, or a phrase the long form encloses
+(below); for a phrase the two forms are equivalent, so `<section>Methods</section>` is
 `<section | Methods>`. The body is what follows the tag. The step that
 gathers the body — this plugin for a section, `assembleBookPartContents`
 for a book part (§3.3.5) — makes the title element first, so title and
@@ -879,21 +879,26 @@ body text. For a book part, metadata written inside its own content — a
 `<title>`, `<subtitle>` or `<author>`, or a whole `<meta>` — is not
 title text: it is gathered into the part's `<meta>` (a written `<title>`
 is its title, an `<author>` its author), so `<chapter>\n<title | Origins>\n</chapter>`
-is titled "Origins" (and the run says its closing tag is ignored, below), and the ASCII space that separated a metadata tag
+is titled "Origins", and the ASCII space that separated a metadata tag
 from the rest goes with it (`<title | Origins> <author | Ann>` on one
 line leaves nothing; ASCII space at a title's ends is not title text).
-Only the rest of the own content is read by the rule above — except
-where a glossary's long form asks whether it is a phrase, which the
-parser records for the whole own content: metadata on a line of its own
-beside a phrase makes that content two blocks, so it is the body, as on
-`main`.
+Only the rest of the own content is read by the rule below. Every
+structural tag sets the same metadata aside, on lines of its own or
+several to a line, and its comments with it (`ownContentParts`; a section's
+written `<title>` is its title only between closed tags, below).
 
 **When the own content is a title, and when it is text.** One rule for the
 three section depths and every book part (`ownContentIsTitle`): what follows
-the pipe is the title, and so is a phrase alone between the opening and the
-closing tag (`<chapter>Frogs</chapter>` is `<chapter | Frogs>`); **anything
-else written between the two tags — paragraphs, a figure, a list, a heading,
-entries — is text, not title** (#572, #621; Ariel's ruling 19-8 for a
+the pipe is the title, and so is what the long form encloses when, its
+metadata and comments set aside, it is a phrase or nothing
+(`<chapter>Frogs</chapter>` is `<chapter | Frogs>`; `<chapter>`, "Origins",
+`<author | Ann>`, `</chapter>` is titled "Origins"). A phrase is one paragraph
+of running text, formatting included: the parser's record when the whole
+content is one paragraph (`paragraphUnwrapped`, `recursive-content-spec.md`,
+"One paragraph, as the parser reads it"), or one paragraph left beside the
+metadata. **Anything else written between the two tags — a second
+paragraph, a figure, a list, a heading, entries, or a phrase beside a written
+`<title>` — is text, not title** (#572, #621; Ariel's ruling 19-8 for a
 glossary, and on 2026-12-25 for every structural tag: "It can be a
 warning---that the closure will be ignored. But doesn't need to break the
 document."). What that text is depends on the tag:
@@ -908,17 +913,19 @@ document."). What that text is depends on the tag:
   what follows, up to the next tag of the same or a higher level. So the closed
   form and the eHTML spelling (`<emd-chapter>` holding its `<emd-title>` first,
   then its text) are one tree. With no `<title>`, the tag has no title, as
-  `<chapter />` has none. The run warns at each such tag that it is not closed
-  in the shorthand, that its closing tag is ignored, how to write it
-  (`<chapter | Title>`, then the text), and that the closed form is eHTML's
-  (`structure:closed-in-shorthand`); the page shows no mark, since it reads as
-  the author meant. A phrase alone between the tags is the second spelling of
-  the pipe, ruled on 2026-12-11, and gets no warning.
+  `<chapter />` has none; metadata written several to a line stands after the
+  tag tag by tag, as metadata on lines of its own does. The run warns at each
+  such tag, by its kind, that it is not closed in the shorthand, that its
+  closing tag is ignored, that a `<title>` there is its title, how to write it
+  (`<chapter | Title>`, then the text), and its eHTML name (`<emd-chapter>`,
+  from the vocabulary) (`structure:closed-in-shorthand`); the page shows no
+  mark, since it reads as the author meant. A phrase or metadata alone between
+  the tags closes in no text: it is the second spelling of the pipe, ruled on
+  2026-12-11, and gets no warning.
 - **A glossary is an environment** (`enclosesItsBody`, below)**: between
   `<glossary>` and `</glossary>` its text is its body**, which the tags enclose,
-  with no warning. A phrase
-  is one paragraph of running text, formatting included:
-`<glossary>*Terms*</glossary>` is titled *Terms*, as a chapter would be.
+  with no warning. A phrase is its title, as for a chapter:
+`<glossary>*Terms*</glossary>` is titled *Terms*.
 The parser reads a line that begins with a tag and goes on after its closer
 as running text, whatever the tags are (`shorthand-syntax.md`, "A tag holds
 its paragraph open"), so a glossary whose long form holds only tags written

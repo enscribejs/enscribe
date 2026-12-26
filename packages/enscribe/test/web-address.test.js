@@ -101,6 +101,13 @@ export async function run() {
       'data after a comment is not a web page, so it is read');
     assert.equal(notTheFile(`${WEB}yields.csv`, 'text/html', '<!-- a comment that never ends <html>'), null, 'a comment that never ends holds what follows it');
     assert.equal(notTheFile(`${WEB}yields.csv`, 'text/plain', `<!-- c -->\n${doc}`), null, 'the server did not say it sent a web page');
+    // A comment ends where HTML's parser ends it: `<!-->` and `<!--->` are whole comments, and `--!>` ends one (review).
+    assert.equal(notTheFile(`${WEB}yields.csv`, 'text/html', `<!--><!DOCTYPE html>\n<html><body>x</body></html>`), WEB_PAGE_NOT_FILE, '`<!-->` is a whole comment');
+    assert.equal(notTheFile(`${WEB}yields.csv`, 'text/html', `<!--->\n<html><body><!-- foot --></body></html>`), WEB_PAGE_NOT_FILE, '`<!--->` is a whole comment');
+    assert.equal(notTheFile(`${WEB}yields.csv`, 'text/html', `<!-- a --!><!doctype html>`), WEB_PAGE_NOT_FILE, '`--!>` ends a comment');
+    assert.equal(notTheFile(`${WEB}yields.csv`, 'text/html', `<!-->\nid,v\n1,2\n<!-- x -->\n<html>`), null, 'data after `<!-->` is data, as HTML reads it');
+    // A long run of white space is read through, not a stack too deep (review).
+    assert.equal(notTheFile(`${WEB}yields.csv`, 'text/html', `${' '.repeat(10_000_000)}<html>`), WEB_PAGE_NOT_FILE, 'ten million spaces, then `<html>`');
     console.log('PASS: reply 42-64 — a web page that begins with comments or a byte-order mark is not the file; data after a comment is');
   });
 

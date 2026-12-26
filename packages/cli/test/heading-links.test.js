@@ -203,6 +203,26 @@ export async function run_tests() {
       assert.ok(Math.abs(top) < 200, `${what}: the address opens at its heading (it stands at ${Math.round(top)}px)`);
     }
     console.log('PASS: heading links — an address in Greek opens at its heading: a built page, a chapter\'s page, a live book, a live website (Tier 2)');
+
+    // ── A page named in Greek (#588; website.md, "What a slug keeps"): served, its name opens it ──────────────
+    file('rivers.emd', '<meta type=book>\n<title | B>\n</meta>\n\n<chapter | Αρχή>\n\nThe source of the river.\n\n<chapter | Τέλος>\n\nThe end.\n');
+    run('build', join(dir, 'rivers.emd'), '-o', join(dir, 'out/rivers'));
+    run('build', join(dir, 'rivers.emd'), '--live', '-o', join(dir, 'out/rivers-live'));
+    file('riversite/index.emd', '<meta type=website>\n<title | S>\n</meta>\n\n<nav>\n<item src="first" +homepage | First>\n<item src="arxi" | Arxi>\n</nav>\n');
+    file('riversite/first/index.emd', '<meta type=article>\n<title | First>\n</meta>\n\nWords.\n');
+    file('riversite/arxi/index.emd', '<meta type=article>\n<title | Αρχή>\n</meta>\n\nThe source of the river.\n');
+    run('build', join(dir, 'riversite/index.emd'), '-o', join(dir, 'out/riversite'));
+    run('build', join(dir, 'riversite/index.emd'), '--live', '-o', join(dir, 'out/riversite-live'));
+    const name = encodeURIComponent('αρχή');
+    for (const [what, address] of [['a chapter\'s page', `/rivers/${name}.html`], ['a live book', `/rivers-live/index.html?chapter=${name}`],
+      ['a website\'s page', `/riversite/${name}/index.html`], ['a live website', `/riversite-live/index.html?page=${name}`]]) {
+      const p = await browser.page(false); await p.setViewport({ width: 1000, height: 700 });
+      await p.goto(`${at}${address}`);
+      let shown = false;
+      for (let i = 0; i < 100 && !shown; i++) { shown = await p.eval(() => document.body.textContent.includes('The source of the river.')); if (!shown) await new Promise((r) => setTimeout(r, 100)); }
+      assert.ok(shown, `${what}: ${decodeURIComponent(address)} shows the page`);
+    }
+    console.log('PASS: heading links — a page named in Greek opens by its name: a chapter\'s page, a live book, a website\'s page, a live website (Tier 2, #588)');
   } finally {
     await browser?.close();
     server?.close();

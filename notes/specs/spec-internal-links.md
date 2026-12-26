@@ -58,7 +58,11 @@ derived slug is title-coupled, so a title rename would silently break the link, 
 cue to pin it with `<meta slug=…>`.
 
 ## Authoring form
-- `<a {slug} | {label}>` — a link to the page with that slug; the pipe is the visible text.
+- `<a {slug} | {label}>` — a link to the page with that slug; the pipe is the visible text. A target is a slug when
+  it is written as one (`pagePlaceOf`, `lib/places.js`): letters (with their accents and vowel signs) and digits of
+  any script in lower case, and `-`, not beginning with `-` (`website.md`, "What a slug keeps"; #588). An accent typed
+  as a mark of its own reads as the same letter. A target with a capital letter, a `:`, a `/` or a `.` is an ordinary
+  address. So `<a αρχή | …>` is a link to a page, as `<a data | …>` is.
 - `<a {slug}>` — no pipe; the visible text defaults to the target page's title. (Any other link with no words shows its address: `packages/ehtml/elements/a.md`.)
 - External links keep the explicit-href form `<a href="https://…" | label>`, unchanged.
 - `<a {slug}#{place} | {label}>` — a link to a place on the page with that slug (below, "A link to a place"). Until 2026-12-23 it had no form: the whole target was not a slug, so it was written out as an ordinary address, unresolved, and nothing warned (this file said, wrongly, that it was flagged as broken).

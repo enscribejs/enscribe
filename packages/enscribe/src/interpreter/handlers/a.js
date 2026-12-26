@@ -3,8 +3,8 @@
 // normalize-to-canonical PROMOTES an <a>'s positional[0] to kwargs.href, so by handler time
 // `<a design | label>` is an <a> whose href is the bare slug "design" (NOT a surviving positional).
 // We therefore detect an INTERNAL page link by the href SHAPE — a bare slug (what slugifyPage emits:
-// lowercase alphanumerics + hyphens, with no scheme `:`, path `/`, file extension `.`, or fragment
-// `#`) — and emit a marker `<a data-page-slug="slug">label</a>` for the website BUILDER to resolve to
+// letters and digits of any script in lower case + hyphens, with no scheme `:`, path `/`, file extension `.`, or
+// fragment `#`; lib/places.js, pagePlaceOf) — and emit a marker `<a data-page-slug="slug">label</a>` for the website BUILDER to resolve to
 // the page's depth-relative URL (and to fill the label from the target page's title when it is empty).
 // The engine renders ONE page in isolation, so it cannot resolve slug → URL here; it records intent.
 // A page's name with a place after it (`<a design#sec:colors | label>`) is the same link, landing on the place: the

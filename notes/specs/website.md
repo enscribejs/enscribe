@@ -111,6 +111,14 @@ with two last resorts when none of the above applies: the `src` filename stem, t
 resolves at the nav tier, but **both build surfaces now load each page's source** and resolve at tiers
 1–2, so the live/static identity seam is closed; see *Relationships*.)
 
+**What a slug keeps** (`slugifyPage`, `lib/slugs.js`; #588, ruled by Ariel on 2026-12-11: "Do what pandoc and quarto
+do"): the words in lower case, the letters and digits of every script kept (a vowel sign or an accent belongs to its
+letter), a run of anything else one `-`, none at the ends. It is the rule of a heading's address
+(`toc-and-numbering.md`, "A heading's address") without its `sec:`: `Résumé and Café` gives `résumé-and-café`,
+`Αρχή του ποταμού` gives `αρχή-του-ποταμού`, and `河口` gives `河口`. An explicit `<meta slug>` goes through the
+same rule, so `slug=Foo_Bar` is `foo-bar`. The same rule names a group's folder and a book's chapter page
+(`render-quality.md`, `RQ-BOOK-M8`).
+
 Slug **collisions are governed by always-render, never a build error**:
 
 - two **derived** slugs that collide are **uniquified** (a suffix appended) so both pages get working
@@ -127,9 +135,9 @@ states how the website build applies them.
 ## URL schemes and the parity contract
 
 A slug maps to a **nav-path** (the slugified group titles it nests under, then its own slug) and
-thence to a URL. A group whose title gives no slug adds no folder to it (#1010): a slug keeps only the letters
-a to z and the digits, so `Ελληνικά`, `日本語`, `É` and `—` give none, and neither does a group with no title
-(which letters a slug keeps is #588's question). Its pages stand where they would stand outside it, and every
+thence to a URL. A group whose title gives no slug adds no folder to it (#1010): a title with no letter and no
+digit of any script, such as `—`, gives none, and neither does a group with no title, while `Ελληνικά` gives
+`ελληνικά/` ("What a slug keeps", above). Its pages stand where they would stand outside it, and every
 link to them and from them counts the folders they stand in. **The first nav page is the home page** — by position, the first page entry in the
 nav tree, *not* a flag — and it maps to the **empty** nav-path: the dist root statically, the default
 route live. Every other page maps to its own nav-path. The two render surfaces realize a nav-path

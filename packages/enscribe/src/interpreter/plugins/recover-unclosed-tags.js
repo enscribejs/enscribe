@@ -64,7 +64,7 @@ export default function remarkRecoverUnclosedTags({ processor, processorSigil, p
       mode === 'canonical' && processorCanonical ? processorCanonical :
       mode === 'sigil' && processorSigil ? processorSigil :
       processor;
-    recoverUnclosed(tree, active);
+    recoverUnclosed(tree, active, file?.value === undefined ? undefined : String(file.value));
   };
 }
 
@@ -90,9 +90,12 @@ const ASCII_PUNCTUATION = /[!-/:-@[-`{-~]/g;
  * Split each unclosed error in `tree` into marker + recovered flow, in place, at every depth.
  * @param {object} tree - an mdast tree, or a node of one
  * @param {import('unified').Processor} processor - parses the swallowed content as document flow
+ * @param {string} [source] - what `tree` was parsed from, where `tree` is a root: a tag that a blank line ends is read
+ *   again from its top-level block (readAgainFromBlock)
  */
-export function recoverUnclosed(tree, processor) {
+export function recoverUnclosed(tree, processor, source) {
   if (!tree || !Array.isArray(tree.children)) return;
+  if (tree.type === 'root' && typeof source === 'string') readAgainFromBlock(tree, processor, source);
   const flow = FLOW_PARENTS.has(tree.type);
   for (let i = 0; i < tree.children.length; i++) {
     const child = tree.children[i];
@@ -148,6 +151,9 @@ function reparse(error, processor, inParagraph) {
   const opener = openerText(error, inParagraph);
   const lead = opener === undefined ? '' : opener.replace(ASCII_PUNCTUATION, '\\$&');
   const reparsed = processor.parse(lead + error.content);
+  // A tag that a blank line ends, left open in these words, is read again from its block first, while the escaped
+  // opener read ahead of them is still there to be taken off (#1049).
+  readAgainFromBlock(reparsed, processor, lead + error.content);
   // The escapes in the opener read ahead of the content are the recovery's, not the author's: their parts go (#815).
   if (lead) visit(reparsed, (node) => { if (node.constructs) node.constructs = node.constructs.filter((part) => part.start.offset >= lead.length); });
   const joins = opener !== undefined && takeOffOpener(reparsed, opener, lead.length, inParagraph);
@@ -284,4 +290,133 @@ function marker(error) {
     flagged.position = { start: error.position.start, end: placeAt(error.contentPlaces, 0) };
   }
   return flagged;
+}
+
+// ─── A tag that a blank line ends (#1049) ─────────────────────────────────────────────────────────
+
+/**
+ * Markdown's `$$` and a formula tag opened in a line hold their paragraph's lines up to a blank line, which ends them
+ * (`endsAtBlankLine`). Left open, what they took is not enough to read again: the blocks after the blank line were read
+ * without the lines they held, so a fence or a long form opened there was cut. So the document is read again from
+ * where the top-level block that holds the flag begins, and that reading is told, by place, which openers were found
+ * unclosed: at each such place it reads the opener whole as the flag's place, and nothing else (`byPlace`). The text is
+ * read as it is: nothing in it is replaced, no place moves, and the opener reads as a word whose characters mean nothing,
+ * so the rest reads as it reads with the opener escaped (shorthand-syntax.md, "A tag that a blank line ends"). Starting
+ * at a top-level block, the parser takes a quotation's or a list item's marks off as always. Only a flag that stands in a
+ * paragraph is read again: in a heading or a table's cell, which are one line, it held nothing, and its flag keeps its
+ * whole source. Where the text does not hold the opener where the flag says, the flag is left to the walk, which reads
+ * again what the opener took.
+ *
+ * @param {object} tree - a root, parsed from `source`
+ * @param {import('unified').Processor} processor
+ * @param {string} source
+ */
+export function readAgainFromBlock(tree, processor, source) {
+  if (!tree || tree.type !== 'root' || !Array.isArray(tree.children) || typeof source !== 'string') return;
+  /** @type {Array<{ at: number, length: number, error: object }>} */
+  const flags = [];
+  const skipped = new Set();
+  for (let i = 0; i < tree.children.length; ) {
+    const block = tree.children[i];
+    const error = firstEndedAtBlankLine(block, skipped);
+    if (!error) {
+      i++;
+      continue;
+    }
+    const start = block.position?.start;
+    const at = error.position?.start?.offset;
+    const opener = openerOf(error);
+    if (!start || typeof at !== 'number' || source.slice(at, at + opener.length) !== opener) {
+      skipped.add(error);
+      continue;
+    }
+    flags.push({ at, length: opener.length, error });
+    const here = flags.filter((flag) => flag.at >= start.offset);
+    const read = processor().use(byPlace(new Map(here.map((flag) => [flag.at - start.offset, flag.length]))))
+      .parse(source.slice(start.offset));
+    placeIn(read.children, lineRecord(source, start));
+    putFlagsBack(read, new Map(here.map((flag) => [flag.at - start.offset, flag.error])));
+    tree.children.splice(i, tree.children.length - i, ...read.children);
+  }
+}
+
+/**
+ * The reading told, by place, where an opener found unclosed stands: there, ahead of every other construct, it reads
+ * the opener whole as one token, `enscribeFlaggedOpener`, which becomes a node marking the flag's place.
+ * @param {Map<number, number>} places - each opener's offset in the words read, and its length
+ */
+function byPlace(places) {
+  /** @type {import('micromark-util-types').Construct} */
+  const flaggedOpener = {
+    tokenize(effects, ok, nok) {
+      const self = this;
+      let left = 0;
+      return function start(code) {
+        left = places.get(self.now().offset) ?? 0;
+        if (!left) return nok(code);
+        effects.enter('enscribeFlaggedOpener');
+        return opener(code);
+      };
+      function opener(code) {
+        if (left === 0) {
+          effects.exit('enscribeFlaggedOpener');
+          return ok(code);
+        }
+        left--;
+        effects.consume(code);
+        return opener;
+      }
+    },
+  };
+  return function () {
+    const data = this.data();
+    // Combined last, so tried first: micromark tries a later extension's constructs first (parser/index.js).
+    data.micromarkExtensions = [...(data.micromarkExtensions ?? []), { text: { 36: flaggedOpener, 60: flaggedOpener } }];
+    data.fromMarkdownExtensions = [...(data.fromMarkdownExtensions ?? []), {
+      enter: { enscribeFlaggedOpener(token) { this.enter({ type: 'enscribeFlaggedOpener', at: token.start.offset, children: [] }, token); } },
+      exit: { enscribeFlaggedOpener(token) { this.exit(token); } },
+    }];
+  };
+}
+
+/** The opener as typed: Markdown's `$$`, or a formula tag's opening tag. */
+function openerOf(error) {
+  return error.form === 'short' ? '$$' : error.opener;
+}
+
+/** The first unclosed error in `node`, in document order, that a blank line ended and that stands in a paragraph. */
+function firstEndedAtBlankLine(node, skipped) {
+  let found;
+  visit(node, (n, index, parent) => {
+    if (found) return false;
+    if (n.endsAtBlankLine && isUnclosed(n) && !skipped.has(n) && parent?.type === 'paragraph'
+      && (n.form === 'short' || typeof n.opener === 'string')) {
+      found = n;
+      return false;
+    }
+    return undefined;
+  });
+  return found;
+}
+
+/** The record of `text` from where `start` stands: each line's first character, where it stands in `text`. */
+function lineRecord(text, start) {
+  let line = start.line;
+  const places = [{ at: 0, line, column: start.column, offset: start.offset }];
+  for (let k = start.offset; k < text.length; k++) {
+    if (text[k] === '\n' || (text[k] === '\r' && text[k + 1] !== '\n')) {
+      line++;
+      places.push({ at: k + 1 - start.offset, line, column: 1, offset: k + 1 });
+    }
+  }
+  return places;
+}
+
+/** Each place the reading marked as a flag's gets its flag, which stands where the error found it. */
+function putFlagsBack(tree, errors) {
+  visit(tree, 'enscribeFlaggedOpener', (node, index, parent) => {
+    // The reading was told exactly the places of these errors, so each marked place has its error.
+    parent.children.splice(index, 1, marker(errors.get(node.at)));
+    return index + 1;
+  });
 }

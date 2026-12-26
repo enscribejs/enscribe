@@ -1605,7 +1605,7 @@ export function liftToCanonicalMdast(source, { recover = false, file } = {}) {
   // `recover`: the tree the page reads, an unclosed tag split into its flagged opener and what it took,
   // read again as flow (the render's always-render recovery, recover-unclosed-tags.js). `lift` writes
   // source back, so it keeps the tag as typed; the Pandoc export (#536) writes what the page shows.
-  if (recover) recoverUnclosed(outerTree, topLevel);
+  if (recover) recoverUnclosed(outerTree, topLevel, String(source));
   unified()
     .use(remarkRecursiveContent, { processor: inner, flowTagnames: FLOW_TAGNAMES, inlineTags: INLINE_TAGNAMES, contentAttributesOf, leadingChildOf, ...(recover ? { recover: recoverUnclosed } : {}) })
     .runSync(outerTree);

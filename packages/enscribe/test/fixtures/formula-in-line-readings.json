@@ -39,8 +39,8 @@
  },
  "A5_setext": {
   "source": "Words <math> x\n---\n",
-  "reads": "flagged by (d): the formula tag held lines and met no closer; the lines it held read again as on main",
-  "page": "<article><article-body><p>Words <tag-error>??tag: math — long-form tag has no closing tag??</tag-error></p><sub-section id=\"sec:x\"><sub-section-title><h2>x</h2><a class=\"enscribe-heading-link\" href=\"#sec:x\" aria-label=\"Link to this heading: x\"></a></sub-section-title></sub-section></article-body></article>",
+  "reads": "flagged by (d), and read again by #1049 as with the opener escaped: the setext line heads the paragraph",
+  "page": "<article><article-body><sub-section id=\"sec:words-x\"><sub-section-title><h2>Words <tag-error>??tag: math — long-form tag has no closing tag??</tag-error> x</h2><a class=\"enscribe-heading-link\" href=\"#sec:words-x\" aria-label=\"Link to this heading: Words x\"></a></sub-section-title></sub-section></article-body></article>",
   "warnings": [
    "1:7 math — long-form tag has no closing tag"
   ]
@@ -61,7 +61,7 @@
  },
  "A8_note_across_blank": {
   "source": "Words <math> x <note | first\n\nsecond> end.\n",
-  "reads": "#1049: an open formula tag hides what follows past the blank line (not mended here)",
+  "reads": "#1049: an open formula tag whose words stay on its line holds no lines, so it is not flagged or read again, and hides a later footnote from the line-by-line reading (not mended)",
   "page": "<article><article-body><p>Words <display-math>{TEX:}</display-math>x <tag-error>??tag: &#x3C;note | — tag has no closing `>`??</tag-error> first </p><p>second> end.</p></article-body></article>",
   "warnings": [
    "1:16 <note | — tag has no closing `>`"
@@ -351,11 +351,10 @@
  },
  "P2_dollars_note_blank": {
   "source": "Words $$ x <note | first\n\nsecond> end.\n",
-  "reads": "as main",
-  "page": "<article><article-body><p>Words <tag-error>??tag: $$ — opens a formula with no closing `$$`??</tag-error> x <tag-error>??tag: &#x3C;note | — tag has no closing `>`??</tag-error> first</p><p>second> end.</p></article-body></article>",
+  "reads": "read again by #1049: the flagged $$ is read again from its top-level block as with \\$\\$ written, so the footnote holds its paragraph (main cut it)",
+  "page": "<article><article-body><p>Words <tag-error>??tag: $$ — opens a formula with no closing `$$`??</tag-error> x<sup id=\"noteref-1\" data-note-id=\"note-1\"><a href=\"#note-1\">1</a></sup> end.</p></article-body><article-back><note-list class=\"endnotes\"><ol><li id=\"note-1\"><p><sup>1</sup> first</p><p>second <a href=\"#noteref-1\" class=\"note-backref\" aria-label=\"back to text\">↩</a></p></li></ol></note-list></article-back></article>",
   "warnings": [
-   "1:7 $$ — opens a formula with no closing `$$`",
-   "1:12 <note | — tag has no closing `>`"
+   "1:7 $$ — opens a formula with no closing `$$`"
   ]
  },
  "P3_dollars_fence_next": {
@@ -673,16 +672,16 @@
  },
  "F9_fence_blank": {
   "source": "Words <math> x\n```\ncode\n\nmore\n```\n\nAfter.\n",
-  "reads": "#1049: an open formula tag hides what follows past the blank line (not mended here)",
-  "page": "<article><article-body><p>Words <tag-error>??tag: math — long-form tag has no closing tag??</tag-error> x</p><pre><code>code </code></pre><p>more</p><pre><code> After. </code></pre></article-body></article>",
+  "reads": "read again by #1049: the flagged formula tag held lines, so the document is read again from its top-level block as with the opener escaped",
+  "page": "<article><article-body><p>Words <tag-error>??tag: math — long-form tag has no closing tag??</tag-error> x</p><pre><code>code more </code></pre><p>After.</p></article-body></article>",
   "warnings": [
    "1:7 math — long-form tag has no closing tag"
   ]
  },
  "F10_main_fence_blank_dollars": {
   "source": "Words $$ x\n```\ncode\n\nmore\n```\n\nAfter.\n",
-  "reads": "as main",
-  "page": "<article><article-body><p>Words <tag-error>??tag: $$ — opens a formula with no closing `$$`??</tag-error> x</p><pre><code>code </code></pre><p>more</p><pre><code> After. </code></pre></article-body></article>",
+  "reads": "read again by #1049: the flagged $$ is read again from its top-level block as with \\$\\$ written (main cut the fence)",
+  "page": "<article><article-body><p>Words <tag-error>??tag: $$ — opens a formula with no closing `$$`??</tag-error> x</p><pre><code>code more </code></pre><p>After.</p></article-body></article>",
   "warnings": [
    "1:7 $$ — opens a formula with no closing `$$`"
   ]

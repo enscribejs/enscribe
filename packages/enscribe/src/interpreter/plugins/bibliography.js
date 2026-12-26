@@ -155,13 +155,18 @@ function formatBibliography(cite, style, entry, idOf) {
  */
 function findListMarkers(treeChildren) {
   const markers = [];
+  const titled = new Set();   // the parts of a book's list whose first list is met
   // `chapter`: the innermost book part around the list, which keeps its places, as a heading's (#764): the part of a
-  // book's list too. `headless`: the list stands directly in the part of a book's list, whose title is its heading.
+  // book's list too. `headless`: the list is the first that stands directly in the part of a book's list, whose title
+  // is its heading; a later one there keeps its own.
   eachList(treeChildren, (parent, index, path) => {
     const book = path.findIndex((n) => isEnscribeTag(n, 'book'));
     const parts = book < 0 ? [] : path.slice(book + 1).filter((n) => isEnscribeTag(n, 'book-part'));
     const unit = parts.find((n) => !isReferencesPart(n)) ?? null;
-    markers.push({ parent, index, unit, chapter: parts.at(-1) ?? null, headless: isReferencesPart(path.at(-1)) });
+    const holder = path.at(-1);
+    const headless = isReferencesPart(holder) && !titled.has(holder);
+    if (headless) titled.add(holder);
+    markers.push({ parent, index, unit, chapter: parts.at(-1) ?? null, headless });
   });
   return markers;
 }
@@ -338,7 +343,7 @@ export function enscribeBibliography() {
       }
       const ids = new Map();   // this list's entries: key → id
       const idOf = (key) => { const id = entryId(key); ids.set(key, id); return id; };
-      // In the part of a book's list, the part's title is the list's heading (#994).
+      // In the part of a book's list, the part's title is its first list's heading (#994).
       return { node: makeBibliographyNode(headless ? '' : headingAt(level), registry, works, { chapterScoped, full, copy, idOf }), works, ids };
     };
     // Each list's entries are places (#764; spec-internal-links.md, "Where the places come from"), learned here as the
@@ -406,8 +411,8 @@ export function enscribeBibliography() {
     for (const { parent, index, unit, chapter, headless } of findListMarkers(tree.children)) {
       const marker = parent[index];
       const written = addedWorks.get(marker);
-      // A list outside every part is headed at the level it stands at (#521), but in the part of a book's list, whose
-      // title is its heading (#994); a part's list keeps its h2.
+      // A list outside every part is headed at the level it stands at (#521), but the first in the part of a book's
+      // list, whose title is its heading (#994); a part's list keeps its h2.
       const { node, ids } = listFor(written ? written.asks : marker, written?.works ?? (unit ? worksOf(groups.get(unit)) : cited),
         { chapterScoped: unit != null, authored: !written, level: unit == null ? marker.listHeadingLevel : undefined, copy: unit == null && documentLists > 0, headless });
       if (unit == null) documentLists += 1;

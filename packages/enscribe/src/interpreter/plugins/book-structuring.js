@@ -128,7 +128,7 @@ export function groupParts(children, metaNode, { inBook = false } = {}) {
     // chapter written as `<chapter src=… />` is a part closed at the end of its file (`_srcFile`, assemble.js): a list
     // its file holds is marked `chapter-scoped`, and one its master writes after it is the book's, below (reply 29-110,
     // (d); interpreter.md, "Book placement"). A list after the book's list stands in the book's list's part.
-    if (inBook && open && isEnscribeTag(node, 'bibliography') && (node.kwargs?.['chapter-scoped'] || open.part?._srcFile == null)) {
+    if (inBook && open && isEnscribeTag(node, 'bibliography') && (node.kwargs?.['chapter-scoped'] || open.list || open.part._srcFile == null)) {
       // A list written at the level of a part of the book's own file, typed or pulled in by an <include>, closes the
       // book when the book shows nothing after it but its back parts. A chapter file's list is that chapter's whatever
       // follows it (reply 29-110, (d)).

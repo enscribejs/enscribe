@@ -18,7 +18,10 @@
 //     FRONT ∪ BACK keeps the two passes in lockstep.
 //
 // Body is the default, so a special region type is classified by adding it to the
-// vocab `type.regions` map — the natural and only place to do it.
+// vocab `type.regions` map — the natural and only place to do it. The one type with no
+// region of its own is `references`, the part of a book's list (#994): it stands where
+// its list is written, which book-structuring.js (bookLayout) decides, and it is numbered
+// as a body part unless it carries -numbered, as the part book structuring makes does.
 
 import { VOCABULARY } from '@enscribejs/ehtml';
 import { tagnamesInCategory } from './vocab-categories.js';

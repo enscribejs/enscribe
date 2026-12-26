@@ -377,6 +377,22 @@ export function run() {
     const refs = (h.match(/Herons again <cite[^>]*data-refs="([^"]*)"/) ?? [])[1];
     assert.ok(refs && (listPart(h) ?? '').includes(`id="${refs}"`), `the citation names an entry of the book's list: ${refs}`);
   });
+  check('#994, review: a second list in the part of a book\'s list keeps a heading of its own', () => {
+    const { h } = bookRun(`<meta type=book title=B />\n\n<chapter src=c1.emd />\n\n<chapter src=c2.emd />\n\n<bibliography />\n\n<bibliography type=full />\n\n${LIBRARY}`, TWO_FILES);
+    const part = listPart(h) ?? '';
+    assert.match(part, /<bibliography>\s*<div class="csl-bib-body">/, 'the first list has none: the part\'s title is its heading');
+    assert.match(part, /<bibliography data-bibliography-type="full"><h3>References<\/h3>/, `the second keeps its own, of the level it stands at:\n${part.slice(0, 600)}`);
+  });
+  check('#994, review: a part an author writes with the type references is titled as written, holds the list, and has a number unless it carries -numbered', () => {
+    const body = (flag) => `<config number-sections />\n\n<chapter | One>\n\nOtters fish <cite @otter2020>.\n\n<book-part type=references ${flag}| Sources>\n\n<bibliography />\n\n<chapter | Two>\n\nHerons fish <cite @heron2019>.`;
+    const numbered = oneFile(body(''));
+    const part = listPart(numbered) ?? '';
+    assert.match(part, /<book-part-title>\s*<h2><section-number>2<\/section-number>Sources<\/h2>/, `numbered as any part, titled as written:\n${part.slice(0, 400)}`);
+    assert.match(part, /<bibliography>\s*<div class="csl-bib-body">/, 'its list has no heading of its own');
+    assert.match(numbered, /<book-body>[\s\S]*book-part-type="references"[\s\S]*<\/book-body>/, 'between two chapters, in the body');
+    assert.deepEqual(lists(part), [['ref-heron2019:heron2019', 'ref-otter2020:otter2020']], 'it holds every work');
+    assert.match(listPart(oneFile(body('-numbered '))) ?? '', /<book-part-title>\s*<h2>Sources<\/h2>/, 'with -numbered, no number');
+  });
   check('#994: the book on one page lists the list\'s part in its contents, with no number', () => {
     const src = `<meta type=book title=B />\n\n<config number-sections />\n\n<chapter | One>\n\nOtters fish <cite @otter2020>.\n\n<chapter | Two>\n\nHerons wade.\n\n<chapter | Three>\n\nCranes.\n\n<chapter | Four>\n\nStorks.\n\n<bibliography />\n\n${LIBRARY}`;
     const h = String(buildEnscribePipeline({ embedResources: false, toc: true }).processSync(src));

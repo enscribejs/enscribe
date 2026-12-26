@@ -1457,6 +1457,17 @@ function booksInOneFile() {
     assert.ok(!shapeOf(latex).some((s) => s.endsWith(':References')), `no chapter of its own: ${JSON.stringify(shapeOf(latex))}`);
     assert.equal(textOf(latex.meta['biblio-title'].c).trim(), 'References', 'its title is the heading biblatex prints');
   });
+  check('#994, review: a part an author writes with the type references gives LaTeX its title, and its list names no other', () => {
+    const body = `<chapter | One>\n\nOtters fish <cite @rivera2020>.\n\n<book-part type=references -numbered | Sources>\n\n<bibliography />\n\n${OTTERS}`;
+    const latex = exportOf(BOOK(body), 'probe.emd', 'latex').tree;
+    assert.equal(textOf(latex.meta['biblio-title'].c).trim(), 'Sources');
+  });
+  check('#994, review: where the export leaves out a later list, its part\'s heading goes with it', () => {
+    const body = `<chapter | One>\n\nOtters fish <cite @rivera2020>.\n\n<bibliography />\n\n<appendix | Data>\n\nThe tables.\n\n<bibliography />\n\n${OTTERS}`;
+    const shape = shapeOf(exportOf(BOOK(body), 'probe.emd', 'quarto').tree);
+    assert.deepEqual(shape.filter((x) => x.endsWith(':References')), ['H1::unnumbered:References'], JSON.stringify(shape));
+    assert.ok(!shape.at(-1).startsWith('H'), `the export ends with no bare heading: ${JSON.stringify(shape)}`);
+  });
   check('#994: a list a chapter of a one-file book holds stays in the chapter, before the next one, as on the page (#628)', () => {
     const body = `<chapter | One>\n\nOtters fish <cite @rivera2020>.\n\n<bibliography />\n\nMore of chapter one.\n\n<chapter | Two>\n\nHerons wade.\n\n${OTTERS}`;
     const shape = shapeOf(exportOf(BOOK(body), 'probe.emd', 'quarto').tree);

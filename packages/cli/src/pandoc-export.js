@@ -18,7 +18,7 @@ import { THEOREM_PREFIXES } from '@enscribejs/enscribe/interpreter/handlers/theo
 import { NUMBERED_TAGNAMES } from '@enscribejs/enscribe/interpreter/plugins/numbering';
 import { isMetaBearing, bookLayout, referencesPartTag } from '@enscribejs/enscribe/interpreter/plugins/book-structuring';
 import { SECTION_TAGNAMES, findTitleNode } from '@enscribejs/enscribe/interpreter/lib/section-kinds';
-import { BACK_MATTER_TAGS, listHeadingWords } from '@enscribejs/enscribe/interpreter/lib/back-matter';
+import { BACK_MATTER_TAGS, isReferencesPart, listHeadingWords } from '@enscribejs/enscribe/interpreter/lib/back-matter';
 import { readConfigBool } from '@enscribejs/enscribe/interpreter/lib/config-helpers';
 import { isCitationStyle, DEFAULT_CITATION_STYLE, CITATION_FORMATS } from '@enscribejs/enscribe/interpreter/lib/citation-styles';
 import { enscribeTableCellParse } from '@enscribejs/enscribe/interpreter/plugins/table-cell-parse';
@@ -1205,7 +1205,10 @@ const codeLanguage = (n) => (n.tagname === 'code-block' || n.tagname === 'diagra
 function metaValue(n, at, key) {
   if (key === 'abstract') return { t: 'MetaBlocks', c: blocksOf(n, at) };
   // A list of references the format's tool prints (biblatex's, citeproc's): the heading the page gives it.
-  if (key === 'biblio-title' || key === 'reference-section-title') return { t: 'MetaInlines', c: textInlines(at.doc.listTitleOf(n)) };
+  if (key === 'biblio-title' || key === 'reference-section-title') {
+    const words = at.doc.listTitleOf(n);
+    return words === null ? null : { t: 'MetaInlines', c: textInlines(words) };
+  }
   if (key === 'keywords') {
     // One item for each keyword, split at the commas between them; a keyword keeps its markup.
     const items = [[]];
@@ -1231,9 +1234,8 @@ function metaValue(n, at, key) {
 const LIST_KEYS = new Set(['author', 'keywords']);
 function addMeta(doc, key, value) {
   if (!LIST_KEYS.has(key)) {
-    // Pandoc's tree holds one value for the key: a second, other value would replace the first in silence. The same value
-    // written twice is one: the part that holds a book's list and the list both name the heading biblatex prints (#994).
-    if (doc.meta[key] && JSON.stringify(doc.meta[key]) !== JSON.stringify(value)) throw new ExportRefusal(`export: a second ${key} in the metadata is not exported: Pandoc's tree holds one.`);
+    // Pandoc's tree holds one value for the key: a second would replace the first in silence.
+    if (doc.meta[key]) throw new ExportRefusal(`export: a second ${key} in the metadata is not exported: Pandoc's tree holds one.`);
     doc.meta[key] = value;
     return;
   }
@@ -1266,7 +1268,13 @@ const BUILDERS = {
     // A library: its entries go into the BibTeX file the metadata names, made once from the libraries
     // the render's loader read (exportPandocTree).
     if (own === 'bibliography') return [];
-    if (own) { addMeta(at.doc, own, metaValue(n, { ...at, inMeta: true }, own)); return []; }
+    if (own) {
+      // A list that names no heading of its own (in the part of a book's list, whose row names its title, #994) writes no
+      // entry.
+      const value = metaValue(n, { ...at, inMeta: true }, own);
+      if (value !== null) addMeta(at.doc, own, value);
+      return [];
+    }
     return mapNodes(children(n), { ...at, inMeta: true });
   },
   // A paragraph: its line, which ends at a block made in it (the block stands between its two parts).
@@ -1294,7 +1302,11 @@ const BUILDERS = {
       LIST_HEADINGS.add(heading);
       return [heading, block];
     }
-    return { t: 'Header', c: [sectionLevel(n, at, Number(a.fields.level ?? 1)), attr(a), lineOf(n, at)] };
+    const heading = { t: 'Header', c: [sectionLevel(n, at, Number(a.fields.level ?? 1)), attr(a), lineOf(n, at)] };
+    // The heading of the part of a book's list is its list's heading (#994): where the export leaves a list out, its
+    // heading goes with it.
+    if (isReferencesPart(n)) LIST_HEADINGS.add(heading);
+    return heading;
   },
   Emph: wrap('Emph'), Strong: wrap('Strong'), Underline: wrap('Underline'), Strikeout: wrap('Strikeout'),
   Superscript: wrap('Superscript'), Subscript: wrap('Subscript'), SmallCaps: wrap('SmallCaps'),
@@ -1983,11 +1995,15 @@ export function exportPandocTree(source, path, { table = 'pandoc', outDir, name,
     // The heading the page gives a list of its own: none ('') for a list in the part of a book's list, whose title is its
     // heading (#994).
     headingOf: (n) => (n.auto ? headings[headings.length - 1] : headings[lists.indexOf(n)]) ?? null,
-    // The heading a list is printed under: its own, else its part's title, the list's heading words (#994); for the
-    // part of a book's list, its title.
+    // The heading a list is printed under (#994): the part of a book's list, its title; a list, its own heading. A list
+    // with none stands in the part of a book's list, whose row names the part's title, so it names none (null); but the
+    // list the page adds, in a part the export does not write, is printed under the list's heading words.
     listTitleOf(n) {
       if (n.tagname === 'book-part') return plainWords(children(n));
-      return this.headingOf(n) || listHeadingWords(config);
+      const own = this.headingOf(n);
+      if (own) return own;
+      if (n.auto) return listHeadingWords(config);
+      return own === '' ? null : '';
     },
     librarySource: (n) => sources.find((x) => x.node?.position && placeOf(x.node) === placeOf(n)) ?? null,
     outDir: resolve(outDir ?? process.cwd()),

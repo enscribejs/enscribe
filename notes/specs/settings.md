@@ -26,6 +26,14 @@ There are exactly two places a person changes display settings, and they are dif
 - **What:** text size, line spacing, text width, and the light/dark switch.
 - **Where it is available:** on **every page of both the static site and the live site** — every
   surface that ships the settings gear. It is the visitor's own control, present in read mode.
+- **How it opens:** the gear's panel drops below the gear, its right edge under the gear's. It is at
+  least 15rem wide where the window has room (its content can widen it to 20rem), and never wider than
+  the window less 1.5rem. The gear stands within 1.5rem of the window's right edge, on the website's bar
+  and in the floating corner of a page with no bar, so the panel stays inside the window at every width
+  and every text size the browser gives: a phone whose browser text is large sees the whole panel
+  (#1056). A desktop's classic scrollbar counts in the window's width here, so in a window narrower than
+  16.5rem (the panel's 15rem and the 1.5rem) the panel can reach past the window's left edge by up to
+  the scrollbar's width.
 - **How it is stored:** visitor-local, in `localStorage` per origin. It is *not* written into the
   document; it never changes the published source.
 - **How it applies:** by CSS cascade. The three sliders write inline custom properties on the root

@@ -649,6 +649,8 @@ function exitEnscribeLongFormOpen(token) {
   // Where the content begins: where it stands if it turns out to have nothing in it.
   node._contentStart = point(token.end)
   const rawOpen = this.sliceSerialize(token)
+  // The opening as typed: an unclosed long form keeps it, so the recovery reads the words after it behind it (#967).
+  node._opener = rawOpen
   const openSource = tableCellSource(this, rawOpen)
   const openEnds = node._openEnds ?? []
   delete node._openEnds
@@ -784,9 +786,11 @@ function exitEnscribeLongFormTag(token) {
     // content stands, for the recovery's positions (#562, #524).
     node.type = 'enscribeTagError'
     node.error = 'long-form tag has no closing tag'
+    node.opener = node._opener
   } else if (node.contentHandler === 'code-block' && typeof node.content === 'string') {
     keepTextAfterOpener(node)
   }
+  delete node._opener
   delete node._hasClose
   delete node._inOpener
   delete node._contentStart

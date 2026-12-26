@@ -205,6 +205,13 @@ and the date. The commit log is the record of every change.
   on the page, in the lists and in the HTML. A reference to a part reads "part I"; in the LaTeX export, a reference to
   a part or a chapter of such a book is LaTeX's own `\ref`, and Quarto and Pandoc write the part as an unnumbered
   chapter.
+- A chapter, a part or a section written closed around its text (`<chapter>`, its text, `</chapter>`) holds that text,
+  and what follows the closing tag up to the next tag of its level, as `<chapter | Title>` would. A `<title>` written between
+  the tags is its title; with none it has no title. The run warns that the tag is not closed in an `.emd` file and
+  that its closing tag is ignored, and shows how to write it. Before, the text ran together into the heading, a
+  figure stood inside it, and a `<title>` written there gave a second heading, with no warning. One paragraph between
+  the tags, or a `<title>` alone, is still the title, with no warning, and a glossary still holds its entries. `enscribe lift` and `lower`
+  write such a tag with a bar.
 
 ### New
 

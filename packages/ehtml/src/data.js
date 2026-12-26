@@ -1577,7 +1577,7 @@ const _book_part = Object.freeze({
       {
         "source": "<meta type=book />\n\n<chapter #ch:start />\nThe chapter content begins here.\n",
         "ehtml": "<book>\n  <book-front>\n    <title-block data-document-type=\"book\"></title-block>\n  </book-front>\n  <book-body>\n    <book-part id=\"ch:start\" book-part-type=\"chapter\">\n      <title-block>\n        <book-part-title>\n          <h2></h2>\n        </book-part-title>\n      </title-block>\n      <p>The chapter content begins here.</p>\n    </book-part>\n  </book-body>\n</book>\n",
-        "notes": "A chapter with no title. The tag holds nothing; the chapter's text\nfollows it, because a chapter tag never encloses the chapter (its long\nform encloses the title, as the pipe does). The chapter gets an empty\ntitle, and with number-sections on, its number is its heading.\n",
+        "notes": "A chapter with no title. The tag holds nothing; the chapter's text\nfollows it, because a chapter tag never encloses the chapter (its long\nform encloses a phrase, its title, as the pipe does; text written there\nis the chapter's text, and the closing tag is ignored). The chapter gets an empty\ntitle, and with number-sections on, its number is its heading.\n",
       },
     ],
     "interpreter_strategy": "schema",

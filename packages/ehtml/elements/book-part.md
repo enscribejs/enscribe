@@ -272,7 +272,8 @@ shorthand_examples:
     notes: |
       A chapter with no title. The tag holds nothing; the chapter's text
       follows it, because a chapter tag never encloses the chapter (its long
-      form encloses the title, as the pipe does). The chapter gets an empty
+      form encloses a phrase, its title, as the pipe does; text written there
+      is the chapter's text, and the closing tag is ignored). The chapter gets an empty
       title, and with number-sections on, its number is its heading.
 interpreter_strategy: schema
 related_plugins:
@@ -342,11 +343,25 @@ The chapter content begins here.
 </chapter>
 ```
 
-is a chapter **titled** "The chapter content begins here." with nothing in its body.
+is a chapter **titled** "The chapter content begins here." with nothing in its body: one paragraph between the tags is a title, as the pipe's words are.
+
+**More than a phrase between the tags — a second paragraph, a figure, a list, a heading, or a phrase beside a `<title>` — is the chapter's text, and the closing tag is ignored.** A chapter is not closed in the shorthand, as a LaTeX `\chapter` has no `\end{chapter}`. So
+
+```
+<chapter>
+<title | Origins>
+
+The chapter content begins here.
+
+It goes on here.
+</chapter>
+```
+
+is the chapter "Origins" with two paragraphs of text, and what follows `</chapter>` is its text too, up to the next chapter. A `<title>` written between the tags is the title; with none, the chapter has no title. The run warns that a chapter is not closed in the shorthand, that its closing tag is ignored, that a `<title>` there is its title, and that a chapter is written `<chapter | Title>`, then its text; the closed form is how a document written in HTML spells a chapter (`<emd-chapter>`, its `<emd-title>` first). The page shows no mark. Metadata alone between the tags (`<chapter>`, `<title | Origins>`, `</chapter>`) closes in no text: it titles the chapter with no warning, as a phrase does. Every book part but a glossary works the same way (#572, #621; Ariel, 2026-12-25: "It can be a warning---that the closure will be ignored. But doesn't need to break the document.").
 
 **A glossary is the exception: it holds its entries.** In a book `<glossary>` is a book part (placed in the back matter), but it is an environment, not a heading — as in LaTeX, Quarto and JATS — so what is written between `<glossary>` and `</glossary>` is its body, exactly as in an article — its entries, a definition list, paragraphs — unless it is a phrase alone, which is its title, as for a chapter. Give it a title with the pipe form, `<glossary | Glossary of Terms>` followed by its entries, with a phrase alone in the long form, or with a `<title>` among the entries of the long form; a glossary with none of these has no title, whatever its form. See `glossary.md`.
 
-**A structural tag marks where a part of the document starts and carries its title. It does not enclose its body. The body is what follows, up to the next tag of the same or a higher level. The long form `<chapter>Title</chapter>` is a second spelling of `<chapter | Title>` and nothing more.** (Ariel, 2026-12-11: these tags "are delimiters as in latex, not containers. The containers are implicit.") Sections follow the same rule, and the hierarchy follows from the order of the tags, as LaTeX's `\part`, `\chapter`, `\section` imply it: a part holds the chapters that follow it, until the next part or the back matter, as a chapter holds the sections that follow it (#684). (Not yet built: a mark plus a warning when text is wrapped in a structural tag — #572.)
+**A structural tag marks where a part of the document starts and carries its title. It does not enclose its body. The body is what follows, up to the next tag of the same or a higher level. The long form `<chapter>Title</chapter>` is a second spelling of `<chapter | Title>` and nothing more.** (Ariel, 2026-12-11: these tags "are delimiters as in latex, not containers. The containers are implicit.") Sections follow the same rule, and the hierarchy follows from the order of the tags, as LaTeX's `\part`, `\chapter`, `\section` imply it: a part holds the chapters that follow it, until the next part or the back matter, as a chapter holds the sections that follow it (#684). Text written between a structural tag and its closing tag is the tag's text, after it, and the run says the closing tag is ignored (above).
 
 ## A chapter with no title
 

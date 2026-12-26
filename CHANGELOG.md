@@ -517,6 +517,9 @@ and the date. The commit log is the record of every change.
 - On a website, a heading opened by its address stands below the top bar in a window 900 pixels wide or more, and in
   a narrower window the bar scrolls away. Before, the bar could cover the heading. The settings button is a gear that
   reads clearly at its size. A long heading can break one word earlier, to leave room for its `#`.
+- The gear's open panel fits a phone's window when the browser's text is set large: it is never wider than the
+  window less a small margin. Before, with the browser's text at 24 pixels, it was 360 pixels wide and ran off the
+  left edge of a small phone's window, cutting off the start of its labels.
 - A built website links only the icons its `assets` folder has, copies a shortcut (a symbolic link) in that folder as
   the file it points to, and names a shortcut that points to nothing. A page shared elsewhere shows the site's own
   picture only when the build has `--site-url` and the site has `assets/icon-512.png`. Before, it showed Enscribe's

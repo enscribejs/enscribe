@@ -169,7 +169,9 @@ export function buildDocumentTier() {
 }
 
 // The panel CSS — shipped inside SHELL_ACTIONS_CSS (website-nav-asset.js) so it rides every surface the
-// corner does. Token-driven (var(--enscribe-*)) so it inherits the derived dark palette for free.
+// corner does. Token-driven (var(--enscribe-*)) so it inherits the derived dark palette for free. The panel is never
+// wider than the window less 1.5rem, its smallest width too: 15rem grows with the browser's text size (#855), and at
+// 24 px it is a small phone's whole window (settings.md, "How it opens"; #1056).
 export const SETTINGS_PANEL_CSS = `
 .enscribe-shell-settings { position: relative; display: inline-flex; }
 .enscribe-shell-action--gear { list-style: none; }
@@ -177,7 +179,7 @@ export const SETTINGS_PANEL_CSS = `
 .enscribe-shell-settings[open] > .enscribe-shell-action--gear { color: var(--enscribe-text-primary, #1f2328); }
 .enscribe-settings-panel {
   display: none; position: absolute; top: 100%; right: 0; margin-top: 0.4rem; z-index: 130;
-  min-width: 15rem; max-width: min(20rem, calc(100vw - 1.5rem)); padding: 0.7rem 0.85rem;
+  min-width: min(15rem, calc(100vw - 1.5rem)); max-width: min(20rem, calc(100vw - 1.5rem)); padding: 0.7rem 0.85rem;
   border: 1px solid var(--enscribe-border, #d8dee4); border-radius: 8px;
   background: var(--enscribe-bg, #fff); box-shadow: 0 4px 16px rgba(0,0,0,0.14);
   font-family: var(--enscribe-font-sans); font-size: 0.85rem; color: var(--enscribe-text-primary, #1f2328);

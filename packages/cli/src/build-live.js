@@ -228,7 +228,12 @@ const linkNotThere = (master, name) => `${master} links to ${name}: ${FILE_NOT_F
  *   flat and references them; `cdn` copies none and references the pinned jsDelivr package; `inlined`
  *   embeds engine + CSS + display assets + the editor in the shell (copying NO chrome), so the served
  *   folder needs no network. The document `.emd` content is copied flat in every mode (it is fetched).
- * @returns {{ outDir: string, master: string, children: string[], assets: string[], delivery: string }}
+ * @param {object|null} [opts.given] - the files the command fetched, by address (#944): a read made here is given them
+ * @param {object|null} [opts.read] - the read the command made already (readLiveDocument), which the folder is written
+ *   from (#1050)
+ * @returns {{ outDir: string, master: string, children: string[], assets: string[], delivery: string, held: string[],
+ *   fromTheWeb: string[] }} `held`: the addresses of the texts the page holds; `fromTheWeb`: what the page fetches from
+ *   the web when it is opened
  */
 export function buildLiveFolder({ master, outDir, title, edit = false, delivery = 'siblings', given = null, read = null }) {
   if (!DELIVERY_VALUES.has(delivery)) {
@@ -256,9 +261,10 @@ export function buildLiveFolder({ master, outDir, title, edit = false, delivery 
   //    the nav model instead (#223/#246), so the folder ships every page the shell will fetch. Book and
   //    article masters keep the assembler child set — byte-identical.
   //
-  //    ONE structuring pass (#316/1-E): parse the master ONCE for the website decision. A website needs
+  //    ONE structuring pass here (#316/1-E): parse the master ONCE for the website decision. A website needs
   //    the structuring runSync (its pages live in the nav model on file.data); a book/article's children
-  //    are the files its assembly reads (#633).
+  //    are the files its assembly reads (#633), from the read the command made already (`read`,
+  //    readLiveDocument, which parses the master once more to tell a website: #1050).
   const masterSource = readFileSync(masterPath, 'utf8');
   copyInto(masterPath, masterName);
   const proc = buildEnscribePipeline({});
@@ -269,6 +275,7 @@ export function buildLiveFolder({ master, outDir, title, edit = false, delivery 
   const missing = [];   // and every one it names that is not there
   let diagrams = null;  // whether it draws a diagram; null for a website, whose pages are not rendered here
   const held = {};      // the texts the command fetched, by address, which the page holds (#1050)
+  const fromTheWeb = [];  // what the page fetches from the web when it is opened (#1050)
   if (isWebsite) {
     const file = { data: {} };
     proc.runSync(tree, file);
@@ -281,8 +288,12 @@ export function buildLiveFolder({ master, outDir, title, edit = false, delivery 
     children = doc.documents;
     diagrams = doc.diagrams;
     // A file the command fetched (#1050; delivery-modes.md, "What a page carries"): held in the page, under its address,
-    // which the page's reader reads before it fetches a name from the folder.
+    // which the page's reader reads before it fetches a name from the folder. One it could not fetch is said once, in the
+    // reader's words, and the page fetches it when it is opened; so does the reader's browser each picture the page shows
+    // by a web address, which a live folder does not hold. The folder's words name them (fromTheWeb).
     for (const [name, got] of doc.fetched) held[name] = fetchedFile(name, got.content);
+    for (const [name, got] of doc.unfetched) console.warn(`${masterName} names ${name}: ${got.error}; the folder does not hold it, and the page fetches it when it is opened`);
+    fromTheWeb.push(...doc.unfetched.map(([name]) => name), ...doc.web);
     for (const name of [...doc.read, ...doc.shown, ...doc.linked]) {
       // A picture in PDF (#907, "A picture in PDF"): the page shows the SVG of the PDF, made in the live folder, a build's
       // output. The PDF is the file the checks read.
@@ -430,7 +441,7 @@ export function buildLiveFolder({ master, outDir, title, edit = false, delivery 
     'utf8',
   );
 
-  return { outDir: out, master: masterName, website: isWebsite, children, files, missing, diagrams, assets: copiedAssets, delivery, held: Object.keys(held) };
+  return { outDir: out, master: masterName, website: isWebsite, children, files, missing, diagrams, assets: copiedAssets, delivery, held: Object.keys(held), fromTheWeb };
 }
 
 /**
@@ -446,6 +457,34 @@ export function readLiveDocument(master, given = null) {
   const masterPath = resolve(master);
   if (classifyDocType(buildEnscribePipeline({}).parse(readFileSync(masterPath, 'utf8'))).type === 'website') return { file: null };
   return documentFiles(masterPath, given);
+}
+
+/**
+ * A one-file page with the pictures it shows by a web address carried (#1050; delivery-modes.md, "The files it names,
+ * carried"): the command fetched their bytes once the page was read (`got.pictures`, by address); the page's shell is
+ * written again with them (`res.emitWith`), and the document is not read again. A picture is carried only when it is one
+ * a browser shows: its type as the server said it, or by its address's ending when the server said another kind (a raw
+ * file on GitHub is sent as text); a picture in PDF is not. Each picture not carried has its reason: `got.failed`, and
+ * these. The page's words name each still fetched when the page is opened (`fromTheWeb`).
+ * @param {object} res - what buildSingleFile made
+ * @param {{ pictures: object, failed: Array<[string, string]> }} got
+ * @returns {{ res: object, notCarried: Array<[string, string]> }}
+ */
+export function withPictures(res, got) {
+  const more = {};
+  const notCarried = [...got.failed];
+  for (const [name, picture] of Object.entries(got.pictures)) {
+    if (!res.web.includes(name)) continue;
+    const byEnding = FILE_MIME[extname(new URL(name, 'https://host.invalid/').pathname).toLowerCase()];
+    const mime = picture.mime.startsWith('image/') ? picture.mime : byEnding ?? picture.mime;
+    if (mime.startsWith('image/')) more[name] = { mime, b64: picture.b64 };
+    else notCarried.push([name, `not a picture a browser shows (${mime})`]);
+  }
+  if (Object.keys(more).length === 0) return { res, notCarried };
+  return {
+    res: { ...res, html: res.emitWith(more), carried: [...res.carried, ...Object.keys(more)], fromTheWeb: res.fromTheWeb.filter((name) => !more[name]) },
+    notCarried,
+  };
 }
 
 /** A text the command fetched, as a page that holds its files holds it: its type by its address's ending, its bytes. */
@@ -497,11 +536,13 @@ const FILE_MIME = {
  * @param {object|null} [opts.given] - the files the command fetched, by address (#944, readFetching): the run reads
  *   with them, and the page carries each one the run read. `file` (returned) is the run's file, whose record says
  *   what the run missed.
- * @returns {{ html: string, master: string, editable: boolean, childSrcs: string[], websitePages: string[], type: string, carried: string[], linked: string[], missing: string[], diagrams: boolean|null, delivery: string, file: import('vfile').VFile|null }}
+ * @returns {{ html: string, master: string, editable: boolean, childSrcs: string[], websitePages: string[], type: string, carried: string[], linked: string[], missing: string[], diagrams: boolean|null, delivery: string, file: import('vfile').VFile|null, web: string[], fromTheWeb: string[], emitWith: Function }}
+ *   `web`: the pictures the page shows by a web address; `fromTheWeb`: what it fetches when it is opened; `emitWith`: the
+ *   page's shell written again with more files (withPictures, #1050)
  *   `carried`: the files in the page; `linked`: the files it links to and does not carry; `missing`: the
  *   files it names that are not there; `diagrams`: whether it draws a diagram (null for a website).
  */
-export function buildSingleFile({ master, title, edit = false, assetBase, delivery = 'cdn', site = null, projectDir = null, warn = (m) => console.warn(m), pdfSaid = null, given = null, pictures = null }) {
+export function buildSingleFile({ master, title, edit = false, assetBase, delivery = 'cdn', site = null, projectDir = null, warn = (m) => console.warn(m), pdfSaid = null, given = null }) {
   if (delivery === 'siblings') {
     throw new CliError('buildSingleFile: --assets siblings is invalid for a single file (it has no siblings); use cdn or inlined');
   }
@@ -554,22 +595,12 @@ export function buildSingleFile({ master, title, edit = false, assetBase, delive
     files[name] = fetchedFile(name, read.content);
     carried.push(name);
   }
-  // A picture the page shows by a web address, whose bytes the command fetched (#1050; delivery-modes.md, "The files it
-  // names, carried"): carried under its address, which the page writer writes as its bytes.
-  for (const name of doc ? doc.web : []) {
-    const picture = pictures?.[name];
-    if (!picture) continue;
-    // The type the server said, when it says a picture's; else the address's ending's (a raw file on GitHub is sent as
-    // text, which a page does not show as a picture).
-    const byEnding = FILE_MIME[extname(new URL(name, 'https://host.invalid/').pathname).toLowerCase()];
-    files[name] = { mime: picture.mime.startsWith('image/') ? picture.mime : byEnding ?? picture.mime, b64: picture.b64 };
-    carried.push(name);
-  }
   // One the command could not fetch is said once, in the reader's words: the page does not hold it (delivery-modes.md,
   // "The run says it reached out").
   for (const [name, read] of doc ? doc.unfetched : []) warn(`${masterName} names ${name}: ${read.error}; the page does not hold it, and fetches it when it is opened`);
-  // What the page will fetch from the web when it is opened: a file the command could not fetch, a picture not carried.
-  const fromTheWeb = doc ? [...doc.unfetched.map(([name]) => name), ...doc.web.filter((name) => !files[name])] : [];
+  // What the page will fetch from the web when it is opened: a file the command could not fetch, and each picture it shows
+  // by a web address until withPictures carries it (#1050).
+  const fromTheWeb = doc ? [...doc.unfetched.map(([name]) => name), ...doc.web] : [];
   if (!pdfSaid) for (const line of pdfLines(said)) warn(line);
   // In a one-file copy of a website's page, a file it links to is where the page is published (#824), the site's to hold.
   const linked = [];
@@ -593,8 +624,12 @@ export function buildSingleFile({ master, title, edit = false, assetBase, delive
   // INLINED delivery (#364): embed the chrome + display bytes so the file needs no network (but to draw a
   // diagram, #715).
   const inline = delivery === 'inlined' ? readInlineChrome() : undefined;
-  const html = emitSingleFileShell({ source: masterSource, title: fileTitle, edit, editable, assetBase, inline, master: masterName, files, site });   // #630: its name heads the include chain
-  return { html, master: masterName, editable, childSrcs: doc ? doc.documents : [], websitePages, type, carried, linked, missing, diagrams: doc ? doc.diagrams : null, delivery, file: doc?.file ?? null, web: doc ? doc.web : [], fromTheWeb };
+  const shell = { source: masterSource, title: fileTitle, edit, editable, assetBase, inline, master: masterName, site };
+  const html = emitSingleFileShell({ ...shell, files });   // #630: its name heads the include chain
+  // The page's shell written again with more files (#1050: the pictures it shows by a web address, once fetched); the
+  // document is not read again, so its lines are said once.
+  const emitWith = (more) => emitSingleFileShell({ ...shell, files: { ...files, ...more } });
+  return { html, master: masterName, editable, childSrcs: doc ? doc.documents : [], websitePages, type, carried, linked, missing, diagrams: doc ? doc.diagrams : null, delivery, file: doc?.file ?? null, web: doc ? doc.web : [], fromTheWeb, emitWith };
 }
 
 /**

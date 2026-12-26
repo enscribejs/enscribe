@@ -108,7 +108,7 @@ export function hasMasterSrcEntries(tree) {
  * Assembly still runs for it (hasMasterSrcEntries), to show each refused part's box.
  */
 export function namesFilesOfTheProject(tree) {
-  return (tree?.children ?? []).some((node) => isSourceEntry(node) && !isWebAddress(node.kwargs.src));
+  return (tree?.children ?? []).some((node) => isSourceEntry(node) && !(isWebAddress(node.kwargs.src) && webAddressAnswer('part') === 'refused'));
 }
 
 // The one spelling of a path (master-document.md §Path resolution, "One spelling"): composed in

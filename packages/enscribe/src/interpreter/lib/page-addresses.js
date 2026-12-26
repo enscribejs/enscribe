@@ -9,7 +9,10 @@
 // address, and a one-file page carries no file it only links to). It lists each name as the document wrote it, a `?…`
 // or `#…` tail left out: the files the page shows (a `src`) and links to (an `href`), and the PDF each picture's SVG is
 // made of (`data-enscribe-pdf`, #907). That list is the one every build reads to copy, carry or make a page's files
-// (delivery-modes.md §"What travels with a document").
+// (delivery-modes.md §"What travels with a document"). Apart from it, it lists each picture the page shows by a web
+// address, an `<img>`'s `src` as written (`web`, #1050), which a page that carries its files carries, and which it
+// writes as its bytes when the page carries it; any other name on the web (a link, a video's, a frame's) keeps its
+// address and is not listed.
 //
 // It visits Enscribe's elements and the HTML a document's text holds as written (a drawing, a table written in HTML) as
 // one page: in that HTML it reads each tag by the one pattern of written HTML (core/html-tag.js), and each of its
@@ -78,9 +81,12 @@ export function writePageAddresses(tree, place = {}) {
       const props = node.properties ?? {};
       for (const attr of ['src', 'href']) {
         const value = props[attr];
-        if (!own && attr === 'src' && isWebAddress(value)) {
-          listWeb(value);
-          props.src = pageAddressOf(value, placeOf.src);
+        if (isWebAddress(value)) {
+          // A picture shown by a web address (#1050): listed apart, and written as its bytes where the page carries it.
+          if (!own && attr === 'src' && node.tagName === 'img') {
+            listWeb(value);
+            props.src = pageAddressOf(value, placeOf.src);
+          }
           continue;
         }
         if (typeof value !== 'string' || !namesAFile(value)) continue;
@@ -129,8 +135,10 @@ function writeWrittenHtml(html, placeOf, list, names, listWeb) {
       const attr = a[2].toLowerCase();
       if (attr !== 'src' && attr !== 'href') continue;
       const value = valueOf(a[4]);
-      if (attr === 'src' && isWebAddress(value)) listWeb(value);
-      else if (!namesAFile(value)) continue;
+      if (isWebAddress(value)) {
+        if (attr !== 'src' || name !== 'img') continue;   // only a picture is carried (#1050)
+        listWeb(value);
+      } else if (!namesAFile(value)) continue;
       else {
         const listedAs = list(attr, value);
         if (attr === 'src' && pdf) names.pdfs.set(listedAs, untailed(valueOf(pdf[4])));

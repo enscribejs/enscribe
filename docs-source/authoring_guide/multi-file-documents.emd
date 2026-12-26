@@ -176,11 +176,11 @@ web. The page shows a box in its place, and a website's page shows the page that
 not be loaded. The run says why. Download the file into the project, and name it there.
 <li> <b | A file the document uses> — a library, a citation style, a table's data — is
 fetched when Enscribe builds the document, and the build says that it fetched it. A page
-made as one file and a live folder hold a copy, so they show it with no network; any
-other page fetches it when it opens.
+made as one file, and a live folder of an article or a book, hold a copy, so they show it
+with no network; any other page fetches it when it opens.
 <li> <b | A file the page shows or links to> — a picture, a website's icon, a link —
 keeps its address, and the reader's browser loads it. A page made as one file carries
-each picture it shows, so it needs no network.
+each picture it shows that the build could fetch.
 </list>
 
 <``` #code:mf-web enscribe |

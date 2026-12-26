@@ -221,9 +221,15 @@ export function run() {
     assert.ok(/A deep heading/.test(deep.html), 'its words stay');
     const inner = flagsOnce('A claim.<note | First.\n\n<sub-section | Head <# Inner #>>\n\nLast.> More.\n', 'a section in a section\'s title, in a note');
     assert.ok(!/<(sub-)*section[ >]/.test(inner.html) && /Head Inner/.test(inner.html), `the inner heading's words join the line — ${inner.html}`);
-    const glued = flagsOnce('A<note | x\n\n<section>\nBody one.\n\nBody two.\n</section>\n\ny> b.\n', 'a long-form section in a note');
-    assert.ok(/Body one\. Body two\./.test(glued.html), `a title of several paragraphs keeps a space — ${glued.html}`);
-    console.log('PASS: content-model — a heading inside a heading\'s title is words; a title of several paragraphs keeps its spaces');
+    // A section written closed around two paragraphs, in a note (#572, #621): its closing tag is ignored, so the
+    // paragraphs are its text, and they stay the note's; its heading, with no words, is the one thing a note may not
+    // hold. The run says both, once each.
+    const closedFile = buildEnscribePipeline({ embedResources: false }).processSync('A<note | x\n\n<section>\nBody one.\n\nBody two.\n</section>\n\ny> b.\n');
+    const closed = { html: String(closedFile), messages: closedFile.messages };
+    assert.equal(marks(closed.html).length, 1, `a closed section in a note: one mark, its heading — ${marks(closed.html).join(' | ')}`);
+    assert.deepEqual(closed.messages.map((w) => `${w.source}:${w.ruleId}`).sort(), ['content-model:not-allowed', 'structure:closed-in-shorthand'], 'its two warnings');
+    assert.ok(/<p>Body one\.<\/p>\s*<p>Body two\.<\/p>/.test(closed.html), `its two paragraphs stay the note's text — ${closed.html}`);
+    console.log('PASS: content-model — a heading inside a heading\'s title is words; a section closed around paragraphs in a note leaves them the note\'s text');
   }
 
 }

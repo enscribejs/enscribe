@@ -101,11 +101,19 @@ export async function run_tests() {
     writeFileSync(join(noRail, 'home.emd'), '<meta title="home" />\n\nThe home page.\n');
     build(join(noRail, 'book.emd'), join(dir, 'norail-book'));
     build(join(noRail, 'index.emd'), join(dir, 'norail-site'));
+    // #1051: a book in compact, whose gap beside the text (1.75rem, 28 px) is narrower than the default theme's: its
+    // chevrons are two thirds of the gap, and keep clear of the text and the lists there too.
+    const compactBook = join(dir, 'compact');
+    mkdirSync(compactBook);
+    writeFileSync(join(compactBook, 'book.emd'), '<meta type=book>\n<title | A book>\n</meta>\n\n<config theme=compact />\n\n'
+      + ['first', 'second', 'third'].map(chapter).join('\n'));
+    build(join(compactBook, 'book.emd'), join(dir, 'compact-book'));
     const PAGES = [
       ['static website book page', join(dir, 'web/guide/first-chapter.html')],
       ['standalone book page', join(dir, 'book/counting-elephants.html')],
       ['standalone book page with chapter-nav=false', join(dir, 'norail-book/the-second-chapter.html')],
       ['static website book page with chapter-nav=false', join(dir, 'norail-site/a-book/the-second-chapter.html')],
+      ['standalone book page in compact', join(dir, 'compact-book/the-second-chapter.html')],
     ];
 
     browser = await openBrowser(driver, /-core$/.test(driver.name) ? chromium : undefined);

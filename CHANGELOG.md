@@ -486,8 +486,9 @@ and the date. The commit log is the record of every change.
   paragraph, in the code, even when they begin like a list item, as Pandoc reads them; before, such a line could start
   a list.
 - A `$$` left without its partner, or a formula tag opened in a line and never closed, no longer cuts a code block, a
-  box or a list written in the lines after it: the page shows the flag where it stands, and the rest as it reads
-  without it. Before, such a block was cut at its first blank line, and what followed was misread.
+  box or a list written in the lines after it: the page shows the flag where it stands, and the rest as it reads with
+  the `$$` written `\$\$`, a footnote after it on its line included, and emphasis written around it. Before, such a
+  block was cut at its first blank line, and what followed was misread.
 - Code and mathematics written by name (`<inline-code>`, `<inline-math>`, `<display-math>`) show. Before, they left
   an empty place on the page and in exports. A tag that runs over three or more lines inside a sentence no longer
   stops the whole document. `lift`, `lower` and the imports keep code and mathematics whole, and what no form can

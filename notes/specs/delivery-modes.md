@@ -708,32 +708,39 @@ library or table loads live as it does built. A one-file page is the same live p
 the carried files. A file named by a URL is read the same way, on every surface that can fetch.
 
 **A file named by a web address (#1050).** A document may name a file by a web address (a scheme and `//`, as
-`https://…`). What Enscribe does with it depends on what the file is to the document, and on nothing else (Ariel, 25
+`https://…`, or `//` and a host, which a browser reads on the page's own scheme). What Enscribe does with it depends on what the file is to the document, and on nothing else (Ariel, 25
 December: "I accept the rules about web content"; `design-web-address-files-1.md`):
 
-- **A part of the document** (an included file, a section's or a book part's file, a website's page) is a file of the
-  project: Enscribe does not read it from the web, on any surface. The run says so in the rule's own sentence, and the
-  page shows the box of a part it could not load (`master-document.md`, "A part is a file of the project").
+- **A part of the document** (an included file, a section's or a book part's file, a website's page or its footer) is
+  a file of the project: Enscribe does not read it from the web, on any surface. The run says so in the rule's own
+  sentence, and the page shows the box of a part it could not load; a website's page shows its failed page
+  (`master-document.md`, "A part is a file of the project").
 - **A file the document uses** (a library, a citation style's file, a table's or a dataset's data) is fetched by every
-  command and every page, and the run says so (below, "Every command reads a file named by a web address").
+  command that reads a document and by every page, and a command says so (below, "Every command reads a file named by
+  a web address", which lists the commands; `import` and `import-jats` fetch nothing yet).
 - **A file the page shows or links to** (a picture, a website's icon, a link) keeps its address: the reader's browser
   loads it.
 
-What a file is to the document is the vocabulary's. Each attribute that names a file says it: `file: part`, `used`,
-`shown` or `linked` (`packages/ehtml/elements/*.md`), as each positional entry says `kind: word` or `kind: address`
-(`source-constructs.md`). The setting `citation-style` says it in the list of settings (`config-options-doc.js`,
-`file: 'used'`). Every file the assembler splices is a part (`master-document.md`, §Structure entries). One function
-answers from it, for the command line and the browser alike: `webAddressAnswer(role)` (`core/web-address.js`) gives
-`fetched`, `refused` or `kept`. Each reader asks it with the role of what it reads: the assembler, the website's step
-that reads the menu, and the engine's one reader of the files a document uses (`readNamedFile`), whose callers give
-the role their attribute has in the vocabulary.
+What a file is to the document is the vocabulary's. Each attribute of the vocabulary that names a file says it:
+`file: part`, `used`, `shown` or `linked` (`packages/ehtml/elements/*.md`), as each positional entry says `kind: word`
+or `kind: address` (`source-constructs.md`). The setting `citation-style` says it in the list of settings
+(`config-options-doc.js`, `file: 'used'`). The entries the assembler splices (an `<include>`'s, a section's and a book
+part's `src`) and the website's `<footer src>` are not attributes of the vocabulary: `master-document.md` defines them,
+and each is a part. One function answers, for the command line and the browser alike: `webAddressAnswer(role)`
+(`core/web-address.js`) gives `fetched`, `refused` or `kept`. Each reader asks it with the role of what it reads: the
+assembler and the live website's footer as parts; the website's step that reads the menu with the vocabulary's role
+of `<item src>`; and the engine's one reader of the files a document uses (`readNamedFile`) with the role its caller's
+attribute has in the vocabulary. That reader reads only files a document uses: any other role named with a web
+address is its caller's mistake, and throws.
 
 **What comes back must be the file.** A web address can answer with a web page about the file, not the file: the
 address of a file's page on GitHub (`https://github.com/…/blob/…`) answers with GitHub's page. When the server says it
-sent a web page (`text/html`) and the name's ending says another kind of file (any ending but `.html` and `.htm`, such
-as `.csv`, `.bib` or `.csl`), the answer is not read as the file. The reader says it could not read the file, for the
-reason `the address gave a web page, not the file: name the file's own address`. A name with no ending is read as it
-comes. Both fetches ask one check, the command line's and the browser's (`core/web-address.js`, `notTheFile`).
+sent a web page (`text/html`) and the last part of the address's path says another kind of file by its ending (any
+ending but `.html` and `.htm`, such as `.csv`, `.bib` or `.csl`), the answer is not read as the file. The reader says it
+could not read the file, for the reason `the address gave a web page, not the file: name the file's own address`. An
+address whose path has no ending (a host alone, `…/styles/apa`) is read as it comes. A name that is not a web address
+is a file of the page's own folder, and is not judged. Both fetches ask one check, the command line's and the
+browser's (`core/web-address.js`, `notTheFile`).
 Enscribe does not rewrite one site's addresses into another's: the check holds for every site.
 
 **What the rule cannot do.**

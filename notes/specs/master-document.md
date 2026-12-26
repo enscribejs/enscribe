@@ -215,9 +215,10 @@ in. Each would need the file a name addresses, which only the four places know (
 bug, filed once `path-meaning` was on `main`: the second name (#1060) and the message (#1061).
 
 **A part is a file of the project, never a web address (#1050).** A part's `src` that is a web
-address (a scheme and `//`, as `https://…`) is not read, on any surface: the command line, a live
-folder, a one-file page and the editor alike. This holds for an `<include>`'s, a section's at every
-depth, a book part's, and a website's page (§Website structure). Assembly does not fetch such a part,
+address (a scheme and `//`, as `https://…`, or `//` and a host) is not read, on any surface: the
+command line, a live folder, a one-file page and the editor alike. This holds for an `<include>`'s, a
+section's at every depth, a book part's, a website's page (§Website structure) and the website's
+`<footer src>`. Assembly does not fetch such a part,
 and does not look for it on the disk. It splices the box of a part it could not load, with the rule's
 own sentence: `could not load <include src=https://…>: a part of the document is a file of the
 project, and is not read from the web: download it into the project, and name it there`. The run

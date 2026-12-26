@@ -132,11 +132,19 @@ export async function run_tests() {
     writeFileSync(join(noRail, 'home.emd'), '<meta title="home" />\n\nThe home page.\n');
     build(join(noRail, 'book.emd'), join(dir, 'norail-book'));
     build(join(noRail, 'index.emd'), join(dir, 'norail-site'));
+    // #1051: a book in compact, whose gap beside the text (1.75rem, 28 px) is narrower than the default theme's: its
+    // chevrons are two thirds of the gap, and keep clear of the text and the lists there too.
+    const compactBook = join(dir, 'compact');
+    mkdirSync(compactBook);
+    writeFileSync(join(compactBook, 'book.emd'), '<meta type=book>\n<title | A book>\n</meta>\n\n<config theme=compact />\n\n'
+      + ['first', 'second', 'third'].map(chapter).join('\n'));
+    build(join(compactBook, 'book.emd'), join(dir, 'compact-book'));
     const PAGES = [
       ['static website book page', join(dir, 'web/guide/first-chapter.html')],
       ['standalone book page', join(dir, 'book/counting-elephants.html')],
       ['standalone book page with chapter-nav=false', join(dir, 'norail-book/the-second-chapter.html')],
       ['static website book page with chapter-nav=false', join(dir, 'norail-site/a-book/the-second-chapter.html')],
+      ['standalone book page in compact', join(dir, 'compact-book/the-second-chapter.html')],
     ];
 
     browser = await openBrowser(driver, /-core$/.test(driver.name) ? chromium : undefined);
@@ -177,10 +185,34 @@ export async function run_tests() {
             const el = document.querySelector(sel);
             out[k] = el && el.getClientRects().length ? (({ left, right, top, bottom }) => ({ left, right, top, bottom }))(el.getBoundingClientRect()) : null;
           }
+          // #1051: the page's gap beside the text (--enscribe-space-12, measured in the book's layout, where the
+          // chevron reads it), and the glyph's size in the chevron drawn on the left.
+          const layout = document.querySelector('.enscribe-layout--book');
+          if (layout) {
+            const probe = document.createElement('div');
+            probe.style.cssText = 'position:absolute;visibility:hidden;width:var(--enscribe-space-12)';
+            layout.append(probe);
+            out.gap = probe.getBoundingClientRect().width;
+            probe.remove();
+          }
+          const glyph = document.querySelector('.enscribe-chapter-arrow--prev .enscribe-chapter-arrow-glyph');
+          out.glyph = glyph ? parseFloat(getComputedStyle(glyph).fontSize) : null;
           return out;
         }, { ...CHEVRONS, ...NEIGHBORS });
 
         if (rects.prev || rects.next) drawnAt.push(w);
+        // #1051: each chevron drawn is two thirds of the gap and at most 2rem (32 px), its glyph 0.7 of that; and the
+        // compact page has compact's gap (1.75rem), or it would test the default theme again.
+        if (label.includes('compact') && Math.abs(rects.gap - 28) > 0.5) failures.push(`${w}px: the gap is ${rects.gap}px, not compact's 28`);
+        for (const ck of Object.keys(CHEVRONS)) {
+          const c = rects[ck];
+          if (!c) continue;
+          const want = Math.min(32, (rects.gap * 2) / 3);
+          if (Math.abs((c.right - c.left) - want) > 0.5) failures.push(`${w}px: the ${ck} chevron is ${(c.right - c.left).toFixed(1)}px wide, not ${want.toFixed(1)} (two thirds of the ${rects.gap}px gap, at most 32)`);
+        }
+        if (rects.prev && Math.abs(rects.glyph - 0.7 * (rects.prev.right - rects.prev.left)) > 0.5) {
+          failures.push(`${w}px: the chevron's glyph is ${rects.glyph}px, not 0.7 of its ${(rects.prev.right - rects.prev.left).toFixed(1)}px`);
+        }
         const intersect = (a, b) => a && b && a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
         for (const ck of Object.keys(CHEVRONS)) {
           for (const nk of Object.keys(NEIGHBORS)) {
@@ -205,7 +237,7 @@ export async function run_tests() {
       assert.ok(drawnAt.length > 0, `${label}: no width of the sweep draws a chevron`);
       assert.ok(minClearance >= 4,
         `${label}: chevrons must keep a comfortable gutter clearance (>=4px each side); worst was ${minClearance}px`);
-      console.log(`PASS: chapter-arrow clearance — ${label}: zero intersections 984–1700px, chevrons drawn from ${drawnAt[0]}px (the page's three columns); min gutter clearance ${minClearance}px (Tier 2)`);
+      console.log(`PASS: chapter-arrow clearance — ${label}: zero intersections 984–1700px, chevrons drawn from ${drawnAt[0]}px (the page's three columns), each two thirds of the gap and at most 32px, its glyph 0.7 of it; min gutter clearance ${minClearance}px (Tier 2)`);
 
       // #430: the OPEN settings panel is a bigger footprint than the closed corner, so it introduces two
       // real geometry risks the sweep must guard: (1) OFF-SCREEN spill at a narrow viewport (the panel

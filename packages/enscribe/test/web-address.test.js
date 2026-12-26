@@ -13,7 +13,7 @@ import { JSDOM, VirtualConsole } from 'jsdom';
 import { buildEnscribePipeline } from '../src/interpreter/index.js';
 import { assembleMasterDocument } from '../src/master-document/assemble.js';
 import { mountLiveDocument, mountLiveWebsite, mountLiveShell } from '../src/interpreter/browser.js';
-import { ENSCRIBE_PAGE_NAMES } from '../src/core/file-data-keys.js';
+import { ENSCRIBE_PAGE_NAMES, ENSCRIBE_NAV_MODEL } from '../src/core/file-data-keys.js';
 import { pageAddressOf } from '../src/core/paths.js';
 import { writePageAddresses } from '../src/interpreter/lib/page-addresses.js';
 import { emitLiveShell } from '../src/shell/emit-shell.js';
@@ -138,6 +138,37 @@ export async function run() {
     assert.match(html, /Opening words\.[\s\S]*Closing words\./, 'the rest of the document is there');
     assert.ok(html.includes('the name names no file'), 'the page shows the box with the sentence');
     console.log('PASS: #1072 — the assembler reads no part whose name names no file, and says so');
+  });
+
+  kase('a part\'s name is judged as it is read: its spellings of nothing are refused, a name with @ or a tail is read (#1072, review)', () => {
+    const nothing = ['./#x', '.', './', 'a/../?q', '/', '/#x', ' #x'];
+    const files = { 'main.emd': `Opening words.\n\n${nothing.map((n) => `<include src="${n}" />`).join('\n\n')}\n\n<include src="@intro.emd" />\n\n<include src="ch.emd#sec" />\n\nClosing words.\n`,
+      '@intro.emd': 'The intro.\n', 'ch.emd': 'The chapter.\n' };
+    const reads = [];
+    const warnings = [];
+    const proc = buildEnscribePipeline({});
+    const tree = assembleMasterDocument({
+      source: files['main.emd'],
+      readFile: (p) => { reads.push(p); const at = p.replace(/[?#].*$/, ''); if (!(at in files)) throw Object.assign(new Error(`EISDIR: ${p}`), { code: 'EISDIR' }); return files[at]; },
+      resolve: (rel) => rel,
+      parse: (s) => proc.parse(s),
+      warn: (m) => warnings.push(m),
+      selfSrc: 'main.emd',
+    });
+    const file = { data: {} };
+    const html = String(proc.stringify(proc.runSync(tree, file), file));
+    assert.deepEqual(reads, ['@intro.emd', 'ch.emd#sec'], `only the two names of files are read: ${JSON.stringify(reads)}`);
+    assert.equal(warnings.filter((w) => w.includes('the name names no file')).length, nothing.length, `each spelling of nothing says so: ${JSON.stringify(warnings)}`);
+    assert.match(html, /The intro\.[\s\S]*The chapter\./, 'a name that begins with @, and one with a file before its tail, are read');
+    // A website's page named so is refused too, and a page named by a file is not.
+    const site = '<meta type=website>\n<title | S>\n</meta>\n\n<nav>\n<item src="home.emd" +homepage | Home>\n<item src="./#x" | Nothing>\n<item src="/" | Top>\n</nav>\n';
+    const run = { data: {} };
+    proc.runSync(proc.parse(site), run);
+    const pages = run.data[ENSCRIBE_NAV_MODEL].entries.flatMap(function flat(e) { return [e, ...(e.children ?? []).flatMap(flat)]; }).filter((e) => e.src !== undefined);
+    const refused = Object.fromEntries(pages.map((e) => [e.src, e.refused ?? null]));
+    assert.equal(refused['home.emd'], null, 'the page named by a file is read');
+    assert.ok(/the name names no file/.test(refused['./#x'] ?? '') && /the name names no file/.test(refused['/'] ?? ''), `the pages named by nothing are refused: ${JSON.stringify(refused)}`);
+    console.log('PASS: #1072 — a part\'s name is judged as it is read: ./#x, ., /, a/../?q are refused; @intro.emd and ch.emd#sec are read');
   });
 
   kase('the reader of the files a document uses fetches a web address only for such a file', () => {

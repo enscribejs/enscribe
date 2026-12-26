@@ -131,6 +131,7 @@ import { run as runMessageFile } from './message-file.test.js';
 import { run as runLiveReads } from './live-reads.test.js';
 import { run as runRenderParity } from './render-parity.test.js';
 import { run as runCrossPageLinks } from './cross-page-links.test.js';
+import { run as runNoteWayBack } from './note-way-back.test.js';
 import { run as runRenderChapterParity } from './render-chapter-parity.test.js';
 import { run_tests as runMarginBookParity } from './margin-book-parity.test.js';
 import { run_tests as runMarginBookConsumption } from './margin-book-consumption.test.js';
@@ -333,6 +334,7 @@ const suites = [
   ['live-reads',               runLiveReads],
   ['render-parity',                runRenderParity],
   ['cross-page-links',             runCrossPageLinks],
+  ['note-way-back',                runNoteWayBack],
   ['render-chapter-parity',        runRenderChapterParity],
   ['margin-book-parity',           runMarginBookParity],
   ['margin-book-consumption',      runMarginBookConsumption],

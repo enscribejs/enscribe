@@ -383,6 +383,9 @@ and the date. The commit log is the record of every change.
   inside a note shows its numbers and its indent; before, it had neither.
 - Notes no longer disappear. Before, on a wide screen a note set in the margin hid all the others, and a chapter that
   is a page of its own, or a book's cover, lacked the notes listed elsewhere.
+- In a book that collects its notes in one chapter (`note-scope=document`), cut into pages or read live, the arrow
+  beside each note on that chapter's page leads back to the note's number, in the chapter that marks it or on the
+  cover. Before, it led nowhere: it pointed at a place on its own page that is not there.
 - `enscribe build` places an `<endnotes />` written in a document's main file where it stands, as `enscribe render`
   places it in a document of one file: in a book written in one file with `<config note-scope=document />`, an
   `<endnotes />` after `<chapter | Notes>` gathers the book's notes in the Notes chapter. Before, the build showed a box

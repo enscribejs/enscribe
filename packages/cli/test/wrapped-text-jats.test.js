@@ -34,9 +34,10 @@ const near = (el, names) => { let at = el.parentNode; while (at && at.nodeType =
 /** Each book part or section: its title's words, and the words of the paragraphs and figures that stand in it, not in a part or section inside it. */
 function outline(doc) {
   const UNITS = ['book-part', 'sec'];
-  return [...doc.querySelectorAll('book-part, sec')].map((unit) => {
+  return [...doc.getElementsByTagName('*')].filter((x) => UNITS.includes(x.localName)).map((unit) => {
     const title = [...unit.getElementsByTagName('title')].find((t) => near(t, UNITS) === unit && !near(t, ['fig', 'caption']));
-    const held = [...unit.querySelectorAll('p, fig')].filter((x) => near(x, UNITS) === unit && !near(x, ['title', 'caption']) && (x.localName === 'fig' || !near(x, ['fig'])));
+    // In the document's order: one pass over every element (a selector list on an XML document does not keep it).
+    const held = [...unit.getElementsByTagName('*')].filter((x) => x.localName === 'p' || x.localName === 'fig').filter((x) => near(x, UNITS) === unit && !near(x, ['title', 'caption']) && (x.localName === 'fig' || !near(x, ['fig'])));
     return `${unit.localName}${unit.getAttribute('id') ? ' #' + unit.getAttribute('id') : ''} "${words(title)}": ${held.map((x) => (x.localName === 'fig' ? `fig #${x.getAttribute('id')}` : `"${words(x)}"`)).join(', ')}`;
   });
 }

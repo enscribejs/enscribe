@@ -12,16 +12,16 @@
 // regex-alternation trap #408 named). Only kwargs are touched, never content strings, so
 // opaque bodies (code, math, data) and syntax examples cannot be corrupted; the hoisted
 // <data> block keeps its own string-level rebase in assemble.js (its content is an opaque
-// string end to end). Skipped values: absolute paths, URL schemes, and `@id` store
-// references (resolved from the document store, not the filesystem).
+// string end to end). Skipped values: what names no file (a URL, an `@id` store reference
+// resolved from the document store, an `#anchor`, a `?query`; core/paths.js `namesAFile`), and a
+// name from `/`, which names a file from the project's top in whatever file it stands (#625;
+// master-document.md §Path resolution, "A name from `/`").
 //
 // A tree with no stamped markers (every non-assembled document) is a no-op — output
 // byte-identical by construction.
 
 import { isEnscribeTag } from '../lib/ast-helpers.js';
-import { joinPath } from '../../core/paths.js';
-
-const NON_REBASABLE = /^(?:[a-z][a-z0-9+.-]*:|\/|@|#)/i;
+import { joinPath, namesAFile, fromTheTop } from '../../core/paths.js';
 
 function rebaseSubtree(node, dir) {
   if (!node || typeof node !== 'object') return;
@@ -31,7 +31,7 @@ function rebaseSubtree(node, dir) {
   if (isEnscribeTag(node, 'data')) return;
   if (isEnscribeTag(node) && typeof node.kwargs?.src === 'string' && node.kwargs.src !== '') {
     const src = node.kwargs.src;
-    if (!NON_REBASABLE.test(src)) node.kwargs = { ...node.kwargs, src: joinPath(dir, src) };   // the one spelling (core/paths.js)
+    if (namesAFile(src) && !fromTheTop(src)) node.kwargs = { ...node.kwargs, src: joinPath(dir, src) };   // the one spelling (core/paths.js)
   }
   if (Array.isArray(node.content)) for (const c of node.content) rebaseSubtree(c, dir);
   if (Array.isArray(node.children)) for (const c of node.children) rebaseSubtree(c, dir);

@@ -234,8 +234,8 @@ export function run_tests() {
 
       buildLiveFolder({ master: join(siteDir, 'site.emd'), outDir: out });
 
-      // #352: both images land PER-FOLDER under their page's own dir — a rendered `<img src=pic.png>` now
-      // resolves against the page's `<src>/` (browser.js resolveWebsitePageAssets), so the asset must sit
+      // #352: both images land PER-FOLDER under their page's own dir — the live page writes `<img src=pic.png>`
+      // behind the page's `<src>/` (the page writer, lib/page-addresses.js; #625), so the asset must sit
       // there. Two pages' same-named assets stay distinct (retiring the last-wins flatten collision); parity
       // holds on the contract's terms (display number + scheme-normalized owner, never the raw href).
       assert.ok(existsSync(join(out, 'home', 'pic.png')), 'the home page co-located image is copied per-folder (out/home/pic.png)');

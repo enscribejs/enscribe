@@ -70,7 +70,10 @@ in both forms: a chapter is `<emd-chapter>` in HTML and `<chapter>` in the short
 as it reads `<emd-chapter>`. Two kinds have no HTML name of their own. `glossary` is the name of another
 tag, so a glossary part is written `<emd-book-part type="glossary">`; in the shorthand, `<glossary>` in a
 book stays the glossary part, as before. `other` names no kind, so it is written
-`<emd-book-part type="other">` and `<book-part type=other>`. Inside Enscribe each one is a book part with
+`<emd-book-part type="other">` and `<book-part type=other>`. `references` names the part Enscribe makes
+around a book's list of references (#994; interpreter.md, "Book placement"): an author writes the list,
+not the part, so it has no name of its own in either form either, and is written
+`<emd-book-part type="references">` and `<book-part type=references>`. Inside Enscribe each one is a book part with
 its kind in `type`, handled by the one book-part handler. `book-part.md` gives each kind's names, in its
 entry under `shorthand_expansions`, and the gate reads its short names from there.
 
@@ -82,9 +85,9 @@ written in; an `emd-` tag does not.
 
 Two checks hold the rule. The vocabulary's test (`packages/ehtml/test/data.test.js`) holds every tag an
 author writes to having a name, of the form `emd-` and its own name or a name with no hyphen, and no two
-tags to sharing one. It holds each kind of book part, except `other`, to having a shorthand name that is
-the kind, and each kind, except `glossary` and `other`, to having the HTML name `emd-` and the kind, which
-no other tag has.
+tags to sharing one. It holds each kind of book part, except `other` and `references`, to having a
+shorthand name that is the kind, and each kind, except `glossary`, `other` and `references`, to having the
+HTML name `emd-` and the kind, which no other tag has.
 The engine's test (`packages/enscribe/test/html-names.test.js`) holds a name with no hyphen to being
 HTML's own element, which a browser's parser keeps whole, and an `emd-` name, a book part's included, to
 being a custom element name.

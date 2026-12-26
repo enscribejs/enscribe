@@ -51,8 +51,8 @@ const NEIGHBORS = {
   rightRail: '.enscribe-onthispage',
   backToTop: '.enscribe-back-to-top',
   // #392/#430: the chrome corner (the shell-actions home — GitHub mark + the #430 settings gear).
-  // On a website book page it sits in the sticky top bar's right edge; the chevrons are fixed at
-  // 50vh — the sweep proves they never share a band at any width. The corner is now ALWAYS present (the
+  // On a website book page it sits in the sticky top bar's right edge; the chevrons stand at the window's
+  // middle while the chapter scrolls (sticky) — the sweep proves they never share a band at any width. The corner is now ALWAYS present (the
   // gear is unconditional), so this selector always matches; the OPEN-panel sweep below adds the gear's
   // expanded footprint.
   shellActions: '.enscribe-shell-actions',
@@ -136,7 +136,7 @@ export async function run_tests() {
       for (const w of WIDTHS) {
         await page.setViewport({ width: w, height: 900 });
         const rects = await page.eval((sels) => {
-          // Scroll to mid-document so the tall rails provably span the fixed chevron's vertical centre,
+          // Scroll to mid-document so the tall rails provably span the chevron's vertical centre,
           // making the rect-intersect meaningful (not a false miss from the chevron being above/below).
           window.scrollTo(0, Math.max(0, document.body.scrollHeight / 2 - 450));
           const out = {};

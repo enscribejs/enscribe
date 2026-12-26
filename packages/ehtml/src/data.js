@@ -1400,6 +1400,7 @@ const _book_part = Object.freeze({
             "dedication",
             "afterword",
             "colophon",
+            "references",
             "other",
           ],
           "regions": {
@@ -1416,7 +1417,7 @@ const _book_part = Object.freeze({
             ],
           },
           "required": true,
-          "notes": "The kind of book-part. Authored as `type` (the prefix is redundant inside a\n<book-part>); renders to the HTML/BITS attribute `book-part-type` (maps_to).\nDistinct from <meta type>, which is the document class. Always present in\neHTML; the shorthand layer typically supplies it via a shorthand element\nname (e.g., <chapter> sets it to \"chapter\").\n",
+          "notes": "The kind of book-part. Authored as `type` (the prefix is redundant inside a\n<book-part>); renders to the HTML/BITS attribute `book-part-type` (maps_to).\nDistinct from <meta type>, which is the document class. Always present in\neHTML; the shorthand layer typically supplies it via a shorthand element\nname (e.g., <chapter> sets it to \"chapter\").\n\n`references` is the part that holds a book's list of references at the\nbook's level, and the words written after the list up to the next part\n(#994). Book structuring makes it around the list: its title is the list's\nheading, and it carries -numbered. An author does not have to write it; one\nan author writes is numbered unless it carries -numbered, as any part. It\nhas no entry in `regions`: it stands where its list is written\n(notes/specs/interpreter.md, \"Book placement\").\n",
         },
         "numbering-style": {
           "maps_to": {
@@ -4735,7 +4736,7 @@ const _meta = Object.freeze({
           "maps_to": {
             "html": "data-slug",
           },
-          "notes": "The page's stable public SLUG (#289) — its identity, independent of title\nand of where it sits in a website's <nav>. A website builder uses it to form\nthe page's URL and to resolve <a {slug}> internal links; reorganizing the\nmenu moves only the URL, while authored links re-resolve untouched. Optional:\nwhen absent the slug is derived from the <meta> title (slugifyPage). The value\nis normalized to a lowercase [a-z0-9-] slug (slugifyPage), so `slug=Foo Bar`\nbecomes `foo-bar` — author the matching <a foo-bar> link in that normalized\nform. Slugs are unique site-wide. Under the #404 routing invariant a\ncross-page reference's URL is a pure function of its target's owning page and\nthis slug (computed before any page is written), so `slug` is the load-bearing\npinned page identity — the tier-1 slug the builder reads first, ahead of the\ntitle-derived fallback. Descriptive metadata, like icon; ignored by\narticle/book documents read on their own.\n",
+          "notes": "The page's stable public SLUG (#289) — its identity, independent of title\nand of where it sits in a website's <nav>. A website builder uses it to form\nthe page's URL and to resolve <a {slug}> internal links; reorganizing the\nmenu moves only the URL, while authored links re-resolve untouched. Optional:\nwhen absent the slug is derived from the <meta> title (slugifyPage). The value\nis normalized by the same rule (website.md, \"What a slug keeps\"): lower case,\nthe letters and digits of every script kept, a run of anything else one `-`,\nso `slug=Foo_Bar` becomes `foo-bar` and `slug=Ελληνικά` becomes `ελληνικά`\n— author the matching <a foo-bar> link in that normalized form. Slugs are\nunique site-wide. Under the #404 routing invariant a cross-page reference's\nURL is a pure function of its target's owning page and this slug (computed\nbefore any page is written), so `slug` is the load-bearing\npinned page identity — the tier-1 slug the builder reads first, ahead of the\ntitle-derived fallback. Descriptive metadata, like icon; ignored by\narticle/book documents read on their own.\n",
         },
       },
     },

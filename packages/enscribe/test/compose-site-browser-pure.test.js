@@ -11,8 +11,8 @@
 // engine's tsup-aliased lazy-asset modules under interpreter/assets/ (e.g. font-loader.js — its node:fs is
 // dead code in the browser bundle, aliased to a throwing stub by tsup, reads deferred to lazy accessors;
 // see that file's header + interpreter/tsup.config.js) — never a master-document/, core/, or
-// interpreter/lib/ leaf; (3) the master-document/ home is Node-free as a directory invariant;
-// (4) the module loads and exports the composer.
+// interpreter/lib/ leaf; (3) the master-document/ home is Node-free as a directory invariant, and (3b) so is core/,
+// every folder of it (core.md: "filesystem-free, browser-safe"); (4) the module loads and exports the composer.
 //
 // Why allow interpreter/assets/ node: imports: compose-site.js pulls publish-pages.js (for prepareBook),
 // which statically imports font-loader.js's HEAD_ASSET_LINKS — the SAME graph the live book render already
@@ -80,6 +80,22 @@ const mdOffenders = readdirSync(MD_DIR)
   .filter((f) => NODE_DEP.test(readFileSync(join(MD_DIR, f), 'utf8')));
 check('no master-document/*.js imports a Node builtin (directory invariant)', mdOffenders.length === 0);
 if (mdOffenders.length) console.log('   offenders:', mdOffenders.join(', '));
+
+// ── 3b. Directory invariant: no core/ file, in any folder of it, imports a Node builtin ──────────────────
+// core.md defines core/ as filesystem-free and browser-safe ("The build-time vs run-time seam"). Check 2 reaches only
+// the core files the composer imports; this one reads every file, so a Node-only module cannot stand in core/ (#625:
+// the reader of a name on this computer stood there for two hand-overs; it is interpreter/lib/file-at.js).
+const CORE_DIR = join(SRC, 'core');
+const filesUnder = (dir) => readdirSync(dir, { withFileTypes: true })
+  .flatMap((e) => {
+    if (e.isDirectory()) return filesUnder(join(dir, e.name));
+    return e.name.endsWith('.js') ? [join(dir, e.name)] : [];
+  });
+const coreOffenders = filesUnder(CORE_DIR)
+  .filter((f) => NODE_DEP.test(readFileSync(f, 'utf8')))
+  .map((f) => f.replace(SRC, 'src'));
+check('no core/**/*.js imports a Node builtin (a directory invariant; core.md)', coreOffenders.length === 0);
+if (coreOffenders.length) console.log('   offenders:', coreOffenders.join(', '));
 
 // ── 4. The module loads and exports the composer ──────────────────────────────────────────────────
 const mod = await import('../src/master-document/compose-site.js');

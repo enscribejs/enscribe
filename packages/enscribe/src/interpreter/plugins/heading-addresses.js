@@ -98,19 +98,43 @@ export function enscribeHeadingAddresses() {
     const nameless = [];
     for (const heading of headings) {
       if (heading.id != null) continue;
-      const address = headingAddress(titleTextOf(heading));
+      const address = wordsAddress(heading);
       if (address) heading.computedAddress = uniqueId(address, ids); else nameless.push(heading);
     }
-    for (const heading of nameless) {
-      heading.computedAddress = uniqueId(`sec:${isSectionTagname(heading.tagname) ? 'section' : bookPartType(heading)}`, ids);
-    }
+    for (const heading of nameless) heading.computedAddress = uniqueId(kindAddress(heading), ids);
     if (file?.data) { file.data[ENSCRIBE_PLACES] = placesOf(placed); file.data[ENSCRIBE_LINKED_PLACES] = linked; }
     if (!readConfigBool(file?.data?.[ENSCRIBE_CONFIG], 'heading-links', true)) return;
-    for (const heading of headings) {
-      const title = findTitleNode(heading);
-      if (!title) continue;
-      const words = titleTextOf(heading);
-      title.computedSign = { href: `#${addressOf(heading)}`, label: words ? `Link to this heading: ${words}` : 'Link to this heading' };
-    }
+    for (const heading of headings) giveSign(heading);
   };
+}
+
+/** The address a heading's words give it: '' when they have no letter or digit. */
+const wordsAddress = (heading) => headingAddress(titleTextOf(heading));
+
+/** The address of a heading named by what it is (`sec:section`, `sec:chapter`). */
+const kindAddress = (heading) => `sec:${isSectionTagname(heading.tagname) ? 'section' : bookPartType(heading)}`;
+
+/** The sign that shows a heading's address, on its title. */
+function giveSign(heading) {
+  const title = findTitleNode(heading);
+  if (!title) return;
+  const words = titleTextOf(heading);
+  title.computedSign = { href: `#${addressOf(heading)}`, label: words ? `Link to this heading: ${words}` : 'Link to this heading' };
+}
+
+/**
+ * A part a later step adds (the part around a list of references Enscribe adds at a book's end, bibliography.js;
+ * interpreter.md, "A list Enscribe adds"): its address and its sign by this step's rules, and its address among the
+ * run's places, kept under the part itself, as every part's is. The part comes last in the book, so its address is
+ * still given in the order of the document; no address or id the run has given is given again.
+ *
+ * @param {object} part - the `<book-part>`, with its title
+ * @param {import('vfile').VFile} file - the run's file, which holds its places and settings
+ */
+export function addressAddedPart(part, file) {
+  const places = file?.data?.[ENSCRIBE_PLACES];
+  const used = new Set([...(places?.values() ?? [])].flatMap((held) => [...held.keys()]));
+  part.computedAddress = uniqueId(wordsAddress(part) || kindAddress(part), used);
+  places?.set(part.computedAddress, new Map([[part.computedAddress, 'address']]));
+  if (readConfigBool(file?.data?.[ENSCRIBE_CONFIG], 'heading-links', true)) giveSign(part);
 }

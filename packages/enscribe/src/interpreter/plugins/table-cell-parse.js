@@ -57,15 +57,17 @@ const GLOBAL_CONFIG_KEY = 'parse-data-tables';
  *
  * @param {object} [options]
  * @param {string|null} [options.assetsDir] the folder a `src=` path is read from (Node only)
+ * @param {string|null} [options.projectDir] the project's folder, where a name from `/` is read (#625; Node only)
  * @returns {(tree: object, file: object) => void}
  */
 export function enscribeTableCellParse(options = {}) {
-  const { assetsDir = null } = options;
+  const { assetsDir = null, projectDir } = options;
   return function tableCellParse(tree, file) {
     const run = {
       config: file?.data?.[ENSCRIBE_CONFIG] ?? null,
       assets: file?.data?.[ENSCRIBE_ASSETS] ?? null,
       assetsDir,
+      projectDir,
       file,
     };
     // Wave-1 walk merge: the #108 raw-HTML-grid stamp (stampHtmlTable) rides this same `table` walk as a second
@@ -97,7 +99,7 @@ function reportTableProblem(node, file, flags, words, kind, place = null) {
 }
 
 /** Read one data table and carry its cells; anything else is left as it is. */
-function readDataTable(node, { config, assets, assetsDir, file }) {
+function readDataTable(node, { config, assets, assetsDir, projectDir, file }) {
   if (node._parsedCells || node._htmlTable) return;   // a Markdown table's cells (the gate's); an importer's grid
   const word = node.positional?.[0] ?? null;
   // Markdown rows are read at the gate; a word the host does not take is its own warning (host-accept-sets).
@@ -109,7 +111,7 @@ function readDataTable(node, { config, assets, assetsDir, file }) {
   const say = (words, kind, place) => reportTableProblem(node, file, flags, words, kind, place);
   const unread = () => { node._parsedCells = { headers: null, rows: [], flags, unread: true }; };
 
-  const data = dataOf(node, word, src, { assets, assetsDir, file });
+  const data = dataOf(node, word, src, { assets, assetsDir, projectDir, file });
   if (data === null) return;                           // the store's asset warning took the table's place
   // Words of its own beside a src= (rows written in HTML, or data): src= gives the rows, and the read says the
   // words are not shown. A <caption> that opened them was taken out by the reading (its caption, or set aside).
@@ -171,7 +173,7 @@ function readDataTable(node, { config, assets, assetsDir, file }) {
  *   `from` names the data in a message ("the file data/yields.csv", "the dataset harvest", "the table"); null when
  *   the table has become the store's asset warning.
  */
-function dataOf(node, word, src, { assets, assetsDir, file }) {
+function dataOf(node, word, src, { assets, assetsDir, projectDir, file }) {
   if (!src) return { text: typeof node.content === 'string' ? node.content : '', format: word, from: 'the table', whose: 'words' };
 
   // The form it suggests quotes the value, so that it works for any name (a space in it; an @id, #849).
@@ -183,7 +185,7 @@ function dataOf(node, word, src, { assets, assetsDir, file }) {
   if (!src.startsWith('@')) {
     const format = word ?? formatOfFile(src);
     if (!format) return noFormat(src);
-    return fromFile(src, format, { file, assetsDir });
+    return fromFile(src, format, { file, assetsDir, projectDir });
   }
 
   // A dataset the store holds (data-store.md, Piece 2: the table is its own consumer).
@@ -210,13 +212,13 @@ function dataOf(node, word, src, { assets, assetsDir, file }) {
   const path = entry.file ?? entry.src ?? null;   // a dataset kept in a file; an external asset that is a data file
   const named = word ?? (DATA_FORMAT_SET.has(entry.format) ? entry.format : null) ?? formatOfFile(path);
   if (!named) return noFormat(path ?? `the dataset ${id}`);
-  if (path != null) return fromFile(path, named, { file, assetsDir });
+  if (path != null) return fromFile(path, named, { file, assetsDir, projectDir });
   return { text: entry.content, format: named, from: `the dataset ${id}`, whose: 'dataset' };
 }
 
 /** A data file's text, through the one reader of named files; or the problem that says why there is none. */
-function fromFile(name, format, { file, assetsDir }) {
-  const got = readNamedFile(name, { file, assetsDir });
+function fromFile(name, format, { file, assetsDir, projectDir }) {
+  const got = readNamedFile(name, { file, assetsDir, projectDir });
   if (typeof got.content === 'string') return { text: got.content, format, from: `the file ${name}`, whose: 'file' };
   if (got.missing && got.url) {
     return { problem: `Table: Enscribe did not fetch ${name}: this run does not fetch a web address (every enscribe command but import and import-jats fetches it, and so do a live page and the engine's renderAsync).`, kind: 'table:file' };

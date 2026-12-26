@@ -2235,13 +2235,36 @@ export function run_tests() {
       ] };
       const source = join(root, 'doc');
       // Every picture of a figure is looked for, each a figure of its own (#743): its second picture too.
+      // A name from `/` is looked for in the project's folder (below), and its line says where it looked (#625).
+      const lookedFor = ' (a name that starts with / is looked for in the project\'s folder: copy the file into the project, or name it by climbing out of the folder with ../)';
       const lines = ['The picture `kingfisher.png`: file not found.', 'The picture `figs/gone.png`: file not found.', 'The picture `second-panel.png`: file not found.',
-        'The picture `a-folder.png`: file not found.', 'The picture `/nowhere/at/all.png`: file not found.'];
+        'The picture `a-folder.png`: file not found.', `The picture \`/nowhere/at/all.png\`: file not found${lookedFor}.`];
       for (const target of [source, join(root, 'out')]) {
         const said = [];
         convertPandoc(structuredClone(ast), { source: { name: 'notes.md', text: '' }, onDropped: (m) => said.push(m), paths: { source, target } });
         assert.deepEqual(pictureLines(said), lines,
           `looked for from the source's folder, in the order the page names them, a file once however written; not an address, a picture with no path, one that is there (escaped, with ? or #), one inside a link; a figure's second picture is: ${JSON.stringify(said)}`);
+      }
+      // A name from `/` is looked for where the output's reader looks for it (#625; reply 42-58): in the project's folder,
+      // the folder the import writes paths from, and not at the computer's root. A picture the paper names by a path of
+      // the computer is there on the computer, and not in the project's folder: it is written as it stands, and said, with
+      // where it was looked for and the two ways out. `/figs/here.png` is in the project's folder when the .emd is written
+      // beside the source, and not when it is written to another folder, where nothing is rebased.
+      {
+        mkdirSync(join(root, 'elsewhere'));
+        writeFileSync(join(root, 'elsewhere', 'heron.png'), '');
+        const full = join(root, 'elsewhere', 'heron.png');
+        const fromTop = { meta: {}, blocks: [{ t: 'Para', c: [img(full)] }, { t: 'Para', c: [img('/figs/here.png')] }] };
+        const run = (target) => {
+          const said = [];
+          const tree = convertPandoc(structuredClone(fromTop), { source: { name: 'notes.md', text: '' }, onDropped: (m) => said.push(m), paths: { source, target } });
+          return { said: pictureLines(said), srcs: tagged(tree, 'fig').map((n) => n.kwargs.src) };
+        };
+        const fullLine = `The picture \`${full}\`: file not found${lookedFor}.`;
+        assert.deepEqual(run(source), { said: [fullLine], srcs: [full, '/figs/here.png'] },
+          'beside the source: the path of the computer written as it stands and said; the name from / is in the project\'s folder');
+        assert.deepEqual(run(join(root, 'out')), { said: [fullLine, `The picture \`/figs/here.png\`: file not found${lookedFor}.`], srcs: [full, '/figs/here.png'] },
+          'in another folder: both written as they stand, and both said, since neither is in that folder');
       }
       // Which pictures the file holds inside is the call's `media` (the record's, for a stored tree), not the reader's
       // name nor the file's: one it holds is written out and not looked for; one it does not hold is looked for.
@@ -2252,7 +2275,7 @@ export function run_tests() {
         return { said: pictureLines(said), srcs: [...JSON.stringify(tree).matchAll(/"src":"([^"]*)"|"href":"([^"]*)"/g)].map((m) => m[1] ?? m[2]) };
       };
       const hash = '5ee8d2482d9e6bdeba99b04254fd6c41e3430329.png';
-      assert.deepEqual(byMedia('docx', 'paper.docx', null, '/nowhere/at/all.png').said, ['The picture `/nowhere/at/all.png`: file not found.'], 'a picture a Word file names by an absolute path is looked for');
+      assert.deepEqual(byMedia('docx', 'paper.docx', null, '/nowhere/at/all.png').said, [`The picture \`/nowhere/at/all.png\`: file not found${lookedFor}.`], 'a picture a Word file names by an absolute path is looked for');
       assert.deepEqual(byMedia('docx', 'report.bin', { 'media/image1.png': hash }, 'media/image1.png'), { said: [], srcs: [`paper-media/${hash}`] }, 'one the file holds is written out, named from the output\'s folder, whatever the file is called');
       assert.deepEqual(byMedia('docx', 'paper.docx', null, 'media/image1.png').said, ['The picture `media/image1.png`: file not found.'], 'one it does not hold is looked for, whatever the reader');
       assert.deepEqual(byMedia('ipynb', 'notes.ipynb', { [hash]: hash, 'heron.png': `${'1'.repeat(40)}.png` }, hash, 'heron.png').said, [],
@@ -2275,7 +2298,7 @@ export function run_tests() {
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
-    console.log('PASS: pandoc-import — a picture that is not there is said, one line each; one the file holds inside is written out, named from the output\'s folder, and not looked for (#639, #677)');
+    console.log('PASS: pandoc-import — a picture that is not there is said, one line each, a name from / looked for in the project\'s folder; one the file holds inside is written out, named from the output\'s folder, and not looked for (#639, #677, #625)');
   }
 
   // The works a document holds in itself (`references`; #677; interchange.md, "The metadata"): one library of CSL-JSON,

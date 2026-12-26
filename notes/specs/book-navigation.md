@@ -23,7 +23,7 @@ by default, and it preserves the existing book view, which already renders this 
 | `chapter-nav` | boolean | on | The persistent chapter rail (the list of chapters, always visible). Its header is the return-to-cover / book-home link. A part's chapters stand under the part's entry (#684). Off leaves its margin empty: the text keeps its width and its place ("The columns" below). | Quarto book `sidebar`, bookdown gitbook sidebar |
 | `chapter-nav-depth` | integer | `1` | Rail depth: `1` = chapters only; `2` = chapters plus their sections. It counts from the chapter: a part stands above it, with its chapters under it, at every depth (`toc-and-numbering.md`, "A book's parts"). | Quarto sidebar `collapse-level` |
 | `chapter-nav-side` | `left` \| `right` | `left` | Which margin the chapter rail stands in ("The columns" below). Moving it moves the rail and nothing else. Inert when `chapter-nav` is off. | gitbook / Quarto sidebar side |
-| `page-navigation` | boolean | on | Prev/next chapter navigation: the labelled links at the foot of each chapter **and** persistent `‹` / `›` chapter arrows (#293) — the Bookdown-style always-reachable affordance so a reader moves between chapters without scrolling. Both read one prev/next source (`prevNextParts`) so they cannot disagree. They follow the book's order of pages, which begins with the **cover** where the book has one (`cover` on): the cover carries the same "next" link and arrow as every chapter page, to the book's first part, and the first part's "previous" leads back to the cover (#960, ruled 2026-12-24; Quarto's and mdBook's first page is the first page of their reading order). One order, built once (`readingOrder`, `interpreter/lib/toc.js`), is what the separate pages, the live book and a website's book page read; it does not depend on the chapter list. The arrows are ONE control with two responsive renderings: on the **desktop** reading layout, fixed chevrons in the gaps between the text and its two margins ("The columns" below), placed from the text's place, which no list changes: so in every book they stand clear of the text and of whatever stands in a margin, a list or margin notes (#951, #957, #952; two faults are open: on a website with a sidebar, #970, and beside a note marked in a quotation, #971), alongside the foot links; on the **narrow / mobile** layout (no gutter), in-flow at the **foot** of the chapter as tappable buttons showing the chevron + destination chapter title (the FPP3 pattern), with the redundant text foot links hidden there — one coherent foot affordance, no overlap. | Quarto `page-navigation`, bookdown page arrows |
+| `page-navigation` | boolean | on | Prev/next chapter navigation: the labelled links at the foot of each chapter **and** persistent `‹` / `›` chapter arrows (#293) — the Bookdown-style always-reachable affordance so a reader moves between chapters without scrolling. Both read one prev/next source (`prevNextParts`) so they cannot disagree. They follow the book's order of pages, which begins with the **cover** where the book has one (`cover` on): the cover carries the same "next" link and arrow as every chapter page, to the book's first part, and the first part's "previous" leads back to the cover (#960, ruled 2026-12-24; Quarto's and mdBook's first page is the first page of their reading order). One order, built once (`readingOrder`, `interpreter/lib/toc.js`), is what the separate pages, the live book and a website's book page read; it does not depend on the chapter list. The arrows are ONE control with two responsive renderings: on the **desktop** reading layout, chevrons in the gaps between the text and its two margins, at the window's middle while the reader scrolls ("The columns" below), placed from the text's place, which no list changes: so in every book they stand clear of the text and of whatever stands in a margin, a list or margin notes, beside a website's sidebar too (#951, #957, #952, #970; one fault is open: beside a note marked in a quotation, #971), alongside the foot links; on the **narrow / mobile** layout (no gutter), in-flow at the **foot** of the chapter as tappable buttons showing the chevron + destination chapter title (the FPP3 pattern), with the redundant text foot links hidden there — one coherent foot affordance, no overlap. | Quarto `page-navigation`, bookdown page arrows |
 | `cover` | boolean | on | Show the cover / title page as the book's landing view. Off = land on the book's first part: its front matter (a preface) if it has any, else its first chapter, else its back matter (an appendix); a book with no part of any kind yet lands on its cover all the same (#931). The cover's line "Select a chapter to begin reading." stands only when the cover shows a list of chapters: the chapter list (`chapter-nav`), or the cover's contents (`toc`) (#960). | Enscribe cover route |
 | `back-to-top` | boolean | off | An optional scroll-to-top control within a chapter (distinct from the rail's return-to-cover link). | Quarto `back-to-top-navigation` |
 | `on-this-page` | boolean | on | The per-chapter "on this page" rail — the current chapter's section list, in the right margin of the reading interface unless `on-this-page-side` moves it. Off leaves its margin empty: the text keeps its width and its place ("The columns" below). Gated identically in all three shapes (single-scroll, separate-pages, live). | Quarto right-margin TOC |
@@ -47,13 +47,17 @@ beside it shows them, under the part's entry.
   (`?chapter=<stem>`, or `?page=<slug>&chapter=<stem>` inside a website) — analogous forms of the same
   unit. A section WITHIN a chapter is the URL **hash** (`…#<id>`), so a section is independently
   deep-linkable; the chapter (the page) and the section (the hash) never compete for one slot.
-  A list of references that stands outside every chapter, directly in the book's body or back (the book's list at
-  the end, after the last chapter and any appendix, or one a master writes between two chapter files:
-  interpreter.md, "Book placement"), is a unit too: a page of its own at its place in the reading order (#764; reply
-  29-109, Q3), titled by its heading and named from it. A list is named after every chapter, so it never takes a
-  chapter's address (a chapter titled "References" keeps `references.html`; the list's page is `references-2.html`).
-  The rail and the cover's contents list it as they list a chapter (status-reference-lists-question-3.md; reply
-  29-111). Its entries are its page's places, so a link to one goes to that page (spec-internal-links.md). A book
+  A list of references that stands outside every chapter (the book's list at the end, after the last chapter and any
+  appendix, one a master writes between two chapter files, or one written before the first chapter, a page before it:
+  interpreter.md, "Book placement") stands in a part of
+  its own, of the type `references` (#994), so it is a page of its own at its place in the reading order (#764; reply
+  29-109, Q3), as every part is. The part's title is the list's heading, and its page is named from it. The words the
+  main file writes after the list, up to the next part, are in that part, so they are on its page, after the list,
+  with their notes, and a link to a place among them goes to that page. A part of the type `references` is named after
+  every chapter, so it never takes a chapter's address (a chapter titled "References" keeps `references.html`; the
+  list's page is `references-2.html`). The rail and the cover's contents list it as they list a chapter
+  (status-reference-lists-question-3.md; reply 29-111). Its entries are its page's places, so a link to one goes to
+  that page (spec-internal-links.md). A book
   with no chapter still lands on its cover; where its words cite a work, its list is a page after the cover
   (principles.md, "Structure never fails the build").
 - `section` — split one level deeper, so each top-level section is its own unit.
@@ -113,10 +117,16 @@ out by the rule of every page, `page-columns.md`. For a book it means:
   turning a list off or moving it changes that list and nothing else. Margin notes widen the right margin
   to their own width. With `<config wide />` the text takes, on every page, a margin that no list and no
   note uses (`page-columns.md`, "The text's width").
-- **The chapter arrows stand in the gaps between the text and the margins** (`page-navigation`). They
-  are placed from the text's place, never from a list. A margin that `wide` gives to the text has no gap,
-  so no chevron stands on that side; the links at the chapter's foot lead on. (Open faults: a website with a sidebar, #970; a note
-  marked in a quotation stands off its margin, #971.)
+- **The chapter arrows stand in the gaps between the text and the margins** (`page-navigation`). They are
+  placed from the text's place, never from a list or the window: their box stands at the end of the text,
+  as wide as the text, and while the page has its three columns it stays at the window's middle as the
+  reader scrolls (sticky, with no height), and each arrow stands in the middle of its gap, half a gap and
+  half an arrow outside the text. So they stand beside the text wherever the text stands, beside a
+  website's sidebar too (#970). They stand no lower than the chapter's end: on a page that ends above the
+  window's middle, such as a book's cover or a short chapter, they stand at its end, beside the links at
+  its foot, and on a longer one they go up with its end once that rises past the middle. A margin that
+  `wide` gives to the text has no gap, so no chevron stands on that side; the links at the chapter's foot
+  lead on. (Open fault: a note marked in a quotation stands off its margin, #971.)
 
 Below 61.5em (984 pixels at the browser's default text size) the chapter arrows stand at the chapter's foot.
 This holds on **every** book surface — single-scroll (`--single-page`), separate-pages, live, and website book pages: all four read the sides

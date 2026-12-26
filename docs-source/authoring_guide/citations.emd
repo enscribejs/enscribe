@@ -126,10 +126,14 @@ To have a list in each chapter and a list of every work as well, write each chap
 <`<bibliography />`> in the main file, after the last chapter file. That list holds every work the book cites. A book
 in one file has no way to do this yet (<a https://github.com/enscribejs/enscribe/issues/997 | #997>).
 
-When a book has one page for each chapter, the book's own list gets a page of its own. The page stands where the list
-stands: where you write the list, or, if Enscribe adds it, at the end of the book, after the last chapter and any
-appendix. If each chapter is a file of its own, and you write <`<bibliography />`> in the main file between two
-chapters, the page comes between those two chapters. A chapter's own list stays on the chapter's page.
+The book's own list stands in a chapter of its own, as in LaTeX and Quarto. The chapter's title is the list's heading,
+it has no number, and the book's contents list it. It stands where you write the list, or, if Enscribe adds the list,
+at the end of the book, after the last chapter and any appendix. Words you write in the main file after the list, before
+the next chapter, are in the list's chapter too.
+
+When a book has one page for each chapter, the list's chapter is a page of its own. If each chapter is a file of its
+own, and you write <`<bibliography />`> in the main file between two chapters, the page comes between those two
+chapters. A chapter's own list stays on the chapter's page.
 
 To list every work in your libraries, cited or not, write <`<bibliography type=full />`>.
 

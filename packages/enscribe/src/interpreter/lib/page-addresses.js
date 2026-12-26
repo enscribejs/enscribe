@@ -2,22 +2,23 @@
 // a name meets a folder or a page (#625; master-document.md §Path resolution, "A name from `/`").
 //
 // As a page is written (compileToHtml, once the page's own parts stand and before a website's links to its pages are
-// written), this step visits every `src` and `href` of the page that names a file, and writes the address `addressOf`
-// gives it from the page's place (core/paths.js; file.data[ENSCRIBE_PAGE_PLACE]): a name from `/` from the page's place
-// to the project's top, any other from the page's place to the folder its name is read in, a file a one-file page
-// carries and shows as its bytes (a link to it is not: a browser does not follow a link to a `data:` address, and a
-// one-file page carries no file it only links to). It lists each name as the document wrote it, a `?…` or `#…` tail left out: the files the page
-// shows (a `src`) and links to (an `href`), and the PDF each picture's SVG is made of (`data-enscribe-pdf`, #907). That
-// list is the one every build reads to copy, carry or make a page's files (delivery-modes.md §"What travels with a
-// document").
+// written), this step visits every `src` and `href` of the page that names a file, and writes the address
+// `pageAddressOf` gives it from the page's place (core/paths.js; file.data[ENSCRIBE_PAGE_PLACE]): a name from `/` from
+// the page's place to the project's top, any other from the page's place to the folder its name is read in, a file a
+// one-file page carries and shows as its bytes (a link to it is not: a browser does not follow a link to a `data:`
+// address, and a one-file page carries no file it only links to). It lists each name as the document wrote it, a `?…`
+// or `#…` tail left out: the files the page shows (a `src`) and links to (an `href`), and the PDF each picture's SVG is
+// made of (`data-enscribe-pdf`, #907). That list is the one every build reads to copy, carry or make a page's files
+// (delivery-modes.md §"What travels with a document").
 //
 // It visits Enscribe's elements and the HTML a document's text holds as written (a drawing, a table written in HTML) as
 // one page: in that HTML it reads each tag by the one pattern of written HTML (core/html-tag.js), and each of its
-// attributes as HTML spells it, and writes the value of its `src` or `href`. It writes nothing in code (`pre`, `code`), a script or a style. An element of a document
-// written in HTML that is not one of Enscribe's tags is the author's own (htmlElementHandler marks it): the step leaves
-// its addresses as written, and lists a name of it that is not from `/`, which a browser reads beside the page.
+// attributes as HTML spells it, and writes the value of its `src` or `href`. It writes nothing in code (`pre`, `code`),
+// a script or a style. An element of a document written in HTML that is not one of Enscribe's tags is the author's own
+// (htmlElementHandler marks it): the step leaves its addresses as written, and lists a name of it that is not from `/`,
+// which a browser reads beside the page.
 
-import { addressOf, namesAFile, fromTheTop } from '../../core/paths.js';
+import { pageAddressOf, namesAFile, fromTheTop } from '../../core/paths.js';
 import { TAGS } from '../../core/html-tag.js';
 
 // What the page shows as written: code, and the text of a script or a style.
@@ -48,7 +49,7 @@ export function joinNames(lists) {
 /**
  * Write the address of every file the page shows or links to, from the page's place, and list the names.
  * @param {object} tree - the page's HTML tree (hast), written in place.
- * @param {{ here?: string, top?: string, carried?: object|null }} [place] - where the page stands (`addressOf`).
+ * @param {{ here?: string, top?: string, carried?: object|null }} [place] - where the page stands (`pageAddressOf`).
  * @returns {{ shown: string[], linked: string[], pdfs: Map<string, string> }} the names, as the document wrote them
  */
 export function writePageAddresses(tree, place = {}) {
@@ -78,7 +79,7 @@ export function writePageAddresses(tree, place = {}) {
         }
         const name = list(attr, value);
         if (attr === 'src' && typeof props.dataEnscribePdf === 'string') names.pdfs.set(name, untailed(props.dataEnscribePdf));
-        props[attr] = addressOf(value, placeOf[attr]);
+        props[attr] = pageAddressOf(value, placeOf[attr]);
       }
     }
     for (const child of node.children ?? []) visit(child);
@@ -120,7 +121,7 @@ function writeWrittenHtml(html, placeOf, list, names) {
       if (!namesAFile(value)) continue;
       const listedAs = list(attr, value);
       if (attr === 'src' && pdf) names.pdfs.set(listedAs, untailed(valueOf(pdf[4])));
-      const address = addressOf(value, placeOf[attr]);
+      const address = pageAddressOf(value, placeOf[attr]);
       if (address === value) continue;
       written += `${rest.slice(last, a.index)}${a[1]}${a[2]}${a[3]}"${encodeAttr(address)}"`;
       last = a.index + a[0].length;

@@ -62,7 +62,7 @@ import { VFile } from 'vfile';
 // The library of HTML documents (ehtml-spelling.md, "Where Enscribe's added parts go"): `enscribe.defineElements()`.
 export { defineElements } from '../elements/library.js';
 import { ENSCRIBE_LOADED_SOURCES, ENSCRIBE_NAV_MODEL, ENSCRIBE_CONFIG, ENSCRIBE_PAGE_LINK_RESOLVER, ENSCRIBE_SITE_PLACES, ENSCRIBE_LISTED_ADDRESSES, ENSCRIBE_SITE_LOOK, ENSCRIBE_PAGE_PLACE } from '../core/file-data-keys.js';
-import { addressOf, fromTheTop } from '../core/paths.js';
+import { pageAddressOf, fromTheTop } from '../core/paths.js';
 import { sitePlacesOf, siteOwnerOf, ownerOfPlace, pageOfOwner } from '../master-document/cross-page-links.js';
 import { readConfigBool } from './lib/config-helpers.js';
 import { classifyDocType } from './lib/classify-doc-type.js';
@@ -1480,7 +1480,7 @@ function masterType(proc, source) {
  * @param {object} o.look - the look the site's main file sets (`siteLook`, lib/document-tokens.js), which each page's
  *   run takes (page-columns.md, "The text's width")
  * @param {(slug: string) => object} [o.placeOf] - where the page `slug` stands, which its page writer writes each name's
- *   address from (#625; core/paths.js addressOf)
+ *   address from (#625; core/paths.js pageAddressOf)
  * @returns {{ data: (slug: string) => object, finish: (html: string, slug: string) => string }} `data`: what a run file
  *   of the page `slug` starts with; `finish`: its rendered HTML with the references to other pages resolved
  */
@@ -2073,7 +2073,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
     document.head.appendChild(s);
   }
   // The icon's address from the live folder's top, where the page stands and the main file names it (#625).
-  const brand = { title: extractDocumentTitle(source) || '', icon: brandIcon && addressOf(brandIcon), firstSlug, classes: brandClasses };
+  const brand = { title: extractDocumentTitle(source) || '', icon: brandIcon && pageAddressOf(brandIcon), firstSlug, classes: brandClasses };
   // #392 chrome corner (the live SPA): the one control (#718) when the site can be edited, the GitHub mark
   // when the master carries `<config repo=…>`, and the gear. The controls stand in the persistent chrome; each
   // page it shows has an editor or has none (control.show, below).

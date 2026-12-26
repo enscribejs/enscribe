@@ -36,7 +36,7 @@ import { VOCABULARY } from '@enscribejs/ehtml';
 import { mapAttributes } from '@enscribejs/enscribe/core/map-attributes';
 import { parseColonId } from '@enscribejs/enscribe/core/colon-id';
 import { displayMathTex } from '@enscribejs/enscribe/core/math-environments';
-import { addressOf } from '@enscribejs/enscribe/core/paths';
+import { pageAddressOf } from '@enscribejs/enscribe/core/paths';
 // `formatScopedNumber` (render-quality bug-fix arc, JATS analog of slice
 // B, 2026-05-29): the shared scoped-number formatter. The `<label>`
 // emitters below derive their display number through it so JATS labels
@@ -1115,7 +1115,7 @@ function isExternalFileHref(src) {
 /**
  * The xlink:href to emit for a figure's `src` (#313 asset packaging). With no asset
  * package (every library caller) or a non-file src, returns the address the page writer
- * gives the name from a page at the project's top (`addressOf`, #625: a relative name as
+ * gives the name from a page at the project's top (`pageAddressOf`, #625: a relative name as
  * written, `/img/a.png` as `img/a.png`). With an asset package and an external file src, registers the asset
  * under a package-unique name (its basename; a basename collision between two DIFFERENT
  * srcs is disambiguated with a `-N` suffix) and, in rewrite mode (the package
@@ -1130,7 +1130,7 @@ function isExternalFileHref(src) {
  */
 function graphicHref(src) {
   // Not packaged: the address the page writer gives the name, from a page at the project's top (core/paths.js; #625).
-  if (!assetPackage || !isExternalFileHref(src)) return addressOf(src);
+  if (!assetPackage || !isExternalFileHref(src)) return pageAddressOf(src);
   let name = assetPackage.bySrc.get(src);
   if (!name) {
     const base = packageFileName(src);
@@ -1146,7 +1146,7 @@ function graphicHref(src) {
     assetPackage.byName.set(name, src);
     assetPackage.bySrc.set(src, name);
   }
-  return assetPackage.rewrite ? `assets/${name.replace(/[%?# ]/g, (c) => encodeURIComponent(c))}` : addressOf(src);
+  return assetPackage.rewrite ? `assets/${name.replace(/[%?# ]/g, (c) => encodeURIComponent(c))}` : pageAddressOf(src);
 }
 
 /** The file name an asset is held by in the package: the last part of the file its src addresses (graphicHref). */
@@ -1919,7 +1919,7 @@ function emitInlines(children, { inParagraph = false } = {}) {
           out += `<xref rid="${escapeXmlAttr(href.slice(1))}">${text}</xref>`;
         } else {
           // The address the page writer gives the name, from a page at the project's top (core/paths.js; #625).
-          out += `<ext-link ext-link-type="uri" xlink:href="${escapeXmlAttr(addressOf(href))}">${text}</ext-link>`;
+          out += `<ext-link ext-link-type="uri" xlink:href="${escapeXmlAttr(pageAddressOf(href))}">${text}</ext-link>`;
         }
         continue;
       }

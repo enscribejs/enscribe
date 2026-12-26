@@ -54,7 +54,7 @@ export const ENSCRIBE_PAGE_TREE          = 'enscribePageTree';
 // what it read (delivery-modes.md §"What travels with a document").
 export const ENSCRIBE_FILES_READ         = 'enscribeFilesRead';
 // #625 (master-document.md §Path resolution, "A name from `/`", the fourth place): where the page stands, which the
-// page writer reads to write each name's address (core/paths.js `addressOf`): `{ here, top, carried }`, each a way
+// page writer reads to write each name's address (core/paths.js `pageAddressOf`): `{ here, top, carried }`, each a way
 // from the page's place ('' where it stands) or the address of a folder. A run given none writes a page that stands
 // at the project's top, in the folder its names are read in.
 export const ENSCRIBE_PAGE_PLACE         = 'enscribePagePlace';

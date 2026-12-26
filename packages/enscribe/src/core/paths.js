@@ -11,7 +11,7 @@
 // (Ariel, 25 December 2026: "Take them as relative to the project root"), and four places give it
 // that meaning, each one function: reading a file on this computer (core/file-at.js), fetching in
 // the browser (fetchSourceText, interpreter/browser.js), placing a copy in a folder a build writes
-// (placeOf, packages/cli/src/lib/folder-names.js), and writing the page's address (`addressOf`,
+// (placeOf, packages/cli/src/lib/folder-names.js), and writing the page's address (`pageAddressOf`,
 // here). The name is a web address: a browser fetches it as it is, and the command line reads the
 // file it addresses.
 //
@@ -65,7 +65,7 @@ export const namesAFile = (value) => typeof value === 'string' && value !== '' &
  *   one-file page holds, by name (`{ mime, b64 }`).
  * @returns {string}
  */
-export function addressOf(name, { here = '', top = '', carried = null } = {}) {
+export function pageAddressOf(name, { here = '', top = '', carried = null } = {}) {
   if (!namesAFile(name)) return name;
   const file = carried?.[name.replace(/[?#].*$/, '')];   // a `?…`/`#…` tail is not the name
   if (file) return `data:${file.mime};base64,${file.b64}`;

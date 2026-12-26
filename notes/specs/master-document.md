@@ -187,7 +187,7 @@ a name from `/` from the project's top:
 3. **Placing a copy in a folder a build writes** (`placeOf`, `packages/cli/src/lib/folder-names.js`).
    A name from `/` is placed from the folder's top, whatever folder of it a page stands in: a live
    folder, the folder a page is built into, and the built site.
-4. **Writing the page's address** (`addressOf`, `core/paths.js`). As each page is written, one step
+4. **Writing the page's address** (`pageAddressOf`, `core/paths.js`). As each page is written, one step
    writes every `src` and `href` of the page that names a file. It writes a name from `/` from the
    page's own place to the project's top: `img/plot.png` on a page at the top, `../img/logo.png` on
    a page a website builds at `heron/`. It writes every other name from the page's place to the

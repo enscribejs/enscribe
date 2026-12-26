@@ -422,7 +422,7 @@ defines the single-file mode below.
   SAME way (#352): **per-folder under the page's own `<src>/`**, mirroring the static dir-per-page tree and
   the source layout, NOT flattened to the shell root. As the live SPA renders a page, the page writer writes
   each of its page-relative content references (`<img src>`, `<a href>`, …) behind the page's own source dir,
-  and a name from `/` from the shell's folder, the live folder's top (`addressOf`; `master-document.md`, "A name
+  and a name from `/` from the shell's folder, the live folder's top (`pageAddressOf`; `master-document.md`, "A name
   from `/`", the fourth place). It writes the page's content only, so nav / chrome / engine / CSS (and a
   document `<base>`, which would re-target the `?page=` nav and break middle-click / open-in-new-tab) are
   untouched. This does NOT break parity: the website contract compares the display number + scheme-normalized
@@ -451,7 +451,7 @@ editing (§"One control: View, Edit, Side by side"). An edit is in memory only (
 - The CHROME (engine bundle, sibling/CDN CSS) resolves **relative to the shell's location**
   (`document.baseURI` / a relative asset base), so the folder is portable to any served sub-path — e.g.
   served at `/live/` it resolves `/live/…`. A page's own CONTENT references, by contrast, are written behind
-  that page's source dir `<src>/` (#352, `addressOf`) — the shell-relative default would
+  that page's source dir `<src>/` (#352, `pageAddressOf`) — the shell-relative default would
   send `<img src=elephant.jpg>` to the shell root where the per-folder asset no longer sits. Routing is
   query-string (`?page=`), which is path-agnostic. (This portability is what lets the live folder be a
   sub-path demo of a static site.)
@@ -504,7 +504,7 @@ instead of fetch) and forecloses the server.
   and what the rendered page shows (§What travels with a document); `buildSingleFile` renders the document
   once to make it, twice when the document names a file on the web, which the command fetches between the two. At mount the live page's reader reads the carried files instead of fetching, and a
   carried picture is shown from its bytes: the page writer writes a content `src` that names a carried file as a
-  `data:` URL (`addressOf`, given the carried files). The produced HTML is the same as the served page's; only the
+  `data:` URL (`pageAddressOf`, given the carried files). The produced HTML is the same as the served page's; only the
   shown picture's address differs. Nothing is written into the source: the editor shows the author's file as it
   is, and Save keeps it so. A file the document only **links to** is not carried (a linked PDF could weigh
   many megabytes in every Save); the run names it, and the link works where that file sits beside the
@@ -621,7 +621,7 @@ global pass (`runSync`): a table's data is read there, not first when the table 
 through the data store (`@id`) by its file's name, one inside a minipage by the box's run, which shares
 the record — so the record is whole before any part of the document is compiled. The files the page **shows** are the
 names the page writer writes as a `src`; the files it **links to** are the names it writes as an `href`
-(`addressOf`, the fourth place of `master-document.md` §Path resolution, "A name from `/`"): the step that writes
+(`pageAddressOf`, the fourth place of `master-document.md` §Path resolution, "A name from `/`"): the step that writes
 each name's address on the page lists the name as the author wrote it. A URL, a
 `data:` address, an `@id`, an in-page `#anchor` and a `?query` route name no file; a `src=` written
 inside a code example is never read, so it is never on the list. Each name is in the one spelling of

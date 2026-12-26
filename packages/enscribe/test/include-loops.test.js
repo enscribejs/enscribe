@@ -17,7 +17,7 @@
 import assert from 'node:assert/strict';
 import { JSDOM, VirtualConsole } from 'jsdom';
 import { buildEnscribePipeline, composeRel } from '../src/interpreter/index.js';
-import { addressOf } from '../src/core/paths.js';
+import { pageAddressOf } from '../src/core/paths.js';
 import { fileAt } from '../src/core/file-at.js';
 import { writePageAddresses } from '../src/interpreter/lib/page-addresses.js';
 import { assembleMasterDocument } from '../src/master-document/assemble.js';
@@ -165,7 +165,8 @@ export async function run() {
       ['', { top: '../' }, ''],
     ];
     for (const [name, place, want] of cases) {
-      assert.equal(addressOf(name, place), want, `addressOf(${JSON.stringify(name)}, ${JSON.stringify(place)})`);
+      assert.equal(pageAddressOf(name, place), want,
+        `pageAddressOf(${JSON.stringify(name)}, ${JSON.stringify(place)})`);
     }
     console.log('PASS: #625 — the page writes a name from `/` from its place to the top, any other name from its place to the name\'s folder, a carried file as its bytes');
     passed++;

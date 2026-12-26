@@ -29,7 +29,7 @@ import { citationForm } from '@enscribejs/enscribe/interpreter/plugins/cite-reso
 import { ensureRegistry } from '@enscribejs/enscribe/core/registry';
 import { Refusal } from '@enscribejs/enscribe/core/refusal';
 import { fileAt } from '@enscribejs/enscribe/core/file-at';
-import { addressOf } from '@enscribejs/enscribe/core/paths';
+import { pageAddressOf } from '@enscribejs/enscribe/core/paths';
 import { ENSCRIBE_CONFIG, ENSCRIBE_CITATIONS, ENSCRIBE_ASSETS, ENSCRIBE_LOADED_SOURCES } from '@enscribejs/enscribe/core/file-data-keys';
 import { PANDOC_SIDE, PANDOC_FIELDS, PANDOC_ATTR_KINDS, BLOCK_KINDS, PANDOC_API_VERSION, PANDOC_WRITERS, tieLine } from './pandoc-import.js';
 import { runArticleFile } from './render-document.js';
@@ -1350,14 +1350,14 @@ const BUILDERS = {
     return { t: 'Math', c: [{ t: type }, type === 'DisplayMath' ? displayMathTex(valueOf(n, 'environment'), tex) : tex] };
   },
   // A link: its words, or, for an address with none, the address as the author wrote it. Its target is the address the
-  // page writer gives the name, from a page at the project's top (core/paths.js addressOf; #625): `/notes.txt` is
+  // page writer gives the name, from a page at the project's top (core/paths.js pageAddressOf; #625): `/notes.txt` is
   // `notes.txt`, as a name written in the main file's folder is written as it stands.
   Link(n, at, a) {
     const typed = a.fields.target ?? '';
     const target = [typed, a.fields.title ?? ''];
     return marked(n, at, (words, first) => {
       const link = keepAddress({ t: 'Link', c: [pieceAttr(a, first), words.length ? words : textInlines(typed), target] }, at);
-      link.c[2] = [addressOf(typed), target[1]];
+      link.c[2] = [pageAddressOf(typed), target[1]];
       return link;
     });
   },

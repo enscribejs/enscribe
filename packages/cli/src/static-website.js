@@ -66,7 +66,7 @@ import {
 } from '@enscribejs/enscribe';
 import { TAGS } from '@enscribejs/enscribe/core/html-tag';
 import { ENSCRIBE_NAV_MODEL, ENSCRIBE_REGISTRY, ENSCRIBE_PAGE_LINK_RESOLVER, ENSCRIBE_SITE_PLACES, ENSCRIBE_PLACES, ENSCRIBE_CONFIG, ENSCRIBE_STRICT_ASSEMBLED, ENSCRIBE_FILES_READ, ENSCRIBE_LOADED_SOURCES, ENSCRIBE_LISTED_ADDRESSES, ENSCRIBE_SITE_LOOK, ENSCRIBE_PAGE_PLACE, ENSCRIBE_PAGE_NAMES } from '@enscribejs/enscribe/core/file-data-keys';
-import { addressOf, fromTheTop, lookedForFromTheTop } from '@enscribejs/enscribe/core/paths';
+import { pageAddressOf, fromTheTop, lookedForFromTheTop } from '@enscribejs/enscribe/core/paths';
 import { readFailureReason, FILE_NOT_FOUND } from '@enscribejs/enscribe/core/read-failure';
 import { classifyDocType } from '@enscribejs/enscribe/interpreter/lib/classify-doc-type';
 import { readConfigBool } from '@enscribejs/enscribe/interpreter/lib/config-helpers';
@@ -717,8 +717,9 @@ export function buildStaticWebsite({ masterSource, masterDir, defaultCss, siteBa
   // the SETTINGS_PANEL_JS inline script wires it). The document tier is the editor's to put in. With the gear always
   // present, the corner renders even on a repo-less site (the empty-corner case retires).
   const topBarFor = (up, hasEditor) => buildWebsiteTopBar(
-    // The icon's address from the page's place: the main file names it at the site's top (core/paths.js addressOf, #625).
-    { title: masterTitle, icon: brandIconRel ? addressOf(brandIconRel, { here: up, top: up }) : null, firstSlug: homeSlug, classes: brandClasses }, entries, buildShellActions({ repoUrl, settings: true, modes: hasEditor }));
+    // The icon's address from the page's place: the main file names it at the site's top (core/paths.js
+    // pageAddressOf, #625).
+    { title: masterTitle, icon: brandIconRel ? pageAddressOf(brandIconRel, { here: up, top: up }) : null, firstSlug: homeSlug, classes: brandClasses }, entries, buildShellActions({ repoUrl, settings: true, modes: hasEditor }));
 
 
   // ── #300 slice 2: COMPOSITION model. Number each page in its OWN native scope, harvest its cross-reference

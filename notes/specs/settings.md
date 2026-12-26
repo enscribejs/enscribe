@@ -32,6 +32,12 @@ There are exactly two places a person changes display settings, and they are dif
   (`--enscribe-text-base` / `--enscribe-line-height` / `--enscribe-content-width`), which beat every
   stylesheet `:root`; the light/dark switch stamps `data-theme-variant` on the root directly. Because
   it is an inline root override, the reader tier **wins over the document tier by construction**.
+- **Where each slider starts:** at the page's own value, as the page shows it before the reader changes
+  anything: the text size, line spacing and text width its theme, its document or its site gives it, not
+  the default theme's. So one step down makes the text smaller on every page, in `compact` too. Reset
+  takes the reader's values away and puts each slider back at the page's own. A page of a live website
+  can have a look of its own, so the sliders read the page each time the panel opens. A slider shows a
+  value at its nearest step, and a value outside its range at its nearest end (#1055).
 - **The browser's own text size is the base.** A reader who sets a larger text size once, in the
   browser's settings, gets it on every page Enscribe makes: the stylesheet sets no fixed size on the
   page's root (`html { font-size: 100% }`), so every size written in `rem` follows the browser's, and

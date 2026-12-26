@@ -54,6 +54,9 @@ async function startServer() {
     // A picture shown by a web address, and a web page at a picture's address (#1050: a one-file page carries the one).
     if (q.url === '/heron.png') { s.writeHead(200, { 'content-type': 'image/png' }); s.end(PNG); return; }
     if (q.url === '/page.png') { s.writeHead(200, { 'content-type': 'text/html' }); s.end(WEB_PAGE); return; }
+    // A picture a server sends as text (a raw file on GitHub comes so), and a picture in PDF (#1050).
+    if (q.url === '/raw.png') { s.writeHead(200, { 'content-type': 'text/plain; charset=utf-8' }); s.end(PNG); return; }
+    if (q.url === '/plot.pdf') { s.writeHead(200, { 'content-type': 'application/pdf' }); s.end('%PDF-1.4\n%my own\n'); return; }
     // A server program that sends BibTeX and calls it a web page, as PHP does by default (reply 42-63).
     if (q.url === '/export.php?format=bibtex') { s.writeHead(200, { 'content-type': 'text/html; charset=UTF-8' }); s.end(BIB); return; }
     const body = q.url === '/refs.bib' ? BIB : q.url === '/square.csl' ? CSL : q.url === '/part.emd' ? 'Words from the web.\n'
@@ -469,6 +472,46 @@ test('a website\'s one-file copy carries a picture its page shows by a web addre
   assert.equal(carried[`${server.base}/heron.png`]?.b64, PNG.toString('base64'), `the copy carries the picture: ${Object.keys(carried)}`);
   assert.equal(server.hits.get('/heron.png'), 1, 'fetched once');
   assert.equal(fetchedNotes(r.err).length, 1, `the build notes it fetched it: ${r.err}`);
+});
+
+test('a website\'s one-file copies say their lines once, and are not made again for their pictures (#1050, review)', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'enscribe-fetch-'));
+  writeFileSync(join(dir, 'index.emd'), '<meta type=website>\n<title|Herons online>\n</meta>\n\n<nav>\n<item src="home" +homepage | Home>\n<item src="heron" | Heron>\n</nav>\n');
+  writeFileSync(join(dir, 'home.emd'), '<meta type=article slug=home>\n<title|home>\n</meta>\n\nThe home page.\n');
+  writeFileSync(join(dir, 'heron.emd'), `<meta type=article slug=heron>\n<title|heron>\n</meta>\n\n<fig src="${server.base}/heron.png" | A heron.>\n\n<fig src="gone.png" | Not there.>\n`);
+  const r = await cliHeard(['build', join(dir, 'index.emd'), '-o', join(dir, 'out'), '--site-url', 'https://herons.example', '--one-file', 'heron']);
+  assert.equal(r.code, 0, r.said);
+  const gone = r.said.split('\n').filter((l) => /names gone\.png/.test(l));
+  assert.equal(gone.length, 1, `the copy's line of a missing picture, once:\n${r.said}`);
+});
+
+test('a picture a server sends as text is carried as a picture; a picture in PDF is not carried, and the build says why (#1050, review)', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'enscribe-fetch-'));
+  writeFileSync(join(dir, 'doc.emd'), `<fig src="${server.base}/raw.png" | Sent as text.>\n\n<fig src="${server.base}/plot.pdf" | A plot in PDF.>\n`);
+  const r = await cliHeard(['build', join(dir, 'doc.emd'), '--single-file', '--assets', 'inlined', '-o', join(dir, 'one.html')]);
+  assert.equal(r.code, 0, r.said);
+  const carried = blockOf(readFileSync(join(dir, 'one.html'), 'utf8'), 'enscribe-files') ?? {};
+  assert.equal(carried[`${server.base}/raw.png`]?.mime, 'image/png', `typed by its ending: ${JSON.stringify(carried[`${server.base}/raw.png`]?.mime)}`);
+  assert.equal(carried[`${server.base}/plot.pdf`], undefined, 'a picture in PDF is not carried: no browser shows it as a picture');
+  assert.match(r.said, new RegExp(`${server.base}/plot\\.pdf: .*not a picture`), `the build says why: ${r.said}`);
+  assert.match(r.said, new RegExp(`It needs the network for the 1 file it names on the web and does not hold: ${server.base}/plot\\.pdf`), r.said);
+});
+
+test('a live folder says each file it could not fetch, and its words name it (#1050, review)', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'enscribe-fetch-'));
+  writeFileSync(join(dir, 'doc.emd'), `Cites <cite @ash2001>.\n\n<data>\n<library src="${server.base}/gone.bib" />\n</data>\n`);
+  const r = await cliHeard(['build', join(dir, 'doc.emd'), '--live', '--assets', 'inlined', '-o', join(dir, 'live')]);
+  assert.equal(r.code, 0, r.said);
+  assert.equal(r.said.split('\n').filter((l) => l.includes(`${server.base}/gone.bib`) && /file not found/.test(l)).length, 1, `said once, in the reader's words:\n${r.said}`);
+  assert.match(r.said, new RegExp(`it needs the network for the 1 file it names on the web and does not hold: ${server.base}/gone\\.bib`), r.said);
+});
+
+test('a picture\'s note follows the document\'s <config quiet> (#1050, review)', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'enscribe-fetch-'));
+  writeFileSync(join(dir, 'doc.emd'), `<config quiet />\n\n<fig src="${server.base}/heron.png" | A heron.>\n`);
+  const r = await cliHeard(['build', join(dir, 'doc.emd'), '--single-file', '-o', join(dir, 'one.html')]);
+  assert.equal(r.code, 0, r.said);
+  assert.equal(fetchedNotes(r.err).length, 0, `a quiet document's build notes nothing: ${r.err}`);
 });
 
 test('the note follows the document\'s <config quiet>, in every command (review 3)', async () => {

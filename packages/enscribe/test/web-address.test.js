@@ -14,6 +14,9 @@ import { buildEnscribePipeline } from '../src/interpreter/index.js';
 import { assembleMasterDocument } from '../src/master-document/assemble.js';
 import { mountLiveDocument, mountLiveWebsite, mountLiveShell } from '../src/interpreter/browser.js';
 import { ENSCRIBE_PAGE_NAMES } from '../src/core/file-data-keys.js';
+import { pageAddressOf } from '../src/core/paths.js';
+import { writePageAddresses } from '../src/interpreter/lib/page-addresses.js';
+import { emitLiveShell } from '../src/shell/emit-shell.js';
 import { readNamedFile } from '../src/interpreter/lib/named-files.js';
 import { CONFIG_OPTIONS_DOC } from '../src/interpreter/lib/config-options-doc.js';
 import { fileRole, webAddressAnswer, notTheFile, PART_NOT_READ, WEB_PAGE_NOT_FILE } from '../src/core/web-address.js';
@@ -148,7 +151,38 @@ export async function run() {
     assert.deepEqual([...names.web], [`${WEB}heron.png`], `the picture shown by a web address is listed apart: ${JSON.stringify([...names.web])}`);
     assert.deepEqual([...names.shown], ['pic.png'], 'the files of the project stay where they were');
     assert.ok(![...names.linked].some((n) => n.startsWith(WEB)), 'a link to a web address is not listed');
-    console.log('PASS: #1050 — the page writer lists apart the pictures a page shows by a web address, and no link');
+    // HTML written in a document's text (a drawing, a table written in HTML) reaches the page writer as raw nodes.
+    const raw = { type: 'root', children: [{ type: 'raw', value: `<img src="${WEB}owl.png" alt="An owl"><video src="${WEB}talk.mp4" controls></video><iframe src="${WEB}embed/x"></iframe><script src="${WEB}x.js"></script>` }] };
+    const written = writePageAddresses(raw);
+    assert.deepEqual([...written.web], [`${WEB}owl.png`], `in HTML written in the text, an <img> is listed, and no video, frame or script: ${JSON.stringify([...written.web])}`);
+    console.log('PASS: #1050 — the page writer lists apart the pictures a page shows by a web address, and no link, video or frame');
+  });
+
+  kase('a one-file page draws a carried picture from its bytes', async () => {
+    const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+    const name = `${WEB}heron.png?raw=true`;
+    const { dom, requests, restore } = installDom({});
+    try {
+      const root = dom.window.document.getElementById('root');
+      await mountLiveDocument(root, `A heron:\n\n<fig src=${name} | A heron.>\n`, { masterName: 'paper.emd', files: { [name]: { mime: 'image/png', b64: png } } });
+      await tick(50);
+      assert.equal(root.querySelector('img')?.getAttribute('src'), `data:image/png;base64,${png}`, 'the picture is drawn from its bytes, found by its address with its tail');
+      assert.deepEqual(requests.filter((r) => r.startsWith(WEB)), [], 'the page asks the web for nothing');
+    } finally { restore(); }
+    assert.equal(pageAddressOf('//example.org/shared/owl.png', { carried: { '//example.org/shared/owl.png': { mime: 'image/png', b64: 'AA' } } }), 'data:image/png;base64,AA', 'an address with `//` and a host too');
+    assert.equal(pageAddressOf(`${WEB}owl.png`, {}), `${WEB}owl.png`, 'one not carried keeps its address');
+    console.log('PASS: #1050 — a one-file page draws a carried picture from its bytes, found by its address as written');
+  });
+
+  kase("a live folder's shell reads its held block into the page's options", () => {
+    const held = { [`${WEB}refs.bib`]: { mime: 'text/plain', b64: 'QQ==' } };
+    for (const delivery of [{}, { inline: { engine: '', defaultCss: '', shellCss: '', displayHead: '' } }]) {
+      const html = emitLiveShell({ master: 'paper.emd', held, ...delivery });
+      assert.match(html, /<script type="application\/json" id="enscribe-held">/, 'the block');
+      assert.match(html, /opts\.held = JSON\.parse\(held\.textContent\)/, 'the line that reads it');
+    }
+    assert.doesNotMatch(emitLiveShell({ master: 'paper.emd' }), /enscribe-held/, 'a folder that holds nothing writes neither');
+    console.log("PASS: #1050 — a live folder's shell reads its held block into the page's options, and writes none when it holds nothing");
   });
 
   kase('a live folder\'s page reads a held file before it fetches it', async () => {

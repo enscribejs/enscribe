@@ -546,6 +546,11 @@ and the date. The commit log is the record of every change.
 - `enscribe import --from` reads a file as a file with that ending is read, for `docx`, `latex`, `quarto` and
   `rmarkdown` in any case. Before, `--from latex` lost the references, the numbers and the list of works, `--from
   docx` lost the citations, and `--from quarto` or `rmarkdown` stopped.
+- `enscribe import` writes a picture's or a bibliography's path of the computer, such as `/home/me/fig.png`, as it
+  stands. Enscribe reads a name that starts with `/` from the project's folder, the folder of the `.emd` the import
+  writes, so the import says when the file is not there. Its line says where the file was looked for, and that the
+  file can be copied into the project or named by climbing out of the folder with `../`. Before, the import looked for
+  such a picture at the computer's root, and said nothing when it was there.
 - Importing a LaTeX file brings in tables and pictures in `\resizebox`, `\scalebox`, `\rotatebox` or `\adjustbox`,
   `table*`, `sidewaystable`, `wraptable`, `wrapfigure` and `sidewaysfigure`, tables with `\cline` or `\cmidrule`, and
   `longtable`, with their captions and references. Before, some lost their caption or vanished. A heading across the

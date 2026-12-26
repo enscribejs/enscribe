@@ -386,6 +386,12 @@ and the date. The commit log is the record of every change.
 - In a book that collects its notes in one chapter (`note-scope=document`), cut into pages or read live, the arrow
   beside each note on that chapter's page leads back to the note's number, in the chapter that marks it or on the
   cover. Before, it led nowhere: it pointed at a place on its own page that is not there.
+- In a book cut into pages or read live, a note's number and a reference to the note (`<xref @note:dawn>`) lead to the
+  page that holds the note: the chapter that marks it, or the cover. Before, they could lead to another page: the cover,
+  when the book lists its notes there with `<endnotes />`; the page of the notes, when the note stands in a table's
+  cell, in a caption written as `caption="…"`, or in a part after the Notes chapter; and the Notes page, for a note
+  marked on the cover. On a website, a reference from another page to a formula labelled in a table's cell or in such
+  a caption now finds it; before, it was an error.
 - `enscribe build` places an `<endnotes />` written in a document's main file where it stands, as `enscribe render`
   places it in a document of one file: in a book written in one file with `<config note-scope=document />`, an
   `<endnotes />` after `<chapter | Notes>` gathers the book's notes in the Notes chapter. Before, the build showed a box

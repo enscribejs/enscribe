@@ -36,8 +36,8 @@ import {
 import { harvestXrefRegistry } from '../interpreter/lib/xref-registry.js';
 import { rewriteCrossPageHrefs, bookChapterOf } from './cross-page-links.js';
 import { placesOfRun } from '../interpreter/lib/places.js';
-import { ENSCRIBE_CONFIG, ENSCRIBE_SITE_PLACES } from '../core/file-data-keys.js';
-import { renderChapter, isMarginBook, withItsNotes, noteMarkersOf } from './render-chapter.js';
+import { ENSCRIBE_CONFIG, ENSCRIBE_SITE_PLACES, ENSCRIBE_NOTE_MARKS } from '../core/file-data-keys.js';
+import { renderChapter, isMarginBook, withItsNotes } from './render-chapter.js';
 import { isEnscribeTag } from '../interpreter/lib/ast-helpers.js';
 import { makeTag } from '../core/tag.js';
 import {
@@ -376,7 +376,8 @@ export function prepareBook(numbered, file, addresses) {
   tellListedAddresses(file, parts, bookNav);
   const registry = harvestXrefRegistry(numbered, file);
   const idToUrl = new Map(parts.map((p) => [p.id, p.slug]));
-  const marks = noteMarkersOf(bookEl, parts);   // #793: the chapter that marks each note, where its way back goes
+  // #793: the chapter that marks each note, where its way back goes; the registry's walk learned it (#999).
+  const marks = file?.data?.[ENSCRIBE_NOTE_MARKS] ?? new Map();
 
   // cover on → the masthead 'home' is the cover (index.html); cover off → the book lands
   // on the first chapter, so 'home' points there and index.html redirects to it (#221).

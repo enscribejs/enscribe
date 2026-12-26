@@ -29,10 +29,10 @@
 import { toHtml } from 'hast-util-to-html';
 import { buildChapterRail, buildCombinedNav, buildOnThisPage, buildContentsListing, bookPageLinks } from '../interpreter/lib/toc.js';
 import { harvestXrefRegistry } from '../interpreter/lib/xref-registry.js';
-import { renderChapter, isMarginBook, withItsNotes, noteMarkersOf } from './render-chapter.js';
+import { renderChapter, isMarginBook, withItsNotes } from './render-chapter.js';
 import { rewriteCrossPageHrefs, bookChapterOf } from './cross-page-links.js';
 import { placesOfRun } from '../interpreter/lib/places.js';
-import { ENSCRIBE_SITE_PLACES } from '../core/file-data-keys.js';
+import { ENSCRIBE_SITE_PLACES, ENSCRIBE_NOTE_MARKS } from '../core/file-data-keys.js';
 import { assembleMasterDocument, spliceBookInterstitial } from './assemble.js';
 import { collectFrontLoose } from './publish-pages.js';
 import { buildWebsiteDslHead, collectDslNames } from './website-shell.js';
@@ -167,8 +167,8 @@ export function buildLiveBook({ numbered, file, pageSlug = null, addresses }) {
   }
   // A note's way back goes to the chapter that marks the note (#793; spec-internal-links.md, "What is not a place"): the
   // rewrite asks bookChapterOf, which reads `marks` after the registry and before the places, and the router reads the
-  // same chapters here, in the same order.
-  const marks = noteMarkersOf(bookEl, parts);
+  // same chapters here, in the same order. The registry's walk learned them, with each note's own chapter (#999).
+  const marks = file?.data?.[ENSCRIBE_NOTE_MARKS] ?? new Map();
   for (const [ref, chapter] of marks) {
     if (!idToStem.has(ref)) idToStem.set(ref, chapter != null && chapterIdToStem.has(chapter) ? chapterIdToStem.get(chapter) : COVER_STEM);
   }

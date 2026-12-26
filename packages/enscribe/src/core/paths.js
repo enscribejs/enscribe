@@ -58,8 +58,9 @@ export function joinPath(dir, src) {
  * It reads a name as the first place reads it (interpreter/lib/file-at.js; an agreement test holds the two together): a
  * web address, read in the folder `here`, or, for a name from `/`, in the project's top. So a `?…` or `#…` tail is no
  * part of the file, a `%XX` is the letter it stands for, a `\` is a `/`, a tab or a line break is dropped. A name the
- * first place reads no file from (`a%2Fb.emd`, a bad escape) gets a key no path gives: a NUL, then the name. A web
- * address stays as written, its `?…` included: a server may answer each differently.
+ * first place reads no file from (`a%2Fb.emd`, a bad escape, a scheme with no `//` such as `fig:data.emd`) gets a key no
+ * path gives: a NUL, then the name. A web address (web-address.js) stays as written, its `?…` included: a server may
+ * answer each differently.
  *
  * The folders are read below a made-up top deep enough that a `..` above the project's top stays a `..`, where a page
  * published at a host's top would lose it: two different files never give one path.
@@ -68,7 +69,9 @@ export function joinPath(dir, src) {
  * @returns {string}
  */
 export function pathFromTheTop(name, here) {
-  if (!namesAFile(name)) return name;
+  // A name is sorted as every reader sorts it (web-address.js; pageAddressOf): a web address first, then a file.
+  if (isWebAddress(name)) return name;
+  if (!namesAFile(name)) return `\0${name}`;
   const top = fromTheTop(name);
   const folder = top || !here ? COMPARED_TOP : `${COMPARED_TOP}${here.split('/').map(encodeURIComponent).join('/')}/`;
   let url;

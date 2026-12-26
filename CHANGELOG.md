@@ -471,9 +471,10 @@ and the date. The commit log is the record of every change.
   pixels in the default theme. Before, the sidebar and the page stood in a frame at most 84rem (1344 pixels) wide in
   the middle of the window, and a book's text stayed at 496 pixels in any wider window.
 - A website's footer, written once in its main file (`<footer src="footer.emd">`), shows on every page of the built
-  site and of the live copy, as the words of its file. A footer that holds what belongs to a page (a heading, a note, a
-  link to a page by its name, a picture) is said in one line of the build's warnings. Before, the built site had no
-  footer, and the live copy showed "⚠ footer failed to load", its file not copied.
+  site and of the live copy, as the words of its file, below the page and in its room: beside a sidebar, in the room
+  the sidebar leaves. A footer that holds what belongs to a page (a heading, a note, a link to a page by its name, a
+  picture) is said in one line of the build's warnings. Before, the built site had no footer, and the live copy showed
+  "⚠ footer failed to load", its file not copied.
 - A book's chapter arrows (‹ and ›) stand in the gaps beside the text wherever the text stands, beside a website's
   sidebar too, and stay at the window's middle while the reader scrolls the chapter, but never below its end: on a
   page that ends higher, such as a book's cover or a short chapter, they stand at its end, beside the links at its

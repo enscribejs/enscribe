@@ -62,6 +62,7 @@ import { run_tests as runWebsiteAssetLinksTests } from './website-asset-links.te
 import { run_tests as runDiagnosticsTests } from './diagnostics.test.js';
 import { run_tests as runDarkVariantTests } from './dark-variant.test.js';
 import { run_tests as runReaderTextSizeTests } from './reader-text-size.test.js';
+import { run_tests as runGearSlidersTests } from './gear-sliders.test.js';
 import { run_tests as runArrowsClearanceTests } from './arrows-clearance.test.js';
 import { run_tests as runWideTablesTests } from './wide-tables.test.js';
 import { run_tests as runTableAlignmentTests } from './table-alignment.test.js';
@@ -166,6 +167,7 @@ try {
   await runEhtmlBrowserTests(); // first eHTML slice, test 1 and conditions c, d: the library on tea.html in a browser
   await runDarkVariantTests(); // #398: derived dark variants (baked blocks; hook; Tier 2 computed styles ×4 themes)
   await runReaderTextSizeTests(); // #855: the browser's own text size is the base of every page (Tier 2)
+  await runGearSlidersTests(); // #1055: each of the gear's sliders starts at the page's own value (Tier 2)
   await runArrowsClearanceTests(); // #420 follow-up: gutter chevrons clear ALL neighbors across the width sweep (Tier 2)
   await runNotesInSightTests(); // #773: every note a page marks is on it, and in sight once (Tier 2)
   await runContentsBesideNotesTests(); // #705: contents beside the text and notes in the margin, each in its own column (Tier 2)

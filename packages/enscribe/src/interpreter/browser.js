@@ -2076,8 +2076,12 @@ export async function mountLiveWebsite(target, source, options = {}) {
   else if (footerSrc) {
     try {
       const fsrc = await fetchSourceText(footerSrc, baseUrl);
-      const footerFile = new VFile({ ...named(footerSrc), data: {} });
-      const footer = siteFooter(String(proc.stringify(proc.runSync(proc.parse(fsrc), footerFile))));
+      // With the site's links, as a page's run has them, and its names read in its own folder, where the live folder holds
+      // its files (build-live.js): every page stands at the live folder's top, so one footer serves them all (#1062).
+      const footerFolder = footerSrc.replace(/^\/+/, '').replace(/[^/]*$/, '');
+      const footerFile = new VFile({ ...named(footerSrc), data: { ...links.data(null), [ENSCRIBE_PAGE_PLACE]: { here: footerFolder } } });
+      // The compiler is given the run's file, so its data reach the steps that write the addresses and resolve the links.
+      const footer = siteFooter(String(proc.stringify(proc.runSync(proc.parse(fsrc), footerFile), footerFile)));
       if (footer.said) footerFile.message(footer.said);
       footerHtml = footer.html;
       routeMessagesToConsole(footerFile);

@@ -292,7 +292,21 @@ export function buildLiveFolder({ master, outDir, title, edit = false, delivery 
       const to = from === null ? null : placeOf(footerSrc);
       if (from === null || to === null) console.warn(`${masterName} names the footer ${footerSrc}, which is not a file in its folder: the live folder does not hold it`);
       else if (!isFileOn(from)) console.warn(`${masterName} names the footer ${footerSrc}: ${FILE_NOT_FOUND}; the live folder does not hold it`);
-      else copyInto(from, to);
+      else {
+        copyInto(from, to);
+        // The files the footer reads, shows and links to, held where the live page asks for them, as a page's are (#1062):
+        // read in the footer's folder, held in its folder in the live folder.
+        const folder = to.includes('/') ? to.slice(0, to.lastIndexOf('/')) : '';
+        const footerDoc = documentFiles(from, null, masterDir);
+        for (const name of [...footerDoc.read, ...footerDoc.shown, ...footerDoc.linked]) {
+          if (isWebAddress(name) || footerDoc.pdfs.has(name)) continue;
+          const at = fileAt(dirname(from), name, masterDir);
+          const there = at === null ? null : placeOf(name, folder);
+          if (at === null || !isFileOn(at)) continue;
+          if (there === null) console.warn(`${masterName}: the footer names ${name}, which is outside the site's folder: the live folder does not hold it`);
+          else copyInto(at, there);
+        }
+      }
     }
   } else {
     // #626: a book or an article: every file it reads, shows or links to (documentFiles) is copied to its

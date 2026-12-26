@@ -529,8 +529,8 @@ Site chrome is minimal and mostly metadata:
     to a page is written from that page (the page-link resolver a page has); the footer's other names are read
     in the footer's own folder and written from the page's place (`here`, beside `top`, in the page's place;
     `lib/page-addresses.js`), so a picture the footer shows is copied once, to its name in the footer's folder in
-    the built site, and a file it links to is not copied and is named by the run, as a page's is
-    (`delivery-modes.md`, "The files a static page shows travel beside it"). In the live copy, where every page
+    the built site, and a file it links to is not copied, as a page's is not (`delivery-modes.md`, "The files a
+    static page shows travel beside it"). In the live copy, where every page
     stands at the site's top, the footer is rendered once, with the site's links, and the live folder holds the
     files it reads, shows and links to, where the live page asks for them, as it holds a page's. What belongs to
     a page and not to the site is shown as the footer's file renders alone, on both shells, and the run says so

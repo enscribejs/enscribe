@@ -6,7 +6,6 @@
 // it in is `composeWebsiteShell`'s (website-nav-asset.js).
 
 import { DEFAULT_PREFIXES } from '../core/xref-prefixes.js';
-import { namesAFile } from '../core/paths.js';
 import { isWebAddress, webAddressAnswer, PART_NOT_READ } from '../core/web-address.js';
 
 /** What a footer whose file could not be read shows in its place, on both shells (website.md; #405). */
@@ -22,19 +21,15 @@ export function siteFooterSource(masterChildren) {
   return node ? String(node.kwargs.src) : null;
 }
 
-// What belongs to a page, found in a footer's blocks, and what becomes of it there (master-document.md, "What a footer
-// holds"). Each is named once. A numbered thing is known by its address's prefix, from the engine's one list of them
-// (xref-prefixes.js); a file by its name, as every name is told from a web address (paths.js, namesAFile).
+// What belongs to a page and not to the site, found in a footer's blocks, and what becomes of it there (master-document.md,
+// "What a footer holds"). Each is named once. A numbered thing is known by its address's prefix, from the engine's one
+// list of them (xref-prefixes.js). A link to a page, a link to a file and a picture are not here: they work in a footer,
+// rendered for each page's place (#1062).
 const NUMBERED_ID = new RegExp(`\\bid="(?:${Object.keys(DEFAULT_PREFIXES).filter((p) => !['sec', 'note', 'chapter', 'app', 'part'].includes(p)).join('|')}):`);
 const PAGE_PARTS = [
   { name: 'a heading', its: 'its heading', found: (h) => /<section\b[^>]*\bid="/.test(h), fate: "keeps an address a page can also have, and enters no page's contents list" },
   { name: 'a note', its: 'its note', found: (h) => /\bid="noteref-|<note-list\b/.test(h), fate: 'keeps an address a page can also have' },
   { name: 'a numbered figure, table, equation or statement', its: 'its numbered figure, table, equation or statement', found: (h) => NUMBERED_ID.test(h), fate: 'keeps an address a page can also have' },
-  // A link to a page by its name, which the footer's run, with no page around it, leaves unresolved: the a handler marks
-  // it (data-page-slug) and gives it no address.
-  { name: 'a link to a page by its name', its: 'its link to a page', found: (h) => /\sdata-page-slug="/.test(h), fate: 'goes nowhere' },
-  { name: 'a picture or a link to a file', its: 'its picture or link to a file', found: (h) => [...h.matchAll(/\s(?:src|href)="([^"]*)"/g)].some((m) => namesAFile(m[1])),
-    fate: "is not copied with the footer, and its address is right only on the site's top page" },
   { name: 'a diagram', its: 'its diagram', found: (h) => /\sdata-enscribe-dsl="/.test(h), fate: 'is drawn only on a page that draws a diagram of its kind' },
 ];
 

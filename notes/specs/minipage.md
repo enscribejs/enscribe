@@ -187,7 +187,8 @@ read-through) cover, with HTML assertions + hast snapshots:
   the page's places; `spec-internal-links.md`, "A link to a place") is rewritten in lockstep, so the marker↔list, any
   in-box `<xref>` and any in-box link still resolve. **The slug keeps the letters and digits of every script** in
   the box's id, as they are written, and turns each run of anything else into one `-`, with none at the ends (#1053).
-  These are the letters a heading's address keeps (`toc-and-numbering.md`, "A heading's address"). Unlike the
+  These are the letters a heading's address keeps (`toc-and-numbering.md`, "A heading's address"), by one function,
+  `keptLetters` (`lib/slugs.js`), which a page's name and a heading's address ask too (reply 127). Unlike the
   address, the slug keeps the id's own case and does not normalize it, because Enscribe compares ids as they are
   written: two ids that differ only in case, or only in how an accent is encoded, name two boxes. So
   `<minipage #mp:начало>` gives the slug `mp-начало`, and the box's first note has the id `mp-начало-note-1`. Two

@@ -171,7 +171,10 @@ export function buildDocumentTier() {
 // The panel CSS — shipped inside SHELL_ACTIONS_CSS (website-nav-asset.js) so it rides every surface the
 // corner does. Token-driven (var(--enscribe-*)) so it inherits the derived dark palette for free. The panel is never
 // wider than the window less 1.5rem, its smallest width too: 15rem grows with the browser's text size (#855), and at
-// 24 px it is a small phone's whole window (settings.md, "How it opens"; #1056).
+// 24 px it is a small phone's whole window (settings.md, "How it opens"; #1056). It hangs from the gear's right edge,
+// so it stays inside the window while the gear stands within 1.5rem of the window's right edge, as it does on the
+// website's bar (its right padding, 1.25rem) and in the floating corner (0.75rem and the corner's own padding):
+// arrows-clearance.test.js opens it on a phone in both.
 export const SETTINGS_PANEL_CSS = `
 .enscribe-shell-settings { position: relative; display: inline-flex; }
 .enscribe-shell-action--gear { list-style: none; }
@@ -208,9 +211,6 @@ export const SETTINGS_PANEL_CSS = `
 .enscribe-settings-info-body { position: absolute; top: calc(100% + 0.3rem); left: -0.5rem; z-index: 2; width: min(13rem, 70vw); margin: 0; padding: 0.45rem 0.55rem; border: 1px solid var(--enscribe-border, #d8dee4); border-radius: 6px; background: var(--enscribe-bg, #fff); box-shadow: 0 3px 10px rgba(0,0,0,0.12); font-size: 0.72rem; line-height: 1.45; color: var(--enscribe-text-primary, #1f2328); }
 .enscribe-settings-reset { align-self: flex-start; margin-top: 0.15rem; appearance: none; background: none; border: 0; padding: 0.1rem 0; font: inherit; font-family: var(--enscribe-font-sans); font-size: 0.8rem; color: var(--enscribe-link, #0969da); cursor: pointer; text-decoration: underline; }
 .enscribe-settings-note { margin: 0.1rem 0 0; font-size: 0.72rem; font-style: italic; color: var(--enscribe-text-muted, #57606a); }
-/* Floating corner (standalone live shells): the panel would overflow the fixed pill's right edge on a
-   narrow viewport; clamp it to the viewport so it never spills off-screen (the sweep test guards this). */
-.enscribe-shell-actions--floating .enscribe-settings-panel { right: 0; }
 `;
 
 /**

@@ -27,6 +27,9 @@
 // and every book-only/website-only key (the tier renders only where the edited buffer carries the
 // <config> it rewrites — an article surface; masters are unseen there, see notes/specs/settings.md).
 // The gear guard in config-options-doc.test.js pins this shape.
+//
+// `file` (#1050): a setting whose value can name a file says what that file is to the document, as an attribute of the
+// vocabulary does (`file: used`): core/web-address.js reads it to decide what a web address there gets.
 
 import { KNOWN_THEMES } from '../assets/theme-css.js';
 import { DEFAULT_CITATION_STYLE, citationStyles } from './citation-styles.js';
@@ -99,7 +102,7 @@ export const CONFIG_OPTIONS_DOC = [
 
   // ── Citations & bibliography ─────────────────────────────────────────────────
   // The styles are read when asked, as the render asks (#492): a style citation-js gains is offered, with no list here to update.
-  { key: 'citation-style', family: 'Citations & bibliography', type: 'valued',
+  { key: 'citation-style', family: 'Citations & bibliography', type: 'valued', file: 'used',
     get values() { return `a CSL style that citation-js has (${citationStyles().join(', ')}), or the path or web address of a CSL file`; }, default: DEFAULT_CITATION_STYLE, scope: 'all',
     gear: { label: 'Citation style', get options() { return citationStyles(); } },
     description: 'The bibliography and in-text citation style.',

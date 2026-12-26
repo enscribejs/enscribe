@@ -707,6 +707,47 @@ book's chapters as the reader opens them. Only the last run's messages are said.
 library or table loads live as it does built. A one-file page is the same live page with another reader:
 the carried files. A file named by a URL is read the same way, on every surface that can fetch.
 
+**A file named by a web address (#1050).** A document may name a file by a web address (a scheme and `//`, as
+`https://…`). What Enscribe does with it depends on what the file is to the document, and on nothing else (Ariel, 25
+December: "I accept the rules about web content"; `design-web-address-files-1.md`):
+
+- **A part of the document** (an included file, a section's or a book part's file, a website's page) is a file of the
+  project: Enscribe does not read it from the web, on any surface. The run says so in the rule's own sentence, and the
+  page shows the box of a part it could not load (`master-document.md`, "A part is a file of the project").
+- **A file the document uses** (a library, a citation style's file, a table's or a dataset's data) is fetched by every
+  command and every page, and the run says so (below, "Every command reads a file named by a web address").
+- **A file the page shows or links to** (a picture, a website's icon, a link) keeps its address: the reader's browser
+  loads it.
+
+What a file is to the document is the vocabulary's. Each attribute that names a file says it: `file: part`, `used`,
+`shown` or `linked` (`packages/ehtml/elements/*.md`), as each positional entry says `kind: word` or `kind: address`
+(`source-constructs.md`). The setting `citation-style` says it in the list of settings (`config-options-doc.js`,
+`file: 'used'`). Every file the assembler splices is a part (`master-document.md`, §Structure entries). One function
+answers from it, for the command line and the browser alike: `webAddressAnswer(role)` (`core/web-address.js`) gives
+`fetched`, `refused` or `kept`. Each reader asks it with the role of what it reads: the assembler, the website's step
+that reads the menu, and the engine's one reader of the files a document uses (`readNamedFile`), whose callers give
+the role their attribute has in the vocabulary.
+
+**What comes back must be the file.** A web address can answer with a web page about the file, not the file: the
+address of a file's page on GitHub (`https://github.com/…/blob/…`) answers with GitHub's page. When the server says it
+sent a web page (`text/html`) and the name's ending says another kind of file (any ending but `.html` and `.htm`, such
+as `.csv`, `.bib` or `.csl`), the answer is not read as the file. The reader says it could not read the file, for the
+reason `the address gave a web page, not the file: name the file's own address`. A name with no ending is read as it
+comes. Both fetches ask one check, the command line's and the browser's (`core/web-address.js`, `notTheFile`).
+Enscribe does not rewrite one site's addresses into another's: the check holds for every site.
+
+**What the rule cannot do.**
+
+- A browser reads a file from another site only when that site allows it. This is the browser's rule, not Enscribe's
+  to change. Raw files on GitHub are allowed; GitHub's own pages are not; many sites allow nothing. A live page or the
+  editor that fetches such a file shows the box of a file it could not load. A picture is not affected: a browser
+  shows a picture from any site.
+- A file behind a login is not fetched.
+- A file on the web can change or go away. Enscribe fetches it anew at each build, and keeps no copy between builds.
+  A build without the network cannot fetch it. Pandoc and biber do the same.
+- A server can call a file a web page by mistake, or name the wrong kind. The check reads what the server says, and
+  the name's ending.
+
 **Every command reads a file named by a web address (#944).** A library's `src` or a citation style's file can be a web
 address. Every command that reads a document reads it the way the live page does: the command line's one function
 (`readFetching`, `packages/cli/src/cli.js`) runs the command's read step, fetches each web address the run's record says

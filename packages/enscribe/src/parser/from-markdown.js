@@ -252,6 +252,8 @@ function exitEnscribeTag(token) {
     // Markdown's `$$` names what the author wrote, not the sign (#1011).
     node.error = dollars ? 'opens a formula with no closing `$$`'
       : sigil ? `sigil has no closing \`${sigil[1]}>\`` : 'tag has no closing `>`'
+    // Markdown's `$$`: a blank line ended it, so the recovery reads again from its top-level block (#1049).
+    if (token._enscribeEndsAtBlankLine) node.endsAtBlankLine = true
     this.exit(token)
     return
   }
@@ -787,6 +789,8 @@ function exitEnscribeLongFormTag(token) {
     node.type = 'enscribeTagError'
     node.error = 'long-form tag has no closing tag'
     node.opener = node._opener
+    // A formula tag opened in a line: a blank line ended it, so the recovery reads again from its top-level block (#1049).
+    if (token._enscribeEndsAtBlankLine) node.endsAtBlankLine = true
   } else if (node.contentHandler === 'code-block' && typeof node.content === 'string') {
     keepTextAfterOpener(node)
   }

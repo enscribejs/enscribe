@@ -92,10 +92,10 @@ export function walkMinipageNodes(node, fn) {
  * heading's address keeps (lib/slugs.js), but neither lower-cased nor normalized: Enscribe compares ids as written,
  * so two ids that differ only in case, or only in how an accent is encoded, name two boxes.
  *
- * Known narrow boundary (see notes/specs/minipage.md): the fold is not injective, so two
- * boxes whose ids differ ONLY in what is not a letter, a mark or a digit (`#mp:x` vs `#mp-x`,
- * `#mp:x` vs `#mp:x!`, `#mp:🙂` vs `#mp:🙃`) fold to one slug and their members would collide.
- * It is documented rather than guarded. The `'mp'` last-resort
+ * The fold is not injective: two boxes whose ids differ ONLY in what is not a letter, a mark or a
+ * digit (`#mp:x` vs `#mp-x`, `#mp:x` vs `#mp:x!`, `#mp:🙂` vs `#mp:🙃`) fold to one slug. The box
+ * pass (index.js) makes each slug unique in its run, the later box's with `-2` (uniqueId; reply
+ * 126), so their members never collide. The `'mp'` last-resort
  * (both id AND position absent) is unreachable on a parsed document — the parser always
  * stamps a position — and only a hand-built positionless node would reach it.
  *

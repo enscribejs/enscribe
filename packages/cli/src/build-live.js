@@ -286,7 +286,7 @@ export function buildLiveFolder({ master, outDir, title, edit = false, delivery 
     // A page named by a web address is not held, and the live page shows its failed page with the rule (#1050).
     children = collectWebsitePageSrcs(file.data[ENSCRIBE_NAV_MODEL], (why) => console.warn(`enscribe build (--live): ${why} — skipped`));
     const footerNotAFile = footerSrc ? notAFooterFile(footerSrc) : null;
-    if (footerNotAFile) console.warn(`${masterName}: ${footerNotAFile}`);
+    if (footerNotAFile) console.warn(`${masterName}: <footer src="${footerSrc}">: ${footerNotAFile} — every page shows the footer's marker`);
     else if (footerSrc) {
       const from = fileAt(masterDir, footerSrc, masterDir);
       const to = from === null ? null : placeOf(footerSrc);

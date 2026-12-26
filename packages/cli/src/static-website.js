@@ -724,7 +724,7 @@ export function buildStaticWebsite({ masterSource, masterDir, defaultCss, siteBa
     const src = siteFooterSource(masterChildren);
     if (!src) return '';
     const notAFile = notAFooterFile(src);
-    if (notAFile) { warnings.push(notAFile); return FOOTER_ERROR_HTML; }
+    if (notAFile) { warnings.push(`<footer src="${src}">: ${notAFile} — every page shows the footer's marker`); return FOOTER_ERROR_HTML; }
     let source;
     try { source = readFileAt(masterDir, src, masterDir); } catch (err) {
       warnings.push(`<footer src="${src}">: could not load "${src}": ${readFailureReason(err)} — every page shows the footer's marker`);

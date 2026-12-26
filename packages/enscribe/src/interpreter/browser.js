@@ -68,7 +68,7 @@ export { defineElements } from '../elements/library.js';
 import { siteFooter, siteFooterSource, notAFooterFile, FOOTER_ERROR_HTML } from '../master-document/site-footer.js';   // a website's footer (#1052)
 import { ENSCRIBE_LOADED_SOURCES, ENSCRIBE_NAV_MODEL, ENSCRIBE_CONFIG, ENSCRIBE_PAGE_LINK_RESOLVER, ENSCRIBE_SITE_PLACES, ENSCRIBE_LISTED_ADDRESSES, ENSCRIBE_SITE_LOOK, ENSCRIBE_PAGE_PLACE } from '../core/file-data-keys.js';
 import { pageAddressOf, fromTheTop } from '../core/paths.js';
-import { notTheFile, isWebAddress, webAddressAnswer, PART_NOT_READ } from '../core/web-address.js';
+import { notTheFile, isWebAddress } from '../core/web-address.js';
 import { sitePlacesOf, siteOwnerOf, ownerOfPlace, pageOfOwner } from '../master-document/cross-page-links.js';
 import { readConfigBool } from './lib/config-helpers.js';
 import { classifyDocType } from './lib/classify-doc-type.js';
@@ -2070,8 +2070,9 @@ export async function mountLiveWebsite(target, source, options = {}) {
     footerHtml = FOOTER_ERROR_HTML;
   };
   // The site's footer is a part of the site (#1050; master-document.md, "A part is a file of the project"): one named by
-  // a web address is not read.
-  if (footerSrc && isWebAddress(footerSrc) && webAddressAnswer('part') === 'refused') footerFailed(PART_NOT_READ);
+  // a web address is not read, by the one answer (notAFooterFile, as the built site and the live folder's build ask).
+  const footerNotRead = footerSrc ? notAFooterFile(footerSrc) : null;
+  if (footerNotRead) footerFailed(footerNotRead);
   else if (footerSrc) {
     try {
       const fsrc = await fetchSourceText(footerSrc, baseUrl);

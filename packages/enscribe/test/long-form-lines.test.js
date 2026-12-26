@@ -160,26 +160,33 @@ check('a formula tag opened in a line holds its paragraph to its closer, as $$ d
   // Words after the opener, and an environment tag with a row that begins with -.
   ok(oneParagraph(body(L('Words <display-math gather> a \\\\', '+ c', '</display-math> after.'))), 'words after the opener');
   ok(oneParagraph(body(L('Words <align>', 'a &= b \\\\', '- c', '</align> end.'))), 'an environment tag, a row that begins with -');
-  // Never closed: a blank line ends it, as it ends a $$, and with no closer by then it keeps the rule for tags in a line:
-  // a tag with no content, an empty formula, and the words after it, as on main; nothing says so yet (#958).
+  // Never closed (reply 57 to session 41, (d)): what it held decides. Its words on its opener's line alone: it held
+  // nothing, so it keeps the rule for tags in a line, a tag with no content (an empty formula) and the words after it, as
+  // on main; nothing says so yet (#958).
   const open = body(L('Words <display-math> x', '', 'Next paragraph.'));
-  ok(/^<p>Words <display-math>[\s\S]*<\/display-math> ?x<\/p><p>Next paragraph\.<\/p>$/.test(open) && !open.includes('<tag-error>'), `never closed: an empty formula, the words, then the next paragraph: ${open}`);
-  ok(!body(L('Words <display-math>', 'x', '', 'y', '</display-math> after.')).includes('<tag-error>'), 'a blank line inside: an empty formula, no flag');
-  // An opener with nothing after it in its paragraph keeps the rule for tags in a line: a tag with no content, as before
-  // (way 3; shorthand-syntax.md). The words after an unclosed opener go on with its line, as after an unclosed short
-  // form; in a heading or a table's cell they stay, after the flag.
+  ok(/^<p>Words <display-math>[\s\S]*<\/display-math> ?x<\/p><p>Next paragraph\.<\/p>$/.test(open) && !open.includes('<tag-error>'), `never closed, on its line: an empty formula, the words, then the next paragraph: ${open}`);
   for (const end of [L('Words <display-math>', '', 'Next.'), L('Words <display-math>')]) {
     ok(/^<p>Words <display-math>[\s\S]*<\/display-math><\/p>/.test(body(end)) && !body(end).includes('<tag-error>'), `an opener that ends its paragraph is an empty formula, as before: ${body(end)}`);
   }
-  // A formula tag in its pipe form in a table's cell, its bar written \| as a cell asks, with a name and without one:
-  // the formula, as before this branch (reply 54 to session 41).
+  // Its words past a line ending: it held those lines, so it is flagged where it opens, and the lines it held read again
+  // as on main: a block on the next line is a block.
+  const blank = body(L('Words <display-math>', 'x', '', 'y', '</display-math> after.'));
+  ok(blank.includes('<tag-error>') && /<p>y <\/display-math> after\.<\/p>$/.test(squash(blank)), `a blank line inside: a flag, then the next paragraph as on main: ${blank}`);
+  const list = body(L('Words <display-math> x', '- item one', '- item two'));
+  ok(/^<p>Words <tag-error>[\s\S]*<\/tag-error> x<\/p><ul><li>item one<\/li><li>item two<\/li><\/ul>$/.test(squash(list)), `a list on the line after an unclosed opener is a list: ${squash(list)}`);
+  ok(/<\/tag-error><\/p><ul><li>item<\/li><\/ul>$/.test(squash(body(L('Use <math>', '- item')))), `an opener that ends its line, then a list: ${squash(body(L('Use <math>', '- item')))}`);
+  // A formula tag in its pipe form in a table's cell, its bar written \| as a cell asks: a cell is one line, so it holds
+  // nothing, and reads as on main, its formula's TeX included (reply 54, reply 56 to session 41).
   const cell = (tag) => body(L('| A | B |', '|---|---|', `| North | ${tag} |`));
-  for (const [tag, want] of [['<math #eq:c \\| z=3>', /<display-math id="eq:c">/], ['<math \\| z=3>', /<display-math>/], ['<inline-math \\| z=3>', /<inline-math>/],
-    // with words after it in the cell, and two in one cell (reply 56 to session 41)
-    ['<math \\| z=3> km', /<display-math>[\s\S]*<\/display-math> km/], ['<math \\| z=3> and <math \\| y=2>', /<\/display-math> and <display-math>/]]) {
+  // Each formula's words as the page shows them (KaTeX writes no TeX annotation here): its text, without white space.
+  const tex = (page) => [...page.matchAll(/<(display-math|inline-math)[^>]*>([\s\S]*?)<\/\1>/g)].map((m) => m[2].replace(/<[^>]+>/g, '').replace(/[\u200b\s]+/g, ''));
+  for (const [tag, want, words] of [['<math #eq:c \\| z=3>', /<display-math id="eq:c">/, ['z=3(1)']], ['<math \\| z=3>', /<display-math>/, ['z=3']],
+    ['<inline-math \\| z=3>', /<inline-math>/, ['z=3']], ['<math \\| z=3> km', /<\/display-math> km/, ['z=3']],
+    ['<math \\| z=3> and <math \\| y=2>', /<\/display-math> and <display-math>/, ['z=3', 'y=2']]]) {
     const page = cell(tag);
-    ok(want.test(page) && !page.includes('<tag-error>'), `${tag} in a table's cell is its formula: ${page}`);
+    ok(want.test(page) && JSON.stringify(tex(page)) === JSON.stringify(words) && !page.includes('<tag-error>'), `${tag} in a table's cell is its formula, ${words.join(' and ')} (a labelled display shows its number): ${page.slice(0, 400)}`);
   }
+  // On its opener's line, words after the opener stay there, and a heading keeps its words and its address.
   for (const rest of ['- a', '# a', '> a']) {
     const page = body(L(`Words <display-math> ${rest}`, '', 'Next.'));
     ok(page.startsWith('<p>Words <display-math>') && new RegExp(`</display-math> ?${rest}</p>`).test(page) && page.endsWith('<p>Next.</p>') && !page.includes('<tag-error>'), `the words after the opener stay on its line: ${page}`);

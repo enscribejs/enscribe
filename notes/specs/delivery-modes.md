@@ -636,8 +636,8 @@ folder of the article, of the book's main file or of the website's main file (`m
 computer (`/home/me/zotero.bib`) is read the same way, so it is not found: the run says that a name from `/` is looked
 for in the project's folder, and that the file can be copied into the project or named by climbing out of the folder
 (`../../zotero.bib`). A `%` that starts no escape is a `%`. One function reads every name so, for every read and every
-copy (`fileAt`, `core/file-at.js`), given the folder the name is read in and the project's folder, and a file's place
-in a folder a build writes is its name read the same way in that folder (`placeOf`,
+copy (`fileAt`, `interpreter/lib/file-at.js`), given the folder the name is read in and the project's folder, and a
+file's place in a folder a build writes is its name read the same way in that folder (`placeOf`,
 `packages/cli/src/lib/folder-names.js`): a live folder holds `my%20plot.png` as `my plot.png`, where a server finds it,
 and `/img/plot.png` at `img/plot.png` from its top. A file outside the document's folder (one that climbs above the folder) is read where it is:
 a one-file page carries it by its name, but a live folder cannot hold it without writing outside itself, so it does

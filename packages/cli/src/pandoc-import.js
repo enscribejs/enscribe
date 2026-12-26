@@ -25,7 +25,7 @@ import { dirname, join, extname, basename, resolve, isAbsolute, relative, sep } 
 import { fileURLToPath } from 'node:url';
 import { makeTag, makeOpaqueTag } from '@enscribejs/enscribe/core/tag';
 import { FILE_NOT_FOUND, FOLDER_NOT_FOUND } from '@enscribejs/enscribe/core/read-failure';
-import { fileAt } from '@enscribejs/enscribe/core/file-at';
+import { fileAt } from '@enscribejs/enscribe/interpreter/lib/file-at';
 import { fromTheTop, lookedForFromTheTop } from '@enscribejs/enscribe/core/paths';
 import { Refusal } from '@enscribejs/enscribe/core/refusal';
 import { textOfLines } from '@enscribejs/enscribe/core/code-block-text';
@@ -2234,13 +2234,13 @@ let _unshown = new Set(); // per run: the pictures the output names that browser
 /**
  * A picture the page names, looked for (#639; notes/specs/interchange.md, "Paths an import writes"). A name from `/` is
  * looked for where the output's reader looks for it, in the project's folder, the folder the import writes paths from,
- * as the engine reads it (#625; core/file-at.js, the one reader of a name): the import writes it as it stands, so a path
- * of the computer is not found there. Any other is looked for from the source's folder, where Pandoc read the
- * document (a figure's is rebased to name that file; a picture in running text is a link, written as written): its
- * path as written, with its %-escapes read, and without a `?` or a `#` and what follows. One line when no file is there, once for a file however its path is
- * written; for a name from `/` it ends with the engine's words for where it looked. An address and a picture with no
- * path are not looked for; nor is anything when the run has no folder (a row's example). Called where the import
- * writes a picture, so a picture it does not write is not looked for.
+ * as the engine reads it (#625; interpreter/lib/file-at.js, the one reader of a name): the import writes it as it
+ * stands, so a path of the computer is not found there. Any other is looked for from the source's folder, where Pandoc
+ * read the document (a figure's is rebased to name that file; a picture in running text is a link, written as written):
+ * its path as written, with its %-escapes read, and without a `?` or a `#` and what follows. One line when no file is
+ * there, once for a file however its path is written; for a name from `/` it ends with the engine's words for where it
+ * looked. An address and a picture with no path are not looked for; nor is anything when the run has no folder (a row's
+ * example). Called where the import writes a picture, so a picture it does not write is not looked for.
  */
 function lookForPicture(src) {
   if (!_paths?.source || !src || /^[a-z][a-z0-9+.-]*:/i.test(src) || src.startsWith('//') || _media?.names?.[src]) return;

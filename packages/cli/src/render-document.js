@@ -16,7 +16,7 @@
 
 import { dirname, basename } from 'node:path';
 import { VFile } from 'vfile';
-import { readFileAt } from '@enscribejs/enscribe/core/file-at';
+import { readFileAt } from '@enscribejs/enscribe/interpreter/lib/file-at';
 import { buildEnscribePipeline, buildRenderingPipeline, readHtmlDocument, extractTitleFromTree, assembleMasterDocument, hasMasterSrcEntries, spliceBookInterstitial, resolveAssemblyStrict, recordAssemblyRead } from '@enscribejs/enscribe';
 
 /**
@@ -74,7 +74,7 @@ export function runArticleFile(source, pipeOpts = {}) {
     tree = assembleMasterDocument({
       source: value,
       // A name is a web address, read in the master's folder; one from `/`, in the project's folder: the master's, or the
-      // site's for a website's page, which its build gives as `projectDir` (core/file-at.js; #625).
+      // site's for a website's page, which its build gives as `projectDir` (interpreter/lib/file-at.js; #625).
       readFile: (rel) => readFileAt(base, rel, pipeOpts.projectDir ?? base),
       resolve: (rel) => rel,
       parse: mode === 'off'
@@ -178,7 +178,7 @@ export function assembleAndNumber({ source, sourcePath, masterDir, warn, pipeOpt
   const tree = !hasMasterSrcEntries(masterTree) ? (mode === 'off' ? masterTree : strictParse(source)) : assembleMasterDocument({
     source,
     // A name is a web address, read in the master's folder; one from `/`, in the project's folder: the master's, or the
-    // site's for a website's book page, which its build gives as `projectDir` (core/file-at.js; #625).
+    // site's for a website's book page, which its build gives as `projectDir` (interpreter/lib/file-at.js; #625).
     readFile: (rel) => readFileAt(masterDir, rel, pipeOpts.projectDir ?? masterDir),
     resolve: (rel) => rel,
     parse: mode === 'off'

@@ -11,13 +11,13 @@
 //
 // The disk read is the environment-gated I/O render-parity.md names: in the browser bundle `node:fs` is
 // the throwing stub, and no browser caller sets assetsDir, so it is never reached there. A name is a web
-// address read in the run's folder, as every read of a file a document names is (core/file-at.js, #625):
+// address read in the run's folder, as every read of a file a document names is (interpreter/lib/file-at.js, #625):
 // `my%20refs.bib` is the file `my refs.bib`, and a `?…` or `#…` tail is no part of it. A name that starts with `/`
 // is read in the project's folder (master-document.md §Path resolution, "A name from `/`"): the run's
 // projectDir, given for a website's page, the site's folder; else the main file's folder, which assetsDir is. A
 // name from `/` that is not there is said with where it was looked for, and what the author can do.
 
-import { readFileAt } from '../../core/file-at.js';
+import { readFileAt } from './file-at.js';
 import { ENSCRIBE_LOADED_SOURCES, ENSCRIBE_FILES_READ } from '../../core/file-data-keys.js';
 import { readFailureReason, FILE_NOT_FOUND } from '../../core/read-failure.js';
 import { lookedForFromTheTop } from '../../core/paths.js';

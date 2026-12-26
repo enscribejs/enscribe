@@ -31,7 +31,7 @@ import { pdfSayings, pdfSvg, makePdfPicture, pdfLines } from './pdf-pictures.js'
 import { resolvePageSource, pageDirAssets } from './static-website.js';
 import { renderArticleFile } from './render-document.js';
 import { landsOutside, placeOf } from './lib/folder-names.js';
-import { fileAt, readFileAt } from '@enscribejs/enscribe/core/file-at';
+import { fileAt, readFileAt } from '@enscribejs/enscribe/interpreter/lib/file-at';
 
 const require = createRequire(import.meta.url);
 

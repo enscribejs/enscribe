@@ -30,7 +30,7 @@ import { Refusal } from '@enscribejs/enscribe/core/refusal';
 import { readFailureReason, FILE_NOT_FOUND } from '@enscribejs/enscribe/core/read-failure';
 import { writeFileGuarded, copyFileGuarded, copyFolderGuarded, mkdirGuarded } from './lib/safe-write.js';
 import { placeOf } from './lib/folder-names.js';
-import { fileAt, requireFileAt } from '@enscribejs/enscribe/core/file-at';
+import { fileAt, requireFileAt } from '@enscribejs/enscribe/interpreter/lib/file-at';
 import { buildLiveFolder, buildSingleFile, copyShellAssets, singleFileWords, liveFolderWords, notThere } from './build-live.js';
 import { buildStaticWebsite, EDITOR_FILES } from './static-website.js';
 import { pdfSayings, makePdfPicture, pdfLines } from './pdf-pictures.js';

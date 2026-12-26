@@ -28,7 +28,7 @@ import { unknownTagEcho } from '@enscribejs/enscribe/interpreter/interpret-plugi
 import { citationForm } from '@enscribejs/enscribe/interpreter/plugins/cite-resolution';
 import { ensureRegistry } from '@enscribejs/enscribe/core/registry';
 import { Refusal } from '@enscribejs/enscribe/core/refusal';
-import { fileAt } from '@enscribejs/enscribe/core/file-at';
+import { fileAt } from '@enscribejs/enscribe/interpreter/lib/file-at';
 import { pageAddressOf } from '@enscribejs/enscribe/core/paths';
 import { ENSCRIBE_CONFIG, ENSCRIBE_CITATIONS, ENSCRIBE_ASSETS, ENSCRIBE_LOADED_SOURCES } from '@enscribejs/enscribe/core/file-data-keys';
 import { PANDOC_SIDE, PANDOC_FIELDS, PANDOC_ATTR_KINDS, BLOCK_KINDS, PANDOC_API_VERSION, PANDOC_WRITERS, tieLine } from './pandoc-import.js';
@@ -1622,8 +1622,8 @@ function pictureAddress(src, n, at) {
   const held = /^data:([^;,]+);base64,(.*)$/is.exec(src);
   if (held) return at.doc.hold(held[1], Buffer.from(held[2], 'base64'));
   if (/^[a-z][a-z0-9+.-]*:/i.test(src)) return src;
-  // A web address, read in the document's folder (core/file-at.js, #625): `my%20plot.png` is the file `my plot.png`, and
-  // one from `/` is read from the document's folder as the project's.
+  // A web address, read in the document's folder (interpreter/lib/file-at.js, #625): `my%20plot.png` is the file `my
+  // plot.png`, and one from `/` is read from the document's folder as the project's.
   const file = fileAt(at.doc.folder, src, at.doc.folder);
   if (file === null || !existsSync(file)) at.doc.say(`the picture "${src}": file not found`, n, 'file-not-found');
   if (file === null) return src;

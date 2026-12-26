@@ -18,7 +18,7 @@ import assert from 'node:assert/strict';
 import { JSDOM, VirtualConsole } from 'jsdom';
 import { buildEnscribePipeline, composeRel } from '../src/interpreter/index.js';
 import { pageAddressOf } from '../src/core/paths.js';
-import { fileAt } from '../src/core/file-at.js';
+import { fileAt } from '../src/interpreter/lib/file-at.js';
 import { writePageAddresses } from '../src/interpreter/lib/page-addresses.js';
 import { assembleMasterDocument } from '../src/master-document/assemble.js';
 import { renderMasterAsync, mountLiveShell, mountLiveBook, mountLiveArticle } from '../src/interpreter/browser.js';

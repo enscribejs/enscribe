@@ -74,7 +74,7 @@ import { buildDocumentPipeline, renderArticleFile, renderArticleTreeFile, assemb
 import { diagnosticsScript } from './diagnostics.js';
 import { isMadeSvg } from './pdf-pictures.js';
 import { placeOf } from './lib/folder-names.js';
-import { fileAt, readFileAt } from '@enscribejs/enscribe/core/file-at';
+import { fileAt, readFileAt } from '@enscribejs/enscribe/interpreter/lib/file-at';
 
 /**
  * Walk the nav tree and map each page slug → its OUTPUT nav-path: the slugified titles of the groups
@@ -357,7 +357,7 @@ function sourceFiles({ source, resolved }, file, siteDir) {
     else if (read.error != null) files[name] = { error: read.error };   // already plain: the one reader's words (core/read-failure.js)
     else if (read.document) {
       // The file assembly read: the name read as a web address in the page's folder, or the site's for a name from `/`
-      // (core/file-at.js, #625).
+      // (interpreter/lib/file-at.js, #625).
       try { files[name] = readFileAt(resolved.pageDir, name, siteDir); } catch (err) { files[name] = { error: readFailureReason(err) }; }
     }
   }

@@ -176,7 +176,7 @@ written in a file that was itself named from `/` is spelled from that file's fol
 its meaning, the places where a name meets a folder or a page. Each is one function, and each reads
 a name from `/` from the project's top:
 
-1. **Reading a file on this computer** (`fileAt`, `core/file-at.js`). It is given the folder a name
+1. **Reading a file on this computer** (`fileAt`, `interpreter/lib/file-at.js`). It is given the folder a name
    is read in and the project's folder. The command line gives both; the engine's reader of
    libraries and tables' data is given the project's folder beside the folder its names are read in
    (`projectDir` beside `assetsDir`). The project's folder is the main file's folder, but on a

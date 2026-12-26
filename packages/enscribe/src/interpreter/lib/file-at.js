@@ -12,7 +12,7 @@
 
 import { readFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { fromTheTop } from './paths.js';
+import { fromTheTop } from '../../core/paths.js';
 
 // A `%` not followed by two hex digits starts no escape: it is the letter `%`, which an address writes `%25`.
 const STRAY_PERCENT = /%(?![0-9a-f]{2})/gi;

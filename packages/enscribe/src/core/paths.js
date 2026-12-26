@@ -9,7 +9,7 @@
 // among them); a document may name any file it can address (#625). A name that starts with `/` is
 // kept as written too: it names a file from the project's top folder, in whatever file it stands
 // (Ariel, 25 December 2026: "Take them as relative to the project root"), and four places give it
-// that meaning, each one function: reading a file on this computer (core/file-at.js), fetching in
+// that meaning, each one function: reading a file on this computer (interpreter/lib/file-at.js), fetching in
 // the browser (fetchSourceText, interpreter/browser.js), placing a copy in a folder a build writes
 // (placeOf, packages/cli/src/lib/folder-names.js), and writing the page's address (`pageAddressOf`,
 // here). The name is a web address: a browser fetches it as it is, and the command line reads the

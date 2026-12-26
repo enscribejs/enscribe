@@ -231,7 +231,7 @@ function renderPageBody(part, parts, registry, idToUrl, opts) {
   const { proc, file, numbered, bookTitle, bookNav, homeHref } = opts;
   const chapterHref = (p) => p.slug;
 
-  let content = renderChapter(part.node, registry, { proc, file, numbered });
+  let content = renderChapter(part.node, registry, { proc, file, numbered, within: part.within?.node ?? null });
   content = rewriteCrossPageXrefs(content, part.id, registry, idToUrl, opts.onUnowned, file, opts.marks);
 
   const home = { href: homeHref, title: bookTitle };

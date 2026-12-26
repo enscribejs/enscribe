@@ -185,6 +185,13 @@ and the date. The commit log is the record of every change.
   behind their chapter's number ("Box 2.2" for the first box of chapter 2). `<config counter-reset-scope=none />`
   gives one count through the book, for every kind alike. Cross-references, the JATS export and the LaTeX export's
   counters (`\newtheorem{remark}{Remark}[chapter]`) carry the new numbers.
+- In a book, a part (`<part>`) holds the chapters after it, as LaTeX's `\part` does: its heading reads "Part I", its
+  chapters are numbered straight through the book, and the contents and the chapter list show them under it. A part's
+  page shows its heading and its own text, and a figure there counts on with the chapter before it. Before, a part took
+  a chapter's number ("2 The First Part"), every chapter after it a number one higher, and its chapters stood beside it
+  on the page, in the lists and in the HTML. A reference to a part reads "part I"; in the LaTeX export, a reference to
+  a part or a chapter of such a book is LaTeX's own `\ref`, and Quarto and Pandoc write the part as an unnumbered
+  chapter.
 
 ### New
 
@@ -377,6 +384,16 @@ and the date. The commit log is the record of every change.
   1084, an article with a contents list at 748, one with margin notes at 812. Before, every page became one column
   at 900 pixels: there a book's text was 308 pixels wide (244 with margin notes), and an article with a contents list
   lost it beside the text although the text had room.
+- A page has its three columns where the box it stands in holds them, not the window. So on a website with a
+  sidebar it has them only where the room beside the sidebar holds them, and is one column below that, as in a narrow
+  window, on the built site and in the live copy. Before, a page took them by the window's width, and beside the
+  sidebar a book's text could be 188 pixels wide. A page of its own measures the window less a scrollbar the browser
+  draws beside it, so in such a browser it becomes one column about 15 pixels sooner than before. A browser that
+  cannot query a box's size (Chrome before 106, Firefox before 110, Safari before 16) shows every page in one column.
+- On a website with a sidebar, in a window 900 pixels wide or more, the sidebar stands at the window's left edge, and a
+  page has the rest of the window beside it: in a wide window a book's text is as wide as its settings make it, 712
+  pixels in the default theme. Before, the sidebar and the page stood in a frame at most 84rem (1344 pixels) wide in
+  the middle of the window, and a book's text stayed at 496 pixels in any wider window.
 - After a note in the margin (`<note position=margin | …>`, or every note with `note-position=margin`), the space
   before the next word stays: "three seasons.¹ Each count". Before, the words ran into the note's number.
 - A box (`<aside>`, of any type, with or without its border) has space above and below it, as a figure has. Before,

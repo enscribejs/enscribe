@@ -1,8 +1,8 @@
 // A list of names that a generator writes into a stylesheet between two marker lines, and the check that it is the
 // list the code gives. gen-label-rule.mjs (the labels' selectors) and gen-compartment-rules.mjs (the rules for a
 // document written in HTML) write theirs so; the declarations stay written in the stylesheet, beside the markers.
-// gen-columns-switch.mjs writes one text, its media queries, made only from the stylesheet's own values: each
-// declaration it writes names a value the stylesheet holds.
+// gen-columns-switch.mjs writes one text, its queries on the page's room, made only from the stylesheet's own values:
+// each declaration it writes names a value the stylesheet holds.
 
 import { readFileSync, writeFileSync } from 'node:fs';
 

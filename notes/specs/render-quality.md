@@ -121,7 +121,8 @@ chapters) are not read by it.
 instructions").** HTML's parser also ends a link where another link starts, so a
 link's words that hold a link (a plain link, a cross-reference, a note's mark, an
 email address) would come apart in a browser. (A citation is no link on the page: a
-link may hold one as it is.) Enscribe writes what the author
+link may hold one as it is. It stays so while a link of its own would mean writing citeproc's output rules again
+inside Enscribe: `interpreter.md`, "A citation is not yet a link to its entry".) Enscribe writes what the author
 asked for instead: the outer link is written in pieces around each link inside it.
 Each piece is a link to the outer address with the same attributes (an `id` only on
 the first piece), the words before and after an inner link both lead there, and an

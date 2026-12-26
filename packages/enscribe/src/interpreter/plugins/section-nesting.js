@@ -17,6 +17,9 @@
 //     written, at the level of the section it is written in: pop that section, add the
 //     list to its parent (or to result), and mark its level for its heading. Content
 //     after it goes on in that parent.
+//   - A book part (a chapter a part holds, #684): a tag of a higher level than every
+//     section, so it ends them all and stands in the array itself, after the part's own
+//     sections (the delimiter rule, #572).
 //   - Non-section node: add to the innermost open section, or to result.
 //
 // Title extraction: the section's own content (pipe or long form, already parsed by
@@ -71,6 +74,10 @@ function nestSectionArray(siblings, listsStand = false) {
       const level = stack.length > 0 ? stack[stack.length - 1].depth : 1;
       while (stack.length > 0 && stack[stack.length - 1].depth >= level) stack.pop();
       if (stack.length > 0) stack[stack.length - 1].node.content.push(child); else result.push(child);
+    } else if (isEnscribeTag(child, 'book-part')) {
+      // A chapter a part holds (#684): of a higher level than every section, it ends them all.
+      stack.length = 0;
+      result.push(child);
     } else {
       // Non-section content: goes into the innermost open section's body.
       if (stack.length > 0) {

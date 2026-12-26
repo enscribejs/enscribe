@@ -60,7 +60,8 @@ export const SAVE_STATUS = {
  * The PREVIEW pane carries the `content` class so the page is framed EXACTLY as reading frames it (the website
  * `.content` rules — the sticky-below-nav offsets of a page's list boxes): the page owns its layout here too, the
  * page's columns (`.enscribe-layout--columns`, notes/specs/page-columns.md). (In a standalone mount the class is
- * inert.) In View the frame draws nothing of its own.
+ * inert.) In View the frame draws nothing of its own. The pane is not the page's room, though: the room is the site's
+ * own content box, named by its place (website-nav-asset.js; page-columns.md, "When a page becomes one column").
  * The browser entry moves the page's own nodes into it.
  *
  * @returns {string} the empty frame

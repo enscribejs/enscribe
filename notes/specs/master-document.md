@@ -293,7 +293,9 @@ the static build emits a redirect stub in place of the cover, and the live shell
 view. So pre-first-part loose content is instead routed as **lead content of the first chapter** (the
 first body book-part), preserving projection equivalence rather than dropping it (#439). Consequently it
 **numbers in that chapter's scope** — a figure becomes `figure 1.1`, not `figure 1` — exactly as trailing
-interstitial content numbers within its preceding part (§"Numbering and float consequences"). With a
+interstitial content numbers within its preceding part (§"Numbering and float consequences"). Where the body opens
+with a part (`<part>`, #684), that part is the first body book-part: the content opens the part's own text, on the
+part's page, and numbers as that text does, with no chapter number before the first chapter. With a
 cover (the default), the content stays in `book-front`, renders on the cover, and numbers flat. A book with front
 or back matter but no chapter yet (a preface, say, or an appendix) has no first chapter: the content leads the first
 part of its front region instead, else of its back, right after that part's title. It is numbered as that part's
@@ -311,6 +313,15 @@ in an interlude between chapters 3 and 4 is chapter 3's figure (`figure 3.N`), i
 3's notes, and cross-references to it carry chapter 3's prefix. This is the LaTeX-consistent
 behavior (`\input` between `\chapter` commands contributes to the preceding chapter) — named here
 explicitly so nobody later reads it as a numbering bug.
+
+A part (`<part>`, #684) holds the chapters after it, and takes no chapter number. So content between a part's tag
+and its first chapter is the part's own text: a figure there counts on with the chapter before the part
+(`figure 1.N` after chapter 1, with no chapter number before the first chapter), as in LaTeX's book class; its notes
+are the part's own, listed at the end of its own text, before its first chapter, and each chapter it holds lists its
+own (`book-regions.js`, "A book part as a unit"). A part
+written in its own file, `<part src=part-one.emd />`, holds the chapters written in that file and those the master
+names after it, until the next part or the back matter: the file is spliced first, and the structure follows from
+the order of the tags (`interpreter.md`, "A part holds the chapters after it").
 
 ### Provenance
 
@@ -383,8 +394,12 @@ indentation, bounds the group.
 The nav tree feeds **both** navigation surfaces: its top level becomes the top bar (a website's primary
 nav), and the tree as a whole feeds the left **sidebar**. The sidebar is an opt-in second surface — **off by
 default** (the top bar suffices for a small site); a master turns it on with `<config sidebar>`, and the
-layout reflows to give the content the freed column when it is off. The first cut is shallow — one level of
-grouping; deeper nesting is later work.
+layout reflows to give the content the freed column when it is off. In a window 56.25em wide and up the sidebar
+stands at the window's left edge, a 14rem column with a 2rem gap beside it, and the page has the rest of the window as
+its room (`page-columns.md`, "When a page becomes one column"): the frame that holds the two has no width of its own,
+so a page stands in the middle of that room, as wide as its own settings make it (reply 80; before, the frame was at
+most 84rem wide, and a book's text stayed at 496 pixels in any wider window). Below 56.25em the sidebar stands above
+the page. The first cut is shallow — one level of grouping; deeper nesting is later work.
 
 Structuring and rendering reuse existing machinery **at the right layers** — this is **not** parser-level
 list reuse. The **parser** handles the forms directly: a `<nav-group>` (no pipe) is a long-form container

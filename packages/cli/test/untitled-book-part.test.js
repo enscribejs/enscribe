@@ -156,6 +156,22 @@ export function run_tests() {
     // And every case: since `glossary-xref` (#794) a reference to a glossary entry resolves, so `<xref @term:alpha>` is a
     // link printing the entry's term, "Alpha" (reply 29-91; its JATS an <xref>), the page that holds it takes the hover preview's style and script, and
     // a separate page carries no messages script, since nothing is reported; those surfaces were stored again.
+    // #684: a chapter's file built alone is gathered as a book is, so a glossary in it holds the entries written after its
+    // tag, as the same glossary in a book does on main ('book-phrase'); and BITS writes it as a <book-part> of its own inside
+    // the chapter's <body>, where main wrote its entries as one <p>. Those surfaces are held to that rule instead of main's.
+    const GATHERED_IN_CHAPTER_FILE = { 'chapterfile-long': ['jats'], 'chapterfile-phrase': ['document', 'tocDocument', 'jats'],
+      'chapterfile-gl-title': ['document', 'tocDocument', 'jats'] };
+    const holdsItsEntries = (name, got) => {
+      const keys = GATHERED_IN_CHAPTER_FILE[name];
+      if (keys.includes('document')) {
+        for (const key of ['document', 'tocDocument']) {
+          assert.ok(/<book-part id="gl:terms" book-part-type="glossary">.*?<glossary-entry id="term:alpha">.*?<\/glossary-entry>(?:(?!<\/book-part>).)*<\/book-part><\/book-part>/.test(squash(got[key])),
+            `${name}: in the ${key} surface the glossary holds its entries, and the chapter holds the glossary`);
+        }
+      }
+      assert.ok(/<book-part book-part-type="glossary" id="gl:terms">[\s\S]*?<body>[\s\S]*?Alpha[\s\S]*?<\/body>\s*<\/book-part>\s*<\/body>/.test(got.jats),
+        `${name}: BITS writes the glossary as a <book-part> of its own, at the end of the chapter's <body>`);
+    };
     block('A glossary holds its entries: unchanged from main', () => {
       const BOOK = "<meta type=book title=\"Glossed Book\">\n</meta>\n\n<config number-sections />\n\n<chapter #ch:one | One>\n\nText about <xref @term:alpha> and <xref @gl:terms>.\n\n";
       const ENTRIES = "<glossary-entry #term:alpha>\n<dt | Alpha>\n<dd | The first letter.>\n</glossary-entry>\n<glossary-entry #term:beta>\n<dt | Beta>\n<dd | The second letter.>\n</glossary-entry>\n";
@@ -195,8 +211,10 @@ export function run_tests() {
       for (const [name, src] of Object.entries(INPUTS)) {
         const got = surfacesOf(name, src);
         for (const key of Object.keys(golden[name])) {
+          if (GATHERED_IN_CHAPTER_FILE[name]?.includes(key)) continue;
           assert.deepStrictEqual(got[key], golden[name][key], `glossary ${name}: the ${key} surface differs from main`);
         }
+        if (GATHERED_IN_CHAPTER_FILE[name]) holdsItsEntries(name, got);
         if (UNTITLED_IN_BOOK.has(name)) {
           // main: e.g. `alphathe-first-letter-betathe-second-letter.html` and the rail label "AlphaThe first
           // letter.BetaThe second letter." — names invented from the body (#506). Now: its id, and "Untitled".
@@ -326,8 +344,10 @@ export function run_tests() {
           if ((key === 'lift' || key === 'lower') && WRITTEN_SINCE_624.has(name)) continue;
           const want = named(key, key === 'jats' && STRAY_IN_MAIN.has(name) ? golden[name].jats.replace(MAIN_STRAY_JATS_PARAGRAPH, '') : golden[name][key]);
           if (key === 'jats' && STRAY_IN_MAIN.has(name)) assert.ok(MAIN_STRAY_JATS_PARAGRAPH.test(golden[name].jats), `${name}: the stored main JATS holds the stray paragraph`);
+          if (GATHERED_IN_CHAPTER_FILE[name]?.includes(key)) continue;
           assert.deepStrictEqual(got[key], want, `written title ${name}: the ${key} surface differs from main`);
         }
+        if (GATHERED_IN_CHAPTER_FILE[name]) holdsItsEntries(name, got);
         if (name === 'gl-author' || name === 'gl-subtitle' || name === 'gl-author-subtitle-one-line') {
           // No title written: main named the page and rail entry from the whole text (#506); now its id, and "Untitled".
           assert.deepEqual(Object.keys(got.pages), ['gl-terms.html', 'index.html', 'one.html'], `${name}: the glossary page is named from its id`);
@@ -546,15 +566,16 @@ export function run_tests() {
     // ── #510: an empty book part never stops a render, a build or an export ──
     block('#510: an empty book part never stops a render, a build or an export', () => {
       const EMPTY = [
-        ['last in the file', '<meta type=book title="B" />\n\n<chapter #ch:a />\n'],
-        ['before a peer', '<meta type=book title="B" />\n\n<chapter #ch:a />\n\n<chapter #ch:b | Two>\n\nText.\n'],
-        ['a part before a chapter', '<meta type=book title="B" />\n\n<part #part:p />\n\n<chapter #ch:a />\n\nText.\n'],
+        ['last in the file', '<meta type=book title="B" />\n\n<chapter #ch:a />\n', 'h2'],
+        ['before a peer', '<meta type=book title="B" />\n\n<chapter #ch:a />\n\n<chapter #ch:b | Two>\n\nText.\n', 'h2'],
+        // #684: a part holds the chapter after it, so the chapter's heading is one level down.
+        ['a part before a chapter', '<meta type=book title="B" />\n\n<part #part:p />\n\n<chapter #ch:a />\n\nText.\n', 'h3'],
       ];
-      EMPTY.forEach(([what, src], i) => {
+      EMPTY.forEach(([what, src, h], i) => {
         const p = write(`empty-${i}.emd`, src);
         const r = render(p);
         assert.equal(r.code, 0, `${what}: render exits 0 — stderr:\n${r.err}`);
-        assert.ok(squash(r.out).includes(`<book-part id="ch:a" book-part-type="chapter"><${BLOCK}><book-part-title><h2></h2></book-part-title></${BLOCK}>`), `${what}: the chapter renders`);
+        assert.ok(squash(r.out).includes(`<book-part id="ch:a" book-part-type="chapter"><${BLOCK}><book-part-title><${h}></${h}></book-part-title></${BLOCK}>`), `${what}: the chapter renders`);
         const b = build(p, `empty-${i}`);
         assert.equal(b.code, 0, `${what}: build exits 0 — stderr:\n${b.err}`);
         const j = invoke(['export-jats', p]);

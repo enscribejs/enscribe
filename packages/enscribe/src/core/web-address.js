@@ -59,11 +59,29 @@ export const NO_SCHEME = 'a command cannot fetch an address without its scheme: 
 /** Whether a web address has no scheme: `//` and a host. */
 export const hasNoScheme = (name) => typeof name === 'string' && name.startsWith('//');
 
-// What may stand before a web page's first tag and is no part of the test (reply 42-64): white space, read in runs,
-// which in JavaScript holds a byte-order mark (U+FEFF); and HTML comments, each ending where HTML's parser ends it:
-// `<!-->` and `<!--->` are whole comments, and any other ends at its first `-->` or `--!>`. A comment that never ends
-// holds what follows it.
-const BEFORE_THE_PAGE = /^(?:\s+|<!--(?:>|->|[\s\S]*?--!?>))*/;
+// Where a web page's first tag would stand (reply 42-64): after white space, which in JavaScript holds a byte-order
+// mark (U+FEFF), and HTML comments, each ending where HTML's parser ends it: `<!-->` and `<!--->` are whole comments,
+// and any other ends at its first `-->` or `--!>`. A comment that never ends holds what follows it. Read by position,
+// one comment at a time, so a long lead costs time in step with its length and no stack: a single pattern over the
+// whole lead overflowed the stack on ten million spaces in the suite's runner.
+const SPACE = /\s*/y;
+const COMMENT_END = /--!?>/g;
+const PAGE_BEGINS = /<(?:!doctype\s+html|html)\b/iy;
+function pageStart(text) {
+  let at = 0;
+  for (;;) {
+    SPACE.lastIndex = at;
+    SPACE.test(text);
+    at = SPACE.lastIndex;
+    if (!text.startsWith('<!--', at)) return at;
+    if (text.startsWith('>', at + 4)) { at += 5; continue; }     // <!-->
+    if (text.startsWith('->', at + 4)) { at += 6; continue; }    // <!--->
+    COMMENT_END.lastIndex = at + 4;
+    const end = COMMENT_END.exec(text);
+    if (end === null) return at;
+    at = end.index + end[0].length;
+  }
+}
 
 /**
  * Whether what a web address answered is not the file: the server says it sent a web page (`text/html`), and what came
@@ -80,5 +98,7 @@ const BEFORE_THE_PAGE = /^(?:\s+|<!--(?:>|->|[\s\S]*?--!?>))*/;
  */
 export function notTheFile(name, contentType, text) {
   if (!isWebAddress(name) || !/^\s*text\/html\b/i.test(contentType ?? '')) return null;
-  return /^<(?:!doctype\s+html|html)\b/i.test(String(text ?? '').replace(BEFORE_THE_PAGE, '')) ? WEB_PAGE_NOT_FILE : null;
+  const answer = String(text ?? '');
+  PAGE_BEGINS.lastIndex = pageStart(answer);
+  return PAGE_BEGINS.test(answer) ? WEB_PAGE_NOT_FILE : null;
 }

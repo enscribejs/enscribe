@@ -298,15 +298,14 @@ function marker(error) {
  * Markdown's `$$` and a formula tag opened in a line hold their paragraph's lines up to a blank line, which ends them
  * (`endsAtBlankLine`). Left open, what they took is not enough to read again: the blocks after the blank line were read
  * without the lines they held, so a fence or a long form opened there was cut. So the document is read again from
- * where the top-level block that holds the flag begins, with the opener read as a word whose characters mean nothing,
- * and the flag is put back where the opener stands (shorthand-syntax.md, "A tag that a blank line ends"). The opener is
- * written as characters of its own Unicode kind that the words read hold nowhere else, one for each of its characters:
- * a currency sign for each `$` of `$$`, a mathematical sign for each character of a formula tag's opening tag. So every
- * place keeps its line and offset, nothing inside the opener reads as Markdown, and the flag can be found again.
- * Starting at a top-level block, the parser takes a quotation's or a list item's marks off as always. Only a flag that
- * stands in a paragraph is read again: in a heading or a table's cell, which are one line, it holds nothing, and its
- * flag keeps its whole source. Where the text does not hold the opener where the flag says, or no sign is free, the
- * flag is left to the walk, which reads again what the opener took.
+ * where the top-level block that holds the flag begins, and that reading is told, by place, which openers were found
+ * unclosed: at each such place it reads the opener whole as the flag's place, and nothing else (`byPlace`). The text is
+ * read as it is: nothing in it is replaced, no place moves, and the opener reads as a word whose characters mean nothing,
+ * so the rest reads as it reads with the opener escaped (shorthand-syntax.md, "A tag that a blank line ends"). Starting
+ * at a top-level block, the parser takes a quotation's or a list item's marks off as always. Only a flag that stands in a
+ * paragraph is read again: in a heading or a table's cell, which are one line, it held nothing, and its flag keeps its
+ * whole source. Where the text does not hold the opener where the flag says, the flag is left to the walk, which reads
+ * again what the opener took.
  *
  * @param {object} tree - a root, parsed from `source`
  * @param {import('unified').Processor} processor
@@ -314,45 +313,70 @@ function marker(error) {
  */
 export function readAgainFromBlock(tree, processor, source) {
   if (!tree || tree.type !== 'root' || !Array.isArray(tree.children) || typeof source !== 'string') return;
-  let text = source;
-  /** @type {Array<{ mark: string, at: number, error: object }>} */
+  /** @type {Array<{ at: number, length: number, error: object }>} */
   const flags = [];
   const skipped = new Set();
   for (let i = 0; i < tree.children.length; ) {
     const block = tree.children[i];
     const error = firstEndedAtBlankLine(block, skipped);
-    const start = block.position?.start;
-    const at = error?.position?.start?.offset;
-    const opener = error && openerOf(error);
     if (!error) {
       i++;
       continue;
     }
-    const sign = typeof at === 'number' && start && text.slice(at, at + opener.length) === opener
-      ? unusedSign(text.slice(start.offset), opener.startsWith('$') ? CURRENCY : MATH_SIGNS, flags, start.offset)
-      : undefined;
-    if (!sign) {
+    const start = block.position?.start;
+    const at = error.position?.start?.offset;
+    const opener = openerOf(error);
+    if (!start || typeof at !== 'number' || source.slice(at, at + opener.length) !== opener) {
       skipped.add(error);
       continue;
     }
-    const mark = sign.repeat(opener.length);
-    text = text.slice(0, at) + mark + text.slice(at + opener.length);
-    flags.push({ mark, at, error });
-    const read = processor.parse(text.slice(start.offset));
-    placeIn(read.children, lineRecord(text, start));
-    putFlagsBack(read, flags.filter((f) => f.at >= start.offset));
+    flags.push({ at, length: opener.length, error });
+    const here = flags.filter((flag) => flag.at >= start.offset);
+    const read = processor().use(byPlace(new Map(here.map((flag) => [flag.at - start.offset, flag.length]))))
+      .parse(source.slice(start.offset));
+    placeIn(read.children, lineRecord(source, start));
+    putFlagsBack(read, new Map(here.map((flag) => [flag.at - start.offset, flag.error])));
     tree.children.splice(i, tree.children.length - i, ...read.children);
   }
 }
 
-/** Currency signs, the kind `$` is; mathematical signs, the kind `<` and `>` are: candidates for an opener's stand-in. */
-const CURRENCY = Array.from({ length: 0x20c0 - 0x20a0 + 1 }, (_, k) => String.fromCodePoint(0x20c0 - k));
-const MATH_SIGNS = Array.from({ length: 0x2aff - 0x2a00 + 1 }, (_, k) => String.fromCodePoint(0x2aff - k));
-
-/** A candidate the words to be read hold nowhere, and no flag among them uses. */
-function unusedSign(words, candidates, flags, from) {
-  const used = new Set(flags.filter((f) => f.at >= from).map((f) => f.mark[0]));
-  return candidates.find((c) => !used.has(c) && !words.includes(c));
+/**
+ * The reading told, by place, where an opener found unclosed stands: there, ahead of every other construct, it reads
+ * the opener whole as one token, `enscribeFlaggedOpener`, which becomes a node marking the flag's place.
+ * @param {Map<number, number>} places - each opener's offset in the words read, and its length
+ */
+function byPlace(places) {
+  /** @type {import('micromark-util-types').Construct} */
+  const flaggedOpener = {
+    tokenize(effects, ok, nok) {
+      const self = this;
+      let left = 0;
+      return function start(code) {
+        left = places.get(self.now().offset) ?? 0;
+        if (!left) return nok(code);
+        effects.enter('enscribeFlaggedOpener');
+        return opener(code);
+      };
+      function opener(code) {
+        if (left === 0) {
+          effects.exit('enscribeFlaggedOpener');
+          return ok(code);
+        }
+        left--;
+        effects.consume(code);
+        return opener;
+      }
+    },
+  };
+  return function () {
+    const data = this.data();
+    // Combined last, so tried first: micromark tries a later extension's constructs first (parser/index.js).
+    data.micromarkExtensions = [...(data.micromarkExtensions ?? []), { text: { 36: flaggedOpener, 60: flaggedOpener } }];
+    data.fromMarkdownExtensions = [...(data.fromMarkdownExtensions ?? []), {
+      enter: { enscribeFlaggedOpener(token) { this.enter({ type: 'enscribeFlaggedOpener', at: token.start.offset, children: [] }, token); } },
+      exit: { enscribeFlaggedOpener(token) { this.exit(token); } },
+    }];
+  };
 }
 
 /** The opener as typed: Markdown's `$$`, or a formula tag's opening tag. */
@@ -388,29 +412,11 @@ function lineRecord(text, start) {
   return places;
 }
 
-/** Where a flag's stand-ins stand in a text node, the flag goes; the words before and after it keep their places. */
-function putFlagsBack(tree, flags) {
-  visit(tree, 'text', (node, index, parent) => {
-    for (const flag of flags) {
-      const start = node.value.indexOf(flag.mark);
-      if (start < 0) continue;
-      const end = start + flag.mark.length;
-      const opened = flag.error.position.start;
-      const closed = { ...opened, column: opened.column + flag.mark.length, offset: opened.offset + flag.mark.length };
-      const pieces = [];
-      if (start > 0) pieces.push(withPlace({ type: 'text', value: node.value.slice(0, start) }, node.position?.start, opened));
-      pieces.push(marker(flag.error));
-      if (end < node.value.length) pieces.push(withPlace({ type: 'text', value: node.value.slice(end) }, closed, node.position?.end));
-      parent.children.splice(index, 1, ...pieces);
-      // The words after the flag are visited next: they may hold another flag.
-      return index + (start > 0 ? 1 : 0) + 1;
-    }
-    return undefined;
+/** Each place the reading marked as a flag's gets its flag, which stands where the error found it. */
+function putFlagsBack(tree, errors) {
+  visit(tree, 'enscribeFlaggedOpener', (node, index, parent) => {
+    // The reading was told exactly the places of these errors, so each marked place has its error.
+    parent.children.splice(index, 1, marker(errors.get(node.at)));
+    return index + 1;
   });
-}
-
-/** A node with the place it stands at, where both ends are known. */
-function withPlace(node, start, end) {
-  if (start && end) node.position = { start, end };
-  return node;
 }

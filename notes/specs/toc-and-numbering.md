@@ -153,7 +153,8 @@ change has another address; an author who wants a lasting one writes an id. And 
 to an id on another page goes there, also when a heading of its own page has the same address from its words
 (`website.md`, "Phase 2").
 
-(The *file* name of a chapter's page is another rule: `render-quality.md`, `RQ-BOOK-M8`.)
+(The *file* name of a chapter's page is another rule, `render-quality.md`, `RQ-BOOK-M8`: the same words by the same
+letters, without `sec:`, and named from the chapter's id or type only when the chapter has no title.)
 
 ### The sign that shows it
 

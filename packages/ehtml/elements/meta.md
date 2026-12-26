@@ -90,11 +90,13 @@ enscribe_attributes:
         the page's URL and to resolve <a {slug}> internal links; reorganizing the
         menu moves only the URL, while authored links re-resolve untouched. Optional:
         when absent the slug is derived from the <meta> title (slugifyPage). The value
-        is normalized to a lowercase [a-z0-9-] slug (slugifyPage), so `slug=Foo Bar`
-        becomes `foo-bar` — author the matching <a foo-bar> link in that normalized
-        form. Slugs are unique site-wide. Under the #404 routing invariant a
-        cross-page reference's URL is a pure function of its target's owning page and
-        this slug (computed before any page is written), so `slug` is the load-bearing
+        is normalized by the same rule (website.md, "What a slug keeps"): lower case,
+        the letters and digits of every script kept, a run of anything else one `-`,
+        so `slug=Foo Bar` becomes `foo-bar` and `slug=Ελληνικά` becomes `ελληνικά`
+        — author the matching <a foo-bar> link in that normalized form. Slugs are
+        unique site-wide. Under the #404 routing invariant a cross-page reference's
+        URL is a pure function of its target's owning page and this slug (computed
+        before any page is written), so `slug` is the load-bearing
         pinned page identity — the tier-1 slug the builder reads first, ahead of the
         title-derived fallback. Descriptive metadata, like icon; ignored by
         article/book documents read on their own.

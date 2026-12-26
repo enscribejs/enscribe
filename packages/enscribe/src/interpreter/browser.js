@@ -2145,8 +2145,8 @@ export async function mountLiveWebsite(target, source, options = {}) {
     // #462: swap AND activate on EVERY visit. Formerly a per-slug `executed` Set ran
     // executeAssets only on the FIRST visit — but innerHTML re-creates fresh (inert) script
     // nodes on every revisit, so the second visit showed dead scripts (raw mermaid, no hover
-    // previews). Re-activating is correct: the prior visit's DOM is gone. #352 asset rebase
-    // rides inside the helper.
+    // previews). Re-activating is correct: the prior visit's DOM is gone. The page's run wrote
+    // its files' addresses behind its own folder already (#352, #625: siteLinks' placeOf).
     swapLiveContent(contentRegion, changes.any() ? htmlOf(render, changes.textOf(file)) : render(pd.source, null, (run) => tell(pd.slug, run)));
     // No shell on-this-page rail (maintainer decision): the article owns its layout. A `<config toc>`
     // article renders its OWN contents rail inside the content (exactly as the static site does); a

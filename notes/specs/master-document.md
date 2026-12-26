@@ -293,14 +293,16 @@ only to compare: reading, fetching, placing and writing a name stay with the fou
 - A name from `/` loses its `/`. Any other name is joined to `here`, the main file's folder from the
   project's top: nothing for an article or a book, whose main file stands at the top; a website
   page's own folder, for that page.
-- For a name that names a file, a `?…` or `#…` tail is cut and each `%XX` is read, as the four places
-  read them (a `%2F` stays, since it names no folder). A web address stays as written, its `?…`
-  included, since its server may answer each differently.
+- It reads a name as the first place reads it (`fileAt`), and a test holds the two together over many
+  names: a `?…` or `#…` tail is no part of the file, a `%XX` is the letter it stands for, a `\` is a `/`.
+  A name the first place reads no file from (`a%2Fb.emd`, a bad escape) gets a key no path gives. A
+  web address stays as written, its `?…` included, since its server may answer each differently.
 
 So in an article's `main.emd`, `<include src=/main.emd />` and `<include src="main.emd?v=2" />` each
 lead back to `main.emd`, and each loop is caught at its first return, on every surface. Two different
 files never give one path: `x.emd` and `../x.emd` stay two, also on a page published at a host's top,
-since nothing is resolved against a web address. A name that climbs out of the project and back in
+because the folders are read below a made-up top deep enough that a `..` above the project's top stays
+a `..`. A name that climbs out of the project and back in
 (`../proj/x.emd` written in `proj/main.emd`) gives another path, so a loop through it is caught at its
 second return. The marker names the files as the document writes them
 (`??include cycle: main.emd → /main.emd??`).
@@ -312,10 +314,11 @@ page have it from what the build wrote beside them, with the file the page is wr
 reader that is given no `here` compares names as written.
 The chain begins with the master's own name on every surface (the command line, the live page, the
 editors, each page master of a website, named as the static build names it: its file name, or
-`index.emd` for a page given as a folder). A live website's page has its name from the live build,
-which writes in the live page, for each page, the file `resolvePageSource` found for it, from the
-site's folder: a page given as `<item src=home>` is the file `home.emd`, not the folder `home/`, when
-that is what the site holds (#1060). So a file
+`index.emd` for a page given as a folder). A live website's page has its name, and the folder its
+names are read in, from the live build, which writes both in the live page for each page, as the
+site's build has them (`pageReading`, from what `resolvePageSource` found): a page given as
+`<item src=home>` is the file `home.emd`, not the folder `home/`, when that is what the site holds
+(#1060). So a file
 that leads back to the master is caught at its first return, the same way live and built.
 
 A structural entry keeps its element whatever happens to its file: when the file closes a cycle or

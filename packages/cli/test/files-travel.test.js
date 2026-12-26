@@ -367,7 +367,7 @@ export async function run_tests() {
     for (const f of ['img/logo.png', 'shared.emd']) assert.ok(existsSync(join(root, 'live', f)), `the live website holds ${f}`);
   });
 
-  // #1060: the include chain compares the files names address, as the first place reads them (fileAt), so a loop back
+  // #1060: the include chain compares the path each name gives from the project's top (pathFromTheTop), so a loop back
   // through a name from `/` or a `?…` tail is caught at its first return (master-document.md §Recursion and cycles).
   kase('a loop back through a name from / or a ?… tail is caught at its first return: an article and its one-file page, a book, a website\'s page (#1060)', async () => {
     const root = mkdtempSync(join(tmpdir(), 'enscribe-travel-'));
@@ -474,8 +474,12 @@ export async function run_tests() {
       assert.ok(home.includes(chain), `src=${item}, built: the loop is caught at its first return`);
       const live = enscribe(site, ['build', 'index.emd', '--live', '--assets', 'cdn', '-o', join(site, 'live')]);
       assert.equal(live.code, 0, `src=${item}: the live build ends:\n${live.said}`);
-      const block = new JSDOM(readFileSync(join(site, 'live', 'index.html'), 'utf8')).window.document.getElementById('enscribe-pages');
-      const opts = block ? { pages: JSON.parse(block.textContent) } : {};
+      const shellHtml = readFileSync(join(site, 'live', 'index.html'), 'utf8');
+      const block = new JSDOM(shellHtml).window.document.getElementById('enscribe-pages');
+      assert.ok(block && shellHtml.includes("opts.pages = JSON.parse(document.getElementById('enscribe-pages').textContent);"),
+        `src=${item}: the live shell carries each page's main file and folder, and its script hands them to the mount`);
+      assert.deepEqual(JSON.parse(block.textContent), { [item]: { main: 'home.emd', folder: '' } }, `src=${item}: the page is the file home.emd, read at the site's top`);
+      const opts = { pages: JSON.parse(block.textContent) };
       const { root: shown } = await withPage(serveFolder(join(site, 'live')), (el) => mountLiveShell(el, 'index.emd', opts));
       assert.equal(count(page(shown), 'Home lead.'), 1, `src=${item}, live: the page's words show once:\n${page(shown)}`);
       assert.ok(shown.innerHTML.includes(chain), `src=${item}, live: the loop is caught at its first return, as built:\n${page(shown)}`);

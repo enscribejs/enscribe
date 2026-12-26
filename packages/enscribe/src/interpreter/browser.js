@@ -772,7 +772,11 @@ async function loadAndAssembleMaster(proc, source, loadSource, selfSrc = '', mas
  * renderAsync (which itself falls back to render() when there is nothing to fetch).
  *
  * @param {string} source - the master document's enscribe source.
- * @param {object} [options] - pipeline options (see render()).
+ * @param {object} [options] - pipeline options (see render()), and three of the read's own: `masterName`, the master's
+ *   file name, which heads the include chain (#630); `loadSource`, how a named file is read (default: fetched beside the
+ *   page); and `here`, the master's folder from the project's top, from which the include chain compares names (#1060):
+ *   '' (the default) for a master at the top of the files it names, as a live page is. A host whose reader reads a name
+ *   from `/` from elsewhere than the master's folder passes its folder, or `null`, and names are compared as written.
  * @returns {Promise<string>} Serialized HTML of the assembled document.
  */
 export async function renderMasterAsync(source, options = {}) {

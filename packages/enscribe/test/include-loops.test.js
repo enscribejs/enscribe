@@ -407,7 +407,7 @@ export async function run() {
   }
 
   // ── #1060: a loop through another name of the master, a name from `/` or one with a `?…` tail, is caught at its first
-  //    return on every live surface: the chain compares the files names address, as the page fetches them
+  //    return on every live surface: the chain compares the path each name gives from the project's top
   //    (master-document.md §Recursion and cycles) ──────────────────────────────────────────────────────────────────
   {
     const atlas = {

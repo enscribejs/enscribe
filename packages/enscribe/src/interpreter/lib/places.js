@@ -5,6 +5,7 @@
 // website's Phase 1, which learns every page's (master-document/compose-site.js). Browser-safe: no Node imports.
 
 import { ENSCRIBE_PLACES } from '../../core/file-data-keys.js';
+import { SHOWS_NOTHING } from './slugs.js';
 
 /**
  * Each chapter's places, by its address (null outside every chapter), each with its kind: `'id'`, an id the author
@@ -31,7 +32,8 @@ export function placeOfHref(href) {
 // A bare page slug, written as slugifyPage writes one (spec-internal-links.md, "Authoring form"; #588): letters (with
 // their accents and vowel signs) and digits of any script and `-`, not beginning with `-`, in lower case. Any
 // `:`/`/`/`.`/`#` means a real URL/path/fragment, and a capital letter an ordinary address, not a slug. It is read in
-// the form slugifyPage writes (NFC), so an accent typed as a mark of its own is the same letter.
+// the form slugifyPage writes: what shows nothing left out (SHOWS_NOTHING), in NFC, so a target typed as its title is
+// written, with a zero-width joiner or a soft hyphen, or with an accent as a mark of its own, names the same page.
 const PAGE_SLUG_RE = /^[\p{L}\p{M}\p{N}][\p{L}\p{M}\p{N}-]*$/u;
 const isPageSlug = (s) => PAGE_SLUG_RE.test(s) && s === s.toLowerCase();
 
@@ -46,7 +48,7 @@ const isPageSlug = (s) => PAGE_SLUG_RE.test(s) && s === s.toLowerCase();
 export function pagePlaceOf(href) {
   if (typeof href !== 'string') return null;
   const hash = href.indexOf('#');
-  const slug = (hash < 0 ? href : href.slice(0, hash)).normalize('NFC');
+  const slug = (hash < 0 ? href : href.slice(0, hash)).replace(SHOWS_NOTHING, '').normalize('NFC');
   const place = hash < 0 ? null : href.slice(hash + 1);
   // `page#` is the page: `#` alone is the page's top.
   return isPageSlug(slug) ? { slug, place: place === '' ? null : place } : null;

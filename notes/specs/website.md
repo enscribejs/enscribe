@@ -113,12 +113,15 @@ resolves at the nav tier, but **both build surfaces now load each page's source*
 
 **What a slug keeps** (`slugifyPage`, `lib/slugs.js`; #588, ruled by Ariel on 2026-12-11: "Do what pandoc and quarto
 do"): the words in lower case, the letters and digits of every script kept (a vowel sign or an accent belongs to its
-letter), a run of anything else one `-`, none at the ends. Where Pandoc's rule differs, three things follow it (reply
-39-80): a character that shows nothing — Unicode's format characters, such as a zero-width joiner or non-joiner, a soft
-hyphen or a direction mark — is left out, since it breaks no word (`می‌خواهم` gives `میخواهم`, `Donau­dampf` gives
-`donaudampf`); and a capital takes its one lower-case letter, so the Turkish `İ` is `i` (`İletişim` gives `iletişim`;
-JavaScript's own lower case adds a dot above). A word-final Greek `Σ` is `ς`, as a Greek author types it, where Pandoc
-writes `σ`. It is the rule of a heading's address
+letter), a run of anything else one `-`, none at the ends. What shows nothing is left out, so it splits no
+word, as Pandoc leaves it out (reply 39-80): Unicode's default-ignorable and format characters, such as a zero-width
+joiner or non-joiner, a soft hyphen, an emoji's variation selector or a direction mark (`می‌خواهم`, written with a
+zero-width non-joiner, gives `میخواهم`; `Donau`, a soft hyphen and `dampf` give `donaudampf`; `Hello ❤️` gives
+`hello`). The Turkish `İ` is `i`, its one lower-case letter, as a Turkish author types it (reply 39-80; JavaScript's
+lower case adds a dot above, and Pandoc's default rule gives `i` by dropping every mark, which this rule does not). A
+word-final Greek `Σ` is `ς`, as a Greek author types it, where Pandoc writes `σ`. The name is in NFC. Pandoc's rule
+differs in other ways too, which stay as #643 has them for a heading (`Q&A` gives `q-a`, an underscore is a `-`, a
+leading number stays, a second name takes `-2`). It is the rule of a heading's address
 (`toc-and-numbering.md`, "A heading's address") without its `sec:`: `Résumé and Café` gives `résumé-and-café`,
 `Αρχή του ποταμού` gives `αρχή-του-ποταμού`, and `河口` gives `河口`. An explicit `<meta slug>` goes through the
 same rule, so `slug=Foo_Bar` is `foo-bar`. The same rule names a group's folder and a book's chapter page

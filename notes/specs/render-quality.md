@@ -1321,7 +1321,8 @@ cross-references, and edited-volume (per-chapter) authorship.
   `αρχή-του-ποταμού.html`, `河口` gives `河口.html`, `Ölüdeniz` gives `ölüdeniz.html`. A chapter counts as untitled here
   when its title gives no name: it has no text once spacing is collapsed (an empty title, one of only a no-break space,
   or one holding only an image), or no letter and no digit of any script (`—`; reply 39-80), as a heading with none is
-  named by what it is (`toc-and-numbering.md`, "A heading's address"). An untitled chapter's URL is the slug of its
+  named by what it is (`toc-and-numbering.md`, "A heading's address"). An id that gives no name (`#_`) is passed over the
+  same way, for the type. An untitled chapter's URL is the slug of its
   authored id, or, with no id, of its book-part type (`chapter.html`, `chapter-2.html`,
   `appendix.html`, `preface.html`) — so an author who wants a stable address gives the chapter an id
   or a title. Titled chapters are named first, then untitled chapters with an id, then untitled

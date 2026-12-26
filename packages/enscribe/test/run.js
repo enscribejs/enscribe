@@ -146,6 +146,7 @@ import { run as runMasterBookLive } from './master-book-live.test.js';
 import { run as runMasterWebsiteLive } from './master-website-live.test.js';
 import { run as runSingleFileDoc } from './single-file-doc.test.js';
 import { run as runAlwaysRenderRecovery } from './always-render-recovery.test.js';
+import { run as runParserErrorsHandler } from './handlers/parser-errors.test.js';
 import { run as runCodeBlockFenceParity } from './code-block-fence-parity.test.js';
 import { run as runFencedCode } from './fenced-code.test.js';
 import { run as runSaveSingleFile } from './save-single-file.test.js';
@@ -217,6 +218,7 @@ const suites = [
   ['handlers/xref',                runXrefHandler],
   ['handlers/code-block',          runCodeBlockHandler],
   ['always-render-recovery',       runAlwaysRenderRecovery],
+  ['handlers/parser-errors',       runParserErrorsHandler],
   ['code-block-fence-parity',      runCodeBlockFenceParity],
   ['fenced-code',                  runFencedCode],
   ['handlers/inline-code',         runInlineCodeHandler],

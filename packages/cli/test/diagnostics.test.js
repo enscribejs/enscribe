@@ -227,6 +227,26 @@ export async function run_tests() {
     console.log('PASS: diagnostics — render: three channels; --fragment/--quiet/<config quiet>/clean matrix');
   }
 
+  // ── CLI: an error the reading flags reaches every channel, with its line (#512; shorthand-syntax.md, "Error nodes") ──
+  {
+    const dir = mkdtempSync(join(tmpdir(), 'enscribe-tag-error-'));
+    try {
+      const path = join(dir, 'errors.emd');
+      writeFileSync(path, 'First <aside | She wrote \\q here.> and then.\n\nSecond <b | unclosed\n', 'utf8');
+      const { code, out, err } = invoke(['render', path]);
+      assert.equal(code, 0, 'a document with a tag error still renders, and exits 0 (always-renders)');
+      assert.ok(/1:26-1:28 +warning +unknown-escape-sequence "\\\\q" +parse-error +enscribe/.test(err),
+        `channel 1: the unknown escape, with its line and column:\n${err}`);
+      assert.ok(/3:8-3:12 +warning +<b \| — tag has no closing `>` +tag-error +enscribe/.test(err),
+        `channel 1: the tag left open, with its line and column:\n${err}`);
+      assert.ok(err.includes('1 × enscribe:parse-error') && err.includes('1 × enscribe:tag-error'), `channel 2: the summary counts both:\n${err}`);
+      assert.ok(out.includes('"kind":"enscribe:tag-error"') && out.includes('"line":3,"column":8'), 'channel 3: the page\'s record holds them');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+    console.log('PASS: diagnostics (#512) — a tag left open and an unknown escape: printed with their lines, counted, recorded on the page');
+  }
+
   // ── CLI: build (separate-pages book) — assembler warn joins the stream; every page recaps ──
   {
     const dir = mkdtempSync(join(tmpdir(), 'enscribe-diag-'));

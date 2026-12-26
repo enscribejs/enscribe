@@ -161,7 +161,7 @@ import { enscribeCiteResolution } from './plugins/cite-resolution.js';
 import { enscribeBibliography } from './plugins/bibliography.js';
 import { placeLicense } from './lib/license-place.js';
 import { enscribeTagHandler, createEnscribeTagHandler, htmlNodeHandler } from './interpret-plugin.js';
-import { parseErrorHandler, tagErrorHandler } from './handlers/parser-errors.js';
+import { createParserErrorHandlers } from './handlers/parser-errors.js';
 import { getDocumentFontsCss, patchKatexFontUrls, DOCUMENT_FONTS_CDN_URL, KATEX_CDN_URL } from './assets/font-loader.js';
 // Re-exported so consumers using documentFontsCss:'link' can reference the same
 // font CDN URL (symmetry with the KATEX_CDN_URL export below).
@@ -968,7 +968,10 @@ export function enscribeRendering(options = {}) {
         // was DEFERRED: capturing them means turning this load-bearing minimal childFile into a
         // real VFile and adding a cross-environment (node/browser) debug channel to the core
         // interpreter — not the trivially-clean few-liner #427 gated it on. The box's error markers
-        // render as visible HTML regardless, so a broken demo still shows on the page.
+        // render as visible HTML regardless, so a broken demo still shows on the page. Its parser's
+        // error nodes are warned about when the host draws them (handlers/parser-errors.js, #512);
+        // a mark that one of the sub-run's own checks made, which warned on the sub-run's file, is
+        // drawn only (`warnedAs`), so its warning is lost with that file (#958, the minipage line).
         // The box's words, read as a document, stand where they stand in the file (#524).
         const body = proc.parse(bodySource);
         if (node.contentPlaces) placeIn(body.children, node.contentPlaces);
@@ -1263,9 +1266,9 @@ export function enscribeRendering(options = {}) {
         html: htmlNodeHandler,
         // Parser-error node renderers — the always-renders guarantee
         // (notes/specs/principles.md) requires enscribeParseError and
-        // enscribeTagError nodes to render visibly at their source location.
-        enscribeParseError: parseErrorHandler,
-        enscribeTagError: tagErrorHandler,
+        // enscribeTagError nodes to render visibly at their source location,
+        // and to warn on the run's file in the same words (#512).
+        ...createParserErrorHandlers({ file }),
         // A tag outside the vocabulary in a loose HTML document: the element as the author wrote it, around what
         // Enscribe made of its children (ehtml-spelling.md, "Strict and loose").
         enscribeHtmlElement: htmlElementHandler,

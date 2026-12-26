@@ -39,9 +39,9 @@
 // tag error on four reference pages while this guard stayed green. So the guard also counts the
 // marks on every built page, keyed by the built page's path (`….html`, never a source path, so the
 // two key spaces cannot collide) under the kind `<tag-error> mark` / `<parse-error> mark`, and
-// holds them to the same allowlist with the same exact-count rules. When #512 lands, a tag error
-// also reaches the stream and is counted there under its source page; the page count stays as the
-// check of what a reader sees.
+// holds them to the same allowlist with the same exact-count rules. Since #512, a tag error drawn by
+// the page also reaches the stream and is counted there under its source page; the page count stays
+// as the check of what a reader sees.
 //
 // Fails LOUD if the build fails — never skip-and-stay-green.
 
@@ -80,6 +80,17 @@ const ALLOWLIST = {
         'parser draws at its opener and the rest of the example rendering after it; and a bold ' +
         'whose closing > was forgotten, so the reader sees the mark the content check draws where ' +
         'a tag that holds words comes to hold paragraphs.',
+    },
+  },
+  'authoring_guide/tags-across-lines.emd': {
+    'enscribe:tag-error': {
+      // The stream's side of the first mark above (#512): the page draws the tag that is never closed, and says it.
+      count: 1,
+      why:
+        'The "Tags across lines" chapter (#562, documentation.md rule 7) DELIBERATELY shows, in a live preview, a tag ' +
+        'that is never closed ("Some text <b | that is never closed"); since #512 its error is said on the stream as ' +
+        'well as drawn. The page\'s other deliberate mark, the content check\'s, is made inside its preview box, whose ' +
+        'own warnings stay in the box (#958, the minipage line), so the stream has one.',
     },
   },
   'authoring_guide/citations.emd': {

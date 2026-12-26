@@ -19,8 +19,9 @@
 //     and the works cited outside every part a list at the end of the book, unless a list stands at the book's level;
 //     the run says so once for each.
 //
-// What a list holds (#155; listFor): the works cited in the part it stands in, a book's part or the whole
-// document; every work of the libraries where its author asks for them (`type=full`).
+// What a list holds (#155; worksOfList): the works cited in the part it stands in, a book's part or the whole
+// document; every work of the libraries where its author asks for them (`type=full`). The citations of a part are
+// worded against what its lists hold (#982).
 //
 // Empty case: a list that holds no work. One the author placed shows a placeholder; none is added where
 // none was placed.
@@ -195,20 +196,46 @@ function citeMarkersWithin(unit) {
 /** The works of a group of the record, in citing order, each once. */
 const worksOf = (group) => [...new Set(group.flatMap((r) => r.keys))];
 
+/** Whether a list's author asks for every work (`<bibliography type=full>`). */
+const isFullList = (marker) => (marker?.kwargs?.type ?? 'cited-only') === 'full';
+
+/**
+ * The works a list holds (#155), the one rule for the list and for the citations its part words (#982): those cited
+ * in its part; where its author asks for every work, the rest of the registry after them.
+ */
+const worksOfList = (marker, citedHere, registry) => (isFullList(marker) ? [...new Set([...citedHere, ...registry.cslById.keys()])] : citedHere);
+
 /**
  * Format a group of the record with citation-js's own engine, the one its `citation` output uses, over the data
  * `Cite#format` gives every output (cleaned): one `rebuildProcessorState` for the group, so citeproc numbers each work
- * where the group first cites it, and a second, by the default style, for a style that prints no names (#863). The
- * records `takes` accepts take their words (the narrative form's two, joined by a space). If citeproc throws, each of
- * them shows its error, and one message names the group's first citation.
+ * where the group first cites it, and a second, by the default style, for a style that prints no names (#863). Each
+ * run sees the works the group's lists hold that no citation of the group names (`uncited`, #982). The records `takes`
+ * accepts take their words (the narrative form's two, joined by a space). If citeproc throws, each of them shows its
+ * error, and one message names the group's first citation.
  */
-function formatGroup(file, { cite, style }, group, takes) {
+function formatGroup(file, { cite, style }, group, takes, uncited = []) {
   const clusters = group.flatMap((r) => r.clusters).map((c, i) => ({ ...structuredClone(c), citationID: `citation-${i}` }));
   const owner = [];
   group.forEach((r) => r.clusters.forEach(() => owner.push(r)));
   try {
     const data = plugins.input.util.clean(cite.data);
-    const run = (name, list) => plugins.config.get('@csl').engine(data, name, 'en-US', 'html').rebuildProcessorState(list, 'html', []);
+    // #982: each run's engine registers the works not cited before it words the citations, so the citations tell works
+    // apart (2020a, 2020b) as the lists do. rebuildProcessorState registers its own works not cited only after it has
+    // worded the citations, so they are set first; it is given none, and that empty list clears them when it ends,
+    // since citation-js keeps the engine for the next run, with that run's data. If citeproc throws, the run clears them
+    // itself: left on the kept engine, a work the next run's data lacks would stop that run and every later one.
+    const run = (name, list) => {
+      const engine = plugins.config.get('@csl').engine(data, name, 'en-US', 'html');
+      try {
+        engine.updateUncitedItems(uncited);
+        return engine.rebuildProcessorState(list, 'html', []);
+      } catch (err) {
+        // citeproc empties the list before anything else (Registry.init), so a clearing that throws, for the same
+        // fault, has still cleared it.
+        try { engine.updateUncitedItems([]); } catch { /* the fault is the one thrown on here */ }
+        throw err;
+      }
+    };
     // #863: a style that prints no names (a numbered style) takes the narrative forms' author parts from the default
     // style. The default style formats the whole group, as it would a document in that style, so it tells two authors
     // apart as it would there; only its author parts' words are kept. Every other citation, the narrative forms' number
@@ -235,13 +262,20 @@ function formatGroup(file, { cite, style }, group, takes) {
  * Word every citation of the record (#763): each chapter that keeps a list of its own, written or added, words its
  * group; the document's group is what the list at the document's level holds, and it words the citations no chapter's
  * group holds: every record, since that list holds every work cited, or, where only the chapters' lists are written,
- * the records outside every chapter, which the list added at the book's end holds (reply 29-112).
+ * the records outside every chapter, which the list added at the book's end holds (reply 29-112). Each group is worded
+ * against the works its lists hold (#982): `held` maps each part that keeps lists, and null for the lists outside every
+ * part, to those works, so a list of every work gives its other works to the wording.
  */
-function wordCitations(file, citations, documentGroup, chapterGroups) {
+function wordCitations(file, citations, documentGroup, groups, held) {
   if (!citations) return;
-  const inChapter = new Set(chapterGroups.flat());
-  if (documentGroup.some((r) => !inChapter.has(r))) formatGroup(file, citations, documentGroup, (r) => !inChapter.has(r));
-  for (const group of chapterGroups) if (group.length) formatGroup(file, citations, group, () => true);
+  const inChapter = new Set([...groups.values()].flat());
+  // The works a group's lists hold that none of the group's citations names: a full list's other works (#982).
+  const notCited = (unit, group) => {
+    const named = new Set(worksOf(group));
+    return [...held.get(unit)].filter((key) => !named.has(key));
+  };
+  if (documentGroup.some((r) => !inChapter.has(r))) formatGroup(file, citations, documentGroup, (r) => !inChapter.has(r), notCited(null, documentGroup));
+  for (const [unit, group] of groups) if (group.length) formatGroup(file, citations, group, () => true, notCited(unit, group));
 }
 
 // ─── Plugin ───────────────────────────────────────────────────────────────────
@@ -311,7 +345,6 @@ export function enscribeBibliography() {
     }
     const inParts = new Set([...groups.values()].flat());
     const outside = partsKeepLists && !markers.some(({ unit }) => unit == null) ? record.filter((r) => !inParts.has(r)) : null;
-    wordCitations(file, citations, outside ?? record, [...groups.values()]);
 
     // Each entry's id (interpreter.md, "Placement"; reply 29-109, Q2): `ref-KEY` in the first list, in document order,
     // that holds the work; `ref-KEY-2`, `ref-KEY-3` in each later list that holds it, so no two elements share an id.
@@ -324,15 +357,15 @@ export function enscribeBibliography() {
       return n === 1 ? `ref-${key}` : `ref-${key}-${n}`;
     };
 
-    // The works a list holds (#155): those cited in its part; where its author asks for every work (`type=full`), the
-    // rest of the registry after them.
+    // A list of the works it holds (#155, worksOfList): those cited in its part; where its author asks for every work
+    // (`type=full`), the rest of the registry after them.
     const listFor = (marker, citedHere, { chapterScoped = false, authored = true, level, copy = false } = {}) => {
       const type = marker?.kwargs?.type ?? 'cited-only';
-      const full = type === 'full';
+      const full = isFullList(marker);
       if (!full && type !== 'cited-only') {
         file?.message?.(`bibliography: type=${type} is not a kind of list Enscribe has; the list holds the works cited. Its kinds are cited-only and full.`, marker, 'bibliography:unknown-type');
       }
-      const works = full ? [...new Set([...citedHere, ...registry.cslById.keys()])] : citedHere;
+      const works = worksOfList(marker, citedHere, registry);
       // #413 L7: an authored list that holds no work is a "produces-nothing" placement element: a visible
       // empty-References placeholder and a message (BOTH channels), never a silent splice-out.
       if (authored && works.length === 0) {
@@ -398,15 +431,27 @@ export function enscribeBibliography() {
 
     // Every list in its place (#989): a part's list holds the part's works (#628, #190 split_bib: drawn from the one
     // merged registry, so a key cited in two chapters appears in each); a list outside every part holds the whole
-    // document's, or, written by Enscribe beside the parts' lists, the works cited outside every part. JATS writes one
-    // <ref-list>: not a part's list, nor a second list of the whole document (Q4).
-    let documentLists = 0;
-    for (const { parent, index, unit, chapter, depth, alone } of findListMarkers(tree.children)) {
-      const marker = parent[index];
+    // document's, or, written by Enscribe beside the parts' lists, the works cited outside every part. Each takes the
+    // kind of its marker, or, written by Enscribe, of the marker it was written for. JATS writes one <ref-list>: not a
+    // part's list, nor a second list of the whole document (Q4).
+    const lists = findListMarkers(tree.children).map((found) => {
+      const marker = found.parent[found.index];
       const written = addedWorks.get(marker);
+      return { ...found, marker, written, asks: written ? written.asks : marker, citedHere: written?.works ?? (found.unit ? worksOf(groups.get(found.unit)) : cited) };
+    });
+
+    // The citations are worded against these lists, now that every one stands where it goes (#982): each part's group
+    // against the works its lists hold, the document's against those of the lists outside every part (null), by the
+    // rule that fills the lists (worksOfList).
+    const held = new Map();
+    for (const { unit, asks, citedHere } of lists) held.set(unit, new Set([...(held.get(unit) ?? []), ...worksOfList(asks, citedHere, registry)]));
+    wordCitations(file, citations, outside ?? record, groups, held);
+
+    let documentLists = 0;
+    for (const { parent, index, unit, chapter, depth, alone, marker, written, asks, citedHere } of lists) {
       // A list outside every part is headed at the level it stands at (#521); a part's list at its part's level: h2, and
       // h3 in a chapter a part holds, as the chapter's title (#684).
-      const { node, ids } = listFor(written ? written.asks : marker, written?.works ?? (unit ? worksOf(groups.get(unit)) : cited),
+      const { node, ids } = listFor(asks, citedHere,
         { chapterScoped: unit != null, authored: !written, level: unit == null ? marker.listHeadingLevel : depth, copy: unit == null && documentLists > 0 });
       if (unit == null) documentLists += 1;
       keep(unit, ids);

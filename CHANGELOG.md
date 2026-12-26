@@ -61,6 +61,10 @@ and the date. The commit log is the record of every change.
   `<label>`.
 - The list of references holds only the works the document cites. Before, it listed every work in the bibliography
   file. `<bibliography type=full>` lists them all; before, that setting did nothing.
+- With a list of every work (`<bibliography type=full>`), a citation tells works apart as the list does: "(Smith,
+  2020a)" where the list holds "Smith, J. (2020a)" and "(2020b)", and "(J. Smith, 2019)" where it holds two authors
+  named Smith. Before, the citation read "(Smith, 2020)" and "(Smith, 2019)", since only the list saw the works no one
+  cites.
 - Some headings have a new address. A title with accents or in another script keeps its letters (`#sec:résumé`,
   before `#sec:r-sum`), and a numbered page with its contents list at the side drops the number (`#sec:results`,
   before `#sec:1results`). Where two headings have the same words, the `-2` goes to the later one. A title with

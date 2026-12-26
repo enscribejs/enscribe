@@ -393,6 +393,9 @@ and the date. The commit log is the record of every change.
   page that ends higher, such as a book's cover or a short chapter, they stand at its end, beside the links at its
   foot. Before, they were fixed at the window's middle and placed from the window's width, as if the page stood in its
   middle: beside a sidebar they stood on the chapter list and on the text.
+- In a book, each chapter arrow is two thirds of the gap beside the text, in every theme, and keeps clear of the text
+  and the lists. In the `compact` theme, whose gap is narrower, the arrows are smaller (about 19 pixels across, in
+  place of 32). Before, they were as large as in the default theme there, and touched the text and the lists.
 - After a note in the margin (`<note position=margin | …>`, or every note with `note-position=margin`), the space
   before the next word stays: "three seasons.¹ Each count". Before, the words ran into the note's number.
 - A box (`<aside>`, of any type, with or without its border) has space above and below it, as a figure has. Before,

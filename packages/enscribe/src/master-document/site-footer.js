@@ -32,7 +32,8 @@ const PAGE_PARTS = [
   { name: 'a numbered figure, table, equation or statement', its: 'its numbered figure, table, equation or statement', found: (h) => NUMBERED_ID.test(h), fate: 'keeps an address a page can also have' },
   // A link to a page by its name: resolved (data-page-slug), or, where the footer's run gives it no address, as written.
   { name: 'a link to a page by its name', its: 'its link to a page', found: (h) => /\sdata-page-slug="|\shref="\{/.test(h), fate: 'goes nowhere' },
-  { name: 'a picture or a link to a file', its: 'its picture or link to a file', found: (h) => [...h.matchAll(/\s(?:src|href)="([^"]*)"/g)].some((m) => namesAFile(m[1])),
+  // A name written in braces is a page's name the footer's run gave no address (the line above), not a file's.
+  { name: 'a picture or a link to a file', its: 'its picture or link to a file', found: (h) => [...h.matchAll(/\s(?:src|href)="([^"]*)"/g)].some((m) => !m[1].startsWith('{') && namesAFile(m[1])),
     fate: "is not copied with the footer, and its address is right only on the site's top page" },
   { name: 'a diagram', its: 'its diagram', found: (h) => /\sdata-enscribe-dsl="/.test(h), fate: 'is drawn only on a page that draws a diagram of its kind' },
 ];

@@ -492,7 +492,22 @@ Site chrome is minimal and mostly metadata:
   drawn light on a dark page, with the same marking as a picture on a page (`render-quality.md`,
   `RQ-FRM-S8`; #829). One way to say "this is a one-colour mark".
 - `<footer src="footer.emd">` is the **site-wide** footer, declared once in the master (like the nav, it is
-  not per-page).
+  not per-page). Every page of the built site and of the live copy shows it, below the page and its sidebar
+  (#1052). It is the site's content, not a document: the blocks of the footer's file, inside `<footer
+  class="enscribe-site-footer">`, with no page around them, so no layout, no `<main>` (a page has one, the
+  one that holds its text, `page-columns.md`) and none of the head's assets (the page's head has them). One
+  function makes it from the file as the engine renders it alone (`siteFooter`,
+  `master-document/site-footer.js`), and both shells call it; one function composes the frame both shells
+  draw, the bar, the sidebar, the content and the footer (`composeWebsiteShell`, `website-nav-asset.js`). The
+  live build copies the footer's file into the live folder, as it copies the pages.
+  - **What a footer holds:** text, links to web addresses, emphasis, inline code and math, which show as
+    written. The footer stands outside every page, so what belongs to a page does not work in it as it does
+    in a page, and the run says so in one line, naming what the footer holds: a heading, a note, or a
+    numbered figure, table or equation keeps the address the footer gives it, which a page can give its own
+    too (the footer's first note is `note-1`, as a page's is), and enters no page's contents list; a link to
+    a page by its name goes nowhere, as in any document that is not a website; a picture is looked for
+    beside each page and is not copied there. The footer shows each of them all the same, as its file
+    renders alone, on both shells.
 - The **top bar** stays at the top of the window while the page scrolls in a wide window, 56.25em and up (900 px at
   the browser's default text size), where a page's lists may stand beside it too (from the page's own switch,
   `page-columns.md`); so what stands below it asks how tall it is (#782), and the page says so

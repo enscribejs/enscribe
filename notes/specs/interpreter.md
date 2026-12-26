@@ -1950,9 +1950,11 @@ notes, other lists. So the steps that go by the tree treat those words as any pa
 the part, a note stands with the part, a place there is the part's, and a book cut into pages shows them on the part's
 page. The part goes where its list is written, by the rule above, asked of the part (`listStandsInBody`): between two
 body parts it stands in `<book-body>`, and otherwise in `<book-back>`, with the words it holds. A part an author writes
-with this type (`<book-part type=references | …>`) goes by the same rule. A list Enscribe adds at the book's level
-stands in such a part too ("A list Enscribe adds"). A list that stands directly in the part has no heading of its own:
-the part's title is its heading.
+with this type (`<book-part type=references | …>`) goes by the same rule. It has a number unless its author writes
+`-numbered`, as every part: the flag says that a part has no number, not the type (reply 29-120, question 1 (a)). A
+list Enscribe adds at the book's level stands in such a part too ("A list Enscribe adds"). The first list that stands
+directly in the part has no heading of its own: the part's title is its heading. A later list there keeps its heading,
+of the level it stands at.
 
 **The list that closes a book** (reply 29-112, (b)). A list written at a part's own level in the book's own file,
 typed there or pulled in by an `<include>`, closes the book when the book shows nothing after it but its back parts
@@ -1986,8 +1988,8 @@ that key, the first on the page. This gives the hover-preview JavaScript somethi
 part's list) and `copy` (a second list of the whole document) where they apply. The heading is
 `<h2>{text}</h2>`, or, for a list outside every part, a heading of the level it stands at, which the
 heading-level step stamps on the marker (`listHeadingLevel`, #521), where `{text}` is the `bibliography-heading` config value when
-set, else `References` (`listHeadingWords`). A list that stands directly in a part of the type `references` has no
-heading (`headingHtml` is empty): the part's title is its heading. The author-supplied text is HTML-escaped (the heading is
+set, else `References` (`listHeadingWords`). The first list that stands directly in a part of the type `references`
+has no heading (`headingHtml` is empty): the part's title is its heading. The author-supplied text is HTML-escaped (the heading is
 emitted as a raw hast node).
 
 ---

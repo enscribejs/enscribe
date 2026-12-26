@@ -329,7 +329,9 @@ paper.emd
     LaTeX, biblatex prints a book's list as an unnumbered chapter of its own, under the
     heading the metadata names (`biblio-title`), so the part's title is that heading, and
     the part writes no heading where it stands: one written there would be a second
-    chapter of that name. Pandoc's template prints the list at the end of the book, so the
+    chapter of that name. Its list, which has no heading of its own, names none in the
+    metadata. Where the export writes only a document's first list ("A citation"), a
+    later list's part goes with it, its heading included. Pandoc's template prints the list at the end of the book, so the
     words written after a list stand where they are written, without its heading, a known
     problem of Pandoc's template, as the list's place is (#983).
   - **What stops the export.** A part written round its body (a glossary's long form), and

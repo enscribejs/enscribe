@@ -224,8 +224,9 @@ export async function run() {
   }
 
   // ── suggestedFileName: the title's name by the one rule of a page's name, .html (or a default) ────────────
-  // (website.md, "What a slug keeps"; reply 39-80). A title is words, not a file name: a page's fallback title is its
-  // file's name without the extension (cli.js), so a title ending in `.html` is words like any other.
+  // (website.md, "What a slug keeps"; reply 39-80). A title is words, not a file name, so a title ending in `.html` is
+  // words like any other. (A one-file page with no <title> takes its file's whole name, `paper.emd`, build-live.js, so
+  // Save then suggests `paper-emd.html`, when its address holds no file name.)
   {
     assert.strictEqual(suggestedFileName('My Great Paper'), 'my-great-paper.html', 'spaces → dashes, lower case, .html');
     assert.strictEqual(suggestedFileName('a/b:c*?"'), 'a-b-c.html', 'unsafe characters are collapsed to dashes and trimmed');

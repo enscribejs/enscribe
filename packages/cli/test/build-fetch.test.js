@@ -61,6 +61,9 @@ async function startServer() {
     if (q.url === '/plot.pdf') { s.writeHead(200, { 'content-type': 'application/pdf' }); s.end('%PDF-1.4\n%my own\n'); return; }
     // A server program that sends BibTeX and calls it a web page, as PHP does by default (reply 42-63).
     if (q.url === '/export.php?format=bibtex') { s.writeHead(200, { 'content-type': 'text/html; charset=UTF-8' }); s.end(BIB); return; }
+    // A CSL style a server calls a web page, and an XHTML page at a table's address, each after an XML declaration (reply 42-66).
+    if (q.url === '/html-typed.csl') { s.writeHead(200, { 'content-type': 'text/html' }); s.end(CSL); return; }   // CSL begins with its XML declaration
+    if (q.url === '/xhtml.csv') { s.writeHead(200, { 'content-type': 'text/html' }); s.end(`<?xml version="1.0" encoding="UTF-8"?>\n${WEB_PAGE}`); return; }
     const body = q.url === '/refs.bib' ? BIB : q.url === '/square.csl' ? CSL : q.url === '/part.emd' ? 'Words from the web.\n'
       : q.url === '/page.emd' ? 'A page from the web.\n' : null;
     if (body == null) { s.writeHead(404); s.end('not here'); return; }
@@ -304,6 +307,16 @@ test('a command does not fetch an address with no scheme, and says why in the re
   assert.match(one.said, new RegExp(`${bare}/heron\\.png[^\\n]*a command cannot fetch an address without its scheme`), `the picture's line says why: ${one.said}`);
   assert.equal(server.hits.get('/refs.bib') ?? 0, 0, 'nothing is asked of the server');
   assert.equal(server.hits.get('/heron.png') ?? 0, 0, 'nor for the picture');
+});
+
+test('an XML declaration is skipped: a CSL style called a web page is read, an XHTML page at a table\'s address is not (reply 42-66)', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'enscribe-fetch-'));
+  writeFileSync(join(dir, 'doc.emd'), `<config citation-style=${server.base}/html-typed.csl />\n\nFirst <cite @birch2002>.\n\n<bibliography />\n\n<table csv src="${server.base}/xhtml.csv" />\n\n<data>\n<library src="${server.base}/refs.bib" />\n</data>\n`);
+  const r = await cli(['render', join(dir, 'doc.emd'), '-o', join(dir, 'doc.html')]);
+  assert.equal(r.code, 0, r.err);
+  const html = readFileSync(join(dir, 'doc.html'), 'utf8');
+  assert.deepEqual(citesOf(html.slice(html.indexOf('<article-body'), html.indexOf('</article-body>'))), ['[1]'], `the style is read, though its server calls it a web page: ${r.err}`);
+  assert.match(r.err, new RegExp(`${server.base}/xhtml\\.csv[^\\n]*the address gave a web page, not the file`), `the XHTML page is not read as the table: ${r.err}`);
 });
 
 test('a server program that sends a library and calls it a web page has it read (reply 42-63)', async () => {

@@ -328,6 +328,10 @@ export function run_tests() {
       // pipe form, whose `-->` closed the tag. Its written source is no longer main's, and is held below to
       // render the same document instead.
       const WRITTEN_SINCE_624 = new Set(['ch-phrase-comment', 'gl-phrase-comment']);
+      // #572, #621 (reply 39-78): a chapter or an appendix written closed around metadata on lines of its own is not
+      // closed in the shorthand: its closing tag is ignored, and the run warns. Its page and its JATS are main's bytes;
+      // lift and lower write it with a bar, and each built page carries the run's record of warnings (its <script>).
+      const CLOSED_SINCE_572 = new Set(['ch-title', 'ch-meta', 'article-appendix-title']);
       // #976 (reply 71 to session 39): an author's own words are its <name>. Each surface below is main's with that one
       // change made in it: on a page a plain author holds its words in a <name>, and lift writes the <name> child
       // (author.md, "The author's own words are its name"; lift-lower-round-trip.md, "Captions, titles and names").
@@ -342,6 +346,15 @@ export function run_tests() {
         const got = surfacesOf(name, src);
         for (const key of Object.keys(golden[name])) {
           if ((key === 'lift' || key === 'lower') && WRITTEN_SINCE_624.has(name)) continue;
+          if ((key === 'lift' || key === 'lower') && CLOSED_SINCE_572.has(name)) {
+            assert.ok(!/<\/book-part>/.test(got[key]), `${name}: ${key} writes no closing tag: ${got[key]}`);
+            continue;
+          }
+          if (key === 'pages' && CLOSED_SINCE_572.has(name)) {
+            assert.deepStrictEqual(got.pages, Object.fromEntries(Object.entries(golden[name].pages).map(([f, page]) => [f, `${named('pages', page)}<script/>\n`])),
+              `written title ${name}: each page is main's, with the run's record of warnings after it`);
+            continue;
+          }
           const want = named(key, key === 'jats' && STRAY_IN_MAIN.has(name) ? golden[name].jats.replace(MAIN_STRAY_JATS_PARAGRAPH, '') : golden[name][key]);
           if (key === 'jats' && STRAY_IN_MAIN.has(name)) assert.ok(MAIN_STRAY_JATS_PARAGRAPH.test(golden[name].jats), `${name}: the stored main JATS holds the stray paragraph`);
           if (GATHERED_IN_CHAPTER_FILE[name]?.includes(key)) continue;

@@ -60,10 +60,11 @@
   .enscribe-chapter-arrow--next { display: var(--enscribe-right-arrow, inline-flex); }
   .enscribe-layout--book {
     /* The chevron centers in the gap (--enscribe-space-12, the part of each margin's width beside the text;
-       default.css, "The page's columns") between the text and a margin, and is two thirds of it wide, so a
-       sixth of the gap stays clear on each side in every theme (book-navigation.md, "The columns"; #1051):
-       2rem in the default theme's 3rem gap (0.5rem each side), about 1.17rem in compact's 1.75rem. */
-    --enscribe-book-arrow-size: calc(var(--enscribe-space-12) * 2 / 3);
+       default.css, "The page's columns") between the text and a margin. It is two thirds of the gap wide, and
+       at most 2rem, so at least a sixth of the gap stays clear on each side in every theme (book-navigation.md,
+       "The columns"; #1051): 2rem in the default theme's 3rem gap (0.5rem each side), about 1.17rem in compact's
+       1.75rem, and 2rem still where an author widens the gap. */
+    --enscribe-book-arrow-size: min(2rem, calc(var(--enscribe-space-12) * 2 / 3));
   }
   .enscribe-chapter-arrow {
     position: absolute;

@@ -249,14 +249,16 @@ export function bindSettingsPanel() {
   // write them in any unit or as a sum (a document's text-width is a calc()); the line spacing is a plain number.
   function pageValue(k) {
     var spec = VARS[k];
-    if (k === 'lineHeight') return parseFloat(getComputedStyle(root).getPropertyValue(spec.v));
+    var view = root.ownerDocument && root.ownerDocument.defaultView;   // the page's window (not a global: jsdom has none)
+    if (!view || !view.getComputedStyle || !document.body) return NaN;
+    if (k === 'lineHeight') return parseFloat(view.getComputedStyle(root).getPropertyValue(spec.v));
     var probe = document.createElement('div');
     probe.style.cssText = 'position:absolute;visibility:hidden;pointer-events:none;' + (k === 'fontSize' ? 'font-size:' : 'width:') + 'var(' + spec.v + ')';
     document.body.appendChild(probe);
-    var px = k === 'fontSize' ? parseFloat(getComputedStyle(probe).fontSize) : probe.getBoundingClientRect().width;
+    var px = k === 'fontSize' ? parseFloat(view.getComputedStyle(probe).fontSize) : probe.getBoundingClientRect().width;
     probe.remove();
     if (!(px > 0)) return NaN;   // nothing measured (a page not laid out): the slider keeps its place
-    return k === 'fontSize' ? px / parseFloat(getComputedStyle(root).fontSize) : px;
+    return k === 'fontSize' ? px / parseFloat(view.getComputedStyle(root).fontSize) : px;
   }
   // Each slider the reader has not moved shows the page's own value (at its nearest step: a range input rounds).
   function showPageValues(panel) {

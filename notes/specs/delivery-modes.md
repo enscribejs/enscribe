@@ -759,7 +759,9 @@ or `kind: address` (`source-constructs.md`). The setting `citation-style` says i
 part's `src`) and the website's `<footer src>` are not attributes of the vocabulary: `master-document.md` defines them,
 and each is a part. One function answers, for the command line and the browser alike: `webAddressAnswer(role)`
 (`core/web-address.js`) gives `fetched`, `refused` or `kept`. Each reader asks it with the role of what it reads: the
-assembler and the live website's footer as parts; the website's step that reads the menu with the vocabulary's role
+assembler as a part; the website's footer as a part, through one check (`notAFooterFile`, `master-document/
+site-footer.js`) that the built site, the live folder's build and the live copy all ask; the website's step that reads
+the menu with the vocabulary's role
 of `<item src>`; and the engine's one reader of the files a document uses (`readNamedFile`) with the role its caller's
 attribute has in the vocabulary. That reader reads only files a document uses: any other role named with a web
 address is its caller's mistake, and throws.

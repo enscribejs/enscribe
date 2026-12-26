@@ -530,9 +530,8 @@ Site chrome is minimal and mostly metadata:
     page's files are. Its marker shows, with a warning, where the file cannot be read, and where the main file
     names it by a web address: the footer is a part of the site, and a part is not read from the web ("A part
     is a file of the project"; the one answer, `webAddressAnswer('part')`, which the built site, the live copy
-    and the live folder's build all ask, and the rule's own sentence, `PART_NOT_READ`, which each says). A
-    link to a page by its name is said whether or not the footer's run could give it an address. A file that
-    renders no article (a book, say) gives an empty footer, with a warning.
+    and the live folder's build all ask, and the rule's own sentence, `PART_NOT_READ`, which each says). A file
+    that renders no article (a book, say) gives an empty footer, with a warning.
 - The **top bar** stays at the top of the window while the page scrolls in a wide window, 56.25em and up (900 px at
   the browser's default text size), where a page's lists may stand beside it too (from the page's own switch,
   `page-columns.md`); so what stands below it asks how tall it is (#782), and the page says so

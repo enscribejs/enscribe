@@ -92,7 +92,7 @@ enscribe_attributes:
         when absent the slug is derived from the <meta> title (slugifyPage). The value
         is normalized by the same rule (website.md, "What a slug keeps"): lower case,
         the letters and digits of every script kept, a run of anything else one `-`,
-        so `slug=Foo Bar` becomes `foo-bar` and `slug=Ελληνικά` becomes `ελληνικά`
+        so `slug=Foo_Bar` becomes `foo-bar` and `slug=Ελληνικά` becomes `ελληνικά`
         — author the matching <a foo-bar> link in that normalized form. Slugs are
         unique site-wide. Under the #404 routing invariant a cross-page reference's
         URL is a pure function of its target's owning page and this slug (computed

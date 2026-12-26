@@ -28,10 +28,11 @@ export function placeOfHref(href) {
   return typeof href === 'string' && href.startsWith('#') ? href.slice(1) : null;
 }
 
-// A bare page slug, written as slugifyPage writes one (spec-internal-links.md, "Authoring form"; #588): letters and digits
-// of any script and `-`, beginning with a letter or a digit, in lower case. Any `:`/`/`/`.`/`#` means a real
-// URL/path/fragment, and a capital letter an ordinary address, not a slug.
-const PAGE_SLUG_RE = /^[\p{L}\p{N}][\p{L}\p{M}\p{N}-]*$/u;
+// A bare page slug, written as slugifyPage writes one (spec-internal-links.md, "Authoring form"; #588): letters (with
+// their accents and vowel signs) and digits of any script and `-`, not beginning with `-`, in lower case. Any
+// `:`/`/`/`.`/`#` means a real URL/path/fragment, and a capital letter an ordinary address, not a slug. It is read in
+// the form slugifyPage writes (NFC), so an accent typed as a mark of its own is the same letter.
+const PAGE_SLUG_RE = /^[\p{L}\p{M}\p{N}][\p{L}\p{M}\p{N}-]*$/u;
 const isPageSlug = (s) => PAGE_SLUG_RE.test(s) && s === s.toLowerCase();
 
 /**
@@ -45,7 +46,7 @@ const isPageSlug = (s) => PAGE_SLUG_RE.test(s) && s === s.toLowerCase();
 export function pagePlaceOf(href) {
   if (typeof href !== 'string') return null;
   const hash = href.indexOf('#');
-  const slug = hash < 0 ? href : href.slice(0, hash);
+  const slug = (hash < 0 ? href : href.slice(0, hash)).normalize('NFC');
   const place = hash < 0 ? null : href.slice(hash + 1);
   // `page#` is the page: `#` alone is the page's top.
   return isPageSlug(slug) ? { slug, place: place === '' ? null : place } : null;

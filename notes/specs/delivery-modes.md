@@ -735,12 +735,13 @@ address is its caller's mistake, and throws.
 
 **What comes back must be the file.** A web address can answer with a web page about the file, not the file: the
 address of a file's page on GitHub (`https://github.com/…/blob/…`) answers with GitHub's page. When the server says it
-sent a web page (`text/html`) and the last part of the address's path says another kind of file by its ending (any
-ending but `.html` and `.htm`, such as `.csv`, `.bib` or `.csl`), the answer is not read as the file. The reader says it
-could not read the file, for the reason `the address gave a web page, not the file: name the file's own address`. An
-address whose path has no ending (a host alone, `…/styles/apa`) is read as it comes. A name that is not a web address
-is a file of the page's own folder, and is not judged. Both fetches ask one check, the command line's and the
-browser's (`core/web-address.js`, `notTheFile`).
+sent a web page (`text/html`) and what came back begins as one (after any white space, `<!doctype html` or `<html`, in
+any case), the answer is not read as the file: no reader of a file a document uses reads HTML. The reader says it
+could not read the file, for the reason `the address gave a web page, not the file: name the file's own address`. A
+server that sends a data file and calls it a web page, as a server program does by default (`…/export.php`), has it
+read, since what came back does not begin as a web page; no list of endings is kept (reply 42-63). A name that is not a
+web address is a file of the page's own folder, and is not judged. Both fetches ask one check, the command line's and
+the browser's (`core/web-address.js`, `notTheFile`).
 Enscribe does not rewrite one site's addresses into another's: the check holds for every site.
 
 **What the rule cannot do.**

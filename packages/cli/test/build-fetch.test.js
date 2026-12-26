@@ -37,6 +37,8 @@ async function startServer() {
     // #1050: a part (`/part.emd`, `/page.emd`) is there to be asked for, which it must not be; `/yields.csv` answers with a
     // web page about the file, as a file's page on GitHub does, which must not be read as the table.
     if (q.url === '/yields.csv') { s.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); s.end(WEB_PAGE); return; }
+    // A server program that sends BibTeX and calls it a web page, as PHP does by default (reply 42-63).
+    if (q.url === '/export.php?format=bibtex') { s.writeHead(200, { 'content-type': 'text/html; charset=UTF-8' }); s.end(BIB); return; }
     const body = q.url === '/refs.bib' ? BIB : q.url === '/square.csl' ? CSL : q.url === '/part.emd' ? 'Words from the web.\n'
       : q.url === '/page.emd' ? 'A page from the web.\n' : null;
     if (body == null) { s.writeHead(404); s.end('not here'); return; }
@@ -218,6 +220,15 @@ test('a web page that answers a name ending in .csv is not read as the table, an
   const html = readFileSync(join(dir, 'doc.html'), 'utf8');
   assert.doesNotMatch(html, /<td>[^<]*(DOCTYPE|lang=)/, 'no piece of the web page stands in a cell');
   assert.match(r.err, /gave a web page, not the file/, `the run says why: ${r.err}`);
+});
+
+test('a server program that sends a library and calls it a web page has it read (reply 42-63)', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'enscribe-fetch-'));
+  writeFileSync(join(dir, 'doc.emd'), `First <cite @birch2002>.\n\n<bibliography />\n\n<data>\n<library src="${server.base}/export.php?format=bibtex" />\n</data>\n`);
+  const r = await cli(['render', join(dir, 'doc.emd'), '-o', join(dir, 'doc.html')]);
+  assert.equal(r.code, 0, r.err);
+  assert.doesNotMatch(r.err, /gave a web page/, `what came back is not a web page: ${r.err}`);
+  assert.match(readFileSync(join(dir, 'doc.html'), 'utf8'), /Bark of the Birch/, 'the library is read');
 });
 
 test('a document that names no web address is read once, as before, and nothing is fetched', async () => {

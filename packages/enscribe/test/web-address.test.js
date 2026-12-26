@@ -72,18 +72,19 @@ export async function run() {
   });
 
   kase('what comes back must be the file', () => {
-    assert.equal(notTheFile(`${WEB}yields.csv`, 'text/html; charset=utf-8'), WEB_PAGE_NOT_FILE, 'a web page for a name that ends in .csv is not the file');
-    assert.equal(notTheFile('https://github.example/x/blob/main/refs.bib?plain=1#top', 'TEXT/HTML'), WEB_PAGE_NOT_FILE, 'the ending is read without the ? and # tail, the type in any case');
-    assert.equal(notTheFile(`${WEB}yields.csv`, 'text/plain'), null, 'a file of text is the file');
-    assert.equal(notTheFile(`${WEB}yields.csv`, null), null, 'no type said: read as it comes');
-    assert.equal(notTheFile(`${WEB}page.html`, 'text/html'), null, 'a web page named .html is the file');
-    assert.equal(notTheFile(`${WEB}page.htm`, 'text/html'), null, 'and .htm');
-    assert.equal(notTheFile(`${WEB}styles/apa`, 'text/html'), null, 'a name with no ending is read as it comes');
-    assert.equal(notTheFile('https://data.example.org', 'text/html'), null, 'a host alone has no ending: its last label is not one');
-    assert.equal(notTheFile('//example.org/shared/yields.csv', 'text/html'), WEB_PAGE_NOT_FILE, 'an address with `//` and a host is judged too');
-    assert.equal(notTheFile('yields.csv', 'text/html'), null, "a name of the page's own folder is not judged");
+    const page = '\n\n<!DOCTYPE html>\n<html lang="en">\n<body>About yields.csv</body>\n</html>\n';
+    assert.equal(notTheFile(`${WEB}yields.csv`, 'text/html; charset=utf-8', page), WEB_PAGE_NOT_FILE, 'a web page that begins as one is not the file');
+    assert.equal(notTheFile('https://github.example/x/blob/main/refs.bib?plain=1', 'TEXT/HTML', ' \t<HTML lang="en"><body>refs</body></HTML>'), WEB_PAGE_NOT_FILE,
+      'after white space, `<html`, in any case and type in any case');
+    assert.equal(notTheFile('//example.org/shared/yields.csv', 'text/html', '<!doctype html><p>x</p>'), WEB_PAGE_NOT_FILE, 'an address with `//` and a host is judged too');
+    assert.equal(notTheFile('https://data.example.org', 'text/html', '<!DOCTYPE html>'), WEB_PAGE_NOT_FILE, 'a host alone that answers with a web page');
+    assert.equal(notTheFile(`${WEB}export.php?format=bibtex`, 'text/html', '@article{k1, title={A}, year={2001}}\n'), null,
+      'a server program that sends data and calls it a web page: what came back is not one, so it is read (reply 42-63)');
+    assert.equal(notTheFile(`${WEB}yields.csv`, 'text/plain', page), null, 'the server did not say it sent a web page');
+    assert.equal(notTheFile(`${WEB}yields.csv`, null, page), null, 'no type said: read as it comes');
+    assert.equal(notTheFile('yields.csv', 'text/html', page), null, "a name of the page's own folder is not judged");
     assert.match(WEB_PAGE_NOT_FILE, /gave a web page, not the file/, `the reason, in plain words: ${WEB_PAGE_NOT_FILE}`);
-    console.log('PASS: #1050 — a web page that answers a name whose ending says another kind of file is not the file');
+    console.log('PASS: #1050 — a web page that a web address answers with, and that begins as one, is not the file');
   });
 
   kase('the assembler does not read a part named by a web address', () => {

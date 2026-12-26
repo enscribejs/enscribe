@@ -225,10 +225,12 @@ body:has(.enscribe-site) { max-width: none; margin: 0; padding: 0; }
   }
   /* Sidebar opt-in (config sidebar): a left nav column + the content. The content column is
      UNCONSTRAINED (minmax(0,1fr)) so the page lays ITSELF out within it (no 46rem crush). Without a
-     sidebar there is no wrapper at all — the content is the plain .content block (static parity). */
+     sidebar there is no wrapper at all — the content is the plain .content block (static parity). The frame is the
+     whole window: the sidebar stands at its left edge, and the rest is the page's room (master-document.md; reply 80,
+     which lifted an 84rem limit that held a book's text at 496 px in any wider window). */
   .enscribe-site-withsidebar {
     display: grid; gap: var(--enscribe-space-8, 2rem); align-items: start;
-    grid-template-columns: 14rem minmax(0, 1fr); max-width: 84rem; margin: 0 auto;
+    grid-template-columns: 14rem minmax(0, 1fr);
   }
   .enscribe-site-sidebar {
     position: sticky; top: calc(var(--enscribe-site-nav-height) + 0.5rem);

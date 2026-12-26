@@ -55,13 +55,14 @@ const KINDS = {
 const WIDTHS = [1600, 1280, 1100, 950, 800];
 
 // A website with a sidebar (`<config sidebar />`; master-document.md): in a window 56.25em wide and up the sidebar
-// stands beside the page, and its column (14rem) and the gap beside it (2rem) are not the page's; the frame that holds
-// both is at most 84rem wide. Below 56.25em the sidebar stands above the page. So the page's room, in pixels, at a
-// window's width and the browser's text size. Each kind below is the page of a website of its own (every book is
+// stands beside the page, at the window's left edge, and its column (14rem) and the gap beside it (2rem) are not the
+// page's; the frame that holds both is the whole window (reply 80: no 84rem limit). Below 56.25em the sidebar stands
+// above the page. So the page's room, in pixels, at a window's width and the browser's text size. Each kind below is the page of a website of its own (every book is
 // "A book" and every article "An article", which name their addresses): its address on the built site and in the
 // live copy.
-const SIDEBAR = 14 + 2, FRAME = 84, BESIDE = 56.25;
-const roomBeside = (width, size) => (width >= BESIDE * size ? Math.min(width, FRAME * size) - SIDEBAR * size : width);
+const SIDEBAR = 14 + 2, BESIDE = 56.25;
+const roomBeside = (width, size) => (width >= BESIDE * size ? width - SIDEBAR * size : width);
+const WIDE = 2400;   // wider than the old 84rem frame at 24 px too (2016 px)
 const ON_A_SITE = {
   'a book with both lists': { built: 'a-book/the-second-chapter.html', live: '?page=a-book&chapter=the-second-chapter' },
   'a book with margin notes': { built: 'a-book/the-second-chapter.html', live: '?page=a-book&chapter=the-second-chapter' },
@@ -85,12 +86,14 @@ const serve = async (root) => {
   return server;
 };
 
-/** The text's box (a long paragraph of the text) and whether a margin note stands in the margin. */
+/** The text's box (a long paragraph of the text), whether a margin note stands in the margin, and a website's
+ *  sidebar's left edge. */
 const measure = () => {
   const para = [...document.querySelectorAll('.enscribe-body p')].find((p) => p.getClientRects().length && p.textContent.length > 200 && !p.closest('sidenote'));
   const b = para?.getBoundingClientRect();
   const notes = [...document.querySelectorAll('sidenote')].filter((n) => n.getClientRects().length && getComputedStyle(n).display !== 'none').length;
-  return { text: b ? { left: b.left, width: b.width } : null, notes };
+  const side = document.querySelector('.enscribe-site-sidebar');
+  return { text: b ? { left: b.left, width: b.width } : null, notes, sidebar: side ? side.getBoundingClientRect().left : null };
 };
 
 export async function run_tests() {
@@ -169,8 +172,8 @@ export async function run_tests() {
       for (const [name, where] of Object.entries(ON_A_SITE)) {
         const k = KINDS[name], stem = k.file.replace(/\.emd$/, '');
         const at = (k.left + k.right + MIN + 2 * PAD) * size, beside = at + SIDEBAR * size;
-        assert.ok(beside - 1 >= BESIDE * size && beside <= FRAME * size, `${name}: the windows ${beside - 1} and ${beside} px have the sidebar beside the page`);
-        for (const width of [...WIDTHS, beside - 1, beside]) {
+        assert.ok(beside - 1 >= BESIDE * size, `${name}: the windows ${beside - 1} and ${beside} px have the sidebar beside the page`);
+        for (const width of [...WIDTHS, WIDE, beside - 1, beside]) {
           await p.setViewport({ width, height: 900 });
           const room = roomBeside(width, size);
           for (const [surface, url, live] of [
@@ -178,7 +181,10 @@ export async function run_tests() {
             ['on the live copy of a website with a sidebar', `http://127.0.0.1:${port}/site-${stem}/live/${where.live}`, true],
           ]) {
             await open(url, live);
-            check(`${name} ${surface}, the browser's text at ${size} px, ${width} px (room ${room} px, its switch ${at} px)`, k, size, room, await p.eval(measure));
+            const m = await p.eval(measure);
+            const here = `${name} ${surface}, the browser's text at ${size} px, ${width} px (room ${room} px, its switch ${at} px)`;
+            check(here, k, size, room, m);
+            if (width >= BESIDE * size && Math.abs(m.sidebar) > 1) faults.push(`${here}: the sidebar's left edge is at ${Math.round(m.sidebar)} px, not the window's`);
           }
         }
       }

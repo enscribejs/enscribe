@@ -357,6 +357,10 @@ and the date. The commit log is the record of every change.
   is one column below that, as in a narrow window, on the built site and in the live copy. Before, the page took its
   three columns by the window's width, and beside the sidebar a book's text could be 188 pixels wide. A browser that
   cannot query a box's size (Chrome before 106, Firefox before 110, Safari before 16) shows every page in one column.
+- On a website with a sidebar, in a window 900 pixels wide or more, the sidebar stands at the window's left edge, and a
+  page has the rest of the window beside it: in a wide window a book's text is as wide as its settings make it, 712
+  pixels in the default theme. Before, the sidebar and the page stood in a frame at most 84rem (1344 pixels) wide in
+  the middle of the window, and a book's text stayed at 496 pixels in any wider window.
 - After a note in the margin (`<note position=margin | …>`, or every note with `note-position=margin`), the space
   before the next word stays: "three seasons.¹ Each count". Before, the words ran into the note's number.
 - A box (`<aside>`, of any type, with or without its border) has space above and below it, as a figure has. Before,

@@ -383,8 +383,12 @@ indentation, bounds the group.
 The nav tree feeds **both** navigation surfaces: its top level becomes the top bar (a website's primary
 nav), and the tree as a whole feeds the left **sidebar**. The sidebar is an opt-in second surface — **off by
 default** (the top bar suffices for a small site); a master turns it on with `<config sidebar>`, and the
-layout reflows to give the content the freed column when it is off. The first cut is shallow — one level of
-grouping; deeper nesting is later work.
+layout reflows to give the content the freed column when it is off. In a window 56.25em wide and up the sidebar
+stands at the window's left edge, a 14rem column with a 2rem gap beside it, and the page has the rest of the window as
+its room (`page-columns.md`, "When a page becomes one column"): the frame that holds the two has no width of its own,
+so a page stands in the middle of that room, as wide as its own settings make it (reply 80; before, the frame was at
+most 84rem wide, and a book's text stayed at 496 pixels in any wider window). Below 56.25em the sidebar stands above
+the page. The first cut is shallow — one level of grouping; deeper nesting is later work.
 
 Structuring and rendering reuse existing machinery **at the right layers** — this is **not** parser-level
 list reuse. The **parser** handles the forms directly: a `<nav-group>` (no pipe) is a long-form container

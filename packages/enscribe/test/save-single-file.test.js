@@ -223,13 +223,16 @@ export async function run() {
     console.log('PASS: #351 — serializeSavedFile rejects a document with no <template id="enscribe-source">');
   }
 
-  // ── suggestedFileName: a filesystem-safe .html name from the title (or a default) ────────────
+  // ── suggestedFileName: the title's name by the one rule of a page's name, .html (or a default) ────────────
+  // (website.md, "What a slug keeps"; reply 39-80). A title is words, not a file name, so a title ending in `.html` is
+  // words like any other. (A one-file page with no <title> takes its file's whole name, `paper.emd`, build-live.js, so
+  // Save then suggests `paper-emd.html`, when its address holds no file name.)
   {
-    assert.strictEqual(suggestedFileName('My Great Paper'), 'My-Great-Paper.html', 'spaces → dashes, case preserved, .html');
+    assert.strictEqual(suggestedFileName('My Great Paper'), 'my-great-paper.html', 'spaces → dashes, lower case, .html');
     assert.strictEqual(suggestedFileName('a/b:c*?"'), 'a-b-c.html', 'unsafe characters are collapsed to dashes and trimmed');
     assert.strictEqual(suggestedFileName(''), 'enscribe-document.html', 'empty title → a sensible default');
-    assert.strictEqual(suggestedFileName('already.html'), 'already.html', 'an existing .html extension is not doubled');
-    console.log('PASS: #351 — suggestedFileName yields a filesystem-safe .html name');
+    assert.strictEqual(suggestedFileName('already.html'), 'already-html.html', 'a title ending in .html is words, by the one rule');
+    console.log('PASS: #351 — suggestedFileName yields a filesystem-safe .html name, by the one rule of a page\'s name');
   }
 
   // ── the words of the status never claim what the page cannot know (who has Save: page-modes.test.js) ──

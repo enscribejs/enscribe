@@ -4,7 +4,9 @@
 // Each example pair in ehtml-examples/ is one document written twice, by hand: `tea.html` and `tea.emd`, and
 // `settings.html` and `settings.emd` (a setting whose value is quoted, and a code block: reply 5, condition e, the
 // input that would catch a step reading the file's text by its line and column; the code block's language, a bare
-// word in the shorthand, `<code-block js>`, and the attribute its entry names in HTML, `language="js"`). The reader's tree, through the
+// word in the shorthand, `<code-block js>`, and the attribute its entry names in HTML, `language="js"`), and `ponds.html`
+// and `ponds.emd`, a chapter and a section written closed in the shorthand, around a <title> and their text, whose
+// closing tags are ignored (#572, #621): the shorthand's closed form is the eHTML spelling's tree. The reader's tree, through the
 // gate's steps (canonicalizeTree), must equal the shorthand's (liftToCanonicalMdast).
 //
 // The comparison leaves out what records a place in a file (`position`, the parser's `contentPlaces`,
@@ -18,7 +20,7 @@ import { canonicalizeTree, liftToCanonicalMdast } from '../src/interpreter/index
 import { readHtmlFixture, readFixture, withoutSpellingAndPlaces } from './ehtml-helpers.js';
 
 export function run() {
-  for (const [html, emd] of [['tea.html', 'tea.emd'], ['settings.html', 'settings.emd']]) {
+  for (const [html, emd] of [['tea.html', 'tea.emd'], ['settings.html', 'settings.emd'], ['ponds.html', 'ponds.emd']]) {
     const fromHtml = withoutSpellingAndPlaces(canonicalizeTree(readHtmlFixture(html).tree));
     const fromEmd = withoutSpellingAndPlaces(liftToCanonicalMdast(readFixture(emd)));
     assert.deepEqual(fromHtml, fromEmd, `${html} and ${emd} read to different trees`);

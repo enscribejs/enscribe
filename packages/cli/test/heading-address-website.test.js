@@ -49,7 +49,7 @@ function installDom(url) {
     if (name === 'index.emd' && segs.length >= 2) name = `${segs[segs.length - 2]}.emd`;
     if (!name.endsWith('.emd')) name = `${name}.emd`;
     return Object.hasOwn(FILES, name)
-      ? { ok: true, status: 200, statusText: 'OK', text: async () => FILES[name] }
+      ? { ok: true, status: 200, statusText: 'OK', headers: new Headers(), text: async () => FILES[name] }
       : { ok: false, status: 404, statusText: 'Not Found', text: async () => '' };
   };
   return { dom, orig };

@@ -28,7 +28,7 @@
 
 import { isEnscribeTag } from '../interpreter/lib/ast-helpers.js';
 import { chapterListDepth, readTocConfig } from '../interpreter/lib/toc.js';
-import { slugifyPage, uniqueId } from '../interpreter/lib/slugs.js';
+import { slugifyPage, titleName, uniqueId } from '../interpreter/lib/slugs.js';
 import { addressOf, findTitleNode, isSectionTagname, titleTextOf } from '../interpreter/lib/section-kinds.js';
 import { plainWords } from '../interpreter/lib/plain-words.js';
 import { readConfigBool } from '../interpreter/lib/config-helpers.js';
@@ -140,24 +140,55 @@ export function assignSlugStems(parts, kept = new Map()) {
     return [p, `${inFile.get(p.src)} ${p.src ?? ''}`];
   }));
   const authoredId = (p) => p.node.id;
-  const nameOf = (p) => p.clean || authoredId(p) || bookPartType(p.node);
+  // The first of a chapter's title, its id and its type that gives a name (reply 39-80; render-quality.md RQ-BOOK-M8):
+  // a title or an id with no letter and no digit (`—`, `#_`) gives none, as a heading with none is named by what it is.
+  const names = (words) => Boolean(words) && slugifyPage(words) !== '';
+  const titled = (p) => names(p.clean);
+  const idNames = (p) => names(authoredId(p));
+  const nameOf = (p) => (titled(p) ? p.clean : idNames(p) ? authoredId(p) : bookPartType(p.node));
   // Titled chapters are named first, then untitled ones with an id, then untitled ones named from
   // their type: a titled chapter's address never depends on its untitled siblings, and an id names
   // its chapter before a type can take that name (`<chapter #chapter />` is `chapter.html`). The parts of the
   // lists of references are named after every chapter, by the same order, so a list never takes a chapter's address
   // (a chapter titled "References" keeps `references.html`; #764).
   const byName = (units) => [
-    ...units.filter((q) => q.clean),
-    ...units.filter((q) => !q.clean && authoredId(q)),
-    ...units.filter((q) => !q.clean && !authoredId(q)),
+    ...units.filter((q) => titled(q)),
+    ...units.filter((q) => !titled(q) && idNames(q)),
+    ...units.filter((q) => !titled(q) && !idNames(q)),
   ];
   const order = [...byName(parts.filter((q) => !ofList(q))), ...byName(parts.filter(ofList))];
-  for (const p of order) p.stem = kept.get(keyOf.get(p)) ?? uniqueId(slugifyPage(nameOf(p)) || 'section', used);
+  // A name made from a title is cut to its length (titleName, #1054), and the part keeps the whole one for the run to say
+  // (sayCutNames); a name from an id or a type is the author's, whole.
+  const nameMadeOf = (p) => {
+    if (!titled(p)) return slugifyPage(nameOf(p));
+    const { name, whole } = titleName(p.clean);
+    if (whole) p.nameCutFrom = whole;
+    return name;
+  };
+  for (const p of order) p.stem = kept.get(keyOf.get(p)) ?? uniqueId(nameMadeOf(p) || 'section', used);
   // `index` is the cover's page (COVER_PAGE_STEM). A chapter whose name came out as `index` — from its
   // title, its id or its type — would be overwritten by the cover and lost (#506), so it alone moves,
   // last, to the next free name; every other chapter keeps the name it was given above.
   for (const p of order) if (p.stem === COVER_PAGE_STEM) p.stem = uniqueId(COVER_PAGE_STEM, used);
   for (const p of parts) kept.set(keyOf.get(p), p.stem);
+}
+
+/**
+ * The run says each chapter's name that a long title gave, once, with the name it wrote (#1054; website.md, "How long a
+ * name made from a title may be"): `.html` after it for a book cut into pages, nothing for the live book's routes.
+ * @param {object[]} parts - the book's parts, after assignSlugStems
+ * @param {import('vfile').VFile} file
+ * @param {string} [suffix]
+ */
+export function sayCutNames(parts, file, suffix = '') {
+  for (const p of parts) {
+    if (!p.nameCutFrom) continue;
+    const letters = [...p.clean];
+    const words = letters.length > 40 ? `${letters.slice(0, 40).join('')}…` : p.clean;
+    // A titled chapter is named from its title, whatever id it has (RQ-BOOK-M8): a shorter title gives another name.
+    file?.message?.(`"${words}" is too long for a name: its page is named "${p.stem}${suffix}". To choose another `
+      + 'name, shorten the title.', p.node, 'page-name:cut');
+  }
 }
 
 /** The file the chapter at this address is written in, by the map assignSlugStems keeps; null for the main file's own. */

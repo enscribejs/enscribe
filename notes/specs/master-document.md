@@ -209,9 +209,24 @@ and writes their addresses from its place in the built site.
 (`/ch.emd` and `ch.emd` in an article) has two names. Assembly reads it once for each, the run's
 record holds both, and an editor keeps a text for each. A loop through both names is found at its
 second turn, not at its first: `<include src=/main.emd>` in an article's `main.emd` pastes the
-article in once more before the loop is flagged. A message names a file read from `/` as the
-document writes it (`/parts/intro.emd:3:1`), not by its path from the folder the command was run
-in. Each would need the file a name addresses, which only the four places know (#625).
+article in once more before the loop is flagged. One name would need the file each name
+addresses, which only the four places know (#625). This is a bug, filed once `path-meaning` was on
+`main` (#1060). A message about a place in a file read from `/` is listed in the terminal under the
+file's path from the project's top (`paper/parts/intro.emd`), and the browser's console names the
+file as the document writes it (#1061; `delivery-modes.md`, "A message names its own file").
+
+**A part is a file of the project, never a web address (#1050).** A part's `src` that is a web
+address (a scheme and `//`, as `https://…`, or `//` and a host) is not read, on any surface: the
+command line, a live folder, a one-file page and the editor alike. This holds for an `<include>`'s, a
+section's at every depth, a book part's, a website's page (§Website structure) and the website's
+`<footer src>`. Assembly does not fetch such a part,
+and does not look for it on the disk. It splices the box of a part it could not load, with the rule's
+own sentence: `could not load <include src=https://…>: a part of the document is a file of the
+project, and is not read from the web: download it into the project, and name it there`. The run
+says the same, once. The rule for every file a document names by a web address is in
+`delivery-modes.md`, "A file named by a web address". Quarto and LaTeX both stop on an include named
+by a web address (measured, `design-web-address-files-1.md`); Enscribe shows the box and goes on, as
+for any part it cannot load.
 
 **An address in the author's own HTML is left as written.** A document written in HTML keeps every
 tag the author wrote, with its attributes, as its built file does (`ehtml-spelling.md`, "A built
@@ -435,7 +450,10 @@ The two structural tags are `<item>` (a page) and `<nav-group>` (a grouping):
 
 - **An external page** — `<item src="about.emd" | About>`. `src` names the page's child `.emd`; the pipe
   gives the menu label and overrides the child's own title, exactly as `<section src | Title>` does in an
-  article.
+  article. A page is a part of the website, so a `src` that is a web address is not read (§Path
+  resolution, "A part is a file of the project"): the website's step that reads the menu
+  (`website-structuring.js`) marks the page with the rule's sentence, and every build shows the
+  failed-page view at its address with that sentence, as for a page whose file it could not read.
 - **An inline page** — `<item | Welcome>` followed by body content, authored in the master instead of a
   child file. Same inline form as `<section | Title>` + body: an open marker, peer-closed by the next entry.
   (So a website, like an article, mixes inline and referenced content freely.)
@@ -521,12 +539,27 @@ Site chrome is minimal and mostly metadata:
   below it: a native disclosure (`<details>`, its name the `<summary>`). The list opens by a click or a tap on
   the name, and by Enter or Space while the name has the keyboard's focus. A click elsewhere closes it, and so does
   Escape, which gives the focus back to the name. One list is open at a time.
-  - **On hover.** When a mouse pointer comes onto a group, its list opens, as a click would open it: the
-    `<details>` is open, so the page's own state says so and everything above holds for it. When the pointer leaves
-    the menu, the list closes after a short wait (300 ms), so that a pointer that leaves for a moment, moving down
-    or across to the list, finds it still there. The W3C's tutorial on fly-out menus asks for such a wait (its
-    example waits a second); a short one keeps the list from lingering over the page. The list
-    stands a little below the name, and a strip fills the gap, so the pointer can move down without leaving.
+  - **Where the list stands.** In a window 56.25em wide and up it hangs from the group's name, as wide as its
+    longest title and at least 12rem. In a narrower window, where the bar scrolls away with the page and a group may
+    stand on any of the bar's rows, the list stands just under the bar, across the bar's width within its padding,
+    and its titles wrap, a word too long for a line breaking where it must: so it stays inside a phone's window at
+    any text size the browser gives, wherever the group stands in the bar (#1058). The list lies over the page, as
+    it does in a wide window. Quarto's bar does more on a narrow screen: it folds all its items behind a button, and
+    once they are shown they stand one under another in a column, where a group's list opens in place, across the
+    column's width, pushing the items below it down (Bootstrap's `_navbar.scss`, which Quarto ships:
+    `.navbar-nav .dropdown-menu { position: static; }` until the bar is wide). Enscribe's bar does not fold; it
+    wraps. So only the list's place is taken from Quarto: across the bar's width, not hanging from the name.
+  - **On hover.** In a window 56.25em wide and up, when a mouse pointer comes onto a group, its list opens, as a
+    click would open it: the `<details>` is open, so the page's own state says so and everything above holds for it.
+    When the pointer leaves the menu, the list closes after a short wait (300 ms), so that a pointer that leaves for
+    a moment, moving down or across to the list, finds it still there. The W3C's tutorial on fly-out menus asks for
+    such a wait (its example waits a second); a short one keeps the list from lingering over the page. The list
+    stands a little below the name, and a strip fills the gap, so the pointer can move down without leaving. In a
+    narrower window a pointer does not open a list; a click does, as a tap does on a phone. There the list stands
+    under the whole bar, away from the name: the way down to it crosses the bar's padding and, in a bar of several
+    rows, perhaps another group's name, which would open that group's list in the same place, so that the reader
+    would not see the change. Quarto's lists open on a click at any width: Bootstrap's dropdowns are "toggled by
+    clicking, not by hovering" (its page on dropdowns, https://getbootstrap.com/docs/5.3/components/dropdowns/).
   - A click on the name of a list the hover opened keeps it open, and the pointer leaving no longer closes it.
     Escape closes it while the pointer is still on it, and the pointer opens it again only after leaving and
     coming back. Escape gives the focus back to the name only if the focus was in the list, so a reader typing

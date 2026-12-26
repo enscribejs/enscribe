@@ -11,6 +11,7 @@
 // re-build, no re-render. This is NOT a new format or a new editor; it serializes specced machinery.
 
 import { escapeHtml } from '../core/escape-html.js';
+import { slugifyPage } from '../interpreter/lib/slugs.js';
 
 // The embedded-source carrier, byte-for-byte as emitSingleFileShell writes it. The open tag is a fixed
 // literal (no varying attributes), so a targeted string splice is exact and touches nothing else in the
@@ -60,7 +61,8 @@ export function serializeSavedFile(pristineHtml, editedSource) {
 /**
  * The name Save suggests (the download name and the save-picker's suggested name): the page's own file
  * name, from its address, so the reader replaces the file they opened (#626; delivery-modes.md
- * §Mode: Single-file); else a filesystem-safe name derived from the document title (or a default).
+ * §Mode: Single-file); else the name the one rule of a page's name makes of the document's title (slugifyPage;
+ * website.md, "What a slug keeps"; reply 39-80), or a default when the title gives none.
  *
  * @param {string} [title] - the document title (e.g. `document.title`).
  * @param {string} [address] - the page's own address (e.g. `location.href`).
@@ -69,12 +71,7 @@ export function serializeSavedFile(pristineHtml, editedSource) {
 export function suggestedFileName(title, address = '') {
   const own = pageFileName(address);
   if (own) return own;
-  const stem = String(title || '')
-    .trim()
-    .replace(/[^\w.-]+/g, '-')   // collapse any non-word run to a single dash
-    .replace(/^-+|-+$/g, '')     // trim leading/trailing dashes
-    || 'enscribe-document';
-  return /\.html?$/i.test(stem) ? stem : stem + '.html';
+  return `${slugifyPage(title) || 'enscribe-document'}.html`;
 }
 
 /**

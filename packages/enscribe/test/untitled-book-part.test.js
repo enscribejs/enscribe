@@ -112,7 +112,8 @@ export function run() {
     const dl = makeTag('dl', [makeTag('dt', [text('Gamma')])]);
     assert.equal(ownContentIsTitle({ ...longGlossary, content: [dl] }), false, 'a long form holding a definition list (no entry) is its body, as on main');
     assert.equal(ownContentIsTitle({ ...longGlossary, content: [para('One.'), para('Two.')] }), false, 'a long form holding two paragraphs is its body, as on main');
-    assert.equal(ownContentIsTitle({ ...longGlossary, kwargs: { type: 'chapter' } }), true, 'a chapter\'s long form is its title');
+    // A chapter's long form holding more than a phrase is its text too (#572, #621; Ariel, 2026-12-25): the one rule.
+    assert.equal(ownContentIsTitle({ ...longGlossary, kwargs: { type: 'chapter' } }), false, 'a chapter\'s long form holding an entry is its text');
     const [out] = assembleBookPartContents([longGlossary], null);
     restructureBookPart(out);
     assert.deepEqual(out.content, [entry], 'an untitled long-form glossary keeps its entries as its body, with no <meta>');

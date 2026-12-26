@@ -185,9 +185,16 @@ read-through) cover, with HTML assertions + hast snapshots:
   every in-box reference to one (a resolved `<xref>`'s `targetId`, the note marker↔list `noteId` / `refId`, and an
   authored link `<a href=#id>`'s address, which is marked `placeInBox` so the link handler does not check it against
   the page's places; `spec-internal-links.md`, "A link to a place") is rewritten in lockstep, so the marker↔list, any
-  in-box `<xref>` and any in-box link still resolve. The pass reaches what a node carries beside its body, as the
-  other walkers do (`core/walkers/cell-descent.js`): a table's cells, and the parts read from an attribute (a caption
-  written as `caption=`), so a note, an id or a link written in a cell of a data table read with `+parse-text`, of a
+  in-box `<xref>` and any in-box link still resolve. **The slug keeps the letters and digits of every script** in
+  the box's id, as they are written, and turns each run of anything else into one `-`, with none at the ends (#1053).
+  These are the letters a heading's address keeps (`toc-and-numbering.md`, "A heading's address"). Unlike the
+  address, the slug keeps the id's own case and does not normalize it, because Enscribe compares ids as they are
+  written: two ids that differ only in case, or only in how an accent is encoded, name two boxes. So
+  `<minipage #mp:начало>` gives the slug `mp-начало`, and the box's first note has the id `mp-начало-note-1`. Two
+  boxes whose ids differ only in letters outside a to z (`#mp:čaj` and `#mp:ćaj`) get two slugs. The pass reaches
+  what a node carries beside its body, as the other walkers do (`core/walkers/cell-descent.js`): a table's cells,
+  and the parts read from an attribute (a caption written as `caption=`), so a note, an id or a link written in a
+  cell of a data table read with `+parse-text`, of a
   Markdown table or of an HTML table, or in such a part, is renamed like one in the box's words. A link there to a
   place of the page stays as written, as any outbound reference does. Acting on the structured mdast
   (not the serialized hast) means a `<table>`/`<csv>` colon-id is qualified on `node.id` **before** the handler
@@ -199,8 +206,8 @@ read-through) cover, with HTML assertions + hast snapshots:
   rather than guarded: (a) `<svg>`-internal ids (mermaid/abc marker/clip defs, referenced by `url(#id)` this
   does not track) live in the box's string content, which the pass does not descend, so they are left intact and
   two diagram boxes can still share an SVG-internal id; (b) the slug fold is not injective, so two box ids
-  differing only by colon-vs-hyphen (`#mp:x` vs `#mp-x`) fold to one slug — pathological, as colon-form is the
-  steered convention.
+  that differ only in what is not a letter, a mark or a digit fold to one slug, and their members collide with no
+  message: `#mp:x` and `#mp-x`, `#mp:x` and `#mp:x!`, `#mp:🙂` and `#mp:🙃`.
 - **Book-typed body (deliberate non-goal).** The body is processed as an article; a `<meta type=book>` body is
   out of scope (`projectMinipageBody` falls back to splicing the resolved root as-is).
 

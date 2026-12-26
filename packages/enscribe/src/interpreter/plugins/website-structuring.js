@@ -36,9 +36,10 @@
 // build completes.
 
 import { isEnscribeTag } from '../lib/ast-helpers.js';
-import { slugifyPage, uniqueId } from '../lib/slugs.js';
+import { slugifyPage, titleName, uniqueId } from '../lib/slugs.js';
 import { extractDocumentTitle } from '../index.js';
 import { ENSCRIBE_DOC_TYPE, ENSCRIBE_NAV_MODEL } from '../../core/file-data-keys.js';
+import { isWebAddress, fileRole, webAddressAnswer, PART_NOT_READ } from '../../core/web-address.js';
 
 /** The filename stem of a `src` (drop directory + extension): `resources/a.emd` → `a`. */
 function srcStem(src) {
@@ -64,9 +65,11 @@ const META_SLUG_RE = /<meta\b[^>]*?\bslug\s*=\s*["']?([^\s"'>]+)/i;
  * @param {string|null} [o.source]   the page's loaded `.emd` source (null when unavailable)
  * @param {string}      [o.navTitle] the menu/nav title (pipe label / group title)
  * @param {string|null} [o.src]      the page's `src` (for the filename-stem last resort)
- * @returns {{ slug: string, pinned: boolean, title: string, rawMetaSlug: string|null }}
+ * @returns {{ slug: string, pinned: boolean, title: string, rawMetaSlug: string|null, cutFrom: string|null }}
  *   `rawMetaSlug` is the verbatim `<meta slug>` value (pre-slugify), so a caller can warn the author
  *   when their slug was normalized (`Foo_Bar` → `foo-bar`); null when there is no `<meta slug>`.
+ *   `cutFrom` is the whole name when the slug was made from a title too long for a name and cut (titleName, #1054), so
+ *   a caller can say so; null otherwise. A `<meta slug>` and a file's name are the author's, and are not cut.
  */
 export function resolvePageSlug({ source = null, navTitle = '', src = null } = {}) {
   const metaSlug = source ? (source.match(META_SLUG_RE)?.[1] ?? null) : null;
@@ -77,11 +80,17 @@ export function resolvePageSlug({ source = null, navTitle = '', src = null } = {
     const s = slugifyPage(metaSlug);
     if (s) { slug = s; pinned = true; } // tier 1 — the pinned, permanent identity
   }
-  if (!slug && metaTitle) slug = slugifyPage(metaTitle);       // tier 2
-  if (!slug && navTitle) slug = slugifyPage(navTitle);         // tier 3
+  let cutFrom = null;
+  const fromTitle = (words) => {
+    const { name, whole } = titleName(words);
+    if (name && whole) cutFrom = whole;
+    return name;
+  };
+  if (!slug && metaTitle) slug = fromTitle(metaTitle);         // tier 2
+  if (!slug && navTitle) slug = fromTitle(navTitle);           // tier 3
   if (!slug && src) slug = slugifyPage(srcStem(src));          // last resort: filename stem
   if (!slug) slug = 'page';
-  return { slug, pinned, title: metaTitle || navTitle || '', rawMetaSlug: metaSlug };
+  return { slug, pinned, title: metaTitle || navTitle || '', rawMetaSlug: metaSlug, cutFrom };
 }
 
 /**
@@ -163,7 +172,11 @@ function walkEntries(content, assignSlug, file) {
           body.push(structuredClone(nodes[i]));
           i += 1;
         }
-        entries.push({ kind: 'page', title, slug, src, body });
+        // A page is a part of the website (#1050; master-document.md, "A part is a file of the project"): one named by a
+        // web address is not read. The page carries the rule's sentence, and every build shows its failed page with it.
+        const refused = isWebAddress(src) && webAddressAnswer(fileRole('item', 'src')) === 'refused'
+          ? `could not load <item src=${src}>: ${PART_NOT_READ}` : null;
+        entries.push({ kind: 'page', title, slug, src, body, ...(refused ? { refused } : {}) });
       } else {
         // Inline page — open marker; gather following non-entry siblings as its body
         // (peer-closed by the next <item>/<nav-group> or end of this array).

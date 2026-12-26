@@ -53,6 +53,10 @@ import {
 import { preloadSources } from './lib/preload-library-sources.js';
 import { readFailureReason } from '../core/read-failure.js';
 import { routeMessagesToConsole } from './lib/diagnostics-format.js';
+// The names a book's pages take are given when its live view is built, after the load's messages are printed: the names
+// a long title gave (#1054) are said then, once.
+const isCutName = (m) => m.source === 'page-name' && m.ruleId === 'cut';
+const sayCutNamesOnce = (file) => routeMessagesToConsole({ messages: (file?.messages ?? []).filter(isCutName) });
 import { serializeSavedFile, writeSavedFile, suggestedFileName } from '../master-document/save-single-file.js';
 import { COVER_STEM, diagramScripts } from '../master-document/live-book.js';
 import { fileOfChapter } from '../master-document/book-scaffold.js';
@@ -63,6 +67,7 @@ import { VFile } from 'vfile';
 export { defineElements } from '../elements/library.js';
 import { ENSCRIBE_LOADED_SOURCES, ENSCRIBE_NAV_MODEL, ENSCRIBE_CONFIG, ENSCRIBE_PAGE_LINK_RESOLVER, ENSCRIBE_SITE_PLACES, ENSCRIBE_LISTED_ADDRESSES, ENSCRIBE_SITE_LOOK, ENSCRIBE_PAGE_PLACE } from '../core/file-data-keys.js';
 import { pageAddressOf, fromTheTop } from '../core/paths.js';
+import { notTheFile, isWebAddress, webAddressAnswer, PART_NOT_READ } from '../core/web-address.js';
 import { sitePlacesOf, siteOwnerOf, ownerOfPlace, pageOfOwner } from '../master-document/cross-page-links.js';
 import { readConfigBool } from './lib/config-helpers.js';
 import { classifyDocType } from './lib/classify-doc-type.js';
@@ -537,7 +542,11 @@ async function fetchSourceText(src, baseUrl) {
   const url = fromTheTop(src) && top ? new URL(src.slice(1), top).href : baseUrl ? new URL(src, baseUrl).href : src;
   const res = await fetch(url, { cache: 'no-cache' });
   if (!res.ok) throw Object.assign(new Error(`HTTP ${res.status}${res.statusText ? ' ' + res.statusText : ''}`), { status: res.status });
-  return res.text();
+  // What a web address answered must be the file (#1050; core/web-address.js, the command line's fetch asks the same).
+  const text = await res.text();
+  const wrong = notTheFile(src, res.headers.get('content-type'), text);
+  if (wrong) throw new Error(wrong);
+  return text;
 }
 
 /** The default reader of a live page: fetch, relative to the document's base URL. */
@@ -920,6 +929,7 @@ export async function mountLiveBook(target, source, options = {}) {
     control: standaloneControl({ editor, editorFactory, edit }),
     debounceMs: editDebounceMs, fileData: () => links.data, finish: links.finish,
   });
+  sayCutNamesOnce(loadedFile);
   // #221: inject the active book-nav CSS once (no-op at defaults — a default book adds none).
   injectBookNavStyles(book.bookNav);
   if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
@@ -1746,13 +1756,15 @@ function linksOfCopy(site, files = null) {
 }
 
 // #626: the reader of a one-file page — a carried file by its one name, as text; a URL from the web;
-// any other name is not in the page (its read fails visibly, as a missing file's does).
-function carriedFilesReader(files) {
+// any other name is not in the page (its read fails visibly, as a missing file's does). A live folder's page (#1050)
+// gives `otherwise`, its reader of the folder: a name it does not hold is fetched as it always is.
+function carriedFilesReader(files, otherwise = null) {
   const fromWeb = fetchReader();
   return async (src) => {
     const carried = files[src];
     if (!carried) {
-      if (/^[a-z][a-z0-9+.-]*:\/\//i.test(src)) return fromWeb(src);
+      if (otherwise) return otherwise(src);
+      if (isWebAddress(src)) return fromWeb(src);
       throw Object.assign(new Error(`"${src}" is not in this page`), { status: 404 });   // not found, as on the command line
     }
     const bin = atob(carried.b64);
@@ -1905,8 +1917,16 @@ export async function mountLiveWebsite(target, source, options = {}) {
   // must never take down the whole mount. A failed fetch/parse records {p, error}; the model
   // marks the slug as an error page, the router renders the shared failed-page view for it,
   // and every other page mounts normally.
+  // #405: a page that cannot be loaded is said; the rest of the site mounts. `reason` is what its failed page shows,
+  // in the built site's words (static-website.js); `why` is what the console says.
+  const failedToLoad = (p, reason, why) => {
+    console.warn(`[enscribe] website page "${p.slug ?? p.src}" failed to load: ${why} — the rest of the site mounts; this page shows the failed-page view`);
+    return { p, error: reason };
+  };
   const fetched = await Promise.all(allPages.map((p) => (async () => {
     if (p.src == null) return { p, inline: true };   // #419: an inline page's body is in-hand — nothing to fetch
+    // A page named by a web address is not read (#1050): the website's step gave it the rule's sentence.
+    if (p.refused) return failedToLoad(p, p.refused, p.refused);
     // #331: each website page is deployed in its OWN directory — master at `<src>/index.emd`, its book
     // children BESIDE it (build-live.js). Fetch the master at `<src>/index.emd`, and resolve a book page's
     // chapter children MASTER-RELATIVE (`new URL(childSrc, masterUrl)` → `<src>/<childSrc>`) via the
@@ -1940,11 +1960,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
       if (!isBook) assembled = r.assemble();   // a fresh tree: the site's own pass runs it
     }
     return { p, src, isBook, loaded, assembled };
-  })().catch((err) => {
-    // #405: a page that cannot be loaded is said; the rest of the site mounts.
-    console.warn(`[enscribe] website page "${p.slug ?? p.src}" failed to load: ${readFailureReason(err)} — the rest of the site mounts; this page shows the failed-page view`);
-    return { p, error: `could not load "${p.src}": ${readFailureReason(err)}` };   // the built site's words (static-website.js)
-  })));
+  })().catch((err) => failedToLoad(p, `could not load "${p.src}": ${readFailureReason(err)}`, readFailureReason(err)))));
   // Assemble a book master to a FRESH pre-runSync tree from its cached (pre-fetched) children — re-parse
   // only, no re-fetch. resolve is identity (the loaded map is keyed by the raw child src).
   // SLUG IDENTITY (#318): the live path now holds each page's source, so resolvePageSlug reads its
@@ -1970,9 +1986,10 @@ export async function mountLiveWebsite(target, source, options = {}) {
     // isBook is false. composeSiteRegistry numbers `pd.tree`; the render stringifies `pd.tree` — the
     // SAME source-less seam an external page's marker-7 interstitial tree already uses. No live-only path.
     if (inline) {
-      const { slug: baseSlug, pinned, title } = resolvePageSlug({ source: '', navTitle: p.title || p.slug, src: null });
+      const { slug: baseSlug, pinned, title, cutFrom } = resolvePageSlug({ source: '', navTitle: p.title || p.slug, src: null });
       const slug = allocatePageSlug(baseSlug, pinned, usedSlugs,
         (kind, s) => console.warn(`enscribe website: page slug collision (${kind}: "${s}"${kind === 'pinned' ? ' — pinned slugs are not renamed; the pages collide on ?page=' : ''})`));
+      if (cutFrom) console.warn(`enscribe website: a page's title is too long for a name: the page is named "${slug}"`);
       p.slug = slug;
       return {
         resolved: { sourcePath: `${slug}.emd`, pageDir: '' }, source: '',
@@ -1980,11 +1997,12 @@ export async function mountLiveWebsite(target, source, options = {}) {
         title: title || p.title || slug, isDerived: !pinned,
       };
     }
-    const { slug: baseSlug, pinned, title } = resolvePageSlug({ source: src, navTitle: p.title || p.slug, src: p.src });
+    const { slug: baseSlug, pinned, title, cutFrom } = resolvePageSlug({ source: src, navTitle: p.title || p.slug, src: p.src });
     // #403 (deferred row): the live surface now passes the allocator's collision callback —
     // a pinned <meta slug> duplicate warns instead of silently colliding (static parity).
     const slug = allocatePageSlug(baseSlug, pinned, usedSlugs,
       (kind, s) => console.warn(`enscribe website: page slug collision (${kind}: "${s}"${kind === 'pinned' ? ' — pinned slugs are not renamed; the pages collide on ?page=' : ''})`));
+    if (cutFrom) console.warn(`enscribe website: page "${p.src}": its title is too long for a name: the page is named "${slug}"`);
     p.slug = slug;                             // remap the nav model entry → the chrome's ?page= links use it
     if (loaded) loadedBySrc.set(p.src, loaded);
     // #404 marker 7 (live surface, mirroring the static build): interstitial master content
@@ -2044,17 +2062,22 @@ export async function mountLiveWebsite(target, source, options = {}) {
   // so it survives a page swap. Rendered minimally (its inner article-shell is a later cosmetic
   // refinement); a fetch failure degrades to no footer.
   let footerHtml = '';
-  if (footerNode) {
+  // #405: a failed footer degrades VISIBLY in its slot, with a console account — never a silent absence.
+  const footerFailed = (why) => {
+    console.warn(`enscribe website: <footer src> failed to load: ${why}`);
+    footerHtml = `<div class="enscribe-footer-error" role="alert">⚠ footer failed to load</div>`;
+  };
+  // The site's footer is a part of the site (#1050; master-document.md, "A part is a file of the project"): one named by
+  // a web address is not read.
+  if (footerNode && isWebAddress(footerNode.kwargs.src) && webAddressAnswer('part') === 'refused') footerFailed(PART_NOT_READ);
+  else if (footerNode) {
     try {
       const fsrc = await fetchSourceText(footerNode.kwargs.src, baseUrl);
       const footerFile = new VFile({ ...named(footerNode.kwargs.src), data: {} });
       footerHtml = `<footer class="enscribe-site-footer">${String(proc.stringify(proc.runSync(proc.parse(fsrc), footerFile)))}</footer>`;
       routeMessagesToConsole(footerFile);
     } catch (err) {
-      // #405: a failed footer degrades VISIBLY in its slot, with a console account — never a
-      // silent absence.
-      console.warn(`enscribe website: <footer src> failed to load: ${readFailureReason(err)}`);
-      footerHtml = `<div class="enscribe-footer-error" role="alert">⚠ footer failed to load</div>`;
+      footerFailed(readFailureReason(err));
     }
   }
 
@@ -2177,6 +2200,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
     tree.children = spliceBookInterstitial(tree.children, pd.bookTrailing);   // the same splice Phase 1 harvested
     const numbered = proc.runSync(tree, file);
     showRunLook(file);   // the book's look in the head (pageLook), as on the built site
+    const firstShown = !told.has(pd.slug);
     tell(pd.slug, file);   // the book's reading of its whole text, the first time the page is shown (#995)
     currentBook = liveBook({
       region: contentRegion, proc, source: pd.source, masterName: pageMasterName(src),
@@ -2184,6 +2208,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
       control, debounceMs,
       pageSlug: pd.slug, fileData, trailing: pd.bookTrailing, finish: (html) => links.finish(html, pd.slug),
     });
+    if (firstShown) sayCutNamesOnce(file);
     // #420: the conditional book-nav CSS, as the standalone mount injects it. Idempotent-update: navigating between
     // books with different nav configs refreshes the one style element.
     injectBookNavStyles(currentBook.bookNav);
@@ -2282,7 +2307,7 @@ export async function mountLiveShell(target, url, options = {}) {
  * @returns {Promise<Element>} the mounted element.
  */
 export async function mountLiveDocument(target, source, options = {}) {
-  const { edit: asked, editorFactory, editDebounceMs, masterName, files = null, site = null, ...pipelineOptions } = options;
+  const { edit: asked, editorFactory, editDebounceMs, masterName, files = null, held = null, site = null, ...pipelineOptions } = options;
   const el = typeof target === 'string'
     ? (typeof document !== 'undefined' ? document.querySelector(target) : null)
     : target;
@@ -2306,8 +2331,11 @@ export async function mountLiveDocument(target, source, options = {}) {
   const type = masterType(proc, source);
   const mountOptions = { ...pipelineOptions, editorFactory, edit, editDebounceMs, masterName };
   // #626: a one-file page passes the files it carries; its reader reads them, and its display pass shows
-  // its pictures from them (delivery-modes.md §Mode: Single-file). A website's pages are not carried.
-  const carried = { ...(files && { files, loadSource: carriedFilesReader(files) }), ...(site && { site }) };
+  // its pictures from them (delivery-modes.md §Mode: Single-file). A website's pages are not carried. A live folder
+  // passes the texts its build fetched (#1050, "What a page carries"): its reader reads a held name first, and fetches
+  // any other from the folder, as it always does.
+  const carried = { ...(files && { files, loadSource: carriedFilesReader(files) }),
+    ...(held && !files && { loadSource: carriedFilesReader(held, fetchReader()) }), ...(site && { site }) };
   // #392: standalone shells (article/book — no top bar) get the FLOATING chrome corner (the website type
   // renders the corner inside its own top bar instead). #430: first honor the document's <config
   // theme-variant> default on the root (the live variant-drop fix) so the corner's bindSettingsPanel captures

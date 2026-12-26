@@ -295,10 +295,10 @@ function carriedFilesBlock(files) {
 }
 const CARRIED_FILES_LINE = "\n  { const carried = document.getElementById('enscribe-files'); if (carried) opts.files = JSON.parse(carried.textContent); }";
 
-// A live website (#1060): the file each page is written in, from the site's folder, as the live build found it
-// (resolvePageSource). The live page reads each page's master at `<src>/index.emd`, so only this says that a page given
-// as `<item src=home>` is the file `home.emd`: its name heads the page's include chain, and its folder is the chain's
-// `here` (master-document.md §Recursion and cycles).
+// A live website (#1060): for each page, by its `src`, its main file's name and the folder its names are read in, from
+// the site's top, as the site's build has them (pageReading). The live page reads each page's main file at
+// `<src>/index.emd`, so only this says that a page given as `<item src=home>` is the file `home.emd`: its name heads
+// the page's include chain, and its folder is the chain's `here` (master-document.md §Recursion and cycles).
 function pagesBlock(pages) {
   return pages ? `<script type="application/json" id="enscribe-pages">${JSON.stringify(pages).replace(/</g, '\\u003c')}</script>\n` : '';
 }

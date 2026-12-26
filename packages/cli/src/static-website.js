@@ -222,6 +222,19 @@ export function resolvePageSource(masterDir, src) {
 }
 
 /**
+ * Where a website page's include chain begins and what it compares names from (#630, #1060; master-document.md
+ * §Recursion and cycles): its main file's name, and the folder its names are read in, from the site's top. The one
+ * statement of both, for the build of the site, the source it publishes beside a page, the live build and the live
+ * page it writes (`enscribe-pages`).
+ * @param {string} masterDir - the site's folder.
+ * @param {{ sourcePath: string, pageDir: string }} resolved - the page, as resolvePageSource found it.
+ * @returns {{ main: string, folder: string }}
+ */
+export function pageReading(masterDir, resolved) {
+  return { main: basename(resolved.sourcePath), folder: fromTheProjectTop(masterDir, resolved.pageDir) };
+}
+
+/**
  * Co-located, non-source files in a page-directory (images, data) that travel with the page — e.g. a
  * `<fig src=elephant.jpg>` example image sitting beside the chapter that references it. The figure
  * handler emits `<img src="elephant.jpg">` verbatim, so the asset must ship at the page's own depth or
@@ -564,11 +577,11 @@ export function buildStaticWebsite({ masterSource, masterDir, defaultCss, siteBa
         tree = assembleMasterDocument({
           source,
           readFile: (rel) => readFileAt(resolved.pageDir, rel, masterDir),   // a web address, read in the page's folder; from `/`, the site's (#625)
-          here: fromTheProjectTop(masterDir, resolved.pageDir),   // the include chain compares paths from the site's top (#1060)
+          here: pageReading(masterDir, resolved).folder,   // the include chain compares paths from the site's top (#1060)
           resolve: (rel) => rel,
           parse: strict.parse,
           warn: (m) => warnings.push(`page "${page.src}": ${m}`),
-          selfSrc: basename(resolved.sourcePath),
+          selfSrc: pageReading(masterDir, resolved).main,
           onRead: (name) => reads.push(name),
         });
       }
@@ -778,10 +791,11 @@ export function buildStaticWebsite({ masterSource, masterDir, defaultCss, siteBa
   // library default dslMode 'skip'; the page shell delivers the diagram runtime — #298.)
   const rendered = [];                 // [{ outPath, slug, title, content, editor } | { outPath, slug, page }]
   const files = new Map();             // #719: what is written beside the pages for their editors
-  // `here`: the page's folder from the site's top, from which its editor's include chain compares names (#1060).
+  // With the page's main file, the folder its names are read in, from which its editor's include chain compares names
+  // (pageReading, #1060).
   const publishSource = (data, sources, more) => {
-    const here = fromTheProjectTop(masterDir, data.resolved.pageDir);
-    files.set(`${destPrefixOf(data.slug)}${SOURCE_FILE}`, JSON.stringify({ main: basename(data.resolved.sourcePath), here, files: sources, ...more }));
+    const { main, folder } = pageReading(masterDir, data.resolved);
+    files.set(`${destPrefixOf(data.slug)}${SOURCE_FILE}`, JSON.stringify({ main, folder, files: sources, ...more }));
   };
   for (const data of pageData) {
     const { page, resolved, source, tree, slug, isBook, bookTrailing, reads, assembledStrictMode } = data;

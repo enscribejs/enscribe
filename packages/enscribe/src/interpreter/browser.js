@@ -1634,8 +1634,9 @@ export async function editBuiltPage({ page, source, references, mode, kept = nul
   const loaded = Object.fromEntries(Object.entries(source.files).map(([name, file]) => [name, typeof file === 'string' ? { content: file } : file]));
   const region = document.querySelector('.enscribe-site .content');
   const control = createModeControl({ corner: document.querySelector('.enscribe-shell-actions'), editorFactory, up: page.up, mode });
-  // `here`: the page's folder from the site's top, as its build wrote it beside the source (#1060); none from an older build.
-  const book = { proc, masterName: source.main, loaded, trailing: source.trailing, here: source.here ?? null };
+  // `here`: the folder the page's names are read in, from the site's top, as its build wrote it beside the source (#1060);
+  // none from an older build.
+  const book = { proc, masterName: source.main, loaded, trailing: source.trailing, here: source.folder ?? null };
   const addresses = new Map(source.chapters);
   const file = page.chapter == null ? source.main : fileOfChapter(addresses, page.chapter);   // the one whose source it shows
   const changes = pageChanges(textsIn(loaded), { tab: readersChange(page.mark), gone });
@@ -1815,7 +1816,7 @@ const PAGE_MASTER_FILE = 'index.emd';
  * document's top; for a one-file copy of a website's page (`site`), the folder the build wrote in the copy, and none in a
  * copy made before, whose chain compares names as written.
  */
-const hereOfPage = (site) => (site ? site.here ?? null : '');
+const hereOfPage = (site) => (site ? site.folder ?? null : '');
 /** The file a page is read from, as the site's main file names it: the `.emd` file it names, or a folder's `index.emd`. */
 function pageFileName(pageSrc) {
   return String(pageSrc).endsWith('.emd') ? String(pageSrc) : `${pageSrc}/${PAGE_MASTER_FILE}`;
@@ -1853,12 +1854,11 @@ export async function mountLiveWebsite(target, source, options = {}) {
   // `masterName` (the site master's own name, from the shell) heads no include chain here: each page
   // is assembled from its own page master, named by pageMasterName (#630).
   const { editor = null, editorFactory, edit = !!editor, editDebounceMs, masterName: siteMasterName, pages = null, ...pipelineOptions } = options;
-  // Each page's file, from the site's folder, as the live build found it (`enscribe-pages`, #1060; emitLiveShell). Its name
-  // heads the page's include chain (#630), and its folder is the `here` the chain compares names from. A live folder
-  // built without it gives the file the page's `src` names (pageFileName).
-  const fileOfPage = (src) => pages?.[src] ?? pageFileName(src);
-  const pageMasterName = (src) => fileOfPage(src).split('/').pop();
-  const pageFolder = (src) => dirOf(fileOfPage(src));
+  // Where each page's include chain begins and what it compares names from, as the site's build has them (`enscribe-pages`,
+  // #1060; emitLiveShell, pageReading): its main file's name (#630), and the folder its names are read in, from the
+  // site's top. A live folder built without them gives what the page's `src` names (pageFileName).
+  const pageMasterName = (src) => pages?.[src]?.main ?? pageFileName(src).split('/').pop();
+  const pageFolder = (src) => pages?.[src]?.folder ?? dirOf(pageFileName(src));
   const editable = !!editor || typeof editorFactory === 'function';
   const debounceMs = editDebounceMs ?? 250;
   const root = typeof target === 'string' ? document.querySelector(target) : target;

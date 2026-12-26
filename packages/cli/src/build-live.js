@@ -28,7 +28,7 @@ import { FILE_NOT_FOUND } from '@enscribejs/enscribe/core/read-failure';
 import { CliError } from './lib/cli-error.js';
 import { writeFileGuarded, copyFileGuarded, mkdirGuarded } from './lib/safe-write.js';
 import { pdfSayings, pdfSvg, makePdfPicture, pdfLines } from './pdf-pictures.js';
-import { resolvePageSource, pageDirAssets } from './static-website.js';
+import { resolvePageSource, pageDirAssets, pageReading } from './static-website.js';
 import { renderArticleFile, fromTheProjectTop } from './render-document.js';
 import { landsOutside, placeOf } from './lib/folder-names.js';
 import { fileAt, readFileAt } from '@enscribejs/enscribe/interpreter/lib/file-at';
@@ -301,7 +301,7 @@ export function buildLiveFolder({ master, outDir, title, edit = false, delivery 
       }
     }
   }
-  // A live website's page files, from the site's folder, by the `src` the main file gives each (#1060; emitLiveShell).
+  // A live website's pages, by the `src` the main file gives each: its main file and its folder (#1060; emitLiveShell).
   const pages = {};
   for (const src of isWebsite ? children : []) {
     // #286: a website nav `<item src>` may resolve to a PAGE-DIRECTORY (src="home" → its body
@@ -341,8 +341,10 @@ export function buildLiveFolder({ master, outDir, title, edit = false, delivery 
     // master-relative runtime fetch finds it there (and two books' same-named children stay distinct). The
     // SAME list the standalone-book path (the `else` branch) uses: the files the page's assembly reads (#633).
     if (isWebsite) {
-      const pageFiles = filesAssemblyReads(proc, readFileSync(pageSourcePath, 'utf8'), resolved.pageDir, masterDir, basename(pageSourcePath));
-      pages[src] = fromTheProjectTop(masterDir, pageSourcePath);   // the page's file, for the live page (#1060)
+      // Where the page's include chain begins and what it compares names from, as the site's build has them, for this
+      // reading and for the live page (pageReading, #1060).
+      pages[src] = pageReading(masterDir, resolved);
+      const pageFiles = filesAssemblyReads(proc, readFileSync(pageSourcePath, 'utf8'), resolved.pageDir, masterDir, pages[src].main);
       const held = new Set();   // the places this page's files are held at
       for (const childSrc of pageFiles.read) {
         // A URL names no file here: the live page fetches it, as a book's or an article's live folder leaves it
@@ -559,8 +561,9 @@ export function buildSingleFile({ master, title, edit = false, assetBase, delive
   // INLINED delivery (#364): embed the chrome + display bytes so the file needs no network (but to draw a
   // diagram, #715).
   const inline = delivery === 'inlined' ? readInlineChrome() : undefined;
-  // A copy of a website's page carries its folder from the site's top, from which its include chain compares names (#1060).
-  const carriedSite = site && { ...site, here: fromTheProjectTop(topDir, masterDir) };
+  // A copy of a website's page carries the folder its names are read in, from the site's top, from which its include
+  // chain compares names (#1060).
+  const carriedSite = site && { ...site, folder: fromTheProjectTop(topDir, masterDir) };
   const html = emitSingleFileShell({ source: masterSource, title: fileTitle, edit, editable, assetBase, inline, master: masterName, files, site: carriedSite });   // #630: its name heads the include chain
   return { html, master: masterName, editable, childSrcs: doc ? doc.documents : [], websitePages, type, carried, linked, missing, diagrams: doc ? doc.diagrams : null, delivery, file: doc?.file ?? null };
 }

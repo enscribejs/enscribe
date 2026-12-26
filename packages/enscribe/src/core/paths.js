@@ -50,32 +50,51 @@ export function joinPath(dir, src) {
 
 /**
  * The path from the project's top of the file a name addresses, to compare two names: two names that give one path are
- * one file (#1060; master-document.md §Recursion and cycles). It is used only to compare: it reads, fetches, places
- * and writes nothing, which the four places do. A name from `/` loses its `/`; any other name is joined to `here`, the
- * folder of the main file it is spelled from. For a name that names a file, a `?…` or `#…` tail is no part of it and a
- * `%XX` is the letter it stands for, but a `%2F`, which names no folder. A web address stays as written, its `?…`
- * included: a server may answer each differently. Nothing is resolved against a web address, so a `..` above the top
- * stays a `..`, and two different files never give one path.
+ * one file (#1060; master-document.md §Recursion and cycles). It is used only to compare: it reads, fetches, places and
+ * writes nothing, which the four places do.
+ *
+ * It reads a name as the first place reads it (interpreter/lib/file-at.js; an agreement test holds the two together): a
+ * web address, read in the folder `here`, or, for a name from `/`, in the project's top. So a `?…` or `#…` tail is no
+ * part of the file, a `%XX` is the letter it stands for, a `\` is a `/`, a tab or a line break is dropped. A name the
+ * first place reads no file from (`a%2Fb.emd`, a bad escape) gets a key no path gives: a NUL, then the name. A web
+ * address stays as written, its `?…` included: a server may answer each differently.
+ *
+ * The folders are read below a made-up top deep enough that a `..` above the project's top stays a `..`, where a page
+ * published at a host's top would lose it: two different files never give one path.
  * @param {string} name - a name in the one spelling (composeRel).
  * @param {string} here - the main file's folder, from the project's top: '' for a main file at the top.
  * @returns {string}
  */
 export function pathFromTheTop(name, here) {
   if (!namesAFile(name)) return name;
-  const path = readEscapes(name.replace(/[?#].*$/, ''));
-  return fromTheTop(path) ? joinPath('', path.slice(1)) : joinPath(here, path);
+  const top = fromTheTop(name);
+  const folder = top || !here ? COMPARED_TOP : `${COMPARED_TOP}${here.split('/').map(encodeURIComponent).join('/')}/`;
+  let url;
+  try { url = new URL((top ? name.slice(1) : name).replace(STRAY_PERCENT, '%25'), folder); } catch { return `\0${name}`; }
+  if (url.protocol !== 'file:' || /%2f/i.test(url.pathname)) return `\0${name}`;   // no file, or an escaped `/`
+  let path;
+  try { path = decodeURIComponent(url.pathname); } catch { return `\0${name}`; }
+  if (path.includes('\0')) return `\0${name}`;
+  return fromTheComparedTop(path);
 }
 
-// A `%` not followed by two hex digits starts no escape: it is the letter `%` (as interpreter/lib/file-at.js reads it).
+// The made-up top pathFromTheTop reads folders below: sixteen folders, each named by a control character no author
+// writes in a folder's name, so a name that climbs out of the project keeps each `..` (file-at.js clamps at the disk's
+// root, as a browser at a host's top does).
+const COMPARED_LEVELS = 16;
+const COMPARED_STEP = '%01';
+const COMPARED_TOP = `file:///${`${COMPARED_STEP}/`.repeat(COMPARED_LEVELS)}`;
+
+/** A path read below the made-up top, as a path from the project's top: a `..` for each made-up folder it climbed out of. */
+function fromTheComparedTop(path) {
+  const parts = path.split('/').slice(1);   // the path starts with `/`
+  let depth = 0;
+  while (depth < COMPARED_LEVELS && parts[depth] === '\u0001') depth++;
+  return [...Array(COMPARED_LEVELS - depth).fill('..'), ...parts.slice(depth)].join('/');
+}
+
+// A `%` not followed by two hex digits starts no escape: it is the letter `%`, as interpreter/lib/file-at.js reads it.
 const STRAY_PERCENT = /%(?![0-9a-f]{2})/gi;
-
-/** Each `%XX` of a name read as the letter it stands for, but a `%2F`; a run that is no UTF-8 is left as written. */
-function readEscapes(name) {
-  return name.split(/(%2F)/i).map((part) => {
-    if (/^%2F$/i.test(part)) return part;
-    try { return decodeURIComponent(part.replace(STRAY_PERCENT, '%25')); } catch { return part; }
-  }).join('');
-}
 
 // A value that names no file: a URL (any scheme, `data:` among them, and `//host/…`), a store `@id`, an in-page
 // `#anchor`, a `?query` route.

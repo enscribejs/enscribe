@@ -277,7 +277,8 @@ and the date. The commit log is the record of every change.
 - A book's own list of references stands in a chapter of its own, titled by the list's heading and with no number, as
   in LaTeX and Quarto: the list written in the main file, and the one Enscribe adds at the end of the book. The words
   the main file writes after the list, up to the next chapter, are in that chapter, with their notes and headings. In
-  a book with one page for each chapter they are on the list's page; before, they were on no page. The contents of a
+  a book with one page for each chapter they are on the list's page; before, they were on no page. A list written before
+  the first chapter stands there, a page before chapter one; before, it went to the end of the book. The contents of a
   book on one page list that chapter; before, they left the book's list out. The JATS export writes the chapter as a
   `<book-part book-part-type="references">`. The Quarto export writes a list a chapter of a book in one file holds in
   that chapter, as the page shows it; before, it wrote the list at the end of the book.

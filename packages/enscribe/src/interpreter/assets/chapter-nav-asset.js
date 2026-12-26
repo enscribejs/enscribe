@@ -38,7 +38,7 @@ export const CHAPTER_NAV_JS = `(function () {
   function indexOfId(id) { return ids.indexOf(id); }
   function activeIndex() {
     for (var i = 0; i < parts.length; i++) {
-      if (!parts[i].classList.contains('chapter-hidden')) return i;
+      if (!parts[i].classList.contains('chapter-hidden') && !parts[i].classList.contains('chapter-around')) return i;
     }
     return 0;
   }
@@ -55,7 +55,13 @@ export const CHAPTER_NAV_JS = `(function () {
   function apply(activeId, scrollTarget) {
     var idx = indexOfId(activeId);
     if (idx < 0) { idx = 0; activeId = ids[0]; }
-    parts.forEach(function (p, i) { p.classList.toggle('chapter-hidden', i !== idx); });
+    // A part that holds the shown chapter (#684) stays, with its own content hidden ('chapter-around'); every other
+    // book part but the shown one is hidden.
+    parts.forEach(function (p, i) {
+      var around = i !== idx && p.contains(parts[idx]);
+      p.classList.toggle('chapter-hidden', i !== idx && !around);
+      p.classList.toggle('chapter-around', around);
+    });
     var el = scrollTarget ? document.getElementById(scrollTarget) : parts[idx];
     if (el && el.scrollIntoView) el.scrollIntoView({ block: 'start' });
   }
@@ -115,7 +121,7 @@ export const CHAPTER_NAV_JS = `(function () {
       showAll = !showAll;
       btn.textContent = showAll ? 'Read by chapter' : 'Show whole book';
       if (showAll) {
-        parts.forEach(function (p) { p.classList.remove('chapter-hidden'); });
+        parts.forEach(function (p) { p.classList.remove('chapter-hidden'); p.classList.remove('chapter-around'); });
       } else {
         resolveHash(true);
       }

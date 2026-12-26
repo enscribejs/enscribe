@@ -48,7 +48,8 @@ import { ENSCRIBE_CONFIG, ENSCRIBE_NUMBERING_PENDING, ENSCRIBE_COUNTER_RESET_SCO
 import { readBoolKwarg } from '../lib/bool-kwarg.js';
 import { isEnscribeTag } from '../lib/ast-helpers.js';
 import { SECTION_TAGNAMES, findTitleNode } from '../lib/section-kinds.js';   // #506: the title rule's reader
-import { isBodyBookPart } from '../lib/book-regions.js';
+import { isBodyBookPart, PART_DIVISION_TYPE } from '../lib/book-regions.js';
+import { DEFAULT_PREFIXES } from '../../core/xref-prefixes.js';
 import { resolveConfigEnum } from '../lib/config-helpers.js';
 import { buildNoteRegistration } from './notes.js';
 
@@ -308,9 +309,9 @@ export function enscribeNumbering() {
  * but tracks two contextual counters during the walk:
  *
  *   - chapter:      the number bookPartNumbers gives the last numbered
- *                   top-level <book-part> walked into ("2", "A"; #560), or 0
- *                   before the first: a part that gets no number keeps it
- *                   (nested parts-containing-chapters use the outermost's).
+ *                   chapter or appendix walked into ("2", "A"; #560), inside a
+ *                   part or not (#684), or 0 before the first: a book part that
+ *                   gets no chapter number (a part, an unnumbered one) keeps it.
  *   - sectionIndex: incremented on entering each outermost <section>
  *                   within the current chapter (book-part), reset to 0
  *                   on each chapter change. Only consulted when
@@ -323,13 +324,12 @@ export function enscribeNumbering() {
  * @param {Array} nodes
  * @param {Map<string, function>} visitors
  * @param {string} scope — 'chapter' | 'section'
- * @param {Map<object, string>} partNumbers — each numbered top-level part's number (bookPartNumbers)
+ * @param {Map<object, string>} partNumbers — each numbered book part's number (bookPartNumbers); a part's numeral is not a chapter's
  */
 function walkWithScope(nodes, visitors, scope, partNumbers) {
   globalThis.__enscribeWalkTally?.('walkWithScope');   // walk-budget guard hook
   let chapter = 0;
   let sectionIndex = 0;
-  let insideBookPart = false;
   let insideSection = false;
 
   // Module-level "current scope" the visitor reads. Use the visitors Map's
@@ -356,30 +356,22 @@ function walkWithScope(nodes, visitors, scope, partNumbers) {
   function visit(node) {
     if (node == null) return;
 
-    // Entering a top-level book-part: its elements carry the number its heading
-    // gets (bookPartNumbers, #560): a chapter's number, an appendix's letter.
-    // The section count starts again with it. A part that gets no number (the
-    // front matter, a `-numbered` chapter or appendix, the other back matter)
-    // leaves the number as it was: 0 before the first chapter (no chapter
-    // number before an element's own; fillNumbering counts them in one group),
-    // the last part's after one, as LaTeX's book class counts. Nested
-    // book-parts (parts containing chapters) do NOT get their own number —
-    // they use the outermost's, so figures inside <part 1><chapter 1> count
-    // with the part.
-    let enteredBookPart = false;
+    // Entering a chapter: its elements carry the number its heading gets
+    // (bookPartNumbers, #560): a chapter's number, an appendix's letter, inside a
+    // part (#684) or not. The section count starts again with it. A part that gets
+    // no chapter number (a part, #684; the front matter, a `-numbered` chapter or
+    // appendix, the other back matter) leaves the number as it was: 0 before the
+    // first chapter (no chapter number before an element's own; fillNumbering
+    // counts them in one group), the last chapter's after one, as LaTeX's book
+    // class counts. So a figure in a part's own text counts on with the chapter
+    // before it.
     let enteredSection = false;
-    if (isEnscribeTag(node) && node.tagname === 'book-part' && !insideBookPart) {
-      const number = partNumbers.get(node);
+    if (isEnscribeTag(node) && node.tagname === 'book-part') {
+      const number = isPartDivision(node) ? null : partNumbers.get(node);
       if (number != null) {
         chapter = number;
         sectionIndex = 0;
       }
-      // insideBookPart marks the top-level part: a book-part nested in it
-      // (a chapter inside a part) takes no number of its own here and does
-      // not start the section count again. bookPartNumbers numbers only
-      // top-level parts, so the guard holds the section count, not the number.
-      insideBookPart = true;
-      enteredBookPart = true;
     } else if (
       isEnscribeTag(node) && node.tagname === 'section' &&
       !insideSection && scope === 'section'
@@ -403,7 +395,6 @@ function walkWithScope(nodes, visitors, scope, partNumbers) {
     // order (#475): a float in a cell is numbered under a scoped counter as under none.
     descendCarried(node, (nodes) => { for (const child of nodes) visit(child); });
 
-    if (enteredBookPart) insideBookPart = false;
     if (enteredSection) insideSection = false;
   }
 
@@ -559,11 +550,13 @@ function resolveNumberDepth(config) {
  * that displays it — see the block comment above) and on its registry entry (for
  * cross-references). The container node itself is NOT stamped (#497): schemaDispatch
  * prints the number for any node that carries the stamp, so a stamp on the
- * container would print a second copy outside its title.
+ * container would print a second copy outside its title. `shown` is what the
+ * heading prints, where it is not the number alone: a part's "Part I" (#684),
+ * whose reference prints its word with the number, "part I".
  */
-function stampSection(node, num, registry) {
+function stampSection(node, num, registry, shown = num) {
   const title = findTitleNode(node);
-  if (title) title.computedSectionNumber = num;
+  if (title) title.computedSectionNumber = shown;
   if (node.id) {
     // The element's own entry, the one the numbering visitor made: every section and book-part has
     // one (#246), whatever the form of its id. Nothing is registered here (#505).
@@ -618,6 +611,12 @@ export function numberSections(tree, file) {
   // before the idx bump); number the heading only within number-depth (level 1 ≤ maxDepth); its
   // sections recurse at level 2 (so number-depth=2 numbers chapters + their direct sections).
   const numberBookPart = (part, label) => {
+    // A part (#684; toc-and-numbering.md, "A book's parts") shows its word with its number, "Part I", and is
+    // numbered wherever its chapters are; a section in its own text stands outside every chapter, unnumbered.
+    if (isPartDivision(part)) {
+      if (maxDepth >= 1) stampSection(part, label, registry, `${partWord(config)} ${label}`);
+      return;
+    }
     if (maxDepth >= 1) stampSection(part, label, registry);
     numberSectionLevel(structuralChildren(part), label, registry, maxDepth, 2);
   };
@@ -652,29 +651,57 @@ export function numberSections(tree, file) {
 }
 
 /**
- * The number each top-level part of a book gets (#57 Layer 2; #560): a body part (a chapter, a part, …) its arabic
- * number, counting only the parts in the sequence; an appendix in the back its letter. A part outside the sequence
+ * The number each part of a book gets (#57 Layer 2; #560; #684): a chapter (any part of the body but a part) its
+ * arabic number, counting only the chapters in the sequence, straight through the book, inside a part or not; a part
+ * (`<part>`) its Roman numeral, on a count of its own; an appendix in the back its letter. A part outside the sequence
  * (`-numbered`), the front matter and the other back matter get none. One rule for the part's heading
- * (numberSections) and for the chapter number before its elements' own (walkWithScope), so the two cannot disagree.
- * It numbers the parts whether or not the book shows its headings' numbers: `counter-reset-scope=chapter` numbers
- * elements by chapter without them.
+ * (numberSections) and for the chapter number before its elements' own (walkWithScope, which takes no part's
+ * numeral), so the two cannot disagree. It numbers the parts whether or not the book shows its headings' numbers:
+ * `counter-reset-scope=chapter` numbers elements by chapter without them.
  *
  * @param {object|null} book - the `<book>` node; anything else has no parts to number (an empty Map)
- * @returns {Map<object, string>} each numbered part's node → its number ("1", "A")
+ * @returns {Map<object, string>} each numbered part's node → its number ("1", "A", "I")
  */
 function bookPartNumbers(book) {
   const numbers = new Map();
   if (!isEnscribeTag(book, 'book')) return numbers;
-  const number = (region, counts, label) => {
-    let n = 0;
-    for (const part of structuralChildren(findRegionChild(book, region))) {
-      if (!isEnscribeTag(part, 'book-part') || !counts(part.kwargs?.type ?? 'other')) continue;
-      if (part.booleans?.numbered === false) continue; // #218/#230: -numbered — no number, no advance.
-      n += 1;
-      numbers.set(part, label(n));
-    }
+  const bookParts = (node) => structuralChildren(node).filter((part) => isEnscribeTag(part, 'book-part'));
+  const counted = (part) => part.booleans?.numbered !== false; // #218/#230: -numbered — no number, no advance.
+  // The body: a part on a count of its own, in Roman numerals; the chapters it holds, and those no part holds, on the
+  // chapters' count, straight through the book (#684, "As latex does.").
+  let chapters = 0;
+  let parts = 0;
+  const chapter = (part) => {
+    if (isBodyBookPart(part.kwargs?.type ?? 'other') && counted(part)) numbers.set(part, String(++chapters));
   };
-  number('book-body', isBodyBookPart, String);
-  number('book-back', (type) => type === 'appendix', (n) => String.fromCharCode(64 + n)); // A, B, C, …
+  for (const part of bookParts(findRegionChild(book, 'book-body'))) {
+    if (!isPartDivision(part)) { chapter(part); continue; }
+    if (counted(part)) numbers.set(part, romanNumeral(++parts));
+    bookParts(part).forEach(chapter);
+  }
+  let appendices = 0;
+  for (const part of bookParts(findRegionChild(book, 'book-back'))) {
+    if ((part.kwargs?.type ?? 'other') === 'appendix' && counted(part)) numbers.set(part, String.fromCharCode(65 + appendices++)); // A, B, …
+  }
   return numbers;
+}
+
+/** Whether a book part is a part (`<part>`), which holds the chapters after it and is numbered on a count of its own (#684). */
+function isPartDivision(node) {
+  return (node?.kwargs?.type ?? 'other') === PART_DIVISION_TYPE;
+}
+
+/** The word a part's heading prints with its number: the word a reference to a part prints (`xref-prefix-part`, else
+ *  `part`), with a capital, as a statement's heading writes "Theorem" (#684; toc-and-numbering.md, "A book's parts"). */
+function partWord(config) {
+  const word = String(config?.get?.('xref-prefix-part') || DEFAULT_PREFIXES.part);
+  return word.charAt(0).toUpperCase() + word.slice(1);
+}
+
+/** A positive whole number in Roman numerals, as LaTeX's `\part` numbers: 1 → "I", 4 → "IV", 14 → "XIV". */
+function romanNumeral(n) {
+  const steps = [[1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'], [100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']];
+  let out = '';
+  for (const [value, letters] of steps) while (n >= value) { out += letters; n -= value; }
+  return out;
 }

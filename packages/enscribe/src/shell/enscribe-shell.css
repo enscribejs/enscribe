@@ -78,9 +78,9 @@
   [data-enscribe-mode="side"].enscribe-edit-main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
   [data-enscribe-mode="side"] > .enscribe-edit-pane--source { max-width: none; margin-inline: 0; }
   [data-enscribe-mode="side"] > .enscribe-edit-pane--preview { border-inline-start: 1px solid var(--enscribe-border, #e1e1e1); padding-inline-start: var(--enscribe-space-8, 2rem); }
-  /* A page's own layout asks for the screen's width; here it has half of it. So it is laid out as on a narrow screen
-   * (default.css, "The page's columns"; margin-css.js): one column, the contents list in the text's column, the notes
-   * at the end. The selectors weigh more than theirs. */
+  /* A page's own layout asks for its room, the site's content box or the window (page-columns.md); here it has half of
+   * it. So it is laid out as on a narrow screen (default.css, "The page's columns"; margin-css.js): one column, the
+   * contents list in the text's column, the notes at the end. The selectors weigh more than theirs. */
   [data-enscribe-mode="side"].enscribe-edit-main .enscribe-layout.enscribe-layout { display: block; max-width: var(--enscribe-content-width); margin-inline: auto; padding-inline: var(--enscribe-content-padding); }
   [data-enscribe-mode="side"].enscribe-edit-main .enscribe-layout .enscribe-body { max-width: none; margin-inline: 0; }
   [data-enscribe-mode="side"].enscribe-edit-main .enscribe-layout .enscribe-toc,

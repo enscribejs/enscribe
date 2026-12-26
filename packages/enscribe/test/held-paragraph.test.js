@@ -197,7 +197,27 @@ const L = (...lines) => lines.join('\n') + '\n';
     noErrors(page, what);
     assert.ok(page.includes(`<code>${code}</code>`) && ul(page) === 0, `${what}: one paragraph, the line in the code — ${page}`);
   }
-  console.log(`PASS: a code span or a formula waiting for its closer hides nothing (${Object.keys(mended).length + 8} inputs; the question and the full reading differ only where a span closes on a later line)`);
+  // A run that never closes reads as it reads escaped, `\`` or `\$` (the review of #1038): the question's second reading
+  // starts in the state the reading has after the run, so an opener right after the run is not at the start of a line.
+  const escaped = (src) => src.replace(/(?<!\\)(`+|\$+)/, (run) => run.replace(/./g, '\\$&'));
+  const neverCloses = [
+    L('Use the ` key and <note | x', '- y>'),
+    L('The fee was $5 per unit.<note | Source:', '- survey A', '- survey B>'),
+    L('Press `<note>', '- y', '</note>'),
+    L('Press $<note>', '- y', '</note>'),
+    L('Press ``<note>', '- y', '</note>'),
+    L('Press `<aside>', '- y', '</aside>'),
+    L('Press `<b>', '# y', '</b>'),
+  ];
+  for (const src of neverCloses) {
+    assert.equal(body(src), body(escaped(src)), `reads as it reads escaped: ${JSON.stringify(src)}`);
+  }
+  // A span opened on an earlier line than the tag, closing after it: the line stays in the code.
+  const earlier = body(L('Use the ` key', 'and <note | x', '- y ` z>'));
+  noErrors(earlier, 'a span opened a line before the tag');
+  assert.ok(earlier.includes('<code>key and &#x3C;note | x - y</code>') && ul(earlier) === 0, `a span opened a line before the tag: the line in the code — ${earlier}`);
+  const count = Object.keys(mended).length + 2 + 4 + Object.keys(codeHolds).length + neverCloses.length + 1;
+  console.log(`PASS: a code span or a formula waiting for its closer hides nothing (${count} inputs; a run that never closes reads as it reads escaped; the question and the full reading differ only where a span closes on a later line)`);
 }
 
 // ─── The footnote sigil crosses a line ending as <note | …> does ─────────────────────────

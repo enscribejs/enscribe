@@ -162,7 +162,7 @@ Registers:
 
 <list>
 <li> Canonical: <`<display-math>`>
-<li> Markdown: <`$$`> on lines of their own, the formula between
+<li> Markdown: <`$$`> before and after the formula, on lines of their own or in a sentence
 <li> Alias: <`<math>`>
 </list>
 

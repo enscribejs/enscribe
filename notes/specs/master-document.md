@@ -427,6 +427,13 @@ Site chrome is minimal and mostly metadata:
   bar does not stay in place: it scrolls away with the page (ruled 2026-12-18, #782), so nothing covers a heading
   opened by its address, which stands at the top of the window, and the page has the whole screen; a reader
   scrolls to the top for the menu. Nothing reads the height there.
+- **What a reader has opened changes no colour of the chrome (#769).** The brand, the bar's links, a menu's items
+  and the sidebar keep their colours after the reader has opened their pages; a page's own colour in them is the one
+  the reader is on (`aria-current`). The visited colour (`--enscribe-link-visited`) is for a link in the text. So the
+  general rule for a visited link (`default.css`) is `:visited` alone: it weighs as much as a rule with one class, and
+  stands before every rule that colours a link, so any link with a colour of its own keeps it once visited, in the
+  chrome and in a page alike (a book's chapter arrows, a note's way back to its mark). A pointer over a visited link
+  shows the hover colour, as over any link. It is not written `a:where(:visited)`, which Safari never matches.
 - **A group's menu.** A group (`<nav-group>`) stands in the top bar as its name, and its pages are a list
   below it: a native disclosure (`<details>`, its name the `<summary>`). The list opens by a click or a tap on
   the name, and by Enter or Space while the name has the keyboard's focus. A click elsewhere closes it, and so does

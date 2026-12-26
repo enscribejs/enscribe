@@ -1797,7 +1797,8 @@ is cited there, not in the chapter), in citing order, from its group of the reco
 holds the cited ones, then the rest of the registry, and carries
 `data-bibliography-type="full"` on the page. `type=cited-only` is the default; any
 other value (`hybrid`, which is planned) lists the cited works, with a message. A marker
-the page does not fill (one inside a box) still says what the list the page adds holds.
+the page does not fill (one inside a box) still says what the list the page adds holds. The citations are worded
+against the lists by the same rule, once every list stands where it goes ("The citations' words", Formatting).
 
 **The list's addresses (#492, E10).** `formatBibliography` asks citation-js for each list with `hyperlinks: true`.
 That option of citation-js turns on citeproc's option `wrap_url_and_doi`, and citeproc writes each DOI or web address
@@ -1830,9 +1831,23 @@ work's place in a list cannot disagree.
   'html')`, from `lib/citation-js.js`, the engine its `citation` output uses, over the data `Cite#format` gives every
   output, `plugins.input.util.clean(cite.data)`. One `rebuildProcessorState` formats a group (and a second, for a style
   that prints no names: the next item), and each marker takes
-  its words (the narrative form's two, joined by a space). So a numbered style numbers each work where it is first
-  cited, an author-date style tells two works of one author and year apart (2020a, 2020b) as the list does, and
-  Enscribe keeps no counter beside citeproc's.
+  its words (the narrative form's two, joined by a space). So a numbered style that numbers in citing order numbers
+  each work where it is first cited, one that sorts its list numbers each work by its place in the list, an
+  author-date style tells two works of one author and year apart (2020a, 2020b) as the list does, and Enscribe keeps
+  no counter beside citeproc's. The step words the citations after it has written the lists it adds ("A list Enscribe
+  adds") and before it fills any list, so it knows each list's kind and works as the filling does. The works a group's
+  lists hold that no citation of the group names (a `type=full` list's other works, by the one rule of what a list
+  holds, "What a list holds") are registered as works not cited (`updateUncitedItems`) on each run's engine before its
+  `rebuildProcessorState`, so the citations see every work the lists do: a citation of one of two 2020 works by one
+  author reads 2020a when the list holds both, and one of two authors named Smith reads "J. Smith" (#982).
+  `rebuildProcessorState` itself is given no works not cited: citeproc registers that list only after it has worded the
+  citations, and the empty list clears the works again when it ends, since citation-js keeps the engine for the next
+  run, with that run's data. A part that holds two lists, one of every work and one of the works cited, words its
+  citations against the list of every work, and each list is formatted alone: a year in the list of the works cited
+  can lack the letter the citation shows ("Smith, J. (2020)" there, "(Smith, 2020a)" in the text). LaTeX gives every
+  list of one section the letters of the whole section (biblatex 3.19, measured on 25 December 2026); a list would
+  take them here only if Enscribe formatted the lists through citeproc itself, as "A citation is not yet a link to its
+  entry" says of the links, since citation-js's list output registers only the works it prints.
 - **The narrative form's authors in a style with none (#863).** A numbered style prints no names in a citation,
   so citeproc prints `[NO_PRINTED_FORM]` for the narrative form's author part. The bibliography step asks citeproc
   once for each style whether the style prints the authors alone: citeproc formats a made-up work's authors with
@@ -1844,7 +1859,8 @@ work's place in a list cannot disagree.
   the document style's run, which leaves the author parts out. So the number is the one a plain citation in that
   place takes: "Goodall (1)".
 - **A format error.** If citeproc throws for a group, each citation of the group shows `??cite-error: …??`, and one
-  message (`cite:format-error`) names the group's first citation. The step does not format each citation alone
+  message (`cite:format-error`) names the group's first citation. The run that threw clears the works it registered
+  as not cited from its engine first, so the next run does not find them. The step does not format each citation alone
   again: with the data cleaned as above, no citation is known that fails in a group and not in the list, and such a
   citation stops the list too.
 - **Why the engine once,** not the `citation` output's `citationsPre`: called once for each citation, that formats

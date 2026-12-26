@@ -50,6 +50,14 @@ const NO_TAGS = new Set()
 export const MARKDOWN_LINK_CONSTRUCTS = Object.freeze(['labelStartLink', 'labelStartImage', 'labelEnd', 'definition'])
 
 /**
+ * remark-math's display block (`mathFlow`), which Enscribe does not read (#1011). Markdown's display, `$$ … $$`, is the
+ * sign `<$$ … $$>` written Markdown's way, found by Enscribe's own construct (syntax.js, `displayDollars`): a display
+ * wherever it stands, its paragraph held open to its closer (shorthand-syntax.md, "A tag that sits in a line of text").
+ * The display block ended the paragraph around its `$$` lines and dropped the words after its opening `$$`.
+ */
+export const MARKDOWN_DISPLAY_CONSTRUCTS = Object.freeze(['mathFlow'])
+
+/**
  * GFM (pipe tables, strikethrough, footnotes, addresses), registered as remark-gfm registers it,
  * from the same parts, with two changes. An address is read once, as the text is read
  * (notes/specs/idioms.md, "An address in text is a link"). And a task list's box is not read: GFM's
@@ -92,7 +100,8 @@ const readOnce = (extension) => (extension.enter?.literalAutolink ? { ...extensi
  * strict-mode processors use it too (test/parser-assembly.test.js holds each of them to it).
  *
  * @param {{ markdown?: boolean, sigils?: boolean, inlineTags?: ReadonlySet<string> }} [options]
- *   markdown: the Markdown register's extensions (remark-math, GFM read once). The strict modes'
+ *   markdown: the Markdown register's extensions (remark-math, GFM read once) and Enscribe's reading of
+ *     Markdown's display, `$$ … $$` (remarkEnscribe's `displayDollars`, #1011). The strict modes'
  *     processors leave them out (lib/strict-mode.js).
  *   sigils: forwarded to remarkEnscribe.
  *   inlineTags: the tags that sit in a line of text (#483), forwarded to remarkEnscribe. The
@@ -103,14 +112,16 @@ export function enscribeParser({ markdown = true, sigils = true, inlineTags = NO
   return {
     plugins: [
       ...(markdown ? [remarkMath, remarkGfmReadOnce] : []),
-      [remarkEnscribe, { sigils, inlineTags }],
+      [remarkEnscribe, { sigils, inlineTags, displayDollars: markdown }],
     ],
   }
 }
 
 /**
  * @this {import('unified').Processor}
- * @param {{ sigils?: boolean, inlineTags?: ReadonlySet<string> }} [options]
+ * @param {{ sigils?: boolean, inlineTags?: ReadonlySet<string>, displayDollars?: boolean }} [options]
+ *   displayDollars: read Markdown's display, `$$ … $$`, as the sign (syntax.js); enscribeParser turns it on with
+ *     the Markdown register.
  * @returns {undefined}
  */
 export default function remarkEnscribe(options = {}) {
@@ -119,7 +130,7 @@ export default function remarkEnscribe(options = {}) {
   if (!data.micromarkExtensions) data.micromarkExtensions = []
   if (!data.fromMarkdownExtensions) data.fromMarkdownExtensions = []
 
-  data.micromarkExtensions.push(enscribeSyntax({ sigils: options.sigils !== false, inlineTags: options.inlineTags }))
-  data.micromarkExtensions.push({ disable: { null: [...MARKDOWN_LINK_CONSTRUCTS] } })
+  data.micromarkExtensions.push(enscribeSyntax({ sigils: options.sigils !== false, inlineTags: options.inlineTags, displayDollars: options.displayDollars === true }))
+  data.micromarkExtensions.push({ disable: { null: [...MARKDOWN_LINK_CONSTRUCTS, ...MARKDOWN_DISPLAY_CONSTRUCTS] } })
   data.fromMarkdownExtensions.push(enscribeFromMarkdown())
 }

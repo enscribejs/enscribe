@@ -227,13 +227,14 @@ export function ensureRegistry(file) {
         // message's own (messageWords). The message's own words name it by the document's name, which holds no folder
         // of the computer and none the command was given.
         const start = prior?.position?.start;
-        const typeNote = prior?.type !== type ? ` (a ${prior.type})` : '';
-        const after = `${typeNote}; the last declaration wins (references resolve to it)`;
+        const otherType = prior?.type !== type;
+        const wins = '; the last declaration wins (references resolve to it)';
         const before = `duplicate id "#${id}" — first declared at `;
+        const after = `${otherType ? ` (a ${prior.type})` : ''}${wins}`;
         const words = start && placeName(prior.position) !== placeName(node?.position) ? { before, place: prior.position, after } : null;
         const reason = words ? messageWords({ words, file: file.path }, messageFileName)
           : start ? `${before}${start.line}:${start.column}${after}`
-            : `duplicate id "#${id}" — ${prior?.type !== type ? `first declared as a ${prior.type}` : 'declared earlier in the document'}; the last declaration wins (references resolve to it)`;
+            : `duplicate id "#${id}" — ${otherType ? `first declared as a ${prior.type}` : 'declared earlier in the document'}${wins}`;
         // The message is about the second declaration's node (ehtml-spelling.md, "Messages"): VFile gives the
         // message that node's place, so the command line names its line, and keeps the node, so the library in a
         // browser finds its element.

@@ -189,7 +189,8 @@ class Library {
     for (const message of file.messages) {
       const link = message.ancestors?.at(-1)?.data?.emdFrom;
       const el = link === undefined ? null : element(link);
-      // Another place the words name is named as the console names a message's file (#1074).
+      // Another place the words name is named as the browser's console names a file (messageFile; #1074). A document
+      // written in HTML includes no file, so none of its messages names another place today.
       const words = messageWords(message, messageFile);
       if (el?.nodeType === 1) console.warn(`${startTag(el)}: ${words}`, el);
       else console.warn(words);

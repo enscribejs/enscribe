@@ -17,9 +17,8 @@ import { composeRel, fromTheTop, joinPath } from './paths.js';
  * is from the project's top (#1061; master-document.md, "A name from `/`"): joined to `top`, the project's folder
  * spelled as the run's own file is. The terminal names the file the command read (#1064) and names it so only when
  * the name addresses no file on the computer. With no `top` it is named as the document writes it: so does a browser,
- * which has no folder of the computer (its address from the live folder's top), and so do the engine's own words,
- * which are not given the folder (a duplicate id's "first declared at", core/registry.js; delivery-modes.md, "A message
- * names its own file").
+ * which has no folder of the computer (its address from the live folder's top). Another place a message's words name
+ * is named by each channel's own namer (messageWords, below; #1074).
  *
  * @param {object|null|undefined} place - a position `{ start, end }` or a point
  * @param {string} [given] - the path of the file the run was given, as the command spelled it

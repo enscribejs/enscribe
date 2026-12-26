@@ -182,7 +182,8 @@ export function diagnosticsScript(messages) {
   const list = (messages ?? []).map((m) => {
     // #574 (delivery-modes.md, channel 3): a message that carries an outside program's words keeps its kind, its line
     // and the program; its words, which name files by the paths the program opened, stay in the terminal.
-    // Another place the words name is named by the document's name, as the record names the message's file (#1074).
+    // Another place the words name is named by the document's name, as the record names the message's file (#1074). For
+    // the duplicate id this is its reason as made; the record asks the one function, so each channel names its own.
     const o = { message: m.program ? `${m.program} warned while reading this file. The command prints what it said, unless it runs with --quiet.` : messageWords(m, messageFileName) };
     // The file by the name the document gives it, never the path the command was given (#574).
     const file = messageFileName(m);

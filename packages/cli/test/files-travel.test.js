@@ -15,7 +15,7 @@
 //     website's folder, and a website's page writes it from its own place in the built site; and so in a link in
 //     its short form, a picture declared in `<data>`, a box, and a one-file copy of a website's page (reply 57)
 //   - a loop back through a name from `/` or a `?…` tail is caught at its first return, as the file the name
-//     addresses: an article and its one-file page, a book, a website's page (#1060)
+//     addresses: an article and its one-file page, a book, a website's page, built and live (#1060)
 //
 // The live pages are mounted with the real browser entry in jsdom; files are served by their full
 // path, so a file the folder lacks is a 404.
@@ -431,6 +431,35 @@ export async function run_tests() {
     assert.equal(count(heron.match(/<main[\s\S]*?<\/main>/)?.[0] ?? '', 'Heron lead.'), 1,
       'a website\'s page two folders deep, back through /birds/heron/index.emd: its text appears once');
     assert.ok(site.said.includes('cycle detected — the splice is skipped: index.emd → part.emd → /birds/heron/index.emd'), `the run names the loop:\n${site.said}`);
+  });
+
+  // #1060: a live website's page catches a loop back through its own file, named from `/`, at its first return, as the
+  // built site does: a page given as `<item src=home>` that is the file `home.emd`, and one given as `<item src=home.emd>`.
+  // The live build tells the live page each page's file (the shell's `enscribe-pages` block), and its own reading of a
+  // page begins its chain with the page's name, so it copies no second name of the page.
+  kase('a live website\'s page catches a loop back through its own file from / at its first return, as the built site does (#1060)', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'enscribe-travel-'));
+    for (const item of ['home', 'home.emd']) {
+      const site = join(root, item.replace('.', '-'));
+      writeTree(site, {
+        'index.emd': `<meta type=website>\n<title | S>\n</meta>\n\n<nav>\n<item src="${item}" | Home>\n</nav>\n`,
+        'home.emd': '<meta type=article>\n<title | H>\n</meta>\n\nHome lead.\n\n<include src=part.emd />\n',
+        'part.emd': 'Part words.\n\n<include src=/home.emd />\n',
+      });
+      const chain = 'include cycle: home.emd → part.emd → /home.emd';
+      const built = enscribe(site, ['build', 'index.emd', '-o', join(site, 'out')]);
+      assert.equal(built.code, 0, built.said);
+      const home = readFileSync(join(site, 'out', 'index.html'), 'utf8');
+      assert.equal(count(home.match(/<main[\s\S]*?<\/main>/)?.[0] ?? '', 'Home lead.'), 1, `src=${item}, built: the page's words show once`);
+      assert.ok(home.includes(chain), `src=${item}, built: the loop is caught at its first return`);
+      const live = enscribe(site, ['build', 'index.emd', '--live', '--assets', 'cdn', '-o', join(site, 'live')]);
+      assert.equal(live.code, 0, `src=${item}: the live build ends:\n${live.said}`);
+      const block = new JSDOM(readFileSync(join(site, 'live', 'index.html'), 'utf8')).window.document.getElementById('enscribe-pages');
+      const opts = block ? { pages: JSON.parse(block.textContent) } : {};
+      const { root: shown } = await withPage(serveFolder(join(site, 'live')), (el) => mountLiveShell(el, 'index.emd', opts));
+      assert.equal(count(page(shown), 'Home lead.'), 1, `src=${item}, live: the page's words show once:\n${page(shown)}`);
+      assert.ok(shown.innerHTML.includes(chain), `src=${item}, live: the loop is caught at its first return, as built:\n${page(shown)}`);
+    }
   });
 
   // Reply 57: a name from `/` stays as written in the tree, and four places give it its meaning. These are the places

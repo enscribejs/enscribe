@@ -359,6 +359,10 @@ and the date. The commit log is the record of every change.
   settings gets it, and the gear's text size applies on top. The widths at which a page changes its layout follow it
   too, so a book's text keeps its room. Before, the page stayed at 16 pixels whatever the browser was set to. At the
   browser's default size a page looks as before.
+- On a phone (a window 30em wide or narrower, 480 pixels at the browser's default text size), the gear's text size
+  changes the text, as in a wider window, and the text is a step smaller than the page's text size, the theme's or the
+  gear's. Before, the text there was 0.95rem whatever the gear or the theme said: the gear did nothing on a phone, and
+  `compact`'s text was larger on a phone (15.2 pixels) than in a wide window (14).
 - In a book read live in the browser (built with `--live`), the link to another chapter opens it at its top, or at
   the section the link names. Before, the next chapter opened at the height the reader had left the last one.
 - A book written in one file opens live (`enscribe build book.emd --live`, and as one file): its cover and each

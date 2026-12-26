@@ -226,6 +226,22 @@ export async function run() {
     assert.ok(pages.get('one.html').includes('Note one.') && !pages.get('one.html').includes('Note two.'));
   });
 
+  // With a note's way back (#793, #999): the page that marks a note is the innermost part's, the part's own or a chapter's.
+  check('with the notes in one chapter, a note leads back to the page of the part or chapter that marks it', () => {
+    const source = '<meta type=book title="Waters" />\n\n<config note-scope=document />\n\n<chapter | Opening>\n\nSee <xref @note:count>.\n\n'
+      + '<part | Rivers>\n\nPart words.<note | A note of the part.>\n\n<chapter | One>\n\nText one.<note | Note one.>\n\n'
+      + '<chapter | Two>\n\nText two.<note #note:count | Note two.>\n\n<chapter | Notes>\n\n<endnotes />\n';
+    const arrows = (html) => [...String(html).matchAll(/<a href="([^"]*)" class="note-backref"/g)].map((m) => m[1]);
+    const s = run1(source);
+    const pages = publishBookPages({ numbered: s.numbered, file: s.file, proc: s.proc, defaultCss: DEFAULT_CSS });
+    assert.deepEqual(arrows(pages.get('notes.html')), ['rivers.html#noteref-1', 'one.html#noteref-2', 'two.html#noteref-3'], 'the pages');
+    assert.ok(/<a\b[^>]*href="two\.html#note:count"/.test(pages.get('opening.html')), 'a reference to the note leads to the page of the chapter that marks it');
+    const live = run1(source);
+    const model = buildLiveBook({ numbered: live.numbered, file: live.file });
+    const view = renderLiveChapterView(model, model.parts.findIndex((p) => p.stem === 'notes'), { proc: live.proc, file: live.file });
+    assert.deepEqual(arrows(typeof view === 'string' ? view : view?.html), ['?chapter=rivers#noteref-1', '?chapter=one#noteref-2', '?chapter=two#noteref-3'], 'the live book');
+  });
+
   check('each chapter of a part keeps its own list of references', () => {
     const library = '<data>\n<library bibtex>\n'
       + '@book{ash2001, author={Ash, Ana}, title={Rivers}, publisher={P}, year={2001}}\n'

@@ -879,7 +879,7 @@ body text. For a book part, metadata written inside its own content — a
 `<title>`, `<subtitle>` or `<author>`, or a whole `<meta>` — is not
 title text: it is gathered into the part's `<meta>` (a written `<title>`
 is its title, an `<author>` its author), so `<chapter>\n<title | Origins>\n</chapter>`
-is titled "Origins", and the ASCII space that separated a metadata tag
+is titled "Origins" (and the run says its closing tag is ignored, below), and the ASCII space that separated a metadata tag
 from the rest goes with it (`<title | Origins> <author | Ann>` on one
 line leaves nothing; ASCII space at a title's ends is not title text).
 Only the rest of the own content is read by the rule above — except
@@ -888,14 +888,36 @@ parser records for the whole own content: metadata on a line of its own
 beside a phrase makes that content two blocks, so it is the body, as on
 `main`.
 
-**Which tags' own content is a title, and when a glossary's is a body.**
-The own content of the three section depths and of every book part is its
-title — these tags are delimiters, LaTeX's heading commands — with one
-exception, stated for an author: **between `<glossary>` and `</glossary>`,
-a phrase alone is the glossary's title (`<glossary>Glossary</glossary>`, as
-for a chapter); anything else written there — its entries, a definition
-list, paragraphs, a figure — is its body** (Ariel's ruling 19-8). A phrase
-is one paragraph of running text, formatting included:
+**When the own content is a title, and when it is text.** One rule for the
+three section depths and every book part (`ownContentIsTitle`): what follows
+the pipe is the title, and so is a phrase alone between the opening and the
+closing tag (`<chapter>Frogs</chapter>` is `<chapter | Frogs>`); **anything
+else written between the two tags — paragraphs, a figure, a list, a heading,
+entries — is text, not title** (#572, #621; Ariel's ruling 19-8 for a
+glossary, and on 2026-12-25 for every structural tag: "It can be a
+warning---that the closure will be ignored. But doesn't need to break the
+document."). What that text is depends on the tag:
+
+- **A chapter, a part, a section, and every book part that is not an environment
+  (all but a glossary today), is not closed in the shorthand** — it is a delimiter, LaTeX's heading command, and
+  a closing tag means no more than `\end{section}` would in LaTeX. Its closing
+  tag is ignored. The gate (`normalize-to-canonical.js`) reads such a tag as the
+  HTML reader reads one (`ehtml-spelling.md`, "Reading a document written in
+  HTML"): a `<title>` written between the tags is its title, as if written after
+  the pipe, and everything else stands after the tag, where it is gathered with
+  what follows, up to the next tag of the same or a higher level. So the closed
+  form and the eHTML spelling (`<emd-chapter>` holding its `<emd-title>` first,
+  then its text) are one tree. With no `<title>`, the tag has no title, as
+  `<chapter />` has none. The run warns at each such tag that it is not closed
+  in the shorthand, that its closing tag is ignored, how to write it
+  (`<chapter | Title>`, then the text), and that the closed form is eHTML's
+  (`structure:closed-in-shorthand`); the page shows no mark, since it reads as
+  the author meant. A phrase alone between the tags is the second spelling of
+  the pipe, ruled on 2026-12-11, and gets no warning.
+- **A glossary is an environment** (`enclosesItsBody`, below)**: between
+  `<glossary>` and `</glossary>` its text is its body**, which the tags enclose,
+  with no warning. A phrase
+  is one paragraph of running text, formatting included:
 `<glossary>*Terms*</glossary>` is titled *Terms*, as a chapter would be.
 The parser reads a line that begins with a tag and goes on after its closer
 as running text, whatever the tags are (`shorthand-syntax.md`, "A tag holds
@@ -917,8 +939,8 @@ of `<glossary-entry>`), derived in `lib/section-kinds.js`
 (`BODY_ENCLOSING_BOOK_PARTS`). Whether the own content is a phrase is the
 parser's: recursive content records that it unwrapped one paragraph of
 running text (`paragraphUnwrapped`, `recursive-content-spec.md`).
-`ownContentIsTitle` reads the two, with the parser's recorded form; no tag
-name is tested. A
+`ownContentIsTitle` reads the parser's recorded form and that record, and
+`enclosesItsBody` the vocabulary's fact; no tag name is tested. A
 glossary, in every form (`<glossary />` and `<glossary | >` included),
 has a title element only when a title is written for it — its pipe
 content (`<glossary | Glossary of Terms>`, followed by its entries), a
@@ -944,10 +966,10 @@ choice"). A structural tag marks where a part of the
 document starts and carries its title; it does not enclose its body,
 which is what follows up to the next tag of the same or a higher level
 (Ariel, 2026-12-11: such tags "are delimiters as in latex, not
-containers. The containers are implicit."). Text wrapped in a long form
-is therefore title text. Not yet built: a part holding the chapters
-that follow it, and a mark plus a warning for text wrapped in a
-structural tag (#572). The title tagname of each structural tag,
+containers. The containers are implicit."). Text written between a
+structural tag's opening and closing tags is therefore its text, after it,
+and the closing tag is ignored (above); a part holds the chapters that follow
+it (#684). The title tagname of each structural tag,
 the builder of a title element from own content, and the reader
 (`findTitleNode`, used by numbering, the book scaffold, the cross-reference
 registry) live in `lib/section-kinds.js`.

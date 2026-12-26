@@ -212,7 +212,9 @@ second turn, not at its first: `<include src=/main.emd>` in an article's `main.e
 article in once more before the loop is flagged. A message names a file read from `/` as the
 document writes it (`/parts/intro.emd:3:1`), not by its path from the folder the command was run
 in. Each would need the file a name addresses, which only the four places know (#625). Each is a
-bug, filed once `path-meaning` was on `main`: the second name (#1060) and the message (#1061).
+bug, filed once `path-meaning` was on `main`: the second name (#1060) and the message (#1061). The
+message is mended: the terminal names such a file from the project's top, and the browser's console
+as the document writes it (`delivery-modes.md`, "A message names its own file").
 
 **A part is a file of the project, never a web address (#1050).** A part's `src` that is a web
 address (a scheme and `//`, as `https://…`, or `//` and a host) is not read, on any surface: the

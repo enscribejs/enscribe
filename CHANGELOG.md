@@ -43,6 +43,12 @@ and the date. The commit log is the record of every change.
     stayed inside the formula; a `$$` never closed on a line of its own made the rest of the document its formula,
     with no mark; and one never closed in a sentence showed as two dollar signs. Money is written `\$5`, as before:
     `$$5` now opens a formula.
+- A formula tag opened in the middle of a line (`<display-math>`, `<math>`, `<inline-math>`, or an environment tag
+  such as `<align>`) holds its paragraph to its closing tag, as `$$` does: a row of the formula that begins with `-`,
+  `+`, `#` or `>` is the formula's, and the words after the closing tag go on in the paragraph. Before, such a row
+  became a list or a heading, the display was empty, and the closing tag showed as text. A blank line ends it: one whose
+  words run onto a later line and meet no closing tag is flagged where it opens, and the lines it held read as they did.
+  One whose words stay on its line still shows an empty formula, as before.
 - The registry's `assign()` (`@enscribejs/enscribe/core/registry.js`) takes the tree node an entry is about,
   `{ node }`, in place of `{ position }`, and the entry keeps that node's position; `onCollision` is given `node` in
   place of `position`. A call that still gives `{ position }` gets no error, but its entry has no position, and the
@@ -54,6 +60,11 @@ and the date. The commit log is the record of every change.
   that file, the record by its name from the main file's folder (`ch1.emd`). The message about a duplicate id names the first one's file when it is another file (`first declared at
   book/ch1.emd:7:1`), and the tip for a Markdown form or an HTML tag is given once in each file, not once in the whole
   document.
+- A message about a file named from `/` names it from the folder of the main file, as the command was given it:
+  for `enscribe render paper/main.emd`, a warning in `/parts/intro.emd` is headed `paper/parts/intro.emd`, in the
+  terminal and in its summary, so a terminal opens it. Before, it was headed `/parts/intro.emd`, which a terminal opens
+  at the computer's root. A website's build names it by its path on the computer, as it names its pages. The browser's
+  console names it as the document writes it.
 - On a website, a link or a cross-reference to an id that its own page's author wrote stays on that page, also when
   the author of a later page wrote the same id (the build warns of that id as a duplicate anchor). Before, it went to
   the later page. A link from a third page still goes to the later page.
@@ -79,20 +90,33 @@ and the date. The commit log is the record of every change.
   2020a)" where the list holds "Smith, J. (2020a)" and "(2020b)", and "(J. Smith, 2019)" where it holds two authors
   named Smith. Before, the citation read "(Smith, 2020)" and "(Smith, 2019)", since only the list saw the works no one
   cites.
+- Some headings have a new address. A title with accents or in another script keeps its letters (`#sec:résumé`, before
+  `#sec:r-sum`); a character that shows nothing, such as a zero-width joiner or a soft hyphen, is left out and splits
+  no word, and a Turkish `İ` gives `i`. A numbered page with its contents list at the side drops the number
+  (`#sec:results`, before `#sec:1results`). Where two headings have the same words, the `-2` goes to the later one. A
+  title with mathematics has one address in a book on one page and in a book cut into pages. An id you write yourself
+  never changes. A link from elsewhere to such a heading needs its address changed.
+- Some pages have a new name. A book's chapter page, a website's page and a website's folder keep the letters of a
+  title with accents or in another script, as a heading's address does. A chapter titled "Résumé and Café" is
+  `résumé-and-café.html`, before `r-sum-and-caf.html`, and one titled "Αρχή του ποταμού" is `αρχή-του-ποταμού.html`,
+  before `section.html`; a website's page is the folder `résumé-and-café/`. A chapter whose title has no letter and no
+  digit, such as `—`, is named from its id, else its type, as an untitled chapter is; before, it was `section.html`. A
+  page's own `<meta slug>` keeps them too. A name made only of the letters a to z and digits does not change. A link
+  from elsewhere to such a page needs its address changed. A name made from a title keeps at most its first 80
+  characters and 200 bytes, cut at the end of a word, and the run says each name it cut; a heading's address, a
+  `<meta slug>` and an id stay whole. Before, a title of about 250 letters stopped the build with "could not write".
+- A link whose address is one word in lower case in any script, such as `<a αρχή | …>`, is a link to the website's
+  page of that name, as a word of the letters a to z already was. Before, it was an ordinary address. Off a website
+  such a link goes nowhere and the run warns of it, as for an English word.
+- The ids inside a minipage whose id has accents or is in another script keep that id's letters: the first note of
+  `<minipage #mp:начало>` has the id `mp-начало-note-1`, before `mp-note-1`. Before, two such boxes gave their notes
+  and labels the same ids, and a link in the second box led into the first. A box whose id has no accent and no
+  letter or digit of another script keeps its ids.
 - Some headings have a new address. A title with accents or in another script keeps its letters (`#sec:résumé`,
   before `#sec:r-sum`), and a numbered page with its contents list at the side drops the number (`#sec:results`,
   before `#sec:1results`). Where two headings have the same words, the `-2` goes to the later one. A title with
   mathematics has one address in a book on one page and in a book cut into pages. An id you write yourself never
   changes. A link from elsewhere to such a heading needs its address changed.
-- Some pages have a new name. A book's chapter page, a website's page and a website's folder keep the letters of a
-  title with accents or in another script, as a heading's address does. A chapter titled "Résumé and Café" is
-  `résumé-and-café.html`, before `r-sum-and-caf.html`, and one titled "Αρχή του ποταμού" is
-  `αρχή-του-ποταμού.html`, before `section.html`; a website's page is the folder `résumé-and-café/`. A page's own
-  `<meta slug>` keeps them too. A name made only of the letters a to z and digits does not change. A link from
-  elsewhere to such a page needs its address changed.
-- A link whose address is one word in lower case in any script, such as `<a αρχή | …>`, is a link to the website's
-  page of that name, as a word of the letters a to z already was. Before, it was an ordinary address. Off a website
-  such a link goes nowhere and the run warns of it, as for an English word.
 - A tag whose opening ends a line in the middle of a sentence ends at its closing tag in the same paragraph, as
   `<em>` and then `important</em>` on the next line do. So `<cite @smith2020>` at the end of a line, with a `</cite>`
   later in its paragraph, holds the words between them. Before, such a tag ended with its line, and `<em>` came out
@@ -198,6 +222,13 @@ and the date. The commit log is the record of every change.
   and every page did so for a picture or a link. A full path of the computer, such as `/home/me/zotero.bib`, is no
   longer read, and the run says where it looked: copy the file into the project, or name it from the document's folder
   by climbing out of it, as in `../../zotero.bib`.
+- A part of a document named by a web address (`https://…`, or `//` and a host) is not read from the web, on any page
+  Enscribe makes: an `<include src=…>`, a section's or a chapter's `src`, and a website's page or footer. The page
+  shows a box in its place (a website's page shows the page that could not be loaded), and the run says that a part
+  of the document is a file of the project: download it into the project, and name it there. Before, a live folder, a
+  one-file page and the editor fetched such a part and showed it, while the command line said "file not found", and a
+  live copy of a website skipped such a page with the same words. A library, a citation style and a table's data named
+  by a web address are fetched, as before.
 - In a book, a part (`<part>`) holds the chapters after it, as LaTeX's `\part` does: its heading reads "Part I", its
   chapters are numbered straight through the book, and the contents and the chapter list show them under it. A part's
   page shows its heading and its own text, and a figure there counts on with the chapter before it. Before, a part took
@@ -205,6 +236,13 @@ and the date. The commit log is the record of every change.
   on the page, in the lists and in the HTML. A reference to a part reads "part I"; in the LaTeX export, a reference to
   a part or a chapter of such a book is LaTeX's own `\ref`, and Quarto and Pandoc write the part as an unnumbered
   chapter.
+- A chapter, a part or a section written closed around its text (`<chapter>`, its text, `</chapter>`) holds that text,
+  and what follows the closing tag up to the next tag of its level, as `<chapter | Title>` would. A `<title>` written between
+  the tags is its title; with none it has no title. The run warns that the tag is not closed in an `.emd` file and
+  that its closing tag is ignored, and shows how to write it. Before, the text ran together into the heading, a
+  figure stood inside it, and a `<title>` written there gave a second heading, with no warning. One paragraph between
+  the tags, or a `<title>` alone, is still the title, with no warning, and a glossary still holds its entries. `enscribe lift` and `lower`
+  write such a tag with a bar.
 
 ### New
 
@@ -344,6 +382,10 @@ and the date. The commit log is the record of every change.
 - A list of references written between two sections (`<bibliography />`) stands there, as a section of its own at their
   level. Before, it was moved after the last section. A list written after the last section stays at the end. An import of
   a Pandoc Markdown, Quarto, R Markdown or LaTeX file says the list is moved only when it stands after an appendix.
+- A reference with no words of its own to a figure, table, equation, statement, box or code listing that has no number
+  shows a short blank with a line under it, a link to the target; a screen reader names it by the target's kind
+  ("figure"). Before, it showed the end of the target's label ("off" for `fig:off`). A heading with no number still
+  shows its title, and `<xref @fig:off | the cup>` shows the words given.
 - A reference to a glossary entry with an id (`<xref @term:otter>`) is a link into the entry, showing its term ("Otter"). Before,
   the page showed an error mark and the run said the target was not found.
 - A display equation stays in its paragraph, as in LaTeX, in every spelling (`<$$ … $$>`, `<display-math>`, `<math>`,
@@ -377,6 +419,10 @@ and the date. The commit log is the record of every change.
 - A book written in one file opens live (`enscribe build book.emd --live`, and as one file): its cover and each
   chapter, read in the browser; its chapters have no file of their own to edit. Before, the page showed only "Failed
   to mount the live shell: mountLiveBook: source is not a multi-file master".
+- Save, on a page kept as one file that has no file name of its own in its address, suggests a name made from the
+  title as a page's name is: "How fast tea cools" gives `how-fast-tea-cools.html`, and a title in Greek or with
+  accents keeps its letters (`αρχή-του-ποταμού.html`). Before, it kept capitals and only the letters a to z, so such
+  a title gave `enscribe-document.html` or lost its accents (`R-sum-and-Caf.html`).
 - An article read live in the browser opens at the section its address names (`paper/#sec:results`), as a built page
   does. Before, it opened at its top and stayed there.
 - In lists of contents (a book's lists, and an article's `<config toc>` list), a space stands between a number and its
@@ -429,6 +475,10 @@ and the date. The commit log is the record of every change.
   page that ends higher, such as a book's cover or a short chapter, they stand at its end, beside the links at its
   foot. Before, they were fixed at the window's middle and placed from the window's width, as if the page stood in its
   middle: beside a sidebar they stood on the chapter list and on the text.
+- In a book, each chapter arrow is two thirds of the gap beside the text, and at most as large as before, so it keeps
+  clear of the text and the lists in every theme. In the `compact` theme, whose gap is narrower, the arrows are
+  smaller: about 19 pixels across at the browser's default text size, in place of 32. Before, they were as large there
+  as in the default theme, and touched the text and the lists.
 - After a note in the margin (`<note position=margin | …>`, or every note with `note-position=margin`), the space
   before the next word stays: "three seasons.¹ Each count". Before, the words ran into the note's number.
 - A box (`<aside>`, of any type, with or without its border) has space above and below it, as a figure has. Before,
@@ -479,6 +529,11 @@ and the date. The commit log is the record of every change.
   character was lost and the tag showed as text.
 - Code written with opening and closing tags, such as `<code>a > b</code>`, works inside a footnote or any tag
   written with a bar, when it closes on the same line. Before, the footnote ended at the code's first `>`.
+- A footnote, or any tag whose words run over several lines, holds them when a lone backtick or a dollar sign, such as
+  money written `$5`, stands earlier in its paragraph. Before, the tag was cut where its next line began like a list
+  item or a heading, and flagged. Where the backtick's partner comes on a later line, the lines between stay in the
+  paragraph, in the code, even when they begin like a list item, as Pandoc reads them; before, such a line could start
+  a list.
 - Code and mathematics written by name (`<inline-code>`, `<inline-math>`, `<display-math>`) show. Before, they left
   an empty place on the page and in exports. A tag that runs over three or more lines inside a sentence no longer
   stops the whole document. `lift`, `lower` and the imports keep code and mathematics whole, and what no form can
@@ -499,9 +554,14 @@ and the date. The commit log is the record of every change.
   moved with it, as every website's do: Design is at `about/design/`, and the Authoring Guide, Writing in HTML,
   Theming and both vocabularies are under `usage/`. Before, most of those pages stood alone in the bar, at the
   site's top, and the vocabularies under `reference/`.
-- On a website, a group's list in the top bar opens when a mouse pointer comes onto the group's name, and stays
-  while the pointer moves into it; it closes a moment after the pointer leaves. A click on the name keeps it open,
-  and Escape closes it. A tap, Enter and Space open it as before. Before, only a click or a key opened the list.
+- On a website, in a window 900 pixels wide or more at the browser's default text size, a group's list in the top bar
+  opens when a mouse pointer comes onto the group's name, and stays while the pointer moves into it; it closes a
+  moment after the pointer leaves. A click on the name keeps it open, and Escape closes it. A tap, Enter and Space
+  open it as before. Before, only a click or a key opened the list.
+- On a website, in a window narrower than 900 pixels at the browser's default text size, such as a phone's, a group's
+  list in the top bar opens just under the bar, across its width, and its titles wrap. Before, it hung from the
+  group's name, and a long title or a group far to the right ran it past the window's right edge, so that the page
+  scrolled sideways while it was open.
 - On a website, a page in a menu group whose title has no letter from a to z and no digit, such as `Ελληνικά`, or in a
   group with no title, links to the other pages from the folder it stands in, and the other pages link to it the same
   way, the README's links too. Before, its links climbed one folder too many, and the home page linked to it from the
@@ -558,6 +618,9 @@ and the date. The commit log is the record of every change.
 - On a website, a heading opened by its address stands below the top bar in a window 900 pixels wide or more, and in
   a narrower window the bar scrolls away. Before, the bar could cover the heading. The settings button is a gear that
   reads clearly at its size. A long heading can break one word earlier, to leave room for its `#`.
+- The gear's sliders start at the page's own text size, line spacing and text width, and Reset puts them back there.
+  Before, they started at the default theme's values on every page, so in `compact` one step down in "Text size" made
+  the text larger.
 - A built website links only the icons its `assets` folder has, copies a shortcut (a symbolic link) in that folder as
   the file it points to, and names a shortcut that points to nothing. A page shared elsewhere shows the site's own
   picture only when the build has `--site-url` and the site has `assets/icon-512.png`. Before, it showed Enscribe's
@@ -610,6 +673,23 @@ and the date. The commit log is the record of every change.
   the live page read them so: the command line said each was not found, and a live copy of a website stopped. A name
   with a `:` before its first `/`, such as `fig:data.csv`, is a web address of another kind, as in a browser, and is
   not found: write the `:` as `%3A`, `fig%3Adata.csv`. Before, the command line read it as a file.
+- A file named by a web address that answers with a web page, such as the page GitHub shows about a file
+  (`https://github.com/…/blob/…`), is not read as the file: the run says the address gave a web page, not the file, and
+  to name the file's own address. A server that sends a data file and calls it a web page still has it read. Before,
+  Enscribe read the page's HTML as the file: a table filled with pieces of it.
+- A one-file page (`enscribe build --single-file`, and a website's `--one-file` copies) carries each picture it shows
+  by a web address: the build fetches it, says that it did, and the page shows it with no network. A picture the build
+  could not get, or one a browser does not show as a picture (a picture in PDF), is not carried: the build says why,
+  once, and the page loads it from its address when it is opened. Before, the page kept the address, and the build said
+  it needed no network.
+- A live folder (`enscribe build --live`) of an article or a book holds each file its build fetched (a library, a
+  citation style or a table's data named by a web address) in its `index.html`, and its page reads it there, on any
+  server and with no network. The build says each address it fetched, and each it could not fetch, and its words name
+  the files it holds. Before,
+  the build fetched nothing, and the page fetched each address when it was opened, which a browser does only when the
+  other site allows it.
+- A one-file page of a document whose only parts are named by a web address is editable: such a part holds nothing.
+  Before, it opened read-only, and the build said the document was "kept in 1 files".
 - A live copy of a website (`enscribe build --live`) holds each file a page reads, shows or links to where the page
   asks for it, as a live copy of an article does: a page written as one `.emd` file beside the main file shows its
   pictures, and a page shows a picture, and leads to a file, that stands outside its own folder in the site. Before,

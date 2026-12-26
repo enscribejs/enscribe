@@ -79,7 +79,7 @@ export async function run_tests() {
       writeFileSync(doc, '<meta title="Kettle notes" />\n\nThe kettle boils <cite @Leaf2021>.\n\n<bibliography></bibliography>\n\n'
         + '<data>\n<library src="https://example.com/teas.bib" />\n</data>\n');
       const origFetch = global.fetch;
-      global.fetch = async () => ({ ok: true, status: 200, statusText: 'OK', text: async () => '@book{Leaf2021, title={Steeping}, author={Ada Leaf}, year={2021}}' });
+      global.fetch = async () => ({ ok: true, status: 200, statusText: 'OK', headers: new Headers(), text: async () => '@book{Leaf2021, title={Steeping}, author={Ada Leaf}, year={2021}}' });
       try {
         const err = sink();
         const result = run(['render', doc], { stdout: broken(new Error('the sink broke')), stderr: err, env: {} });

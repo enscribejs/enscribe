@@ -47,10 +47,10 @@ Rivers hold <xref @term:otter> families.
   }
   {
     // The term's words, as a section's title gives its words to a reference: formatting left out, mathematics as typed;
-    // an empty term leaves the label's tail, the last resort for a target with neither a number nor a name.
-    const termOf = (dt) => String(buildEnscribePipeline({}).processSync(`Rivers hold <xref @term:otter> families.\n\n<glossary>\n  <glossary-entry #term:otter>\n    ${dt}\n    <dd | A small animal.>\n  </glossary-entry>\n</glossary>`)).match(/Rivers hold <a href="#term:otter" class="xref"[^>]*>([^<]*)<\/a>/)?.[1];
+    // an entry with an empty term has no name: a reference to it with no words is a blank (#843).
+    const termOf = (dt) => String(buildEnscribePipeline({}).processSync(`Rivers hold <xref @term:otter> families.\n\n<glossary>\n  <glossary-entry #term:otter>\n    ${dt}\n    <dd | A small animal.>\n  </glossary-entry>\n</glossary>`)).match(/Rivers hold <a href="#term:otter" class="xref[^"]*"[^>]*>([^<]*)<\/a>/)?.[1];
     assert.equal(termOf('<dt | <i | Sea> otter <$ k_0 $>>'), 'Sea otter k_0', '#794: a term with italics and mathematics');
-    assert.equal(termOf('<dt | >'), 'otter', '#794: an empty term: the label\'s tail');
-    console.log('PASS: #794 — the term\'s words (formatting left out, mathematics as typed); an empty term gives the label\'s tail');
+    assert.equal(termOf('<dt | >'), '\u00a0'.repeat(6), '#794, #843: an empty term: a blank');
+    console.log('PASS: #794 — the term\'s words (formatting left out, mathematics as typed); an empty term gives a blank (#843)');
   }
 }

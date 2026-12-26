@@ -7,6 +7,7 @@
 
 import { DEFAULT_PREFIXES } from '../core/xref-prefixes.js';
 import { namesAFile } from '../core/paths.js';
+import { isWebAddress, webAddressAnswer, PART_NOT_READ } from '../core/web-address.js';
 
 /** What a footer whose file could not be read shows in its place, on both shells (website.md; #405). */
 export const FOOTER_ERROR_HTML = '<div class="enscribe-footer-error" role="alert">⚠ footer failed to load</div>';
@@ -29,6 +30,8 @@ const PAGE_PARTS = [
   { name: 'a heading', its: 'its heading', found: (h) => /<section\b[^>]*\bid="/.test(h), fate: "keeps an address a page can also have, and enters no page's contents list" },
   { name: 'a note', its: 'its note', found: (h) => /\bid="noteref-|<note-list\b/.test(h), fate: 'keeps an address a page can also have' },
   { name: 'a numbered figure, table, equation or statement', its: 'its numbered figure, table, equation or statement', found: (h) => NUMBERED_ID.test(h), fate: 'keeps an address a page can also have' },
+  // A link to a page by its name, which the footer's run, with no page around it, leaves unresolved: the a handler marks
+  // it (data-page-slug) and gives it no address.
   { name: 'a link to a page by its name', its: 'its link to a page', found: (h) => /\sdata-page-slug="/.test(h), fate: 'goes nowhere' },
   { name: 'a picture or a link to a file', its: 'its picture or link to a file', found: (h) => [...h.matchAll(/\s(?:src|href)="([^"]*)"/g)].some((m) => namesAFile(m[1])),
     fate: "is not copied with the footer, and its address is right only on the site's top page" },
@@ -48,13 +51,15 @@ function articleInner(html) {
 }
 
 /**
- * Why the main file's footer cannot be read as a footer, or null: a footer is a file of the site, named as any file is
- * (a name, or a name from `/`), not a web address. Both shells then show the footer's marker, and say this.
+ * Why the main file's footer is not read, or null. The footer is a part of the site, and a part named by a web address
+ * is not read from the web: the one answer every reader asks (webAddressAnswer; master-document.md, "A part is a file of
+ * the project"; #1050), and the rule's own sentence. The built site, the live copy and the live folder's build then
+ * show the footer's marker and say it.
  * @param {string} src
  * @returns {string|null}
  */
 export function notAFooterFile(src) {
-  return namesAFile(src) ? null : `the site's footer is named by a web address, ${src}: a footer is a file of the site, so every page shows the footer's marker`;
+  return isWebAddress(src) && webAddressAnswer('part') === 'refused' ? PART_NOT_READ : null;
 }
 
 /**

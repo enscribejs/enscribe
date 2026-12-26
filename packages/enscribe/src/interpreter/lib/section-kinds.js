@@ -21,6 +21,7 @@ import { makeTag, isEnscribeTag } from '../../core/tag.js';
 import { plainWords } from './plain-words.js';
 import { tagnamesInCategory } from './vocab-categories.js';
 import { markWithLink } from '../../core/emd-from.js';
+import { isComment } from './back-matter.js';
 
 // The three section tagnames, in canonical nesting order (outermost first).
 export const SECTION_TAGNAMES = Object.freeze(['section', 'sub-section', 'sub-sub-section']);
@@ -108,33 +109,85 @@ for (const type of BODY_ENCLOSING_BOOK_PARTS) {
 }
 
 /**
- * Whether a structural tag's own content is its TITLE (the title rule). True for every section and
- * book part, except a book part written in the LONG form of a body-enclosing type (a glossary): there a
- * phrase alone between the tags is its title (`<glossary>Glossary</glossary>`), and anything else —
- * entries, a definition list, paragraphs, a figure — is its body (Ariel's ruling 19-8). "A phrase" is
- * the parser's own record: the content was one paragraph of running text, as the parser reads it,
- * which recursive content unwrapped (`paragraphUnwrapped`; recursive-content-spec.md, "One paragraph,
- * as the parser reads it" — tags written several to a line count, and so does one alone on its line
- * that sits in a line of text, #483), so no element is
- * named here. Reads the
- * parser's recorded form and that record, so call it before any body is absorbed.
+ * Predicate: true iff the tag is one of the meta-bearing tags written for a section or book part that book structuring
+ * moves into the part's `<meta>` (title-shaped tags + `<author>`). Exported here, where the title rule reads it, and from
+ * book-structuring.js, where the Pandoc export reads it (it stops on one written for an article's appendix, #536).
+ */
+export function isMetaBearing(node) {
+  if (!isEnscribeTag(node)) return false;
+  return node.tagname === 'title' || node.tagname === 'book-part-title' ||
+         node.tagname === 'subtitle' || node.tagname === 'book-part-subtitle' ||
+         node.tagname === 'author';
+}
+
+/** Metadata written in a structural tag's own content (interpreter.md §3.3.5): a meta-bearing tag, or a whole <meta>. */
+export const isWrittenMetadata = (node) => isMetaBearing(node) || isEnscribeTag(node, 'meta');
+const isBlankText = (node) => node?.type === 'text' && !/\S/.test(node.value ?? '');
+/** A line of metadata: a paragraph that holds only metadata, comments and spaces (`<title | T> <author | A>`). */
+export const isMetadataLine = (node) => node?.type === 'paragraph' && (node.children ?? []).some(isWrittenMetadata)
+  && node.children.every((child) => isWrittenMetadata(child) || isComment(child) || isBlankText(child));
+/** Whether metadata names the tag's title: a <title> written for it, or one inside a whole <meta>. */
+const namesTitle = (node) => isEnscribeTag(node, 'title') || isEnscribeTag(node, 'book-part-title')
+  || (isEnscribeTag(node, 'meta') && (Array.isArray(node.content) ? node.content : []).some(namesTitle));
+
+/**
+ * A structural tag's own content, sorted (the review of #572's branch): the metadata written in it, on lines of its own or
+ * several to a line, and the rest, which is neither metadata nor a comment. The one reading of a long form's metadata,
+ * for the title rule (ownContentIsTitle), book structuring's title (takeOwnTitle) and the gate that reads a closed tag
+ * (normalize-to-canonical.js).
+ * @returns {{ metadata: object[], rest: object[] }}
+ */
+export function ownContentParts(node) {
+  const own = Array.isArray(node?.content) ? node.content : [];
+  const metadata = [];
+  const rest = [];
+  for (const child of own) {
+    if (isWrittenMetadata(child)) metadata.push(child);
+    else if (isMetadataLine(child)) metadata.push(...child.children.filter(isWrittenMetadata));
+    else if (!isComment(child) && !isBlankText(child)) rest.push(child);
+  }
+  return { metadata, rest };
+}
+
+/**
+ * Whether a structural tag's own content is its TITLE (the title rule; interpreter.md, "When the own content is a
+ * title, and when it is text"). One rule for every section and book part: what follows the pipe is the title, and so is
+ * what the long form encloses when it is a phrase or nothing (`<chapter>Frogs</chapter>` is `<chapter | Frogs>`), once
+ * the metadata and comments written in it are set aside (ownContentParts) — unless a `<title>` is written there too: then
+ * the phrase is text (#621). Anything else between the two tags (paragraphs, a figure, a heading, entries) is text, not
+ * title (#572; Ariel's ruling 19-8 for a glossary, and on 2026-12-25 for every structural tag). What that text is, is
+ * the tag's kind (enclosesItsBody): a glossary encloses it; any other tag is not closed in the shorthand, and the gate
+ * reads it as the HTML reader reads one (normalize-to-canonical.js, readClosedStructuralTag). "A phrase" is the
+ * parser's own record when the whole content is one paragraph (`paragraphUnwrapped`; recursive-content-spec.md, "One
+ * paragraph, as the parser reads it" — tags written several to a line count, and so does one alone on its line that
+ * sits in a line of text, #483), and otherwise one paragraph left beside the metadata, so no element is named here.
+ * Reads the parser's recorded form and that record, so call it before any body is absorbed.
  */
 export function ownContentIsTitle(node) {
-  if (node?.tagname !== 'book-part' || node.form !== 'long') return true;
-  if (!BODY_ENCLOSING_BOOK_PARTS.has(node.kwargs?.type)) return true;
-  return node.paragraphUnwrapped === true;
+  if (node?.form !== 'long' || node.paragraphUnwrapped === true) return true;
+  const { metadata, rest } = ownContentParts(node);
+  if (rest.length === 0) return true;
+  return rest.length === 1 && rest[0]?.type === 'paragraph' && !metadata.some(namesTitle);
+}
+
+/**
+ * Whether a structural tag's long form encloses its body: a book part of a body-enclosing type, an environment
+ * (BODY_ENCLOSING_BOOK_PARTS: a glossary), as LaTeX's `theglossary` holds its entries. Every other section and book part
+ * is a delimiter, a heading command: its closing tag ends nothing.
+ */
+export function enclosesItsBody(node) {
+  return node?.tagname === 'book-part' && BODY_ENCLOSING_BOOK_PARTS.has(node.kwargs?.type);
 }
 
 /**
  * Whether a structural tag always has a title element — an empty one when no title is written,
- * which is where its number appears. True for every section and book part except one of a
- * body-enclosing type (a glossary), in every form: a glossary is titled only when a title is
- * written for it (its pipe content, a phrase alone in its long form, or a `<title>` written for
- * it), as JATS's `<glossary>` has
- * `title?` and an article is titled only from its `<meta>`; it is never numbered.
+ * which is where its number appears. True for every section and book part except one that encloses its body (a
+ * glossary), in every form: a glossary is titled only when a title is written for it (its pipe content, a phrase alone
+ * in its long form, or a `<title>` written for it), as JATS's `<glossary>` has `title?` and an article is titled only
+ * from its `<meta>`; it is never numbered.
  */
 export function alwaysHasTitleElement(node) {
-  return !(node?.tagname === 'book-part' && BODY_ENCLOSING_BOOK_PARTS.has(node.kwargs?.type));
+  return !enclosesItsBody(node);
 }
 
 /**

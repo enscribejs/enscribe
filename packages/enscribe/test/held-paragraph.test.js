@@ -148,6 +148,58 @@ const L = (...lines) => lines.join('\n') + '\n';
   console.log('PASS: inside an open tag, a block-starting line is content; a `>` at a line start is the closer');
 }
 
+// ─── A code span or a formula waiting for its closer hides nothing (#1038) ──────────────────
+//
+// shorthand-syntax.md, "A code span or a formula waiting for its closer hides nothing". Inputs written for #1038
+// (design-waiting-span-1.md, section 2).
+{
+  const ul = (page) => (page.match(/<ul>/g) ?? []).length;
+  // Mended: a lone backtick or `$` earlier in the paragraph no longer hides a footnote written over lines.
+  const mended = {
+    'a lone backtick': L('Use the ` key and <note | x', '- y>'),
+    'a backtick on an earlier line': L('Use the `', 'key and <note | x', '- y>'),
+    'a run of three backticks': L('Use the ``` key and <note | x', '- y>'),
+    'in a quotation': L('> Use the ` key and <note | x', '> - y>'),
+    'in a list item': L('- Use the ` key and <note | x', '  - y>'),
+    'a dollar sign, and a backtick after it': L('Cost $5 and ` here <note | x', '- y>'),
+  };
+  for (const [what, src] of Object.entries(mended)) {
+    const page = body(src);
+    noErrors(page, what);
+    assert.ok(/<sup id="noteref-1"/.test(page) && !/<li>y/.test(page), `${what}: the note's mark, and no list item made of its words — ${page}`);
+    assert.ok(/<li>y<\/li>/.test(notes(src)), `${what}: the note holds the list — ${notes(src)}`);
+  }
+  // Money written with a bare `$`, and a footnote over several lines (reply 50 to session 41).
+  const money = L('The fee was $5 per unit.<note | Source:', '- survey A', '- survey B>');
+  noErrors(body(money), 'money');
+  assert.ok(/<li>survey A<\/li>\s*<li>survey B<\/li>/.test(notes(money)), `money: the note holds a list of two — ${notes(money)}`);
+  // The `$$` case the display branch made worse (its note's row l): the + row is the formula's again.
+  const display = body(L('Price $5 and', '$$', 'x', '+ y', '$$'));
+  noErrors(display, 'a $ before $$ lines');
+  assert.ok(display.includes('<display-math') && ul(display) === 0, `a $ before $$ lines: the display holds its rows — ${display}`);
+  // Unchanged: code over two lines, a formula over two lines, a backtick inside the note's words.
+  const codeThenList = body(L('Use `a long', 'piece <b | x` here', '- y'));
+  assert.ok(/<code>a long piece &#x3C;b \| x<\/code>/.test(codeThenList) && ul(codeThenList) === 1, `code over two lines, then a list: as Markdown — ${codeThenList}`);
+  assert.ok(/<code>a long piece of code<\/code>/.test(body(L('Use `a long', 'piece of code` here.'))), 'code over two lines');
+  const formulaThenNote = L('Where $a +', 'b$ holds <note | n', '- item>');
+  noErrors(body(formulaThenNote), 'a formula over two lines, then a note');
+  assert.ok(/<li>item<\/li>/.test(notes(formulaThenNote)), `a formula over two lines, then a note holding a list — ${notes(formulaThenNote)}`);
+  assert.ok(/<li>y<\/li>/.test(notes(L('Text <note | the ` key', '- y>'))), 'a backtick inside the note\'s words');
+  // What always holds: the question at a line's end and the full reading differ only where a code span, opened before
+  // a tag on its line, closes on a later line. Then the line stays in the paragraph, in the code, as Pandoc reads it.
+  const codeHolds = {
+    'a span over a tag': [L('A span `code with <b | x', '- y` here.'), 'code with &#x3C;b | x - y'],
+    'a span that shows a note': [L('Write `<note | a', '- b>` for a note holding a list.'), '&#x3C;note | a - b>'],
+    'a closing backtick two lines on': [L('Use the ` key and <note | x', '- y>', 'then a closing ` here.'), 'key and &#x3C;note | x - y> then a closing'],
+  };
+  for (const [what, [src, code]] of Object.entries(codeHolds)) {
+    const page = body(src);
+    noErrors(page, what);
+    assert.ok(page.includes(`<code>${code}</code>`) && ul(page) === 0, `${what}: one paragraph, the line in the code — ${page}`);
+  }
+  console.log(`PASS: a code span or a formula waiting for its closer hides nothing (${Object.keys(mended).length + 8} inputs; the question and the full reading differ only where a span closes on a later line)`);
+}
+
 // ─── The footnote sigil crosses a line ending as <note | …> does ─────────────────────────
 {
   const n = notes(L('Text <^ a note', 'continues.> more.'));

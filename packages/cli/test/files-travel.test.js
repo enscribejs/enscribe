@@ -443,9 +443,9 @@ export async function run_tests() {
     const copyMaster = JSON.parse(copyHtml.match(/opts\.masterName = ("[^"]*");/)[1]);
     const { root: copied } = await withPage(() => null, (el) => mountLiveDocument(el, copy.source, { masterName: copyMaster, files: copy.files, site: copySite }),
       'https://example.org/site/heron/heron.html');
+    assert.ok(page(copied).includes('Heron x words.') && page(copied).includes('Top x words.'), 'the copy keeps x.emd and /x.emd apart');
     assert.equal(count(page(copied), 'Heron lead.'), 1, `the copy: the page's text appears once:\n${page(copied)}`);
     assert.ok(copied.innerHTML.includes('include cycle: index.emd → part.emd → /birds/heron/index.emd'), `the copy names the loop as the site does:\n${page(copied)}`);
-    assert.ok(page(copied).includes('Heron x words.') && page(copied).includes('Top x words.'), 'the copy keeps x.emd and /x.emd apart');
   });
 
   // #1060: a live website's page catches a loop back through its own file, named from `/`, at its first return, as the

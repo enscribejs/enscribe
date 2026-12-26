@@ -778,8 +778,10 @@ export function buildStaticWebsite({ masterSource, masterDir, defaultCss, siteBa
   // library default dslMode 'skip'; the page shell delivers the diagram runtime — #298.)
   const rendered = [];                 // [{ outPath, slug, title, content, editor } | { outPath, slug, page }]
   const files = new Map();             // #719: what is written beside the pages for their editors
+  // `here`: the page's folder from the site's top, from which its editor's include chain compares names (#1060).
   const publishSource = (data, sources, more) => {
-    files.set(`${destPrefixOf(data.slug)}${SOURCE_FILE}`, JSON.stringify({ main: basename(data.resolved.sourcePath), files: sources, ...more }));
+    const here = fromTheProjectTop(masterDir, data.resolved.pageDir);
+    files.set(`${destPrefixOf(data.slug)}${SOURCE_FILE}`, JSON.stringify({ main: basename(data.resolved.sourcePath), here, files: sources, ...more }));
   };
   for (const data of pageData) {
     const { page, resolved, source, tree, slug, isBook, bookTrailing, reads, assembledStrictMode } = data;

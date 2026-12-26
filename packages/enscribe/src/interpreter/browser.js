@@ -1634,7 +1634,8 @@ export async function editBuiltPage({ page, source, references, mode, kept = nul
   const loaded = Object.fromEntries(Object.entries(source.files).map(([name, file]) => [name, typeof file === 'string' ? { content: file } : file]));
   const region = document.querySelector('.enscribe-site .content');
   const control = createModeControl({ corner: document.querySelector('.enscribe-shell-actions'), editorFactory, up: page.up, mode });
-  const book = { proc, masterName: source.main, loaded, trailing: source.trailing };
+  // `here`: the page's folder from the site's top, as its build wrote it beside the source (#1060); none from an older build.
+  const book = { proc, masterName: source.main, loaded, trailing: source.trailing, here: source.here ?? null };
   const addresses = new Map(source.chapters);
   const file = page.chapter == null ? source.main : fileOfChapter(addresses, page.chapter);   // the one whose source it shows
   const changes = pageChanges(textsIn(loaded), { tab: readersChange(page.mark), gone });
@@ -1810,10 +1811,11 @@ function carriedFilesReader(files) {
 // (`<item src=bk>`). The live build says which (mountLiveWebsite's `pages`, #1060).
 const PAGE_MASTER_FILE = 'index.emd';
 /**
- * The folder from the project's top of a page that stands at its document's top ('') or is a one-file copy of a website's
- * page (`site`), whose folder the copy does not carry: then none, and its include chain compares names as written (#1060).
+ * The folder from the project's top that a page's include chain compares names from (#1060): '' for a page at its
+ * document's top; for a one-file copy of a website's page (`site`), the folder the build wrote in the copy, and none in a
+ * copy made before, whose chain compares names as written.
  */
-const hereOfPage = (site) => (site ? null : '');
+const hereOfPage = (site) => (site ? site.here ?? null : '');
 /** The file a page is read from, as the site's main file names it: the `.emd` file it names, or a folder's `index.emd`. */
 function pageFileName(pageSrc) {
   return String(pageSrc).endsWith('.emd') ? String(pageSrc) : `${pageSrc}/${PAGE_MASTER_FILE}`;

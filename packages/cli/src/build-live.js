@@ -559,7 +559,9 @@ export function buildSingleFile({ master, title, edit = false, assetBase, delive
   // INLINED delivery (#364): embed the chrome + display bytes so the file needs no network (but to draw a
   // diagram, #715).
   const inline = delivery === 'inlined' ? readInlineChrome() : undefined;
-  const html = emitSingleFileShell({ source: masterSource, title: fileTitle, edit, editable, assetBase, inline, master: masterName, files, site });   // #630: its name heads the include chain
+  // A copy of a website's page carries its folder from the site's top, from which its include chain compares names (#1060).
+  const carriedSite = site && { ...site, here: fromTheProjectTop(topDir, masterDir) };
+  const html = emitSingleFileShell({ source: masterSource, title: fileTitle, edit, editable, assetBase, inline, master: masterName, files, site: carriedSite });   // #630: its name heads the include chain
   return { html, master: masterName, editable, childSrcs: doc ? doc.documents : [], websitePages, type, carried, linked, missing, diagrams: doc ? doc.diagrams : null, delivery, file: doc?.file ?? null };
 }
 

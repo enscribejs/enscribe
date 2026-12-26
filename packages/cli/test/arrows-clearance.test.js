@@ -117,6 +117,62 @@ export async function run_tests() {
     ];
 
     browser = await openBrowser(driver, /-core$/.test(driver.name) ? chromium : undefined);
+
+    // #1051 (reply 84, C): in compact, the square that takes a click around a chevron is 24 px where the gap beside the
+    // text holds it, and the gap's width where it does not (the browser's text at 12 px makes compact's gap 21 px):
+    // it never reaches over the text or into the margin. At the browser's default size (16 px) the chevron, about
+    // 18.7 px across, takes a click at the square's corners and side middles, 11.5 px out, where its circle does not
+    // reach; at 12 px, 10 px out. A click just inside the text's edge is the text's. Before the sweep, so that this
+    // page's own fault shows first.
+    {
+      const faults = [];
+      for (const size of [16, 12]) {
+        const p = await browser.page(false);
+        if (size !== 16) await p.setDefaultFontSize(size);
+        await p.setViewport({ width: 1300, height: 900 });
+        await p.goto(pathToFileURL(join(dir, 'compact-book/the-second-chapter.html')).href);
+        const m = await p.eval(() => {
+          window.scrollTo(0, Math.max(0, document.body.scrollHeight / 2 - 450));
+          const layout = document.querySelector('.enscribe-layout--book');
+          const probe = document.createElement('div');
+          probe.style.cssText = 'position:absolute;visibility:hidden;width:var(--enscribe-space-12)';
+          layout.append(probe);
+          const gap = probe.getBoundingClientRect().width;
+          probe.remove();
+          const text = document.querySelector('.enscribe-body').getBoundingClientRect();
+          const out = { rem: parseFloat(getComputedStyle(document.documentElement).fontSize), gap, chevrons: {} };
+          for (const [k, sel] of [['prev', '.enscribe-chapter-arrow--prev'], ['next', '.enscribe-chapter-arrow--next']]) {
+            const el = document.querySelector(sel);
+            if (!el || !el.getClientRects().length) continue;
+            const b = el.getBoundingClientRect();
+            const cx = (b.left + b.right) / 2;
+            const cy = (b.top + b.bottom) / 2;
+            const side = parseFloat(getComputedStyle(el, '::after').width) || 0;
+            const out1 = (d) => [[d, 0], [-d, 0], [0, d], [0, -d], [d, d], [d, -d], [-d, d], [-d, -d]]
+              .filter(([dx, dy]) => document.elementFromPoint(cx + dx, cy + dy)?.closest(sel) !== el).map(([dx, dy]) => `(${dx}, ${dy})`);
+            const edge = document.elementFromPoint(k === 'prev' ? text.left + 0.5 : text.right - 0.5, cy)?.closest(sel) === el;
+            // The square's span across the page, and the gap's: between the text's edge and the margin's.
+            const area = { left: cx - side / 2, right: cx + side / 2 };
+            const room = k === 'prev' ? { left: text.left - gap, right: text.left } : { left: text.right, right: text.right + gap };
+            out.chevrons[k] = { circle: b.right - b.left, side, misses: out1(Math.min(24, gap) / 2 - 0.5), edge, area, room };
+          }
+          return out;
+        });
+        const where = `compact, the browser's text at ${size} px`;
+        if (m.rem !== size) faults.push(`${where}: the page's text is ${m.rem} px`);
+        if (!Object.keys(m.chevrons).length) faults.push(`${where}: no chevron drawn at 1300 px`);
+        for (const [k, c] of Object.entries(m.chevrons)) {
+          const want = Math.min(24, m.gap);
+          if (Math.abs(c.side - want) > 0.5) faults.push(`${where}: the square around the ${k} chevron is ${c.side} px, not ${want.toFixed(1)} (24, or the ${m.gap.toFixed(1)} px gap where it is narrower)`);
+          if (c.area.left < c.room.left - 0.5 || c.area.right > c.room.right + 0.5) faults.push(`${where}: the square around the ${k} chevron spans ${c.area.left.toFixed(1)}–${c.area.right.toFixed(1)}, past its gap ${c.room.left.toFixed(1)}–${c.room.right.toFixed(1)}`);
+          if (c.misses.length) faults.push(`${where}: a click in the square around the ${k} chevron (its circle ${c.circle.toFixed(1)} px) misses it at ${c.misses.join(', ')}`);
+          if (c.edge) faults.push(`${where}: a click just inside the text's edge goes to the ${k} chevron`);
+        }
+      }
+      assert.deepEqual(faults, [], `the area that takes a click around a chevron, in compact:\n  ${faults.join('\n  ')}`);
+      console.log('PASS: chapter-arrow click area — in compact at 1300 px, with the browser\'s text at 16 px (gap 28) and at 12 px (gap 21), each chevron takes a click anywhere in a square 24 px across, or the gap\'s width where that is narrower, which stays inside its gap; a click just inside the text\'s edge is the text\'s (Tier 2)');
+    }
+
     const page = await browser.page(false);
     for (const [label, htmlPath] of PAGES) {
       await page.goto(pathToFileURL(htmlPath).href);
@@ -188,6 +244,13 @@ export async function run_tests() {
             const side = after.content && after.content !== 'none' ? parseFloat(after.width) || 0 : 0;
             const grow = Math.max(0, (side - (b.right - b.left)) / 2);
             out.area[k] = { left: b.left - grow, right: b.right + grow, top: b.top - grow, bottom: b.bottom + grow };
+            out.side = { ...out.side, [k]: side };
+            // A click half a pixel inside the text's edge, at the arrow's height, is the text's, not the arrow's.
+            const text = document.querySelector('.enscribe-body')?.getBoundingClientRect();
+            if (text) {
+              const edge = document.elementFromPoint(k === 'prev' ? text.left + 0.5 : text.right - 0.5, cy);
+              out.edge = { ...out.edge, [k]: !!edge && edge.closest(sels[k]) === el };
+            }
           }
           return out;
         }, { ...CHEVRONS, ...NEIGHBORS });
@@ -213,6 +276,8 @@ export async function run_tests() {
             if (intersect(rects.area[ck], rects[nk])) failures.push(`${w}px: the ${ck} chevron's area to click ∩ ${nk}`);
           }
           if (rects.misses[ck]?.length) failures.push(`${w}px: a click in the 24 px square around the ${ck} chevron's middle misses it at ${rects.misses[ck].join(', ')} (its circle ${(rects[ck].right - rects[ck].left).toFixed(1)} px)`);
+          if (rects[ck] && !(rects.side?.[ck] >= 23.5)) failures.push(`${w}px: the square that takes a click around the ${ck} chevron is ${rects.side?.[ck]} px, not 24`);
+          if (rects.edge?.[ck]) failures.push(`${w}px: a click just inside the text's edge goes to the ${ck} chevron`);
         }
         // Horizontal gutter clearance (the scroll-independent invariant): the chevron sits between the
         // content edge and the rail edge with room on each side.

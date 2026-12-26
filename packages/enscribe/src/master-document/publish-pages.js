@@ -44,6 +44,7 @@ import { makeTag } from '../core/tag.js';
 import {
   collectBookParts,
   assignSlugStems,
+  sayCutNames,
   COVER_PAGE_STEM,
   tellListedAddresses,
   findBook,
@@ -382,6 +383,7 @@ export function prepareBook(numbered, file, addresses) {
   coverWhenNoChapters(parts, bookNav, file, bookEl);
 
   computeSlugs(parts, addresses);
+  sayCutNames(parts, file, '.html');
   tellListedAddresses(file, parts, bookNav);
   const registry = harvestXrefRegistry(numbered, file);
   const idToUrl = new Map(parts.map((p) => [p.id, p.slug]));

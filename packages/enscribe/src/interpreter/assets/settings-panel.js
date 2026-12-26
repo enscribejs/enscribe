@@ -59,8 +59,9 @@ export const GEAR_SVG =
 // The reader-tier knobs: the three token overrides. Names come from the token contract (default.css):
 // text size = --enscribe-text-base (1rem), line spacing = --enscribe-line-height (1.65), text width =
 // --enscribe-content-width (760px). All role 'fixed' (dark derivation never touches them). The min/max
-// bracket the base default so the slider centers on "no change"; `def` is the base token value shown as
-// the reset/neutral position.
+// bracket the base default; `def` is the default theme's value, the slider's position in the markup. Once the gear's
+// script runs, a slider the reader has not moved shows the page's own value, and Reset puts it back there
+// (bindSettingsPanel, pageValue; settings.md, "Where each slider starts"; #1055).
 const READER_KNOBS = [
   { key: 'fontSize', label: 'Text size', cssVar: '--enscribe-text-base', unit: 'rem', min: 0.85, max: 1.3, step: 0.05, def: 1 },
   { key: 'lineHeight', label: 'Line spacing', cssVar: '--enscribe-line-height', unit: '', min: 1.3, max: 2, step: 0.05, def: 1.65 },
@@ -169,7 +170,12 @@ export function buildDocumentTier() {
 }
 
 // The panel CSS — shipped inside SHELL_ACTIONS_CSS (website-nav-asset.js) so it rides every surface the
-// corner does. Token-driven (var(--enscribe-*)) so it inherits the derived dark palette for free.
+// corner does. Token-driven (var(--enscribe-*)) so it inherits the derived dark palette for free. The panel is never
+// wider than the window less 1.5rem, its smallest width too: 15rem grows with the browser's text size (#855), and at
+// 24 px it is a small phone's whole window (settings.md, "How it opens"; #1056). It hangs from the gear's right edge,
+// so it stays inside the window while the gear stands within 1.5rem of the window's right edge, as it does on the
+// website's bar (its right padding, 1.25rem) and in the floating corner (0.75rem and the corner's own padding):
+// arrows-clearance.test.js opens it on a phone in both.
 export const SETTINGS_PANEL_CSS = `
 .enscribe-shell-settings { position: relative; display: inline-flex; }
 .enscribe-shell-action--gear { list-style: none; }
@@ -177,7 +183,7 @@ export const SETTINGS_PANEL_CSS = `
 .enscribe-shell-settings[open] > .enscribe-shell-action--gear { color: var(--enscribe-text-primary, #1f2328); }
 .enscribe-settings-panel {
   display: none; position: absolute; top: 100%; right: 0; margin-top: 0.4rem; z-index: 130;
-  min-width: 15rem; max-width: min(20rem, calc(100vw - 1.5rem)); padding: 0.7rem 0.85rem;
+  min-width: min(15rem, calc(100vw - 1.5rem)); max-width: min(20rem, calc(100vw - 1.5rem)); padding: 0.7rem 0.85rem;
   border: 1px solid var(--enscribe-border, #d8dee4); border-radius: 8px;
   background: var(--enscribe-bg, #fff); box-shadow: 0 4px 16px rgba(0,0,0,0.14);
   font-family: var(--enscribe-font-sans); font-size: 0.85rem; color: var(--enscribe-text-primary, #1f2328);
@@ -206,9 +212,6 @@ export const SETTINGS_PANEL_CSS = `
 .enscribe-settings-info-body { position: absolute; top: calc(100% + 0.3rem); left: -0.5rem; z-index: 2; width: min(13rem, 70vw); margin: 0; padding: 0.45rem 0.55rem; border: 1px solid var(--enscribe-border, #d8dee4); border-radius: 6px; background: var(--enscribe-bg, #fff); box-shadow: 0 3px 10px rgba(0,0,0,0.12); font-size: 0.72rem; line-height: 1.45; color: var(--enscribe-text-primary, #1f2328); }
 .enscribe-settings-reset { align-self: flex-start; margin-top: 0.15rem; appearance: none; background: none; border: 0; padding: 0.1rem 0; font: inherit; font-family: var(--enscribe-font-sans); font-size: 0.8rem; color: var(--enscribe-link, #0969da); cursor: pointer; text-decoration: underline; }
 .enscribe-settings-note { margin: 0.1rem 0 0; font-size: 0.72rem; font-style: italic; color: var(--enscribe-text-muted, #57606a); }
-/* Floating corner (standalone live shells): the panel would overflow the fixed pill's right edge on a
-   narrow viewport; clamp it to the viewport so it never spills off-screen (the sweep test guards this). */
-.enscribe-shell-actions--floating .enscribe-settings-panel { right: 0; }
 `;
 
 /**
@@ -243,6 +246,36 @@ export function bindSettingsPanel() {
     if (val == null || val === '') root.style.removeProperty(spec.v);
     else root.style.setProperty(spec.v, val + spec.unit);
   }
+  // The page's own value of a knob, as the page shows it (settings.md, "Where each slider starts"; #1055): its theme's,
+  // its document's or its site's, in the slider's unit. The text size and the width are measured, since a theme may
+  // write them in any unit or as a sum (a document's text-width is a calc()); the line spacing is a plain number. The
+  // text size is measured on the root, where the token stands (in body a size in em would count twice); the width in
+  // the body, where the page's columns read it.
+  function pageValue(k) {
+    var spec = VARS[k];
+    var view = root.ownerDocument && root.ownerDocument.defaultView;   // the page's window (not a global: jsdom has none)
+    if (!view || !view.getComputedStyle || !document.body) return NaN;
+    if (k === 'lineHeight') return parseFloat(view.getComputedStyle(root).getPropertyValue(spec.v));
+    var probe = document.createElement('div');
+    probe.style.cssText = 'position:absolute;visibility:hidden;pointer-events:none;' + (k === 'fontSize' ? 'font-size:' : 'width:') + 'var(' + spec.v + ')';
+    (k === 'fontSize' ? root : document.body).appendChild(probe);
+    var px = k === 'fontSize' ? parseFloat(view.getComputedStyle(probe).fontSize) : probe.getBoundingClientRect().width;
+    probe.remove();
+    if (!(px > 0)) return NaN;   // nothing measured (a page not laid out): the slider keeps its place
+    return k === 'fontSize' ? px / parseFloat(view.getComputedStyle(root).fontSize) : px;
+  }
+  // A slider the reader has not moved shows the page's own value (at its nearest step: a range input rounds). Where
+  // nothing can be measured it keeps its place, or, after Reset, goes back to the value the markup gave it.
+  function showPageValue(inp, afterReset) {
+    var k = inp.getAttribute('data-reader');
+    if (!VARS[k] || ls(k) != null) return;
+    var v = pageValue(k);
+    if (isFinite(v)) inp.value = String(+v.toFixed(4));
+    else if (afterReset) inp.value = inp.defaultValue;
+  }
+  function showPageValues(panel, afterReset) {
+    Array.prototype.forEach.call(panel.querySelectorAll('input[data-reader]'), function (inp) { showPageValue(inp, afterReset); });
+  }
 
   // APPLY persisted reader settings on load — the reader overrides the document default.
   var savedVariant = ls('variant');
@@ -265,7 +298,13 @@ export function bindSettingsPanel() {
       if (!VARS[k]) return;
       if (savedKnobs[k] != null) inp.value = savedKnobs[k];
       inp.addEventListener('input', function () { save(k, inp.value); applyKnob(k, inp.value); });
+      // The page's look can change while the panel is open (a theme picked in the editor's tier, a live website's Back):
+      // so a slider the reader has not moved reads the page again as the reader takes hold of it, before it moves.
+      ['pointerdown', 'keydown', 'focusin'].forEach(function (type) { inp.addEventListener(type, function () { showPageValue(inp, false); }); });
     });
+    // The page's own values each time the panel opens (a live website's page can have a look of its own).
+    var holder = panel.closest('details');
+    if (holder) holder.addEventListener('toggle', function () { if (holder.open) showPageValues(panel); });
     var reset = panel.querySelector('[data-reader="reset"]');
     if (reset) {
       reset.addEventListener('click', function () {
@@ -273,9 +312,7 @@ export function bindSettingsPanel() {
         save('variant', null);
         applyVariant(docDefaultVariant);
         if (vsel) vsel.value = docDefaultVariant;
-        Array.prototype.forEach.call(panel.querySelectorAll('input[data-reader]'), function (inp) {
-          inp.value = inp.getAttribute('value'); // the default the markup shipped
-        });
+        showPageValues(panel, true);   // each slider back at the page's own value
       });
     }
   });

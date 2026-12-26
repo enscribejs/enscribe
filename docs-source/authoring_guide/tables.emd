@@ -108,8 +108,9 @@ Enscribe numbers every table that has a label.
 
 To show a labelled table without a number, add the flag <`-numbered`>. A flag is a word in the tag
 that turns a setting on with <`+`> or off with <`-`>
-(<a argument-conventions.html | Argument conventions>). A reference to such a table shows the part
-of the label after the colon, here "yield".
+(<a argument-conventions.html | Argument conventions>). A reference to such a table shows a short
+blank with a line under it, a link with no words, unless you give it words:
+<`<xref @tab:yield | the yield table>`>.
 
 The chapter <a cross-references.html | Cross-references> explains labels and references in full.
 

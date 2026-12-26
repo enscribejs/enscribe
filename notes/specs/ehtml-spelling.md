@@ -544,6 +544,13 @@ document, and every step after the reading is the same for both forms.
   section, which join the section before them (the document's apparatus, such as `<emd-data>`, and its
   back matter stand apart, as structuring sets them aside); and a section written inside a section of its own depth,
   which becomes the next section, not a part of that one (a part of a section is `<emd-sub-section>`).
+  The shorthand reads its own closed form the same way when it holds text: `<chapter>` … `</chapter>` holding
+  more than a phrase is the chapter's title from a `<title>` written in it, with its text after it, and the run
+  says the closing tag is ignored (`interpreter.md`, "When the own content is a title, and when it is text"; #572,
+  #621). So a closed chapter that holds text and its eHTML spelling are one tree (`ehtml-same-tree.test.js`, the
+  `ponds` pair). A phrase alone is where they part: the shorthand's `<chapter>Frogs</chapter>` is titled
+  "Frogs", as the pipe is, while `<emd-chapter>Frogs</emd-chapter>` is an untitled chapter whose text is "Frogs",
+  since eHTML names a title only by `<emd-title>`.
 - **Words written directly in a tag** that holds blocks become one paragraph, exactly where the shorthand
   makes one (`recursive-content-spec.md`, "Single-paragraph unwrap").
 - **Spaces in words.** HTML shows a line break and the spaces around it as one space. The reader keeps a

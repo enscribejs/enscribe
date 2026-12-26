@@ -14,6 +14,7 @@ import { run as runListOneShape } from './list-one-shape.test.js';
 import { run as runNumbering } from './plugins/numbering.test.js';
 import { run as runXrefResolution } from './plugins/xref-resolution.test.js';
 import { run as runXrefFormatNumber } from './xref-format-number.test.js';
+import { run as runXrefBlank } from './xref-blank.test.js';
 import { run as runXrefOwnWords } from './xref-own-words.test.js';
 import { run as runNestedLinks } from './nested-links.test.js';
 import { run as runFigureHandler } from './handlers/figure.test.js';
@@ -196,6 +197,7 @@ import { run as runNotesOneRun } from './notes-one-run.test.js';
 import { run as runValidityHtml } from './validity-html.test.js';
 import { run as runSectionNumberPlacement } from './section-number-placement.test.js';
 import { run as runUntitledBookPart } from './untitled-book-part.test.js';
+import { run as runWrappedText } from './wrapped-text.test.js';
 import { run as runConfigNoRegion } from './config-no-region.test.js';
 import { run as runXrefName } from './xref-name.test.js';
 
@@ -207,6 +209,7 @@ const suites = [
   ['routing-invariant',            runRoutingInvariant],
   ['plugins/section-nesting',      runSectionNesting],
   ['untitled-book-part',           runUntitledBookPart],
+  ['wrapped-text',                 runWrappedText],
   ['config-no-region',             runConfigNoRegion],
   ['plugins/heading-levels',       runHeadingLevels],
   ['plugins/content-model',        runContentModel],
@@ -214,6 +217,7 @@ const suites = [
   ['plugins/numbering',            runNumbering],
   ['plugins/xref-resolution',       runXrefResolution],
   ['xref-format-number',            runXrefFormatNumber],
+  ['xref-blank',                    runXrefBlank],
   ['xref-own-words',               runXrefOwnWords],
   ['nested-links',                 runNestedLinks],
   ['handlers/figure',              runFigureHandler],

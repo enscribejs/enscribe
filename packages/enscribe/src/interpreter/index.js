@@ -1725,12 +1725,12 @@ export { composeWebsiteShellPage, WEBSITE_SHELL_CSS, collectDslNames, buildWebsi
 // The pinned external-DSL CDN URLs — re-exported (symmetry with KATEX_CDN_URL above) so the static-website
 // page shell's runtime-script assertions can reference the same versioned URLs the shell emits (#298).
 export { MERMAID_CDN_URL, ABCJS_CDN_URL } from './dsl/registry.js';
-// slugifyPage (#278 slice 1): the title → slug helper website-structuring uses for page slugs, reused
-// by the static build to slugify nav-GROUP titles into output-path segments (one slugifier, no drift).
+// slugifyPage (#278 slice 1): the title → slug helper website-structuring uses for page slugs; titleName (#1054) the
+// same name cut to its length, which the static build gives nav-GROUP titles as output-path segments (one rule, no drift).
 // resolvePageSlug / allocatePageSlug (#300/#299 slice 1): the ONE three-tier slug resolver + the
 // always-render collision allocator, reused by the static build so both builders compute the same slug.
 export { resolvePageSlug, allocatePageSlug } from './plugins/website-structuring.js';
-export { slugifyPage } from './lib/slugs.js';
+export { slugifyPage, titleName } from './lib/slugs.js';
 // The editor's frame and words (#216/#718): the source pane beside the page, one for article, chapter and
 // website page. browser.js fills it and wires the one control.
 export { buildEditFrame, SAVE_STATUS } from '../master-document/live-edit-view.js';

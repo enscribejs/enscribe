@@ -298,7 +298,8 @@ The chapter content begins here.
 
 <i | A chapter with no title. The tag holds nothing; the chapter's text
 follows it, because a chapter tag never encloses the chapter (its long
-form encloses the title, as the pipe does). The chapter gets an empty
+form encloses a phrase, its title, as the pipe does; text written there
+is the chapter's text, and the closing tag is ignored). The chapter gets an empty
 title, and with number-sections on, its number is its heading.>
 
 <## Arguments ##>

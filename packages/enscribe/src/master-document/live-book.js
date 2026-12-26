@@ -43,6 +43,7 @@ import { ENSCRIBE_LOADED_SOURCES } from '../core/file-data-keys.js';
 import {
   collectBookParts,
   assignSlugStems,
+  sayCutNames,
   tellListedAddresses,
   findBook,
   bookTitleOf,
@@ -135,6 +136,7 @@ export function buildLiveBook({ numbered, file, pageSlug = null, addresses }) {
   const parts = collectBookParts(bookEl);
 
   assignSlugStems(parts, addresses);
+  sayCutNames(parts, file);
   const registry = harvestXrefRegistry(numbered, file);
 
   const stemToIndex = new Map(parts.map((p, i) => [p.stem, i]));

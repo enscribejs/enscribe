@@ -71,7 +71,8 @@ export function run() {
   // "(N)" span, the <xref> text) only reads its result. So each case below checks the two
   // things an author sees: which equations carry a number, and what a <xref> reads.
   const numbersOf = (html) => html.match(/<equation-number>[^<]*<\/equation-number>/g) ?? [];
-  const xrefTo = (html, id) => (html.match(new RegExp(`<a href="#${id}" class="xref">([^<]*)</a>`)) ?? [])[1];
+  const xrefTo = (html, id) => (html.match(new RegExp(`<a href="#${id}" class="xref(?: xref-blank)?"(?: aria-label="[^"]*")?>([^<]*)</a>`)) ?? [])[1];
+  const BLANK = '\u00a0'.repeat(6);   // a reference with no words to a target with no number (#843)
   // The document of #499 §3: an unlabelled equation, then a labelled one, then a reference.
   const issueDoc = (configLine) => `${configLine}\n\n<$$ a = b $$>\n\n<display-math #eqn:x>c = d</display-math>\n\nSee <xref @eqn:x>.\n`;
 
@@ -103,7 +104,7 @@ export function run() {
     assert.deepEqual(numbersOf(minus), ['<equation-number>(1)</equation-number>'],
       '`-numbered` on a labelled equation: the flag wins, it is not numbered');
     assert.ok(/id="eqn:y"[^]*?<equation-number>\(1\)/.test(minus), 'the next labelled equation is (1)');
-    assert.equal(xrefTo(minus, 'eqn:x'), 'x', 'a <xref> to the unnumbered labelled equation reads its label tail');
+    assert.equal(xrefTo(minus, 'eqn:x'), BLANK, 'a <xref> to the unnumbered labelled equation is a blank (#843)');
     // The same order holds for the other two values: the flag beats `false` and `true` too.
     assert.equal(numbersOf(processHtml('<config number-equations=false />\n\n<display-math +numbered>a = b</display-math>\n')).length, 1,
       'false + `+numbered`: numbered');
@@ -146,7 +147,7 @@ export function run() {
     }
     const off = processHtml(issueDoc('<config number-equations=false />'));
     assert.deepEqual(numbersOf(off), [], 'number-equations=false: no equation is numbered');
-    assert.equal(xrefTo(off, 'eqn:x'), 'x', 'number-equations=false: <xref @eqn:x> reads its label tail');
+    assert.equal(xrefTo(off, 'eqn:x'), BLANK, 'number-equations=false: <xref @eqn:x> is a blank (#843)');
     console.log('PASS: config: number-equations true / bare / false (#836)');
   }
 

@@ -47,7 +47,7 @@ import {
   lookTokensCss,
   collectDslNames,
   buildWebsiteDslHead,
-  slugifyPage,
+  titleName,
   resolvePageSlug,
   allocatePageSlug,
   rewriteCrossPageHrefs,
@@ -80,21 +80,24 @@ import { fileAt, readFileAt } from '@enscribejs/enscribe/interpreter/lib/file-at
  * Walk the nav tree and map each page slug → its OUTPUT nav-path: the slugified titles of the groups
  * it sits under, then the page's own slug (`references/eHTML/export`). The home page (the first nav
  * page) maps to `''` (the dist root). The group nesting is NOT in flattenNavPages's flat list, so this
- * walks the tree directly. Group segments use slugifyPage — the same slugifier website-structuring uses
- * for page slugs (one implementation, no drift).
+ * walks the tree directly. Group segments use titleName — the name website-structuring makes of a page's title
+ * (one implementation, no drift; a long group title is cut, #1054).
  *
  * @param {Array} entries - ENSCRIBE_NAV_MODEL.entries (the page / group tree)
  * @param {string} homeSlug - the first nav page's slug (it maps to the root)
+ * @param {string[]} [warnings] - where a group's folder cut from a long title is said (#1054)
  * @returns {Map<string,string>} slug → navPath ('' for home)
  */
-function buildNavPaths(entries, homeSlug) {
+function buildNavPaths(entries, homeSlug, warnings = []) {
   const map = new Map();
   const walk = (nodes, prefix) => {
     for (const e of nodes ?? []) {
       if (e?.kind === 'group') {
         // A group whose title gives no slug (no letter and no digit of any script: `—`; or no title) adds no folder (#1010;
         // website.md, "URL schemes and the parity contract"), so a nav-path never holds an empty folder.
-        const folder = slugifyPage(e.title);
+        // A folder's name is made from the group's title, so a long one is cut (titleName, #1054), and the run says so.
+        const { name: folder, whole } = titleName(e.title);
+        if (folder && whole) warnings.push(`group "${[...String(e.title)].slice(0, 40).join('')}…": its title is too long for a name: its folder is named "${folder}".`);
         walk(e.children, folder ? [...prefix, folder] : prefix);
       }
       else if (e?.kind === 'page') map.set(e.slug, e.slug === homeSlug ? '' : [...prefix, e.slug].join('/'));
@@ -117,7 +120,7 @@ function buildNavPaths(entries, homeSlug) {
  * @returns {{ slug: string, pinned: boolean, pageTitle: string }}
  */
 function settlePageSlug(page, source, usedSlugs, warnings) {
-  const { slug: baseSlug, pinned, title, rawMetaSlug } = resolvePageSlug({
+  const { slug: baseSlug, pinned, title, rawMetaSlug, cutFrom } = resolvePageSlug({
     source, navTitle: page.title || page.slug, src: page.src,
   });
   const pageTitle = title || page.slug;  // display title for <a> auto-labels (resolver's title else slug)
@@ -137,6 +140,14 @@ function settlePageSlug(page, source, usedSlugs, warnings) {
           `<meta slug=…> or title so the public URL is stable`,
     );
   });
+  // #1054: a name made from a long title is cut (titleName); the run says so, once, with the name it wrote.
+  if (cutFrom) {
+    // A page written in the menu has no file and no <meta slug>: it is named by its label, and a shorter one renames it.
+    const letters = [...String(page.title ?? '')];
+    const who = page.src ? `page "${page.src}"` : `the menu's page "${letters.slice(0, 40).join('')}…"`;
+    const choose = page.src ? 'give it a <meta slug>' : 'give it a shorter label in the menu';
+    warnings.push(`${who}: its title is too long for a name: the page is named "${slug}". To choose the name, ${choose}.`);
+  }
   return { slug, pinned, pageTitle };
 }
 
@@ -161,7 +172,7 @@ function readSiteMenu(masterSource, masterDir, given = null) {
  * it, so the README's links to the site's pages and the built site cannot disagree. What settling a slug says is
  * handed back per page (`slugWarnings`), for the build to say where it always has.
  *
- * @returns {{ pages: Array<{ page, resolved, source, failed, slug, pinned, pageTitle, slugWarnings }>, homeSlug: string, navPathOf: Map<string,string> }}
+ * @returns {{ pages: Array<{ page, resolved, source, failed, slug, pinned, pageTitle, slugWarnings }>, homeSlug: string, navPathOf: Map<string,string>, folderWarnings: string[] }}
  */
 function readSitePages(entries, masterDir) {
   const usedSlugs = new Set([NOT_FOUND_SLUG]);   // #404: `not-found` is reserved for the not-found page
@@ -181,7 +192,8 @@ function readSitePages(entries, masterDir) {
     return named(page, resolved, readFileSync(resolved.sourcePath, 'utf8'));
   });
   const homeSlug = pages[0]?.page.slug;
-  return { pages, homeSlug, navPathOf: buildNavPaths(entries, homeSlug) };
+  const folderWarnings = [];
+  return { pages, homeSlug, navPathOf: buildNavPaths(entries, homeSlug, folderWarnings), folderWarnings };
 }
 
 /**
@@ -497,7 +509,7 @@ export function buildStaticWebsite({ masterSource, masterDir, defaultCss, siteBa
   // 2. PRE-PASS (#300/#299 slice 1): a page's SLUG is its stable identity, via the ONE three-tier
   //    resolver (resolvePageSlug — the single home in website-structuring.js, retiring this file's
   //    private META_SLUG_RE + inline title fallback): (1) `<meta slug>`, else (2) `<meta title>`,
-  //    else (3) the nav menu title, through the one slugifyPage. We harvest every page up front (so
+  //    else (3) the nav menu title, through the one rule (titleName, #1054). We harvest every page up front (so
   //    an `<a {slug}>` can target ANY page), REMAP the nav model's page.slug to it (so buildNavPaths
   //    + the chrome + every link key use it uniformly), and build slug → {title, isDerived, src}.
   //    Collisions are ALWAYS-RENDER (allocatePageSlug; never a build error): a derived (tier 2/3)
@@ -511,6 +523,7 @@ export function buildStaticWebsite({ masterSource, masterDir, defaultCss, siteBa
   // (else the framing pass would clobber the user's page with the not-found view); readSitePages seeds it, so a
   // page titled "Not Found" is uniquified to `not-found-2` etc.
   const site = readSitePages(entries, masterDir);
+  warnings.push(...site.folderWarnings);   // #1054: each group's folder cut from a long title, once
   // The page's OWN document class — the shared classifier (1-C from #316) over a PARSED tree, so a
   // `<meta>` inside a code EXAMPLE is correctly skipped (it is a code node, not an enscribeTag). This
   // replaces a raw-source regex that matched the first literal `type=` and could mis-read an example.

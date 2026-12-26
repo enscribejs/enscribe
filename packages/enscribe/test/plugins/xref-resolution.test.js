@@ -81,7 +81,7 @@ export function run() {
     console.log('PASS: #374 xref-resolution: numbered remark/proof cross-references show "remark N" / "proof N"');
   }
 
-  // --- unnumbered labeled cross-reference produces __xref-marker with label-tail text ---
+  // --- unnumbered labeled cross-reference produces __xref-marker with no words, named by its kind (#843) ---
   {
     const file = { data: {} };
     const registry = ensureRegistry(file);
@@ -95,8 +95,10 @@ export function run() {
     const marker = getBodyChildren(tree)[0].children[0];
     assert.equal(marker.tagname, '__xref-marker');
     assert.equal(marker.kwargs.targetId, 'eqn:energy');
-    assert.equal(marker.kwargs.text, 'energy', 'unnumbered label uses label-tail');
-    console.log('PASS: xref-resolution: unnumbered labeled cross-reference → label-tail text');
+    assert.equal(marker.kwargs.text, '', 'an unnumbered target with no title gives no words');
+    assert.deepEqual(marker.content, [], 'the reference holds no words');
+    assert.equal(marker.kwargs.spokenName, 'equation', 'its spoken name is the kind\'s word');
+    console.log('PASS: xref-resolution: unnumbered labeled cross-reference → no words, named by its kind (#843)');
   }
 
   // --- config prefix override changes the word ---
@@ -246,7 +248,7 @@ export function run() {
 
   // ─── G4 PG-6: code-block cross-reference ─────────────────────────────────
 
-  // --- <xref @code:snippet> resolves to label-tail display text ---
+  // --- <xref @code:snippet> resolves to no words, named by its kind (#843) ---
   {
     const file = { data: {} };
     const registry = ensureRegistry(file);
@@ -260,9 +262,10 @@ export function run() {
     const marker = getBodyChildren(tree)[0].children[0];
     assert.equal(marker.tagname, '__xref-marker', 'code cross-reference replaced by __xref-marker');
     assert.equal(marker.kwargs.targetId, 'code:snippet');
-    // Unnumbered (numbered: false) → display text is the label-tail.
-    assert.equal(marker.kwargs.text, 'snippet', 'unnumbered code cross-reference displays label-tail');
-    console.log('PASS: xref-resolution: <xref @code:snippet> → label-tail "snippet" (PG-6)');
+    // Unnumbered (numbered: false), no title → no words, a blank link named "listing" (#843).
+    assert.equal(marker.kwargs.text, '', 'an unnumbered code cross-reference has no words');
+    assert.equal(marker.kwargs.spokenName, 'listing', 'its spoken name is the kind\'s word');
+    console.log('PASS: xref-resolution: <xref @code:snippet> → no words, named "listing" (PG-6, #843)');
   }
 
   // --- <xref @code:missing> still produces __xref-error ---

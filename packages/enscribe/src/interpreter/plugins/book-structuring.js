@@ -46,7 +46,7 @@
 // doesn't match).
 
 import { makeTag } from '../../core/tag.js';
-import { titleFromOwnContent, ownContentIsTitle, alwaysHasTitleElement } from '../lib/section-kinds.js';   // #506: the title rule
+import { titleFromOwnContent, ownContentIsTitle, alwaysHasTitleElement, isMetaBearing, isWrittenMetadata, isMetadataLine, ownContentParts } from '../lib/section-kinds.js';   // #506: the title rule
 import { isEnscribeTag, findTag } from '../lib/ast-helpers.js';
 import { ENSCRIBE_DOC_TYPE, ENSCRIBE_CONFIG } from '../../core/file-data-keys.js';
 import { readConfigBool } from '../lib/config-helpers.js';   // #439: read the `cover` display flag
@@ -328,30 +328,35 @@ export function bookPartType(node) {
 }
 
 /**
- * The title rule for a book part (#506; lib/section-kinds.js): before any body joins it, the
- * part's own content — what follows the pipe, or what the long form encloses — becomes its title
- * element, whatever it holds (formatting, a no-break space). A part with no own content is left
- * with none: restructureBookPart then takes a title tag written for it, or makes an empty one.
- * The one exception (ownContentIsTitle): the long form of a body-enclosing type —
- * `<glossary>…</glossary>` — encloses its body, which stays as it is, unless it holds a phrase alone.
- * It runs once for each book part, in the gathering pass, before any body joins it (#684).
+ * The title rule for a book part (#506; lib/section-kinds.js, ownContentIsTitle): before any body joins it, the part's
+ * own content — what follows the pipe, or a phrase the long form encloses — becomes its title element, whatever it holds
+ * (formatting, a no-break space). Metadata written in it — a <title>, <subtitle> or <author>, or a whole <meta>, on a line
+ * of its own or several to a line (ownContentParts) — is not title text: it stays, and restructureBookPart gathers it into
+ * the part's <meta> (a written <title> is the part's title), as for a title tag written after the tag. A part with no own
+ * content is left with none: restructureBookPart then takes a title tag written for it, or makes an empty one. A
+ * glossary's long form that holds more than that encloses its body, which stays as it is; any other tag's long form that
+ * does was read by the gate, which put its text after it (normalize-to-canonical.js, readClosedStructuralTag). It runs
+ * once for each book part, in the gathering pass, before any body joins it (#684).
  */
 function takeOwnTitle(bookPart) {
   const own = Array.isArray(bookPart.content) ? bookPart.content : [];
-  // Metadata written in the tag's own content — a <title>, <subtitle> or <author>, or a whole <meta> —
-  // is not title text: it stays, and restructureBookPart gathers it into the part's <meta> (a written
-  // <title> is the part's title), as for a title tag written after the tag, and the space that
-  // separated it from the rest goes with it (ownContentBesides). Only the rest is the own content the
-  // title rule reads — except that whether a glossary's long form is a phrase is the parser's record
-  // of the WHOLE own content (interpreter.md §3.3.5).
-  const written = own.filter((child) => isMetaBearing(child) || isEnscribeTag(child, 'meta'));
-  const rest = ownContentBesides(own, written);
-  const ownPart = { ...bookPart, content: rest };
-  if (!ownContentIsTitle(ownPart)) {
+  if (!ownContentIsTitle(bookPart)) {
     bookPart.content = own;
     return;
   }
-  bookPart.content = rest.length > 0 ? [titleFromOwnContent(ownPart), ...written] : written;
+  if (bookPart.form === 'long' && bookPart.paragraphUnwrapped !== true) {
+    // Blocks: metadata on lines of its own or several to a line, and beside it a phrase (with any comment) or nothing.
+    const { metadata } = ownContentParts(bookPart);
+    const words = own.filter((child) => !isWrittenMetadata(child) && !isMetadataLine(child));
+    const titled = words.some((n) => !isComment(n) && !(isText(n) && !/\S/.test(n.value)));
+    bookPart.content = titled ? [titleFromOwnContent({ ...bookPart, content: words }), ...metadata] : metadata;
+    return;
+  }
+  // One line (the pipe, or a phrase the parser read as one paragraph): the metadata written in it is set aside, and the
+  // space that separated it from the rest goes with it (ownContentBesides).
+  const written = own.filter(isWrittenMetadata);
+  const rest = ownContentBesides(own, written);
+  bookPart.content = rest.length > 0 ? [titleFromOwnContent({ ...bookPart, content: rest }), ...written] : written;
 }
 
 // ASCII whitespace only. A no-break or ideographic space is title text the author wrote, and stays
@@ -434,18 +439,9 @@ function promoteTitles(metaNode, scope) {
   }
 }
 
-/**
- * Predicate: true iff the tag is one of the meta-bearing tags that this
- * function moves into the book-part's `<meta>` (title-shaped tags +
- * `<author>`). Exported: the Pandoc export stops on one written for an
- * article's appendix, whose own metadata has no form yet (#536).
- */
-export function isMetaBearing(node) {
-  if (!isEnscribeTag(node)) return false;
-  return node.tagname === 'title' || node.tagname === 'book-part-title' ||
-         node.tagname === 'subtitle' || node.tagname === 'book-part-subtitle' ||
-         node.tagname === 'author';
-}
+// The meta-bearing tags this step moves into a book part's <meta> (lib/section-kinds.js, where the title rule reads them);
+// exported from here too, where the Pandoc export reads it (#536).
+export { isMetaBearing };
 
 /**
  * Predicate: true iff the tag is title-shaped (vs `<author>`). Used to

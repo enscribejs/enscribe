@@ -227,3 +227,16 @@ export function getContentHandler(tagName) {
 export function keepsWordsAsWritten(tagName) {
   return HANDLER_WORDS.get(getContentHandler(tagName)).words !== 'words';
 }
+
+/**
+ * Whether a tag's words are mathematics, by its handler's entry in HANDLER_WORDS: a formula tag (`<display-math>`,
+ * `<math>`, `<inline-math>`, the environment tags). No setting stands for its words, so its opener in a line of text
+ * is open from its opener and holds its paragraph to its closer (#967; shorthand-syntax.md, "A long form whose closer
+ * starts a later line"): the tag finder asks here.
+ *
+ * @param {string} tagName - as written
+ * @returns {boolean}
+ */
+export function holdsMathematics(tagName) {
+  return HANDLER_WORDS.get(getContentHandler(tagName)).words === 'math';
+}

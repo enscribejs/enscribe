@@ -136,8 +136,10 @@ export const WEBSITE_NAV_CSS = `${SHELL_ACTIONS_CSS}
    website resets the body it lives in. Scoped to a <body> that CONTAINS a mounted site, so it only
    fires for the website: book/article never inject this stylesheet, so their <body> is byte-identical. */
 body:has(.enscribe-site) { max-width: none; margin: 0; padding: 0; }
+/* Positioned, so that in a window narrower than 56.25em it is the frame a group's list stands in (below); from 56.25em
+   up it is sticky, which positions it too. */
 .enscribe-site-header {
-  display: flex; align-items: center; gap: var(--enscribe-space-6, 1.5rem); flex-wrap: wrap;
+  position: relative; display: flex; align-items: center; gap: var(--enscribe-space-6, 1.5rem); flex-wrap: wrap;
   padding: var(--enscribe-space-3, 0.6rem) var(--enscribe-space-5, 1.25rem);
   border-bottom: 1px solid var(--enscribe-border, #d8dee4);
   z-index: 100; background: var(--enscribe-bg, #fff);
@@ -157,28 +159,33 @@ body:has(.enscribe-site) { max-width: none; margin: 0; padding: 0; }
 .enscribe-site-nav-link[aria-current="page"] { color: var(--enscribe-text-primary, #1f2328); font-weight: 600; }
 /* The dropdown (a <nav-group> in the top bar) — a native <details> disclosure; bindWebsiteDropdowns adds the hover
    and the closing (master-document.md, "A group's menu"). */
-.enscribe-site-dropdown { position: relative; }
 /* <summary> is the toggle: drop the default disclosure marker (both engines) and keep the nav-link look. */
 .enscribe-site-dropdown-toggle { display: inline-block; list-style: none; cursor: pointer; }
 .enscribe-site-dropdown-toggle::-webkit-details-marker { display: none; }
 .enscribe-site-dropdown[open] > .enscribe-site-dropdown-toggle { color: var(--enscribe-text-primary, #1f2328); }
-/* The panel: hidden by default, revealed when the <details> is open. Absolutely positioned as before. */
+/* The panel: hidden by default, revealed when the <details> is open. It lies over the page. Where it stands
+   (master-document.md, "Where the list stands"; #1058): in a window narrower than 56.25em, where the bar's items wrap
+   and a group may stand anywhere in it, just under the bar, across the bar's width within its padding (the bar's own
+   --enscribe-space-5), its titles wrapping, so it stays inside a phone's window at any text size; from 56.25em up it
+   hangs from the group's name (the wide block below). */
 .enscribe-site-dropdown-panel {
   display: none;
-  position: absolute; top: 100%; left: 0; min-width: 12rem; margin-top: 0.4rem; padding: 0.3rem 0;
+  position: absolute; top: 100%; left: var(--enscribe-space-5, 1.25rem); right: var(--enscribe-space-5, 1.25rem);
+  margin-top: 0.4rem; padding: 0.3rem 0;
   border: 1px solid var(--enscribe-border, #d8dee4); border-radius: 6px;
   background: var(--enscribe-bg, #fff); box-shadow: 0 2px 8px rgba(0,0,0,0.1); z-index: 110;
 }
 .enscribe-site-dropdown[open] > .enscribe-site-dropdown-panel { display: block; }
-/* The list stands a little below the name. This strip fills the gap, so a pointer moving down from the name into
-   the list never leaves the menu on the way (master-document.md, "A group's menu"). It exists only while the list
-   is open. */
+/* From 56.25em up the list stands a little below the name, and this strip fills the gap, so a pointer moving down
+   from the name into the list never leaves the menu on the way (master-document.md, "On hover"). In a narrower
+   window the list stands under the whole bar, and a pointer does not open it (bindWebsiteDropdowns), so there is no
+   way down to fill. The strip exists only while the list is open. */
 .enscribe-site-dropdown-panel::before {
   content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: calc(0.4rem + 1px);
 }
 .enscribe-site-dropdown-item {
   display: block; padding: 0.35rem 0.9rem; font-size: 0.9rem;
-  color: var(--enscribe-text-muted, #57606a); text-decoration: none; white-space: nowrap;
+  color: var(--enscribe-text-muted, #57606a); text-decoration: none; overflow-wrap: break-word;
 }
 .enscribe-site-dropdown-item:hover { background: var(--enscribe-bg-subtle, #f6f8fa); color: var(--enscribe-text-primary, #1f2328); }
 .enscribe-site-dropdown-item[aria-current="page"] { color: var(--enscribe-text-primary, #1f2328); font-weight: 600; }
@@ -221,6 +228,11 @@ body:has(.enscribe-site) { max-width: none; margin: 0; padding: 0; }
      browser's default text size) it scrolls away with
      the page (ruled 2026-12-18), so nothing covers a heading opened by its address and nothing reads the height. */
   .enscribe-site-header { position: sticky; top: 0; }
+  /* A group's list hangs from its name, as wide as its longest title and at least 12rem (master-document.md, "Where
+     the list stands"). */
+  .enscribe-site-dropdown { position: relative; }
+  .enscribe-site-dropdown-panel { left: 0; right: auto; min-width: 12rem; }
+  .enscribe-site-dropdown-item { white-space: nowrap; }
   :root:has(.enscribe-site) {
     --enscribe-site-nav-height: 3.75rem;
     scroll-padding-top: calc(var(--enscribe-site-nav-height) + var(--enscribe-space-4));
@@ -394,8 +406,14 @@ export function bindWebsiteDropdowns() {
   });
   // A mouse coming onto a group opens its list, as a click would, and closes any other. Moves within the menu are
   // not comings (relatedTarget inside), so after Escape the list opens again only when the pointer comes back.
+  // Only where the list hangs from its name: in a window 56.25em wide and up, the width WEBSITE_NAV_CSS asks. In a
+  // narrower one the list stands under the whole bar, and the way down to it crosses the bar's padding and, in a bar
+  // of several rows, perhaps another group's name, which would open that group's list in the same place. There a
+  // click opens it, as a tap does (master-document.md, "On hover"). Where matchMedia is missing, as before.
+  var WIDE = '(min-width: 56.25em)';
   document.addEventListener('pointerover', function (ev) {
     if (ev.pointerType !== 'mouse') return;
+    if (window.matchMedia && !window.matchMedia(WIDE).matches) return;
     var d = dropdownOf(ev.target);
     if (!d || dropdownOf(ev.relatedTarget) === d) return;
     clearTimeout(closeTimer);

@@ -84,16 +84,20 @@ export function run() {
     console.log('PASS: cross-reference handler: config-overridden prefix rendered verbatim');
   }
 
-  // --- unnumbered labeled cross-reference uses label-tail text ---
+  // --- a reference with no words (an unnumbered target with no title) is a blank link (#843) ---
   {
-    // entry.number was null — xref-resolution computed label-tail as text.
-    const node = makeXrefMarker('eqn:energy', 'energy');
+    // entry.number was null and the target has no title: xref-resolution gave no words and a spoken name.
+    const node = { ...makeXrefMarker('eqn:energy', ''), content: [] };
+    node.kwargs = { ...node.kwargs, spokenName: 'equation' };
     const el = xrefMarkerHandler(STATE, node);
 
     assert.equal(el.tagName, 'a');
     assert.equal(el.properties.href, '#eqn:energy');
-    assert.equal(el.children[0].value, 'energy', 'unnumbered labeled cross-reference uses label-tail');
-    console.log('PASS: cross-reference handler: unnumbered labeled cross-reference renders label-tail');
+    assert.deepEqual(el.properties.className, ['xref', 'xref-blank'], 'the class the stylesheet underlines');
+    assert.equal(el.properties.ariaLabel, 'equation', 'its spoken name');
+    assert.equal(el.children.length, 1);
+    assert.equal(el.children[0].value, '\u00a0'.repeat(6), 'six no-break spaces: the blank');
+    console.log('PASS: cross-reference handler: a reference with no words renders a blank link with a spoken name (#843)');
   }
 
   // --- error cross-reference renders as ??xref: id?? anchor ---

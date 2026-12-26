@@ -145,6 +145,58 @@ check('a long form opened in a line may run over any number of lines (three made
   equal(body(L('a <code>x', '  y', 'z</code> b')), '<p>a <code>x y z</code> b</p>', 'raw text');
   ok(/one two three/.test(region(L('A<note>one', 'two', 'three</note> b.'), 'note-list')), 'a note');
 });
+check('a formula tag opened in a line holds its paragraph to its closer, as $$ does; a blank line ends it (#967)', () => {
+  // The formula's words, as the tree holds them: a formula tag's content is kept as typed.
+  const formula = (src) => {
+    let words = null;
+    (function walk(n) { if (n?.type === 'enscribeTag' && n.tagname === 'display-math') words ??= n.content; for (const c of n?.children ?? (Array.isArray(n?.content) ? n.content : [])) walk(c); })(liftToCanonicalMdast(src));
+    return typeof words === 'string' ? words : null;
+  };
+  const oneParagraph = (page) => /^<p>Words <display-math[\s\S]*<\/display-math> (after|end)\.<\/p>$/.test(page) && !page.includes('<ul>') && !page.includes('<tag-error>');
+  // The issue's input: the row that begins with + is the formula's, and the words after the closer go on.
+  const issue = L('Words <display-math gather>', 'a \\\\', '+ c', '</display-math> after.');
+  ok(oneParagraph(body(issue)), `the issue's input, one paragraph holding the display: ${body(issue)}`);
+  ok(/\+ c/.test(formula(issue) ?? ''), `the + row is the formula's: ${formula(issue)}`);
+  // Words after the opener, and an environment tag with a row that begins with -.
+  ok(oneParagraph(body(L('Words <display-math gather> a \\\\', '+ c', '</display-math> after.'))), 'words after the opener');
+  ok(oneParagraph(body(L('Words <align>', 'a &= b \\\\', '- c', '</align> end.'))), 'an environment tag, a row that begins with -');
+  // Never closed (reply 57 to session 41, (d)): what it held decides. Its words on its opener's line alone: it held
+  // nothing, so it keeps the rule for tags in a line, a tag with no content (an empty formula) and the words after it, as
+  // on main; nothing says so yet (#958).
+  const open = body(L('Words <display-math> x', '', 'Next paragraph.'));
+  ok(/^<p>Words <display-math>[\s\S]*<\/display-math> ?x<\/p><p>Next paragraph\.<\/p>$/.test(open) && !open.includes('<tag-error>'), `never closed, on its line: an empty formula, the words, then the next paragraph: ${open}`);
+  for (const end of [L('Words <display-math>', '', 'Next.'), L('Words <display-math>')]) {
+    ok(/^<p>Words <display-math>[\s\S]*<\/display-math><\/p>/.test(body(end)) && !body(end).includes('<tag-error>'), `an opener that ends its paragraph is an empty formula, as before: ${body(end)}`);
+  }
+  // Its words past a line ending: it held those lines, so it is flagged where it opens, and the lines it held read again
+  // as on main: a block on the next line is a block.
+  const blank = body(L('Words <display-math>', 'x', '', 'y', '</display-math> after.'));
+  ok(blank.includes('<tag-error>') && /<p>y <\/display-math> after\.<\/p>$/.test(squash(blank)), `a blank line inside: a flag, then the next paragraph as on main: ${blank}`);
+  const list = body(L('Words <display-math> x', '- item one', '- item two'));
+  ok(/^<p>Words <tag-error>[\s\S]*<\/tag-error> x<\/p><ul><li>item one<\/li><li>item two<\/li><\/ul>$/.test(squash(list)), `a list on the line after an unclosed opener is a list: ${squash(list)}`);
+  ok(/<\/tag-error><\/p><ul><li>item<\/li><\/ul>$/.test(squash(body(L('Use <math>', '- item')))), `an opener that ends its line, then a list: ${squash(body(L('Use <math>', '- item')))}`);
+  // A formula tag in its pipe form in a table's cell, its bar written \| as a cell asks: a cell is one line, so it holds
+  // nothing, and reads as on main, its formula's TeX included (reply 54, reply 56 to session 41).
+  const cell = (tag) => body(L('| A | B |', '|---|---|', `| North | ${tag} |`));
+  // Each formula's words as the page shows them (KaTeX writes no TeX annotation here): its text, without white space.
+  const tex = (page) => [...page.matchAll(/<(display-math|inline-math)[^>]*>([\s\S]*?)<\/\1>/g)].map((m) => m[2].replace(/<[^>]+>/g, '').replace(/[\u200b\s]+/g, ''));
+  for (const [tag, want, words] of [['<math #eq:c \\| z=3>', /<display-math id="eq:c">/, ['z=3(1)']], ['<math \\| z=3>', /<display-math>/, ['z=3']],
+    ['<inline-math \\| z=3>', /<inline-math>/, ['z=3']], ['<math \\| z=3> km', /<\/display-math> km/, ['z=3']],
+    ['<math \\| z=3> and <math \\| y=2>', /<\/display-math> and <display-math>/, ['z=3', 'y=2']]]) {
+    const page = cell(tag);
+    ok(want.test(page) && JSON.stringify(tex(page)) === JSON.stringify(words) && !page.includes('<tag-error>'), `${tag} in a table's cell is its formula, ${words.join(' and ')} (a labelled display shows its number): ${page.slice(0, 400)}`);
+  }
+  // On its opener's line, words after the opener stay there, and a heading keeps its words and its address.
+  for (const rest of ['- a', '# a', '> a']) {
+    const page = body(L(`Words <display-math> ${rest}`, '', 'Next.'));
+    ok(page.startsWith('<p>Words <display-math>') && new RegExp(`</display-math> ?${rest}</p>`).test(page) && page.endsWith('<p>Next.</p>') && !page.includes('<tag-error>'), `the words after the opener stay on its line: ${page}`);
+  }
+  const heading = body(L('# The <math> x term in context', '', 'Words.'));
+  ok(heading.includes('id="sec:the-x-term-in-context"') && /<\/display-math> ?x term in context ?<\/h2>/.test(squash(heading)) && !heading.includes('<tag-error>'), `a heading keeps its words and its address: ${squash(heading).slice(0, 300)}`);
+  // Other tags in a line keep their rule: code across lines, code whose words come from a dataset, a bold.
+  equal(body(L('a <code>x', '  y', 'z</code> b')), '<p>a <code>x y z</code> b</p>', 'code across lines, as before');
+  ok(body(L('Before <b>some', '- text</b> after.')).includes('<ul>'), 'a bold opened in a line keeps the rule for tags in a line');
+});
 check('in a quotation, an italic opened in a line closes on its next line', () => {
   equal(body(L('> A quoted <i>paragraph whose italic', '> wraps</i> and ends.')),
     '<blockquote><p>A quoted <i>paragraph whose italic wraps</i> and ends.</p></blockquote>', 'the page');

@@ -1435,9 +1435,11 @@ registered under registry type `glossary-entry` with `numbered: false`, so
 path a code block's label takes (`glossary-entry.md`, "Cross-referencing"). Its term
 (`<dt>`) is its name, as a section's title is (reply 29-91), so the entry is registered
 with the term's plain words as its title, and a reference on its page prints the term
-(`Otter`), by the table of §3.9's rule for a target with a title. An empty term leaves
-the label's tail (`otter`). An entry with no id is not registered, as an element with no
-number and no label is not.
+(`Otter`), by the table of §3.9's rule for a target with a title. An entry with an empty
+term has no name, so a reference to it with no words is a blank link, named for a listener
+by its id, since the prefix `term` has no word (xref.md, "Labeled element that is not
+numbered"; #843). An entry with no id is not registered, as an element with no number and
+no label is not.
 
 **The numbering decision** (#836; ruled 2026-12-17). This is the one statement of how
 an element of a counted kind gets a number; every other page that speaks of numbering
@@ -1612,7 +1614,7 @@ the entry's number:
 | Known prefix + numbered | `"equation 3"`, `"figure 1"`, etc. |
 | Unknown prefix + numbered | just `"3"` |
 | `format=number` + numbered | just the number, whatever the prefix: `"3"`, `"2.1"`, `"A"` |
-| Unnumbered target | its title (a section or book part), else the label-tail of id (e.g., `"newton"` from `eqn:newton`); the same under `format=number`, which also warns `xref:no-number` unless the reference has words of its own |
+| Unnumbered target | its title (a section or book part), else no words: a blank link, its spoken name the kind's word (xref.md, "Labeled element that is not numbered"; Ariel, 2026-12-25, #843); the same under `format=number`, which also warns `xref:no-number` unless the reference has words of its own |
 
 The built-in words are one dictionary, `DEFAULT_PREFIXES` in
 `core/xref-prefixes.js` (id prefix → word); the reference pages publish it

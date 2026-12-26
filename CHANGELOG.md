@@ -344,6 +344,10 @@ and the date. The commit log is the record of every change.
 - A list of references written between two sections (`<bibliography />`) stands there, as a section of its own at their
   level. Before, it was moved after the last section. A list written after the last section stays at the end. An import of
   a Pandoc Markdown, Quarto, R Markdown or LaTeX file says the list is moved only when it stands after an appendix.
+- A reference with no words of its own to a figure, table, equation, statement, box or code listing that has no number
+  shows a short blank with a line under it, a link to the target; a screen reader names it by the target's kind
+  ("figure"). Before, it showed the end of the target's label ("off" for `fig:off`). A heading with no number still
+  shows its title, and `<xref @fig:off | the cup>` shows the words given.
 - A reference to a glossary entry with an id (`<xref @term:otter>`) is a link into the entry, showing its term ("Otter"). Before,
   the page showed an error mark and the run said the target was not found.
 - A display equation stays in its paragraph, as in LaTeX, in every spelling (`<$$ … $$>`, `<display-math>`, `<math>`,

@@ -31,6 +31,6 @@ An equation in parentheses: (<xref @eqn:model format=number>).
 
 Without a link: Equation <xref @eqn:model format=number -link>.
 
-A target with no number prints its label's tail: <xref @eqn:aside format=number>.
+A target with no number shows a blank link: <xref @eqn:aside format=number>.
 
 A value that is not accepted prints the default text: <xref @eqn:model format=name>.

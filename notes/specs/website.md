@@ -113,7 +113,12 @@ resolves at the nav tier, but **both build surfaces now load each page's source*
 
 **What a slug keeps** (`slugifyPage`, `lib/slugs.js`; #588, ruled by Ariel on 2026-12-11: "Do what pandoc and quarto
 do"): the words in lower case, the letters and digits of every script kept (a vowel sign or an accent belongs to its
-letter), a run of anything else one `-`, none at the ends. It is the rule of a heading's address
+letter), a run of anything else one `-`, none at the ends. Where Pandoc's rule differs, three things follow it (reply
+39-80): a character that shows nothing — Unicode's format characters, such as a zero-width joiner or non-joiner, a soft
+hyphen or a direction mark — is left out, since it breaks no word (`می‌خواهم` gives `میخواهم`, `Donau­dampf` gives
+`donaudampf`); and a capital takes its one lower-case letter, so the Turkish `İ` is `i` (`İletişim` gives `iletişim`;
+JavaScript's own lower case adds a dot above). A word-final Greek `Σ` is `ς`, as a Greek author types it, where Pandoc
+writes `σ`. It is the rule of a heading's address
 (`toc-and-numbering.md`, "A heading's address") without its `sec:`: `Résumé and Café` gives `résumé-and-café`,
 `Αρχή του ποταμού` gives `αρχή-του-ποταμού`, and `河口` gives `河口`. An explicit `<meta slug>` goes through the
 same rule, so `slug=Foo_Bar` is `foo-bar`. The same rule names a group's folder and a book's chapter page

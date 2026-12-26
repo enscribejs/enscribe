@@ -148,13 +148,81 @@ one-level case). This is the rule assets and per-chapter libraries already follo
 
 **One spelling.** A path is composed once, where it is written: the including file's folder
 joined to the written path, with `.` and empty segments dropped and each `..` resolved against the
-segment before it. A `..` with nothing before it, a path starting with `/`, and a URL are kept as
-written (whether a document may name a file outside its own folder is #625's question). The result
-is the file's one name, relative to the master's folder, and every surface uses that name and no
-other: to read the file, to fetch it, to copy it into a live folder, and to recognize a cycle. The
-master's own entries are spelled the same way, so `./part.emd` written in the master and `part.emd`
-written beside it name one file. The same composition places the paths a named file writes for its
-assets and its `<data>` (§Citations; `src-rebase`).
+segment before it. A `..` with nothing before it and a URL (`//host/a.png` among them) are kept as
+written: a document may name any file it can address (#625, ruled 12 December 2026). A name that
+starts with `/` is kept as written too (below). The result is the file's one name, relative to the
+master's folder, and every surface uses that name and no other: to read the file, to fetch it, to
+copy it into a live folder, and to recognize a cycle. The name is a web address: a browser fetches
+it as it is, and the command line reads the file the same address names (`delivery-modes.md` §What
+travels with a document), so `my%20part.emd` is the file `my part.emd`, and `part.emd#a` and
+`part.emd?v=2` are the file `part.emd`. The master's own entries are spelled the same way, so
+`./part.emd` written in the master and `part.emd` written beside it name one file. The same
+composition places the paths a named file writes for its assets and its `<data>` (§Citations;
+`src-rebase`).
+
+**A name from `/`.** A name that starts with one `/` names a file from the project's top folder: the
+folder of an article, of a book's main file, or of a website's main file (#625; Ariel, 25 December
+2026: "Yes. Take them as relative to the project root."). So `/img/plot.png` names the project's
+`img/plot.png` from every file of the project, at any depth. The rest of the name is read in the
+top folder as if it were written there: `/` alone is the top folder, and `/../zotero.bib` is the
+`zotero.bib` beside it. A full path of the computer (`/home/me/zotero.bib`) is read the same way, so
+it is not found; a file outside the project is named by climbing out of a folder
+(`../../zotero.bib`), and a run that does not find a name written from `/` says where it looked and
+both ways.
+
+The document's tree keeps such a name as the author wrote it, in whatever file it stands. A name
+written in a file that was itself named from `/` is spelled from that file's folder and keeps its
+`/`: `parts/ch2.emd` written in `/book/main.emd` is `/book/parts/ch2.emd`. Four places give a name
+its meaning, the places where a name meets a folder or a page. Each is one function, and each reads
+a name from `/` from the project's top:
+
+1. **Reading a file on this computer** (`fileAt`, `interpreter/lib/file-at.js`). It is given the folder a name
+   is read in and the project's folder. The command line gives both; the engine's reader of
+   libraries and tables' data is given the project's folder beside the folder its names are read in
+   (`projectDir` beside `assetsDir`). The project's folder is the main file's folder, but on a
+   website's page, where it is the site's folder.
+2. **Fetching in the browser** (`fetchSourceText`, `interpreter/browser.js`). A live page fetches a
+   name from `/` from its own folder, the top of the live folder, and never from the top of the
+   server it is published on.
+3. **Placing a copy in a folder a build writes** (`placeOf`, `packages/cli/src/lib/folder-names.js`).
+   A name from `/` is placed from the folder's top, whatever folder of it a page stands in: a live
+   folder, the folder a page is built into, and the built site.
+4. **Writing the page's address** (`pageAddressOf`, `core/paths.js`). As each page is written, one step
+   writes every `src` and `href` of the page that names a file. It writes a name from `/` from the
+   page's own place to the project's top: `img/plot.png` on a page at the top, `../img/logo.png` on
+   a page a website builds at `heron/`. It writes every other name from the page's place to the
+   folder the name is read in: as written, where the page stands in that folder; behind that
+   folder's name on a live website, where a page is drawn at the live folder's top and its files
+   stand in its own folder; and as the file's bytes, a `data:` address, for a file a one-file page
+   carries and shows (a link to it keeps its name: a browser does not follow a link to a `data:`
+   address). The list of the files a page shows and links to is the list of the names this step
+   writes (`delivery-modes.md` §What travels with a document). An export writes a link to a file the
+   same way, as a page at the project's top does.
+
+So nothing reads, fetches, places or writes a name from `/` but these four: an included file, a
+section's or a chapter's file, a library, a table's data, a picture declared in `<data>`, a link in
+its short form (`<a /notes.txt | the notes>`), and a box's own run each reach one of them with the
+name as the author wrote it. A website needs one top: a page reads its files from the site's folder,
+and writes their addresses from its place in the built site.
+
+**What keeping the name as written leaves.** A file a document names both from `/` and from a folder
+(`/ch.emd` and `ch.emd` in an article) has two names. Assembly reads it once for each, the run's
+record holds both, and an editor keeps a text for each. A loop through both names is found at its
+second turn, not at its first: `<include src=/main.emd>` in an article's `main.emd` pastes the
+article in once more before the loop is flagged. A message names a file read from `/` as the
+document writes it (`/parts/intro.emd:3:1`), not by its path from the folder the command was run
+in. Each would need the file a name addresses, which only the four places know (#625).
+
+**An address in the author's own HTML is left as written.** A document written in HTML keeps every
+tag the author wrote, with its attributes, as its built file does (`ehtml-spelling.md`, "A built
+file"); a browser reads a name from `/` in one of them from the top of its server. Enscribe writes
+the addresses only in what it adds to such a document: its compartments. HTML written in a `.emd`
+document's text (a drawing in `<svg>`, a table written in HTML) is part of the page Enscribe
+writes, and the fourth place writes its addresses as it writes the rest of the page's. Quarto does
+the same with HTML written in a `.qmd`: a website's page in `birds/` that shows `/img/logo.png` in
+an `<img>` written in HTML is given `../img/logo.png` (measured, Quarto 1.11.9). Quarto leaves such
+a name in a drawing's `<image href>` as written; Enscribe writes it, as it writes a drawing's other
+names (a live website has found a drawing's picture in its page's folder since #352).
 
 ### The files assembly reads
 

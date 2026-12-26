@@ -65,14 +65,16 @@ import {
   EXHIBIT_WRAPPERS,
 } from '@enscribejs/enscribe';
 import { TAGS } from '@enscribejs/enscribe/core/html-tag';
-import { ENSCRIBE_NAV_MODEL, ENSCRIBE_REGISTRY, ENSCRIBE_PAGE_LINK_RESOLVER, ENSCRIBE_SITE_PLACES, ENSCRIBE_PLACES, ENSCRIBE_CONFIG, ENSCRIBE_STRICT_ASSEMBLED, ENSCRIBE_FILES_READ, ENSCRIBE_LOADED_SOURCES, ENSCRIBE_LISTED_ADDRESSES, ENSCRIBE_SITE_LOOK } from '@enscribejs/enscribe/core/file-data-keys';
+import { ENSCRIBE_NAV_MODEL, ENSCRIBE_REGISTRY, ENSCRIBE_PAGE_LINK_RESOLVER, ENSCRIBE_SITE_PLACES, ENSCRIBE_PLACES, ENSCRIBE_CONFIG, ENSCRIBE_STRICT_ASSEMBLED, ENSCRIBE_FILES_READ, ENSCRIBE_LOADED_SOURCES, ENSCRIBE_LISTED_ADDRESSES, ENSCRIBE_SITE_LOOK, ENSCRIBE_PAGE_PLACE, ENSCRIBE_PAGE_NAMES } from '@enscribejs/enscribe/core/file-data-keys';
+import { pageAddressOf, fromTheTop, lookedForFromTheTop } from '@enscribejs/enscribe/core/paths';
 import { readFailureReason, FILE_NOT_FOUND } from '@enscribejs/enscribe/core/read-failure';
 import { classifyDocType } from '@enscribejs/enscribe/interpreter/lib/classify-doc-type';
 import { readConfigBool } from '@enscribejs/enscribe/interpreter/lib/config-helpers';
 import { buildDocumentPipeline, renderArticleFile, renderArticleTreeFile, assembleAndNumber } from './render-document.js';
 import { diagnosticsScript } from './diagnostics.js';
 import { isMadeSvg } from './pdf-pictures.js';
-import { landsOutside } from './lib/folder-names.js';
+import { placeOf } from './lib/folder-names.js';
+import { fileAt, readFileAt } from '@enscribejs/enscribe/interpreter/lib/file-at';
 
 /**
  * Walk the nav tree and map each page slug → its OUTPUT nav-path: the slugified titles of the groups
@@ -247,48 +249,11 @@ export function pageDirAssets(pageDir, masterDir, destPrefix) {
 // ships a page dir's TOP-LEVEL files; nothing verified that what a page's markup actually
 // REFERENCES exists and ships — a renamed image broke silently, and a child-subdirectory
 // asset (now correctly rebased by the universal src rebase) could never ship at its
-// referenced path. This scan closes both: every relative src attribute in a page's content
-// region either ships at its referenced dest path (so the URL-depth resolution is correct
-// by construction — the file lands exactly where the reference points) or produces a
-// visible build warning.
-// A value that names no file: a URL (any scheme, `data:` included), an absolute path, a store `@id`,
-// an in-page `#anchor`, a `?query` route.
-const NOT_A_FILE = /^(?:[a-z][a-z0-9+.-]*:|\/|@|#|\?)/i;
-const decodeAttr = (v) => v
-  .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)))
-  .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(Number(d)))
-  .replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
-
-/**
- * The files a rendered page shows and links to (#408, #626; delivery-modes.md §"What travels with a
- * document"): its relative `src`s (`shown`) and relative `href`s (`linked`), each once, in page order,
- * entity-decoded, a `#…` or `?…` tail dropped; of a whole page, its body only. `<pre>`, `<code>` and `<script>` regions are left out (a
- * docs page demonstrates `src=` in escaped examples; the diagnostics recap carries JSON). `pdfs`: each shown name that is the SVG
- * of a picture in PDF, by the PDF's name the figure writes beside it (`data-enscribe-pdf`; #907, "A picture in PDF").
- * @param {string} html
- * @returns {{ shown: string[], linked: string[], pdfs: Map<string, string> }}
- */
-export function pageFileNames(html) {
-  // A whole page's head (its stylesheet and icon links) is the page's, not the document's: read its body.
-  const page = String(html);
-  const body = page.search(/<body\b/i);
-  const found = { src: [], href: [] };
-  const pdfs = new Map();
-  let code = 0;
-  for (const [tag, , close, element] of (body >= 0 ? page.slice(body) : page).matchAll(TAGS)) {
-    if (element === 'pre' || element === 'code') code += close ? -1 : 1;
-    if (!element || code > 0) continue;
-    for (const [, attr, written] of tag.matchAll(/ (src|href)="([^"]+)"/g)) {
-      const value = decodeAttr(written);
-      if (NOT_A_FILE.test(value)) continue;
-      const name = value.replace(/[?#].*$/, '');
-      if (name && !found[attr].includes(name)) found[attr].push(name);
-      const pdf = attr === 'src' ? / data-enscribe-pdf="([^"]+)"/.exec(tag)?.[1] : undefined;
-      if (name && pdf) pdfs.set(name, decodeAttr(pdf).replace(/[?#].*$/, ''));
-    }
-  }
-  return { shown: found.src, linked: found.href, pdfs };
-}
+// referenced path. This audit closes both: every file a page shows either ships at its place
+// (so the URL-depth resolution is correct by construction — the file lands exactly where the
+// page's address points) or produces a visible build warning. The files a page shows are the
+// names its page writer wrote as a `src` (the run's ENSCRIBE_PAGE_NAMES, #625): each read from
+// the page's folder, or the site's for a name from `/`, and placed by `placeOf`.
 
 const PICTURE = /\.(?:png|jpe?g|gif|svg|webp|avif)$/i;
 
@@ -297,38 +262,53 @@ const PICTURE = /\.(?:png|jpe?g|gif|svg|webp|avif)$/i;
  * published anew since is known (delivery-modes.md §"An editor on a built page"). It is made from the page's content as built,
  * which holds what came from other pages and from files the page reads, and the bytes of the pictures it shows.
  * @param {string} html - the page's content
+ * @param {{ shown: string[], linked: string[], pdfs: Map<string, string> }} names - the files the page shows and links to,
+ *   as its page writer listed them (#625)
  * @param {string} baseDir - the folder its pictures are named from
+ * @param {string} siteDir - the site's folder, where a name from `/` is read
  */
-function markOf(html, baseDir) {
+function markOf(html, names, baseDir, siteDir) {
   const seen = createHash('sha256').update(html);
-  const { shown, linked, pdfs } = pageFileNames(html);
+  const { shown, linked, pdfs } = names;
   for (const name of [...shown, ...linked.filter((n) => PICTURE.test(n))]) {   // a drawing in the page shows a picture by `href`
     // A picture in PDF is shown from the SVG made of it: the PDF's bytes are its picture's (#907).
     const named = pdfs.get(name) ?? name;
-    const file = [named, named.replace(/(?:%[0-9a-f]{2})+/gi, (bytes) => Buffer.from(bytes.replaceAll('%', ''), 'hex').toString())].map((n) => join(baseDir, n)).find((f) => existsSync(f));
-    if (file) seen.update(name).update(readFileSync(file));
+    const file = fileAt(baseDir, named, siteDir);   // a web address, read in the page's folder, or the site's from `/` (#625)
+    if (file !== null && existsSync(file)) seen.update(name).update(readFileSync(file));
   }
   return seen.digest('base64url').slice(0, 16);
 }
 
-function auditReferencedAssets(html, baseDir, destPrefix, shipped, warnings, label) {
+/**
+ * The files a page shows, to copy into the built site: each one there at its place, beside the page, or from the built
+ * site's top for a name from `/`; each one not there, or with no place inside the built site, said.
+ * @param {{ shown: string[], pdfs: Map<string, string> }} names - the files the page shows, as its page writer listed them
+ * @param {string} baseDir - the page's folder
+ * @param {string} siteDir - the site's folder, where a name from `/` is read
+ */
+function auditReferencedAssets(names, baseDir, siteDir, destPrefix, shipped, warnings, label) {
   const out = [];
-  const { shown, pdfs } = pageFileNames(html);
+  const { shown, pdfs } = names;
   for (const src of shown) {
-    const to = `${destPrefix}${src}`;
-    if (shipped.has(to)) continue;
-    shipped.add(to);
+    // Each name is a web address (#625): read in the page's folder (the site's, for a name from `/`), and placed where a
+    // browser asks for it, the name read in the page's place in the site (lib/folder-names.js). Null: a place outside the
+    // built site.
+    const to = placeOf(src, destPrefix);
+    const key = to ?? `${destPrefix}${src}`;
+    if (shipped.has(key)) continue;
+    shipped.add(key);
     // A picture in PDF (#907, "A picture in PDF"): its SVG is made where the page is placed, of the PDF, and within the
     // site, as any file the page shows is placed.
     const pdf = pdfs.get(src);
-    const from = join(baseDir, pdf ?? src);
+    const from = fileAt(baseDir, pdf ?? src, siteDir);
     let there = false;
-    try { there = statSync(from).isFile(); } catch { /* missing */ }
+    try { there = from !== null && statSync(from).isFile(); } catch { /* missing */ }
     // #408: a referenced asset that is not there is said, never a silent 404.
-    if (!there) warnings.push(`page "${label}": referenced asset "${pdf ?? src}" not found under ${baseDir} — the emitted page will 404 ${pdf === undefined ? 'it' : 'its picture'}`);
+    // One named from `/` is said with where it was looked for, and what the author can do (#625).
+    if (!there) warnings.push(`page "${label}": referenced asset "${pdf ?? src}" not found under ${fromTheTop(pdf ?? src) ? siteDir : baseDir}${lookedForFromTheTop(pdf ?? src)} — the emitted page will 404 ${pdf === undefined ? 'it' : 'its picture'}`);
     // A file whose place would stand outside the built site is said and not placed: a build writes only into its own
     // output (delivery-modes.md, "The files a static page shows travel beside it"; #910).
-    else if (landsOutside(to)) warnings.push(`page "${label}" names ${pdf ?? src}, which would stand outside the built site: ${pdf === undefined ? 'it is not copied' : 'its picture is not made'}`);
+    else if (to === null) warnings.push(`page "${label}" names ${pdf ?? src}, which would stand outside the built site: ${pdf === undefined ? 'it is not copied' : 'its picture is not made'}`);
     else out.push(pdf === undefined ? { from, to } : { from, to, pdf });
   }
   return out;
@@ -369,14 +349,16 @@ const SOURCE_FILE = 'enscribe-source.json';
  * @param {object} file - the run file the page was rendered with
  * @returns {Record<string, string|{error: string}>}
  */
-function sourceFiles({ source, resolved }, file) {
+function sourceFiles({ source, resolved }, file, siteDir) {
   const files = { [basename(resolved.sourcePath)]: source };
   for (const [name, read] of file.data[ENSCRIBE_FILES_READ] ?? []) {
     if (name in files) continue;
     if (typeof read.content === 'string') files[name] = read.content;
     else if (read.error != null) files[name] = { error: read.error };   // already plain: the one reader's words (core/read-failure.js)
     else if (read.document) {
-      try { files[name] = readFileSync(join(resolved.pageDir, name), 'utf8'); } catch (err) { files[name] = { error: readFailureReason(err) }; }
+      // The file assembly read: the name read as a web address in the page's folder, or the site's for a name from `/`
+      // (interpreter/lib/file-at.js, #625).
+      try { files[name] = readFileAt(resolved.pageDir, name, siteDir); } catch (err) { files[name] = { error: readFailureReason(err) }; }
     }
   }
   return files;
@@ -570,7 +552,7 @@ export function buildStaticWebsite({ masterSource, masterDir, defaultCss, siteBa
       // Design page) renders as the plain article it is. Paths resolve page-relative.
       const needsAssembly = !isBook && hasMasterSrcEntries(pageTree);
       if (needsAssembly) {
-        const assembleProc = buildDocumentPipeline({ assetsDir: resolved.pageDir });
+        const assembleProc = buildDocumentPipeline({ assetsDir: resolved.pageDir, projectDir: masterDir });
         // #460: strict-mode is document-wide — a multi-file article page assembles HERE (not via
         // renderArticleFile, so the interstitial can splice into one tree below), so thread strict here
         // too: resolve the page-master's <config strict-mode> and, when strict, off-parse every child so
@@ -581,8 +563,8 @@ export function buildStaticWebsite({ masterSource, masterDir, defaultCss, siteBa
         assembledStrictMode = strict.mode;
         tree = assembleMasterDocument({
           source,
-          readFile: (fp) => readFileSync(fp, 'utf8'),
-          resolve: (rel) => join(resolved.pageDir, rel),
+          readFile: (rel) => readFileAt(resolved.pageDir, rel, masterDir),   // a web address, read in the page's folder; from `/`, the site's (#625)
+          resolve: (rel) => rel,
           parse: strict.parse,
           warn: (m) => warnings.push(`page "${page.src}": ${m}`),
           selfSrc: basename(resolved.sourcePath),
@@ -693,15 +675,19 @@ export function buildStaticWebsite({ masterSource, masterDir, defaultCss, siteBa
   const brandClasses = masterMeta?.classes ?? [];   // #829: the <meta>'s classes go on the brand (`.logo`)
   const brandIconRel = (() => {
     const icon = masterMeta?.kwargs?.icon ?? null;
-    if (!icon || /^(?:[a-z][a-z0-9+.-]*:|\/)/i.test(icon)) return icon; // URL/absolute: use verbatim, ship nothing
+    if (!icon || /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(icon)) return icon; // a URL: use verbatim, ship nothing
+    // A web address, as every name a document writes (#625): read in the site's folder, placed where a browser asks for it,
+    // and one from `/` from the site's top, which is the folder the main file names it in.
+    const from = fileAt(masterDir, icon, masterDir);
     try {
-      if (statSync(join(masterDir, icon)).isFile()) {
+      if (from !== null && statSync(from).isFile()) {
         // The icon is placed at its name at the site's top; one that would stand outside the built site is not (#910).
-        if (landsOutside(icon)) {
+        const to = placeOf(icon);
+        if (to === null) {
           warnings.push(`<meta icon="${icon}"> would stand outside the built site: it is not copied, and the top bar renders without it`);
           return null;
         }
-        assets.push({ from: join(masterDir, icon), to: icon });
+        assets.push({ from, to });
         return icon;
       }
     } catch { /* missing */ }
@@ -731,7 +717,9 @@ export function buildStaticWebsite({ masterSource, masterDir, defaultCss, siteBa
   // the SETTINGS_PANEL_JS inline script wires it). The document tier is the editor's to put in. With the gear always
   // present, the corner renders even on a repo-less site (the empty-corner case retires).
   const topBarFor = (up, hasEditor) => buildWebsiteTopBar(
-    { title: masterTitle, icon: brandIconRel ? (/^(?:[a-z][a-z0-9+.-]*:)/i.test(brandIconRel) ? brandIconRel : `${up}${brandIconRel}`) : null, firstSlug: homeSlug, classes: brandClasses }, entries, buildShellActions({ repoUrl, settings: true, modes: hasEditor }));
+    // The icon's address from the page's place: the main file names it at the site's top (core/paths.js
+    // pageAddressOf, #625).
+    { title: masterTitle, icon: brandIconRel ? pageAddressOf(brandIconRel, { here: up, top: up }) : null, firstSlug: homeSlug, classes: brandClasses }, entries, buildShellActions({ repoUrl, settings: true, modes: hasEditor }));
 
 
   // ── #300 slice 2: COMPOSITION model. Number each page in its OWN native scope, harvest its cross-reference
@@ -754,8 +742,9 @@ export function buildStaticWebsite({ masterSource, masterDir, defaultCss, siteBa
   const { siteHarvest, idToOwner, ownerToUrl, bookFnameOwner, places, linkedPlaces, seedRegistry } = composeSiteRegistry({
     pages: pageData,
     destPrefixOf,
-    buildPipeline: buildDocumentPipeline,
-    assembleAndNumber,
+    // Every page of the site reads a name from `/` in the site's folder (#625).
+    buildPipeline: (opts) => buildDocumentPipeline({ ...opts, projectDir: masterDir }),
+    assembleAndNumber: (o) => assembleAndNumber({ ...o, pipeOpts: { ...o.pipeOpts, projectDir: masterDir } }),
     warn: (m) => warnings.push(m),
   });
 
@@ -809,8 +798,9 @@ export function buildStaticWebsite({ masterSource, masterDir, defaultCss, siteBa
           // #405: the dead sink dies — Phase-2 assembler warnings ride the book's own vfile
           // like every other producer (#402). Phase 1 collected the site-scoped copies; these
           // carry the per-book provenance the seam's summary and recap group by.
-          pipeOpts: { assetsDir: resolved.pageDir },
-          fileData: { ...seedRegistry(), [ENSCRIBE_PAGE_LINK_RESOLVER]: makePageLinkResolver(`${destPrefix}index.html`, slug), [ENSCRIBE_SITE_PLACES]: sitePlacesOf(places, slug), [ENSCRIBE_LISTED_ADDRESSES]: new Set(linkedPlaces.get(slug)), [ENSCRIBE_SITE_LOOK]: look, ...givenFiles },
+          pipeOpts: { assetsDir: resolved.pageDir, projectDir: masterDir },
+          // The book's pages stand in its folder of the built site, `destPrefix` (#625: a name from `/` is written from there).
+          fileData: { ...seedRegistry(), [ENSCRIBE_PAGE_LINK_RESOLVER]: makePageLinkResolver(`${destPrefix}index.html`, slug), [ENSCRIBE_SITE_PLACES]: sitePlacesOf(places, slug), [ENSCRIBE_LISTED_ADDRESSES]: new Set(linkedPlaces.get(slug)), [ENSCRIBE_SITE_LOOK]: look, [ENSCRIBE_PAGE_PLACE]: { top: upFrom(`${destPrefix}index.html`) }, ...givenFiles },
           trailingBody: bookTrailing,   // #433: splice the trailing interstitial into the last chapter (same as Phase 1)
         });
         // #405 (#403's unowned-anchor row for website books): routing diagnostics reach the stream.
@@ -827,7 +817,7 @@ export function buildStaticWebsite({ masterSource, masterDir, defaultCss, siteBa
         const bookThemeCss = lookTokensCss(pageLook(look, file.data[ENSCRIBE_CONFIG]));
         // A chapter can be edited when the file it is written in is a chapter's, and is there (#719). The book's source
         // is published for those: a book written wholly in its main file keeps it.
-        const sources = editable ? sourceFiles(data, file) : {};
+        const sources = editable ? sourceFiles(data, file, masterDir) : {};
         const canEdit = (stem) => typeof sources[fileOfChapter(addresses, stem)] === 'string';
         if ([...addresses.values()].some(canEdit)) publishSource(data, sources, { trailing: bookTrailing, chapters: [...addresses] });
         for (const [fname, entry] of bookBodies) {
@@ -844,9 +834,9 @@ export function buildStaticWebsite({ masterSource, masterDir, defaultCss, siteBa
             });
             // A book chapter's static file is `<stem>.html` (its cover is `index.html`).
             const chapterStem = fname === 'index.html' ? null : fname.replace(/\.html$/, '');
-            const editor = canEdit(chapterStem) ? { slug, chapter: chapterStem, mark: markOf(body, resolved.pageDir) } : null;
+            const editor = canEdit(chapterStem) ? { slug, chapter: chapterStem, mark: markOf(body, entry.names, resolved.pageDir, masterDir) } : null;
             rendered.push({ outPath, slug, title: entry.title, content: body + bookRecap, editor, themeCss: bookThemeCss });
-            assets.push(...auditReferencedAssets(body, resolved.pageDir, destPrefix, shippedAssetDests, warnings, slug));
+            assets.push(...auditReferencedAssets(entry.names, resolved.pageDir, masterDir, destPrefix, shippedAssetDests, warnings, slug));
           }
         }
       } else {
@@ -874,13 +864,14 @@ export function buildStaticWebsite({ masterSource, masterDir, defaultCss, siteBa
           [ENSCRIBE_SITE_PLACES]: sitePlacesOf(places, slug),   // every page's places: a link to a place is checked against them (a.js)
           [ENSCRIBE_LISTED_ADDRESSES]: new Set(linkedPlaces.get(slug)),   // the places the site's links name here (#915)
           [ENSCRIBE_SITE_LOOK]: look,   // the site's look: `wide` from its main file (page-columns.md, "The text's width")
+          [ENSCRIBE_PAGE_PLACE]: { top: upFrom(outPath) },   // #625: a name from `/` is written from the page's place
           // #626: the run's record of what it read begins with what its assembly read.
           [ENSCRIBE_FILES_READ]: new Map(reads.map((name) => [name, { document: true }])),
           // #460: a strict multi-file article page was off-parsed at assembly (above) — record the mode so
           // resolveStrictMode keeps the lint + recursive sub-parses consistent without reparsing.
           ...(assembledStrictMode !== 'off' ? { [ENSCRIBE_STRICT_ASSEMBLED]: assembledStrictMode } : {}),
         };
-        const renderOpts = { assetsDir: resolved.pageDir, documentFontsCss: 'skip', katexCss: 'skip' };
+        const renderOpts = { assetsDir: resolved.pageDir, projectDir: masterDir, documentFontsCss: 'skip', katexCss: 'skip' };
         const pageFile = tree
           ? renderArticleTreeFile(tree, renderOpts, pageData2, page.src != null ? resolved.sourcePath : undefined)
           : renderArticleFile({ value: source, path: resolved.sourcePath, data: pageData2 }, renderOpts);
@@ -890,11 +881,12 @@ export function buildStaticWebsite({ masterSource, masterDir, defaultCss, siteBa
           ownerOf: siteOwnerOf({ idToOwner, site: sitePlacesOf(places, slug) }, pageFile.data[ENSCRIBE_PLACES]), hrefFor: crossPageHref(outPath),
         });
         // A page written in the website's main file has no source of its own to show (#719).
-        const editor = editable && page.src != null ? { slug, chapter: null, mark: markOf(content, resolved.pageDir) } : null;
-        if (editor) publishSource(data, sourceFiles(data, pageFile), { trailing: page.body?.length ? page.body : undefined });
+        const pageNames = pageFile.data[ENSCRIBE_PAGE_NAMES];   // the files the page shows and links to (#625)
+        const editor = editable && page.src != null ? { slug, chapter: null, mark: markOf(content, pageNames, resolved.pageDir, masterDir) } : null;
+        if (editor) publishSource(data, sourceFiles(data, pageFile, masterDir), { trailing: page.body?.length ? page.body : undefined });
         rendered.push({ outPath, slug, title: page.title, content: content + diagnosticsScript(pageFile.messages), editor,
           themeCss: lookTokensCss(pageLook(look, pageFile.data[ENSCRIBE_CONFIG])) });   // the page's look in its head
-        assets.push(...auditReferencedAssets(content, resolved.pageDir, destPrefix, shippedAssetDests, warnings, slug));
+        assets.push(...auditReferencedAssets(pageNames, resolved.pageDir, masterDir, destPrefix, shippedAssetDests, warnings, slug));
       }
     } catch (err) {
       // #405: a page that fails to parse/render degrades the same way — error page at its address.

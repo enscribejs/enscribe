@@ -97,7 +97,7 @@ are relative to the `enscribe` package root.
 | `src/core/frameable-elements.js` | The frameable class's members: `FRAMEABLE_ELEMENTS`, with `isFrameable`. A member's `caption=` and `title=` are not lifted here: the vocabulary declares them content, and recursive content reads them (`notes/specs/recursive-content-spec.md`, "Attributes that are content"). | — |
 | `src/core/math-environments.js` | The environment words of display math (#543): `MATH_ENVIRONMENTS` (word → the environment KaTeX is given and JATS's `<tex-math>` holds, and whether LaTeX numbers it), `DEFAULT_MATH_ENVIRONMENT`, `isMathEnvironment`, `starredMathEnvironment`, and `displayMathTex`, the one writer of a display's TeX. The gate, the display-math accept-set, the math handler and the JATS exporter all derive from it (`format-words.md`, "The math environments"). | — |
 | `src/core/xref-prefixes.js` | The word a cross-reference prints for each id prefix (#559): `DEFAULT_PREFIXES` (id prefix → word). The xref-resolution plugin reads it (`computeXrefText`); the docs generator publishes it as the table in the `<xref>` reference section, held by `docs:check`. | — |
-| `src/core/paths.js` | The one spelling of a path a document writes (#630): `composeRel` (a path written in a file, composed from that file's folder), `joinPath`, `dirOf` — `.` and empty segments dropped, `..` resolved, a leading `..` / `/` / URL kept. The assembler (every named file, its `<data>` paths) and the asset rebase compose through it (`master-document.md` §Path resolution, "One spelling"). | — |
+| `src/core/paths.js` | The one spelling of a path a document writes (#630): `composeRel` (a path written in a file, composed from that file's folder), `joinPath`, `dirOf` — `.` and empty segments dropped, `..` resolved, a leading `..` / `/` / URL kept. The assembler (every named file, its `<data>` paths) and the asset rebase compose through it (`master-document.md` §Path resolution, "One spelling"). What a name is (#625): `fromTheTop` (a name from `/`, read from the project's top), `namesAFile`, and `lookedForFromTheTop`, the words a message adds when such a file is not found; and `pageAddressOf`, the address a page writes for a name, the fourth of the four places a name meets a folder (`master-document.md`, "A name from `/`"). The first place, reading the file on this computer, needs Node, so it is not here: `interpreter/lib/file-at.js` (below, "The build-time vs run-time seam"). | — |
 
 The folder also has a small dedicated unit-test suite
 (`test/colon-id.test.js`) — added during the extraction because the colon-id
@@ -171,7 +171,7 @@ RUN TIME, BROWSER-SAFE (ships in the client-side bundle)
   ✓ src/core/*                                          (entire folder)
   ✓ src/parser/syntax.js, from-markdown.js,
     recursive-content.js, index.js, generated/parser.js
-  ✓ src/interpreter/lib/*                               (all interpreter-internal helpers)
+  ✓ src/interpreter/lib/*                               (all interpreter-internal helpers, except file-at.js)
   ✓ src/interpreter/plugins/*                           (except library-load.js)
   ✓ src/interpreter/handlers/*                          (except table.js's src= branch)
   ✓ src/interpreter/schema/{shape-tokens,validate}.js
@@ -189,6 +189,7 @@ RUN TIME, SERVER-OR-BUILD-ONLY (server-side rendering today; replaced
   ✗ src/interpreter/assets/font-loader.js
   ✗ src/interpreter/handlers/table.js's <table src=…> branch
   ✗ src/interpreter/plugins/library-load.js
+  ✗ src/interpreter/lib/file-at.js                      (the file a name addresses on this computer, read with fs; #625)
   ✗ src/interpreter/dsl/node-assets.js                  (DSL live bundle loaders + jsdom abc→SVG static renderer; split from registry.js)
 ```
 
@@ -248,10 +249,12 @@ The build/run seam above doubles as a **standing rule**:
 > `url`, and other Node built-ins.** Build-time code (which may use them
 > freely) lives behind the build/run seam.
 
-The known server-only paths are the five `✗` items above (asset-injection's
+The known server-only paths are the `✗` items above (asset-injection's
 `fs` reads, `font-loader.js`, `table.js`'s `<table src=…>` branch,
-`library-load.js`, and `dsl/node-assets.js`'s DSL bundle loaders + jsdom static
-renderer) — recorded so the client-side-build arc has a visible target list.
+`library-load.js`, `dsl/node-assets.js`'s DSL bundle loaders + jsdom static
+renderer, and `lib/file-at.js`, which reads the file a name addresses on this
+computer only when a run is given a folder, which a browser never gives: it
+fetches the name) — recorded so the client-side-build arc has a visible target list.
 **An earlier change began that arc.** The tsup browser bundle (entry
 `src/interpreter/browser.js`) ships these modules but neutralizes their Node
 calls two ways: (1) the build stubs `fs`/`path`/`url`/`module` so the imports

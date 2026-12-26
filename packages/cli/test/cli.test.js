@@ -234,6 +234,25 @@ export function run_tests() {
         assert.equal(said(page), 1, `the missing file is said once on the HTML path too: ${page.err}`);
         assert.ok(engineWords(page, 'gone.bib'), `in the engine's words: ${page.err}`);
         console.log('PASS: import names the bibliography files the document names (another folder, standard output, several files, one missing and reported as the engine reports it), and the HTML path resolves the citations');
+
+        // A path of the computer (#625; reply 42-58): written as it stands, and said. Enscribe looks for a name from `/` in
+        // the project's folder (the .emd's; the source's, on the HTML path), not at the computer's root, so neither file is
+        // found there, though both are on the computer: the picture is said by the import's own line, the bibliography by
+        // the engine's, and both lines end with where the file was looked for and the two ways out.
+        const far = join(bibDir, 'far.md');
+        const farBib = join(bibDir, 'more.bib');
+        const farPic = join(bibDir, 'probe.png');
+        writeFileSync(far, `---\nbibliography: [${farBib}]\n---\n\nAs shown [@other2023].\n\n![A probe.](${farPic})\n`);
+        const hint = 'file not found (a name that starts with / is looked for in the project\'s folder: copy the file into the project, or name it by climbing out of the folder with ../)';
+        for (const [how, args] of [['--emd', ['import', far, '--emd', '-o', join(bibDir, 'out', 'far.emd')]], ['the HTML path', ['import', far, '--fragment']]]) {
+          const r = invoke(args);
+          assert.equal(r.code, 0, `${how}: the import exits 0`);
+          assert.ok(r.err.includes(`The picture \`${farPic}\`: ${hint}`), `${how}: the picture's line says where it looked:\n${r.err}`);
+          assert.ok(r.err.includes(`library-load: could not load library source "${farBib}": ${hint}`), `${how}: the bibliography's line too:\n${r.err}`);
+        }
+        const farEmd = readFileSync(join(bibDir, 'out', 'far.emd'), 'utf8');
+        assert.ok(farEmd.includes(`<library src=${farBib} />`) && farEmd.includes(`src=${farPic}`), `each path written as it stands: ${farEmd}`);
+        console.log('PASS: import writes a path of the computer as it stands, and says, for a picture and a bibliography, that a name from / is looked for in the project\'s folder (#625)');
       } finally {
         rmSync(bibDir, { recursive: true, force: true });
       }
@@ -289,6 +308,37 @@ export function run_tests() {
       console.log('PASS: export-jats --package → dir + assets/, href rewritten, asset copied byte-identical');
     } finally {
       rmSync(outDir, { recursive: true, force: true });
+    }
+  }
+
+  // ── export-jats --package: a picture named by its web address (#625) ──────────────────────────
+  // `my%20pic.png` is the file `my pic.png`, and `pic.png?v=1` the file `pic.png`: each is copied into assets/ where the
+  // package's href leads a reader (delivery-modes.md, "A name is a web address").
+  {
+    const dir = mkdtempSync(join(tmpdir(), 'enscribe-jats-pkg-625-'));
+    try {
+      const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+      writeFileSync(join(dir, 'my pic.png'), png);
+      writeFileSync(join(dir, 'pic.png'), png);
+      mkdirSync(join(dir, 'a')); mkdirSync(join(dir, 'b'));
+      writeFileSync(join(dir, 'a', 'x.png'), 'one');
+      writeFileSync(join(dir, 'b', 'x.png'), 'two');
+      writeFileSync(join(dir, 'a.emd'), '<meta type=article>\n<title | A>\n</meta>\n\n<fig #fig:s src="my%20pic.png" | Spaced.>\n\n<fig #fig:t src="pic.png?v=1" | Tailed.>\n\n'
+        + '<fig #fig:x src="a/x.png" | One.>\n\n<fig #fig:y src="b/x.png?v=2" | Two.>\n');
+      const outDir = join(dir, 'pkg');
+      const { code, err } = invoke(['export-jats', join(dir, 'a.emd'), '--package', '-o', outDir]);
+      assert.equal(code, 0, `export-jats --package exits 0:\n${err}`);
+      assert.doesNotMatch(err, /could not copy/, `each picture is found:\n${err}`);
+      const xml = readFileSync(join(outDir, 'a.xml'), 'utf8');
+      for (const href of ['assets/my%20pic.png', 'assets/pic.png', 'assets/x.png', 'assets/x-2.png']) {
+        assert.ok(xml.includes(`<graphic xlink:href="${href}"/>`), `the package links ${href}:\n${xml.match(/<graphic[^>]*>/g)}`);
+      }
+      assert.deepEqual(readdirSync(join(outDir, 'assets')).sort(), ['my pic.png', 'pic.png', 'x-2.png', 'x.png'], 'each copy stands where its href leads');
+      assert.equal(readFileSync(join(outDir, 'assets', 'x.png'), 'utf8'), 'one', 'two files of one name are two copies');
+      assert.equal(readFileSync(join(outDir, 'assets', 'x-2.png'), 'utf8'), 'two', 'the second under its own name');
+      console.log('PASS: export-jats --package → a picture named by its web address is copied where its href leads (#625)');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
     }
   }
 

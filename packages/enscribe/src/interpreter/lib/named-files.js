@@ -10,14 +10,17 @@
 // not read again when the table is compiled.
 //
 // The disk read is the environment-gated I/O render-parity.md names: in the browser bundle `node:fs` is
-// the throwing stub, and no browser caller sets assetsDir, so it is never reached there. A name is read
-// relative to the run's folder; a name that starts with `/` is read as written, from the computer's
-// root, as a library always was (whether a live page can reach such a file is #625's question).
+// the throwing stub, and no browser caller sets assetsDir, so it is never reached there. A name is a web
+// address read in the run's folder, as every read of a file a document names is (interpreter/lib/file-at.js, #625):
+// `my%20refs.bib` is the file `my refs.bib`, and a `?…` or `#…` tail is no part of it. A name that starts with `/`
+// is read in the project's folder (master-document.md §Path resolution, "A name from `/`"): the run's
+// projectDir, given for a website's page, the site's folder; else the main file's folder, which assetsDir is. A
+// name from `/` that is not there is said with where it was looked for, and what the author can do.
 
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { readFileAt } from './file-at.js';
 import { ENSCRIBE_LOADED_SOURCES, ENSCRIBE_FILES_READ } from '../../core/file-data-keys.js';
-import { readFailureReason } from '../../core/read-failure.js';
+import { readFailureReason, FILE_NOT_FOUND } from '../../core/read-failure.js';
+import { lookedForFromTheTop } from '../../core/paths.js';
 
 /** A name that is a web address: it carries a scheme (`https://`). */
 export const URL_SCHEME = /^[a-z][a-z0-9+.-]*:\/\//i;
@@ -47,13 +50,15 @@ export function filesReadRecord(file) {
  * @param {object} [opts.file] - the run's file: its given files and its record.
  * @param {object} [opts.loaded] - the given files, when no run file carries them.
  * @param {string|null} [opts.assetsDir] - the folder the names resolve in (Node only).
+ * @param {string|null} [opts.projectDir] - the project's folder, where a name from `/` is read (Node only): the main
+ *   file's folder, `assetsDir`, unless the run is given another (a website's page, the site's).
  * @returns {{ content: string } | { error: string, from: 'given'|'disk' } | { missing: true, url: boolean }}
  *   `error`: why it could not be read, in plain words, with no error code and no path (core/read-failure.js):
  *   `file not found` for a file that is not there, on the disk or on the web (#919).
  *   `missing`: nobody could read it here — not given, and no disk to read it from (a browser, before
  *   its fetch; a URL, before the command line fetches it).
  */
-export function readNamedFile(src, { file = null, loaded = file?.data?.[ENSCRIBE_LOADED_SOURCES] ?? null, assetsDir = null } = {}) {
+export function readNamedFile(src, { file = null, loaded = file?.data?.[ENSCRIBE_LOADED_SOURCES] ?? null, assetsDir = null, projectDir = assetsDir } = {}) {
   const record = filesReadRecord(file);
   if (record?.has(src)) return record.get(src);
   let result;
@@ -63,8 +68,11 @@ export function readNamedFile(src, { file = null, loaded = file?.data?.[ENSCRIBE
       ? { error: String(entry.error), from: 'given' }   // already plain: lib/preload-library-sources.js
       : { content: typeof entry?.content === 'string' ? entry.content : '' };
   } else if (assetsDir && !URL_SCHEME.test(src)) {
-    try { result = { content: readFileSync(resolve(assetsDir, src), 'utf8') }; }
-    catch (err) { result = { error: readFailureReason(err), from: 'disk' }; }
+    try { result = { content: readFileAt(assetsDir, src, projectDir) }; }
+    catch (err) {
+      const reason = readFailureReason(err);
+      result = { error: reason === FILE_NOT_FOUND ? `${reason}${lookedForFromTheTop(src)}` : reason, from: 'disk' };
+    }
   } else {
     result = { missing: true, url: URL_SCHEME.test(src) };
   }

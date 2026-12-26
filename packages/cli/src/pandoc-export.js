@@ -4,7 +4,7 @@
 
 import { existsSync } from 'node:fs';
 import { pictureFileName } from './picture-files.js';
-import { basename, dirname, isAbsolute, relative, resolve, sep } from 'node:path';
+import { basename, dirname, relative, resolve, sep } from 'node:path';
 import { VOCABULARY } from '@enscribejs/ehtml';
 import { INTERCHANGE, loadRows, isMainRow, namedRows, ENSCRIBE_SIDE, labelRules } from '@enscribejs/ehtml/interchange';
 import { liftToCanonicalMdast, buildEnscribePipeline, hasMasterSrcEntries, plainWords, languageOf, showsParagraphBare, tagsShownBare } from '@enscribejs/enscribe';
@@ -28,6 +28,8 @@ import { unknownTagEcho } from '@enscribejs/enscribe/interpreter/interpret-plugi
 import { citationForm } from '@enscribejs/enscribe/interpreter/plugins/cite-resolution';
 import { ensureRegistry } from '@enscribejs/enscribe/core/registry';
 import { Refusal } from '@enscribejs/enscribe/core/refusal';
+import { fileAt } from '@enscribejs/enscribe/interpreter/lib/file-at';
+import { pageAddressOf } from '@enscribejs/enscribe/core/paths';
 import { ENSCRIBE_CONFIG, ENSCRIBE_CITATIONS, ENSCRIBE_ASSETS, ENSCRIBE_LOADED_SOURCES } from '@enscribejs/enscribe/core/file-data-keys';
 import { PANDOC_SIDE, PANDOC_FIELDS, PANDOC_ATTR_KINDS, BLOCK_KINDS, PANDOC_API_VERSION, PANDOC_WRITERS, tieLine } from './pandoc-import.js';
 import { runArticleFile } from './render-document.js';
@@ -1347,10 +1349,17 @@ const BUILDERS = {
     const tex = codeText(n).trim();
     return { t: 'Math', c: [{ t: type }, type === 'DisplayMath' ? displayMathTex(valueOf(n, 'environment'), tex) : tex] };
   },
-  // A link: its words, or, for an address with none, the address.
+  // A link: its words, or, for an address with none, the address as the author wrote it. Its target is the address the
+  // page writer gives the name, from a page at the project's top (core/paths.js pageAddressOf; #625): `/notes.txt` is
+  // `notes.txt`, as a name written in the main file's folder is written as it stands.
   Link(n, at, a) {
-    const target = [a.fields.target ?? '', a.fields.title ?? ''];
-    return marked(n, at, (words, first) => keepAddress({ t: 'Link', c: [pieceAttr(a, first), words.length ? words : textInlines(target[0]), target] }, at));
+    const typed = a.fields.target ?? '';
+    const target = [typed, a.fields.title ?? ''];
+    return marked(n, at, (words, first) => {
+      const link = keepAddress({ t: 'Link', c: [pieceAttr(a, first), words.length ? words : textInlines(typed), target] }, at);
+      link.c[2] = [pageAddressOf(typed), target[1]];
+      return link;
+    });
   },
   Note: (n, at) => ({ t: 'Note', c: blocksOf(n, at) }),
   Span: (n, at, a) => marked(n, at, (c, first) => ({ t: 'Span', c: [pieceAttr(a, first), c] })),
@@ -1613,9 +1622,15 @@ function pictureAddress(src, n, at) {
   const held = /^data:([^;,]+);base64,(.*)$/is.exec(src);
   if (held) return at.doc.hold(held[1], Buffer.from(held[2], 'base64'));
   if (/^[a-z][a-z0-9+.-]*:/i.test(src)) return src;
-  const file = resolve(at.doc.folder, src);
-  if (!existsSync(file)) at.doc.say(`the picture "${src}": file not found`, n, 'file-not-found');
-  return isAbsolute(src) ? src : relative(at.doc.outDir, file).split(sep).join('/');
+  // A web address, read in the document's folder (interpreter/lib/file-at.js, #625): `my%20plot.png` is the file `my
+  // plot.png`, and one from `/` is read from the document's folder as the project's.
+  const file = fileAt(at.doc.folder, src, at.doc.folder);
+  if (file === null || !existsSync(file)) at.doc.say(`the picture "${src}": file not found`, n, 'file-not-found');
+  if (file === null) return src;
+  // Pandoc reads a picture's target as a web address too (its LaTeX writer reads `%20` as a space), so the path is
+  // written as one: the letters a web address reads otherwise are escaped.
+  const path = relative(at.doc.outDir, file).split(sep).join('/');
+  return path.replace(/[%?#]/g, (c) => encodeURIComponent(c));
 }
 
 /**

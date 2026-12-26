@@ -25,6 +25,8 @@ import { dirname, join, extname, basename, resolve, isAbsolute, relative, sep } 
 import { fileURLToPath } from 'node:url';
 import { makeTag, makeOpaqueTag } from '@enscribejs/enscribe/core/tag';
 import { FILE_NOT_FOUND, FOLDER_NOT_FOUND } from '@enscribejs/enscribe/core/read-failure';
+import { fileAt } from '@enscribejs/enscribe/interpreter/lib/file-at';
+import { fromTheTop, lookedForFromTheTop } from '@enscribejs/enscribe/core/paths';
 import { Refusal } from '@enscribejs/enscribe/core/refusal';
 import { textOfLines } from '@enscribejs/enscribe/core/code-block-text';
 import { cellLineOptions, optionName } from './cell-options.js';
@@ -2230,22 +2232,30 @@ let _lookedFor = new Set(); // per run: the files looked for, so each is said on
 let _unshown = new Set(); // per run: the pictures the output names that browsers do not show, as it names them
 
 /**
- * A picture the page names, looked for (#639; notes/specs/interchange.md, "Paths an import writes"): from the
- * source's folder, where Pandoc read the document, its path as written, with its %-escapes read, and without a
- * `?` or a `#` and what follows. One line when no file is there, once for a file however its path is written.
- * An address and a picture with no path are not looked for; nor is anything when the run has no folder (a
- * row's example). Called where the import writes a picture, so a picture it does not write is not looked for.
+ * A picture the page names, looked for (#639; notes/specs/interchange.md, "Paths an import writes"). A name from `/` is
+ * looked for where the output's reader looks for it, in the project's folder, the folder the import writes paths from,
+ * as the engine reads it (#625; interpreter/lib/file-at.js, the one reader of a name): the import writes it as it
+ * stands, so a path of the computer is not found there. Any other is looked for from the source's folder, where Pandoc
+ * read the document (a figure's is rebased to name that file; a picture in running text is a link, written as written):
+ * its path as written, with its %-escapes read, and without a `?` or a `#` and what follows. One line when no file is
+ * there, once for a file however its path is written; for a name from `/` it ends with the engine's words for where it
+ * looked. An address and a picture with no path are not looked for; nor is anything when the run has no folder (a row's
+ * example). Called where the import writes a picture, so a picture it does not write is not looked for.
  */
 function lookForPicture(src) {
   if (!_paths?.source || !src || /^[a-z][a-z0-9+.-]*:/i.test(src) || src.startsWith('//') || _media?.names?.[src]) return;
   let read = src;
   try { read = decodeURIComponent(src); } catch { /* not escaped: as written */ }
-  const file = resolve(_paths.source, read.replace(/[?#].*$/, ''));
+  // A name from `/` that addresses no file on this computer (an escaped NUL) is not found, and is said once.
+  const top = fromTheTop(src);
+  const at = top ? fileAt(_paths.target, src, _paths.target) : null;
+  const file = top ? at ?? src : resolve(_paths.source, read.replace(/[?#].*$/, ''));
   if (_lookedFor.has(file)) return;
   _lookedFor.add(file);
-  const ways = [...new Set([src, read].flatMap((p) => [p, p.replace(/[?#].*$/, '')]))].filter((p) => p !== '');
-  if (ways.some((p) => { try { return statSync(resolve(_paths.source, p)).isFile(); } catch { return false; } })) return;
-  say(`picture ${file}`, `The picture \`${src}\`: ${FILE_NOT_FOUND}.`);
+  const ways = top ? [at].filter(Boolean)
+    : [...new Set([src, read].flatMap((p) => [p, p.replace(/[?#].*$/, '')]))].filter((p) => p !== '').map((p) => resolve(_paths.source, p));
+  if (ways.some(isPlainFile)) return;
+  say(`picture ${file}`, `The picture \`${src}\`: ${FILE_NOT_FOUND}${lookedForFromTheTop(src)}.`);
 }
 
 /**

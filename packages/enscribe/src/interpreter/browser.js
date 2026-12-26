@@ -61,7 +61,7 @@ import { missedReads } from './lib/named-files.js';
 import { VFile } from 'vfile';
 // The library of HTML documents (ehtml-spelling.md, "Where Enscribe's added parts go"): `enscribe.defineElements()`.
 export { defineElements } from '../elements/library.js';
-import { siteFooter, siteFooterSource, FOOTER_ERROR_HTML } from '../master-document/site-footer.js';   // a website's footer (#1052)
+import { siteFooter, siteFooterSource, notAFooterFile, FOOTER_ERROR_HTML } from '../master-document/site-footer.js';   // a website's footer (#1052)
 import { ENSCRIBE_LOADED_SOURCES, ENSCRIBE_NAV_MODEL, ENSCRIBE_CONFIG, ENSCRIBE_PAGE_LINK_RESOLVER, ENSCRIBE_SITE_PLACES, ENSCRIBE_LISTED_ADDRESSES, ENSCRIBE_SITE_LOOK, ENSCRIBE_PAGE_PLACE } from '../core/file-data-keys.js';
 import { pageAddressOf, fromTheTop } from '../core/paths.js';
 import { sitePlacesOf, siteOwnerOf, ownerOfPlace, pageOfOwner } from '../master-document/cross-page-links.js';
@@ -2046,7 +2046,11 @@ export async function mountLiveWebsite(target, source, options = {}) {
   // does (master-document.md, the footer's line; #1052); what it holds of a page is said with the run's messages. A
   // fetch failure degrades to the footer's marker.
   let footerHtml = '';
-  if (footerSrc) {
+  const footerNotAFile = footerSrc ? notAFooterFile(footerSrc) : null;
+  if (footerNotAFile) {
+    console.warn(`enscribe website: ${footerNotAFile}`);
+    footerHtml = FOOTER_ERROR_HTML;
+  } else if (footerSrc) {
     try {
       const fsrc = await fetchSourceText(footerSrc, baseUrl);
       const footerFile = new VFile({ ...named(footerSrc), data: {} });

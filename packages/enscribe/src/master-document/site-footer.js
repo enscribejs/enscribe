@@ -5,6 +5,9 @@
 // alone, and make the footer from that with `siteFooter`; both find the file with `siteFooterSource`. The frame they put
 // it in is `composeWebsiteShell`'s (website-nav-asset.js).
 
+import { DEFAULT_PREFIXES } from '../core/xref-prefixes.js';
+import { namesAFile } from '../core/paths.js';
+
 /** What a footer whose file could not be read shows in its place, on both shells (website.md; #405). */
 export const FOOTER_ERROR_HTML = '<div class="enscribe-footer-error" role="alert">⚠ footer failed to load</div>';
 
@@ -19,16 +22,21 @@ export function siteFooterSource(masterChildren) {
 }
 
 // What belongs to a page, found in a footer's blocks, and what becomes of it there (master-document.md, "What a footer
-// holds"). Each is named once, in the order a reader meets them.
+// holds"). Each is named once. A numbered thing is known by its address's prefix, from the engine's one list of them
+// (xref-prefixes.js); a file by its name, as every name is told from a web address (paths.js, namesAFile).
+const NUMBERED_ID = new RegExp(`\\bid="(?:${Object.keys(DEFAULT_PREFIXES).filter((p) => !['sec', 'note', 'chapter', 'app', 'part'].includes(p)).join('|')}):`);
 const PAGE_PARTS = [
-  { name: 'a heading', found: /<section\b[^>]*\bid=|<h[1-6]\b/, keeps: 'address' },
-  { name: 'a note', found: /\bid="noteref-|<note-list\b/, keeps: 'address' },
-  { name: 'a numbered figure, table or equation', found: /\bid="(fig|tbl|tab|eq|lst):/, keeps: 'address' },
-  { name: 'a link to a page by its name', found: /\bdata-page-slug=/, goes: 'goes nowhere' },
-  { name: 'a picture', found: /<img\b/, goes: 'is not copied beside the pages' },
+  { name: 'a heading', its: 'its heading', found: (h) => /<section\b[^>]*\bid="/.test(h), fate: "keeps an address a page can also have, and enters no page's contents list" },
+  { name: 'a note', its: 'its note', found: (h) => /\bid="noteref-|<note-list\b/.test(h), fate: 'keeps an address a page can also have' },
+  { name: 'a numbered figure, table, equation or statement', its: 'its numbered figure, table, equation or statement', found: (h) => NUMBERED_ID.test(h), fate: 'keeps an address a page can also have' },
+  { name: 'a link to a page by its name', its: 'its link to a page', found: (h) => /\sdata-page-slug="/.test(h), fate: 'goes nowhere' },
+  { name: 'a picture or a link to a file', its: 'its picture or link to a file', found: (h) => [...h.matchAll(/\s(?:src|href)="([^"]*)"/g)].some((m) => namesAFile(m[1])),
+    fate: "is not copied with the footer, and its address is right only on the site's top page" },
+  { name: 'a diagram', its: 'its diagram', found: (h) => /\sdata-enscribe-dsl="/.test(h), fate: 'is drawn only on a page that draws a diagram of its kind' },
 ];
 
-/** The inside of the outermost `<article>` of `html`: the document's blocks and, after them, its notes. */
+/** The inside of the outermost `<article>` of `html`: the document's blocks and, after them, its notes; null when it
+ *  renders no article (a book, say). */
 function articleInner(html) {
   let start = -1;
   let depth = 0;
@@ -36,7 +44,17 @@ function articleInner(html) {
     if (!m[1]) { if (depth++ === 0) start = m.index + m[0].length; }
     else if (--depth === 0 && start >= 0) return html.slice(start, m.index);
   }
-  return html;
+  return null;
+}
+
+/**
+ * Why the main file's footer cannot be read as a footer, or null: a footer is a file of the site, named as any file is
+ * (a name, or a name from `/`), not a web address. Both shells then show the footer's marker, and say this.
+ * @param {string} src
+ * @returns {string|null}
+ */
+export function notAFooterFile(src) {
+  return namesAFile(src) ? null : `the site's footer is named by a web address, ${src}: a footer is a file of the site, so every page shows the footer's marker`;
 }
 
 /**
@@ -48,18 +66,18 @@ function articleInner(html) {
  * @returns {{ html: string, said: string|null }}
  */
 export function siteFooter(html) {
-  const inner = articleInner(String(html)).trim();
-  const found = PAGE_PARTS.filter((p) => p.found.test(inner));
+  const article = articleInner(String(html));
+  if (article === null) {
+    return { html: '<footer class="enscribe-site-footer"></footer>', said: "the site's footer file renders no article (it is a book, say): the footer shows nothing" };
+  }
+  const inner = article.trim();
+  const found = PAGE_PARTS.filter((p) => p.found(inner));
   let said = null;
   if (found.length) {
     const names = found.map((p) => p.name);
     const list = names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
-    const keeps = found.filter((p) => p.keeps).map((p) => p.name.replace(/^an? /, ''));
-    const fates = [
-      ...(keeps.length ? [`${keeps.length === 1 ? `the ${keeps[0]} keeps an address` : `the ${keeps.join(' and the ')} keep addresses`} a page can also have, and enters no page's contents list`] : []),
-      ...found.filter((p) => p.goes).map((p) => `${p.name.replace(/^an? /, 'the ')} ${p.goes}`),
-    ];
-    said = `the site's footer holds ${list}, which belong to a page: the footer stands outside every page, so ${fates.join('; ')} (a footer holds text and links to web addresses)`;
+    said = `the site's footer holds ${list}, which belong to a page: the footer stands outside every page, so `
+      + `${found.map((p) => `${p.its} ${p.fate}`).join('; ')} (a footer holds text and links to web addresses)`;
   }
   return { html: `<footer class="enscribe-site-footer">${inner}</footer>`, said };
 }

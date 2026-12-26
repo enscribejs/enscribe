@@ -21,7 +21,7 @@
 import { readFileSync, writeFileSync, copyFileSync, statSync } from 'node:fs';
 import { dirname, basename, join, resolve, extname, relative, sep } from 'node:path';
 import { createRequire } from 'node:module';
-import { buildEnscribePipeline, assembleRecordingReads, hasMasterSrcEntries, emitLiveShell, emitSingleFileShell, extractDocumentTitle, getInlineDisplayHead, collectDslNames, SINGLE_FILE_ASSETS, siteFooterSource } from '@enscribejs/enscribe';
+import { buildEnscribePipeline, assembleRecordingReads, hasMasterSrcEntries, emitLiveShell, emitSingleFileShell, extractDocumentTitle, getInlineDisplayHead, collectDslNames, SINGLE_FILE_ASSETS, siteFooterSource, notAFooterFile } from '@enscribejs/enscribe';
 import { ENSCRIBE_NAV_MODEL, ENSCRIBE_FILES_READ, ENSCRIBE_LOADED_SOURCES, ENSCRIBE_PAGE_NAMES } from '@enscribejs/enscribe/core/file-data-keys';
 import { classifyDocType } from '@enscribejs/enscribe/interpreter/lib/classify-doc-type';
 import { FILE_NOT_FOUND } from '@enscribejs/enscribe/core/read-failure';
@@ -274,7 +274,9 @@ export function buildLiveFolder({ master, outDir, title, edit = false, delivery 
     const file = { data: {} };
     proc.runSync(tree, file);
     children = collectWebsitePageSrcs(file.data[ENSCRIBE_NAV_MODEL]);
-    if (footerSrc) {
+    const footerNotAFile = footerSrc ? notAFooterFile(footerSrc) : null;
+    if (footerNotAFile) console.warn(`${masterName}: ${footerNotAFile}`);
+    else if (footerSrc) {
       const from = fileAt(masterDir, footerSrc, masterDir);
       const to = from === null ? null : placeOf(footerSrc);
       if (from === null || to === null) console.warn(`${masterName} names the footer ${footerSrc}, which is outside its folder: the live folder does not hold it`);

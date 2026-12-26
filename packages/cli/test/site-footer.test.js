@@ -88,6 +88,10 @@ export async function run_tests() {
         const footers = [...html.matchAll(FOOTER)];
         if (footers.length !== 1) { faults.push(`${kind}, ${p}: ${footers.length} footers, not 1`); continue; }
         const inner = footers[0][1];
+        // Its place: after the page's frame (the bar, the sidebar, the content), the last thing in the site's box.
+        if (!(html.indexOf('<footer class="enscribe-site-footer">') > html.indexOf('<div class="content"') && /<\/footer>\s*<\/div>/.test(html))) {
+          faults.push(`${kind}, ${p}: the footer does not stand after the content, last in the site's box`);
+        }
         if (!inner.includes(FOOTER_WORDS)) faults.push(`${kind}, ${p}: the footer does not hold its file's words`);
         for (const [what, re] of [['a <main>', /<main\b/], ['a page layout', /enscribe-layout/], ['a head asset', /<(link|style)\b/]]) {
           if (re.test(inner)) faults.push(`${kind}, ${p}: the footer holds ${what}`);
@@ -104,20 +108,34 @@ export async function run_tests() {
 
     // A footer that holds what belongs to a page, and one whose file is not there.
     const parts = join(dir, 'parts');
-    writeSite(parts, { sidebar: false, footer: true, footerSource: `${FOOTER_WORDS}.\n\n<# A heading #>\n\nWords.<note | A note.> <a home | Home>.\n\n<fig src=mark.png | A mark.>\n` });
+    writeSite(parts, { sidebar: false, footer: true, footerSource: `${FOOTER_WORDS}.\n\n<# A heading #>\n\nWords.<note | A note.> <a home | Home>, [the CV](cv.pdf).\n\n<display-math #eqn:euler>\ne^{i\\pi} + 1 = 0\n</display-math>\n\n<fig src=mark.png | A mark.>\n` });
     const partsRun = invoke(['build', join(parts, 'site.emd'), '-o', join(parts, 'out')]);
     assert.equal(partsRun.code, 0, partsRun.err);
-    const said = partsRun.err.split('\n').filter((l) => /footer/i.test(l) && /heading/.test(l) && /note/.test(l));
-    if (said.length !== 1) faults.push(`a footer with a heading, a note, a page link and a picture: ${said.length} warning lines name them, not 1:\n${partsRun.err}`);
-    else for (const w of ['link to a page', 'picture']) if (!said[0].includes(w)) faults.push(`the footer's warning does not name ${w}: ${said[0]}`);
+    const said = partsRun.err.split('\n').filter((l) => l.includes("the site's footer holds"));
+    if (said.length !== 1) faults.push(`a footer with a heading, a note, a page link, a file link, an equation and a picture: ${said.length} warning lines name them, not 1:\n${partsRun.err}`);
+    else for (const w of ['a heading', 'a note', 'a numbered figure, table, equation or statement', 'a link to a page by its name', 'a picture or a link to a file']) if (!said[0].includes(w)) faults.push(`the footer's warning does not name ${w}: ${said[0]}`);
+    // Links and pictures at web addresses are a footer's own: nothing is said of them.
+    const web = join(dir, 'web');
+    writeSite(web, { sidebar: false, footer: true, footerSource: `${FOOTER_WORDS}: <a https://example.org | a web address>, ![a badge](https://example.org/badge.png).\n` });
+    const webRun = invoke(['build', join(web, 'site.emd'), '-o', join(web, 'out')]);
+    assert.equal(webRun.code, 0, webRun.err);
+    if (webRun.err.includes("the site's footer holds")) faults.push(`a footer of links and a picture at web addresses is said to hold a page's parts:\n${webRun.err}`);
     const missing = join(dir, 'missing');
     writeSite(missing, { sidebar: false, footer: true, footerSource: null });
     const missingRun = invoke(['build', join(missing, 'site.emd'), '-o', join(missing, 'out')]);
     assert.equal(missingRun.code, 0, missingRun.err);
-    if (!/footer/i.test(missingRun.err)) faults.push(`a footer whose file is not there: the build says nothing:\n${missingRun.err}`);
+    if (!missingRun.err.includes('could not load "footer.emd"')) faults.push(`a footer whose file is not there: the build does not say so:\n${missingRun.err}`);
     for (const p of pagesOf(join(missing, 'out'))) {
       if (!readFileSync(join(missing, 'out', p), 'utf8').includes('enscribe-footer-error')) faults.push(`a footer whose file is not there: ${p} does not show the marker`);
     }
+    // A footer named by a web address: the marker, and the reason.
+    const remote = join(dir, 'remote');
+    writeSite(remote, { sidebar: false, footer: false });
+    writeFileSync(join(remote, 'site.emd'), readFileSync(join(remote, 'site.emd'), 'utf8') + '\n<footer src="https://example.org/footer.emd" />\n');
+    const remoteRun = invoke(['build', join(remote, 'site.emd'), '-o', join(remote, 'out')]);
+    assert.equal(remoteRun.code, 0, remoteRun.err);
+    if (!remoteRun.err.includes('named by a web address')) faults.push(`a footer named by a web address: the build does not say why:\n${remoteRun.err}`);
+    if (!readFileSync(join(remote, 'out', 'index.html'), 'utf8').includes('enscribe-footer-error')) faults.push('a footer named by a web address: the home page does not show the marker');
 
     // The live copy shows the same footer, in a real browser.
     const use = await browserToUse();

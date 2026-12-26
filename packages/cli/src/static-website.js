@@ -43,6 +43,7 @@ import {
   composeWebsiteShellPage,
   siteFooter,
   siteFooterSource,
+  notAFooterFile,
   FOOTER_ERROR_HTML,
   documentTokensCss,
   siteLook,
@@ -705,18 +706,28 @@ export function buildStaticWebsite({ masterSource, masterDir, defaultCss, siteBa
   const footerHtml = (() => {
     const src = siteFooterSource(masterChildren);
     if (!src) return '';
+    const notAFile = notAFooterFile(src);
+    if (notAFile) { warnings.push(notAFile); return FOOTER_ERROR_HTML; }
     let source;
     try { source = readFileAt(masterDir, src, masterDir); } catch (err) {
       warnings.push(`<footer src="${src}">: could not load "${src}": ${readFailureReason(err)} — every page shows the footer's marker`);
       return FOOTER_ERROR_HTML;
     }
-    const footerFile = renderArticleFile({ value: source, path: join(masterDir, src), data: { ...givenFiles } },
-      { assetsDir: masterDir, projectDir: masterDir, documentFontsCss: 'skip', katexCss: 'skip' });
-    onRun?.(footerFile);
-    diagnostics?.report(footerFile);
-    const footer = siteFooter(String(footerFile));
-    if (footer.said) warnings.push(footer.said);
-    return footer.html;
+    // Read in the footer's own folder, as a page's files are read in the page's (master-document.md, path resolution).
+    const footerPath = fileAt(masterDir, src, masterDir) ?? join(masterDir, src);
+    try {
+      const footerFile = renderArticleFile({ value: source, path: footerPath, data: { ...givenFiles } },
+        { assetsDir: dirname(footerPath), projectDir: masterDir, documentFontsCss: 'skip', katexCss: 'skip' });
+      onRun?.(footerFile);
+      diagnostics?.report(footerFile);
+      const footer = siteFooter(String(footerFile));
+      if (footer.said) warnings.push(footer.said);
+      return footer.html;
+    } catch (err) {
+      // A footer that fails to render degrades as a page does (#405): its marker, and a warning; the build goes on.
+      warnings.push(`<footer src="${src}"> failed to render: ${err.message} — every page shows the footer's marker`);
+      return FOOTER_ERROR_HTML;
+    }
   })();
   // #392 chrome corner: the GitHub mark (`<config repo=…>` on the master) and the gear; before them the one control, on
   // a page that has an editor (#719).

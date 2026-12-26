@@ -500,14 +500,18 @@ Site chrome is minimal and mostly metadata:
   `master-document/site-footer.js`), and both shells call it; one function composes the frame both shells
   draw, the bar, the sidebar, the content and the footer (`composeWebsiteShell`, `website-nav-asset.js`). The
   live build copies the footer's file into the live folder, as it copies the pages.
-  - **What a footer holds:** text, links to web addresses, emphasis, inline code and math, which show as
-    written. The footer stands outside every page, so what belongs to a page does not work in it as it does
-    in a page, and the run says so in one line, naming what the footer holds: a heading, a note, or a
-    numbered figure, table or equation keeps the address the footer gives it, which a page can give its own
-    too (the footer's first note is `note-1`, as a page's is), and enters no page's contents list; a link to
-    a page by its name goes nowhere, as in any document that is not a website; a picture is looked for
-    beside each page and is not copied there. The footer shows each of them all the same, as its file
-    renders alone, on both shells.
+  - **What a footer holds:** text, links to web addresses (pictures at web addresses too), emphasis, inline
+    code and math, which show as written on every page. The footer is rendered once, on its own, outside every
+    page, so what belongs to a page does not work in it as it does in a page, and the run says so in one line,
+    naming what the footer holds: a heading, a note, or a numbered figure, table, equation or statement keeps
+    the address the footer gives it, which a page can give its own too (the footer's first note is `note-1`,
+    as a page's is), and a heading enters no page's contents list; a link to a page by its name goes nowhere;
+    a picture or a link to a file is not copied with the footer, and its address is right only on the site's
+    top page; a diagram is drawn only on a page that draws one of its kind. The footer shows each of them all
+    the same, as its file renders alone, on both shells. The footer's file is read in its own folder, as a
+    page's files are. Its marker shows, with a warning, where the file cannot be read, and where the main file
+    names it by a web address: a footer is a file of the site. A file that renders no article (a book, say)
+    gives an empty footer, with a warning.
 - The **top bar** stays at the top of the window while the page scrolls in a wide window, 56.25em and up (900 px at
   the browser's default text size), where a page's lists may stand beside it too (from the page's own switch,
   `page-columns.md`); so what stands below it asks how tall it is (#782), and the page says so

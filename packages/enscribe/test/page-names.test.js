@@ -126,6 +126,30 @@ export function run() {
     const said = file.messages.filter((m) => `${m.source}:${m.ruleId}` === 'page-name:cut').map((m) => m.reason);
     assert.equal(said.length, 3, `one message for each name cut: ${said.join(' | ')}`);
     assert.ok(said.some((r) => r.includes(`${cut}.html`)) && said.some((r) => r.includes(`${EGRET.slice(0, 66)}.html`)), 'each with the name it wrote');
+    // A titled chapter is named from its title, its id or not: the way to choose its name is a shorter title.
+    assert.ok(said.every((r) => r.includes('shorten the title') && !r.includes('give the chapter an id')), `the advice: ${said[0]}`);
+  });
+
+  // From the review: the edges of the cut, a script written without spaces, and the live book.
+  check('the edges: exactly 80 kept, a break as the 81st, four-byte letters', () => {
+    assert.deepEqual(titleName('a'.repeat(80)), { name: 'a'.repeat(80), whole: null }, '80 characters are not cut');
+    assert.equal(titleName('a'.repeat(81)).name, 'a'.repeat(80), 'one word longer than 80: whole characters');
+    assert.equal(titleName(`${'a'.repeat(80)} b`).name, 'a'.repeat(80), 'the 81st a break: the 80 kept');
+    assert.equal(titleName('\u{20000}'.repeat(80)).name, '\u{20000}'.repeat(50), 'four-byte letters: 50 of them, 200 bytes');
+  });
+  check('in a script written without spaces every letter ends a word, so a title mixing scripts keeps its letters', () => {
+    const HAN = '白鹭在黄昏的芦苇丛中等待缓慢的河水带着泥沙流过柳树'.repeat(3);   // 75 characters
+    assert.equal(titleName(`第一章\u3000${HAN}`).name, `第一章-${HAN}`.slice(0, 67), 'an ideographic space, then Han: whole characters up to 199 bytes');
+    assert.equal(titleName(`Results ${HAN}${HAN}`).name, [...`results-${HAN}${HAN}`].slice(0, 80).join('').slice(0, 72), 'a Latin word, then Han');
+  });
+  check('the live book says each name it cut', () => {
+    const { file, numbered } = runOf(`<meta type=book title="Long" />\n\n<chapter | ${RIVERS}>\n\nOne.\n`);
+    const model = buildLiveBook({ numbered, file });
+    const cut = Array(13).fill('river').join('-');
+    assert.deepEqual(model.parts.map((p) => p.stem), [cut]);
+    const said = file.messages.filter((m) => `${m.source}:${m.ruleId}` === 'page-name:cut').map((m) => m.reason);
+    assert.equal(said.length, 1, said.join(' | '));
+    assert.ok(said[0].includes(`"${cut}"`), said[0]);
   });
 
   if (failed) throw new Error(`page-names: ${failed} check(s) failed`);

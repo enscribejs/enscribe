@@ -257,17 +257,20 @@ export async function run_tests() {
     const CUT = Array(13).fill('river').join('-');
     const PINNED = Array(15).fill('heron').join('-');   // 89 characters: the author's, not cut
     writeFileSync(join(dir, 'index.emd'), '<meta type=website>\n<title | Rivers>\n</meta>\n\n<nav>\n<item src="home.emd" | Home>\n'
-      + `<nav-group title="${LONG}">\n<item src="long.emd" | Long>\n</nav-group>\n<item src="pinned.emd" | Pinned>\n</nav>\n`);
+      + `<nav-group title="${LONG}">\n<item src="long.emd" | Long>\n</nav-group>\n<item src="pinned.emd" | Pinned>\n<item | ${LONG}>\nWords of the inline page.\n</item>\n</nav>\n`);
     writeFileSync(join(dir, 'home.emd'), '<meta type=article>\n<title | Home>\n</meta>\n\nWords.\n');
     writeFileSync(join(dir, 'long.emd'), `<meta type=article>\n<title | ${LONG}>\n</meta>\n\nWords.\n`);
     writeFileSync(join(dir, 'pinned.emd'), `<meta type=article slug=${PINNED}>\n<title | Pinned>\n</meta>\n\nWords.\n`);
     const masterSource = readFileSync(join(dir, 'index.emd'), 'utf8');
     const { pages: built, warnings } = buildStaticWebsite({ masterSource, masterDir: dir, defaultCss: '' });
-    assert.deepEqual([...built.keys()].sort(), ['index.html', `${CUT}/${CUT}/index.html`, `${PINNED}/index.html`].sort(),
-      'the group\'s folder and the page\'s name are cut; the pinned slug is whole');
+    assert.deepEqual([...built.keys()].sort(), ['index.html', `${CUT}/${CUT}/index.html`, `${PINNED}/index.html`, `${CUT}-2/index.html`].sort(),
+      'the group\'s folder and the pages\' names are cut, the second alike with -2; the pinned slug is whole');
     const said = warnings.filter((w) => /is too long for a name/.test(w));
-    assert.equal(said.length, 2, `the run says each name it cut, once: ${JSON.stringify(warnings)}`);
-    assert.ok(said.every((w) => w.includes(`"${CUT}"`)), 'with the name it wrote');
+    assert.equal(said.length, 3, `the run says each name it cut, once: ${JSON.stringify(warnings)}`);
+    assert.ok(said.some((w) => w.includes(`"${CUT}"`)) && said.some((w) => w.includes(`"${CUT}-2"`)), 'with the name it wrote');
+    // A page written in the menu has no file and no <meta slug>: the run names it by its label, and asks for a shorter one.
+    const inline = said.find((w) => w.includes(`"${CUT}-2"`));
+    assert.ok(/menu/.test(inline) && /shorter label/.test(inline) && !/<meta slug>/.test(inline), `the inline page's advice: ${inline}`);
     console.log('PASS: static-website (#1054) — a page\'s name and a group\'s folder made from a long title are cut, and said; a pinned slug is not');
   }
 

@@ -6,10 +6,10 @@
 // The words are made in one place, `computeXrefText` (xref-resolution.js). These tests render whole documents through
 // the real pipeline:
 //   1. every kind a reference can point at with its number turned off, by `-numbered` or by the document's setting:
-//      the link holds nothing, and its spoken name is the kind's word;
+//      the link holds a blank, six no-break spaces the page underlines, and its spoken name is the kind's word;
 //   2. the document's word for a kind names it, and a prefix with no word is named by the id;
 //   3. what does not change: a heading's title, the author's own words, a numbered target;
-//   4. no warning;
+//   4. no warning, and the space written after the reference stays;
 //   5. the stylesheet draws the blank: a line under it, in the link's colour, for every theme.
 // Every input here was written for this test.
 
@@ -25,6 +25,8 @@ const render = (body) => {
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 /** The link to `id` the page writes, whole. */
 const linkTo = (html, id) => (html.match(new RegExp(`<a href="#${escapeRe(id)}"[^>]*>[\\s\\S]*?</a>`)) ?? [null])[0];
+/** The blank link the page writes: its six no-break spaces, however the page spells them, underlined by its class. */
+const blankLink = (id, name) => new RegExp(`^<a href="#${escapeRe(id)}" class="xref xref-blank" aria-label="${escapeRe(name)}">(?:\u00a0|&#xA0;|&nbsp;|&#160;){6}</a>$`);
 
 const failures = [];
 function check(name, fn) {
@@ -45,18 +47,22 @@ export function run() {
   for (const [label, target, id, word] of KINDS) {
     check(`#843: ${label}: a reference with no words is a blank link, named "${word}"`, () => {
       const { html } = render(`${target}\n\nSee <xref @${id}>.`);
-      assert.equal(linkTo(html, id), `<a href="#${id}" class="xref" aria-label="${word}"></a>`);
+      assert.match(linkTo(html, id) ?? '', blankLink(id, word));
     });
   }
 
   // 2. The spoken name: the document's word for the kind; an id where the prefix has none.
   check('#843: the document\'s word for a kind is the blank link\'s spoken name', () => {
     const { html } = render('<config xref-prefix-eqn="Eq." />\n\n<display-math #eqn:off -numbered>E = mc^2</display-math>\n\nSee <xref @eqn:off>.');
-    assert.equal(linkTo(html, 'eqn:off'), '<a href="#eqn:off" class="xref" aria-label="Eq."></a>');
+    assert.match(linkTo(html, 'eqn:off') ?? '', blankLink('eqn:off', 'Eq.'));
   });
   check('#843: a target whose prefix has no word is named by its id', () => {
     const { html } = render(`<fig #pic:cup src="${PICTURE}" -numbered | A cup.>\n\nSee <xref @pic:cup>.`);
-    assert.equal(linkTo(html, 'pic:cup'), '<a href="#pic:cup" class="xref" aria-label="pic:cup"></a>');
+    assert.match(linkTo(html, 'pic:cup') ?? '', blankLink('pic:cup', 'pic:cup'));
+  });
+  check('#843: the space written after a blank reference stays', () => {
+    const { html } = render(`<fig #fig:off src="${PICTURE}" -numbered | A cup.>\n\nSee <xref @fig:off> for the rule.`);
+    assert.match(html, /See <a [^>]*xref-blank[^>]*>[^<]*<\/a> for the rule\./);
   });
 
   // 3. What does not change.
@@ -80,10 +86,10 @@ export function run() {
   });
 
   // 5. The stylesheet draws the blank, with no value of a theme.
-  check('#843: the stylesheet draws a link with nothing in it as a blank with a line under it', () => {
+  check('#843: the stylesheet draws a line under the blank\'s spaces', () => {
     const css = readFileSync(new URL('../src/interpreter/assets/default.css', import.meta.url), 'utf8');
-    const rule = (css.match(/a\.xref:empty::after\s*\{[^}]*\}/) ?? [''])[0];
-    assert.ok(/content:\s*"[^"]+"/.test(rule) && /text-decoration:\s*underline/.test(rule), `a rule for a.xref:empty::after: ${rule}`);
+    const rule = (css.match(/a\.xref-blank\s*\{[^}]*\}/) ?? [''])[0];
+    assert.ok(/text-decoration:\s*underline/.test(rule), `a rule for a.xref-blank: ${rule}`);
     assert.ok(!/var\(--/.test(rule), 'it uses no value of a theme');
   });
 

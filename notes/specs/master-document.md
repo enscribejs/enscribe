@@ -209,10 +209,11 @@ and writes their addresses from its place in the built site.
 (`/ch.emd` and `ch.emd` in an article) has two names. Assembly reads it once for each, the run's
 record holds both, and an editor keeps a text for each. A loop through both names is found at its
 second turn, not at its first: `<include src=/main.emd>` in an article's `main.emd` pastes the
-article in once more before the loop is flagged. A message names a file read from `/` as the
-document writes it (`/parts/intro.emd:3:1`), not by its path from the folder the command was run
-in. Each would need the file a name addresses, which only the four places know (#625). Each is a
-bug, filed once `path-meaning` was on `main`: the second name (#1060) and the message (#1061).
+article in once more before the loop is flagged. One name would need the file each name
+addresses, which only the four places know (#625). This is a bug, filed once `path-meaning` was on
+`main` (#1060). A message about a place in a file read from `/` is listed in the terminal under the
+file's path from the project's top (`paper/parts/intro.emd`), and the browser's console names the
+file as the document writes it (#1061; `delivery-modes.md`, "A message names its own file").
 
 **A part is a file of the project, never a web address (#1050).** A part's `src` that is a web
 address (a scheme and `//`, as `https://…`, or `//` and a host) is not read, on any surface: the

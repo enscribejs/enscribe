@@ -29,6 +29,7 @@ import { CliError } from './lib/cli-error.js';
 import { Refusal } from '@enscribejs/enscribe/core/refusal';
 import { readFailureReason, FILE_NOT_FOUND } from '@enscribejs/enscribe/core/read-failure';
 import { notTheFile, isWebAddress } from '@enscribejs/enscribe/core/web-address';
+import { dirOf } from '@enscribejs/enscribe/core/paths';
 import { writeFileGuarded, copyFileGuarded, copyFolderGuarded, mkdirGuarded } from './lib/safe-write.js';
 import { placeOf } from './lib/folder-names.js';
 import { fileAt, requireFileAt } from '@enscribejs/enscribe/interpreter/lib/file-at';
@@ -659,17 +660,21 @@ function readFetching(read, { fetches = () => true, filesOf = (r) => [r.file] } 
 /**
  * A diagnostics seam that holds the files it is given (`report`), to say them later: a read step writes nothing
  * (#944), and a website's build reports each page as it reads it. `files` are the files it was given, in order;
- * `replay(diag)` says each through the command's own seam, with what it holds then. (The site's builder reports with
- * `report` alone.)
+ * `replay(diag, top)` says each through the command's own seam, with what it holds then, and with the project's folder
+ * spelled as the builder spells those files (#1061). (The site's builder reports with `report` alone.)
  */
 function holdReports() {
   const files = [];
   return {
     report: (file) => { if (!files.includes(file)) files.push(file); },
     get files() { return [...files]; },
-    replay: (diag) => { for (const file of files) diag.report(file); },
+    replay: (diag, top) => { for (const file of files) diag.report(file, top); },
   };
 }
+
+/** The project's folder as the command spelled it: the folder of the main file it was given, which its reporter names a
+ *  file read from `/` from (#1061; delivery-modes.md, "A message names its own file"). */
+const projectTop = (opts) => (typeof opts.input === 'string' ? dirOf(opts.input) : undefined);
 
 /** What a command does next with what it read: at once, or once its fetch is done. */
 const thenOrNow = (value, next) => (typeof value?.then === 'function' ? value.then(next) : next(value));
@@ -1223,7 +1228,10 @@ function doBuild(opts, diag) {
       });
       return thenOrNow(readFetching(readSite, { filesOf: (r) => r.held.files }), (built) => withQuiet(opts.quiet, () => {
         const { pages, files, editable, assets, siteAssets, warnings, site, held, given } = built;
-        held.replay(diag);
+        // The builder gives each page's run the page's path on the computer (joined to masterDir), so a file a page
+        // reads from `/` is named from the site's folder spelled the same way (#1061; delivery-modes.md, "A message
+        // names its own file"): one file a page reads from `/` and another from its folder has one name.
+        held.replay(diag, masterDir);
         for (const w of warnings) console.warn(`enscribe build (website): ${w}`);
         const result = (copies) => ({ mode: 'website', pages, files, editable, assets, siteAssets, copies });
         // A copy carries each picture it shows by a web address (#1050): fetched once for every copy; each copy's shell
@@ -1585,7 +1593,7 @@ export function run(argv, io = {}) {
         // references must be obtainable). Needs no input document.
         if (opts.emitCss) { emit(readDefaultCss(), opts, out); return 0; }
         checkStandaloneFlags(opts);
-        const diag = createDiagnostics({ quiet: opts.quiet, err });
+        const diag = createDiagnostics({ quiet: opts.quiet, err, top: projectTop(opts) });
         const rendered = doRender(opts, diag);
         // #133 / #413 L5 / #944: doRender returns a Promise only when URL <library src> or
         // <table src> sources need fetching; otherwise it is the rendered string (sync path).
@@ -1644,7 +1652,7 @@ export function run(argv, io = {}) {
             if (notes.length) {
               const noted = new VFile({ path: res.file.path });
               noted.messages.push(...notes);
-              const diag = createDiagnostics({ quiet: opts.quiet, err });
+              const diag = createDiagnostics({ quiet: opts.quiet, err, top: projectTop(opts) });
               diag.report(noted);
               diag.summary();
             }
@@ -1674,7 +1682,7 @@ export function run(argv, io = {}) {
             if (notes.length) {
               const noted = new VFile({ path: readResult.file.path });
               noted.messages.push(...notes);
-              const diag = createDiagnostics({ quiet: opts.quiet, err });
+              const diag = createDiagnostics({ quiet: opts.quiet, err, top: projectTop(opts) });
               diag.report(noted);
               diag.summary();
             }
@@ -1687,7 +1695,7 @@ export function run(argv, io = {}) {
           if (typeof readResult?.then === 'function') return readResult.then(write).catch((e) => sayStopped(e, err, env));
           return write(readResult);
         }
-        const diag = createDiagnostics({ quiet: opts.quiet, err });
+        const diag = createDiagnostics({ quiet: opts.quiet, err, top: projectTop(opts) });
         // #944: the build waits when the document names a file on the web, which it fetches first (readFetching).
         const written = (result) => {
           if (result.mode === 'single') {
@@ -1773,7 +1781,7 @@ export function run(argv, io = {}) {
         const opts = parseCommandArgs(rest);
         if (opts.help) { out.write(EXPORT_JATS_HELP); return 0; }
         // #576 / #496: the run's messages, and the exporter's own, reach the terminal through the seam.
-        const diag = createDiagnostics({ quiet: opts.quiet, err });
+        const diag = createDiagnostics({ quiet: opts.quiet, err, top: projectTop(opts) });
         // #944: each waits when the document names a file on the web, which it fetches first (readFetching).
         const waits = (value, next) => (typeof value?.then === 'function' ? value.then(next).catch((e) => sayStopped(e, err, env)) : next(value));
         if (opts.package) {
@@ -1794,7 +1802,7 @@ export function run(argv, io = {}) {
       case 'export': {
         const opts = parseCommandArgs(rest);
         if (opts.help) { out.write(EXPORT_HELP); return 0; }
-        const diag = createDiagnostics({ quiet: opts.quiet, err });
+        const diag = createDiagnostics({ quiet: opts.quiet, err, top: projectTop(opts) });
         const exported = doExport(opts, diag);   // #944: a Promise when the document names a file on the web
         const written = (text) => { emit(text, opts, out); diag.summary(); return 0; };
         if (typeof exported?.then === 'function') return exported.then(written).catch((e) => sayStopped(e, err, env));
@@ -1804,7 +1812,7 @@ export function run(argv, io = {}) {
       case 'lower': {
         const opts = parseCommandArgs(rest);
         if (opts.help) { out.write(command === 'lift' ? LIFT_HELP : LOWER_HELP); return 0; }
-        const diag = createDiagnostics({ quiet: opts.quiet, err });
+        const diag = createDiagnostics({ quiet: opts.quiet, err, top: projectTop(opts) });
         emit(doRewrite(command, opts, diag), opts, out);
         diag.summary();
         return 0;
@@ -1813,7 +1821,7 @@ export function run(argv, io = {}) {
         const opts = parseCommandArgs(rest);
         if (opts.help) { out.write(IMPORT_JATS_HELP); return 0; }
         checkStandaloneFlags(opts);
-        const diag = createDiagnostics({ quiet: opts.quiet, err });
+        const diag = createDiagnostics({ quiet: opts.quiet, err, top: projectTop(opts) });
         const made = doImportJats(opts, diag);
         emit(opts.emd ? made : made.text, opts, out);
         if (!opts.emd && writtenToFile(opts)) placeShownFiles(made.names, opts, dirname(resolve(opts.output)), out);   // #756
@@ -1825,7 +1833,7 @@ export function run(argv, io = {}) {
         const opts = parseCommandArgs(rest);
         if (opts.help) { out.write(IMPORT_HELP); return 0; }
         checkStandaloneFlags(opts);
-        const diag = createDiagnostics({ quiet: opts.quiet, err });
+        const diag = createDiagnostics({ quiet: opts.quiet, err, top: projectTop(opts) });
         // The pictures the file holds are checked first, then written, then the output (#677): a run that stops there
         // leaves no picture, no folder it made and no output it made. What a page shows is copied after it, as a render's.
         const made = doImport(opts, diag);

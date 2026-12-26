@@ -246,7 +246,18 @@ name the file by the path the command was given, as below; the page's record nam
 one name alone (#574, above). A message whose place says a
 file names that file, by its one name joined to the folder of the file the run was given, as the
 command spelled it: for `enscribe build book/master.emd`, a warning about a place in `ch1.emd` names
-`book/ch1.emd`. A website's page runs on a file of its own, given the page's file, whether the page is
+`book/ch1.emd`. A file named from `/` is named from the project's top (#1061; `master-document.md`, "A name from
+`/`"): the rest of its name joined to the project's folder (a website's, its main file's), spelled as the run's own
+file is spelled. So for `enscribe render paper/main.emd`, a warning in `/parts/intro.emd` is listed under
+`paper/parts/intro.emd`, which a terminal opens. It is never listed under `/parts/intro.emd`, which a terminal opens
+at the computer's root. A website's build gives each page's run the page's path on the computer
+(`/home/me/site/birds/heron.emd`), so it names a file a page reads from `/` from the site's folder by its path on the
+computer too. A file that one page reads from `/` and another page reads from its own folder then has one name, and
+the summary counts it on one line. The command gives the terminal's channel that folder; the browser's console,
+which has no folder of the computer, names such a file as the document writes it, its address from the live folder's
+top. The words of a message are the engine's, and the engine is not given the command's folder: a duplicate id's
+"first declared at" names a file read from `/` as the document writes it (`/parts/intro.emd:1:1`), in the terminal
+too. A website's page runs on a file of its own, given the page's file, whether the page is
 read straight from its file or put together from it and the files it names. Text of the website's
 main file that a page shows (written after its `<item src>`) says no file of its own yet, so a message
 about it names the page's file (#974). A message whose place says no file, a place in the master's own

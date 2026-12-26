@@ -556,12 +556,19 @@ function validateWithXmllint(fixtureName, jatsXml) {
   const LIB = '<data>\n<library bibtex>\n@book{rivera2020, author = {Rivera, Ana}, title = {Otters at Night}, publisher = {River Press}, year = {2020}}\n</library>\n</data>\n';
   const proc = buildEnscribePipeline({});
   const jats = enscribeToJats(proc.runSync(proc.parse(`<meta type=book title=Rivers />\n\nWords before the first chapter.\n\n<bibliography />\n\nA paragraph after the list.\n\n<chapter | Otters>\n\nOtters fish at night <cite @rivera2020>.\n\n${LIB}`)));
-  const part = (jats.match(/<book-part book-part-type="references">[\s\S]*?<\/book-part>/) ?? [''])[0];
-  check('#994: a book\'s list stands in a <book-part book-part-type="references"> titled by its heading',
-    /^<book-part book-part-type="references">\s*<book-part-meta>\s*<title-group>\s*<title>References<\/title>/.test(part));
-  check('#994: the words after the list are in the part\'s <body>, its <ref-list> in its <back>, with no title of its own',
-    /<body>\s*<p>A paragraph after the list\.<\/p>\s*<\/body>\s*<back>\s*<ref-list>\s*<ref id="ref-rivera2020">/.test(part));
+  // Written before the first chapter, the part stands in the front, a page before it (reply 29-121, (b)): BITS's
+  // <front-matter> holds no <book-part>, so it is a <front-matter-part>, its words in its <named-book-part-body>.
+  const part = (jats.match(/<front-matter-part book-part-type="references">[\s\S]*?<\/front-matter-part>/) ?? [''])[0];
+  check('#994: a book\'s list written before the first chapter stands in the front matter, in a <front-matter-part book-part-type="references"> titled by its heading',
+    /<front-matter>[\s\S]*<front-matter-part/.test(jats) && /^<front-matter-part book-part-type="references">\s*<book-part-meta>\s*<title-group>\s*<title>References<\/title>/.test(part));
+  check('#994: the words after the list are in the part\'s body, its <ref-list> in its <back>, with no title of its own',
+    /<named-book-part-body>\s*<p>A paragraph after the list\.<\/p>\s*<\/named-book-part-body>\s*<back>\s*<ref-list>\s*<ref id="ref-rivera2020">/.test(part));
+  // At the end of the book, after the last chapter, it is a <book-part> in <book-back>.
+  const atEnd = enscribeToJats(proc.runSync(proc.parse(`<meta type=book title=Rivers />\n\n<chapter | Otters>\n\nOtters fish at night <cite @rivera2020>.\n\n<bibliography />\n\n${LIB}`)));
+  check('#994: a book\'s list after its last chapter stands in a <book-part book-part-type="references"> in <book-back>, its <ref-list> in the part\'s <back>',
+    /<book-back>\s*<book-part book-part-type="references">[\s\S]*<back>\s*<ref-list>/.test(atEnd));
   validateWithXmllint('book-references-part', jats);
+  validateWithXmllint('book-references-part-at-end', atEnd);
 }
 
 // ─── Integration: doc-43 bibliography + external DSLs (slice 5d) ─────────

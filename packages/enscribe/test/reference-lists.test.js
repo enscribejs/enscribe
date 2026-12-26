@@ -377,6 +377,16 @@ export function run() {
     const refs = (h.match(/Herons again <cite[^>]*data-refs="([^"]*)"/) ?? [])[1];
     assert.ok(refs && (listPart(h) ?? '').includes(`id="${refs}"`), `the citation names an entry of the book's list: ${refs}`);
   });
+  check('#994, (b) of reply 29-121: a list written before the first chapter stands there, in the front, in its part with the words after it, a page before chapter one', () => {
+    const src = `<meta type=book title=B />\n\nCover words.\n\n<bibliography />\n\nWords after the list.\n\n<chapter | One>\n\nOtters fish <cite @otter2020>.\n\n${LIBRARY}`;
+    const h = oneFile(src.replace(/^<meta type=book title=B \/>\n\n/, '').replace(`\n\n${LIBRARY}`, ''));
+    assert.match(h, /<book-front>[\s\S]*<book-part book-part-type="references"[\s\S]*Words after the list\.[\s\S]*<\/book-front>/, 'in the front, holding the words after the list');
+    assert.ok(!/<book-back>/.test(h), 'nothing in the back');
+    const { pages } = pagesOf(src);
+    assert.deepEqual([...pages.keys()].filter((n) => n !== 'index.html'), ['references.html', 'one.html'], 'its page comes before chapter one');
+    assert.ok(pages.get('references.html').includes('Words after the list.') && !pages.get('references.html').includes('Cover words.'), 'the words after the list are on its page');
+    assert.ok(pages.get('index.html').includes('Cover words.') && !pages.get('index.html').includes('Words after the list.'), 'the words before it stay on the cover');
+  });
   check('#994, review: a second list in the part of a book\'s list keeps a heading of its own', () => {
     const { h } = bookRun(`<meta type=book title=B />\n\n<chapter src=c1.emd />\n\n<chapter src=c2.emd />\n\n<bibliography />\n\n<bibliography type=full />\n\n${LIBRARY}`, TWO_FILES);
     const part = listPart(h) ?? '';

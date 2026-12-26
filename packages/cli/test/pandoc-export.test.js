@@ -1468,6 +1468,11 @@ function booksInOneFile() {
     assert.deepEqual(shape.filter((x) => x.endsWith(':References')), ['H1::unnumbered:References'], JSON.stringify(shape));
     assert.ok(!shape.at(-1).startsWith('H'), `the export ends with no bare heading: ${JSON.stringify(shape)}`);
   });
+  check('#994, (b) of reply 29-121: a list written before the first chapter is written there, with the words after it', () => {
+    const body = `Cover words.\n\n<bibliography />\n\nWords after the list.\n\n<chapter | One>\n\nOtters fish <cite @rivera2020>.\n\n${OTTERS}`;
+    const shape = shapeOf(exportOf(BOOK(body), 'probe.emd', 'quarto').tree);
+    assert.deepEqual(shape, ['Para', 'H1::unnumbered:References', 'Div', 'Para', 'H1:::One', 'Para'], JSON.stringify(shape));
+  });
   check('#994: a list a chapter of a one-file book holds stays in the chapter, before the next one, as on the page (#628)', () => {
     const body = `<chapter | One>\n\nOtters fish <cite @rivera2020>.\n\n<bibliography />\n\nMore of chapter one.\n\n<chapter | Two>\n\nHerons wade.\n\n${OTTERS}`;
     const shape = shapeOf(exportOf(BOOK(body), 'probe.emd', 'quarto').tree);

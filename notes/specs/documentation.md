@@ -282,11 +282,15 @@ through `enscribe lower`'s own step. No count and no date on the page is typed b
   the row the cell names, so the two pages cannot disagree.
 
 **The grades.** The page states each rule in one sentence (reply 14 to session 41).
-- `yes`: the tool does it itself, as its own documentation shows.
+- `yes`: the tool does it itself, as its own documentation shows, or a run of it where the documentation says nothing.
 - `partly`: it needs an add-on, an account, or another program that the reader runs. Or
   the tool's makers call the feature beta, alpha or experimental. Or it has a limit that a reader would
   care about.
-- `no`: the tool's documentation shows no way.
+- `no`: the tool's documentation shows no way, and, where the tool can be run, a run shows none either.
+- **A run, where one is possible** (reply 55 to session 41: "A 'no' for another tool on a public page should rest on a
+  run where a run is possible"). Where the documentation says nothing of a need and the tool can be run with what is
+  installed, the tool is run with an input written for it, and the grade follows the run. The cell's reason says what
+  the run showed and names the version that ran; its source stays the page of the tool's documentation that was read.
 - A tool that runs another program itself, as Quarto runs LaTeX to make a PDF, gets `yes`. A tool that
   leaves the reader to run the other program gets `partly`. Enscribe's PDF is `partly` by this rule:
   the reader exports to LaTeX or Quarto, and runs that tool.

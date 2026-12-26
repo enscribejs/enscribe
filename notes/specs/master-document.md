@@ -470,8 +470,8 @@ layout reflows to give the content the freed column when it is off. In a window 
 stands at the window's left edge, a 14rem column with a 2rem gap beside it, and the page has the rest of the window as
 its room (`page-columns.md`, "When a page becomes one column"): the frame that holds the two has no width of its own,
 so a page stands in the middle of that room, as wide as its own settings make it (reply 80; before, the frame was at
-most 84rem wide, and a book's text stayed at 496 pixels in any wider window). Below 56.25em the sidebar stands above
-the page. The first cut is shallow — one level of grouping; deeper nesting is later work.
+most 84rem wide, and a book's text stayed at 496 pixels in any wider window). The site's footer stands in the same
+room, below the page (the footer's line, below). Below 56.25em the sidebar stands above the page. The first cut is shallow — one level of grouping; deeper nesting is later work.
 
 Structuring and rendering reuse existing machinery **at the right layers** — this is **not** parser-level
 list reuse. The **parser** handles the forms directly: a `<nav-group>` (no pipe) is a long-form container
@@ -492,8 +492,11 @@ Site chrome is minimal and mostly metadata:
   drawn light on a dark page, with the same marking as a picture on a page (`render-quality.md`,
   `RQ-FRM-S8`; #829). One way to say "this is a one-colour mark".
 - `<footer src="footer.emd">` is the **site-wide** footer, declared once in the master (like the nav, it is
-  not per-page). Every page of the built site and of the live copy shows it, below the page and its sidebar
-  (#1052). It is the site's content, not a document: the blocks of the footer's file, inside `<footer
+  not per-page). Every page of the built site and of the live copy shows it, below the page and in the page's
+  room (#1052): beside a sidebar it stands in the room the sidebar leaves, as the page does, at most 84rem wide in
+  its middle (`.enscribe-site-footer`); where the sidebar stands above the page, in a narrower window, and on a
+  site with no sidebar, the room is the window. So the frame holds the footer with the content: in the sidebar's
+  frame it is the content's column's second row, and the sidebar spans both rows. It is the site's content, not a document: the blocks of the footer's file, inside `<footer
   class="enscribe-site-footer">`, with no page around them, so no layout, no `<main>` (a page has one, the
   one that holds its text, `page-columns.md`) and none of the head's assets (the page's head has them). One
   function makes it from the file as the engine renders it alone (`siteFooter`,

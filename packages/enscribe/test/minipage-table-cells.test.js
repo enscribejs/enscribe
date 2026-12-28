@@ -1,6 +1,10 @@
-// A box renames the ids and the links in its tables' cells too (minipage.md, "DOM id namespace"; reply 17 to session
+// A box and a table's cells, each way round (minipage.md, "DOM id namespace"; reply 17 to session
 // 41, section 3: the comparison page's table stands in a minipage, with a note in some of its cells). A note, an id or
 // a link written in a cell is renamed with the box's name, like one in the box's words, so it still leads where it did.
+//
+// The other way round, a box WRITTEN in a cell is found there and its body is run like any other box's (#1075): the
+// box pass reaches what a node carries beside its body, by the shared descent (core/walkers/cell-descent.js), as the
+// other walkers do.
 //
 // Every input here is written for this test.
 
@@ -39,6 +43,26 @@ test('a box in a box: a note in the inner box\'s table cell takes both boxes\' n
   const html = render('<minipage #mp:outer |\n<minipage #mp:inner |\n<table csv +parse-text>\nNeed\n"Partly<note | Not planned.>"\n</table>\n>\n>');
   for (const target of links(html)) assert.ok(ids(html).includes(target), `#${target} leads to an id on the page: ${JSON.stringify(ids(html))}`);
   assert.ok(ids(html).some((id) => id.startsWith('mp-outer-mp-inner-note')), JSON.stringify(ids(html)));
+});
+
+test('a box in a data table\'s cell: its words and its note are shown, and the mark leads to the note', () => {
+  const html = render('<table csv +parse-text>\nNeed\n"<minipage #mp:cell | Words in the cell box.<note | A note in the cell box.>>"\n</table>');
+  assert.ok(html.includes('Words in the cell box.'), 'the box\'s words are shown');
+  assert.ok(html.includes('A note in the cell box.'), 'the box\'s note is shown');
+  assert.ok(ids(html).includes('mp-cell-noteref-1') && ids(html).includes('mp-cell-note-1'), JSON.stringify(ids(html)));
+  assert.ok(links(html).includes('mp-cell-note-1') && links(html).includes('mp-cell-noteref-1'), JSON.stringify(links(html)));
+});
+
+test('a box in a Markdown table\'s cell: its words are shown', () => {
+  const html = render('| Need | Enscribe |\n|---|---|\n| A PDF | <minipage #mp:m \\| Words in the cell box.> |');
+  assert.ok(html.includes('Words in the cell box.'), 'the box\'s words are shown');
+});
+
+test('two boxes in cells: both are found, and each is numbered in the document\'s order', () => {
+  const html = render('<table csv +parse-text>\nNeed\n"<minipage #mp:c1 | Words one.>"\n"<minipage #mp:c2 | Words two.>"\n</table>');
+  assert.ok(html.includes('Words one.') && html.includes('Words two.'), 'both boxes\' words are shown');
+  const labels = [...html.matchAll(/<minipage-label>([^<]+)<\/minipage-label>/g)].map((m) => m[1]);
+  assert.deepEqual(labels, ['Minipage 1.', 'Minipage 2.'], JSON.stringify(labels));
 });
 
 export function run() {

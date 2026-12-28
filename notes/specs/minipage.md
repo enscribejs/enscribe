@@ -118,6 +118,10 @@ pass re-enters the body. The handler reads `node.minipageResolved` at toHast tim
 body. Because the sub-run runs the full pipeline (including this same deferred pass), a nested minipage recurses;
 `recursive-content`'s `MAX_DEPTH` resets per fresh run and so does **not** bound nesting, so the deferred phase
 carries its own `ENSCRIBE_MINIPAGE_DEPTH` (bound 10) — this is the "loop guard" the master role would have played.
+**The pass that finds the boxes reaches what a node carries beside its body, by the shared descent**
+(`core/walkers/cell-descent.js`), as the other walkers do: a box written in a cell of a data table read with
+`+parse-text`, of a Markdown table or of an HTML table is found there, and its body is run like any other box's, so
+the box shows its words and its notes, and its own numbering counts it in the document's order (#1075).
 
 ## Outward identity (Ariel's ruling)
 A numbered minipage counts in its **own "Minipage N" series** — the `minipage` registry counter, the

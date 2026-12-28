@@ -917,6 +917,10 @@ and the date. The commit log is the record of every change.
   caption. For a dataset that does not exist, the page shows an error there and the build warns of it. Before, the
   code element was empty, the picture's path was `@pic`, and the build said nothing. The warning for a `<code>`
   written over several lines now also comes for one in a table's caption.
+- A `<minipage>` written in a cell of a table — a data table read with `+parse-text`, a Markdown table or an HTML
+  table — shows its words and its notes, and takes its place in the "Minipage N" numbering, as a box written in a
+  paragraph does. Before, the cell showed the box's label alone: its words and its notes were lost, and the build
+  said nothing.
 
 ## 0.5.1 — 2026-12-15
 

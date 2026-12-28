@@ -78,6 +78,11 @@ export function walkMinipageNodes(node, fn) {
   if (Array.isArray(node.children)) {
     for (const c of node.children) walkMinipageNodes(c, fn);
   }
+  // #1075: descend what a node carries beside its body — a table's cells among them — by the shared
+  // descent, as the other walkers do (cell-descent.js; #21 / #106 / #170). A box written in a cell is
+  // found there, so its body is run like any other box's; without this the box was numbered but its
+  // body never run, and only its label showed.
+  descendCarried(node, (nodes) => { for (const c of nodes) walkMinipageNodes(c, fn); });
 }
 
 /**

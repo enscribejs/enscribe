@@ -17,9 +17,10 @@ and the date. The commit log is the record of every change.
   ending. Before, it read them from the site's folder: `<include src=part.emd />` in it read the site's `part.emd`, and
   a book named so could not load its chapters. A page that wants a file at the site's top names it `/part.emd`. Such a
   page now also takes the other files of its folder into the built site, as a page named with its ending always has.
-- A list of references has no heading. Before, every list showed "References" over it. To keep a heading, write one
-  above the list: `<# -numbered | References #>`, then `<bibliography />`. The setting `<config
-  bibliography-heading=… />` is gone; a document that still sets it gets one message that says what to write instead.
+- A list of references has a heading only when you give it a title. Before, every list showed "References" over it.
+  To keep it as it was, write the title on the list: `<bibliography -listed | References>` (without `-listed`, the
+  contents list it). The setting `<config bibliography-heading=… />` is gone; a document that still sets it gets one
+  message that says what to write instead.
 - Enscribe shows a list of references only where you write `<bibliography />`. Before, a document that cited works and
   wrote no list got one at the end. To keep it, write `<bibliography />` where the list should stand. A document that
   cites works and writes no list now gets a warning that says where to write it, and, with a numbered style such as
@@ -28,12 +29,21 @@ and the date. The commit log is the record of every change.
   written in a line of text or in a note, between the two halves of its paragraph. Before, a list written between two
   sections stood as a section of its own, and a subsection written after it stood outside every section; now it is a
   subsection of the section the list is in, numbered "1.1". A list written in a box is shown as an example, empty, and
-  the run now says so.
+  the run now says so. A titled list, `<bibliography | Cited Works>`, is a section of its own: what follows it, up to
+  the next heading, belongs to it.
 - An export to Quarto or Pandoc writes the list's block with no heading, and, for a document that cites works and
   writes no list, `suppress-bibliography: true`, so that Quarto adds no list either. The JATS file of such a document
   still holds its list in `<back>`, since JATS needs an entry for each citation, and the export says so. A `<ref-list>`
-  has no `<title>`. An import keeps the heading over a list as a section, and writes `<bibliography />` where Pandoc
-  places the list itself; it no longer writes `bibliography-heading`.
+  has a `<title>` only where the list has a title. A titled list is exported as a heading over the list (Quarto,
+  Pandoc), as `biblio-title` (LaTeX). An import gives the list its title from a heading whose section begins with
+  the `refs` block, from `reference-section-title`, from the last heading where Pandoc places the list under it, and
+  from a `<ref-list>`'s `<title>`; it writes `<bibliography />` where Pandoc places the list itself, and no longer
+  writes `bibliography-heading`.
+- The part of a book that holds the book's own list of references has the type `bibliography`, in place of
+  `references`: `<book-part type=bibliography>` in the shorthand, `<emd-book-part type="bibliography">` in eHTML and
+  `book-part-type="bibliography"` in BITS. A document that writes `type=references` writes `type=bibliography`.
+  The part takes its title from the list's own title, `<bibliography | Works Cited>`, or "References" for a list with
+  none.
 - A work that stands in two lists of references has an address in each: `ref-KEY` in the first, `ref-KEY-2` in the
   next. Before, only the first list was filled, and every entry was `ref-KEY`. Each citation names the entry it goes
   to in a new attribute, `data-refs`: the one in its own chapter's list, where the chapter has one. The preview shown
@@ -282,6 +292,11 @@ and the date. The commit log is the record of every change.
 
 ### New
 
+- A list of references can carry a title of its own: `<bibliography | Cited Works>`, or
+  `<bibliography>Cited Works</bibliography>`. The title is a heading, listed in the contents unless the list carries
+  `-listed`, with no number unless it carries `+numbered`; in eHTML it is the list's `<emd-title>`.
+- A list of references written in a table's cell is not shown, and the run says so (#1090). Before, the cell showed
+  an empty list and the run warned that the document had no list.
 - A page you can edit has three buttons: View, Edit and Side by side, on an article and on a book's chapter. Switching
   does not load the page again, and the next page opens the same way. While you edit, a page shows the text it takes
   from other files. On a website, a change stays in the browser tab until the tab is closed or the page is loaded

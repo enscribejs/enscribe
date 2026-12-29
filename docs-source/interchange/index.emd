@@ -72,7 +72,7 @@ One row for each construct both sides have. A cell says what the plain case does
 | <xref @sec:sh-abstract> | maps; **not working yet** in some cases (a known problem) | maps; of its 3 cases, 2 degrade; **not working yet** in some cases (a known problem) | maps; of its 3 cases, 2 degrade; **not working yet** in some cases (a known problem) | not measured yet |
 | <xref @sec:sh-affiliation> | maps; **not working yet** in some cases (a known problem) | maps with a choice | maps | not measured yet |
 | <xref @sec:sh-author> | maps; of its 5 cases, 2 degrade; **not working yet** in some cases (a known problem) | maps with a choice; **not working yet** in some cases (a known problem) | maps; **not working yet** in some cases (a known problem) | not measured yet |
-| <xref @sec:sh-bibliography-title> | maps | maps | maps | not measured yet |
+| <xref @sec:sh-bibliography-title> | maps | maps | degrades | not measured yet |
 | <xref @sec:sh-date> | maps; **not working yet** in some cases (a known problem) | maps; **not working yet** in some cases (a known problem) | maps; **not working yet** in some cases (a known problem) | not measured yet |
 | <xref @sec:sh-editor> | maps | maps | maps | not measured yet |
 | <xref @sec:sh-email> | maps | maps | maps | not measured yet |
@@ -434,7 +434,7 @@ One row for each construct both sides have. A cell says what the plain case does
 | `section-title` | holding inline formatting and math | `title` |  | `section-title` (maps) |
 | `sub-section-title` |  | `title` |  | `sub-section-title` (maps) |
 | `sub-sub-section-title` |  | `title` |  | `sub-sub-section-title` (maps) |
-| `bibliography-title` |  | `title` |  | `bibliography-title` (maps) |
+| `bibliography-title` |  | `title` |  | `bibliography-title` (degrades) |
 </table>
 
 <b | Comes across whole, in one of several forms (maps with a choice)>
@@ -492,7 +492,7 @@ One row for each construct both sides have. A cell says what the plain case does
 | `book-part` | a preface | `preface` |  | `book-part` (maps); **not working yet (a known problem)** |
 | `book-part` | a foreword | `foreword` |  | `book-part` (maps); **not working yet (a known problem)** |
 | `book-part` | a dedication | `dedication` |  | `book-part` (maps); **not working yet (a known problem)** |
-| `book-part[type=bibliography]` |  | `book-part[book-part-type=bibliography]` |  | `book-part` (maps) |
+| `book-part[type=bibliography]` |  | `book-part[book-part-type=bibliography]` |  | `book-part` (maps); **not working yet (a known problem)** |
 | `book-part` | an appendix of an article, with a reference to it | `app` |  | `book-part` (maps); **not working yet (a known problem)** |
 | `book-part` | a chapter kept as its own file | `book-part-wrapper` |  | `book-part` (maps); **not working yet (a known problem)** |
 | `section` |  | `sec` |  | `section` (maps) |
@@ -968,6 +968,8 @@ One row for each construct both sides have. A cell says what the plain case does
 | `cite[style=suppress-author]` |  | `Cite[mode=SuppressAuthor]` |  | `cite` (maps) |
 | `bibliography` |  | `Div[id=refs]` |  | `bibliography` (maps) |
 | `bibliography[type=full]` |  | `Div[id=refs]` |  | `bibliography[type=full]` (maps) |
+| `bibliography[numbered]` |  | `Header` |  | `bibliography[numbered]` (maps) |
+| `bibliography[listed=false]` |  | `Header.unlisted` |  | `bibliography[listed=false]` (maps) |
 | `bib-entry` |  | `Meta[key=bibliography]` | <a href="https://github.com/enscribejs/enscribe/issues/544" \| #544> | `library` (degrades) |
 </table>
 
@@ -1520,7 +1522,7 @@ One row for each construct both sides have, the rows of Pandoc's tree included. 
 | <xref @sec:sh-var> | maps | degrades | degrades | not measured yet |
 | <xref @sec:sh-note> | maps | maps; of its 6 cases, 3 degrade | maps; of its 6 cases, 3 degrade | not measured yet |
 | <xref @sec:sh-a> | maps; of its 7 cases, 5 degrade | maps; of its 5 cases, 2 degrade | maps; of its 5 cases, 3 degrade | not measured yet |
-| <xref @sec:sh-bibliography> | maps; of its 10 cases, 5 degrade | maps with a choice; of its 4 cases, 3 degrade | maps; of its 4 cases, 2 degrade | not measured yet |
+| <xref @sec:sh-bibliography> | maps; of its 10 cases, 5 degrade | maps; of its 6 cases, 3 degrade | maps; of its 6 cases, 2 degrade | not measured yet |
 | <xref @sec:sh-blockquote> | maps | maps; of its 3 cases, 2 degrade | maps; of its 3 cases, 2 degrade | not measured yet |
 | <xref @sec:sh-cite> | maps; of its 5 cases, 2 degrade | maps | maps; of its 4 cases, 1 degrades | not measured yet |
 | <xref @sec:sh-q> | maps; of its 2 cases, 1 degrades | maps; of its 2 cases, 1 degrades | maps; of its 2 cases, 1 degrades | not measured yet |
@@ -1980,7 +1982,7 @@ One row for each construct both sides have, the rows of Pandoc's tree included. 
 | <xref @sec:sh-library> | maps; of its 3 cases, 1 degrades | maps; of its 2 cases, 1 degrades | maps | not measured yet |
 | <xref @sec:sh-abstract> | maps | maps; of its 4 cases, 3 degrade | degrades | not measured yet |
 | <xref @sec:sh-author> | maps; of its 3 cases, 2 degrade | maps; of its 4 cases, 3 degrade | maps; of its 4 cases, 3 degrade | not measured yet |
-| <xref @sec:sh-bibliography-title> | maps; of its 2 cases, 1 degrades | maps | maps | not measured yet |
+| <xref @sec:sh-bibliography-title> | maps; of its 2 cases, 1 degrades | maps | degrades | not measured yet |
 | <xref @sec:sh-config> | maps | does not translate | does not come back | not measured yet |
 | <xref @sec:sh-date> | maps; of its 2 cases, 1 degrades | maps; of its 5 cases, 2 degrade and 2 are lost | maps; of its 5 cases, 2 degrade and 2 are lost | not measured yet |
 | <xref @sec:sh-keywords> | maps; of its 2 cases, 1 degrades | maps; of its 2 cases, 1 degrades | maps; of its 2 cases, 1 degrades | not measured yet |
@@ -2149,7 +2151,7 @@ Where several of Quarto's prefixes give one of Enscribe's (<`fig:`>, <`box:`>), 
 | Enscribe | Case | Quarto | After a round trip |
 |---|---|---|---|
 | `meta` | of a book (`<meta type=book>`) | `Meta[key=documentclass][documentclass=book]` | `meta` (degrades) |
-| `bibliography-title` |  | `Header` | `bibliography-title` (maps) |
+| `bibliography-title` |  | `Header` | `bibliography-title` (degrades) |
 </table>
 
 <### Structural scaffolding ###>

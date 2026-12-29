@@ -4728,7 +4728,7 @@
               "type": "element",
               "tagName": "book-part",
               "properties": {
-                "book-part-type": "references",
+                "book-part-type": "bibliography",
                 "numbered": "false",
                 "id": "sec:references"
               },

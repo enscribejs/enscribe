@@ -391,15 +391,14 @@ export async function run() {
   }
 
   // ── … a live website page given as a FILE (`<item src=home.emd>`) ──────────────────
-  // The static build names that page master `home.emd` (its file name); the live page is deployed at
-  // `home.emd/index.emd`, and must still be named `home.emd` at the head of its chain, as the static
-  // build names it — otherwise a loop back to the page is caught one step later live.
+  // The static build names that page master `home.emd` (its file name); the live copy holds it at its own path,
+  // `home.emd` (#1069), and the live page names it `home.emd` at the head of its chain, as the static build names it —
+  // otherwise a loop back to the page is caught one step later live.
   {
     const files = {
       'site.emd': '<meta type=website title="S" />\n\n<nav>\n<item src=home.emd | Home>\n</nav>\n',
-      'home.emd/index.emd': '<meta title="Home" />\n\nHome lead.\n\n<include src=part.emd />\n\nHome end.\n',
-      'home.emd/part.emd': 'Part words.\n\n<include src=home.emd />\n\nPart end.\n',
-      'home.emd/home.emd': '<meta title="Home" />\n\nHome lead.\n\n<include src=part.emd />\n\nHome end.\n',
+      'home.emd': '<meta title="Home" />\n\nHome lead.\n\n<include src=part.emd />\n\nHome end.\n',
+      'part.emd': 'Part words.\n\n<include src=home.emd />\n\nPart end.\n',
     };
     const { restore } = installDom(files, '?page=home');
     try {

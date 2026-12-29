@@ -307,7 +307,8 @@ messages of those runs print then. A page's messages print the first time the pa
 article page's run, and a book page's reading of its whole text. A page drawn again prints nothing more, and
 neither do the editor's draws. The pass that numbers every page to collect the site's ids prints nothing: it
 reads each page without the other pages' ids, so a reference to another page is not found there. Each run is
-named for the file it reads, and a page given as a folder is read from its `index.emd`. So each line names the
+named for the file it reads, at its path in the site's folder (a page given as a folder is read from its
+`index.emd`, one given by a bare name from the file the site holds, `sub/page.emd`; #1069). So each line names the
 file it is about. The menu's run also reads a page written in the site's main file, and text written after
 an item, without the other pages' ids. So it can warn of a reference that the page finds; the build prints
 the same line (#974).
@@ -438,23 +439,22 @@ defines the single-file mode below.
 **Asset delivery on Live (the cross-cutting axis, here concretely):**
 - *Siblings* — the deployed default: the engine bundle + CSS copied flat alongside the shell, the
   shell's asset base pointing at them. Self-standing folder, no CDN dependency for the chrome.
-  *Page SOURCES are deployed master-relative* (#331): for a multi-page website each page lives in its
-  OWN directory — the page master at `<src>/index.emd`, a book page's `<chapter src>` children BESIDE it
-  at `<src>/<child>` — so two books with same-named chapters (e.g. each a `frameables.emd`) do not collide
-  last-wins in a flat namespace and serve the wrong book's content. The runtime fetches the master at
-  `<src>/index.emd` and resolves children with the one `new URL(child, masterUrl)` rule (no fetch fork).
-  Co-located ASSETS — `<fig src>` figure images, data files, local `<a href>` targets — are deployed the
-  SAME way (#352): **per-folder under the page's own `<src>/`**, mirroring the static dir-per-page tree and
-  the source layout, NOT flattened to the shell root. As the live SPA renders a page, the page writer writes
-  each of its page-relative content references (`<img src>`, `<a href>`, …) behind the page's own source dir,
-  and a name from `/` from the shell's folder, the live folder's top (`pageAddressOf`; `master-document.md`, "A name
-  from `/`", the fourth place). It writes the page's content only, so nav / chrome / engine / CSS (and a
+  *A live copy of a website holds each file at its own path* (#1069; the project manager's ruling on question 2 of
+  `design-file-names-1.md`, reply 132): every file the site reads, shows or links to stands in the live folder where
+  it stands in the site's folder, from the site's top. A page's file is at its own path (`home.emd`,
+  `sub/page.emd`, a folder's `guide/index.emd`), and so is every file a page reads, a book's chapters among them. A
+  path holds one file, so two books' chapters of one name (each a `frameables.emd`, #331) stay apart, and a page that
+  names another page's file from `/` reads that file. The live page fetches a page at its path, which the live build
+  writes beside it (`enscribe-pages`: each page's file and folder, `pageReading`), and reads a name the page writes from
+  the page's folder with the one `new URL(child, pageUrl)` rule (no fetch fork). As the live SPA renders a page,
+  the page writer writes each of its page-relative content references (`<img src>`, `<a href>`, …) behind the page's
+  own folder, and a name from `/` from the shell's folder, the live folder's top (`pageAddressOf`;
+  `master-document.md`, "A name from `/`", the fourth place). It writes the page's content only, so nav / chrome / engine / CSS (and a
   document `<base>`, which would re-target the `?page=` nav and break middle-click / open-in-new-tab) are
   untouched. This does NOT break parity: the website contract compares the display number + scheme-normalized
   owner, *never the raw href* (raw hrefs already differ by design between the `.html`-path and `?page=`-route
-  schemes; `render-parity.md` "The website path"). And because each page's assets live under its own `<src>/`
-  and resolve page-relative, two pages' same-named DISTINCT assets stay distinct — the old last-wins collision
-  is resolved (a deploy move + a page-relative resolve, not the deferred `@id`-store follow-up).
+  schemes; `render-parity.md` "The website path"). And because each file stands at its own path, two pages'
+  same-named DISTINCT files stay distinct: each is a file of its own folder.
 - *CDN* — the same shell with asset hrefs pointing at a CDN instead of siblings (smaller folder,
   network dependency). Display assets (fonts, KaTeX) are already CDN by default; the engine/CSS are too
   under **`--assets cdn`** (#363), which points the emitter's `assets` at the pinned jsDelivr package.
@@ -476,8 +476,8 @@ editing (§"One control: View, Edit, Side by side"). An edit is in memory only (
 - The CHROME (engine bundle, sibling/CDN CSS) resolves **relative to the shell's location**
   (`document.baseURI` / a relative asset base), so the folder is portable to any served sub-path — e.g.
   served at `/live/` it resolves `/live/…`. A page's own CONTENT references, by contrast, are written behind
-  that page's source dir `<src>/` (#352, `pageAddressOf`) — the shell-relative default would
-  send `<img src=elephant.jpg>` to the shell root where the per-folder asset no longer sits. Routing is
+  that page's folder (#352, #1069, `pageAddressOf`) — the shell-relative default would
+  send `<img src=elephant.jpg>` to the shell root, where a picture beside a page in a folder does not sit. Routing is
   query-string (`?page=`), which is path-agnostic. (This portability is what lets the live folder be a
   sub-path demo of a static site.)
 - A live render is equivalent to the static render of the same source on display number and
@@ -694,7 +694,7 @@ shows the file missing. A name from `/` is inside the project, so a live folder 
 folder's top, and the live page fetches it there, never from the top of the server the folder is published on. A
 picture or a link whose name starts with `/` is on the list of the files a page shows or links to, as any other name:
 every page writes it from its own place, so a page published in a folder of its server, not at its top, still finds
-it. A website's live folder holds each page in a folder named for it: a page the main file names outside the site's
+it. A website's live folder holds each file at its own path: a page the main file names outside the site's
 folder (`<item src="../elsewhere">`), or a file a page reads from outside, is not held either, and the run says so.
 The names of a website's pages, in its main file, follow a rule of their own (a folder or a `.emd` file,
 `resolvePageSource`): they are joined to the site's folder as written.

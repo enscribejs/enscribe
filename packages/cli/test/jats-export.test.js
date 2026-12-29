@@ -601,8 +601,16 @@ function validateWithXmllint(fixtureName, jatsXml) {
   // Bibliography: <ref-list> + per-entry <element-citation>.
   check('doc43: <ref-list> emitted in <back>',
     /<back>[\s\S]*<ref-list>[\s\S]*<\/ref-list>[\s\S]*<\/back>/.test(jats));
-  check('doc43: <ref-list> has <title>References</title>',
-    /<ref-list>\s*<title>References<\/title>/.test(jats));
+  // doc43 cites works and writes no list, so its page shows none (reply 39-87): JATS holds one in <back> all the same,
+  // since each citation links to its entry, and with no title, as a list has no heading of its own (reply 39-85).
+  check('doc43: the page shows no list, so JATS holds one in <back>, with no <title>',
+    /<back>\s*<ref-list>\s*<ref id=/.test(jats) && !/<ref-list>\s*<title>/.test(jats));
+  {
+    let err = '';
+    const code = run(['export-jats', join(FIXTURES_DIR, 'document-43-jats-bibliography-dsls.emd')], { stdout: { write: () => {} }, stderr: { write: (s) => { err += s; } } });
+    check('doc43: the command says once that the JATS file holds the list the page does not show',
+      code === 0 && (err.match(/The page shows no list of references, so the JATS file holds one in <back>: JATS links each citation to its entry\./g) ?? []).length === 1);
+  }
   check('doc43: <ref id="ref-Smith2020"> emitted',
     /<ref id="ref-Smith2020">/.test(jats));
   check('doc43: <element-citation publication-type="journal"> for article-journal',

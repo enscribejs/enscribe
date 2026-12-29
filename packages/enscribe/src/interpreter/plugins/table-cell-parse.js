@@ -38,7 +38,7 @@
 import { discover } from '../../core/walkers/discover.js';
 import { readBoolKwarg } from '../lib/bool-kwarg.js';
 import { readTableText, formatOfFile, DATA_TABLE_FORMATS, isMarkdownTableFormat, MARKDOWN_TABLE_SRC } from '../handlers/table.js';
-import { parseInlineCellToMdast } from '../lib/parse-inline.js';
+import { makeCellReader } from '../lib/parse-inline.js';
 import { rowLengthFlags } from '../lib/table-rows.js';
 import { stampHtmlTable } from './html-table-cells.js';
 import { ENSCRIBE_CONFIG, ENSCRIBE_ASSETS } from '../../core/file-data-keys.js';
@@ -60,10 +60,12 @@ const GLOBAL_CONFIG_KEY = 'parse-data-tables';
  * @param {object} [options]
  * @param {string|null} [options.assetsDir] the folder a `src=` path is read from (Node only)
  * @param {string|null} [options.projectDir] the project's folder, where a name from `/` is read (#625; Node only)
+ * @param {(text: string, file?: object) => Array<object>} [options.readCell] the reader of a cell's words, the one the
+ *   rendering makes (makeCellReader, lib/parse-inline.js), which reads them as every tag's words are read (#531)
  * @returns {(tree: object, file: object) => void}
  */
 export function enscribeTableCellParse(options = {}) {
-  const { assetsDir = null, projectDir } = options;
+  const { assetsDir = null, projectDir, readCell = makeCellReader() } = options;
   return function tableCellParse(tree, file) {
     const run = {
       config: file?.data?.[ENSCRIBE_CONFIG] ?? null,
@@ -71,6 +73,7 @@ export function enscribeTableCellParse(options = {}) {
       assetsDir,
       projectDir,
       file,
+      readCell,
     };
     // Wave-1 walk merge: the #108 raw-HTML-grid stamp (stampHtmlTable) rides this same `table` walk as a second
     // branch. The two are mutually exclusive: a data table carries `_parsedCells` once read, and the grid reader
@@ -78,7 +81,7 @@ export function enscribeTableCellParse(options = {}) {
     // nested inside a grid cell is read too.
     discover(tree, new Map([['table', (node) => {
       readDataTable(node, run);
-      stampHtmlTable(node, file);
+      stampHtmlTable(node, file, readCell);
     }]]));
   };
 }
@@ -101,7 +104,7 @@ function reportTableProblem(node, file, flags, words, kind, place = null) {
 }
 
 /** Read one data table and carry its cells; anything else is left as it is. */
-function readDataTable(node, { config, assets, assetsDir, projectDir, file }) {
+function readDataTable(node, { config, assets, assetsDir, projectDir, file, readCell }) {
   if (node._parsedCells || node._htmlTable) return;   // a Markdown table's cells (the gate's); an importer's grid
   const word = node.positional?.[0] ?? null;
   // Markdown rows are read at the gate; a word the host does not take is its own warning (host-accept-sets).
@@ -160,7 +163,7 @@ function readDataTable(node, { config, assets, assetsDir, projectDir, file }) {
     : [];
   const columnParses = (c) => parseAll || (read.headers != null && parseCols.includes(read.headers[c]));
   const literal = (cell) => ({ text: String(cell) });
-  const cellOf = (cell, parses) => (parses ? { inline: parseInlineCellToMdast(String(cell)) } : literal(cell));
+  const cellOf = (cell, parses) => (parses ? { inline: readCell(String(cell), file) } : literal(cell));
   const headers = read.headers ? read.headers.map((cell) => cellOf(cell, parseAll)) : null;
   const rows = read.rows.map((row) =>
     row.map((cell, c) => cellOf(cell, columnParses(c))));

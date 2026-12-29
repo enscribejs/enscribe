@@ -30,10 +30,9 @@
 // <toc> placement marker, which leaves a placeholder (DEFERRED_MARKERS, below).
 
 import { isEnscribeTag } from '../core/tag.js';
-import { composeRel, lookedForFromTheTop, pathFromTheTop } from '../core/paths.js';
+import { composeRel, lookedForFromTheTop, partNotRead, pathFromTheTop } from '../core/paths.js';
 import { placesInFile } from '../core/content-places.js';
 import { readFailureReason, FILE_NOT_FOUND } from '../core/read-failure.js';
-import { isWebAddress, webAddressAnswer, PART_NOT_READ } from '../core/web-address.js';
 import { BOOK_PART_SHORTHANDS } from '../interpreter/plugins/normalize-to-canonical.js';
 import { BACK_MATTER_TAGS } from '../interpreter/lib/back-matter.js';
 import { SECTION_TAGNAMES } from '../interpreter/lib/section-kinds.js';
@@ -102,13 +101,14 @@ export function hasMasterSrcEntries(tree) {
 }
 
 /**
- * Whether a master names another file of the project: a source entry whose `src` is not a web address. A part named by
- * one is refused and holds nothing (#1050; §Path resolution, "A part is a file of the project"), so a master whose
- * entries are all such is still one file: a one-file page of it is editable (delivery-modes.md §Mode: Single-file).
+ * Whether a master names another file of the project: a source entry whose `src` partNotRead lets through, not a web
+ * address and not a name that names no file. Such a part is refused and holds nothing (#1050, #1072; §Path
+ * resolution, "A part is a file of the project", "A part's name names a file"), so a master whose entries are all such
+ * is still one file: a one-file page of it is editable (delivery-modes.md §Mode: Single-file).
  * Assembly still runs for it (hasMasterSrcEntries), to show each refused part's box.
  */
 export function namesFilesOfTheProject(tree) {
-  return (tree?.children ?? []).some((node) => isSourceEntry(node) && !(isWebAddress(node.kwargs.src) && webAddressAnswer('part') === 'refused'));
+  return (tree?.children ?? []).some((node) => isSourceEntry(node) && partNotRead(node.kwargs.src) === null);
 }
 
 // The one spelling of a path (master-document.md §Path resolution, "One spelling"): composed in
@@ -303,11 +303,13 @@ function spliceSource(node, baseSrc, chain, ctx) {
   // re-enters it. The marker names each file as the document writes it.
   const link = chainLink(composed, ctx);
   const at = chain.findIndex((c) => c.file === link.file);
-  if (isWebAddress(node.kwargs.src) && webAddressAnswer('part') === 'refused') {
-    // Every file the assembler splices is a part, and a part is a file of the project (#1050; §Path resolution, "A
-    // part is a file of the project"): one named by a web address is not read, from the disk or from the web, here or
-    // in a browser, whose loader fetches only what this reader asks for. The box and the run say the rule.
-    const sentence = `could not load <${node.tagname} src=${asWritten(node.kwargs.src)}>: ${PART_NOT_READ}`;
+  const notRead = partNotRead(node.kwargs.src);
+  if (notRead !== null) {
+    // Every file the assembler splices is a part, and a part is a file of the project (#1050, #1072; §Path resolution,
+    // "A part is a file of the project", "A part's name names a file"): one named by a web address, or by a name that
+    // names no file, is not read, from the disk or from the web, here or in a browser, whose loader fetches only what
+    // this reader asks for. The box and the run say why.
+    const sentence = `could not load <${node.tagname} src=${asWritten(node.kwargs.src)}>: ${notRead}`;
     ctx.warn(`include: ${sentence}`);
     body = [structural ? masterSrcErrorNode(node.kwargs.src, sentence) : includeErrorNode(node.kwargs.src, sentence)];
   } else if (at >= 0) {

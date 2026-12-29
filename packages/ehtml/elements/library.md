@@ -344,7 +344,7 @@ The export is mechanical: each entry in the citation registry becomes a `<ref>` 
 
 `<library>` doesn't render in the document body. In render mode, the element either disappears entirely or remains as an empty element with `data-format` for tooling that wants to find library blocks.
 
-The bibliography itself renders separately, via the `<bibliography>` element (auto-generated or explicit).
+The list of references renders separately, where the author writes the `<bibliography>` element.
 
 ## See also
 

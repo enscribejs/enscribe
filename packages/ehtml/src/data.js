@@ -1066,7 +1066,7 @@ const _bibliography = Object.freeze({
           "element": "bib-entry",
           "required": false,
           "multiple": true,
-          "notes": "When the bibliography is rendered (auto-generated), entries appear\nas children. Authors don't typically write these directly — the\nbibliography assembly plugin populates the element.\n",
+          "notes": "When the list is rendered, its entries appear as children. Authors\ndon't write these: the bibliography assembly plugin fills the\nelement where the author writes it.\n",
         },
       ],
     },
@@ -1078,7 +1078,7 @@ const _bibliography = Object.freeze({
     "generated_by": [
       {
         "plugin": "enscribeBibliographyAssembly",
-        "when": "The document has citations or bibliography entries. The plugin\ncollects all cited entries from the citation registry and renders\nthem as children of <bibliography>. Auto-placed in article-back\nor book-back unless explicitly written by the author.\n",
+        "when": "The author writes <bibliography />. The plugin collects the works\ncited where the list stands from the citation registry and renders\nthem as children of <bibliography>, where it is written. A document\nthat writes no list gets none (interpreter.md, section 3.12).\n",
       },
     ],
     "related_plugins": [

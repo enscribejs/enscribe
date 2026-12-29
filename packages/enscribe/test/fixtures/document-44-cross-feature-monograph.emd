@@ -84,6 +84,8 @@ figures in this chapter.<note | A structure footnote, collected at the end of ch
 This appendix lives in book-back. The interval names follow the usual Western
 convention; the frequency model is the equal-tempered one of <xref @eqn:equal>.<note | An appendix footnote, collected at the end of the appendix book-part.>
 
+<bibliography />
+
 <data>
 <library |
 @book{Benson2007,

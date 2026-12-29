@@ -20,10 +20,13 @@
 //   Visible error marker so authors see unresolved citations immediately.
 //   No hover preview is attached to cite-error elements.
 //
-// __bibliography kwargs: { headingHtml, bibBodyHtml }
-//   Renders: <bibliography><h2>References</h2>{bibBodyHtml}</bibliography>
-//   bibBodyHtml is citation-js output with id="ref-KEY" injected on each entry.
-//   Emitted as a raw node (allowDangerousHtml: true is already set by the compiler).
+// __bibliography kwargs: { bibBodyHtml }
+//   Renders: <bibliography>{bibBodyHtml}</bibliography>, with no heading: a list has a heading only when its author
+//   writes one (reply 39-85). bibBodyHtml is citation-js output with id="ref-KEY" injected on each entry, read into
+//   elements.
+
+import { fromHtml } from 'hast-util-from-html';
+import { stripPositions } from './math.js';
 
 /**
  * Handler for __cite-marker nodes (resolved citations).
@@ -122,16 +125,16 @@ export function libraryErrorHandler(_state, node) {
  * @returns {import('hast').Element}
  */
 export function bibliographyHandler(_state, node) {
-  const { headingHtml, bibBodyHtml } = node.kwargs;
-
   return {
     type: 'element',
     tagName: 'bibliography',
     // The id of the marker it replaced (plugins/bibliography.js, replaceMarker), so a link reaches it.
     // `type=full`: the list says that it holds every work of the libraries (#155).
     properties: { ...(node.id ? { id: node.id } : {}), ...(node.kwargs.type ? { dataBibliographyType: node.kwargs.type } : {}) },
-    children: [
-      { type: 'raw', value: headingHtml + bibBodyHtml },
-    ],
+    // Its body as elements, read from the HTML citation-js writes (or the empty list's placeholder): so the list is a
+    // block to the step that splits a paragraph around one, which reads elements only (lib/split-block-paragraphs.js,
+    // #464), and a list written in a line stands between the paragraph's two halves (interpreter.md, "Placement").
+    // Positions point into citation-js's string, not the document: stripped, as the math handler strips KaTeX's.
+    children: stripPositions(fromHtml(node.kwargs.bibBodyHtml, { fragment: true }).children),
   };
 }

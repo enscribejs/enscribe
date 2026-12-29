@@ -1241,8 +1241,55 @@
               "properties": {},
               "children": [
                 {
-                  "type": "raw",
-                  "value": "<h2>References</h2><div class=\"csl-bib-body\">\n  <div id=\"ref-smith2020\" data-csl-entry-id=\"smith2020\" class=\"csl-entry\">Smith, A. (2020). On Cells. <i>J. Tables</i>.</div>\n</div>"
+                  "type": "element",
+                  "tagName": "div",
+                  "properties": {
+                    "className": [
+                      "csl-bib-body"
+                    ]
+                  },
+                  "children": [
+                    {
+                      "type": "text",
+                      "value": "\n  "
+                    },
+                    {
+                      "type": "element",
+                      "tagName": "div",
+                      "properties": {
+                        "id": "ref-smith2020",
+                        "dataCslEntryId": "smith2020",
+                        "className": [
+                          "csl-entry"
+                        ]
+                      },
+                      "children": [
+                        {
+                          "type": "text",
+                          "value": "Smith, A. (2020). On Cells. "
+                        },
+                        {
+                          "type": "element",
+                          "tagName": "i",
+                          "properties": {},
+                          "children": [
+                            {
+                              "type": "text",
+                              "value": "J. Tables"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "value": "."
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "value": "\n"
+                    }
+                  ]
                 }
               ]
             }

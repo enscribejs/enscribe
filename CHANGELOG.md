@@ -12,6 +12,28 @@ and the date. The commit log is the record of every change.
 
 ### Breaking changes
 
+- A website's page that the main file names in a folder without its ending (`<item src="sub/page">` for the file
+  `sub/page.emd`) reads the files it names from its own folder, `sub/`, built and live, as it does when named with its
+  ending. Before, it read them from the site's folder: `<include src=part.emd />` in it read the site's `part.emd`, and
+  a book named so could not load its chapters. A page that wants a file at the site's top names it `/part.emd`. Such a
+  page now also takes the other files of its folder into the built site, as a page named with its ending always has.
+- A list of references has no heading. Before, every list showed "References" over it. To keep a heading, write one
+  above the list: `<# -numbered | References #>`, then `<bibliography />`. The setting `<config
+  bibliography-heading=… />` is gone; a document that still sets it gets one message that says what to write instead.
+- Enscribe shows a list of references only where you write `<bibliography />`. Before, a document that cited works and
+  wrote no list got one at the end. To keep it, write `<bibliography />` where the list should stand. A document that
+  cites works and writes no list now gets a warning that says where to write it, and, with a numbered style such as
+  vancouver, that a citation's number names nothing without the list.
+- A list of references stands exactly where you write it, as a figure does: in the section it is written in, and,
+  written in a line of text or in a note, between the two halves of its paragraph. Before, a list written between two
+  sections stood as a section of its own, and a subsection written after it stood outside every section; now it is a
+  subsection of the section the list is in, numbered "1.1". A list written in a box is shown as an example, empty, and
+  the run now says so.
+- An export to Quarto or Pandoc writes the list's block with no heading, and, for a document that cites works and
+  writes no list, `suppress-bibliography: true`, so that Quarto adds no list either. The JATS file of such a document
+  still holds its list in `<back>`, since JATS needs an entry for each citation, and the export says so. A `<ref-list>`
+  has no `<title>`. An import keeps the heading over a list as a section, and writes `<bibliography />` where Pandoc
+  places the list itself; it no longer writes `bibliography-heading`.
 - A work that stands in two lists of references has an address in each: `ref-KEY` in the first, `ref-KEY-2` in the
   next. Before, only the first list was filled, and every entry was `ref-KEY`. Each citation names the entry it goes
   to in a new attribute, `data-refs`: the one in its own chapter's list, where the chapter has one. The preview shown
@@ -240,6 +262,9 @@ and the date. The commit log is the record of every change.
   one-file page and the editor fetched such a part and showed it, while the command line said "file not found", and a
   live copy of a website skipped such a page with the same words. A library, a citation style and a table's data named
   by a web address are fetched, as before.
+- A part whose name names no file, with nothing before its fragment or query (`<include src="#x">`, `src="?q"`,
+  `src="./#x"`, `src="/"`, and a website's `<footer src="#x">`), is not read, on any page: the box and the run say that the name names no file, and to write the part's file name. Before,
+  the command line said "illegal operation on a directory", and a live page read the page itself as the part.
 - In a book, a part (`<part>`) holds the chapters after it, as LaTeX's `\part` does: its heading reads "Part I", its
   chapters are numbered straight through the book, and the contents and the chapter list show them under it. A part's
   page shows its heading and its own text, and a figure there counts on with the chapter before it. Before, a part took
@@ -628,6 +653,12 @@ and the date. The commit log is the record of every change.
 - In a data table that shows formatting, and in a table written in HTML, a cell that begins like a heading, a list item
   or a quotation shows as typed, as in a Markdown table: `# of plots`, `- none`, `>65 years`. Before, `# of plots` showed
   a section holding "of plots", `- none` a list and `>65 years` a quotation.
+- In a data table that shows formatting, and in a table written in HTML, a cell's words read as the same words read
+  in a paragraph. A note in a cell keeps its paragraph, a figure's `caption="…"` is its caption, a strict mode reads no
+  Markdown in a cell, and a tag left open in a cell is flagged, with the words after it shown. Before, a note in a cell
+  had no paragraph, a figure showed its words as its caption and lost its caption, a strict mode still read `**bold**`
+  in a cell, and a tag left open took the rest of the cell into its flag. What the run says about something in such a
+  cell is printed too, naming no line; before, some of it was lost. `enscribe export` reads these cells as the page does.
 - A table written in HTML says what it does not show, and a table with `src=` and words after the bar says that the
   words are not shown and how to write a caption.
 - Every warning about a missing picture, dataset or file is printed in the terminal too. Before, some were marked on

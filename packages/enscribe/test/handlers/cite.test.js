@@ -33,13 +33,13 @@ function makeCiteErrorNode(keys) {
   };
 }
 
-function makeBibliographyNode(headingHtml, bibBodyHtml) {
+function makeBibliographyNode(bibBodyHtml) {
   return {
     type: 'enscribeTag',
     tagname: '__bibliography',
     id: null,
     classes: [],
-    kwargs: { headingHtml, bibBodyHtml },
+    kwargs: { bibBodyHtml },
     content: null,
     contentHandler: 'default',
     isOpaqueContent: false,
@@ -102,18 +102,20 @@ export function run() {
     console.log('PASS: cite handler: __cite-error multiple missing keys');
   }
 
-  // --- __bibliography renders as <bibliography> with heading + raw HTML ---
+  // --- __bibliography renders as <bibliography>, its body as elements, with no heading (reply 39-85) ---
   {
     const bibBody = '<div class="csl-bib-body"><div id="ref-Smith2020" data-csl-entry-id="Smith2020" class="csl-entry">Smith (2020)</div></div>';
-    const node = makeBibliographyNode('<h2>References</h2>', bibBody);
+    const node = makeBibliographyNode(bibBody);
     const el = bibliographyHandler(null, node);
 
     assert.equal(el.tagName, 'bibliography', 'element is <bibliography>');
-    assert.equal(el.children.length, 1, 'one child (raw)');
-    assert.equal(el.children[0].type, 'raw', 'child is raw node');
-    assert.ok(el.children[0].value.includes('<h2>References</h2>'), 'heading in output');
-    assert.ok(el.children[0].value.includes('id="ref-Smith2020"'), 'id= attribute present');
-    assert.ok(el.children[0].value.includes('Smith (2020)'), 'bibliography entry present');
+    assert.equal(el.children.length, 1, 'one child, the body');
+    // An element, so the step that splits a paragraph around a block sees the list (#464).
+    assert.deepEqual([el.children[0].type, el.children[0].tagName, el.children[0].properties.className], ['element', 'div', ['csl-bib-body']], 'the body is a <div class="csl-bib-body"> element');
+    const entry = el.children[0].children[0];
+    assert.deepEqual([entry.tagName, entry.properties.id, entry.properties.dataCslEntryId], ['div', 'ref-Smith2020', 'Smith2020'], 'its entry, with its id');
+    assert.equal(entry.children[0].value, 'Smith (2020)', 'bibliography entry present');
+    assert.ok(!JSON.stringify(el).includes('References'), 'no heading');
     console.log('PASS: cite handler: __bibliography renders correctly');
   }
 }

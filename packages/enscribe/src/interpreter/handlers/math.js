@@ -68,9 +68,9 @@ function renderToHast(latex, isDisplay) {
  * Recursively remove position data from hast nodes produced by fromHtml.
  * Position data in KaTeX output refers to character offsets inside KaTeX's
  * generated HTML string, not the source document — it would be confusing
- * and bulky to keep.
+ * and bulky to keep. The list of references' handler (cite.js) strips citation-js's the same way.
  */
-function stripPositions(nodes) {
+export function stripPositions(nodes) {
   return nodes.map(node => {
     if (node.type === 'element') {
       const { position: _p, children, ...rest } = node;

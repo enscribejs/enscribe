@@ -19,7 +19,7 @@
 //
 // POSIX-style, no `node:path` — this module runs in the browser too.
 
-import { isWebAddress } from './web-address.js';
+import { isWebAddress, webAddressAnswer, PART_NOT_READ } from './web-address.js';
 
 // A URL: a scheme, or `//host/…`.
 const URL_LIKE = /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i;
@@ -59,7 +59,7 @@ export function joinPath(dir, src) {
  * web address, read in the folder `here`, or, for a name from `/`, in the project's top. So a `?…` or `#…` tail is no
  * part of the file, a `%XX` is the letter it stands for, a `\` is a `/`, a tab or a line break is dropped. A name the
  * first place reads no file from (`a%2Fb.emd`, a bad escape, a scheme with no `//` such as `fig:data.emd`) gets a key no
- * path gives: a NUL, then the name. A web address (web-address.js) stays as written, its `?…` included: a server may
+ * path gives: a NUL, then the name. So does a name that names no file, by the part's own answer (partNotRead, below; #1072). A web address (web-address.js) stays as written, its `?…` included: a server may
  * answer each differently.
  *
  * The folders are read below a made-up top deep enough that a `..` above the project's top stays a `..`, where a page
@@ -71,7 +71,7 @@ export function joinPath(dir, src) {
 export function pathFromTheTop(name, here) {
   // A name is sorted as every reader sorts it (web-address.js; pageAddressOf): a web address first, then a file.
   if (isWebAddress(name)) return name;
-  if (!namesAFile(name)) return `\0${name}`;
+  if (partNotRead(name) !== null) return `\0${name}`;   // one "names no file" answer, the part's own (#1072)
   const top = fromTheTop(name);
   const folder = top || !here ? COMPARED_TOP : `${COMPARED_TOP}${here.split('/').map(encodeURIComponent).join('/')}/`;
   let url;
@@ -107,6 +107,26 @@ const NAMES_NO_FILE = /^(?:[a-z][a-z0-9+.-]*:|\/\/|@|#|\?)/i;
 
 /** Whether a `src` or an `href` names a file: a name, not a URL, an `@id`, an `#anchor` or a `?query`. */
 export const namesAFile = (value) => typeof value === 'string' && value !== '' && !NAMES_NO_FILE.test(value);
+
+/** The words for a part whose name names no file (#1072): nothing is left of it, or only `/` (partNotRead). */
+export const PART_NAMES_NO_FILE = "the name names no file: write the part's file name";
+
+/**
+ * Why a part's name is not read, or null (master-document.md, "A part is a file of the project" and "A part's name
+ * names a file"; #1050, #1072). A part is a file of the project: a web address is not read as one, and neither is a
+ * name that names no file. The name is judged as it is read: its `#…` or `?…` tail taken off, and read in the one
+ * spelling (joinPath, so `./` and `..` are read). When nothing is left, or only `/`, it asks for the folder or the page
+ * itself: `#x`, `?q`, `./#x`, `.`, `a/../?q`, `/`, or nothing. A name that begins with `@` names a file here: `@` means
+ * a stored item only for a figure, a table or a code block, never for a part. The assembler, the website's menu for a
+ * page and the live website's footer ask it.
+ * @param {string} name - the part's `src` as written
+ * @returns {string|null}
+ */
+export function partNotRead(name) {
+  if (isWebAddress(name) && webAddressAnswer('part') === 'refused') return PART_NOT_READ;
+  const read = joinPath('', String(name ?? '').trim().replace(/[?#].*$/, ''));
+  return read === '' || read === '/' ? PART_NAMES_NO_FILE : null;
+}
 
 /**
  * The address a page writes for a name a document writes: the fourth place (master-document.md §Path resolution, "A

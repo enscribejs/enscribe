@@ -145,6 +145,7 @@ import { enscribeHeadingLevels } from './plugins/heading-levels.js';
 // #21: opt-in Enscribe inline markup in data-format table cells. Runs in the
 // mdast phase so cell <xref>/<cite> become tree-resident before resolution.
 import { enscribeTableCellParse } from './plugins/table-cell-parse.js';
+import { innerReader, tagWordsOptions } from './lib/tag-words.js';
 import { enscribeNotes } from './plugins/notes.js';
 // Phase 5 slice 5c (2026-05-28): re-export enscribeNotePlacement so the
 // JATS test pipeline can include it (it produces __note-list /
@@ -582,19 +583,8 @@ function replaceDslContractsWithSvg(node, dsl) {
  * read from the statement itself: its last register is Enscribe's.
  * @param {import('unified').Processor} processor
  */
-/**
- * The inner reader: what reads a tag's words again (remarkRecursiveContent), and a tagged Markdown table's rows (the
- * gate). The parser's registers in their one order, and no code by indentation: an indented body re-parses its inner
- * constructs (Slice 4, #279's replacement). Both stages build one.
- */
-export function innerReader() {
-  const disableCodeIndented = function () {
-    const data = this.data();
-    data.micromarkExtensions ??= [];
-    data.micromarkExtensions.push({ disable: { null: ['codeIndented'] } });
-  };
-  return unified().use(remarkParse).use(languageParser()).use(disableCodeIndented);
-}
+// The inner reader, and the one statement of the step that reads a tag's words (lib/tag-words.js, #531).
+export { innerReader, tagWordsOptions } from './lib/tag-words.js';
 
 function refuseOwnParser(processor) {
   const plugins = enscribeParser().plugins.map((entry) => (Array.isArray(entry) ? entry[0] : entry));
@@ -671,7 +661,10 @@ export function enscribeReading(options = {}) {
   // on — not gated on strict mode. The sigil/canonical processors below already disable
   // codeIndented via disableMarkdownIdioms (DISABLED_IDIOMS includes it), so only the
   // default innerProcessor needs this.
-  const innerProcessor = innerReader();
+  // The step that reads a tag's words is given its one statement (tagWordsOptions, lib/tag-words.js), which a table's
+  // cell is read with too (#531). Its readers serve the steps before it as well.
+  const words = tagWordsOptions();
+  const innerProcessor = words.processor;
   // Kept with the pipeline: the colours read a `<table md>`'s rows with it, as the gate does (readSourceConstructs).
   this.data('enscribeInnerReader', innerProcessor);
 
@@ -686,8 +679,8 @@ export function enscribeReading(options = {}) {
   //                       `canonical` mode.
   // Used by resolveStrictMode to re-parse the source, and by recursive-content for
   // the sub-parses, when the mode is sigil/canonical.
-  const sigilProcessor = buildStrictOffProcessor('sigil');       // #460: single-sourced construction
-  const canonicalProcessor = buildStrictOffProcessor('canonical');
+  const sigilProcessor = words.processorSigil;
+  const canonicalProcessor = words.processorCanonical;
 
   // #36 (step 0): resolve the strict mode (option ?? <config strict-mode> ?? 'off')
   // and, when sigil/canonical, re-parse the source with the matching register(s)
@@ -712,7 +705,7 @@ export function enscribeReading(options = {}) {
   //    inside pipe bodies too); recursive-content selects it via the file.data mode.
   //    Each content it parses is recovered as the document was (step 0.5): an unclosed tag inside
   //    a tag's content flags at its opener and the rest of that content renders (#562).
-  this.use(remarkRecursiveContent, { processor: innerProcessor, processorSigil: sigilProcessor, processorCanonical: canonicalProcessor, flowTagnames: FLOW_TAGNAMES, inlineTags: INLINE_TAGNAMES, recover: recoverUnclosed, contentAttributesOf, leadingChildOf });
+  this.use(remarkRecursiveContent, words);
 }
 
 /**

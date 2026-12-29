@@ -13,8 +13,8 @@
 // This plugin closes that round-trip. In the mdast phase (BEFORE the notes /
 // numbering / cross-reference / cite resolution passes, like #21's cell-parse), it parses the
 // escape-hatch content as an HTML grid, recovers each cell's Enscribe inline
-// source, parses it to canonical inline mdast (the same `parseInlineCellToMdast`
-// as #21/#105), and stamps the SAME `node._htmlTable` shape #106 defined — so the
+// source, parses it to canonical inline mdast (the same reader of a cell as #21/#105,
+// makeCellReader), and stamps the SAME `node._htmlTable` shape #106 defined — so the
 // shared walkers descend it, and the HTML handler and JATS emitter render it,
 // with zero changes to any of them. It also makes a hand-authored raw-HTML
 // `<table>` whose cells carry Enscribe inline first-class (`<td>see <cite @k></td>`
@@ -28,9 +28,9 @@
 
 import { fromHtml } from 'hast-util-from-html';
 import { discover } from '../../core/walkers/discover.js';
-import { parseInlineCellToMdast } from '../lib/parse-inline.js';
+import { makeCellReader } from '../lib/parse-inline.js';
 import { isHtmlGridTable } from '../handlers/table.js';
-import { placesWithin, placesSpliced } from '../../core/content-places.js';
+import { cellPlaces, placesSpliced } from '../../core/content-places.js';
 
 /**
  * mdast-transform plugin. Stamps `node._htmlTable` on a no-format raw-HTML
@@ -45,8 +45,9 @@ import { placesWithin, placesSpliced } from '../../core/content-places.js';
  * @returns {(tree: object) => void}
  */
 export function enscribeHtmlTableCells() {
+  const readCell = makeCellReader();
   return function htmlTableCells(tree) {
-    discover(tree, new Map([['table', stampHtmlTable]]));
+    discover(tree, new Map([['table', (node) => stampHtmlTable(node, null, readCell)]]));
   };
 }
 
@@ -60,14 +61,24 @@ export function enscribeHtmlTableCells() {
  *
  * @param {object} node
  * @param {object} [file] - the run's file, whose messages the problems are written to
+ * @param {(text: string, file?: object, places?: Array<object>|null) => Array<object>} [readCell] - the reader of a
+ *   cell's words (makeCellReader), given where they stand (cellPlaces)
  */
-export function stampHtmlTable(node, file = null) {
+export function stampHtmlTable(node, file = null, readCell = makeCellReader()) {
   if (!isHtmlGridTable(node)) return;
   if (node._htmlTable || node._parsedCells) return; // already structured
 
   // The <caption> that opened the body was taken out of it by the reading (its caption, or set aside and the gate's to
   // flag); a <caption> still in it is one the reading could not take, which this reader says it does not show.
-  const grid = parseHtmlGrid(node.content, node.contentPlaces ?? null);
+  // A cell's words stand where the file has them (#968; recursive-content-spec.md, "What is not placed"): its reader
+  // says where each cell begins in the table's words, so the cell's reader is given that record (cellPlaces), with each
+  // entity read as the one character it stands for, standing where its letters stood.
+  const places = node.contentPlaces ?? null;
+  const read = (raw, from) => {
+    const words = decodeEntities(raw, places && from != null ? cellPlaces(places, from, raw.length) : null);
+    return readCell(words.text, file, words.places);
+  };
+  const grid = parseHtmlGrid(node.content, read);
   if (!grid.rows.length) return;
   node._htmlTable = grid.flags.length ? grid : { rows: grid.rows };
   for (const words of grid.flags) file?.message?.(words, node, 'table:html');
@@ -75,11 +86,9 @@ export function stampHtmlTable(node, file = null) {
 
 // ─── HTML grid → `_htmlTable` ────────────────────────────────────────────────
 // `{ rows, flags? }`: the rows and cells the grid reader keeps, and what it skips that holds words, in the words the
-// spec lists (table.md, "Reading a data table"; LIFESPAN: until #865's design reads these tables itself). Each cell's
-// words stand where the file has them, by the table's record of its words (`places`, #968;
-// recursive-content-spec.md, "What is not placed"), so a name in a cell is read from its file's folder.
+// spec lists (table.md, "Reading a data table"; LIFESPAN: until #865's design reads these tables itself).
 
-function parseHtmlGrid(content, places) {
+function parseHtmlGrid(content, read) {
   // Wrap in <table> so parse5 keeps thead/tbody/tr/td structure (a bare <thead>
   // fragment would be reparented). Offsets below index into this wrapped string.
   const W = `${WRAP}${content}</table>`;
@@ -98,9 +107,9 @@ function parseHtmlGrid(content, places) {
   if (table) {
     for (const child of table.children) {
       if (child.type !== 'element') continue;
-      if (child.tagName === 'thead') addRows(child, 'head', W, rows, say, places);
-      else if (child.tagName === 'tbody' || child.tagName === 'tfoot') addRows(child, 'body', W, rows, say, places);
-      else if (child.tagName === 'tr') pushRow(child, 'body', W, rows, say, places);
+      if (child.tagName === 'thead') addRows(child, 'head', W, rows, say, read);
+      else if (child.tagName === 'tbody' || child.tagName === 'tfoot') addRows(child, 'body', W, rows, say, read);
+      else if (child.tagName === 'tr') pushRow(child, 'body', W, rows, say, read);
       // A <caption> the leading-child step did not take (its words start on its line and hold a blank line,
       // #869): the grid has no place for it.
       else if (child.tagName === 'caption' && textOf(child).trim()) say('Table: the words of its `<caption>` are not shown.');
@@ -109,9 +118,9 @@ function parseHtmlGrid(content, places) {
   return { rows, flags };
 }
 
-function addRows(section, kind, W, rows, say, places) {
+function addRows(section, kind, W, rows, say, read) {
   for (const tr of section.children) {
-    if (tr.type === 'element' && tr.tagName === 'tr') pushRow(tr, kind, W, rows, say, places);
+    if (tr.type === 'element' && tr.tagName === 'tr') pushRow(tr, kind, W, rows, say, read);
   }
 }
 
@@ -129,7 +138,7 @@ function enscribeFormCell(el, W) {
   return `Table: Enscribe does not read a cell written as \`${written}\`. Write \`<${m[1]}${m[2].trimEnd()}>${m[3].trim()}</${m[1]}>\`.`;
 }
 
-function pushRow(tr, section, W, rows, say, places) {
+function pushRow(tr, section, W, rows, say, read) {
   const cells = [];
   let allDivider = true;
   for (const el of tr.children) {
@@ -139,11 +148,7 @@ function pushRow(tr, section, W, rows, say, places) {
     const divider = isDividerCell(el);
     if (!divider) allDivider = false;
     const inner = divider ? { source: '', from: null } : innerSource(el, W);
-    // The cell's words, and where they stand: from where the cell's first child begins in the table's words, to the
-    // end of the cell's words (no further, so a cell's record holds its own lines, not the rest of the table's).
-    const record = places && inner.from != null ? placesWithin([{ at: 0, offset: 0 }], places, inner.from, inner.source.length) : null;
-    const words = decodeEntities(inner.source, record);
-    const cell = { header: el.tagName === 'th', inline: parseInlineCellToMdast(words.text, words.places) };
+    const cell = { header: el.tagName === 'th', inline: read(inner.source, inner.from) };
     const cs = parseInt(el.properties?.colSpan ?? el.properties?.colspan, 10);
     const rs = parseInt(el.properties?.rowSpan ?? el.properties?.rowspan, 10);
     if (Number.isFinite(cs) && cs > 1) cell.colspan = cs;
@@ -158,10 +163,7 @@ function pushRow(tr, section, W, rows, say, places) {
   rows.push({ section, cells });
 }
 
-/**
- * Raw inner source of a cell, sliced from the wrapped string by child offsets, and the index of the table's words it
- * begins at (`from`; null where the reader gave no offsets).
- */
+/** Raw inner source of a cell, sliced from the wrapped string by child offsets. */
 function innerSource(cell, W) {
   const kids = cell.children ?? [];
   if (!kids.length) return { source: '', from: null };

@@ -443,7 +443,7 @@ metadata (Quarto 1.11.9, measured with a `.qmd` of our own: a section headed "Re
 the end of the page holding `<a rel="license" href="…">CC BY 4.0</a>`; reply 71 to
 session 39; #921). Its name is a link to its `href`, marked `rel="license"`; a licence
 with no `href` shows its name alone. The stylesheet writes the word "Reuse" above the
-first licence, in the look of the references' heading, as it writes "Keywords:". The page
+first licence, in the look of a heading of the back matter, as it writes "Keywords:". The page
 places the licence (`interpreter.md` §4.1a): the document keeps it in its `<meta>`, so the
 JATS export writes it in the article's metadata, as before. A book's licence stands at the
 end of the book's back matter, where a book on one page ends. A book cut into pages shows
@@ -480,8 +480,9 @@ book's options, nor a chapter's front matter. LaTeX's standard classes have no f
   written in HTML); `keywords::before` writes "Keywords: ". A `<date>` written in a
   paragraph keeps its place in the line.
 - **`RQ-META-S3`** — each `<license>` of a back region is a line of its own
-  (`display: block`); the first writes "Reuse" before it as a block, in the look of the
-  bibliography's heading (`:is(article-back, book-back) > license:first-of-type::before`);
+  (`display: block`); the first writes "Reuse" before it as a block, in the look of a
+  heading of the back matter, a heading's font at the size of an `h3`
+  (`:is(article-back, book-back) > license:first-of-type::before`);
   a licence after another writes no word.
 - **`RQ-META-S4`** — each `<editor>` writes the word for its role after its other parts,
   in its second column: `editor::after` writes "Editor" (`grid-column: 2`), and
@@ -1163,8 +1164,8 @@ and its definition hoists to the note list, like any other.
   paragraph and the backref ends its last, as in a printed footnote, so a page read without its
   stylesheet, its copied text and a screen reader have them in one line with the words. A body
   that begins with something other than a paragraph (a list, code) has the marker before it; one
-  that ends so has the backref after it. A body with no paragraph at all, a note written in a
-  data table's cell, is one run already (#531). A `placement=side` note adds the
+  that ends so has the backref after it. A note written in a data table's cell keeps its
+  paragraph, as one in prose does (#531). A `placement=side` note adds the
   `sidenote-fallback` class to its `<li>`; a note whose copy stands in the margin
   adds `in-margin` (#773).
 
@@ -1198,14 +1199,13 @@ each section (current behaviour aggregates into one back-matter list).
 
 ## 14. Bibliography — `RQ-BIB`
 
-**What it is.** When a document resolves citations, a bibliography is rendered
-into the back-matter region.
+**What it is.** Where the author writes `<bibliography />` and the document resolves citations, a list of
+references is rendered where it is written (in the back matter when written after the body).
 
 **Expected markup:**
 
 ```html
 <bibliography>
-  <h2>References</h2>
   <div class="csl-bib-body">
     <div id="ref-Smith2020" data-csl-entry-id="Smith2020" class="csl-entry">Smith, J. (2020)…</div>
   </div>
@@ -1214,13 +1214,12 @@ into the back-matter region.
 
 **Markup predicates:**
 
-- **`RQ-BIB-M1`** — the bibliography renders a `<bibliography>` element in the
-  back-matter region (`<article-back>` for an article, `<book-back>` for a
-  book), containing a heading and a `<div class="csl-bib-body">` of
+- **`RQ-BIB-M1`** — the bibliography renders a `<bibliography>` element where the
+  author wrote it, containing a `<div class="csl-bib-body">` of
   `<div class="csl-entry">` entries.
-- **`RQ-BIB-M2`** — the bibliography heading **is** an emitted element —
-  `<h2>References</h2>` (in contrast to the note-list heading, which is a CSS
-  pseudo-element).
+- **`RQ-BIB-M2`** — the list has no heading of its own (reply 39-85): a heading
+  over it is one the author wrote, an element of the document (in contrast to
+  the note-list heading, which is a CSS pseudo-element).
 - **`RQ-BIB-M3`** — each entry div carries both `data-csl-entry-id="KEY"` and an
   injected `id="ref-KEY"` (the hover-preview lookup target).
 - **`RQ-BIB-M4`** — when no citations resolve, no bibliography is emitted, and an
@@ -1228,8 +1227,7 @@ into the back-matter region.
 
 **Stylesheet predicates:**
 
-- **`RQ-BIB-S1`** — `bibliography h2` renders sans, at `--enscribe-h3-size`,
-  `font-weight: 700`; `.csl-bib-body` renders at small size; `.csl-entry`
+- **`RQ-BIB-S1`** — `.csl-bib-body` renders at small size; `.csl-entry`
   renders with a hanging indent and inter-entry spacing.
 
 **Out of spec.** Per-chapter (chapter-scoped) bibliographies in books (the

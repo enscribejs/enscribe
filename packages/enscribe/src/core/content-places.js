@@ -40,6 +40,8 @@ export function nameAsRead(node, setting = 'src') {
   return nameWrittenIn(record?.length ? fileOfRecord(record) : node.position?.start?.file ?? '', value);
 }
 
+import { descendCarried } from './walkers/cell-descent.js';
+
 /**
  * Where the character at index `at` of the words stands, by their record. An index before the first entry stands
  * before it on its line (what the recovery reads ahead of the words: their escaped opener). The point keeps the rest
@@ -109,6 +111,22 @@ export function placesWithin(inner, outer, from = 0, until = Infinity) {
 }
 
 /**
+ * Where a cell's words stand in the file (#968; recursive-content-spec.md, "What is not placed"): the record of the
+ * `length` characters that begin at index `from` of the table's words, whose record is `places`. The one statement of
+ * where a cell's words stand: a reader of a table's cells that knows where a cell's words begin in its table's words
+ * gives the cell's reader this record (interpreter/lib/parse-inline.js, `cellReaderOf`), and what is read from the cell
+ * stands in the file, its file, line and column. A reader whose words differ from the file's characters (an entity read
+ * as the character it stands for) moves the record with them (`placesSpliced`).
+ * @param {Array<{at: number, line: number, column: number, offset: number, file?: string}>} places - the table's record
+ * @param {number} from - where the cell's words begin, an index of the table's words
+ * @param {number} length - how many characters the cell's words are
+ * @returns {Array<{at: number, line: number, column: number, offset: number, file?: string}>}
+ */
+export function cellPlaces(places, from, length) {
+  return placesWithin([{ at: 0, offset: 0 }], places, from, length);
+}
+
+/**
  * Move every place in `nodes`, read from the words whose record is `places` starting at their index `from`, into
  * the frame of that record: the `position` of each node, its parts (`constructs`), and the `contentPlaces` and `valuePlaces`
  * of each tag, through the
@@ -173,8 +191,9 @@ export function placesInFile(nodes, name) {
 
 /**
  * Take every place off what was read from text whose place in the file is not known (a data table's cell, read by
- * the table's own reader, or from another file): a place that is not the file's is not kept. Through children and a
- * tag's content.
+ * the table's own reader, or from another file): a place that is not the file's is not kept. Through children, a
+ * tag's content, what a node carries beside its body, as every walker reaches it (a part read from a setting, such as
+ * a caption, and a table's cells: descendCarried), and a child set aside: all of them are read from the same words.
  *
  * @param {Array<object>} nodes
  * @returns {Array<object>} the same nodes
@@ -188,6 +207,8 @@ export function withoutPlaces(nodes) {
     delete node.constructs;
     if (Array.isArray(node.children)) node.children.forEach(visit);
     if (Array.isArray(node.content)) node.content.forEach(visit);
+    descendCarried(node, (carried) => carried.forEach(visit));
+    if (Array.isArray(node.setAside)) node.setAside.forEach(visit);
   };
   nodes.forEach(visit);
   return nodes;

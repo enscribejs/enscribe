@@ -389,8 +389,9 @@ Two things do not reach the seam on `lift` and `lower`. A message produced **bef
 serializer (the gate's, the list step's) is lost, because the lift path's assembly
 (`liftToCanonicalMdast`) takes no file. And a document's own `<config quiet>` does not apply
 (below). Both belong to the lift path's assembly and are open work there (#486). A data table's
-cell that holds markup is read the same way, on every command: through the gate's steps with no
-file (`parseInlineCellToMdast`), so what the gate says in it is lost too (#486).
+cell that holds markup is read with the run's file (`makeCellReader`, `lib/parse-inline.js`;
+#531), so what the gate says in it reaches the run, with no line: a cell's words have no place in
+the file (#524).
 
 **Quiet semantics — two "quiet" notions, two scopes, both pre-existing:**
 - `<config quiet>` (per-document) clears `file.messages` **in-pipeline**
@@ -566,8 +567,8 @@ instead of fetch) and forecloses the server.
 - **Editable when the document is one file (the principled line).** Edit needs a single source of
   truth, and the editor edits one file: the page is editable IFF the master names no other document
   file of the project (`namesFilesOfTheProject`, beside the structural gate `hasMasterSrcEntries`, #426: a part
-  named by a web address is refused and holds nothing, #1050) and is an article: not a website, and not a
-  book, whose editor edits a chapter's own file (a book written in one file has none, #783). Then it
+  named by a web address, or by a name that names no file, is refused and holds nothing, #1050, #1072) and is an
+  article: not a website, and not a book, whose editor edits a chapter's own file (a book written in one file has none, #783). Then it
   wires the editor and honors `?edit`. A master with section, chapter or included files is carried
   whole and renders whole, **read-only**, and the run says so; so does a book written in one file; a
   website's pages are not carried (below).

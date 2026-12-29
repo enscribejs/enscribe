@@ -31,7 +31,7 @@ const LIBRARY = `
 /** The page's HTML, its list of references' entries by key, and the run's file. */
 function page(style) {
   const file = buildEnscribePipeline({ embedResources: false }).processSync(
-    `<config citation-style=${style} />\n\nIt rises <cite @kern2016>, falls <cite @moss2021>, and stays <cite @quill2018; @reed2019>.\n${LIBRARY}`);
+    `<config citation-style=${style} />\n\nIt rises <cite @kern2016>, falls <cite @moss2021>, and stays <cite @quill2018; @reed2019>.\n\n<bibliography />\n${LIBRARY}`);
   const html = String(file);
   const article = (/<article\b[\s\S]*<\/article>/.exec(html) ?? [''])[0];
   return {

@@ -8504,6 +8504,79 @@
    "log": []
   }
  },
+ "frame cited-meta": {
+  "pandoc": "3.10",
+  "from": "markdown",
+  "source-sha256": "39f32a38471ef42c549de4ce3efd128d8888b5aa63b7501f54c81d4e298e6fd6",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "bibliography": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "probe.bib"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Alpha"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "bravo"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Cite",
+       "c": [
+        [
+         {
+          "citationId": "probe2024",
+          "citationPrefix": [],
+          "citationSuffix": [],
+          "citationMode": {
+           "t": "NormalCitation"
+          },
+          "citationNoteNum": 1,
+          "citationHash": 0
+         }
+        ],
+        [
+         {
+          "t": "Str",
+          "c": "[@probe2024]"
+         }
+        ]
+       ]
+      },
+      {
+       "t": "Str",
+       "c": "."
+      }
+     ]
+    }
+   ],
+   "log": []
+  }
+ },
  "frame html": {
   "pandoc": "3.10",
   "from": "html",
@@ -9707,7 +9780,7 @@
  "row meta-reference-section-title": {
   "pandoc": "3.10",
   "from": "markdown",
-  "source-sha256": "d3d7128bd9db4a492939680ebe756d300141d8008b43c92cb3b6e083feaa5bbf",
+  "source-sha256": "7b3eda4cf21a016ee9ac9b0628ddc12df94d5620dc3cbe184fc7c41c042dc417",
   "tree": {
    "pandoc-api-version": [
     1,
@@ -9716,6 +9789,15 @@
     2
    ],
    "meta": {
+    "bibliography": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "probe.bib"
+      }
+     ]
+    },
     "reference-section-title": {
      "t": "MetaInlines",
      "c": [
@@ -9746,7 +9828,37 @@
       },
       {
        "t": "Str",
-       "c": "bravo."
+       "c": "bravo"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Cite",
+       "c": [
+        [
+         {
+          "citationId": "probe2024",
+          "citationPrefix": [],
+          "citationSuffix": [],
+          "citationMode": {
+           "t": "NormalCitation"
+          },
+          "citationNoteNum": 1,
+          "citationHash": 0
+         }
+        ],
+        [
+         {
+          "t": "Str",
+          "c": "[@probe2024]"
+         }
+        ]
+       ]
+      },
+      {
+       "t": "Str",
+       "c": "."
       }
      ]
     }
@@ -9757,7 +9869,7 @@
  "row meta-reference-section-title-blocks": {
   "pandoc": "3.10",
   "from": "markdown",
-  "source-sha256": "cd00e2a3f6fd941c76cc1475b81425597e74eedaa91d1fa817a1ffc8745fdf04",
+  "source-sha256": "2def1243b91682bb715bebbee1d6710fb3182805e3c0e7eb683ba1c0edea5a8a",
   "tree": {
    "pandoc-api-version": [
     1,
@@ -9766,6 +9878,15 @@
     2
    ],
    "meta": {
+    "bibliography": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "probe.bib"
+      }
+     ]
+    },
     "reference-section-title": {
      "t": "MetaBlocks",
      "c": [
@@ -9803,7 +9924,37 @@
       },
       {
        "t": "Str",
-       "c": "bravo."
+       "c": "bravo"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Cite",
+       "c": [
+        [
+         {
+          "citationId": "probe2024",
+          "citationPrefix": [],
+          "citationSuffix": [],
+          "citationMode": {
+           "t": "NormalCitation"
+          },
+          "citationNoteNum": 1,
+          "citationHash": 0
+         }
+        ],
+        [
+         {
+          "t": "Str",
+          "c": "[@probe2024]"
+         }
+        ]
+       ]
+      },
+      {
+       "t": "Str",
+       "c": "."
       }
      ]
     }
@@ -10181,6 +10332,83 @@
       {
        "t": "Str",
        "c": "bravo."
+      }
+     ]
+    }
+   ],
+   "log": []
+  }
+ },
+ "row meta-suppress-bibliography": {
+  "pandoc": "3.10",
+  "from": "markdown",
+  "source-sha256": "f72c230cb00cc97ce2afca7006b4586b0a23a55927abfc391915e16792bf41a3",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "bibliography": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "probe.bib"
+      }
+     ]
+    },
+    "suppress-bibliography": {
+     "t": "MetaBool",
+     "c": true
+    }
+   },
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Alpha"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "bravo"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Cite",
+       "c": [
+        [
+         {
+          "citationId": "probe2024",
+          "citationPrefix": [],
+          "citationSuffix": [],
+          "citationMode": {
+           "t": "NormalCitation"
+          },
+          "citationNoteNum": 1,
+          "citationHash": 0
+         }
+        ],
+        [
+         {
+          "t": "Str",
+          "c": "[@probe2024]"
+         }
+        ]
+       ]
+      },
+      {
+       "t": "Str",
+       "c": "."
       }
      ]
     }
@@ -16783,122 +17011,6 @@
        "t": "Str",
        "c": "note."
       }
-     ]
-    },
-    {
-     "t": "Para",
-     "c": [
-      {
-       "t": "Str",
-       "c": "Charlie"
-      },
-      {
-       "t": "Space"
-      },
-      {
-       "t": "Str",
-       "c": "delta."
-      }
-     ]
-    }
-   ],
-   "log": []
-  }
- },
- "row div-refs-own-heading": {
-  "pandoc": "3.10",
-  "from": "markdown",
-  "source-sha256": "73fbff13e84691f051d82aeff49d15158c40f31229d91629784730a0f2b0399d",
-  "tree": {
-   "pandoc-api-version": [
-    1,
-    23,
-    1,
-    2
-   ],
-   "meta": {},
-   "blocks": [
-    {
-     "t": "Para",
-     "c": [
-      {
-       "t": "Str",
-       "c": "Alpha"
-      },
-      {
-       "t": "Space"
-      },
-      {
-       "t": "Str",
-       "c": "bravo."
-      }
-     ]
-    },
-    {
-     "t": "Header",
-     "c": [
-      1,
-      [
-       "references",
-       [
-        "unnumbered"
-       ],
-       []
-      ],
-      [
-       {
-        "t": "Str",
-        "c": "References"
-       }
-      ]
-     ]
-    },
-    {
-     "t": "Para",
-     "c": [
-      {
-       "t": "Str",
-       "c": "The"
-      },
-      {
-       "t": "Space"
-      },
-      {
-       "t": "Str",
-       "c": "works"
-      },
-      {
-       "t": "Space"
-      },
-      {
-       "t": "Str",
-       "c": "below"
-      },
-      {
-       "t": "Space"
-      },
-      {
-       "t": "Str",
-       "c": "are"
-      },
-      {
-       "t": "Space"
-      },
-      {
-       "t": "Str",
-       "c": "cited."
-      }
-     ]
-    },
-    {
-     "t": "Div",
-     "c": [
-      [
-       "refs",
-       [],
-       []
-      ],
-      []
      ]
     },
     {
@@ -40809,10 +40921,10 @@
  },
  "latex export cite": {
   "pandoc": "3.10",
-  "tree-sha256": "c89ec33d7d971f3b8a72608b2f5b69c5de40d29118fd6f757a219938c6af30c5",
+  "tree-sha256": "36d0bbad3924996baf39b9466021aed8fec8a723efa477c2befaf6ea16ea672b",
   "from": "latex-auto_identifiers",
   "macros-sha256": "c90230256b22b9a15a91f287a04c23f744d2676bdf6cfec3b912e5fd8143809b",
-  "written": "% Options for packages loaded elsewhere\n\\PassOptionsToPackage{unicode}{hyperref}\n\\PassOptionsToPackage{hyphens}{url}\n\\documentclass[\n]{article}\n\\usepackage{xcolor}\n\\usepackage{amsmath,amssymb}\n\\setcounter{secnumdepth}{-\\maxdimen} % remove section numbering\n\\usepackage{iftex}\n\\ifPDFTeX\n  \\usepackage[T1]{fontenc}\n  \\usepackage[utf8]{inputenc}\n  \\usepackage{textcomp} % provide euro and other symbols\n\\else % if luatex or xetex\n  \\usepackage{unicode-math} % this also loads fontspec\n  \\defaultfontfeatures{Scale=MatchLowercase}\n  \\defaultfontfeatures[\\rmfamily]{Ligatures=TeX,Scale=1}\n\\fi\n\\usepackage{lmodern}\n\\ifPDFTeX\\else\n  % xetex/luatex font selection\n\\fi\n% Use upquote if available, for straight quotes in verbatim environments\n\\IfFileExists{upquote.sty}{\\usepackage{upquote}}{}\n\\IfFileExists{microtype.sty}{% use microtype if available\n  \\usepackage[]{microtype}\n  \\UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts\n}{}\n\\makeatletter\n\\@ifundefined{KOMAClassName}{% if non-KOMA class\n  \\IfFileExists{parskip.sty}{%\n    \\usepackage{parskip}\n  }{% else\n    \\setlength{\\parindent}{0pt}\n    \\setlength{\\parskip}{6pt plus 2pt minus 1pt}}\n}{% if KOMA class\n  \\KOMAoptions{parskip=half}}\n\\makeatother\n\\setlength{\\emergencystretch}{3em} % prevent overfull lines\n\\providecommand{\\tightlist}{%\n  \\setlength{\\itemsep}{0pt}\\setlength{\\parskip}{0pt}}\n\\usepackage[style=apa,]{biblatex}\n\\addbibresource{probe.bib}\n\\usepackage{bookmark}\n\\IfFileExists{xurl.sty}{\\usepackage{xurl}}{} % add URL line breaks if available\n\\urlstyle{same}\n% fallback for those not using the hyperref driver hyperxmp:\n\\makeatletter\n\\@ifundefined{xmpquote}{\\newcommand{\\xmpquote}[1]{#1}}{}\n\\makeatother\n\\hypersetup{\n  pdftitle={Probe},\n  hidelinks,\n  pdfcreator={LaTeX via pandoc}}\n\n\\title{Probe}\n\\author{}\n\\date{}\n\n\\begin{document}\n\\maketitle\n\nSupported by data \\autocite{goodall2024}.\n\n\\printbibliography[title=References]\n\n\\end{document}\n",
+  "written": "% Options for packages loaded elsewhere\n\\PassOptionsToPackage{unicode}{hyperref}\n\\PassOptionsToPackage{hyphens}{url}\n\\documentclass[\n]{article}\n\\usepackage{xcolor}\n\\usepackage{amsmath,amssymb}\n\\setcounter{secnumdepth}{-\\maxdimen} % remove section numbering\n\\usepackage{iftex}\n\\ifPDFTeX\n  \\usepackage[T1]{fontenc}\n  \\usepackage[utf8]{inputenc}\n  \\usepackage{textcomp} % provide euro and other symbols\n\\else % if luatex or xetex\n  \\usepackage{unicode-math} % this also loads fontspec\n  \\defaultfontfeatures{Scale=MatchLowercase}\n  \\defaultfontfeatures[\\rmfamily]{Ligatures=TeX,Scale=1}\n\\fi\n\\usepackage{lmodern}\n\\ifPDFTeX\\else\n  % xetex/luatex font selection\n\\fi\n% Use upquote if available, for straight quotes in verbatim environments\n\\IfFileExists{upquote.sty}{\\usepackage{upquote}}{}\n\\IfFileExists{microtype.sty}{% use microtype if available\n  \\usepackage[]{microtype}\n  \\UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts\n}{}\n\\makeatletter\n\\@ifundefined{KOMAClassName}{% if non-KOMA class\n  \\IfFileExists{parskip.sty}{%\n    \\usepackage{parskip}\n  }{% else\n    \\setlength{\\parindent}{0pt}\n    \\setlength{\\parskip}{6pt plus 2pt minus 1pt}}\n}{% if KOMA class\n  \\KOMAoptions{parskip=half}}\n\\makeatother\n\\setlength{\\emergencystretch}{3em} % prevent overfull lines\n\\providecommand{\\tightlist}{%\n  \\setlength{\\itemsep}{0pt}\\setlength{\\parskip}{0pt}}\n\\usepackage[style=apa,]{biblatex}\n\\addbibresource{probe.bib}\n\\usepackage{bookmark}\n\\IfFileExists{xurl.sty}{\\usepackage{xurl}}{} % add URL line breaks if available\n\\urlstyle{same}\n% fallback for those not using the hyperref driver hyperxmp:\n\\makeatletter\n\\@ifundefined{xmpquote}{\\newcommand{\\xmpquote}[1]{#1}}{}\n\\makeatother\n\\hypersetup{\n  pdftitle={Probe},\n  hidelinks,\n  pdfcreator={LaTeX via pandoc}}\n\n\\title{Probe}\n\\author{}\n\\date{}\n\n\\begin{document}\n\\maketitle\n\nSupported by data \\autocite{goodall2024}.\n\n\\printbibliography\n\n\\end{document}\n",
   "tree": {
    "pandoc-api-version": [
     1,
@@ -40921,12 +41033,7 @@
          [],
          []
         ],
-        [
-         {
-          "t": "Str",
-          "c": "title=References"
-         }
-        ]
+        []
        ]
       }
      ]
@@ -41253,10 +41360,10 @@
  },
  "latex export bibliography": {
   "pandoc": "3.10",
-  "tree-sha256": "c89ec33d7d971f3b8a72608b2f5b69c5de40d29118fd6f757a219938c6af30c5",
+  "tree-sha256": "36d0bbad3924996baf39b9466021aed8fec8a723efa477c2befaf6ea16ea672b",
   "from": "latex-auto_identifiers",
   "macros-sha256": "c90230256b22b9a15a91f287a04c23f744d2676bdf6cfec3b912e5fd8143809b",
-  "written": "% Options for packages loaded elsewhere\n\\PassOptionsToPackage{unicode}{hyperref}\n\\PassOptionsToPackage{hyphens}{url}\n\\documentclass[\n]{article}\n\\usepackage{xcolor}\n\\usepackage{amsmath,amssymb}\n\\setcounter{secnumdepth}{-\\maxdimen} % remove section numbering\n\\usepackage{iftex}\n\\ifPDFTeX\n  \\usepackage[T1]{fontenc}\n  \\usepackage[utf8]{inputenc}\n  \\usepackage{textcomp} % provide euro and other symbols\n\\else % if luatex or xetex\n  \\usepackage{unicode-math} % this also loads fontspec\n  \\defaultfontfeatures{Scale=MatchLowercase}\n  \\defaultfontfeatures[\\rmfamily]{Ligatures=TeX,Scale=1}\n\\fi\n\\usepackage{lmodern}\n\\ifPDFTeX\\else\n  % xetex/luatex font selection\n\\fi\n% Use upquote if available, for straight quotes in verbatim environments\n\\IfFileExists{upquote.sty}{\\usepackage{upquote}}{}\n\\IfFileExists{microtype.sty}{% use microtype if available\n  \\usepackage[]{microtype}\n  \\UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts\n}{}\n\\makeatletter\n\\@ifundefined{KOMAClassName}{% if non-KOMA class\n  \\IfFileExists{parskip.sty}{%\n    \\usepackage{parskip}\n  }{% else\n    \\setlength{\\parindent}{0pt}\n    \\setlength{\\parskip}{6pt plus 2pt minus 1pt}}\n}{% if KOMA class\n  \\KOMAoptions{parskip=half}}\n\\makeatother\n\\setlength{\\emergencystretch}{3em} % prevent overfull lines\n\\providecommand{\\tightlist}{%\n  \\setlength{\\itemsep}{0pt}\\setlength{\\parskip}{0pt}}\n\\usepackage[style=apa,]{biblatex}\n\\addbibresource{probe.bib}\n\\usepackage{bookmark}\n\\IfFileExists{xurl.sty}{\\usepackage{xurl}}{} % add URL line breaks if available\n\\urlstyle{same}\n% fallback for those not using the hyperref driver hyperxmp:\n\\makeatletter\n\\@ifundefined{xmpquote}{\\newcommand{\\xmpquote}[1]{#1}}{}\n\\makeatother\n\\hypersetup{\n  pdftitle={Probe},\n  hidelinks,\n  pdfcreator={LaTeX via pandoc}}\n\n\\title{Probe}\n\\author{}\n\\date{}\n\n\\begin{document}\n\\maketitle\n\nSupported by data \\autocite{goodall2024}.\n\n\\printbibliography[title=References]\n\n\\end{document}\n",
+  "written": "% Options for packages loaded elsewhere\n\\PassOptionsToPackage{unicode}{hyperref}\n\\PassOptionsToPackage{hyphens}{url}\n\\documentclass[\n]{article}\n\\usepackage{xcolor}\n\\usepackage{amsmath,amssymb}\n\\setcounter{secnumdepth}{-\\maxdimen} % remove section numbering\n\\usepackage{iftex}\n\\ifPDFTeX\n  \\usepackage[T1]{fontenc}\n  \\usepackage[utf8]{inputenc}\n  \\usepackage{textcomp} % provide euro and other symbols\n\\else % if luatex or xetex\n  \\usepackage{unicode-math} % this also loads fontspec\n  \\defaultfontfeatures{Scale=MatchLowercase}\n  \\defaultfontfeatures[\\rmfamily]{Ligatures=TeX,Scale=1}\n\\fi\n\\usepackage{lmodern}\n\\ifPDFTeX\\else\n  % xetex/luatex font selection\n\\fi\n% Use upquote if available, for straight quotes in verbatim environments\n\\IfFileExists{upquote.sty}{\\usepackage{upquote}}{}\n\\IfFileExists{microtype.sty}{% use microtype if available\n  \\usepackage[]{microtype}\n  \\UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts\n}{}\n\\makeatletter\n\\@ifundefined{KOMAClassName}{% if non-KOMA class\n  \\IfFileExists{parskip.sty}{%\n    \\usepackage{parskip}\n  }{% else\n    \\setlength{\\parindent}{0pt}\n    \\setlength{\\parskip}{6pt plus 2pt minus 1pt}}\n}{% if KOMA class\n  \\KOMAoptions{parskip=half}}\n\\makeatother\n\\setlength{\\emergencystretch}{3em} % prevent overfull lines\n\\providecommand{\\tightlist}{%\n  \\setlength{\\itemsep}{0pt}\\setlength{\\parskip}{0pt}}\n\\usepackage[style=apa,]{biblatex}\n\\addbibresource{probe.bib}\n\\usepackage{bookmark}\n\\IfFileExists{xurl.sty}{\\usepackage{xurl}}{} % add URL line breaks if available\n\\urlstyle{same}\n% fallback for those not using the hyperref driver hyperxmp:\n\\makeatletter\n\\@ifundefined{xmpquote}{\\newcommand{\\xmpquote}[1]{#1}}{}\n\\makeatother\n\\hypersetup{\n  pdftitle={Probe},\n  hidelinks,\n  pdfcreator={LaTeX via pandoc}}\n\n\\title{Probe}\n\\author{}\n\\date{}\n\n\\begin{document}\n\\maketitle\n\nSupported by data \\autocite{goodall2024}.\n\n\\printbibliography\n\n\\end{document}\n",
   "tree": {
    "pandoc-api-version": [
     1,
@@ -41365,12 +41472,7 @@
          [],
          []
         ],
-        [
-         {
-          "t": "Str",
-          "c": "title=References"
-         }
-        ]
+        []
        ]
       }
      ]
@@ -41697,10 +41799,10 @@
  },
  "latex export bibliography-full": {
   "pandoc": "3.10",
-  "tree-sha256": "79dec29fb454397cd2ebc38102f5bbe484064bc682a37c3dd210ae379acff898",
+  "tree-sha256": "8174ca32ac4bb21b094a88991e079c38733cd28d56d58367a3d9abd04f37da79",
   "from": "latex-auto_identifiers",
   "macros-sha256": "c90230256b22b9a15a91f287a04c23f744d2676bdf6cfec3b912e5fd8143809b",
-  "written": "% Options for packages loaded elsewhere\n\\PassOptionsToPackage{unicode}{hyperref}\n\\PassOptionsToPackage{hyphens}{url}\n\\documentclass[\n]{article}\n\\usepackage{xcolor}\n\\usepackage{amsmath,amssymb}\n\\setcounter{secnumdepth}{-\\maxdimen} % remove section numbering\n\\usepackage{iftex}\n\\ifPDFTeX\n  \\usepackage[T1]{fontenc}\n  \\usepackage[utf8]{inputenc}\n  \\usepackage{textcomp} % provide euro and other symbols\n\\else % if luatex or xetex\n  \\usepackage{unicode-math} % this also loads fontspec\n  \\defaultfontfeatures{Scale=MatchLowercase}\n  \\defaultfontfeatures[\\rmfamily]{Ligatures=TeX,Scale=1}\n\\fi\n\\usepackage{lmodern}\n\\ifPDFTeX\\else\n  % xetex/luatex font selection\n\\fi\n% Use upquote if available, for straight quotes in verbatim environments\n\\IfFileExists{upquote.sty}{\\usepackage{upquote}}{}\n\\IfFileExists{microtype.sty}{% use microtype if available\n  \\usepackage[]{microtype}\n  \\UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts\n}{}\n\\makeatletter\n\\@ifundefined{KOMAClassName}{% if non-KOMA class\n  \\IfFileExists{parskip.sty}{%\n    \\usepackage{parskip}\n  }{% else\n    \\setlength{\\parindent}{0pt}\n    \\setlength{\\parskip}{6pt plus 2pt minus 1pt}}\n}{% if KOMA class\n  \\KOMAoptions{parskip=half}}\n\\makeatother\n\\setlength{\\emergencystretch}{3em} % prevent overfull lines\n\\providecommand{\\tightlist}{%\n  \\setlength{\\itemsep}{0pt}\\setlength{\\parskip}{0pt}}\n\\usepackage[style=apa,]{biblatex}\n\\addbibresource{probe.bib}\n\\usepackage{bookmark}\n\\IfFileExists{xurl.sty}{\\usepackage{xurl}}{} % add URL line breaks if available\n\\urlstyle{same}\n% fallback for those not using the hyperref driver hyperxmp:\n\\makeatletter\n\\@ifundefined{xmpquote}{\\newcommand{\\xmpquote}[1]{#1}}{}\n\\makeatother\n\\hypersetup{\n  pdftitle={Probe},\n  hidelinks,\n  pdfcreator={LaTeX via pandoc}}\n\n\\title{Probe}\n\\author{}\n\\date{}\n\n\\begin{document}\n\\maketitle\n\nRead on.\n\n\\nocite{*}\n\\printbibliography[title=References]\n\n\\end{document}\n",
+  "written": "% Options for packages loaded elsewhere\n\\PassOptionsToPackage{unicode}{hyperref}\n\\PassOptionsToPackage{hyphens}{url}\n\\documentclass[\n]{article}\n\\usepackage{xcolor}\n\\usepackage{amsmath,amssymb}\n\\setcounter{secnumdepth}{-\\maxdimen} % remove section numbering\n\\usepackage{iftex}\n\\ifPDFTeX\n  \\usepackage[T1]{fontenc}\n  \\usepackage[utf8]{inputenc}\n  \\usepackage{textcomp} % provide euro and other symbols\n\\else % if luatex or xetex\n  \\usepackage{unicode-math} % this also loads fontspec\n  \\defaultfontfeatures{Scale=MatchLowercase}\n  \\defaultfontfeatures[\\rmfamily]{Ligatures=TeX,Scale=1}\n\\fi\n\\usepackage{lmodern}\n\\ifPDFTeX\\else\n  % xetex/luatex font selection\n\\fi\n% Use upquote if available, for straight quotes in verbatim environments\n\\IfFileExists{upquote.sty}{\\usepackage{upquote}}{}\n\\IfFileExists{microtype.sty}{% use microtype if available\n  \\usepackage[]{microtype}\n  \\UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts\n}{}\n\\makeatletter\n\\@ifundefined{KOMAClassName}{% if non-KOMA class\n  \\IfFileExists{parskip.sty}{%\n    \\usepackage{parskip}\n  }{% else\n    \\setlength{\\parindent}{0pt}\n    \\setlength{\\parskip}{6pt plus 2pt minus 1pt}}\n}{% if KOMA class\n  \\KOMAoptions{parskip=half}}\n\\makeatother\n\\setlength{\\emergencystretch}{3em} % prevent overfull lines\n\\providecommand{\\tightlist}{%\n  \\setlength{\\itemsep}{0pt}\\setlength{\\parskip}{0pt}}\n\\usepackage[style=apa,]{biblatex}\n\\addbibresource{probe.bib}\n\\usepackage{bookmark}\n\\IfFileExists{xurl.sty}{\\usepackage{xurl}}{} % add URL line breaks if available\n\\urlstyle{same}\n% fallback for those not using the hyperref driver hyperxmp:\n\\makeatletter\n\\@ifundefined{xmpquote}{\\newcommand{\\xmpquote}[1]{#1}}{}\n\\makeatother\n\\hypersetup{\n  pdftitle={Probe},\n  hidelinks,\n  pdfcreator={LaTeX via pandoc}}\n\n\\title{Probe}\n\\author{}\n\\date{}\n\n\\begin{document}\n\\maketitle\n\nRead on.\n\n\\nocite{*}\n\\printbibliography\n\n\\end{document}\n",
   "tree": {
    "pandoc-api-version": [
     1,
@@ -41800,12 +41902,7 @@
          [],
          []
         ],
-        [
-         {
-          "t": "Str",
-          "c": "title=References"
-         }
-        ]
+        []
        ]
       }
      ]
@@ -42132,10 +42229,10 @@
  },
  "latex export bibliography-before-appendix": {
   "pandoc": "3.10",
-  "tree-sha256": "a16c8031882566eddd9e80f00bedc037d494b0593490cece92214759162bffb3",
+  "tree-sha256": "b04e5eb77444fbf630fa18444f02dae8610018a9bb7ccffe718f0ed0be6a3152",
   "from": "latex-auto_identifiers",
   "macros-sha256": "c90230256b22b9a15a91f287a04c23f744d2676bdf6cfec3b912e5fd8143809b",
-  "written": "% Options for packages loaded elsewhere\n\\PassOptionsToPackage{unicode}{hyperref}\n\\PassOptionsToPackage{hyphens}{url}\n\\documentclass[\n]{article}\n\\usepackage{xcolor}\n\\usepackage{amsmath,amssymb}\n\\setcounter{secnumdepth}{-\\maxdimen} % remove section numbering\n\\usepackage{iftex}\n\\ifPDFTeX\n  \\usepackage[T1]{fontenc}\n  \\usepackage[utf8]{inputenc}\n  \\usepackage{textcomp} % provide euro and other symbols\n\\else % if luatex or xetex\n  \\usepackage{unicode-math} % this also loads fontspec\n  \\defaultfontfeatures{Scale=MatchLowercase}\n  \\defaultfontfeatures[\\rmfamily]{Ligatures=TeX,Scale=1}\n\\fi\n\\usepackage{lmodern}\n\\ifPDFTeX\\else\n  % xetex/luatex font selection\n\\fi\n% Use upquote if available, for straight quotes in verbatim environments\n\\IfFileExists{upquote.sty}{\\usepackage{upquote}}{}\n\\IfFileExists{microtype.sty}{% use microtype if available\n  \\usepackage[]{microtype}\n  \\UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts\n}{}\n\\makeatletter\n\\@ifundefined{KOMAClassName}{% if non-KOMA class\n  \\IfFileExists{parskip.sty}{%\n    \\usepackage{parskip}\n  }{% else\n    \\setlength{\\parindent}{0pt}\n    \\setlength{\\parskip}{6pt plus 2pt minus 1pt}}\n}{% if KOMA class\n  \\KOMAoptions{parskip=half}}\n\\makeatother\n\\setlength{\\emergencystretch}{3em} % prevent overfull lines\n\\providecommand{\\tightlist}{%\n  \\setlength{\\itemsep}{0pt}\\setlength{\\parskip}{0pt}}\n\\usepackage[style=apa,]{biblatex}\n\\addbibresource{probe.bib}\n\\usepackage{bookmark}\n\\IfFileExists{xurl.sty}{\\usepackage{xurl}}{} % add URL line breaks if available\n\\urlstyle{same}\n% fallback for those not using the hyperref driver hyperxmp:\n\\makeatletter\n\\@ifundefined{xmpquote}{\\newcommand{\\xmpquote}[1]{#1}}{}\n\\makeatother\n\\hypersetup{\n  pdftitle={Probe},\n  hidelinks,\n  pdfcreator={LaTeX via pandoc}}\n\n\\title{Probe}\n\\author{}\n\\date{}\n\n\\begin{document}\n\\maketitle\n\nSupported by data \\autocite{goodall2024}.\n\n\\appendix\n\n\\section{Data}\n\nThe tables.\n\n\\printbibliography[title=References]\n\n\\end{document}\n",
+  "written": "% Options for packages loaded elsewhere\n\\PassOptionsToPackage{unicode}{hyperref}\n\\PassOptionsToPackage{hyphens}{url}\n\\documentclass[\n]{article}\n\\usepackage{xcolor}\n\\usepackage{amsmath,amssymb}\n\\setcounter{secnumdepth}{-\\maxdimen} % remove section numbering\n\\usepackage{iftex}\n\\ifPDFTeX\n  \\usepackage[T1]{fontenc}\n  \\usepackage[utf8]{inputenc}\n  \\usepackage{textcomp} % provide euro and other symbols\n\\else % if luatex or xetex\n  \\usepackage{unicode-math} % this also loads fontspec\n  \\defaultfontfeatures{Scale=MatchLowercase}\n  \\defaultfontfeatures[\\rmfamily]{Ligatures=TeX,Scale=1}\n\\fi\n\\usepackage{lmodern}\n\\ifPDFTeX\\else\n  % xetex/luatex font selection\n\\fi\n% Use upquote if available, for straight quotes in verbatim environments\n\\IfFileExists{upquote.sty}{\\usepackage{upquote}}{}\n\\IfFileExists{microtype.sty}{% use microtype if available\n  \\usepackage[]{microtype}\n  \\UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts\n}{}\n\\makeatletter\n\\@ifundefined{KOMAClassName}{% if non-KOMA class\n  \\IfFileExists{parskip.sty}{%\n    \\usepackage{parskip}\n  }{% else\n    \\setlength{\\parindent}{0pt}\n    \\setlength{\\parskip}{6pt plus 2pt minus 1pt}}\n}{% if KOMA class\n  \\KOMAoptions{parskip=half}}\n\\makeatother\n\\setlength{\\emergencystretch}{3em} % prevent overfull lines\n\\providecommand{\\tightlist}{%\n  \\setlength{\\itemsep}{0pt}\\setlength{\\parskip}{0pt}}\n\\usepackage[style=apa,]{biblatex}\n\\addbibresource{probe.bib}\n\\usepackage{bookmark}\n\\IfFileExists{xurl.sty}{\\usepackage{xurl}}{} % add URL line breaks if available\n\\urlstyle{same}\n% fallback for those not using the hyperref driver hyperxmp:\n\\makeatletter\n\\@ifundefined{xmpquote}{\\newcommand{\\xmpquote}[1]{#1}}{}\n\\makeatother\n\\hypersetup{\n  pdftitle={Probe},\n  hidelinks,\n  pdfcreator={LaTeX via pandoc}}\n\n\\title{Probe}\n\\author{}\n\\date{}\n\n\\begin{document}\n\\maketitle\n\nSupported by data \\autocite{goodall2024}.\n\n\\appendix\n\n\\section{Data}\n\nThe tables.\n\n\\printbibliography\n\n\\end{document}\n",
   "tree": {
    "pandoc-api-version": [
     1,
@@ -42298,456 +42395,7 @@
          [],
          []
         ],
-        [
-         {
-          "t": "Str",
-          "c": "title=References"
-         }
-        ]
-       ]
-      }
-     ]
-    }
-   ],
-   "log": [
-    {
-     "type": "SkippedContent",
-     "verbosity": "INFO",
-     "contents": "\\PassOptionsToPackage{unicode}{hyperref}",
-     "source": "probe.tex",
-     "line": 2,
-     "column": 41,
-     "pretty": "Skipped '\\PassOptionsToPackage{unicode}{hyperref}' at probe.tex line 2 column 41"
-    },
-    {
-     "type": "SkippedContent",
-     "verbosity": "INFO",
-     "contents": "\\PassOptionsToPackage{hyphens}{url}",
-     "source": "probe.tex",
-     "line": 3,
-     "column": 36,
-     "pretty": "Skipped '\\PassOptionsToPackage{hyphens}{url}' at probe.tex line 3 column 36"
-    },
-    {
-     "type": "CouldNotLoadIncludeFile",
-     "verbosity": "INFO",
-     "path": "xcolor.sty",
-     "source": "probe.tex",
-     "line": 6,
-     "column": 20,
-     "pretty": "Could not load include file xcolor.sty at probe.tex line 6 column 20"
-    },
-    {
-     "type": "CouldNotLoadIncludeFile",
-     "verbosity": "INFO",
-     "path": "amsmath.sty",
-     "source": "probe.tex",
-     "line": 7,
-     "column": 29,
-     "pretty": "Could not load include file amsmath.sty at probe.tex line 7 column 29"
-    },
-    {
-     "type": "CouldNotLoadIncludeFile",
-     "verbosity": "INFO",
-     "path": "amssymb.sty",
-     "source": "probe.tex",
-     "line": 7,
-     "column": 29,
-     "pretty": "Could not load include file amssymb.sty at probe.tex line 7 column 29"
-    },
-    {
-     "type": "SkippedContent",
-     "verbosity": "INFO",
-     "contents": "\\setcounter{secnumdepth}{-\\maxdimen}",
-     "source": "probe.tex",
-     "line": 8,
-     "column": 37,
-     "pretty": "Skipped '\\setcounter{secnumdepth}{-\\maxdimen}' at probe.tex line 8 column 37"
-    },
-    {
-     "type": "CouldNotLoadIncludeFile",
-     "verbosity": "INFO",
-     "path": "iftex.sty",
-     "source": "probe.tex",
-     "line": 9,
-     "column": 19,
-     "pretty": "Could not load include file iftex.sty at probe.tex line 9 column 19"
-    },
-    {
-     "type": "SkippedContent",
-     "verbosity": "INFO",
-     "contents": "\\ifPDFTeX",
-     "source": "probe.tex",
-     "line": 10,
-     "column": 10,
-     "pretty": "Skipped '\\ifPDFTeX' at probe.tex line 10 column 10"
-    },
-    {
-     "type": "CouldNotLoadIncludeFile",
-     "verbosity": "INFO",
-     "path": "fontenc.sty",
-     "source": "probe.tex",
-     "line": 11,
-     "column": 27,
-     "pretty": "Could not load include file fontenc.sty at probe.tex line 11 column 27"
-    },
-    {
-     "type": "CouldNotLoadIncludeFile",
-     "verbosity": "INFO",
-     "path": "inputenc.sty",
-     "source": "probe.tex",
-     "line": 12,
-     "column": 30,
-     "pretty": "Could not load include file inputenc.sty at probe.tex line 12 column 30"
-    },
-    {
-     "type": "CouldNotLoadIncludeFile",
-     "verbosity": "INFO",
-     "path": "textcomp.sty",
-     "source": "probe.tex",
-     "line": 13,
-     "column": 24,
-     "pretty": "Could not load include file textcomp.sty at probe.tex line 13 column 24"
-    },
-    {
-     "type": "SkippedContent",
-     "verbosity": "INFO",
-     "contents": "\\else ",
-     "source": "probe.tex",
-     "line": 14,
-     "column": 7,
-     "pretty": "Skipped '\\else ' at probe.tex line 14 column 7"
-    },
-    {
-     "type": "CouldNotLoadIncludeFile",
-     "verbosity": "INFO",
-     "path": "unicode-math.sty",
-     "source": "probe.tex",
-     "line": 15,
-     "column": 28,
-     "pretty": "Could not load include file unicode-math.sty at probe.tex line 15 column 28"
-    },
-    {
-     "type": "SkippedContent",
-     "verbosity": "INFO",
-     "contents": "\\defaultfontfeatures{Scale=MatchLowercase}",
-     "source": "probe.tex",
-     "line": 16,
-     "column": 45,
-     "pretty": "Skipped '\\defaultfontfeatures{Scale=MatchLowercase}' at probe.tex line 16 column 45"
-    },
-    {
-     "type": "SkippedContent",
-     "verbosity": "INFO",
-     "contents": "\\defaultfontfeatures[\\rmfamily]{Ligatures=TeX,Scale=1}",
-     "source": "probe.tex",
-     "line": 17,
-     "column": 57,
-     "pretty": "Skipped '\\defaultfontfeatures[\\rmfamily]{Ligatures=TeX,Scale=1}' at probe.tex line 17 column 57"
-    },
-    {
-     "type": "SkippedContent",
-     "verbosity": "INFO",
-     "contents": "\\fi",
-     "source": "probe.tex",
-     "line": 18,
-     "column": 4,
-     "pretty": "Skipped '\\fi' at probe.tex line 18 column 4"
-    },
-    {
-     "type": "CouldNotLoadIncludeFile",
-     "verbosity": "INFO",
-     "path": "lmodern.sty",
-     "source": "probe.tex",
-     "line": 19,
-     "column": 21,
-     "pretty": "Could not load include file lmodern.sty at probe.tex line 19 column 21"
-    },
-    {
-     "type": "SkippedContent",
-     "verbosity": "INFO",
-     "contents": "\\ifPDFTeX",
-     "source": "probe.tex",
-     "line": 20,
-     "column": 10,
-     "pretty": "Skipped '\\ifPDFTeX' at probe.tex line 20 column 10"
-    },
-    {
-     "type": "SkippedContent",
-     "verbosity": "INFO",
-     "contents": "\\else",
-     "source": "probe.tex",
-     "line": 20,
-     "column": 15,
-     "pretty": "Skipped '\\else' at probe.tex line 20 column 15"
-    },
-    {
-     "type": "SkippedContent",
-     "verbosity": "INFO",
-     "contents": "\\fi",
-     "source": "probe.tex",
-     "line": 22,
-     "column": 4,
-     "pretty": "Skipped '\\fi' at probe.tex line 22 column 4"
-    },
-    {
-     "type": "SkippedContent",
-     "verbosity": "INFO",
-     "contents": "\\IfFileExists{upquote.sty}{\\usepackage{upquote}}{}",
-     "source": "probe.tex",
-     "line": 24,
-     "column": 51,
-     "pretty": "Skipped '\\IfFileExists{upquote.sty}{\\usepackage{upquote}}{}' at probe.tex line 24 column 51"
-    },
-    {
-     "type": "SkippedContent",
-     "verbosity": "INFO",
-     "contents": "\\IfFileExists{microtype.sty}{% use microtype if available\n  \\usepackage[]{microtype}\n  \\UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts\n}{}",
-     "source": "probe.tex",
-     "line": 28,
-     "column": 4,
-     "pretty": "Skipped '\\IfFileExists{microtype.sty}{% use microtype if available\n  \\usepackage[]{microtype}\n  \\UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts\n}{}' at probe.tex line 28 column 4"
-    },
-    {
-     "type": "SkippedContent",
-     "verbosity": "INFO",
-     "contents": "\\makeatletter",
-     "source": "probe.tex",
-     "line": 29,
-     "column": 14,
-     "pretty": "Skipped '\\makeatletter' at probe.tex line 29 column 14"
-    },
-    {
-     "type": "SkippedContent",
-     "verbosity": "INFO",
-     "contents": "\\@ifundefined{KOMAClassName}{% if non-KOMA class\n  \\IfFileExists{parskip.sty}{%\n    \\usepackage{parskip}\n  }{% else\n    \\setlength{\\parindent}{0pt}\n    \\setlength{\\parskip}{6pt plus 2pt minus 1pt}}\n}{% if KOMA class\n  \\KOMAoptions{parskip=half}}",
-     "source": "probe.tex",
-     "line": 37,
-     "column": 30,
-     "pretty": "Skipped '\\@ifundefined{KOMAClassName}{% if non-KOMA class\n  \\IfFileExists{parskip.sty}{%\n    \\usepackage{parskip}\n  }{% else\n    \\setlength{\\parindent}{0pt}\n    \\setlength{\\parskip}{6pt plus 2pt minus 1pt}}\n}{% if KOMA class\n  \\KOMAoptions{parskip=half}}' at probe.tex line 37 column 30"
-    },
-    {
-     "type": "SkippedContent",
-     "verbosity": "INFO",
-     "contents": "\\makeatother",
-     "source": "probe.tex",
-     "line": 38,
-     "column": 13,
-     "pretty": "Skipped '\\makeatother' at probe.tex line 38 column 13"
-    },
-    {
-     "type": "SkippedContent",
-     "verbosity": "INFO",
-     "contents": "\\setlength{\\emergencystretch}{3em}",
-     "source": "probe.tex",
-     "line": 39,
-     "column": 35,
-     "pretty": "Skipped '\\setlength{\\emergencystretch}{3em}' at probe.tex line 39 column 35"
-    },
-    {
-     "type": "CouldNotLoadIncludeFile",
-     "verbosity": "INFO",
-     "path": "biblatex.sty",
-     "source": "probe.tex",
-     "line": 42,
-     "column": 34,
-     "pretty": "Could not load include file biblatex.sty at probe.tex line 42 column 34"
-    },
-    {
-     "type": "CouldNotLoadIncludeFile",
-     "verbosity": "INFO",
-     "path": "bookmark.sty",
-     "source": "probe.tex",
-     "line": 44,
-     "column": 22,
-     "pretty": "Could not load include file bookmark.sty at probe.tex line 44 column 22"
-    },
-    {
-     "type": "SkippedContent",
-     "verbosity": "INFO",
-     "contents": "\\IfFileExists{xurl.sty}{\\usepackage{xurl}}{}",
-     "source": "probe.tex",
-     "line": 45,
-     "column": 45,
-     "pretty": "Skipped '\\IfFileExists{xurl.sty}{\\usepackage{xurl}}{}' at probe.tex line 45 column 45"
-    },
-    {
-     "type": "SkippedContent",
-     "verbosity": "INFO",
-     "contents": "\\urlstyle{same}",
-     "source": "probe.tex",
-     "line": 46,
-     "column": 16,
-     "pretty": "Skipped '\\urlstyle{same}' at probe.tex line 46 column 16"
-    },
-    {
-     "type": "SkippedContent",
-     "verbosity": "INFO",
-     "contents": "\\makeatletter",
-     "source": "probe.tex",
-     "line": 48,
-     "column": 14,
-     "pretty": "Skipped '\\makeatletter' at probe.tex line 48 column 14"
-    },
-    {
-     "type": "SkippedContent",
-     "verbosity": "INFO",
-     "contents": "\\@ifundefined{xmpquote}{\\newcommand{\\xmpquote}[1]{#1}}{}",
-     "source": "probe.tex",
-     "line": 49,
-     "column": 57,
-     "pretty": "Skipped '\\@ifundefined{xmpquote}{\\newcommand{\\xmpquote}[1]{#1}}{}' at probe.tex line 49 column 57"
-    },
-    {
-     "type": "SkippedContent",
-     "verbosity": "INFO",
-     "contents": "\\makeatother",
-     "source": "probe.tex",
-     "line": 50,
-     "column": 13,
-     "pretty": "Skipped '\\makeatother' at probe.tex line 50 column 13"
-    },
-    {
-     "type": "SkippedContent",
-     "verbosity": "INFO",
-     "contents": "\\hypersetup{\n  pdftitle={Probe},\n  hidelinks,\n  pdfcreator={LaTeX via pandoc}}",
-     "source": "probe.tex",
-     "line": 54,
-     "column": 33,
-     "pretty": "Skipped '\\hypersetup{\n  pdftitle={Probe},\n  hidelinks,\n  pdfcreator={LaTeX via pandoc}}' at probe.tex line 54 column 33"
-    },
-    {
-     "type": "SkippedContent",
-     "verbosity": "INFO",
-     "contents": "\\maketitle",
-     "source": "probe.tex",
-     "line": 61,
-     "column": 11,
-     "pretty": "Skipped '\\maketitle' at probe.tex line 61 column 11"
-    }
-   ]
-  }
- },
- "latex export bibliography-auto": {
-  "pandoc": "3.10",
-  "tree-sha256": "c89ec33d7d971f3b8a72608b2f5b69c5de40d29118fd6f757a219938c6af30c5",
-  "from": "latex-auto_identifiers",
-  "macros-sha256": "c90230256b22b9a15a91f287a04c23f744d2676bdf6cfec3b912e5fd8143809b",
-  "written": "% Options for packages loaded elsewhere\n\\PassOptionsToPackage{unicode}{hyperref}\n\\PassOptionsToPackage{hyphens}{url}\n\\documentclass[\n]{article}\n\\usepackage{xcolor}\n\\usepackage{amsmath,amssymb}\n\\setcounter{secnumdepth}{-\\maxdimen} % remove section numbering\n\\usepackage{iftex}\n\\ifPDFTeX\n  \\usepackage[T1]{fontenc}\n  \\usepackage[utf8]{inputenc}\n  \\usepackage{textcomp} % provide euro and other symbols\n\\else % if luatex or xetex\n  \\usepackage{unicode-math} % this also loads fontspec\n  \\defaultfontfeatures{Scale=MatchLowercase}\n  \\defaultfontfeatures[\\rmfamily]{Ligatures=TeX,Scale=1}\n\\fi\n\\usepackage{lmodern}\n\\ifPDFTeX\\else\n  % xetex/luatex font selection\n\\fi\n% Use upquote if available, for straight quotes in verbatim environments\n\\IfFileExists{upquote.sty}{\\usepackage{upquote}}{}\n\\IfFileExists{microtype.sty}{% use microtype if available\n  \\usepackage[]{microtype}\n  \\UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts\n}{}\n\\makeatletter\n\\@ifundefined{KOMAClassName}{% if non-KOMA class\n  \\IfFileExists{parskip.sty}{%\n    \\usepackage{parskip}\n  }{% else\n    \\setlength{\\parindent}{0pt}\n    \\setlength{\\parskip}{6pt plus 2pt minus 1pt}}\n}{% if KOMA class\n  \\KOMAoptions{parskip=half}}\n\\makeatother\n\\setlength{\\emergencystretch}{3em} % prevent overfull lines\n\\providecommand{\\tightlist}{%\n  \\setlength{\\itemsep}{0pt}\\setlength{\\parskip}{0pt}}\n\\usepackage[style=apa,]{biblatex}\n\\addbibresource{probe.bib}\n\\usepackage{bookmark}\n\\IfFileExists{xurl.sty}{\\usepackage{xurl}}{} % add URL line breaks if available\n\\urlstyle{same}\n% fallback for those not using the hyperref driver hyperxmp:\n\\makeatletter\n\\@ifundefined{xmpquote}{\\newcommand{\\xmpquote}[1]{#1}}{}\n\\makeatother\n\\hypersetup{\n  pdftitle={Probe},\n  hidelinks,\n  pdfcreator={LaTeX via pandoc}}\n\n\\title{Probe}\n\\author{}\n\\date{}\n\n\\begin{document}\n\\maketitle\n\nSupported by data \\autocite{goodall2024}.\n\n\\printbibliography[title=References]\n\n\\end{document}\n",
-  "tree": {
-   "pandoc-api-version": [
-    1,
-    23,
-    1,
-    2
-   ],
-   "meta": {
-    "author": {
-     "t": "MetaList",
-     "c": []
-    },
-    "bibliography": {
-     "t": "MetaList",
-     "c": [
-      {
-       "t": "MetaInlines",
-       "c": [
-        {
-         "t": "Str",
-         "c": "probe.bib"
-        }
-       ]
-      }
-     ]
-    },
-    "date": {
-     "t": "MetaInlines",
-     "c": []
-    },
-    "title": {
-     "t": "MetaInlines",
-     "c": [
-      {
-       "t": "Str",
-       "c": "Probe"
-      }
-     ]
-    }
-   },
-   "blocks": [
-    {
-     "t": "Para",
-     "c": [
-      {
-       "t": "Str",
-       "c": "Supported"
-      },
-      {
-       "t": "Space"
-      },
-      {
-       "t": "Str",
-       "c": "by"
-      },
-      {
-       "t": "Space"
-      },
-      {
-       "t": "Str",
-       "c": "data"
-      },
-      {
-       "t": "Space"
-      },
-      {
-       "t": "Cite",
-       "c": [
-        [
-         {
-          "citationId": "goodall2024",
-          "citationPrefix": [],
-          "citationSuffix": [],
-          "citationMode": {
-           "t": "NormalCitation"
-          },
-          "citationNoteNum": 0,
-          "citationHash": 0
-         }
-        ],
-        [
-         {
-          "t": "RawInline",
-          "c": [
-           "latex",
-           "\\autocite{goodall2024}"
-          ]
-         }
-        ]
-       ]
-      },
-      {
-       "t": "Str",
-       "c": "."
-      }
-     ]
-    },
-    {
-     "t": "Para",
-     "c": [
-      {
-       "t": "Span",
-       "c": [
-        [
-         "enscribe:printbibliography",
-         [],
-         []
-        ],
-        [
-         {
-          "t": "Str",
-          "c": "title=References"
-         }
-        ]
+        []
        ]
       }
      ]
@@ -43074,10 +42722,10 @@
  },
  "latex export bibliography-id": {
   "pandoc": "3.10",
-  "tree-sha256": "c89ec33d7d971f3b8a72608b2f5b69c5de40d29118fd6f757a219938c6af30c5",
+  "tree-sha256": "36d0bbad3924996baf39b9466021aed8fec8a723efa477c2befaf6ea16ea672b",
   "from": "latex-auto_identifiers",
   "macros-sha256": "c90230256b22b9a15a91f287a04c23f744d2676bdf6cfec3b912e5fd8143809b",
-  "written": "% Options for packages loaded elsewhere\n\\PassOptionsToPackage{unicode}{hyperref}\n\\PassOptionsToPackage{hyphens}{url}\n\\documentclass[\n]{article}\n\\usepackage{xcolor}\n\\usepackage{amsmath,amssymb}\n\\setcounter{secnumdepth}{-\\maxdimen} % remove section numbering\n\\usepackage{iftex}\n\\ifPDFTeX\n  \\usepackage[T1]{fontenc}\n  \\usepackage[utf8]{inputenc}\n  \\usepackage{textcomp} % provide euro and other symbols\n\\else % if luatex or xetex\n  \\usepackage{unicode-math} % this also loads fontspec\n  \\defaultfontfeatures{Scale=MatchLowercase}\n  \\defaultfontfeatures[\\rmfamily]{Ligatures=TeX,Scale=1}\n\\fi\n\\usepackage{lmodern}\n\\ifPDFTeX\\else\n  % xetex/luatex font selection\n\\fi\n% Use upquote if available, for straight quotes in verbatim environments\n\\IfFileExists{upquote.sty}{\\usepackage{upquote}}{}\n\\IfFileExists{microtype.sty}{% use microtype if available\n  \\usepackage[]{microtype}\n  \\UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts\n}{}\n\\makeatletter\n\\@ifundefined{KOMAClassName}{% if non-KOMA class\n  \\IfFileExists{parskip.sty}{%\n    \\usepackage{parskip}\n  }{% else\n    \\setlength{\\parindent}{0pt}\n    \\setlength{\\parskip}{6pt plus 2pt minus 1pt}}\n}{% if KOMA class\n  \\KOMAoptions{parskip=half}}\n\\makeatother\n\\setlength{\\emergencystretch}{3em} % prevent overfull lines\n\\providecommand{\\tightlist}{%\n  \\setlength{\\itemsep}{0pt}\\setlength{\\parskip}{0pt}}\n\\usepackage[style=apa,]{biblatex}\n\\addbibresource{probe.bib}\n\\usepackage{bookmark}\n\\IfFileExists{xurl.sty}{\\usepackage{xurl}}{} % add URL line breaks if available\n\\urlstyle{same}\n% fallback for those not using the hyperref driver hyperxmp:\n\\makeatletter\n\\@ifundefined{xmpquote}{\\newcommand{\\xmpquote}[1]{#1}}{}\n\\makeatother\n\\hypersetup{\n  pdftitle={Probe},\n  hidelinks,\n  pdfcreator={LaTeX via pandoc}}\n\n\\title{Probe}\n\\author{}\n\\date{}\n\n\\begin{document}\n\\maketitle\n\nSupported by data \\autocite{goodall2024}.\n\n\\printbibliography[title=References]\n\n\\end{document}\n",
+  "written": "% Options for packages loaded elsewhere\n\\PassOptionsToPackage{unicode}{hyperref}\n\\PassOptionsToPackage{hyphens}{url}\n\\documentclass[\n]{article}\n\\usepackage{xcolor}\n\\usepackage{amsmath,amssymb}\n\\setcounter{secnumdepth}{-\\maxdimen} % remove section numbering\n\\usepackage{iftex}\n\\ifPDFTeX\n  \\usepackage[T1]{fontenc}\n  \\usepackage[utf8]{inputenc}\n  \\usepackage{textcomp} % provide euro and other symbols\n\\else % if luatex or xetex\n  \\usepackage{unicode-math} % this also loads fontspec\n  \\defaultfontfeatures{Scale=MatchLowercase}\n  \\defaultfontfeatures[\\rmfamily]{Ligatures=TeX,Scale=1}\n\\fi\n\\usepackage{lmodern}\n\\ifPDFTeX\\else\n  % xetex/luatex font selection\n\\fi\n% Use upquote if available, for straight quotes in verbatim environments\n\\IfFileExists{upquote.sty}{\\usepackage{upquote}}{}\n\\IfFileExists{microtype.sty}{% use microtype if available\n  \\usepackage[]{microtype}\n  \\UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts\n}{}\n\\makeatletter\n\\@ifundefined{KOMAClassName}{% if non-KOMA class\n  \\IfFileExists{parskip.sty}{%\n    \\usepackage{parskip}\n  }{% else\n    \\setlength{\\parindent}{0pt}\n    \\setlength{\\parskip}{6pt plus 2pt minus 1pt}}\n}{% if KOMA class\n  \\KOMAoptions{parskip=half}}\n\\makeatother\n\\setlength{\\emergencystretch}{3em} % prevent overfull lines\n\\providecommand{\\tightlist}{%\n  \\setlength{\\itemsep}{0pt}\\setlength{\\parskip}{0pt}}\n\\usepackage[style=apa,]{biblatex}\n\\addbibresource{probe.bib}\n\\usepackage{bookmark}\n\\IfFileExists{xurl.sty}{\\usepackage{xurl}}{} % add URL line breaks if available\n\\urlstyle{same}\n% fallback for those not using the hyperref driver hyperxmp:\n\\makeatletter\n\\@ifundefined{xmpquote}{\\newcommand{\\xmpquote}[1]{#1}}{}\n\\makeatother\n\\hypersetup{\n  pdftitle={Probe},\n  hidelinks,\n  pdfcreator={LaTeX via pandoc}}\n\n\\title{Probe}\n\\author{}\n\\date{}\n\n\\begin{document}\n\\maketitle\n\nSupported by data \\autocite{goodall2024}.\n\n\\printbibliography\n\n\\end{document}\n",
   "tree": {
    "pandoc-api-version": [
     1,
@@ -43186,12 +42834,7 @@
          [],
          []
         ],
-        [
-         {
-          "t": "Str",
-          "c": "title=References"
-         }
-        ]
+        []
        ]
       }
      ]
@@ -63369,10 +63012,10 @@
  },
  "quarto export bibliography": {
   "pandoc": "3.10",
-  "tree-sha256": "3f1a0d205ffbcd0fce5c4f7d5aa85d91285daa9add1285afd91a78142b31bb1a",
+  "tree-sha256": "709b6f0a0add5f576da991224dbf07bc7c735e5eae69b6fa1ffe9823456fe78d",
   "from": "quarto.lua-smart",
   "reader-sha256": "164fa20eb97c39d7e0b7d5fd65776973aba4457d7016550cbad9ff7878eaf765",
-  "written": "---\nbibliography: probe.bib\ntitle: Probe\n---\n\nSupported by data [@goodall2024].\n\n# Works cited {#references .unnumbered}\n",
+  "written": "---\nbibliography: probe.bib\ntitle: Probe\n---\n\nSupported by data [@goodall2024].\n",
   "tree": {
    "pandoc-api-version": [
     1,
@@ -63453,32 +63096,6 @@
        "c": "."
       }
      ]
-    },
-    {
-     "t": "Header",
-     "c": [
-      1,
-      [
-       "references",
-       [
-        "unnumbered"
-       ],
-       []
-      ],
-      [
-       {
-        "t": "Str",
-        "c": "Works"
-       },
-       {
-        "t": "Space"
-       },
-       {
-        "t": "Str",
-        "c": "cited"
-       }
-      ]
-     ]
     }
    ],
    "log": []
@@ -63486,10 +63103,10 @@
  },
  "quarto export bibliography-full": {
   "pandoc": "3.10",
-  "tree-sha256": "4f4c3170d5855e13f959df6f24b4f0d4b054f417db718da9f8cceacb81e06d57",
+  "tree-sha256": "93f0c03c026f56af1d6716757ee06677b40a9e2ebfa1db514eb5d5d386e948b5",
   "from": "quarto.lua-smart",
   "reader-sha256": "164fa20eb97c39d7e0b7d5fd65776973aba4457d7016550cbad9ff7878eaf765",
-  "written": "---\nbibliography: probe.bib\nnocite: \"@*\"\ntitle: Probe\n---\n\nRead on.\n\n# References {#references .unnumbered}\n",
+  "written": "---\nbibliography: probe.bib\nnocite: \"@*\"\ntitle: Probe\n---\n\nRead on.\n",
   "tree": {
    "pandoc-api-version": [
     1,
@@ -63560,25 +63177,6 @@
        "t": "Str",
        "c": "on."
       }
-     ]
-    },
-    {
-     "t": "Header",
-     "c": [
-      1,
-      [
-       "references",
-       [
-        "unnumbered"
-       ],
-       []
-      ],
-      [
-       {
-        "t": "Str",
-        "c": "References"
-       }
-      ]
      ]
     }
    ],

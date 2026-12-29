@@ -21,7 +21,7 @@ import remarkEnscribe, { enscribeParser, remarkGfmReadOnce as remarkGfm } from '
 import { unified } from 'unified';
 import { buildEnscribePipeline, enscribeInterpreter, liftToCanonicalMdast, languageParser, INLINE_TAGNAMES } from '../src/interpreter/index.js';
 import { buildStrictOffProcessor } from '../src/interpreter/lib/strict-mode.js';
-import { parseInlineCellToMdast } from '../src/interpreter/lib/parse-inline.js';
+import { makeCellReader } from '../src/interpreter/lib/parse-inline.js';
 
 const SRC = join(dirname(fileURLToPath(import.meta.url)), '..', 'src');
 
@@ -92,18 +92,19 @@ const SRC = join(dirname(fileURLToPath(import.meta.url)), '..', 'src');
     for (const m of code.matchAll(/this\.use\(\s*languageParser\(/g)) sites[`${rel} (this.use)`] = (sites[`${rel} (this.use)`] ?? 0) + 1;
   }
   assert.deepEqual(sites, {
-    // buildEnscribePipeline, the inner (recursive-content) processor, the recovery processor, and
-    // registersOnParser (lift's first parse, and the gate's steps in canonicalizeTree), and the
-    // reading alone (buildReadingPipeline; #815)
-    'interpreter/index.js': 5,
+    // buildEnscribePipeline, the recovery processor, and registersOnParser (lift's first parse, and the gate's steps in
+    // canonicalizeTree), and the reading alone (buildReadingPipeline; #815)
+    'interpreter/index.js': 4,
     // the interpreter's own registration on the outer processor
     'interpreter/index.js (this.use)': 1,
-    // the table-cell parser and its inner processor
-    'interpreter/lib/parse-inline.js': 2,
+    // the cell's own top-level reader, which begins no block; its tags' words are read by the step (#531)
+    'interpreter/lib/parse-inline.js': 1,
+    // the inner (recursive-content) processor, in the step's one statement (#531)
+    'interpreter/lib/tag-words.js': 1,
     // the strict modes' registers-off processor
     'interpreter/lib/strict-mode.js': 1,
   }, 'the parser assemblies in src/');
-  console.log('PASS: every parser assembly in src/ uses languageParser() (8 sites, named)');
+  console.log(`PASS: every parser assembly in src/ uses languageParser() (${Object.values(sites).reduce((a, b) => a + b, 0)} sites, named)`);
 }
 
 // ─── Each assembly reads a tag that sits in a line as the document does ────────────────────
@@ -118,7 +119,7 @@ const SRC = join(dirname(fileURLToPath(import.meta.url)), '..', 'src');
   for (const mode of ['sigil', 'canonical']) assert.equal(types(buildStrictOffProcessor(mode).parse(lone)), 'paragraph', `the ${mode} strict-mode processor`);
   assert.equal(types(liftToCanonicalMdast(lone)), 'paragraph', 'lift');
   assert.equal(types(liftToCanonicalMdast('<aside | <b | Warning.>>\n').children[0].content ? { children: liftToCanonicalMdast('<aside | <b | Warning.>>\n').children[0].content } : { children: [] }), 'paragraph', 'the inner processor, through a tag\'s content');
-  assert.equal(parseInlineCellToMdast('<b | x>').map((n) => n.tagname ?? n.type).join(' '), 'b', 'the table-cell parser (its paragraph unwrapped by the cell)');
+  assert.equal(makeCellReader()('<b | x>').map((n) => n.tagname ?? n.type).join(' '), 'b', 'the reader of a table\'s cell (its paragraph unwrapped by the cell)');
   console.log('PASS: each assembly reads a line holding only a tag that sits in a line as a paragraph');
 }
 

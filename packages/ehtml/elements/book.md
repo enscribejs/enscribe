@@ -287,7 +287,7 @@ Content.
 Glossary content.
 ```
 
-The bibliography and appendix go into `<book-back>` automatically (the appendix because `book-part-type="appendix"` is a back-matter type).
+The appendix goes into `<book-back>` (its `book-part-type="appendix"` is a back-matter type). The book shows a list of references only where its author writes `<bibliography />`.
 
 ## Multi-file authoring (deferred)
 

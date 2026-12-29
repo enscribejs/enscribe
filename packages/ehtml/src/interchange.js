@@ -6165,36 +6165,6 @@ export const INTERCHANGE = deepFreeze({
           },
         },
         {
-          "id": "bibliography-auto",
-          "from": "bibliography",
-          "variant": "no marker: generated at the end",
-          "example": "Supported by data <cite @goodall2024>.\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {The Effect of Elephants on Climate},\n  journal = {Nature},\n  year = {2024}\n}\n@book{darwin1859,\n  author = {Darwin, Charles},\n  title = {On the Origin of Species},\n  publisher = {John Murray},\n  year = {1859}\n}\n</library>\n</data>",
-          "disposition": "choice",
-          "choice": "citation-form",
-          "to": "ref-list",
-          "back": "bibliography",
-          "round-trip": "degrades",
-          "note": "The `<ref-list>` holds what the page lists: the works the document cites.",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "bibliography",
-              "classes": [],
-              "attrs": [],
-            },
-            "to": {
-              "name": "ref-list",
-              "classes": [],
-              "attrs": [],
-            },
-            "back": {
-              "name": "bibliography",
-              "classes": [],
-              "attrs": [],
-            },
-          },
-        },
-        {
           "id": "bib-entry",
           "from": "bib-entry",
           "example": "Supported by data <cite @goodall2024>.\n\n<bibliography />\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {The Effect of Elephants on Climate},\n  journal = {Nature},\n  year = {2024}\n}\n@book{darwin1859,\n  author = {Darwin, Charles},\n  title = {On the Origin of Species},\n  publisher = {John Murray},\n  year = {1859}\n}\n</library>\n</data>",
@@ -16580,7 +16550,7 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "cite",
           "from": "cite",
-          "example": "Supported by data <cite @goodall2024>.\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
+          "example": "Supported by data <cite @goodall2024>.\n\n<bibliography />\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
           "disposition": "choice",
           "choice": "citation-style",
           "to": "Cite",
@@ -16610,11 +16580,13 @@ export const INTERCHANGE = deepFreeze({
           "id": "bibliography",
           "from": "bibliography",
           "example": "Supported by data <cite @goodall2024>.\n\n<bibliography />\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
-          "disposition": "maps",
-          "to": "Meta[key=biblio-title]",
+          "disposition": "degrades",
+          "to": "Meta[key=bibliography]",
+          "message": "biblatex prints the list of references under a heading of its own, \"References\", where the page shows the list with none.",
+          "limit": "reader",
           "back": "bibliography",
           "round-trip": "maps",
-          "note": "biblatex prints the list at the end of the document (`\\printbibliography`), under the heading the page gives it. It comes back as the list where `\\printbibliography` stands (the macro file's mark, \"The LaTeX table\"); its `title=` option, the heading the page gave it, is named in the run as not read, and the list has Enscribe's heading.",
+          "note": "biblatex prints the list where Pandoc's template puts `\\printbibliography`, at the end of the document, under its own heading: the template has no way to say `heading=none` (a known problem marked `pandoc`). The export writes nothing of its own for the list; the metadata names its library. It comes back as the list where `\\printbibliography` stands (the macro file's mark, \"The LaTeX table\").",
           "frame": "body",
           "selectors": {
             "from": {
@@ -16629,7 +16601,7 @@ export const INTERCHANGE = deepFreeze({
                 {
                   "name": "key",
                   "op": "=",
-                  "value": "biblio-title",
+                  "value": "bibliography",
                 },
               ],
             },
@@ -16646,7 +16618,7 @@ export const INTERCHANGE = deepFreeze({
           "example": "Read on.\n\n<bibliography type=full />\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
           "disposition": "choice",
           "choice": "citation-style",
-          "to": "Meta[key=biblio-title]",
+          "to": "Meta[key=bibliography]",
           "back": "bibliography[type=full]",
           "round-trip": "maps",
           "note": "A list that asks for every work: `\\nocite{*}` before `\\printbibliography`, which Pandoc's writer writes from the metadata's entry `nocite`.",
@@ -16670,7 +16642,7 @@ export const INTERCHANGE = deepFreeze({
                 {
                   "name": "key",
                   "op": "=",
-                  "value": "biblio-title",
+                  "value": "bibliography",
                 },
               ],
             },
@@ -16693,7 +16665,7 @@ export const INTERCHANGE = deepFreeze({
           "variant": "standing before an appendix, as the page sets it",
           "example": "Supported by data <cite @goodall2024>.\n\n<bibliography />\n\n<appendix | Data>\n\nThe tables.\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
           "disposition": "degrades",
-          "to": "Meta[key=biblio-title]",
+          "to": "Meta[key=bibliography]",
           "message": "biblatex prints the list of references at the end of the document, after the appendices, where the page shows it before them.",
           "limit": "format",
           "back": "bibliography",
@@ -16713,42 +16685,7 @@ export const INTERCHANGE = deepFreeze({
                 {
                   "name": "key",
                   "op": "=",
-                  "value": "biblio-title",
-                },
-              ],
-            },
-            "back": {
-              "name": "bibliography",
-              "classes": [],
-              "attrs": [],
-            },
-          },
-        },
-        {
-          "id": "bibliography-auto",
-          "from": "bibliography",
-          "variant": "added by the page at the end of a document that cites and places no list",
-          "example": "Supported by data <cite @goodall2024>.\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
-          "disposition": "maps",
-          "to": "Meta[key=biblio-title]",
-          "back": "bibliography",
-          "round-trip": "maps",
-          "note": "biblatex prints the list at the end of the document, where the page adds it, under the page's heading. It comes back as the list where `\\printbibliography` stands (the macro file's mark); its `title=` option is named in the run as not read.",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "bibliography",
-              "classes": [],
-              "attrs": [],
-            },
-            "to": {
-              "name": "Meta",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "key",
-                  "op": "=",
-                  "value": "biblio-title",
+                  "value": "bibliography",
                 },
               ],
             },
@@ -16764,7 +16701,7 @@ export const INTERCHANGE = deepFreeze({
           "from": "bibliography[id]",
           "example": "Supported by data <cite @goodall2024>.\n\n<bibliography #mylist />\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
           "disposition": "degrades",
-          "to": "Meta[key=biblio-title]",
+          "to": "Meta[key=bibliography]",
           "message": "The id of a list of references is not written: biblatex's list has none.",
           "limit": "format",
           "back": "bibliography",
@@ -16788,7 +16725,7 @@ export const INTERCHANGE = deepFreeze({
                 {
                   "name": "key",
                   "op": "=",
-                  "value": "biblio-title",
+                  "value": "bibliography",
                 },
               ],
             },
@@ -18419,11 +18356,11 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "meta-reference-section-title",
           "from": "Meta[key=reference-section-title]",
-          "frame": "meta",
+          "frame": "cited-meta",
           "example": "reference-section-title: Works Cited",
           "disposition": "maps",
-          "to": "config[bibliography-heading]",
-          "note": "The list's heading, as words (markup is not kept, and the run says so). As Quarto shows: a heading of the author's that heads the list before a `refs` block wins, and the field is not used, which the run says; a document that ends with a heading keeps it as a section, and the field heads the list.",
+          "to": "section[numbered=false]",
+          "note": "Pandoc writes a heading with these words, with no number, over the list it places itself, at the end of a document that cites a work and has no `refs` block: the import writes the same heading, a section with no number, then the list, at the end. Where a `refs` block places the list, Pandoc writes no heading from the field (measured, Pandoc 3.10), and the run says the field is not used.",
           "selectors": {
             "from": {
               "name": "Meta",
@@ -18437,12 +18374,13 @@ export const INTERCHANGE = deepFreeze({
               ],
             },
             "to": {
-              "name": "config",
+              "name": "section",
               "classes": [],
               "attrs": [
                 {
-                  "name": "bibliography-heading",
-                  "op": "present",
+                  "name": "numbered",
+                  "op": "=",
+                  "value": "false",
                 },
               ],
             },
@@ -18453,10 +18391,10 @@ export const INTERCHANGE = deepFreeze({
           "id": "meta-reference-section-title-blocks",
           "from": "Meta[key=reference-section-title]",
           "variant": "given as several paragraphs, as a block that is not a paragraph, or as a map of fields",
-          "frame": "meta",
+          "frame": "cited-meta",
           "example": "reference-section-title: |\n  Works\n\n  Cited",
           "disposition": "degrades",
-          "to": "config[bibliography-heading]",
+          "to": "section[numbered=false]",
           "message": "A heading for the list of references given as several paragraphs, other blocks or a map of fields is imported as one line of its words.",
           "limit": "language",
           "selectors": {
@@ -18472,12 +18410,13 @@ export const INTERCHANGE = deepFreeze({
               ],
             },
             "to": {
-              "name": "config",
+              "name": "section",
               "classes": [],
               "attrs": [
                 {
-                  "name": "bibliography-heading",
-                  "op": "present",
+                  "name": "numbered",
+                  "op": "=",
+                  "value": "false",
                 },
               ],
             },
@@ -18607,6 +18546,31 @@ export const INTERCHANGE = deepFreeze({
                   "name": "format",
                   "op": "=",
                   "value": "csl-json",
+                },
+              ],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "meta-suppress-bibliography",
+          "from": "Meta[key=suppress-bibliography]",
+          "frame": "cited-meta",
+          "example": "suppress-bibliography: true",
+          "disposition": "none",
+          "message": "`suppress-bibliography` is not kept as a setting: Pandoc shows no list of references, and the import writes no `<bibliography />`, so the page shows none either.",
+          "report": "summary",
+          "limit": "language",
+          "note": "Enscribe shows a list only where its author writes one (interpreter.md, \"Placement\"), so the import writes no marker for the list Pandoc would otherwise place at the end. The export writes the field for a document whose page shows no list.",
+          "selectors": {
+            "from": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "suppress-bibliography",
                 },
               ],
             },
@@ -20075,7 +20039,7 @@ export const INTERCHANGE = deepFreeze({
           "example": "# References {.unnumbered}\n\n::: {#refs}\n:::",
           "disposition": "maps",
           "to": "bibliography",
-          "note": "Pandoc's place for the list of references, which Quarto and R Markdown inherit: Enscribe's `<bibliography />` marker, what the block holds standing before it. Where the block is the whole of a section, its heading heads the list (the step of \"The list of references\"): its words are the list's heading, its id the list's, and no section is written. A heading that is not `.unnumbered`, in a document whose sections are numbered, is numbered by Quarto; the list's heading has no number.",
+          "note": "Pandoc's place for the list of references, which Quarto and R Markdown inherit: Enscribe's `<bibliography />` marker, what the block holds standing before it. The list has no heading of its own, so a heading written over the block stays a section, the list's only heading. The block's id, `refs`, is Pandoc's mark for the list's place and is not kept: a link to it finds no target, and the run says so.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -20107,37 +20071,6 @@ export const INTERCHANGE = deepFreeze({
           "message": "The list of references is placed at the end of the document, not where the `refs` block stands.",
           "limit": "language",
           "note": "The page places a list where it is written, except after the back matter has begun, where it stays back matter, at the end (#521).",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "Div",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "id",
-                  "op": "=",
-                  "value": "refs",
-                },
-              ],
-            },
-            "to": {
-              "name": "bibliography",
-              "classes": [],
-              "attrs": [],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
-          "id": "div-refs-own-heading",
-          "from": "Div[id=refs]",
-          "variant": "not the whole of a section of its own (a block of the author's between it and the heading before it, in it or after it; no heading before it; a heading whose title is more than words; or inside another block)",
-          "example": "# References {.unnumbered}\n\nThe works below are cited.\n\n::: {#refs}\n:::",
-          "disposition": "degrades",
-          "to": "bibliography",
-          "message": "The list of references has a heading of its own; a heading of the author's before it stays a section, with what that section holds.",
-          "limit": "language",
-          "note": "The loss is tracked as #521.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -23295,6 +23228,7 @@ export const INTERCHANGE = deepFreeze({
           "body": "Alpha bravo.\n\n{example}\n\nCharlie delta.\n",
           "cited": "---\nbibliography: probe.bib\n---\n\nAlpha bravo.\n\n{example}\n\nCharlie delta.\n",
           "meta": "---\n{example}\n---\n\nAlpha bravo.\n",
+          "cited-meta": "---\nbibliography: probe.bib\n{example}\n---\n\nAlpha bravo [@probe2024].\n",
           "html": "<p>Alpha bravo.</p>\n{example}\n<p>Charlie delta.</p>\n",
           "tree": "{\"pandoc-api-version\":[1,23,1],\"meta\":{},\"blocks\":[{example}]}",
         },
@@ -28555,9 +28489,9 @@ export const INTERCHANGE = deepFreeze({
           "example": "Supported by data <cite @goodall2024>.\n\n<bibliography />\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
           "disposition": "maps",
           "to": "Div[id=refs]",
-          "back": "section",
-          "round-trip": "degrades",
-          "note": "Pandoc places the list of references in the block whose id is `refs`; the block holds the heading the page gives the list. The importer keeps no `refs` block: the heading comes back as an unnumbered section, and the page adds the list at the end.",
+          "back": "bibliography",
+          "round-trip": "maps",
+          "note": "Pandoc places the list of references in the block whose id is `refs`; the block holds no heading, as the page gives the list none. It comes back as the list, where the block stands.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -28577,7 +28511,7 @@ export const INTERCHANGE = deepFreeze({
               ],
             },
             "back": {
-              "name": "section",
+              "name": "bibliography",
               "classes": [],
               "attrs": [],
             },
@@ -28590,8 +28524,8 @@ export const INTERCHANGE = deepFreeze({
           "disposition": "maps",
           "to": "Div[id=refs]",
           "back": "bibliography[type=full]",
-          "round-trip": "degrades",
-          "note": "A list that asks for every work: the list's block, and the metadata's entry `nocite: \"@*\"`, the format's own request. It comes back as the same setting; the heading, as the row `bibliography` says.",
+          "round-trip": "maps",
+          "note": "A list that asks for every work: the list's block, and the metadata's entry `nocite: \"@*\"`, the format's own request. It comes back as the same setting.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -28626,41 +28560,6 @@ export const INTERCHANGE = deepFreeze({
                   "value": "full",
                 },
               ],
-            },
-          },
-        },
-        {
-          "id": "bibliography-auto",
-          "from": "bibliography",
-          "variant": "added by the page at the end of a document that cites and places no list",
-          "example": "Supported by data <cite @goodall2024>.\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
-          "disposition": "maps",
-          "to": "Meta[key=reference-section-title]",
-          "back": "bibliography",
-          "round-trip": "maps",
-          "note": "The format's tool adds the list where the page adds it, at the end, under the heading the metadata names (the page's). It comes back as the page's own list.",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "bibliography",
-              "classes": [],
-              "attrs": [],
-            },
-            "to": {
-              "name": "Meta",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "key",
-                  "op": "=",
-                  "value": "reference-section-title",
-                },
-              ],
-            },
-            "back": {
-              "name": "bibliography",
-              "classes": [],
-              "attrs": [],
             },
           },
         },
@@ -30877,11 +30776,11 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "meta-reference-section-title",
           "from": "Meta[key=reference-section-title]",
-          "frame": "meta",
+          "frame": "cited-meta",
           "example": "reference-section-title: Works Cited",
           "disposition": "maps",
-          "to": "config[bibliography-heading]",
-          "note": "The list's heading, as words (markup is not kept, and the run says so). As Quarto shows: a heading of the author's that heads the list before a `refs` block wins, and the field is not used, which the run says; a document that ends with a heading keeps it as a section, and the field heads the list.",
+          "to": "section[numbered=false]",
+          "note": "Pandoc writes a heading with these words, with no number, over the list it places itself, at the end of a document that cites a work and has no `refs` block: the import writes the same heading, a section with no number, then the list, at the end. Where a `refs` block places the list, Pandoc writes no heading from the field (measured, Pandoc 3.10), and the run says the field is not used.",
           "selectors": {
             "from": {
               "name": "Meta",
@@ -30895,12 +30794,13 @@ export const INTERCHANGE = deepFreeze({
               ],
             },
             "to": {
-              "name": "config",
+              "name": "section",
               "classes": [],
               "attrs": [
                 {
-                  "name": "bibliography-heading",
-                  "op": "present",
+                  "name": "numbered",
+                  "op": "=",
+                  "value": "false",
                 },
               ],
             },
@@ -30910,10 +30810,10 @@ export const INTERCHANGE = deepFreeze({
           "id": "meta-reference-section-title-blocks",
           "from": "Meta[key=reference-section-title]",
           "variant": "given as several paragraphs, as a block that is not a paragraph, or as a map of fields",
-          "frame": "meta",
+          "frame": "cited-meta",
           "example": "reference-section-title: |\n  Works\n\n  Cited",
           "disposition": "degrades",
-          "to": "config[bibliography-heading]",
+          "to": "section[numbered=false]",
           "message": "A heading for the list of references given as several paragraphs, other blocks or a map of fields is imported as one line of its words.",
           "limit": "language",
           "selectors": {
@@ -30929,12 +30829,13 @@ export const INTERCHANGE = deepFreeze({
               ],
             },
             "to": {
-              "name": "config",
+              "name": "section",
               "classes": [],
               "attrs": [
                 {
-                  "name": "bibliography-heading",
-                  "op": "present",
+                  "name": "numbered",
+                  "op": "=",
+                  "value": "false",
                 },
               ],
             },
@@ -31060,6 +30961,30 @@ export const INTERCHANGE = deepFreeze({
                   "name": "format",
                   "op": "=",
                   "value": "csl-json",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "meta-suppress-bibliography",
+          "from": "Meta[key=suppress-bibliography]",
+          "frame": "cited-meta",
+          "example": "suppress-bibliography: true",
+          "disposition": "none",
+          "message": "`suppress-bibliography` is not kept as a setting: Pandoc shows no list of references, and the import writes no `<bibliography />`, so the page shows none either.",
+          "report": "summary",
+          "limit": "language",
+          "note": "Enscribe shows a list only where its author writes one (interpreter.md, \"Placement\"), so the import writes no marker for the list Pandoc would otherwise place at the end. The export writes the field for a document whose page shows no list.",
+          "selectors": {
+            "from": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "suppress-bibliography",
                 },
               ],
             },
@@ -32472,7 +32397,7 @@ export const INTERCHANGE = deepFreeze({
           "example": "# References {.unnumbered}\n\n::: {#refs}\n:::",
           "disposition": "maps",
           "to": "bibliography",
-          "note": "Pandoc's place for the list of references, which Quarto and R Markdown inherit: Enscribe's `<bibliography />` marker, what the block holds standing before it. Where the block is the whole of a section, its heading heads the list (the step of \"The list of references\"): its words are the list's heading, its id the list's, and no section is written. A heading that is not `.unnumbered`, in a document whose sections are numbered, is numbered by Quarto; the list's heading has no number.",
+          "note": "Pandoc's place for the list of references, which Quarto and R Markdown inherit: Enscribe's `<bibliography />` marker, what the block holds standing before it. The list has no heading of its own, so a heading written over the block stays a section, the list's only heading. The block's id, `refs`, is Pandoc's mark for the list's place and is not kept: a link to it finds no target, and the run says so.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -32503,36 +32428,6 @@ export const INTERCHANGE = deepFreeze({
           "message": "The list of references is placed at the end of the document, not where the `refs` block stands.",
           "limit": "language",
           "note": "The page places a list where it is written, except after the back matter has begun, where it stays back matter, at the end (#521).",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "Div",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "id",
-                  "op": "=",
-                  "value": "refs",
-                },
-              ],
-            },
-            "to": {
-              "name": "bibliography",
-              "classes": [],
-              "attrs": [],
-            },
-          },
-        },
-        {
-          "id": "div-refs-own-heading",
-          "from": "Div[id=refs]",
-          "variant": "not the whole of a section of its own (a block of the author's between it and the heading before it, in it or after it; no heading before it; a heading whose title is more than words; or inside another block)",
-          "example": "# References {.unnumbered}\n\nThe works below are cited.\n\n::: {#refs}\n:::",
-          "disposition": "degrades",
-          "to": "bibliography",
-          "message": "The list of references has a heading of its own; a heading of the author's before it stays a section, with what that section holds.",
-          "limit": "language",
-          "note": "The loss is tracked as #521.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -38516,42 +38411,6 @@ export const INTERCHANGE = deepFreeze({
           "inherited": "pandoc",
         },
         {
-          "id": "bibliography-auto",
-          "from": "bibliography",
-          "variant": "added by the page at the end of a document that cites and places no list",
-          "example": "Supported by data <cite @goodall2024>.\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
-          "disposition": "maps",
-          "to": "Meta[key=reference-section-title]",
-          "back": "bibliography",
-          "round-trip": "maps",
-          "note": "The format's tool adds the list where the page adds it, at the end, under the heading the metadata names (the page's). It comes back as the page's own list.",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "bibliography",
-              "classes": [],
-              "attrs": [],
-            },
-            "to": {
-              "name": "Meta",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "key",
-                  "op": "=",
-                  "value": "reference-section-title",
-                },
-              ],
-            },
-            "back": {
-              "name": "bibliography",
-              "classes": [],
-              "attrs": [],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
           "id": "bib-entry",
           "from": "bib-entry",
           "example": "Supported by data <cite @goodall2024>.\n\n<bibliography />\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
@@ -41895,12 +41754,12 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "bibliography",
           "from": "bibliography",
-          "example": "<config bibliography-heading=\"Works cited\" />\n\nSupported by data <cite @goodall2024>.\n\n<bibliography #references />\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
+          "example": "Supported by data <cite @goodall2024>.\n\n<bibliography />\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
           "disposition": "maps",
-          "to": "Header.unnumbered",
+          "to": "Div[id=refs]",
           "back": "bibliography",
           "round-trip": "maps",
-          "note": "The heading the page gives the list, at the level the page gives it (a list among subsections heads like one), unnumbered, with the list's id (`# Works cited {#references .unnumbered}`), then the empty block Quarto fills, `::: {#refs}`, where the page shows the list; never the heading inside the block, which reads back as two headings.",
+          "note": "The empty block Quarto fills, `::: {#refs}`, where the page shows the list, with no heading, as the page gives the list none: a heading the author wrote over the list is a heading of the author's, written as any is.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -41909,11 +41768,15 @@ export const INTERCHANGE = deepFreeze({
               "attrs": [],
             },
             "to": {
-              "name": "Header",
-              "classes": [
-                "unnumbered",
+              "name": "Div",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "=",
+                  "value": "refs",
+                },
               ],
-              "attrs": [],
             },
             "back": {
               "name": "bibliography",
@@ -41925,12 +41788,12 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "bibliography-full",
           "from": "bibliography[type=full]",
-          "example": "Read on.\n\n<bibliography #references type=full />\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
+          "example": "Read on.\n\n<bibliography type=full />\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
           "disposition": "maps",
-          "to": "Header.unnumbered",
+          "to": "Div[id=refs]",
           "back": "bibliography[type=full]",
           "round-trip": "maps",
-          "note": "A list that asks for every work: the list's heading and block, and the metadata's entry `nocite: \"@*\"`, Quarto's own request.",
+          "note": "A list that asks for every work: the block Quarto fills, with no heading, and the metadata's entry `nocite: \"@*\"`, Quarto's own request.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -41945,11 +41808,15 @@ export const INTERCHANGE = deepFreeze({
               ],
             },
             "to": {
-              "name": "Header",
-              "classes": [
-                "unnumbered",
+              "name": "Div",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "=",
+                  "value": "refs",
+                },
               ],
-              "attrs": [],
             },
             "back": {
               "name": "bibliography",
@@ -42387,11 +42254,11 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "meta-reference-section-title",
           "from": "Meta[key=reference-section-title]",
-          "frame": "meta",
+          "frame": "cited-meta",
           "example": "reference-section-title: Works Cited",
           "disposition": "maps",
-          "to": "config[bibliography-heading]",
-          "note": "The list's heading, as words (markup is not kept, and the run says so). As Quarto shows: a heading of the author's that heads the list before a `refs` block wins, and the field is not used, which the run says; a document that ends with a heading keeps it as a section, and the field heads the list.",
+          "to": "section[numbered=false]",
+          "note": "Pandoc writes a heading with these words, with no number, over the list it places itself, at the end of a document that cites a work and has no `refs` block: the import writes the same heading, a section with no number, then the list, at the end. Where a `refs` block places the list, Pandoc writes no heading from the field (measured, Pandoc 3.10), and the run says the field is not used.",
           "selectors": {
             "from": {
               "name": "Meta",
@@ -42405,12 +42272,13 @@ export const INTERCHANGE = deepFreeze({
               ],
             },
             "to": {
-              "name": "config",
+              "name": "section",
               "classes": [],
               "attrs": [
                 {
-                  "name": "bibliography-heading",
-                  "op": "present",
+                  "name": "numbered",
+                  "op": "=",
+                  "value": "false",
                 },
               ],
             },
@@ -42421,10 +42289,10 @@ export const INTERCHANGE = deepFreeze({
           "id": "meta-reference-section-title-blocks",
           "from": "Meta[key=reference-section-title]",
           "variant": "given as several paragraphs, as a block that is not a paragraph, or as a map of fields",
-          "frame": "meta",
+          "frame": "cited-meta",
           "example": "reference-section-title: |\n  Works\n\n  Cited",
           "disposition": "degrades",
-          "to": "config[bibliography-heading]",
+          "to": "section[numbered=false]",
           "message": "A heading for the list of references given as several paragraphs, other blocks or a map of fields is imported as one line of its words.",
           "limit": "language",
           "selectors": {
@@ -42440,12 +42308,13 @@ export const INTERCHANGE = deepFreeze({
               ],
             },
             "to": {
-              "name": "config",
+              "name": "section",
               "classes": [],
               "attrs": [
                 {
-                  "name": "bibliography-heading",
-                  "op": "present",
+                  "name": "numbered",
+                  "op": "=",
+                  "value": "false",
                 },
               ],
             },
@@ -42575,6 +42444,31 @@ export const INTERCHANGE = deepFreeze({
                   "name": "format",
                   "op": "=",
                   "value": "csl-json",
+                },
+              ],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "meta-suppress-bibliography",
+          "from": "Meta[key=suppress-bibliography]",
+          "frame": "cited-meta",
+          "example": "suppress-bibliography: true",
+          "disposition": "none",
+          "message": "`suppress-bibliography` is not kept as a setting: Pandoc shows no list of references, and the import writes no `<bibliography />`, so the page shows none either.",
+          "report": "summary",
+          "limit": "language",
+          "note": "Enscribe shows a list only where its author writes one (interpreter.md, \"Placement\"), so the import writes no marker for the list Pandoc would otherwise place at the end. The export writes the field for a document whose page shows no list.",
+          "selectors": {
+            "from": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "suppress-bibliography",
                 },
               ],
             },
@@ -44043,7 +43937,7 @@ export const INTERCHANGE = deepFreeze({
           "example": "# References {.unnumbered}\n\n::: {#refs}\n:::",
           "disposition": "maps",
           "to": "bibliography",
-          "note": "Pandoc's place for the list of references, which Quarto and R Markdown inherit: Enscribe's `<bibliography />` marker, what the block holds standing before it. Where the block is the whole of a section, its heading heads the list (the step of \"The list of references\"): its words are the list's heading, its id the list's, and no section is written. A heading that is not `.unnumbered`, in a document whose sections are numbered, is numbered by Quarto; the list's heading has no number.",
+          "note": "Pandoc's place for the list of references, which Quarto and R Markdown inherit: Enscribe's `<bibliography />` marker, what the block holds standing before it. The list has no heading of its own, so a heading written over the block stays a section, the list's only heading. The block's id, `refs`, is Pandoc's mark for the list's place and is not kept: a link to it finds no target, and the run says so.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -44075,37 +43969,6 @@ export const INTERCHANGE = deepFreeze({
           "message": "The list of references is placed at the end of the document, not where the `refs` block stands.",
           "limit": "language",
           "note": "The page places a list where it is written, except after the back matter has begun, where it stays back matter, at the end (#521).",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "Div",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "id",
-                  "op": "=",
-                  "value": "refs",
-                },
-              ],
-            },
-            "to": {
-              "name": "bibliography",
-              "classes": [],
-              "attrs": [],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
-          "id": "div-refs-own-heading",
-          "from": "Div[id=refs]",
-          "variant": "not the whole of a section of its own (a block of the author's between it and the heading before it, in it or after it; no heading before it; a heading whose title is more than words; or inside another block)",
-          "example": "# References {.unnumbered}\n\nThe works below are cited.\n\n::: {#refs}\n:::",
-          "disposition": "degrades",
-          "to": "bibliography",
-          "message": "The list of references has a heading of its own; a heading of the author's before it stays a section, with what that section holds.",
-          "limit": "language",
-          "note": "The loss is tracked as #521.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -47624,11 +47487,11 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "meta-reference-section-title",
           "from": "Meta[key=reference-section-title]",
-          "frame": "meta",
+          "frame": "cited-meta",
           "example": "reference-section-title: Works Cited",
           "disposition": "maps",
-          "to": "config[bibliography-heading]",
-          "note": "The list's heading, as words (markup is not kept, and the run says so). As Quarto shows: a heading of the author's that heads the list before a `refs` block wins, and the field is not used, which the run says; a document that ends with a heading keeps it as a section, and the field heads the list.",
+          "to": "section[numbered=false]",
+          "note": "Pandoc writes a heading with these words, with no number, over the list it places itself, at the end of a document that cites a work and has no `refs` block: the import writes the same heading, a section with no number, then the list, at the end. Where a `refs` block places the list, Pandoc writes no heading from the field (measured, Pandoc 3.10), and the run says the field is not used.",
           "selectors": {
             "from": {
               "name": "Meta",
@@ -47642,12 +47505,13 @@ export const INTERCHANGE = deepFreeze({
               ],
             },
             "to": {
-              "name": "config",
+              "name": "section",
               "classes": [],
               "attrs": [
                 {
-                  "name": "bibliography-heading",
-                  "op": "present",
+                  "name": "numbered",
+                  "op": "=",
+                  "value": "false",
                 },
               ],
             },
@@ -47658,10 +47522,10 @@ export const INTERCHANGE = deepFreeze({
           "id": "meta-reference-section-title-blocks",
           "from": "Meta[key=reference-section-title]",
           "variant": "given as several paragraphs, as a block that is not a paragraph, or as a map of fields",
-          "frame": "meta",
+          "frame": "cited-meta",
           "example": "reference-section-title: |\n  Works\n\n  Cited",
           "disposition": "degrades",
-          "to": "config[bibliography-heading]",
+          "to": "section[numbered=false]",
           "message": "A heading for the list of references given as several paragraphs, other blocks or a map of fields is imported as one line of its words.",
           "limit": "language",
           "selectors": {
@@ -47677,12 +47541,13 @@ export const INTERCHANGE = deepFreeze({
               ],
             },
             "to": {
-              "name": "config",
+              "name": "section",
               "classes": [],
               "attrs": [
                 {
-                  "name": "bibliography-heading",
-                  "op": "present",
+                  "name": "numbered",
+                  "op": "=",
+                  "value": "false",
                 },
               ],
             },
@@ -47812,6 +47677,31 @@ export const INTERCHANGE = deepFreeze({
                   "name": "format",
                   "op": "=",
                   "value": "csl-json",
+                },
+              ],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "meta-suppress-bibliography",
+          "from": "Meta[key=suppress-bibliography]",
+          "frame": "cited-meta",
+          "example": "suppress-bibliography: true",
+          "disposition": "none",
+          "message": "`suppress-bibliography` is not kept as a setting: Pandoc shows no list of references, and the import writes no `<bibliography />`, so the page shows none either.",
+          "report": "summary",
+          "limit": "language",
+          "note": "Enscribe shows a list only where its author writes one (interpreter.md, \"Placement\"), so the import writes no marker for the list Pandoc would otherwise place at the end. The export writes the field for a document whose page shows no list.",
+          "selectors": {
+            "from": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "suppress-bibliography",
                 },
               ],
             },
@@ -49280,7 +49170,7 @@ export const INTERCHANGE = deepFreeze({
           "example": "# References {.unnumbered}\n\n::: {#refs}\n:::",
           "disposition": "maps",
           "to": "bibliography",
-          "note": "Pandoc's place for the list of references, which Quarto and R Markdown inherit: Enscribe's `<bibliography />` marker, what the block holds standing before it. Where the block is the whole of a section, its heading heads the list (the step of \"The list of references\"): its words are the list's heading, its id the list's, and no section is written. A heading that is not `.unnumbered`, in a document whose sections are numbered, is numbered by Quarto; the list's heading has no number.",
+          "note": "Pandoc's place for the list of references, which Quarto and R Markdown inherit: Enscribe's `<bibliography />` marker, what the block holds standing before it. The list has no heading of its own, so a heading written over the block stays a section, the list's only heading. The block's id, `refs`, is Pandoc's mark for the list's place and is not kept: a link to it finds no target, and the run says so.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -49312,37 +49202,6 @@ export const INTERCHANGE = deepFreeze({
           "message": "The list of references is placed at the end of the document, not where the `refs` block stands.",
           "limit": "language",
           "note": "The page places a list where it is written, except after the back matter has begun, where it stays back matter, at the end (#521).",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "Div",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "id",
-                  "op": "=",
-                  "value": "refs",
-                },
-              ],
-            },
-            "to": {
-              "name": "bibliography",
-              "classes": [],
-              "attrs": [],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
-          "id": "div-refs-own-heading",
-          "from": "Div[id=refs]",
-          "variant": "not the whole of a section of its own (a block of the author's between it and the heading before it, in it or after it; no heading before it; a heading whose title is more than words; or inside another block)",
-          "example": "# References {.unnumbered}\n\nThe works below are cited.\n\n::: {#refs}\n:::",
-          "disposition": "degrades",
-          "to": "bibliography",
-          "message": "The list of references has a heading of its own; a heading of the author's before it stays a section, with what that section holds.",
-          "limit": "language",
-          "note": "The loss is tracked as #521.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -53409,11 +53268,11 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "meta-reference-section-title",
           "from": "Meta[key=reference-section-title]",
-          "frame": "meta",
+          "frame": "cited-meta",
           "example": "reference-section-title: Works Cited",
           "disposition": "maps",
-          "to": "config[bibliography-heading]",
-          "note": "The list's heading, as words (markup is not kept, and the run says so). As Quarto shows: a heading of the author's that heads the list before a `refs` block wins, and the field is not used, which the run says; a document that ends with a heading keeps it as a section, and the field heads the list.",
+          "to": "section[numbered=false]",
+          "note": "Pandoc writes a heading with these words, with no number, over the list it places itself, at the end of a document that cites a work and has no `refs` block: the import writes the same heading, a section with no number, then the list, at the end. Where a `refs` block places the list, Pandoc writes no heading from the field (measured, Pandoc 3.10), and the run says the field is not used.",
           "selectors": {
             "from": {
               "name": "Meta",
@@ -53427,12 +53286,13 @@ export const INTERCHANGE = deepFreeze({
               ],
             },
             "to": {
-              "name": "config",
+              "name": "section",
               "classes": [],
               "attrs": [
                 {
-                  "name": "bibliography-heading",
-                  "op": "present",
+                  "name": "numbered",
+                  "op": "=",
+                  "value": "false",
                 },
               ],
             },
@@ -53443,10 +53303,10 @@ export const INTERCHANGE = deepFreeze({
           "id": "meta-reference-section-title-blocks",
           "from": "Meta[key=reference-section-title]",
           "variant": "given as several paragraphs, as a block that is not a paragraph, or as a map of fields",
-          "frame": "meta",
+          "frame": "cited-meta",
           "example": "reference-section-title: |\n  Works\n\n  Cited",
           "disposition": "degrades",
-          "to": "config[bibliography-heading]",
+          "to": "section[numbered=false]",
           "message": "A heading for the list of references given as several paragraphs, other blocks or a map of fields is imported as one line of its words.",
           "limit": "language",
           "selectors": {
@@ -53462,12 +53322,13 @@ export const INTERCHANGE = deepFreeze({
               ],
             },
             "to": {
-              "name": "config",
+              "name": "section",
               "classes": [],
               "attrs": [
                 {
-                  "name": "bibliography-heading",
-                  "op": "present",
+                  "name": "numbered",
+                  "op": "=",
+                  "value": "false",
                 },
               ],
             },
@@ -53597,6 +53458,31 @@ export const INTERCHANGE = deepFreeze({
                   "name": "format",
                   "op": "=",
                   "value": "csl-json",
+                },
+              ],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "meta-suppress-bibliography",
+          "from": "Meta[key=suppress-bibliography]",
+          "frame": "cited-meta",
+          "example": "suppress-bibliography: true",
+          "disposition": "none",
+          "message": "`suppress-bibliography` is not kept as a setting: Pandoc shows no list of references, and the import writes no `<bibliography />`, so the page shows none either.",
+          "report": "summary",
+          "limit": "language",
+          "note": "Enscribe shows a list only where its author writes one (interpreter.md, \"Placement\"), so the import writes no marker for the list Pandoc would otherwise place at the end. The export writes the field for a document whose page shows no list.",
+          "selectors": {
+            "from": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "suppress-bibliography",
                 },
               ],
             },
@@ -55065,7 +54951,7 @@ export const INTERCHANGE = deepFreeze({
           "example": "# References {.unnumbered}\n\n::: {#refs}\n:::",
           "disposition": "maps",
           "to": "bibliography",
-          "note": "Pandoc's place for the list of references, which Quarto and R Markdown inherit: Enscribe's `<bibliography />` marker, what the block holds standing before it. Where the block is the whole of a section, its heading heads the list (the step of \"The list of references\"): its words are the list's heading, its id the list's, and no section is written. A heading that is not `.unnumbered`, in a document whose sections are numbered, is numbered by Quarto; the list's heading has no number.",
+          "note": "Pandoc's place for the list of references, which Quarto and R Markdown inherit: Enscribe's `<bibliography />` marker, what the block holds standing before it. The list has no heading of its own, so a heading written over the block stays a section, the list's only heading. The block's id, `refs`, is Pandoc's mark for the list's place and is not kept: a link to it finds no target, and the run says so.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -55097,37 +54983,6 @@ export const INTERCHANGE = deepFreeze({
           "message": "The list of references is placed at the end of the document, not where the `refs` block stands.",
           "limit": "language",
           "note": "The page places a list where it is written, except after the back matter has begun, where it stays back matter, at the end (#521).",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "Div",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "id",
-                  "op": "=",
-                  "value": "refs",
-                },
-              ],
-            },
-            "to": {
-              "name": "bibliography",
-              "classes": [],
-              "attrs": [],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
-          "id": "div-refs-own-heading",
-          "from": "Div[id=refs]",
-          "variant": "not the whole of a section of its own (a block of the author's between it and the heading before it, in it or after it; no heading before it; a heading whose title is more than words; or inside another block)",
-          "example": "# References {.unnumbered}\n\nThe works below are cited.\n\n::: {#refs}\n:::",
-          "disposition": "degrades",
-          "to": "bibliography",
-          "message": "The list of references has a heading of its own; a heading of the author's before it stays a section, with what that section holds.",
-          "limit": "language",
-          "note": "The loss is tracked as #521.",
           "frame": "body",
           "selectors": {
             "from": {

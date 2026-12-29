@@ -404,7 +404,7 @@ function jatsTarget(name) {
 // notes/specs/interchange.md, "What running does not check".
 const PRINTS_FROM_TABLE = new Set(['pandoc']);
 const IMPORT_REGIONS = [
-  ['Front matter', ['journal', 'pre', 'title', 'meta', 'preamble', 'unnumbered']],
+  ['Front matter', ['journal', 'pre', 'title', 'meta', 'cited-meta', 'preamble', 'unnumbered']],
   ['Body', ['body', 'plain', 'html', 'cited', 'header', 'numbered', 'rjournal']],
   ['Back matter', ['back', 'floats']],
   ['Whole documents', ['whole']],

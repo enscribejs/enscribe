@@ -30,7 +30,7 @@ import { ensureRegistry } from '@enscribejs/enscribe/core/registry';
 import { Refusal } from '@enscribejs/enscribe/core/refusal';
 import { fileAt } from '@enscribejs/enscribe/interpreter/lib/file-at';
 import { pageAddressOf } from '@enscribejs/enscribe/core/paths';
-import { ENSCRIBE_CONFIG, ENSCRIBE_CITATIONS, ENSCRIBE_ASSETS, ENSCRIBE_LOADED_SOURCES } from '@enscribejs/enscribe/core/file-data-keys';
+import { ENSCRIBE_CONFIG, ENSCRIBE_CITATIONS, ENSCRIBE_ASSETS, ENSCRIBE_LOADED_SOURCES, ENSCRIBE_STRICT_MODE } from '@enscribejs/enscribe/core/file-data-keys';
 import { PANDOC_SIDE, PANDOC_FIELDS, PANDOC_ATTR_KINDS, BLOCK_KINDS, PANDOC_API_VERSION, PANDOC_WRITERS, tieLine } from './pandoc-import.js';
 import { runArticleFile } from './render-document.js';
 
@@ -165,9 +165,6 @@ const CASES = {
   'table-html': (n, at) => isHtmlTable(n, at),
   'table-unnumbered': (n, at) => !isHtmlTable(n, at) && !at.doc.numbered(n) && frameParts(n).hasCaption,
   'table-uncaptioned': (n, at) => !isHtmlTable(n, at) && at.doc.numbered(n) && !frameParts(n).hasCaption,
-  // The list of references the page adds to a document that cites and places none (the exporter adds
-  // it where the page does); and, for biblatex's list, printed at the end, one with more after it.
-  'bibliography-auto': (n) => n.auto === true,
   // A library the render's loader read in a format other than BibTeX.
   'library-converted': (n, at) => at.doc.librarySource(n)?.bibtex === false,
   'date-beside-publication-date': (n, at) => at.doc.publicationDate,
@@ -418,12 +415,8 @@ function contentOf(n, at) {
   }
   // A statement's name is its head's, not its body's (#850).
   if (n.type === 'enscribeTag' && isStatement(n)) return children(n).filter((c) => !isTagNamed(c, 'name'));
-  // A list of references holds the heading the page gives it, unnumbered, at the page's level (`listLevel`, #983; the list
-  // is Pandoc's); one the page gives none (in the part of a book's list, #994) holds none.
-  if (n.type === 'enscribeTag' && n.tagname === 'bibliography') {
-    const heading = at.doc.headingOf(n);
-    return !heading ? [] : [{ type: 'enscribeTag', tagname: 'section-title', listLevel: at.doc.levelOf(n), positional: [], kwargs: {}, booleans: {}, classes: ['unnumbered'], id: null, content: [{ type: 'text', value: heading }] }];
-  }
+  // A list of references holds no heading: the page gives it none (reply 39-85; the list is Pandoc's).
+  if (n.type === 'enscribeTag' && n.tagname === 'bibliography') return [];
   // Content held as text (a sealed box's, `<minipage>`) is not children: a builder that reads children
   // would lose it in silence, so the export stops instead. LIFESPAN of the word "yet": pandoc-export
   // part 2 (#536) reads a minipage's content; the stop stays for any other.
@@ -1301,20 +1294,10 @@ const BUILDERS = {
     return asBlocks(lineWith(lineNodes(n, at), inLine(at)).made);
   },
   Header(n, at, a) {
-    // A list of references whose row makes its heading (Quarto's): the heading, then the empty block the
-    // format fills, which the list's placement moves together (exportPandocTree).
-    if (n.tagname === 'bibliography') {
-      // The block carries `refs`, which the format needs: an author's id `refs` is the block's alone. A list the page
-      // gives no heading of its own (in the part of a book's list, whose heading its part's row writes, #994) is the
-      // block alone.
-      const block = { t: 'Div', c: [['refs', [], []], []] };
-      if (!at.doc.headingOf(n)) return [block];
-      const own = attr(a);
-      const heading = { t: 'Header', c: [Number(at.doc.levelOf(n) ?? a.fields.level ?? 1), own[0] === 'refs' ? ['', own[1], own[2]] : own, textInlines(at.doc.headingOf(n) ?? '')] };
-      LIST_HEADINGS.add(heading);
-      return [heading, block];
-    }
-    const heading = { t: 'Header', c: [sectionLevel(n, at, Number(n.listLevel ?? a.fields.level ?? 1)), attr(a), lineOf(n, at)] };
+    // A list of references whose row writes Quarto's form: the empty block the format fills, with no heading, as the
+    // page gives the list none (reply 39-85). The block carries `refs`, which the format needs.
+    if (n.tagname === 'bibliography') return [{ t: 'Div', c: [['refs', [], []], []] }];
+    const heading = { t: 'Header', c: [sectionLevel(n, at, Number(a.fields.level ?? 1)), attr(a), lineOf(n, at)] };
     // The heading of the part of a book's list is its list's heading (#994): where the export leaves a list out, its
     // heading goes with it.
     if (isReferencesPart(n)) LIST_HEADINGS.add(heading);
@@ -1545,12 +1528,13 @@ function keepAddress(link, at) {
  * A table's cells, as the render reads them and before it resolves what they hold: a Markdown table's,
  * which the gate carries (`_parsedCells`); else the render's own readers (table-cell-parse: a data table's
  * one read, `_parsedCells`; the grid of a table written as HTML rows, `_htmlTable`), run again on a copy of
- * the table as the render's run holds it, with the render's data store.
+ * the table as the render's run holds it, with the render's data store and its strict mode, which the reader of a cell
+ * reads its words in (#1047).
  */
 function tableCells(n, rendered, at) {
   if (n._parsedCells) return { carried: n._parsedCells };
   const copy = structuredClone({ ...rendered, _parsedCells: undefined, _htmlTable: undefined });
-  enscribeTableCellParse({ assetsDir: at.doc.folder })({ type: 'root', children: [copy] }, { data: { [ENSCRIBE_CONFIG]: at.doc.config, [ENSCRIBE_ASSETS]: at.doc.assets } });
+  enscribeTableCellParse({ assetsDir: at.doc.folder })({ type: 'root', children: [copy] }, { data: { [ENSCRIBE_CONFIG]: at.doc.config, [ENSCRIBE_ASSETS]: at.doc.assets, [ENSCRIBE_STRICT_MODE]: at.doc.strictMode } });
   return { carried: copy._parsedCells ?? null, grid: copy._htmlTable ?? null };
 }
 
@@ -1855,12 +1839,6 @@ function libraryText(sources, from) {
   return `${LIBRARY_MARK} from ${from}; each export writes it again.}\n\n${parts.join('\n\n')}\n`;
 }
 
-/** The text of a heading the render wrote as HTML (`<h2>References</h2>`, its characters escaped). */
-function textOfHtml(html) {
-  const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", '#39': "'", '#x27': "'" };
-  return html.replace(/<[^>]*>/g, '').replace(/&(amp|lt|gt|quot|apos|#39|#x27);/g, (m, e) => ENTITIES[e]).trim();
-}
-
 // ─── The writer's options a document needs ──────────────────────────────────
 
 /**
@@ -1986,19 +1964,15 @@ export function exportPandocTree(source, path, { table = 'pandoc', outDir, name,
     const here = inside || (x.type === 'enscribeTag' && x.tagname === 'data');
     for (const k of ['children', 'content']) if (Array.isArray(x[k])) x[k].forEach((c) => walk(c, here));
   })(canonical, false);
-  // The lists of references the page shows, in order, each with its heading (the render's run).
-  const headings = [];
-  const levels = [];
+  // The lists of references the page shows (the render's run): the first's request for every work.
+  let shown = 0;
   let everyWork = false; // whether the list the export writes asks for every work of the libraries (`type=full`)
   (function walk(x) {
     if (!x || typeof x !== 'object') return;
     if (x.type === 'enscribeTag' && x.tagname === '__bibliography') {
       // The export writes one list, the first the page shows (below): the request for every work is that list's.
-      if (headings.length === 0) everyWork = x.kwargs?.type === 'full';
-      headings.push(textOfHtml(String(x.kwargs?.headingHtml ?? '')));
-      // The level the page heads it at (`<hN>`, the level of the section it is written in, plus one): N - 1 (#983).
-      const h = /^\s*<h([1-6])\b/.exec(String(x.kwargs?.headingHtml ?? ''));
-      levels.push(h ? Number(h[1]) - 1 : null);
+      if (shown === 0) everyWork = x.kwargs?.type === 'full';
+      shown += 1;
     }
     for (const k of ['children', 'content']) if (Array.isArray(x[k])) x[k].forEach(walk);
   })(rendered);
@@ -2013,6 +1987,7 @@ export function exportPandocTree(source, path, { table = 'pandoc', outDir, name,
   const sources = file.data[ENSCRIBE_CITATIONS]?.sources ?? [];
   const doc = {
     meta: {}, summarized: new Set(), onDropped, onTaken, rows, folder, inData, lists, config, assets: file.data[ENSCRIBE_ASSETS] ?? null,
+    strictMode: file.data[ENSCRIBE_STRICT_MODE],
     // The style the render chose (library-load.js), and a style file's form, which the choice of style follows.
     citationStyle: file.data[ENSCRIBE_CITATIONS]?.style,
     citationStyleForm: file.data[ENSCRIBE_CITATIONS]?.styleForm,
@@ -2024,21 +1999,9 @@ export function exportPandocTree(source, path, { table = 'pandoc', outDir, name,
       return file;
     },
     publicationDate: (canonical.children ?? []).some((c) => c.type === 'enscribeTag' && c.tagname === 'meta' && children(c).some((x) => x.type === 'enscribeTag' && x.tagname === 'publication-date')),
-    // The heading the page gives a list of its own: none ('') for a list in the part of a book's list, whose title is its
-    // heading (#994).
-    headingOf: (n) => (n.auto ? headings[headings.length - 1] : headings[lists.indexOf(n)]) ?? null,
-    // The heading a list is printed under (#994): the part of a book's list, its title; a list, its own heading. A list
-    // with none stands in the part of a book's list, whose row names the part's title, so it names none (null); but the
-    // list the page adds, in a part the export does not write, is printed under the list's heading words.
-    listTitleOf(n) {
-      if (n.tagname === 'book-part') return plainWords(children(n));
-      const own = this.headingOf(n);
-      if (own) return own;
-      if (n.auto) return listHeadingWords(config);
-      return own === '' ? null : '';
-    },
-    // The level of a list's heading on the page (#983): a list among subsections heads like one.
-    levelOf: (n) => (n.auto ? levels[levels.length - 1] : levels[lists.indexOf(n)]) ?? null,
+    // The heading a list is printed under (#994): the part of a book's list, its title; a list has no heading of its own
+    // (reply 39-85), so it names none.
+    listTitleOf: (n) => (n.tagname === 'book-part' ? plainWords(children(n)) : null),
     librarySource: (n) => sources.find((x) => x.node?.position && placeOf(x.node) === placeOf(n)) ?? null,
     outDir: resolve(outDir ?? process.cwd()),
     rendered: renderedOf,
@@ -2131,11 +2094,10 @@ export function exportPandocTree(source, path, { table = 'pandoc', outDir, name,
       i = from;
     }
   }
-  // The list the page adds at the end of a document that cites and places none: where the page adds it.
-  if (lists.length === 0 && headings.length > 0) {
-    blocks.push(...asBlocks(mapNode({ type: 'enscribeTag', tagname: 'bibliography', positional: [], kwargs: {}, booleans: {}, classes: [], id: null, content: [], auto: true }, top)));
-  }
   const tree = { 'pandoc-api-version': [...PANDOC_API_VERSION], meta: doc.meta, blocks };
+  // A document that cites works and places no list: the page shows none (reply 39-87), so the format's tool is asked to
+  // add none, with Pandoc's own field (interchange.md, "The list of references").
+  if (rendered.data?.worksInNoList?.length) tree.meta['suppress-bibliography'] = { t: 'MetaBool', c: true };
   if (renamed) renameLabels(tree, renamed);
   // The document as the rule's root: its metadata's values and its blocks, each a block of its own.
   educateTree({ t: 'Pandoc', meta: tree.meta, blocks: tree.blocks }, pandocTypography(doc.literal));

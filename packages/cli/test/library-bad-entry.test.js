@@ -24,7 +24,8 @@ const BIB = [
   '@Manual{,\n  title = {A manual},\n  year = {2016},\n}\n',
   '@article{lamport1986,\n  author = {Lamport, Leslie},\n  title = {A Paper},\n  journal = {A Journal},\n  year = {1986}\n}\n',
 ].join('\n');
-const DOC = 'A <cite @knuth1984> and <cite @lamport1986>.\n\n<data>\n<library src=refs.bib />\n</data>\n';
+// The document writes its list: a citation links to its entry only where a list holds it, and Enscribe adds none (reply 39-87).
+const DOC = 'A <cite @knuth1984> and <cite @lamport1986>.\n\n<bibliography />\n\n<data>\n<library src=refs.bib />\n</data>\n';
 
 function sink() {
   let text = '';

@@ -107,8 +107,6 @@ export const CONFIG_OPTIONS_DOC = [
     gear: { label: 'Citation style', get options() { return citationStyles(); } },
     description: 'The bibliography and in-text citation style.',
     verifiedNote: 'The config key is read in library-load.js (which builds the styled citation index); cite-resolution.js — the Map comment’s named consumer — formats with the already-resolved style.' },
-  { key: 'bibliography-heading', family: 'Citations & bibliography', type: 'valued', values: 'any text', default: 'References', scope: 'all',
-    description: 'Overrides the bibliography’s default "References" heading.' },
   { key: 'bibliography-position', family: 'Citations & bibliography', type: 'valued', values: null, default: null, scope: 'all', reserved: true,
     description: 'Reserved — intended to control where the bibliography sits in the document. No consumer yet.' },
 

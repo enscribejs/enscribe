@@ -829,21 +829,18 @@ resolved), `enscribeApplyNumbers` (step 4.6.5; `entry.number` must be set).
 #### 4.10 enscribeBibliography
 
 **What it does:** Renders the list of the works the document cites (every work of its
-libraries for an authored `<bibliography type=full>`) via citation-js and injects
-a `__bibliography` node into the back-matter region — `<article-back>` for an
-article, `<book-back>` for a book. If the author placed an explicit
-`<bibliography>` tag, it is replaced in-place, every one of them, each holding the works cited in the part it stands
-in (interpreter.md, "Placement"). Where a cited work would stand in no list, the document's list is appended (pushed)
-to the back-matter region; in a book whose parts keep lists of their own, each other part that cites gets its own list
-at its end instead, and the works cited outside every part a list at the book's end (reply 29-112). The heading text is `References`
-by default, overridable with the `bibliography-heading` config key (HTML-escaped,
-since the heading is emitted as a raw node).
+libraries for an authored `<bibliography type=full>`) via citation-js, where the author wrote `<bibliography>`: each
+marker is replaced in place, every one of them, each holding the works cited in the part it stands in
+(interpreter.md, "Placement"). A list has no heading of its own. Where no list is written, none is added and the run
+warns. In a book whose parts keep lists of their own, each other part that cites still gets its own list at its end, and
+the works cited outside every part a list at the book's end (reply 29-112), until the book's part of
+design-list-title-2.md.
 
 **Dependency:** `enscribeCiteResolution` (needs `citations.order` to be
 populated with the first-cited key list).
 
 **Empty case:** If a list holds no work, an author-placed `<bibliography>` tag shows a
-placeholder under its heading; nothing is injected where none was placed.
+placeholder where it stands; nothing is added where none was placed.
 
 **id injection:** Each `.csl-entry` div in the bibliography HTML gets its id injected: `ref-{KEY}` in the first list
 that holds the work, `ref-{KEY}-2` and on in later ones (#989). The hover preview locates an entry by its key
@@ -1041,7 +1038,6 @@ These are processed by `enscribeConfigDiscovery` and stored in
 |-----|------|-------------|--------|
 | `citation-style` | CSL style name, a style citation-js has, or a CSL file's path or web address | `buildCitationIndex` | Citation format (default: `apa`) |
 | `number-equations`, `number-figures`, … (one per numbered kind) | `'true'` \| `'false'` | `enscribeNumbering` | Which elements of that kind are numbered: every one, or none; with no setting, those with a label (`interpreter.md` §3.7, the one rule) |
-| `bibliography-heading` | string | `enscribeBibliography` | Override the bibliography heading text (default: `References`) |
 | `xref-prefix-eqn` | string | `enscribeXrefResolution` | Override "equation" word in cross-reference labels |
 | `xref-prefix-fig` | string | `enscribeXrefResolution` | Override "figure" word in cross-reference labels |
 | *(other `xref-prefix-*` keys)* | string | `enscribeXrefResolution` | Override any prefix word |
@@ -1169,7 +1165,8 @@ See <cite @Smith2020>.
 **Stage 3 — enscribeBibliography:**
 - `citations.order.length === 1` → bibliography is rendered
 - bibliography HTML formatted, `id="ref-Smith2020"` injected
-- `__bibliography` node injected into article-back
+- the author's `<bibliography />` marker replaced in place by a `__bibliography` node (with none written, no list is
+  added, and the run warns)
 
 **Stage 4 — toHast:**
 - `__cite-marker` → `citeMarkerHandler`: `<cite class="cite" data-keys="Smith2020" data-refs="ref-Smith2020">(Smith, 2020)</cite>` (raw HTML child; `data-refs`, the entry each work goes to)

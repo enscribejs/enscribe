@@ -239,13 +239,14 @@ export function buildAssetIndex(tree, file, options = {}) {
         // kept in a file (#860), the file's path, which the table that uses it reads (`{ format, file }`, a key of
         // its own, so that no consumer takes it for an external picture's `{ src }`). Both a file and words: the
         // file is kept, and the warning says so. A path is stored as written, with the record of where it stands
-        // (`places`), whose file it is read from (master-document.md §Path resolution, "A name is read where it stands").
+        // (`places`, where it has one), whose file it is read from (master-document.md §Path resolution, "A name is
+        // read where it stands").
         const format = child.positional?.[0] ?? child.kwargs?.format ?? null;
         if (child.kwargs?.src) {
           if (datasetPayload(child.content) !== '') {
             errors.push(makeAssetError('', `<dataset #${id}> declares both a src= and words — the file is read, the words are not`, { file, place: child, kind: 'asset:src-and-body' }));
           }
-          assets.set(id, { format, file: child.kwargs.src, places: child.valuePlaces?.src });
+          assets.set(id, { format, file: child.kwargs.src, ...placesOfName(child) });
         } else {
           assets.set(id, { format, content: datasetPayload(child.content) });
         }
@@ -261,7 +262,7 @@ export function buildAssetIndex(tree, file, options = {}) {
           errors.push(makeAssetError('', `embedded-asset id "${id}" declares both a src= and an inline base64 body — the external src wins (first in source order); the inline body is ignored`, { file, place: child, kind: 'asset:src-and-body' }));
         }
         assets.set(id, child.kwargs?.src
-          ? { src: child.kwargs.src, places: child.valuePlaces?.src }
+          ? { src: child.kwargs.src, ...placesOfName(child) }
           : { format: child.positional?.[0] ?? null, base64: inlineBody });
       }
       return false;                                           // strip the declaration
@@ -303,6 +304,9 @@ export function resolveAssetReference(src, assets) {
   return { ref: `@${id}`, id, found: entry != null, entry };
 }
 
+// The record of where a declaration's `src` stands, for its store entry (`places`), where it has one.
+const placesOfName = (child) => (child.valuePlaces?.src?.length ? { places: child.valuePlaces.src } : {});
+
 /**
  * The `<fig>` CONSUMER's interpretation of an `@id` reference, in place. Calls the neutral
  * resolveAssetReference, then builds its OWN image from the bytes: external → the path;
@@ -326,7 +330,7 @@ function resolveFig(node, assets, adopted, file) {
     // is read from the folder of the file that declares it (#968). External is format-agnostic — the type follows
     // from the path.
     node.kwargs.src = entry.src;
-    node.valuePlaces = { ...node.valuePlaces, src: entry.places };
+    if (entry.places) node.valuePlaces = { ...node.valuePlaces, src: entry.places };
   } else if (entry.content != null || entry.file != null) {
     // A <dataset> (opaque tabular data) — a figure cannot render data as an image.
     assetError(node, ref, `"${id}" is a <dataset> (data, not an image) — reference it from a <table src="@${id}">, not a <fig>`, { file });

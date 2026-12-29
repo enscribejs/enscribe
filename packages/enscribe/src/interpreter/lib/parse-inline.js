@@ -1,31 +1,29 @@
-// Shared inline-cell parser (#21).
+// The reader of a table's cell (#21; #531, #1047, #1078; interpreter.md §3.5.5).
 //
-// Parses a raw string (a data-table cell that opted into markup) into canonical
-// eHTML inline mdast, through the SAME parse + recursive-content + gate
-// assembly the rest of the document uses (the front of the real pipeline, the
-// same steps `liftToCanonicalMdast` opens with) — NOT a forked parser. The
-// result is canonical inline `enscribeTag` / text nodes: `<a>` links, `<i>` /
-// `<b>` emphasis, inline `<code>`, inline math, and the still-authorable
-// `<xref>` / `<cite>` (resolved later by the resolution plugins, once the
-// table-cell-parse plugin has made these nodes tree-resident).
+// A data table that parses its cells, and a table written in HTML, read each cell's words with it. A cell's words are
+// read by the same step that reads every tag's words, given its one statement (tagWordsOptions, lib/tag-words.js): in
+// the document's strict mode, a tag left open recovered, a note's paragraph kept, a setting that is content (a figure's
+// `caption=`) read as content. Then the gate runs, with the options the rendering gives its own. The result is canonical
+// inline `enscribeTag` / text nodes: `<a>` links, `<i>` / `<b>` emphasis, inline `<code>`, inline math, and the still-
+// authorable `<xref>` / `<cite>` (resolved later by the resolution plugins, once the table-cell-parse plugin has made
+// these nodes tree-resident).
 //
-// "Inline" = phrasing content only: a cell is the words of one line, as a Markdown
-// table's cell is (table.md, "What 'parse' means"; #990). parseInlineCellToMdast reads
-// the cell with the constructs that begin a block switched off by name (micromark's
-// `disable`, as the strict modes switch the Markdown idioms off, lib/strict-mode.js),
-// so `# of plots`, `- none`, `1. first` and `>65 years` are words, as in a Markdown
-// table's cell; every inline construct reads as before, and the words are not
-// changed. The reader of a tag's own words inside the cell (a note's) stays whole.
-// A single-line cell parses to one paragraph, which we unwrap to its inline children
-// (the standard `unwrapSingleParagraph` idiom).
+// One rule is a cell's own: it is the words of one line, as a Markdown table's cell is (table.md, "What 'parse' means";
+// #990). So the cell's top level is read with the constructs that begin a block switched off by name (micromark's
+// `disable`, as the strict modes switch the Markdown idioms off, lib/strict-mode.js): `# of plots`, `- none`,
+// `1. first` and `>65 years` are words. A tag's own words inside the cell (a note's) are read whole, by the step. A
+// single-line cell parses to one paragraph, which is unwrapped to its inline children (`unwrapSingleParagraph`).
 
 import { unified } from 'unified';
 import remarkParse from 'remark-parse';
 import { languageParser } from './content-model.js';
+import { buildStrictOffProcessor } from './strict-mode.js';
+import { innerReader, tagWordsOptions } from './tag-words.js';
 import remarkRecursiveContent from '../../parser/recursive-content.js';
-import { enscribeNormalizeToCanonical } from '../plugins/normalize-to-canonical.js';
+import { enscribeNormalizeToCanonical, contentAttributesOf } from '../plugins/normalize-to-canonical.js';
 import { unwrapSingleParagraph } from '../../core/paragraph-unwrap.js';
 import { withoutPlaces } from '../../core/content-places.js';
+import { ENSCRIBE_STRICT_MODE } from '../../core/file-data-keys.js';
 
 // The constructs that begin a block, by their names in micromark, CommonMark's and GFM's (remark-math's display block is
 // read nowhere: parser/index.js, MARKDOWN_DISPLAY_CONSTRUCTS). A cell has
@@ -43,21 +41,37 @@ function cellWords() {
 }
 
 /**
- * Parse a cell string into canonical inline mdast nodes.
+ * A reader of a table's cells: the step that reads a tag's words, given `words` (its one statement, tagWordsOptions),
+ * then the gate, given `gate`. The cell's own top-level reader, with no construct that begins a block, is made for each
+ * strict mode the first time a cell of that mode is read.
  *
- * @param {string} text - the raw cell value
- * @returns {Array<object>} canonical inline mdast (phrasing) nodes
+ * @param {object} words - remarkRecursiveContent's options (tagWordsOptions)
+ * @param {object} gate - enscribeNormalizeToCanonical's options
+ * @returns {(text: string, file?: object) => Array<object>} canonical inline mdast (phrasing) nodes, with no places
  */
-export function parseInlineCellToMdast(text) {
-  const inner = unified().use(remarkParse).use(languageParser());
-  const tree = unified()
-    .use(remarkParse).use(languageParser()).use(cellWords)
-    .parse(text);
-  unified()
-    .use(remarkRecursiveContent, { processor: inner })
-    .use(enscribeNormalizeToCanonical, { processor: inner })
-    .runSync(tree);
-  // Where the cell stands in the file, the table's reader does not say (and its rows may be another file's): what is
-  // read from it has no place (#524; recursive-content-spec.md, "What is not placed").
-  return withoutPlaces(unwrapSingleParagraph(tree.children ?? []));
+export function cellReaderOf(words, gate) {
+  const readWords = remarkRecursiveContent(words);
+  const readers = new Map();
+  return (text, file = null) => {
+    const mode = file?.data?.[ENSCRIBE_STRICT_MODE] ?? 'off';
+    if (!readers.has(mode)) {
+      const reader = mode === 'sigil' || mode === 'canonical' ? buildStrictOffProcessor(mode) : unified().use(remarkParse).use(languageParser());
+      readers.set(mode, reader.use(cellWords));
+    }
+    const reader = readers.get(mode);
+    const tree = reader.parse(text);
+    words.recover?.(tree, reader, text);
+    readWords(tree, file);
+    // Where the cell stands in the file, the table's reader does not say (and its rows may be another file's): what is
+    // read from it has no place (#524; recursive-content-spec.md, "What is not placed"). The places are taken off before
+    // the gate, so that what the gate says about a cell names no line, not a line of the cell's own words.
+    withoutPlaces(tree.children ?? []);
+    unified().use(enscribeNormalizeToCanonical, gate).runSync(tree, file ?? undefined);
+    return unwrapSingleParagraph(tree.children ?? []);
+  };
+}
+
+/** The reader of a table's cells, as the rendering makes it: the step's one statement, and the rendering's gate. */
+export function makeCellReader() {
+  return cellReaderOf(tagWordsOptions(), { processor: innerReader(), contentAttributesOf });
 }

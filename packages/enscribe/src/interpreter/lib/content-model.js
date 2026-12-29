@@ -122,8 +122,9 @@ export const CONTENT_ATTRIBUTES = new Map(
 /**
  * The parser's registers (`enscribeParser`, parser/index.js), handed the language's facts: the one
  * function every parser the interpreter assembles goes through (#483) — the outer processor, the
- * inner (recursive-content), recovery and lift processors (interpreter/index.js), the table-cell
- * parser (lib/parse-inline.js) and the strict modes' processor (lib/strict-mode.js).
+ * recovery and lift processors (interpreter/index.js), the inner (recursive-content) processor
+ * (lib/tag-words.js), the cell's own top-level reader (lib/parse-inline.js) and the strict modes'
+ * processor (lib/strict-mode.js).
  * test/parser-assembly.test.js holds each site to it. The fact handed in is INLINE_TAGNAMES, so a
  * line that holds only a tag which sits in a line of text is a paragraph in every processor alike.
  * Exported from the package root, so a caller who parses without rendering reads as the

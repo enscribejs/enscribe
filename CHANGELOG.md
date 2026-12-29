@@ -639,6 +639,12 @@ and the date. The commit log is the record of every change.
 - In a data table that shows formatting, and in a table written in HTML, a cell that begins like a heading, a list item
   or a quotation shows as typed, as in a Markdown table: `# of plots`, `- none`, `>65 years`. Before, `# of plots` showed
   a section holding "of plots", `- none` a list and `>65 years` a quotation.
+- In a data table that shows formatting, and in a table written in HTML, a cell's words read as the same words read
+  in a paragraph. A note in a cell keeps its paragraph, a figure's `caption="…"` is its caption, a strict mode reads no
+  Markdown in a cell, and a tag left open in a cell is flagged, with the words after it shown. Before, a note in a cell
+  had no paragraph, a figure showed its words as its caption and lost its caption, a strict mode still read `**bold**`
+  in a cell, and a tag left open took the rest of the cell into its flag. What the run says about something in such a
+  cell is printed too, naming no line; before, some of it was lost. `enscribe export` reads these cells as the page does.
 - A table written in HTML says what it does not show, and a table with `src=` and words after the bar says that the
   words are not shown and how to write a caption.
 - Every warning about a missing picture, dataset or file is printed in the terminal too. Before, some were marked on
@@ -714,6 +720,11 @@ and the date. The commit log is the record of every change.
   the live page read them so: the command line said each was not found, and a live copy of a website stopped. A name
   with a `:` before its first `/`, such as `fig:data.csv`, is a web address of another kind, as in a browser, and is
   not found: write the `:` as `%3A`, `fig%3Adata.csv`. Before, the command line read it as a file.
+- A loop back to a file through another of its names is caught at its first return: `<include src=/notes.emd />` or
+  `<include src="notes.emd?v=2" />` in a file that `notes.emd` includes. This holds on the command line, live, in a
+  one-file page, in a website's live copy and in the editor of a built website. Before, the document was pasted in once
+  more, and the loop was caught at its second return. `enscribe build --live` of a website whose page leads back to
+  itself so no longer stops with "that path is a directory".
 - A file named by a web address that answers with a web page, such as the page GitHub shows about a file
   (`https://github.com/…/blob/…`), is not read as the file: the run says the address gave a web page, not the file, and
   to name the file's own address. So is such a page that begins with HTML comments, a byte-order mark or an XML

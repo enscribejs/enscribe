@@ -1694,6 +1694,9 @@ export { renderNotFoundView, notFoundViewHtml, pageErrorViewHtml, NOT_FOUND_SLUG
 // each page natively → harvest → merge one site cross-reference registry → the read-through seed Phase 2 consumes.
 // Browser-pure (I/O injected); the static build calls it, a later live caller will too. See compose-site.js.
 export { composeSiteRegistry, seedOf } from '../master-document/compose-site.js';
+// One reading of a page and the one loop that fetches what a read missed (website.md, "One reading of a page"): the
+// built site reads each page through readPage with its reader of the disk; the command line reads by readFetching.
+export { readPage, readFetching } from '../master-document/read-page.js';
 // The file a book's chapter is written in, by its address (#718): what its editor shows.
 export { fileOfChapter } from '../master-document/book-scaffold.js';
 // The cross-page LINK LAYER — one home for both resolvers: the href-only cross-page <xref> rewriter

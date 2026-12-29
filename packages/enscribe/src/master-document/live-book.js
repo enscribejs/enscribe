@@ -34,6 +34,7 @@ import { rewriteCrossPageHrefs, bookChapterOf } from './cross-page-links.js';
 import { placesOfRun } from '../interpreter/lib/places.js';
 import { ENSCRIBE_SITE_PLACES, ENSCRIBE_NOTE_MARKS } from '../core/file-data-keys.js';
 import { assembleMasterDocument, spliceBookInterstitial } from './assemble.js';
+import { pathFromTheTop } from '../core/paths.js';
 import { collectFrontLoose } from './publish-pages.js';
 import { buildWebsiteDslHead, collectDslNames } from './website-shell.js';
 import { resolveAssemblyStrict } from '../interpreter/lib/strict-mode.js';
@@ -410,6 +411,22 @@ export function resolveRoute(chapter, hash, model) {
 // the cache. Clone is far cheaper than parse — so "re-parse only the edited chapter" holds.
 
 /**
+ * The text kept for the file a name addresses, by any of its names (#1067; master-document.md, "What keeping the name as
+ * written leaves"): the text kept under the name, else one kept under another name that gives the same path from the
+ * project's top, as the include chain compares names (pathFromTheTop, #1060). With no `here`, the name as written.
+ * @param {Map<string,string>} sources - a file's name → its current text
+ * @param {string} name - the name, in the one spelling
+ * @param {string|null} here - the book's folder from the project's top
+ * @returns {string|undefined}
+ */
+function editedText(sources, name, here) {
+  if (sources.has(name) || here == null) return sources.get(name);
+  const path = pathFromTheTop(name, here);
+  for (const [other, text] of sources) if (pathFromTheTop(other, here) === path) return text;
+  return undefined;
+}
+
+/**
  * Build an incremental rebuilder over an in-memory source map. Each `rebuild()` assembles
  * the master from the CURRENT `sources` (re-parsing only sources not seen before), runs the
  * cheap global pass, and returns a fresh live book model + the numbered tree + the VFile.
@@ -465,7 +482,7 @@ export function createIncrementalRebuilder({ masterSource, sources, proc, loaded
       parse: parseMemo,
       resolve: (rel) => rel,
       readFile: (src) => {
-        const text = sources.get(src);
+        const text = editedText(sources, src, here);
         if (text != null) return text;
         if (readFallback) return readFallback(src);
         throw new Error(`createIncrementalRebuilder: no in-memory source for "${src}"`);

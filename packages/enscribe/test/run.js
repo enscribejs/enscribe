@@ -131,6 +131,7 @@ import { run as runInclude } from './include.test.js';
 import { run as runIncludeLoops } from './include-loops.test.js';
 import { run as runNamesWhereTheyStand } from './names-where-they-stand.test.js';
 import { run as runAssemblyReads } from './assembly-reads.test.js';
+import { run as runReadPage } from './read-page.test.js';
 import { run as runMessageFile } from './message-file.test.js';
 import { run as runLiveReads } from './live-reads.test.js';
 import { run as runWebAddress } from './web-address.test.js';
@@ -344,6 +345,7 @@ const suites = [
   ['include-loops',            runIncludeLoops],
   ['names-where-they-stand',   runNamesWhereTheyStand],   // #968, #979, #972: a name is read from the folder of its file
   ['assembly-reads',           runAssemblyReads],
+  ['read-page',                runReadPage],      // one reading of a page, one loop (website.md, "One reading of a page")
   ['message-file',             runMessageFile],
   ['live-reads',               runLiveReads],
   ['web-address',              runWebAddress],     // #1050: a file named by a web address, by what it is to the document

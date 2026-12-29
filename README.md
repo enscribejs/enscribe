@@ -90,6 +90,8 @@ If you try Enscribe, you can say what you think, or ask a question, in [the proj
 
 [what-works]: https://enscribe.org/about/what-works/
 
+[known-rough-edges]: https://enscribe.org/about/known-rough-edges/
+
 [design]: https://enscribe.org/about/design/
 
 [contributors]: https://enscribe.org/about/contributors/

@@ -11,6 +11,8 @@ same pass (#195):
 
 <table #tab:master csv src=sample-data.csv caption="Sample data loaded from a file" | >
 
+<bibliography />
+
 <data>
 <library src="references.bib" />
 </data>

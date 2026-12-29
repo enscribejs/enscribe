@@ -127,7 +127,7 @@ const S_CHECKS = {
   // #976: the date and the keywords are lines of their own; the keywords after "Keywords:".
   'RQ-META-S2': () => /display\s*:\s*block/.test(cssRule((sel) => sel.trim().startsWith('title-block > :is(date, keywords)'))) &&
     /content\s*:\s*"Keywords: "/.test(cssRuleBody('keywords::before')),
-  // #921: "Reuse" before the first licence of the back matter, a line of its own, in the look of the references' heading.
+  // #921: "Reuse" before the first licence of the back matter, a line of its own, in the look of a heading of the back matter.
   'RQ-META-S3': () => {
     // Every rule whose whole selector is the word's: its words and block, and its look, a heading's, in a rule of its own
     // now that a list of references has no heading to share it with (reply 39-85).

@@ -443,7 +443,7 @@ metadata (Quarto 1.11.9, measured with a `.qmd` of our own: a section headed "Re
 the end of the page holding `<a rel="license" href="…">CC BY 4.0</a>`; reply 71 to
 session 39; #921). Its name is a link to its `href`, marked `rel="license"`; a licence
 with no `href` shows its name alone. The stylesheet writes the word "Reuse" above the
-first licence, in the look of the references' heading, as it writes "Keywords:". The page
+first licence, in the look of a heading of the back matter, as it writes "Keywords:". The page
 places the licence (`interpreter.md` §4.1a): the document keeps it in its `<meta>`, so the
 JATS export writes it in the article's metadata, as before. A book's licence stands at the
 end of the book's back matter, where a book on one page ends. A book cut into pages shows

@@ -5,7 +5,7 @@
 // website's Phase 1, which learns every page's (master-document/compose-site.js). Browser-safe: no Node imports.
 
 import { ENSCRIBE_PLACES } from '../../core/file-data-keys.js';
-import { SHOWS_NOTHING } from './slugs.js';
+import { SHOWS_NOTHING, NAME_LETTERS } from './slugs.js';
 
 /**
  * Each chapter's places, by its address (null outside every chapter), each with its kind: `'id'`, an id the author
@@ -34,7 +34,7 @@ export function placeOfHref(href) {
 // `:`/`/`/`.`/`#` means a real URL/path/fragment, and a capital letter an ordinary address, not a slug. It is read in
 // the form slugifyPage writes: what shows nothing left out (SHOWS_NOTHING), in NFC, so a target typed as its title is
 // written, with a zero-width joiner or a soft hyphen, or with an accent as a mark of its own, names the same page.
-const PAGE_SLUG_RE = /^[\p{L}\p{M}\p{N}][\p{L}\p{M}\p{N}-]*$/u;
+const PAGE_SLUG_RE = new RegExp(`^[${NAME_LETTERS}][${NAME_LETTERS}-]*$`, 'u');
 const isPageSlug = (s) => PAGE_SLUG_RE.test(s) && s === s.toLowerCase();
 
 /**

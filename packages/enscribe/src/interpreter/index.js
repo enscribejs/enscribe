@@ -1732,7 +1732,8 @@ export { siteFooter, siteFooterSource, notAFooterFile, FOOTER_ERROR_HTML } from 
 // page shell's runtime-script assertions can reference the same versioned URLs the shell emits (#298).
 export { MERMAID_CDN_URL, ABCJS_CDN_URL } from './dsl/registry.js';
 // slugifyPage (#278 slice 1): the title → slug helper website-structuring uses for page slugs; titleName (#1054) the
-// same name cut to its length, which the static build gives nav-GROUP titles as output-path segments (one rule, no drift).
+// same name cut to its length, which every name made from a title takes (a book's chapter page, a website's page, the
+// static build's nav-GROUP folders, the file Save suggests), one rule, no drift.
 // resolvePageSlug / allocatePageSlug (#300/#299 slice 1): the ONE three-tier slug resolver + the
 // always-render collision allocator, reused by the static build so both builders compute the same slug.
 export { resolvePageSlug, allocatePageSlug } from './plugins/website-structuring.js';

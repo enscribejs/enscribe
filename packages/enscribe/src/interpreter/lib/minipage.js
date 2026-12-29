@@ -11,6 +11,7 @@
 import { isEnscribeTag } from './ast-helpers.js';
 import { descendCarried } from '../../core/walkers/cell-descent.js';
 import { placeOfHref } from './places.js';
+import { keptLetters } from './slugs.js';
 
 // Nesting bound for a minipage-in-a-minipage chain. recursive-content's
 // MAX_DEPTH does NOT bound this — each sealed sub-run starts a fresh parse with
@@ -105,7 +106,7 @@ export function walkMinipageNodes(node, fn) {
 export function minipageScopeSlug(node) {
   const raw = node.id
     || (node.position?.start ? `mp-l${node.position.start.line}c${node.position.start.column}` : 'mp');
-  return String(raw).replace(/[^\p{L}\p{M}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '') || 'mp';
+  return keptLetters(raw) || 'mp';   // the letters every name keeps, the id's case and form as written (reply 127)
 }
 
 // Internal-marker tagnames whose kwargs carry an id-valued REFERENCE to another in-box id.

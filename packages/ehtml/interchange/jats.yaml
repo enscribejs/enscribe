@@ -2547,34 +2547,6 @@ export:
     back: bibliography[type=full]
     round-trip: degrades
     note: 'A list that asks for every work: a `<ref>` for each, the cited ones first. It comes back as the same setting, since the list holds a work no citation names; the works have new keys.'
-  - id: bibliography-auto
-    from: bibliography
-    variant: "no marker: generated at the end"
-    example: |-
-      Supported by data <cite @goodall2024>.
-
-      <data>
-      <library format=bibtex>
-      @article{goodall2024,
-        author = {Goodall, Jane},
-        title = {The Effect of Elephants on Climate},
-        journal = {Nature},
-        year = {2024}
-      }
-      @book{darwin1859,
-        author = {Darwin, Charles},
-        title = {On the Origin of Species},
-        publisher = {John Murray},
-        year = {1859}
-      }
-      </library>
-      </data>
-    disposition: choice
-    choice: citation-form
-    to: ref-list
-    back: bibliography
-    round-trip: degrades
-    note: 'The `<ref-list>` holds what the page lists: the works the document cites.'
   - id: bib-entry
     from: bib-entry
     example: |-

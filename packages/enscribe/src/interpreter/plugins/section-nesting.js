@@ -13,10 +13,6 @@
 // Algorithm: single-pass stack. For each node in a content array:
 //   - Section node (depth D): pop the stack down to depth < D; add this
 //     section to the current parent (or to result if stack empty); push.
-//   - A list of references (`<bibliography>`, #521): a section of its own where it is
-//     written, at the level of the section it is written in: pop that section, add the
-//     list to its parent (or to result), and mark its level for its heading. Content
-//     after it goes on in that parent.
 //   - A book part (a chapter a part holds, #684): a tag of a higher level than every
 //     section, so it ends them all and stands in the array itself, after the part's own
 //     sections (the delimiter rule, #572).
@@ -34,10 +30,9 @@ import { titleFromOwnContent } from '../lib/section-kinds.js';
  * Restructure a flat array of siblings into a nested section tree.
  *
  * @param {Array} siblings - flat array of mdast / enscribeTag nodes
- * @param {boolean} [listsStand] - the array is an article's body, where a list of references stands where written (#521)
  * @returns {Array} nested array
  */
-function nestSectionArray(siblings, listsStand = false) {
+function nestSectionArray(siblings) {
   const result = [];
   // stack entries: { depth: number, node: enscribeTag }
   const stack = [];
@@ -67,19 +62,13 @@ function nestSectionArray(siblings, listsStand = false) {
       }
 
       stack.push({ depth, node: child });
-    } else if (listsStand && isEnscribeTag(child, 'bibliography')) {
-      // A list of references in an article's body (#521): a section of its own where it is written, at the level of
-      // the section it is written in. That section ends, and the list stands in its parent. Its heading's level is the
-      // heading-level step's (heading-levels.js). A chapter's list is not here: only an article's body asks this.
-      const level = stack.length > 0 ? stack[stack.length - 1].depth : 1;
-      while (stack.length > 0 && stack[stack.length - 1].depth >= level) stack.pop();
-      if (stack.length > 0) stack[stack.length - 1].node.content.push(child); else result.push(child);
     } else if (isEnscribeTag(child, 'book-part')) {
       // A chapter a part holds (#684): of a higher level than every section, it ends them all.
       stack.length = 0;
       result.push(child);
     } else {
-      // Non-section content: goes into the innermost open section's body.
+      // Non-section content, a list of references among it (a block where it is written, #1046): goes into the
+      // innermost open section's body.
       if (stack.length > 0) {
         stack[stack.length - 1].node.content.push(child);
       } else {
@@ -119,7 +108,7 @@ function walkAndNest(nodes) {
     // depths of the flat run in one pass; the members it absorbs into section
     // bodies keep the inner nesting the recursion above just applied.
     if (content.some(n => sectionDepth(n) > 0)) {
-      node.content = nestSectionArray(content, isEnscribeTag(node, 'article-body'));
+      node.content = nestSectionArray(content);
     }
   }
 }

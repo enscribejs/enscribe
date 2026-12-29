@@ -338,7 +338,7 @@ export function run() {
 
     // Bibliography injected in article-back.
     assert.ok(html.includes('<bibliography>'), 'doc8: <bibliography> element present');
-    assert.ok(html.includes('<h2>References</h2>'), 'doc8: bibliography heading');
+    assert.ok(!html.includes('<h2>References</h2>'), 'doc8: no heading of Enscribe\'s over the list (reply 39-85)');
 
     // Each entry has id="ref-KEY" (for hover-preview lookup).
     assert.ok(html.includes('id="ref-'), 'doc8: bibliography entries have id="ref-KEY"');

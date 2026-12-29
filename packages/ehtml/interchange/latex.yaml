@@ -587,27 +587,6 @@ export:
     back: bibliography
     round-trip: degrades
     note: "Pandoc's LaTeX template prints `\\printbibliography` after the whole document; to print the list elsewhere would take a template of the export's own. It comes back as the list where `\\printbibliography` stands, after the appendices."
-  - id: bibliography-auto
-    from: bibliography
-    variant: "added by the page at the end of a document that cites and places no list"
-    example: |-
-      Supported by data <cite @goodall2024>.
-
-      <data>
-      <library format=bibtex>
-      @article{goodall2024,
-        author = {Goodall, Jane},
-        title = {Chimpanzees},
-        journal = {Primates},
-        year = {2024}
-      }
-      </library>
-      </data>
-    disposition: maps
-    to: Meta[key=biblio-title]
-    back: bibliography
-    round-trip: maps
-    note: "biblatex prints the list at the end of the document, where the page adds it, under the page's heading. It comes back as the list where `\\printbibliography` stands (the macro file's mark); its `title=` option is named in the run as not read."
   - id: bibliography-id
     from: bibliography[id]
     example: |-

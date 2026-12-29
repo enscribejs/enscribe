@@ -6,10 +6,11 @@
 //   - a boxed <cite> resolves against the DOCUMENT's library (read-through), with
 //     #409 locators intact
 //   - a boxed cite joins the document's first-cited order: a document whose ONLY
-//     cite is boxed still renders the document References (the empty-case gate
-//     reads the shared order — the "boxed cites feed the bibliography" contract)
-//   - no spurious References inside the box (bibliography suppressed in sub-runs);
-//     an authored <bibliography> in a box is removed
+//     cite is boxed fills the document's list (the empty-case gate reads the shared
+//     order — the "boxed cites feed the bibliography" contract); the author writes the
+//     list, since Enscribe adds none (reply 39-87)
+//   - no list inside the box (bibliography suppressed in sub-runs); an authored
+//     <bibliography> in a box is removed
 //   - a boxed <data><library> is prohibited: never loaded, flagged VISIBLY through
 //     the #410 misplacement family with the box-scoped cite-count hint (and the
 //     flag survives projection — the pre-#411 silent-vanish bug)
@@ -63,11 +64,12 @@ Only cite: <cite @smith2023>.
 
 >
 
+<bibliography />
+
 ${LIB}`);
     assert.match(html, /\(Smith, 2023\)/, 'boxed-only cite resolves');
-    assert.match(html, /References/, 'document References renders (order fed by the boxed cite)');
-    assert.match(html, /csl-entry/, 'bibliography entries present');
-    console.log('PASS: a document whose only cite is boxed still renders References (shared order)');
+    assert.match(html, /<bibliography>[\s\S]*?data-csl-entry-id="smith2023"/, 'the document\'s list holds the boxed work (order fed by the boxed cite)');
+    console.log('PASS: a document whose only cite is boxed still fills the document\'s list (shared order)');
     passed++;
   }
 
@@ -81,10 +83,12 @@ Boxed <cite @smith2023>.
 
 >
 
+<bibliography />
+
 ${LIB}`);
     const figure = html.slice(html.indexOf('<figure'), html.indexOf('</figure>'));
-    assert.doesNotMatch(figure, /References/, 'no References inside the box');
-    assert.equal(html.split('References').length - 1, 1, 'exactly one (document) References');
+    assert.doesNotMatch(figure, /<bibliography/, 'no list inside the box');
+    assert.equal(html.split('<bibliography>').length - 1, 1, 'exactly one list, the document\'s');
     console.log('PASS: bibliography never renders inside a box; authored boxed marker removed');
     passed++;
   }

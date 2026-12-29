@@ -72,7 +72,7 @@ import {
   isFrameable,
 } from '../../core/frameable-elements.js';
 import {
-  CONFIG_KWARGS, isConfigKwarg, isBooleanConfigKwarg,
+  CONFIG_KWARGS, GONE_CONFIG_KEYS, isConfigKwarg, isBooleanConfigKwarg,
 } from '../lib/apparatus-allowlists.js';
 import { createShorthandRegistry } from '../lib/shorthand-expansions.js';
 import { FLOW_TAGNAMES, INLINE_TAGNAMES, CONTENT_ATTRIBUTES } from '../lib/content-model.js';
@@ -1225,6 +1225,11 @@ function liftConfigKwargs(node, file) {
   for (const [key, value] of Object.entries(kwargs)) {
     if (isConfigKwarg(key)) {
       newKwargs[key] = value;
+    } else if (GONE_CONFIG_KEYS.has(key)) {
+      // A setting that is gone says what became of it, and what to write instead (interpreter.md, "A setting that is
+      // gone").
+      file?.message?.(GONE_CONFIG_KEYS.get(key), node, 'normalize-to-canonical:gone-config-kwarg');
+      // Dropped.
     } else if (isMetaShapedKey(key)) {
       // Misuse: a <meta>-shaped key on <config>.
       file?.message?.(

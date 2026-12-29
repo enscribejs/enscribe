@@ -88,6 +88,13 @@ frames:
       ---
 
       Alpha bravo.
+    cited-meta: |
+      ---
+      bibliography: probe.bib
+      {example}
+      ---
+
+      Alpha bravo [@probe2024].
     html: |
       <p>Alpha bravo.</p>
       {example}
@@ -251,22 +258,22 @@ import:
     limit: language
   - id: meta-reference-section-title
     from: Meta[key=reference-section-title]
-    frame: meta
+    frame: cited-meta
     example: 'reference-section-title: Works Cited'
     disposition: maps
-    to: config[bibliography-heading]
-    note: "The list's heading, as words (markup is not kept, and the run says so). As Quarto shows: a heading of the author's that heads the list before a `refs` block wins, and the field is not used, which the run says; a document that ends with a heading keeps it as a section, and the field heads the list."
+    to: section[numbered=false]
+    note: "Pandoc writes a heading with these words, with no number, over the list it places itself, at the end of a document that cites a work and has no `refs` block: the import writes the same heading, a section with no number, then the list, at the end. Where a `refs` block places the list, Pandoc writes no heading from the field (measured, Pandoc 3.10), and the run says the field is not used."
   - id: meta-reference-section-title-blocks
     from: Meta[key=reference-section-title]
     variant: given as several paragraphs, as a block that is not a paragraph, or as a map of fields
-    frame: meta
+    frame: cited-meta
     example: |-
       reference-section-title: |
         Works
 
         Cited
     disposition: degrades
-    to: config[bibliography-heading]
+    to: section[numbered=false]
     message: A heading for the list of references given as several paragraphs, other blocks or a map of fields is imported as one line of its words.
     limit: language
   - id: meta-bibliography
@@ -852,7 +859,7 @@ import:
       :::
     disposition: maps
     to: bibliography
-    note: "Pandoc's place for the list of references, which Quarto and R Markdown inherit: Enscribe's `<bibliography />` marker, what the block holds standing before it. Where the block is the whole of a section, its heading heads the list (the step of \"The list of references\"): its words are the list's heading, its id the list's, and no section is written. A heading that is not `.unnumbered`, in a document whose sections are numbered, is numbered by Quarto; the list's heading has no number."
+    note: "Pandoc's place for the list of references, which Quarto and R Markdown inherit: Enscribe's `<bibliography />` marker, what the block holds standing before it. The list has no heading of its own, so a heading written over the block stays a section, the list's only heading. The block's id, `refs`, is Pandoc's mark for the list's place and is not kept: a link to it finds no target, and the run says so."
   - id: div-refs-moved
     from: Div[id=refs]
     variant: after `\appendix`, with anything after it
@@ -870,21 +877,6 @@ import:
     message: The list of references is placed at the end of the document, not where the `refs` block stands.
     limit: language
     note: "The page places a list where it is written, except after the back matter has begun, where it stays back matter, at the end (#521)."
-  - id: div-refs-own-heading
-    from: Div[id=refs]
-    variant: not the whole of a section of its own (a block of the author's between it and the heading before it, in it or after it; no heading before it; a heading whose title is more than words; or inside another block)
-    example: |-
-      # References {.unnumbered}
-
-      The works below are cited.
-
-      ::: {#refs}
-      :::
-    disposition: degrades
-    to: bibliography
-    message: The list of references has a heading of its own; a heading of the author's before it stays a section, with what that section holds.
-    limit: language
-    note: "The loss is tracked as #521."
   - id: div-refs-attributes
     from: Div[id=refs]
     variant: with classes or attributes
@@ -3202,9 +3194,9 @@ export:
       </data>
     disposition: maps
     to: Div[id=refs]
-    back: section
-    round-trip: degrades
-    note: "Pandoc places the list of references in the block whose id is `refs`; the block holds the heading the page gives the list. The importer keeps no `refs` block: the heading comes back as an unnumbered section, and the page adds the list at the end."
+    back: bibliography
+    round-trip: maps
+    note: "Pandoc places the list of references in the block whose id is `refs`; the block holds no heading, as the page gives the list none. It comes back as the list, where the block stands."
   - id: bibliography-full
     from: bibliography[type=full]
     example: |-
@@ -3227,27 +3219,6 @@ export:
     back: bibliography[type=full]
     round-trip: degrades
     note: "A list that asks for every work: the list's block, and the metadata's entry `nocite: \"@*\"`, the format's own request. It comes back as the same setting; the heading, as the row `bibliography` says."
-  - id: bibliography-auto
-    from: bibliography
-    variant: "added by the page at the end of a document that cites and places no list"
-    example: |-
-      Supported by data <cite @goodall2024>.
-
-      <data>
-      <library format=bibtex>
-      @article{goodall2024,
-        author = {Goodall, Jane},
-        title = {Chimpanzees},
-        journal = {Primates},
-        year = {2024}
-      }
-      </library>
-      </data>
-    disposition: maps
-    to: Meta[key=reference-section-title]
-    back: bibliography
-    round-trip: maps
-    note: "The format's tool adds the list where the page adds it, at the end, under the heading the metadata names (the page's). It comes back as the page's own list."
   - id: bib-entry
     from: bib-entry
     example: |-

@@ -344,6 +344,12 @@
    "upstream": "pandoc"
   },
   {
+   "issue": 1073,
+   "line": "Pandoc's LaTeX template prints biblatex's own heading, \"References\", over the list of references, where the page shows the list with no heading, and it prints a list at the end of a document that writes none. Meanwhile, change the `\\printbibliography` line in the exported file to `\\printbibliography[heading=none]`, or remove it.",
+   "group": "basic",
+   "upstream": "pandoc"
+  },
+  {
    "issue": 751,
    "line": "An abbreviation defined with LaTeX's glossaries package shows its key in the text, such as `nws`, not its words.",
    "group": "rare",

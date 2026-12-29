@@ -739,15 +739,13 @@ export:
     round-trip: degrades
     note: "Decided together with `xref-statement` and `xref-numbered`."
 
-  # ── The list of references: its heading, then the block Quarto fills ──────────────────────────
+  # ── The list of references: the block Quarto fills ───────────────────────────────────────────
   - id: bibliography
     from: bibliography
     example: |-
-      <config bibliography-heading="Works cited" />
-
       Supported by data <cite @goodall2024>.
 
-      <bibliography #references />
+      <bibliography />
 
       <data>
       <library format=bibtex>
@@ -760,10 +758,10 @@ export:
       </library>
       </data>
     disposition: maps
-    to: Header.unnumbered
+    to: Div[id=refs]
     back: bibliography
     round-trip: maps
-    note: "The heading the page gives the list, at the level the page gives it (a list among subsections heads like one), unnumbered, with the list's id (`# Works cited {#references .unnumbered}`), then the empty block Quarto fills, `::: {#refs}`, where the page shows the list; never the heading inside the block, which reads back as two headings."
+    note: "The empty block Quarto fills, `::: {#refs}`, where the page shows the list, with no heading, as the page gives the list none: a heading the author wrote over the list is a heading of the author's, written as any is."
   - id: bibliography-full
     from: bibliography[type=full]
     example: |-

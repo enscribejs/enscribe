@@ -71,7 +71,10 @@ export function walkMinipageNodes(node, fn) {
   if (!node || typeof node !== 'object') return;
   if (isEnscribeTag(node, 'minipage')) {
     fn(node);
-    return; // do not descend the sealed body
+    // Not its sealed body, but what it carries beside it: its own caption written as `caption=`, which the page shows
+    // in the parent's run (#1075).
+    descendCarried(node, (nodes) => { for (const c of nodes) walkMinipageNodes(c, fn); });
+    return;
   }
   if (isEnscribeTag(node) && Array.isArray(node.content) && !node.isOpaqueContent) {
     for (const c of node.content) walkMinipageNodes(c, fn);
@@ -79,6 +82,9 @@ export function walkMinipageNodes(node, fn) {
   if (Array.isArray(node.children)) {
     for (const c of node.children) walkMinipageNodes(c, fn);
   }
+  // What a node carries beside its body, as every walker reaches it: a table's cells, a part read from an attribute
+  // (#1075; core/walkers/cell-descent.js). A box written in a cell is run like any box.
+  descendCarried(node, (nodes) => { for (const c of nodes) walkMinipageNodes(c, fn); });
 }
 
 /**
@@ -96,9 +102,10 @@ export function walkMinipageNodes(node, fn) {
  * The fold is not injective: two boxes whose ids differ ONLY in what is not a letter, a mark or a
  * digit (`#mp:x` vs `#mp-x`, `#mp:x` vs `#mp:x!`, `#mp:🙂` vs `#mp:🙃`) fold to one slug. The box
  * pass (index.js) makes each slug unique in its run, the later box's with `-2` (uniqueId; reply
- * 126), so their members never collide. The `'mp'` last-resort
- * (both id AND position absent) is unreachable on a parsed document — the parser always
- * stamps a position — and only a hand-built positionless node would reach it.
+ * 126), so their members never collide. The `'mp'` last resort (no id and no position) is what a
+ * bare box in a cell of a data table read with `+parse-text` asks for: the cell's words are read on
+ * their own, so what is read from them has no place in the file (#1075). The box pass makes it
+ * unique as it makes every slug, so two such boxes are `mp` and `mp-2`.
  *
  * @param {object} node - the minipage mdast node
  * @returns {string} a slug safe to prefix onto child ids

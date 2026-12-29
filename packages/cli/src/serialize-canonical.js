@@ -49,7 +49,7 @@
 
 // Section tagnames derive from the interpreter's single source (#224), so the serializer
 // can never disagree with the parser/interpreter on the section ladder.
-import { SECTION_TAGNAMES } from '@enscribejs/enscribe/interpreter/lib/section-kinds';
+import { SECTION_TAGNAMES, isTitledList } from '@enscribejs/enscribe/interpreter/lib/section-kinds';
 // A tag's sigil comes from the cipher map (DESIGN.md §"Lift and lower": its tagname → sigil
 // direction is this pass's). No sigil is spelled out by hand in this file.
 import { TAGNAME_TO_SIGIL } from '@enscribejs/enscribe/core/tagname-sigil-map';
@@ -406,6 +406,14 @@ function serializeTag(node, block, where = PROSE, beside = ON_ITS_OWN_LINE, begi
         ?? (node.contentHandler === 'code-block' ? fenceOf(node, block, where) : undefined) ?? noSourceForm(node);
     }
     if (raw !== '') return verbatim(node, rawLongForm(node, block));
+  }
+
+  // A titled list (interpreter.md §3.12, "A titled list"): its own content is its title, written as a section's is,
+  // after the bar, or in its long form where the bar cannot hold it. A list with no title is a container, below.
+  if (tag === 'bibliography' && isTitledList(node)) {
+    const titleContent = unwrapParagraph(node.content);
+    const listLongForm = () => `${opener(node)}>${serializeInline(titleContent, TAG_CONTENT, '>', '<')}</${tag}>`;
+    return aroundVerbatim(titleContent, block, () => `${opener(node)} | ${serializeInline(titleContent, TAG_CONTENT)}>`, listLongForm);
   }
 
   // Apparatus / structural containers → multi-line long form holding blocks.

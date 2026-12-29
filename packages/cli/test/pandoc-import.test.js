@@ -506,7 +506,7 @@ export function run_tests() {
     assert.deepEqual([...html.matchAll(/<a [^>]*class="xref"[^>]*>([^<]*)<\/a>/g)].map((m) => m[1]), ['Section 2', 'Section 3', 'Section 1', 'Equation 1', 'Section 2'],
       'every reference across the files resolves, numbered across them');
     assert.deepEqual(html.match(/\?\?[a-z]+:[^?]*\?\?/g) ?? [], [], 'no mark on the page');
-    assert.equal((html.match(/<bibliography/g) ?? []).length, 1, 'one list of references');
+    assert.equal((html.match(/<bibliography[\s>]/g) ?? []).length, 1, 'one list of references');
     assert.ok(html.includes('Rivers at night') && html.includes('Watching rivers'), 'which lists the works cited in each file');
     assert.deepEqual(said, [], `nothing is lost: ${JSON.stringify(said)}`);
     console.log('PASS: pandoc-import — the split acceptance document: three files, every heading, every reference across them, one list of references');
@@ -1873,8 +1873,9 @@ export function run_tests() {
     const latex = { t: 'MetaList', c: [{ t: 'MetaInlines', c: CITES('heron2021') }, { t: 'MetaInlines', c: CITES('*') }] };
     for (const [what, request] of Object.entries({ all, both, latex })) {
       const placed = run(request, [TEXT, H('references', 'References'), REFS]);
-      assert.deepEqual([placed.lists, placed.said], [[[null, 'full']], []], `${what}: the list the document places asks for every work: ${JSON.stringify(placed)}`);
-      assert.ok(/<section #references \| References>\n\n<bibliography type=full \/>/.test(placed.emd), placed.emd);
+      // The heading over the block titles the list (div-refs-titled): numbered, as the heading has no `.unnumbered`.
+      assert.deepEqual([placed.lists, placed.said], [[['references', 'full']], []], `${what}: the list the document places asks for every work: ${JSON.stringify(placed)}`);
+      assert.ok(/<bibliography #references type=full \+numbered \| References>/.test(placed.emd), placed.emd);
       const none = run(request, [TEXT]);
       assert.deepEqual([none.lists, none.said], [[[null, 'full']], []], `${what}: with no list placed, one is written`);
       assert.ok(/otter2020>\.?\n\n<bibliography type=full \/>\n\n<data>/.test(none.emd), `at the end, before the library:\n${none.emd}`);
@@ -1884,9 +1885,9 @@ export function run_tests() {
     const noWorks = convertPandoc({ meta: { nocite: all }, blocks: [{ t: 'Para', c: [S('Text.')] }] }, { table: 'quarto', onDropped: (m) => bare.push(m) });
     assert.deepEqual([tagged(noWorks, 'bibliography').length, bare], [0, []], 'a request with no bibliography writes no list');
     const named = run({ t: 'MetaInlines', c: CITES('heron2021') }, [TEXT, H('references', 'References'), REFS]);
-    assert.deepEqual([named.lists, named.said], [[[null, null]], [NAMED]], `works asked for by name: said, and the list as it was: ${JSON.stringify(named)}`);
+    assert.deepEqual([named.lists, named.said], [[['references', null]], [NAMED]], `works asked for by name: said, and the list as it was: ${JSON.stringify(named)}`);
     const plain = run(null, [TEXT, H('references', 'References'), REFS]);
-    assert.deepEqual([plain.lists, plain.said], [[[null, null]], []], 'no request: the list of the works cited, with nothing said');
+    assert.deepEqual([plain.lists, plain.said], [[['references', null]], []], 'no request: the list of the works cited, with nothing said');
     console.log('PASS: pandoc-import (#155) — a request for every work is `<bibliography type=full>`, wherever the list stands; one that names works is said');
   }
 
@@ -1925,25 +1926,25 @@ export function run_tests() {
       // The paper's shape: the heading, the block, `\appendix`, an appendix. One heading, the author's; the list before the appendix.
       for (const table of ['quarto', 'pandoc']) {
         const got = run([H(1, 'introduction', 'Introduction'), CITE, H(1, 'references', 'References', ['unnumbered']), REFS(), APPENDIX, H(1, 'extra', 'Extra counts'), P('Counts.')], { table });
-        assert.deepEqual(got.taken, ['div-refs'], `${table}: the refs block takes div-refs alone`);
-        assert.deepEqual([got.lists.map((n) => n.id), got.setting, got.sections], [[null], undefined, ['introduction', 'references']],
-          `${table}: the heading stays a section, the list keeps no id of Pandoc's, and no setting is written: ${JSON.stringify([got.lists.map((n) => n.id), got.setting, got.sections])}`);
+        assert.deepEqual(got.taken, ['div-refs + div-refs-titled'], `${table}: the refs block takes div-refs, and div-refs-titled adds to it`);
+        assert.deepEqual([got.lists.map((n) => n.id), got.setting, got.sections], [['references'], undefined, ['introduction']],
+          `${table}: the heading titles the list, which takes its id, and no setting is written: ${JSON.stringify([got.lists.map((n) => n.id), got.setting, got.sections])}`);
         assert.deepEqual(got.reports, [], `${table}: nothing is reported: ${JSON.stringify(got.reports)}`);
-        assert.ok(got.emd.includes('<bibliography />') && !got.emd.includes('bibliography-heading'), `${table}: the .emd writes the marker and no setting: ${got.emd}`);
+        assert.ok(got.emd.includes('<bibliography #references | References>') && !got.emd.includes('bibliography-heading'), `${table}: the .emd writes the titled list and no setting: ${got.emd}`);
         assert.ok(/Introduction \| References \| [A ]*Extra counts/.test(order(got)) && got.headings.filter((h) => h === 'References').length === 1,
           `${table}: the page has one "References", the author's, before the appendix: ${order(got)}`);
         assert.ok(got.html.indexOf('Rivers at night') < got.html.indexOf('Extra counts') && got.html.includes('Rivers at night'), `${table}: the list stands before the appendix`);
       }
 
-      // The list last, and between two sections: the heading stays a section, the list stands where the block does.
+      // The list last, and between two sections: the heading titles the list, which stands where the block does.
       const last = run([H(1, 'introduction', 'Introduction'), CITE, H(1, 'references', 'References', ['unnumbered']), REFS()]);
-      assert.deepEqual([last.taken, last.reports, last.headings.filter((h) => h === 'References').length], [['div-refs'], [], 1], `the list last: one heading, nothing reported: ${order(last)}`);
+      assert.deepEqual([last.taken, last.reports, last.headings.filter((h) => h === 'References').length], [['div-refs + div-refs-titled'], [], 1], `the list last: one heading, nothing reported: ${order(last)}`);
       const between = run([H(1, 'introduction', 'Introduction'), CITE, H(1, 'references', 'References', ['unnumbered']), REFS(), H(1, 'afterword', 'Afterword'), P('A closing note.')]);
-      assert.deepEqual([between.taken, between.reports, between.sections], [['div-refs'], [], ['introduction', 'references', 'afterword']],
-        `between two sections: the list stands there, its heading a section: ${JSON.stringify([between.taken, between.reports, between.sections])}`);
+      assert.deepEqual([between.taken, between.reports, between.sections], [['div-refs + div-refs-titled'], [], ['introduction', 'afterword']],
+        `between two sections: the list stands there, titled by its heading: ${JSON.stringify([between.taken, between.reports, between.sections])}`);
 
-      // A paragraph of the author's between the heading and the block, or a note the block holds: as any block, with
-      // nothing to report, since the heading is the author's section whatever stands in it.
+      // A paragraph of the author's between the heading and the block, or a note the block holds: the heading's section
+      // does not begin with the list, so it stays a section, with nothing to report.
       const para = run([H(1, 'introduction', 'Introduction'), CITE, H(1, 'references', 'References', ['unnumbered']), P('The works below are cited.'), REFS(), H(1, 'afterword', 'Afterword'), P('A closing note.')]);
       assert.deepEqual([para.taken, para.reports, para.sections], [['div-refs'], [], ['introduction', 'references', 'afterword']], `a paragraph before the block: ${JSON.stringify([para.taken, para.reports])}`);
       const inside = run([H(1, 'introduction', 'Introduction'), CITE, H(1, 'references', 'References', ['unnumbered']), REFS([P('A note before the list.')])]);
@@ -1953,15 +1954,14 @@ export function run_tests() {
       const exported = run([H(1, 'introduction', 'Introduction'), CITE, REFS([H(1, 'references', 'References', ['unnumbered'])])]);
       assert.deepEqual([exported.taken, exported.reports, exported.headings.filter((h) => h === 'References').length], [['div-refs'], [], 1], 'a refs block that holds its heading: one heading');
 
-      // No refs block: Pandoc places the list at the end, under the last heading where it holds nothing; the import
-      // writes the marker there, and the heading stays a section.
+      // No refs block: Pandoc places the list at the end, under the last heading where it holds nothing, and marks that
+      // heading unnumbered (measured, Pandoc 3.10): the heading is the list's own, so it titles the list, with no number.
       const lastHeading = run([H(1, 'introduction', 'Introduction'), CITE, H(1, 'references', 'References', ['unnumbered'])]);
-      assert.deepEqual([lastHeading.lists.length, lastHeading.sections, lastHeading.reports], [1, ['introduction', 'references'], []],
-        `a last heading, no refs block: the list after it: ${JSON.stringify([lastHeading.lists.length, lastHeading.sections])}`);
-      assert.ok(lastHeading.emd.trim().endsWith('<bibliography />') || /<bibliography \/>\n\n<data>/.test(lastHeading.emd), `the marker at the end: ${lastHeading.emd}`);
+      assert.deepEqual([lastHeading.lists.length, lastHeading.sections, lastHeading.reports], [1, ['introduction'], []],
+        `a last heading, no refs block: the heading titles the list: ${JSON.stringify([lastHeading.lists.length, lastHeading.sections])}`);
+      assert.ok(/<bibliography #references \| References>\n\n<data>/.test(lastHeading.emd), `the titled list at the end: ${lastHeading.emd}`);
       assert.equal(lastHeading.headings.filter((h) => h === 'References').length, 1, `one heading on the page: ${order(lastHeading)}`);
-      // Pandoc marks that heading unnumbered (measured, Pandoc 3.10): the section has no number on the page either.
-      assert.equal(lastHeading.tree.children.find((c) => c.tagname === 'section' && JSON.stringify(c.content).includes('References'))?.booleans?.numbered, false, 'the last heading has no number');
+      assert.equal(lastHeading.lists[0].booleans?.numbered, undefined, 'the titled list has no number');
       // ... none where the document names no bibliography, or cites nothing, or asks Pandoc for none,
       const noBib = run([H(1, 'introduction', 'Introduction'), P('No citations.'), H(1, 'references', 'References', ['unnumbered'])], { meta: {} });
       assert.deepEqual([noBib.lists.length, noBib.sections], [0, ['introduction', 'references']], 'with no bibliography, no list');
@@ -1978,13 +1978,13 @@ export function run_tests() {
       // ... and one where `nocite` cites.
       const nocite = run([H(1, 'introduction', 'Introduction'), P('No citations.'), H(1, 'references', 'References', ['unnumbered'])],
         { meta: { ...BIB, nocite: { t: 'MetaInlines', c: [{ t: 'Cite', c: [[{ citationId: '*', citationPrefix: [], citationSuffix: [], citationMode: { t: 'NormalCitation' }, citationNoteNum: 1, citationHash: 0 }], [S('@*')]] }] } } });
-      assert.deepEqual([nocite.lists.length, nocite.sections], [1, ['introduction', 'references']], 'with `nocite`, the list at the end');
+      assert.deepEqual([nocite.lists.length, nocite.sections], [1, ['introduction']], 'with `nocite`, the list at the end, titled by the last heading');
 
-      // The front matter's reference-section-title: Pandoc's heading over the list it places, a section with no number.
+      // The front matter's reference-section-title: Pandoc's heading over the list it places, the list's title.
       const field = run([H(1, 'introduction', 'Introduction'), CITE], { meta: { ...BIB, ...FIELD } });
       assert.deepEqual([field.setting, field.reports, field.lists.length], [undefined, [], 1], `the field: no setting, nothing said, one list: ${JSON.stringify([field.setting, field.reports])}`);
       assert.deepEqual(order(field).split(' | ').slice(-1), ['Works Cited'], `the page heads the list with it, at the end: ${order(field)}`);
-      assert.ok(field.tree.children.some((c) => c.tagname === 'section' && c.booleans?.numbered === false), 'a section with no number');
+      assert.ok(field.emd.includes('<bibliography | Works Cited>') && !field.tree.children.some((c) => c.tagname === 'section' && c.booleans?.numbered === false), `the list titled by the field, with no number: ${field.emd}`);
       const fieldLast = run([H(1, 'introduction', 'Introduction'), CITE, H(1, 'references', 'References', ['unnumbered'])], { meta: { ...BIB, ...FIELD } });
       assert.ok(/References \| Works Cited$/.test(order(fieldLast)), `the field and a last heading: the heading stays, the field's heads the list: ${order(fieldLast)}`);
       // The field and a refs block: Pandoc writes no heading from the field there, and the run says the field is not used.
@@ -1995,17 +1995,19 @@ export function run_tests() {
       const fieldBlocks = run([H(1, 'introduction', 'Introduction'), CITE], { meta: { ...BIB, 'reference-section-title': { t: 'MetaBlocks', c: [P('Works'), P('Cited')] } } });
       assert.ok(fieldBlocks.reports.includes(message('meta-reference-section-title-blocks')), `the field as paragraphs is reported: ${JSON.stringify(fieldBlocks.reports)}`);
 
-      // A heading with markup, or with more than words in its title (a note, raw content): a section, as any heading.
+      // A heading with markup, or with more than words in its title (a note, raw content): the list's title, as a
+      // section's title holds them.
       const markup = run([H(1, 'introduction', 'Introduction'), CITE, H(1, 'works-cited', [{ t: 'Emph', c: [S('Works')] }, SP, S('cited')], ['unnumbered']), REFS()]);
-      assert.deepEqual([markup.sections, markup.reports], [['introduction', 'works-cited'], []], 'a heading with markup stays a section, its markup with it');
+      assert.deepEqual([markup.sections, markup.reports], [['introduction'], []], 'a heading with markup titles the list, its markup with it');
+      assert.ok(markup.emd.includes('<bibliography #works-cited | <i | Works> cited>'), `the title keeps its markup: ${markup.emd}`);
       for (const [label, inlines] of [['a note', [S('References'), { t: 'Note', c: [P('Compiled by hand.')] }]],
         ['LaTeX', [S('References'), SP, { t: 'Span', c: [['', ['enscribe-latex'], []], [{ t: 'Span', c: [['sec:refs', [], [['label', 'sec:refs']]], []] }]] }]]]) {
         const got = run([H(1, 'introduction', 'Introduction'), CITE, H(1, 'references', inlines, ['unnumbered']), REFS()]);
-        assert.deepEqual([got.taken, got.sections], [['div-refs'], ['introduction', 'references']], `a heading holding ${label} stays a section: ${JSON.stringify([got.taken, got.sections])}`);
+        assert.deepEqual([got.taken, got.sections], [['div-refs + div-refs-titled'], ['introduction']], `a heading holding ${label} titles the list: ${JSON.stringify([got.taken, got.sections])}`);
       }
       // A refs block inside a fenced block, or a quotation: the list stands there (#521).
       const wrapped = run([H(1, 'introduction', 'Introduction'), CITE, { t: 'Div', c: [['', ['content-visible'], []], [H(1, 'references', 'References', ['unnumbered']), REFS()]] }, H(1, 'afterword', 'Afterword'), P('A closing note.')]);
-      assert.deepEqual([wrapped.taken, wrapped.sections], [['div-refs', 'div'], ['introduction', 'references', 'afterword']], `a refs block in a fenced block: ${JSON.stringify(wrapped.taken)}`);
+      assert.deepEqual([wrapped.taken, wrapped.sections], [['div-refs + div-refs-titled', 'div'], ['introduction', 'afterword']], `a refs block in a fenced block, titled by the heading there: ${JSON.stringify(wrapped.taken)}`);
       const quotedRefs = run([H(1, 'introduction', 'Introduction'), CITE, { t: 'BlockQuote', c: [REFS()] }]);
       assert.deepEqual(quotedRefs.taken, ['div-refs'], `a refs block in a quotation: the list stands there (#521): ${JSON.stringify(quotedRefs.taken)}`);
       // After \appendix, anything after the block moves: div-refs-moved.
@@ -2014,9 +2016,10 @@ export function run_tests() {
       // The refs block's classes and attributes: div-refs-attributes.
       const classed = run([H(1, 'introduction', 'Introduction'), CITE, H(1, 'references', 'References', ['unnumbered']), { t: 'Div', c: [['refs', ['small'], [['style', 'font-size: small']]], []] }]);
       assert.ok(classed.taken[0].includes('div-refs-attributes') && classed.reports.includes(message('div-refs-attributes')), `a refs block's classes are reported: ${JSON.stringify([classed.taken, classed.reports])}`);
-      // A second refs block: each is a list where it stands, each heading a section, and nothing is said.
+      // A second refs block: each is a list where it stands, each titled by the heading its section begins with, and
+      // nothing is said.
       const twice = run([H(1, 'introduction', 'Introduction'), CITE, H(1, 'references', 'References', ['unnumbered']), REFS(), H(1, 'more', 'More'), REFS()]);
-      assert.deepEqual([twice.lists.length, twice.sections, twice.reports], [2, ['introduction', 'references', 'more'], []], `a second refs block: ${JSON.stringify([twice.sections, twice.reports])}`);
+      assert.deepEqual([twice.lists.map((n) => n.id), twice.sections, twice.reports], [['references', 'more'], ['introduction'], []], `a second refs block: ${JSON.stringify([twice.sections, twice.reports])}`);
       // A LaTeX theorem whose label is `refs`: a class row and an attribute row, one test each (the widened rule):
       // a tie at run time, plain content, one mark, one line naming both as written.
       const tieSaid = [];
@@ -2027,15 +2030,15 @@ export function run_tests() {
       const refsLink = run([H(1, 'introduction', 'Introduction'), { t: 'Para', c: [{ t: 'Link', c: [['', [], []], [S('the list')], ['#refs', '']] }] }, CITE,
         H(1, 'references', 'References', ['unnumbered']), REFS()]);
       assert.ok(refsLink.reports.some((m) => m.includes('#refs')), `a link to #refs is said: ${JSON.stringify(refsLink.reports)}`);
-      // A link to the heading reaches the heading, a section of the author's.
+      // A link to the heading reaches the list it titles, which takes the heading's id.
       const linked = run([H(1, 'introduction', 'Introduction'), { t: 'Para', c: [S('See'), SP, { t: 'Link', c: [['', [], []], [S('the list')], ['#references', '']] }, S('.')] }, CITE,
         H(1, 'references', 'References', ['unnumbered']), REFS()]);
-      assert.ok(/<section[^>]*id="references"/.test(linked.html) && linked.html.includes('href="#references"'), 'a link to the list\'s heading reaches its section');
+      assert.ok(/<bibliography[^>]*id="references"/.test(linked.html) && linked.html.includes('href="#references"'), 'a link to the list\'s heading reaches the list');
       assert.deepEqual(linked.reports, [], `and nothing is said: ${JSON.stringify(linked.reports)}`);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
-    console.log('PASS: pandoc-import — the list of references: the refs block is the marker; a heading over it stays a section; Pandoc\'s own list is written where Pandoc places it, under the field\'s heading; what is not covered is reported (#521)');
+    console.log('PASS: pandoc-import — the list of references: the refs block is the marker; a heading whose section begins with it titles it; Pandoc\'s own list is written where Pandoc places it, titled by the field or the last heading; what is not covered is reported (#521)');
   }
 
   // Quarto's theorems and proofs (notes/specs/interchange.md, "The Quarto table"; #187 part 5b): each kind

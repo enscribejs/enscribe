@@ -1,11 +1,13 @@
 // The one spelling of a path a document writes (master-document.md §Path resolution, "One
-// spelling"; #620, #630), and the page's address of a name (#625; "A name from `/`", the fourth place).
+// spelling"; #620, #630), the path a name gives from the project's top, to compare two names (#1060), and
+// the page's address of a name (#625; "A name from `/`", the fourth place).
 //
 // A path is composed once, where it is written: the including file's folder joined to the written
 // path, with `.` and empty segments dropped and each `..` resolved against the segment before it.
 // The result is the file's one name, relative to the master's folder, and every surface uses that
-// name and no other — to read the file, to fetch it, to copy it into a live folder, and to
-// recognize an include cycle. Kept as written: a `..` with nothing before it and a URL (`//host/…`
+// name and no other — to read the file, to fetch it, and to copy it into a live folder. An include
+// loop is recognized by the path a name gives from the project's top (pathFromTheTop, #1060), so two
+// names of one file are one file. Kept as written: a `..` with nothing before it and a URL (`//host/…`
 // among them); a document may name any file it can address (#625). A name that starts with `/` is
 // kept as written too: it names a file from the project's top folder, in whatever file it stands
 // (Ariel, 25 December 2026: "Take them as relative to the project root"), and four places give it
@@ -47,6 +49,57 @@ export function joinPath(dir, src) {
   }
   return `${fromTheTop(dir) ? '/' : ''}${parts.join('/')}`;
 }
+
+/**
+ * The path from the project's top of the file a name addresses, to compare two names: two names that give one path are
+ * one file (#1060; master-document.md §Recursion and cycles). It is used only to compare: it reads, fetches, places and
+ * writes nothing, which the four places do.
+ *
+ * It reads a name as the first place reads it (interpreter/lib/file-at.js; an agreement test holds the two together): a
+ * web address, read in the folder `here`, or, for a name from `/`, in the project's top. So a `?…` or `#…` tail is no
+ * part of the file, a `%XX` is the letter it stands for, a `\` is a `/`, a tab or a line break is dropped. A name the
+ * first place reads no file from (`a%2Fb.emd`, a bad escape, a scheme with no `//` such as `fig:data.emd`) gets a key no
+ * path gives: a NUL, then the name. A web address (web-address.js) stays as written, its `?…` included: a server may
+ * answer each differently.
+ *
+ * The folders are read below a made-up top deep enough that a `..` above the project's top stays a `..`, where a page
+ * published at a host's top would lose it: two different files never give one path.
+ * @param {string} name - a name in the one spelling (composeRel).
+ * @param {string} here - the main file's folder, from the project's top: '' for a main file at the top.
+ * @returns {string}
+ */
+export function pathFromTheTop(name, here) {
+  // A name is sorted as every reader sorts it (web-address.js; pageAddressOf): a web address first, then a file.
+  if (isWebAddress(name)) return name;
+  if (!namesAFile(name)) return `\0${name}`;
+  const top = fromTheTop(name);
+  const folder = top || !here ? COMPARED_TOP : `${COMPARED_TOP}${here.split('/').map(encodeURIComponent).join('/')}/`;
+  let url;
+  try { url = new URL((top ? name.slice(1) : name).replace(STRAY_PERCENT, '%25'), folder); } catch { return `\0${name}`; }
+  if (url.protocol !== 'file:' || /%2f/i.test(url.pathname)) return `\0${name}`;   // no file, or an escaped `/`
+  let path;
+  try { path = decodeURIComponent(url.pathname); } catch { return `\0${name}`; }
+  if (path.includes('\0')) return `\0${name}`;
+  return fromTheComparedTop(path);
+}
+
+// The made-up top pathFromTheTop reads folders below: sixteen folders, each named by a control character no author
+// writes in a folder's name, so a name that climbs out of the project keeps each `..` (file-at.js clamps at the disk's
+// root, as a browser at a host's top does).
+const COMPARED_LEVELS = 16;
+const COMPARED_STEP = '%01';
+const COMPARED_TOP = `file:///${`${COMPARED_STEP}/`.repeat(COMPARED_LEVELS)}`;
+
+/** A path read below the made-up top, as a path from the project's top: a `..` for each made-up folder it climbed out of. */
+function fromTheComparedTop(path) {
+  const parts = path.split('/').slice(1);   // the path starts with `/`
+  let depth = 0;
+  while (depth < COMPARED_LEVELS && parts[depth] === '\u0001') depth++;
+  return [...Array(COMPARED_LEVELS - depth).fill('..'), ...parts.slice(depth)].join('/');
+}
+
+// A `%` not followed by two hex digits starts no escape: it is the letter `%`, as interpreter/lib/file-at.js reads it.
+const STRAY_PERCENT = /%(?![0-9a-f]{2})/gi;
 
 // A value that names no file: a URL (any scheme, `data:` among them, and `//host/…`), a store `@id`, an in-page
 // `#anchor`, a `?query` route.

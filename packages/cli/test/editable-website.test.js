@@ -195,6 +195,37 @@ export async function run_tests() {
       console.log('PASS: editable website — a page the menu places above its folder writes each name from / from its place, and so does its editor');
     }
 
+    // ── #1060: the editor on a built page catches a loop back through the page's own file, named from `/`, at its first
+    //    return, as the build does: it compares names from the page's folder, which the build writes beside its source ──
+    {
+      const from = mkdtempSync(join(dir, 'loop-'));
+      for (const [name, text] of Object.entries({
+        'index.emd': '<meta type=website>\n<title | L>\n</meta>\n\n<config editable />\n\n<nav>\n<item src="home.emd" +homepage | Home>\n<item src="birds/heron" | Heron>\n</nav>\n',
+        'home.emd': '<meta type=article>\n<title | H>\n</meta>\n\nHome words.\n',
+        'birds/heron/index.emd': '<meta type=article>\n<title | Heron>\n</meta>\n\nHeron lead. Change me.\n\n<include src=part.emd />\n',
+        'birds/heron/part.emd': 'Part words.\n\n<include src=/birds/heron/index.emd />\n',
+      })) { mkdirSync(dirname(join(from, name)), { recursive: true }); writeFileSync(join(from, name), text); }
+      const looped = build(from);
+      const path = 'heron/index.html';
+      const html = looped.pages.get(path);
+      const chain = 'include cycle: index.emd → part.emd → /birds/heron/index.emd';
+      assert.ok(html && html.includes(chain), 'the build catches the loop at its first return');
+      await inPage(html, path, async (document) => {
+        let type;
+        const source = JSON.parse(looped.files.get(`heron/${SOURCE}`));
+        await editBuiltPage({ page: told(html), source, references: JSON.parse(looped.files.get(REFERENCES)), mode: 'edit',
+          editorFactory: async () => ({ mount(el, { onChange }) { type = onChange; return {}; } }) });
+        type(source.files['index.emd'].replace('Change me.', 'It is changed.'));
+        document.querySelector('button[data-enscribe-mode="view"]').click();
+        await new Promise((r) => setTimeout(r, 0));
+        const shown = asRead(document);
+        assert.ok(shown.includes('It is changed.'), 'the editor draws the change');
+        assert.equal((shown.match(/Heron lead\./g) || []).length, 1, 'the page\'s words show once');
+        assert.ok(shown.includes(chain), `the editor catches the loop at its first return, as the build does:\n${document.querySelector('.enscribe-site .content').textContent.replace(/\s+/g, ' ')}`);
+      });
+      console.log('PASS: editable website — the editor on a built page catches a loop back through the page\'s own file from / at its first return, as the build does (#1060)');
+    }
+
     // ── The words of a file that could not be read, without the author's folders (#574) ─────────────────
     assert.deepEqual(JSON.parse(built.files.get(`lacks/${SOURCE}`)).files['gone.bib'], { error: 'file not found' });
 

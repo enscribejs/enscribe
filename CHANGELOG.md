@@ -697,6 +697,11 @@ and the date. The commit log is the record of every change.
   the live page read them so: the command line said each was not found, and a live copy of a website stopped. A name
   with a `:` before its first `/`, such as `fig:data.csv`, is a web address of another kind, as in a browser, and is
   not found: write the `:` as `%3A`, `fig%3Adata.csv`. Before, the command line read it as a file.
+- A loop back to a file through another of its names is caught at its first return: `<include src=/notes.emd />` or
+  `<include src="notes.emd?v=2" />` in a file that `notes.emd` includes. This holds on the command line, live, in a
+  one-file page, in a website's live copy and in the editor of a built website. Before, the document was pasted in once
+  more, and the loop was caught at its second return. `enscribe build --live` of a website whose page leads back to
+  itself so no longer stops with "that path is a directory".
 - A file named by a web address that answers with a web page, such as the page GitHub shows about a file
   (`https://github.com/…/blob/…`), is not read as the file: the run says the address gave a web page, not the file, and
   to name the file's own address. So is such a page that begins with HTML comments, a byte-order mark or an XML

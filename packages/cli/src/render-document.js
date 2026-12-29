@@ -14,7 +14,7 @@
 // `assetsDir` and `projectDir` (the site's folder, #625) and its other options stay at the library defaults — by design (a 45-page site does not
 // inline ~260 KB of KaTeX CSS into every page). The construction is identical either way.
 
-import { dirname, basename } from 'node:path';
+import { dirname, basename, relative, sep } from 'node:path';
 import { VFile } from 'vfile';
 import { readFileAt } from '@enscribejs/enscribe/interpreter/lib/file-at';
 import { buildEnscribePipeline, buildRenderingPipeline, readHtmlDocument, extractTitleFromTree, assembleMasterDocument, hasMasterSrcEntries, spliceBookInterstitial, resolveAssemblyStrict, recordAssemblyRead } from '@enscribejs/enscribe';
@@ -76,6 +76,7 @@ export function runArticleFile(source, pipeOpts = {}) {
       // A name is a web address, read in the master's folder; one from `/`, in the project's folder: the master's, or the
       // site's for a website's page, which its build gives as `projectDir` (interpreter/lib/file-at.js; #625).
       readFile: (rel) => readFileAt(base, rel, pipeOpts.projectDir ?? base),
+      here: fromTheProjectTop(pipeOpts.projectDir ?? base, base),   // the include chain compares paths from the top (#1060)
       resolve: (rel) => rel,
       parse: mode === 'off'
         ? (s) => { if (!masterParseServed && s === value) { masterParseServed = true; return parsed; } return proc.parse(s); }
@@ -86,6 +87,18 @@ export function runArticleFile(source, pipeOpts = {}) {
     });
   }
   return { tree: proc.runSync(tree, file), file, proc };
+}
+
+/**
+ * A folder or a file of this computer as a path from the project's top, in the one spelling ('' for the project's own
+ * folder): for a main file's folder, the `here` from which assembly compares the names a document writes (#1060;
+ * master-document.md §Recursion and cycles); for a website page's file, what the live build tells the live page.
+ * @param {string} projectDir - the project's folder: an article's or a book's own, or a website's.
+ * @param {string} path - the folder or the file.
+ * @returns {string}
+ */
+export function fromTheProjectTop(projectDir, path) {
+  return relative(projectDir, path).split(sep).join('/');
 }
 
 /**
@@ -180,6 +193,7 @@ export function assembleAndNumber({ source, sourcePath, masterDir, warn, pipeOpt
     // A name is a web address, read in the master's folder; one from `/`, in the project's folder: the master's, or the
     // site's for a website's book page, which its build gives as `projectDir` (interpreter/lib/file-at.js; #625).
     readFile: (rel) => readFileAt(masterDir, rel, pipeOpts.projectDir ?? masterDir),
+    here: fromTheProjectTop(pipeOpts.projectDir ?? masterDir, masterDir),   // the include chain compares paths from the top (#1060)
     resolve: (rel) => rel,
     parse: mode === 'off'
       ? (s) => { if (!masterParseServed && s === source) { masterParseServed = true; return masterTree; } return proc.parse(s); }

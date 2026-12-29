@@ -558,8 +558,8 @@ Site chrome is minimal and mostly metadata:
   (from a contents list, a `#` link or another page) stands below it with a little room, because the page, the
   element that scrolls, keeps that much clear at its top (`scroll-padding-top`). The bar can grow after the page
   went to a heading's address: its corner's controls appear once the page's editor is ready, a font arrives. Then
-  the element the address names, if it now stands under the bar, is brought below it again. The bar itself is as
-  it always was: it takes as many rows as its name, menu and corner need. The measuring is one function, `bindBarHeight`
+  the element the address names, if it now stands under the bar, is brought below it again. In a wide window the bar
+  takes as many rows as its name, menu and corner need; in a narrow one it folds (below). The measuring is one function, `bindBarHeight`
   in `website-nav-asset.js`, delivered as the dropdown's dismissal is: the live site calls it once its chrome
   stands, and a static page runs it as an inline script (`BAR_HEIGHT_JS`). In a narrower window, below 56.25em, the
   bar does not stay in place: it scrolls away with the page (ruled 2026-12-18, #782), so nothing covers a heading
@@ -573,19 +573,24 @@ Site chrome is minimal and mostly metadata:
   chrome and in a page alike (a book's chapter arrows, a note's way back to its mark). A pointer over a visited link
   shows the hover colour, as over any link. It is not written `a:where(:visited)`, which Safari never matches.
 - **The bar folds in a narrow window (#1065).** Below 56.25em the bar is one row: a menu button, the site's name and
-  its corner (the gear, the repository's mark). The button is the usual sign of a menu, three lines, and stands left
-  of the name, as Quarto's does (Ariel, 26 December: "Middle one with hamburger menu. People are used to that.").
+  its corner (the gear, the repository's mark and, in the editor, its controls). The name takes the room the button
+  and the corner leave, its words wrapping, so the three keep one row with a long name. The button is the usual sign
+  of a menu, three lines, and stands left of the name, as Quarto's does (Ariel, 26 December: "Middle one with
+  hamburger menu. People are used to that.").
   - **One bar, shown two ways.** The folded bar is the same bar: the same header, the same `<nav>` with the same
     pages and the same groups in the same order, the same corner with the same gear. The wide bar does not show the
     button, and the folded bar does not show the `<nav>` until the button is pressed. Nothing is written twice.
   - **The menu.** Pressing the button shows the bar's pages and groups in a column under the bar, across its width,
-    in the page's flow, so the page moves down. Pressing it again folds them, and so does Escape, which gives the
-    focus back to the button if the focus was in the menu. Choosing a page folds the menu: in the live copy the page
-    changes without a new page loading. The button says whether the menu is open (`aria-expanded`), and names it
-    ("Menu").
+    in the page's flow, so the page moves down. Pressing it again folds them, and so does Escape, one layer at a time:
+    an open group's list closes first, and the corner's settings panel or note; then the menu folds, and the focus
+    goes back to the button if it was in the menu. Going to another page folds the menu: a built page that changes
+    is a new page, and the live copy, where the page changes without a new page loading, folds it on every page
+    change (from the menu, the site's name, the sidebar, a link in the page, Back). The button says whether the menu
+    is open (`aria-expanded`), and names it ("Menu"). A printed page does not fold the bar.
   - **Where scripts do not run, the bar does not fold.** The bar's script (`bindWebsiteDropdowns`) marks the page as
-    one whose bar folds, and the stylesheet folds only such a page's bar. Without the script, the bar wraps onto as
-    many rows as its items need, as it did before, so no reader is left without the menu.
+    one whose bar folds, and the stylesheet folds only such a page's bar; a built page carries the mark in a script
+    just after the bar, so it is drawn folded from its first paint. Without scripts, the bar wraps onto as many rows
+    as its items need, as it did before, so no reader is left without the menu.
   - **What other projects do** (`question-phone-bar-1.md`): Quarto, Docusaurus and Material for MkDocs all fold
     their bar behind a three-line button on a phone. Quarto shows its items in a column under the bar, where a
     group's list opens in place; Docusaurus and Material slide a panel in from the side. Enscribe follows Quarto.

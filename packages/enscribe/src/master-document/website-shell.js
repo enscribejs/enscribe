@@ -17,7 +17,7 @@
 // This module is a PURE string builder (no fs), like composeBookBody / pageShell — the caller
 // (the CLI static-website build) reads default.css and passes it in.
 
-import { WEBSITE_NAV_CSS, WEBSITE_DROPDOWN_JS, BAR_HEIGHT_JS, composeWebsiteShell } from '../interpreter/assets/website-nav-asset.js';
+import { WEBSITE_NAV_CSS, WEBSITE_DROPDOWN_JS, BAR_HEIGHT_JS, BAR_FOLDS_JS, composeWebsiteShell } from '../interpreter/assets/website-nav-asset.js';
 import { SETTINGS_PANEL_JS } from '../interpreter/assets/settings-panel.js';
 import { pageEditorScripts } from '../interpreter/assets/page-editor-asset.js';
 import {
@@ -103,10 +103,10 @@ function universalHeadStyle(defaultCss) {
 // The shell's body-end scripts, appended once on EVERY page. The first three are the book
 // reading-interface scripts — each guards on its target element (`nav.enscribe-toc` /
 // `nav.enscribe-onthispage` / `[data-enscribe-back-to-top]`) and returns immediately when it is absent,
-// so they are pure no-ops on a page without that chrome (e.g. a plain article). The last is the website
-// nav-bar dropdown's script (the hover, outside-click and Escape) — the static counterpart of the live shell's
-// direct bindWebsiteDropdowns() call, so a static page's dropdown opens and closes like the live one's. It is
-// a no-op on a page whose chrome has no dropdown (its handlers find no open `.enscribe-site-dropdown`).
+// so they are pure no-ops on a page without that chrome (e.g. a plain article). The last but one is the website
+// bar's script (a group's hover, outside-click and Escape, and the folded bar's menu button, #1065) — the static
+// counterpart of the live shell's direct bindWebsiteDropdowns() call, so a static page's bar works like the live
+// one's. Its handlers find nothing to do on a page whose bar has no group open and no menu open.
 // Uniform shell, no per-page-type branching.
 const SHELL_BODY_SCRIPTS =
   `<script>${SCROLL_SPY_JS}</script>\n` +
@@ -214,7 +214,7 @@ export function composeWebsiteShellPage({ defaultCss, title, topBar, content, ds
   // relativized per page by the caller's `staticize`.
   const editor = pageEditor ? pageEditorScripts(pageEditor) : { content: (html) => html, open: '' };
   const contentBlock = `<div class="content">\n${editor.content(content)}\n</div>`;
-  const frame = composeWebsiteShell({ topBar: `${topBar}\n<script>${BAR_HEIGHT_JS}</script>\n`, sidebar, content: contentBlock, footer });
+  const frame = composeWebsiteShell({ topBar: `${topBar}\n<script>${BAR_FOLDS_JS}\n${BAR_HEIGHT_JS}</script>\n`, sidebar, content: contentBlock, footer });
   return `<!DOCTYPE html>
 <html lang="en"${variantAttr}>
 <head>

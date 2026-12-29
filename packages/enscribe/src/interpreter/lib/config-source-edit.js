@@ -5,20 +5,22 @@
 // must be SURGICAL — reformat nothing, never touch prose or a <config> shown inside a code example. So it
 // takes every place from the parse (settings.md, "How it applies"; #1099): the parse records each part of a
 // tag with its place in the file (source-constructs.md, #815) — a setting's name and value, a flag with its
-// name, a bare word, the tag's closer — and the rewrite changes those places and nothing else. A <config>
+// name, a bare word, the tag's brackets — and the rewrite changes those places and nothing else. A <config>
 // inside a ``` fence is no node, so it is invisible here by construction, and where a value ends is the
 // grammar's to say, never a pattern of this file's. The value is written by the one writer of a setting's
 // value (core/setting-value.js), as the converters' writer writes it.
 
 import { kwargValue } from '../../core/setting-value.js';
+import { isBareFlag } from '../plugins/normalize-to-canonical.js';
 
-/** Collect the real <config> nodes (with source positions), document order. */
+/** Collect the real <config> nodes (with source positions), document order. A tag the parse could not close is no
+ *  <config>. */
 function collectConfigNodes(tree) {
   const out = [];
   const visit = (nodes) => {
     for (const n of nodes ?? []) {
       if (!n || typeof n !== 'object') continue;
-      if (n.tagname === 'config' && n.position) out.push(n);
+      if (n.type === 'enscribeTag' && n.tagname === 'config' && n.position) out.push(n);
       if (Array.isArray(n.children)) visit(n.children);
       if (Array.isArray(n.content)) visit(n.content);
     }
@@ -27,60 +29,75 @@ function collectConfigNodes(tree) {
   return out;
 }
 
-// A tag's arguments, by the kinds of the parts the grammar records for them (source-constructs.md).
-const ARGUMENT_PARTS = new Set(['id', 'class', 'flag', 'reference-key', 'positional', 'setting-name', 'setting-value', 'setting-words', 'escape']);
-
 /**
  * Every form the setting `key` is written in within the <config> `node`, as [start, end) offsets in the file: `key=value`
- * (the setting's name and its value), and for a flag the signed `+key` and `-key` and the bare `key` (a positional word,
- * which the gate makes a flag) (#977). A flag in either form wins over `key=value` (shorthand-syntax.md, "Boolean
- * argument naming"), so the rewrite replaces whichever forms the tag holds, not only `key=value`.
+ * (the setting's name and its value), and for a flag the signed `+key` and `-key` and the bare `key`, a word the gate
+ * makes a flag (isBareFlag) (#977). A flag in either form wins over `key=value` (shorthand-syntax.md, "Boolean argument
+ * naming"), so the rewrite replaces whichever forms the tag holds, not only `key=value`.
  */
 function formsOf(node, key) {
-  const parts = node.constructs ?? [];
+  const parts = node.constructs;
   const forms = [];
   parts.forEach((part, i) => {
     const value = parts[i + 1];
     if (part.kind === 'setting-name' && value?.kind === 'setting-value' && value.name === key) forms.push([part.start.offset, value.end.offset]);
-    else if ((part.kind === 'flag' && part.name === key) || (part.kind === 'positional' && node.positional?.[part.n] === key)) {
-      forms.push([part.start.offset, part.end.offset]);
-    }
+    else if ((part.kind === 'flag' && part.name === key)
+      || (part.kind === 'positional' && node.positional[part.n] === key && isBareFlag(node, key))) forms.push([part.start.offset, part.end.offset]);
   });
   return forms;
 }
 
 /**
+ * Two pieces the rewrite puts side by side get a space between them, unless one of them already has white space at that
+ * side: arguments are set apart by white space, and a value written against what follows would take it in (`<config
+ * a=b/>` reads `a` as `b/`, and `toc=false.cls` as one value).
+ */
+const join = (left, right) => (/\s$/.test(left) || /^\s/.test(right) ? left + right : `${left} ${right}`);
+
+/**
  * `source` with the opening of the <config> `node` rewritten: the setting's first form replaced by `written`, its other
  * forms taken out with the space before each, or, where the tag holds none, `written` put after its last argument; with
- * `written` null, every form taken out. Where the last argument changes, a tag that closes itself gets its closer as the
- * writer writes one, ` />`: a value written against a `/` would take the `/` in (`<config a=b/>` reads `a` as `b/`).
+ * `written` null, every form taken out. Everything else stands as the author wrote it; each place where two pieces meet
+ * that did not meet before is joined by `join`.
  */
 function rewriteOpening(source, node, key, written) {
-  const parts = node.constructs ?? [];
-  const nameEnd = parts.find((part) => part.kind === 'tag-name').end.offset;
-  const argumentEnds = parts.filter((part) => ARGUMENT_PARTS.has(part.kind)).map((part) => part.end.offset);
-  const argumentsEnd = Math.max(nameEnd, ...argumentEnds);
-  const endBefore = (start) => Math.max(nameEnd, ...argumentEnds.filter((end) => end <= start));
+  const parts = node.constructs;
+  const name = parts.find((part) => part.kind === 'tag-name');
+  const closer = parts.find((part) => part.kind === 'bracket' && part.start.offset >= name.end.offset);
+  const ends = parts.filter((part) => part.start.offset >= name.end.offset && part.end.offset <= closer.start.offset).map((part) => part.end.offset);
+  const endBefore = (start) => Math.max(name.end.offset, ...ends.filter((end) => end <= start));
   const forms = formsOf(node, key);
-  let text = '';
-  let at = nameEnd;
+  let text = source.slice(0, name.end.offset);
+  let at = name.end.offset;
+  let meets = false; // the next piece meets the text in a place where they did not meet before
+  const add = (piece) => {
+    if (piece === '') return;
+    text = meets ? join(text, piece) : text + piece;
+    meets = false;
+  };
   forms.forEach(([start, end], i) => {
-    const kept = i === 0 && written !== null;
-    text += source.slice(at, kept ? start : endBefore(start)) + (kept ? written : '');
+    if (i === 0 && written !== null) {
+      add(source.slice(at, start));
+      text = join(text, written);
+    } else add(source.slice(at, endBefore(start)));
     at = end;
+    meets = true;
   });
-  text += source.slice(at, argumentsEnd);
-  if (forms.length === 0) text += ` ${written}`;
-  const lastChanges = forms.length === 0 || forms[forms.length - 1][1] === argumentsEnd;
-  if (!(node.selfClosing && lastChanges)) return source.slice(0, nameEnd) + text + source.slice(argumentsEnd);
-  const closer = parts.find((part) => part.start.offset >= argumentsEnd);
-  return source.slice(0, nameEnd) + text + ' />' + source.slice(closer.end.offset);
+  if (forms.length === 0) {
+    const last = endBefore(closer.start.offset);
+    add(source.slice(at, last));
+    text = join(text, written);
+    at = last;
+    meets = true;
+  }
+  add(source.slice(at));
+  return text;
 }
 
 /** A fresh `<config>`, `line`, on its own line after the document's <meta> (the author-lens home for document
  *  metadata), the node the parse found in either of its forms, else at the very top. */
 function insertFreshConfig(tree, source, line) {
-  const meta = (tree.children ?? []).find((n) => n?.tagname === 'meta' && n.position);
+  const meta = tree.children.find((n) => n.type === 'enscribeTag' && n.tagname === 'meta' && n.position);
   if (!meta) return `${line}\n\n${source}`;
   const after = meta.position.end.offset;
   return source.slice(0, after) + `\n\n${line}` + source.slice(after);

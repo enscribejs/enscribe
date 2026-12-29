@@ -99,13 +99,15 @@ There are exactly two places a person changes display settings, and they are dif
   `toc=true`, and a flag wins over `=` (`shorthand-syntax.md`, "Boolean argument naming"), so the rewrite takes out every
   form of the setting the `<config>` holds and writes the one value (#977).
   The rewrite finds each form where the parse found it, and keeps no pattern of its own for where a value ends
-  (#1099): the parse records each part of a tag with its place in the file (`source-constructs.md`), a setting's name
-  and value, a flag with its name, a bare word, and the tag's closer, and the rewrite changes those places and nothing
-  else. The value is written by the one writer of a setting's value (`escape-rules-spec.md`, "Writing a value back"):
-  bare where the grammar reads it back bare, else quoted. A setting the `<config>` does not hold goes after its last
-  argument, and the tag's closer follows it as the writer writes one (` />`, or a long form's `>`), since a value
-  written against a `/` would take the `/` in. A document with no `<config>` gets one after its `<meta>`, the node the
-  parse found, in either of its forms, else at the top. Read-back holds in the other direction too: each control
+  (#1099). The parse records each part of a tag with its place in the file (`source-constructs.md`): a setting's name
+  and value, a flag with its name, a bare word, and the tag's brackets. The rewrite changes the places of the setting's
+  forms and nothing else. The value is written by the one writer of a setting's value (`escape-rules-spec.md`,
+  "Writing a value back"): bare where the grammar reads it back bare, else quoted. A setting the `<config>` does not
+  hold goes after its last argument. Where two pieces meet that did not meet before, a space sets them apart, unless
+  one of them has white space at that side: a value written against a `/` or the next argument would take it in
+  (`<config a=b/>` reads `a` as `b/`). Everything else, the tag's closer and the author's line breaks included, stands
+  as written. A document with no `<config>` gets one after its `<meta>`, the node the parse found in either of its
+  forms, else at the top; a tag the parse could not close is no `<meta>`. Read-back holds in the other direction too: each control
   initializes from the document's current `<config>`, and a pinned value the picker does not offer
   (say `toc-depth=9`) shows as a one-off option — the control never misreports a real pin as
   "Default". A value its key does not take (`toc=yes`) is no setting (#529), so it shows as

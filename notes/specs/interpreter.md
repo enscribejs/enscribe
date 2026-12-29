@@ -1231,7 +1231,7 @@ its cells (§3.1.5). A table with no format word and no file is the HTML escape 
    each column there by the words of its heading (#516). Opted-in cells are parsed here, before the
    resolution passes, so a `<note>`, `<xref>` or `<cite>` in a cell resolves as in the body. They are
    read by the cell's reader (`cellReaderOf`, `lib/parse-inline.js`). The rendering stage makes it from
-   the one statement of the step that reads a tag's words (`tagWordsOptions`, `index.js`), the statement
+   the one statement of the step that reads a tag's words (`tagWordsOptions`, `lib/tag-words.js`), the statement
    the reading runs over the document (#531, #1047, #1078). The reader's one rule of its own: a cell
    begins no block (#990). What is read from a cell has no place in the file, so a message about it
    names no line (#524).

@@ -345,8 +345,8 @@ export function readAgainFromBlock(tree, processor, source) {
  * A reader made fresh from the plugins of `processor`, with `plugin` after them (#1083; shorthand-syntax.md, "An opener
  * whose closer never comes"). Not a copy (`processor()`): unified's copy of a processor that has already read keeps the
  * extensions its plugins registered, so running the plugins again registers Enscribe's syntax twice, and the two copies
- * of the paragraph that holds a tag's lines then ask each other without end. Inside the recovery the processor has
- * always read first.
+ * of the paragraph that holds a tag's lines then ask each other without end. Inside `reparse`, recursive content, a
+ * table's cell and the strict modes, the processor has read before it gets here; at the document's top level it has not.
  * @param {import('unified').Processor} processor
  * @param {import('unified').Plugin} plugin
  */

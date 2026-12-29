@@ -580,6 +580,10 @@ and the date. The commit log is the record of every change.
   box or a list written in the lines after it: the page shows the flag where it stands, and the rest as it reads with
   the `$$` written `\$\$`, a footnote after it on its line included, and emphasis written around it. Before, such a
   block was cut at its first blank line, and what followed was misread.
+- A `$$` left without its partner in the main file of a book, or of a document that includes another file, no longer
+  loses the chapters and the included parts after it, in `enscribe build`, `render` and `export-jats` and on a built
+  website's page. Before, the main file's own lines took their place. In such a document a code block, a box or a list
+  written in the lines after the `$$` is still cut at its first blank line.
 - Code and mathematics written by name (`<inline-code>`, `<inline-math>`, `<display-math>`) show. Before, they left
   an empty place on the page and in exports. A tag that runs over three or more lines inside a sentence no longer
   stops the whole document. `lift`, `lower` and the imports keep code and mathematics whole, and what no form can

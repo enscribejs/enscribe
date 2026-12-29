@@ -53,19 +53,23 @@ const DOC = [
   '- alpha',
   '- beta',
   '',
-  '| h1 | h2 |',   // one markup-bearing cell below, so the gate's cell sub-walk is pinned too
+  '| h1 | h2 |',   // four cells, each read by the one cell reader, whose own gate walks it (#1077, #898)
   '| -- | -- |',
   '| *a* | b |',
 ].join('\n');
 
 // The budget. Counts are walker-ENTRY counts (once per walk, not per visited node) for
 // one processSync of DOC. Attribution, so a diff names its suspect:
-//   discover (4):        the merged notes+numbering registration walk; the merged
+//   discover (8):        the merged notes+numbering registration walk; the merged
 //                        table-stamp walk (#21/#105 + #108); the gate's host-format
-//                        validation walk; asset resolution (step 5.7, #476).
-//   walkNormalize (2):   the gate's merged promote+rule walk; ONE cell sub-walk — the
-//                        GFM table lift re-normalizes each cell that holds markup, in
-//                        the header row as in a body row (DOC has one such cell).
+//                        validation walk; asset resolution (step 5.7, #476); and one per cell
+//                        of DOC's Markdown table (4): each cell's words are read by the one
+//                        cell reader, as a data table's are (#1077, #898; interpreter.md
+//                        §3.1.5), and its own gate runs its host-format check on them.
+//   walkNormalize (5):   the gate's merged promote+rule walk; and one per cell (4), the cell
+//                        reader's own gate walk over the cell's words. They are walks of a
+//                        cell's few nodes, the cost a data table's cells already have; the
+//                        GFM table lift's own cell sub-walk is gone.
 //   walkReplace (3):     xref-resolution; cite-resolution (walks even with zero cites —
 //                        a known candidate if it ever gains a gate); note-placement's
 //                        marker splice.
@@ -79,7 +83,7 @@ const DOC = [
 //   headingAddresses (1): each heading's address (#643, step 5.8): a deliberate new walk of its own. It needs every id
 //                        of the document, those in parsed table cells included (so after 5.5), and whether a heading
 //                        stands in a box. discover knows no box, and the content model's walk is a check.
-const BUDGET = { discover: 4, walkNormalize: 2, walkReplace: 3, walkWithScope: 0, contentModel: 1, headingAddresses: 1 };
+const BUDGET = { discover: 8, walkNormalize: 5, walkReplace: 3, walkWithScope: 0, contentModel: 1, headingAddresses: 1 };
 
 export function run() {
   const tally = {};

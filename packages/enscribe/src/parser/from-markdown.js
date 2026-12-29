@@ -88,6 +88,8 @@ export function enscribeFromMarkdown() {
       lineEnding: exitLineEnding,
       // An ordered list's number, a mark with the `.` or `)` after it (#815). The tree builder reads it on its opening.
       listItemValue: exitListItemValue,
+      // A Markdown table's cell keeps its own words, for the one cell reader (design-table-form-1.md).
+      tableContent: exitTableContent,
     },
   }
 }
@@ -117,6 +119,25 @@ function enterPipeTableHead() {
   if (tableToken?.type === 'table' && table?.type === 'table') {
     table.source = this.sliceSerialize(tableToken)
   }
+}
+
+// ─── A Markdown table's cell keeps its words (#1077, #898) ──────────────────
+
+/**
+ * Keep a Markdown table's cell's own words on its mdast `tableCell` node, as `words`: as typed, with the table's escape
+ * taken off (tableCellSource), and with the record of where they stand in the file (`contentPlaces`, recordOf), which
+ * `placeIn` moves where the rows of a `<table md>` are read. The gate reads them with the one cell reader, as a data
+ * table's cells are read (normalize-to-canonical.js, markdownTableCells; interpreter.md §3.1.5,
+ * `design-table-form-1.md`). `tableContent` is a token remark-gfm's own from-markdown extension does not handle, as
+ * `tableHead` is (above), and it closes inside the cell, so the cell is the node on top of the stack.
+ */
+function exitTableContent(token) {
+  const cell = this.stack[this.stack.length - 1]
+  if (cell?.type !== 'tableCell') return
+  const piece = { text: this.sliceSerialize(token), start: token.start, end: token.end }
+  cell._wordPieces = [...(cell._wordPieces ?? []), piece]
+  cell.words = cell._wordPieces.map((each) => tableCellSource(this, each.text)).join('')
+  cell.contentPlaces = recordOf(cell._wordPieces, this.data.inTable)
 }
 
 // ─── A tag inside a table cell: the table's escaped pipes (#478) ───────────

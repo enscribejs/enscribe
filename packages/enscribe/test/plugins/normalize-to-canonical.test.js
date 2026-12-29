@@ -6,11 +6,16 @@ import remarkMath from 'remark-math';
 // GFM as the parser registers it (remark-gfm's two parts, an address read once: idioms.md).
 import { remarkGfmReadOnce as remarkGfm, enscribeParser } from '../../src/parser/index.js';
 import { enscribeNormalizeToCanonical, gfmTableToParsedCellsTag } from '../../src/interpreter/plugins/normalize-to-canonical.js';
+import { makeCellReader } from '../../src/interpreter/lib/parse-inline.js';
 import { buildEnscribePipeline, liftToCanonicalMdast } from '../../src/interpreter/index.js';
 // Alias kept locally so the existing test bodies (which use the prior
 // function name) need fewer edits. The exported `enscribeNormalizeMarkdown`
 // is itself a backward-compat alias for `enscribeNormalizeToCanonical`.
-const enscribeNormalizeMarkdown = enscribeNormalizeToCanonical;
+// The pipeline hands the gate the one cell reader, which reads a Markdown table's cells (#1077, #898; interpreter.md
+// §3.1.5): so does every call here, unless it says otherwise.
+const enscribeNormalizeMarkdown = (options = {}) => enscribeNormalizeToCanonical({ readCell: makeCellReader(), ...options });
+// What the gate hands a table's rule: the cell reader (a rule called alone gets it here).
+const CELLS = { readCell: makeCellReader() };
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -317,7 +322,7 @@ export function run() {
   {
     const tableNode = parseGfmTable('| A | B |\n| - | - |\n| 1 | 2 |');
     assert.ok(tableNode, 'table node found');
-    const tag = gfmTableToParsedCellsTag(tableNode, null);
+    const tag = gfmTableToParsedCellsTag(tableNode, null, CELLS);
     assert.equal(tag.type, 'enscribeTag', 'returns an enscribeTag');
     assert.equal(tag.tagname, 'table', 'tagname is table');
     assert.deepEqual(tag.positional, ['md'], "positional is ['md']");
@@ -337,7 +342,7 @@ export function run() {
     // same string), so the cell text is the bare `|`.
     const tableNode = parseGfmTable('| A\\|B | C |\n| - | - |\n| D | E |');
     assert.ok(tableNode, 'table node found');
-    const tag = gfmTableToParsedCellsTag(tableNode, null);
+    const tag = gfmTableToParsedCellsTag(tableNode, null, CELLS);
     assert.deepEqual(tag._parsedCells.headers, [{ text: 'A|B' }, { text: 'C' }], 'literal pipe in header is unescaped text');
     assert.deepEqual(tag._parsedCells.rows, [[{ text: 'D' }, { text: 'E' }]], 'body cells plain');
     console.log('PASS: normalize-markdown: gfmTableToParsedCellsTag: literal pipe is unescaped text');
@@ -349,7 +354,7 @@ export function run() {
     assert.ok(tableNode, 'table node found');
     const messages = [];
     const fakeFile = { message(msg) { messages.push(msg); } };
-    const tag = gfmTableToParsedCellsTag(tableNode, fakeFile);
+    const tag = gfmTableToParsedCellsTag(tableNode, fakeFile, CELLS);
     const [boldCell, codeCell] = tag._parsedCells.rows[0];
     assert.ok(boldCell.inline, 'bold body cell carries { inline } (markup preserved)');
     assert.ok(!('text' in boldCell), 'markup cell is not a { text } cell');
@@ -365,7 +370,7 @@ export function run() {
     assert.ok(tableNode, 'table node found');
     const messages = [];
     const fakeFile = { message(msg) { messages.push(msg); } };
-    const tag = gfmTableToParsedCellsTag(tableNode, fakeFile);
+    const tag = gfmTableToParsedCellsTag(tableNode, fakeFile, CELLS);
     const [boldCell, plainCell] = tag._parsedCells.headers;
     assert.ok(Array.isArray(boldCell.inline) && boldCell.inline.length > 0, 'a header cell with markup carries { inline }');
     assert.ok(!('text' in boldCell), 'a marked-up header cell is not a { text } cell');
@@ -378,7 +383,7 @@ export function run() {
   {
     const tableNode = parseGfmTable('| Single |\n| - |\n| Row1 |\n| Row2 |');
     assert.ok(tableNode, 'table node found');
-    const tag = gfmTableToParsedCellsTag(tableNode, null);
+    const tag = gfmTableToParsedCellsTag(tableNode, null, CELLS);
     assert.deepEqual(tag._parsedCells.headers, [{ text: 'Single' }], 'single header');
     assert.deepEqual(tag._parsedCells.rows, [[{ text: 'Row1' }], [{ text: 'Row2' }]], 'two single-cell rows');
     console.log('PASS: normalize-markdown: gfmTableToParsedCellsTag: single-column table');
@@ -389,7 +394,7 @@ export function run() {
     // GFM requires a delimiter row, but the table can have zero body rows.
     const tableNode = parseGfmTable('| H1 | H2 |\n| - | - |');
     assert.ok(tableNode, 'table node found');
-    const tag = gfmTableToParsedCellsTag(tableNode, null);
+    const tag = gfmTableToParsedCellsTag(tableNode, null, CELLS);
     assert.deepEqual(tag._parsedCells.headers, [{ text: 'H1' }, { text: 'H2' }], 'headers carried');
     assert.deepEqual(tag._parsedCells.rows, [], 'no body rows');
     console.log('PASS: normalize-markdown: gfmTableToParsedCellsTag: header-only table');

@@ -514,14 +514,19 @@ function markdownTableCells(table, file, run, { hasHeaders = true } = {}) {
   // in place and carries them as `{ inline }`. Either takes its column's alignment, if it has one.
   const aligned = (cell, column) => (table.align?.[column] ? { ...cell, align: table.align[column] } : cell);
   const readCell = (cell, column) => {
-    const children = cell.children ?? [];
+    // The cell's own words, kept by the reading with the table's escape taken off and with where they stand, are read
+    // by the one cell reader, as a data table's cells are: a tag in a cell reads as the same words read in a paragraph
+    // (#1077, #898). What the reader gives is canonical already: its own gate has run on it.
+    if (typeof cell.words !== 'string') return aligned({ text: '' }, column);
+    if (!run?.readCell) {
+      throw new Error(
+        'normalize-to-canonical: a Markdown table reached the gate, and the gate was given no reader of a cell. Pass ' +
+        'the one cell reader: .use(enscribeNormalizeToCanonical, { processor, readCell: makeCellReader() }).',
+      );
+    }
+    const children = run.readCell(cell.words, file, cell.contentPlaces);
     const text = plainCellText(children);
-    if (text !== null) return aligned({ text }, column);
-    // Same merged pair as the main walk (wave-1): pre-merge, the standalone promotion
-    // walk reached these cell interiors through the raw mdast table's children BEFORE
-    // this lift ran; with promotion riding the rule walk, the sub-walk must carry it.
-    walkNormalize(children, needsGateVisit, (n) => promoteThenNormalize(n, file, run));
-    return aligned({ inline: children }, column);
+    return aligned(text !== null ? { text } : { inline: children }, column);
   };
   // Rows in the order of the document: the header row (always the first row of a GFM
   // table), then the body rows.
@@ -601,15 +606,17 @@ export function gfmTableToParsedCellsTag(node, file, run) {
  * The parser is the document's own inner parser — the processor `remarkRecursiveContent`
  * re-parses every tag's content with — handed to the gate as its `processor` option. No
  * parser chain is assembled here: one of the gate's own would be one more to keep in step.
- * The tags inside the cells get their content parsed by `remarkRecursiveContent` itself (the
- * gate holds an instance of that plugin on the handed-in parser), as a bare table's did at
- * step 1. The gate is NOT run on the result (it is not re-entrant: it keeps per-run state);
- * `markdownTableCells` normalizes the cells with the in-module sub-walk.
+ * This parse finds the table and cuts its cells; each cell keeps its own words, and
+ * `markdownTableCells` reads them with the one cell reader, as a bare table's are (#1077,
+ * #898). The tags in the rows' other words are read by `remarkRecursiveContent` itself (the
+ * gate holds an instance of that plugin on the handed-in parser). The cell reader runs a gate
+ * of its own inside this one: the gate puts its book flag back when it ends, so it may.
  *
  * Known limits of reading here and not at parse. Passes that run before the gate reach a
  * bare table's cells (they are nodes from parse on) and not these: a child-relative `src`
- * in a cell is rebased for the bare spelling only (#476). And the parser handed in always
- * reads the Markdown register, so in a strict-mode document these cells read Markdown.
+ * in a cell is rebased for the bare spelling only (#476). The parser handed in always reads
+ * the Markdown register, as the rows are Markdown's; a cell's words are read by the cell
+ * reader, in the document's strict mode.
  */
 function readMarkdownRows(rows, run, places) {
   if (!run?.processor) {
@@ -2037,13 +2044,18 @@ export function enscribeNormalizeToCanonical(options = {}) {
   // remarkRecursiveContent itself, on the same parser and with the document's content model.
   const run = {
     processor,
+    // The one cell reader (lib/parse-inline.js, makeCellReader), which reads a Markdown table's cell as a data table's
+    // cells are read (#1077, #898; interpreter.md §3.1.5). The pipeline hands it; the gate does not build one.
+    readCell: options.readCell ?? null,
     parseTagContent: processor ? remarkRecursiveContent({ processor, flowTagnames: FLOW_TAGNAMES, inlineTags: INLINE_TAGNAMES, contentAttributesOf: options.contentAttributesOf ?? null }) : null,
   };
   return function normalizeToCanonical(tree, file) {
     // Phase 4 slice 4a (2026-05-29): set per-document book-context flag
     // before the walk so the book-part shorthand expansion predicate
-    // (Group A1.7) fires only in book documents. Cleared in a finally
-    // so a thrown error doesn't leak the flag across documents.
+    // (Group A1.7) fires only in book documents. Put back as it was in a finally, so a thrown error doesn't leak the
+    // flag across documents, and so a gate run inside this one (the one cell reader's, reading a Markdown table's
+    // cell: #1077, #898) leaves this run's flag as it found it.
+    const bookContextBefore = _bookContextFlag.isBook;
     _bookContextFlag.isBook = isBookDocType(file?.data?.[ENSCRIBE_DOC_TYPE] ?? 'article');
     try {
       // #219 + the rule walk, ONE traversal (see the merge header above).
@@ -2067,7 +2079,7 @@ export function enscribeNormalizeToCanonical(options = {}) {
       // #817: the tips for the Markdown forms no register reads, from the author's words as the gate leaves them.
       sayMarkdownTips(tree, file);
     } finally {
-      _bookContextFlag.isBook = false;
+      _bookContextFlag.isBook = bookContextBefore;
     }
   };
 }

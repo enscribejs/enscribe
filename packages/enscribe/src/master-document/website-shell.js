@@ -214,7 +214,7 @@ export function composeWebsiteShellPage({ defaultCss, title, topBar, content, ds
   // relativized per page by the caller's `staticize`.
   const editor = pageEditor ? pageEditorScripts(pageEditor) : { content: (html) => html, open: '' };
   const contentBlock = `<div class="content">\n${editor.content(content)}\n</div>`;
-  const frame = composeWebsiteShell({ topBar: `${topBar}\n<script>${BAR_FOLDS_JS}\n${BAR_HEIGHT_JS}</script>\n`, sidebar, content: contentBlock, footer });
+  const frame = composeWebsiteShell({ topBar: `${topBar}\n<script>${BAR_FOLDS_JS}</script>\n<script>${BAR_HEIGHT_JS}</script>\n`, sidebar, content: contentBlock, footer });
   return `<!DOCTYPE html>
 <html lang="en"${variantAttr}>
 <head>

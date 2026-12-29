@@ -29,7 +29,7 @@
 
 import { isColonId } from './colon-id.js';
 import { ENSCRIBE_REGISTRY } from './file-data-keys.js';
-import { placeFile } from './message-file.js';
+import { messageFileName, messageWords, placeName } from './message-file.js';
 
 /**
  * Create a new registry instance.
@@ -222,21 +222,24 @@ export function ensureRegistry(file) {
     // last-wins stays (the reference text and href stay deterministic; the build says so).
     file.data[ENSCRIBE_REGISTRY] = createRegistry({
       onCollision: ({ id, type, prior, node }) => {
-        // #619: the first declaration's file is named when it is another file than this one's (a chapter's, an
-        // included file's, or the master's), by the one reader of a place's file, in the console's form.
+        // #619, #1074: when the first declaration stands in another file (a chapter's, an included file's, or the
+        // master's), the message keeps its place beside the words, and each channel names that file as it names the
+        // message's own (messageWords). The message's own words name it by the document's name, which holds no folder
+        // of the computer and none the command was given.
         const start = prior?.position?.start;
-        const priorFile = start && placeFile(prior.position) !== placeFile(node?.position) ? placeFile(prior.position, file.path) : null;
-        const priorAt = start
-          ? `first declared at ${priorFile ? `${priorFile}:` : ''}${start.line}:${start.column}${prior.type !== type ? ` (a ${prior.type})` : ''}`
-          : (prior?.type !== type ? `first declared as a ${prior.type}` : 'declared earlier in the document');
+        const otherType = prior?.type !== type;
+        const wins = '; the last declaration wins (references resolve to it)';
+        const before = `duplicate id "#${id}" — first declared at `;
+        const after = `${otherType ? ` (a ${prior.type})` : ''}${wins}`;
+        const words = start && placeName(prior.position) !== placeName(node?.position) ? { before, place: prior.position, after } : null;
+        const reason = words ? messageWords({ words, file: file.path }, messageFileName)
+          : start ? `${before}${start.line}:${start.column}${after}`
+            : `duplicate id "#${id}" — ${otherType ? `first declared as a ${prior.type}` : 'declared earlier in the document'}${wins}`;
         // The message is about the second declaration's node (ehtml-spelling.md, "Messages"): VFile gives the
         // message that node's place, so the command line names its line, and keeps the node, so the library in a
         // browser finds its element.
-        file.message?.(
-          `duplicate id "#${id}" — ${priorAt}; the last declaration wins (references resolve to it)`,
-          node ?? undefined,
-          'registry:duplicate-id',
-        );
+        const message = file.message?.(reason, node ?? undefined, 'registry:duplicate-id');
+        if (message && words) message.words = words;
       },
     });
   }

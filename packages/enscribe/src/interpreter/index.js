@@ -1727,12 +1727,13 @@ export { buildWebsiteTopBar, buildWebsiteSidebar, WEBSITE_NAV_CSS, buildShellAct
 // by construction. composeWebsiteShellPage is the full-document builder the static build calls.
 export { composeWebsiteShellPage, WEBSITE_SHELL_CSS, collectDslNames, buildWebsiteDslHead } from '../master-document/website-shell.js';
 // A website's footer, on both shells (site-footer.js; #1052): the built site and the live build find and make it so.
-export { siteFooter, siteFooterSource, notAFooterFile, FOOTER_ERROR_HTML } from '../master-document/site-footer.js';
+export { siteFooter, siteFooterSource, notAFooterFile, footerFolderOf, FOOTER_ERROR_HTML } from '../master-document/site-footer.js';
 // The pinned external-DSL CDN URLs — re-exported (symmetry with KATEX_CDN_URL above) so the static-website
 // page shell's runtime-script assertions can reference the same versioned URLs the shell emits (#298).
 export { MERMAID_CDN_URL, ABCJS_CDN_URL } from './dsl/registry.js';
 // slugifyPage (#278 slice 1): the title → slug helper website-structuring uses for page slugs; titleName (#1054) the
-// same name cut to its length, which the static build gives nav-GROUP titles as output-path segments (one rule, no drift).
+// same name cut to its length, which every name made from a title takes (a book's chapter page, a website's page, the
+// static build's nav-GROUP folders, the file Save suggests), one rule, no drift.
 // resolvePageSlug / allocatePageSlug (#300/#299 slice 1): the ONE three-tier slug resolver + the
 // always-render collision allocator, reused by the static build so both builders compute the same slug.
 export { resolvePageSlug, allocatePageSlug } from './plugins/website-structuring.js';

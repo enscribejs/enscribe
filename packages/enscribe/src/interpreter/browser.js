@@ -65,8 +65,8 @@ import { missedReads } from './lib/named-files.js';
 import { VFile } from 'vfile';
 // The library of HTML documents (ehtml-spelling.md, "Where Enscribe's added parts go"): `enscribe.defineElements()`.
 export { defineElements } from '../elements/library.js';
-import { siteFooter, siteFooterSource, notAFooterFile, FOOTER_ERROR_HTML } from '../master-document/site-footer.js';   // a website's footer (#1052)
-import { ENSCRIBE_LOADED_SOURCES, ENSCRIBE_NAV_MODEL, ENSCRIBE_CONFIG, ENSCRIBE_PAGE_LINK_RESOLVER, ENSCRIBE_SITE_PLACES, ENSCRIBE_LISTED_ADDRESSES, ENSCRIBE_SITE_LOOK, ENSCRIBE_PAGE_PLACE } from '../core/file-data-keys.js';
+import { siteFooter, siteFooterSource, notAFooterFile, footerFolderOf, FOOTER_ERROR_HTML } from '../master-document/site-footer.js';   // a website's footer (#1052)
+import { ENSCRIBE_LOADED_SOURCES, ENSCRIBE_NAV_MODEL, ENSCRIBE_CONFIG, ENSCRIBE_PAGE_LINK_RESOLVER, ENSCRIBE_SITE_PLACES, ENSCRIBE_LISTED_ADDRESSES, ENSCRIBE_SITE_LOOK, ENSCRIBE_PAGE_PLACE, ENSCRIBE_PLACES } from '../core/file-data-keys.js';
 import { pageAddressOf, fromTheTop, dirOf } from '../core/paths.js';
 import { notTheFile, isWebAddress } from '../core/web-address.js';
 import { sitePlacesOf, siteOwnerOf, ownerOfPlace, pageOfOwner } from '../master-document/cross-page-links.js';
@@ -1538,8 +1538,9 @@ function siteLinks({ seedRegistry, idToOwner, places, linkedPlaces, pageOf, look
     data: (slug) => ({ ...seedRegistry(), [ENSCRIBE_PAGE_LINK_RESOLVER]: linkFrom(slug), [ENSCRIBE_SITE_PLACES]: sitePlacesOf(places, slug),
       [ENSCRIBE_LISTED_ADDRESSES]: new Set(linkedPlaces?.get(slug)), [ENSCRIBE_SITE_LOOK]: look, [ENSCRIBE_PAGE_PLACE]: placeOf(slug) }),
     // The rendered page's own places are what Phase 1 learned of it here: these paths keep only its HTML (#920).
-    finish: (html, slug) => rewriteCrossPageHrefs(html, null, {
-      ownerOf: siteOwnerOf({ idToOwner, site: sitePlacesOf(places, slug) }),
+    // `own`: the places a run that is no page holds (the site's footer, #1062), which stay where they are.
+    finish: (html, slug, own) => rewriteCrossPageHrefs(html, null, {
+      ownerOf: siteOwnerOf({ idToOwner, site: sitePlacesOf(places, slug) }, own),
       hrefFor: (owner, anchor) => `?page=${pageOfOwner(owner)}${chapterQueryOfOwner(owner)}#${anchor}`,
     }),
   };
@@ -2099,8 +2100,12 @@ export async function mountLiveWebsite(target, source, options = {}) {
   else if (footerSrc) {
     try {
       const fsrc = await fetchSourceText(footerSrc, baseUrl);
-      const footerFile = new VFile({ ...named(footerSrc), data: {} });
-      const footer = siteFooter(String(proc.stringify(proc.runSync(proc.parse(fsrc), footerFile))));
+      // With the site's links, as a page's run has them, and its names read in its own folder, where the live folder holds
+      // its files (build-live.js): every page stands at the live folder's top, so one footer serves them all (#1062).
+      const footerFile = new VFile({ ...named(footerSrc), data: { ...links.data('the footer'), [ENSCRIBE_PAGE_PLACE]: { here: footerFolderOf(footerSrc) } } });
+      // The compiler is given the run's file, so its data reach the steps that write the addresses and resolve the links.
+      // A cross-reference to a place on a page leads to that page, as a page's does (links.finish).
+      const footer = siteFooter(links.finish(String(proc.stringify(proc.runSync(proc.parse(fsrc), footerFile), footerFile)), 'the footer', footerFile.data[ENSCRIBE_PLACES]));
       if (footer.said) footerFile.message(footer.said);
       footerHtml = footer.html;
       routeMessagesToConsole(footerFile);

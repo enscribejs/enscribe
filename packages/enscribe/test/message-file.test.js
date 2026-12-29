@@ -178,6 +178,15 @@ export async function run() {
       `[enscribe] book/parts/ch2.emd:${at(ch2, '<section #sec:twice')} — duplicate id "#sec:twice" — first declared at book/ch1.emd:${at(ch1, '<section #sec:twice')}; the last declaration wins (references resolve to it) [registry:duplicate-id]`);
   });
 
+  check('the duplicate id keeps the first place beside its words, which name the file by the document\'s name (#1074)', () => {
+    const found = file.messages.filter((m) => String(m.reason).startsWith('duplicate id "#sec:twice"'));
+    assert.equal(found.length, 1, 'one message');
+    const [m] = found;
+    assert.equal(m.words?.place?.start?.file, 'ch1.emd', `the first declaration's place is kept beside the words: ${JSON.stringify(m.words)}`);
+    assert.match(String(m.reason), new RegExp(`first declared at ch1\\.emd:${at(ch1, '<section #sec:twice')};`),
+      `the message's own words hold the document's name, with no folder the run was given: ${m.reason}`);
+  });
+
   check('the duplicate id in one file names no file before the first declaration\'s line', () => {
     assert.equal(lineOf(file, 'duplicate id "#sec:here"'),
       `[enscribe] book/ch1.emd:${at(ch1, '<section #sec:here | Here again>')} — duplicate id "#sec:here" — first declared at ${at(ch1, '<section #sec:here | Here>')}; the last declaration wins (references resolve to it) [registry:duplicate-id]`);

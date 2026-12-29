@@ -254,18 +254,24 @@ at the computer's root. A website's build gives each page's run the page's path 
 computer too. A file that one page reads from `/` and another page reads from its own folder then has one name, and
 the summary counts it on one line. The command gives the terminal's channel that folder; the browser's console,
 which has no folder of the computer, names such a file as the document writes it, its address from the live folder's
-top. The words of a message are the engine's, and the engine is not given the command's folder: a duplicate id's
-"first declared at" names a file read from `/` as the document writes it (`/parts/intro.emd:1:1`), in the terminal
-too. The terminal and the summary list a message under the file the command read (#1064): the reporter asks the one
-reader of a name (`fileAt`, "A name is a web address", below) which file the place's name addresses, and writes that
+top. A message whose words name another place, as a duplicate id's "first declared at", keeps that place beside its
+words (#1074; reply 42-65). Each channel writes those words with the namer it names the message's own file with,
+through one function (`messageWords`, `core/message-file.js`). The terminal names the file the command read: `first
+declared at paper/parts/intro.emd:1:1` for `enscribe render paper/main.emd`. The page's record names it by the
+document's name: `first declared at /parts/intro.emd:1:1`, or `parts/ch1.emd:1:1` for a file named from a folder. The
+browser's console names it as it names the message's own file. The message's own words hold the document's name, for
+any reader of the message that is not a channel. So no channel that reaches a published page writes a path the author
+did not write: not the folder of the path the command was given, and no folder of the computer. The terminal and the
+summary list a message under the file the command read (#1064): the reporter asks the one reader of a name (`fileAt`, "A
+name is a web address", below) which file the place's name addresses, and writes that
 file's path from the folder of the run's file, joined to that folder as the command spelled it. So `enscribe render
 ../x/paper/main.emd` lists `../x/paper/parts/intro.emd`, and a full path given stays full. So an escape in a
 name is its letter, and a `?…` or `#…` tail is no part of it: `parts/my%20intro.emd` is listed under
 `paper/parts/my intro.emd`, and `parts/tail.emd?v=2` under `paper/parts/tail.emd`. A name that addresses no file on
 the computer is listed as the name joined above. The page's record and the browser's console name the file as the
-document writes it, which is its address, and so do the engine's own words, which keep the escape ("first declared at
-paper/parts/my%20intro.emd"). A website's page runs on a file of its own, given the page's file, whether the page is
-read straight from its file or put together from it and the files it names. Text of the website's
+document writes it, which is its address, and so do their words for another place a message names. A website's page
+runs on a file of its own, given the page's file, whether the page is read straight from its file or put together from
+it and the files it names. Text of the website's
 main file that a page shows (written after its `<item src>`) says no file of its own yet, so a message
 about it names the page's file (#974). A message whose place says no file, a place in the master's own
 text, names the file the run was given. So does a message with no place, and a message about a piece the engine makes
@@ -578,7 +584,8 @@ instead of fetch) and forecloses the server.
   (there is no file to write back into) — and only when the page is editable. Save suggests the page's own
   file name (the last part of its address), so the reader replaces the file they opened; the document's
   title is the fallback when the page has no file name, named by the one rule of a page's name
-  (`website.md`, "What a slug keeps"; reply 39-80): "How fast tea cools" gives
+  (`website.md`, "What a slug keeps"; reply 39-80) and cut as every name made from a title is (`website.md`,
+  "How long a name made from a title may be"; reply 127): "How fast tea cools" gives
   `how-fast-tea-cools.html`, "Αρχή του ποταμού" `αρχή-του-ποταμού.html`, and a title that gives no
   name `enscribe-document.html`. The write path (`writeSavedFile`) lives beside
   `serializeSavedFile` in `master-document/save-single-file.js`; the vessel structure is unchanged (no
@@ -783,8 +790,10 @@ address of a file's page on GitHub (`https://github.com/…/blob/…`) answers w
 sent a web page (`text/html`) and what came back begins as one, the answer is not read as the file: no reader of a file
 a document uses reads HTML. It begins as one when, after any white space, byte-order mark and HTML comments
 (`<!-- … -->`), it begins `<!doctype html` or `<html`, in any case (reply 42-64). A comment ends where HTML's parser
-ends it: at its first `-->` or `--!>`, and `<!-->` and `<!--->` are whole comments. The check reads the whole answer. The reader says it
-could not read the file, for the reason `the address gave a web page, not the file: name the file's own address`. A
+ends it: at its first `-->` or `--!>`, and `<!-->` and `<!--->` are whole comments. HTML's parser reads `<?…>` as a
+comment too, ended at its first `>`, so an XML declaration (`<?xml version="1.0"?>`) before an XHTML page is skipped
+(reply 42-66). A CSL style begins with one and then `<style`, so it is still read. The check reads the whole answer.
+The reader says it could not read the file, for the reason `the address gave a web page, not the file: name the file's own address`. A
 server that sends a data file and calls it a web page, as a server program does by default (`…/export.php`), has it
 read, since what came back does not begin as a web page; no list of endings is kept (reply 42-63). A name that is not a
 web address is a file of the page's own folder, and is not judged. Both fetches ask one check, the command line's and

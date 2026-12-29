@@ -57,8 +57,8 @@ and the date. The commit log is the record of every change.
   the file the command was given: `enscribe build book/master.emd` names `book/ch1.emd`. Before, it named the main file
   with the other file's line and column. The terminal lists each file's messages under that file's name, the summary
   counts each file on its own line, and each page's record (`data-enscribe-diagnostics`) and the browser's console give
-  that file, the record by its name from the main file's folder (`ch1.emd`). The message about a duplicate id names the first one's file when it is another file (`first declared at
-  book/ch1.emd:7:1`), and the tip for a Markdown form or an HTML tag is given once in each file, not once in the whole
+  that file, the record by its name from the main file's folder (`ch1.emd`). The message about a duplicate id names the first one's file when it is another file (in the terminal, `first
+  declared at book/ch1.emd:7:1`), and the tip for a Markdown form or an HTML tag is given once in each file, not once in the whole
   document.
 - A message about a file named from `/` names it from the folder of the main file, as the command was given it:
   for `enscribe render paper/main.emd`, a warning in `/parts/intro.emd` is headed `paper/parts/intro.emd`, in the
@@ -70,6 +70,12 @@ and the date. The commit log is the record of every change.
   `paper/parts/my intro.emd`, and one in `parts/tail.emd?v=2` is headed `paper/parts/tail.emd`, in the terminal and
   in its summary. Before, the heading kept the escape or the tail, which names no file. The page's record and the
   browser's console keep the name as the document writes it.
+- The message about a duplicate id whose first declaration stands in another file names that file in the terminal as
+  the terminal names a file, the file the command read: for `enscribe render paper/main.emd`, `first declared at
+  paper/parts/intro.emd:1:1`. A built page's record and the browser's console name it by the document's name: `first
+  declared at /parts/intro.emd:1:1`, or `parts/ch1.emd:1:1` for a file named from a folder. Before, the terminal said
+  `/parts/intro.emd`, which a terminal opens at the computer's root, and a built page's record held the path the
+  command was given: a folder of the author's computer when the command was given a full path.
 - On a website, a link or a cross-reference to an id that its own page's author wrote stays on that page, also when
   the author of a later page wrote the same id (the build warns of that id as a duplicate anchor). Before, it went to
   the later page. A link from a third page still goes to the later page.
@@ -426,8 +432,9 @@ and the date. The commit log is the record of every change.
   to mount the live shell: mountLiveBook: source is not a multi-file master".
 - Save, on a page kept as one file that has no file name of its own in its address, suggests a name made from the
   title as a page's name is: "How fast tea cools" gives `how-fast-tea-cools.html`, and a title in Greek or with
-  accents keeps its letters (`αρχή-του-ποταμού.html`). Before, it kept capitals and only the letters a to z, so such
-  a title gave `enscribe-document.html` or lost its accents (`R-sum-and-Caf.html`).
+  accents keeps its letters (`αρχή-του-ποταμού.html`). A long title's name is cut as a page's is, at its last whole
+  word within 80 characters. Before, it kept capitals and only the letters a to z, so such a title gave
+  `enscribe-document.html` or lost its accents (`R-sum-and-Caf.html`).
 - An article read live in the browser opens at the section its address names (`paper/#sec:results`), as a built page
   does. Before, it opened at its top and stayed there.
 - In lists of contents (a book's lists, and an article's `<config toc>` list), a space stands between a number and its
@@ -472,8 +479,10 @@ and the date. The commit log is the record of every change.
   the middle of the window, and a book's text stayed at 496 pixels in any wider window.
 - A website's footer, written once in its main file (`<footer src="footer.emd">`), shows on every page of the built
   site and of the live copy, as the words of its file, below the page and in its room: beside a sidebar, in the room
-  the sidebar leaves. A footer that holds what belongs to a page (a heading, a note, a link to a page by its name, a
-  picture) is said in one line of the build's warnings. Before, the built site had no footer, and the live copy showed
+  the sidebar leaves. Its links to pages, its pictures and its cross-references work on every page, and a link to a file
+  leads to the file's place in the site, as a page's does (the build copies no linked file). A footer that holds what
+  belongs to a page and not to the site (a heading, a note, a numbered figure) is said in one line of the build's
+  warnings. Before, the built site had no footer, and the live copy showed
   "⚠ footer failed to load", its file not copied.
 - A book's chapter arrows (‹ and ›) stand in the gaps beside the text wherever the text stands, beside a website's
   sidebar too, and stay at the window's middle while the reader scrolls the chapter, but never below its end: on a
@@ -693,9 +702,9 @@ and the date. The commit log is the record of every change.
   itself so no longer stops with "that path is a directory".
 - A file named by a web address that answers with a web page, such as the page GitHub shows about a file
   (`https://github.com/…/blob/…`), is not read as the file: the run says the address gave a web page, not the file, and
-  to name the file's own address. So is such a page that begins with HTML comments or a byte-order mark. A server that
-  sends a data file and calls it a web page still has it read. Before, Enscribe read the page's HTML as the file: a
-  table filled with pieces of it.
+  to name the file's own address. So is such a page that begins with HTML comments, a byte-order mark or an XML
+  declaration (`<?xml …?>`). A server that sends a data file, or a CSL style, and calls it a web page still has it
+  read. Before, Enscribe read the page's HTML as the file: a table filled with pieces of it.
 - A command given a library, a citation style or a table's data named by `//` and a host, with no scheme, or a picture
   a one-file page carries named so, says that it cannot fetch an address without its scheme, and to write it with one,
   as `https://…`. Before, it said Node's words, "Failed to parse URL from //…". A page still reads such an address on

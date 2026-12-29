@@ -17,9 +17,8 @@ import { composeRel, fromTheTop, joinPath } from './paths.js';
  * is from the project's top (#1061; master-document.md, "A name from `/`"): joined to `top`, the project's folder
  * spelled as the run's own file is. The terminal names the file the command read (#1064) and names it so only when
  * the name addresses no file on the computer. With no `top` it is named as the document writes it: so does a browser,
- * which has no folder of the computer (its address from the live folder's top), and so do the engine's own words,
- * which are not given the folder (a duplicate id's "first declared at", core/registry.js; delivery-modes.md, "A message
- * names its own file").
+ * which has no folder of the computer (its address from the live folder's top). Another place a message's words name
+ * is named by each channel's own namer (messageWords, below; #1074).
  *
  * @param {object|null|undefined} place - a position `{ start, end }` or a point
  * @param {string} [given] - the path of the file the run was given, as the command spelled it
@@ -65,6 +64,25 @@ export function placeName(place) {
 export function runFile(message) {
   const given = message?.file || message?.path;
   return given ? String(given) : undefined;
+}
+
+/**
+ * A message's words, with another place they name written by a channel's namer (#1074; delivery-modes.md, "A message
+ * names its own file"). A message that names another place, as a duplicate id's "first declared at", keeps it beside its
+ * words: `words` is `{ before, place, after }`. The place is written between them as its file, then its line and column;
+ * its file is what `nameOf` gives, the namer the channel names a message's own file with, asked of a message about that
+ * place. With no file, the line and column alone. A message with no other place is its words as made.
+ *
+ * @param {object|string} message - a vfile message (or a plain object with `reason`, `file` and `words`)
+ * @param {(message: object) => string|undefined} nameOf - the channel's namer of the file a message is about
+ * @returns {string}
+ */
+export function messageWords(message, nameOf) {
+  const words = message?.words;
+  if (!words?.place) return String(message?.reason ?? message?.message ?? message ?? '');
+  const start = words.place.start ?? words.place;
+  const name = nameOf({ place: words.place, file: message.file, path: message.path });
+  return `${words.before}${name ? `${name}:` : ''}${start.line}:${start.column}${words.after}`;
 }
 
 /**

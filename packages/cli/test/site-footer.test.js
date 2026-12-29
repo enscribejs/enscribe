@@ -8,8 +8,9 @@
 //   itself and nothing else; whitespace between tags aside).
 // - The live build copies the footer's file into the live folder; in a real browser the live copy shows the same
 //   footer, in the same form; and on both shells the footer stands in the page's room, beside a sidebar too.
-// - A footer that holds what belongs to a page (a heading, a note, a link to a page by its name, a picture) is said in
-//   one line of the build's warnings; a footer whose file is not there shows its marker on every built page, with a
+// - A footer that holds what belongs to a page and not to the site (a heading, a note, a numbered thing) is said in one
+//   line of the build's warnings; its links to pages and files, its pictures and its cross-references work on every page
+//   (#1062), its own warnings said once; a footer whose file is not there shows its marker on every built page, with a
 //   warning.
 //
 // The live copy's part is skipped, by the one rule for a test with no browser (#874; delivery-browser.mjs,
@@ -17,7 +18,7 @@
 
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync, statSync, existsSync, rmSync } from 'node:fs';
-import { join, relative, extname } from 'node:path';
+import { join, relative, extname, resolve, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
 import { createServer } from 'node:http';
 import { run } from '../src/cli.js';
@@ -36,6 +37,8 @@ function invoke(argv) {
 }
 
 const FOOTER_WORDS = 'The footer of the site, written once';
+// A picture of one pixel, for a footer that shows one.
+const ONE_PIXEL_PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
 const page = (title, body) => `<meta type=article title="${title}" />\n\n${body}\n`;
 /** A website in `dir`: a home page, a page with a contents list and a note, a book; its main file with or without a
  *  sidebar and with or without the footer line. */
@@ -116,10 +119,14 @@ export async function run_tests() {
     assert.equal(partsRun.code, 0, partsRun.err);
     const said = partsRun.err.split('\n').filter((l) => l.includes("the site's footer holds"));
     if (said.length !== 1) faults.push(`a footer with a heading, a note, a page link, a file link, an equation and a picture: ${said.length} warning lines name them, not 1:\n${partsRun.err}`);
-    else for (const w of ['a heading', 'a note', 'a numbered figure, table, equation or statement', 'a link to a page by its name', 'a picture or a link to a file']) if (!said[0].includes(w)) faults.push(`the footer's warning does not name ${w}: ${said[0]}`);
-    // A link to a page by its name, alone in a footer, is said as one, and not as a link to a file; a link whose target is
-    // written in braces is an ordinary address, a link to a file of that name (the braces in the specs' `<a {slug}>`
-    // only mark a place to fill in, #1071), and is said as one.
+    else {
+      for (const w of ['a heading', 'a note', 'a numbered figure, table, equation or statement']) if (!said[0].includes(w)) faults.push(`the footer's warning does not name ${w}: ${said[0]}`);
+      // A link to a page, a link to a file and a picture work in a footer (#1062): the line does not name them.
+      for (const w of ['a link to a page', 'a picture', 'a link to a file']) if (said[0].includes(w)) faults.push(`the footer's warning names ${w}, which works in a footer: ${said[0]}`);
+    }
+    // A link to a page by its name, alone in a footer, and a link whose target is written in braces (an ordinary address,
+    // a link to a file of that name: the braces in the specs' `<a {slug}>` only mark a place to fill in, #1071): neither
+    // is a page's part, so neither is said (#1062).
     const footerSaid = (name, source) => {
       const site = join(dir, name);
       writeSite(site, { sidebar: false, footer: true, footerSource: source });
@@ -128,11 +135,78 @@ export async function run_tests() {
       return ran.err.split('\n').find((l) => l.includes("the site's footer holds")) ?? '';
     };
     const pageLinkSaid = footerSaid('page-link', `${FOOTER_WORDS}: <a home | the home page>.\n`);
-    if (!pageLinkSaid.includes('a link to a page by its name')) faults.push(`a footer with only a link to a page by its name: the build does not say so: ${pageLinkSaid || '(nothing said)'}`);
-    if (pageLinkSaid.includes('a picture or a link to a file')) faults.push(`a footer with only a link to a page by its name is said to hold a picture or a link to a file: ${pageLinkSaid}`);
+    if (pageLinkSaid) faults.push(`a footer with only a link to a page by its name is said to hold a page's part: ${pageLinkSaid}`);
     const bracedSaid = footerSaid('braced-link', `${FOOTER_WORDS}: <a {home} | a file named in braces>.\n`);
-    if (!bracedSaid.includes('a picture or a link to a file')) faults.push(`a footer with a link to a file named {home}: the build does not say it holds a link to a file: ${bracedSaid || '(nothing said)'}`);
-    if (bracedSaid.includes('a link to a page by its name')) faults.push(`a footer with a link to a file named {home} is said to hold a link to a page: ${bracedSaid}`);
+    if (bracedSaid) faults.push(`a footer with only a link to a file named {home} is said to hold a page's part: ${bracedSaid}`);
+
+    // A footer that links to a page and to a file and shows a picture (#1062): on every built page, at the site's top and a
+    // folder deep (a page, a book's cover and its chapters; a website places each page by its menu), the link to the page
+    // leads to that page, the link to the file to its name in the footer's folder in
+    // the built site (a linked file is not copied, as a page's is not), and the picture to its one copy there. The live
+    // folder holds the files where the live page asks for them; the live copy's check is below, in a browser.
+    const links = join(dir, 'links');
+    writeSite(links, { sidebar: false, footer: true, footerSource: `${FOOTER_WORDS}: <a tides | the tides page>, the <a files/table.txt | table>, <xref @eqn:tide>, and a wave.\n\n<fig src=files/wave.png | A wave>\n` });
+    // The tides page holds the equation the footer refers to.
+    writeFileSync(join(links, 'tides', 'index.emd'), readFileSync(join(links, 'tides', 'index.emd'), 'utf8') + '\n<display-math #eqn:tide>\nh = a \\cos(\\omega t)\n</display-math>\n');
+    mkdirSync(join(links, 'files'), { recursive: true });
+    writeFileSync(join(links, 'files', 'table.txt'), 'A table of the tides.\n');
+    writeFileSync(join(links, 'files', 'wave.png'), Buffer.from(ONE_PIXEL_PNG, 'base64'));
+    const linksRun = invoke(['build', join(links, 'site.emd'), '-o', join(links, 'out')]);
+    assert.equal(linksRun.code, 0, linksRun.err);
+    if (linksRun.err.includes("the site's footer holds")) faults.push(`a footer of a link to a page, a link to a file and a picture is said to hold a page's parts:\n${linksRun.err}`);
+    // The footer's own warnings are said once, under its name: its link to a page whose name was made from its title.
+    const tidesSaid = linksRun.err.split('\n').filter((l) => l.includes('<a tides>'));
+    if (tidesSaid.length !== 1 || !tidesSaid[0].includes('"the footer"')) faults.push(`the footer's warning about its link to tides is said ${tidesSaid.length} times, not once under the footer's name:\n${tidesSaid.join('\n')}`);
+    const linksOut = join(links, 'out');
+    const linksPages = pagesOf(linksOut);
+    const tidesPage = linksPages.find((q) => readFileSync(join(linksOut, q), 'utf8').includes('Words about the tides.'));
+    const landsOn = (from, address) => {
+      if (address == null) return null;
+      const target = resolve(dirname(join(linksOut, from)), decodeURIComponent(address.split(/[?#]/)[0]));
+      return relative(linksOut, existsSync(target) && statSync(target).isDirectory() ? join(target, 'index.html') : target);
+    };
+    if (!linksPages.some((q) => q.includes('/'))) faults.push(`the site with the footer's links has no page a folder deep: ${linksPages.join(', ')}`);
+    for (const q of linksPages) {
+      const foot = [...readFileSync(join(linksOut, q), 'utf8').matchAll(FOOTER)].map((m) => m[1]).join('');
+      const page = landsOn(q, foot.match(/<a\b[^>]*\shref="([^"]*)"[^>]*>the tides page</)?.[1]);
+      if (page !== tidesPage) faults.push(`${q}: the footer's link to the tides page leads to ${page}, not ${tidesPage}`);
+      const table = landsOn(q, foot.match(/<a\b[^>]*\shref="([^"]*)"[^>]*>table</)?.[1]);
+      if (table !== 'files/table.txt') faults.push(`${q}: the footer's link to the table leads to ${table}, not files/table.txt`);
+      const wave = landsOn(q, foot.match(/<img\b[^>]*\ssrc="([^"]*)"/)?.[1]);
+      if (wave !== 'files/wave.png') faults.push(`${q}: the footer's picture is at ${wave}, not files/wave.png`);
+      // The cross-reference leads to the equation on the tides page, from every page.
+      const xrefHref = foot.match(/<a\b[^>]*\shref="([^"]*)"[^>]*class="xref"|<a\b[^>]*class="xref"[^>]*\shref="([^"]*)"/);
+      const xref = xrefHref?.[1] ?? xrefHref?.[2];
+      if (landsOn(q, xref) !== tidesPage || !/#eqn:tide$/.test(xref ?? '')) faults.push(`${q}: the footer's cross-reference leads to ${xref}, not to the equation on ${tidesPage}`);
+    }
+    const waves = [];
+    (function walk(d) { for (const f of readdirSync(d)) { const q = join(d, f); if (statSync(q).isDirectory()) walk(q); else if (f === 'wave.png') waves.push(relative(linksOut, q)); } })(linksOut);
+    if (waves.join() !== 'files/wave.png') faults.push(`the footer's picture is copied to ${waves.join(', ') || 'nowhere'}, not once to files/wave.png`);
+    // A footer in a folder of its own (`parts/`): its names read there, written from every page; a name from `/` read from
+    // the site's top. Each picture copied once, to its name in the built site.
+    const inParts = join(dir, 'in-parts');
+    writeSite(inParts, { sidebar: false, footer: false });
+    mkdirSync(join(inParts, 'parts', 'files'), { recursive: true });
+    mkdirSync(join(inParts, 'files'), { recursive: true });
+    writeFileSync(join(inParts, 'parts', 'files', 'wave.png'), Buffer.from(ONE_PIXEL_PNG, 'base64'));
+    writeFileSync(join(inParts, 'files', 'mark.png'), Buffer.from(ONE_PIXEL_PNG, 'base64'));
+    writeFileSync(join(inParts, 'parts', 'footer.emd'), `${FOOTER_WORDS}.\n\n<fig src=files/wave.png | A wave>\n\n<fig src=/files/mark.png | A mark>\n`);
+    writeFileSync(join(inParts, 'site.emd'), readFileSync(join(inParts, 'site.emd'), 'utf8') + '\n<footer src="parts/footer.emd" />\n');
+    const inPartsRun = invoke(['build', join(inParts, 'site.emd'), '-o', join(inParts, 'out')]);
+    assert.equal(inPartsRun.code, 0, inPartsRun.err);
+    const inPartsOut = join(inParts, 'out');
+    for (const q of pagesOf(inPartsOut)) {
+      const foot = [...readFileSync(join(inPartsOut, q), 'utf8').matchAll(FOOTER)].map((m) => m[1]).join('');
+      const srcs = [...foot.matchAll(/<img\b[^>]*\ssrc="([^"]*)"/g)].map((m) => relative(inPartsOut, resolve(dirname(join(inPartsOut, q)), m[1])));
+      if (srcs.join() !== 'parts/files/wave.png,files/mark.png') faults.push(`${q}: a footer in parts/ shows its pictures at ${srcs.join(', ')}, not parts/files/wave.png and files/mark.png`);
+    }
+    for (const f of ['parts/files/wave.png', 'files/mark.png']) if (!existsSync(join(inPartsOut, f))) faults.push(`a footer in parts/: ${f} is not copied into the built site`);
+    const inPartsLive = invoke(['build', join(inParts, 'site.emd'), '--live', '-o', join(inParts, 'live')]);
+    assert.equal(inPartsLive.code, 0, inPartsLive.err);
+    for (const f of ['parts/files/wave.png', 'files/mark.png']) if (!existsSync(join(inParts, 'live', f))) faults.push(`a footer in parts/: the live folder does not hold ${f}`);
+    const linksLive = invoke(['build', join(links, 'site.emd'), '--live', '-o', join(links, 'live')]);
+    assert.equal(linksLive.code, 0, linksLive.err);
+    for (const f of ['files/table.txt', 'files/wave.png']) if (!existsSync(join(links, 'live', f))) faults.push(`the live folder does not hold the footer's ${f}`);
     // Links and pictures at web addresses are a footer's own: nothing is said of them.
     const web = join(dir, 'web');
     writeSite(web, { sidebar: false, footer: true, footerSource: `${FOOTER_WORDS}: <a https://example.org | a web address>, ![a badge](https://example.org/badge.png).\n` });
@@ -217,9 +291,28 @@ export async function run_tests() {
           }
         }
       }
+      // The live copy of the site whose footer links to a page and a file and shows a picture (#1062): each works.
+      await p.setViewport({ width: 1100, height: 900 });
+      await p.goto(`http://127.0.0.1:${server.address().port}/links/live/`);
+      await p.waitFor('.enscribe-site-footer', 8000);
+      const live = await p.eval(async () => {
+        const f = document.querySelector('.enscribe-site-footer');
+        const a = [...f.querySelectorAll('a')];
+        const tides = a.find((x) => x.textContent.trim() === 'the tides page');
+        const table = a.find((x) => x.textContent.trim() === 'table');
+        const img = f.querySelector('img');
+        if (img && !img.complete) await new Promise((r) => { img.onload = r; img.onerror = r; });
+        const reached = table?.getAttribute('href') ? await fetch(table.href).then((r) => (r.ok ? r.text() : ''), () => '') : '';
+        const xref = f.querySelector('a.xref')?.getAttribute('href') ?? null;
+        return { tides: tides?.getAttribute('href') ?? null, table: reached.includes('A table of the tides.') && new URL(table.href).pathname.endsWith('/files/table.txt'), picture: img ? img.naturalWidth : null, xref };
+      });
+      if (!/[?&]page=tides(?:[&#]|$)/.test(live.xref ?? '') || !/#eqn:tide$/.test(live.xref ?? '')) faults.push(`the live copy: the footer's cross-reference is ${live.xref}, not the tides page's equation`);
+      if (!/[?&]page=tides(?:[&#]|$)/.test(live.tides ?? '')) faults.push(`the live copy: the footer's link to the tides page is ${live.tides}`);
+      if (!live.table) faults.push("the live copy: the footer's link to the table does not reach its file");
+      if (!(live.picture > 0)) faults.push(`the live copy: the footer's picture does not load (its width ${live.picture})`);
     }
     assert.deepEqual(faults, [], `a website's footer:\n  ${faults.join('\n  ')}`);
-    console.log('PASS: site-footer — on every page of a built website, with and without a sidebar, the footer holds its file\'s blocks and none of a page\'s parts, and adds itself and nothing else; the live build copies its file and the live copy shows it alike; the footer stands in the page\'s room beside a sidebar too; a footer holding a page\'s parts is said in one line, and a missing one shows its marker (Tier 2)');
+    console.log('PASS: site-footer — on every page of a built website, with and without a sidebar, the footer holds its file\'s blocks and none of a page\'s parts, and adds itself and nothing else; the live build copies its file and the live copy shows it alike; the footer stands in the page\'s room beside a sidebar too; its links to pages and files and its pictures work on every page, built and live, a picture copied once; a footer holding a page\'s parts is said in one line, and a missing one shows its marker (Tier 2)');
   } finally {
     if (browser) await browser.close();
     if (server) server.close();

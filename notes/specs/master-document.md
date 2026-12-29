@@ -322,7 +322,9 @@ only to compare: reading, fetching, placing and writing a name stay with the fou
 - It reads a name as the first place reads it (`fileAt`), and a test holds the two together over many
   names: a `?…` or `#…` tail is no part of the file, a `%XX` is the letter it stands for, a `\` is a `/`.
   A name the first place reads no file from (`a%2Fb.emd`, a bad escape, a scheme with no `//` such as
-  `fig:data.emd`) gets a key no path gives. A
+  `fig:data.emd`) gets a key no path gives. So does a name that names no file (`#x`, `./#x`, `/`): the
+  answer is the part's own (`partNotRead`, "A part's name names a file"), so there is one such answer,
+  and a part the assembler does not read is not compared either (#1072). A
   web address stays as written, its `?…` included, since its server may answer each differently; a
   part named by a web address is not read at all, and never reaches the chain (§Path resolution, "A
   part is a file of the project").

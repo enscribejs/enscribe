@@ -733,8 +733,935 @@
               "properties": {},
               "children": [
                 {
-                  "type": "raw",
-                  "value": "<h2>References</h2><div class=\"csl-bib-body\">\n  <div id=\"ref-CaldwellHarris2023\" data-csl-entry-id=\"CaldwellHarris2023\" class=\"csl-entry\">Caldwell-Harris, C. L. (2023). Understanding the Autistic Experience. <i>Current Opinion in Psychology</i>, <i>52</i>, 101624. <a href=\"https://doi.org/10.1016/j.copsyc.2023.101624\">https://doi.org/10.1016/j.copsyc.2023.101624</a></div>\n  <div id=\"ref-GillespieLynch2017\" data-csl-entry-id=\"GillespieLynch2017\" class=\"csl-entry\">Gillespie-Lynch, K., Brooks, P. J., Someki, F., Obeid, R., Shane-Simpson, C., Kapp, S. K., Daou, N., &#38; Smith, D. S. (2017). Changing College Students’ Conceptions of Autism: An Online Training to Increase Knowledge and Decrease Stigma. In <i>Autism in Adulthood</i> (Vol. 1, pp. 56–66). Mary Ann Liebert.</div>\n  <div id=\"ref-Loomes2017\" data-csl-entry-id=\"Loomes2017\" class=\"csl-entry\">Loomes, R., Hull, L., &#38; Mandy, W. P. L. (2017). What is the Male-to-Female Ratio in Autism Spectrum Disorder? A Systematic Review and Meta-Analysis. <i>Journal of the American Academy of Child &#38; Adolescent Psychiatry</i>, <i>56</i>(6), 466–474. <a href=\"https://doi.org/10.1016/j.jaac.2017.03.013\">https://doi.org/10.1016/j.jaac.2017.03.013</a></div>\n  <div id=\"ref-Mantzalas2022\" data-csl-entry-id=\"Mantzalas2022\" class=\"csl-entry\">Mantzalas, J., Richdale, A. L., &#38; Dissanayake, C. (2022). A Conceptual Model of Risk and Protective Factors for Autistic Burnout. <i>Autism in Adulthood</i>, <i>4</i>(1), 1–12. <a href=\"https://doi.org/10.1089/aut.2021.0053\">https://doi.org/10.1089/aut.2021.0053</a></div>\n  <div id=\"ref-Pellicano2014\" data-csl-entry-id=\"Pellicano2014\" class=\"csl-entry\">Pellicano, E., Dinsmore, A., &#38; Charman, T. (2014). What Should Autism Research Focus Upon? Community Views and Priorities from the United Kingdom. <i>Autism</i>, <i>18</i>(7), 756–770. <a href=\"https://doi.org/10.1177/1362361314529627\">https://doi.org/10.1177/1362361314529627</a></div>\n</div>"
+                  "type": "element",
+                  "tagName": "div",
+                  "properties": {
+                    "className": [
+                      "csl-bib-body"
+                    ]
+                  },
+                  "children": [
+                    {
+                      "type": "text",
+                      "value": "\n  ",
+                      "position": {
+                        "start": {
+                          "line": 1,
+                          "column": 27,
+                          "offset": 26
+                        },
+                        "end": {
+                          "line": 2,
+                          "column": 3,
+                          "offset": 29
+                        }
+                      }
+                    },
+                    {
+                      "type": "element",
+                      "tagName": "div",
+                      "properties": {
+                        "id": "ref-CaldwellHarris2023",
+                        "dataCslEntryId": "CaldwellHarris2023",
+                        "className": [
+                          "csl-entry"
+                        ]
+                      },
+                      "children": [
+                        {
+                          "type": "text",
+                          "value": "Caldwell-Harris, C. L. (2023). Understanding the Autistic Experience. ",
+                          "position": {
+                            "start": {
+                              "line": 2,
+                              "column": 93,
+                              "offset": 119
+                            },
+                            "end": {
+                              "line": 2,
+                              "column": 163,
+                              "offset": 189
+                            }
+                          }
+                        },
+                        {
+                          "type": "element",
+                          "tagName": "i",
+                          "properties": {},
+                          "children": [
+                            {
+                              "type": "text",
+                              "value": "Current Opinion in Psychology",
+                              "position": {
+                                "start": {
+                                  "line": 2,
+                                  "column": 166,
+                                  "offset": 192
+                                },
+                                "end": {
+                                  "line": 2,
+                                  "column": 195,
+                                  "offset": 221
+                                }
+                              }
+                            }
+                          ],
+                          "position": {
+                            "start": {
+                              "line": 2,
+                              "column": 163,
+                              "offset": 189
+                            },
+                            "end": {
+                              "line": 2,
+                              "column": 199,
+                              "offset": 225
+                            }
+                          }
+                        },
+                        {
+                          "type": "text",
+                          "value": ", ",
+                          "position": {
+                            "start": {
+                              "line": 2,
+                              "column": 199,
+                              "offset": 225
+                            },
+                            "end": {
+                              "line": 2,
+                              "column": 201,
+                              "offset": 227
+                            }
+                          }
+                        },
+                        {
+                          "type": "element",
+                          "tagName": "i",
+                          "properties": {},
+                          "children": [
+                            {
+                              "type": "text",
+                              "value": "52",
+                              "position": {
+                                "start": {
+                                  "line": 2,
+                                  "column": 204,
+                                  "offset": 230
+                                },
+                                "end": {
+                                  "line": 2,
+                                  "column": 206,
+                                  "offset": 232
+                                }
+                              }
+                            }
+                          ],
+                          "position": {
+                            "start": {
+                              "line": 2,
+                              "column": 201,
+                              "offset": 227
+                            },
+                            "end": {
+                              "line": 2,
+                              "column": 210,
+                              "offset": 236
+                            }
+                          }
+                        },
+                        {
+                          "type": "text",
+                          "value": ", 101624. ",
+                          "position": {
+                            "start": {
+                              "line": 2,
+                              "column": 210,
+                              "offset": 236
+                            },
+                            "end": {
+                              "line": 2,
+                              "column": 220,
+                              "offset": 246
+                            }
+                          }
+                        },
+                        {
+                          "type": "element",
+                          "tagName": "a",
+                          "properties": {
+                            "href": "https://doi.org/10.1016/j.copsyc.2023.101624"
+                          },
+                          "children": [
+                            {
+                              "type": "text",
+                              "value": "https://doi.org/10.1016/j.copsyc.2023.101624",
+                              "position": {
+                                "start": {
+                                  "line": 2,
+                                  "column": 275,
+                                  "offset": 301
+                                },
+                                "end": {
+                                  "line": 2,
+                                  "column": 319,
+                                  "offset": 345
+                                }
+                              }
+                            }
+                          ],
+                          "position": {
+                            "start": {
+                              "line": 2,
+                              "column": 220,
+                              "offset": 246
+                            },
+                            "end": {
+                              "line": 2,
+                              "column": 323,
+                              "offset": 349
+                            }
+                          }
+                        }
+                      ],
+                      "position": {
+                        "start": {
+                          "line": 2,
+                          "column": 3,
+                          "offset": 29
+                        },
+                        "end": {
+                          "line": 2,
+                          "column": 329,
+                          "offset": 355
+                        }
+                      }
+                    },
+                    {
+                      "type": "text",
+                      "value": "\n  ",
+                      "position": {
+                        "start": {
+                          "line": 2,
+                          "column": 329,
+                          "offset": 355
+                        },
+                        "end": {
+                          "line": 3,
+                          "column": 3,
+                          "offset": 358
+                        }
+                      }
+                    },
+                    {
+                      "type": "element",
+                      "tagName": "div",
+                      "properties": {
+                        "id": "ref-GillespieLynch2017",
+                        "dataCslEntryId": "GillespieLynch2017",
+                        "className": [
+                          "csl-entry"
+                        ]
+                      },
+                      "children": [
+                        {
+                          "type": "text",
+                          "value": "Gillespie-Lynch, K., Brooks, P. J., Someki, F., Obeid, R., Shane-Simpson, C., Kapp, S. K., Daou, N., & Smith, D. S. (2017). Changing College Students’ Conceptions of Autism: An Online Training to Increase Knowledge and Decrease Stigma. In ",
+                          "position": {
+                            "start": {
+                              "line": 3,
+                              "column": 93,
+                              "offset": 448
+                            },
+                            "end": {
+                              "line": 3,
+                              "column": 336,
+                              "offset": 691
+                            }
+                          }
+                        },
+                        {
+                          "type": "element",
+                          "tagName": "i",
+                          "properties": {},
+                          "children": [
+                            {
+                              "type": "text",
+                              "value": "Autism in Adulthood",
+                              "position": {
+                                "start": {
+                                  "line": 3,
+                                  "column": 339,
+                                  "offset": 694
+                                },
+                                "end": {
+                                  "line": 3,
+                                  "column": 358,
+                                  "offset": 713
+                                }
+                              }
+                            }
+                          ],
+                          "position": {
+                            "start": {
+                              "line": 3,
+                              "column": 336,
+                              "offset": 691
+                            },
+                            "end": {
+                              "line": 3,
+                              "column": 362,
+                              "offset": 717
+                            }
+                          }
+                        },
+                        {
+                          "type": "text",
+                          "value": " (Vol. 1, pp. 56–66). Mary Ann Liebert.",
+                          "position": {
+                            "start": {
+                              "line": 3,
+                              "column": 362,
+                              "offset": 717
+                            },
+                            "end": {
+                              "line": 3,
+                              "column": 401,
+                              "offset": 756
+                            }
+                          }
+                        }
+                      ],
+                      "position": {
+                        "start": {
+                          "line": 3,
+                          "column": 3,
+                          "offset": 358
+                        },
+                        "end": {
+                          "line": 3,
+                          "column": 407,
+                          "offset": 762
+                        }
+                      }
+                    },
+                    {
+                      "type": "text",
+                      "value": "\n  ",
+                      "position": {
+                        "start": {
+                          "line": 3,
+                          "column": 407,
+                          "offset": 762
+                        },
+                        "end": {
+                          "line": 4,
+                          "column": 3,
+                          "offset": 765
+                        }
+                      }
+                    },
+                    {
+                      "type": "element",
+                      "tagName": "div",
+                      "properties": {
+                        "id": "ref-Loomes2017",
+                        "dataCslEntryId": "Loomes2017",
+                        "className": [
+                          "csl-entry"
+                        ]
+                      },
+                      "children": [
+                        {
+                          "type": "text",
+                          "value": "Loomes, R., Hull, L., & Mandy, W. P. L. (2017). What is the Male-to-Female Ratio in Autism Spectrum Disorder? A Systematic Review and Meta-Analysis. ",
+                          "position": {
+                            "start": {
+                              "line": 4,
+                              "column": 77,
+                              "offset": 839
+                            },
+                            "end": {
+                              "line": 4,
+                              "column": 230,
+                              "offset": 992
+                            }
+                          }
+                        },
+                        {
+                          "type": "element",
+                          "tagName": "i",
+                          "properties": {},
+                          "children": [
+                            {
+                              "type": "text",
+                              "value": "Journal of the American Academy of Child & Adolescent Psychiatry",
+                              "position": {
+                                "start": {
+                                  "line": 4,
+                                  "column": 233,
+                                  "offset": 995
+                                },
+                                "end": {
+                                  "line": 4,
+                                  "column": 301,
+                                  "offset": 1063
+                                }
+                              }
+                            }
+                          ],
+                          "position": {
+                            "start": {
+                              "line": 4,
+                              "column": 230,
+                              "offset": 992
+                            },
+                            "end": {
+                              "line": 4,
+                              "column": 305,
+                              "offset": 1067
+                            }
+                          }
+                        },
+                        {
+                          "type": "text",
+                          "value": ", ",
+                          "position": {
+                            "start": {
+                              "line": 4,
+                              "column": 305,
+                              "offset": 1067
+                            },
+                            "end": {
+                              "line": 4,
+                              "column": 307,
+                              "offset": 1069
+                            }
+                          }
+                        },
+                        {
+                          "type": "element",
+                          "tagName": "i",
+                          "properties": {},
+                          "children": [
+                            {
+                              "type": "text",
+                              "value": "56",
+                              "position": {
+                                "start": {
+                                  "line": 4,
+                                  "column": 310,
+                                  "offset": 1072
+                                },
+                                "end": {
+                                  "line": 4,
+                                  "column": 312,
+                                  "offset": 1074
+                                }
+                              }
+                            }
+                          ],
+                          "position": {
+                            "start": {
+                              "line": 4,
+                              "column": 307,
+                              "offset": 1069
+                            },
+                            "end": {
+                              "line": 4,
+                              "column": 316,
+                              "offset": 1078
+                            }
+                          }
+                        },
+                        {
+                          "type": "text",
+                          "value": "(6), 466–474. ",
+                          "position": {
+                            "start": {
+                              "line": 4,
+                              "column": 316,
+                              "offset": 1078
+                            },
+                            "end": {
+                              "line": 4,
+                              "column": 330,
+                              "offset": 1092
+                            }
+                          }
+                        },
+                        {
+                          "type": "element",
+                          "tagName": "a",
+                          "properties": {
+                            "href": "https://doi.org/10.1016/j.jaac.2017.03.013"
+                          },
+                          "children": [
+                            {
+                              "type": "text",
+                              "value": "https://doi.org/10.1016/j.jaac.2017.03.013",
+                              "position": {
+                                "start": {
+                                  "line": 4,
+                                  "column": 383,
+                                  "offset": 1145
+                                },
+                                "end": {
+                                  "line": 4,
+                                  "column": 425,
+                                  "offset": 1187
+                                }
+                              }
+                            }
+                          ],
+                          "position": {
+                            "start": {
+                              "line": 4,
+                              "column": 330,
+                              "offset": 1092
+                            },
+                            "end": {
+                              "line": 4,
+                              "column": 429,
+                              "offset": 1191
+                            }
+                          }
+                        }
+                      ],
+                      "position": {
+                        "start": {
+                          "line": 4,
+                          "column": 3,
+                          "offset": 765
+                        },
+                        "end": {
+                          "line": 4,
+                          "column": 435,
+                          "offset": 1197
+                        }
+                      }
+                    },
+                    {
+                      "type": "text",
+                      "value": "\n  ",
+                      "position": {
+                        "start": {
+                          "line": 4,
+                          "column": 435,
+                          "offset": 1197
+                        },
+                        "end": {
+                          "line": 5,
+                          "column": 3,
+                          "offset": 1200
+                        }
+                      }
+                    },
+                    {
+                      "type": "element",
+                      "tagName": "div",
+                      "properties": {
+                        "id": "ref-Mantzalas2022",
+                        "dataCslEntryId": "Mantzalas2022",
+                        "className": [
+                          "csl-entry"
+                        ]
+                      },
+                      "children": [
+                        {
+                          "type": "text",
+                          "value": "Mantzalas, J., Richdale, A. L., & Dissanayake, C. (2022). A Conceptual Model of Risk and Protective Factors for Autistic Burnout. ",
+                          "position": {
+                            "start": {
+                              "line": 5,
+                              "column": 83,
+                              "offset": 1280
+                            },
+                            "end": {
+                              "line": 5,
+                              "column": 217,
+                              "offset": 1414
+                            }
+                          }
+                        },
+                        {
+                          "type": "element",
+                          "tagName": "i",
+                          "properties": {},
+                          "children": [
+                            {
+                              "type": "text",
+                              "value": "Autism in Adulthood",
+                              "position": {
+                                "start": {
+                                  "line": 5,
+                                  "column": 220,
+                                  "offset": 1417
+                                },
+                                "end": {
+                                  "line": 5,
+                                  "column": 239,
+                                  "offset": 1436
+                                }
+                              }
+                            }
+                          ],
+                          "position": {
+                            "start": {
+                              "line": 5,
+                              "column": 217,
+                              "offset": 1414
+                            },
+                            "end": {
+                              "line": 5,
+                              "column": 243,
+                              "offset": 1440
+                            }
+                          }
+                        },
+                        {
+                          "type": "text",
+                          "value": ", ",
+                          "position": {
+                            "start": {
+                              "line": 5,
+                              "column": 243,
+                              "offset": 1440
+                            },
+                            "end": {
+                              "line": 5,
+                              "column": 245,
+                              "offset": 1442
+                            }
+                          }
+                        },
+                        {
+                          "type": "element",
+                          "tagName": "i",
+                          "properties": {},
+                          "children": [
+                            {
+                              "type": "text",
+                              "value": "4",
+                              "position": {
+                                "start": {
+                                  "line": 5,
+                                  "column": 248,
+                                  "offset": 1445
+                                },
+                                "end": {
+                                  "line": 5,
+                                  "column": 249,
+                                  "offset": 1446
+                                }
+                              }
+                            }
+                          ],
+                          "position": {
+                            "start": {
+                              "line": 5,
+                              "column": 245,
+                              "offset": 1442
+                            },
+                            "end": {
+                              "line": 5,
+                              "column": 253,
+                              "offset": 1450
+                            }
+                          }
+                        },
+                        {
+                          "type": "text",
+                          "value": "(1), 1–12. ",
+                          "position": {
+                            "start": {
+                              "line": 5,
+                              "column": 253,
+                              "offset": 1450
+                            },
+                            "end": {
+                              "line": 5,
+                              "column": 264,
+                              "offset": 1461
+                            }
+                          }
+                        },
+                        {
+                          "type": "element",
+                          "tagName": "a",
+                          "properties": {
+                            "href": "https://doi.org/10.1089/aut.2021.0053"
+                          },
+                          "children": [
+                            {
+                              "type": "text",
+                              "value": "https://doi.org/10.1089/aut.2021.0053",
+                              "position": {
+                                "start": {
+                                  "line": 5,
+                                  "column": 312,
+                                  "offset": 1509
+                                },
+                                "end": {
+                                  "line": 5,
+                                  "column": 349,
+                                  "offset": 1546
+                                }
+                              }
+                            }
+                          ],
+                          "position": {
+                            "start": {
+                              "line": 5,
+                              "column": 264,
+                              "offset": 1461
+                            },
+                            "end": {
+                              "line": 5,
+                              "column": 353,
+                              "offset": 1550
+                            }
+                          }
+                        }
+                      ],
+                      "position": {
+                        "start": {
+                          "line": 5,
+                          "column": 3,
+                          "offset": 1200
+                        },
+                        "end": {
+                          "line": 5,
+                          "column": 359,
+                          "offset": 1556
+                        }
+                      }
+                    },
+                    {
+                      "type": "text",
+                      "value": "\n  ",
+                      "position": {
+                        "start": {
+                          "line": 5,
+                          "column": 359,
+                          "offset": 1556
+                        },
+                        "end": {
+                          "line": 6,
+                          "column": 3,
+                          "offset": 1559
+                        }
+                      }
+                    },
+                    {
+                      "type": "element",
+                      "tagName": "div",
+                      "properties": {
+                        "id": "ref-Pellicano2014",
+                        "dataCslEntryId": "Pellicano2014",
+                        "className": [
+                          "csl-entry"
+                        ]
+                      },
+                      "children": [
+                        {
+                          "type": "text",
+                          "value": "Pellicano, E., Dinsmore, A., & Charman, T. (2014). What Should Autism Research Focus Upon? Community Views and Priorities from the United Kingdom. ",
+                          "position": {
+                            "start": {
+                              "line": 6,
+                              "column": 83,
+                              "offset": 1639
+                            },
+                            "end": {
+                              "line": 6,
+                              "column": 234,
+                              "offset": 1790
+                            }
+                          }
+                        },
+                        {
+                          "type": "element",
+                          "tagName": "i",
+                          "properties": {},
+                          "children": [
+                            {
+                              "type": "text",
+                              "value": "Autism",
+                              "position": {
+                                "start": {
+                                  "line": 6,
+                                  "column": 237,
+                                  "offset": 1793
+                                },
+                                "end": {
+                                  "line": 6,
+                                  "column": 243,
+                                  "offset": 1799
+                                }
+                              }
+                            }
+                          ],
+                          "position": {
+                            "start": {
+                              "line": 6,
+                              "column": 234,
+                              "offset": 1790
+                            },
+                            "end": {
+                              "line": 6,
+                              "column": 247,
+                              "offset": 1803
+                            }
+                          }
+                        },
+                        {
+                          "type": "text",
+                          "value": ", ",
+                          "position": {
+                            "start": {
+                              "line": 6,
+                              "column": 247,
+                              "offset": 1803
+                            },
+                            "end": {
+                              "line": 6,
+                              "column": 249,
+                              "offset": 1805
+                            }
+                          }
+                        },
+                        {
+                          "type": "element",
+                          "tagName": "i",
+                          "properties": {},
+                          "children": [
+                            {
+                              "type": "text",
+                              "value": "18",
+                              "position": {
+                                "start": {
+                                  "line": 6,
+                                  "column": 252,
+                                  "offset": 1808
+                                },
+                                "end": {
+                                  "line": 6,
+                                  "column": 254,
+                                  "offset": 1810
+                                }
+                              }
+                            }
+                          ],
+                          "position": {
+                            "start": {
+                              "line": 6,
+                              "column": 249,
+                              "offset": 1805
+                            },
+                            "end": {
+                              "line": 6,
+                              "column": 258,
+                              "offset": 1814
+                            }
+                          }
+                        },
+                        {
+                          "type": "text",
+                          "value": "(7), 756–770. ",
+                          "position": {
+                            "start": {
+                              "line": 6,
+                              "column": 258,
+                              "offset": 1814
+                            },
+                            "end": {
+                              "line": 6,
+                              "column": 272,
+                              "offset": 1828
+                            }
+                          }
+                        },
+                        {
+                          "type": "element",
+                          "tagName": "a",
+                          "properties": {
+                            "href": "https://doi.org/10.1177/1362361314529627"
+                          },
+                          "children": [
+                            {
+                              "type": "text",
+                              "value": "https://doi.org/10.1177/1362361314529627",
+                              "position": {
+                                "start": {
+                                  "line": 6,
+                                  "column": 323,
+                                  "offset": 1879
+                                },
+                                "end": {
+                                  "line": 6,
+                                  "column": 363,
+                                  "offset": 1919
+                                }
+                              }
+                            }
+                          ],
+                          "position": {
+                            "start": {
+                              "line": 6,
+                              "column": 272,
+                              "offset": 1828
+                            },
+                            "end": {
+                              "line": 6,
+                              "column": 367,
+                              "offset": 1923
+                            }
+                          }
+                        }
+                      ],
+                      "position": {
+                        "start": {
+                          "line": 6,
+                          "column": 3,
+                          "offset": 1559
+                        },
+                        "end": {
+                          "line": 6,
+                          "column": 373,
+                          "offset": 1929
+                        }
+                      }
+                    },
+                    {
+                      "type": "text",
+                      "value": "\n",
+                      "position": {
+                        "start": {
+                          "line": 6,
+                          "column": 373,
+                          "offset": 1929
+                        },
+                        "end": {
+                          "line": 7,
+                          "column": 1,
+                          "offset": 1930
+                        }
+                      }
+                    }
+                  ],
+                  "position": {
+                    "start": {
+                      "line": 1,
+                      "column": 1,
+                      "offset": 0
+                    },
+                    "end": {
+                      "line": 7,
+                      "column": 7,
+                      "offset": 1936
+                    }
+                  }
                 }
               ]
             }

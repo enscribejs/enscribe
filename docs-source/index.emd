@@ -24,6 +24,7 @@
 	<nav-group +dropdown title="About">
 		<item src="compare" | Why Not Just Use X?>
 		<item src="what-works" | What Works Today>
+		<item src="known-rough-edges" | Known Rough Edges>
 		<item src="design" | Design>
 		<item src="contributors" | For Contributors>
 		</nav-group>

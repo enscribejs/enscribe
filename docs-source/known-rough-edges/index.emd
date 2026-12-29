@@ -1,0 +1,53 @@
+<meta type=article slug=known-rough-edges>
+<title | Known rough edges>
+
+<author | The Enscribe Project>
+</meta>
+
+<config toc-location=right toc=true />
+
+A few combinations that most documents never use do not work well yet. This page lists each one, grouped by what you are writing. Each line says what you write, what you see, and how to avoid the problem when there is a way. Nobody is working on these now. When one is fixed, its line comes off this page.
+
+For what works today, see <a what-works | What works today>. For what changes when you import or export a document, see <a interchange | What translates>.
+
+<# Books and websites #>
+
+<list>
+<li> <a #rough-chapter-setting />You put a <`<config>`> inside a <`<section>`> tag of a chapter file. Its settings then apply to the whole book, not only to that chapter. In the book's editor, the setting changes the numbering but not the look. Enscribe gives no warning. To avoid this, write the book's settings in the <`<config>`> of the book's main file, the file with <`<meta type=book>`>.
+<li> <a #rough-one-page-book-sidebar />You build a book as one page, with <`enscribe build --single-page`>, and the book's <`<config>`> has <`toc-location=right`> or <`toc-location=left`>. The page gets a contents sidebar, and Enscribe gives no warning. Built as one page for each chapter, the same book gets a warning, and its contents go on the cover. To avoid this, leave <`toc-location`> out of a book's <`<config>`>: a book does not take a contents sidebar.
+<li> <a #rough-live-website-missing-chapter />You build the live folder of a website, with <`enscribe build --live`>, while one of its books lists a chapter whose file does not exist yet. The build stops with an error, <`could not read …: file not found`>, and leaves the folder half made. The ordinary build of the same website warns about the missing file and goes on. To avoid this, create the chapter's file, even an empty one, or remove the chapter from the book, then build again.
+</list>
+
+<# Notes #>
+
+<list>
+<li> <a #rough-margin-note-in-quotation />Your notes are in the margin, with <`<config note-position=margin />`>, and you mark a note inside a quotation. That note stands 24 pixels nearer the text than the other notes. In a book, the arrow to the next chapter covers its left edge. To avoid this, mark the note in the paragraph after the quotation.
+<li> <a #rough-note-in-note />You write a note inside a note: <`The wells rise.<note | Measured at dawn.<note | By hand.>>`>. The outer note shows no number for the inner one. The inner note's words appear twice, and its arrow back leads nowhere. To avoid this, put the inner words in the outer note, in brackets, or mark a second note beside the first.
+</list>
+
+<# Boxes, quotations and lists #>
+
+<list>
+<li> <a #rough-include-in-box />You put an include, <`<include src=part.emd />`>, inside a box, a quotation or a list item. Enscribe does not follow it: the page shows the tag as text, and the warning calls it an unknown tag. To avoid this, put the whole box, with its opening and closing tags, in the included file, and put the include on a line of its own, outside any box.
+<li> <a #rough-closing-tag-in-code />Inside a box, you show the box's own closing tag in a code block, alone on its line, such as <`</minipage>`> inside a <`<minipage>`>. That line ends the box, even when it is indented. Everything after it on the page turns into one long code block. To avoid this, show the closing tag as code inside a sentence, as this line does, or put the example in a different kind of box, such as an <`<aside>`>.
+</list>
+
+<# Documents written in HTML #>
+
+<list>
+<li> <a #rough-html-paragraph-setting />You give a paragraph a setting, such as <`<p type="lead">`>. The page shows an ordinary paragraph, and Enscribe gives no warning. The same paragraph written in Enscribe's notation, <`<p type=lead | …>`>, keeps its setting. In HTML there is no way around this yet.
+<li> <a #rough-html-note-id />You give a note an id of your own, such as <`<emd-note id="probe">`>. The page then has that id twice, and clicking the note's number does not take the reader to the note. To avoid this, leave the id off the note.
+</list>
+
+<# Citations and links #>
+
+<list>
+<li> <a #rough-bib-field-at-sign />Your <`.bib`> file has an entry that cannot be read, and another entry has a field with a line that starts with <`@`> and looks like a whole entry. Enscribe then loads that line as an entry of its own, a citation can show it, and the warning counts it as loaded. To avoid this, fix the entry that cannot be read. Enscribe then reads the whole file at once, and the line stays part of its field.
+<li> <a #rough-link-definition-title />You write a link definition whose title has no closing quotation mark, open a tag inside that title, and continue the tag on the next line: <`[x]: /url "title <b | open`>. The tag shows an error, and the next line can start a list or a quotation. To avoid this, close the title's quotation marks on the same line.
+</list>
+
+<# The editor #>
+
+<list>
+<li> <a #rough-strict-minipage-colours />In a strict document, one with <`<config strict-mode=sigil />`> or <`strict-mode=canonical`>, the editor colours the words inside a <`<minipage>`> box in the wrong place, near the start of the file. The page itself is right. In the editor there is no way around this yet.
+</list>

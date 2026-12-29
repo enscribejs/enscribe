@@ -834,6 +834,9 @@ and the date. The commit log is the record of every change.
   LaTeX file or in LaTeX written in a Markdown file, comes in bold; before, it was left out with what it held.
 - A note, an id or a link in a table's cell inside a minipage leads where it should: the box renames it with its
   other ids. Before, a note's mark in such a cell led nowhere, and a link to a row's anchor there found nothing.
+- A box (`<minipage>`) written in a table's cell, in a table's `caption=` or in a box's own caption shows its words,
+  and its notes where the cell can hold them (a data table read with `+parse-text`, an HTML table). Before, it showed
+  only its label, "Minipage 1.", and nothing said so. Two boxes with no id in such cells take ids of their own.
 - An article with its contents on the right (`toc-location=right`) and its notes in the margin shows its text, its
   notes and its contents side by side, in that order. Before, the text stood in the narrow column meant for the
   contents, and the notes were drawn over the contents.

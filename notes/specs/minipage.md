@@ -74,7 +74,9 @@ treats the finished minipage as an opaque black box carrying exactly one outward
    outward label/number in the parent registry (so it's referenceable, and one minipage can cross-reference another).
    The main pass does **not** descend into the minipage body — see *the held body* below: the body is opaque
    at parse time, so every main-pass walk skips it for free.
-2. **Deferred phase** (after the parent registry is complete): for each minipage, run the sealed sub-interpret
+2. **Deferred phase** (after the parent registry is complete): for each minipage, wherever it stands, also in what a
+   node carries beside its body, as every walker reaches it (a table's cells, a part read from an attribute, a box's
+   own caption written as `caption=`; `core/walkers/cell-descent.js`; #1075), run the sealed sub-interpret
    on its body with read-through access to the parent registry; it does its own structure / numbering / notes
    / xref-resolution internally; produces resolved eHTML (resolved mdast).
 3. **Splice** the resolved eHTML onto the frameable node (a side-channel field), and the compile-time
@@ -181,7 +183,8 @@ read-through) cover, with HTML assertions + hast snapshots:
   cross-reference level; the DOM-id level is closed by `qualifyScopeIds` (lib/minipage.js), called at the sub-run
   tail (index.js's deferred phase) on the box's **resolved body mdast**, before the handler converts it to hast.
   Every id a box emits — auto `note-N` / `noteref-N`, author colon-ids — is prefixed with the box's
-  slug, unique in its run (`minipageScopeSlug`: the box's own id, else its source position for a bare box), and
+  slug, unique in its run (`minipageScopeSlug`: the box's own id, else its source position for a bare box, else `mp`
+  for a bare box with no place in the file, as one in a cell of a data table read with `+parse-text`; #1075), and
   every in-box reference to one (a resolved `<xref>`'s `targetId`, the note marker↔list `noteId` / `refId`, and an
   authored link `<a href=#id>`'s address, which is marked `placeInBox` so the link handler does not check it against
   the page's places; `spec-internal-links.md`, "A link to a place") is rewritten in lockstep, so the marker↔list, any

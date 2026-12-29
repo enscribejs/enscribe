@@ -65,6 +65,8 @@ and the date. The commit log is the record of every change.
     stayed inside the formula; a `$$` never closed on a line of its own made the rest of the document its formula,
     with no mark; and one never closed in a sentence showed as two dollar signs. Money is written `\$5`, as before:
     `$$5` now opens a formula.
+  - A `$$` left open in the words of a tag that is left open too, such as `<i | $$ x`, then a blank line and another
+    tag left open, is flagged with them, and the run ends. Before, the run went on until it ran out of memory.
 - A formula tag opened in the middle of a line (`<display-math>`, `<math>`, `<inline-math>`, or an environment tag
   such as `<align>`) holds its paragraph to its closing tag, as `$$` does: a row of the formula that begins with `-`,
   `+`, `#` or `>` is the formula's, and the words after the closing tag go on in the paragraph. Before, such a row

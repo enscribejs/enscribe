@@ -37,6 +37,7 @@
 // content is found only when recursive content reads that content; it calls `recoverUnclosed` on
 // each tree it parses (plugins/recursive-content.js, option `recover`).
 
+import { unified } from 'unified';
 import { visit } from 'unist-util-visit';
 import { ENSCRIBE_STRICT_MODE } from '../../core/file-data-keys.js';
 import { INLINE_TAGNAMES } from '../lib/content-model.js';
@@ -332,12 +333,27 @@ export function readAgainFromBlock(tree, processor, source) {
     }
     flags.push({ at, length: opener.length, error });
     const here = flags.filter((flag) => flag.at >= start.offset);
-    const read = processor().use(byPlace(new Map(here.map((flag) => [flag.at - start.offset, flag.length]))))
+    const read = freshReader(processor, byPlace(new Map(here.map((flag) => [flag.at - start.offset, flag.length]))))
       .parse(source.slice(start.offset));
     placeIn(read.children, lineRecord(source, start));
     putFlagsBack(read, new Map(here.map((flag) => [flag.at - start.offset, flag.error])));
     tree.children.splice(i, tree.children.length - i, ...read.children);
   }
+}
+
+/**
+ * A reader made fresh from the plugins of `processor`, with `plugin` after them (#1083; shorthand-syntax.md, "An opener
+ * whose closer never comes"). Not a copy (`processor()`): unified's copy of a processor that has already read keeps the
+ * extensions its plugins registered, so running the plugins again registers Enscribe's syntax twice, and the two copies
+ * of the paragraph that holds a tag's lines then ask each other without end. Inside the recovery the processor has
+ * always read first.
+ * @param {import('unified').Processor} processor
+ * @param {import('unified').Plugin} plugin
+ */
+function freshReader(processor, plugin) {
+  const reader = unified();
+  for (const [attacher, ...options] of processor.attachers) reader.use(attacher, ...options);
+  return reader.use(plugin);
 }
 
 /**

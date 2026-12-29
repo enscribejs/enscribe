@@ -238,7 +238,8 @@ src=#x>: the name names no file: write the part's file name`. A name that begins
 here: `@` means a stored item only where a figure, a table or a code block names one, and no part reads
 one. A name with a file before its tail (`ch.emd#sec`) is read as that file, as before. One function
 says why a part's name is not read (`partNotRead`, `core/paths.js`): a web address, or a name that names
-no file. Assembly, the website's menu for a page, and the live website's footer ask it.
+no file. Assembly and the website's menu for a page ask it, and so does the website's footer, through its own
+gate (`notAFooterFile`, `site-footer.js`), which the built site, the live folder's build and the live page ask (#1052).
 
 **An address in the author's own HTML is left as written.** A document written in HTML keeps every
 tag the author wrote, with its attributes, as its built file does (`ehtml-spelling.md`, "A built

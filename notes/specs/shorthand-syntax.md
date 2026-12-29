@@ -405,6 +405,21 @@ Enscribe decides where a paragraph ends (#562). While a tag in the paragraph is 
 
 The mechanism is the Markdown library's own (`packages/enscribe/src/parser/held-paragraph.js`): the paragraph construct emits the library's paragraph tokens and uses its resolver; where no tag is open it asks the library's question of the next line, and where one is open it asks nothing and is `concrete`, so no block quote or list item starts there. Whether a tag is open is asked of the library's own steps, written one line at a time: its content step (which would take link definitions off the paragraph's start; they are not read), and its inline step, written the text that step leaves; so a paragraph that holds a `<` is read twice (#582). The question is asked of the paragraph as if it ended at that line: where a code span or a formula waits for its closer, a second reading of the same kind, started after its opening run, answers it (#1038). GFM's table reads a line and waits for the next before it answers; where the line it is asked about ends inside a tag — a paragraph's first line, or the line the paragraph asks about — it is asked under a `concrete` construct, which holds the next line's containers while it decides.
 
+### An opener whose closer never comes
+
+Ariel's rule (reply 70 to session 41; `design-unclosed-openers-1.md`, accepted in reply 71): for each kind of opener, one stated call says which opener is the unclosed one; a warning names it and its line; then the reading goes on. The call can be made only once the reading has reached the end, because at a line's end the reading cannot know whether the closer comes on a later line. So the lines are read again with the call known: the reading by place ("A tag that a blank line ends", below), which is told the answer and never asks again. That reader is built fresh from the parser's plugins, never copied from a reader that has already read: a copy keeps the extensions its plugins registered, so running them again registers Enscribe's syntax twice, and two copies of the paragraph that holds a tag's lines then ask each other without end (#1083).
+
+| opener | where its closer is looked for | with no closer |
+|---|---|---|
+| an Enscribe tag, a sign form, a long form | to the end of the document (a tag's words may hold paragraphs) | text, with a warning |
+| Markdown's `$$`, a formula tag | to the end of its paragraph (a blank line ends it) | text, with a warning |
+| `$`, a backtick | to the end of its paragraph (Markdown's rule) | text, with no warning |
+| a fence | to the end of its container (CommonMark's rule) | code to the end, with a warning |
+| `<!--` | to the end of its paragraph (inline HTML never crosses a blank line) | text, with a warning |
+| `<!DOCTYPE`, `<?`, `<![CDATA[`, an HTML tag's quoted value | on its own line | text, with a warning |
+
+"Text" means: the opener is its characters, a warning names it and its line, and the reading goes on right after it. What lies between an opener and its closer belongs to it and is not read as Enscribe, except a tag's words, which are read as Enscribe as always. Not yet kept, each named with the branch that brings it: a long form opened in a line with no closer is a tag with no content and no warning (#967's fallback; `unclosed-second-reading-out`); an HTML opener left open still hides a tag written over lines after it (#1063; `unclosed-html`); a fence left open has no warning (`unclosed-html`).
+
 ## Sigil-tag and DSL-tag verbatim content
 
 Two groups of sigil tags, the names they stand for and the registered DSL tags treat their content as opaque text:

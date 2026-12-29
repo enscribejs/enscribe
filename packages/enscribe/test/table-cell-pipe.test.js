@@ -14,7 +14,12 @@
 // spellings will gain it together: issue #482.
 
 import assert from 'node:assert';
-import { buildEnscribePipeline } from '../src/interpreter/index.js';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { VFile } from 'vfile';
+import { buildEnscribePipeline, assembleMasterDocument } from '../src/interpreter/index.js';
+import { messageFile } from '../src/core/message-file.js';
 
 const process = (src) => buildEnscribePipeline({}).processSync(src);
 const R = (src) => String(process(src));
@@ -139,6 +144,33 @@ export async function run() {
       assert.deepEqual([said?.line, said?.column], [line, 7], `${spelling}: a message about a cell's words names their line and column: ${said}`);
     }
     console.log(`PASS: a Markdown table's cell reads as a paragraph's words do (${Object.keys(asInParagraph).length + 1} cases), and a message about it keeps its place, in both spellings (#1077, #898)`);
+  }
+
+  // Where the designs meet (reply 72 to session 41): a book whose chapter is kept in a folder, with a Markdown table and
+  // a data table whose rows are in a file in a subfolder of that folder. A later change to how files are found must not
+  // break cells unseen: the picture in a Markdown cell is the chapter's, the data file is found beside the chapter, its
+  // cells are read, and a message about a Markdown cell's words names the chapter's file, line and column.
+  {
+    const dir = mkdtempSync(join(tmpdir(), 'enscribe-table-form-'));
+    mkdirSync(join(dir, 'chapters', 'data'), { recursive: true });
+    writeFileSync(join(dir, 'master.emd'), '<meta type=book>\n<title | B>\n</meta>\n\n<chapter src="chapters/one.emd" | One>\n');
+    writeFileSync(join(dir, 'chapters', 'one.emd'),
+      'Words.\n\n| Pic | Ref |\n|---|---|\n| <fig src=cell.png> | see <xref @nope> |\n\n<table #tab:data csv src=data/rows.csv +parse-text caption="Rows" />\n');
+    writeFileSync(join(dir, 'chapters', 'data', 'rows.csv'), 'Kind,Note\nA,"x<note | A note with <b | bold>.>"\n');
+    writeFileSync(join(dir, 'chapters', 'cell.png'), 'png');
+    const proc = buildEnscribePipeline({ assetsDir: dir, embedResources: false });
+    const file = new VFile({ path: join(dir, 'master.emd'), value: readFileSync(join(dir, 'master.emd'), 'utf8') });
+    const tree = assembleMasterDocument({
+      source: String(file.value), readFile: (path) => readFileSync(path, 'utf8'), resolve: (rel) => join(dir, rel), parse: (source) => proc.parse(source), warn: () => {},
+    });
+    const html = String(proc.stringify(proc.runSync(tree, file), file)).replace(/\s+/g, ' ');
+    assert.ok(html.includes('src="chapters/cell.png"'), `the picture in a Markdown cell is the chapter's: ${(html.match(/<img[^>]*>/) ?? [''])[0]}`);
+    assert.ok(/<td>A<\/td>/.test(html) && !html.includes('could not load'), 'the data file is found beside the chapter, in its subfolder');
+    assert.ok(/A note with <b>bold<\/b>/.test(html), "the data file's cell is read as words are");
+    const said = file.messages.find((m) => m.ruleId === 'target-not-found');
+    assert.deepEqual([messageFile(said).endsWith('chapters/one.emd'), said?.line, said?.column], [true, 5, 28],
+      `a message about a Markdown cell's words names the chapter's file, line and column: ${messageFile(said)} ${said?.line}:${said?.column}`);
+    console.log("PASS: a book's chapter in a folder, with a Markdown table and a data table whose rows are in a subfolder: the cells are found, read and placed (reply 72)");
   }
 
   console.log('All table-cell tag-pipe (#283) checks passed.');

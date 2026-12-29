@@ -130,6 +130,7 @@ import { run as runMasterDocumentBrowser } from './master-document-browser.test.
 import { run as runInclude } from './include.test.js';
 import { run as runIncludeLoops } from './include-loops.test.js';
 import { run as runAssemblyReads } from './assembly-reads.test.js';
+import { run as runReadPage } from './read-page.test.js';
 import { run as runMessageFile } from './message-file.test.js';
 import { run as runLiveReads } from './live-reads.test.js';
 import { run as runWebAddress } from './web-address.test.js';
@@ -342,6 +343,7 @@ const suites = [
   ['include',                  runInclude],
   ['include-loops',            runIncludeLoops],
   ['assembly-reads',           runAssemblyReads],
+  ['read-page',                runReadPage],      // one reading of a page, one loop (website.md, "One reading of a page")
   ['message-file',             runMessageFile],
   ['live-reads',               runLiveReads],
   ['web-address',              runWebAddress],     // #1050: a file named by a web address, by what it is to the document

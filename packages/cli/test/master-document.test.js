@@ -15,7 +15,7 @@ import { dirname, join } from 'node:path';
 import { readFileSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { buildEnscribePipeline, assembleMasterDocument } from '@enscribejs/enscribe';
-import { renderArticleFile } from '../src/render-document.js';
+import { renderArticleFile, assembleAndNumber } from '../src/render-document.js';
 import { run } from '../src/cli.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -621,5 +621,35 @@ export function run_tests() {
     assert.match(html, /<h2>Absent<\/h2>[\s\S]*?enscribe-master-src-error/, 'the missing chapter keeps its heading');
     rmSync(dir, { recursive: true, force: true });
     console.log('PASS: #620/#574 — an unreadable named file: one wording on page and in the message, no path from the author\'s computer');
+  }
+
+  // ── #1094: a stray $$ in a main file loses no part put together after it ──────────────────────────
+  // A `$$` with no closer is read again from its block only where the run holds the document's whole text
+  // (shorthand-syntax.md, "A tag that a blank line ends"). The main file's text is not the whole of a book or of an
+  // article with an include, so reading it again put the main file's lines in place of the chapters and the part.
+  {
+    const dir = mkdtempSync(join(tmpdir(), 'enscribe-1094-'));
+    writeFileSync(join(dir, 'one.emd'), 'The heron chapter words.\n');
+    writeFileSync(join(dir, 'two.emd'), 'The egret chapter words.\n');
+    writeFileSync(join(dir, 'part.emd'), 'The included plover words.\n');
+    // A book, as `enscribe build` reads it (assembleAndNumber).
+    const book = '<meta type=book>\n<title | Shore Birds>\n</meta>\n\nUse $$ alone.\n\n<chapter src=one.emd | One>\n<chapter src=two.emd | Two>\n';
+    const read = assembleAndNumber({ source: book, sourcePath: join(dir, 'book.emd'), masterDir: dir });
+    const bookHtml = String(read.proc.stringify(read.numbered, read.file));
+    assert.ok(bookHtml.includes('The heron chapter words') && bookHtml.includes('The egret chapter words'),
+      '#1094: a book with a stray $$ before its chapters keeps both chapters');
+    assert.ok(bookHtml.includes('enscribe-unclosed') || /\$\$/.test(bookHtml), '#1094: the stray $$ is still shown');
+    // An article with an include, as `enscribe render` reads it (renderArticleFile).
+    const article = '<meta type=article>\n<title | Plovers>\n</meta>\n\nBefore the stray sign.\n\nUse $$ alone.\n\n<include src=part.emd />\n\nAfter the part.\n';
+    const articleHtml = String(renderArticleFile({ value: article, path: join(dir, 'plovers.emd') }));
+    assert.ok(articleHtml.includes('The included plover words') && articleHtml.includes('After the part'),
+      '#1094: an article with a stray $$ before an include keeps the included words and what follows');
+    // A document of one file is still read again from the flag's block (#1049): a fence opened after the stray $$, its
+    // blank line inside it, is read whole.
+    const one = '<meta type=article>\n<title | Fence>\n</meta>\n\nUse $$ for a display:\n```\nfirst line\n\nsecond line\n```\n';
+    const oneHtml = String(renderArticleFile({ value: one, path: join(dir, 'fence.emd') }));
+    assert.match(oneHtml, /<code[^>]*>first line\n\nsecond line\n?<\/code>/, '#1049: a one-file document is still read again, its fence whole');
+    rmSync(dir, { recursive: true, force: true });
+    console.log('PASS: #1094 — a stray $$ in a main file loses no chapter or part put together after it; a one-file document is still read again (#1049)');
   }
 }

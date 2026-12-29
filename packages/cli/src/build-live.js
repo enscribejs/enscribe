@@ -3,13 +3,10 @@
 // The file-I/O half of the live-shell emitter: pure `emitLiveShell` (params -> shell HTML) lives in
 // the engine package; THIS resolves the shipped shell assets + engine bundle (via the package exports)
 // and copies them, the master, and the document bodies into an output dir, then writes the emitted shell
-// with `assetBase: './'`. Layout (#331): the chrome assets copy FLAT; for a WEBSITE master each page is
-// deployed in its OWN directory — master at `<src>/index.emd`, a book page's `<chapter src>` children
-// BESIDE it at `<src>/<child>` — so same-named children across pages don't collide last-wins (the runtime
-// fetches `<src>/index.emd` and resolves children master-relative). Co-located figure ASSETS are copied
-// PER-FOLDER under the page's `<src>/` too (#352 — the live SPA resolves a page's `<img src>` against that
-// dir), so two pages' same-named assets stay distinct. A standalone book/article folder stays flat (its
-// children already sit beside their own master). The
+// with `assetBase: './'`. Layout (#1069): the chrome assets copy FLAT; every file the document reads, shows or links
+// to is held at its own path, as its folder holds it — for a WEBSITE master, each page's file and the files it names,
+// read from the page's own folder (the runtime fetches a page at its path, from the `enscribe-pages` block, and
+// resolves its names from its folder). A path holds one file, so two pages' same-named files stay distinct. The
 // result is a portable, self-standing LIVE FOLDER — open it (served over HTTP) to read; `?edit` mounts
 // the #211 edit loop — with no CDN dependency for the chrome (the CodeMirror-from-CDN load inside the
 // editor factory is the #117-deferred asset concern).
@@ -379,16 +376,14 @@ export function buildLiveFolder({ master, outDir, title, edit = false, delivery 
       continue;
     }
     const pageSourcePath = resolved ? resolved.sourcePath : join(masterDir, src);
-    // #331: a WEBSITE page is deployed in its OWN directory — the master at `<src>/index.emd`, its book
-    // children BESIDE it at `<src>/<childSrc>` — so two books' same-named chapters (frameables.emd, code.emd,
-    // …) no longer collide last-wins in a single flat namespace and serve the WRONG book's content. At runtime
-    // the live shell fetches the page master at `<src>/index.emd` and resolves a book page's children
-    // MASTER-RELATIVE (`new URL(childSrc, masterUrl)` → `<src>/<childSrc>`): deploy + runtime express the ONE
-    // rule "children are master-relative" — the same `new URL(rel, base)` everywhere, no fetch fork (browser.js
-    // eager pre-fetch). Uniform across page TYPES: an article page is deployed at `<src>/index.emd` too (it just
-    // has no children). The standalone book/article folder (the non-website `else` path) keeps its flat layout —
-    // its children already sit beside their own master, no cross-page collision.
-    const pageDest = isWebsite ? join(src, 'index.emd') : src;
+    // #1069: a live copy holds each file at its own path, as the site's folder holds it (delivery-modes.md, Mode: Live).
+    // A website's page is held at its file's path (`pageReading`: its folder from the site's top, and its file), and
+    // every file it reads, shows or links to at its path too, read from the page's folder; the live page fetches the
+    // page there and reads its names from its folder with the one `new URL(rel, base)` rule. A path holds one file, so
+    // two books' chapters of one name (#331) stay apart, and a page that names another page's file from `/` reads it.
+    // A book's or an article's live folder holds its files beside its main file, as its folder does.
+    const reading = isWebsite ? pageReading(masterDir, resolved) : null;
+    const pageDest = reading ? (reading.folder ? `${reading.folder}/${reading.main}` : reading.main) : src;
     copyInto(pageSourcePath, pageDest);
 
     // A website PAGE may itself be a MULTI-FILE master — a book (`<meta type=book>` with `<chapter src>` /
@@ -399,34 +394,30 @@ export function buildLiveFolder({ master, outDir, title, edit = false, delivery 
     if (isWebsite) {
       // Where the page's include chain begins and what it compares names from, as the site's build has them, for this
       // reading and for the live page (pageReading, #1060).
-      pages[src] = pageReading(masterDir, resolved);
+      pages[src] = reading;
       const pageFiles = filesAssemblyReads(proc, readFileSync(pageSourcePath, 'utf8'), resolved.pageDir, masterDir, pages[src].main);
       const held = new Set();   // the places this page's files are held at
       for (const childSrc of pageFiles.read) {
         // The assembler reads no part named by a web address (#1050), so each name here is a file of the site. Each is
-        // read as a web address reads (#625): in the page's folder, held beside the page where the live page asks for
+        // read as a web address reads (#625): in the page's folder, held at its own path, where the live page asks for
         // it; one from `/`, read in the site's folder and held from the live folder's top.
         const from = fileAt(resolved.pageDir, childSrc, masterDir);
-        const to = from === null ? null : placeOf(childSrc, src);
+        const to = from === null ? null : placeOf(childSrc, reading.folder);
         if (from !== null && to === null) {
           console.warn(`the page ${src} names ${childSrc}, which is outside the site's folder: the live folder does not hold it`);
           continue;
         }
         // A file that is not there stops this build, in the copy's words (#941), and so does a name that addresses no file
         // on this computer (`a%2Fb.emd`), read as written; when #941 says a missing file and goes on, both go with it.
-        copyInto(from ?? join(resolved.pageDir, childSrc), to ?? join(src, childSrc));
+        copyInto(from ?? join(resolved.pageDir, childSrc), to ?? join(reading.folder, childSrc));
         if (to !== null) held.add(to);
       }
 
-      // #352: co-located page assets (figure images, data files) are deployed PER-FOLDER under the page's
-      // own `<src>/` — mirroring the static tree AND the source, NOT flattened to the outDir root. A
-      // `<fig src=elephant.jpg>` is written `<img src="<src>/elephant.jpg">` by the live page's page writer (the page
-      // stands at the live folder's top; lib/page-addresses.js, #625), so the per-folder copy is exactly where
-      // it looks. This keeps two books' same-named DISTINCT assets distinct (retiring the last-wins flatten
-      // collision) and holds live≡static parity on the terms render-parity.md states (display number +
-      // scheme-normalized owner, never the raw href). pageDirAssets with destPrefix=`${src}/` yields the
-      // per-folder names.
-      for (const { from, to } of pageDirAssets(resolved.pageDir, masterDir, `${src}/`)) {
+      // #352, #1069: the files of a page's own folder (pageDirAssets; which travel is #1088's question) are held in that
+      // folder, at their own paths, as the source holds them. A `<fig src=elephant.jpg>` is written
+      // `<img src="<folder>/elephant.jpg">` by the live page's page writer (the page stands at the live folder's top;
+      // lib/page-addresses.js, #625), so the copy is exactly where it looks.
+      for (const { from, to } of pageDirAssets(resolved.pageDir, masterDir, reading.folder ? `${reading.folder}/` : '')) {
         copyInto(from, to);
         held.add(to);
       }
@@ -438,7 +429,7 @@ export function buildLiveFolder({ master, outDir, title, edit = false, delivery 
       for (const name of [...pageDoc.read, ...pageDoc.shown, ...pageDoc.linked]) {
         if (isWebAddress(name) || pageDoc.pdfs.has(name)) continue;
         const from = fileAt(resolved.pageDir, name, masterDir);
-        const to = from === null ? null : placeOf(name, src);
+        const to = from === null ? null : placeOf(name, reading.folder);
         if (from === null || !isFileOn(from) || (to !== null && held.has(to))) continue;
         if (to === null) {
           console.warn(`the page ${src} names ${name}, which is outside the site's folder: the live folder does not hold it`);
@@ -451,7 +442,7 @@ export function buildLiveFolder({ master, outDir, title, edit = false, delivery 
       // the files it shows, as an article's live folder is.
       for (const [name, pdf] of pageDoc.pdfs) {
         const from = fileAt(resolved.pageDir, pdf, masterDir);
-        const to = placeOf(name, src);
+        const to = placeOf(name, reading.folder);
         if (from !== null && to !== null && isFileOn(from) && !landsOutside(relative(masterDir, from))) {
           makePdfPicture(from, join(out, to), relative(masterDir, from).split(sep).join('/'), said);
         }

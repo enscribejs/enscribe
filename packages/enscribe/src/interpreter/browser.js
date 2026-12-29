@@ -1822,12 +1822,12 @@ function carriedFilesReader(files, otherwise = null) {
  *   can lazy-load CodeMirror and a page that is only read never pulls it in.
  * @returns {Promise<Element>} the mounted element.
  */
-// A live website deploys each page in its own folder, its page master at `<src>/index.emd` (#331,
-// build-live.js). What heads the page's include chain (#630) is the name the static build gives the
-// page master (static-website.js, `basename(resolvePageSource(…).sourcePath)`), the name its own
-// files use for it: its file name for a page given as a file (`<item src=home.emd>` → `home.emd`, and
-// `<item src=home>` when the site holds `home.emd`), `index.emd` for a page given as a folder
-// (`<item src=bk>`). The live build says which (mountLiveWebsite's `pages`, #1060).
+// A live website holds each file at its own path (#1069, build-live.js): a page's file stands where the site's folder
+// holds it. What heads the page's include chain (#630) is the name the static build gives the page master
+// (static-website.js, `basename(resolvePageSource(…).sourcePath)`), the name its own files use for it: its file name for
+// a page given as a file (`<item src=home.emd>` → `home.emd`, and `<item src=home>` when the site holds `home.emd`),
+// `index.emd` for a page given as a folder (`<item src=bk>`). The live build says which, and the page's folder
+// (mountLiveWebsite's `pages`, #1060).
 const PAGE_MASTER_FILE = 'index.emd';
 /**
  * The folder from the project's top that a page's include chain compares names from (#1060): '' for a page at its
@@ -1877,6 +1877,8 @@ export async function mountLiveWebsite(target, source, options = {}) {
   // site's top. A live folder built without them gives what the page's `src` names (pageFileName).
   const pageMasterName = (src) => pages?.[src]?.main ?? pageFileName(src).split('/').pop();
   const pageFolder = (src) => pages?.[src]?.folder ?? dirOf(pageFileName(src));
+  // Where the live copy holds a page's file (#1069): its folder and its name, from the live folder's top.
+  const pagePath = (src) => (pages?.[src] ? [pageFolder(src), pageMasterName(src)].filter(Boolean).join('/') : pageFileName(src));
   const editable = !!editor || typeof editorFactory === 'function';
   const debounceMs = editDebounceMs ?? 250;
   const root = typeof target === 'string' ? document.querySelector(target) : target;
@@ -1935,7 +1937,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
   // A page's reader: a file its main file names is read next to it (#331, below), when the page is loaded and when a
   // file is named in its editor (#629).
   const pageReader = (pageSrc) => {
-    const masterUrl = baseUrl ? new URL(`${pageSrc}/${PAGE_MASTER_FILE}`, baseUrl) : undefined;
+    const masterUrl = baseUrl ? new URL(pagePath(pageSrc), baseUrl) : undefined;
     return (childSrc) => fetchSourceText(childSrc, masterUrl);
   };
   // #405 (always-renders at website scale): each page settles INDEPENDENTLY — one bad page
@@ -1952,16 +1954,12 @@ export async function mountLiveWebsite(target, source, options = {}) {
     if (p.src == null) return { p, inline: true };   // #419: an inline page's body is in-hand — nothing to fetch
     // A page named by a web address is not read (#1050): the website's step gave it the rule's sentence.
     if (p.refused) return failedToLoad(p, p.refused, p.refused);
-    // #331: each website page is deployed in its OWN directory — master at `<src>/index.emd`, its book
-    // children BESIDE it (build-live.js). Fetch the master at `<src>/index.emd`, and resolve a book page's
-    // chapter children MASTER-RELATIVE (`new URL(childSrc, masterUrl)` → `<src>/<childSrc>`) via the
-    // loadAndAssembleMaster `loadSource` seam — NOT against `document.baseURI` (the flat `/live/` root, where
-    // two books' same-named `frameables.emd` collided and served the wrong book). Same `new URL(rel, base)`
-    // rule everywhere; no fork in fetchSourceText. (Figure ASSETS are now deployed PER-FOLDER under each
-    // page's `<src>/` (build-live.js), and the page writer writes a page's `<img src>` behind that dir as the page is
-    // written — so the two books' distinct same-named assets stay distinct, #352; a name from `/` from the live
-    // folder's top, #625.)
-    const masterPath = `${p.src}/${PAGE_MASTER_FILE}`;
+    // #1069: each file is held at its own path (build-live.js). Fetch the page's file there, and resolve the names it
+    // writes (a book page's chapters among them) from its folder (`new URL(childSrc, pageUrl)`) via the
+    // loadAndAssembleMaster `loadSource` seam — NOT against `document.baseURI`. Same `new URL(rel, base)` rule
+    // everywhere; no fork in fetchSourceText. The page writer writes a page's `<img src>` behind its folder as the page
+    // is written (#352), and a name from `/` from the live folder's top (#625).
+    const masterPath = pagePath(p.src);
     const src = await fetchSourceText(masterPath, baseUrl);
     const isBook = classifyDocType(proc.parse(src)).type === 'book';
     // A book page's chapter children are fetched up front; we cache the LOADED child sources (not an
@@ -2075,7 +2073,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
   // its page writer writes a name behind that folder, and a name from `/` from the top (#352, #625). A page written in
   // the main file names its files from the site's top.
   const links = siteLinks({ seedRegistry, idToOwner, places, linkedPlaces, pageOf: (slug) => pageBySlug.get(slug), look,
-    placeOf: (slug) => { const pd = pageBySlug.get(slug); return { here: pd && !pd.inline ? pd.resolved.sourcePath : '' }; } });
+    placeOf: (slug) => { const pd = pageBySlug.get(slug); return { here: pd && !pd.inline ? pageFolder(pd.resolved.sourcePath) : '' }; } });
   // Resolve `?page=` → a page (empty → the first page; unknown → not-found).
   const resolvePage = (search) => {
     const requested = new URLSearchParams(search || '').get('page');

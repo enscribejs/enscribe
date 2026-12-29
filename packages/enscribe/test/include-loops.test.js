@@ -572,7 +572,8 @@ export async function run() {
     const atlas = {
       'atlas.emd': '<meta type=book title="Atlas" />\n\n<chapter src=one.emd />\n<chapter src=two.emd />\n',
       'one.emd': '<meta title="One" />\n\nRiver words.\n',
-      'two.emd': '<meta title="Two" />\n\nSecond chapter.\n\n<include src=/one.emd />\n',
+      'two.emd': '<meta title="Two" />\n\nSecond chapter.\n\n<include src=/one.emd />\n\n<include src=sub/one.emd />\n',
+      'sub/one.emd': 'Another river.\n',
     };
     const { dom, restore } = installDom(atlas, '?chapter=one');
     try {
@@ -588,6 +589,9 @@ export async function run() {
       const two = root.querySelector('[data-edit-pane="preview"]')?.innerHTML ?? root.innerHTML;
       assert.ok(two.includes('Second chapter.'), `chapter two is shown: ${two.slice(0, 300)}`);
       assert.ok(two.includes('Edited river words.'), `#1067: chapter two, which includes /one.emd, shows the edit of one.emd: ${two.slice(0, 600)}`);
+      // Another file of the same last name stays apart (a name that gives another path is another file).
+      assert.ok(two.includes('Another river.'), `the file sub/one.emd keeps its own words: ${two.slice(0, 600)}`);
+      assert.equal((two.match(/Edited river words\./g) ?? []).length, 1, 'the edit shows once in chapter two, where /one.emd stands');
     } finally { restore(); }
     console.log('PASS: #1067 — the book editor keeps one text for a file named two ways: an edit shows wherever the book reads it');
     passed++;

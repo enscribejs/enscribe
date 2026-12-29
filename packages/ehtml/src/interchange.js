@@ -18551,6 +18551,31 @@ export const INTERCHANGE = deepFreeze({
           "inherited": "pandoc",
         },
         {
+          "id": "meta-suppress-bibliography",
+          "from": "Meta[key=suppress-bibliography]",
+          "frame": "cited-meta",
+          "example": "suppress-bibliography: true",
+          "disposition": "none",
+          "message": "`suppress-bibliography` is not kept as a setting: Pandoc shows no list of references, and the import writes no `<bibliography />`, so the page shows none either.",
+          "report": "summary",
+          "limit": "language",
+          "note": "Enscribe shows a list only where its author writes one (interpreter.md, \"Placement\"), so the import writes no marker for the list Pandoc would otherwise place at the end. The export writes the field for a document whose page shows no list.",
+          "selectors": {
+            "from": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "suppress-bibliography",
+                },
+              ],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
           "id": "meta-csl",
           "from": "Meta[key=csl]",
           "frame": "meta",
@@ -30940,6 +30965,30 @@ export const INTERCHANGE = deepFreeze({
           },
         },
         {
+          "id": "meta-suppress-bibliography",
+          "from": "Meta[key=suppress-bibliography]",
+          "frame": "cited-meta",
+          "example": "suppress-bibliography: true",
+          "disposition": "none",
+          "message": "`suppress-bibliography` is not kept as a setting: Pandoc shows no list of references, and the import writes no `<bibliography />`, so the page shows none either.",
+          "report": "summary",
+          "limit": "language",
+          "note": "Enscribe shows a list only where its author writes one (interpreter.md, \"Placement\"), so the import writes no marker for the list Pandoc would otherwise place at the end. The export writes the field for a document whose page shows no list.",
+          "selectors": {
+            "from": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "suppress-bibliography",
+                },
+              ],
+            },
+          },
+        },
+        {
           "id": "meta-csl",
           "from": "Meta[key=csl]",
           "frame": "meta",
@@ -42396,6 +42445,31 @@ export const INTERCHANGE = deepFreeze({
           "inherited": "pandoc",
         },
         {
+          "id": "meta-suppress-bibliography",
+          "from": "Meta[key=suppress-bibliography]",
+          "frame": "cited-meta",
+          "example": "suppress-bibliography: true",
+          "disposition": "none",
+          "message": "`suppress-bibliography` is not kept as a setting: Pandoc shows no list of references, and the import writes no `<bibliography />`, so the page shows none either.",
+          "report": "summary",
+          "limit": "language",
+          "note": "Enscribe shows a list only where its author writes one (interpreter.md, \"Placement\"), so the import writes no marker for the list Pandoc would otherwise place at the end. The export writes the field for a document whose page shows no list.",
+          "selectors": {
+            "from": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "suppress-bibliography",
+                },
+              ],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
           "id": "meta-csl",
           "from": "Meta[key=csl]",
           "frame": "meta",
@@ -47597,6 +47671,31 @@ export const INTERCHANGE = deepFreeze({
                   "name": "format",
                   "op": "=",
                   "value": "csl-json",
+                },
+              ],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "meta-suppress-bibliography",
+          "from": "Meta[key=suppress-bibliography]",
+          "frame": "cited-meta",
+          "example": "suppress-bibliography: true",
+          "disposition": "none",
+          "message": "`suppress-bibliography` is not kept as a setting: Pandoc shows no list of references, and the import writes no `<bibliography />`, so the page shows none either.",
+          "report": "summary",
+          "limit": "language",
+          "note": "Enscribe shows a list only where its author writes one (interpreter.md, \"Placement\"), so the import writes no marker for the list Pandoc would otherwise place at the end. The export writes the field for a document whose page shows no list.",
+          "selectors": {
+            "from": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "suppress-bibliography",
                 },
               ],
             },
@@ -53353,6 +53452,31 @@ export const INTERCHANGE = deepFreeze({
                   "name": "format",
                   "op": "=",
                   "value": "csl-json",
+                },
+              ],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "meta-suppress-bibliography",
+          "from": "Meta[key=suppress-bibliography]",
+          "frame": "cited-meta",
+          "example": "suppress-bibliography: true",
+          "disposition": "none",
+          "message": "`suppress-bibliography` is not kept as a setting: Pandoc shows no list of references, and the import writes no `<bibliography />`, so the page shows none either.",
+          "report": "summary",
+          "limit": "language",
+          "note": "Enscribe shows a list only where its author writes one (interpreter.md, \"Placement\"), so the import writes no marker for the list Pandoc would otherwise place at the end. The export writes the field for a document whose page shows no list.",
+          "selectors": {
+            "from": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "suppress-bibliography",
                 },
               ],
             },

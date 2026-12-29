@@ -658,10 +658,11 @@ export function run_tests() {
     assert.equal(tagged(tree, 'note').length, 1, 'Note → note');
     assert.equal(tagged(tree, 'a')[0].kwargs.href, 'http://x.com', 'Link → a href');
     assert.equal(tagged(tree, 'fig')[0].kwargs.src, 'img.png', 'standalone Image → fig src');
-    // Part 3b of pandoc-mapper: the document's bibliography is named, not copied (Q1), and the
-    // pipeline places the list of references, so no <bibliography> is written.
+    // Part 3b of pandoc-mapper: the document's bibliography is named, not copied (Q1). Pandoc places the list at the
+    // end of a document that cites and has no `refs` block, and the page adds none (reply 39-87), so the import writes
+    // the marker there (interchange.md, "Where Pandoc places the list itself").
     assert.equal(tagged(tree, 'library')[0]?.kwargs.src, 'refs.bib', 'bibliography: refs.bib → <library src=refs.bib>');
-    assert.equal(tagged(tree, 'bibliography').length, 0, 'no <bibliography> is written: the pipeline places the list');
+    assert.equal(tagged(tree, 'bibliography').length, 1, 'the marker is written where Pandoc places the list');
     assert.ok(tree.children.some((n) => n.type === 'thematicBreak'), 'HorizontalRule → thematic break');
     assert.ok(tagged(tree, 'list').length > 0 && tagged(tree, 'list')[0].content.every((item) => item.tagname === 'li'), 'BulletList → <list> holding <li> tags (#484)');
     assert.ok(tagged(tree, 'code-block').some((n) => n.positional?.[0] === 'python'), 'CodeBlock → <code-block> (its language), the code block the gate keeps (#480)');
@@ -1401,9 +1402,9 @@ export function run_tests() {
     const headedOptions = emdOf([H(1, 'sec:main', 'Main'), P(S('Text.')), H(1, 'sec:refs', 'References', ['unnumbered']), P(list([S('heading=none')]))]);
     assert.ok(!headedOptions.said.some((m) => /own heading/.test(m)), `the line does not say the list has Enscribe's heading, where the author's heads it: ${JSON.stringify(headedOptions.said)}`);
     assert.deepEqual(headedOptions.said, [`${msg('latex-printbibliography-options')}: \`heading=none\`.`], 'it names the options');
-    // A second place for the list: the line names no format.
+    // A second place for the list: each is a list where it stands, under the author's heading, and nothing is said.
     const second = emdOf([H(1, 'sec:a', 'Refs one'), P(list()), H(1, 'sec:b', 'Refs two'), P(mark('enscribe:bibliography'))]);
-    assert.ok(second.said.length > 0 && !second.said.some((m) => /`refs`/.test(m)), `the second list's line names no \`refs\` block: ${JSON.stringify(second.said)}`);
+    assert.deepEqual([tagged(second.tree, 'bibliography').length, second.said], [2, []], `two lists, nothing said: ${JSON.stringify(second.said)}`);
     // A mark that builds nothing at a paragraph's start leaves no space before the words after it.
     const lead = emdOf([H(1, 'sec:main', 'Main'), P(S('Text.')), P(list(), { t: 'SoftBreak' }, S('Hello.'))]);
     assert.ok(!/&#x20;/.test(lead.emd) && /\nHello\.\n/.test(lead.emd), `no stray space before the words after a mark:\n${lead.emd}`);
@@ -1872,8 +1873,8 @@ export function run_tests() {
     const latex = { t: 'MetaList', c: [{ t: 'MetaInlines', c: CITES('heron2021') }, { t: 'MetaInlines', c: CITES('*') }] };
     for (const [what, request] of Object.entries({ all, both, latex })) {
       const placed = run(request, [TEXT, H('references', 'References'), REFS]);
-      assert.deepEqual([placed.lists, placed.said], [[['references', 'full']], []], `${what}: the list the document places asks for every work: ${JSON.stringify(placed)}`);
-      assert.ok(placed.emd.includes('<bibliography #references type=full />'), placed.emd);
+      assert.deepEqual([placed.lists, placed.said], [[[null, 'full']], []], `${what}: the list the document places asks for every work: ${JSON.stringify(placed)}`);
+      assert.ok(/<section #references \| References>\n\n<bibliography type=full \/>/.test(placed.emd), placed.emd);
       const none = run(request, [TEXT]);
       assert.deepEqual([none.lists, none.said], [[[null, 'full']], []], `${what}: with no list placed, one is written`);
       assert.ok(/otter2020>\.?\n\n<bibliography type=full \/>\n\n<data>/.test(none.emd), `at the end, before the library:\n${none.emd}`);
@@ -1883,9 +1884,9 @@ export function run_tests() {
     const noWorks = convertPandoc({ meta: { nocite: all }, blocks: [{ t: 'Para', c: [S('Text.')] }] }, { table: 'quarto', onDropped: (m) => bare.push(m) });
     assert.deepEqual([tagged(noWorks, 'bibliography').length, bare], [0, []], 'a request with no bibliography writes no list');
     const named = run({ t: 'MetaInlines', c: CITES('heron2021') }, [TEXT, H('references', 'References'), REFS]);
-    assert.deepEqual([named.lists, named.said], [[['references', null]], [NAMED]], `works asked for by name: said, and the list as it was: ${JSON.stringify(named)}`);
+    assert.deepEqual([named.lists, named.said], [[[null, null]], [NAMED]], `works asked for by name: said, and the list as it was: ${JSON.stringify(named)}`);
     const plain = run(null, [TEXT, H('references', 'References'), REFS]);
-    assert.deepEqual([plain.lists, plain.said], [[['references', null]], []], 'no request: the list of the works cited, with nothing said');
+    assert.deepEqual([plain.lists, plain.said], [[[null, null]], []], 'no request: the list of the works cited, with nothing said');
     console.log('PASS: pandoc-import (#155) — a request for every work is `<bibliography type=full>`, wherever the list stands; one that names works is said');
   }
 
@@ -1965,7 +1966,7 @@ export function run_tests() {
       const uncited = run([H(1, 'introduction', 'Introduction'), P('No citations.'), H(1, 'references', 'References', ['unnumbered'])]);
       assert.deepEqual([uncited.lists.length, uncited.sections], [0, ['introduction', 'references']], 'with nothing cited, no list');
       const suppressed = run([H(1, 'introduction', 'Introduction'), CITE], { meta: { ...BIB, 'suppress-bibliography': { t: 'MetaBool', c: true } } });
-      assert.deepEqual([suppressed.lists.length, suppressed.reports], [0, []], 'with `suppress-bibliography: true`, Pandoc places none, and neither does the import');
+      assert.deepEqual([suppressed.lists.length, suppressed.reports], [0, [message('meta-suppress-bibliography')]], `with \`suppress-bibliography: true\`, Pandoc places none, and neither does the import, which says so: ${JSON.stringify(suppressed.reports)}`);
       // ... and one where `nocite` cites.
       const nocite = run([H(1, 'introduction', 'Introduction'), P('No citations.'), H(1, 'references', 'References', ['unnumbered'])],
         { meta: { ...BIB, nocite: { t: 'MetaInlines', c: [{ t: 'Cite', c: [[{ citationId: '*', citationPrefix: [], citationSuffix: [], citationMode: { t: 'NormalCitation' }, citationNoteNum: 1, citationHash: 0 }], [S('@*')]] }] } } });

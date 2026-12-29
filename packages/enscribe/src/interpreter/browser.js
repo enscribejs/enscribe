@@ -50,7 +50,6 @@ import {
   readSourceConstructs,
   detectStrictMode,
 } from './index.js';
-import { preloadSources } from './lib/preload-library-sources.js';
 import { readFailureReason } from '../core/read-failure.js';
 import { routeMessagesToConsole } from './lib/diagnostics-format.js';
 // The names a book's pages take are given when its live view is built, after the load's messages are printed: the names
@@ -61,7 +60,7 @@ import { serializeSavedFile, writeSavedFile, suggestedFileName } from '../master
 import { COVER_STEM, diagramScripts } from '../master-document/live-book.js';
 import { fileOfChapter } from '../master-document/book-scaffold.js';
 import { TWO_COLUMNS } from '../master-document/live-edit-view.js';
-import { missedReads } from './lib/named-files.js';
+import { readFetching, readPreloadedChild } from '../master-document/read-page.js';   // the one loop (website.md, "One reading of a page")
 import { VFile } from 'vfile';
 // The library of HTML documents (ehtml-spelling.md, "Where Enscribe's added parts go"): `enscribe.defineElements()`.
 export { defineElements } from '../elements/library.js';
@@ -622,78 +621,9 @@ export async function renderIntoAsync(target, source, options = {}) {
 // (library-aware) async render. The gate is STRUCTURAL: a src-form inside a code fence is
 // a text node, never an entry, so a page documenting the syntax never trips assembly.
 
-/**
- * Throw on a child source the async pre-load could not supply, so the assembler's
- * own try/catch turns it into a visible inline "(could not load … source …)" note
- * (always-renders). A successful entry returns the fetched child text.
- */
-function readPreloadedChild(loaded, src) {
-  const entry = loaded[src];
-  if (!entry) throw new Error(`child source not preloaded: ${src}`);
-  if (entry.error != null) throw new Error(entry.error);
-  if (typeof entry.content !== 'string') throw new Error(`child source "${src}" loaded empty`);
-  return entry.content;
-}
 
-/**
- * The browser's reader (master-document.md, "The files assembly reads"): what a page reads, read with the files fetched
- * so far. `read(reader)` reads from `loaded`. Its reader records each file asked for and not fetched yet: in assembly
- * (`readFile`), and in the run (`ran(file)`: a library, a table's data); `lacks()` says whether it has recorded one, so
- * that a read can stop before the run while assembly still lacks a file. Those files are fetched with `load`, the page's
- * reader, and `read` runs again, until nothing is missing; then `done` gets what it read. A read that lacks nothing is
- * done at once, synchronously. Each file is fetched once, however many reads ask for it at a time (fetchInto): one that
- * cannot be read keeps its reason, which the next read shows, as the published page would. A page with no reader (a
- * built page: its files are the ones published with it) reads from the files in hand, and a file it lacks is an error.
- *
- * An editor's page is drawn the same way after a pause (#629), with two more things. `current()` says whether the draw
- * is still the page's latest, on a page still in place: one that is not reads (so that what it names is fetched) but
- * shows nothing. `arrived()` is told when files the read asked for have come, shown or not, so that the page reads them
- * in its next draw.
- *
- * @param {object} o
- * @param {object} o.loaded - the files fetched so far, by name; the files fetched are added to it
- * @param {((src: string) => Promise<string>)|null} [o.load] - the page's reader
- * @param {(reader: { readFile: Function, ran: Function, lacks: Function }) => *} o.read
- * @param {(got: *) => *} o.done
- * @param {() => boolean} [o.current]
- * @param {() => void} [o.arrived]
- * @returns {*} what `done` returns, or a promise of it where a file was fetched first
- */
-function readFetching({ loaded, load = null, read, done, current = () => true, arrived = () => {} }) {
-  const missing = new Set();
-  const reader = {
-    readFile: (src) => {
-      if (load && !(src in loaded)) { missing.add(src); throw new Error(`not fetched yet: ${src}`); }
-      return readPreloadedChild(loaded, src);
-    },
-    ran: (file) => { if (load) for (const src of missedReads(file)) if (!(src in loaded)) missing.add(src); },
-    lacks: () => missing.size > 0,
-  };
-  const got = read(reader);
-  if (missing.size === 0) return current() ? done(got) : undefined;
-  return fetchInto(loaded, load, [...missing]).then(() => {
-    arrived();
-    return current() ? readFetching({ loaded, load, read, done, current, arrived }) : undefined;
-  });
-}
-
-// A page's files (its `loaded` map) → the fetch of each file on its way into them.
-const ON_THE_WAY = new WeakMap();
-
-/** Fetch these files into `loaded` with `load`. A file already on its way is waited for, not fetched again. */
-function fetchInto(loaded, load, names) {
-  if (!ON_THE_WAY.has(loaded)) ON_THE_WAY.set(loaded, new Map());
-  const going = ON_THE_WAY.get(loaded);
-  const fresh = names.filter((name) => !(name in loaded) && !going.has(name));
-  if (fresh.length > 0) {
-    const fetching = preloadSources(fresh, load).then((got) => {
-      Object.assign(loaded, got);
-      for (const name of fresh) going.delete(name);
-    });
-    for (const name of fresh) going.set(name, fetching);
-  }
-  return Promise.all(names.map((name) => going.get(name)).filter(Boolean));
-}
+// The browser's reader is the engine's one loop (readFetching, master-document/read-page.js; master-document.md, "The
+// files assembly reads").
 
 /**
  * Fetch every file a master's assembly reads, and assemble it (#633; master-document.md §"The files
@@ -2058,13 +1988,20 @@ export async function mountLiveWebsite(target, source, options = {}) {
   const { idToOwner, places, linkedPlaces, seedRegistry } = composeSiteRegistry({
     pages: pageData.filter((pd) => !pd.isError),
     destPrefixOf: () => '',                    // the live owner→URL is the owner KEY (?page=slug), not a path prefix
-    buildPipeline: (opts) => getPipeline({ ...pipelineOptions, ...opts }),
-    assembleAndNumber: ({ source, sourcePath, pipeOpts, trailingBody }) => {
-      const loaded = loadedBySrc.get(sourcePath);
-      const { tree: bt, data } = assembleLoaded(proc, source, loaded, pageMasterName(sourcePath), pageFolder(sourcePath));
-      const f = new VFile({ data: { ...data, [ENSCRIBE_LOADED_SOURCES]: loaded } });   // carry the book's loaded library/table sources; a run file of its own (#973)
-      bt.children = spliceBookInterstitial(bt.children, trailingBody);  // #433: interstitial → last chapter (Phase 1 id-harvest)
-      return { numbered: getPipeline({ ...pipelineOptions, ...pipeOpts }).runSync(bt, f), file: f };
+    // The live page's read of a page for Phase 1, from the files it fetched at load: a book assembled fresh, an article
+    // numbered on a clone of its tree (website.md, the invariant of the two phases). It reads through readPage when the
+    // live page does (design-website-builds-1.md, branch 2).
+    read: ({ resolved, source, tree, isBook, bookTrailing }) => {
+      if (isBook) {
+        const loaded = loadedBySrc.get(resolved.sourcePath);
+        const { tree: bt, data } = assembleLoaded(proc, source, loaded, pageMasterName(resolved.sourcePath), pageFolder(resolved.sourcePath));
+        const f = new VFile({ data: { ...data, [ENSCRIBE_LOADED_SOURCES]: loaded } });   // carry the book's loaded library/table sources; a run file of its own (#973)
+        bt.children = spliceBookInterstitial(bt.children, bookTrailing);  // #433: interstitial → last chapter (Phase 1 id-harvest)
+        return { tree: getPipeline({ ...pipelineOptions, assetsDir: resolved.pageDir }).runSync(bt, f), file: f, isBook: true };
+      }
+      const pageProc = getPipeline({ ...pipelineOptions, assetsDir: resolved.pageDir });
+      const f = new VFile({ path: resolved.sourcePath });
+      return { tree: pageProc.runSync(tree ? structuredClone(tree) : pageProc.parse(source), f), file: f, isBook: false };
     },
     warn: (m) => { if (typeof console !== 'undefined' && console.warn) console.warn(`enscribe website: ${m}`); },
   });

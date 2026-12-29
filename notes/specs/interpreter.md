@@ -341,7 +341,9 @@ does not depend on the spelling:
   accepted in reply 71 to session 41; #1077, #898). The Markdown library still
   finds the table and cuts its rows and cells. The reading keeps each cell's own
   words, as typed (its `tableContent`), with the table's escape taken off (`\|`
-  is `|`), and a record of where they stand in the file (`contentPlaces`). The
+  is `|`), and a record of where they stand in the file (`contentPlaces`, made by
+  `placesOfWords`, the one function for where a cell's words stand;
+  `recursive-content-spec.md`, "What is not placed"). The
   one cell reader (§3.5.5) reads them, and what it reads takes the place of what
   the library read in place (`lib/markdown-cells.js`). For a bare table the
   reading does this right after every tag's words are read (step 1.1,

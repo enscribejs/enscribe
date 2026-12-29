@@ -52,8 +52,8 @@ function outline(h) {
 }
 /** The words the page's contents list, in order. */
 const contents = (h) => {
-  const nav = /<nav[^>]*class="[^"]*enscribe-toc[^"]*"[^>]*>([\s\S]*?)<\/nav>/.exec(h)?.[1] ?? '';
-  return [...nav.matchAll(/<a [^>]*>([\s\S]*?)<\/a>/g)].map((a) => a[1].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim());
+  const nav = /<nav class="enscribe-contents"[^>]*>([\s\S]*?)<\/nav>/.exec(h)?.[1] ?? '';
+  return [...nav.matchAll(/<li>\s*<a [^>]*>([\s\S]*?)<\/a>/g)].map((a) => a[1].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim());
 };
 
 export function run() {
@@ -62,7 +62,7 @@ export function run() {
     const h = html(`${NUMBERED}<# Alpha #>\n\nOtters fish <cite @otter2020>.\n\n<bibliography | Cited Works>`);
     assert.deepEqual(outline(h), ['section "1 Alpha" h2', 'LIST "Cited Works" h2 otter2020'],
       `a titled list holds its title, at a section's level, with no number: ${JSON.stringify(outline(h))}`);
-    assert.match(h, /<bibliography>\s*<bibliography-title>\s*<h2>Cited Works<\/h2>/, 'the title element opens the list');
+    assert.match(h, /<bibliography id="sec:cited-works">\s*<bibliography-title>\s*<h2>Cited Works<\/h2>/, 'the title element opens the list');
     console.log('PASS: a titled list holds its title element, at a section\'s level, with no number');
   }
   {
@@ -78,7 +78,7 @@ export function run() {
     const h = html(`${NUMBERED}<# Alpha #>\n\nOtters fish <cite @otter2020>.\n\n<bibliography | Cited Works>\n\nA note on the works.\n\n<## Archives ##>\n\nKept in a river.\n\n<# Bravo #>\n\nEnd.`);
     assert.deepEqual(outline(h), ['section "1 Alpha" h2', 'LIST "Cited Works" h2 otter2020', '  sub-section "Archives" h3', 'section "2 Bravo" h2'],
       `the titled list stands beside Alpha and holds its subsection; Bravo is 2: ${JSON.stringify(outline(h))}`);
-    const list = h.slice(h.indexOf('<bibliography>'), h.indexOf('</bibliography>'));
+    const list = h.slice(h.indexOf('<bibliography '), h.indexOf('</bibliography>'));
     assert.ok(list.includes('A note on the works.') && list.indexOf('csl-entry') < list.indexOf('A note on the works.'),
       'what follows the list stands in it, after its works');
     console.log('PASS: a titled list is a section of its own: it holds what follows, and its subsection has no number');

@@ -43,16 +43,21 @@ import { addressAddedPart } from './heading-addresses.js';
 import { stampHeadingLevels } from './heading-levels.js';
 import { descendCarried } from '../../core/walkers/cell-descent.js';
 import { markMadeFrom } from '../../core/emd-from.js';
-import { addressOf } from '../lib/section-kinds.js';
+import { addressOf, isTitledList } from '../lib/section-kinds.js';
 
 // ─── Lists that stand in boxes, and the words for no list ────────────────────
 
-/** Every list of references in `nodes`, in document order, boxes included: eachList's, and those in boxes it skips. */
-function allLists(nodes, out = []) {
+/**
+ * Every list of references in `nodes`, in document order: eachList's, those in boxes it skips, and those in a table's
+ * cells, which the one descent every walk shares reaches (descendCarried; #1090). Each with whether it stands in a cell.
+ * A titled list's body is walked too, as eachList walks it.
+ */
+function allLists(nodes, out = [], inCell = false) {
   for (const node of nodes ?? []) {
     if (!node || typeof node !== 'object') continue;
-    if (isEnscribeTag(node, 'bibliography')) { out.push(node); continue; }
-    for (const held of [node.content, node.children]) if (Array.isArray(held)) allLists(held, out);
+    if (isEnscribeTag(node, 'bibliography')) out.push({ list: node, inCell });
+    for (const held of [node.content, node.children]) if (Array.isArray(held)) allLists(held, out, inCell);
+    descendCarried(node, (cell) => allLists(cell, out, true));
   }
   return out;
 }
@@ -105,11 +110,17 @@ function makeBibliographyNode({ cite, style, cslById }, works, { chapterScoped =
 
 /**
  * An authored <bibliography> marker replaced, in its place, by the rendered list: the one place the list
- * takes its marker's id, so that a link or a reference to the list reaches it (#187, part 5b).
+ * takes its marker's id, so that a link or a reference to the list reaches it (#187, part 5b). A titled list keeps what
+ * section nesting gave it, its title element and what follows its works, and its flags (`+numbered`, `-listed`), which
+ * the page reads (interpreter.md §3.12, "A titled list").
  */
 function replaceMarker(list, index, node) {
-  const id = list[index]?.id;
-  list.splice(index, 1, ...markMadeFrom([id ? { ...node, id } : node], list[index]));   // the list carries its tag's link
+  const marker = list[index];
+  const id = marker?.id;
+  const titled = isTitledList(marker)
+    ? { content: marker.content, booleans: { ...(marker.booleans ?? {}) }, ...(marker.computedAddress ? { computedAddress: marker.computedAddress } : {}) }
+    : {};
+  list.splice(index, 1, ...markMadeFrom([{ ...node, ...(id ? { id } : {}), ...titled }], marker));   // the list carries its tag's link
 }
 
 // ─── Bibliography HTML generation ────────────────────────────────────────────
@@ -428,10 +439,13 @@ export function enscribeBibliography() {
     }
     // A list in a box is an example (#521): it stays empty, and the run says so for each, with where to write the list
     // when none stands outside a box.
-    const boxed = allLists(tree.children).filter((list) => !found.has(list));
-    for (const list of boxed) {
-      const where = markers.length ? '' : ' To show the list, write <bibliography /> outside the box.';
-      file?.message?.(`bibliography: A list of references in a box is shown as an example, empty.${where}`, list, 'bibliography:in-a-box');
+    // A list in a table's cell is not filled either: a cell begins no block (#990), and a list is one (#1090; the rule on
+    // rare combinations: a warning, not support).
+    const boxed = allLists(tree.children).filter(({ list }) => !found.has(list));
+    for (const { list, inCell } of boxed) {
+      const where = markers.length ? '' : ` To show the list, write <bibliography /> outside the ${inCell ? 'table' : 'box'}.`;
+      if (inCell) file?.message?.(`bibliography: A list of references cannot stand in a table's cell, so the cell shows none.${where}`, list, 'bibliography:in-a-cell');
+      else file?.message?.(`bibliography: A list of references in a box is shown as an example, empty.${where}`, list, 'bibliography:in-a-box');
     }
     // No list written (interpreter.md, "Placement", "No"; reply 39-87): where no part holds a list, every list written
     // holds every work cited (Q1, reply 29-109), so a cited work stands in no list only where no list is written outside

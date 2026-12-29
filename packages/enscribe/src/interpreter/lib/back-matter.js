@@ -58,7 +58,12 @@ export const isReferencesPart = (node) => isEnscribeTag(node, 'book-part') && no
 export function eachList(nodes, visit, path = []) {
   for (const [index, child] of nodes.entries()) {
     if (!child || typeof child !== 'object') continue;
-    if (isEnscribeTag(child, 'bibliography')) { visit(nodes, index, path); continue; }
+    if (isEnscribeTag(child, 'bibliography')) {
+      visit(nodes, index, path);
+      // A titled list holds what follows its works (interpreter.md §3.12, "A titled list"): a list there is found too.
+      if (Array.isArray(child.content)) eachList(child.content, visit, [...path, child]);
+      continue;
+    }
     if (isFrameable(child.tagname)) continue;
     for (const held of [child.content, child.children]) if (Array.isArray(held)) eachList(held, visit, [...path, child]);
   }

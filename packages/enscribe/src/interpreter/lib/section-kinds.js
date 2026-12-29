@@ -68,8 +68,33 @@ export function isSectionTagname(tagname) {
 // an untitled section or book part is recorded: it holds the number, and every surface reads it. The
 // three pieces live here: each structural tag's title tagname, the builder, and the reader.
 
-/** tagname → its title element (`section` → `section-title`, …, `book-part` → `book-part-title`). */
-export const TITLE_TAGNAME_MAP = new Map(NAV_ITEM_TAGNAMES.map((t) => [t, `${t}-title`]));
+/** tagname → its title element (`section` → `section-title`, …, `book-part` → `book-part-title`), and a list of references'
+ *  (`bibliography` → `bibliography-title`), which has one only when its author writes a title (isTitledList, below). */
+export const TITLE_TAGNAME_MAP = new Map([...NAV_ITEM_TAGNAMES, 'bibliography'].map((t) => [t, `${t}-title`]));
+
+// The list's tag as the author writes it, and as the list step leaves it on the page (`__bibliography`, bibliography.js).
+const LIST_TAGNAMES = new Set(['bibliography', '__bibliography']);
+const NAV_ITEMS = new Set(NAV_ITEM_TAGNAMES);
+const isBlank = (node) => (node?.type === 'text' && !String(node.value ?? '').trim()) || isComment(node);
+
+/**
+ * Whether a node is a list of references written with a title of its own (`<bibliography | Cited Works>`,
+ * `<bibliography>Cited Works</bibliography>`; interpreter.md §3.12, "A titled list"). Its own content is its title: the
+ * words before section nesting gathers its body, its title element after. A list written with no title has no content
+ * but blank space and comments, and is not a heading.
+ */
+export function isTitledList(node) {
+  return isEnscribeTag(node) && LIST_TAGNAMES.has(node.tagname) && Array.isArray(node.content)
+    && node.content.some((child) => !isBlank(child));
+}
+
+/**
+ * Whether a node is a headed container: a section, a book part, or a titled list (interpreter.md §3.4, the title rule).
+ * The one test every step that reads headings asks: their levels, addresses, numbers and the contents.
+ */
+export function isHeadedContainer(node) {
+  return isEnscribeTag(node) && (NAV_ITEMS.has(node.tagname) || isTitledList(node));
+}
 
 // tagname → its title element name for the three section depths only (section → section-title, …):
 // the section half of TITLE_TAGNAME_MAP, so the section→title pairing has one origin (#251, #506).

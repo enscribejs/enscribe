@@ -206,6 +206,16 @@ its short form (`<a /notes.txt | the notes>`), and a box's own run each reach on
 name as the author wrote it. A website needs one top: a page reads its files from the site's folder,
 and writes their addresses from its place in the built site.
 
+**A website's page reads from its own file's folder.** The main file names each page by a folder
+or a file, joined to the site's folder (`delivery-modes.md` §What travels with a document). The
+page then reads every name it writes as any file does, from the folder of the file it is written
+in, however the main file names it (#1068, #969; Ariel, 28 December 2026: "Go with your
+recommendation on the file-name design"): `<item src="sub/page">` and `<item src="sub/page.emd">`
+both name `sub/page.emd`, which reads `part.emd` as `sub/part.emd`; a folder's `index.emd` reads
+from that folder. A page that wants a file at the site's top writes `/part.emd`. So one file has
+one folder, built and live: the live build gives the live page the same folder (`pageReading`,
+below).
+
 **What keeping the name as written leaves.** A file a document names both from `/` and from a folder
 (`/ch.emd` and `ch.emd` in an article) has two names. A loop through both names is caught at its
 first return, because the loop check compares the paths the names give from the project's top

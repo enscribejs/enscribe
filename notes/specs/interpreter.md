@@ -1996,7 +1996,9 @@ when the libraries are: it needs no citation in the text.
     boxes, the box's message says it, and this one is not given. The works cited stay on the tree's root
     (`tree.data.worksInNoList`, the CSL entries in citing order) for a format that needs an entry for each citation:
     the JATS export writes them in `<back>` ("JATS", below).
-  - **Yes** (a book whose parts keep lists of their own; LaTeX's `refsection`). Every other part that cites works gets
+  - **Yes** (a book whose parts keep lists of their own; LaTeX's `refsection`). Until the book's part of
+    design-list-title-2.md is built (it waits for an answer on which works a list holds, question-list-works-1.md),
+    Enscribe still adds these lists; the rulings replace them with the warning above. Every other part that cites works gets
     a list of its own, at the end of the part's own content (before the chapters a `<part>` holds, where its notes
     stand), holding the part's works, and the run says so once
     for that part (`bibliography:list-added`, at the part's tag). The works cited outside every part (on the cover, or in
@@ -2063,8 +2065,9 @@ in the `<div>`, which the cover shows ("Places").
 **The part that holds a book's list** (#994; reply 29-119). A list at the book's level opens a part of the book of its
 own, of the type `references`: LaTeX prints biblatex's list of a book as an unnumbered chapter, and Quarto's book keeps
 its list in a chapter file of its own, `references.qmd` (design-book-list-part-1.md). Book structuring makes the part
-around the list (`referencesPart`, the one maker): its title is the list's heading (the words of the setting
-`bibliography-heading`, else "References": `listHeadingWords`, lib/back-matter.js, which the list's step asks too), and
+around the list (`referencesPart`, the one maker): its title is "References" (`listHeadingWords`, lib/back-matter.js;
+a list has no heading of its own, and no setting names these words; until the list's own title, design-list-title-2.md,
+point 5), and
 it carries `-numbered`, so it has no number and is listed. The part holds the list, then what the main file writes
 after it, up to the next part or the document's `<meta>`, as every part holds what follows its tag: words, headings,
 notes, other lists. So the steps that go by the tree treat those words as any part's: a heading there is a section of

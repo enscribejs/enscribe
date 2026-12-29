@@ -287,14 +287,14 @@ export async function run() {
       'the run says what it added, and where');
   });
 
-  check('a chapter\'s list is headed at its chapter\'s level: h3 in a part, h2 outside every part', () => {
+  check('a chapter\'s list has no heading, in a part or outside every part (reply 39-85); the chapters keep their levels', () => {
     const html = pageOf('<meta type=book title="Waters" />\n\n<config citation-style=apa />\n\n<chapter | Opening>\n\nIt cites <cite @ash2001>.\n\n<bibliography />\n\n'
       + '<part | Rivers>\n\n<chapter | One>\n\nOne cites <cite @birch2002>.\n\n<bibliography />\n\n<chapter | Two>\n\nTwo cites <cite @cedar2003>.\n\n' + LIBRARY);
     const [, opening, , one, two] = html.split(/<book-part[ >]/);
     const listLevel = (h) => Number(/<bibliography[^>]*>\s*<h(\d)/.exec(h)?.[1] ?? 0);
-    assert.deepEqual([levelOf(opening, 'Opening'), listLevel(opening)], [2, 2], 'a chapter outside every part, and its list');
-    assert.deepEqual([levelOf(one, 'One'), listLevel(one)], [3, 3], 'a chapter in a part, and its own list');
-    assert.deepEqual([levelOf(two, 'Two'), listLevel(two)], [3, 3], 'a chapter in a part, and the list Enscribe adds to it');
+    assert.deepEqual([levelOf(opening, 'Opening'), listLevel(opening)], [2, 0], 'a chapter outside every part, and its list, with no heading');
+    assert.deepEqual([levelOf(one, 'One'), listLevel(one)], [3, 0], 'a chapter in a part, and its own list, with no heading');
+    assert.deepEqual([levelOf(two, 'Two'), listLevel(two)], [3, 0], 'a chapter in a part, and the list Enscribe adds to it, with no heading');
   });
 
   // With the lists of every work (#982): a part's own text and a chapter it holds are each worded against their own lists.

@@ -320,11 +320,6 @@
    "upstream": "pandoc"
   },
   {
-   "issue": 682,
-   "line": "A list of references with its own heading, such as \"Works cited\", comes back headed \"References\" after it is exported to LaTeX and imported again.",
-   "group": "rare"
-  },
-  {
    "issue": 691,
    "line": "Pandoc reads a code listing that Pandoc or Enscribe wrote into a LaTeX file, with its colours, as one line of italic text, and its line breaks are gone. Meanwhile, paste the code into a code block of the Enscribe file after the import.",
    "group": "basic",

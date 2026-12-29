@@ -26,6 +26,7 @@
 //   elements.
 
 import { fromHtml } from 'hast-util-from-html';
+import { stripPositions } from './math.js';
 
 /**
  * Handler for __cite-marker nodes (resolved citations).
@@ -133,6 +134,7 @@ export function bibliographyHandler(_state, node) {
     // Its body as elements, read from the HTML citation-js writes (or the empty list's placeholder): so the list is a
     // block to the step that splits a paragraph around one, which reads elements only (lib/split-block-paragraphs.js,
     // #464), and a list written in a line stands between the paragraph's two halves (interpreter.md, "Placement").
-    children: fromHtml(node.kwargs.bibBodyHtml, { fragment: true }).children,
+    // Positions point into citation-js's string, not the document: stripped, as the math handler strips KaTeX's.
+    children: stripPositions(fromHtml(node.kwargs.bibBodyHtml, { fragment: true }).children),
   };
 }

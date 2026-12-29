@@ -1297,7 +1297,7 @@ const BUILDERS = {
     // A list of references whose row writes Quarto's form: the empty block the format fills, with no heading, as the
     // page gives the list none (reply 39-85). The block carries `refs`, which the format needs.
     if (n.tagname === 'bibliography') return [{ t: 'Div', c: [['refs', [], []], []] }];
-    const heading = { t: 'Header', c: [sectionLevel(n, at, Number(n.listLevel ?? a.fields.level ?? 1)), attr(a), lineOf(n, at)] };
+    const heading = { t: 'Header', c: [sectionLevel(n, at, Number(a.fields.level ?? 1)), attr(a), lineOf(n, at)] };
     // The heading of the part of a book's list is its list's heading (#994): where the export leaves a list out, its
     // heading goes with it.
     if (isReferencesPart(n)) LIST_HEADINGS.add(heading);

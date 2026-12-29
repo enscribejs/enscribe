@@ -2748,6 +2748,8 @@ const BUILDERS = {
     // heading's title) makes no marker: the page places the list, and the mark's moved row says so.
     // The metadata's request for every work (meta-nocite-all) stands nowhere (placeListOfEveryWork).
     if (n.t === 'Meta') return marker;
+    // `suppress-bibliography: true`: Pandoc leaves the block empty, so the page has no list there either.
+    if (n.t === 'Div' && suppressed()) return mapBlocks(blocksOf(n), at);
     if (isMark(n)) {
       const block = markBlock(n, at);
       if (!block) return null;
@@ -3631,11 +3633,19 @@ function placeTheList(root, ast, fieldHeading) {
     return;
   }
   const names = bibliographyPaths(ast.meta).length > 0 || ast.meta?.references !== undefined;
-  if (!names || !citesAWork(ast) || metaScalar(ast.meta?.['suppress-bibliography']) === 'true') return;
+  if (!names || !citesAWork(ast) || suppressed()) return;
   const list = { ...makeTag('bibliography', [], {}), selfClosing: true, content: null };
   const data = root.children.findIndex((x) => x?.tagname === 'data');
-  root.children.splice(data < 0 ? root.children.length : data, 0, ...fieldHeading, list);
+  const at = data < 0 ? root.children.length : data;
+  // With no heading from the field, Pandoc places the list under the last heading where that heading holds nothing,
+  // and marks it unnumbered (measured, Pandoc 3.10): the section has no number on the page either.
+  const last = root.children[at - 1];
+  if (!fieldHeading.length && last?.type === 'enscribeTag' && NAV_ITEM_TAGNAMES.includes(last.tagname)) last.booleans = { ...last.booleans, numbered: false };
+  root.children.splice(at, 0, ...fieldHeading, list);
 }
+
+/** Whether the document asks Pandoc for no list (`suppress-bibliography: true`): the import writes none. */
+const suppressed = () => metaScalar(_ast?.meta?.['suppress-bibliography']) === 'true';
 
 /** Every Enscribe tag in a tree, in document order. */
 function* tagsOf(node) {
@@ -4011,7 +4021,7 @@ export function convertPandoc(ast, opts = {}) {
     // reference to one finds no target, and the run says so, as for a heading taken in as a title.
     const leftOutIds = pointedAt(root, log.flatMap((e) => (Array.isArray(e?.ids) ? e.ids : [])));
     if (leftOutIds.length) say('left-out-ids', noTarget('The id of what a passage left out holds', leftOutIds));
-    if (everyWork) placeListOfEveryWork(root, everyWork);
+    if (everyWork && !suppressed()) placeListOfEveryWork(root, everyWork);
     // The table's labels: each label renamed, by its map or by the element it names, once the whole tree is mapped.
     if (INTERCHANGE[opts.table ?? 'pandoc']?.labels || [...tagsOf(root)].some((t) => t[READ_BY])) {
       renameLabels(root, INTERCHANGE[opts.table ?? 'pandoc'].labels ?? null, (m) => say(`labels:${m}`, m), [..._cellLines.values(), ..._captionLines.values()]);

@@ -1960,6 +1960,8 @@ export function run_tests() {
         `a last heading, no refs block: the list after it: ${JSON.stringify([lastHeading.lists.length, lastHeading.sections])}`);
       assert.ok(lastHeading.emd.trim().endsWith('<bibliography />') || /<bibliography \/>\n\n<data>/.test(lastHeading.emd), `the marker at the end: ${lastHeading.emd}`);
       assert.equal(lastHeading.headings.filter((h) => h === 'References').length, 1, `one heading on the page: ${order(lastHeading)}`);
+      // Pandoc marks that heading unnumbered (measured, Pandoc 3.10): the section has no number on the page either.
+      assert.equal(lastHeading.tree.children.find((c) => c.tagname === 'section' && JSON.stringify(c.content).includes('References'))?.booleans?.numbered, false, 'the last heading has no number');
       // ... none where the document names no bibliography, or cites nothing, or asks Pandoc for none,
       const noBib = run([H(1, 'introduction', 'Introduction'), P('No citations.'), H(1, 'references', 'References', ['unnumbered'])], { meta: {} });
       assert.deepEqual([noBib.lists.length, noBib.sections], [0, ['introduction', 'references']], 'with no bibliography, no list');
@@ -1967,6 +1969,12 @@ export function run_tests() {
       assert.deepEqual([uncited.lists.length, uncited.sections], [0, ['introduction', 'references']], 'with nothing cited, no list');
       const suppressed = run([H(1, 'introduction', 'Introduction'), CITE], { meta: { ...BIB, 'suppress-bibliography': { t: 'MetaBool', c: true } } });
       assert.deepEqual([suppressed.lists.length, suppressed.reports], [0, [message('meta-suppress-bibliography')]], `with \`suppress-bibliography: true\`, Pandoc places none, and neither does the import, which says so: ${JSON.stringify(suppressed.reports)}`);
+      // ... nor in a `refs` block, which Pandoc then leaves empty, nor for `nocite: "@*"`.
+      const SUPPRESS = { 'suppress-bibliography': { t: 'MetaBool', c: true } };
+      const suppressedBlock = run([H(1, 'introduction', 'Introduction'), CITE, H(1, 'references', 'References', ['unnumbered']), REFS()], { meta: { ...BIB, ...SUPPRESS } });
+      assert.equal(suppressedBlock.lists.length, 0, 'a refs block with `suppress-bibliography: true` is no list');
+      const suppressedAll = run([H(1, 'introduction', 'Introduction'), CITE], { meta: { ...BIB, ...SUPPRESS, nocite: { t: 'MetaInlines', c: [{ t: 'Cite', c: [[{ citationId: '*', citationPrefix: [], citationSuffix: [], citationMode: { t: 'NormalCitation' }, citationNoteNum: 1, citationHash: 0 }], [S('@*')]] }] } } });
+      assert.equal(suppressedAll.lists.length, 0, '`nocite: "@*"` with `suppress-bibliography: true` is no list');
       // ... and one where `nocite` cites.
       const nocite = run([H(1, 'introduction', 'Introduction'), P('No citations.'), H(1, 'references', 'References', ['unnumbered'])],
         { meta: { ...BIB, nocite: { t: 'MetaInlines', c: [{ t: 'Cite', c: [[{ citationId: '*', citationPrefix: [], citationSuffix: [], citationMode: { t: 'NormalCitation' }, citationNoteNum: 1, citationHash: 0 }], [S('@*')]] }] } } });

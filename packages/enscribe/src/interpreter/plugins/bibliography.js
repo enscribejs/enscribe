@@ -314,6 +314,8 @@ export function enscribeBibliography() {
     // Every list the author wrote, where it stands, with the part it stands in, and the book's parts (interpreter.md,
     // "Placement"; #989).
     const markers = findListMarkers(tree.children);
+    // The lists the walk fills, as written: a list not among them stands in a box (below).
+    const found = new Set(markers.map(({ parent, index }) => parent[index]));
 
     // A list has no heading of its own (reply 39-85). The words of the part around a list Enscribe adds to a book.
     const partWords = listHeadingWords(file?.data?.[ENSCRIBE_CONFIG]);
@@ -424,11 +426,12 @@ export function enscribeBibliography() {
       writeAtBookLevel(worksOf(outside));
       file?.message?.('bibliography: the book cites works outside its parts, and no list of references stands at the book\'s level. Some of its parts hold lists of their own, so Enscribe adds a list of those works at the end of the book.', outside[0].marker, 'bibliography:list-added');
     }
-    // A list in a box is an example (#521): it stays empty, and the run says so for each.
-    const found = new Set(markers.map(({ parent, index }) => parent[index]));
+    // A list in a box is an example (#521): it stays empty, and the run says so for each, with where to write the list
+    // when none stands outside a box.
     const boxed = allLists(tree.children).filter((list) => !found.has(list));
     for (const list of boxed) {
-      file?.message?.('bibliography: A list of references in a box is shown as an example, empty. To show the list, write <bibliography /> outside the box.', list, 'bibliography:in-a-box');
+      const where = markers.length ? '' : ' To show the list, write <bibliography /> outside the box.';
+      file?.message?.(`bibliography: A list of references in a box is shown as an example, empty.${where}`, list, 'bibliography:in-a-box');
     }
     // No list written (interpreter.md, "Placement", "No"; reply 39-87): where no part holds a list, every list written
     // holds every work cited (Q1, reply 29-109), so a cited work stands in no list only where no list is written outside

@@ -1198,14 +1198,13 @@ each section (current behaviour aggregates into one back-matter list).
 
 ## 14. Bibliography — `RQ-BIB`
 
-**What it is.** When a document resolves citations, a bibliography is rendered
-into the back-matter region.
+**What it is.** Where the author writes `<bibliography />` and the document resolves citations, a list of
+references is rendered where it is written (in the back matter when written after the body).
 
 **Expected markup:**
 
 ```html
 <bibliography>
-  <h2>References</h2>
   <div class="csl-bib-body">
     <div id="ref-Smith2020" data-csl-entry-id="Smith2020" class="csl-entry">Smith, J. (2020)…</div>
   </div>
@@ -1214,13 +1213,12 @@ into the back-matter region.
 
 **Markup predicates:**
 
-- **`RQ-BIB-M1`** — the bibliography renders a `<bibliography>` element in the
-  back-matter region (`<article-back>` for an article, `<book-back>` for a
-  book), containing a heading and a `<div class="csl-bib-body">` of
+- **`RQ-BIB-M1`** — the bibliography renders a `<bibliography>` element where the
+  author wrote it, containing a `<div class="csl-bib-body">` of
   `<div class="csl-entry">` entries.
-- **`RQ-BIB-M2`** — the bibliography heading **is** an emitted element —
-  `<h2>References</h2>` (in contrast to the note-list heading, which is a CSS
-  pseudo-element).
+- **`RQ-BIB-M2`** — the list has no heading of its own (reply 39-85): a heading
+  over it is one the author wrote, an element of the document (in contrast to
+  the note-list heading, which is a CSS pseudo-element).
 - **`RQ-BIB-M3`** — each entry div carries both `data-csl-entry-id="KEY"` and an
   injected `id="ref-KEY"` (the hover-preview lookup target).
 - **`RQ-BIB-M4`** — when no citations resolve, no bibliography is emitted, and an
@@ -1228,8 +1226,7 @@ into the back-matter region.
 
 **Stylesheet predicates:**
 
-- **`RQ-BIB-S1`** — `bibliography h2` renders sans, at `--enscribe-h3-size`,
-  `font-weight: 700`; `.csl-bib-body` renders at small size; `.csl-entry`
+- **`RQ-BIB-S1`** — `.csl-bib-body` renders at small size; `.csl-entry`
   renders with a hanging indent and inter-entry spacing.
 
 **Out of spec.** Per-chapter (chapter-scoped) bibliographies in books (the

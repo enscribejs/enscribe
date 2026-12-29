@@ -1968,8 +1968,9 @@ when the libraries are: it needs no citation in the text.
 - **Every list the author writes is filled** (#989; Ariel, 2026-12-24: "Whatever the author asks for unless it would
   cause an error"). One walk finds every marker in document order, not inside a box (a marker in a box is an example,
   #521), and replaces each where it stands. A list written twice shows twice. A marker in a box stays empty, and the
-  run says so once for each such box (`bibliography:in-a-box`): "A list of references in a box is shown as an example,
-  empty. To show the list, write `<bibliography />` outside the box." A minipage removes its marker, with its own
+  run says so once for each such list (`bibliography:in-a-box`): "A list of references in a box is shown as an
+  example, empty.", and, where no list stands outside a box, "To show the list, write `<bibliography />` outside the
+  box." A minipage removes its marker, with its own
   message (below).
 - **What a list holds: the works cited in the part it stands in.** The part is the innermost book part that holds the
   list (a chapter, a preface, an appendix). A chapter a part holds is a part of its own: its works are not the part's,
@@ -1985,13 +1986,13 @@ when the libraries are: it needs no citation in the text.
     every work cited (reply 29-109, Q1), so a cited work stands in no list only where no list is written outside a box.
     Then Enscribe adds none (Ariel, 2026-12-26, reply 39-87: "If the author doesn't say to add
     the list, then don't add it. Where things will get weird is on citation formats that use footnotes or numbers.
-    they will have nowhere to go. So a warning is the right approach."). The run warns once, at the first citation
-    (`bibliography:no-list`): "This document cites works but has no list of references, so the page shows none. To show
+    they will have nowhere to go. So a warning is the right approach."). The run warns once (`bibliography:no-list`; the message
+    names no place: a citation's marker carries none): "This document cites works but has no list of references, so the page shows none. To show
     the list, write `<bibliography />` where it should stand: at the end, or between two sections." Where the style's
     citations name only a place in the list, the warning adds what the reader loses, naming the style and its form (a number, or a label): "With the citation
     style vancouver, a citation shows only a number. The number names an entry of the list, so without the list a
     reader cannot tell which work a citation means." Those are the styles whose form is `numeric` or `label`, as
-    citeproc reads it from the style, named or given as a file (`formOf`, `lib/citation-styles.js`). An author-and-year
+    citeproc reads it from the style, named or given as a file (`citationFormOf`, `lib/citation-styles.js`). An author-and-year
     style and a note style name the work in each citation, and the warning adds nothing. Where the only lists stand in
     boxes, the box's message says it, and this one is not given. The works cited stay on the tree's root
     (`tree.data.worksInNoList`, the CSL entries in citing order) for a format that needs an entry for each citation:
@@ -2606,10 +2607,9 @@ after the citation (`'s`, a closing quote) curls as it does after a word (#964).
 <cite class="cite-error" data-keys="Smith2020">??cite: Smith2020??</cite>
 ```
 
-**`bibliographyHandler`** (`__bibliography` → bibliography block):
+**`bibliographyHandler`** (`__bibliography` → bibliography block, with no heading: reply 39-85):
 ```html
 <bibliography>
-  <h2>References</h2>
   <div class="csl-bib-body">
     <div id="ref-KEY" data-csl-entry-id="KEY" class="csl-entry">...</div>
   </div>

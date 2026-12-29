@@ -3228,30 +3228,6 @@ export:
     back: bibliography[type=full]
     round-trip: maps
     note: "A list that asks for every work: the list's block, and the metadata's entry `nocite: \"@*\"`, the format's own request. It comes back as the same setting."
-  - id: bibliography-id
-    from: bibliography[id]
-    example: |-
-      Supported by data <cite @goodall2024>.
-
-      <bibliography #mylist />
-
-      <data>
-      <library format=bibtex>
-      @article{goodall2024,
-        author = {Goodall, Jane},
-        title = {Chimpanzees},
-        journal = {Primates},
-        year = {2024}
-      }
-      </library>
-      </data>
-    disposition: degrades
-    to: Div[id=refs]
-    message: "The id of a list of references is not written, unless it is `refs`: the list's block takes the id `refs`, which Pandoc needs."
-    limit: format
-    back: bibliography
-    round-trip: degrades
-    note: "A heading over the list carried its id before a list had no heading of its own (reply 39-85)."
   - id: bib-entry
     from: bib-entry
     example: |-

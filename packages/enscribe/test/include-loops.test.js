@@ -565,5 +565,33 @@ export async function run() {
     passed++;
   }
 
-  console.log(`include-loops (#630, #1060): ${passed}/16 passed`);
+  // ── #1067: a file named two ways is one text in the book editor ──────────────────
+  // An edit of a chapter's file shows wherever the book reads that file, by any of its names: here chapter two includes
+  // chapter one's file from the project's top (master-document.md, "What keeping the name as written leaves").
+  {
+    const atlas = {
+      'atlas.emd': '<meta type=book title="Atlas" />\n\n<chapter src=one.emd />\n<chapter src=two.emd />\n',
+      'one.emd': '<meta title="One" />\n\nRiver words.\n',
+      'two.emd': '<meta title="Two" />\n\nSecond chapter.\n\n<include src=/one.emd />\n',
+    };
+    const { dom, restore } = installDom(atlas, '?chapter=one');
+    try {
+      const { state, editor } = fakeEditor();
+      const root = await mountLiveBook('#root', atlas['atlas.emd'], { editor, editDebounceMs: 0, masterName: 'atlas.emd' });
+      await tick();
+      assert.ok(String(state.value).includes('River words.'), `the editor holds chapter one's file: ${state.value}`);
+      state.onChange(String(state.value).replace('River words.', 'Edited river words.'));
+      await tick();
+      dom.window.history.pushState(null, '', '?chapter=two');
+      dom.window.dispatchEvent(new dom.window.Event('popstate'));
+      await tick();
+      const two = root.querySelector('[data-edit-pane="preview"]')?.innerHTML ?? root.innerHTML;
+      assert.ok(two.includes('Second chapter.'), `chapter two is shown: ${two.slice(0, 300)}`);
+      assert.ok(two.includes('Edited river words.'), `#1067: chapter two, which includes /one.emd, shows the edit of one.emd: ${two.slice(0, 600)}`);
+    } finally { restore(); }
+    console.log('PASS: #1067 — the book editor keeps one text for a file named two ways: an edit shows wherever the book reads it');
+    passed++;
+  }
+
+  console.log(`include-loops (#630, #1060, #1067): ${passed}/17 passed`);
 }

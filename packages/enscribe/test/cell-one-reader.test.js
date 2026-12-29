@@ -39,5 +39,13 @@ export async function run() {
       assert.ok(shows(html), `${what}: in ${where}, as in a paragraph — ${excerpt(html)}`);
     }
   }
-  console.log(`PASS: cell-one-reader — ${Object.keys(CASES).length} cases, each in a paragraph, ${Object.keys(IN_TABLES).length} kinds of table`);
+  // What the run says about something in a cell names no line: a cell's words have no place in the file (#524). A box's
+  // caption written as a setting is read into the box's parts, which lose their places too (the review of #531).
+  for (const [where, table] of Object.entries(IN_TABLES)) {
+    const file = buildEnscribePipeline({ embedResources: false }).processSync(table('<minipage caption="see <xref #nope>" | words>', 'Para one.\n\nPara two.\n\n'));
+    const said = file.messages.filter((m) => /no id/.test(m.reason));
+    assert.equal(said.length, 1, `in ${where}, the cross-reference in a box's caption is said once: ${file.messages.map(String).join(' | ')}`);
+    assert.equal(said[0].line ?? null, null, `in ${where}, what is said about the cell names no line: ${String(said[0])}`);
+  }
+  console.log(`PASS: cell-one-reader — ${Object.keys(CASES).length} cases, each in a paragraph, ${Object.keys(IN_TABLES).length} kinds of table; what is said about a cell names no line`);
 }

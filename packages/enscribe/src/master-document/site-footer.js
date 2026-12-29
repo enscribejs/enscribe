@@ -6,11 +6,21 @@
 // it in is `composeWebsiteShell`'s (website-nav-asset.js).
 
 import { DEFAULT_PREFIXES } from '../core/xref-prefixes.js';
-import { namesAFile } from '../core/paths.js';
 import { isWebAddress, webAddressAnswer, PART_NOT_READ } from '../core/web-address.js';
 
 /** What a footer whose file could not be read shows in its place, on both shells (website.md; #405). */
 export const FOOTER_ERROR_HTML = '<div class="enscribe-footer-error" role="alert">⚠ footer failed to load</div>';
+
+/**
+ * The footer's folder as the main file names it ('' at the site's top, `parts/` for `parts/footer.emd`): where its names
+ * are read, and where both shells hold its files (#1062). One answer, for the built site, the live copy and the live
+ * folder's build.
+ * @param {string} src - the footer's `src`
+ * @returns {string}
+ */
+export function footerFolderOf(src) {
+  return String(src).replace(/^\/+/, '').replace(/^(?:\.\/)+/, '').replace(/[^/]*$/, '');
+}
 
 /**
  * The footer's file, as the site's main file names it: the `src` of its `<footer>`, or null when it has none.
@@ -22,19 +32,15 @@ export function siteFooterSource(masterChildren) {
   return node ? String(node.kwargs.src) : null;
 }
 
-// What belongs to a page, found in a footer's blocks, and what becomes of it there (master-document.md, "What a footer
-// holds"). Each is named once. A numbered thing is known by its address's prefix, from the engine's one list of them
-// (xref-prefixes.js); a file by its name, as every name is told from a web address (paths.js, namesAFile).
+// What belongs to a page and not to the site, found in a footer's blocks, and what becomes of it there (master-document.md,
+// "What a footer holds"). Each is named once. A numbered thing is known by its address's prefix, from the engine's one
+// list of them (xref-prefixes.js). A link to a page, a link to a file and a picture are not here: they work in a footer,
+// rendered for each page's place (#1062).
 const NUMBERED_ID = new RegExp(`\\bid="(?:${Object.keys(DEFAULT_PREFIXES).filter((p) => !['sec', 'note', 'chapter', 'app', 'part'].includes(p)).join('|')}):`);
 const PAGE_PARTS = [
   { name: 'a heading', its: 'its heading', found: (h) => /<section\b[^>]*\bid="/.test(h), fate: "keeps an address a page can also have, and enters no page's contents list" },
   { name: 'a note', its: 'its note', found: (h) => /\bid="noteref-|<note-list\b/.test(h), fate: 'keeps an address a page can also have' },
   { name: 'a numbered figure, table, equation or statement', its: 'its numbered figure, table, equation or statement', found: (h) => NUMBERED_ID.test(h), fate: 'keeps an address a page can also have' },
-  // A link to a page by its name, which the footer's run, with no page around it, leaves unresolved: the a handler marks
-  // it (data-page-slug) and gives it no address.
-  { name: 'a link to a page by its name', its: 'its link to a page', found: (h) => /\sdata-page-slug="/.test(h), fate: 'goes nowhere' },
-  { name: 'a picture or a link to a file', its: 'its picture or link to a file', found: (h) => [...h.matchAll(/\s(?:src|href)="([^"]*)"/g)].some((m) => namesAFile(m[1])),
-    fate: "is not copied with the footer, and its address is right only on the site's top page" },
   { name: 'a diagram', its: 'its diagram', found: (h) => /\sdata-enscribe-dsl="/.test(h), fate: 'is drawn only on a page that draws a diagram of its kind' },
 ];
 
@@ -82,7 +88,7 @@ export function siteFooter(html) {
     const names = found.map((p) => p.name);
     const list = names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
     said = `the site's footer holds ${list}, which belong to a page: the footer stands outside every page, so `
-      + `${found.map((p) => `${p.its} ${p.fate}`).join('; ')} (a footer holds text and links to web addresses)`;
+      + `${found.map((p) => `${p.its} ${p.fate}`).join('; ')} (a footer holds what a page's words hold: text, links and pictures)`;
   }
   return { html: `<footer class="enscribe-site-footer">${inner}</footer>`, said };
 }

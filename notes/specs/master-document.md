@@ -523,16 +523,27 @@ Site chrome is minimal and mostly metadata:
   alone (`siteFooter`, `master-document/site-footer.js`), and both shells call it; one function composes the frame
   both shells draw, the bar, the sidebar, the content and the footer (`composeWebsiteShell`,
   `website-nav-asset.js`). The live build copies the footer's file into the live folder, as it copies the pages.
-  - **What a footer holds:** text, links to web addresses (pictures at web addresses too), emphasis, inline
-    code and math, which show as written on every page. The footer is rendered once, on its own, outside every
-    page, so what belongs to a page does not work in it as it does in a page, and the run says so in one line,
-    naming what the footer holds: a heading, a note, or a numbered figure, table, equation or statement keeps
-    the address the footer gives it, which a page can give its own too (the footer's first note is `note-1`,
-    as a page's is), and a heading enters no page's contents list; a link to a page by its name goes nowhere;
-    a picture or a link to a file is not copied with the footer, and its address is right only on the site's
-    top page; a diagram is drawn only on a page that draws one of its kind. The footer shows each of them all
-    the same, as its file renders alone, on both shells. The footer's file is read in its own folder, as a
-    page's files are. Its marker shows, with a warning, where the file cannot be read, and where the main file
+  - **What a footer holds:** what a page's words hold: text, links to web addresses, links to pages by their
+    names (`<a about | who we are>`), links to files, pictures, cross-references, emphasis, inline code and
+    math, each written from every page (#1062). On the built site the footer is rendered for each page's place,
+    as the page is, once for each depth a page stands at (its HTML depends on nothing else), with what a page's
+    run has of the site: a link to a page is written from that page (the page-link resolver a page has), a
+    cross-reference to a place on a page leads to that page, and its warnings are said once, under the
+    footer's name; the footer's other names are read
+    in the footer's own folder and written from the page's place (`here`, beside `top`, in the page's place;
+    `lib/page-addresses.js`), so a picture the footer shows is copied once, to its name in the footer's folder in
+    the built site, and a file it links to is not copied, as a page's is not (`delivery-modes.md`, "The files a
+    static page shows travel beside it"): its link leads to the file's name there, where the author puts the
+    file. The footer's folder is the one its main file names (`footerFolderOf`), on both shells. In the live copy,
+    where every page
+    stands at the site's top, the footer is rendered once, with the site's links, and the live folder holds the
+    files it reads, shows and links to, and makes a picture in PDF it shows, where the live page asks for them,
+    as it holds a page's. What belongs to
+    a page and not to the site is shown as the footer's file renders alone, on both shells, and the run says so
+    in one line: a heading, a note, or a numbered figure, table, equation or statement keeps the address the
+    footer gives it, which a page can give its own too (the footer's first note is `note-1`, as a page's is),
+    and a heading enters no page's contents list; a diagram is drawn only on a page that draws one of its
+    kind. The footer's file is read in its own folder, as a page's files are. Its marker shows, with a warning, where the file cannot be read, and where the main file
     names it by a web address: the footer is a part of the site, and a part is not read from the web ("A part
     is a file of the project"; the one answer, `webAddressAnswer('part')`, which the built site, the live copy
     and the live folder's build all ask, and the rule's own sentence, `PART_NOT_READ`, which each says). A file

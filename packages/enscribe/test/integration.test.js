@@ -1677,7 +1677,8 @@ export function run() {
     assert.ok(html.includes('<bibliography>'), 'doc44: <bibliography> rendered');
     assert.ok(html.includes('id="ref-Benson2007"'), 'doc44: bib entry id for Benson2007');
     assert.ok(html.includes('id="ref-Sethares1993"'), 'doc44: bib entry id for Sethares1993');
-    // The reference list is placed in book-back, after the appendix book-part.
+    // The reference list the fixture writes after the appendix (Enscribe adds none, reply 39-87) stands in book-back,
+    // after the appendix book-part.
     const backIdx = html.indexOf('<book-back>');
     const appendixIdx = html.indexOf('Notation and Sources');
     const bibIdx = html.indexOf('<bibliography>');

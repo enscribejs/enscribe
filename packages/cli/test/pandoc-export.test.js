@@ -537,18 +537,19 @@ function stepTwoA() {
     assert.match(ris.library, /@article\{smith2020,/, 'a library in RIS, converted to BibTeX');
     assert.ok(ris.reports.includes(message('library-converted')), JSON.stringify(ris.reports));
   });
-  check('the list of references is the block Pandoc fills, under the page\'s heading; where the document places none and cites, the tool adds the page\'s list at the end', () => {
+  check('the list of references is the block Pandoc fills, with no heading; where the document places none and cites, the format adds none', () => {
     const explicit = inFolder(ARTICLE(`Kilo <cite @g24>.\n\n<bibliography />\n\n${LIBRARY}`)).tree;
     const refs = nodesNamed(explicit, 'Div').find((d) => d.c[0][0] === 'refs');
     assert.ok(refs, 'a block refs');
-    assert.deepEqual([refs.c[1][0].t, textOf(refs.c[1][0]).trim(), refs.c[1][0].c[1][1]], ['Header', 'References', ['unnumbered']]);
+    assert.deepEqual(refs.c[1], [], 'the block holds no heading: the page gives the list none (reply 39-85)');
     const auto = inFolder(ARTICLE(`Kilo <cite @g24>.\n\n${LIBRARY}`)).tree;
-    assert.equal(textOf(auto.meta['reference-section-title']).trim(), 'References', 'the page\'s own list: the tool adds it at the end, under the page\'s heading');
+    assert.deepEqual(auto.meta['suppress-bibliography'], { t: 'MetaBool', c: true }, 'no list on the page: the format is asked to add none (reply 39-87)');
+    assert.equal(auto.meta['reference-section-title'], undefined);
     assert.equal(nodesNamed(auto, 'Div').filter((d) => d.c[0][0] === 'refs').length, 0);
     const latex = exportOf(ARTICLE(`Kilo <cite @g24>.\n\n<bibliography />\n\nAppendix words.\n\n${LIBRARY}`), 'probe.emd', 'latex');
-    assert.equal(textOf(latex.tree.meta['biblio-title']).trim(), 'References', 'LaTeX: biblatex\'s list, under the page\'s heading');
+    assert.equal(latex.tree.meta['biblio-title'], undefined, 'LaTeX: no title for biblatex\'s list');
     assert.equal(nodesNamed(latex.tree, 'Div').filter((d) => d.c[0][0] === 'refs').length, 0);
-    assert.deepEqual(latex.reports, [], 'the page puts the list at the end too: nothing is lost');
+    assert.deepEqual(latex.reports, [INTERCHANGE.latex.export.find((r) => r.id === 'bibliography').message], 'biblatex prints a heading of its own, and the run says so');
   });
   check('the command writes the library beside the output, replaces its own, and stops at a file it did not write', () => {
     if (!pandocFor('the command writes the library beside the output, replaces its own, and stops at a file it did not write')) return;
@@ -1228,12 +1229,12 @@ function quartoForms() {
   });
   check('the list of references written before an appendix stands before it, as on the page; one written after it stands where it is', () => {
     const shape = (tree) => tree.blocks.map((b) => (b.t === 'Header' ? `H:${textOf(b.c[2]).trim()}` : b.t === 'RawBlock' ? b.c[1] : b.t === 'Div' ? `Div:${b.c[0][0]}` : b.t));
-    const before = quarto(`<config bibliography-heading="Works cited" />\n\nCite <cite @g24>.\n\n<bibliography #references />\n\nAfter the list.\n\n<appendix | Data>\n\nThe tables.\n\n${LIBRARY}`).tree;
-    // Words after it keep it in the body where it is written, as on the page (#983).
-    assert.deepEqual(shape(before), ['Para', 'H:Works cited', 'Div:refs', 'Para', '\\appendix', 'H:Data', 'Para']);
+    const before = quarto(`Cite <cite @g24>.\n\n<bibliography />\n\nAfter the list.\n\n<appendix | Data>\n\nThe tables.\n\n${LIBRARY}`).tree;
+    // Words after it keep it in the body where it is written, as on the page (#983); it has no heading (reply 39-85).
+    assert.deepEqual(shape(before), ['Para', 'Div:refs', 'Para', '\\appendix', 'H:Data', 'Para']);
     // What follows a list is the body's again, written before the appendices (the review's case 2).
-    const after = quarto(`<config bibliography-heading="Works cited" />\n\nCite <cite @g24>.\n\n<appendix | Data>\n\nThe tables.\n\n<bibliography #references />\n\nThe end.\n\n${LIBRARY}`).tree;
-    assert.deepEqual(shape(after), ['Para', 'Para', '\\appendix', 'H:Data', 'Para', 'H:Works cited', 'Div:refs']);
+    const after = quarto(`Cite <cite @g24>.\n\n<appendix | Data>\n\nThe tables.\n\n<bibliography />\n\nThe end.\n\n${LIBRARY}`).tree;
+    assert.deepEqual(shape(after), ['Para', 'Para', '\\appendix', 'H:Data', 'Para', 'Div:refs']);
   });
 
   assert.equal(failures.length, 0, `${failures.length} of Quarto's forms fail:\n    - ${failures.join('\n    - ')}`);
@@ -1249,16 +1250,16 @@ function theReviewOfQuartoForms() {
   const idsOf = (tree) => { const out = []; (function walk(x) { if (!x || typeof x !== 'object') return; if (Array.isArray(x)) { x.forEach(walk); return; } if (x.t === 'Header' && x.c[1][0]) out.push(x.c[1][0]); else if (['Div', 'Span', 'CodeBlock', 'Code', 'Table', 'Figure'].includes(x.t) && Array.isArray(x.c?.[0]) && x.c[0][0]) out.push(x.c[0][0]); for (const v of Object.values(x)) if (v && typeof v === 'object') walk(v); })(tree.blocks); return out; };
   const shape = (tree) => tree.blocks.map((b) => (b.t === 'Header' ? `H${b.c[0]}:${textOf(b.c[2]).trim()}` : b.t === 'RawBlock' ? b.c[1] : b.t === 'Div' ? `Div:${b.c[0][0]}` : b.t));
 
-  check('1. a list whose id is `refs`: the block holds it, the heading none; a section whose id is `refs` is not taken for the list', () => {
-    const own = quarto(`<config bibliography-heading="Works cited" />\n\nCite <cite @g24>.\n\n<bibliography #refs />\n\n${LIBRARY}`).tree;
-    assert.deepEqual(shape(own), ['Para', 'H1:Works cited', 'Div:refs']);
+  check('1. a list whose id is `refs`: the block holds it; a section whose id is `refs` is not taken for the list', () => {
+    const own = quarto(`Cite <cite @g24>.\n\n<bibliography #refs />\n\n${LIBRARY}`).tree;
+    assert.deepEqual(shape(own), ['Para', 'Div:refs']);
     assert.deepEqual(idsOf(own).filter((i) => i === 'refs'), ['refs']);
     const section = quarto(`<section #refs | Sources>\n\nCite <cite @g24>.\n\n<bibliography />\n\nMore.\n\n${LIBRARY}`).tree;
-    assert.deepEqual(shape(section), ['H1:Sources', 'Para', 'H1:References', 'Div:refs', 'Para'], 'where the page puts it: before the words after it (#983)');
+    assert.deepEqual(shape(section), ['H1:Sources', 'Para', 'Div:refs', 'Para'], 'where the page puts it: before the words after it (#983), with no heading (reply 39-85)');
   });
   check('2. a section after a list that follows an appendix is the body\'s, before the appendix, at its own level', () => {
-    const { tree } = quarto(`<config bibliography-heading="Works cited" />\n\nCite <cite @g24>.\n\n<appendix | Data>\n\nThe tables.\n\n<bibliography #references />\n\n# Afterword\n\nClosing.\n\n${LIBRARY}`);
-    assert.deepEqual(shape(tree), ['Para', 'H1:Afterword', 'Para', '\\appendix', 'H1:Data', 'Para', 'H1:Works cited', 'Div:refs']);
+    const { tree } = quarto(`Cite <cite @g24>.\n\n<appendix | Data>\n\nThe tables.\n\n<bibliography />\n\n# Afterword\n\nClosing.\n\n${LIBRARY}`);
+    assert.deepEqual(shape(tree), ['Para', 'H1:Afterword', 'Para', '\\appendix', 'H1:Data', 'Para', 'Div:refs']);
   });
   check('3. a reference with no link to a statement Quarto numbers: its words, no citation, no link', () => {
     const { tree } = quarto('<theorem #thm:main | A.>\n\nSee <xref @thm:main -link>.');
@@ -1591,9 +1592,21 @@ function thePagesOrder() {
     // An article's page is an <article>, a book's a <book>.
     const root = html.includes('<book>') ? 'book' : 'article';
     const article = html.slice(html.indexOf(`<${root}>`), html.lastIndexOf(`</${root}>`));
-    return [...article.matchAll(/<h[1-6][^>]*>([\s\S]*?)<\/h[1-6]>/g)].map((m) => named(m[1].replace(/<[^>]+>/g, ' '))).filter(Boolean);
+    // A list has no heading of its own (reply 39-85): it is LIST where it stands.
+    return [...article.matchAll(/<h[1-6][^>]*>([\s\S]*?)<\/h[1-6]>|<bibliography[\s>]/g)].map((m) => (m[1] === undefined ? 'LIST' : named(m[1].replace(/<[^>]+>/g, ' ')))).filter(Boolean);
   };
-  const exportOrder = (source, table) => nodesNamed(exportOf(source, 'probe.emd', table).tree, 'Header').map((h) => named(textOf(h.c[2]))).filter(Boolean);
+  // The export's headings and its lists' blocks (`refs`), in the order the file holds them.
+  const exportOrder = (source, table) => {
+    const out = [];
+    (function walk(x) {
+      if (!x || typeof x !== 'object') return;
+      if (Array.isArray(x)) { x.forEach(walk); return; }
+      if (x.t === 'Header') { const n = named(textOf(x.c[2])); if (n) out.push(n); return; }
+      if (x.t === 'Div' && x.c?.[0]?.[0] === 'refs') out.push('LIST');
+      for (const v of Object.values(x)) if (v && typeof v === 'object') walk(v);
+    })(exportOf(source, 'probe.emd', table).tree.blocks);
+    return out;
+  };
   const ORDERINGS = {
     'a list before an appendix': 'Cite <cite @g24>.\n\n# Alpha\n\nText.\n\n<bibliography />\n\n<appendix | Bravo>\n\nThe tables.',
     // #983: a list written between two sections stays there, as on the page.
@@ -1607,7 +1620,7 @@ function thePagesOrder() {
   check('a list among subsections heads like a subsection, as on the page', () => {
     const source = `<config number-sections=true />\n\nCite <cite @g24>.\n\n# Alpha\n\nText.\n\n## Bravo\n\nA.\n\n<bibliography />\n\n## Charlie\n\nB.\n\n# Delta\n\nMore.\n\n${LIB}`;
     const levels = (table) => nodesNamed(exportOf(source, 'probe.emd', table).tree, 'Header').map((h) => `${h.c[0]}:${named(textOf(h.c[2]))}`);
-    for (const table of ['quarto', 'pandoc']) assert.deepEqual(levels(table), ['1:Alpha', '2:Bravo', '2:References', '2:Charlie', '1:Delta'], `${table}: each heading's level`);
+    for (const table of ['quarto', 'pandoc']) assert.deepEqual(levels(table), ['1:Alpha', '2:Bravo', '2:Charlie', '1:Delta'], `${table}: each heading's level (the list has none, reply 39-85)`);
   });
   // A book's (part 3): the page sorts its parts into front, body and back by their kind.
   const BOOK_ORDERINGS = {
@@ -1722,7 +1735,9 @@ function everyWork() {
   for (const table of ['pandoc', 'latex', 'quarto']) {
     const full = exportOf(ARTICLE(`Read on.\n\n<bibliography type=full />\n\n${LIBRARY}`), 'probe.emd', table);
     assert.deepEqual(request(full.tree), ['*'], `${table}: the request, with no work cited`);
-    assert.ok(!full.reports.some((m) => /bibliograph|reference/i.test(m)), `${table}: nothing is lost, and nothing is said: ${full.reports.join(' | ')}`);
+    // Nothing is lost of the request; in LaTeX, biblatex prints a heading of its own over the list, and the run says so.
+    const said = table === 'latex' ? [INTERCHANGE.latex.export.find((r) => r.id === 'bibliography').message] : [];
+    assert.deepEqual(full.reports.filter((m) => /bibliograph|reference/i.test(m)), said, `${table}: what is said of the list: ${full.reports.join(' | ')}`);
     // biblatex's style is named for a reading list too, which cites nothing.
     if (table === 'latex') assert.ok(full.tree.meta['biblio-style'], 'latex: the citation style is named');
     // The page shows both lists (#989); the export writes one, the first, and its request is that list's: none here.

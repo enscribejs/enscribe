@@ -3247,7 +3247,7 @@ export:
       </data>
     disposition: degrades
     to: Div[id=refs]
-    message: "The id of a list of references is not written: the list's block takes the id `refs`, which Pandoc needs."
+    message: "The id of a list of references is not written, unless it is `refs`: the list's block takes the id `refs`, which Pandoc needs."
     limit: format
     back: bibliography
     round-trip: degrades

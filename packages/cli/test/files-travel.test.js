@@ -14,6 +14,8 @@
 //     surface; a name that starts with `/` is read from the project's root, at any depth: an article's folder, a
 //     website's folder, and a website's page writes it from its own place in the built site; and so in a link in
 //     its short form, a picture declared in `<data>`, a box, and a one-file copy of a website's page (reply 57)
+//   - a loop back through a name from `/` or a `?…` tail is caught at its first return, as the file the name
+//     addresses: an article and its one-file page, a book, a website's page, built and live (#1060)
 //
 // The live pages are mounted with the real browser entry in jsdom; files are served by their full
 // path, so a file the folder lacks is a 404.
@@ -84,11 +86,11 @@ function enscribe(cwd, args) {
 
 const count = (hay, needle) => hay.split(needle).length - 1;
 
-// The globals the browser entry needs, on a jsdom page at BASE; fetch serves `serve(rel)`.
-async function withPage(serve, fn) {
+// The globals the browser entry needs, on a jsdom page at `at` (BASE unless given); fetch serves `serve(rel)`.
+async function withPage(serve, fn, at = BASE) {
   const vc = new VirtualConsole();
   vc.on('jsdomError', (err) => { if (!/Not implemented/.test(err && err.message)) throw err; });
-  const dom = new JSDOM('<!DOCTYPE html><html><body><div id="enscribe-book-root"></div></body></html>', { url: BASE, virtualConsole: vc });
+  const dom = new JSDOM('<!DOCTYPE html><html><body><div id="enscribe-book-root"></div></body></html>', { url: at, virtualConsole: vc });
   const orig = { window: global.window, document: global.document, location: global.location, history: global.history, fetch: global.fetch, warn: console.warn };
   global.window = dom.window;
   global.document = dom.window.document;
@@ -363,6 +365,144 @@ export async function run_tests() {
     assert.equal(live.code, 0, live.said);
     assert.doesNotMatch(live.said, /not found|outside/, `the live website finds every name from /:\n${live.said}`);
     for (const f of ['img/logo.png', 'shared.emd']) assert.ok(existsSync(join(root, 'live', f)), `the live website holds ${f}`);
+  });
+
+  // #1060: the include chain compares the path each name gives from the project's top (pathFromTheTop), so a loop back
+  // through a name from `/` or a `?…` tail is caught at its first return (master-document.md §Recursion and cycles).
+  kase('a loop back through a name from / or a ?… tail is caught at its first return: an article and its one-file page, a book, a website\'s page (#1060)', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'enscribe-travel-'));
+    for (const [folder, back] of [['top', '/notes.emd'], ['tail', 'notes.emd?v=2']]) {
+      writeTree(join(root, folder), {
+        'notes.emd': '<meta type=article>\n<title | N>\n</meta>\n\nNotes lead.\n\n<include src=q.emd />\n\nNotes end.\n',
+        'q.emd': `Q words.\n\n<include src="${back}" />\n`,
+      });
+      const r = enscribe(join(root, folder), ['render', 'notes.emd', '--fragment', '--no-embed']);
+      assert.equal(r.code, 0, r.said);
+      assert.equal(count(r.said, 'Notes lead.'), 1, `an article, back through ${back}: its text appears once:\n${r.said}`);
+      assert.ok(r.said.includes(`cycle detected — the splice is skipped: notes.emd → q.emd → ${back}`), `the run names the loop as the document writes it:\n${r.said}`);
+      // Its one-file page carries what the run read, and catches the loop at the same step, from what it carries.
+      const one = enscribe(join(root, folder), ['build', 'notes.emd', '--single-file', '--assets', 'cdn', '-o', 'notes.html']);
+      assert.equal(one.code, 0, one.said);
+      const { source, files } = readOneFilePage(readFileSync(join(root, folder, 'notes.html'), 'utf8'));
+      assert.deepEqual(Object.keys(files), ['q.emd'], `the one-file page carries the file the run read, not the loop's name:\n${one.said}`);
+      const { missed, root: shown } = await withPage(() => null, (el) => mountLiveDocument(el, source, { masterName: 'notes.emd', files }));
+      assert.deepEqual(missed, [], 'the one-file page fetches nothing');
+      assert.equal(count(page(shown), 'Notes lead.'), 1, `the one-file page, back through ${back}: its text appears once`);
+      assert.ok(shown.innerHTML.includes(`include cycle: notes.emd → q.emd → ${back}`), `the one-file page names the loop as the run does:\n${page(shown)}`);
+    }
+    // Two different files are never one (#1060): `x.emd` and the `x.emd` one folder up stay two, on the command line and
+    // in a one-file page, also one published at a host's root, where a web address cannot climb above the top.
+    writeTree(join(root, 'two'), {
+      'proj/main.emd': '<meta type=article>\n<title | M>\n</meta>\n\nMain words.\n\n<include src=x.emd />\n',
+      'proj/x.emd': 'Inner x words.\n\n<include src=../x.emd />\n',
+      'x.emd': 'Outer x words.\n',
+    });
+    const proj = join(root, 'two', 'proj');
+    const two = enscribe(proj, ['render', 'main.emd', '--fragment', '--no-embed']);
+    assert.equal(two.code, 0, two.said);
+    assert.ok(two.said.includes('Inner x words.') && two.said.includes('Outer x words.') && !two.said.includes('include cycle'),
+      `x.emd and ../x.emd are two files on the command line:\n${two.said}`);
+    const twoOne = enscribe(proj, ['build', 'main.emd', '--single-file', '--assets', 'cdn', '-o', 'main.html']);
+    assert.equal(twoOne.code, 0, twoOne.said);
+    const carriedTwo = readOneFilePage(readFileSync(join(proj, 'main.html'), 'utf8'));
+    for (const at of ['https://host.example/main.html', 'https://host.example/a/b/main.html']) {
+      const { root: shown } = await withPage(() => null, (el) => mountLiveDocument(el, carriedTwo.source, { masterName: 'main.emd', files: carriedTwo.files }), at);
+      assert.ok(page(shown).includes('Inner x words.') && page(shown).includes('Outer x words.') && !shown.innerHTML.includes('include cycle'),
+        `the one-file page at ${at}: x.emd and ../x.emd are two files:\n${page(shown)}`);
+    }
+    writeTree(join(root, 'book'), {
+      'atlas.emd': '<meta type=book>\n<title | Atlas>\n</meta>\n\nAtlas lead.\n\n<chapter src=maps/coast.emd />\n',
+      'maps/coast.emd': '<meta title="Coast" />\n\nCoast words.\n\n<include src=/atlas.emd />\n\nCoast end.\n',
+    });
+    const book = enscribe(join(root, 'book'), ['build', 'atlas.emd', '-o', join(root, 'book-out')]);
+    assert.equal(book.code, 0, book.said);
+    assert.deepEqual(readdirSync(join(root, 'book-out')).sort(), ['coast.html', 'index.html'],
+      'a book, back through /atlas.emd: one chapter page; the book is not pasted into its chapter as a second chapter');
+    assert.ok(book.said.includes('cycle detected — the splice is skipped: atlas.emd → maps/coast.emd → /atlas.emd'), `the run names the loop:\n${book.said}`);
+    writeTree(join(root, 'site'), {
+      'index.emd': '<meta type=website>\n<title | S>\n</meta>\n\n<nav>\n<item src="home.emd" +homepage | Home>\n<item src="birds/heron" | Heron>\n</nav>\n',
+      'home.emd': '<meta type=article>\n<title | H>\n</meta>\n\nHome words.\n',
+      'birds/heron/index.emd': '<meta type=article>\n<title | Heron>\n</meta>\n\nHeron lead.\n\n<include src=part.emd />\n\n<include src=x.emd />\n\n<include src=fig%3Adata.emd />\n',
+      'birds/heron/part.emd': 'Part words.\n\n<include src=/birds/heron/index.emd />\n',
+      // The page's x.emd and the site's /x.emd are two files: the page's folder, not the site's top, is where it stands.
+      'birds/heron/x.emd': 'Heron x words.\n\n<include src=/x.emd />\n',
+      'x.emd': 'Top x words.\n',
+      // A `:` written `%3A`, as a name with a `:` must be (a web address of another kind, else): the page's file and the
+      // site's are two files.
+      'birds/heron/fig:data.emd': 'Heron colon words.\n\n<include src=/fig%3Adata.emd />\n',
+      'fig:data.emd': 'Top colon words.\n',
+    });
+    const site = enscribe(join(root, 'site'), ['build', 'index.emd', '-o', join(root, 'site-out'), '--site-url', 'https://example.org/site/', '--one-file', 'heron']);
+    assert.equal(site.code, 0, site.said);
+    const heron = readFileSync(join(root, 'site-out', 'heron', 'index.html'), 'utf8');
+    const heronMain = heron.match(/<main[\s\S]*?<\/main>/)?.[0] ?? '';
+    assert.equal(count(heronMain, 'Heron lead.'), 1,
+      'a website\'s page two folders deep, back through /birds/heron/index.emd: its text appears once');
+    assert.ok(heronMain.includes('Heron x words.') && heronMain.includes('Top x words.'), 'the page\'s x.emd and the site\'s /x.emd are two files');
+    assert.ok(heronMain.includes('Heron colon words.') && heronMain.includes('Top colon words.'), 'the page\'s fig%3Adata.emd and the site\'s /fig%3Adata.emd are two files');
+    assert.ok(site.said.includes('cycle detected — the splice is skipped: index.emd → part.emd → /birds/heron/index.emd'), `the run names the loop:\n${site.said}`);
+    // Its one-file copy reads what it carries, from the page's folder in the site, which the build writes in it.
+    const copyHtml = readFileSync(join(root, 'site-out', 'heron', 'heron.html'), 'utf8');
+    const copy = readOneFilePage(copyHtml);
+    const copySite = JSON.parse(new JSDOM(copyHtml).window.document.getElementById('enscribe-site').textContent);
+    const copyMaster = JSON.parse(copyHtml.match(/opts\.masterName = ("[^"]*");/)[1]);
+    const { root: copied } = await withPage(() => null, (el) => mountLiveDocument(el, copy.source, { masterName: copyMaster, files: copy.files, site: copySite }),
+      'https://example.org/site/heron/heron.html');
+    assert.ok(page(copied).includes('Heron x words.') && page(copied).includes('Top x words.'), 'the copy keeps x.emd and /x.emd apart');
+    assert.equal(count(page(copied), 'Heron lead.'), 1, `the copy: the page's text appears once:\n${page(copied)}`);
+    assert.ok(copied.innerHTML.includes('include cycle: index.emd → part.emd → /birds/heron/index.emd'), `the copy names the loop as the site does:\n${page(copied)}`);
+  });
+
+  // #1060: a live website's page catches a loop back through its own file, named from `/`, at its first return, as the
+  // built site does: a page given as `<item src=home>` that is the file `home.emd`, and one given as `<item src=home.emd>`.
+  // The live build tells the live page each page's file (the shell's `enscribe-pages` block), and its own reading of a
+  // page begins its chain with the page's name, so it copies no second name of the page.
+  kase('a live website\'s page catches a loop back through its own file from / at its first return, as the built site does (#1060)', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'enscribe-travel-'));
+    for (const item of ['home', 'home.emd']) {
+      const site = join(root, item.replace('.', '-'));
+      writeTree(site, {
+        'index.emd': `<meta type=website>\n<title | S>\n</meta>\n\n<nav>\n<item src="${item}" | Home>\n</nav>\n`,
+        'home.emd': '<meta type=article>\n<title | H>\n</meta>\n\nHome lead.\n\n<include src=part.emd />\n',
+        'part.emd': 'Part words.\n\n<include src=/home.emd />\n',
+      });
+      const chain = 'include cycle: home.emd → part.emd → /home.emd';
+      const built = enscribe(site, ['build', 'index.emd', '-o', join(site, 'out')]);
+      assert.equal(built.code, 0, built.said);
+      const home = readFileSync(join(site, 'out', 'index.html'), 'utf8');
+      assert.equal(count(home.match(/<main[\s\S]*?<\/main>/)?.[0] ?? '', 'Home lead.'), 1, `src=${item}, built: the page's words show once`);
+      assert.ok(home.includes(chain), `src=${item}, built: the loop is caught at its first return`);
+      const live = enscribe(site, ['build', 'index.emd', '--live', '--assets', 'cdn', '-o', join(site, 'live')]);
+      assert.equal(live.code, 0, `src=${item}: the live build ends:\n${live.said}`);
+      const shellHtml = readFileSync(join(site, 'live', 'index.html'), 'utf8');
+      const block = new JSDOM(shellHtml).window.document.getElementById('enscribe-pages');
+      assert.ok(block && shellHtml.includes("opts.pages = JSON.parse(document.getElementById('enscribe-pages').textContent);"),
+        `src=${item}: the live shell carries each page's main file and folder, and its script hands them to the mount`);
+      assert.deepEqual(JSON.parse(block.textContent), { [item]: { main: 'home.emd', folder: '' } }, `src=${item}: the page is the file home.emd, read at the site's top`);
+      const opts = { pages: JSON.parse(block.textContent) };
+      const { root: shown } = await withPage(serveFolder(join(site, 'live')), (el) => mountLiveShell(el, 'index.emd', opts));
+      assert.equal(count(page(shown), 'Home lead.'), 1, `src=${item}, live: the page's words show once:\n${page(shown)}`);
+      assert.ok(shown.innerHTML.includes(chain), `src=${item}, live: the loop is caught at its first return, as built:\n${page(shown)}`);
+    }
+    // A page given as `<item src=sub/page>` that is the file `sub/page.emd` reads its names from the site's top, as the
+    // build reads them: its x.emd is the site's, which includes /sub/x.emd, another file. Live as built, both show.
+    const sub = join(root, 'sub');
+    writeTree(sub, {
+      'index.emd': '<meta type=website>\n<title | S>\n</meta>\n\n<nav>\n<item src="sub/page" | Page>\n</nav>\n',
+      'sub/page.emd': '<meta type=article>\n<title | P>\n</meta>\n\nPage lead.\n\n<include src=x.emd />\n',
+      'x.emd': 'Top x words.\n\n<include src=/sub/x.emd />\n',
+      'sub/x.emd': 'Sub x words.\n',
+    });
+    const subBuilt = enscribe(sub, ['build', 'index.emd', '-o', join(sub, 'out')]);
+    assert.equal(subBuilt.code, 0, subBuilt.said);
+    const subMain = readFileSync(join(sub, 'out', 'index.html'), 'utf8').match(/<main[\s\S]*?<\/main>/)?.[0] ?? '';
+    assert.ok(subMain.includes('Top x words.') && subMain.includes('Sub x words.'), 'src=sub/page, built: both files show');
+    const subLive = enscribe(sub, ['build', 'index.emd', '--live', '--assets', 'cdn', '-o', join(sub, 'live')]);
+    assert.equal(subLive.code, 0, subLive.said);
+    const subBlock = new JSDOM(readFileSync(join(sub, 'live', 'index.html'), 'utf8')).window.document.getElementById('enscribe-pages');
+    const { root: subShown } = await withPage(serveFolder(join(sub, 'live')), (el) => mountLiveShell(el, 'index.emd', subBlock ? { pages: JSON.parse(subBlock.textContent) } : {}));
+    assert.ok(page(subShown).includes('Top x words.') && page(subShown).includes('Sub x words.') && !subShown.innerHTML.includes('include cycle'),
+      `src=sub/page, live: both files show, as built:\n${page(subShown)}`);
   });
 
   // Reply 57: a name from `/` stays as written in the tree, and four places give it its meaning. These are the places

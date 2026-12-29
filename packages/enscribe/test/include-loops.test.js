@@ -10,6 +10,9 @@
 //   - a loop through the master is caught at its first return on every live surface, as on the
 //     command line: renderMasterAsync, the live shell (book and article), the book editor's
 //     preview, the article editor's preview, a live website's book page, and the single file
+//   - #1060: a loop through another name of the master (a name from `/`, a `?…` tail) is caught at its
+//     first return on every live surface, after an edit too; and two different files are never taken
+//     for one (a web address keeps its `?…`)
 //
 // Every live case runs the real browser entry in jsdom, with each file served by its full URL
 // path (never by its last segment), so a wrongly composed folder 404s.
@@ -17,7 +20,8 @@
 import assert from 'node:assert/strict';
 import { JSDOM, VirtualConsole } from 'jsdom';
 import { buildEnscribePipeline, composeRel } from '../src/interpreter/index.js';
-import { pageAddressOf } from '../src/core/paths.js';
+import { relative } from 'node:path';
+import { pageAddressOf, pathFromTheTop, namesAFile } from '../src/core/paths.js';
 import { fileAt } from '../src/interpreter/lib/file-at.js';
 import { writePageAddresses } from '../src/interpreter/lib/page-addresses.js';
 import { assembleMasterDocument } from '../src/master-document/assemble.js';
@@ -42,8 +46,9 @@ function assembleCli(files, masterName, reads = [], warnings = []) {
   return String(proc.stringify(proc.runSync(tree, file), file));
 }
 
-// A jsdom page at `${BASE}${query}`; fetch serves `files` by the URL's full path under BASE.
-function installDom(files, query = '') {
+// A jsdom page at `${BASE}${query}`; fetch serves `files` by the URL's full path under BASE, and `web` by the whole
+// web address, its `?…` included.
+function installDom(files, query = '', web = {}) {
   const vc = new VirtualConsole();
   vc.on('jsdomError', (err) => { if (!/Not implemented/.test(err && err.message)) throw err; });
   const dom = new JSDOM('<!DOCTYPE html><html><body><div id="root"></div></body></html>', { url: BASE + query, virtualConsole: vc });
@@ -57,6 +62,9 @@ function installDom(files, query = '') {
     const u = new URL(String(url), dom.window.location.href);
     const key = u.href.startsWith(BASE) ? decodeURIComponent(u.href.slice(BASE.length).replace(/[?#].*$/, '')) : null;
     fetched.push(key ?? u.href);
+    if (Object.prototype.hasOwnProperty.call(web, u.href)) {
+      return { ok: true, status: 200, statusText: 'OK', text: async () => web[u.href] };
+    }
     if (key != null && Object.prototype.hasOwnProperty.call(files, key)) {
       return { ok: true, status: 200, statusText: 'OK', headers: new Headers(), text: async () => files[key] };
     }
@@ -214,6 +222,39 @@ export async function run() {
     passed++;
   }
 
+  // ── the path a name gives from the project's top, to compare two names (#1060): it reads a name as the first place
+  //    does, so two names give one path exactly when the first place reads one file from both, and a name it reads no
+  //    file from has a key that no path gives ─────────────────────────────────────────────────────────────────────
+  {
+    const project = '/srv/site';
+    const names = [
+      'x.emd', './x.emd', 'a/../x.emd', '../x.emd', '../../x.emd', '/x.emd', '/../x.emd', '/a/b.emd', '/',
+      'x.emd?v=2', 'x.emd#k', 'my%20a.emd', 'my a.emd', 'not%65s.emd', 'nots.emd', '%E2%82%AC.emd', '€.emd',
+      'fig%3Adata.emd', 'C%3A/x.emd', '/fig%3Adata.emd', 'a\\b.emd', 'a/b.emd', 'tab\tname.emd', 'tabname.emd',
+      'a%2Fb.emd', 'x%C3.emd', '100%.emd', 'a%00.emd', '%2e%2e/x.emd',
+      // A scheme with no `//` is no web address (web-address.js) and no file: the first place reads none.
+      'fig:data.emd', 'mailto:me@example.org',
+    ];
+    let compared = 0;
+    for (const here of ['', 'birds/heron']) {
+      for (const name of names) {
+        const key = pathFromTheTop(name, here);
+        const at = fileAt(here ? `${project}/${here}` : project, name, project);
+        if (at === null) {
+          assert.ok(key.startsWith('\0'), `pathFromTheTop(${JSON.stringify(name)}, ${JSON.stringify(here)}): the first place reads no file, so the key is one no path gives (${JSON.stringify(key)})`);
+        } else {
+          assert.equal(key, relative(project, at), `pathFromTheTop(${JSON.stringify(name)}, ${JSON.stringify(here)}) is the path the first place reads`);
+          compared++;
+        }
+      }
+    }
+    assert.ok(compared > 40, 'most names are read as files');
+    assert.equal(pathFromTheTop('https://data.example.org/get?f=a.emd', ''), 'https://data.example.org/get?f=a.emd', 'a web address stays as written, its `?…` included');
+    assert.ok(!namesAFile('https://data.example.org/get?f=a.emd'));
+    console.log('PASS: #1060 — the path a name gives from the project\'s top is the path the first place reads; a name it reads no file from has a key no path gives');
+    passed++;
+  }
+
   // ── three spellings of one file, read under one name ───────────────────────────
   {
     const reads = [];
@@ -367,6 +408,156 @@ export async function run() {
     passed++;
   }
 
+  // ── #1060: a loop through another name of the master, a name from `/` or one with a `?…` tail, is caught at its first
+  //    return on every live surface: the chain compares the path each name gives from the project's top
+  //    (master-document.md §Recursion and cycles) ──────────────────────────────────────────────────────────────────
+  {
+    const atlas = {
+      'atlas.emd': '<meta type=book title="Atlas" />\n\nAtlas lead.\n\n<chapter src=maps/coast.emd />\n',
+      'maps/coast.emd': '<meta title="Coast" />\n\nCoast words.\n\n<include src=/atlas.emd />\n\nCoast end.\n',
+    };
+    const atlasChain = /include cycle: atlas\.emd → maps\/coast\.emd → \/atlas\.emd/;
+    const coastBody = (html) => { const at = html.indexOf('Coast words.'); return at < 0 ? '' : html.slice(at); };
+    {
+      const { restore } = installDom(atlas);
+      try {
+        const html = await renderMasterAsync(atlas['atlas.emd'], { masterName: 'atlas.emd' });
+        assert.match(html, atlasChain, 'renderMasterAsync: the loop through /atlas.emd is caught at its first return');
+        assert.ok(!coastBody(html).includes('Atlas lead.'), 'renderMasterAsync: the book is not pasted into its chapter');
+      } finally { restore(); }
+    }
+    {
+      const { restore } = installDom(atlas, '?chapter=coast');
+      try {
+        const root = await mountLiveShell('#root', 'atlas.emd', {});
+        await tick();
+        assert.match(root.innerHTML, atlasChain, 'the live shell (book): caught at the first return');
+        assert.ok(!coastBody(root.innerHTML).includes('Atlas lead.'), 'the live shell (book): the book is not pasted into its chapter');
+      } finally { restore(); }
+    }
+    {
+      const { dom, restore } = installDom(atlas);
+      try {
+        const { state, editor } = fakeEditor();
+        const root = await mountLiveBook('#root', atlas['atlas.emd'], { editor, editDebounceMs: 0, masterName: 'atlas.emd' });
+        dom.window.history.pushState(null, '', '?chapter=coast');
+        dom.window.dispatchEvent(new dom.window.Event('popstate'));
+        await tick();
+        const preview = root.querySelector('[data-edit-pane="preview"]').innerHTML;
+        assert.match(preview, atlasChain, 'the book editor\'s preview: caught at the first return');
+        assert.ok(!coastBody(preview).includes('Atlas lead.'), 'the book editor: the book is not pasted into its chapter');
+        // An edit builds the book again (createIncrementalRebuilder), and compares files as the first read did.
+        state.onChange(`${state.value}\nTyped words.\n`);
+        dom.window.document.querySelector('button[data-enscribe-mode="view"]').click();
+        await tick();
+        const edited = root.querySelector('[data-edit-pane="preview"]').innerHTML;
+        assert.ok(edited.includes('Typed words.'), 'the book editor: the edit is drawn');
+        assert.match(edited, atlasChain, 'the book editor, after an edit: caught at the first return');
+        assert.ok(!coastBody(edited).includes('Atlas lead.'), 'the book editor, after an edit: the book is not pasted into its chapter');
+      } finally { restore(); }
+    }
+    // Two web addresses that differ in their `?…` are two names, and neither is taken for a loop: since #1050 a part
+    // named by a web address is not read at all, and each include shows the rule's own sentence.
+    {
+      const files = { 'feed.emd': '<meta type=article title="F" />\n\nFeed lead.\n\n<include src="https://data.example.org/get?f=a.emd" />\n\n<include src="https://data.example.org/get?f=b.emd" />\n' };
+      const web = {
+        'https://data.example.org/get?f=a.emd': 'A words.\n',
+        'https://data.example.org/get?f=b.emd': 'B words.\n',
+      };
+      const { fetched, restore } = installDom(files, '', web);
+      try {
+        const root = await mountLiveShell('#root', 'feed.emd', {});
+        await tick();
+        assert.equal((root.innerHTML.match(/a part of the document is a file of the project/g) || []).length, 2,
+          'two web addresses that differ in their `?…`: each include is refused with the rule\'s sentence');
+        assert.doesNotMatch(root.innerHTML, /include cycle/, 'two web addresses that differ in their `?…`: no loop is flagged');
+        assert.ok(!fetched.some((f) => f.startsWith('https://data.example.org/')), 'and neither is fetched');
+      } finally { restore(); }
+    }
+    // An article, read and edited, through a name from `/` and through a `?…` tail.
+    for (const [back, written] of [['/notes.emd', '\\/notes\\.emd'], ['notes.emd?v=2', 'notes\\.emd\\?v=2']]) {
+      const files = {
+        'notes.emd': '<meta type=article title="N" />\n\nNotes lead.\n\n<include src=q.emd />\n\nNotes end.\n',
+        'q.emd': `Q words.\n\n<include src="${back}" />\n`,
+      };
+      const chain = new RegExp(`include cycle: notes\\.emd → q\\.emd → ${written}`);
+      for (const edit of [false, true]) {
+        const { dom, restore } = installDom(files);
+        try {
+          const { state, editor } = fakeEditor();
+          const opts = edit ? { edit: true, editorFactory: async () => editor, editDebounceMs: 0 } : {};
+          const root = await mountLiveShell('#root', 'notes.emd', opts);
+          await tick();
+          const html = edit ? root.querySelector('[data-edit-pane="preview"]').innerHTML : root.innerHTML;
+          assert.match(html, chain, `article ${edit ? 'editor' : 'read mode'}, back through ${back}: caught at the first return`);
+          assert.equal((html.match(/Notes lead\./g) || []).length, 1, `article ${edit ? 'editor' : 'read mode'}, back through ${back}: the text appears once`);
+          if (!edit) continue;
+          // An edit draws the article again from the files in hand (renderLoaded), comparing files as the first draw did.
+          state.onChange(`${state.value}\nTyped words.\n`);
+          dom.window.document.querySelector('button[data-enscribe-mode="view"]').click();
+          await tick();
+          const edited = root.querySelector('[data-edit-pane="preview"]').innerHTML;
+          assert.ok(edited.includes('Typed words.'), `article editor, back through ${back}: the edit is drawn`);
+          assert.match(edited, chain, `article editor, back through ${back}, after an edit: caught at the first return`);
+          assert.equal((edited.match(/Notes lead\./g) || []).length, 1, `article editor, back through ${back}, after an edit: the text appears once`);
+        } finally { restore(); }
+      }
+    }
+    // A live website's pages, whose page master is `<src>/index.emd`: from `/`, a book's is `/tide/index.emd` and an
+    // article's `/reef/index.emd`. The page's reader does not fetch its master again for the loop.
+    {
+      const files = {
+        'site.emd': '<meta type=website title="S" />\n\n<nav>\n<item src=tide | Tide>\n<item src=reef | Reef>\n</nav>\n',
+        'tide/index.emd': '<meta type=book title="Tide" />\n\nTide lead.\n\n<chapter src=ch/ebb.emd />\n',
+        'tide/ch/ebb.emd': '<meta title="Ebb" />\n\nEbb words.\n\n<include src=/tide/index.emd />\n\nEbb end.\n',
+        'reef/index.emd': '<meta type=article title="Reef" />\n\nReef lead.\n\n<include src=part.emd />\n',
+        'reef/part.emd': 'Part words.\n\n<include src=/reef/index.emd />\n',
+      };
+      {
+        const { fetched, restore } = installDom(files, '?page=tide&chapter=ebb');
+        try {
+          const root = await mountLiveShell('#root', 'site.emd', {});
+          await tick(30);
+          const html = root.innerHTML;
+          assert.match(html, /include cycle: index\.emd → ch\/ebb\.emd → \/tide\/index\.emd/, 'a website\'s book page: caught at the first return');
+          const at = html.indexOf('Ebb words.');
+          assert.ok(at >= 0 && !html.slice(at).includes('Tide lead.'), 'a website\'s book page: the page master is not pasted into its chapter');
+          assert.deepEqual(['tide/index.emd', 'reef/index.emd'].map((f) => fetched.filter((x) => x === f).length), [1, 1],
+            'each page master is fetched once: the loop does not fetch it again');
+        } finally { restore(); }
+      }
+      // The book page edited: an edit builds the book again (createIncrementalRebuilder), comparing files as reading did.
+      {
+        const { dom, restore } = installDom(files, '?page=tide&chapter=ebb');
+        try {
+          const { state, editor } = fakeEditor();
+          const root = await mountLiveShell('#root', 'site.emd', { edit: true, editorFactory: async () => editor, editDebounceMs: 0 });
+          await tick(30);
+          state.onChange(`${state.value}\nTyped words.\n`);
+          dom.window.document.querySelector('button[data-enscribe-mode="view"]').click();
+          await tick(30);
+          const html = root.querySelector('[data-edit-pane="preview"]')?.innerHTML ?? root.innerHTML;
+          assert.ok(html.includes('Typed words.'), 'a website\'s book page, edited: the edit is drawn');
+          assert.match(html, /include cycle: index\.emd → ch\/ebb\.emd → \/tide\/index\.emd/, 'a website\'s book page, after an edit: caught at the first return');
+          const at = html.indexOf('Ebb words.');
+          assert.ok(at >= 0 && !html.slice(at).includes('Tide lead.'), 'a website\'s book page, after an edit: the page master is not pasted into its chapter');
+        } finally { restore(); }
+      }
+      {
+        const { restore } = installDom(files, '?page=reef');
+        try {
+          const root = await mountLiveShell('#root', 'site.emd', {});
+          await tick(30);
+          const html = root.innerHTML;
+          assert.match(html, /include cycle: index\.emd → part\.emd → \/reef\/index\.emd/, 'a website\'s article page: caught at the first return');
+          assert.equal((html.match(/Reef lead\./g) || []).length, 1, 'a website\'s article page: its text appears once');
+        } finally { restore(); }
+      }
+    }
+    console.log('PASS: #1060 — a loop through a name from `/` or a `?…` tail is caught at its first return: live page, live shell, book editor, article read and edit, a website\'s book and article pages');
+    passed++;
+  }
+
   // ── … the single file carries the master's name to its mount ────────────────────
   {
     const html = emitSingleFileShell({ source: LOOP_BOOK['book.emd'], title: 'B', master: 'book.emd' });
@@ -375,5 +566,5 @@ export async function run() {
     passed++;
   }
 
-  console.log(`include-loops (#630): ${passed}/14 passed`);
+  console.log(`include-loops (#630, #1060): ${passed}/16 passed`);
 }

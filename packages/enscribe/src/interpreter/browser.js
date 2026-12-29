@@ -67,7 +67,7 @@ import { VFile } from 'vfile';
 export { defineElements } from '../elements/library.js';
 import { siteFooter, siteFooterSource, notAFooterFile, footerFolderOf, FOOTER_ERROR_HTML } from '../master-document/site-footer.js';   // a website's footer (#1052)
 import { ENSCRIBE_LOADED_SOURCES, ENSCRIBE_NAV_MODEL, ENSCRIBE_CONFIG, ENSCRIBE_PAGE_LINK_RESOLVER, ENSCRIBE_SITE_PLACES, ENSCRIBE_LISTED_ADDRESSES, ENSCRIBE_SITE_LOOK, ENSCRIBE_PAGE_PLACE, ENSCRIBE_PLACES } from '../core/file-data-keys.js';
-import { pageAddressOf, fromTheTop } from '../core/paths.js';
+import { pageAddressOf, fromTheTop, dirOf } from '../core/paths.js';
 import { notTheFile, isWebAddress } from '../core/web-address.js';
 import { sitePlacesOf, siteOwnerOf, ownerOfPlace, pageOfOwner } from '../master-document/cross-page-links.js';
 import { readConfigBool } from './lib/config-helpers.js';
@@ -716,13 +716,15 @@ function fetchInto(loaded, load, names) {
  *   relative to `document.baseURI`) — the source-provider seam (single-file / #288).
  * @param {string} [selfSrc] - the master's own name (heads the include chain, #630).
  * @param {object} [masterTree] - the master already parsed by the caller (its gate, where it has one); used once.
+ * @param {string|null} [here] - the master's folder from the project's top, from which the include chain compares names
+ *   (#1060; assembleMasterDocument): '' for a page at its document's top; none, and names are compared as written.
  * @returns {Promise<{ numbered: object, file: import('vfile').VFile, loaded: object, assemble: () => object, load: Function }>}
  *   the assembled tree after the global pass and the run file it ran on (its file.data carries every file
  *   read, for the compile); the map of every file read; `assemble()`, a fresh, not-yet-run tree over
  *   those files, for a caller that runs its own pass; and `load`, the reader that fetched them, which an
  *   editor on the page reads a file named while typing with (#629).
  */
-async function loadAndAssembleMaster(proc, source, loadSource, selfSrc = '', masterTree = null) {
+async function loadAndAssembleMaster(proc, source, loadSource, selfSrc = '', masterTree = null, here = null) {
   const baseUrl = (typeof document !== 'undefined' && document.baseURI) || undefined;
   const load = loadSource ?? ((src) => fetchSourceText(src, baseUrl));
   const loaded = {};
@@ -741,7 +743,7 @@ async function loadAndAssembleMaster(proc, source, loadSource, selfSrc = '', mas
   // marker it holds stands where the author put it (master-document.md, "A book written in one file opens live"; #783).
   const several = hasMasterSrcEntries(plain);
   const assemble = (readFile = (src) => readPreloadedChild(loaded, src), warn = () => {}) => (several
-    ? assembleRecordingReads({ source, selfSrc, parse, readFile, warn }).tree
+    ? assembleRecordingReads({ source, selfSrc, parse, readFile, warn, here }).tree
     : parse(source));
   // Assembly, then the global pass on a fresh tree each time (runSync works in place), by the browser's reader: what
   // either asks for and does not have yet is fetched, and both run again (readFetching). The global pass waits until
@@ -780,7 +782,11 @@ async function loadAndAssembleMaster(proc, source, loadSource, selfSrc = '', mas
  * renderAsync (which itself falls back to render() when there is nothing to fetch).
  *
  * @param {string} source - the master document's enscribe source.
- * @param {object} [options] - pipeline options (see render()).
+ * @param {object} [options] - pipeline options (see render()), and three of the read's own: `masterName`, the master's
+ *   file name, which heads the include chain (#630); `loadSource`, how a named file is read (default: fetched beside the
+ *   page); and `here`, the master's folder from the project's top, from which the include chain compares names (#1060):
+ *   '' (the default) for a master at the top of the files it names, as a live page is. A host whose reader reads a name
+ *   from `/` from elsewhere than the master's folder passes its folder, or `null`, and names are compared as written.
  * @returns {Promise<string>} Serialized HTML of the assembled document.
  */
 export async function renderMasterAsync(source, options = {}) {
@@ -792,14 +798,16 @@ async function readMaster(source, options) {
   // #630: `masterName` — the master's own file name — heads the include chain exactly as the command
   // line's `basename(path)` does, so a cycle through the master is caught at the same step live and
   // built. It is not a pipeline option.
-  const { masterName = '', loadSource, data = {}, ...pipelineOptions } = options;
+  // `here`: the master's folder from the project's top (#1060): a live page stands at its document's top. It is not a
+  // pipeline option.
+  const { masterName = '', loadSource, data = {}, here = '', ...pipelineOptions } = options;
   const proc = getPipeline(pipelineOptions);
   // #426: structural gate — parse once, then ask the parsed tree. A fenced/inline src-form
   // is literal text, never an entry, so a page that TEACHES `<include src>` renders as the
   // plain article it is. The parsed master is the first pass's master (no second parse).
   const masterTree = proc.parse(source);
   if (!hasMasterSrcEntries(masterTree)) return readDocument(source, { ...pipelineOptions, loadSource, data });
-  const { numbered, file, loaded, load } = await loadAndAssembleMaster(proc, source, loadSource, masterName, masterTree);
+  const { numbered, file, loaded, load } = await loadAndAssembleMaster(proc, source, loadSource, masterName, masterTree, here);
   Object.assign(file.data, data);
   // The run file carries the files read through BOTH the global pass (library-load resolves the
   // bibliographies; numbering and cross-reference/cite resolution) AND stringify (the table handler reads the data
@@ -917,7 +925,8 @@ export async function mountLiveBook(target, source, options = {}) {
   const masterTree = proc.parse(source);   // parsed once: the first pass's master
   // A book written in one file opens as one of several files does (#783): each chapter knows the file it is written in,
   // and one written in the main file has none to edit. #633: the files are the ones assembly reads.
-  const { numbered, file: loadedFile, load } = await loadAndAssembleMaster(proc, source, loadSource, masterName, masterTree);
+  const here = hereOfPage(site);
+  const { numbered, file: loadedFile, load } = await loadAndAssembleMaster(proc, source, loadSource, masterName, masterTree, here);
   // The messages of the run that loads the book, once; a chapter opened later prints nothing more (#973, #402).
   routeMessagesToConsole(loadedFile);
   const links = linksOfCopy(site, files);
@@ -926,7 +935,7 @@ export async function mountLiveBook(target, source, options = {}) {
   // chapter compiles: it numbers every target and resolves every cross-reference without rendering.)
   const book = liveBook({
     region: root, proc, source, masterName, numbered, file: loadedFile,
-    loaded: loadedFile.data[ENSCRIBE_LOADED_SOURCES] || {}, load,
+    loaded: loadedFile.data[ENSCRIBE_LOADED_SOURCES] || {}, load, here,
     control: standaloneControl({ editor, editorFactory, edit }),
     debounceMs: editDebounceMs, fileData: () => links.data, finish: links.finish,
   });
@@ -1211,12 +1220,14 @@ function editArticle({ region, file, changes, undrawn, render, reading = null, e
  * @param {Map<string, string>} [o.addresses] - the chapters' addresses, where they are given already (assignSlugStems)
  * @param {string|null} [o.standing] - the chapter `region` shows already, on a built page
  * @param {boolean} [o.undrawn] - it has a change that `region` does not show yet
+ * @param {string|null} [o.here] - the book's folder from the project's top, for the include chain (#1060)
  * @returns {{ route: () => (Promise<void>|undefined), edit: () => Promise<void>, bookNav: object|undefined }} `route`:
  *   show what the address says; `edit`: show the standing chapter to the control
  */
 function liveBook({
   region, proc, source, masterName, numbered = null, file = null, loaded, load = null, changes = pageChanges(textsIn(loaded)), control, debounceMs = 250,
   pageSlug = null, fileData = () => ({}), trailing, finish = (html) => html, addresses = new Map(), standing = null, undrawn = false,
+  here = null,
 }) {
   // `addresses`, the chapters' addresses, stay while the book is edited.
   let model = numbered ? buildLiveBook({ numbered, file, pageSlug, addresses }) : null;
@@ -1241,7 +1252,7 @@ function liveBook({
   const build = (by) => {
     rebuilder ??= createIncrementalRebuilder({
       masterSource: source, sources: changes.texts, proc, loadedSources: loaded, pageSlug, masterName, fileData, trailing, addresses,
-      readFallback: (src) => reader.readFile(src),
+      readFallback: (src) => reader.readFile(src), here,
     });
     reader = by;
     try {
@@ -1391,7 +1402,8 @@ export async function mountLiveArticle(target, source, options = {}) {
     throw new Error(`mountLiveArticle: target not found: ${String(target)}`);
   }
   const links = linksOfCopy(site, files);
-  const { html, loaded, load } = await readMaster(source, { ...pipelineOptions, masterName, loadSource, data: links.data });
+  const here = hereOfPage(site);
+  const { html, loaded, load } = await readMaster(source, { ...pipelineOptions, masterName, loadSource, data: links.data, here });
   // #462: swap AND activate — read mode formerly assigned innerHTML and returned, leaving
   // every injected script (hover previews, mermaid) dead.
   swapLiveContent(root, links.finish(html));
@@ -1400,7 +1412,7 @@ export async function mountLiveArticle(target, source, options = {}) {
   // The article stands: the place its address names is there now (#734).
   if (!control) { goToAddress(); return root; }
   const proc = getPipeline(pipelineOptions);
-  const render = (edited, reader) => links.finish(renderLoaded({ proc, source: edited, masterName, loaded, data: links.data, reader, said: site ? showRunLook : undefined }));
+  const render = (edited, reader) => links.finish(renderLoaded({ proc, source: edited, masterName, loaded, data: links.data, reader, said: site ? showRunLook : undefined, here }));
   const changes = pageChanges(() => source);
   const shown = control.show({
     region: root, changes,
@@ -1539,7 +1551,7 @@ function siteLinks({ seedRegistry, idToOwner, places, linkedPlaces, pageOf, look
  * fetched.
  * @returns {{ tree: object, data: object }} the tree, and what its run file must hold: the strict mode it was read in
  */
-function assembleLoaded(proc, source, loaded, masterName, masterTree = proc.parse(source), reader = null) {
+function assembleLoaded(proc, source, loaded, masterName, here, masterTree = proc.parse(source), reader = null) {
   const data = {};
   const { mode, parse } = resolveAssemblyStrict(proc, masterTree, undefined, data);
   let own = mode === 'off' ? masterTree : null;   // the parse in hand serves as the master's, once
@@ -1550,6 +1562,7 @@ function assembleLoaded(proc, source, loaded, masterName, masterTree = proc.pars
     readFile: reader ? reader.readFile : (src) => readPreloadedChild(loaded, src),   // #629: an editor's draw records what it lacks
     warn: () => {},
     selfSrc: masterName,   // #630
+    here,   // #1060
   });
   return { tree, data };
 }
@@ -1564,10 +1577,10 @@ function assembleLoaded(proc, source, loaded, masterName, masterTree = proc.pars
  * @param {object[]} [o.trailing] - content a website's main file ends the page with
  * @param {object} [o.data] - what the run file starts with: on a website, the site's numbers and links
  */
-function renderLoaded({ proc, source, masterName, loaded, trailing, data = {}, reader = null, path, said }) {
+function renderLoaded({ proc, source, masterName, loaded, trailing, data = {}, reader = null, path, said, here = null }) {
   const parsed = proc.parse(source);
   const several = hasMasterSrcEntries(parsed);
-  const { tree, data: strict } = several ? assembleLoaded(proc, source, loaded, masterName, parsed, reader) : { tree: parsed, data: {} };
+  const { tree, data: strict } = several ? assembleLoaded(proc, source, loaded, masterName, here, parsed, reader) : { tree: parsed, data: {} };
   if (trailing) tree.children.push(...structuredClone(trailing));
   // A single file's strict mode reads it again, from the run file's own text (#36): only where that is all of the page.
   // A fresh run file each render: the numbering registry must not carry over.
@@ -1637,7 +1650,9 @@ export async function editBuiltPage({ page, source, references, mode, kept = nul
   const loaded = Object.fromEntries(Object.entries(source.files).map(([name, file]) => [name, typeof file === 'string' ? { content: file } : file]));
   const region = document.querySelector('.enscribe-site .content');
   const control = createModeControl({ corner: document.querySelector('.enscribe-shell-actions'), editorFactory, up: page.up, mode });
-  const book = { proc, masterName: source.main, loaded, trailing: source.trailing };
+  // `here`: the folder the page's names are read in, from the site's top, as its build wrote it beside the source (#1060);
+  // none from an older build.
+  const book = { proc, masterName: source.main, loaded, trailing: source.trailing, here: source.folder ?? null };
   const addresses = new Map(source.chapters);
   const file = page.chapter == null ? source.main : fileOfChapter(addresses, page.chapter);   // the one whose source it shows
   const changes = pageChanges(textsIn(loaded), { tab: readersChange(page.mark), gone });
@@ -1810,13 +1825,16 @@ function carriedFilesReader(files, otherwise = null) {
 // A live website deploys each page in its own folder, its page master at `<src>/index.emd` (#331,
 // build-live.js). What heads the page's include chain (#630) is the name the static build gives the
 // page master (static-website.js, `basename(resolvePageSource(…).sourcePath)`), the name its own
-// files use for it: its file name for a page given as a file (`<item src=home.emd>` → `home.emd`),
-// `index.emd` for a page given as a folder (`<item src=bk>`).
+// files use for it: its file name for a page given as a file (`<item src=home.emd>` → `home.emd`, and
+// `<item src=home>` when the site holds `home.emd`), `index.emd` for a page given as a folder
+// (`<item src=bk>`). The live build says which (mountLiveWebsite's `pages`, #1060).
 const PAGE_MASTER_FILE = 'index.emd';
-function pageMasterName(pageSrc) {
-  const name = String(pageSrc).split('/').pop();
-  return name.endsWith('.emd') ? name : PAGE_MASTER_FILE;
-}
+/**
+ * The folder from the project's top that a page's include chain compares names from (#1060): '' for a page at its
+ * document's top; for a one-file copy of a website's page (`site`), the folder the build wrote in the copy, and none in a
+ * copy made before, whose chain compares names as written.
+ */
+const hereOfPage = (site) => (site ? site.folder ?? null : '');
 /** The file a page is read from, as the site's main file names it: the `.emd` file it names, or a folder's `index.emd`. */
 function pageFileName(pageSrc) {
   return String(pageSrc).endsWith('.emd') ? String(pageSrc) : `${pageSrc}/${PAGE_MASTER_FILE}`;
@@ -1853,7 +1871,12 @@ export async function mountLiveWebsite(target, source, options = {}) {
   // the site is read-only.
   // `masterName` (the site master's own name, from the shell) heads no include chain here: each page
   // is assembled from its own page master, named by pageMasterName (#630).
-  const { editor = null, editorFactory, edit = !!editor, editDebounceMs, masterName: siteMasterName, ...pipelineOptions } = options;
+  const { editor = null, editorFactory, edit = !!editor, editDebounceMs, masterName: siteMasterName, pages = null, ...pipelineOptions } = options;
+  // Where each page's include chain begins and what it compares names from, as the site's build has them (`enscribe-pages`,
+  // #1060; emitLiveShell, pageReading): its main file's name (#630), and the folder its names are read in, from the
+  // site's top. A live folder built without them gives what the page's `src` names (pageFileName).
+  const pageMasterName = (src) => pages?.[src]?.main ?? pageFileName(src).split('/').pop();
+  const pageFolder = (src) => pages?.[src]?.folder ?? dirOf(pageFileName(src));
   const editable = !!editor || typeof editorFactory === 'function';
   const debounceMs = editDebounceMs ?? 250;
   const root = typeof target === 'string' ? document.querySelector(target) : target;
@@ -1957,7 +1980,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
     if (hasMasterSrcEntries(srcTree)) {
       // #630: the page master's own name in its own folder heads the include chain (its children
       // are named relative to that folder), as the static build's `basename(sourcePath)` does.
-      const r = await loadAndAssembleMaster(proc, src, pageReader(p.src), pageMasterName(p.src), srcTree);
+      const r = await loadAndAssembleMaster(proc, src, pageReader(p.src), pageMasterName(p.src), srcTree, pageFolder(p.src));
       loaded = r.loaded;
       if (!isBook) assembled = r.assemble();   // a fresh tree: the site's own pass runs it
     }
@@ -2038,7 +2061,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
     buildPipeline: (opts) => getPipeline({ ...pipelineOptions, ...opts }),
     assembleAndNumber: ({ source, sourcePath, pipeOpts, trailingBody }) => {
       const loaded = loadedBySrc.get(sourcePath);
-      const { tree: bt, data } = assembleLoaded(proc, source, loaded, pageMasterName(sourcePath));
+      const { tree: bt, data } = assembleLoaded(proc, source, loaded, pageMasterName(sourcePath), pageFolder(sourcePath));
       const f = new VFile({ data: { ...data, [ENSCRIBE_LOADED_SOURCES]: loaded } });   // carry the book's loaded library/table sources; a run file of its own (#973)
       bt.children = spliceBookInterstitial(bt.children, trailingBody);  // #433: interstitial → last chapter (Phase 1 id-harvest)
       return { numbered: getPipeline({ ...pipelineOptions, ...pipeOpts }).runSync(bt, f), file: f };
@@ -2159,6 +2182,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
       const ran = (run) => { tokens = lookTokensCss(pageLook(run.data[ENSCRIBE_SITE_LOOK], run.data[ENSCRIBE_CONFIG])); said?.(run); };
       const html = links.finish(pd.inline ? renderTree(proc, pd.tree, links.data(pd.slug), '', null, { path, said: ran }) : renderLoaded({
         proc, source, masterName: pageMasterName(src), loaded, trailing: pd.trailing, data: links.data(pd.slug), reader, path, said: ran,   // #404 marker 7: `trailing`
+        here: pageFolder(src),   // #1060
       }), pd.slug);
       showTokens(tokens);
       return { html, tokens };
@@ -2205,7 +2229,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
     const src = pd.resolved.sourcePath;
     const loaded = loadedBySrc.get(src) || {};
     const fileData = () => links.data(pd.slug);
-    const { tree, data } = assembleLoaded(proc, pd.source, loaded, pageMasterName(src));
+    const { tree, data } = assembleLoaded(proc, pd.source, loaded, pageMasterName(src), pageFolder(src));
     const file = new VFile({ path: pageFileName(src), data: { ...data, [ENSCRIBE_LOADED_SOURCES]: loaded, ...fileData() } });   // #973
     tree.children = spliceBookInterstitial(tree.children, pd.bookTrailing);   // the same splice Phase 1 harvested
     const numbered = proc.runSync(tree, file);
@@ -2214,7 +2238,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
     tell(pd.slug, file);   // the book's reading of its whole text, the first time the page is shown (#995)
     currentBook = liveBook({
       region: contentRegion, proc, source: pd.source, masterName: pageMasterName(src),
-      numbered, file, loaded, load: pageReader(src), changes: changesFor(pd.slug, textsIn(loaded)),
+      numbered, file, loaded, load: pageReader(src), here: pageFolder(src), changes: changesFor(pd.slug, textsIn(loaded)),
       control, debounceMs,
       pageSlug: pd.slug, fileData, trailing: pd.bookTrailing, finish: (html) => links.finish(html, pd.slug),
     });
@@ -2268,10 +2292,13 @@ export async function mountLiveWebsite(target, source, options = {}) {
     if (typeof document === 'undefined') return;
     // A list the hover opened carries data-hover-open (bindWebsiteDropdowns): it goes with the open state.
     document.querySelectorAll('details.enscribe-site-dropdown[open]').forEach((d) => { d.removeAttribute('open'); d.removeAttribute('data-hover-open'); });
+    // An open folded menu folds by its own button, as a reader folds it (bindWebsiteDropdowns; #1065): every page the
+    // reader goes to, from the menu, the site's name, the sidebar, a link in the page or Back.
+    document.querySelectorAll('.enscribe-site-header[data-menu-open] .enscribe-site-menu-toggle').forEach((t) => t.click());
   };
 
   if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
-    window.addEventListener('popstate', route);   // back/forward — pushState does NOT fire popstate
+    window.addEventListener('popstate', () => { closeOpenDropdowns(); route(); });   // back/forward — pushState does NOT fire popstate
     // hashchange drives the book sub-view's in-page section scroll (a `#anchor` inside a book page) AND an
     // article's `#anchor` deep-link scroll; route() is a no-op when neither applies.
     window.addEventListener('hashchange', route);
@@ -2317,7 +2344,8 @@ export async function mountLiveShell(target, url, options = {}) {
  * @returns {Promise<Element>} the mounted element.
  */
 export async function mountLiveDocument(target, source, options = {}) {
-  const { edit: asked, editorFactory, editDebounceMs, masterName, files = null, held = null, site = null, ...pipelineOptions } = options;
+  // `pages`: a live website's page files, from its shell (emitLiveShell, #1060); for the website's mount only.
+  const { edit: asked, editorFactory, editDebounceMs, masterName, files = null, held = null, site = null, pages = null, ...pipelineOptions } = options;
   const el = typeof target === 'string'
     ? (typeof document !== 'undefined' ? document.querySelector(target) : null)
     : target;
@@ -2375,7 +2403,7 @@ export async function mountLiveDocument(target, source, options = {}) {
     if (!editable) injectFloatingShellActions();
   }
   return type === 'book' ? mountLiveBook(target, source, { ...mountOptions, ...carried })
-    : type === 'website' ? mountLiveWebsite(target, source, mountOptions)
+    : type === 'website' ? mountLiveWebsite(target, source, { ...mountOptions, pages })
     : mountLiveArticle(target, source, { ...mountOptions, ...carried, pristineHtml });
 }
 

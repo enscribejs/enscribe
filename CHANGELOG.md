@@ -580,10 +580,12 @@ and the date. The commit log is the record of every change.
   opens when a mouse pointer comes onto the group's name, and stays while the pointer moves into it; it closes a
   moment after the pointer leaves. A click on the name keeps it open, and Escape closes it. A tap, Enter and Space
   open it as before. Before, only a click or a key opened the list.
-- On a website, in a window narrower than 900 pixels at the browser's default text size, such as a phone's, a group's
-  list in the top bar opens just under the bar, across its width, and its titles wrap. Before, it hung from the
-  group's name, and a long title or a group far to the right ran it past the window's right edge, so that the page
-  scrolled sideways while it was open.
+- On a website, in a window narrower than 900 pixels at the browser's default text size, such as a phone's, the top
+  bar is one row: a menu button (three lines), the site's name and its corner. The button shows the bar's pages and
+  groups in a column under it, where a group's list opens in place and its titles wrap. Where scripts do not run, the
+  bar wraps as before, and a group's list stands just under it, across its width, its titles wrapping. Before, the bar
+  wrapped onto as many rows as its items needed (three or four on a phone with large text), and a group's list hung
+  from its name and could run past the window's right edge.
 - On a website, a page in a menu group whose title has no letter from a to z and no digit, such as `Ελληνικά`, or in a
   group with no title, links to the other pages from the folder it stands in, and the other pages link to it the same
   way, the README's links too. Before, its links climbed one folder too many, and the home page linked to it from the
@@ -623,6 +625,12 @@ and the date. The commit log is the record of every change.
 - In a data table that shows formatting, and in a table written in HTML, a cell that begins like a heading, a list item
   or a quotation shows as typed, as in a Markdown table: `# of plots`, `- none`, `>65 years`. Before, `# of plots` showed
   a section holding "of plots", `- none` a list and `>65 years` a quotation.
+- In a data table that shows formatting, and in a table written in HTML, a cell's words read as the same words read
+  in a paragraph. A note in a cell keeps its paragraph, a figure's `caption="…"` is its caption, a strict mode reads no
+  Markdown in a cell, and a tag left open in a cell is flagged, with the words after it shown. Before, a note in a cell
+  had no paragraph, a figure showed its words as its caption and lost its caption, a strict mode still read `**bold**`
+  in a cell, and a tag left open took the rest of the cell into its flag. What the run says about something in such a
+  cell is printed too, naming no line; before, some of it was lost. `enscribe export` reads these cells as the page does.
 - A table written in HTML says what it does not show, and a table with `src=` and words after the bar says that the
   words are not shown and how to write a caption.
 - Every warning about a missing picture, dataset or file is printed in the terminal too. Before, some were marked on
@@ -698,6 +706,11 @@ and the date. The commit log is the record of every change.
   the live page read them so: the command line said each was not found, and a live copy of a website stopped. A name
   with a `:` before its first `/`, such as `fig:data.csv`, is a web address of another kind, as in a browser, and is
   not found: write the `:` as `%3A`, `fig%3Adata.csv`. Before, the command line read it as a file.
+- A loop back to a file through another of its names is caught at its first return: `<include src=/notes.emd />` or
+  `<include src="notes.emd?v=2" />` in a file that `notes.emd` includes. This holds on the command line, live, in a
+  one-file page, in a website's live copy and in the editor of a built website. Before, the document was pasted in once
+  more, and the loop was caught at its second return. `enscribe build --live` of a website whose page leads back to
+  itself so no longer stops with "that path is a directory".
 - A file named by a web address that answers with a web page, such as the page GitHub shows about a file
   (`https://github.com/…/blob/…`), is not read as the file: the run says the address gave a web page, not the file, and
   to name the file's own address. So is such a page that begins with HTML comments, a byte-order mark or an XML
@@ -837,6 +850,9 @@ and the date. The commit log is the record of every change.
   LaTeX file or in LaTeX written in a Markdown file, comes in bold; before, it was left out with what it held.
 - A note, an id or a link in a table's cell inside a minipage leads where it should: the box renames it with its
   other ids. Before, a note's mark in such a cell led nowhere, and a link to a row's anchor there found nothing.
+- A box (`<minipage>`) written in a table's cell, in a table's `caption=` or in a box's own caption shows its words,
+  and its notes where the cell can hold them (a data table read with `+parse-text`, an HTML table). Before, it showed
+  only its label, "Minipage 1.", and nothing said so. Two boxes with no id in such cells take ids of their own.
 - An article with its contents on the right (`toc-location=right`) and its notes in the margin shows its text, its
   notes and its contents side by side, in that order. Before, the text stood in the narrow column meant for the
   contents, and the notes were drawn over the contents.

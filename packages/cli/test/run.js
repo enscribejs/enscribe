@@ -93,6 +93,7 @@ import { run_tests as runTitleBlockLookTests } from './title-block-look.test.js'
 import { run_tests as runLicenseReuseTests } from './license-reuse.test.js';
 import { run_tests as runMenuHoverTests } from './menu-hover.test.js';
 import { run_tests as runGroupMenuPhoneTests } from './group-menu-phone.test.js';
+import { run_tests as runPhoneBarTests } from './phone-bar.test.js';
 import { run_tests as runVisitedLinksTests } from './visited-links.test.js';
 import { run_tests as runSiteFooterTests } from './site-footer.test.js';
 import { run_tests as runSiteHeadTests } from './site-head.test.js';
@@ -186,6 +187,7 @@ try {
   await runLicenseReuseTests(); // #921: the licence ends the page under "Reuse", its name a rel=license link, as Quarto does (Tier 2)
   await runMenuHoverTests(); // reply 46: a group's menu in the top bar opens on hover, keyboard and tap still open it (Tier 2)
   await runGroupMenuPhoneTests(); // #1058: on a phone a group's list stands under the bar, across its width, its titles wrapped (Tier 2)
+  await runPhoneBarTests(); // #1065: in a narrow window a website's bar folds behind a menu button, one bar shown two ways (Tier 2)
   await runVisitedLinksTests(); // #769: what a reader has opened changes no colour of the bar, its menu, the sidebar or a book's arrows (Tier 2)
   await runSiteFooterTests(); // #1052: a website's footer, its file's blocks, on every page of the built site and the live copy (Tier 2)
   await runSiteHeadTests(); // #727: a built page names only the icons the site has, and a shared picture only at the address it was told

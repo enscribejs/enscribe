@@ -9,9 +9,9 @@
 // Covers:
 //   - a book whose chapter file includes a file beside it and names a section file; a chapter whose
 //     file is not there (the one miss, flagged on the page)
-//   - a website whose page is given by a bare name and includes a file that leads back to the page
-//     (the live page names the page's own file by a rule of its own, so the folder's list must not be
-//     shorter than its reads)
+//   - a website whose page is given by a bare name and includes a file that leads back to the page:
+//     the live build tells the live page the page's file (the shell's `enscribe-pages`, #1060), so both
+//     catch the loop at its first return, and the folder holds every file the page reads
 
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, statSync } from 'node:fs';
@@ -30,8 +30,11 @@ function writeTree(dir, files) {
   }
 }
 
-// Mount the live folder `out` at BASE; return every path under BASE the page asked for and did not get.
+// Mount the live folder `out` at BASE, with what its shell gives the mount (a website's page files, #1060); return every
+// path under BASE the page asked for and did not get.
 async function mountFolder(out, masterName) {
+  const pages = new JSDOM(readFileSync(join(out, 'index.html'), 'utf8')).window.document.getElementById('enscribe-pages');
+  const opts = pages ? { pages: JSON.parse(pages.textContent) } : {};
   const vc = new VirtualConsole();
   vc.on('jsdomError', (err) => { if (!/Not implemented/.test(err && err.message)) throw err; });
   const dom = new JSDOM('<!DOCTYPE html><html><body><div id="enscribe-book-root"></div></body></html>', { url: BASE, virtualConsole: vc });
@@ -53,7 +56,7 @@ async function mountFolder(out, masterName) {
   };
   console.warn = () => {};
   try {
-    await mountLiveShell('#enscribe-book-root', masterName, {});
+    await mountLiveShell('#enscribe-book-root', masterName, opts);
     await new Promise((r) => setTimeout(r, 30));
     return { missed, html: document.getElementById('enscribe-book-root').innerHTML };
   } finally {
@@ -100,8 +103,9 @@ export async function run_tests() {
     const out = join(dir, 'live');
     console.warn = () => {};
     try { buildLiveFolder({ master: join(dir, 'site.emd'), outDir: out, delivery: 'cdn' }); } finally { console.warn = quiet; }
-    const { missed } = await mountFolder(out, 'site.emd');
+    const { missed, html } = await mountFolder(out, 'site.emd');
     assert.deepEqual(missed.filter((m) => !/favicon/.test(m)), [], 'the live page asks the folder for nothing it lacks');
+    assert.ok(html.includes('include cycle: about.emd → part.emd → about.emd'), 'and catches the loop back to the page at its first return');
     console.log('PASS: #633 — a website\'s live folder holds every file its live page reads, a loop back to a bare-name page included');
     passed++;
   }

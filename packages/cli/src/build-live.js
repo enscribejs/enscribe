@@ -28,8 +28,8 @@ import { FILE_NOT_FOUND } from '@enscribejs/enscribe/core/read-failure';
 import { CliError } from './lib/cli-error.js';
 import { writeFileGuarded, copyFileGuarded, mkdirGuarded } from './lib/safe-write.js';
 import { pdfSayings, pdfSvg, makePdfPicture, pdfLines } from './pdf-pictures.js';
-import { resolvePageSource, pageDirAssets } from './static-website.js';
-import { renderArticleFile } from './render-document.js';
+import { resolvePageSource, pageDirAssets, pageReading } from './static-website.js';
+import { renderArticleFile, fromTheProjectTop } from './render-document.js';
 import { landsOutside, placeOf } from './lib/folder-names.js';
 import { fileAt, readFileAt } from '@enscribejs/enscribe/interpreter/lib/file-at';
 import { isWebAddress } from '@enscribejs/enscribe/core/web-address';
@@ -118,22 +118,25 @@ const DELIVERY_VALUES = new Set(['siblings', 'cdn', 'inlined']);
  * every file, each once (the live folder's copy list); `named` is the files the master names itself.
  * A file that is not there is listed too (assembly asked for it); nothing parses a file only to find
  * the files it names. Assembly's own warnings are not said here: the page says them when it renders.
- * The chain is not seeded with the master's own name, so a loop back to the master lists the master
- * too: the copy is never short of what the live page reads, which names a website page's own file
- * by a rule of its own (#633's comment, item 4).
+ * The chain begins with the master's own name and compares names from the master's folder, as the live
+ * page's does: the live build tells the live page each page's file (`enscribe-pages`), so a loop back to
+ * the page is caught at its first return in both, and no second name of the page is copied (#1060; it
+ * was not seeded while the live page named a page's own file by a rule of its own, #633's comment, item 4).
  *
  * @param {object} proc - the pipeline whose parser assembly uses.
  * @param {string} source - the master's source.
  * @param {string} dir - the master's folder.
  * @param {string} [projectDir] - the project's folder, where a name from `/` is read: the master's, or the site's for a
  *   website's page (#625).
+ * @param {string} [selfSrc] - the master's own file name, which heads the include chain (#630).
  * @returns {{ read: string[], named: string[] }}
  */
-function filesAssemblyReads(proc, source, dir, projectDir = dir) {
+function filesAssemblyReads(proc, source, dir, projectDir = dir, selfSrc = '') {
   const { read, named } = assembleRecordingReads({
-    source,
+    source, selfSrc,
     parse: (s) => proc.parse(s),
     readFile: (name) => readFileAt(dir, name, projectDir),   // a web address, read in the master's folder (#625)
+    here: fromTheProjectTop(projectDir, dir),   // the include chain compares paths from the project's top (#1060)
   });
   return { read, named };
 }
@@ -354,6 +357,8 @@ export function buildLiveFolder({ master, outDir, title, edit = false, delivery 
       }
     }
   }
+  // A live website's pages, by the `src` the main file gives each: its main file and its folder (#1060; emitLiveShell).
+  const pages = {};
   for (const src of isWebsite ? children : []) {
     // #286: a website nav `<item src>` may resolve to a PAGE-DIRECTORY (src="home" → its body
     // home/index.emd, the #278 page-body model). Map it to its entry FILE via the SAME resolver the
@@ -392,7 +397,10 @@ export function buildLiveFolder({ master, outDir, title, edit = false, delivery 
     // master-relative runtime fetch finds it there (and two books' same-named children stay distinct). The
     // SAME list the standalone-book path (the `else` branch) uses: the files the page's assembly reads (#633).
     if (isWebsite) {
-      const pageFiles = filesAssemblyReads(proc, readFileSync(pageSourcePath, 'utf8'), resolved.pageDir, masterDir);
+      // Where the page's include chain begins and what it compares names from, as the site's build has them, for this
+      // reading and for the live page (pageReading, #1060).
+      pages[src] = pageReading(masterDir, resolved);
+      const pageFiles = filesAssemblyReads(proc, readFileSync(pageSourcePath, 'utf8'), resolved.pageDir, masterDir, pages[src].main);
       const held = new Set();   // the places this page's files are held at
       for (const childSrc of pageFiles.read) {
         // The assembler reads no part named by a web address (#1050), so each name here is a file of the site. Each is
@@ -475,7 +483,7 @@ export function buildLiveFolder({ master, outDir, title, edit = false, delivery 
   const shellTitle = title ?? (extractDocumentTitle(masterSource) || masterName);
   writeFileGuarded(
     join(out, 'index.html'),
-    emitLiveShell({ master: masterName, title: shellTitle, edit, ...shellAssetOpts, held }),
+    emitLiveShell({ master: masterName, title: shellTitle, edit, ...shellAssetOpts, held, ...(isWebsite && { pages }) }),
     'utf8',
   );
 
@@ -662,7 +670,10 @@ export function buildSingleFile({ master, title, edit = false, assetBase, delive
   // INLINED delivery (#364): embed the chrome + display bytes so the file needs no network (but to draw a
   // diagram, #715).
   const inline = delivery === 'inlined' ? readInlineChrome() : undefined;
-  const shell = { source: masterSource, title: fileTitle, edit, editable, assetBase, inline, master: masterName, site };
+  // A copy of a website's page carries the folder its names are read in, from the site's top, from which its include
+  // chain compares names (#1060).
+  const carriedSite = site && { ...site, folder: fromTheProjectTop(topDir, masterDir) };
+  const shell = { source: masterSource, title: fileTitle, edit, editable, assetBase, inline, master: masterName, site: carriedSite };
   const html = emitSingleFileShell({ ...shell, files });   // #630: its name heads the include chain
   // The page's shell written again with more files (#1050: the pictures it shows by a web address, once fetched); the
   // document is not read again, so its lines are said once.

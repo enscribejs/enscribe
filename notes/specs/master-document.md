@@ -151,8 +151,9 @@ joined to the written path, with `.` and empty segments dropped and each `..` re
 segment before it. A `..` with nothing before it and a URL (`//host/a.png` among them) are kept as
 written: a document may name any file it can address (#625, ruled 12 December 2026). A name that
 starts with `/` is kept as written too (below). The result is the file's one name, relative to the
-master's folder, and every surface uses that name and no other: to read the file, to fetch it, to
-copy it into a live folder, and to recognize a cycle. The name is a web address: a browser fetches
+master's folder, and every surface uses that name and no other: to read the file, to fetch it, and to
+copy it into a live folder. A loop is recognized by the file a name addresses, not by the name
+(§Recursion and cycles). The name is a web address: a browser fetches
 it as it is, and the command line reads the file the same address names (`delivery-modes.md` §What
 travels with a document), so `my%20part.emd` is the file `my part.emd`, and `part.emd#a` and
 `part.emd?v=2` are the file `part.emd`. The master's own entries are spelled the same way, so
@@ -206,14 +207,14 @@ name as the author wrote it. A website needs one top: a page reads its files fro
 and writes their addresses from its place in the built site.
 
 **What keeping the name as written leaves.** A file a document names both from `/` and from a folder
-(`/ch.emd` and `ch.emd` in an article) has two names. Assembly reads it once for each, the run's
-record holds both, and an editor keeps a text for each. A loop through both names is found at its
-second turn, not at its first: `<include src=/main.emd>` in an article's `main.emd` pastes the
-article in once more before the loop is flagged. One name would need the file each name
-addresses, which only the four places know (#625). This is a bug, filed once `path-meaning` was on
-`main` (#1060). A message about a place in a file read from `/` is listed in the terminal under the
-file's path from the project's top (`paper/parts/intro.emd`), and the browser's console names the
-file as the document writes it (#1061; `delivery-modes.md`, "A message names its own file").
+(`/ch.emd` and `ch.emd` in an article) has two names. A loop through both names is caught at its
+first return, because the loop check compares the paths the names give from the project's top
+(§Recursion and cycles; #1060). The rest goes by name. Assembly reads the file once for each name, as
+it reads a file named at two places. The run's record holds both names, because a surface that copies
+or carries a file looks it up by the name the document writes. An editor keeps a text for each name
+(#1067). A message about a place in a file read from `/` is listed in the terminal under the file's
+path from the project's top (`paper/parts/intro.emd`), and the browser's console names the file as the
+document writes it (#1061; `delivery-modes.md`, "A message names its own file").
 
 **A part is a file of the project, never a web address (#1050).** A part's `src` that is a web
 address (a scheme and `//`, as `https://…`, or `//` and a host) is not read, on any surface: the
@@ -262,10 +263,10 @@ from there; none keeps a list of its own, and nothing parses a file only to find
 
 - **The command line** reads from the master's folder. A build that moves a document takes the record
   of the run that rendered it, assembly's reads among them (`delivery-modes.md` §What travels with a
-  document). A live website copies each page's own files from one assembly of that page, its chain not
-  seeded with the page's own name, so a loop back to the page lists the page too and the copy is never
-  short of what the live page reads (the live page names a website page's own file by a rule of its
-  own).
+  document). A live website copies each page's own files from one assembly of that page, whose chain
+  begins with the page's own name and whose `here` is the page's folder, as the live page's are (#1060).
+  So the copy holds every file the live page reads, and no second name of the page that leads back to
+  it.
 - **The browser**'s reader is the set of files fetched so far. A name not fetched yet is recorded as
   missing; the missing files are fetched and assembly runs again, until nothing is missing: one
   pass per level of depth. Only the last pass's warnings are said. (The libraries and tables' data
@@ -312,9 +313,41 @@ Includes may include, to any depth — there is **no fixed depth limit**; the on
 is a **cycle**. A cycle is detected at assembly time (the chain of including files is tracked) and
 degrades visibly per always-renders: the offending include renders as a flagged marker naming the
 cycle (`??include cycle: a.emd → b.emd → a.emd??`), that splice is skipped, and assembly continues.
+Two names in the chain are one file when they give one path from the project's top (#1060; ruled in
+reply 126, "way B"). One function makes that path, `pathFromTheTop` (`core/paths.js`), and it is used
+only to compare: reading, fetching, placing and writing a name stay with the four places.
+- A name from `/` loses its `/`. Any other name is joined to `here`, the main file's folder from the
+  project's top: nothing for an article or a book, whose main file stands at the top; a website
+  page's own folder, for that page.
+- It reads a name as the first place reads it (`fileAt`), and a test holds the two together over many
+  names: a `?…` or `#…` tail is no part of the file, a `%XX` is the letter it stands for, a `\` is a `/`.
+  A name the first place reads no file from (`a%2Fb.emd`, a bad escape, a scheme with no `//` such as
+  `fig:data.emd`) gets a key no path gives. A
+  web address stays as written, its `?…` included, since its server may answer each differently; a
+  part named by a web address is not read at all, and never reaches the chain (§Path resolution, "A
+  part is a file of the project").
+
+So in an article's `main.emd`, `<include src=/main.emd />` and `<include src="main.emd?v=2" />` each
+lead back to `main.emd`, and each loop is caught at its first return, on every surface. Two different
+files never give one path: `x.emd` and `../x.emd` stay two, also on a page published at a host's top,
+because the folders are read below a made-up top deep enough that a `..` above the project's top stays
+a `..`. A name that climbs out of the project and back in
+(`../proj/x.emd` written in `proj/main.emd`) gives another path, so a loop through it is caught at its
+second return. The marker names the files as the document writes them
+(`??include cycle: main.emd → /main.emd??`).
+
+Every surface gives assembly its `here`. The command line has it from the two folders it reads in (the
+main file's and the project's). A live page, a one-file page and their editors stand at their
+document's top. A live website's page, a one-file copy of a website's page and an editor on a built
+page have it from what the build wrote beside them, with the file the page is written in (below). A
+reader that is given no `here` compares names as written.
 The chain begins with the master's own name on every surface (the command line, the live page, the
 editors, each page master of a website, named as the static build names it: its file name, or
-`index.emd` for a page given as a folder), so a file
+`index.emd` for a page given as a folder). A live website's page has its name, and the folder its
+names are read in, from the live build, which writes both in the live page for each page, as the
+site's build has them (`pageReading`, from what `resolvePageSource` found): a page given as
+`<item src=home>` is the file `home.emd`, not the folder `home/`, when that is what the site holds
+(#1060). So a file
 that leads back to the master is caught at its first return, the same way live and built.
 
 A structural entry keeps its element whatever happens to its file: when the file closes a cycle or
@@ -571,8 +604,8 @@ Site chrome is minimal and mostly metadata:
   (from a contents list, a `#` link or another page) stands below it with a little room, because the page, the
   element that scrolls, keeps that much clear at its top (`scroll-padding-top`). The bar can grow after the page
   went to a heading's address: its corner's controls appear once the page's editor is ready, a font arrives. Then
-  the element the address names, if it now stands under the bar, is brought below it again. The bar itself is as
-  it always was: it takes as many rows as its name, menu and corner need. The measuring is one function, `bindBarHeight`
+  the element the address names, if it now stands under the bar, is brought below it again. In a wide window the bar
+  takes as many rows as its name, menu and corner need; in a narrow one it folds (below). The measuring is one function, `bindBarHeight`
   in `website-nav-asset.js`, delivered as the dropdown's dismissal is: the live site calls it once its chrome
   stands, and a static page runs it as an inline script (`BAR_HEIGHT_JS`). In a narrower window, below 56.25em, the
   bar does not stay in place: it scrolls away with the page (ruled 2026-12-18, #782), so nothing covers a heading
@@ -585,30 +618,50 @@ Site chrome is minimal and mostly metadata:
   stands before every rule that colours a link, so any link with a colour of its own keeps it once visited, in the
   chrome and in a page alike (a book's chapter arrows, a note's way back to its mark). A pointer over a visited link
   shows the hover colour, as over any link. It is not written `a:where(:visited)`, which Safari never matches.
+- **The bar folds in a narrow window (#1065).** Below 56.25em the bar is one row: a menu button, the site's name and
+  its corner (the gear, the repository's mark and, in the editor, its controls). The name takes the room the button
+  and the corner leave, its words wrapping, so the three keep one row with a long name. The button is the usual sign
+  of a menu, three lines, and stands left of the name, as Quarto's does (Ariel, 26 December: "Middle one with
+  hamburger menu. People are used to that.").
+  - **One bar, shown two ways.** The folded bar is the same bar: the same header, the same `<nav>` with the same
+    pages and the same groups in the same order, the same corner with the same gear. The wide bar does not show the
+    button, and the folded bar does not show the `<nav>` until the button is pressed. Nothing is written twice.
+  - **The menu.** Pressing the button shows the bar's pages and groups in a column under the bar, across its width,
+    in the page's flow, so the page moves down. Pressing it again folds them, and so does Escape, one layer at a time:
+    an open group's list closes first, and the corner's settings panel or note; then the menu folds, and the focus
+    goes back to the button if it was in the menu. Going to another page folds the menu: a built page that changes
+    is a new page, and the live copy, where the page changes without a new page loading, folds it on every page
+    change (from the menu, the site's name, the sidebar, a link in the page, Back). The button says whether the menu
+    is open (`aria-expanded`), and names it ("Menu"). A printed page does not fold the bar.
+  - **Where scripts do not run, the bar does not fold.** The bar's script (`bindWebsiteDropdowns`) marks the page as
+    one whose bar folds, and the stylesheet folds only such a page's bar; a built page carries the mark in a script
+    just after the bar, so it is drawn folded from its first paint. Without scripts, the bar wraps onto as many rows
+    as its items need, as it did before, so no reader is left without the menu.
+  - **What other projects do** (`question-phone-bar-1.md`): Quarto, Docusaurus and Material for MkDocs all fold
+    their bar behind a three-line button on a phone. Quarto shows its items in a column under the bar, where a
+    group's list opens in place; Docusaurus and Material slide a panel in from the side. Enscribe follows Quarto.
 - **A group's menu.** A group (`<nav-group>`) stands in the top bar as its name, and its pages are a list
   below it: a native disclosure (`<details>`, its name the `<summary>`). The list opens by a click or a tap on
   the name, and by Enter or Space while the name has the keyboard's focus. A click elsewhere closes it, and so does
   Escape, which gives the focus back to the name. One list is open at a time.
   - **Where the list stands.** In a window 56.25em wide and up it hangs from the group's name, as wide as its
-    longest title and at least 12rem. In a narrower window, where the bar scrolls away with the page and a group may
-    stand on any of the bar's rows, the list stands just under the bar, across the bar's width within its padding,
-    and its titles wrap, a word too long for a line breaking where it must: so it stays inside a phone's window at
-    any text size the browser gives, wherever the group stands in the bar (#1058). The list lies over the page, as
-    it does in a wide window. Quarto's bar does more on a narrow screen: it folds all its items behind a button, and
-    once they are shown they stand one under another in a column, where a group's list opens in place, across the
-    column's width, pushing the items below it down (Bootstrap's `_navbar.scss`, which Quarto ships:
-    `.navbar-nav .dropdown-menu { position: static; }` until the bar is wide). Enscribe's bar does not fold; it
-    wraps. So only the list's place is taken from Quarto: across the bar's width, not hanging from the name.
+    longest title and at least 12rem. In a narrower window the bar folds, and the list opens in place in the menu's
+    column, under the group's name, across the column's width, pushing the items below it down, as in Quarto's
+    folded bar (Bootstrap's `_navbar.scss`, which Quarto ships: `.navbar-nav .dropdown-menu { position: static; }`
+    until the bar is wide). Its titles wrap, a word too long for a line breaking where it must, so it stays inside a
+    phone's window at any text size the browser gives. Where the bar does not fold (scripts do not run), the list
+    stands just under the bar, across the bar's width within its padding, over the page, its titles wrapping as
+    well, wherever the group stands in the bar (#1058).
   - **On hover.** In a window 56.25em wide and up, when a mouse pointer comes onto a group, its list opens, as a
     click would open it: the `<details>` is open, so the page's own state says so and everything above holds for it.
     When the pointer leaves the menu, the list closes after a short wait (300 ms), so that a pointer that leaves for
     a moment, moving down or across to the list, finds it still there. The W3C's tutorial on fly-out menus asks for
     such a wait (its example waits a second); a short one keeps the list from lingering over the page. The list
     stands a little below the name, and a strip fills the gap, so the pointer can move down without leaving. In a
-    narrower window a pointer does not open a list; a click does, as a tap does on a phone. There the list stands
-    under the whole bar, away from the name: the way down to it crosses the bar's padding and, in a bar of several
-    rows, perhaps another group's name, which would open that group's list in the same place, so that the reader
-    would not see the change. Quarto's lists open on a click at any width: Bootstrap's dropdowns are "toggled by
+    narrower window a pointer does not open a list; a click does, as a tap does on a phone: there a group stands in
+    the folded menu's column, and where the bar does not fold its list stands under the whole bar, away from the
+    name, so that the way down to it would cross the bar's padding and perhaps another group's name, which would
+    open that group's list in the same place without the reader seeing the change. Quarto's lists open on a click at any width: Bootstrap's dropdowns are "toggled by
     clicking, not by hovering" (its page on dropdowns, https://getbootstrap.com/docs/5.3/components/dropdowns/).
   - A click on the name of a list the hover opened keeps it open, and the pointer leaving no longer closes it.
     Escape closes it while the pointer is still on it, and the pointer opens it again only after leaving and
@@ -619,8 +672,9 @@ Site chrome is minimal and mostly metadata:
     a list as a click does, also on a laptop with a touch screen. Tab does not open a list, so a keyboard reader
     moves past a closed group to the next item.
   - A page that stands in the bar by itself, not in a group, is a link, as before.
-  - The rules are the dropdown's one script, `bindWebsiteDropdowns` (`website-nav-asset.js`), which a static
-    page runs as an inline script and the live website calls, and the website's stylesheet (`WEBSITE_NAV_CSS`).
+  - The rules are the bar's one script, `bindWebsiteDropdowns` (`website-nav-asset.js`), which a static page runs as
+    an inline script and the live website calls, and the website's stylesheet (`WEBSITE_NAV_CSS`): the groups, and
+    the folded bar's menu button.
     Where scripts do not run, the list opens on a click only, as the native disclosure does.
 
 A page's content — inline body or referenced `.emd` — is an ordinary document body, the same vocabulary an

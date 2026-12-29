@@ -624,7 +624,8 @@ and the date. The commit log is the record of every change.
   in a paragraph. A note in a cell keeps its paragraph, a figure's `caption="…"` is its caption, a strict mode reads no
   Markdown in a cell, and a tag left open in a cell is flagged, with the words after it shown. Before, a note in a cell
   had no paragraph, a figure showed its words as its caption and lost its caption, a strict mode still read `**bold**`
-  in a cell, and a tag left open took the rest of the cell into its flag.
+  in a cell, and a tag left open took the rest of the cell into its flag. What the run says about something in such a
+  cell is printed too, naming no line; before, some of it was lost. `enscribe export` reads these cells as the page does.
 - A table written in HTML says what it does not show, and a table with `src=` and words after the bar says that the
   words are not shown and how to write a caption.
 - Every warning about a missing picture, dataset or file is printed in the terminal too. Before, some were marked on

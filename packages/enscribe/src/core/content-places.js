@@ -16,6 +16,29 @@
 import { descendCarried } from './walkers/cell-descent.js';
 
 /**
+ * Where a table cell's words stand (#1077, #898; recursive-content-spec.md, "What is not placed"): the record of words a
+ * reader cut from a longer text and changed as it read them. `record` is the record of that text; `indexes[w]` is the
+ * index in it of the character the words hold at `w`, for each character the reader kept, in order (the table's `\|` is
+ * read as its `|`, a quote around a value as nothing, an entity as the one character it stands for). The record made
+ * has an entry where the words begin, where they skip a character of the text, and where the text's record has one (a
+ * line's start, or a piece of the text's), so
+ * each character between entries stands one column after the one before, as every record says. One function for every
+ * kind of table whose cells stand in the document's file; each reader gives the indexes its own reading kept.
+ *
+ * @param {Array<{at: number, line: number, column: number, offset: number, file?: string}>} record
+ * @param {Array<number>} indexes
+ * @returns {Array<{at: number, line: number, column: number, offset: number, file?: string}>}
+ */
+export function placesOfWords(record, indexes) {
+  const entries = new Set(record.map((entry) => entry.at));
+  const places = [];
+  indexes.forEach((index, at) => {
+    if (at === 0 || index !== indexes[at - 1] + 1 || entries.has(index)) places.push({ ...placeAt(record, index), at });
+  });
+  return places;
+}
+
+/**
  * Where the character at index `at` of the words stands, by their record. An index before the first entry stands
  * before it on its line (what the recovery reads ahead of the words: their escaped opener). The point keeps the rest
  * of the entry it is counted from: its file.

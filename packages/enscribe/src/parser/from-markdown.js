@@ -29,7 +29,7 @@ import { parse as peggyParse } from './generated/parser.js'
 import { getContentHandler } from '../core/dsl-registry.js'
 import { defaultEnscribeTagAttrs } from '../interpreter/lib/default-tag-attrs.js'
 import { textAfterOpener } from '../core/code-block-text.js'
-import { placeAt, endAt, placesFrom } from '../core/content-places.js'
+import { placeAt, endAt, placesFrom, placesOfWords } from '../core/content-places.js'
 
 /**
  * The tag the `<^ …>` footnote sigil means (#416): the one statement of that mapping. The desugar
@@ -136,23 +136,32 @@ function exitTableContent(token) {
   if (cell?.type !== 'tableCell') return
   const piece = { text: this.sliceSerialize(token), start: token.start, end: token.end }
   cell._wordPieces = [...(cell._wordPieces ?? []), piece]
-  // The words, with the table's escape taken off as tableCellSource takes it off; and where in them each bar written
-  // `\|` stands (`escapedBars`), so that a tag's bar there keeps its backslash as its own part (lib/markdown-cells.js).
+  // The cell's own text, as written, and its record. The words take the table's escape off as tableCellSource does (a
+  // bar written `\|` is read as `|`; `\\` stays as written), keeping the index in the text of each character they hold,
+  // and where in them each bar written `\|` stands (`escapedBars`), so that a tag's bar there keeps its backslash as its
+  // own part (lib/markdown-cells.js). Where the words stand is the one function every table's cells use (placesOfWords).
+  const text = cell._wordPieces.map((each) => each.text).join('')
   let words = ''
+  const indexes = []
   const escapedBars = []
-  for (const each of cell._wordPieces) {
-    let taken = 0
-    const base = words.length
-    words += each.text.replace(/\\([\\|])/g, (escaped, char, index) => {
-      if (char !== '|') return escaped
-      escapedBars.push(base + index - taken)
-      taken += 1
-      return char
-    })
+  for (let i = 0; i < text.length; i++) {
+    if (text[i] === '\\' && text[i + 1] === '|') {
+      escapedBars.push(words.length)
+      indexes.push(i + 1)
+      words += '|'
+      i += 1
+    } else if (text[i] === '\\' && text[i + 1] === '\\') {
+      indexes.push(i, i + 1)
+      words += '\\\\'
+      i += 1
+    } else {
+      indexes.push(i)
+      words += text[i]
+    }
   }
   cell.words = words
   cell.escapedBars = escapedBars
-  cell.contentPlaces = recordOf(cell._wordPieces, this.data.inTable)
+  cell.contentPlaces = placesOfWords(recordOf(cell._wordPieces, false), indexes)
 }
 
 // ─── A tag inside a table cell: the table's escaped pipes (#478) ───────────

@@ -30,12 +30,13 @@ export const BACK_MATTER_TAGS = new Set(['bibliography', 'note-list']);
 export const isComment = (node) => node?.type === 'html' && /^\s*<!--/.test(node.value ?? '');
 
 /**
- * The words of a list's heading: the setting `bibliography-heading`, else "References" (#23). The list's step heads a
- * list with them (bibliography.js), and book structuring titles with them the part that holds a book's list (#994).
+ * The title of the part that holds a book's list (#994): "References". A list has no heading of its own (reply 39-85),
+ * and the setting `bibliography-heading` that named these words is gone (GONE_CONFIG_KEYS). LIFESPAN: until
+ * list-title-titled, where the part takes the list's own title (design-list-title-2.md, point 5).
  *
- * @param {Map|null|undefined} config - the run's settings (file.data[ENSCRIBE_CONFIG])
+ * @param {Map|null|undefined} _config - the run's settings, which no longer name these words
  */
-export const listHeadingWords = (config) => config?.get?.('bibliography-heading') ?? 'References';
+export const listHeadingWords = (_config) => 'References';
 
 /**
  * A part of the type `references`: the part that holds a book's list of references at the book's level, and the words

@@ -214,10 +214,10 @@ function readBlocks(kids, reader) {
   };
   for (const [i, kid] of (kids ?? []).entries()) {
     if (isLeftOut(kid)) continue;
-    // A list of references that stands in the body (#521; lib/back-matter.js listStandsInBody, the one statement)
-    // ends the section before it, so what follows the list does not join that section.
-    if (after && NAMES.get(kid.tagName)?.key === 'bibliography' && listStandsInBody(kids.map(asTreeNode), i, (n) => n.tagname === 'appendix')) after = null;
-    if (after && !isBlankText(kid) && !isOutline(kid) && !standsApart(kid)) {
+    // A list of references that stands in the body (#521; lib/back-matter.js listStandsInBody) is a block there (#1046),
+    // so it joins the section before it as any block does; one after the body is back matter, which stands apart.
+    const inBody = NAMES.get(kid.tagName)?.key === 'bibliography' && listStandsInBody(kids.map(asTreeNode), i, (n) => n.tagname === 'appendix');
+    if (after && !isBlankText(kid) && !isOutline(kid) && (inBody || !standsApart(kid))) {
       say(reader, `What follows </${after.tagName}> joins that section in Enscribe's tree, which ends a section only where the next one starts: write it inside the section, or begin a section for it.`, null, kid, 'after-section');
       after = null;
     }

@@ -86,9 +86,10 @@ export const CITATION_FORMATS = ['author-date', 'author', 'numeric', 'label', 'n
 /**
  * A style's form, as citeproc read it from the style's category (`<category citation-format="numeric"/>`): one of
  * CITATION_FORMATS, or null when the style names none. citeproc's own reading of the style (`cslXml`) is asked, so
- * Enscribe reads the words no second time.
+ * Enscribe reads the words no second time. Asked of a file's style when the file is added, and of the style in use by
+ * the warning for a document with no list (plugins/bibliography.js), for a style citation-js has by name too.
  */
-function formOf(name) {
+export function citationFormOf(name) {
   const xml = plugins.config.get('@csl').engine([], name, 'en-US', 'html').cslXml;
   for (const node of xml.getNodesByName(xml.dataObj, 'category')) {
     const form = xml.getAttributeValue(node, 'citation-format');
@@ -104,7 +105,7 @@ function formOf(name) {
  * can use the words; a style it refuses is taken out of the register again.
  * @param {string} words - a file's words
  * @returns {{ name: string, form: string|null } | { problem: 'dependent'|'unusable'|'no-list'|'prints-nothing' }} the
- *   name, which isCitationStyle holds from then on, and the style's form (formOf); or why citeproc cannot use the words
+ *   name, which isCitationStyle holds from then on, and the style's form (citationFormOf); or why citeproc cannot use the words
  */
 export function addStyleFile(words) {
   const text = String(words);
@@ -118,7 +119,7 @@ export function addStyleFile(words) {
     if (problem) { styles().remove(name); return { problem }; }
   }
   added.add(name);
-  return { name, form: formOf(name) };
+  return { name, form: citationFormOf(name) };
 }
 
 /** The styles citation-js has of its own, by name, in its register's order: not the files a page added. */

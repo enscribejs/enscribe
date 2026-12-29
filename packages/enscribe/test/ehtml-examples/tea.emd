@@ -23,6 +23,8 @@ The cup is shown in <xref @fig:cup>, as <cite @lee2020> suggests.
 A cup at $T_0$ cools as $T(t) = T_a + (T_0 - T_a)\,e^{-kt}$.
 </theorem>
 
+<bibliography />
+
 <data>
 <library bibtex>
 @article{lee2020, author={Lee, Ana}, title={Steeping and heat}, journal={Journal of Tea}, year={2020}}

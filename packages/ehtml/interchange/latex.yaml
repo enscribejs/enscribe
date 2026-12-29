@@ -495,6 +495,8 @@ export:
     example: |-
       Supported by data <cite @goodall2024>.
 
+      <bibliography />
+
       <data>
       <library format=bibtex>
       @article{goodall2024,
@@ -530,11 +532,13 @@ export:
       }
       </library>
       </data>
-    disposition: maps
-    to: Meta[key=biblio-title]
+    disposition: degrades
+    to: Meta[key=bibliography]
+    message: "biblatex prints the list of references under a heading of its own, \"References\", where the page shows the list with none."
+    limit: reader
     back: bibliography
     round-trip: maps
-    note: "biblatex prints the list at the end of the document (`\\printbibliography`), under the heading the page gives it. It comes back as the list where `\\printbibliography` stands (the macro file's mark, \"The LaTeX table\"); its `title=` option, the heading the page gave it, is named in the run as not read, and the list has Enscribe's heading."
+    note: "biblatex prints the list where Pandoc's template puts `\\printbibliography`, at the end of the document, under its own heading: the template has no way to say `heading=none` (a known problem marked `pandoc`). The export writes nothing of its own for the list; the metadata names its library. It comes back as the list where `\\printbibliography` stands (the macro file's mark, \"The LaTeX table\")."
   - id: bibliography-full
     from: bibliography[type=full]
     example: |-
@@ -554,7 +558,7 @@ export:
       </data>
     disposition: choice
     choice: citation-style
-    to: Meta[key=biblio-title]
+    to: Meta[key=bibliography]
     back: bibliography[type=full]
     round-trip: maps
     note: "A list that asks for every work: `\\nocite{*}` before `\\printbibliography`, which Pandoc's writer writes from the metadata's entry `nocite`."
@@ -581,33 +585,12 @@ export:
       </library>
       </data>
     disposition: degrades
-    to: Meta[key=biblio-title]
+    to: Meta[key=bibliography]
     message: "biblatex prints the list of references at the end of the document, after the appendices, where the page shows it before them."
     limit: format
     back: bibliography
     round-trip: degrades
     note: "Pandoc's LaTeX template prints `\\printbibliography` after the whole document; to print the list elsewhere would take a template of the export's own. It comes back as the list where `\\printbibliography` stands, after the appendices."
-  - id: bibliography-auto
-    from: bibliography
-    variant: "added by the page at the end of a document that cites and places no list"
-    example: |-
-      Supported by data <cite @goodall2024>.
-
-      <data>
-      <library format=bibtex>
-      @article{goodall2024,
-        author = {Goodall, Jane},
-        title = {Chimpanzees},
-        journal = {Primates},
-        year = {2024}
-      }
-      </library>
-      </data>
-    disposition: maps
-    to: Meta[key=biblio-title]
-    back: bibliography
-    round-trip: maps
-    note: "biblatex prints the list at the end of the document, where the page adds it, under the page's heading. It comes back as the list where `\\printbibliography` stands (the macro file's mark); its `title=` option is named in the run as not read."
   - id: bibliography-id
     from: bibliography[id]
     example: |-
@@ -626,7 +609,7 @@ export:
       </library>
       </data>
     disposition: degrades
-    to: Meta[key=biblio-title]
+    to: Meta[key=bibliography]
     message: "The id of a list of references is not written: biblatex's list has none."
     limit: format
     back: bibliography

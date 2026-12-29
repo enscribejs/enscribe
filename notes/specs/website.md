@@ -17,7 +17,8 @@ The master declares a navigation tree — a `<nav>` of `<item>` pages and `<nav-
 that tree is the single source of truth for site structure (the general nav shape is specified in
 `master-document.md` §Website structure). A page's content is an ordinary enscribe document: an
 `<item src>` resolves to a page-directory body or a flat `.emd`, and that file is itself a
-`<meta type=article>` or a `<meta type=book>` master. A website is therefore **not a second
+`<meta type=article>` or a `<meta type=book>` master, which reads the names it writes from its own
+folder (`master-document.md` §Path resolution, "A website's page reads from its own file's folder"). A website is therefore **not a second
 renderer**: a page renders through the *same* single-document path that produces a standalone article
 or book. The website layer is composition *around* those native renders, not a parallel pipeline.
 

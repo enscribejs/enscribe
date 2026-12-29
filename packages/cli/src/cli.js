@@ -1401,6 +1401,9 @@ function makeAssetPackage(rewrite) {
   return { byName: new Map(), bySrc: new Map(), rewrite };
 }
 
+// The page shows no list of references, so the JATS file holds one in <back> (interpreter.md, "JATS"; reply 39-91).
+const JATS_LIST_ADDED = 'The page shows no list of references, so the JATS file holds one in <back>: JATS links each citation to its entry.';
+
 function doExportJats(opts, diag) {
   // #944, #611: the read runs again with the files a fetch gave, when the document names a file on the web.
   return thenOrNow(readFetching((given) => withQuiet(opts.quiet, () => readForExport(opts, given))), ({ tree, file }) => withQuiet(opts.quiet, () => {
@@ -1408,7 +1411,7 @@ function doExportJats(opts, diag) {
       // Collect (do NOT rewrite) external refs so we can warn: in lone-file mode a
       // <graphic xlink:href="path"/> is a dangling reference — the bytes are not carried.
       const pkg = makeAssetPackage(false);
-      const xml = enscribeToJats(tree, { assetPackage: pkg });
+      const xml = enscribeToJats(tree, { assetPackage: pkg, onListAdded: () => file.message(JATS_LIST_ADDED, undefined, 'jats-export:list-added') });
       if (pkg.byName.size > 0) {
         const list = [...pkg.byName.values()].join(', ');
         file.message(`${pkg.byName.size} external asset reference(s) will dangle in lone-file output (${list}); use --package -o <dir> to copy them into an assets/ package`,
@@ -1437,7 +1440,7 @@ function doExportJatsPackage(opts, diag) {
     try {
       const outDir = resolve(opts.output);
       const pkg = makeAssetPackage(true);
-      const xml = enscribeToJats(tree, { assetPackage: pkg });
+      const xml = enscribeToJats(tree, { assetPackage: pkg, onListAdded: () => file.message(JATS_LIST_ADDED, undefined, 'jats-export:list-added') });
 
       mkdirGuarded(outDir);
       // <stem>.xml from the input basename: strip any trailing dots, then the final extension

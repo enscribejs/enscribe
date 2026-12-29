@@ -1223,9 +1223,8 @@ bibliography {
   margin-top: var(--enscribe-space-6);
 }
 
-/* The list's heading, at the level it stands at (#521): an h3 among subsections looks as the h2 at the end does. The word
- * "Reuse" the stylesheet writes before the document's licence (#921, below) looks the same, as Quarto's does. */
-bibliography > :is(h2, h3, h4, h5, h6),
+/* The word "Reuse" the stylesheet writes before the document's licence (#921, below) looks as a heading of the back
+ * matter, as Quarto's does. */
 :is(article-back, book-back) > license:first-of-type::before {
   font-family: var(--enscribe-font-heading);
   font-size: var(--enscribe-h3-size);

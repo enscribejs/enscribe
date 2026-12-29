@@ -40,7 +40,7 @@ const LIBRARY = '<data>\n<library bibtex>\n' +
   '@article{a2001, author={Ash, Ann}, title={Ash}, journal={J}, year={2001}}\n' +
   '@article{b2002, author={Birch, Bo}, title={Birch}, journal={J}, year={2002}}\n' +
   '</library>\n</data>\n';
-const doc = (style) => `<meta type=article>\n<title | Styles>\n</meta>\n\n<config citation-style=${style} />\n\nFirst <cite @b2002>, then <cite @a2001>.\n\n${LIBRARY}`;
+const doc = (style) => `<meta type=article>\n<title | Styles>\n</meta>\n\n<config citation-style=${style} />\n\nFirst <cite @b2002>, then <cite @a2001>.\n\n<bibliography />\n\n${LIBRARY}`;
 const words = (html) => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 const citesOf = (html) => [...html.matchAll(/<cite class="cite"[^>]*>([\s\S]*?)<\/cite>/g)].map((m) => words(m[1]));
 

@@ -11,7 +11,8 @@
 //
 // The comparison leaves out what records a place in a file (`position`, the parser's `contentPlaces`,
 // `valuePlaces` and `constructs`, the reader's links in `data`) and what records how the shorthand spelled a tag:
-// its form (`<tag | …>` or `<tag>…</tag>`, `form`), its arguments as typed (`rawArgs`), and that its words were
+// its form (`<tag | …>` or `<tag>…</tag>`, `form`), an empty tag closed in itself (`<tag />`, `selfClosing`), its
+// arguments as typed (`rawArgs`), and that its words were
 // read as one paragraph and unwrapped (`paragraphUnwrapped`). HTML has no such spelling. Everything else must be
 // equal: each tag's name, id, classes, flags, settings, bare words, keys, content and its handler.
 

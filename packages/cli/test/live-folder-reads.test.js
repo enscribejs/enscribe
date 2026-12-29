@@ -12,6 +12,9 @@
 //   - a website whose page is given by a bare name and includes a file that leads back to the page:
 //     the live build tells the live page the page's file (the shell's `enscribe-pages`, #1060), so both
 //     catch the loop at its first return, and the folder holds every file the page reads
+//   - #1068, #969: a website's page named in a folder without its ending (`<item src="sub/page">`) reads the names it
+//     writes from its own file's folder, built and live: its included file and its picture beside it, and a book's
+//     chapter beside the book's main file; a file of the same name at the site's top is not read
 
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, statSync } from 'node:fs';
@@ -19,6 +22,7 @@ import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { JSDOM, VirtualConsole } from 'jsdom';
 import { buildLiveFolder } from '../src/build-live.js';
+import { buildStaticWebsite } from '../src/static-website.js';
 import { mountLiveShell } from '../../enscribe/src/interpreter/browser.js';
 
 const BASE = 'https://example.com/live/';
@@ -30,14 +34,14 @@ function writeTree(dir, files) {
   }
 }
 
-// Mount the live folder `out` at BASE, with what its shell gives the mount (a website's page files, #1060); return every
-// path under BASE the page asked for and did not get.
-async function mountFolder(out, masterName) {
+// Mount the live folder `out` at BASE (and `query`, a website's page), with what its shell gives the mount (a website's page
+// files, #1060); return every path under BASE the page asked for and did not get.
+async function mountFolder(out, masterName, query = '') {
   const pages = new JSDOM(readFileSync(join(out, 'index.html'), 'utf8')).window.document.getElementById('enscribe-pages');
   const opts = pages ? { pages: JSON.parse(pages.textContent) } : {};
   const vc = new VirtualConsole();
   vc.on('jsdomError', (err) => { if (!/Not implemented/.test(err && err.message)) throw err; });
-  const dom = new JSDOM('<!DOCTYPE html><html><body><div id="enscribe-book-root"></div></body></html>', { url: BASE, virtualConsole: vc });
+  const dom = new JSDOM('<!DOCTYPE html><html><body><div id="enscribe-book-root"></div></body></html>', { url: BASE + query, virtualConsole: vc });
   const orig = { window: global.window, document: global.document, location: global.location, history: global.history, fetch: global.fetch, warn: console.warn };
   global.window = dom.window;
   global.document = dom.window.document;
@@ -110,5 +114,41 @@ export async function run_tests() {
     passed++;
   }
 
-  console.log(`live-folder-reads (#633): ${passed}/2 passed`);
+  // ── #1068, #969: a page named in a folder without its ending reads from its own folder ──
+  {
+    const dir = mkdtempSync(join(tmpdir(), 'enscribe-live-reads-'));
+    writeTree(dir, {
+      'index.emd': '<meta type=website>\n<title | S>\n</meta>\n\n<nav>\n<item src="home" +homepage | Home>\n<item src="sub/page" | Page>\n<item src="a-book/master" | A book>\n</nav>\n',
+      'home.emd': 'Home words.\n',
+      'sub/page.emd': 'Sub page lead.\n\n<include src=part.emd />\n\nA picture: <fig src=pic.png />.\n',
+      'sub/part.emd': 'Words beside the page.\n',
+      'sub/pic.png': 'not a real picture',
+      'part.emd': 'Words at the top.\n',
+      'a-book/master.emd': '<meta type=book>\n<title | A book>\n</meta>\n\n<chapter src=ch1.emd />\n',
+      'a-book/ch1.emd': '<meta title="One" />\n\nChapter one words.\n',
+    });
+    // Built.
+    const { pages, warnings } = buildStaticWebsite({ masterSource: readFileSync(join(dir, 'index.emd'), 'utf8'), masterDir: dir, defaultCss: '' });
+    const page = pages.get('page/index.html') ?? '';
+    assert.ok(page.includes('Words beside the page.'), `#1068: the built page reads the file beside its own file (warnings: ${warnings.join(' | ')})`);
+    assert.ok(!page.includes('Words at the top.'), '#1068: … not the one at the site\'s top');
+    const book = [...pages].filter(([name]) => name.startsWith('a-book/')).map(([, html]) => html).join('');
+    assert.ok(book.includes('Chapter one words.'), `#969: the built book reads its chapter beside its main file (warnings: ${warnings.join(' | ')})`);
+    assert.deepEqual(warnings.filter((w) => /could not load|not found/.test(w)), [], 'the built site finds every file its pages name');
+    // Live.
+    const out = join(dir, 'live');
+    console.warn = () => {};
+    try { buildLiveFolder({ master: join(dir, 'index.emd'), outDir: out, delivery: 'cdn' }); } finally { console.warn = quiet; }
+    const live = await mountFolder(out, 'index.emd', '?page=page');
+    assert.ok(live.html.includes('Words beside the page.'), '#1068: the live page reads the file beside its own file');
+    assert.ok(!live.html.includes('Words at the top.'), '#1068: … not the one at the site\'s top, live');
+    assert.deepEqual(live.missed.filter((m) => !/favicon/.test(m)), [], 'the live page asks the folder for nothing it lacks');
+    const liveBook = await mountFolder(out, 'index.emd', '?page=a-book&chapter=one');   // the chapter's own address
+    assert.ok(liveBook.html.includes('Chapter one words.'), '#969: the live book reads its chapter beside its main file');
+    assert.deepEqual(liveBook.missed.filter((m) => !/favicon/.test(m)), [], 'the live book asks the folder for nothing it lacks');
+    console.log('PASS: #1068, #969 — a page named in a folder without its ending reads from its own file\'s folder, built and live');
+    passed++;
+  }
+
+  console.log(`live-folder-reads (#633): ${passed}/3 passed`);
 }

@@ -484,25 +484,32 @@ export async function run_tests() {
       assert.equal(count(page(shown), 'Home lead.'), 1, `src=${item}, live: the page's words show once:\n${page(shown)}`);
       assert.ok(shown.innerHTML.includes(chain), `src=${item}, live: the loop is caught at its first return, as built:\n${page(shown)}`);
     }
-    // A page given as `<item src=sub/page>` that is the file `sub/page.emd` reads its names from the site's top, as the
-    // build reads them: its x.emd is the site's, which includes /sub/x.emd, another file. Live as built, both show.
+    // A page given as `<item src=sub/page>` that is the file `sub/page.emd` reads its names from its own file's folder
+    // (#1068; master-document.md §Path resolution, "A website's page reads from its own file's folder"): its x.emd is
+    // sub/x.emd, not the site's, and a loop back to the page through /sub/page.emd is caught at its first return, live
+    // as built.
     const sub = join(root, 'sub');
     writeTree(sub, {
       'index.emd': '<meta type=website>\n<title | S>\n</meta>\n\n<nav>\n<item src="sub/page" | Page>\n</nav>\n',
       'sub/page.emd': '<meta type=article>\n<title | P>\n</meta>\n\nPage lead.\n\n<include src=x.emd />\n',
-      'x.emd': 'Top x words.\n\n<include src=/sub/x.emd />\n',
-      'sub/x.emd': 'Sub x words.\n',
+      'x.emd': 'Top x words.\n',
+      'sub/x.emd': 'Sub x words.\n\n<include src=/sub/page.emd />\n',
     });
+    const subChain = 'include cycle: page.emd → x.emd → /sub/page.emd';
     const subBuilt = enscribe(sub, ['build', 'index.emd', '-o', join(sub, 'out')]);
     assert.equal(subBuilt.code, 0, subBuilt.said);
     const subMain = readFileSync(join(sub, 'out', 'index.html'), 'utf8').match(/<main[\s\S]*?<\/main>/)?.[0] ?? '';
-    assert.ok(subMain.includes('Top x words.') && subMain.includes('Sub x words.'), 'src=sub/page, built: both files show');
+    assert.ok(subMain.includes('Sub x words.') && !subMain.includes('Top x words.'), 'src=sub/page, built: the page reads the x.emd beside its file');
+    assert.equal(count(subMain, 'Page lead.'), 1, 'src=sub/page, built: the page\'s words show once');
+    assert.ok(subMain.includes(subChain), 'src=sub/page, built: the loop is caught at its first return');
     const subLive = enscribe(sub, ['build', 'index.emd', '--live', '--assets', 'cdn', '-o', join(sub, 'live')]);
     assert.equal(subLive.code, 0, subLive.said);
     const subBlock = new JSDOM(readFileSync(join(sub, 'live', 'index.html'), 'utf8')).window.document.getElementById('enscribe-pages');
-    const { root: subShown } = await withPage(serveFolder(join(sub, 'live')), (el) => mountLiveShell(el, 'index.emd', subBlock ? { pages: JSON.parse(subBlock.textContent) } : {}));
-    assert.ok(page(subShown).includes('Top x words.') && page(subShown).includes('Sub x words.') && !subShown.innerHTML.includes('include cycle'),
-      `src=sub/page, live: both files show, as built:\n${page(subShown)}`);
+    assert.deepEqual(JSON.parse(subBlock.textContent), { 'sub/page': { main: 'page.emd', folder: 'sub' } }, 'src=sub/page: the page is the file page.emd, read in sub');
+    const { root: subShown } = await withPage(serveFolder(join(sub, 'live')), (el) => mountLiveShell(el, 'index.emd', { pages: JSON.parse(subBlock.textContent) }));
+    assert.ok(page(subShown).includes('Sub x words.') && !page(subShown).includes('Top x words.'), `src=sub/page, live: the page reads the x.emd beside its file, as built:\n${page(subShown)}`);
+    assert.equal(count(page(subShown), 'Page lead.'), 1, `src=sub/page, live: the page's words show once:\n${page(subShown)}`);
+    assert.ok(subShown.innerHTML.includes(subChain), `src=sub/page, live: the loop is caught at its first return, as built:\n${page(subShown)}`);
   });
 
   // Reply 57: a name from `/` stays as written in the tree, and four places give it its meaning. These are the places

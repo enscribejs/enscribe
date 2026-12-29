@@ -104,4 +104,18 @@ export function run() {
     assert.ok(!Object.hasOwn(drawing.kwargs, 'viewbox'), 'and not under the name in lower case');
     console.log('PASS: a setting written viewBox is read as viewBox, though the parser gives its name in lower case');
   }
+  {
+    // A list of references after a section's end tag, with the body going on after it, is a block in the body (#1046):
+    // it joins that section, and the reader says so, as for a figure. One after the body's end is back matter, said not.
+    const [article, section, title, list] = ['article', 'section', 'title', 'bibliography'].map((key) => VOCABULARY[key].html_name);
+    const ruled = (after) => {
+      const html = `<${article}><${section}><${title}>A</${title}><p>a</p></${section}><${list}></${list}>${after}</${article}>`;
+      const file = new VFile({ path: 'list.html', value: html });
+      readHtmlDocument(html, { file });
+      return file.messages.map((m) => m.ruleId);
+    };
+    assert.deepEqual(ruled(`<${section}><${title}>B</${title}><p>b</p></${section}>`), ['after-section'], 'a list in the body after a section\'s end tag is said');
+    assert.deepEqual(ruled(''), [], 'a list after the body\'s end stands apart, as back matter, and nothing is said');
+    console.log('PASS: a list of references after a section\'s end tag joins that section, and the reader says so; one at the end is back matter');
+  }
 }

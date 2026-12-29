@@ -59,20 +59,19 @@ export function run() {
     const h = article('<meta type=book-part title="One" />\n\nOtters fish <cite @otter2020>.\n\n<bibliography />');
     assert.deepEqual(lists(h), [['ref-otter2020:otter2020']], `the chapter's list: ${JSON.stringify(lists(h))}`);
   });
-  check('#617: a chapter file built alone with no list gets one at its end, after its text', () => {
+  check('#617: a chapter file built alone with no list gets none: Enscribe adds no list (reply 39-87)', () => {
     const h = article('<meta type=book-part title="One" />\n\nOtters fish <cite @otter2020>.');
-    assert.deepEqual(lists(h), [['ref-otter2020:otter2020']], `a list at the chapter's end: ${JSON.stringify(lists(h))}`);
-    assert.ok(h.indexOf('Otters fish') < h.indexOf('<bibliography'), 'the list stands after the chapter\'s text');
+    assert.deepEqual(lists(h), [], `no list is added: ${JSON.stringify(lists(h))}`);
   });
   check('#617, review: a chapter file built alone is the whole document: a work cited in a note is in its one list', () => {
     const h = article('<meta type=book-part title="One" />\n\nOtters fish <cite @otter2020>.<note | Herons too <cite @heron2019>.>\n\n<bibliography />');
     assert.deepEqual(lists(h), [['ref-heron2019:heron2019', 'ref-otter2020:otter2020']], `one list, both works: ${JSON.stringify(lists(h))}`);
   });
-  check('review: a chapter\'s list keeps its h2 heading, wherever in the chapter it stands', () => {
+  check('review: a chapter\'s list has no heading, wherever in the chapter it stands (reply 39-85)', () => {
     const h = book(`<meta type=book title=B />\n\n<chapter src=c1.emd />\n\n${LIBRARY}`, {
       'c1.emd': '<meta type=book-part title="One" />\n\n# A section\n\nOtters fish <cite @otter2020>.\n\n<bibliography />\n',
     });
-    assert.match(h, /<bibliography[^>]*>\s*<h2>References<\/h2>/, `the chapter's list is headed h2: ${(h.match(/<bibliography[^>]*>\s*<h\d>/) ?? [''])[0]}`);
+    assert.match(h, /<bibliography[^>]*>\s*<div class="csl-bib-body">/, `the chapter's list has no heading: ${(h.match(/<bibliography[^>]*>\s*<[a-z0-9]+/) ?? [''])[0]}`);
   });
   check('review: two lists in one chapter each hold the chapter\'s works, with one id each', () => {
     const h = book(`<meta type=book title=B />\n\n<chapter src=c1.emd />\n\n${LIBRARY}`, {
@@ -263,7 +262,8 @@ export function run() {
     const numbered = proc.runSync(tree, file);
     return { pages: publishBookPages({ numbered, file, proc, defaultCss: '' }), numbered, file, proc };
   };
-  const ONE_FILE = `<meta type=book title=B />\n\n<chapter | One>\n\nOtters fish <cite @otter2020>.\n\n<chapter | Two>\n\nHerons fish <cite @heron2019>.\n\n${LIBRARY}`;
+  // The author writes the book's list on its last line: Enscribe adds none (reply 39-87).
+  const ONE_FILE = `<meta type=book title=B />\n\n<chapter | One>\n\nOtters fish <cite @otter2020>.\n\n<chapter | Two>\n\nHerons fish <cite @heron2019>.\n\n<bibliography />\n\n${LIBRARY}`;
   check('#764: the book\'s list at the end is a page of its own, after the last chapter, in the rail', () => {
     const { pages } = pagesOf(ONE_FILE);
     const listPage = [...pages].find(([name, html]) => name !== 'index.html' && /<bibliography/.test(html) && /book-part-type="references"/.test(html));
@@ -356,11 +356,10 @@ export function run() {
     assert.match(h, /<book-back>\s*<book-part book-part-type="references"/, 'in the back');
     assert.ok(chapterParts(h).every((c) => !/<bibliography/.test(c)), 'no chapter holds a list');
   });
-  check('#994: a list Enscribe adds at the book\'s level stands in a part of the type references at the end of the book', () => {
-    // Q1 of reply 29-109: no list written, so the book's list is added at the end.
+  check('#994: no list is added where none is written; the works cited outside every part still get a list where a part holds one (rule 2, until the book\'s part of design-list-title-2)', () => {
+    // No list written: none is added (reply 39-87; before, Q1 of reply 29-109 added the book's list at the end).
     const none = oneFile('<chapter | One>\n\nOtters fish <cite @otter2020>.\n\n<chapter | Two>\n\nHerons fish <cite @heron2019>.');
-    assert.match(none, /<book-back>\s*<book-part book-part-type="references" numbered="false" id="sec:references">/, 'the list added where none is written');
-    assert.match(listPart(none) ?? '', /<book-part-title>\s*<h2>References<\/h2>/, 'titled by the list\'s heading');
+    assert.ok(!/<bibliography/.test(none) && !/book-part-type="references"/.test(none), 'no list, and no part of the type references, where none is written');
     // Rule 2 of reply 29-112: the works cited outside every part, where a part holds a list.
     const { h, file } = oneFileRun('Words on the cover <cite @heron2019>.\n\n<chapter | One>\n\nOtters fish <cite @otter2020>.\n\n<bibliography />\n\nMore words of chapter one.');
     assert.match(h, /<book-back>\s*<book-part book-part-type="references"/, 'the list of the works cited outside every part');
@@ -387,11 +386,11 @@ export function run() {
     assert.ok(pages.get('references.html').includes('Words after the list.') && !pages.get('references.html').includes('Cover words.'), 'the words after the list are on its page');
     assert.ok(pages.get('index.html').includes('Cover words.') && !pages.get('index.html').includes('Words after the list.'), 'the words before it stay on the cover');
   });
-  check('#994, review: a second list in the part of a book\'s list keeps a heading of its own', () => {
+  check('#994, review: a second list in the part of a book\'s list has no heading of its own either', () => {
     const { h } = bookRun(`<meta type=book title=B />\n\n<chapter src=c1.emd />\n\n<chapter src=c2.emd />\n\n<bibliography />\n\n<bibliography type=full />\n\n${LIBRARY}`, TWO_FILES);
     const part = listPart(h) ?? '';
     assert.match(part, /<bibliography>\s*<div class="csl-bib-body">/, 'the first list has none: the part\'s title is its heading');
-    assert.match(part, /<bibliography data-bibliography-type="full"><h3>References<\/h3>/, `the second keeps its own, of the level it stands at:\n${part.slice(0, 600)}`);
+    assert.match(part, /<bibliography data-bibliography-type="full">\s*<div class="csl-bib-body">/, `the second has no heading either (reply 39-85):\n${part.slice(0, 600)}`);
   });
   check('#994, review: a part an author writes with the type references is titled as written, holds the list, and has a number unless it carries -numbered', () => {
     const body = (flag) => `<config number-sections />\n\n<chapter | One>\n\nOtters fish <cite @otter2020>.\n\n<book-part type=references ${flag}| Sources>\n\n<bibliography />\n\n<chapter | Two>\n\nHerons fish <cite @heron2019>.`;
@@ -412,13 +411,13 @@ export function run() {
 
   // A list's entries are places of the part that holds it (#764; spec-internal-links.md, "Where the places come from").
   check('places: in an article, a link to an entry of the list finds its place', () => {
-    const file = new VFile({ path: 'a.emd', value: `<meta type=article title=A />\n\nOtters fish <cite @otter2020>. See <a href=#ref-otter2020 | its entry>.\n\n${LIBRARY}` });
+    const file = new VFile({ path: 'a.emd', value: `<meta type=article title=A />\n\nOtters fish <cite @otter2020>. See <a href=#ref-otter2020 | its entry>.\n\n<bibliography />\n\n${LIBRARY}` });
     String(buildEnscribePipeline({ embedResources: false }).processSync(file));
     const lost = file.messages.filter((m) => /finds no such place/.test(m.reason));
     assert.deepEqual(lost.map((m) => m.reason), []);
   });
   check('places: a link to an entry of the book\'s list goes to the list\'s page', () => {
-    const src = `<meta type=book title=B />\n\n<chapter | One>\n\nOtters fish <cite @otter2020>. See <a href=#ref-otter2020 | its entry>.\n\n<chapter | Two>\n\nHerons fish <cite @heron2019>.\n\n${LIBRARY}`;
+    const src = `<meta type=book title=B />\n\n<chapter | One>\n\nOtters fish <cite @otter2020>. See <a href=#ref-otter2020 | its entry>.\n\n<chapter | Two>\n\nHerons fish <cite @heron2019>.\n\n<bibliography />\n\n${LIBRARY}`;
     const { pages } = pagesOf(src);
     assert.ok(pages.get('one.html').includes('href="references.html#ref-otter2020"'), (pages.get('one.html').match(/<a [^>]*>its entry/) ?? ['no link'])[0]);
   });
@@ -451,8 +450,8 @@ export function run() {
     assert.match(pages.get('index.html'), /<bibliography id="refs"/, 'the cover shows the list');
     assert.ok(pages.get('one.html').includes('href="index.html#refs"'), (pages.get('one.html').match(/<a [^>]*>the list/) ?? ['no link'])[0]);
   });
-  check('review: a book with no chapter whose words cite a work: its cover, its list\'s page, and a warning that says so', () => {
-    const src = `<meta type=book title=B />\n\nOtters fish <cite @otter2020>.\n\n${LIBRARY}`;
+  check('review: a book with no chapter whose words cite a work, and that writes its list: its cover, its list\'s page, and a warning that says so', () => {
+    const src = `<meta type=book title=B />\n\nOtters fish <cite @otter2020>.\n\n<bibliography />\n\n${LIBRARY}`;
     const { pages, file } = pagesOf(src);
     assert.deepEqual([...pages.keys()], ['references.html', 'index.html']);
     const said = file.messages.filter((m) => m.ruleId === 'no-chapters').map((m) => m.reason);

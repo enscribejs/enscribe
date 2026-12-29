@@ -118,7 +118,8 @@ export async function run() {
       + '@book{heron2019, author = {Okafor, Ben}, title = {Herons by Day}, publisher = {Marsh Books}, year = {2019}}\n</library>\n</data>';
     const files = { 'c1.emd': '<meta type=book-part title="One" />\n\nOtters fish <cite @otter2020>.\n', 'c2.emd': '<meta type=book-part title="Two" />\n\nHerons wade <cite @heron2019>.\n' };
     const books = {
-      'the book\'s list at the end': (p) => p.parse(`<meta type=book title=B />\n\n<chapter | One>\n\nOtters fish <cite @otter2020>.\n\n<chapter | Two>\n\nHerons wade <cite @heron2019>.\n\n${LIB}`),
+      // The author writes the book's list on its last line: Enscribe adds none (reply 39-87).
+      'the book\'s list at the end': (p) => p.parse(`<meta type=book title=B />\n\n<chapter | One>\n\nOtters fish <cite @otter2020>.\n\n<chapter | Two>\n\nHerons wade <cite @heron2019>.\n\n<bibliography />\n\n${LIB}`),
       'a list between two chapter files': (p) => assembleMasterDocument({ source: `<meta type=book title=B />\n\n<chapter src=c1.emd />\n\n<bibliography />\n\n<chapter src=c2.emd />\n\n${LIB}`, readFile: (f) => files[f], resolve: (r) => r, parse: (src) => p.parse(src) }),
       'a list between two chapter files, with words after it': (p) => assembleMasterDocument({ source: `<meta type=book title=B />\n\n<chapter src=c1.emd />\n\n<bibliography />\n\nA closing paragraph.\n\nAnd one more.\n\n<chapter src=c2.emd />\n\n${LIB}`, readFile: (f) => files[f], resolve: (r) => r, parse: (src) => p.parse(src) }),
     };

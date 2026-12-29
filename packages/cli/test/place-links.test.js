@@ -123,7 +123,7 @@ test('a website\'s book: its list of references is a page of the book, and a lin
   const d = mkdtempSync(join(tmpdir(), 'enscribe-places-list-'));
   writeFileSync(join(d, 'index.emd'), master('<item src="a" +homepage | Page A>\n<item src="tea" | Tea>'));
   writeFileSync(join(d, 'a.emd'), art('a', 'Page A', 'See <a tea#ref-otter2020 | the entry> and <a href=#ref-heron2019 | the other>.'));
-  writeFileSync(join(d, 'tea.emd'), '<meta type=book slug=tea>\n<title | Tea>\n</meta>\n\n<chapter | One>\n\nOtters fish <cite @otter2020>.\n\n<chapter | Two>\n\nHerons fish <cite @heron2019>.\n\n'
+  writeFileSync(join(d, 'tea.emd'), '<meta type=book slug=tea>\n<title | Tea>\n</meta>\n\n<chapter | One>\n\nOtters fish <cite @otter2020>.\n\n<chapter | Two>\n\nHerons fish <cite @heron2019>.\n\n<bibliography />\n\n'
     + '<data>\n<library format=bibtex>\n@book{otter2020, author = {Rivera, Ana}, title = {Otters at Night}, publisher = {River Press}, year = {2020}}\n'
     + '@book{heron2019, author = {Okafor, Ben}, title = {Herons by Day}, publisher = {Marsh Books}, year = {2019}}\n</library>\n</data>\n');
   const messages = [];

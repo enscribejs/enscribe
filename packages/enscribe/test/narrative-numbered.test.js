@@ -26,7 +26,7 @@ const decode = (s) => s.replace(/&#(\d+);/g, (m, n) => String.fromCodePoint(+n))
   .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
 /** The words each citation of the page shows, in order, and what the run said. */
 function citations(style, body) {
-  const file = buildEnscribePipeline({ embedResources: false }).processSync(`<config citation-style=${style} />\n\n${body}\n${LIBRARY}`);
+  const file = buildEnscribePipeline({ embedResources: false }).processSync(`<config citation-style=${style} />\n\n${body}\n\n<bibliography />\n${LIBRARY}`);
   const html = (/<article\b[\s\S]*<\/article>/.exec(String(file)) ?? [''])[0];   // the document, not the hover preview's script
   return {
     words: [...html.matchAll(/<cite class="cite"[^>]*>([\s\S]*?)<\/cite>/g)].map((m) => decode(m[1].replace(/<[^>]+>/g, ''))),

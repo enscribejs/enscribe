@@ -17,6 +17,23 @@ and the date. The commit log is the record of every change.
   ending. Before, it read them from the site's folder: `<include src=part.emd />` in it read the site's `part.emd`, and
   a book named so could not load its chapters. A page that wants a file at the site's top names it `/part.emd`. Such a
   page now also takes the other files of its folder into the built site, as a page named with its ending always has.
+- A list of references has no heading. Before, every list showed "References" over it. To keep a heading, write one
+  above the list: `<# -numbered | References #>`, then `<bibliography />`. The setting `<config
+  bibliography-heading=… />` is gone; a document that still sets it gets one message that says what to write instead.
+- Enscribe shows a list of references only where you write `<bibliography />`. Before, a document that cited works and
+  wrote no list got one at the end. To keep it, write `<bibliography />` where the list should stand. A document that
+  cites works and writes no list now gets a warning that says where to write it, and, with a numbered style such as
+  vancouver, that a citation's number names nothing without the list.
+- A list of references stands exactly where you write it, as a figure does: in the section it is written in, and,
+  written in a line of text or in a note, between the two halves of its paragraph. Before, a list written between two
+  sections stood as a section of its own, and a subsection written after it stood outside every section; now it is a
+  subsection of the section the list is in, numbered "1.1". A list written in a box is shown as an example, empty, and
+  the run now says so.
+- An export to Quarto or Pandoc writes the list's block with no heading, and, for a document that cites works and
+  writes no list, `suppress-bibliography: true`, so that Quarto adds no list either. The JATS file of such a document
+  still holds its list in `<back>`, since JATS needs an entry for each citation, and the export says so. A `<ref-list>`
+  has no `<title>`. An import keeps the heading over a list as a section, and writes `<bibliography />` where Pandoc
+  places the list itself; it no longer writes `bibliography-heading`.
 - A work that stands in two lists of references has an address in each: `ref-KEY` in the first, `ref-KEY-2` in the
   next. Before, only the first list was filled, and every entry was `ref-KEY`. Each citation names the entry it goes
   to in a new attribute, `data-refs`: the one in its own chapter's list, where the chapter has one. The preview shown

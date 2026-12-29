@@ -338,7 +338,7 @@ export function run() {
 
     // Bibliography injected in article-back.
     assert.ok(html.includes('<bibliography>'), 'doc8: <bibliography> element present');
-    assert.ok(html.includes('<h2>References</h2>'), 'doc8: bibliography heading');
+    assert.ok(!html.includes('<h2>References</h2>'), 'doc8: no heading of Enscribe\'s over the list (reply 39-85)');
 
     // Each entry has id="ref-KEY" (for hover-preview lookup).
     assert.ok(html.includes('id="ref-'), 'doc8: bibliography entries have id="ref-KEY"');
@@ -1677,7 +1677,8 @@ export function run() {
     assert.ok(html.includes('<bibliography>'), 'doc44: <bibliography> rendered');
     assert.ok(html.includes('id="ref-Benson2007"'), 'doc44: bib entry id for Benson2007');
     assert.ok(html.includes('id="ref-Sethares1993"'), 'doc44: bib entry id for Sethares1993');
-    // The reference list is placed in book-back, after the appendix book-part.
+    // The reference list the fixture writes after the appendix (Enscribe adds none, reply 39-87) stands in book-back,
+    // after the appendix book-part.
     const backIdx = html.indexOf('<book-back>');
     const appendixIdx = html.indexOf('Notation and Sources');
     const bibIdx = html.indexOf('<bibliography>');

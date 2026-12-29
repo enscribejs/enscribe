@@ -175,7 +175,6 @@ const WORD_RULE_LIST = {
   'jats import sec-untitled': { to: 'W4' },
   'jats export svg': { to: 'W5' },
   'jats export svg-unnumbered': { to: 'W5', back: 'W5' },
-  'jats export bibliography-auto': { back: 'W6' },
   'jats import ref-list': { to: 'W6' },
   'jats import ref-list-uncited': { to: 'W6' },
   // The table of Pandoc's tree (#187 slice 3; its export rows, #536).
@@ -218,7 +217,6 @@ const WORD_RULE_LIST = {
   'latex export bibliography': { to: 'W1', back: 'W1' },
   'latex export bibliography-full': { to: 'W1', back: 'W1' },
   'latex export bibliography-id': { to: 'W1', back: 'W1' },
-  'latex export bibliography-auto': { back: 'W6' },
   'latex export book-part-references': { back: 'W6' },
   'latex export glossary': { to: 'W2' },
   // LaTeX's own rows for an SVG picture (#536, step 2b): as Pandoc's drawing and figure rows.
@@ -281,7 +279,6 @@ const WORD_RULE_LIST = {
   'pandoc import div-refs': { to: 'W1' },
   'pandoc import meta-nocite-all': { to: 'W1' },
   'pandoc import div-refs-moved': { to: 'W1' },
-  'pandoc import div-refs-own-heading': { to: 'W1' },
   'pandoc import div-refs-attributes': { to: 'W1' },
   'pandoc import image-alone': { to: 'W1' },
 };

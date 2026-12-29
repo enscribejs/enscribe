@@ -53,7 +53,7 @@ import { textWidth, TEXT_WIDTH_UNITS } from './text-width.js';
 //   { enum: [...], int: { min } } — either form (toc-expand: a count, or 'all')
 //   { length: true }              — a text's width (text-width: lib/text-width.js says which)
 // A key with no spec (citation-style — the CSL style registry is unbounded;
-// bibliography-heading, toc-title — free text; the reserved keys) is not value-checked.
+// toc-title — free text; the reserved keys) is not value-checked.
 // Validation itself is validateConfigValue below; the config-discovery plugin calls it
 // as the map is built, so a bad value warns ONCE, at the authored position, through the
 // #402 diagnostics seam — and the value is no setting, so the reader's default applies
@@ -67,6 +67,13 @@ const boolean = (status = 'live', retired = null) => ({ status, type: 'boolean',
 
 const RETIRED_NUMBERING_WORDS = Object.freeze(['labeled', 'labelled']);
 const valued = (status = 'live', accepts = null) => ({ status, type: 'valued', accepts });
+
+// A setting that is gone (interpreter.md, "A setting that is gone"): what became of it, and what to write instead. The
+// normalize gate says these words in place of its message for an unknown key, and the page reads nothing from it.
+export const GONE_CONFIG_KEYS = new Map([
+  // A list of references has no heading of its own (reply 39-85; the message: reply 39-86, design-list-title-1.md, Q4).
+  ['bibliography-heading', 'The setting bibliography-heading is gone: a list of references has no heading of its own. To head the list, write a heading above it, such as <# References #>.'],
+]);
 
 export const CONFIG_KWARGS = new Map([
   // Live (consumed by current plugins).
@@ -110,7 +117,6 @@ export const CONFIG_KWARGS = new Map([
   //              slice 7001aaa behavior)
   ['counter-reset-scope',     valued('live', { enum: ['none', 'chapter', 'section'] })],    // numbering.js + xref-resolution.js
   ['note-scope',              valued('live', { enum: ['document', 'chapter', 'section'] })],    // note-placement.js
-  ['bibliography-heading',    valued()],    // bibliography.js (overrides the "References" heading)
 
   // #19: reveal the authored DSL source behind a rendered DSL block in a native
   // <details> disclosure. Document-level, default off. Read in index.js's

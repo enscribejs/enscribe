@@ -125,10 +125,11 @@ export function run() {
     assert.deepEqual(c.slots.map((s) => [s.name, s.shows]), [['slot-1', [marker.link]]], 'one named slot shows the marker, and none of the note\'s words');
   }
 
-  // tea.html places neither list tag: Enscribe adds both, the notes' and the references', in the page's order.
+  // tea.html places neither list tag: Enscribe adds the notes' list, and no list of references, which it adds only where
+  // its author writes one (reply 39-87).
   const root = nodes.findIndex((el) => el?.tagName === VOCABULARY.article.html_name);
   const lists = result.added.filter((a) => a.into === root);
-  assert.deepEqual(lists.map((a) => a.node.tagName), [VOCABULARY.endnotes.html_name, VOCABULARY.bibliography.html_name], 'Enscribe adds a tag for the list of notes and one for the list of references');
+  assert.deepEqual(lists.map((a) => a.node.tagName), [VOCABULARY.endnotes.html_name], 'Enscribe adds a tag for the list of notes, and none for a list of references');
   for (const list of lists) {
     assert.equal(list.into, root, `the ${list.node.tagName} tag is added to the root`);
     assert.ok(result.tags.get(root).slots.some((s) => s.shows.includes(list.link)), `the root shows the added ${list.node.tagName} tag through a slot`);

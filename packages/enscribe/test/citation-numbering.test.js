@@ -22,8 +22,9 @@ const citesOf = (html) => [...html.matchAll(/<cite class="cite"[^>]*>([\s\S]*?)<
 // The authors in a list, in its order: "Ash A." (vancouver) or "Ash, A." (apa); a title is the same word, followed by another.
 const listOf = (html) => [...html.matchAll(/<bibliography[\s\S]*?<\/bibliography>/g)].map((m) => [...words(m[0]).matchAll(/\b(Ash|Birch|Cedar),? [ABC]\b/g)].map((w) => w[1]));
 
+// The author writes the list: Enscribe adds none (reply 39-87; interpreter.md, "Placement").
 function render(body, style = 'vancouver') {
-  const src = `<meta type=article>\n<title | Numbers>\n</meta>\n\n<config citation-style=${style} />\n\n${body}\n\n${LIBRARY}`;
+  const src = `<meta type=article>\n<title | Numbers>\n</meta>\n\n<config citation-style=${style} />\n\n${body}\n\n<bibliography />\n\n${LIBRARY}`;
   const html = String(buildEnscribePipeline({ embedResources: false }).processSync(src));
   return { cites: citesOf(html.slice(html.indexOf('<article-body'), html.indexOf('</article-body>'))), lists: listOf(html) };
 }
@@ -138,7 +139,7 @@ const SMITHS = '<data>\n<library bibtex>\n' +
   '</library>\n</data>\n';
 
 test('an author-date style tells two works of one author and year apart in the citations, as the list does (review 5)', () => {
-  const src = `<meta type=article>\n<title | Years>\n</meta>\n\nOne <cite @sa>, two <cite @sb>, three <cite @sc>.\n\n${SMITHS}`;
+  const src = `<meta type=article>\n<title | Years>\n</meta>\n\nOne <cite @sa>, two <cite @sb>, three <cite @sc>.\n\n<bibliography />\n\n${SMITHS}`;
   const html = String(buildEnscribePipeline({ embedResources: false }).processSync(src));
   const cites = citesOf(html.slice(html.indexOf('<article-body'), html.indexOf('</article-body>')));
   assert.match(cites[0], /2020a/, cites.join(' | '));
@@ -200,10 +201,12 @@ test('in a book, a chapter\'s own list of every work gives its citations their l
   assert.deepEqual(citesOf(parts[2]), ['(Smith, 2020)'], 'chapter three, whose list Enscribe adds and which holds its one work');
 });
 
-test('a marker the page does not fill, which asks for every work, words the citations against the list the page adds', () => {
+test('a marker the page does not fill (in a box) adds no list, and the citation is worded against none', () => {
+  // A list in a box is an example, and no list is added (reply 39-87): no list holds the second work, so the citation
+  // needs no letter.
   const r = twins('A <cite @smith2020a>.\n\n<aside>\n<bibliography type=full />\n</aside>');
-  assert.ok(/Smith, J\. \(2020b\)\. Second book/.test(r.list), `the list the page adds holds every work: ${r.list}`);
-  assert.deepEqual(r.cites, ['(Smith, 2020a)'], 'the citation names the same year as its work in that list');
+  assert.equal(r.list, '', `no list holds a work: ${r.list}`);
+  assert.deepEqual(r.cites, ['(Smith, 2020)'], 'the citation names its year, with no letter');
 });
 
 const NAMESAKES = '<data>\n<library bibtex>\n' +

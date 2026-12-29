@@ -320,11 +320,6 @@
    "upstream": "pandoc"
   },
   {
-   "issue": 682,
-   "line": "A list of references with its own heading, such as \"Works cited\", comes back headed \"References\" after it is exported to LaTeX and imported again.",
-   "group": "rare"
-  },
-  {
    "issue": 691,
    "line": "Pandoc reads a code listing that Pandoc or Enscribe wrote into a LaTeX file, with its colours, as one line of italic text, and its line breaks are gone. Meanwhile, paste the code into a code block of the Enscribe file after the import.",
    "group": "basic",
@@ -341,6 +336,12 @@
    "issue": 983,
    "line": "Pandoc's LaTeX template prints the list of references at the end of the document, even where the author placed it with more of the document after it. Meanwhile, move the `\\printbibliography` line in the exported file to where the list belongs.",
    "group": "rare",
+   "upstream": "pandoc"
+  },
+  {
+   "issue": 1073,
+   "line": "Pandoc's LaTeX template prints biblatex's own heading, \"References\", over the list of references, where the page shows the list with no heading, and it prints a list at the end of a document that writes none. Meanwhile, change the `\\printbibliography` line in the exported file to `\\printbibliography[heading=none]`, or remove it.",
+   "group": "basic",
    "upstream": "pandoc"
   },
   {

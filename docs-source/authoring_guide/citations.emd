@@ -83,26 +83,31 @@ style writes them, because a numbered style prints no names in a citation.
 
 <# The list of references #>
 
-Enscribe makes the list of references from the works you cite, and puts it at the end of the
-document. Each work you cite appears in the list once.
+Enscribe shows a list of references where you write <`<bibliography />`>. The list holds each work
+you cite, once. If you cite works and write no list, Enscribe shows none, and tells you where to
+write one.
 
-In an article, you choose where the list stands: write <`<bibliography />`> at that place. Here
-the list stands between two sections:
+The list has no heading of its own. To give it one, write a heading above it. Here the list stands
+at the end of an article, under a heading with no number:
 
 <``` enscribe |
-<# Discussion #>
+<# Results #>
 
 A lid makes the kettle boil sooner.
 
+<# -numbered | References #>
+
 <bibliography />
-
-<# Acknowledgements #>
-
-We thank the kitchen staff.
 ```>
 
-The list is then a section of its own, at the level of the sections around it. If you write
-<`<bibliography />`> after an appendix, the list stays at the end of the document.
+The heading is yours, as any heading is: the contents list it, and it has no number because you
+wrote <`-numbered`>.
+
+You can write the list anywhere in an article: between two sections, inside a section, or between
+two paragraphs. It stands exactly where you write it, as a figure does. A section written after it
+belongs to the section the list is in. If you write <`<bibliography />`> after an appendix, the list
+stays at the end of the document. A list written in a box, such as an aside, is shown as an example:
+Enscribe leaves it empty, and tells you so.
 
 In a book, you can add a list to a chapter: write <`<bibliography />`> in that chapter, whether the chapter is in the
 book's one file or in a file of its own. Enscribe puts there the works that chapter cites:
@@ -136,9 +141,6 @@ own, and you write <`<bibliography />`> in the main file between two chapters, t
 chapters. A chapter's own list stays on the chapter's page.
 
 To list every work in your libraries, cited or not, write <`<bibliography type=full />`>.
-
-To change the heading of the list, add <`<config bibliography-heading="Works cited" />`>. A
-<`<config>`> tag sets an option for the whole document; put it at the start or the end.
 
 <# Choosing a citation style #>
 

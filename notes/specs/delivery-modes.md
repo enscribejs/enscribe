@@ -814,10 +814,11 @@ Enscribe does not rewrite one site's addresses into another's: the check holds f
   how what came back begins.
 
 **Every command reads a file named by a web address (#944).** A library's `src` or a citation style's file can be a web
-address. Every command that reads a document reads it the way the live page does: the command line's one function
-(`readFetching`, `packages/cli/src/cli.js`) runs the command's read step, fetches each web address the run's record says
-it missed, once each, with Node's `fetch`, and runs the read step again with the fetched text given
-(`enscribeLoadedSources`). A read step writes nothing; the command writes what the last run made. A document that names no web address
+address. Every command that reads a document reads it the way the live page does, through the engine's one loop
+(`readFetching`, `master-document/read-page.js`, which the live page uses too): it runs the command's read step,
+fetches each web address the run's record says it missed, once each, with Node's `fetch`, and runs the read step again
+with the fetched text given (`enscribeLoadedSources`). The command line's reader fetches only a web address: a file of
+the computer the run did not find is not there. The note of what it fetched is the command line's own (below). A read step writes nothing; the command writes what the last run made. A document that names no web address
 is read once, as before. Design: `design-build-fetch-1.md`, accepted in reply 27 to session 41.
 
 - **Which commands.** `render`; `build` of an article and of a book, on one page or cut into pages, of a document

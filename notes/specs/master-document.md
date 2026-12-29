@@ -269,7 +269,8 @@ from there; none keeps a list of its own, and nothing parses a file only to find
   - An editor that closes with a change it has not drawn yet (the author goes to another chapter or
     page at once) reads that change, so that the files it names are fetched too. A chapter or a page
     the reader goes to is drawn at once, from the files that have arrived.
-  - The page's loading and its editors read by one function (`readFetching`, `interpreter/browser.js`).
+  - The page's loading and its editors read by one function (`readFetching`, `master-document/read-page.js`),
+    the loop the command line reads by too (`delivery-modes.md`, "Every command reads a file named by a web address").
   - An editor on a built page has no reader for other files: its files are the ones the build
     published with it (`delivery-modes.md` §"An editor on a built page").
 - **A book's chapter knows the file it is written in.** Assembly says it on the chapter, as it says the

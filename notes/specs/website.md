@@ -48,6 +48,29 @@ harvested number with no scope re-prefixing, so a book target keeps `2.1` and an
 a page's own lists and the signs beside its headings are not: they stay on their page, also when another page's author
 gave a heading the same id.
 
+**One reading of a page (`readPage`, `master-document/read-page.js`).** Each phase reads each page of the
+built site through one function, and the site's footer goes through it too (design-website-builds-1.md,
+accepted in reply 70 to session 42). A read:
+
+1. parses the page's main file, and tells a book from an article by what it holds;
+2. puts the page together through the page's reader: an article's included files, a book's chapter files. A
+   page of one file is read as it is (#783);
+3. adds the menu's text that belongs to the page (§Page identity, marker 7): at the end of an article, in a
+   book's last chapter. A page written in the menu (`<item | Title>`) is that text alone;
+4. runs the page once, with the data it is given before the run: none in Phase 1; in Phase 2 the
+   read-through seed, the page-link resolver, the site's places, its look and the page's place;
+5. tells its reader what the run asked for and did not have.
+
+It gives the run's tree, the run's file with its messages, and whether the page is a book. Each phase reads
+the page anew, so the two phases never share one tree (the invariant below). Only the reader differs
+between ways of building: the built site's reads from the disk. The one loop that fetches what a read
+missed and reads again is `readFetching`, beside `readPage` in the engine: it wraps a read. The built
+site's build wraps the whole site's read in it, so a page that names a file on the web is read again with
+the site once that file is fetched (`delivery-modes.md`, "Every command reads a file named by a web
+address"). The footer is read as a page with no menu text, in its own folder. The live page and a
+one-file copy do not read through `readPage` yet; they will, each with its own reader (the design's
+branches 2 and 3).
+
 > **The effect (the rebuild check).** A cross-page `<xref>` resolves to its target's **native**
 > number and links to the page (or book chapter-page) that owns it, in **all four directions**:
 >
@@ -67,8 +90,11 @@ regardless of which page it sits on.
 > children; the two phases must never share one tree. Sharing it bakes Phase 1's results — including
 > its *unresolved* cross-page cross-references (Phase 1 runs with no seed) — into Phase 2, so a cross-page `<xref>`
 > renders as an unresolved marker even though the seed would have resolved it. A re-implementation must
-> not "optimize away" the double assembly. A page rendered from **source** gets this for free (each
-> phase re-parses it — the static build from disk, the live path from the cached source); a **book**
+> not "optimize away" the double assembly. The **built site** keeps it by reading each page anew in
+> each phase (`readPage`, above): the main file is parsed again, its files are put together again, and
+> the menu's text is copied into each read. What follows is the **live page**'s way, until it reads
+> through `readPage` too. A page rendered from **source** gets this for free (each
+> phase re-parses it — the live path from the cached source); a **book**
 > page must re-assemble from its cached chapter sources per phase (a real bug, hit and fixed in the
 > live #300, step 2 — #314/#324). A page on the **pre-built-tree seam** — an inline `<item | …>` page
 > (no source file), an interstitial-spliced page (#404 marker 7), or an assembled `<include>`/`<… src>`

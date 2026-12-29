@@ -70,6 +70,27 @@ export function run() {
     assert.equal(set('toc-depth=2', 'toc', 'true'), '<config toc-depth=2 toc=true />', 'a name that begins with the key is not the key');
   }
   console.log('PASS: #430 config-source-edit — editConfigKwarg set/replace/remove/insert, code-fence-immune');
+  // #1099: the rewrite takes each place from the parse, so a value ends where the grammar ends it, and writes the value
+  // as the writer writes one.
+  {
+    const first = (src, key, value) => editConfigKwarg(proc, src, key, value).split('\n\n')[0];
+    const path = '<config citation-style=styles/ieee.csl />\n\n# H\n';
+    assert.equal(first(path, 'citation-style', 'vancouver'), '<config citation-style=vancouver />', 'a value that holds a slash is replaced whole');
+    assert.equal(first(path, 'citation-style', null), '<config />', 'and removed whole');
+    assert.equal(first(path, 'theme', 'tufte'), '<config citation-style=styles/ieee.csl theme=tufte />', 'and kept whole beside a new setting');
+    assert.equal(first('<config toc />\n\n# H\n', 'xref-prefix-eqn', 'Eq. no.'), '<config toc xref-prefix-eqn="Eq. no." />',
+      'a value the grammar would not read back bare is quoted');
+    assert.equal(first('<config>\n</config>\n\n# H\n', 'theme', 'tufte'), '<config theme=tufte>\n</config>',
+      'a <config> written with opening and closing tags gets the setting in its opening tag');
+  }
+  {
+    const out = editConfigKwarg(proc, '<meta type=article title="T" />\n\n# H\n', 'theme', 'tufte');
+    assert.equal(out, '<meta type=article title="T" />\n\n<config theme=tufte />\n\n# H\n', 'a fresh <config> goes after a <meta> written as one tag');
+    const fenced = '# H\n\n```\n</meta>\n```\n';
+    assert.equal(editConfigKwarg(proc, fenced, 'theme', 'tufte'), `<config theme=tufte />\n\n${fenced}`,
+      'a </meta> shown in a code block is no <meta>: the fresh <config> goes at the top');
+  }
+  console.log('PASS: config-source-edit — every place from the parse (#1099): a value ends where the grammar ends it, is written as the writer writes one, and a fresh <config> follows the parsed <meta>');
 }
 
 import { pathToFileURL } from 'node:url';

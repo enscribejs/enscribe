@@ -707,7 +707,7 @@ const BLOCK_TYPES = new Set(['paragraph', 'blockquote', 'table', 'thematicBreak'
  * (`book-front`, `book-body`, `book-back`), holding each of its parts followed by what the part holds. The regions and
  * the parts are the render's own: the export asks book structuring's layout (bookLayout, book-structuring.js; reply
  * 29-120), so the page and the export cannot set a book apart. A list at the book's level opens a part of its own, of
- * the type references (#994): the export writes that part's tag as the render makes it (referencesPartTag), titled by
+ * the type bibliography (#994): the export writes that part's tag as the render makes it (referencesPartTag), titled by
  * the list's heading, followed by the list and what follows it. What stands before the first part of a book with no
  * cover leads the part the layout names, right after its heading (COVER_OFF_LEAD_REGIONS, #439, #946).
  */

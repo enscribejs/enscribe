@@ -14,7 +14,7 @@
 //     __bibliography internal node (findListMarkers, one walk in document order).
 //   - Where no book part holds a list and a cited work would stand in no list (none written): find/create the
 //     back-matter region (article-back or book-back) and push the document's list to its end (after the
-//     note-list, which uses unshift), in a book in a part of the type references (#994); a document with no article
+//     note-list, which uses unshift), in a book in a part of the type bibliography (#994); a document with no article
 //     or book ends with it.
 //   - Where a book part holds a list (reply 29-112, rule 2): every other part that cites gets its own list at its end,
 //     and the works cited outside every part a list at the end of the book, unless a list stands at the book's level;
@@ -165,7 +165,7 @@ function formatBibliography(cite, style, entry, idOf) {
  * inside a box (eachList, the one walk that finds lists). Each comes with the part it stands in (`unit`): the innermost
  * book part of a book that holds it (a chapter, a preface, an appendix; a chapter a part holds is a unit of its own,
  * #684), or null outside every part: an article, a book's own list, and a chapter file built alone, which is the whole
- * of its document (#617), its notes standing beside it. The part of a book's list (of the type references, #994) is that
+ * of its document (#617), its notes standing beside it. The part of a book's list (of the type bibliography, #994) is that
  * list's own, so it counts as no part.
  * @param {object[]} treeChildren
  * @returns {{ parent: object[], index: number, unit: object|null, chapter: object|null }[]}
@@ -396,7 +396,7 @@ export function enscribeBibliography() {
     };
     // Each list's entries are places (#764; spec-internal-links.md, "Where the places come from"), learned here as the
     // list is made, of the kind a heading's address is (Enscribe made them), under the chapter around the list, as a
-    // heading's are: a chapter's list, the chapter's; the book's list, the part of the type references that holds it
+    // heading's are: a chapter's list, the chapter's; the book's list, the part of the type bibliography that holds it
     // (#994); a list of an article, or of a chapter file built alone, the document's (null).
     const places = file?.data?.[ENSCRIBE_PLACES];
     const learnPlaces = (list, chapter, ids) => {
@@ -421,7 +421,7 @@ export function enscribeBibliography() {
     // first list that holds a work gives its entry the first id (Q2), whoever wrote the list.
     const addedWorks = new Map(); // a list Enscribe writes → the works it holds, and the marker whose kind it takes
     const write = (home, works, asks = null, at = home.length) => { const list = makeTag('bibliography'); addedWorks.set(list, { works, asks }); home.splice(at, 0, list); return list; };
-    // At a book's level, the list stands in a part of the type references, made by book structuring's maker, the one
+    // At a book's level, the list stands in a part of the type bibliography, made by book structuring's maker, the one
     // place such a part is made (#994). This step runs after the headings' levels and addresses are given, so it gives
     // the part its own by those steps' rules. A document with no book has no such part.
     const book = findTag(tree.children, 'book');

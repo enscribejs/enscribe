@@ -39,7 +39,7 @@ export const isComment = (node) => node?.type === 'html' && /^\s*<!--/.test(node
 export const listHeadingWords = (_config) => 'References';
 
 /**
- * A part of the type `references`: the part that holds a book's list of references at the book's level, and the words
+ * A part of the type `bibliography`: the part that holds a book's list of references at the book's level, and the words
  * written after it (#994; interpreter.md, "Book placement"). It is the book's list's own, so where a list's part is asked
  * (bibliography.js) it counts as no part, and where a book's chapters are asked (book-scaffold.js) as no chapter.
  */

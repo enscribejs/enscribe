@@ -93,11 +93,11 @@ function standsAtBookLevel(list) {
  *   - `{ part, held, parts }`: a book part, and what follows its tag up to the next part, back-matter tag or the
  *     document's `<meta>`. A part (`<part>`) holds the parts of the body after it (#684): each chapter, introduction,
  *     conclusion or part of kind `other` goes inside it (`parts`, each a group), with its own body, until the next
- *     part, a part of the front or the back, a back-matter tag, or a part of the type references; what stands between
+ *     part, a part of the front or the back, a back-matter tag, or a part of the type bibliography; what stands between
  *     the part's tag and its first chapter is the part's own text (`held`). This is the one place that decides which
  *     chapters a part holds; the numbering, the lists and the pages read the tree;
  *   - `{ list, held }`, at a book's own level only (`atBookLevel`): a list of references, which opens a part of its
- *     own, of the type `references`, holding it and what follows it up to the next part or the `<meta>` (#994);
+ *     own, of the type `bibliography`, holding it and what follows it up to the next part or the `<meta>` (#994);
  *   - `{ node }`: a node in no part: the `<meta>`, what stands before the first part, an article's back matter, and
  *     what follows it.
  * The one grouping: book structuring builds a book from it (bookLayout), a chapter file built alone and an article's
@@ -131,7 +131,7 @@ export function groupParts(children, metaNode, { inBook = false, atBookLevel = f
     if (isBookPartTag(node)) {
       const type = bookPartType(node);
       const group = { part: node, held: [], parts: [] };
-      // A part of the type references ends a part, as the list that opens one does (#994).
+      // A part of the type bibliography ends a part, as the list that opens one does (#994).
       if (openPart && joinsAPart(type) && !isReferencesPart(node)) openPart.parts.push(group);
       else {
         groups.push(group);
@@ -160,7 +160,7 @@ export function groupParts(children, metaNode, { inBook = false, atBookLevel = f
     // matter (#620): the builder drops its mark (standsAtBookLevel). It ends a part (#684).
     if (isBackMatter(node) || (!open && isEnscribeTag(node, 'bibliography') && node.kwargs?.['chapter-scoped'])) {
       openPart = null;
-      // At a book's own level, the list opens a part of its own, of the type references, which holds what follows it
+      // At a book's own level, the list opens a part of its own, of the type bibliography, which holds what follows it
       // (#994).
       if (atBookLevel && isEnscribeTag(node, 'bibliography')) {
         open = { list: node, held: [] };
@@ -179,7 +179,7 @@ export function groupParts(children, metaNode, { inBook = false, atBookLevel = f
   // walk the bibliography step fills them by (eachList), closes the book, the closing lists are the book's, as in LaTeX
   // and Quarto. They leave the part they were written in, and stand right after the group at this level that holds it:
   // a list in a chapter of a part stands after the part (#684). At a book's own level the first opens a part of the type
-  // references there, and the others stand in that part (#994); in a chapter file built alone each stands alone, its
+  // bibliography there, and the others stand in that part (#994); in a chapter file built alone each stands alone, its
   // document's own. Where a part holds another list, they stay in their parts, as every list does (LaTeX's refsection).
   // The part of the book's list holds the book's list, not a part's.
   const parts = groups.filter((g) => g.part && !isReferencesPart(g.part));
@@ -288,7 +288,7 @@ export function referencesPart(list, words, held = []) {
  * back), as a part an author writes with that type does; a list of notes is back matter; what stands before the first
  * part is the front's, the cover's. Without a cover (`cover=false`) it has no page there, so it leads the first part of
  * the first region in the one order of book-regions.js (COVER_OFF_LEAD_REGIONS; #439, #946), right after its title, a part
- * of the type references aside (`lead`, on that group); a book with no such part keeps it in the front (#931). Book
+ * of the type bibliography aside (`lead`, on that group); a book with no such part keeps it in the front (#931). Book
  * structuring builds the book from this, and the Pandoc export writes it (pandoc-export.js, inBookOrder).
  *
  * @param {Array} children - the book's top-level nodes, its settings taken out (takeOutConfiguration)

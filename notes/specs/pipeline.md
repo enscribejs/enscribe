@@ -665,7 +665,7 @@ is given to no heading) and `enscribeContentModel`. Render pipeline only.
 
 **What it does:** Resolves each reference to a stored asset, `src="@id"`, against
 the asset the 4.4 index stored, and gives it to the tag that names it (#190, #313):
-- a `<fig>` gets the picture, a `data:` URI (embedded) or the (assembly-rebased)
+- a `<fig>` gets the picture, a `data:` URI (embedded) or the declared
   path (external), and keeps the figure's caption, numbering and cross-reference
   behavior;
 - a `<diagram>` gets the dataset's text as its source;

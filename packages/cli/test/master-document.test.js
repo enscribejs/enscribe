@@ -16,6 +16,7 @@ import { readFileSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'nod
 import { tmpdir } from 'node:os';
 import { buildEnscribePipeline, assembleMasterDocument } from '@enscribejs/enscribe';
 import { renderArticleFile } from '../src/render-document.js';
+import { enscribeToJats } from '../src/jats-export/index.js';
 import { run } from '../src/cli.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -382,13 +383,20 @@ export function run_tests() {
       parse: (s) => proc2.parse(s),
       warn: () => {},
     });
-    const html = proc2.stringify(proc2.runSync(tree));
-    assert.ok(html.includes('src="chapters/img.png"'), 'a child TOP-LEVEL figure src rebases child-relative');
-    assert.ok(html.includes('src="chapters/deep.png"'), 'a child NESTED (inside a section) figure src rebases too — no tag/topology alternation');
-    assert.ok(/Table: could not load chapters\/data\/rows\.csv: file not found\./.test(html),
-      "a child table src rebases (the visible error names the CHILD-relative path — the file is deliberately absent)");
+    const ran = proc2.runSync(tree);
+    const html = proc2.stringify(ran);
+    assert.ok(html.includes('src="chapters/img.png"'), 'a child TOP-LEVEL figure src is read child-relative');
+    assert.ok(html.includes('src="chapters/deep.png"'), 'a child NESTED (inside a section) figure src is read child-relative too — no tag/topology alternation');
+    // The table's data is looked for in the chapter's folder (the file is deliberately absent), and the visible error
+    // quotes the name as the chapter writes it (#972; master-document.md §Path resolution, "A name is read where it stands").
+    assert.ok(/Table: could not load data\/rows\.csv: file not found\./.test(html),
+      `a child table src is read child-relative, and its error quotes the name as written (got ${(html.match(/Table: could not load[^<]*/) ?? ['none'])[0]})`);
     assert.ok(html.includes('src="root.png"'), 'master-authored content stays master-relative (no boundary bleed)');
-    console.log('PASS: #408 — universal child-relative src rebase (body-level, nested, master unaffected)');
+    // The JATS export writes each picture's name as the main file's folder reads it, as the page does.
+    const jats = enscribeToJats(ran);
+    assert.ok(jats.includes('<graphic xlink:href="chapters/img.png"/>'), 'the JATS export reads a child figure child-relative');
+    assert.ok(jats.includes('<graphic xlink:href="root.png"/>'), 'the JATS export reads a master figure master-relative');
+    console.log('PASS: #408 — a name is read from the folder of its file (body-level, nested, master unaffected; the page and JATS)');
   }
 
   // ── #190: per-chapter bibliography (split_bib) ──────────────────────────────

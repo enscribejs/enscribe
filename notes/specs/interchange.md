@@ -325,7 +325,7 @@ paper.emd
     an entry of a map in the metadata (`crossref:chapters`). An appendix Quarto numbers on
     from the chapters (3 where the page has A) is said in one line ("An appendix" in
     Quarto: the same line for an article whose sections are numbered).
-  - **The part of a book's list** (#994; its type is `references`). The export makes the
+  - **The part of a book's list** (#994; its type is `bibliography`). The export makes the
     part's tag as the render makes it (`referencesPartTag`), titled by the list's heading,
     and writes it, then the list, then what follows the list. In Pandoc's tree and in
     Quarto it is a first-level heading with its title, unnumbered, and the list's block,
@@ -380,9 +380,12 @@ paper.emd
   stays in the body where it stands (#983); then the back matter (each list after the
   body, each list of notes, and each appendix, in the order the author wrote them), so a
   list written before an appendix stands before it. It is the block Pandoc fills (`refs`), known by what made it,
-  not by its id, which an author's element may carry too. The page gives a list no heading of its own (interpreter.md,
-  "A list has no heading of its own"), and neither does the export: an author's heading over the list is the
-  author's section, written as any heading. A document whose page shows no list (no list written outside a box)
+  not by its id, which an author's element may carry too. A bare list has no heading on the page (interpreter.md,
+  "A list has a heading only when its author writes one"), and none in the export: an author's heading over the list
+  is the author's section, written as any heading. A titled list (`<bibliography | Cited Works>`) is a heading with
+  its title, `.unnumbered` unless the list carries `+numbered`, then the block, then what the list holds after its
+  works, which the heading holds as any heading does (`bibliography-title`). In LaTeX its title is the metadata's
+  `biblio-title`, from which Pandoc's template writes `\printbibliography[title=…]`. A document whose page shows no list (no list written outside a box)
   carries `suppress-bibliography: true` in its metadata, Pandoc's own field, so that the format's tool adds no list
   the page does not show. In LaTeX, biblatex prints the list where Pandoc's template puts `\printbibliography`, under
   the heading the metadata names (`biblio-title`: the title of the part that holds a book's list), and under its own
@@ -571,8 +574,10 @@ paper.emd
     which the run says. A reference the page shows with no link (`-link`) is its words
     alone, as there (`xref-unlinked`), since Quarto's citation is a link.
   - **The list of references** is the empty block Quarto fills, `::: {#refs}`, where the
-    marker stands, with no heading, as the page shows it; an id `refs` is the block's
-    alone. A heading the author wrote over it is a heading of the author's, as any is.
+    marker stands, with no heading for a bare list, as the page shows it; an id `refs` is the block's
+    alone. A heading the author wrote over it is a heading of the author's, as any is. A titled list is a heading with
+    its title over the block, `.unnumbered` unless it carries `+numbered`, as Quarto's own `# References {.unnumbered}`
+    over `::: {#refs}`.
 - **What Enscribe could not read** is written as the page shows it, as the author
   typed it, and its row says so: a tag the vocabulary does not hold (its opener, what
   it holds, its closer: the page's echo), what the parser could not read in a tag
@@ -1662,9 +1667,11 @@ are kept.
   (`::: {#refs}`), a convention of Pandoc's own that Quarto and R Markdown inherit.
   `div-refs` maps the block to Enscribe's marker, `<bibliography />`, where it stands; what
   the block holds (a note of the author's) stands before the marker, and its classes and
-  attributes are not kept (`div-refs-attributes`). The page gives a list no heading of its
-  own (interpreter.md, "A list has no heading of its own"), so a heading the author wrote
-  over the block stays a section, as the author wrote it, and it is the list's only heading
+  attributes are not kept (`div-refs-attributes`). A heading whose section begins with the
+  block (nothing but blank space between the heading and the block) gives the list its words: the import writes the
+  titled list, `<bibliography | words>`, markup kept, with `+numbered` unless the heading is `.unnumbered`, and what
+  follows the block in that section stands after the list, which holds it (design-list-title-2.md, row 36). Any other
+  heading over the block stays a section, as the author wrote it, over a bare list, and it is the list's only heading
   (#1073). A marker in the body stands where it is written, except after the back matter
   has begun (`div-refs-moved`, below).
   - **Where Pandoc places the list itself.** A document with no `refs` block (nor a list's
@@ -1673,8 +1680,8 @@ are kept.
     list (interpreter.md, "No list written"), so the import writes the marker where Pandoc
     puts the list: `<bibliography />` after the document's last block. Where the front
     matter names `reference-section-title`, Pandoc writes a heading with those words, with
-    no number, over the list; the import writes the same heading before the marker, as a
-    section with no number (`meta-reference-section-title`; given as several paragraphs,
+    no number, over the list; the import gives the list those words as its title, `<bibliography | words>`, with no
+    number, as a titled list has none by default (`meta-reference-section-title`; given as several paragraphs,
     other blocks or a map, `meta-reference-section-title-blocks` says so). A document whose
     metadata says `suppress-bibliography: true` gets no list from Pandoc, and no marker.
   - **With a `refs` block, the field is not used**: Pandoc 3.10 writes no heading from it
@@ -3131,8 +3138,8 @@ would be rows nothing runs. It fails, naming the row, when:
 - the example, in its frame, does not hold the construct `from` names: for an export
   row, in the canonical tree it reads as, or, for an element the pipeline makes
   (`article-title`, `note-list`), in the eHTML it renders to, with the attributes
-  `from` tests as the page writes them (`book-part[type=references]`, the part of a
-  book's list, is `<book-part book-part-type="references">`, #994); for an import row, in
+  `from` tests as the page writes them (`book-part[type=bibliography]`, the part of a
+  book's list, is `<book-part book-part-type="bibliography">`, #994); for an import row, in
   its XML, or in its stored tree for a row of Pandoc's tree. For a row of Pandoc's tree,
   a node holds it when the importer says the node takes the row (the importer reports
   the rows each node it maps takes, its cases decided) and the node's view meets the

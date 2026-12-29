@@ -784,6 +784,28 @@ export:
     back: bibliography[type=full]
     round-trip: maps
     note: "A list that asks for every work: the block Quarto fills, with no heading, and the metadata's entry `nocite: \"@*\"`, Quarto's own request."
+  - id: bibliography-title
+    from: bibliography-title
+    example: |-
+      Supported by data <cite @goodall2024>.
+
+      <bibliography | Cited Works>
+
+      <data>
+      <library format=bibtex>
+      @article{goodall2024,
+        author = {Goodall, Jane},
+        title = {Chimpanzees},
+        journal = {Primates},
+        year = {2024}
+      }
+      </library>
+      </data>
+    disposition: maps
+    to: Header
+    back: bibliography-title
+    round-trip: maps
+    note: "A titled list: a heading with the list's title, `.unnumbered` unless the list carries `+numbered`, then the block Quarto fills, as Quarto's own `# References` over `::: {#refs}`. It comes back as the titled list."
 
 import:
 

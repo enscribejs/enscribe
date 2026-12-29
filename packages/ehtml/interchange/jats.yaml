@@ -1028,8 +1028,8 @@ export:
     to: dedication
     back: book-part
     round-trip: maps
-  - id: book-part-references
-    from: book-part[type=references]
+  - id: book-part-bibliography
+    from: book-part[type=bibliography]
     frame: book
     example: |-
       <chapter | Origins>
@@ -1044,7 +1044,7 @@ export:
       </library>
       </data>
     disposition: maps
-    to: book-part[book-part-type=references]
+    to: book-part[book-part-type=bibliography]
     back: book-part
     round-trip: maps
     note: "The part that holds a book's list of references, which Enscribe makes around the list (#994): its title is the list's heading; what follows the list is in its `<body>`, and its `<ref-list>` in its `<back>`: BITS lets a part's `<back>` hold a `<ref-list>`, and not its `<body>`."
@@ -2547,6 +2547,28 @@ export:
     back: bibliography[type=full]
     round-trip: degrades
     note: 'A list that asks for every work: a `<ref>` for each, the cited ones first. It comes back as the same setting, since the list holds a work no citation names; the works have new keys.'
+  - id: bibliography-title
+    from: bibliography-title
+    example: |-
+      Supported by data <cite @goodall2024>.
+
+      <bibliography | Cited Works>
+
+      <data>
+      <library format=bibtex>
+      @article{goodall2024,
+        author = {Goodall, Jane},
+        title = {Chimpanzees},
+        journal = {Primates},
+        year = {2024}
+      }
+      </library>
+      </data>
+    disposition: maps
+    to: title
+    back: bibliography-title
+    round-trip: maps
+    note: "A titled list at the end of an article: its `<ref-list>` in `<back>` holds the list's title as its `<title>`. A `<ref-list>` with a `<title>` comes back as a titled list."
   - id: bib-entry
     from: bib-entry
     example: |-
@@ -3821,10 +3843,18 @@ import:
   - id: ref-list
     from: ref-list
     frame: back
-    example: "    <ref-list><title>References</title><ref id=\"r1\"><label>1</label><element-citation publication-type=\"journal\"><person-group person-group-type=\"author\"><name><surname>Goodall</surname><given-names>Jane</given-names></name></person-group><article-title>The Effect of Elephants</article-title><source>Nature</source><year>2024</year><volume>12</volume><fpage>1</fpage><lpage>9</lpage><pub-id pub-id-type=\"doi\">10.1234/x</pub-id></element-citation></ref></ref-list>"
+    example: "    <ref-list><ref id=\"r1\"><label>1</label><element-citation publication-type=\"journal\"><person-group person-group-type=\"author\"><name><surname>Goodall</surname><given-names>Jane</given-names></name></person-group><article-title>The Effect of Elephants</article-title><source>Nature</source><year>2024</year><volume>12</volume><fpage>1</fpage><lpage>9</lpage><pub-id pub-id-type=\"doi\">10.1234/x</pub-id></element-citation></ref></ref-list>"
     disposition: maps
     to: bibliography
-    note: "The list holds what the article lists. Where each work is one a citation names, it is Enscribe's list of the works cited."
+    note: "The list holds what the article lists. Where each work is one a citation names, it is Enscribe's list of the works cited. A `<title>` gives the list its words (`ref-list-titled`)."
+  - id: ref-list-titled
+    from: ref-list
+    variant: with a title
+    frame: back
+    example: "    <ref-list><title>References</title><ref id=\"r1\"><label>1</label><element-citation publication-type=\"journal\"><person-group person-group-type=\"author\"><name><surname>Goodall</surname><given-names>Jane</given-names></name></person-group><article-title>The Effect of Elephants</article-title><source>Nature</source><year>2024</year><volume>12</volume><fpage>1</fpage><lpage>9</lpage><pub-id pub-id-type=\"doi\">10.1234/x</pub-id></element-citation></ref></ref-list>"
+    disposition: maps
+    to: bibliography-title
+    note: "The `<ref-list>`'s `<title>` is the list's own title: the import writes the titled list, `<bibliography | References>`, as the export writes a titled list's title there (design-list-title-2.md, row 39)."
   - id: ref-list-uncited
     from: ref-list
     variant: holding a work no citation names

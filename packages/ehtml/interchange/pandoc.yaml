@@ -261,8 +261,8 @@ import:
     frame: cited-meta
     example: 'reference-section-title: Works Cited'
     disposition: maps
-    to: section[numbered=false]
-    note: "Pandoc writes a heading with these words, with no number, over the list it places itself, at the end of a document that cites a work and has no `refs` block: the import writes the same heading, a section with no number, then the list, at the end. Where a `refs` block places the list, Pandoc writes no heading from the field (measured, Pandoc 3.10), and the run says the field is not used."
+    to: bibliography-title
+    note: "Pandoc writes a heading with these words, with no number, over the list it places itself, at the end of a document that cites a work and has no `refs` block: the import gives the list it writes at the end those words as its title, `<bibliography | Works Cited>`, with no number, as a titled list has none by default. Where a `refs` block places the list, Pandoc writes no heading from the field (measured, Pandoc 3.10), and the run says the field is not used."
   - id: meta-reference-section-title-blocks
     from: Meta[key=reference-section-title]
     variant: given as several paragraphs, as a block that is not a paragraph, or as a map of fields
@@ -273,7 +273,7 @@ import:
 
         Cited
     disposition: degrades
-    to: section[numbered=false]
+    to: bibliography-title
     message: A heading for the list of references given as several paragraphs, other blocks or a map of fields is imported as one line of its words.
     limit: language
   - id: meta-bibliography
@@ -862,13 +862,22 @@ import:
   - id: div-refs
     from: Div[id=refs]
     example: |-
+      ::: {#refs}
+      :::
+    disposition: maps
+    to: bibliography
+    note: "Pandoc's place for the list of references, which Quarto and R Markdown inherit: Enscribe's `<bibliography />` marker, what the block holds standing before it. A heading whose section begins with the block gives the list its words (`div-refs-titled`); any other heading over the block stays a section, the list's only heading. The block's id, `refs`, is Pandoc's mark for the list's place and is not kept: a link to it finds no target, and the run says so."
+  - id: div-refs-titled
+    from: Div[id=refs]
+    variant: under a heading whose section begins with it
+    example: |-
       # References {.unnumbered}
 
       ::: {#refs}
       :::
     disposition: maps
-    to: bibliography
-    note: "Pandoc's place for the list of references, which Quarto and R Markdown inherit: Enscribe's `<bibliography />` marker, what the block holds standing before it. The list has no heading of its own, so a heading written over the block stays a section, the list's only heading. The block's id, `refs`, is Pandoc's mark for the list's place and is not kept: a link to it finds no target, and the run says so."
+    to: bibliography-title
+    note: "A heading whose section begins with the `refs` block gives the list its words: the import writes the titled list, `<bibliography | References>`, markup kept, with `+numbered` unless the heading is `.unnumbered`; what follows the block in that section stands after the list, which holds it (design-list-title-2.md, row 36)."
   - id: div-refs-moved
     from: Div[id=refs]
     variant: after `\appendix`, with anything after it
@@ -3228,6 +3237,28 @@ export:
     back: bibliography[type=full]
     round-trip: maps
     note: "A list that asks for every work: the list's block, and the metadata's entry `nocite: \"@*\"`, the format's own request. It comes back as the same setting."
+  - id: bibliography-title
+    from: bibliography-title
+    example: |-
+      Supported by data <cite @goodall2024>.
+
+      <bibliography | Cited Works>
+
+      <data>
+      <library format=bibtex>
+      @article{goodall2024,
+        author = {Goodall, Jane},
+        title = {Chimpanzees},
+        journal = {Primates},
+        year = {2024}
+      }
+      </library>
+      </data>
+    disposition: maps
+    to: Header
+    back: bibliography-title
+    round-trip: maps
+    note: "A titled list (design-list-title-2.md): a heading with the list's title, unnumbered unless the list carries `+numbered` (`.unnumbered`), then the list's block, then what follows the list, which the heading holds as any heading does. It comes back as the titled list: a heading whose section begins with the `refs` block gives the list its words."
   - id: bib-entry
     from: bib-entry
     example: |-
@@ -3837,8 +3868,8 @@ export:
     limit: format
     back: section
     round-trip: degrades
-  - id: book-part-references
-    from: book-part[type=references]
+  - id: book-part-bibliography
+    from: book-part[type=bibliography]
     frame: book
     example: |-
       <chapter | Origins>

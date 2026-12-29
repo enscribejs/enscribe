@@ -31,8 +31,8 @@ export function run() {
     'sup ul p(a)',
     'p(sup) pre a',
     'p(sup a)',
-    'sup a',
-  ], 'the number begins the first paragraph and the arrow ends the last; before a list and after code they stand outside; a note in a data table\'s cell has no paragraph, and is one run already (#531)');
+    'p(sup a)',
+  ], 'the number begins the first paragraph and the arrow ends the last; before a list and after code they stand outside; a note in a data table\'s cell keeps its paragraph, as a note in prose does (#531)');
   assert.deepEqual(items.map(words), [
     '1 short note ↩', '2 Its first paragraph, with emphasis. Its second paragraph. ↩', '3 one two And words after. ↩', '4 Words first. code ↩',
     '5 A note written with its sign. ↩', '6 A cell note. ↩',

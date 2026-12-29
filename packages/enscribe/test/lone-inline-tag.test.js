@@ -16,7 +16,7 @@ import { canonicalTagname } from '../src/interpreter/plugins/normalize-to-canoni
 import { unified } from 'unified';
 import remarkParse from 'remark-parse';
 import { enscribeParser } from '../src/parser/index.js';
-import { parseInlineCellToMdast } from '../src/interpreter/lib/parse-inline.js';
+import { makeCellReader } from '../src/interpreter/lib/parse-inline.js';
 
 const L = (...lines) => lines.join('\n') + '\n';
 const render = (src) => String(buildEnscribePipeline({ embedResources: false }).processSync(src));
@@ -334,7 +334,7 @@ check('in a mixed content array, behind an error (F26 on #482): one paragraph', 
   ok(/^<p>Text <u><parse-error>.*<\/parse-error><cite[^>]*>.*<\/cite><\/u> more\.<\/p>$/.test(c), `citation: ${c}`);
 });
 check('in a data-table cell that reads markup', () => {
-  const cell = parseInlineCellToMdast('<b | x>');
+  const cell = makeCellReader()('<b | x>');
   equal(shape(cell), '<b>["x"]', 'the cell\'s inline content');
   ok(/<td><b>x<\/b><\/td>/.test(body(L('<table csv +parse-text>', 'A', '<b | x>', '</table>'))), 'the page');
 });

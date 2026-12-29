@@ -447,6 +447,11 @@ function stepTwoA() {
     // Only a numbered table loses its number with no caption; the unlabelled ones have none to lose (#836).
     assert.equal(reports.filter((r) => r === message('table-uncaptioned')).length, 1, 'each numbered table with no caption');
   });
+  check('in a strict mode, a data table\'s cell reads no Markdown in the export, as on the page (#1047)', () => {
+    const { tree } = inFolder(ARTICLE('<config strict-mode=canonical />\n\n<table csv parse-text>\nm,n\n**o**,<b | p>\n</table>'));
+    const [parsed] = nodesNamed(tree, 'Table');
+    assert.deepEqual(cellsOf(parsed), { head: [['m', 'n']], body: [['**o**', '[Strong]']] }, 'the stars as typed; a tag still reads');
+  });
   check('a table the render cannot read is said in the render\'s words; its caption is kept', () => {
     const { tree, said } = inFolder(ARTICLE('Alpha.\n\n<table csv src=gone.csv caption="Lost rows" />'));
     assert.deepEqual(nodesNamed(tree, 'Table'), []);

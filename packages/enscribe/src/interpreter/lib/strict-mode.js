@@ -126,9 +126,9 @@ export function detectStrictMode(tree, option) {
  * flagged by the assembler (never a silent override) — the master governs.
  *
  * `dataBag` (a VFile's `.data`, or a website page's data seed) is stamped with the resolved mode when
- * strict, so resolveStrictMode records it without reparsing. Omit it (the website's manual-assembly
- * caller) to just get `{ mode, parse }` and seed the render's data bag yourself. Every multi-file document is put
- * together through it, by the command and in the browser.
+ * strict, so resolveStrictMode records it without reparsing. Omit it to just get `{ mode, parse }` and seed the
+ * render's data bag yourself. Every multi-file document is put together through it, by the command and in the
+ * browser, and every page of a built website is read through it (readPage).
  *
  * @returns {{ mode: string, parse: (source: string) => import('mdast').Root }}
  */

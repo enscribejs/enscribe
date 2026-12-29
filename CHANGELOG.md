@@ -12,6 +12,11 @@ and the date. The commit log is the record of every change.
 
 ### Breaking changes
 
+- A website's live folder (`enscribe build --live`) holds every file at its own path, as the site's folder holds it:
+  the page `home.emd` at `home.emd`, `sub/page.emd` at `sub/page.emd`, and the files each page names beside it. Before,
+  each page stood in a folder named after its menu entry (`home.emd/index.emd`), with its files inside that folder, and
+  a page that included another page's file from `/` stopped the live build ("that path is a directory"). A page given
+  as a folder (`guide/index.emd`) stands where it stood; the reader's addresses (`?page=home`) do not change.
 - A website's page that the main file names in a folder without its ending (`<item src="sub/page">` for the file
   `sub/page.emd`) reads the files it names from its own folder, `sub/`, built and live, as it does when named with its
   ending. Before, it read them from the site's folder: `<include src=part.emd />` in it read the site's `part.emd`, and
@@ -171,6 +176,8 @@ and the date. The commit log is the record of every change.
   bare `toc`, and Default left a bare or signed flag in place.
 - A live document kept in several files follows the strict mode its main file sets. Before, only the built page did,
   so a live page could show what the built page refused.
+- A page of a built website keeps the strict mode it sets when the menu has text after its item. Before, that text
+  turned the page's strict mode off, so `*words*` on that page became emphasis.
 - `enscribe lift` and `enscribe lower` write some things another way. A code block is `` <``` python | `` with its code
   on the lines after it; before, it was a Markdown fence. A value such as `@fig:x`, `-neg` or `+pos` is written
   without quotes. A tag's `|` is written only where it is needed; before, it was written whenever the words held one.
@@ -369,6 +376,8 @@ and the date. The commit log is the record of every change.
   exports keep the PDF. A live page whose SVG no build has made shows the picture's words and says what makes it shown.
 
 ### Changed
+- In the book editor, an edit of a file that the book names two ways (`one.emd` in one place, `/one.emd` in another)
+  shows in both places. Before, the place that used the other name showed the old words until the page was loaded again.
 - An export to Quarto writes a list of references that the page shows with more of the article after it where the page
   shows it, with its heading at the page's level and its `::: {#refs}` block. Before, it wrote the list after the last
   section. An export to LaTeX still prints it at the end, where Pandoc's template puts it.

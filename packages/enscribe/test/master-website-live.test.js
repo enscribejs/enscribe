@@ -80,10 +80,11 @@ function installDom(url = 'https://example.com/site/') {
   Object.defineProperty(global, 'location', { value: dom.window.location, configurable: true, writable: true });
   Object.defineProperty(global, 'history', { value: dom.window.history, configurable: true, writable: true });
   global.fetch = async (u) => {
-    // #331: each website page is now deployed/fetched at `<src>/index.emd` (its own directory), and a book
-    // page's chapter children resolve MASTER-RELATIVE at `<src>/<child>`. Map a request back to a FILES key:
-    // a trailing `/index.emd` is a page master → key on the parent segment (the page src); any other path
-    // → key on its own last segment (the master, the footer, or a book child by its filename).
+    // A page is fetched at its own path (#1069): a page given as a file at that file, one given as a folder (or by a
+    // bare name, with no page list from a live build) at `<src>/index.emd`, and the files it names from its folder.
+    // Map a request back to a FILES key: a trailing `/index.emd` is a page master → key on the parent segment (the
+    // page src); any other path → key on its own last segment (a page's file, the master, the footer, or a book child
+    // by its filename).
     const segs = String(u).split('?')[0].split('/').filter(Boolean);
     let name = segs[segs.length - 1];
     if (name === 'index.emd' && segs.length >= 2) name = segs[segs.length - 2];
@@ -483,11 +484,11 @@ export async function run() {
       stub.last.onChange(`${home}\n\n<include src=tide-gauges.emd />\n`);
       await until(() => preview().includes('tide gauges, from a file of their own'), "the page shows the included file's text");
       assert.ok(!FLAGGED.test(preview()), `no flagged box: ${preview()}`);
-      assert.ok(fetched.some((u) => u.endsWith('/home.emd/tide-gauges.emd')), `the file is fetched next to the page: ${fetched.join(', ')}`);
+      assert.ok(fetched.some((u) => u.endsWith('/site/tide-gauges.emd')), `the file is fetched next to the page's file, home.emd: ${fetched.join(', ')}`);
       // A change left before its pause: name a file, go to another page at once, come back.
       stub.last.onChange(`${home}\n\n<include src=harbour-marks.emd />\n`);
       clickLink(dom, root, '?page=guide');
-      await until(() => fetched.some((u) => u.endsWith('/home.emd/harbour-marks.emd')), 'the file named before leaving is fetched');
+      await until(() => fetched.some((u) => u.endsWith('/site/harbour-marks.emd')), 'the file named before leaving is fetched');
       await tick(20);
       clickLink(dom, root, '?page=home');
       await until(() => preview().includes('harbour marks, from a file named just before leaving'), 'back on the page, the file named before leaving is shown');

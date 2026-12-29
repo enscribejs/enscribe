@@ -12,6 +12,7 @@
 // and it is output-neutral for well-formed documents.
 
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { unified } from 'unified';
 import remarkParse from 'remark-parse';
 import { visit } from 'unist-util-visit';
@@ -193,5 +194,37 @@ export function run() {
     assert.ok(unknown[0].line != null, 'carries the authored position');
     assert.ok(String(file).includes('wibble'), 'the unknown tag still renders visibly (always-renders)');
     console.log('PASS: #412 — unknown-tag warning joins the message stream with position');
+  }
+
+  // ── #1083: a `$$` left open in the words of a tag left open: the run ends ──
+  // The reading by place (#1049) was built by copying a reader that had already read. Such a copy keeps the extensions its
+  // plugins registered, so it registered Enscribe's syntax twice, and the two copies of the paragraph that holds a tag's
+  // lines then asked each other without end, until memory ran out. Each input runs in a process of its own, with a time
+  // and a memory limit, so that a run that never ends fails this test instead of hanging it.
+  {
+    const engine = new URL('../src/interpreter/index.js', import.meta.url).href;
+    // Each input, the openers it leaves open (each flagged where it stands), and words after them that stay on the page.
+    const inputs = [
+      ['<i | $$ x\n\n<em | y\nz\n', ['<i |', '$$', '<em |'], ['x', 'y z']],
+      ['> A <b |  $$ <aside | \n> ? <i | y z <<i | < \n', ['<b |', '$$', '<aside |', '<i |', '<i |'], ['A', 'y z']],
+    ];
+    for (const [src, opened, words] of inputs) {
+      const script = `const { buildEnscribePipeline } = await import(${JSON.stringify(engine)});\n` +
+        `const html = String(buildEnscribePipeline({ embedResources: false }).processSync(${JSON.stringify(src)}));\n` +
+        "const body = (html.match(/<article-body>([\\s\\S]*?)<\\/article-body>/) ?? ['', ''])[1].replace(/&#x3C;/g, '<');\n" +
+        "const flags = [...body.matchAll(/<tag-error>\\?\\?tag: (.*?) — /g)].map((m) => m[1]);\n" +
+        "const text = body.replace(/<tag-error>[\\s\\S]*?<\\/tag-error>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\\s+/g, ' ');\n" +
+        "process.stdout.write(JSON.stringify({ flags, text }));\n";
+      let out;
+      try {
+        out = execFileSync(process.execPath, ['--max-old-space-size=256', '--input-type=module', '-e', script], { timeout: 60000, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+      } catch (err) {
+        assert.fail(`#1083: ${JSON.stringify(src)} did not finish (${err.signal ?? `exit ${err.status}`}): ${String(err.stderr ?? '').split('\n').find((line) => /heap|Error/.test(line)) ?? ''}`);
+      }
+      const { flags, text } = JSON.parse(out);
+      assert.deepEqual(flags, opened, `#1083: ${JSON.stringify(src)} flags each opener it leaves open: ${JSON.stringify(flags)}`);
+      for (const word of words) assert.ok(text.includes(word), `#1083: ${JSON.stringify(src)} keeps ${JSON.stringify(word)}: ${JSON.stringify(text)}`);
+    }
+    console.log('PASS: #1083 — a $$ left open in the words of a tag left open: the run ends, and the tags left open are flagged');
   }
 }

@@ -160,15 +160,17 @@ export function composeRel(baseSrc, src) {
 }
 
 /**
- * A name written in the file `file`, as every reader of it reads it: in the one spelling, from the master's folder
- * (master-document.md §Path resolution, "A name is read where it stands"; #968). A value that names no file (an
- * `@id`, an `#anchor`, a `?query`, a URL) and a name from `/` are kept as written.
+ * A name written in the file `file`, as every reader of it reads it: from the master's folder (master-document.md
+ * §Path resolution, "A name is read where it stands"; #968). A name written in a file in another folder is joined to
+ * that folder, in the one spelling (`joinPath`). A name written in the master's own folder is read there already, and
+ * is kept as written, as is a value that names no file (an `@id`, an `#anchor`, a `?query`, a URL) and a name from `/`.
  * @param {string} file - the file the name is written in, in the one spelling; '' for the master itself.
  * @param {string} name - the name as written.
  * @returns {string}
  */
 export function nameWrittenIn(file, name) {
-  return namesAFile(name) ? composeRel(file, name) : name;
+  const folder = dirOf(file);
+  return folder && namesAFile(name) ? joinPath(folder, name) : name;
 }
 
 /**

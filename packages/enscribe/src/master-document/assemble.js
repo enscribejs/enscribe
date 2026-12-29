@@ -20,7 +20,8 @@
 // unresolved cross-reference renders a visible marker).
 //
 // Cross-file citation registry merge IS done here (#190): a child's <data><library>
-// survives assembly (hoisted, not stripped) and its src is rewritten master-relative,
+// survives assembly (hoisted, not stripped), its src kept as written and read from the
+// child's folder (master-document.md §Path resolution, "A name is read where it stands"),
 // so every library — the master's and any per-chapter ones — joins the ONE project-wide
 // registry buildCitationIndex builds over the assembled tree (master-document.md §Citations).
 //

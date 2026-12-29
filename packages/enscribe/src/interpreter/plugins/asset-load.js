@@ -46,12 +46,12 @@
 //
 // Embedded-vs-external is only about where the bytes live; the body reference is
 // the same (<fig src="@id" />). An embedded reference resolves to a data: URI; an
-// external one resolves to the declared path (already assembly-rebased master-
-// relative for a cross-file child), emitting a plain <img src="path">.
+// external one resolves to the declared path, read from the folder of the file that
+// declares it (#968), emitting a plain <img src="path">.
 //
 // Scope (#190): single-file and cross-file; embedded (png/jpg/jpeg/svg/gif/webp)
 // and external assets; re-placement of one asset; JATS <graphic> export (DONE —
-// data: URI / rebased path, DTD-valid). FORMAT_MIME below is the embedded media-type
+// data: URI / the declared path, DTD-valid). FORMAT_MIME below is the embedded media-type
 // extension point. (#313 slice 1 adds opaque <dataset> storage to this harvest; the
 // fig-shaped @-resolver below is neutralized in slice 2, not here.)
 

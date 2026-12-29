@@ -12,7 +12,8 @@
 //   - a stored picture is read from the file of its declaration, not the file that places it (both ways)
 //   - a table's data named in a chapter is read from the chapter's folder; its message quotes the name as written
 //   - what stays apart: a name in the main file's own text, a name from `/`, a web address, an `@id` placed in the
-//     main file, a cell of a data table (no place: the main file's folder)
+//     main file, a cell of a data table (no place: the main file's folder); a name written in the main file's own
+//     folder keeps its spelling (`./own.png`), in the main file and in a part beside it, where a chapter's is joined
 //
 // Every input is written for this test. The files are held in a map, read by their one name, as the command line
 // reads them from the main file's folder.
@@ -147,8 +148,11 @@ export function run() {
 
   // ── What stays apart ──────────────────────────────────────────────────────
   {
-    const main = `${MAIN}\n<section | In the main file>\n\nIts own: <fig src=root.png />.\n`;
+    const main = `${MAIN}\n<section | In the main file>\n\nIts own: <fig src=root.png />, <fig src=./own.png />.\n\n<chapter src="two.emd" | Two>\n`;
+    const beside = 'A part beside the main file: <fig src=./beside.png />.\n';
     const chapter = [
+      'Joined: <fig src=./joined.png />.',
+      '',
       'From the top: <fig src=/top.png />.',
       '',
       'On the web: <fig src="https://example.com/w.png" />.',
@@ -159,14 +163,17 @@ export function run() {
       '>',
       '',
     ].join('\n');
-    const { html } = runBook({ 'main.emd': main, 'ch/one.emd': chapter });
+    const { html } = runBook({ 'main.emd': main, 'ch/one.emd': chapter, 'two.emd': beside });
     const shown = pictures(html);
     assert.ok(shown.includes('root.png'), `a name in the main file's own text is read from the main file's folder (got ${shown.join(', ')})`);
+    assert.ok(shown.includes('./own.png'), `a name in the main file keeps its spelling (got ${shown.join(', ')})`);
+    assert.ok(shown.includes('./beside.png'), `a name in a part beside the main file keeps its spelling (got ${shown.join(', ')})`);
+    assert.ok(shown.includes('ch/joined.png'), `a name in a chapter in a folder is joined to it, in the one spelling (got ${shown.join(', ')})`);
     assert.ok(shown.includes('top.png'), `a name from / is read from the project's top (got ${shown.join(', ')})`);
     assert.ok(shown.includes('https://example.com/w.png'), `a web address stays as written (got ${shown.join(', ')})`);
     // A cell of a data table has no place (recursive-content-spec.md, "What is not placed"): its name is read from the
     // main file's folder, as before.
     assert.ok(shown.includes('cell.png'), `a name in a cell of a data table, which has no place, is read from the main file's folder (got ${shown.join(', ')})`);
-    console.log('PASS: a name in the main file, from /, on the web, and in a data table\'s cell stays where it was read');
+    console.log('PASS: a name in the main file, beside it, from /, on the web, and in a data table\'s cell stays where it was read, as written');
   }
 }

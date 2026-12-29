@@ -30,7 +30,7 @@ import { fromHtml } from 'hast-util-from-html';
 import { discover } from '../../core/walkers/discover.js';
 import { parseInlineCellToMdast } from '../lib/parse-inline.js';
 import { isHtmlGridTable } from '../handlers/table.js';
-import { placesFrom, placesSpliced } from '../../core/content-places.js';
+import { placesWithin, placesSpliced } from '../../core/content-places.js';
 
 /**
  * mdast-transform plugin. Stamps `node._htmlTable` on a no-format raw-HTML
@@ -139,8 +139,10 @@ function pushRow(tr, section, W, rows, say, places) {
     const divider = isDividerCell(el);
     if (!divider) allDivider = false;
     const inner = divider ? { source: '', from: null } : innerSource(el, W);
-    // The cell's words, and where they stand: from where the cell's first child begins in the table's words.
-    const words = decodeEntities(inner.source, places && inner.from != null ? placesFrom(places, inner.from) : null);
+    // The cell's words, and where they stand: from where the cell's first child begins in the table's words, to the
+    // end of the cell's words (no further, so a cell's record holds its own lines, not the rest of the table's).
+    const record = places && inner.from != null ? placesWithin([{ at: 0, offset: 0 }], places, inner.from, inner.source.length) : null;
+    const words = decodeEntities(inner.source, record);
     const cell = { header: el.tagName === 'th', inline: parseInlineCellToMdast(words.text, words.places) };
     const cs = parseInt(el.properties?.colSpan ?? el.properties?.colspan, 10);
     const rs = parseInt(el.properties?.rowSpan ?? el.properties?.rowspan, 10);

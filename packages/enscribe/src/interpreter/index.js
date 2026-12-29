@@ -1618,7 +1618,7 @@ export function liftToCanonicalMdast(source, { recover = false, file } = {}) {
  * recursive content; `enscribe import --emd` and `enscribe import-jats --emd` run them over the
  * importer's tree before the serializer writes it (#187, slice 3; notes/specs/lift-lower-round-trip.md,
  * "Imported trees"). The render pipeline runs the same plugins in its own order, after recursive
- * content and the src rebase. The tree is changed in place and returned; what the steps say goes on
+ * content. The tree is changed in place and returned; what the steps say goes on
  * `file` (a fresh one when none is given).
  *
  * @param {import('mdast').Root} tree - a tree in the parser's shapes, its tag content already parsed.

@@ -280,8 +280,8 @@ export function pageDirAssets(pageDir, masterDir, destPrefix) {
 // #408: the referenced-vs-shipped audit (+ referenced-subdirectory shipping). pageDirAssets
 // ships a page dir's TOP-LEVEL files; nothing verified that what a page's markup actually
 // REFERENCES exists and ships — a renamed image broke silently, and a child-subdirectory
-// asset (now correctly rebased by the universal src rebase) could never ship at its
-// referenced path. This audit closes both: every file a page shows either ships at its place
+// asset (now read from its child's folder, master-document.md §Path resolution, "A name is
+// read where it stands") could never ship at its referenced path. This audit closes both: every file a page shows either ships at its place
 // (so the URL-depth resolution is correct by construction — the file lands exactly where the
 // page's address points) or produces a visible build warning. The files a page shows are the
 // names its page writer wrote as a `src` (the run's ENSCRIBE_PAGE_NAMES, #625): each read from

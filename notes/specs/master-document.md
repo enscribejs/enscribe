@@ -159,18 +159,21 @@ travels with a document), so `my%20part.emd` is the file `my part.emd`, and `par
 `part.emd?v=2` are the file `part.emd`. The master's own entries are spelled the same way, so
 `./part.emd` written in the master and `part.emd` written beside it name one file.
 
-**A name is read where it stands.** The same composition gives every other name a named file
-writes its one name: a picture's, a table's data, a library's, a dataset's, wherever it stands in
-that file (#968). The tree keeps the name as the author wrote it, and a name's place says the file
-it stands in (`recursive-content-spec.md`, "A place says its file"; #619). Each reader of a name
-joins it to that file's folder when it reads it, with one function (`nameAsRead`,
+**A name is read where it stands.** The same composition gives the `src` of every tag a named
+file writes its one name: a picture's, a table's data, a library's, a dataset's, wherever it stands
+in that file (#968). The tree keeps the name as the author wrote it, and a name's place says the
+file it stands in (`recursive-content-spec.md`, "A place says its file"; #619). Each reader of a
+name joins it to that file's folder when it reads it, with one function (`nameAsRead`,
 `core/content-places.js`): the picture's handler, the readers of tables' data and of libraries, the
-data store, and the exports. Nothing rewrites the name before then. So a name in a caption, a box, a
+data store, and the JATS export. Nothing rewrites the name before then. A name written in the main
+file's own folder is read there already and is kept as written. So a name in a caption, a box, a
 Markdown table's rows or a cell of a table written in HTML is read from its file's folder like any
 other, and a message or a tip quotes the name as written, in the file the message names (#972). A
 name the data store holds is read from the file of its declaration: a `<fig src="@id" />` takes the
 stored name and the place it stands in. A name with no place (a cell of a data table, CSV, TSV or
-JSON: `recursive-content-spec.md`, "What is not placed") is read from the main file's folder.
+JSON: `recursive-content-spec.md`, "What is not placed") is read from the main file's folder
+(#1087). A link's `href` is written as it stands, so a link to a file is read from the main file's
+folder too (#1086).
 
 **A name from `/`.** A name that starts with one `/` names a file from the project's top folder: the
 folder of an article, of a book's main file, or of a website's main file (#625; Ariel, 25 December

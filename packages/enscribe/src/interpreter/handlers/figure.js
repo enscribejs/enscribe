@@ -72,7 +72,8 @@ export function figureHandler(state, node, vocab) {
   // The alt text falls back to the caption's plain words (notes/specs/frameable.md, "A caption's plain words"; #569):
   // the caption given apart, or what the figure holds where it is the caption.
   //
-  // #408 B7 — DECISION (Ariel, 2026-07-15): the figure `src` is emitted verbatim with NO
+  // #408 B7 — DECISION (Ariel, 2026-07-15): the figure `src` is emitted as its name reads it (the name as written,
+  // from the folder of the file it stands in, #968), with NO
   // handler-time filesystem existence check, and that is a NON-GOAL, not a gap. A figure
   // legitimately resolves its src in the BROWSER (a relative path the reader's browser fetches,
   // an `@id`/`data:`/`http(s)` reference the handler must not touch), so a build-time fs.stat here
@@ -88,7 +89,7 @@ export function figureHandler(state, node, vocab) {
     // that says no width writes none, and the step that reads the tag has said so.
     const width = pictureWidth(node.kwargs?.width);
     // #907 (delivery-modes.md, "A picture in PDF"; ruled 2026-12-23): no browser shows a picture in PDF, so one is shown from
-    // the SVG a build makes of it, named for it, and the PDF's name stands beside it. The one exception to the verbatim
+    // the SVG a build makes of it, named for it, and the PDF's name stands beside it. The one exception to the
     // `src` above: every surface then finds that file on the list of the files the page shows, and none rewrites the page.
     // A tail (`#page=2`) is not kept: the SVG is of the first page.
     const pdf = pdfFileOf(src);

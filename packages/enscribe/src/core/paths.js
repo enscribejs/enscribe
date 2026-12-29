@@ -59,7 +59,7 @@ export function joinPath(dir, src) {
  * web address, read in the folder `here`, or, for a name from `/`, in the project's top. So a `?…` or `#…` tail is no
  * part of the file, a `%XX` is the letter it stands for, a `\` is a `/`, a tab or a line break is dropped. A name the
  * first place reads no file from (`a%2Fb.emd`, a bad escape, a scheme with no `//` such as `fig:data.emd`) gets a key no
- * path gives: a NUL, then the name. A web address (web-address.js) stays as written, its `?…` included: a server may
+ * path gives: a NUL, then the name. So does a name that names no file, by the part's own answer (partNotRead, below; #1072). A web address (web-address.js) stays as written, its `?…` included: a server may
  * answer each differently.
  *
  * The folders are read below a made-up top deep enough that a `..` above the project's top stays a `..`, where a page
@@ -71,7 +71,7 @@ export function joinPath(dir, src) {
 export function pathFromTheTop(name, here) {
   // A name is sorted as every reader sorts it (web-address.js; pageAddressOf): a web address first, then a file.
   if (isWebAddress(name)) return name;
-  if (!namesAFile(name)) return `\0${name}`;
+  if (partNotRead(name) !== null) return `\0${name}`;   // one "names no file" answer, the part's own (#1072)
   const top = fromTheTop(name);
   const folder = top || !here ? COMPARED_TOP : `${COMPARED_TOP}${here.split('/').map(encodeURIComponent).join('/')}/`;
   let url;

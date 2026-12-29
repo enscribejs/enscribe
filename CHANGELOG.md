@@ -670,6 +670,13 @@ and the date. The commit log is the record of every change.
 - On a website, a heading opened by its address stands below the top bar in a window 900 pixels wide or more, and in
   a narrower window the bar scrolls away. Before, the bar could cover the heading. The settings button is a gear that
   reads clearly at its size. A long heading can break one word earlier, to leave room for its `#`.
+- When you change a setting in the settings panel, the panel changes that setting in the document's `<config>` and
+  nothing else. Before, a value with a `/` in it was cut at the `/`: picking another citation style in a document with
+  `<config citation-style=styles/ieee.csl />` wrote `citation-style=vancouver/ieee.csl`, and Default left
+  `<config/ieee.csl />`. A value with a space is now written in quotation marks. A setting added to a `<config>` written
+  with opening and closing tags goes into its opening tag; before, it went after the closing tag. A new `<config>` goes
+  after a `<meta … />` written as one tag; before, it went at the top of the file, or into a code block that showed
+  `</meta>`.
 - The gear's sliders start at the page's own text size, line spacing and text width, and Reset puts them back there.
   Where a page's own value lies outside a slider's range, such as a text width under 540 or over 1000 pixels that a
   document sets, the slider's range grows to take it in, also when the reader has set another value; a value the

@@ -16,15 +16,16 @@
 // a cross-page `<xref>` could not resolve, since each page was a separate pass). Two numbering/render phases,
 // then a framing pass.
 // PHASE 1 numbers each page in its OWN native
-// scope — an article as an article, a book as a book (assembleAndNumber/prepareBook) — and harvests its
+// scope — an article as an article, a book as a book (prepareBook) — and harvests its
 // cross-reference registry, MERGING every anchor into ONE site registry (anchor → its NATIVE number + the
-// page/chapter-page that owns it). PHASE 2 renders each page NATIVELY through the SAME shared per-document
-// path the CLI single-document build uses (renderArticleDocument for an article, assembleAndNumber +
-// publishBookPageBodies for a book), with the page's numbering registry pre-seeded to a read-through over the
+// page/chapter-page that owns it). PHASE 2 renders each page NATIVELY, written as the CLI single-document build
+// writes a page (stringified for an article, publishBookPageBodies for a book), with the page's numbering registry
+// pre-seeded to a read-through over the
 // site registry — so a cross-page `<xref>` resolves to its target's native number — then rewrites the outbound
 // cross-reference href to the owning page's file. Each page is framed by the ONE static website shell
 // (composeWebsiteShellPage, #295). Nothing is flattened: books keep book numbering, articles keep article
-// numbering, and cross-page cross-references resolve in every direction. A website page passes only assetsDir, keeping
+// numbering, and cross-page cross-references resolve in every direction. Each phase reads each page, and the footer,
+// through the engine's readPage, from the disk (website.md, "One reading of a page"). A website page passes only assetsDir, keeping
 // its embed/dsl at the library defaults (a multi-page site does not inline KaTeX CSS into every page).
 
 import { CliError } from './lib/cli-error.js';
@@ -60,22 +61,19 @@ import {
   ownerOfPlace,
   sitePlacesOf,
   routesToAddresses,
-  resolveAssemblyStrict,
   fileOfChapter,
   notFoundViewHtml,
   pageErrorViewHtml,
   NOT_FOUND_SLUG,
-  assembleMasterDocument,
-  hasMasterSrcEntries,
+  readPage,
   EXHIBIT_WRAPPERS,
 } from '@enscribejs/enscribe';
 import { TAGS } from '@enscribejs/enscribe/core/html-tag';
-import { ENSCRIBE_NAV_MODEL, ENSCRIBE_REGISTRY, ENSCRIBE_PAGE_LINK_RESOLVER, ENSCRIBE_SITE_PLACES, ENSCRIBE_PLACES, ENSCRIBE_CONFIG, ENSCRIBE_STRICT_ASSEMBLED, ENSCRIBE_FILES_READ, ENSCRIBE_LOADED_SOURCES, ENSCRIBE_LISTED_ADDRESSES, ENSCRIBE_SITE_LOOK, ENSCRIBE_PAGE_PLACE, ENSCRIBE_PAGE_NAMES } from '@enscribejs/enscribe/core/file-data-keys';
+import { ENSCRIBE_NAV_MODEL, ENSCRIBE_PAGE_LINK_RESOLVER, ENSCRIBE_SITE_PLACES, ENSCRIBE_PLACES, ENSCRIBE_CONFIG, ENSCRIBE_FILES_READ, ENSCRIBE_LOADED_SOURCES, ENSCRIBE_LISTED_ADDRESSES, ENSCRIBE_SITE_LOOK, ENSCRIBE_PAGE_PLACE, ENSCRIBE_PAGE_NAMES } from '@enscribejs/enscribe/core/file-data-keys';
 import { pageAddressOf, fromTheTop, lookedForFromTheTop } from '@enscribejs/enscribe/core/paths';
 import { readFailureReason, FILE_NOT_FOUND } from '@enscribejs/enscribe/core/read-failure';
-import { classifyDocType } from '@enscribejs/enscribe/interpreter/lib/classify-doc-type';
 import { readConfigBool } from '@enscribejs/enscribe/interpreter/lib/config-helpers';
-import { buildDocumentPipeline, renderArticleFile, renderArticleTreeFile, assembleAndNumber, fromTheProjectTop } from './render-document.js';
+import { buildDocumentPipeline, fromTheProjectTop } from './render-document.js';
 import { diagnosticsScript } from './diagnostics.js';
 import { isMadeSvg } from './pdf-pictures.js';
 import { placeOf } from './lib/folder-names.js';
@@ -496,10 +494,11 @@ function buildHeadMeta({ up, description, ogTitle, siteName, icons, picture }) {
   return lines.join('\n');
 }
 
-export function buildStaticWebsite({ masterSource, masterDir, defaultCss, siteBaseUrl = null, diagnostics = null, given = null, onRun = null }) {
+export function buildStaticWebsite({ masterSource, masterDir, defaultCss, siteBaseUrl = null, diagnostics = null, given = null, onRun = null, reader = { ran: () => {} } }) {
   // The files the command fetched for the site, by address (#944, #761): every page's run reads with them, and the
   // menu's run. `onRun(file)` is called on each run's file once it has run, before its messages are said and before a
   // page lists them: the command adds its note of what it fetched there (cli.js, readFetching).
+  // `reader` is the command's loop's (readFetching): each page's read tells it what the run missed (readPage).
   const givenFiles = given ? { [ENSCRIBE_LOADED_SOURCES]: given } : {};
   const warnings = [];
   // #727: the icons the site has, and its shared picture only at the address the build was told.
@@ -536,7 +535,7 @@ export function buildStaticWebsite({ masterSource, masterDir, defaultCss, siteBa
   //    Collisions are ALWAYS-RENDER (allocatePageSlug; never a build error): a derived (tier 2/3)
   //    duplicate uniquifies + warns; a pinned `<meta slug>` duplicate is NOT renamed — it warns and
   //    its links are ambiguous (the per-link non-resolution is #299 slice 3), but the build completes.
-  const pageData = [];                 // [{ page, resolved, source, slug, isBook }] in nav order
+  const pageData = [];                 // [{ page, resolved, source, slug }] in nav order
   const failedPages = [];              // #405: [{ slug, title, reason }] — each ships an error page at its address
   const pageInfo = new Map();          // slug → { title, isDerived, src }
   // Each page read and named, and its path (readSitePages, shared with pageAddresses, #829). #404: `not-found`
@@ -545,86 +544,22 @@ export function buildStaticWebsite({ masterSource, masterDir, defaultCss, siteBa
   // page titled "Not Found" is uniquified to `not-found-2` etc.
   const site = readSitePages(entries, masterDir);
   warnings.push(...site.folderWarnings);   // #1054: each group's folder cut from a long title, once
-  // The page's OWN document class — the shared classifier (1-C from #316) over a PARSED tree, so a
-  // `<meta>` inside a code EXAMPLE is correctly skipped (it is a code node, not an enscribeTag). This
-  // replaces a raw-source regex that matched the first literal `type=` and could mis-read an example.
-  // One parse-only proc, reused across pages (parse ignores assetsDir).
-  const classifyProc = buildDocumentPipeline({});
   for (const { page, resolved, source, failed, slug, pinned, pageTitle, slugWarnings } of site.pages) {
-    // #417: an inline `<item | Title>` page has NO `src` child file — it is the zero-length-splice
-    // case of §Transclusion: its page content is the body authored in the master (captured by the
-    // website structurer as `page.body`). Build it into an article tree that renders as a standalone
-    // page; its assets resolve against the master dir. (Do NOT call resolvePageSource with an
-    // undefined src — that is the #417 TypeError; the inline form is legal by construction.)
-    let tree;
-    let isBook = false;
-    let reads = [];                   // the files its assembly read
-    let assembledStrictMode = 'off';  // #460: a multi-file ARTICLE page's document-wide strict-mode (from its master's <config>)
-    if (page.src == null) {
-      tree = { type: 'root', children: page.body ?? [] };
-    } else {
-      if (failed) {
-        // #405: the page cannot be read — it degrades to an ERROR PAGE AT ITS OWN ADDRESS
-        // (the decision: never a silent skip, never a chrome link into a 404). The nav
-        // entry keeps its structurer slug; the stub emits after the render loop.
-        // The page's file is not there: the one wording, as the live site says it (principles.md; #919). A page named by
-        // a web address says the rule's sentence instead (#1050).
-        const reason = page.refused ?? `could not load "${page.src}": ${FILE_NOT_FOUND}`;
-        warnings.push(`${reason} — its address ships the failed-page view`);
-        failedPages.push({ slug: page.slug, title: page.title || page.slug, reason });
-        continue;
-      }
-      // ONE parse serves classification, the structural assembly gate (#426), and the marker-7
-      // splice base below — a parse is ~50% of a full render (measured), so it is not repeated.
-      const pageTree = classifyProc.parse(source);
-      isBook = classifyDocType(pageTree).type === 'book';
-      // #404 marker 7: interstitial master content authored after this `<item src>` (captured as
-      // `page.body` by the website structurer) JOINS this page. For an ARTICLE page, splice it as
-      // trailing content of ONE tree — so a figure in the interstitial numbers within this page and
-      // its ids are owned by this page (the routing invariant needs the ids on a real page) — and
-      // render via the tree seam. No interstitial → tree stays unset → source render, byte-identical.
-      // #424/#426: an ARTICLE page whose PARSE carries src-entries (an <include>, or a structural
-      // src form) ASSEMBLES into the same tree seam. The gate is STRUCTURAL (hasMasterSrcEntries on
-      // the parsed tree) — a src-form inside a code fence or inline-code span is literal text and
-      // never triggers assembly, so a page that TEACHES `<include src=…>` in fenced examples (the
-      // Design page) renders as the plain article it is. Paths resolve page-relative.
-      const needsAssembly = !isBook && hasMasterSrcEntries(pageTree);
-      if (needsAssembly) {
-        const assembleProc = buildDocumentPipeline({ assetsDir: resolved.pageDir, projectDir: masterDir });
-        // #460: strict-mode is document-wide — a multi-file article page assembles HERE (not via
-        // renderArticleFile, so the interstitial can splice into one tree below), so thread strict here
-        // too: resolve the page-master's <config strict-mode> and, when strict, off-parse every child so
-        // the register reaches them. The website has no CLI strict option — the mode is the master's
-        // config alone (detectStrictMode's option is undefined). The mode rides pageData2 into the tree
-        // render (renderArticleTreeFile) as ENSCRIBE_STRICT_ASSEMBLED, so resolveStrictMode records it.
-        const strict = resolveAssemblyStrict(assembleProc, pageTree, undefined);
-        assembledStrictMode = strict.mode;
-        tree = assembleMasterDocument({
-          source,
-          readFile: (rel) => readFileAt(resolved.pageDir, rel, masterDir),   // a web address, read in the page's folder; from `/`, the site's (#625)
-          here: pageReading(masterDir, resolved).folder,   // the include chain compares paths from the site's top (#1060)
-          resolve: (rel) => rel,
-          parse: strict.parse,
-          warn: (m) => warnings.push(`page "${page.src}": ${m}`),
-          selfSrc: pageReading(masterDir, resolved).main,
-          onRead: (name) => reads.push(name),
-        });
-      }
-      if (!isBook && page.body && page.body.length > 0) {
-        if (!tree) tree = pageTree;    // the one parse above — the former fresh re-parse, reused
-        tree.children.push(...structuredClone(page.body));   // a copy: the render changes its tree, and an editor is given the body (#719)
-      }
-      // #433: a BOOK page's trailing interstitial (page.body) is no longer dropped — it rides `bookTrailing`
-      // (below) into assembleAndNumber for BOTH phases (Phase 1 id-harvest + Phase 2 render), splicing into
-      // the LAST book-part (deepest-open-container) via spliceBookInterstitial. The article branch above
-      // still splices its interstitial into the one page tree; only the insertion mechanism differs by type.
+    if (page.src != null && failed) {
+      // #405: the page cannot be read — it degrades to an ERROR PAGE AT ITS OWN ADDRESS
+      // (the decision: never a silent skip, never a chrome link into a 404). The nav
+      // entry keeps its structurer slug; the stub emits after the render loop.
+      // The page's file is not there: the one wording, as the live site says it (principles.md; #919). A page named by
+      // a web address says the rule's sentence instead (#1050).
+      const reason = page.refused ?? `could not load "${page.src}": ${FILE_NOT_FOUND}`;
+      warnings.push(`${reason} — its address ships the failed-page view`);
+      failedPages.push({ slug: page.slug, title: page.title || page.slug, reason });
+      continue;
     }
-    warnings.push(...slugWarnings);    // said here, after the page's own assembly, as they always were
+    warnings.push(...slugWarnings);
     pageInfo.set(slug, { title: pageTitle, isDerived: !pinned, src: page.src });
-    // #433: `bookTrailing` carries a book page's trailing interstitial (page.body) to both compose phases;
-    // an article page already spliced its body into `tree` above, so it carries none.
-    const bookTrailing = isBook && page.body && page.body.length > 0 ? page.body : undefined;
-    pageData.push({ page, resolved, source, tree, slug, isBook, bookTrailing, reads, assembledStrictMode });
+    // Each phase reads the page anew through readPage (website.md, "One reading of a page").
+    pageData.push({ page, resolved, source, slug });
   }
   // #405: an all-pages-failed site still BUILDS — shell + a failed-page stub per nav entry +
   // the loud summary (never a crash, never empty silence). Only a genuinely empty nav —
@@ -766,15 +701,23 @@ export function buildStaticWebsite({ masterSource, masterDir, defaultCss, siteBa
     const byDepth = new Map();
     const render = (outPath, up) => {
       try {
-        const footerFile = renderArticleFile({ value: source, path: footerPath, data: {
-          // What a page's run has of the site (below, PASS 2), as the footer's own: it is no page.
-          ...seedRegistry(),
-          ...givenFiles,
-          [ENSCRIBE_PAGE_LINK_RESOLVER]: makePageLinkResolver(outPath, 'the footer', sayOnce),
-          [ENSCRIBE_SITE_PLACES]: sitePlacesOf(places),
-          [ENSCRIBE_SITE_LOOK]: look,
-          [ENSCRIBE_PAGE_PLACE]: { top: up, here: `${up}${folder}` },
-        } }, { assetsDir: footerDir, projectDir: masterDir, documentFontsCss: 'skip', katexCss: 'skip' });
+        // Read as a page with no menu text (readPage; website.md, "One reading of a page"), in its own folder.
+        const read = readPage(source, {
+          name: basename(footerPath), here: fromTheProjectTop(masterDir, footerDir), path: footerPath,
+          reader: pageReader(footerDir),
+          pipelineFor: () => buildDocumentPipeline({ assetsDir: footerDir, projectDir: masterDir, documentFontsCss: 'skip', katexCss: 'skip' }),
+          data: {
+            // What a page's run has of the site (below, PASS 2), as the footer's own: it is no page.
+            ...seedRegistry(),
+            ...givenFiles,
+            [ENSCRIBE_PAGE_LINK_RESOLVER]: makePageLinkResolver(outPath, 'the footer', sayOnce),
+            [ENSCRIBE_SITE_PLACES]: sitePlacesOf(places),
+            [ENSCRIBE_SITE_LOOK]: look,
+            [ENSCRIBE_PAGE_PLACE]: { top: up, here: `${up}${folder}` },
+          },
+        });
+        const footerFile = read.file;
+        footerFile.value = String(read.proc.stringify(read.tree, footerFile));
         if (first) { onRun?.(footerFile); diagnostics?.report(footerFile); }
         first = false;
         // A cross-reference to a place on a page leads to that page, as a page's does.
@@ -837,17 +780,40 @@ export function buildStaticWebsite({ masterSource, masterDir, defaultCss, siteBa
   // PHASE 1 (website.md) — number every page natively, harvest, MERGE into one site cross-reference registry, and
   // build the read-through SEED Phase 2 consumes. The composition is the BROWSER-PURE core
   // (master-document/compose-site.js, the live #300 step 1, #324) — this static build is now just one caller
-  // of it; a later live caller is the other. The static side injects its readFileSync-based assembleAndNumber
-  // + document pipeline (the live side will inject fetch-based ones) and keeps the static URL scheme via
-  // destPrefixOf. Returned maps: idToOwner + ownerToUrl resolve a cross-page href; bookFnameOwner is the
+  // of it; the live page is the other. The static side injects its read of a page (readOf: readPage with its reader of
+  // the disk) and keeps the static URL scheme via destPrefixOf. Returned maps: idToOwner + ownerToUrl resolve a cross-page href; bookFnameOwner is the
   // per-chapter-page "current owner" in Phase 2; seedRegistry() seeds each render's read-through over the merge;
   // linkedPlaces gives each page the places the site's links name on it (#915).
+  // A page read once through readPage (website.md, "One reading of a page"), from the disk: its names in its own folder,
+  // a name from `/` from the site's top (#625), its include chain from its main file's name (pageReading, #1060). `site`
+  // is the run's data, given before the run (none in Phase 1); `pipeOpts(isBook)` the pipeline's options for a page of
+  // that kind; `warn` what its assembly says. The menu's text joins a page written in a file; a page written in the
+  // menu is that text alone (#417).
+  // A read given the site's data tells the command's loop what its run missed; Phase 1's reads, which are given no file
+  // the command fetched, do not: the page's Phase 2 read asks for it, reads it and notes it (delivery-modes.md).
+  const pageReader = (pageDir, ran = reader.ran) => ({ readFile: (rel) => readFileAt(pageDir, rel, masterDir), ran });
+  const readOf = ({ page, resolved, source }, { site = null, path, pipeOpts, warn }) => {
+    const { main, folder } = pageReading(masterDir, resolved);
+    return readPage(page.src == null ? null : source, {
+      name: main, here: folder, path,
+      reader: pageReader(resolved.pageDir, site ? reader.ran : () => {}),
+      pipelineFor: (isBook) => buildDocumentPipeline(pipeOpts(isBook)),
+      ...(site ? { data: site } : {}),
+      ...(page.src == null ? { body: page.body } : { trailing: page.body }),
+      warn,
+    });
+  };
   const { siteHarvest, idToOwner, ownerToUrl, bookFnameOwner, places, linkedPlaces, seedRegistry } = composeSiteRegistry({
     pages: pageData,
     destPrefixOf,
-    // Every page of the site reads a name from `/` in the site's folder (#625).
-    buildPipeline: (opts) => buildDocumentPipeline({ ...opts, projectDir: masterDir }),
-    assembleAndNumber: (o) => assembleAndNumber({ ...o, pipeOpts: { ...o.pipeOpts, projectDir: masterDir } }),
+    // Phase 1: each page read with no site data. What its assembly says is said once, here, under the page's name as
+    // the main file writes it (a book's, its slug).
+    read: (data) => readOf(data, {
+        path: data.resolved.sourcePath,
+        // Every page of the site reads a name from `/` in the site's folder (#625).
+        pipeOpts: () => ({ assetsDir: data.resolved.pageDir, projectDir: masterDir }),
+        warn: (m, _file, isBook) => warnings.push(`page "${isBook ? data.slug : data.page.src}": ${m}`),
+      }),
     warn: (m) => warnings.push(m),
   });
 
@@ -887,28 +853,40 @@ export function buildStaticWebsite({ masterSource, masterDir, defaultCss, siteBa
     files.set(`${destPrefixOf(data.slug)}${SOURCE_FILE}`, JSON.stringify({ main, folder, files: sources, ...more }));
   };
   for (const data of pageData) {
-    const { page, resolved, source, tree, slug, isBook, bookTrailing, reads, assembledStrictMode } = data;
+    const { page, resolved, slug } = data;
     const destPrefix = destPrefixOf(slug);
     const colocatedAssets = pageDirAssets(resolved.pageDir, masterDir, destPrefix);
     for (const a of colocatedAssets) shippedAssetDests.add(a.to); // seed BEFORE the audit (no dup ships)
     try {
-      if (isBook) {
-        // Re-number with the read-through seeded so the book's OUTBOUND cross-page cross-references resolve to native
-        // numbers (the assembler warnings were already collected in Phase 1, so suppress them here). The
-        // authored `<a {slug}>` resolver (#318) rides the SAME file.data: the engine resolves the markers
-        // in-tree as publishBookPageBodies stringifies each chapter. Every chapter page sits at the book's
-        // `${destPrefix}…` depth (a flat filename, no sub-dir), so ONE resolver — built at that depth —
-        // serves them all; the within-book scheme + warnings match the per-page form this replaced.
-        const { numbered, file, proc } = assembleAndNumber({
-          source, sourcePath: resolved.sourcePath, masterDir: resolved.pageDir,
-          // #405: the dead sink dies — Phase-2 assembler warnings ride the book's own vfile
-          // like every other producer (#402). Phase 1 collected the site-scoped copies; these
-          // carry the per-book provenance the seam's summary and recap group by.
-          pipeOpts: { assetsDir: resolved.pageDir, projectDir: masterDir },
-          // The book's pages stand in its folder of the built site, `destPrefix` (#625: a name from `/` is written from there).
-          fileData: { ...seedRegistry(), [ENSCRIBE_PAGE_LINK_RESOLVER]: makePageLinkResolver(`${destPrefix}index.html`, slug), [ENSCRIBE_SITE_PLACES]: sitePlacesOf(places, slug), [ENSCRIBE_LISTED_ADDRESSES]: new Set(linkedPlaces.get(slug)), [ENSCRIBE_SITE_LOOK]: look, [ENSCRIBE_PAGE_PLACE]: { top: upFrom(`${destPrefix}index.html`) }, ...givenFiles },
-          trailingBody: bookTrailing,   // #433: splice the trailing interstitial into the last chapter (same as Phase 1)
-        });
+      // Phase 2: the page read anew (readPage), its run given the site's data before it: the read-through seed, so that
+      // its OUTBOUND cross-page cross-references resolve to native numbers; the authored `<a {slug}>` resolver (#318),
+      // which the engine runs in-tree (a book's chapters all stand at the book's depth, so one resolver built there
+      // serves them); the site's places (a link to a place is checked against them, a.js) and the places its links name
+      // here (#915); the site's look (`wide`, page-columns.md); the page's place (#625: a name from `/` is written from
+      // there); and the files the command fetched. A page's pipeline skips the fragment's own font and KaTeX links (#296:
+      // the page's head links each once); a book's chapters are written by publishBookPageBodies.
+      const outPath = `${destPrefix}index.html`;
+      const got = readOf(data, {
+        site: {
+          ...seedRegistry(),
+          ...givenFiles,
+          [ENSCRIBE_PAGE_LINK_RESOLVER]: makePageLinkResolver(outPath, slug),
+          [ENSCRIBE_SITE_PLACES]: sitePlacesOf(places, slug),
+          [ENSCRIBE_LISTED_ADDRESSES]: new Set(linkedPlaces.get(slug)),
+          [ENSCRIBE_SITE_LOOK]: look,
+          [ENSCRIBE_PAGE_PLACE]: { top: upFrom(outPath) },
+        },
+        // #402: each page's run file is named by its source file (a page written in the menu has none, #417).
+        path: page.src != null ? resolved.sourcePath : undefined,
+        pipeOpts: (isBook) => (isBook
+          ? { assetsDir: resolved.pageDir, projectDir: masterDir }
+          : { assetsDir: resolved.pageDir, projectDir: masterDir, documentFontsCss: 'skip', katexCss: 'skip' }),
+        // What an article's assembly says was said in Phase 1. A book's is said on its run's file too, as it was (#405).
+        warn: (m, file, isBook) => { if (isBook) file.message(m); },
+      });
+      const menuText = page.body?.length ? page.body : undefined;   // the menu's text, as an editor is given it (#719)
+      if (got.isBook) {
+        const { tree: numbered, file, proc } = got;
         // #405 (#403's unowned-anchor row for website books): routing diagnostics reach the stream.
         const addresses = new Map();
         const bookBodies = publishBookPageBodies({ numbered, file, proc, addresses,
@@ -925,7 +903,7 @@ export function buildStaticWebsite({ masterSource, masterDir, defaultCss, siteBa
         // is published for those: a book written wholly in its main file keeps it.
         const sources = editable ? sourceFiles(data, file, masterDir) : {};
         const canEdit = (stem) => typeof sources[fileOfChapter(addresses, stem)] === 'string';
-        if ([...addresses.values()].some(canEdit)) publishSource(data, sources, { trailing: bookTrailing, chapters: [...addresses] });
+        if ([...addresses.values()].some(canEdit)) publishSource(data, sources, { trailing: menuText, chapters: [...addresses] });
         for (const [fname, entry] of bookBodies) {
           const outPath = `${destPrefix}${fname}`;
           if (entry.page != null) {
@@ -946,41 +924,12 @@ export function buildStaticWebsite({ masterSource, masterDir, defaultCss, siteBa
           }
         }
       } else {
-        const outPath = `${destPrefix}index.html`;
-        // Pass the read-through via the {value,data} VFile-like source (#133 form) so article numbering +
-        // xref-resolution see the merged site registry for cross-page targets.
-        // #296: this fragment is hosted in the universal shell, whose head already links the document
-        // fonts + KaTeX (HEAD_ASSET_LINKS via composeWebsiteShellPage, PASS 2 below — the single source).
-        // Skip the fragment's own font/KaTeX injection so each asset is linked ONCE, in the head. (The
-        // STANDALONE single-article build is a separate call site (cli.js) and is unaffected — it keeps
-        // embed:true → inline self-contained assets.)
-        // Authored `<a {slug}>` links resolve in-tree during this render — the resolver rides file.data
-        // alongside the read-through seed (#318); the bare-`#anchor` cross-page cross-references rewrite after (a
-        // disjoint href set — slug links carry a path URL, never `href="#…"` — so the order is immaterial).
-        // #402: each page renders on its own vfile (path = the page's source file), reported
-        // through the seam as it completes — channel 1's per-document granularity. #415: the
-        // page's own diagnostics ride the page as its recap script ('' when clean).
-        // #417: an inline `<item | Title>` page renders its pre-parsed body TREE (no source file)
-        // via renderArticleTreeFile — also a vfile, so it reaches the SAME seam (reported + recapped)
-        // exactly like an external page; an external page renders its source.
-        const pageData2 = {
-          ...seedRegistry(),
-          ...givenFiles,
-          [ENSCRIBE_PAGE_LINK_RESOLVER]: makePageLinkResolver(outPath, slug),
-          [ENSCRIBE_SITE_PLACES]: sitePlacesOf(places, slug),   // every page's places: a link to a place is checked against them (a.js)
-          [ENSCRIBE_LISTED_ADDRESSES]: new Set(linkedPlaces.get(slug)),   // the places the site's links name here (#915)
-          [ENSCRIBE_SITE_LOOK]: look,   // the site's look: `wide` from its main file (page-columns.md, "The text's width")
-          [ENSCRIBE_PAGE_PLACE]: { top: upFrom(outPath) },   // #625: a name from `/` is written from the page's place
-          // #626: the run's record of what it read begins with what its assembly read.
-          [ENSCRIBE_FILES_READ]: new Map(reads.map((name) => [name, { document: true }])),
-          // #460: a strict multi-file article page was off-parsed at assembly (above) — record the mode so
-          // resolveStrictMode keeps the lint + recursive sub-parses consistent without reparsing.
-          ...(assembledStrictMode !== 'off' ? { [ENSCRIBE_STRICT_ASSEMBLED]: assembledStrictMode } : {}),
-        };
-        const renderOpts = { assetsDir: resolved.pageDir, projectDir: masterDir, documentFontsCss: 'skip', katexCss: 'skip' };
-        const pageFile = tree
-          ? renderArticleTreeFile(tree, renderOpts, pageData2, page.src != null ? resolved.sourcePath : undefined)
-          : renderArticleFile({ value: source, path: resolved.sourcePath, data: pageData2 }, renderOpts);
+        // #402: each page renders on its own vfile, reported through the seam as it completes — channel 1's
+        // per-document granularity. #415: the page's own diagnostics ride the page as its recap script ('' when clean).
+        // The bare-`#anchor` cross-page cross-references rewrite after the render (a disjoint href set from the slug
+        // links, which carry a path URL).
+        const pageFile = got.file;
+        pageFile.value = String(got.proc.stringify(got.tree, pageFile));
         onRun?.(pageFile);
         diagnostics?.report(pageFile);
         const content = rewriteCrossPageHrefs(String(pageFile), slug, {
@@ -989,7 +938,7 @@ export function buildStaticWebsite({ masterSource, masterDir, defaultCss, siteBa
         // A page written in the website's main file has no source of its own to show (#719).
         const pageNames = pageFile.data[ENSCRIBE_PAGE_NAMES];   // the files the page shows and links to (#625)
         const editor = editable && page.src != null ? { slug, chapter: null, mark: markOf(content, pageNames, resolved.pageDir, masterDir) } : null;
-        if (editor) publishSource(data, sourceFiles(data, pageFile, masterDir), { trailing: page.body?.length ? page.body : undefined });
+        if (editor) publishSource(data, sourceFiles(data, pageFile, masterDir), { trailing: menuText });
         rendered.push({ outPath, slug, title: page.title, content: content + diagnosticsScript(pageFile.messages), editor,
           themeCss: lookTokensCss(pageLook(look, pageFile.data[ENSCRIBE_CONFIG])) });   // the page's look in its head
         assets.push(...auditReferencedAssets(pageNames, resolved.pageDir, masterDir, destPrefix, shippedAssetDests, warnings, slug));

@@ -814,10 +814,11 @@ Enscribe does not rewrite one site's addresses into another's: the check holds f
   how what came back begins.
 
 **Every command reads a file named by a web address (#944).** A library's `src` or a citation style's file can be a web
-address. Every command that reads a document reads it the way the live page does: the command line's one function
-(`readFetching`, `packages/cli/src/cli.js`) runs the command's read step, fetches each web address the run's record says
-it missed, once each, with Node's `fetch`, and runs the read step again with the fetched text given
-(`enscribeLoadedSources`). A read step writes nothing; the command writes what the last run made. A document that names no web address
+address. Every command that reads a document reads it the way the live page does, through the engine's one loop
+(`readFetching`, `master-document/read-page.js`, which the live page uses too): it runs the command's read step,
+fetches each web address the run's record says it missed, once each, with Node's `fetch`, and runs the read step again
+with the fetched text given (`enscribeLoadedSources`). The command line's reader fetches only a web address: a file of
+the computer the run did not find is not there. The note of what it fetched is the command line's own (below). A read step writes nothing; the command writes what the last run made. A document that names no web address
 is read once, as before. Design: `design-build-fetch-1.md`, accepted in reply 27 to session 41.
 
 - **Which commands.** `render`; `build` of an article and of a book, on one page or cut into pages, of a document
@@ -845,8 +846,10 @@ is read once, as before. Design: `design-build-fetch-1.md`, accepted in reply 27
   used the network. It is a note on every channel: the terminal prints it as `info`, and the page's own list shows
   it with `console.info` (channel 3). It follows the document's `<config quiet>`, as the run's other messages do.
   A website's build says it once for the whole site, on the first file whose run read the address and does not
-  keep quiet: a page's, or the site's main file's. So that page's own list shows it too. Each run the site's build
-  makes is given the fetched texts, the run that reads the site's menu included. A one-file page's build, which says
+  keep quiet: a page's, or the site's main file's. So that page's own list shows it too. Each run that writes a
+  part of the site is given the fetched texts: a page's, the footer's, and the run that reads the site's menu. A
+  page's first run, which only numbers it for the site's links (`website.md`, Phase 1), is given none and asks for
+  none. A one-file page's build, which says
   none of its run's other messages (the page shows them when it is opened), says this note, and each address it
   could not fetch, in the reader's words: the page does not carry that file, and fetches it when it is opened.
 - **With no network,** or an address that answers with an error, the file is said in the reader's words, once ("the

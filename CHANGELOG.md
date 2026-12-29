@@ -176,6 +176,8 @@ and the date. The commit log is the record of every change.
   bare `toc`, and Default left a bare or signed flag in place.
 - A live document kept in several files follows the strict mode its main file sets. Before, only the built page did,
   so a live page could show what the built page refused.
+- A page of a built website keeps the strict mode it sets when the menu has text after its item. Before, that text
+  turned the page's strict mode off, so `*words*` on that page became emphasis.
 - `enscribe lift` and `enscribe lower` write some things another way. A code block is `` <``` python | `` with its code
   on the lines after it; before, it was a Markdown fence. A value such as `@fig:x`, `-neg` or `+pos` is written
   without quotes. A tag's `|` is written only where it is needed; before, it was written whenever the words held one.

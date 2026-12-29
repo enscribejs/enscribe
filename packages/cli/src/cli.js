@@ -18,7 +18,7 @@
 import { readFileSync, writeFileSync, existsSync, copyFileSync, cpSync, statSync, lstatSync, unlinkSync, rmdirSync } from 'node:fs';
 import { dirname, resolve, join, basename, extname, relative, sep } from 'node:path';
 import { createRequire } from 'node:module';
-import { buildEnscribePipeline, liftToCanonicalMdast, canonicalizeTree, missedReads, readNamedFile, preloadSources, ENSCRIBE_LOADED_SOURCES, ENSCRIBE_PAGE_TREE, KATEX_CDN_URL, DOCUMENT_FONTS_CDN_URL, writeBuiltFile, publishBookPages, extractDocumentTitle, extractTitleFromTree, suppressMessagesIfQuiet, libraryErrorText } from '@enscribejs/enscribe';
+import { buildEnscribePipeline, liftToCanonicalMdast, canonicalizeTree, readNamedFile, readFetching as readFetchingLoop, ENSCRIBE_LOADED_SOURCES, ENSCRIBE_PAGE_TREE, KATEX_CDN_URL, DOCUMENT_FONTS_CDN_URL, writeBuiltFile, publishBookPages, extractDocumentTitle, extractTitleFromTree, suppressMessagesIfQuiet, libraryErrorText } from '@enscribejs/enscribe';
 import { ENSCRIBE_CONFIG, ENSCRIBE_FILES_READ, ENSCRIBE_PAGE_NAMES } from '@enscribejs/enscribe/core/file-data-keys';
 import { emitDocumentShell } from '@enscribejs/enscribe/shell/document-shell.js';
 import { escapeHtmlAttr } from '@enscribejs/enscribe/core/escape-html';
@@ -616,19 +616,22 @@ function librarySources(tree) {
 
 /**
  * The one way a command reads a document that names a file on the web: a library's `src`, a citation style's file
- * (#944; delivery-modes.md, "Every command reads a file named by a web address"). `read(given)` is the command's read
- * step: it writes nothing, and gives back what it read with the run's file (`file`). It runs once; when the run's record
- * names web addresses nobody could read, they are fetched, once each, the step runs again with their text given, and the
- * run notes each address it fetched, so an author can see that the command reached the network. A document that names
- * no web address is read once, and what it read comes back as it is, not as a Promise.
+ * (#944; delivery-modes.md, "Every command reads a file named by a web address"), by the engine's one loop
+ * (`readFetching`, master-document/read-page.js; the live page reads by it too). `read(given, note, reader)` is the
+ * command's read step: it writes nothing, and gives back what it read with the run's file (`file`). It runs once; when
+ * the run's record names web addresses nobody could read, they are fetched, once each, the step runs again with their
+ * text given, and the run notes each address it fetched, so an author can see that the command reached the network. A
+ * document that names no web address is read once, and what it read comes back as it is, not as a Promise. The
+ * command fetches only a web address: a file of the computer that a run did not find is not there.
  *
  * A read step can hold the runs of several documents: a website's build reads every page (#761). `filesOf` gives
- * them; what they missed is fetched once for all of them. The note of each address goes on the first run file whose
- * record read it and that keeps the note, past a quiet document (`<config quiet>`): `note(file)`, which the read step
- * may call itself on each file it reports before it says it (a website's pages list their messages in the page), and
- * which is called on each of the result's files after the read.
+ * them; what they missed is fetched once for all of them, and a step that reads its pages through readPage tells the
+ * loop's `reader` what each read missed too. The note of each address goes on the first run file whose record read it
+ * and that keeps the note, past a quiet document (`<config quiet>`): `note(file)`, which the read step may call itself
+ * on each file it reports before it says it (a website's pages list their messages in the page), and which is called
+ * on each of the result's files after the read.
  * @template T
- * @param {(given: Record<string, { content: string } | { error: string }> | null, note: ((file: import('vfile').VFile) => void) | null) => T} read
+ * @param {(given: Record<string, { content: string } | { error: string }> | null, note: ((file: import('vfile').VFile) => void) | null, reader: { ran: (file: import('vfile').VFile) => void }) => T} read
  * @param {object} [o]
  * @param {(first: T) => boolean} [o.fetches] - whether to fetch for what the first read found: no for a website's
  *   main file, read only to tell its kind (its pages are read by the site's own read step, which fetches)
@@ -636,24 +639,34 @@ function librarySources(tree) {
  * @returns {T | Promise<T>}
  */
 function readFetching(read, { fetches = () => true, filesOf = (r) => [r.file] } = {}) {
-  const first = read(null, null);
-  const urls = fetches(first) ? [...new Set(filesOf(first).flatMap((file) => missedReads(file)).filter((s) => isWebAddress(s)))] : [];
-  if (urls.length === 0) return first;
-  return preloadSources(urls, fetchSourceText).then((given) => {
-    const said = new Set();
-    const note = (file) => {
-      const notes = [];
-      for (const [name, got] of file.data?.[ENSCRIBE_FILES_READ] ?? []) {
-        if (!urls.includes(name) || said.has(name) || typeof got.content !== 'string') continue;
-        notes.push([name, file.info(`fetched from the web: ${name}`, undefined, 'read:fetched')]);
-      }
-      // The note follows the document's <config quiet>, as the run's other messages do: the run cleared them already.
-      suppressMessagesIfQuiet(file);
-      for (const [name, message] of notes) if (file.messages.includes(message)) said.add(name);
-    };
-    const result = read(given, note);
-    for (const file of filesOf(result)) note(file);
-    return result;
+  const loaded = {};   // the texts fetched, by address: the runs after the first are given them
+  let said = new Set();   // the addresses noted in this read: each read makes its own run files
+  const note = (file) => {
+    const notes = [];
+    for (const [name, got] of file.data?.[ENSCRIBE_FILES_READ] ?? []) {
+      if (!(name in loaded) || said.has(name) || typeof got.content !== 'string') continue;
+      notes.push([name, file.info(`fetched from the web: ${name}`, undefined, 'read:fetched')]);
+    }
+    // The note follows the document's <config quiet>, as the run's other messages do: the run cleared them already.
+    suppressMessagesIfQuiet(file);
+    for (const [name, message] of notes) if (file.messages.includes(message)) said.add(name);
+  };
+  let reads = 0;
+  return readFetchingLoop({
+    loaded,
+    load: fetchSourceText,
+    canFetch: isWebAddress,
+    read: (reader) => {
+      const again = reads++ > 0;
+      said = new Set();
+      const result = read(again ? loaded : null, again ? note : null, reader);
+      if (again || fetches(result)) for (const file of filesOf(result)) reader.ran(file);
+      return result;
+    },
+    done: (result) => {
+      if (reads > 1) for (const file of filesOf(result)) note(file);
+      return result;
+    },
   });
 }
 
@@ -1227,7 +1240,7 @@ function doBuild(opts, diag) {
       // #761: the site's read step is its whole build. It writes nothing: the builder's reports are held, and said
       // through the command's seam once the last read is done, which is the second when a page names a file on the
       // web (readFetching: fetched once for every page).
-      const readSite = (given, note) => withQuiet(opts.quiet, () => {
+      const readSite = (given, note, reader) => withQuiet(opts.quiet, () => {
         const held = holdReports();
         const built = buildStaticWebsite({
           masterSource: source,
@@ -1237,6 +1250,7 @@ function doBuild(opts, diag) {
           siteBaseUrl: opts.siteUrl ?? null,
           given,
           onRun: note,
+          reader,   // each page's read tells the loop what its run missed (readPage)
         });
         return { ...built, held, given };
       });

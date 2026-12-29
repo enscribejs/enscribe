@@ -2,30 +2,21 @@
 //
 // This is `notes/specs/website.md` Phase 1, lifted verbatim out of the CLI's static-website.js so BOTH
 // surfaces compose a site the same way: number each page in its OWN native scope (an article as an
-// article via the pipeline; a book as a book via the injected assembleAndNumber + prepareBook), harvest
-// each page's cross-reference registry, and MERGE every anchor into ONE site registry
-// `anchor → { native number, owner, title, type }`. It returns those merge maps plus the
-// makeReadThroughRegistry SEED that Phase 2 pre-seeds per page (own numbering shadows; a cross-page
+// article; a book as a book, with prepareBook), harvest each page's cross-reference registry, and MERGE every
+// anchor into ONE site registry `anchor → { native number, owner, title, type }`. It returns those merge maps
+// plus the makeReadThroughRegistry SEED that Phase 2 pre-seeds per page (own numbering shadows; a cross-page
 // anchor reads through to the merge for its target's NATIVE number). NOTHING is flattened.
 //
 // BROWSER-PURE BY CONSTRUCTION (the point of the extraction — a guard locks it; see
-// test/compose-site-browser-pure.test.js). It imports **no `node:*`**: the two environment bindings are
-// INJECTED, not imported —
-//   • `assembleAndNumber` — assemble a book master's `<chapter src>` children + number it. This is the ONE
-//     I/O-bearing step (it reads child sources): the static caller passes its readFileSync-based
-//     `render-document.js` one; a later live caller passes a fetch-based one (browser.js already
-//     fetch-assembles a multi-file book). Injecting it keeps the Node fs out of this module AND avoids a
-//     second copy of the assemble+number logic (§2).
-//   • `buildPipeline(pipeOpts) → proc` — the engine constructor, supplied by the caller (the static side's
-//     buildDocumentPipeline; the live side's configured pipeline). Pure (no I/O), injected so this module
-//     stays decoupled from the engine entry and its import graph stays a small, walkable, browser-pure set.
-// The article branch needs no I/O (its source is in hand), so the core owns it outright.
+// test/compose-site-browser-pure.test.js). It imports **no `node:*`**: its one environment binding is INJECTED,
+// not imported — `read(page)`, the page read once with no site data (website.md, "One reading of a page"). The
+// built site passes readPage (master-document/read-page.js) with its reader of the disk; the live page passes its
+// own read of the files it fetched, until it reads through readPage too.
 //
 // Sibling to live-website.js / publish-pages.js (browser-pure by design); the static-website.js Node/fs +
 // dir-per-page WRITE side stays in the CLI. The URL scheme is the caller's `destPrefixOf` hook — the one
 // legitimate output difference between static (`.html` paths) and live (`?page=` routes), per website.md.
 
-import { VFile } from 'vfile';
 import { prepareBook } from './publish-pages.js';
 import { harvestXrefRegistry } from '../interpreter/lib/xref-registry.js';
 import { makeReadThroughRegistry } from '../core/registry.js';
@@ -38,15 +29,13 @@ import { placesOfRun } from '../interpreter/lib/places.js';
  * read-through seed Phase 2 consumes. (website.md "Phase 1 — number natively, harvest, merge.")
  *
  * @param {object} o
- * @param {Array<{ resolved: { sourcePath: string, pageDir: string }, source: string, slug: string, isBook: boolean }>} o.pages
- *   the resolved pages, in nav order. `resolved.sourcePath`/`pageDir` are opaque to this module (a filesystem
- *   path statically, a fetch key/URL live) — passed through to the pipeline (assetsDir / VFile path) and the
- *   injected assembleAndNumber.
+ * @param {Array<{ resolved: { sourcePath: string }, slug: string }>} o.pages
+ *   the pages, in nav order, each as the caller keeps it: `read` is given it. `resolved.sourcePath` names the page in
+ *   a duplicate anchor's warning.
  * @param {(slug: string) => string} o.destPrefixOf  the URL-scheme hook: slug → its output dir prefix
  *   (`''` for the home page). The owner→URL map is built from it; the scheme is the caller's (static vs live).
- * @param {(pipeOpts: object) => { parse: Function, runSync: Function }} o.buildPipeline  the engine constructor.
- * @param {(args: { source: string, sourcePath: string, masterDir: string, warn: Function, pipeOpts: object })
- *   => { numbered: object, file: object }} o.assembleAndNumber  the injected book assemble+number (the I/O step).
+ * @param {(page: object) => { tree: object, file: object, isBook: boolean }} o.read  the page read once and
+ *   numbered, with no site data: its run's tree and file, and whether it is a book (the I/O step).
  * @param {(message: string) => void} o.warn  diagnostic sink (the static build collects these into `warnings`).
  * @returns {{ siteHarvest: Map, idToOwner: Map, ownerToUrl: Map, bookFnameOwner: Map, places: object, linkedPlaces: Map, seedRegistry: () => object }}
  *   siteHarvest: anchor → { number(native), title, type } (backs the read-through, the cross-reference TEXT);
@@ -57,7 +46,7 @@ import { placesOfRun } from '../interpreter/lib/places.js';
  *   linkedPlaces: a page's slug → the places the site's links name on it (linkedOn; #915);
  *   seedRegistry: () => fresh VFile.data seeding a read-through over the merged registry (one per render).
  */
-export function composeSiteRegistry({ pages, destPrefixOf, buildPipeline, assembleAndNumber, warn }) {
+export function composeSiteRegistry({ pages, destPrefixOf, read, warn }) {
   const siteHarvest = new Map();
   const idToOwner = new Map();
   const ownerToUrl = new Map();
@@ -80,19 +69,15 @@ export function composeSiteRegistry({ pages, destPrefixOf, buildPipeline, assemb
     idToOwner.set(anchor, owner);
   };
 
-  for (const { resolved, source, tree, slug, isBook, bookTrailing } of pages) {
+  for (const page of pages) {
+    const { resolved, slug } = page;
     const destPrefix = destPrefixOf(slug);
     try {
+      // The page read once, numbered in its own scope with no site data (website.md, "One reading of a page"): a book
+      // with its chapters and the menu's text in its last chapter (#433), an article with its included files and the
+      // menu's text at its end (#404 marker 7), a page written in the menu as that text alone (#417).
+      const { tree: numbered, file, isBook } = read(page);
       if (isBook) {
-        // #433: thread the book page's TRAILING interstitial (marker-7 body) into the assemble+number so
-        // its ids are HARVESTED here in Phase 1 (a cross-page <xref> into the interstitial resolves) — the
-        // same body Phase 2 splices to render. Both phases assemble fresh + clone the body (assembleAndNumber
-        // → spliceBookInterstitial), so the two agree without sharing mutated nodes.
-        const { numbered, file } = assembleAndNumber({
-          source, sourcePath: resolved.sourcePath, masterDir: resolved.pageDir,
-          warn: (m) => warn(`page "${slug}": ${m}`), pipeOpts: { assetsDir: resolved.pageDir },
-          trailingBody: bookTrailing,
-        });
         // prepareBook assigns chapter <book-part> ids + harvests + maps chapter-id → its `<stem>.html`,
         // WITHOUT rendering. Tag every anchor with the CHAPTER-PAGE it renders on, not one book slug.
         const { registry: harvest, idToUrl } = prepareBook(numbered, file);
@@ -114,22 +99,6 @@ export function composeSiteRegistry({ pages, destPrefixOf, buildPipeline, assemb
         pagePlaces.set(slug, held);
         pageLinks.set(slug, file.data?.[ENSCRIBE_LINKED_PLACES]);
       } else {
-        const proc = buildPipeline({ assetsDir: resolved.pageDir });
-        const file = new VFile({ path: resolved.sourcePath });
-        // #417: an inline `<item | Title>` page carries a pre-parsed body tree (no source file); a
-        // normal external page carries source. Either numbers natively in its own article scope — the
-        // composition MODEL (number-per-page, merge, never flatten) is unchanged, only the input shape.
-        // #428: number a CLONE of a pre-built tree, never the shared object. `runSync` mutates the tree in
-        // place and the pipeline transforms are NOT idempotent (numbering, id registration, apparatus
-        // harvest all fire on structure), so a tree shared with Phase 2's render would be double-transformed
-        // — the latent defect #426's regression rode on (a tree-seam page manufactured 9 spurious error
-        // boxes). This realizes website.md's "fresh tree per phase" invariant for the pre-built-tree seam
-        // (inline #417 / interstitial #404 marker 7 / assembled #424): a SOURCE page re-parses fresh in each
-        // phase and is immune for free; a TREE page has no source to re-parse and no children to re-assemble,
-        // so Phase 1 clones and hands Phase 2 the pristine original. structuredClone is a faithful mdast copy
-        // (plain data, no functions) and ~10× cheaper than the re-parse it stands in for (measured: 3.4 ms
-        // vs 32 ms on the heaviest docs page); it runs only on the tree seam, never the source path.
-        const numbered = proc.runSync(tree ? structuredClone(tree) : proc.parse(source), file);  // number only — no render
         ownerToUrl.set(slug, destPrefix);                          // the article's pretty URL ('' = root)
         for (const [anchor, e] of harvestXrefRegistry(numbered, file)) {
           mergeAnchor(anchor, { number: e.number, title: e.title, type: e.type }, slug, resolved.sourcePath);

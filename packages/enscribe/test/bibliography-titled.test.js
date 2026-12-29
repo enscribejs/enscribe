@@ -131,6 +131,28 @@ export function run() {
     console.log('PASS: eHTML\'s <emd-bibliography><emd-title> is a titled list');
   }
   {
+    // Review: +numbered on a titled list written at the end, which is back matter: the next number after the body's.
+    const h = html(`${NUMBERED}<# Alpha #>\n\nOtters fish <cite @otter2020>.\n\n<bibliography +numbered | Cited Works>`);
+    assert.deepEqual(outline(h), ['section "1 Alpha" h2', 'LIST "2 Cited Works" h2 otter2020'],
+      `a titled list at the end takes the next number with +numbered: ${JSON.stringify(outline(h))}`);
+    console.log('PASS: review — +numbered numbers a titled list at the end of an article, after the body\'s sections');
+  }
+  {
+    // Review: a titled list in a line of text cannot open a section; its title is shown over its works, and the run says so.
+    const { h, said } = render('<# Alpha #>\n\nOtters fish <cite @otter2020>, as listed <bibliography | Cited Works> above.');
+    assert.equal(said('bibliography:title-in-line').length, 1, 'the run says once that the list is not a section');
+    const list = h.slice(h.indexOf('<bibliography '), h.indexOf('</bibliography>'));
+    assert.ok(/^<bibliography id="sec:cited-works">\s*<bibliography-title>\s*<h\d>Cited Works<\/h\d>/.test(list) && list.indexOf('Cited Works') < list.indexOf('csl-entry'),
+      `the title stands over the works, with its address: ${list.slice(0, 200)}`);
+    console.log('PASS: review — a titled list in a line of text shows its title over its works, and the run says it is not a section');
+  }
+  {
+    // Review: a minipage removes every list, and keeps what a titled list holds after its works.
+    const h = html('<minipage | Box words <cite @otter2020>.\n\n<bibliography | Works>\n\nA paragraph after.\n>\n\n<bibliography />');
+    assert.ok(h.includes('A paragraph after.'), 'what the titled list held stays in the box');
+    console.log('PASS: review — a minipage keeps what a titled list it removes held');
+  }
+  {
     // #1090: a list written in a table's cell is not filled, and the run says so; the no-list warning is not given.
     const { h, said } = render('Otters fish <cite @otter2020>.\n\n| What | Where |\n|---|---|\n| The works | <bibliography /> |');
     assert.equal(said('bibliography:in-a-cell').length, 1, 'the run says once that a list cannot stand in a cell');

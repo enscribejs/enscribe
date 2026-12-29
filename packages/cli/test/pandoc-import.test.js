@@ -2020,6 +2020,10 @@ export function run_tests() {
       // nothing is said.
       const twice = run([H(1, 'introduction', 'Introduction'), CITE, H(1, 'references', 'References', ['unnumbered']), REFS(), H(1, 'more', 'More'), REFS()]);
       assert.deepEqual([twice.lists.map((n) => n.id), twice.sections, twice.reports], [['references', 'more'], ['introduction'], []], `a second refs block: ${JSON.stringify([twice.sections, twice.reports])}`);
+      // Review: a heading not at the depth the list would open at (a first-level heading after a subsection) does not
+      // title it: it stays a section over a bare list, as written, so the list does not become a subsection's.
+      const deeper = run([H(1, 'methods', 'Methods'), H(2, 'data', 'Data'), CITE, H(1, 'references', 'References', ['unnumbered']), REFS()]);
+      assert.deepEqual([deeper.sections, deeper.lists.map((n) => n.id)], [['methods', 'references'], [null]], `a heading after a subsection stays a section: ${JSON.stringify([deeper.sections, deeper.lists.map((n) => n.id)])}`);
       // A LaTeX theorem whose label is `refs`: a class row and an attribute row, one test each (the widened rule):
       // a tie at run time, plain content, one mark, one line naming both as written.
       const tieSaid = [];

@@ -1647,6 +1647,15 @@ ${dateXml}
   check('#613 JATS: of two spaces, one stays', /rivers <xref ref-type="fn"/.test(jatsOf('Its source rivers  <^ Mostly at night.> end.')));
 }
 
+// ─── A titled list's body (list-title-titled, review): JATS writes no <ref-list> for a chapter's list, and keeps what
+// the titled list holds after its works where the list stands, so that no word is lost (interpreter.md, "JATS"). ──
+{
+  const src = '<meta type=book title=B />\n\n<chapter | One>\n\nOtters fish <cite @otter2020>.\n\n<bibliography | Cited Works>\n\nA closing paragraph.\n\n<## Archives ##>\n\nKept in a river.\n\n<chapter | Two>\n\nHerons fish.\n\n<data>\n<library format=bibtex>\n@book{otter2020, author = {Rivera, Ana}, title = {Otters at Night}, publisher = {River Press}, year = {2020}}\n</library>\n</data>\n';
+  const proc = buildEnscribePipeline({ embedResources: false });
+  const jats = enscribeToJats(proc.runSync(proc.parse(src)));
+  check('list-title-titled, review: a chapter\'s titled list keeps what it holds after its works in BITS', jats.includes('A closing paragraph.') && jats.includes('Kept in a river.'));
+}
+
 // ─── Summary ──────────────────────────────────────────────────────────────
 
 console.log('');

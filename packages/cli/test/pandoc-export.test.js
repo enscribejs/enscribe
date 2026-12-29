@@ -1213,13 +1213,18 @@ function quartoForms() {
     assert.deepEqual(cites, ['NormalCitation:theorem:thm-main', 'NormalCitation:lemma:lem-half', 'SuppressAuthor::thm-main']);
     assert.deepEqual(nodesNamed(tree, 'Link').map((l) => l.c[2][0]), ['#sec-intro']);
   });
-  check('the list of references under its own heading: the heading, unnumbered, then the empty block; with no marker, the front matter\'s title', () => {
-    const { tree } = quarto(`<config bibliography-heading="Works cited" />\n\nCite <cite @g24>.\n\n<bibliography #references />\n\n${LIBRARY}`);
-    const last = tree.blocks.slice(-2);
-    assert.deepEqual([last[0].t, last[0].c[1][0], last[0].c[1][1], textOf(last[0].c[2]).trim()], ['Header', 'references', ['unnumbered'], 'Works cited']);
-    assert.deepEqual([last[1].t, last[1].c[0][0], last[1].c[1].length], ['Div', 'refs', 0]);
-    const auto = quarto(`<config bibliography-heading="Works cited" />\n\nCite <cite @g24>.\n\n${LIBRARY}`).tree;
-    assert.equal(textOf(auto.meta['reference-section-title']).trim(), 'Works cited');
+  check('the list of references has no heading: the empty block alone; with no list on the page, the format adds none', () => {
+    // A list has no heading of its own (reply 39-85), so the export writes the block alone, where the page puts it.
+    const { tree } = quarto(`Cite <cite @g24>.\n\n<bibliography />\n\n${LIBRARY}`);
+    const last = tree.blocks.at(-1);
+    assert.deepEqual([last.t, last.c[0][0], last.c[1].length], ['Div', 'refs', 0]);
+    assert.equal(nodesNamed(tree, 'Header').length, 0, 'no heading');
+    assert.equal(tree.meta['suppress-bibliography'], undefined, 'the page shows a list');
+    // No list written: the page shows none (reply 39-87), so the format's tool is asked to add none.
+    const none = quarto(`Cite <cite @g24>.\n\n${LIBRARY}`).tree;
+    assert.deepEqual(none.meta['suppress-bibliography'], { t: 'MetaBool', c: true });
+    assert.equal(none.meta['reference-section-title'], undefined);
+    assert.equal(nodesNamed(none, 'Div').filter((d) => d.c[0][0] === 'refs').length, 0, 'no block');
   });
   check('the list of references written before an appendix stands before it, as on the page; one written after it stands where it is', () => {
     const shape = (tree) => tree.blocks.map((b) => (b.t === 'Header' ? `H:${textOf(b.c[2]).trim()}` : b.t === 'RawBlock' ? b.c[1] : b.t === 'Div' ? `Div:${b.c[0][0]}` : b.t));

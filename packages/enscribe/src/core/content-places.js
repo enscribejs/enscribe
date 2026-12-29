@@ -13,6 +13,8 @@
 // its file too: each function here that makes a point copies the point it starts from and changes its line, its
 // column and its offset.
 
+import { descendCarried } from './walkers/cell-descent.js';
+
 /**
  * Where the character at index `at` of the words stands, by their record. An index before the first entry stands
  * before it on its line (what the recovery reads ahead of the words: their escaped opener). The point keeps the rest
@@ -146,8 +148,9 @@ export function placesInFile(nodes, name) {
 
 /**
  * Take every place off what was read from text whose place in the file is not known (a data table's cell, read by
- * the table's own reader, or from another file): a place that is not the file's is not kept. Through children and a
- * tag's content.
+ * the table's own reader, or from another file): a place that is not the file's is not kept. Through children, a
+ * tag's content, what a node carries beside its body, as every walker reaches it (a part read from a setting, such as
+ * a caption, and a table's cells: descendCarried), and a child set aside: all of them are read from the same words.
  *
  * @param {Array<object>} nodes
  * @returns {Array<object>} the same nodes
@@ -161,6 +164,8 @@ export function withoutPlaces(nodes) {
     delete node.constructs;
     if (Array.isArray(node.children)) node.children.forEach(visit);
     if (Array.isArray(node.content)) node.content.forEach(visit);
+    descendCarried(node, (carried) => carried.forEach(visit));
+    if (Array.isArray(node.setAside)) node.setAside.forEach(visit);
   };
   nodes.forEach(visit);
   return nodes;

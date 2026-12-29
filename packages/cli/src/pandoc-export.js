@@ -30,7 +30,7 @@ import { ensureRegistry } from '@enscribejs/enscribe/core/registry';
 import { Refusal } from '@enscribejs/enscribe/core/refusal';
 import { fileAt } from '@enscribejs/enscribe/interpreter/lib/file-at';
 import { pageAddressOf } from '@enscribejs/enscribe/core/paths';
-import { ENSCRIBE_CONFIG, ENSCRIBE_CITATIONS, ENSCRIBE_ASSETS, ENSCRIBE_LOADED_SOURCES } from '@enscribejs/enscribe/core/file-data-keys';
+import { ENSCRIBE_CONFIG, ENSCRIBE_CITATIONS, ENSCRIBE_ASSETS, ENSCRIBE_LOADED_SOURCES, ENSCRIBE_STRICT_MODE } from '@enscribejs/enscribe/core/file-data-keys';
 import { PANDOC_SIDE, PANDOC_FIELDS, PANDOC_ATTR_KINDS, BLOCK_KINDS, PANDOC_API_VERSION, PANDOC_WRITERS, tieLine } from './pandoc-import.js';
 import { runArticleFile } from './render-document.js';
 
@@ -1545,12 +1545,13 @@ function keepAddress(link, at) {
  * A table's cells, as the render reads them and before it resolves what they hold: a Markdown table's,
  * which the gate carries (`_parsedCells`); else the render's own readers (table-cell-parse: a data table's
  * one read, `_parsedCells`; the grid of a table written as HTML rows, `_htmlTable`), run again on a copy of
- * the table as the render's run holds it, with the render's data store.
+ * the table as the render's run holds it, with the render's data store and its strict mode, which the reader of a cell
+ * reads its words in (#1047).
  */
 function tableCells(n, rendered, at) {
   if (n._parsedCells) return { carried: n._parsedCells };
   const copy = structuredClone({ ...rendered, _parsedCells: undefined, _htmlTable: undefined });
-  enscribeTableCellParse({ assetsDir: at.doc.folder })({ type: 'root', children: [copy] }, { data: { [ENSCRIBE_CONFIG]: at.doc.config, [ENSCRIBE_ASSETS]: at.doc.assets } });
+  enscribeTableCellParse({ assetsDir: at.doc.folder })({ type: 'root', children: [copy] }, { data: { [ENSCRIBE_CONFIG]: at.doc.config, [ENSCRIBE_ASSETS]: at.doc.assets, [ENSCRIBE_STRICT_MODE]: at.doc.strictMode } });
   return { carried: copy._parsedCells ?? null, grid: copy._htmlTable ?? null };
 }
 
@@ -2010,6 +2011,7 @@ export function exportPandocTree(source, path, { table = 'pandoc', outDir, name,
   const sources = file.data[ENSCRIBE_CITATIONS]?.sources ?? [];
   const doc = {
     meta: {}, summarized: new Set(), onDropped, onTaken, rows, folder, inData, lists, config, assets: file.data[ENSCRIBE_ASSETS] ?? null,
+    strictMode: file.data[ENSCRIBE_STRICT_MODE],
     // The style the render chose (library-load.js), and a style file's form, which the choice of style follows.
     citationStyle: file.data[ENSCRIBE_CITATIONS]?.style,
     citationStyleForm: file.data[ENSCRIBE_CITATIONS]?.styleForm,

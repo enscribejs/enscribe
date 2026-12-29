@@ -389,8 +389,9 @@ Two things do not reach the seam on `lift` and `lower`. A message produced **bef
 serializer (the gate's, the list step's) is lost, because the lift path's assembly
 (`liftToCanonicalMdast`) takes no file. And a document's own `<config quiet>` does not apply
 (below). Both belong to the lift path's assembly and are open work there (#486). A data table's
-cell that holds markup is read the same way, on every command: through the gate's steps with no
-file (`parseInlineCellToMdast`), so what the gate says in it is lost too (#486).
+cell that holds markup is read with the run's file (`makeCellReader`, `lib/parse-inline.js`;
+#531), so what the gate says in it reaches the run, with no line: a cell's words have no place in
+the file (#524).
 
 **Quiet semantics — two "quiet" notions, two scopes, both pre-existing:**
 - `<config quiet>` (per-document) clears `file.messages` **in-pipeline**

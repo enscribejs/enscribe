@@ -2292,10 +2292,13 @@ export async function mountLiveWebsite(target, source, options = {}) {
     if (typeof document === 'undefined') return;
     // A list the hover opened carries data-hover-open (bindWebsiteDropdowns): it goes with the open state.
     document.querySelectorAll('details.enscribe-site-dropdown[open]').forEach((d) => { d.removeAttribute('open'); d.removeAttribute('data-hover-open'); });
+    // An open folded menu folds by its own button, as a reader folds it (bindWebsiteDropdowns; #1065): every page the
+    // reader goes to, from the menu, the site's name, the sidebar, a link in the page or Back.
+    document.querySelectorAll('.enscribe-site-header[data-menu-open] .enscribe-site-menu-toggle').forEach((t) => t.click());
   };
 
   if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
-    window.addEventListener('popstate', route);   // back/forward — pushState does NOT fire popstate
+    window.addEventListener('popstate', () => { closeOpenDropdowns(); route(); });   // back/forward — pushState does NOT fire popstate
     // hashchange drives the book sub-view's in-page section scroll (a `#anchor` inside a book page) AND an
     // article's `#anchor` deep-link scroll; route() is a no-op when neither applies.
     window.addEventListener('hashchange', route);

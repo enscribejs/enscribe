@@ -440,9 +440,13 @@ cell is: one that begins like a heading (`# of plots`), a list item (`- none`,
 data table's cells, its header row included when it is read (#516), and for a cell
 of a table written in HTML; the reader of a
 tag's own words in a cell (a note's) stays whole, so a note keeps its paragraphs.
-Opted-in cells route through the *same* inline pipeline the rest
-of the document uses; a cross-reference, citation, or footnote in a cell resolves
-exactly like one in body prose. (Footnotes-in-cells were out of scope at #21,
+Opted-in cells are read by the same step that reads every tag's words in the
+document (#531, #1047, #1078). So a cell is read in the document's strict mode. A
+tag left open in a cell is flagged, and the words after it are read again. A
+setting that is content, such as a figure's `caption=`, is read as content, and a
+note keeps its paragraph. The one rule a cell adds is the one above: a cell begins
+no block. A cross-reference, citation, or footnote in a cell resolves exactly like
+one in body prose. (Footnotes-in-cells were out of scope at #21,
 because the cell-parse pass then ran *after* the notes pass; #105 moved it
 *before* the notes pass — the shared walkers already descend the parsed cells — so
 a `<note>` in a cell now collects, numbers, and hoists like any body footnote.)

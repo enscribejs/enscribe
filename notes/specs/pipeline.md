@@ -835,9 +835,8 @@ article, `<book-back>` for a book. If the author placed an explicit
 `<bibliography>` tag, it is replaced in-place, every one of them, each holding the works cited in the part it stands
 in (interpreter.md, "Placement"). Where a cited work would stand in no list, the document's list is appended (pushed)
 to the back-matter region; in a book whose parts keep lists of their own, each other part that cites gets its own list
-at its end instead, and the works cited outside every part a list at the book's end (reply 29-112). The heading text is `References`
-by default, overridable with the `bibliography-heading` config key (HTML-escaped,
-since the heading is emitted as a raw node).
+at its end instead, and the works cited outside every part a list at the book's end (reply 29-112). A list has no
+heading of its own, and where no list is written, none is added and the run warns (interpreter.md, "Placement").
 
 **Dependency:** `enscribeCiteResolution` (needs `citations.order` to be
 populated with the first-cited key list).
@@ -1041,7 +1040,6 @@ These are processed by `enscribeConfigDiscovery` and stored in
 |-----|------|-------------|--------|
 | `citation-style` | CSL style name, a style citation-js has, or a CSL file's path or web address | `buildCitationIndex` | Citation format (default: `apa`) |
 | `number-equations`, `number-figures`, … (one per numbered kind) | `'true'` \| `'false'` | `enscribeNumbering` | Which elements of that kind are numbered: every one, or none; with no setting, those with a label (`interpreter.md` §3.7, the one rule) |
-| `bibliography-heading` | string | `enscribeBibliography` | Override the bibliography heading text (default: `References`) |
 | `xref-prefix-eqn` | string | `enscribeXrefResolution` | Override "equation" word in cross-reference labels |
 | `xref-prefix-fig` | string | `enscribeXrefResolution` | Override "figure" word in cross-reference labels |
 | *(other `xref-prefix-*` keys)* | string | `enscribeXrefResolution` | Override any prefix word |

@@ -509,7 +509,7 @@ puts the mode back to its default, `off`.) Nothing is marked in the page,
 as for every bad setting (`principles.md`, "Always both channels"), and the build never
 stops. (Before #529, the warned value stayed in the map, and the shared boolean read
 took any word but `false` as `true`, against the warning.)
-Free-valued keys (`toc-title`, `bibliography-heading`, the reserved keys) and the
+Free-valued keys (`toc-title`, the reserved keys) and the
 `xref-prefix-*` wildcards are not value-checked at this gate. **`citation-style` is
 checked at a different layer** (#436), so a wrong style does enter the map: its readers
 (the bibliography's build, the export's choice of style) each check it against the styles
@@ -522,6 +522,11 @@ is caught there, emitting one `cite:unknown-style` warning that names the styles
 read from that register (mirroring the theme's `KNOWN_THEMES` guard, `injectTheme`), while the
 default style still applies. The warned-default guarantee holds; only the layer
 differs, so no `<config>` value silently becomes a wrong default.
+**A setting that is gone** (`GONE_CONFIG_KEYS`, `lib/apparatus-allowlists.js`) gets a message of its own at the
+normalize gate, in place of the message for an unknown key: what became of it, and what to write instead. The page
+reads nothing from it. Today one setting is gone: `bibliography-heading` (reply 39-86, which takes question 4 of
+design-list-title-1.md): "The setting bibliography-heading is gone: a list of references has no heading of its own. To
+head the list, write a heading above it, such as <# References #>." (`normalize-to-canonical:gone-config-kwarg`).
 
 **Keys consumed by downstream plugins:**
 
@@ -530,7 +535,6 @@ differs, so no `<config>` value silently becomes a wrong default.
 | `citation-style` | `buildCitationIndex` | CSL style for citation formatting: a style citation-js has, or a CSL file's path or web address (default: `apa`, the style citation-js shows when no style is named) |
 | `number-equations`, `number-figures`, … (one key per numbered kind; `CONFIG_KEY` in `numbering.js`) | `enscribeNumbering` | Which elements of that kind are numbered: `true`, every one; `false`, none; with no setting, those with a label (§3.7, the one rule) |
 | `number-sections` | `numberSections` | Turn section numbering on/off (#57; its default: `toc-and-numbering.md`, "Defaults") |
-| `bibliography-heading` | `enscribeBibliography` | Override the bibliography heading text (default: `References`) |
 | `xref-prefix-{prefix}` | `enscribeXrefResolution` | Custom display word for cross-reference labels (e.g., `xref-prefix-eqn=Eq.`) |
 
 Deeply-nested `<config>` blocks (e.g., a `<config>` inside a
@@ -1848,8 +1852,8 @@ in a paragraph, so it is the free one.
 
 **Source:** `packages/enscribe/src/interpreter/plugins/bibliography.js`
 
-**Purpose:** Render the bibliography HTML where the list stands (in an article's body, #521) or inject it into the back-matter
-region — `<article-back>` for an article, `<book-back>` for a book.
+**Purpose:** Render each list of references where its author wrote it (#521, #1046): in an article's body, or in the
+back-matter region — `<article-back>` for an article, `<book-back>` for a book.
 
 **When it runs:** After `enscribeCiteResolution` (`citations.order` and the record of citations are written) and after
 `enscribeNotePlacement` (the notes stand where the page shows them).
@@ -1860,8 +1864,7 @@ chapter cites, in a table's cell and a box too (a note the page collects at the 
 is cited there, not in the chapter), in citing order, from its group of the record ("The citations' words"). A list whose author asks for every work (`<bibliography type=full>`)
 holds the cited ones, then the rest of the registry, and carries
 `data-bibliography-type="full"` on the page. `type=cited-only` is the default; any
-other value (`hybrid`, which is planned) lists the cited works, with a message. A marker
-the page does not fill (one inside a box) still says what the list the page adds holds. The citations are worded
+other value (`hybrid`, which is planned) lists the cited works, with a message. The citations are worded
 against the lists by the same rule, once every list stands where it goes ("The citations' words", Formatting).
 
 **The list's addresses (#492, E10).** `formatBibliography` asks citation-js for each list with `hyperlinks: true`.
@@ -1943,25 +1946,31 @@ work's place in a list cannot disagree.
 - **A box's run** formats nothing: its citations are in the document's record, and the document's run formats them.
 
 **Empty case:** a list that holds no work. Where the author placed the
-`<bibliography>` tag, a visible placeholder stands under its heading, with a message.
-Where none was placed, no bibliography is injected. A `type=full` list is empty only
+`<bibliography>` tag, a visible placeholder stands in its place, with a message.
+Where none was placed, no list is added ("No list written", below). A `type=full` list is empty only
 when the libraries are: it needs no citation in the text.
 
 **Placement:**
 
 - **Where the author wrote it** (#521; ruled by Ariel, 2026-12-24: "if they choose it,
-  that's where it goes"). A `<bibliography>` written before the end of the body stays in
-  the body: article structuring keeps it there, and section nesting gives it a section
-  of its own where it stands, at the level of the section it is written in: that
-  section ends, the list stands beside it, and its heading is a heading of that level
-  ("References" between two sections, as at the end). Text written after it, up to the
-  next heading, goes on in the section around it. One written after the body (the usual
-  place, after the last section, or among the back matter) is back matter, as before,
-  and JATS keeps its `<ref-list>` in `<back>`. Either is found where it stands and
-  replaced in place with a `__bibliography` internal node.
+  that's where it goes"; reply 39-90: "bibliography with no title goes exactly where the author wrote it"). A list is
+  a block, as a figure is. A `<bibliography>` written before the end of the body stays in the body: article
+  structuring keeps it there, and it stands in the section it is written in, among that section's blocks. What follows
+  it goes on in that section, so a subsection written after it is a subsection of that section, numbered as one
+  ("1.1"), as LaTeX and Quarto number it (#1046). Written inside a line of text, or in a note's words, the list stands
+  there as every block does: the paragraph is split around it (`lib/split-block-paragraphs.js`, #464), so the list
+  stands between the two halves. One written after the body (the usual place, after the last section, or among the
+  back matter) is back matter, as before, and JATS keeps its `<ref-list>` in `<back>`. Either is found where it stands
+  and replaced in place with a `__bibliography` internal node.
+- **A list has no heading of its own** (Ariel, 2026-12-26, reply 39-85: "A list has a heading only when the author
+  writes one"). The list shows its works and nothing else. An author who wants a heading writes one above the list,
+  and it is the list's only heading (#1073).
 - **Every list the author writes is filled** (#989; Ariel, 2026-12-24: "Whatever the author asks for unless it would
   cause an error"). One walk finds every marker in document order, not inside a box (a marker in a box is an example,
-  #521), and replaces each where it stands. A list written twice shows twice.
+  #521), and replaces each where it stands. A list written twice shows twice. A marker in a box stays empty, and the
+  run says so once for each such box (`bibliography:in-a-box`): "A list of references in a box is shown as an example,
+  empty. To show the list, write `<bibliography />` outside the box." A minipage removes its marker, with its own
+  message (below).
 - **What a list holds: the works cited in the part it stands in.** The part is the innermost book part that holds the
   list (a chapter, a preface, an appendix). A chapter a part holds is a part of its own: its works are not the part's,
   and a list in the part's own text holds the works that text cites (#684, "A part holds the chapters after it").
@@ -1972,12 +1981,21 @@ when the libraries are: it needs no citation in the text.
   counts as no part: its list is outside every part, and holds the book's works.
 - **A list Enscribe adds** (reply 29-112, which follows what LaTeX and Quarto do, measured in
   design-reference-lists-book-end-1.md). One question decides it: does a book part hold a list its author wrote?
-  - **No** (an article, a chapter file built alone, a book whose lists stand at its level). Where a cited work would
-    stand in no list, which happens when no list is written, the document's list is added at the end, holding every
-    work cited (reply 29-109, Q1). The back-matter region is found or created — `<article-back>` for an article,
-    `<book-back>` for a book — and `__bibliography` is appended (`push`) to its content, after notes (which used
-    `unshift`); in a book, the list stands in a part of the type `references`, which is appended ("Book placement").
-    A chapter file built alone has no back matter, and the list ends the part.
+  - **No** (an article, a chapter file built alone, a book whose lists stand at its level). Every list written holds
+    every work cited (reply 29-109, Q1), so a cited work stands in no list only where no list is written outside a box.
+    Then Enscribe adds none (Ariel, 2026-12-26, reply 39-87: "If the author doesn't say to add
+    the list, then don't add it. Where things will get weird is on citation formats that use footnotes or numbers.
+    they will have nowhere to go. So a warning is the right approach."). The run warns once, at the first citation
+    (`bibliography:no-list`): "This document cites works but has no list of references, so the page shows none. To show
+    the list, write `<bibliography />` where it should stand: at the end, or between two sections." Where the style's
+    citations name only a place in the list, the warning adds what the reader loses, naming the style and its form (a number, or a label): "With the citation
+    style vancouver, a citation shows only a number. The number names an entry of the list, so without the list a
+    reader cannot tell which work a citation means." Those are the styles whose form is `numeric` or `label`, as
+    citeproc reads it from the style, named or given as a file (`formOf`, `lib/citation-styles.js`). An author-and-year
+    style and a note style name the work in each citation, and the warning adds nothing. Where the only lists stand in
+    boxes, the box's message says it, and this one is not given. The works cited stay on the tree's root
+    (`tree.data.worksInNoList`, the CSL entries in citing order) for a format that needs an entry for each citation:
+    the JATS export writes them in `<back>` ("JATS", below).
   - **Yes** (a book whose parts keep lists of their own; LaTeX's `refsection`). Every other part that cites works gets
     a list of its own, at the end of the part's own content (before the chapters a `<part>` holds, where its notes
     stand), holding the part's works, and the run says so once
@@ -2021,6 +2039,12 @@ when the libraries are: it needs no citation in the text.
   words written after the list, since BITS lets a part's `<back>` hold a `<ref-list>` and not its `<body>`. In
   `<book-front>` it is BITS's `<front-matter-part book-part-type="references">`, as every part there but a preface, a
   foreword and a dedication, which have elements of their own: BITS's `<front-matter>` holds no `<book-part>`.
+  A `<ref-list>` has no `<title>`, as the list on the page has no heading (reply 39-85). **A document whose page shows
+  no list** (no list written outside a box, "No" above): JATS writes a `<ref-list>` in `<back>` all the same, holding
+  the works the tree's root keeps (`tree.data.worksInNoList`), and the command says so once
+  (`jats-export:list-added`): "The page shows no list of references, so the JATS file holds one in <back>: JATS links
+  each citation to its entry." JATS links each citation to its entry (`<xref ref-type="bibr" rid=…>`), and its DTD
+  refuses a link to no entry (reply 39-91, which takes question 6 of design-list-title-2.md).
 
 **Book placement:** a list that stands in a book part is that part's list, holding the works the part cites; a list
 outside every part is the book's, holding every work the book cites. Book structuring keeps a list in the chapter it
@@ -2084,14 +2108,13 @@ another work's id) injected alongside its existing `data-csl-entry-id` attribute
 that key, the first on the page. This gives the hover-preview JavaScript something to look up via
 `document.getElementById('ref-KEY')`.
 
-**`__bibliography` kwargs:** `{ headingHtml, bibBodyHtml, cslEntries }`, with `type: 'full'`, `chapterScoped` (a
-part's list) and `copy` (a second list of the whole document) where they apply. The heading of a part's list is a
-heading of its part's level, `<h2>{text}</h2>`, and `<h3>` in a chapter a part holds, as the chapter's title (#684);
-for a list outside every part, a heading of the level it stands at, which the
-heading-level step stamps on the marker (`listHeadingLevel`, #521), where `{text}` is the `bibliography-heading` config value when
-set, else `References` (`listHeadingWords`). The first list that stands directly in a part of the type `references`
-has no heading (`headingHtml` is empty): the part's title is its heading. The author-supplied text is HTML-escaped (the heading is
-emitted as a raw hast node).
+**`__bibliography` kwargs:** `{ bibBodyHtml, cslEntries }`, with `type: 'full'`, `chapterScoped` (a
+part's list) and `copy` (a second list of the whole document) where they apply. No list has a heading of its own
+(reply 39-85), so the node carries none. The handler (`cite.js`) writes the list as elements: `<bibliography>`, and in
+it the body's `<div class="csl-bib-body">` (or the empty list's placeholder paragraph), with the entries citation-js
+writes kept as its HTML inside. So the list is a block to the step that splits a paragraph around a block
+(`lib/split-block-paragraphs.js`, which reads elements only, #464), and a list written in a line stands between the
+paragraph's two halves.
 
 ---
 

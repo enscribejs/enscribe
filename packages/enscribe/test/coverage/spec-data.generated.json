@@ -581,7 +581,7 @@
       "id": "RQ-BIB-M2",
       "area": "RQ-BIB",
       "kind": "M",
-      "asserts": "the list has no heading of its own (reply 39-85): a heading over it is one the author wrote, an element of the document (in contrast to the note-list heading, which is a CSS pseudo-element)."
+      "asserts": "the list has a heading only when its author gives it a title (reply 39-85): a titled list holds `<bibliography-title>` with the heading of its level, an element of the document (in contrast to the note-list heading, which is a CSS pseudo-element); a list with no title holds none."
     },
     {
       "id": "RQ-BIB-M3",

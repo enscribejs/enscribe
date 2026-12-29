@@ -65,6 +65,18 @@ test('two bare boxes in data table cells: each note\'s ids are their own, and ev
   assert.ok(html.includes('First bare box.') && html.includes('Second bare box.'), 'both boxes show their words');
 });
 
+// Reply 64: the walk into the cells (#1075) and the rule that no two boxes share a slug (box-id-unique) together. Two
+// boxes in two cells of one table whose ids give one slug (`mp:x` and `mp-x` are both `mp-x`): both are run, and the
+// later box's ids take `-2`.
+test('two boxes in two cells whose ids give one slug: both are run, and the later box\'s ids take -2', () => {
+  const html = render('<table csv +parse-text>\nKind\n"<minipage #mp:x | First box.<note | First note.>>"\n"<minipage #mp-x | Second box.<note | Second note.>>"\n</table>');
+  const all = ids(html);
+  assert.ok(html.includes('First box.') && html.includes('Second box.'), `both boxes show their words: ${html}`);
+  assert.equal(new Set(all).size, all.length, `ids are unique: ${JSON.stringify(all)}`);
+  for (const target of links(html)) assert.ok(all.includes(target), `#${target} leads to an id on the page: ${JSON.stringify(all)}`);
+  assert.ok(all.includes('mp-x-note-1') && all.includes('mp-x-2-note-1'), `the later box's note is mp-x-2-…: ${JSON.stringify(all)}`);
+});
+
 test('a box in a box\'s caption shows its words and its note', () => {
   const html = render('<minipage #mp:o caption="Outer <minipage #mp:cap | Box in the caption.<note | Caption box note.>>" | Outer words.>');
   assert.ok(html.includes('Box in the caption.'), `its words: ${html}`);

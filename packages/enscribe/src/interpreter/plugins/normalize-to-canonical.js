@@ -80,6 +80,7 @@ import { isComment } from '../lib/back-matter.js';
 import { hostAcceptsLanguage, HOST_ACCEPT_SETS } from '../lib/host-accept-sets.js';
 import { DEFAULT_MATH_ENVIRONMENT, MATH_ENVIRONMENT_TAGS, starredMathEnvironment } from '../../core/math-environments.js';
 import { isMarkdownTableFormat, MARKDOWN_TABLE_FORMAT, MARKDOWN_TABLE_SRC } from '../handlers/table.js';
+import { readMarkdownCells } from '../lib/markdown-cells.js';
 import { readBoolKwarg } from '../lib/bool-kwarg.js';
 import { tipText, sayTipOnce } from '../../core/markdown-forms.js';
 import { sayMarkdownTips } from '../lib/markdown-finder.js';
@@ -608,10 +609,11 @@ export function gfmTableToParsedCellsTag(node, file, run) {
  *
  * Known limits of reading here and not at parse. Passes that run before the gate reach a
  * bare table's cells (they are nodes from parse on) and not these: a child-relative `src`
- * in a cell is rebased for the bare spelling only (#476). And the parser handed in always
- * reads the Markdown register, so in a strict-mode document these cells read Markdown.
+ * in a cell is rebased for the bare spelling only (#476). The parser handed in always reads
+ * the Markdown register, as the rows are Markdown's; each cell's words are read by the one
+ * cell reader, in the document's strict mode (#1077, #898).
  */
-function readMarkdownRows(rows, run, places) {
+function readMarkdownRows(rows, run, places, file) {
   if (!run?.processor) {
     throw new Error(
       'normalize-to-canonical: a <table md> reached the gate, and the gate was given no parser ' +
@@ -619,9 +621,17 @@ function readMarkdownRows(rows, run, places) {
       '.use(enscribeNormalizeToCanonical, { processor }).',
     );
   }
+  if (!run.readCellWords) {
+    throw new Error(
+      'normalize-to-canonical: a <table md> reached the gate, and the gate was given no reader of its cells\' words. ' +
+      'Pass the one: .use(enscribeNormalizeToCanonical, { processor, readCellWords: makeCellWordsReader() }).',
+    );
+  }
   const tree = run.processor.parse(rows);
   // The rows stand where the tag's words stand in the file (#524), before the tags in them are read.
   if (places) placeIn(tree.children, places);
+  // Each cell's words are read by the one cell reader, as the reading reads a bare table's (#1077, #898).
+  readMarkdownCells(tree, run.readCellWords, file);
   run.parseTagContent(tree);
   return tree.children ?? [];
 }
@@ -663,7 +673,7 @@ function taggedMarkdownTableCells(node, file, run) {
   // document; they are not loaded from a file or a store.
   if (node.kwargs?.src != null) return unread(MARKDOWN_TABLE_SRC, 'table:markdown-src');
 
-  const blocks = typeof node.content === 'string' ? readMarkdownRows(node.content, run, node.contentPlaces) : [];
+  const blocks = typeof node.content === 'string' ? readMarkdownRows(node.content, run, node.contentPlaces, file) : [];
   const table = blocks.find((block) => block.type === 'table');
   if (!table) return unread(NO_MARKDOWN_TABLE, 'table:no-markdown-table');
 
@@ -2037,6 +2047,9 @@ export function enscribeNormalizeToCanonical(options = {}) {
   // remarkRecursiveContent itself, on the same parser and with the document's content model.
   const run = {
     processor,
+    // The reader of a Markdown table's cell's words (lib/parse-inline.js, makeCellWordsReader), for a `<table md>`'s
+    // rows, which the gate reads (#1077, #898; interpreter.md §3.1.5). The pipeline hands it; the gate builds none.
+    readCellWords: options.readCellWords ?? null,
     parseTagContent: processor ? remarkRecursiveContent({ processor, flowTagnames: FLOW_TAGNAMES, inlineTags: INLINE_TAGNAMES, contentAttributesOf: options.contentAttributesOf ?? null }) : null,
   };
   return function normalizeToCanonical(tree, file) {

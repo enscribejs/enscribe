@@ -6,11 +6,14 @@ import remarkMath from 'remark-math';
 // GFM as the parser registers it (remark-gfm's two parts, an address read once: idioms.md).
 import { remarkGfmReadOnce as remarkGfm, enscribeParser } from '../../src/parser/index.js';
 import { enscribeNormalizeToCanonical, gfmTableToParsedCellsTag } from '../../src/interpreter/plugins/normalize-to-canonical.js';
+import { makeCellWordsReader } from '../../src/interpreter/lib/parse-inline.js';
 import { buildEnscribePipeline, liftToCanonicalMdast } from '../../src/interpreter/index.js';
 // Alias kept locally so the existing test bodies (which use the prior
 // function name) need fewer edits. The exported `enscribeNormalizeMarkdown`
 // is itself a backward-compat alias for `enscribeNormalizeToCanonical`.
-const enscribeNormalizeMarkdown = enscribeNormalizeToCanonical;
+// The pipeline hands the gate the reader of a Markdown cell's words, for a <table md>'s rows (#1077, #898; interpreter.md
+// §3.1.5): so does every call here.
+const enscribeNormalizeMarkdown = (options = {}) => enscribeNormalizeToCanonical({ readCellWords: makeCellWordsReader(), ...options });
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 

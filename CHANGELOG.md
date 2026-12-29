@@ -655,7 +655,9 @@ and the date. The commit log is the record of every change.
   cell is printed too, naming no line; before, some of it was lost. `enscribe export` reads these cells as the page does.
 - A Markdown table's cell is read as a data table's cell is: a tag in it reads as the same words read in a paragraph.
   `<b \| it's bold>` is bold, a link whose words hold an apostrophe is a link, and a footnote that holds a link reads.
-  Before, such a tag showed as typed, or as a flag.
+  Before, such a tag showed as typed, or as a flag. A tag left open in such a cell is flagged at its place; before, it
+  showed as typed, with nothing said. In a strict document, a `<table md>`'s cells read no Markdown, as the rest of the
+  document reads none; before, `**b**` in one was bold.
 - A table written in HTML says what it does not show, and a table with `src=` and words after the bar says that the
   words are not shown and how to write a caption.
 - Every warning about a missing picture, dataset or file is printed in the terminal too. Before, some were marked on

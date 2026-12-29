@@ -136,7 +136,22 @@ function exitTableContent(token) {
   if (cell?.type !== 'tableCell') return
   const piece = { text: this.sliceSerialize(token), start: token.start, end: token.end }
   cell._wordPieces = [...(cell._wordPieces ?? []), piece]
-  cell.words = cell._wordPieces.map((each) => tableCellSource(this, each.text)).join('')
+  // The words, with the table's escape taken off as tableCellSource takes it off; and where in them each bar written
+  // `\|` stands (`escapedBars`), so that a tag's bar there keeps its backslash as its own part (lib/markdown-cells.js).
+  let words = ''
+  const escapedBars = []
+  for (const each of cell._wordPieces) {
+    let taken = 0
+    const base = words.length
+    words += each.text.replace(/\\([\\|])/g, (escaped, char, index) => {
+      if (char !== '|') return escaped
+      escapedBars.push(base + index - taken)
+      taken += 1
+      return char
+    })
+  }
+  cell.words = words
+  cell.escapedBars = escapedBars
   cell.contentPlaces = recordOf(cell._wordPieces, this.data.inTable)
 }
 

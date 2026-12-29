@@ -157,6 +157,33 @@ body:has(.enscribe-site) { max-width: none; margin: 0; padding: 0; }
 }
 .enscribe-site-nav-link:hover, .enscribe-site-dropdown-toggle:hover { color: var(--enscribe-text-primary, #1f2328); }
 .enscribe-site-nav-link[aria-current="page"] { color: var(--enscribe-text-primary, #1f2328); font-weight: 600; }
+/* The folded bar's menu button (#1065): drawn only where the bar folds, below. */
+.enscribe-site-menu-toggle { display: none; }
+/* The bar folds in a narrow window (master-document.md, "The bar folds in a narrow window"; #1065): one bar, shown two
+   ways. Below 56.25em, on a page the bar's script has marked (data-enscribe-bar-folds; without the script the bar
+   wraps as it always did), the bar is one row, the menu button, the site's name and the corner, and its own <nav> is
+   a column under that row, across the bar, in the page's flow, drawn only while the button has opened it
+   (data-menu-open). A group's list opens in place in that column, under its name, as in Quarto's folded bar. */
+@media not all and (min-width: 56.25em) {
+  :root[data-enscribe-bar-folds] .enscribe-site-header { column-gap: var(--enscribe-space-3, 0.6rem); row-gap: 0; }
+  :root[data-enscribe-bar-folds] .enscribe-site-menu-toggle {
+    display: inline-flex; flex: none; align-items: center; justify-content: center; width: 2.25rem; height: 2.25rem;
+    padding: 0; border: 1px solid var(--enscribe-border, #d8dee4); border-radius: 6px; background: none;
+    color: var(--enscribe-text-primary, #1f2328); cursor: pointer;
+  }
+  :root[data-enscribe-bar-folds] .enscribe-site-menu-toggle svg { width: 1.25rem; height: 1.25rem; }
+  /* nowrap: a column that wraps is as wide as its widest item, and a long word in a group's list would widen it. */
+  :root[data-enscribe-bar-folds] .enscribe-site-nav {
+    order: 1; flex-basis: 100%; min-width: 0; flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 0;
+    padding: var(--enscribe-space-2, 0.5rem) 0 0;
+  }
+  :root[data-enscribe-bar-folds] .enscribe-site-header:not([data-menu-open]) > .enscribe-site-nav { display: none; }
+  :root[data-enscribe-bar-folds] .enscribe-site-nav > * { padding: 0.45rem 0; border-top: 1px solid var(--enscribe-border, #d8dee4); }
+  :root[data-enscribe-bar-folds] .enscribe-site-dropdown-panel {
+    position: static; margin: 0.3rem 0 0; padding: 0 0 0 1rem; border: 0; border-radius: 0; box-shadow: none;
+  }
+  :root[data-enscribe-bar-folds] .enscribe-site-dropdown-panel::before { display: none; }
+}
 /* The dropdown (a <nav-group> in the top bar) — a native <details> disclosure; bindWebsiteDropdowns adds the hover
    and the closing (master-document.md, "A group's menu"). */
 /* <summary> is the toggle: drop the default disclosure marker (both engines) and keep the nav-link look. */
@@ -301,8 +328,17 @@ export function buildWebsiteTopBar({ title, icon, firstSlug, classes = [] }, ent
   const brandClass = ['enscribe-site-brand', ...classes].map(esc).join(' ');
   const brand = `<a class="${brandClass}" href="?page=${esc(firstSlug || '')}">${iconHtml}${esc(title || '')}</a>`;
   const nav = (entries || []).map(topItemHtml).join('');
-  return `<header class="enscribe-site-header">${brand}<nav class="enscribe-site-nav">${nav}</nav>${actions}</header>`;
+  return `<header class="enscribe-site-header">${MENU_TOGGLE}${brand}<nav class="enscribe-site-nav" id="enscribe-site-menu">${nav}</nav>${actions}</header>`;
 }
+
+// The folded bar's menu button (master-document.md, "The bar folds in a narrow window"; #1065): the usual sign of a
+// menu, three lines, drawn from its geometry like the gear (currentColor, so every theme and dark mode draw it). One
+// bar, shown two ways: the wide bar does not show it, and it opens the bar's own <nav>, which it names
+// (aria-controls). bindWebsiteDropdowns opens and folds it; the stylesheet shows it only below 56.25em, on a page that
+// script has marked.
+const MENU_SVG = '<svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true">' +
+  '<path d="M1.5 3.25h13v1.5h-13zM1.5 7.25h13v1.5h-13zM1.5 11.25h13v1.5h-13z"/></svg>';
+const MENU_TOGGLE = `<button type="button" class="enscribe-site-menu-toggle" aria-label="Menu" aria-expanded="false" aria-controls="enscribe-site-menu">${MENU_SVG}</button>`;
 
 // Map the nav tree → buildList's {id, clean, children} shape: a page carries its slug as `id`
 // (→ an `<a href="?page=slug">`); a group has NO id (→ a non-link `<span>` label, the S2b affordance).
@@ -414,6 +450,34 @@ export function bindWebsiteDropdowns() {
       var summary = open[i].querySelector('summary');
       if (had && summary && typeof summary.focus === 'function') summary.focus();
     }
+    // An open folded menu folds too, and the focus goes back to its button if it was in the menu.
+    var menus = document.querySelectorAll('.enscribe-site-header[data-menu-open]');
+    for (var m = 0; m < menus.length; m++) {
+      var inside = menus[m].contains(document.activeElement);
+      setMenu(menus[m], false);
+      var toggle = menus[m].querySelector('.enscribe-site-menu-toggle');
+      if (inside && toggle && typeof toggle.focus === 'function') toggle.focus();
+    }
+  });
+  // The folded bar (master-document.md, "The bar folds in a narrow window"; #1065). This script marks the page as one
+  // whose bar folds, so the stylesheet folds it only where the script runs: without it the bar wraps, its links in
+  // reach. The button opens and folds the bar's own <nav> (the header's data-menu-open, and the button's
+  // aria-expanded); choosing a page from it folds it, as the live copy changes the page without loading anew.
+  document.documentElement.setAttribute('data-enscribe-bar-folds', '');
+  function setMenu(header, open) {
+    if (open) header.setAttribute('data-menu-open', '');
+    else header.removeAttribute('data-menu-open');
+    var toggle = header.querySelector('.enscribe-site-menu-toggle');
+    if (toggle) toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  document.addEventListener('click', function (ev) {
+    var target = ev.target && ev.target.closest ? ev.target : null;
+    if (!target) return;
+    var toggle = target.closest('.enscribe-site-menu-toggle');
+    var header = target.closest('.enscribe-site-header');
+    if (!header) return;
+    if (toggle) setMenu(header, !header.hasAttribute('data-menu-open'));
+    else if (target.closest('.enscribe-site-nav a') && header.hasAttribute('data-menu-open')) setMenu(header, false);
   });
   // A mouse coming onto a group opens its list, as a click would, and closes any other. Moves within the menu are
   // not comings (relatedTarget inside), so after Escape the list opens again only when the pointer comes back.

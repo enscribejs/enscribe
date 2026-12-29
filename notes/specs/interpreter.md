@@ -326,10 +326,10 @@ How each spelling gets there:
 - **Tagged.** The gate hands the content string to the document's inner parser
   (the `processor` that `remarkRecursiveContent` re-parses tag content with; the
   gate takes it as its `processor` option, and it always reads the Markdown
-  register), lets `remarkRecursiveContent` parse the content of any tags in
-  the cells, and stamps the cells through the same function as the bare
-  table's. The gate does not run itself again on the cells: it normalizes them
-  with its own in-module walk.
+  register, as the rows are Markdown's), has each cell's words read by the one
+  cell reader (its `readCellWords` option), and stamps the cells through the
+  same function as the bare table's. The gate does not run itself again on the
+  cells: it normalizes them with its own in-module walk.
 
 So pipe rows have **one reader**, the Markdown library, and what a row means
 does not depend on the spelling:
@@ -342,11 +342,16 @@ does not depend on the spelling:
   finds the table and cuts its rows and cells. The reading keeps each cell's own
   words, as typed (its `tableContent`), with the table's escape taken off (`\|`
   is `|`), and a record of where they stand in the file (`contentPlaces`). The
-  gate reads them with the one cell reader (§3.5.5), which the pipeline hands it
-  (`readCell`), so a tag in a cell reads as the same words read in a paragraph,
-  and a message about them names their line. The library's own reading of a
-  cell, in place, is no longer what the cell holds; the code that exists only for
-  it goes in a branch of its own (`markdown-cell-in-place`).
+  one cell reader (§3.5.5) reads them, and what it reads takes the place of what
+  the library read in place (`lib/markdown-cells.js`). For a bare table the
+  reading does this right after every tag's words are read (step 1.1,
+  `enscribeMarkdownCells`), so each step after it (the rebase of a `src`, the
+  gate, its checks) sees a cell as it sees a paragraph. For a `<table md>`, whose
+  rows the gate reads, the gate does it with the reader the pipeline hands it
+  (`readCellWords`). A tag in a cell reads as the same words read in a paragraph,
+  in the document's strict mode, and a message about them names their line. The
+  library still reads a cell in place first; the code that exists only for that
+  goes in a branch of its own (`markdown-cell-in-place`).
 - A tagged table must be a GFM table: a header row and a delimiter row.
 - Cells always read inline markup, header cells included. `+parse-text`, `-parse-text`,
   `parse-columns` and `<config parse-data-tables>` are accepted on

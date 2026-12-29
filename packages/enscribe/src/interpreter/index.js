@@ -147,7 +147,6 @@ import { enscribeSrcRebase } from './plugins/src-rebase.js';
 // mdast phase so cell <xref>/<cite> become tree-resident before resolution.
 import { enscribeTableCellParse } from './plugins/table-cell-parse.js';
 import { innerReader, tagWordsOptions } from './lib/tag-words.js';
-import { makeCellReader } from './lib/parse-inline.js';
 import { enscribeNotes } from './plugins/notes.js';
 // Phase 5 slice 5c (2026-05-28): re-export enscribeNotePlacement so the
 // JATS test pipeline can include it (it produces __note-list /
@@ -770,7 +769,7 @@ export function enscribeRendering(options = {}) {
   this.use(enscribeDocTypeResolve);
   // The gate is handed the inner parser (#478): it reads the rows of a tagged Markdown table,
   // `<table md>…</table>`, with the same parser that reads a bare pipe table in tag content.
-  this.use(enscribeNormalizeToCanonical, { processor: innerProcessor, contentAttributesOf, readCell: makeCellReader() });
+  this.use(enscribeNormalizeToCanonical, { processor: innerProcessor, contentAttributesOf });
 
   // 2–4. Structural transformation.
   this.use(enscribeConfigDiscovery);
@@ -1633,7 +1632,7 @@ export function canonicalizeTree(tree, file) {
     .use(enscribeDocTypeResolve)
     // The gate reads a tagged Markdown table's rows with the inner reader, as the render's gate does: no code by
     // indentation, so the rows of a `<table md>` in an indented container are its rows (#478, #991).
-    .use(enscribeNormalizeToCanonical, { processor: innerReader(), contentAttributesOf, readCell: makeCellReader() })
+    .use(enscribeNormalizeToCanonical, { processor: innerReader(), contentAttributesOf })
     .runSync(tree, file);
   return tree;
 }

@@ -19,6 +19,7 @@
 
 import { pictureWidth } from '../lib/picture-width.js';
 import { namesAFile } from '../../core/paths.js';
+import { nameAsRead } from '../../core/content-places.js';
 import { mapAttributes } from '../../core/map-attributes.js';
 import { htmlEmit, aggregateHtmlProps } from '../lib/html-emit.js';
 import { convertChildren } from '../lib/ast-helpers.js';
@@ -49,7 +50,8 @@ export const pdfFileOf = (src) => {
  * @returns {object} hast element
  */
 export function figureHandler(state, node, vocab) {
-  const src = node.kwargs?.src ?? null;
+  // The name as the master's folder reads it, from the folder of the file it is written in (#968).
+  const src = nameAsRead(node) ?? null;
   const altKwarg = node.kwargs?.alt ?? null;
 
   // Extract <caption> / <title> child tags first. These have priority

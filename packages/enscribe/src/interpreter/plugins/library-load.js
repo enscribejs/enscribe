@@ -51,7 +51,7 @@ import { libraryErrorText } from '../handlers/cite.js';
 import { readNamedFile, unreachedReason } from '../lib/named-files.js';
 import { fileRole } from '../../core/web-address.js';
 import { settingFileRole } from '../lib/config-options-doc.js';
-import { placeAt } from '../../core/content-places.js';
+import { placeAt, nameAsRead } from '../../core/content-places.js';
 
 
 // C1 (#436): the citation-style vocabulary + default now live in lib/citation-styles.js — one
@@ -403,8 +403,9 @@ export function buildCitationIndex(tree, file, options = {}) {
 
       if (src) {
         // #626: the one reader (lib/named-files.js) — the run's given files, else the disk under Node —
-        // which keeps the run's record of what it read.
-        const got = readNamedFile(src, { file, loaded, assetsDir, projectDir, role: fileRole('library', 'src') });
+        // which keeps the run's record of what it read. The name is read from the folder of the file the library is
+        // written in (#968), and said as written.
+        const got = readNamedFile(nameAsRead(libraryNode), { file, loaded, assetsDir, projectDir, role: fileRole('library', 'src') });
         if (got.missing) {
           // Nobody could read it in this run: a URL before an async render fetches it, or a file a
           // browser has not fetched yet. The async renders read what the record says was missed.

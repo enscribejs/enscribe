@@ -37,6 +37,7 @@ import { mapAttributes } from '@enscribejs/enscribe/core/map-attributes';
 import { parseColonId } from '@enscribejs/enscribe/core/colon-id';
 import { displayMathTex } from '@enscribejs/enscribe/core/math-environments';
 import { pageAddressOf } from '@enscribejs/enscribe/core/paths';
+import { nameAsRead } from '@enscribejs/enscribe/core/content-places';
 // `formatScopedNumber` (render-quality bug-fix arc, JATS analog of slice
 // B, 2026-05-29): the shared scoped-number formatter. The `<label>`
 // emitters below derive their display number through it so JATS labels
@@ -1169,7 +1170,9 @@ function emitFigureJats(node, indent) {
   const id = node.id ? ` id="${escapeXmlAttr(node.id)}"` : '';
   let { caption, title, body } = extractFrameableParts(node);
   const number = node.computedNumber ?? null;
-  const src = node.kwargs?.src ?? null;
+  // The picture's name as the master's folder reads it, from the folder of the file it is written in (#968), as the
+  // page's picture is.
+  const src = nameAsRead(node) ?? null;
 
   // Legacy `<fig src=x | caption-text>` form: when src is present
   // and no explicit <caption> child / caption= kwarg supplied a

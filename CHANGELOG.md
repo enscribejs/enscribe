@@ -344,6 +344,12 @@ and the date. The commit log is the record of every change.
   exports keep the PDF. A live page whose SVG no build has made shows the picture's words and says what makes it shown.
 
 ### Changed
+- A picture named in a chapter kept in a folder is found in that folder wherever the chapter names it: in a cell of a
+  table written in HTML, in a caption a table carries, in the rows of a `<table md>` and in a box. Before, the page
+  looked for each of these beside the main file. A tip and a message about a file a chapter names quote the name as the
+  chapter writes it (`<fig src=mug.png | …>`, `could not load data.csv`), and a tag the page shows as typed shows it
+  so; before, they named it from the main file's folder (`ch/mug.png`). A name in a cell of a CSV, TSV or JSON table
+  is still looked for beside the main file.
 - An export to Quarto writes a list of references that the page shows with more of the article after it where the page
   shows it, with its heading at the page's level and its `::: {#refs}` block. Before, it wrote the list after the last
   section. An export to LaTeX still prints it at the end, where Pandoc's template puts it.

@@ -160,6 +160,18 @@ export function composeRel(baseSrc, src) {
 }
 
 /**
+ * A name written in the file `file`, as every reader of it reads it: in the one spelling, from the master's folder
+ * (master-document.md §Path resolution, "A name is read where it stands"; #968). A value that names no file (an
+ * `@id`, an `#anchor`, a `?query`, a URL) and a name from `/` are kept as written.
+ * @param {string} file - the file the name is written in, in the one spelling; '' for the master itself.
+ * @param {string} name - the name as written.
+ * @returns {string}
+ */
+export function nameWrittenIn(file, name) {
+  return namesAFile(name) ? composeRel(file, name) : name;
+}
+
+/**
  * What a run adds to `file not found` for a name written from `/`: where it looked, and what the author can do
  * (master-document.md §Path resolution, "A name from `/`"). Nothing for any other name.
  * @param {string} written - the name as the author wrote it.

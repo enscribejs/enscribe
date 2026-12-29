@@ -11,7 +11,34 @@
 // A place says its file (#619; "A place says its file"): assembly writes the one name of each file it reads into every
 // place of what it read (`placesInFile`). A point made from another keeps everything the first says about where it is,
 // its file too: each function here that makes a point copies the point it starts from and changes its line, its
-// column and its offset.
+// column and its offset. Every reader of a name a setting gives asks `nameAsRead`, which reads the name from the
+// folder of the file its place says (master-document.md §Path resolution, "A name is read where it stands"; #968).
+
+import { nameWrittenIn } from './paths.js';
+
+/**
+ * The file a record of places says its words stand in: the one name assembly wrote into it, or '' for the master's
+ * own text and for a record that has no place.
+ * @param {Array<{file?: string}>|null|undefined} record
+ * @returns {string}
+ */
+export const fileOfRecord = (record) => record?.[0]?.file ?? '';
+
+/**
+ * The name a node's setting gives, as every reader of it reads it: the name as written, from the folder of the file
+ * it stands in (`nameWrittenIn`). That file is the one the record of the setting's value says (`valuePlaces`), which a
+ * step that puts another tag's value in its place moves with it (the data store's `<fig src="@id">`), else the one
+ * the node's place says; '' for a node with no place (a cell of a data table), which is read from the master's folder.
+ * @param {object} node - a tag
+ * @param {string} [setting='src']
+ * @returns {*} the name in the one spelling; a value that is not a string as it is
+ */
+export function nameAsRead(node, setting = 'src') {
+  const value = node?.kwargs?.[setting];
+  if (typeof value !== 'string') return value;
+  const record = node.valuePlaces?.[setting];
+  return nameWrittenIn(record?.length ? fileOfRecord(record) : node.position?.start?.file ?? '', value);
+}
 
 /**
  * Where the character at index `at` of the words stands, by their record. An index before the first entry stands
@@ -168,9 +195,9 @@ export function withoutPlaces(nodes) {
 
 /**
  * The record of words in which a step put `inserted` characters in place of the `removed` characters at index
- * `start` (assembly writing a library's `src=` from the master's folder). The characters the step put in are not in
- * the file: they stand where the ones they replace stood, from the first. Every character after them stands where it
- * stood before.
+ * `start` (an entity in a cell of a table written in HTML, read as the character it stands for). The characters the
+ * step put in are not in the file: they stand where the ones they replace stood, from the first. Every character after
+ * them stands where it stood before.
  *
  * @param {Array<{at: number, line: number, column: number, offset: number}>} places
  * @param {number} start

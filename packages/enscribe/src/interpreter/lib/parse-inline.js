@@ -25,7 +25,7 @@ import { languageParser } from './content-model.js';
 import remarkRecursiveContent from '../../parser/recursive-content.js';
 import { enscribeNormalizeToCanonical } from '../plugins/normalize-to-canonical.js';
 import { unwrapSingleParagraph } from '../../core/paragraph-unwrap.js';
-import { withoutPlaces } from '../../core/content-places.js';
+import { withoutPlaces, placeIn } from '../../core/content-places.js';
 
 // The constructs that begin a block, by their names in micromark, CommonMark's and GFM's (remark-math's display block is
 // read nowhere: parser/index.js, MARKDOWN_DISPLAY_CONSTRUCTS). A cell has
@@ -46,18 +46,23 @@ function cellWords() {
  * Parse a cell string into canonical inline mdast nodes.
  *
  * @param {string} text - the raw cell value
+ * @param {Array<object>|null} [places] - the record of where the cell's words stand in the file, where the table's
+ *   reader says it (a table written in HTML, #968); none for a data table's cell
  * @returns {Array<object>} canonical inline mdast (phrasing) nodes
  */
-export function parseInlineCellToMdast(text) {
+export function parseInlineCellToMdast(text, places = null) {
   const inner = unified().use(remarkParse).use(languageParser());
   const tree = unified()
     .use(remarkParse).use(languageParser()).use(cellWords)
     .parse(text);
+  // The cell's words stand where the file has them, placed before the tags in them are read (#524), as a box's are.
+  if (places) placeIn(tree.children, places);
   unified()
     .use(remarkRecursiveContent, { processor: inner })
     .use(enscribeNormalizeToCanonical, { processor: inner })
     .runSync(tree);
-  // Where the cell stands in the file, the table's reader does not say (and its rows may be another file's): what is
-  // read from it has no place (#524; recursive-content-spec.md, "What is not placed").
-  return withoutPlaces(unwrapSingleParagraph(tree.children ?? []));
+  const nodes = unwrapSingleParagraph(tree.children ?? []);
+  // Where a data table's cell stands in the file, the table's reader does not say (and its rows may be another file's):
+  // what is read from it has no place (#524; recursive-content-spec.md, "What is not placed").
+  return places ? nodes : withoutPlaces(nodes);
 }

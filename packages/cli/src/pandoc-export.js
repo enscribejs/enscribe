@@ -1932,7 +1932,10 @@ export function exportPandocTree(source, path, { table = 'pandoc', outDir, name,
   const stem = name ?? basename(path).replace(/\.[^.]*$/, '');
   const rows = EXPORT_TABLES[table];
   if (!rows) throw new Error(`the exporter has no table ${table}: it writes by ${Object.keys(EXPORT_TABLES).join(', ')}`);
-  // LIFESPAN: pandoc-export part 2 (#536) reads a master document assembled, and a book.
+  // LIFESPAN: pandoc-export part 2 (#536) reads a master document assembled, and a book. Then a picture's name is
+  // read from the folder of the file it stands in, as the page's and the JATS export's are: `nameAsRead`
+  // (core/content-places.js; master-document.md §Path resolution, "A name is read where it stands"). Until then each
+  // name stands in the one file the export was given, and is read as written.
   if (hasMasterSrcEntries(buildEnscribePipeline({}).parse(source))) {
     throw new ExportRefusal('export: a document assembled from other files (a master document) is not exported yet.');
   }

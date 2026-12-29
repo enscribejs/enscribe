@@ -241,7 +241,7 @@ and the date. The commit log is the record of every change.
   live copy of a website skipped such a page with the same words. A library, a citation style and a table's data named
   by a web address are fetched, as before.
 - A part whose name names no file, with nothing before its fragment or query (`<include src="#x">`, `src="?q"`,
-  `src="./#x"`, `src="/"`), is not read, on any page: the box and the run say that the name names no file, and to write the part's file name. Before,
+  `src="./#x"`, `src="/"`, and a website's `<footer src="#x">`), is not read, on any page: the box and the run say that the name names no file, and to write the part's file name. Before,
   the command line said "illegal operation on a directory", and a live page read the page itself as the part.
 - In a book, a part (`<part>`) holds the chapters after it, as LaTeX's `\part` does: its heading reads "Part I", its
   chapters are numbered straight through the book, and the contents and the chapter list show them under it. A part's

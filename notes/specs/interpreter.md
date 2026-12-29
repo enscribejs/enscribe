@@ -1229,7 +1229,12 @@ its cells (§3.1.5). A table with no format word and no file is the HTML escape 
    literal). Header cells are parsed when every cell is (`+parse-text`, `<config parse-data-tables>`),
    and are `{ text }` otherwise: under `parse-columns` alone they stay as typed, since the author names
    each column there by the words of its heading (#516). Opted-in cells are parsed here, before the
-   resolution passes, so a `<note>`, `<xref>` or `<cite>` in a cell resolves as in the body.
+   resolution passes, so a `<note>`, `<xref>` or `<cite>` in a cell resolves as in the body. They are
+   read by the cell's reader (`cellReaderOf`, `lib/parse-inline.js`). The rendering stage makes it from
+   the one statement of the step that reads a tag's words (`tagWordsOptions`, `index.js`), the statement
+   the reading runs over the document (#531, #1047, #1078). The reader's one rule of its own: a cell
+   begins no block (#990). What is read from a cell has no place in the file, so a message about it
+   names no line (#524).
 4. **The checks**, each said twice by one function (`reportTableProblem`): a flag in
    `_parsedCells.flags`, which the handler draws as a row across the table, and a `file.message` at
    the table's tag. A row whose length differs from the first row's is the rule a Markdown table
@@ -1273,7 +1278,7 @@ the table arrives as an opaque string with **no** `_htmlTable` stamp (the
 importer's in-memory stamp does not survive serialization), so the handler's raw
 branch would emit literal source. This plugin re-parses the grid, decodes each
 cell's source, parses it to canonical inline mdast (the same
-`parseInlineCellToMdast` as §3.5.5, which reads a cell as the words of one
+cell's reader as §3.5.5, which reads a cell as the words of one
 line, so a cell that begins like a heading, a list item or a quotation shows
 as typed, #990), and stamps `_htmlTable` — so the shared
 walkers descend it and both render channels emit it, with no handler changes. It

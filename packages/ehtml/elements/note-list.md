@@ -105,5 +105,5 @@ The `<note>` children inside lower according to their own render-mode rules, typ
 ## See also
 
 - [`<note>`](note.md) — the individual note element.
-- [`<bibliography>`](bibliography.md) — analogous container for collected bibliographic references (also typically auto-generated).
+- [`<bibliography>`](bibliography.md) — analogous container for collected bibliographic references, which the author places.
 - [`<article>`](article.md), [`<book>`](book.md) — the containers whose `note-scope` setting governs how collected notes are grouped into `<note-list>`s.

@@ -15,6 +15,9 @@
 //   - #1068, #969: a website's page named in a folder without its ending (`<item src="sub/page">`) reads the names it
 //     writes from its own file's folder, built and live: its included file and its picture beside it, and a book's
 //     chapter beside the book's main file; a file of the same name at the site's top is not read
+//   - #1069: a website's live folder holds each file at its own path: a page that includes another page's file from `/`
+//     builds and reads it; a page's file and a page's folder of one name (`home.emd`, `home/`) stand apart; a picture
+//     beside a page in a folder stands beside it and the live page shows it there
 
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, statSync } from 'node:fs';
@@ -150,5 +153,34 @@ export async function run_tests() {
     passed++;
   }
 
-  console.log(`live-folder-reads (#633): ${passed}/3 passed`);
+  // ── #1069: a live copy holds each file at its own path ──
+  {
+    const dir = mkdtempSync(join(tmpdir(), 'enscribe-live-reads-'));
+    writeTree(dir, {
+      'index.emd': '<meta type=website>\n<title | S>\n</meta>\n\n<nav>\n<item src="home.emd" +homepage | Home>\n<item src="about.emd" | About>\n<item src="home" | Home folder>\n<item src="sub/page" | Page>\n</nav>\n',
+      'home.emd': 'Home words.\n',
+      'about.emd': 'About words.\n\n<include src=/home.emd />\n',
+      'home/index.emd': '<meta title="Home folder" />\n\nWords of the folder home.\n',
+      'sub/page.emd': '<meta title="Page" />\n\nA picture: <fig src=pic.png />.\n',
+      'sub/pic.png': 'not a real picture',
+    });
+    const out = join(dir, 'live');
+    console.warn = () => {};
+    try { buildLiveFolder({ master: join(dir, 'index.emd'), outDir: out, delivery: 'cdn' }); } finally { console.warn = quiet; }
+    for (const file of ['home.emd', 'about.emd', 'home/index.emd', 'sub/page.emd', 'sub/pic.png']) {
+      assert.ok(existsSync(join(out, file)) && statSync(join(out, file)).isFile(), `the live folder holds ${file} at its own path`);
+    }
+    const about = await mountFolder(out, 'index.emd', '?page=about');
+    assert.ok(about.html.includes('About words.') && about.html.includes('Home words.'), 'a page that includes another page\'s file from / reads it');
+    assert.deepEqual(about.missed.filter((m) => !/favicon/.test(m)), [], 'the live page asks the folder for nothing it lacks');
+    const folder = await mountFolder(out, 'index.emd', '?page=home-folder');
+    assert.ok(folder.html.includes('Words of the folder home.') && !folder.html.includes('Home words.'), 'the page home/ and the page home.emd stand apart');
+    const sub = await mountFolder(out, 'index.emd', '?page=page');
+    assert.ok(sub.html.includes('src="sub/pic.png"'), `the live page shows the picture beside its file where the folder holds it:\n${sub.html.match(/<img[^>]*>/)?.[0]}`);
+    assert.deepEqual(sub.missed.filter((m) => !/favicon/.test(m)), [], 'the live page asks the folder for nothing it lacks');
+    console.log('PASS: #1069 — a website\'s live folder holds each file at its own path, and the live page reads it there');
+    passed++;
+  }
+
+  console.log(`live-folder-reads (#633): ${passed}/4 passed`);
 }

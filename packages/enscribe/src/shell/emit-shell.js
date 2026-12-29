@@ -307,10 +307,10 @@ function heldFilesBlock(held) {
 }
 const HELD_FILES_LINE = "\n  { const held = document.getElementById('enscribe-held'); if (held) opts.held = JSON.parse(held.textContent); }";
 
-// A live website (#1060): for each page, by its `src`, its main file's name and the folder its names are read in, from
-// the site's top, as the site's build has them (pageReading). The live page reads each page's main file at
-// `<src>/index.emd`, so only this says that a page given as `<item src=home>` is the file `home.emd`: its name heads
-// the page's include chain, and its folder is the chain's `here` (master-document.md §Recursion and cycles).
+// A live website (#1060, #1069): for each page, by its `src`, its main file's name and the folder its names are read in,
+// from the site's top, as the site's build has them (pageReading). Only this says that a page given as `<item src=home>`
+// is the file `home.emd`: the live page fetches each page's file at that path, its name heads the page's include chain,
+// and its folder is the chain's `here` (master-document.md §Recursion and cycles).
 function pagesBlock(pages) {
   return pages ? `<script type="application/json" id="enscribe-pages">${JSON.stringify(pages).replace(/</g, '\\u003c')}</script>\n` : '';
 }

@@ -10,7 +10,7 @@
 import assert from 'node:assert';
 import { fileURLToPath } from 'node:url';
 import { dirname, join, resolve } from 'node:path';
-import { existsSync, readFileSync, writeFileSync, renameSync, rmSync, mkdtempSync, mkdirSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync, renameSync, rmSync, mkdtempSync, mkdirSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { createRequire } from 'node:module';
 import { buildLiveFolder, buildSingleFile, copyShellAssets } from '../src/build-live.js';
@@ -143,10 +143,10 @@ export function run_tests() {
       // The website master + shell assets sit flat at the folder root.
       assert.ok(existsSync(join(out, res.master)), `website master copied: ${res.master}`);
       for (const name of res.assets) assert.ok(existsSync(join(out, name)), `shell asset copied: ${name}`);
-      // #331: each page is deployed in its OWN directory — master at `<src>/index.emd` — so same-named
-      // children across pages cannot collide. (The runtime fetches `<src>/index.emd` to match.)
+      // #1069: each page's file is held at its own path, as the site holds it (the runtime fetches it there, from the
+      // page list the shell carries); a path holds one file, so pages' same-named files cannot collide.
       for (const name of res.children) {
-        assert.ok(existsSync(join(out, name, 'index.emd')), `page copied to its own dir: ${name}/index.emd`);
+        assert.ok(existsSync(join(out, name)) && statSync(join(out, name)).isFile(), `page held at its own path: ${name}`);
       }
       const html = readFileSync(join(out, 'index.html'), 'utf8');
       assert.ok(html.includes("mountLiveShell('#enscribe-book-root', 'site.emd'"),
@@ -187,17 +187,16 @@ export function run_tests() {
       // The page-directory item is discovered by its raw src, alongside the flat page.
       assert.deepStrictEqual([...res.children].sort(), ['flat.emd', 'home'],
         'the page-directory nav item is discovered by its raw src alongside the flat page');
-      // #331: each page's BODY is emitted at `<src>/index.emd` — the path the live shell now fetches —
-      // giving every page its own directory (so book children can't collide across pages). The
-      // page-directory item's resolved home/index.emd body lands at out/home/index.emd.
+      // #1069: each page's file is held at its own path, where the live shell fetches it: the page-directory
+      // item's resolved home/index.emd body at out/home/index.emd.
       assert.ok(existsSync(join(out, 'home', 'index.emd')), 'the page-directory body is emitted at out/home/index.emd');
       assert.strictEqual(readFileSync(join(out, 'home', 'index.emd'), 'utf8'), '<section | Home Page>\n\nHome body.',
         'out/home/index.emd holds the resolved home/index.emd body');
-      // The flat-file page is namespaced the SAME uniform way (`<src>/index.emd`), keyed on the raw src.
-      assert.ok(existsSync(join(out, 'flat.emd', 'index.emd')) && existsSync(join(out, 'index.html')),
-        'the flat-file page is emitted at out/flat.emd/index.emd (uniform <src>/index.emd) and the shell is written');
+      // The flat-file page is held at its own path, out/flat.emd.
+      assert.ok(existsSync(join(out, 'flat.emd')) && statSync(join(out, 'flat.emd')).isFile() && existsSync(join(out, 'index.html')),
+        'the flat-file page is held at out/flat.emd (its own path) and the shell is written');
 
-      console.log('PASS: #286/#331 cli — build --live deploys each page at <src>/index.emd (own directory; no EISDIR)');
+      console.log('PASS: #286/#1069 cli — build --live holds each page at its own path (no EISDIR)');
     } finally {
       rmSync(siteDir, { recursive: true, force: true });
       rmSync(out, { recursive: true, force: true });
@@ -234,9 +233,9 @@ export function run_tests() {
 
       buildLiveFolder({ master: join(siteDir, 'site.emd'), outDir: out });
 
-      // #352: both images land PER-FOLDER under their page's own dir — the live page writes `<img src=pic.png>`
-      // behind the page's `<src>/` (the page writer, lib/page-addresses.js; #625), so the asset must sit
-      // there. Two pages' same-named assets stay distinct (retiring the last-wins flatten collision); parity
+      // #352, #1069: both images land at their own paths, beside their page's file — the live page writes
+      // `<img src=pic.png>` behind the page's folder (the page writer, lib/page-addresses.js; #625), so the asset must
+      // sit there. Two pages' same-named assets stay distinct (retiring the last-wins flatten collision); parity
       // holds on the contract's terms (display number + scheme-normalized owner, never the raw href).
       assert.ok(existsSync(join(out, 'home', 'pic.png')), 'the home page co-located image is copied per-folder (out/home/pic.png)');
       assert.ok(existsSync(join(out, 'book', 'plot.png')), 'the book chapter co-located image is copied per-folder (out/book/plot.png)');
@@ -257,8 +256,8 @@ export function run_tests() {
   {
     // The share-blocker: before #331 every page's children were copied FLAT, so two books each with a
     // `frameables.emd` collided last-wins under outDir and one book served the OTHER's chapter content.
-    // Now each page is deployed at `<src>/index.emd` with its children beside it, so same-named children
-    // stay distinct. Fixture: two book pages, each with a `shared.emd` chapter carrying DISTINCT content.
+    // Now each file is held at its own path (#1069), each book's chapters beside its own file, so same-named
+    // children in two folders stay distinct. Fixture: two book pages, each with a `shared.emd` chapter carrying DISTINCT content.
     const siteDir = mkdtempSync(join(tmpdir(), 'enscribe-live-collide-'));
     const out = mkdtempSync(join(tmpdir(), 'enscribe-live-collide-out-'));
     try {

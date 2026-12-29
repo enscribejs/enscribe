@@ -198,6 +198,9 @@ The address must name the file itself. A site's page about a file, such as a fil
 page on GitHub, is a web page. Enscribe does not read it as the file, and the run says
 so. On GitHub, the button Raw leads to the file's own address.
 
+Write the address with its scheme, as <`https://`>. A page can read an address that
+begins with <`//`>, but a build cannot fetch it, and the build says so.
+
 <b | What Enscribe cannot change.> A browser reads a file from another site only when
 that site allows it. A page that fetches a file from a site that does not allow it,
 such as one named while you edit, shows a box in its place. Raw files on GitHub are allowed, and many

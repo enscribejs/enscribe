@@ -481,15 +481,16 @@ Entries sit **flush-left** — indentation is not used for structure, and conten
 parses as a markdown code block (the same constraint `<list>` has). The `<nav-group>` close tag, not
 indentation, bounds the group.
 
-The nav tree feeds **both** navigation surfaces: its top level becomes the top bar (a website's primary
-nav), and the tree as a whole feeds the left **sidebar**. The sidebar is an opt-in second surface — **off by
-default** (the top bar suffices for a small site); a master turns it on with `<config sidebar>`, and the
-layout reflows to give the content the freed column when it is off. In a window 56.25em wide and up the sidebar
-stands at the window's left edge, a 14rem column with a 2rem gap beside it, and the page has the rest of the window as
-its room (`page-columns.md`, "When a page becomes one column"): the frame that holds the two has no width of its own,
-so a page stands in the middle of that room, as wide as its own settings make it (reply 80; before, the frame was at
-most 84rem wide, and a book's text stayed at 496 pixels in any wider window). Below 56.25em the sidebar stands above
-the page. The first cut is shallow — one level of grouping; deeper nesting is later work.
+The nav tree feeds **both** navigation surfaces: its top level becomes the top bar (a website's primary nav), and
+the tree as a whole feeds the left **sidebar**. The sidebar is an opt-in second surface — **off by default** (the
+top bar suffices for a small site); a master turns it on with `<config sidebar>`, and the layout reflows to give the
+content the freed column when it is off. In a window 56.25em wide and up the sidebar stands at the window's left
+edge, a 14rem column with a 2rem gap beside it, and the page has the rest of the window as its room
+(`page-columns.md`, "When a page becomes one column"): the frame that holds them has no width of its own, so a page
+stands in the middle of that room, as wide as its own settings make it (reply 80; before, the frame was at most
+84rem wide, and a book's text stayed at 496 pixels in any wider window). The site's footer stands in the same room,
+below the page (the footer's line, below). Below 56.25em the sidebar stands above the page. The first cut is shallow
+— one level of grouping; deeper nesting is later work.
 
 Structuring and rendering reuse existing machinery **at the right layers** — this is **not** parser-level
 list reuse. The **parser** handles the forms directly: a `<nav-group>` (no pipe) is a long-form container
@@ -509,8 +510,44 @@ Site chrome is minimal and mostly metadata:
   site alike: `<meta type=website icon=assets/mark.svg .logo>` marks the icon as a one-colour mark,
   drawn light on a dark page, with the same marking as a picture on a page (`render-quality.md`,
   `RQ-FRM-S8`; #829). One way to say "this is a one-colour mark".
-- `<footer src="footer.emd">` is the **site-wide** footer, declared once in the master (like the nav, it is
-  not per-page).
+- `<footer src="footer.emd">` is the **site-wide** footer, declared once in the master (like the nav, it is not
+  per-page). Every page of the built site and of the live copy shows it, below the page and in the page's room
+  (#1052): beside a sidebar it stands in the room the sidebar leaves, as the page does, at most 84rem wide in its
+  middle (`.enscribe-site-footer`); where the sidebar stands above the page, in a narrower window, and on a site
+  with no sidebar, the room is the window. So the frame holds the footer with the content: in the sidebar's frame it
+  is the content's column's second row, and the sidebar spans both rows; the first row is the page's height, so
+  beside a sidebar taller than the page the footer still follows the page, with its own margin. It is the site's
+  content, not a document: the blocks of the footer's file, inside `<footer class="enscribe-site-footer">`, with no
+  page around them, so no layout, no `<main>` (a page has one, the one that holds its text, `page-columns.md`) and
+  none of the head's assets (the page's head has them). One function makes it from the file as the engine renders it
+  alone (`siteFooter`, `master-document/site-footer.js`), and both shells call it; one function composes the frame
+  both shells draw, the bar, the sidebar, the content and the footer (`composeWebsiteShell`,
+  `website-nav-asset.js`). The live build copies the footer's file into the live folder, as it copies the pages.
+  - **What a footer holds:** what a page's words hold: text, links to web addresses, links to pages by their
+    names (`<a about | who we are>`), links to files, pictures, cross-references, emphasis, inline code and
+    math, each written from every page (#1062). On the built site the footer is rendered for each page's place,
+    as the page is, once for each depth a page stands at (its HTML depends on nothing else), with what a page's
+    run has of the site: a link to a page is written from that page (the page-link resolver a page has), a
+    cross-reference to a place on a page leads to that page, and its warnings are said once, under the
+    footer's name; the footer's other names are read
+    in the footer's own folder and written from the page's place (`here`, beside `top`, in the page's place;
+    `lib/page-addresses.js`), so a picture the footer shows is copied once, to its name in the footer's folder in
+    the built site, and a file it links to is not copied, as a page's is not (`delivery-modes.md`, "The files a
+    static page shows travel beside it"): its link leads to the file's name there, where the author puts the
+    file. The footer's folder is the one its main file names (`footerFolderOf`), on both shells. In the live copy,
+    where every page
+    stands at the site's top, the footer is rendered once, with the site's links, and the live folder holds the
+    files it reads, shows and links to, and makes a picture in PDF it shows, where the live page asks for them,
+    as it holds a page's. What belongs to
+    a page and not to the site is shown as the footer's file renders alone, on both shells, and the run says so
+    in one line: a heading, a note, or a numbered figure, table, equation or statement keeps the address the
+    footer gives it, which a page can give its own too (the footer's first note is `note-1`, as a page's is),
+    and a heading enters no page's contents list; a diagram is drawn only on a page that draws one of its
+    kind. The footer's file is read in its own folder, as a page's files are. Its marker shows, with a warning, where the file cannot be read, and where the main file
+    names it by a web address: the footer is a part of the site, and a part is not read from the web ("A part
+    is a file of the project"; the one answer, `webAddressAnswer('part')`, which the built site, the live copy
+    and the live folder's build all ask, and the rule's own sentence, `PART_NOT_READ`, which each says). A file
+    that renders no article (a book, say) gives an empty footer, with a warning.
 - The **top bar** stays at the top of the window while the page scrolls in a wide window, 56.25em and up (900 px at
   the browser's default text size), where a page's lists may stand beside it too (from the page's own switch,
   `page-columns.md`); so what stands below it asks how tall it is (#782), and the page says so

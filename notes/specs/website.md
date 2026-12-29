@@ -133,8 +133,11 @@ file name (`delivery-modes.md`, "Mode: Single-file").
 its marks is one), cut back to the end of a whole word, and never more than 200 bytes, so a long title still builds
 and its page keeps a name an author can read. In a script written without spaces between words (Chinese, Japanese,
 Thai), every letter ends a word, so such a name, and a name with no word break in what it keeps, is cut at a whole
-character: "第一章", an ideographic space and a long Chinese title keep their first 67 characters, 199 bytes. This is a book's chapter page, a website's page named from its `<meta>` title or its menu title, and
-a group's folder. Two pages' names alike once cut take `-2`, `-3`, as two pages of one title do; two groups alike share
+character: "第一章", an ideographic space and a long Chinese title keep their first 67 characters, 199 bytes. This is a
+book's chapter page, a website's page named from its `<meta>` title or its menu title, a group's folder, and the file
+Save suggests for a page kept as one file whose address holds no file name (reply 127). Save says nothing of the cut:
+the reader sees the name, in the save picker or on the downloaded file, and can rename it.
+Two pages' names alike once cut take `-2`, `-3`, as two pages of one title do; two groups alike share
 a folder, as two groups of one title do. The run says each name it cut, once, with the name it wrote (a live view, in
 the browser's console), and how to choose another: a shorter title, a `<meta slug>` for a page's own file, or a
 shorter label for a page written in the menu. A name the author gives, a `<meta slug>`, an id or a file's own name, is not cut:
@@ -371,8 +374,9 @@ Every page **always renders**; no website-specific condition halts the build. In
 - a page that **fails to number or render** ships that same visible failed-page view at its address,
   with a warning naming it (#405); the rest of the site still builds;
 - a site-wide **`<footer src>` that fails to load** degrades to a visible in-slot marker
-  (`.enscribe-footer-error[role=alert]`, "⚠ footer failed to load") with a console warning (#405); the
-  footer slot shows the failure rather than vanishing, and the rest of the shell is untouched.
+  (`.enscribe-footer-error[role=alert]`, "⚠ footer failed to load"), on the built site with a build warning
+  and in the live copy with a console warning (#405, #1052); the footer slot shows the failure rather than
+  vanishing, and the rest of the shell is untouched.
 
 All warnings are surfaced on the console / CLI (the CLI build prints the build's collected warnings)
 and never halt rendering. The one boundary is structural rather than content: a master that declares

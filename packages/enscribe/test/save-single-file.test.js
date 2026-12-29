@@ -232,6 +232,11 @@ export async function run() {
     assert.strictEqual(suggestedFileName('a/b:c*?"'), 'a-b-c.html', 'unsafe characters are collapsed to dashes and trimmed');
     assert.strictEqual(suggestedFileName(''), 'enscribe-document.html', 'empty title → a sensible default');
     assert.strictEqual(suggestedFileName('already.html'), 'already-html.html', 'a title ending in .html is words, by the one rule');
+    // A name made from a title is cut as every other one is (titleName, #1054; reply 127): back to its last whole word
+    // within 80 characters. The 80th character of this title's name falls inside "windowsills", which is left out
+    // whole.
+    assert.strictEqual(suggestedFileName('Measurements of how quickly black tea cools in porcelain cups on winter windowsills across Scotland'),
+      'measurements-of-how-quickly-black-tea-cools-in-porcelain-cups-on-winter.html', 'a long title gives the name cut at its last whole word within 80 characters');
     console.log('PASS: #351 — suggestedFileName yields a filesystem-safe .html name, by the one rule of a page\'s name');
   }
 

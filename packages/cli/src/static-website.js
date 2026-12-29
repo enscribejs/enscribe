@@ -41,6 +41,10 @@ import {
   buildWebsiteSidebar,
   buildShellActions,
   composeWebsiteShellPage,
+  siteFooter,
+  siteFooterSource,
+  notAFooterFile,
+  FOOTER_ERROR_HTML,
   documentTokensCss,
   siteLook,
   pageLook,
@@ -52,6 +56,7 @@ import {
   allocatePageSlug,
   rewriteCrossPageHrefs,
   siteOwnerOf,
+  footerFolderOf,
   ownerOfPlace,
   sitePlacesOf,
   routesToAddresses,
@@ -640,16 +645,16 @@ export function buildStaticWebsite({ masterSource, masterDir, defaultCss, siteBa
   // (the engine drops the href + flags `xref-error`, the label stays); a derived (un-pinned) slug → warn.
   // `<a page#place>` (spec-internal-links.md, "A link to a place"): the page's URL with `#place` after it, or the
   // chapter page of a book that holds the place; the engine says a place the page does not hold.
-  const makePageLinkResolver = (outPath, currentSlug) => {
+  const makePageLinkResolver = (outPath, currentSlug, say = (m) => warnings.push(m)) => {
     const relTo = relToFor(outPath);
     return (slug, { empty, place = null }) => {
       if (!navPathOf.has(slug)) {
-        warnings.push(`"${currentSlug}": <a ${slug}> → no page has slug "${slug}" — link rendered inert (always-renders)`);
+        say(`"${currentSlug}": <a ${slug}> → no page has slug "${slug}" — link rendered inert (always-renders)`);
         return { broken: true, label: empty ? slug : undefined };
       }
       const info = pageInfo.get(slug);
       if (info?.isDerived) {
-        warnings.push(
+        say(
           `"${currentSlug}": <a ${slug}> resolves to a DERIVED slug (from "${info.src}"'s title) — pin ` +
           `<meta slug="${slug}"> there so a title rename does not silently break the link`,
         );
@@ -688,7 +693,8 @@ export function buildStaticWebsite({ masterSource, masterDir, defaultCss, siteBa
   //   same depth-relative `up` treatment the favicon links get (the topBar's `?page=` hrefs are
   //   already relativized per page by staticize — the icon src needs the same, so the once-built
   //   bar becomes a per-page build; buildWebsiteTopBar is a cheap string join).
-  const masterMeta = (navProc.parse(masterSource).children ?? []).find((n) => n?.type === 'enscribeTag' && n.tagname === 'meta');
+  const masterChildren = navProc.parse(masterSource).children ?? [];
+  const masterMeta = masterChildren.find((n) => n?.type === 'enscribeTag' && n.tagname === 'meta');
   const brandClasses = masterMeta?.classes ?? [];   // #829: the <meta>'s classes go on the brand (`.logo`)
   const brandIconRel = (() => {
     const icon = masterMeta?.kwargs?.icon ?? null;
@@ -711,6 +717,69 @@ export function buildStaticWebsite({ masterSource, masterDir, defaultCss, siteBa
     // #405: a missing icon is said; the top bar renders without it.
     warnings.push(`<meta icon="${icon}"> not found under ${masterDir} — the top bar renders without it`);
     return null;
+  })();
+  // The site's footer (master-document.md, the footer's line; #1052): its file, rendered as the engine renders any file
+  // alone, made into the footer by siteFooter as the live copy makes it. It is rendered for each page's place, as the page
+  // is (#1062): a link to a page written from that page by the page-link resolver a page has, the footer's other names
+  // read in its own folder and written from the page's place (`here`, beside `top`), and the pictures it shows copied
+  // once, to their names in the footer's folder in the built site (auditReferencedAssets), as a page's are beside it.
+  // Its messages and what it holds of a page are said once. A file that cannot be read shows the footer's marker, with a
+  // warning, as the live copy does.
+  const footerFor = (() => {
+    const src = siteFooterSource(masterChildren);
+    if (!src) return () => '';
+    const notAFile = notAFooterFile(src);
+    if (notAFile) { warnings.push(`<footer src="${src}">: ${notAFile} — every page shows the footer's marker`); return () => FOOTER_ERROR_HTML; }
+    let source;
+    try { source = readFileAt(masterDir, src, masterDir); } catch (err) {
+      warnings.push(`<footer src="${src}">: could not load "${src}": ${readFailureReason(err)} — every page shows the footer's marker`);
+      return () => FOOTER_ERROR_HTML;
+    }
+    // Read in the footer's own folder, as a page's files are read in the page's (master-document.md, path resolution).
+    const footerPath = fileAt(masterDir, src, masterDir) ?? join(masterDir, src);
+    const footerDir = dirname(footerPath);
+    // Its folder, as the main file names it ('' at the site's top), where the built site holds its files: the same as the
+    // live copy reads it (browser.js).
+    const folder = footerFolderOf(src);
+    // What it says, it says once, under its name: its own messages and its links' warnings.
+    const said = new Set();
+    const sayOnce = (m) => { if (!said.has(m)) { said.add(m); warnings.push(m); } };
+    let first = true;
+    // Its HTML depends only on the page's depth, so it is rendered once for each depth a page stands at.
+    const byDepth = new Map();
+    const render = (outPath, up) => {
+      try {
+        const footerFile = renderArticleFile({ value: source, path: footerPath, data: {
+          // What a page's run has of the site (below, PASS 2), as the footer's own: it is no page.
+          ...seedRegistry(),
+          ...givenFiles,
+          [ENSCRIBE_PAGE_LINK_RESOLVER]: makePageLinkResolver(outPath, 'the footer', sayOnce),
+          [ENSCRIBE_SITE_PLACES]: sitePlacesOf(places),
+          [ENSCRIBE_SITE_LOOK]: look,
+          [ENSCRIBE_PAGE_PLACE]: { top: up, here: `${up}${folder}` },
+        } }, { assetsDir: footerDir, projectDir: masterDir, documentFontsCss: 'skip', katexCss: 'skip' });
+        if (first) { onRun?.(footerFile); diagnostics?.report(footerFile); }
+        first = false;
+        // A cross-reference to a place on a page leads to that page, as a page's does.
+        const html = rewriteCrossPageHrefs(String(footerFile), null, {
+          ownerOf: siteOwnerOf({ idToOwner, site: sitePlacesOf(places) }, footerFile.data[ENSCRIBE_PLACES]), hrefFor: crossPageHref(outPath),
+        });
+        const footer = siteFooter(html);
+        if (footer.said) sayOnce(footer.said);
+        assets.push(...auditReferencedAssets(footerFile.data[ENSCRIBE_PAGE_NAMES], footerDir, masterDir, folder, shippedAssetDests, warnings, 'the footer'));
+        return footer.html;
+      } catch (err) {
+        // A footer that fails to render degrades as a page does (#405): its marker, and a warning; the build goes on.
+        first = false;
+        sayOnce(`<footer src="${src}"> failed to render: ${err.message} — every page shows the footer's marker`);
+        return FOOTER_ERROR_HTML;
+      }
+    };
+    return (outPath) => {
+      const up = upFrom(outPath);
+      if (!byDepth.has(up)) byDepth.set(up, render(outPath, up));
+      return byDepth.get(up);
+    };
   })();
   // #392 chrome corner: the GitHub mark (`<config repo=…>` on the master) and the gear; before them the one control, on
   // a page that has an editor (#719).
@@ -967,6 +1036,7 @@ export function buildStaticWebsite({ masterSource, masterDir, defaultCss, siteBa
       },
       themeVariant, sidebar: siteSidebar,
       themeCss,   // the page's look (above); the site's for a view with no settings of its own
+      footer: footerFor(outPath),
     });
     pageMap.set(outPath, staticize(html, outPath));
   }

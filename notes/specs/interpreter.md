@@ -336,10 +336,17 @@ does not depend on the spelling:
 
 - In a row every `|` is a column boundary unless it is escaped (`\|`). That
   includes a tag's own pipe: in a cell a tag is written `<b>x</b>`, as its
-  idiom (`**x**`), or with the pipe escaped (`<b \| x>`). The from-markdown
-  extension un-escapes a tag's source inside a table cell before the grammar
-  reads it, as `mdast-util-gfm-table` does for a code span, so the escaped
-  spelling is the same node as the tag written outside a table.
+  idiom (`**x**`), or with the pipe escaped (`<b \| x>`).
+- **A cell's words are read as a data table's are** (`design-table-form-1.md`,
+  accepted in reply 71 to session 41; #1077, #898). The Markdown library still
+  finds the table and cuts its rows and cells. The reading keeps each cell's own
+  words, as typed (its `tableContent`), with the table's escape taken off (`\|`
+  is `|`), and a record of where they stand in the file (`contentPlaces`). The
+  gate reads them with the one cell reader (§3.5.5), which the pipeline hands it
+  (`readCell`), so a tag in a cell reads as the same words read in a paragraph,
+  and a message about them names their line. The library's own reading of a
+  cell, in place, is no longer what the cell holds; the code that exists only for
+  it goes in a branch of its own (`markdown-cell-in-place`).
 - A tagged table must be a GFM table: a header row and a delimiter row.
 - Cells always read inline markup, header cells included. `+parse-text`, `-parse-text`,
   `parse-columns` and `<config parse-data-tables>` are accepted on

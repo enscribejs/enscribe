@@ -121,7 +121,7 @@ The list of references. It holds the formatted entries of the works the document
 As with `<note-list>`, a plugin fills the container: authors don't write its children.
 
 `<bibliography>` has **one role: it marks where the formatted reference list
-renders.** The author writes an empty `<bibliography>` where the list stands.
+renders.** The author writes `<bibliography>` where the list stands, empty, or holding its title.
 Enscribe adds no list where none is written (reply 39-87). The list draws from the
 citation registry, which `<library>` fills: inline entries or an external
 `<library src="…">` (#133).

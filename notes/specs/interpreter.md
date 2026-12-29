@@ -904,7 +904,7 @@ several to a line, and its comments with it (`ownContentParts`; a section's
 written `<title>` is its title only between closed tags, below).
 
 **When the own content is a title, and when it is text.** One rule for the
-three section depths and every book part (`ownContentIsTitle`): what follows
+three section depths, every book part and a list of references (`ownContentIsTitle`; a titled list, §3.12): what follows
 the pipe is the title, and so is what the long form encloses when, its
 metadata and comments set aside, it is a phrase or nothing
 (`<chapter>Frogs</chapter>` is `<chapter | Frogs>`; `<chapter>`, "Origins",
@@ -1992,7 +1992,15 @@ when the libraries are: it needs no citation in the text.
     (`toc-and-numbering.md`, #218), so a subsection written after an unnumbered titled list has none either. With
     `+numbered`, the title takes the next number of its depth, and what it holds is numbered under it ("2.1").
   - **At the end of an article** a titled list is back matter, as a bare one is ("Where the author wrote it", above),
-    and what follows it there is back matter with it.
+    and what follows it there is back matter with it. With `+numbered` it takes the next number after the body's
+    sections, on the same counter.
+  - **In a line of text or a note** a titled list cannot open a section: it shows its title over its works, holds
+    nothing after them, and the run says so once (`bibliography:title-in-line`): "A list of references with a title
+    stands in a line of text or a note, so it is not a section of its own: it shows its title over its works, and what
+    follows it is not part of it." This is the rule on rare combinations (Ariel, 2026-12-28): a warning, not support.
+  - **In a minipage**, where every list is removed (below), what a titled list holds after its works stays in the box.
+  - **A cross-reference to a titled list** is not made: no registry entry stands for it. Whether `<xref>` should reach
+    one is a question for the book's part of design-list-title-2.md.
   - **In a chapter's own text** it is a section of that chapter. **At a book's own level** (before the first part, or
     in the main file between chapter files, or after the last) it is a part of its own, of the type `bibliography`,
     titled by the list's title, not numbered unless `+numbered`, on a page of its own ("Book placement").
@@ -2081,7 +2089,10 @@ when the libraries are: it needs no citation in the text.
   words written after the list, since BITS lets a part's `<back>` hold a `<ref-list>` and not its `<body>`. In
   `<book-front>` it is BITS's `<front-matter-part book-part-type="bibliography">`, as every part there but a preface, a
   foreword and a dedication, which have elements of their own: BITS's `<front-matter>` holds no `<book-part>`.
-  A `<ref-list>` has no `<title>`, as the list on the page has no heading (reply 39-85). **A document whose page shows
+  A `<ref-list>` has a `<title>` only where the list has a title of its own (its `<bibliography-title>`), as the list on
+  the page has a heading only then (reply 39-85). What a titled list holds after its works stands after the `<ref-list>`,
+  and where JATS writes no `<ref-list>` for the list (a chapter's, a second list of the whole document), where the list
+  stands, so that no word is lost (LIFESPAN: until list-title-jats writes a titled list as a `<sec>`). **A document whose page shows
   no list** (no list written outside a box, "No" above): JATS writes a `<ref-list>` in `<back>` all the same, holding
   the works the tree's root keeps (`tree.data.worksInNoList`), and the command says so once
   (`jats-export:list-added`): "The page shows no list of references, so the JATS file holds one in <back>: JATS links

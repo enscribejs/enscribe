@@ -250,7 +250,7 @@ function buildGroup(group, listWords = listHeadingWords(null)) {
  */
 export function referencesPartTag(words, list = null) {
   const titled = isTitledList(list);
-  const own = titled ? list.content : [{ type: 'text', value: words }];
+  const own = titled ? [...list.content] : [{ type: 'text', value: words }];
   const booleans = {
     ...(titled && list.booleans?.numbered === true ? {} : { numbered: false }),
     ...(titled && list.booleans?.listed === false ? { listed: false } : {}),

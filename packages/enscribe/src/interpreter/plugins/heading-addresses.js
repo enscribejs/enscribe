@@ -113,7 +113,7 @@ export function enscribeHeadingAddresses() {
 const wordsAddress = (heading) => headingAddress(titleTextOf(heading));
 
 /** The address of a heading named by what it is (`sec:section`, `sec:chapter`). */
-const kindAddress = (heading) => `sec:${isSectionTagname(heading.tagname) ? 'section' : bookPartType(heading)}`;
+const kindAddress = (heading) => `sec:${isSectionTagname(heading.tagname) ? 'section' : heading.tagname === 'bibliography' ? 'bibliography' : bookPartType(heading)}`;
 
 /** The sign that shows a heading's address, on its title. */
 function giveSign(heading) {

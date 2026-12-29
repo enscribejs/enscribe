@@ -316,7 +316,10 @@ export function enscribeBibliography() {
     // seeding comment — the contract lives there).
     if (file?.data?.[ENSCRIBE_MINIPAGE_SUBRUN]) {
       for (const { parent, index } of findListMarkers(tree.children).reverse()) {
-        parent.splice(index, 1);
+        // A titled list holds what follows its works (interpreter.md §3.12, "A titled list"): that stays in the box.
+        const marker = parent[index];
+        const held = isTitledList(marker) && marker.content[0]?.tagname === 'bibliography-title' ? marker.content.slice(1) : [];
+        parent.splice(index, 1, ...held);
         file?.message?.('bibliography: a <bibliography> inside a minipage is removed: the document\'s lists stand outside the box');
       }
       return;
@@ -325,6 +328,10 @@ export function enscribeBibliography() {
     // Every list the author wrote, where it stands, with the part it stands in, and the book's parts (interpreter.md,
     // "Placement"; #989).
     const markers = findListMarkers(tree.children);
+    // A titled list in a line of text or a note is no section (section-nesting.js, titleListsInLines): said once each.
+    for (const { parent, index } of markers) {
+      if (parent[index]?.titleInLine) file?.message?.('bibliography: A list of references with a title stands in a line of text or a note, so it is not a section of its own: it shows its title over its works, and what follows it is not part of it.', parent[index], 'bibliography:title-in-line');
+    }
     // The lists the walk fills, as written: a list not among them stands in a box (below).
     const found = new Set(markers.map(({ parent, index }) => parent[index]));
 

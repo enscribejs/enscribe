@@ -626,12 +626,15 @@ export function numberSections(tree, file) {
 
   if (isEnscribeTag(docRoot, 'article')) {
     const body = findRegionChild(docRoot, 'article-body');
-    if (body) numberSectionLevel(structuralChildren(body), '', registry, maxDepth, 1);
+    const articleBack = findRegionChild(docRoot, 'article-back');
+    // A titled list written at the end is back matter (interpreter.md §3.12, "A titled list"): with +numbered it takes
+    // the next number after the body's sections, on the same counter, as it would standing among them.
+    const backLists = articleBack ? structuralChildren(articleBack).filter(isTitledList) : [];
+    if (body || backLists.length) numberSectionLevel([...(body ? structuralChildren(body) : []), ...backLists], '', registry, maxDepth, 1);
     // #100: article appendices (book-part-type="appendix" in <article-back>, the
     // article projection of <appendix>) join #57's appendix letter scheme — `A`,
     // `A.1` — exactly as book-back appendices do below. Same stamp + section
     // prefix, so "Appendix A" cross-references resolve identically.
-    const articleBack = findRegionChild(docRoot, 'article-back');
     if (articleBack) {
       let appendixIdx = 0;
       for (const part of structuralChildren(articleBack)) {

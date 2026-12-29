@@ -126,6 +126,27 @@ function walkAndNest(nodes) {
 }
 
 /**
+ * A titled list written in a line of text or in a note (inside a paragraph) cannot open a section there: it gets its
+ * title element, and holds nothing after its works (interpreter.md §3.12, "A titled list"; the rule on rare combinations,
+ * and the list step says so, `bibliography:title-in-line`).
+ *
+ * @param {Array} nodes
+ * @param {boolean} inLine - whether `nodes` stand inside a paragraph
+ */
+function titleListsInLines(nodes, inLine) {
+  for (const node of Array.isArray(nodes) ? nodes : []) {
+    if (!node || typeof node !== 'object') continue;
+    const here = inLine || node.type === 'paragraph';
+    if (here && isTitledList(node) && node.content[0]?.tagname !== 'bibliography-title') {
+      node.content = [titleFromOwnContent(node)];
+      node.titleInLine = true;
+    }
+    titleListsInLines(node.content, here);
+    titleListsInLines(node.children, here);
+  }
+}
+
+/**
  * @returns {(tree: import('mdast').Root) => void}
  */
 export function enscribeSectionNesting() {
@@ -135,5 +156,6 @@ export function enscribeSectionNesting() {
     // section / sub-section / sub-sub-section name, so the nesting
     // algorithm matches purely on canonical tagnames via sectionDepth().
     walkAndNest(tree.children ?? []);
+    titleListsInLines(tree.children ?? [], false);
   };
 }

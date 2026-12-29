@@ -919,7 +919,8 @@ function titleTheList(n, made, at) {
   const own = (n.content ?? []).filter((c) => !(c.type === 'text' && /^\s*$/.test(c.value)));
   const words = tidy(lineWith(own.length === 1 && own[0].type === 'paragraph' ? own[0].children : own, inLine(at)).made);
   if (!made.some((b) => b?.t === 'Div')) {
-    addMeta(at.doc, 'biblio-title', { t: 'MetaInlines', c: words });
+    // The export writes one list, the first (interchange.md, "A citation"): its title is the one the metadata names.
+    if (!at.doc.meta['biblio-title']) addMeta(at.doc, 'biblio-title', { t: 'MetaInlines', c: words });
     return;
   }
   const classes = [...(n.booleans?.numbered === true ? [] : ['unnumbered']), ...(n.booleans?.listed === false ? ['unlisted'] : [])];
@@ -1991,18 +1992,30 @@ export function exportPandocTree(source, path, { table = 'pandoc', outDir, name,
   // The lists of references the page shows (the render's run): the first's request for every work.
   let shown = 0;
   let everyWork = false; // whether the list the export writes asks for every work of the libraries (`type=full`)
-  const levels = []; // each list's heading level on the page, less one (a titled list's; null for a bare list)
   (function walk(x) {
     if (!x || typeof x !== 'object') return;
     if (x.type === 'enscribeTag' && x.tagname === '__bibliography') {
       // The export writes one list, the first the page shows (below): the request for every work is that list's.
       if (shown === 0) everyWork = x.kwargs?.type === 'full';
       shown += 1;
-      const title = Array.isArray(x.content) && x.content[0]?.tagname === 'bibliography-title' ? x.content[0] : null;
-      levels.push(title?.computedHeadingLevel ? title.computedHeadingLevel - 1 : null);
     }
     for (const k of ['children', 'content']) if (Array.isArray(x[k])) x[k].forEach(walk);
   })(rendered);
+  // Each titled list's level, by the rule section nesting opens it with (interpreter.md §3.12, "A titled list"): the depth
+  // of the innermost section open where it is written, the last section before it in its sequence, up to a part; the
+  // first where none is open. Read from the document as written, as the page's nesting reads it.
+  const listLevels = new WeakMap();
+  (function walk(sequence) {
+    if (!Array.isArray(sequence)) return;
+    let depth = 0;
+    for (const x of sequence) {
+      if (!x || typeof x !== 'object') continue;
+      if (x.type === 'enscribeTag' && SECTION_TAGNAMES.includes(x.tagname)) depth = SECTION_TAGNAMES.indexOf(x.tagname) + 1;
+      else if (x.type === 'enscribeTag' && x.tagname === 'book-part') depth = 0;
+      else if (isTitledList(x)) { depth ||= 1; listLevels.set(x, depth); }
+      for (const k of ['children', 'content']) walk(x[k]);
+    }
+  })(canonical.children);
   // The lists the document places, in order.
   const lists = [];
   (function walk(x) {
@@ -2029,9 +2042,8 @@ export function exportPandocTree(source, path, { table = 'pandoc', outDir, name,
     // The heading a list is printed under (#994): the part of a book's list, its title; a list has no heading of its own
     // (reply 39-85), so it names none.
     listTitleOf: (n) => (n.tagname === 'book-part' ? plainWords(children(n)) : null),
-    // The level the page gives a titled list's heading (its title element's, less one): the depth of the innermost
-    // section open where it is written (interpreter.md §3.12, "A titled list"), by its place among the page's lists.
-    listLevel: (n) => levels[lists.indexOf(n)] ?? null,
+    // A titled list's level: the depth it opens a section at, by section nesting's rule (listLevels, above).
+    listLevel: (n) => listLevels.get(n) ?? null,
     librarySource: (n) => sources.find((x) => x.node?.position && placeOf(x.node) === placeOf(n)) ?? null,
     outDir: resolve(outDir ?? process.cwd()),
     rendered: renderedOf,

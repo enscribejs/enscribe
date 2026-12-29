@@ -73,7 +73,7 @@ book stays the glossary part, as before. `other` names no kind, so it is written
 `<emd-book-part type="other">` and `<book-part type=other>`. `bibliography` names the part Enscribe makes
 around a book's list of references (#994; interpreter.md, "Book placement"): an author writes the list,
 not the part, so it has no name of its own in either form either, and is written
-`<emd-book-part type="references">` and `<book-part type=bibliography>`. Inside Enscribe each one is a book part with
+`<emd-book-part type="bibliography">` and `<book-part type=bibliography>`. Inside Enscribe each one is a book part with
 its kind in `type`, handled by the one book-part handler. `book-part.md` gives each kind's names, in its
 entry under `shorthand_expansions`, and the gate reads its short names from there.
 

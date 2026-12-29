@@ -1668,7 +1668,8 @@ are kept.
   `div-refs` maps the block to Enscribe's marker, `<bibliography />`, where it stands; what
   the block holds (a note of the author's) stands before the marker, and its classes and
   attributes are not kept (`div-refs-attributes`). A heading whose section begins with the
-  block (nothing but blank space between the heading and the block) gives the list its words: the import writes the
+  block (nothing but blank space between the heading and the block), at the depth the list would open at (the innermost
+  open section's, or the first), gives the list its words: the import writes the
   titled list, `<bibliography | words>`, markup kept, with `+numbered` unless the heading is `.unnumbered`, and what
   follows the block in that section stands after the list, which holds it (design-list-title-2.md, row 36). Any other
   heading over the block stays a section, as the author wrote it, over a bare list, and it is the list's only heading

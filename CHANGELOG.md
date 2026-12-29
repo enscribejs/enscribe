@@ -39,11 +39,6 @@ and the date. The commit log is the record of every change.
   the `refs` block, from `reference-section-title`, from the last heading where Pandoc places the list under it, and
   from a `<ref-list>`'s `<title>`; it writes `<bibliography />` where Pandoc places the list itself, and no longer
   writes `bibliography-heading`.
-- The part of a book that holds the book's own list of references has the type `bibliography`, in place of
-  `references`: `<book-part type=bibliography>` in the shorthand, `<emd-book-part type="bibliography">` in eHTML and
-  `book-part-type="bibliography"` in BITS. A document that writes `type=references` writes `type=bibliography`.
-  The part takes its title from the list's own title, `<bibliography | Works Cited>`, or "References" for a list with
-  none.
 - A work that stands in two lists of references has an address in each: `ref-KEY` in the first, `ref-KEY-2` in the
   next. Before, only the first list was filled, and every entry was `ref-KEY`. Each citation names the entry it goes
   to in a new attribute, `data-refs`: the one in its own chapter's list, where the chapter has one. The preview shown
@@ -294,7 +289,8 @@ and the date. The commit log is the record of every change.
 
 - A list of references can carry a title of its own: `<bibliography | Cited Works>`, or
   `<bibliography>Cited Works</bibliography>`. The title is a heading, listed in the contents unless the list carries
-  `-listed`, with no number unless it carries `+numbered`; in eHTML it is the list's `<emd-title>`.
+  `-listed`, with no number unless it carries `+numbered`; in eHTML it is the list's `<emd-title>`. A book's own list
+  stands in a chapter titled by the list's title, or "References" for a list with none.
 - A list of references written in a table's cell is not shown, and the run says so (#1090). Before, the cell showed
   an empty list and the run warned that the document had no list.
 - A page you can edit has three buttons: View, Edit and Side by side, on an article and on a book's chapter. Switching
@@ -416,7 +412,7 @@ and the date. The commit log is the record of every change.
   a book with one page for each chapter they are on the list's page; before, they were on no page. A list written before
   the first chapter stands there, a page before chapter one; before, it went to the end of the book. The contents of a
   book on one page list that chapter; before, they left the book's list out. The JATS export writes the chapter as a
-  `<book-part book-part-type="references">`. The Quarto export writes a list a chapter of a book in one file holds in
+  `<book-part book-part-type="bibliography">`. The Quarto export writes a list a chapter of a book in one file holds in
   that chapter, as the page shows it; before, it wrote the list at the end of the book.
 - A link to an entry of a list of references (`<a href=#ref-KEY>`) no longer gets the warning that it finds no such
   place. In a book with one page for each chapter, and on a website, it goes to the page that holds the entry.

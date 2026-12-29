@@ -1058,7 +1058,9 @@ function emitBlock(node, indent) {
     // a single document-wide <ref-list> (per-chapter JATS ref-lists are deferred), so skip it, and a second list of the
     // whole document's works (`copy`, #989) too: JATS writes the first (reply 29-109, Q4).
     case '__bibliography':
-      return node.kwargs?.chapterScoped || node.kwargs?.copy ? '' : emitRefListJats(node, indent);
+      // A list JATS does not write (a chapter's, a second list of the whole document) still holds, where it is titled,
+      // what follows its works (interpreter.md §3.12, "A titled list"): that stands where the list does.
+      return node.kwargs?.chapterScoped || node.kwargs?.copy ? emitListBody(node, indent) : emitRefListJats(node, indent);
     default: {
       // Unknown / out-of-scope-for-5b block — emit as <p> with the
       // node's text so the document still renders something.
@@ -2019,10 +2021,17 @@ function emitRefListJats(node, indent) {
     out += emitRefJats(entry, indent + 2);
   }
   out += `${pad}</ref-list>\n`;
-  // What a titled list holds after its works stands after the <ref-list>, so that no word is lost. LIFESPAN: until
-  // list-title-jats writes a titled list as a <sec> holding them (design-list-title-2.md, row 28).
-  for (const block of title ? content.slice(1) : []) out += emitBlock(block, indent);
-  return out;
+  return out + emitListBody(node, indent);
+}
+
+/**
+ * What a titled list holds after its works (interpreter.md §3.12, "A titled list"), as blocks where the list stands, so
+ * that no word is lost. LIFESPAN: until list-title-jats writes a titled list as a <sec> holding them
+ * (design-list-title-2.md, row 28).
+ */
+function emitListBody(node, indent) {
+  const content = Array.isArray(node.content) ? node.content : [];
+  return (content[0]?.tagname === 'bibliography-title' ? content.slice(1) : []).map((block) => emitBlock(block, indent)).join('');
 }
 
 /**

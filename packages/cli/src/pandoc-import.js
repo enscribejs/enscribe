@@ -3675,6 +3675,7 @@ function placeTheList(root, ast, fieldHeading) {
 
 /**
  * A list built from a `refs` block right under a heading (div-refs-titled) takes the heading's words as its own title,
+ * where the heading stands at the depth the list would open at (the innermost open section's, or the first),
  * and its flags: `+numbered` unless the heading is unnumbered (`.unnumbered`), `-listed` where it is unlisted. The
  * heading goes: the list is the section it began (interpreter.md §3.12, "A titled list"), and what followed the block
  * in that section follows the list, which holds it. The heading's id is the list's, where the block gave it none.
@@ -3683,12 +3684,25 @@ function placeTheList(root, ast, fieldHeading) {
  */
 function titleTheLists(root) {
   const isSection = (x) => x?.type === 'enscribeTag' && isSectionTagname(x.tagname);
+  const depthOf = (x) => NAV_ITEM_TAGNAMES.indexOf(x.tagname) + 1;
+  // The depth a titled list opens at, where it stands at `at` (interpreter.md §3.12, "A titled list"): the innermost
+  // open section's, the last section before it, up to a part; the first where none is open.
+  const opensAt = (kids, at) => {
+    for (let i = at - 1; i >= 0; i--) {
+      if (kids[i]?.type === 'enscribeTag' && kids[i].tagname === 'book-part') break;
+      if (isSection(kids[i])) return depthOf(kids[i]);
+    }
+    return 1;
+  };
   for (const holder of [root, ...tagsOf(root)]) {
     const kids = Array.isArray(holder.children) ? holder.children : (Array.isArray(holder.content) ? holder.content : null);
     if (!kids) continue;
     for (const list of kids.filter((x) => x?.[TITLED_BY_HEADING])) {
-      const heading = kids[kids.indexOf(list) - 1];
-      if (!isSection(heading)) continue;
+      const at = kids.indexOf(list) - 1;
+      const heading = kids[at];
+      // Only a heading at the depth the list opens at is the list's: a first-level heading after a subsection would
+      // become a subsection's heading, so it stays a section over the list, as written.
+      if (!isSection(heading) || depthOf(heading) !== opensAt(kids, at)) continue;
       Object.assign(list, { content: heading.content, selfClosing: false, paragraphUnwrapped: true });
       list.booleans = { ...list.booleans, ...(heading.booleans?.numbered === false ? {} : { numbered: true }), ...(heading.booleans?.listed === false ? { listed: false } : {}) };
       if (heading.id && !list.id) list.id = heading.id;

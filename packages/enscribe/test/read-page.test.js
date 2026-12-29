@@ -50,7 +50,7 @@ export async function run() {
     const proc = buildEnscribePipeline({});
     const reader = folderReader();
     const trailing = proc.parse('The words after its item in the menu.\n').children;
-    const got = readPage(ARTICLE, { name: 'herons.emd', here: '', path: 'herons.emd', reader, proc, trailing, data: { 'test:given': 7 } });
+    const got = readPage(ARTICLE, { name: 'herons.emd', here: '', path: 'herons.emd', reader, pipelineFor: () => proc, trailing, data: { 'test:given': 7 } });
     assert.equal(got.isBook, false);
     assert.deepEqual(reader.asked, ['part.emd'], 'the part is read through the page reader');
     assert.equal(got.file.data['test:given'], 7, 'the data given is on the run file');
@@ -62,20 +62,23 @@ export async function run() {
     const proc = buildEnscribePipeline({});
     const reader = folderReader();
     const trailing = proc.parse('The words after the book in the menu.\n').children;
-    const got = readPage(BOOK, { name: 'birds.emd', here: '', path: 'birds.emd', reader, proc, trailing });
+    const got = readPage(BOOK, { name: 'birds.emd', here: '', path: 'birds.emd', reader, pipelineFor: () => proc, trailing });
     assert.equal(got.isBook, true);
     assert.deepEqual(reader.asked, ['one.emd', 'two.emd']);
-    const parts = got.tree.children.filter((n) => n.tagname === 'book-part' || n.type === 'enscribeTag' && n.tagname === 'chapter');
-    assert.ok(parts.length >= 2, `two chapters (got ${parts.length})`);
-    assert.match(JSON.stringify(parts.at(-1)), /The words after the book in the menu/, 'the menu text is in the last chapter');
+    // The run makes each chapter a book part, in the book's body.
+    const parts = [];
+    (function walk(n) { if (n?.tagname === 'book-part') parts.push(n); for (const c of [...(n?.children ?? []), ...(Array.isArray(n?.content) ? n.content : [])]) walk(c); })(got.tree);
+    assert.equal(parts.length, 2, `two chapters (got ${parts.length})`);
+    assert.match(JSON.stringify(parts[1]), /The second chapter[\s\S]*The words after the book in the menu/, 'the menu text is in the last chapter, after its own words');
+    assert.doesNotMatch(JSON.stringify(parts[0]), /The words after the book in the menu/, 'and not in the first');
   });
 
   test('two reads of one page share no tree, and the menu text is copied into each', () => {
     const proc = buildEnscribePipeline({});
     const trailing = proc.parse('The menu words.\n').children;
     const before = JSON.stringify(trailing);
-    const first = readPage(ARTICLE, { name: 'herons.emd', here: '', path: 'herons.emd', reader: folderReader(), proc, trailing });
-    const second = readPage(ARTICLE, { name: 'herons.emd', here: '', path: 'herons.emd', reader: folderReader(), proc, trailing });
+    const first = readPage(ARTICLE, { name: 'herons.emd', here: '', path: 'herons.emd', reader: folderReader(), pipelineFor: () => proc, trailing });
+    const second = readPage(ARTICLE, { name: 'herons.emd', here: '', path: 'herons.emd', reader: folderReader(), pipelineFor: () => proc, trailing });
     assert.notEqual(first.tree, second.tree);
     assert.equal(JSON.stringify(trailing), before, 'the menu text given is not changed by a read');
     assert.equal(textOf(proc, first), textOf(proc, second));
@@ -84,7 +87,7 @@ export async function run() {
   test('a page of one file is read as it is: its reader is asked for nothing', () => {
     const proc = buildEnscribePipeline({});
     const reader = folderReader();
-    const got = readPage('<meta type=article>\n<title | Egrets>\n</meta>\n\nOne file.\n', { name: 'egrets.emd', here: '', path: 'egrets.emd', reader, proc });
+    const got = readPage('<meta type=article>\n<title | Egrets>\n</meta>\n\nOne file.\n', { name: 'egrets.emd', here: '', path: 'egrets.emd', reader, pipelineFor: () => proc });
     assert.deepEqual(reader.asked, []);
     assert.match(textOf(proc, got), /One file\./);
   });
@@ -93,7 +96,7 @@ export async function run() {
     const proc = buildEnscribePipeline({});
     const reader = folderReader();
     const page = '<meta type=article>\n<title | T>\n</meta>\n\nBody.\n\n<data>\n<library src="https://example.com/birds.bib" />\n</data>\n';
-    readPage(page, { name: 'p.emd', here: '', path: 'p.emd', reader, proc });
+    readPage(page, { name: 'p.emd', here: '', path: 'p.emd', reader, pipelineFor: () => proc });
     assert.deepEqual(reader.missed, ['https://example.com/birds.bib']);
   });
 

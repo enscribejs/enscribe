@@ -846,8 +846,10 @@ is read once, as before. Design: `design-build-fetch-1.md`, accepted in reply 27
   used the network. It is a note on every channel: the terminal prints it as `info`, and the page's own list shows
   it with `console.info` (channel 3). It follows the document's `<config quiet>`, as the run's other messages do.
   A website's build says it once for the whole site, on the first file whose run read the address and does not
-  keep quiet: a page's, or the site's main file's. So that page's own list shows it too. Each run the site's build
-  makes is given the fetched texts, the run that reads the site's menu included. A one-file page's build, which says
+  keep quiet: a page's, or the site's main file's. So that page's own list shows it too. Each run that writes a
+  part of the site is given the fetched texts: a page's, the footer's, and the run that reads the site's menu. A
+  page's first run, which only numbers it for the site's links (`website.md`, Phase 1), is given none and asks for
+  none. A one-file page's build, which says
   none of its run's other messages (the page shows them when it is opened), says this note, and each address it
   could not fetch, in the reader's words: the page does not carry that file, and fetches it when it is opened.
 - **With no network,** or an address that answers with an error, the file is said in the reader's words, once ("the

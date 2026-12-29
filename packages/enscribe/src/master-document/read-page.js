@@ -7,7 +7,9 @@
 // site's. Only the reader differs between the ways of building (the disk, the fetches so far, the carried files), and
 // only the writer of what was read.
 //
-// Browser-pure: no Node builtin. The pipeline and the reader are given.
+// It imports no Node builtin itself: the pipeline and the reader are given. Through the run's record of reads
+// (interpreter/lib/named-files.js) it reaches the reader of this computer's files, which the browser entry imports too
+// and whose Node builtins the browser bundle aliases (tsup.config.js).
 
 import { VFile } from 'vfile';
 import { assembleMasterDocument, hasMasterSrcEntries, spliceBookInterstitial } from './assemble.js';
@@ -109,7 +111,7 @@ export function readPreloadedChild(loaded, src) {
  * then `done` gets what it read. A read that lacks nothing is done at once, synchronously. Each file is fetched once,
  * however many reads ask for it at a time (fetchInto): one that cannot be read keeps its reason, which the next read
  * shows, as the published page would. With no `load` (a built page: its files are the ones published with it), a read
- * reads from the files in hand, and a file it lacks is an error. `fetches(name)` says which names `load` can fetch: the
+ * reads from the files in hand, and a file it lacks is an error. `canFetch(name)` says which names `load` can fetch: the
  * command line's fetches a web address only, as a file of the computer that a run did not find is not there.
  *
  * An editor's page is drawn the same way after a pause (#629), with two more things. `current()` says whether the draw
@@ -120,28 +122,28 @@ export function readPreloadedChild(loaded, src) {
  * @param {object} o
  * @param {object} o.loaded - the files fetched so far, by name; the files fetched are added to it
  * @param {((src: string) => Promise<string>)|null} [o.load] - the reader's fetch
- * @param {(src: string) => boolean} [o.fetches] - whether `load` can fetch this name (default: every name)
+ * @param {(src: string) => boolean} [o.canFetch] - whether `load` can fetch this name (default: every name)
  * @param {(reader: { readFile: Function, ran: Function, lacks: Function }) => *} o.read
  * @param {(got: *) => *} o.done
  * @param {() => boolean} [o.current]
  * @param {() => void} [o.arrived]
  * @returns {*} what `done` returns, or a promise of it where a file was fetched first
  */
-export function readFetching({ loaded, load = null, fetches = () => true, read, done, current = () => true, arrived = () => {} }) {
+export function readFetching({ loaded, load = null, canFetch = () => true, read, done, current = () => true, arrived = () => {} }) {
   const missing = new Set();
   const reader = {
     readFile: (src) => {
-      if (load && fetches(src) && !(src in loaded)) { missing.add(src); throw new Error(`not fetched yet: ${src}`); }
+      if (load && canFetch(src) && !(src in loaded)) { missing.add(src); throw new Error(`not fetched yet: ${src}`); }
       return readPreloadedChild(loaded, src);
     },
-    ran: (file) => { if (load) for (const src of missedReads(file)) if (fetches(src) && !(src in loaded)) missing.add(src); },
+    ran: (file) => { if (load) for (const src of missedReads(file)) if (canFetch(src) && !(src in loaded)) missing.add(src); },
     lacks: () => missing.size > 0,
   };
   const got = read(reader);
   if (missing.size === 0) return current() ? done(got) : undefined;
   return fetchInto(loaded, load, [...missing]).then(() => {
     arrived();
-    return current() ? readFetching({ loaded, load, fetches, read, done, current, arrived }) : undefined;
+    return current() ? readFetching({ loaded, load, canFetch, read, done, current, arrived }) : undefined;
   });
 }
 

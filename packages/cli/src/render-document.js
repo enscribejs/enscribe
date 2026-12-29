@@ -4,8 +4,10 @@
 // `build` → a book via assembleMasterDocument + runSync + publishBookPages) and the static-website
 // emitter EACH reconstructed `buildEnscribePipeline(...)` + the same article/book render steps on
 // their own — two copies of the same render logic ("two parsers"). This module is the single place
-// that constructs the document pipeline and runs the article / book render; both callers go through
-// it, so there is one render path.
+// that constructs the document pipeline and runs the single-document commands' article / book render.
+// A website's pages are read by the engine's readPage (website.md, "One reading of a page"), which takes
+// the same steps with this module's pipeline. The two differ in one rule: readPage gives the run the main
+// file's text only when the tree is that text alone, and these give it always (#1094).
 //
 // Options are the caller's to set. The pipeline options object is passed STRAIGHT THROUGH to
 // buildEnscribePipeline — no whitelisting, no defaults injected here — so a caller gets exactly what

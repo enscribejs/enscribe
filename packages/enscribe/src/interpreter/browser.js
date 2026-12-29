@@ -1936,10 +1936,11 @@ export async function mountLiveWebsite(target, source, options = {}) {
       return { slug, isError: true, errorReason: error, title: p.title || slug };
     }
     // #419: an inline `<item | Title>` page — the zero-length-splice case. Its authored body IS its
-    // content (no source file). Parity with the static build's #417 handling (static-website.js): the
-    // tree is the body, the slug comes from the nav title (tier 3 — an inline body carries no <meta>),
-    // isBook is false. composeSiteRegistry numbers `pd.tree`; the render stringifies `pd.tree` — the
-    // SAME source-less seam an external page's marker-7 interstitial tree already uses. No live-only path.
+    // content (no source file). The tree is the body, the slug comes from the nav title (tier 3 — an inline
+    // body carries no <meta>), isBook is false. The live Phase 1 read numbers a clone of `pd.tree`; the render
+    // stringifies `pd.tree` — the source-less seam an external page's marker-7 interstitial tree uses too. The
+    // built site reads such a page through readPage, with its body as the page (website.md, "One reading of a
+    // page"); the live page will too (design-website-builds-1.md, branch 2).
     if (inline) {
       const { slug: baseSlug, pinned, title, cutFrom } = resolvePageSlug({ source: '', navTitle: p.title || p.slug, src: null });
       const slug = allocatePageSlug(baseSlug, pinned, usedSlugs,
@@ -1983,8 +1984,8 @@ export async function mountLiveWebsite(target, source, options = {}) {
 
   // PHASE 1 — number each page NATIVELY (article as an article; a book as a book, chapters intact), harvest,
   // and MERGE one site cross-reference registry + the read-through seed: the SAME browser-pure composition core the
-  // static build calls (master-document/compose-site.js, #324 step 1). The book branch's assembleAndNumber
-  // re-assembles a fresh tree from the cached children (the fetch-based reader where the static caller fs-reads).
+  // static build calls (master-document/compose-site.js, #324 step 1), given the live page's own read of a page: a book
+  // re-assembled fresh from the fetched children, an article numbered on a clone of its tree.
   const { idToOwner, places, linkedPlaces, seedRegistry } = composeSiteRegistry({
     pages: pageData.filter((pd) => !pd.isError),
     destPrefixOf: () => '',                    // the live owner→URL is the owner KEY (?page=slug), not a path prefix

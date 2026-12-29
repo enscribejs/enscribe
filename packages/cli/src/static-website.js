@@ -786,12 +786,14 @@ export function buildStaticWebsite({ masterSource, masterDir, defaultCss, siteBa
   // is the run's data, given before the run (none in Phase 1); `pipeOpts(isBook)` the pipeline's options for a page of
   // that kind; `warn` what its assembly says. The menu's text joins a page written in a file; a page written in the
   // menu is that text alone (#417).
-  const pageReader = (pageDir) => ({ readFile: (rel) => readFileAt(pageDir, rel, masterDir), ran: reader.ran });
+  // A read given the site's data tells the command's loop what its run missed; Phase 1's reads, which are given no file
+  // the command fetched, do not: the page's Phase 2 read asks for it, reads it and notes it (delivery-modes.md).
+  const pageReader = (pageDir, ran = reader.ran) => ({ readFile: (rel) => readFileAt(pageDir, rel, masterDir), ran });
   const readOf = ({ page, resolved, source }, { site = null, path, pipeOpts, warn }) => {
     const { main, folder } = pageReading(masterDir, resolved);
     return readPage(page.src == null ? null : source, {
       name: main, here: folder, path,
-      reader: pageReader(resolved.pageDir),
+      reader: pageReader(resolved.pageDir, site ? reader.ran : () => {}),
       pipelineFor: (isBook) => buildDocumentPipeline(pipeOpts(isBook)),
       ...(site ? { data: site } : {}),
       ...(page.src == null ? { body: page.body } : { trailing: page.body }),

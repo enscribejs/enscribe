@@ -58,8 +58,10 @@ accepted in reply 70 to session 42). A read:
 3. adds the menu's text that belongs to the page (§Page identity, marker 7): at the end of an article, in a
    book's last chapter. A page written in the menu (`<item | Title>`) is that text alone;
 4. runs the page once, with the data it is given before the run: none in Phase 1; in Phase 2 the
-   read-through seed, the page-link resolver, the site's places, its look and the page's place;
-5. tells its reader what the run asked for and did not have.
+   read-through seed, the page-link resolver, the site's places and the places the site's links name
+   on the page (#915), its look, the page's place, and the files the command fetched;
+5. tells its reader what the run asked for and did not have. A Phase 1 read, given no file the command
+   fetched, tells it nothing: the page's Phase 2 read asks for the file, reads it and notes it.
 
 It gives the run's tree, the run's file with its messages, and whether the page is a book. Each phase reads
 the page anew, so the two phases never share one tree (the invariant below). Only the reader differs
@@ -98,9 +100,9 @@ regardless of which page it sits on.
 > page must re-assemble from its cached chapter sources per phase (a real bug, hit and fixed in the
 > live #300, step 2 — #314/#324). A page on the **pre-built-tree seam** — an inline `<item | …>` page
 > (no source file), an interstitial-spliced page (#404 marker 7), or an assembled `<include>`/`<… src>`
-> article page (#424) — has no source to re-parse and no children to re-assemble, so Phase 1
-> (`composeSiteRegistry`) numbers a **structural clone** of the tree and hands the pristine original to
-> Phase 2. An mdast clone is a faithful, ~10× cheaper stand-in for the re-parse the source path gets
+> article page (#424) — has no source to re-parse and no children to re-assemble, so the live page's
+> read for Phase 1 (the `read` it gives `composeSiteRegistry`) numbers a **structural clone** of the tree
+> and hands the pristine original to Phase 2. An mdast clone is a faithful, ~10× cheaper stand-in for the re-parse the source path gets
 > for free (#428 — the latent non-idempotency defect #426's regression rode on).
 
 ## Why composition, not flattening

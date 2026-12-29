@@ -640,7 +640,7 @@ function librarySources(tree) {
  */
 function readFetching(read, { fetches = () => true, filesOf = (r) => [r.file] } = {}) {
   const loaded = {};   // the texts fetched, by address: the runs after the first are given them
-  const said = new Set();
+  let said = new Set();   // the addresses noted in this read: each read makes its own run files
   const note = (file) => {
     const notes = [];
     for (const [name, got] of file.data?.[ENSCRIBE_FILES_READ] ?? []) {
@@ -655,9 +655,10 @@ function readFetching(read, { fetches = () => true, filesOf = (r) => [r.file] } 
   return readFetchingLoop({
     loaded,
     load: fetchSourceText,
-    fetches: isWebAddress,
+    canFetch: isWebAddress,
     read: (reader) => {
       const again = reads++ > 0;
+      said = new Set();
       const result = read(again ? loaded : null, again ? note : null, reader);
       if (again || fetches(result)) for (const file of filesOf(result)) reader.ran(file);
       return result;

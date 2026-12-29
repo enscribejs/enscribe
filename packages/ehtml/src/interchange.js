@@ -6171,8 +6171,8 @@ export const INTERCHANGE = deepFreeze({
           "disposition": "maps",
           "to": "title",
           "back": "bibliography-title",
-          "round-trip": "maps",
-          "note": "A titled list at the end of an article: its `<ref-list>` in `<back>` holds the list's title as its `<title>`. A `<ref-list>` with a `<title>` comes back as a titled list.",
+          "round-trip": "degrades",
+          "note": "A titled list at the end of an article: its `<ref-list>` in `<back>` holds the list's title as its `<title>`. A `<ref-list>` with a `<title>` comes back as a titled list, with a library holding its works under new keys, as the list's own row says.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -14590,6 +14590,88 @@ export const INTERCHANGE = deepFreeze({
               "name": "cite",
               "classes": [],
               "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "bibliography-numbered",
+          "from": "bibliography[numbered]",
+          "example": "Supported by data <cite @goodall2024>.\n\n<bibliography +numbered | Cited Works>\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
+          "disposition": "maps",
+          "to": "Header",
+          "back": "bibliography[numbered]",
+          "round-trip": "maps",
+          "note": "A titled list its author numbers (`+numbered`): its heading has no `.unnumbered`, so the format numbers it as a section, as the page does. It comes back numbered.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "numbered",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Header",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "numbered",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "bibliography-unlisted",
+          "from": "bibliography[listed=false]",
+          "example": "Supported by data <cite @goodall2024>.\n\n<bibliography -listed | Cited Works>\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
+          "disposition": "maps",
+          "to": "Header.unlisted",
+          "back": "bibliography[listed=false]",
+          "round-trip": "maps",
+          "note": "A titled list its author keeps out of the contents (`-listed`): its heading is `.unlisted`, as the page lists it nowhere. It comes back unlisted.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "listed",
+                  "op": "=",
+                  "value": "false",
+                },
+              ],
+            },
+            "to": {
+              "name": "Header",
+              "classes": [
+                "unlisted",
+              ],
+              "attrs": [],
+            },
+            "back": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "listed",
+                  "op": "=",
+                  "value": "false",
+                },
+              ],
             },
           },
           "inherited": "pandoc",
@@ -28693,6 +28775,86 @@ export const INTERCHANGE = deepFreeze({
           },
         },
         {
+          "id": "bibliography-numbered",
+          "from": "bibliography[numbered]",
+          "example": "Supported by data <cite @goodall2024>.\n\n<bibliography +numbered | Cited Works>\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
+          "disposition": "maps",
+          "to": "Header",
+          "back": "bibliography[numbered]",
+          "round-trip": "maps",
+          "note": "A titled list its author numbers (`+numbered`): its heading has no `.unnumbered`, so the format numbers it as a section, as the page does. It comes back numbered.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "numbered",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Header",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "numbered",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "bibliography-unlisted",
+          "from": "bibliography[listed=false]",
+          "example": "Supported by data <cite @goodall2024>.\n\n<bibliography -listed | Cited Works>\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
+          "disposition": "maps",
+          "to": "Header.unlisted",
+          "back": "bibliography[listed=false]",
+          "round-trip": "maps",
+          "note": "A titled list its author keeps out of the contents (`-listed`): its heading is `.unlisted`, as the page lists it nowhere. It comes back unlisted.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "listed",
+                  "op": "=",
+                  "value": "false",
+                },
+              ],
+            },
+            "to": {
+              "name": "Header",
+              "classes": [
+                "unlisted",
+              ],
+              "attrs": [],
+            },
+            "back": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "listed",
+                  "op": "=",
+                  "value": "false",
+                },
+              ],
+            },
+          },
+        },
+        {
           "id": "bib-entry",
           "from": "bib-entry",
           "example": "Supported by data <cite @goodall2024>.\n\n<bibliography />\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
@@ -38556,6 +38718,88 @@ export const INTERCHANGE = deepFreeze({
           "inherited": "pandoc",
         },
         {
+          "id": "bibliography-numbered",
+          "from": "bibliography[numbered]",
+          "example": "Supported by data <cite @goodall2024>.\n\n<bibliography +numbered | Cited Works>\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
+          "disposition": "maps",
+          "to": "Header",
+          "back": "bibliography[numbered]",
+          "round-trip": "maps",
+          "note": "A titled list its author numbers (`+numbered`): its heading has no `.unnumbered`, so the format numbers it as a section, as the page does. It comes back numbered.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "numbered",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Header",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "numbered",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "bibliography-unlisted",
+          "from": "bibliography[listed=false]",
+          "example": "Supported by data <cite @goodall2024>.\n\n<bibliography -listed | Cited Works>\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
+          "disposition": "maps",
+          "to": "Header.unlisted",
+          "back": "bibliography[listed=false]",
+          "round-trip": "maps",
+          "note": "A titled list its author keeps out of the contents (`-listed`): its heading is `.unlisted`, as the page lists it nowhere. It comes back unlisted.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "listed",
+                  "op": "=",
+                  "value": "false",
+                },
+              ],
+            },
+            "to": {
+              "name": "Header",
+              "classes": [
+                "unlisted",
+              ],
+              "attrs": [],
+            },
+            "back": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "listed",
+                  "op": "=",
+                  "value": "false",
+                },
+              ],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
           "id": "bib-entry",
           "from": "bib-entry",
           "example": "Supported by data <cite @goodall2024>.\n\n<bibliography />\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
@@ -41983,8 +42227,8 @@ export const INTERCHANGE = deepFreeze({
           "disposition": "maps",
           "to": "Header",
           "back": "bibliography-title",
-          "round-trip": "maps",
-          "note": "A titled list: a heading with the list's title, `.unnumbered` unless the list carries `+numbered`, then the block Quarto fills, as Quarto's own `# References` over `::: {#refs}`. It comes back as the titled list.",
+          "round-trip": "degrades",
+          "note": "A titled list: a heading with the list's title, `.unnumbered` unless the list carries `+numbered`, then the block Quarto fills, as Quarto's own `# References` over `::: {#refs}`. It comes back as the titled list, its heading with the id Pandoc gives it where it had none, as a section's does (`section`).",
           "frame": "body",
           "selectors": {
             "from": {

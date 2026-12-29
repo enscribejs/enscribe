@@ -3259,6 +3259,50 @@ export:
     back: bibliography-title
     round-trip: maps
     note: "A titled list (design-list-title-2.md): a heading with the list's title, unnumbered unless the list carries `+numbered` (`.unnumbered`), then the list's block, then what follows the list, which the heading holds as any heading does. It comes back as the titled list: a heading whose section begins with the `refs` block gives the list its words."
+  - id: bibliography-numbered
+    from: bibliography[numbered]
+    example: |-
+      Supported by data <cite @goodall2024>.
+
+      <bibliography +numbered | Cited Works>
+
+      <data>
+      <library format=bibtex>
+      @article{goodall2024,
+        author = {Goodall, Jane},
+        title = {Chimpanzees},
+        journal = {Primates},
+        year = {2024}
+      }
+      </library>
+      </data>
+    disposition: maps
+    to: Header
+    back: bibliography[numbered]
+    round-trip: maps
+    note: "A titled list its author numbers (`+numbered`): its heading has no `.unnumbered`, so the format numbers it as a section, as the page does. It comes back numbered."
+  - id: bibliography-unlisted
+    from: bibliography[listed=false]
+    example: |-
+      Supported by data <cite @goodall2024>.
+
+      <bibliography -listed | Cited Works>
+
+      <data>
+      <library format=bibtex>
+      @article{goodall2024,
+        author = {Goodall, Jane},
+        title = {Chimpanzees},
+        journal = {Primates},
+        year = {2024}
+      }
+      </library>
+      </data>
+    disposition: maps
+    to: Header.unlisted
+    back: bibliography[listed=false]
+    round-trip: maps
+    note: "A titled list its author keeps out of the contents (`-listed`): its heading is `.unlisted`, as the page lists it nowhere. It comes back unlisted."
   - id: bib-entry
     from: bib-entry
     example: |-

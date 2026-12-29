@@ -17,7 +17,7 @@ import { MATH_ENVIRONMENTS, DEFAULT_MATH_ENVIRONMENT, displayMathTex } from '@en
 import { THEOREM_PREFIXES } from '@enscribejs/enscribe/interpreter/handlers/theorem';
 import { NUMBERED_TAGNAMES } from '@enscribejs/enscribe/interpreter/plugins/numbering';
 import { isMetaBearing, bookLayout, referencesPartTag } from '@enscribejs/enscribe/interpreter/plugins/book-structuring';
-import { SECTION_TAGNAMES, findTitleNode } from '@enscribejs/enscribe/interpreter/lib/section-kinds';
+import { SECTION_TAGNAMES, findTitleNode, isTitledList } from '@enscribejs/enscribe/interpreter/lib/section-kinds';
 import { BACK_MATTER_TAGS, isReferencesPart, listHeadingWords, listStandsInBody } from '@enscribejs/enscribe/interpreter/lib/back-matter';
 import { PART_DIVISION_TYPE } from '@enscribejs/enscribe/interpreter/lib/book-regions';
 import { readConfigBool } from '@enscribejs/enscribe/interpreter/lib/config-helpers';
@@ -719,7 +719,9 @@ function inBookOrder(children, config) {
   const words = listHeadingWords(config);
   // A part's chapters (#684) follow its own text, each with what it holds, as the export writes a book flat.
   const written = (group) => {
-    const head = group.part ?? (group.list ? referencesPartTag(words) : group.node);
+    // A titled list gives the part its title, and shows none of its own there (titleTheList).
+    if (group.list && isTitledList(group.list)) OPENS_A_PART.add(group.list);
+    const head = group.part ?? (group.list ? referencesPartTag(words, group.list) : group.node);
     return [head, ...(group.lead ?? []), ...(group.list ? [group.list] : []), ...(group.held ?? []), ...(group.parts ?? []).flatMap(written)];
   };
   const region = (tagname, content) => ({ type: 'enscribeTag', tagname, positional: [], kwargs: {}, booleans: {}, classes: [], id: null, content });
@@ -899,6 +901,30 @@ function xrefCitation(n, at) {
 const XREF_CITES = new WeakSet();
 /** The headings a list of references is written under, which move with it. */
 const LIST_HEADINGS = new WeakSet();
+/** The lists that open the part of a book's list (inBookOrder): the part's heading is their title. */
+const OPENS_A_PART = new WeakSet();
+
+/**
+ * A titled list (interpreter.md §3.12, "A titled list"; the row bibliography-title). Where the format's block holds the
+ * list (Pandoc, Quarto), a heading with its title stands over the block, at the level the page gives it, `.unnumbered`
+ * unless it carries +numbered and `.unlisted` where it carries -listed: the heading holds what follows, as on the page.
+ * Where the metadata names the list's heading (LaTeX, whose template writes `\printbibliography[title=…]` from
+ * `biblio-title`), its title is that entry.
+ *
+ * @param {object} n - the `<bibliography>` tag, its own content its title
+ * @param {Array} made - what its row made: the block, or nothing where the metadata holds the list
+ * @param {object} at - where it stands
+ */
+function titleTheList(n, made, at) {
+  const own = (n.content ?? []).filter((c) => !(c.type === 'text' && /^\s*$/.test(c.value)));
+  const words = tidy(lineWith(own.length === 1 && own[0].type === 'paragraph' ? own[0].children : own, inLine(at)).made);
+  if (!made.some((b) => b?.t === 'Div')) {
+    addMeta(at.doc, 'biblio-title', { t: 'MetaInlines', c: words });
+    return;
+  }
+  const classes = [...(n.booleans?.numbered === true ? [] : ['unnumbered']), ...(n.booleans?.listed === false ? ['unlisted'] : [])];
+  made.unshift({ t: 'Header', c: [sectionLevel(n, at, at.doc.listLevel(n) ?? 1), ['', classes, []], words] });
+}
 /** The blocks a list of references is written as (the block the format fills), known by what made them, not by their id, which an author's element may carry too. */
 const LIST_BLOCKS = new WeakSet();
 
@@ -1751,6 +1777,7 @@ function mapNode(n, at) {
   const made = d.to === 'text' ? mapNodes(contentOf(n, at), at)
     : [].concat(BUILDERS[d.selectors.to.name](n, at, attributesFor(n, taken, d.selectors.to.name, at.doc.rows), taken));
   if (n.tagname === 'bibliography') for (const b of made) if (b?.t === 'Div') LIST_BLOCKS.add(b);
+  if (n.tagname === 'bibliography' && isTitledList(n) && !OPENS_A_PART.has(n)) titleTheList(n, made, at);
   const placed = anchored(n, made, at);
   // A display standing as a block is a paragraph of its own ("Where a node stands", interchange.md): its
   // form is of Pandoc's inline family, and displays side by side would otherwise share one paragraph.
@@ -1964,12 +1991,15 @@ export function exportPandocTree(source, path, { table = 'pandoc', outDir, name,
   // The lists of references the page shows (the render's run): the first's request for every work.
   let shown = 0;
   let everyWork = false; // whether the list the export writes asks for every work of the libraries (`type=full`)
+  const levels = []; // each list's heading level on the page, less one (a titled list's; null for a bare list)
   (function walk(x) {
     if (!x || typeof x !== 'object') return;
     if (x.type === 'enscribeTag' && x.tagname === '__bibliography') {
       // The export writes one list, the first the page shows (below): the request for every work is that list's.
       if (shown === 0) everyWork = x.kwargs?.type === 'full';
       shown += 1;
+      const title = Array.isArray(x.content) && x.content[0]?.tagname === 'bibliography-title' ? x.content[0] : null;
+      levels.push(title?.computedHeadingLevel ? title.computedHeadingLevel - 1 : null);
     }
     for (const k of ['children', 'content']) if (Array.isArray(x[k])) x[k].forEach(walk);
   })(rendered);
@@ -1999,6 +2029,9 @@ export function exportPandocTree(source, path, { table = 'pandoc', outDir, name,
     // The heading a list is printed under (#994): the part of a book's list, its title; a list has no heading of its own
     // (reply 39-85), so it names none.
     listTitleOf: (n) => (n.tagname === 'book-part' ? plainWords(children(n)) : null),
+    // The level the page gives a titled list's heading (its title element's, less one): the depth of the innermost
+    // section open where it is written (interpreter.md §3.12, "A titled list"), by its place among the page's lists.
+    listLevel: (n) => levels[lists.indexOf(n)] ?? null,
     librarySource: (n) => sources.find((x) => x.node?.position && placeOf(x.node) === placeOf(n)) ?? null,
     outDir: resolve(outDir ?? process.cwd()),
     rendered: renderedOf,

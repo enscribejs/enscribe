@@ -804,8 +804,8 @@ export:
     disposition: maps
     to: Header
     back: bibliography-title
-    round-trip: maps
-    note: "A titled list: a heading with the list's title, `.unnumbered` unless the list carries `+numbered`, then the block Quarto fills, as Quarto's own `# References` over `::: {#refs}`. It comes back as the titled list."
+    round-trip: degrades
+    note: "A titled list: a heading with the list's title, `.unnumbered` unless the list carries `+numbered`, then the block Quarto fills, as Quarto's own `# References` over `::: {#refs}`. It comes back as the titled list, its heading with the id Pandoc gives it where it had none, as a section's does (`section`)."
 
 import:
 

@@ -1683,7 +1683,11 @@ are kept.
     no number, over the list; the import gives the list those words as its title, `<bibliography | words>`, with no
     number, as a titled list has none by default (`meta-reference-section-title`; given as several paragraphs,
     other blocks or a map, `meta-reference-section-title-blocks` says so). A document whose
-    metadata says `suppress-bibliography: true` gets no list from Pandoc, and no marker.
+    metadata says `suppress-bibliography: true` gets no list from Pandoc, and no marker. With no heading from the field,
+    Pandoc places the list under the document's last heading where that heading holds nothing, and marks it unnumbered
+    (measured, Pandoc 3.10): that heading is the list's own, so the import gives the list its words as its title, a
+    titled list with no number. Pandoc's Markdown writer leaves out an empty block that ends a document (Pandoc 3.10), so
+    a titled list exported at the end comes back this way: its heading, and the list Pandoc places under it.
   - **With a `refs` block, the field is not used**: Pandoc 3.10 writes no heading from it
     there (measured), and the run says so.
   - **What is reported**, by rows of `div-refs` with cases: `div-refs-moved`, a block after

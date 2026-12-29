@@ -2009,12 +2009,19 @@ const CSL_TYPE_TO_JATS_PUB_TYPE = {
 function emitRefListJats(node, indent) {
   const pad = ' '.repeat(indent);
   const entries = Array.isArray(node.kwargs?.cslEntries) ? node.kwargs.cslEntries : [];
-  // No <title>: a list has no heading of its own on the page (reply 39-85; interpreter.md, "JATS").
+  // A titled list's title is the <ref-list>'s <title>; a bare list has none, as the page gives it no heading (reply
+  // 39-85; interpreter.md, "JATS"; the row bibliography-title).
+  const content = Array.isArray(node.content) ? node.content : [];
+  const title = content[0]?.tagname === 'bibliography-title' ? content[0] : null;
   let out = `${pad}<ref-list>\n`;
+  if (title) out += `${pad}  <title>${emitInlines(title.content ?? [])}</title>\n`;
   for (const entry of entries) {
     out += emitRefJats(entry, indent + 2);
   }
   out += `${pad}</ref-list>\n`;
+  // What a titled list holds after its works stands after the <ref-list>, so that no word is lost. LIFESPAN: until
+  // list-title-jats writes a titled list as a <sec> holding them (design-list-title-2.md, row 28).
+  for (const block of title ? content.slice(1) : []) out += emitBlock(block, indent);
   return out;
 }
 

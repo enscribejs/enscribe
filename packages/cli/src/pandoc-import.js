@@ -3663,7 +3663,12 @@ function placeTheList(root, ast, fieldHeading) {
   // With no heading from the field, Pandoc places the list under the last heading where that heading holds nothing,
   // and marks it unnumbered (measured, Pandoc 3.10): the section has no number on the page either.
   const last = root.children[at - 1];
-  if (!fieldHeading.length && last?.type === 'enscribeTag' && NAV_ITEM_TAGNAMES.includes(last.tagname)) last.booleans = { ...last.booleans, numbered: false };
+  if (!fieldHeading.length && last?.type === 'enscribeTag' && NAV_ITEM_TAGNAMES.includes(last.tagname)) {
+    last.booleans = { ...last.booleans, numbered: false };
+    // That heading is the list's own, by Pandoc's rule: the list is titled by it, as a `refs` block right under a
+    // heading is (titleTheLists; interpreter.md §3.12, "A titled list").
+    list[TITLED_BY_HEADING] = true;
+  }
   // The field's words title the list (meta-reference-section-title): the titled list stands in the bare list's place.
   root.children.splice(at, 0, ...(fieldHeading.length ? fieldHeading : [list]));
 }

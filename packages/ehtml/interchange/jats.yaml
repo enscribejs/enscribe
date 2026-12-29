@@ -2567,8 +2567,8 @@ export:
     disposition: maps
     to: title
     back: bibliography-title
-    round-trip: maps
-    note: "A titled list at the end of an article: its `<ref-list>` in `<back>` holds the list's title as its `<title>`. A `<ref-list>` with a `<title>` comes back as a titled list."
+    round-trip: degrades
+    note: "A titled list at the end of an article: its `<ref-list>` in `<back>` holds the list's title as its `<title>`. A `<ref-list>` with a `<title>` comes back as a titled list, with a library holding its works under new keys, as the list's own row says."
   - id: bib-entry
     from: bib-entry
     example: |-

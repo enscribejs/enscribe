@@ -143,8 +143,9 @@ export async function run_tests() {
     assert.ok(live.html.includes('Words beside the page.'), '#1068: the live page reads the file beside its own file');
     assert.ok(!live.html.includes('Words at the top.'), '#1068: … not the one at the site\'s top, live');
     assert.deepEqual(live.missed.filter((m) => !/favicon/.test(m)), [], 'the live page asks the folder for nothing it lacks');
-    const liveBook = await mountFolder(out, 'index.emd', '?page=a-book');
+    const liveBook = await mountFolder(out, 'index.emd', '?page=a-book&chapter=one');   // the chapter's own address
     assert.ok(liveBook.html.includes('Chapter one words.'), '#969: the live book reads its chapter beside its main file');
+    assert.deepEqual(liveBook.missed.filter((m) => !/favicon/.test(m)), [], 'the live book asks the folder for nothing it lacks');
     console.log('PASS: #1068, #969 — a page named in a folder without its ending reads from its own file\'s folder, built and live');
     passed++;
   }

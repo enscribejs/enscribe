@@ -12,6 +12,10 @@ and the date. The commit log is the record of every change.
 
 ### Breaking changes
 
+- A website's page that the main file names in a folder without its ending (`<item src="sub/page">` for the file
+  `sub/page.emd`) reads the files it names from its own folder, `sub/`, built and live, as it does when named with its
+  ending. Before, it read them from the site's folder: `<include src=part.emd />` in it read the site's `part.emd`, and
+  a book named so could not load its chapters. A page that wants a file at the site's top names it `/part.emd`.
 - A work that stands in two lists of references has an address in each: `ref-KEY` in the first, `ref-KEY-2` in the
   next. Before, only the first list was filled, and every entry was `ref-KEY`. Each citation names the entry it goes
   to in a new attribute, `data-refs`: the one in its own chapter's list, where the chapter has one. The preview shown

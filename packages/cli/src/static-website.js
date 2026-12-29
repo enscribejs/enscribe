@@ -225,6 +225,9 @@ export function pageAddresses({ masterSource, masterDir }) {
  *   <src>.emd exists          → <src>.emd         (a flat page)
  *   <src> is itself a file    → <src>             (src already carried its extension)
  *
+ * `pageDir`, the folder the page reads the names it writes in, is its file's folder in every case, however the main file
+ * names it (master-document.md §Path resolution, "A website's page reads from its own file's folder"; #1068, #969).
+ *
  * @returns {{ sourcePath: string, pageDir: string }|null} null if unresolved.
  */
 export function resolvePageSource(masterDir, src) {
@@ -235,7 +238,7 @@ export function resolvePageSource(masterDir, src) {
     // A directory without index.emd is not itself a page body — fall through to a sibling
     // `<src>.emd` rather than failing here (so a `mybook/` chapter dir does not shadow a `mybook.emd`).
   }
-  if (existsSync(`${direct}.emd`)) return { sourcePath: `${direct}.emd`, pageDir: masterDir };
+  if (existsSync(`${direct}.emd`)) return { sourcePath: `${direct}.emd`, pageDir: dirname(direct) };
   if (existsSync(direct) && statSync(direct).isFile()) return { sourcePath: direct, pageDir: dirname(direct) };
   return null;
 }

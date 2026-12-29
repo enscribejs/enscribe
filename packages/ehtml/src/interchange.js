@@ -28564,47 +28564,6 @@ export const INTERCHANGE = deepFreeze({
           },
         },
         {
-          "id": "bibliography-id",
-          "from": "bibliography[id]",
-          "example": "Supported by data <cite @goodall2024>.\n\n<bibliography #mylist />\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
-          "disposition": "degrades",
-          "to": "Div[id=refs]",
-          "message": "The id of a list of references is not written, unless it is `refs`: the list's block takes the id `refs`, which Pandoc needs.",
-          "limit": "format",
-          "back": "bibliography",
-          "round-trip": "degrades",
-          "note": "A heading over the list carried its id before a list had no heading of its own (reply 39-85).",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "bibliography",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "id",
-                  "op": "present",
-                },
-              ],
-            },
-            "to": {
-              "name": "Div",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "id",
-                  "op": "=",
-                  "value": "refs",
-                },
-              ],
-            },
-            "back": {
-              "name": "bibliography",
-              "classes": [],
-              "attrs": [],
-            },
-          },
-        },
-        {
           "id": "bib-entry",
           "from": "bib-entry",
           "example": "Supported by data <cite @goodall2024>.\n\n<bibliography />\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
@@ -38445,48 +38404,6 @@ export const INTERCHANGE = deepFreeze({
             },
             "back": {
               "name": "cite",
-              "classes": [],
-              "attrs": [],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
-          "id": "bibliography-id",
-          "from": "bibliography[id]",
-          "example": "Supported by data <cite @goodall2024>.\n\n<bibliography #mylist />\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
-          "disposition": "degrades",
-          "to": "Div[id=refs]",
-          "message": "The id of a list of references is not written, unless it is `refs`: the list's block takes the id `refs`, which Pandoc needs.",
-          "limit": "format",
-          "back": "bibliography",
-          "round-trip": "degrades",
-          "note": "A heading over the list carried its id before a list had no heading of its own (reply 39-85).",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "bibliography",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "id",
-                  "op": "present",
-                },
-              ],
-            },
-            "to": {
-              "name": "Div",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "id",
-                  "op": "=",
-                  "value": "refs",
-                },
-              ],
-            },
-            "back": {
-              "name": "bibliography",
               "classes": [],
               "attrs": [],
             },

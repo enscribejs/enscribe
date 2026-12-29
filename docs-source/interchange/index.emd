@@ -823,7 +823,7 @@ One row for each construct both sides have. A cell says what the plain case does
 | <xref @sec:sh-u> | maps | maps; of its 2 cases, 1 degrades | maps; of its 2 cases, 1 degrades | not measured yet |
 | <xref @sec:sh-note> | maps | maps; of its 6 cases, 3 degrade | maps; of its 6 cases, 3 degrade | not measured yet |
 | <xref @sec:sh-a> | maps; of its 7 cases, 5 degrade | maps; of its 5 cases, 2 degrade | maps; of its 5 cases, 3 degrade | not measured yet |
-| <xref @sec:sh-bibliography> | maps; of its 4 cases, 2 degrade | maps; of its 3 cases, 1 degrades | maps; of its 3 cases, 1 degrades | not measured yet |
+| <xref @sec:sh-bibliography> | maps; of its 4 cases, 2 degrade | maps | maps | not measured yet |
 | <xref @sec:sh-blockquote> | maps | maps; of its 3 cases, 2 degrade | maps; of its 3 cases, 2 degrade | not measured yet |
 | <xref @sec:sh-cite> | maps; of its 5 cases, 2 degrade | maps | maps; of its 4 cases, 1 degrades | not measured yet |
 | <xref @sec:sh-q> | maps; of its 2 cases, 1 degrades | maps; of its 2 cases, 1 degrades | maps; of its 2 cases, 1 degrades | not measured yet |
@@ -980,7 +980,6 @@ One row for each construct both sides have. A cell says what the plain case does
 | `xref` |  | `Link[target]` | A cross-reference is written as a link holding the words Enscribe prints for it; the format does not keep it up to date. (a limit of Pandoc's tree) | `a` (degrades) |
 | `xref[type]` |  | `Link[target]` | The `type` of a reference is not written. (a limit of Pandoc's tree) | `a` (degrades) |
 | `xref` | to an id that does not exist | `Emph` | A cross-reference to an id that does not exist is written as the mark the page shows, in italics. (a limit of Pandoc's tree) | `i` (degrades) |
-| `bibliography[id]` |  | `Div[id=refs]` | The id of a list of references is not written, unless it is `refs`: the list's block takes the id `refs`, which Pandoc needs. (a limit of Pandoc's tree) | `bibliography` (degrades) |
 </table>
 
 <b | Not brought over (does not translate)>
@@ -1903,7 +1902,6 @@ Enscribe reads a LaTeX paper through Pandoc. Pandoc carries out the commands and
 <li> Exported to LaTeX, Chicago's author-date citation style goes out as biblatex's own author-year style, because biblatex-chicago's style does not work with Pandoc's LaTeX template.
 <li> A <`\label`> inside an unnumbered LaTeX display, such as <`equation*`>, makes a reference to it print the label's words, and the import says nothing.
 <li> Exported to LaTeX, some symbols, such as a two-headed arrow, the sign for identical or the box that ends a proof, stop pdfLaTeX, and XeLaTeX or LuaLaTeX print a blank in their place.
-<li> A list of references with its own heading, such as "Works cited", comes back headed "References" after it is exported to LaTeX and imported again.
 <li> Pandoc's LaTeX template prints the list of references at the end of the document, even where the author placed it with more of the document after it. Meanwhile, move the <`\printbibliography`> line in the exported file to where the list belongs.
 <li> An abbreviation defined with LaTeX's glossaries package shows its key in the text, such as <`nws`>, not its words.
 <li> When two LaTeX note marks both come before their words, as under a table, only the last note comes in, and a note with no mark is lost, with a warning for each.
@@ -1950,7 +1948,7 @@ One row for each construct both sides have, the rows of Pandoc's tree included. 
 | <xref @sec:sh-aside> | maps; of its 10 cases, 5 degrade | maps; of its 2 cases, 1 degrades | degrades | not measured yet |
 | <xref @sec:sh-note> | maps | maps; of its 6 cases, 3 degrade | maps; of its 6 cases, 3 degrade | not measured yet |
 | <xref @sec:sh-a> | maps; of its 7 cases, 5 degrade | maps; of its 5 cases, 2 degrade | maps; of its 5 cases, 3 degrade | not measured yet |
-| <xref @sec:sh-bibliography> | maps; of its 4 cases, 2 degrade | maps; of its 3 cases, 1 degrades | maps; of its 3 cases, 1 degrades | not measured yet |
+| <xref @sec:sh-bibliography> | maps; of its 4 cases, 2 degrade | maps | maps | not measured yet |
 | <xref @sec:sh-blockquote> | maps | maps; of its 3 cases, 2 degrade | maps; of its 3 cases, 2 degrade | not measured yet |
 | <xref @sec:sh-cite> | maps; of its 5 cases, 2 degrade | maps | maps; of its 4 cases, 1 degrades | not measured yet |
 | <xref @sec:sh-q> | maps; of its 2 cases, 1 degrades | maps; of its 2 cases, 1 degrades | maps; of its 2 cases, 1 degrades | not measured yet |

@@ -173,7 +173,7 @@
       "id": "RQ-META-S3",
       "area": "RQ-META",
       "kind": "S",
-      "asserts": "each `<license>` of a back region is a line of its own (`display: block`); the first writes \"Reuse\" before it as a block, in the look of the bibliography's heading (`:is(article-back, book-back) > license:first-of-type::before`); a licence after another writes no word."
+      "asserts": "each `<license>` of a back region is a line of its own (`display: block`); the first writes \"Reuse\" before it as a block, in the look of a heading of the back matter, a heading's font at the size of an `h3` (`:is(article-back, book-back) > license:first-of-type::before`); a licence after another writes no word."
     },
     {
       "id": "RQ-META-S4",
@@ -575,13 +575,13 @@
       "id": "RQ-BIB-M1",
       "area": "RQ-BIB",
       "kind": "M",
-      "asserts": "the bibliography renders a `<bibliography>` element in the back-matter region (`<article-back>` for an article, `<book-back>` for a book), containing a heading and a `<div class=\"csl-bib-body\">` of `<div class=\"csl-entry\">` entries."
+      "asserts": "the bibliography renders a `<bibliography>` element where the author wrote it, containing a `<div class=\"csl-bib-body\">` of `<div class=\"csl-entry\">` entries."
     },
     {
       "id": "RQ-BIB-M2",
       "area": "RQ-BIB",
       "kind": "M",
-      "asserts": "the bibliography heading **is** an emitted element — `<h2>References</h2>` (in contrast to the note-list heading, which is a CSS pseudo-element)."
+      "asserts": "the list has no heading of its own (reply 39-85): a heading over it is one the author wrote, an element of the document (in contrast to the note-list heading, which is a CSS pseudo-element)."
     },
     {
       "id": "RQ-BIB-M3",
@@ -599,7 +599,7 @@
       "id": "RQ-BIB-S1",
       "area": "RQ-BIB",
       "kind": "S",
-      "asserts": "`bibliography h2` renders sans, at `--enscribe-h3-size`, `font-weight: 700`; `.csl-bib-body` renders at small size; `.csl-entry` renders with a hanging indent and inter-entry spacing."
+      "asserts": "`.csl-bib-body` renders at small size; `.csl-entry` renders with a hanging indent and inter-entry spacing."
     },
     {
       "id": "RQ-BOOK-M1",

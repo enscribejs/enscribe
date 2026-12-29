@@ -1251,19 +1251,7 @@
                   "children": [
                     {
                       "type": "text",
-                      "value": "\n  ",
-                      "position": {
-                        "start": {
-                          "line": 1,
-                          "column": 27,
-                          "offset": 26
-                        },
-                        "end": {
-                          "line": 2,
-                          "column": 3,
-                          "offset": 29
-                        }
-                      }
+                      "value": "\n  "
                     },
                     {
                       "type": "element",
@@ -1278,19 +1266,7 @@
                       "children": [
                         {
                           "type": "text",
-                          "value": "Smith, A. (2020). On Cells. ",
-                          "position": {
-                            "start": {
-                              "line": 2,
-                              "column": 75,
-                              "offset": 101
-                            },
-                            "end": {
-                              "line": 2,
-                              "column": 103,
-                              "offset": 129
-                            }
-                          }
+                          "value": "Smith, A. (2020). On Cells. "
                         },
                         {
                           "type": "element",
@@ -1299,93 +1275,21 @@
                           "children": [
                             {
                               "type": "text",
-                              "value": "J. Tables",
-                              "position": {
-                                "start": {
-                                  "line": 2,
-                                  "column": 106,
-                                  "offset": 132
-                                },
-                                "end": {
-                                  "line": 2,
-                                  "column": 115,
-                                  "offset": 141
-                                }
-                              }
+                              "value": "J. Tables"
                             }
-                          ],
-                          "position": {
-                            "start": {
-                              "line": 2,
-                              "column": 103,
-                              "offset": 129
-                            },
-                            "end": {
-                              "line": 2,
-                              "column": 119,
-                              "offset": 145
-                            }
-                          }
+                          ]
                         },
                         {
                           "type": "text",
-                          "value": ".",
-                          "position": {
-                            "start": {
-                              "line": 2,
-                              "column": 119,
-                              "offset": 145
-                            },
-                            "end": {
-                              "line": 2,
-                              "column": 120,
-                              "offset": 146
-                            }
-                          }
+                          "value": "."
                         }
-                      ],
-                      "position": {
-                        "start": {
-                          "line": 2,
-                          "column": 3,
-                          "offset": 29
-                        },
-                        "end": {
-                          "line": 2,
-                          "column": 126,
-                          "offset": 152
-                        }
-                      }
+                      ]
                     },
                     {
                       "type": "text",
-                      "value": "\n",
-                      "position": {
-                        "start": {
-                          "line": 2,
-                          "column": 126,
-                          "offset": 152
-                        },
-                        "end": {
-                          "line": 3,
-                          "column": 1,
-                          "offset": 153
-                        }
-                      }
+                      "value": "\n"
                     }
-                  ],
-                  "position": {
-                    "start": {
-                      "line": 1,
-                      "column": 1,
-                      "offset": 0
-                    },
-                    "end": {
-                      "line": 3,
-                      "column": 7,
-                      "offset": 159
-                    }
-                  }
+                  ]
                 }
               ]
             }

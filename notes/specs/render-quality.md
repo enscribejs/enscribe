@@ -480,8 +480,9 @@ book's options, nor a chapter's front matter. LaTeX's standard classes have no f
   written in HTML); `keywords::before` writes "Keywords: ". A `<date>` written in a
   paragraph keeps its place in the line.
 - **`RQ-META-S3`** — each `<license>` of a back region is a line of its own
-  (`display: block`); the first writes "Reuse" before it as a block, in the look of the
-  bibliography's heading (`:is(article-back, book-back) > license:first-of-type::before`);
+  (`display: block`); the first writes "Reuse" before it as a block, in the look of a
+  heading of the back matter, a heading's font at the size of an `h3`
+  (`:is(article-back, book-back) > license:first-of-type::before`);
   a licence after another writes no word.
 - **`RQ-META-S4`** — each `<editor>` writes the word for its role after its other parts,
   in its second column: `editor::after` writes "Editor" (`grid-column: 2`), and

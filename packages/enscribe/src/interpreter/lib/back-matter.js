@@ -43,7 +43,7 @@ export const listHeadingWords = (_config) => 'References';
  * written after it (#994; interpreter.md, "Book placement"). It is the book's list's own, so where a list's part is asked
  * (bibliography.js) it counts as no part, and where a book's chapters are asked (book-scaffold.js) as no chapter.
  */
-export const isReferencesPart = (node) => isEnscribeTag(node, 'book-part') && node.kwargs?.type === 'references';
+export const isReferencesPart = (node) => isEnscribeTag(node, 'book-part') && node.kwargs?.type === 'bibliography';
 
 /**
  * Visit every list of references (`<bibliography>`) in `nodes`, in document order, not inside a box (a figure, an

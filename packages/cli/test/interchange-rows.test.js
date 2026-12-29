@@ -558,7 +558,7 @@ function countIn(src, sel) {
 /**
  * A selector's attribute tests as the page writes them on the element (the vocabulary's `maps_to`), each a look-ahead
  * for the element's opening tag, so that an element the pipeline makes is found in the render by the attribute its row
- * tests (the part of a book's list, `book-part[type=references]`, #994); null where a test has no such form (a class, a
+ * tests (the part of a book's list, `book-part[type=bibliography]`, #994); null where a test has no such form (a class, a
  * test that is not `=`, an attribute the page does not write).
  */
 function pageTests(sel) {

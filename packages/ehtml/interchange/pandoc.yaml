@@ -876,8 +876,8 @@ import:
       ::: {#refs}
       :::
     disposition: maps
-    to: bibliography-title
-    note: "A heading whose section begins with the `refs` block gives the list its words: the import writes the titled list, `<bibliography | References>`, markup kept, with `+numbered` unless the heading is `.unnumbered`; what follows the block in that section stands after the list, which holds it (design-list-title-2.md, row 36)."
+    to: bibliography
+    note: "A heading whose section begins with the `refs` block gives the list its words: the import writes the titled list, `<bibliography | References>` (its title element, `bibliography-title`, on the page), markup kept, with `+numbered` unless the heading is `.unnumbered`; what follows the block in that section stands after the list, which holds it (design-list-title-2.md, row 36)."
   - id: div-refs-moved
     from: Div[id=refs]
     variant: after `\appendix`, with anything after it

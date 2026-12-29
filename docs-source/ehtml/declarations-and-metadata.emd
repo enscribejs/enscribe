@@ -249,6 +249,18 @@ the equivalent kwarg form above produce the same eHTML output.>
 The third is the corresponding author. JATS export groups them
 as \<contrib-group\>.>
 
+<# #eh-bibliography-title | <`<bibliography-title>`> #>
+
+<## Specification ##>
+
+<`category`> <`metadata`> · eHTML <`<bibliography-title>`> · JATS <`title`> (maps) · <`content`> <`prose`> → <`<children>`>
+
+<i | No kwargs or boolean flags.>
+
+Produced by: canonical <`<bibliography-title>`>.
+
+In HTML: an author does not write it. Enscribe makes it.
+
 <# #eh-book-part-subtitle | <`<book-part-subtitle>`> #>
 
 <## Specification ##>

@@ -72,7 +72,7 @@ const valued = (status = 'live', accepts = null) => ({ status, type: 'valued', a
 // normalize gate says these words in place of its message for an unknown key, and the page reads nothing from it.
 export const GONE_CONFIG_KEYS = new Map([
   // A list of references has no heading of its own (reply 39-85; the message: reply 39-86, design-list-title-1.md, Q4).
-  ['bibliography-heading', 'The setting bibliography-heading is gone: a list of references has no heading of its own. To head the list, write a heading above it, such as <# References #>.'],
+  ['bibliography-heading', 'The setting bibliography-heading is gone: a list of references has a heading only when you write its title on the list, such as <bibliography | References>.'],
 ]);
 
 export const CONFIG_KWARGS = new Map([

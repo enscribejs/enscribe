@@ -20139,8 +20139,8 @@ export const INTERCHANGE = deepFreeze({
           "variant": "under a heading whose section begins with it",
           "example": "# References {.unnumbered}\n\n::: {#refs}\n:::",
           "disposition": "maps",
-          "to": "bibliography-title",
-          "note": "A heading whose section begins with the `refs` block gives the list its words: the import writes the titled list, `<bibliography | References>`, markup kept, with `+numbered` unless the heading is `.unnumbered`; what follows the block in that section stands after the list, which holds it (design-list-title-2.md, row 36).",
+          "to": "bibliography",
+          "note": "A heading whose section begins with the `refs` block gives the list its words: the import writes the titled list, `<bibliography | References>` (its title element, `bibliography-title`, on the page), markup kept, with `+numbered` unless the heading is `.unnumbered`; what follows the block in that section stands after the list, which holds it (design-list-title-2.md, row 36).",
           "frame": "body",
           "selectors": {
             "from": {
@@ -20155,7 +20155,7 @@ export const INTERCHANGE = deepFreeze({
               ],
             },
             "to": {
-              "name": "bibliography-title",
+              "name": "bibliography",
               "classes": [],
               "attrs": [],
             },
@@ -32541,8 +32541,8 @@ export const INTERCHANGE = deepFreeze({
           "variant": "under a heading whose section begins with it",
           "example": "# References {.unnumbered}\n\n::: {#refs}\n:::",
           "disposition": "maps",
-          "to": "bibliography-title",
-          "note": "A heading whose section begins with the `refs` block gives the list its words: the import writes the titled list, `<bibliography | References>`, markup kept, with `+numbered` unless the heading is `.unnumbered`; what follows the block in that section stands after the list, which holds it (design-list-title-2.md, row 36).",
+          "to": "bibliography",
+          "note": "A heading whose section begins with the `refs` block gives the list its words: the import writes the titled list, `<bibliography | References>` (its title element, `bibliography-title`, on the page), markup kept, with `+numbered` unless the heading is `.unnumbered`; what follows the block in that section stands after the list, which holds it (design-list-title-2.md, row 36).",
           "frame": "body",
           "selectors": {
             "from": {
@@ -32557,7 +32557,7 @@ export const INTERCHANGE = deepFreeze({
               ],
             },
             "to": {
-              "name": "bibliography-title",
+              "name": "bibliography",
               "classes": [],
               "attrs": [],
             },
@@ -44126,8 +44126,8 @@ export const INTERCHANGE = deepFreeze({
           "variant": "under a heading whose section begins with it",
           "example": "# References {.unnumbered}\n\n::: {#refs}\n:::",
           "disposition": "maps",
-          "to": "bibliography-title",
-          "note": "A heading whose section begins with the `refs` block gives the list its words: the import writes the titled list, `<bibliography | References>`, markup kept, with `+numbered` unless the heading is `.unnumbered`; what follows the block in that section stands after the list, which holds it (design-list-title-2.md, row 36).",
+          "to": "bibliography",
+          "note": "A heading whose section begins with the `refs` block gives the list its words: the import writes the titled list, `<bibliography | References>` (its title element, `bibliography-title`, on the page), markup kept, with `+numbered` unless the heading is `.unnumbered`; what follows the block in that section stands after the list, which holds it (design-list-title-2.md, row 36).",
           "frame": "body",
           "selectors": {
             "from": {
@@ -44142,7 +44142,7 @@ export const INTERCHANGE = deepFreeze({
               ],
             },
             "to": {
-              "name": "bibliography-title",
+              "name": "bibliography",
               "classes": [],
               "attrs": [],
             },
@@ -49376,8 +49376,8 @@ export const INTERCHANGE = deepFreeze({
           "variant": "under a heading whose section begins with it",
           "example": "# References {.unnumbered}\n\n::: {#refs}\n:::",
           "disposition": "maps",
-          "to": "bibliography-title",
-          "note": "A heading whose section begins with the `refs` block gives the list its words: the import writes the titled list, `<bibliography | References>`, markup kept, with `+numbered` unless the heading is `.unnumbered`; what follows the block in that section stands after the list, which holds it (design-list-title-2.md, row 36).",
+          "to": "bibliography",
+          "note": "A heading whose section begins with the `refs` block gives the list its words: the import writes the titled list, `<bibliography | References>` (its title element, `bibliography-title`, on the page), markup kept, with `+numbered` unless the heading is `.unnumbered`; what follows the block in that section stands after the list, which holds it (design-list-title-2.md, row 36).",
           "frame": "body",
           "selectors": {
             "from": {
@@ -49392,7 +49392,7 @@ export const INTERCHANGE = deepFreeze({
               ],
             },
             "to": {
-              "name": "bibliography-title",
+              "name": "bibliography",
               "classes": [],
               "attrs": [],
             },
@@ -55174,8 +55174,8 @@ export const INTERCHANGE = deepFreeze({
           "variant": "under a heading whose section begins with it",
           "example": "# References {.unnumbered}\n\n::: {#refs}\n:::",
           "disposition": "maps",
-          "to": "bibliography-title",
-          "note": "A heading whose section begins with the `refs` block gives the list its words: the import writes the titled list, `<bibliography | References>`, markup kept, with `+numbered` unless the heading is `.unnumbered`; what follows the block in that section stands after the list, which holds it (design-list-title-2.md, row 36).",
+          "to": "bibliography",
+          "note": "A heading whose section begins with the `refs` block gives the list its words: the import writes the titled list, `<bibliography | References>` (its title element, `bibliography-title`, on the page), markup kept, with `+numbered` unless the heading is `.unnumbered`; what follows the block in that section stands after the list, which holds it (design-list-title-2.md, row 36).",
           "frame": "body",
           "selectors": {
             "from": {
@@ -55190,7 +55190,7 @@ export const INTERCHANGE = deepFreeze({
               ],
             },
             "to": {
-              "name": "bibliography-title",
+              "name": "bibliography",
               "classes": [],
               "attrs": [],
             },

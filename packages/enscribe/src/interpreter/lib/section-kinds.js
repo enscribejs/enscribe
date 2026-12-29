@@ -117,10 +117,12 @@ for (const title of TITLE_TAGNAME_MAP.values()) {
 // fact is the vocabulary's: a book-part type that is also an element of its own, with its own
 // content model (`glossary` holds a sequence of <glossary-entry>). Derived, so a new such type joins
 // by its vocabulary page alone. Its pipe content is still its title, as for every book part, and so is
-// a phrase alone in its long form (ownContentIsTitle).
+// a phrase alone in its long form (ownContentIsTitle). A type whose element takes its title from its own content
+// (`title_extraction`) is a heading command, not an environment, whatever it holds: the part around a book's list of
+// references, of the type `bibliography`, whose element is the list (interpreter.md, "Book placement").
 export const BODY_ENCLOSING_BOOK_PARTS = new Set(
   (VOCABULARY['book-part']?.enscribe_attributes?.kwargs?.type?.values ?? [])
-    .filter((type) => VOCABULARY[type]?.content?.shape),
+    .filter((type) => VOCABULARY[type]?.content?.shape && VOCABULARY[type]?.title_extraction !== true),
 );
 
 // Guard (#506 D1): each such type's own element is a CONTAINER — its content model names the child

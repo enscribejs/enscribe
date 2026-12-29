@@ -7,10 +7,10 @@
 
 ## Summary
 
-- **Behavior cells:** 416  ·  **fixtures:** 113  ·  **annexed (generated) elements:** 19
+- **Behavior cells:** 417  ·  **fixtures:** 113  ·  **annexed (generated) elements:** 19
 - **Covered:** 80 (19%)
-- **By status:** `deferred` 12 · `gap` 322 · `needs-review` 2 · `pass` 80
-- **By disposition:** `alias` 2 · `deferred-presentation` 12 · `generic-implicit` 19 · `needs-review` 2 · `no-output` 8 · `specified` 373
+- **By status:** `deferred` 12 · `gap` 322 · `needs-review` 3 · `pass` 80
+- **By disposition:** `alias` 2 · `deferred-presentation` 12 · `generic-implicit` 19 · `needs-review` 3 · `no-output` 8 · `specified` 373
 
 An empty **covered-by** / a `gap` status is a *visible hole*. A `divergent:#NN` cell links a filed render-quality bug. A `deferred` cell is a marked boundary, not a hole.
 
@@ -523,6 +523,7 @@ An empty **covered-by** / a `gap` status is a *visible hole*. A `divergent:#NN` 
 
 | element | cell | status |
 |---|---|---|
+| `bibliography-title` | base | 🔵 needs-review |
 | `dataset` | base | 🔵 needs-review |
 | `lost` | base | 🔵 needs-review |
 

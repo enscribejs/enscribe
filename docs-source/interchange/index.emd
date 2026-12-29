@@ -72,6 +72,7 @@ One row for each construct both sides have. A cell says what the plain case does
 | <xref @sec:sh-abstract> | maps; **not working yet** in some cases (a known problem) | maps; of its 3 cases, 2 degrade; **not working yet** in some cases (a known problem) | maps; of its 3 cases, 2 degrade; **not working yet** in some cases (a known problem) | not measured yet |
 | <xref @sec:sh-affiliation> | maps; **not working yet** in some cases (a known problem) | maps with a choice | maps | not measured yet |
 | <xref @sec:sh-author> | maps; of its 5 cases, 2 degrade; **not working yet** in some cases (a known problem) | maps with a choice; **not working yet** in some cases (a known problem) | maps; **not working yet** in some cases (a known problem) | not measured yet |
+| <xref @sec:sh-bibliography-title> | maps | maps | maps | not measured yet |
 | <xref @sec:sh-date> | maps; **not working yet** in some cases (a known problem) | maps; **not working yet** in some cases (a known problem) | maps; **not working yet** in some cases (a known problem) | not measured yet |
 | <xref @sec:sh-editor> | maps | maps | maps | not measured yet |
 | <xref @sec:sh-email> | maps | maps | maps | not measured yet |
@@ -433,6 +434,7 @@ One row for each construct both sides have. A cell says what the plain case does
 | `section-title` | holding inline formatting and math | `title` |  | `section-title` (maps) |
 | `sub-section-title` |  | `title` |  | `sub-section-title` (maps) |
 | `sub-sub-section-title` |  | `title` |  | `sub-sub-section-title` (maps) |
+| `bibliography-title` |  | `title` |  | `bibliography-title` (maps) |
 </table>
 
 <b | Comes across whole, in one of several forms (maps with a choice)>
@@ -490,7 +492,7 @@ One row for each construct both sides have. A cell says what the plain case does
 | `book-part` | a preface | `preface` |  | `book-part` (maps); **not working yet (a known problem)** |
 | `book-part` | a foreword | `foreword` |  | `book-part` (maps); **not working yet (a known problem)** |
 | `book-part` | a dedication | `dedication` |  | `book-part` (maps); **not working yet (a known problem)** |
-| `book-part[type=references]` |  | `book-part[book-part-type=references]` |  | `book-part` (maps); **not working yet (a known problem)** |
+| `book-part[type=bibliography]` |  | `book-part[book-part-type=bibliography]` |  | `book-part` (maps) |
 | `book-part` | an appendix of an article, with a reference to it | `app` |  | `book-part` (maps); **not working yet (a known problem)** |
 | `book-part` | a chapter kept as its own file | `book-part-wrapper` |  | `book-part` (maps); **not working yet (a known problem)** |
 | `section` |  | `sec` |  | `section` (maps) |
@@ -702,6 +704,7 @@ One row for each construct both sides have. A cell says what the plain case does
 | JATS | Case | Enscribe | Not working yet |
 |---|---|---|---|
 | `ref-list` |  | `bibliography` |  |
+| `ref-list` | with a title | `bibliography-title` |  |
 | `ref-list` | holding a work no citation names | `bibliography[type=full]` |  |
 | `ref` |  | `library` |  |
 | `fn` | that no `<xref>` points at | `note` | a known problem |
@@ -823,7 +826,7 @@ One row for each construct both sides have. A cell says what the plain case does
 | <xref @sec:sh-u> | maps | maps; of its 2 cases, 1 degrades | maps; of its 2 cases, 1 degrades | not measured yet |
 | <xref @sec:sh-note> | maps | maps; of its 6 cases, 3 degrade | maps; of its 6 cases, 3 degrade | not measured yet |
 | <xref @sec:sh-a> | maps; of its 7 cases, 5 degrade | maps; of its 5 cases, 2 degrade | maps; of its 5 cases, 3 degrade | not measured yet |
-| <xref @sec:sh-bibliography> | maps; of its 4 cases, 2 degrade | maps | maps | not measured yet |
+| <xref @sec:sh-bibliography> | maps; of its 5 cases, 2 degrade | maps | maps | not measured yet |
 | <xref @sec:sh-blockquote> | maps | maps; of its 3 cases, 2 degrade | maps; of its 3 cases, 2 degrade | not measured yet |
 | <xref @sec:sh-cite> | maps; of its 5 cases, 2 degrade | maps | maps; of its 4 cases, 1 degrades | not measured yet |
 | <xref @sec:sh-q> | maps; of its 2 cases, 1 degrades | maps; of its 2 cases, 1 degrades | maps; of its 2 cases, 1 degrades | not measured yet |
@@ -838,6 +841,7 @@ One row for each construct both sides have. A cell says what the plain case does
 | <xref @sec:sh-library> | maps; of its 3 cases, 1 degrades | maps; of its 2 cases, 1 degrades | maps | not measured yet |
 | <xref @sec:sh-abstract> | maps | maps; of its 4 cases, 3 degrade | degrades | not measured yet |
 | <xref @sec:sh-author> | maps; of its 3 cases, 2 degrade | maps; of its 4 cases, 3 degrade | maps; of its 4 cases, 3 degrade | not measured yet |
+| <xref @sec:sh-bibliography-title> | maps; of its 2 cases, 1 degrades | maps | maps | not measured yet |
 | <xref @sec:sh-date> | maps; of its 2 cases, 1 degrades | maps; of its 5 cases, 2 degrade and 2 are lost | maps; of its 5 cases, 2 degrade and 2 are lost | not measured yet |
 | <xref @sec:sh-keywords> | maps; of its 2 cases, 1 degrades | maps; of its 2 cases, 1 degrades | maps; of its 2 cases, 1 degrades | not measured yet |
 | <xref @sec:sh-lang> | maps; of its 2 cases, 1 degrades | maps | maps | not measured yet |
@@ -845,7 +849,7 @@ One row for each construct both sides have. A cell says what the plain case does
 | <xref @sec:sh-title> | maps; of its 2 cases, 1 degrades | maps; of its 3 cases, 2 degrade | maps; of its 3 cases, 2 degrade | not measured yet |
 | <xref @sec:sh-book-part> | maps | maps; of its 18 cases, 12 degrade | maps; of its 18 cases, 15 degrade | not measured yet |
 | <xref @sec:sh-hr> | maps | maps; of its 2 cases, 1 degrades | maps; of its 2 cases, 1 degrades | not measured yet |
-| <xref @sec:sh-section> | maps; of its 7 cases, 2 degrade | maps; of its 6 cases, 2 degrade | maps; of its 6 cases, 3 degrade | not measured yet |
+| <xref @sec:sh-section> | maps; of its 5 cases, 1 degrades | maps; of its 6 cases, 2 degrade | maps; of its 6 cases, 3 degrade | not measured yet |
 | <xref @sec:sh-sub-section> | maps | maps; of its 6 cases, 2 degrade | maps; of its 6 cases, 3 degrade | not measured yet |
 | <xref @sec:sh-sub-sub-section> | maps; of its 4 cases, 2 degrade | maps; of its 6 cases, 2 degrade | maps; of its 6 cases, 3 degrade | not measured yet |
 </table>
@@ -1150,6 +1154,7 @@ One row for each construct both sides have. A cell says what the plain case does
 | `section-title` | `Header` | `section-title` (maps) |
 | `sub-section-title` | `Header` | `sub-section-title` (maps) |
 | `sub-sub-section-title` | `Header` | `sub-sub-section-title` (maps) |
+| `bibliography-title` | `Header` | `bibliography-title` (maps) |
 | `book-title` | `Meta[key=title]` | `title` (degrades) |
 | `book-subtitle` | `Meta[key=subtitle]` | `subtitle` (degrades) |
 | `book-part-title` | `Header` | `section-title` (degrades) |
@@ -1227,7 +1232,7 @@ One row for each construct both sides have. A cell says what the plain case does
 | `book-body` |  | `Pandoc` | `article-body` (degrades) |
 | `book-back` |  | `Pandoc` | `article-back` (degrades) |
 | `book-part` |  | `Header[level=1]` | `section` (degrades) |
-| `book-part[type=references]` |  | `Header[level=1]` | `bibliography` (degrades) |
+| `book-part[type=bibliography]` |  | `Header[level=1]` | `bibliography` (degrades) |
 | `book-part[type=appendix]` |  | `RawBlock[format=latex]` | `book-part[type=appendix]` (maps) |
 | `book-part` | not numbered by the page, in a document that numbers its sections (inside another construct, or below its number-depth) | `Header[level=1].unnumbered` | `section` (degrades) |
 | `book-part[numbered=false]` |  | `Header[level=1].unnumbered` | `book-part[numbered=false]` (maps) |
@@ -1314,7 +1319,7 @@ In a Markdown file, or a file of another format than LaTeX, LaTeX written in the
 | `Meta[key=abstract]` |  | `abstract` |
 | `Meta[key=keywords]` |  | `keywords` |
 | `Meta[key=lang]` |  | `lang` |
-| `Meta[key=reference-section-title]` |  | `section[numbered=false]` |
+| `Meta[key=reference-section-title]` |  | `bibliography-title` |
 | `Meta[key=bibliography]` |  | `library[src]` |
 | `Meta[key=references]` | records of works, each with its fields | `library[format=csl-json]` |
 | `Meta[key=nocite]` | asking for every work (`@*`) | `bibliography[type=full]` |
@@ -1332,7 +1337,7 @@ In a Markdown file, or a file of another format than LaTeX, LaTeX written in the
 | `Meta[key=date]` | given as several paragraphs, as a block that is not a paragraph, or as a map of fields | `date` | A date given as several paragraphs, other blocks or a map of fields is imported as one line of its words. (a limit of Enscribe) | each time |
 | `Meta[key=keywords]` | given as several paragraphs, as a block that is not a paragraph, or as a map of fields | `keywords` | A keyword given as several paragraphs, other blocks or a map of fields is imported as one line of its words. (a limit of Enscribe) | each time |
 | `Meta[key=lang]` | given as several paragraphs, as a block that is not a paragraph, or as a map of fields | `lang` | A language given as several paragraphs, other blocks or a map of fields is imported as one line of its words. (a limit of Enscribe) | each time |
-| `Meta[key=reference-section-title]` | given as several paragraphs, as a block that is not a paragraph, or as a map of fields | `section[numbered=false]` | A heading for the list of references given as several paragraphs, other blocks or a map of fields is imported as one line of its words. (a limit of Enscribe) | each time |
+| `Meta[key=reference-section-title]` | given as several paragraphs, as a block that is not a paragraph, or as a map of fields | `bibliography-title` | A heading for the list of references given as several paragraphs, other blocks or a map of fields is imported as one line of its words. (a limit of Enscribe) | each time |
 | `Meta[key=references]` | records of works, one holding markup that CSL-JSON has no form for, or a text of several paragraphs | `library[format=csl-json]` | In the record of a cited work, markup that CSL-JSON has no form for (mathematics, code, a link) is imported as its words. (a limit of Enscribe) | each time |
 </table>
 
@@ -1380,6 +1385,7 @@ In a Markdown file, or a file of another format than LaTeX, LaTeX written in the
 | `Figure` |  | `fig[width][id]` |
 | `Figure` | with a body, a block other than its pictures, or no picture | `fig` |
 | `Div[id=refs]` |  | `bibliography` |
+| `Div[id=refs]` | under a heading whose section begins with it | `bibliography` |
 | `Emph` |  | `i` |
 | `Strong` |  | `b` |
 | `Underline` |  | `u` |
@@ -1514,7 +1520,7 @@ One row for each construct both sides have, the rows of Pandoc's tree included. 
 | <xref @sec:sh-var> | maps | degrades | degrades | not measured yet |
 | <xref @sec:sh-note> | maps | maps; of its 6 cases, 3 degrade | maps; of its 6 cases, 3 degrade | not measured yet |
 | <xref @sec:sh-a> | maps; of its 7 cases, 5 degrade | maps; of its 5 cases, 2 degrade | maps; of its 5 cases, 3 degrade | not measured yet |
-| <xref @sec:sh-bibliography> | maps; of its 9 cases, 5 degrade | maps with a choice; of its 4 cases, 3 degrade | maps; of its 4 cases, 2 degrade | not measured yet |
+| <xref @sec:sh-bibliography> | maps; of its 10 cases, 5 degrade | maps with a choice; of its 4 cases, 3 degrade | maps; of its 4 cases, 2 degrade | not measured yet |
 | <xref @sec:sh-blockquote> | maps | maps; of its 3 cases, 2 degrade | maps; of its 3 cases, 2 degrade | not measured yet |
 | <xref @sec:sh-cite> | maps; of its 5 cases, 2 degrade | maps | maps; of its 4 cases, 1 degrades | not measured yet |
 | <xref @sec:sh-q> | maps; of its 2 cases, 1 degrades | maps; of its 2 cases, 1 degrades | maps; of its 2 cases, 1 degrades | not measured yet |
@@ -1538,6 +1544,7 @@ One row for each construct both sides have, the rows of Pandoc's tree included. 
 | <xref @sec:sh-library> | maps; of its 3 cases, 1 degrades | maps; of its 2 cases, 1 degrades | maps | not measured yet |
 | <xref @sec:sh-abstract> | maps | maps; of its 4 cases, 3 degrade | degrades | not measured yet |
 | <xref @sec:sh-author> | maps; of its 3 cases, 2 degrade | maps; of its 4 cases, 3 degrade | maps; of its 4 cases, 3 degrade | not measured yet |
+| <xref @sec:sh-bibliography-title> | maps; of its 2 cases, 1 degrades | maps | degrades | not measured yet |
 | <xref @sec:sh-config> | maps | does not translate | does not come back | not measured yet |
 | <xref @sec:sh-date> | maps; of its 2 cases, 1 degrades | maps; of its 5 cases, 2 degrade and 2 are lost | maps; of its 5 cases, 2 degrade and 2 are lost | not measured yet |
 | <xref @sec:sh-keywords> | maps; of its 2 cases, 1 degrades | maps; of its 2 cases, 1 degrades | maps; of its 2 cases, 1 degrades | not measured yet |
@@ -1546,7 +1553,7 @@ One row for each construct both sides have, the rows of Pandoc's tree included. 
 | <xref @sec:sh-title> | maps; of its 3 cases, 1 degrades | maps; of its 3 cases, 2 degrade | maps; of its 3 cases, 2 degrade | not measured yet |
 | <xref @sec:sh-book-part> | maps | maps; of its 18 cases, 11 degrade | maps; of its 18 cases, 15 degrade | not measured yet |
 | <xref @sec:sh-hr> | maps | maps; of its 2 cases, 1 degrades | maps; of its 2 cases, 1 degrades | not measured yet |
-| <xref @sec:sh-section> | maps; of its 7 cases, 2 degrade | maps; of its 6 cases, 2 degrade | maps; of its 6 cases, 3 degrade | not measured yet |
+| <xref @sec:sh-section> | maps; of its 5 cases, 1 degrades | maps; of its 6 cases, 2 degrade | maps; of its 6 cases, 3 degrade | not measured yet |
 | <xref @sec:sh-sub-section> | maps | maps; of its 6 cases, 2 degrade | maps; of its 6 cases, 3 degrade | not measured yet |
 | <xref @sec:sh-sub-sub-section> | maps; of its 4 cases, 2 degrade | maps; of its 6 cases, 2 degrade | maps; of its 6 cases, 3 degrade | not measured yet |
 </table>
@@ -1679,6 +1686,7 @@ Characters are written as typed: whether one prints depends on the LaTeX engine 
 | Enscribe | Case | LaTeX | After a round trip |
 |---|---|---|---|
 | `meta` | of a book (`<meta type=book>`) | `Meta[key=documentclass][documentclass=book]` | `meta` (degrades) |
+| `bibliography-title` |  | `Meta[key=biblio-title]` | `bibliography` (degrades) |
 </table>
 
 <### Structural scaffolding ###>
@@ -1692,7 +1700,7 @@ Characters are written as typed: whether one prints depends on the LaTeX engine 
 | `book-body` | `RawBlock[format=latex][text=\mainmatter]` | `section` (degrades) |
 | `book-back` | `RawBlock[format=latex][text=\backmatter]` | `article-back` (degrades) |
 | `book-part[type=part]` | `RawInline[format=latex][text=\part{]` | `section` (degrades) |
-| `book-part[type=references]` | `Meta[key=biblio-title]` | `bibliography` (degrades) |
+| `book-part[type=bibliography]` | `Meta[key=biblio-title]` | `bibliography` (degrades) |
 </table>
 
 <b | Comes across whole, in one of several forms (maps with a choice)>
@@ -1948,7 +1956,7 @@ One row for each construct both sides have, the rows of Pandoc's tree included. 
 | <xref @sec:sh-aside> | maps; of its 10 cases, 5 degrade | maps; of its 2 cases, 1 degrades | degrades | not measured yet |
 | <xref @sec:sh-note> | maps | maps; of its 6 cases, 3 degrade | maps; of its 6 cases, 3 degrade | not measured yet |
 | <xref @sec:sh-a> | maps; of its 7 cases, 5 degrade | maps; of its 5 cases, 2 degrade | maps; of its 5 cases, 3 degrade | not measured yet |
-| <xref @sec:sh-bibliography> | maps; of its 4 cases, 2 degrade | maps | maps | not measured yet |
+| <xref @sec:sh-bibliography> | maps; of its 5 cases, 2 degrade | maps | maps | not measured yet |
 | <xref @sec:sh-blockquote> | maps | maps; of its 3 cases, 2 degrade | maps; of its 3 cases, 2 degrade | not measured yet |
 | <xref @sec:sh-cite> | maps; of its 5 cases, 2 degrade | maps | maps; of its 4 cases, 1 degrades | not measured yet |
 | <xref @sec:sh-q> | maps; of its 2 cases, 1 degrades | maps; of its 2 cases, 1 degrades | maps; of its 2 cases, 1 degrades | not measured yet |
@@ -1972,6 +1980,7 @@ One row for each construct both sides have, the rows of Pandoc's tree included. 
 | <xref @sec:sh-library> | maps; of its 3 cases, 1 degrades | maps; of its 2 cases, 1 degrades | maps | not measured yet |
 | <xref @sec:sh-abstract> | maps | maps; of its 4 cases, 3 degrade | degrades | not measured yet |
 | <xref @sec:sh-author> | maps; of its 3 cases, 2 degrade | maps; of its 4 cases, 3 degrade | maps; of its 4 cases, 3 degrade | not measured yet |
+| <xref @sec:sh-bibliography-title> | maps; of its 2 cases, 1 degrades | maps | maps | not measured yet |
 | <xref @sec:sh-config> | maps | does not translate | does not come back | not measured yet |
 | <xref @sec:sh-date> | maps; of its 2 cases, 1 degrades | maps; of its 5 cases, 2 degrade and 2 are lost | maps; of its 5 cases, 2 degrade and 2 are lost | not measured yet |
 | <xref @sec:sh-keywords> | maps; of its 2 cases, 1 degrades | maps; of its 2 cases, 1 degrades | maps; of its 2 cases, 1 degrades | not measured yet |
@@ -1980,7 +1989,7 @@ One row for each construct both sides have, the rows of Pandoc's tree included. 
 | <xref @sec:sh-title> | maps; of its 2 cases, 1 degrades | maps; of its 3 cases, 2 degrade | maps; of its 3 cases, 2 degrade | not measured yet |
 | <xref @sec:sh-book-part> | maps | maps; of its 19 cases, 13 degrade | maps; of its 19 cases, 16 degrade | not measured yet |
 | <xref @sec:sh-hr> | maps | maps; of its 2 cases, 1 degrades | maps; of its 2 cases, 1 degrades | not measured yet |
-| <xref @sec:sh-section> | maps; of its 7 cases, 2 degrade | maps; of its 6 cases, 2 degrade | maps; of its 6 cases, 4 degrade | not measured yet |
+| <xref @sec:sh-section> | maps; of its 5 cases, 1 degrades | maps; of its 6 cases, 2 degrade | maps; of its 6 cases, 4 degrade | not measured yet |
 | <xref @sec:sh-sub-section> | maps | maps; of its 6 cases, 2 degrade | maps; of its 6 cases, 4 degrade | not measured yet |
 | <xref @sec:sh-sub-sub-section> | maps; of its 4 cases, 2 degrade | maps; of its 6 cases, 2 degrade | maps; of its 6 cases, 4 degrade | not measured yet |
 </table>
@@ -2140,6 +2149,7 @@ Where several of Quarto's prefixes give one of Enscribe's (<`fig:`>, <`box:`>), 
 | Enscribe | Case | Quarto | After a round trip |
 |---|---|---|---|
 | `meta` | of a book (`<meta type=book>`) | `Meta[key=documentclass][documentclass=book]` | `meta` (degrades) |
+| `bibliography-title` |  | `Header` | `bibliography-title` (maps) |
 </table>
 
 <### Structural scaffolding ###>

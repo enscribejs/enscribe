@@ -46,7 +46,7 @@
 // doesn't match).
 
 import { makeTag } from '../../core/tag.js';
-import { titleFromOwnContent, ownContentIsTitle, alwaysHasTitleElement, isMetaBearing, isWrittenMetadata, isMetadataLine, ownContentParts } from '../lib/section-kinds.js';   // #506: the title rule
+import { titleFromOwnContent, ownContentIsTitle, isTitledList, alwaysHasTitleElement, isMetaBearing, isWrittenMetadata, isMetadataLine, ownContentParts } from '../lib/section-kinds.js';   // #506: the title rule
 import { isEnscribeTag, findTag } from '../lib/ast-helpers.js';
 import { ENSCRIBE_DOC_TYPE, ENSCRIBE_CONFIG } from '../../core/file-data-keys.js';
 import { readConfigBool } from '../lib/config-helpers.js';   // #439: read the `cover` display flag
@@ -236,16 +236,26 @@ function buildGroup(group, listWords = listHeadingWords(null)) {
 }
 
 /**
- * The tag of the part that holds a book's list of references (#994), as if its author wrote `<book-part type=references
- * -numbered | References>`: of the type `references`, with no number, its own content the list's heading (`words`).
- * Book structuring's maker takes its title and puts the list in it (referencesPart); the Pandoc export writes it as it
- * writes every part's tag, followed by what the part holds (pandoc-export.js, inBookOrder).
+ * The tag of the part that holds a book's list of references (#994), as if its author wrote `<book-part type=bibliography
+ * -numbered | Cited Works>`: of the type `bibliography`, its own content the list's own title, its flags the list's
+ * (interpreter.md, "Book placement"; design-list-title-2.md, point 3): no number unless the list carries `+numbered`, and
+ * out of the contents where it carries `-listed`. A list with no title gives `words` instead ("References",
+ * listHeadingWords: until the book's part of design-list-title-2.md says where a bare list stands in a book). Book
+ * structuring's maker takes its title and puts the list in it (referencesPart); the Pandoc export writes it as it writes
+ * every part's tag, followed by what the part holds (pandoc-export.js, inBookOrder).
  *
- * @param {string} words - the list's heading (listHeadingWords)
+ * @param {string} words - the words of a part around a list with no title (listHeadingWords)
+ * @param {object} [list] - the `<bibliography>` tag, whose own content and flags a titled list gives the part
  * @returns {object} the `<book-part>` tag, holding only its words
  */
-export function referencesPartTag(words) {
-  return makeTag('book-part', [{ type: 'text', value: words }], { kwargs: { type: 'references' }, booleans: { numbered: false } });
+export function referencesPartTag(words, list = null) {
+  const titled = isTitledList(list);
+  const own = titled ? list.content : [{ type: 'text', value: words }];
+  const booleans = {
+    ...(titled && list.booleans?.numbered === true ? {} : { numbered: false }),
+    ...(titled && list.booleans?.listed === false ? { listed: false } : {}),
+  };
+  return makeTag('book-part', own, { kwargs: { type: 'bibliography' }, booleans });
 }
 
 /**
@@ -261,7 +271,9 @@ export function referencesPartTag(words) {
  */
 export function referencesPart(list, words, held = []) {
   standsAtBookLevel(list);
-  const part = referencesPartTag(words);
+  const part = referencesPartTag(words, list);
+  // The list that opens the part shows no title of its own: its title is the part's (interpreter.md, "Book placement").
+  if (isTitledList(list)) list.content = [];
   takeOwnTitle(part);
   part.content.push(list, ...held);
   return part;

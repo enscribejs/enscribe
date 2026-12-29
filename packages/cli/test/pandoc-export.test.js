@@ -1483,7 +1483,7 @@ function booksInOneFile() {
     assert.equal(textOf(latex.meta['biblio-title'].c).trim(), 'References', 'its title is the heading biblatex prints');
   });
   check('#994, review: a part an author writes with the type references gives LaTeX its title, and its list names no other', () => {
-    const body = `<chapter | One>\n\nOtters fish <cite @rivera2020>.\n\n<book-part type=references -numbered | Sources>\n\n<bibliography />\n\n${OTTERS}`;
+    const body = `<chapter | One>\n\nOtters fish <cite @rivera2020>.\n\n<book-part type=bibliography -numbered | Sources>\n\n<bibliography />\n\n${OTTERS}`;
     const latex = exportOf(BOOK(body), 'probe.emd', 'latex').tree;
     assert.equal(textOf(latex.meta['biblio-title'].c).trim(), 'Sources');
   });

@@ -190,7 +190,7 @@ export function run() {
       'front.emd': 'Front words.\n\n<bibliography />\n',
       'ch/one.emd': '<meta title="One" />\n\nOne cites <cite @h1>.\n',
     }, 'book.emd');
-    assert.match(front, /<book-front>[\s\S]*?<book-part book-part-type="references"[\s\S]*?<bibliography>[\s\S]*?csl-entry-id="h1"[\s\S]*?csl-entry-id="h3"[\s\S]*?<\/book-front>/, 'a list standing before the first chapter is the book\'s list, in the front, in its part');
+    assert.match(front, /<book-front>[\s\S]*?<book-part book-part-type="bibliography"[\s\S]*?<bibliography>[\s\S]*?csl-entry-id="h1"[\s\S]*?csl-entry-id="h3"[\s\S]*?<\/book-front>/, 'a list standing before the first chapter is the book\'s list, in the front, in its part');
     assert.ok(!/<book-back>/.test(front), 'and nothing is left in the back');
     // an article: a section file's list is the article's list, and it stands where it is written, between that section
     // and the next (#521; ruled by Ariel, 2026-12-24: "if they choose it, that's where it goes")

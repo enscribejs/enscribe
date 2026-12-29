@@ -106,8 +106,9 @@ export function run() {
     console.log('PASS: a titled list takes an address from its title, as a heading does');
   }
   {
-    // In a chapter's own text, a titled list is a section of the chapter.
-    const h = html('<meta type=book title=B />\n\n<chapter | One>\n\nOtters fish <cite @otter2020>.\n\n<bibliography | Cited Works>');
+    // In a chapter's own text, a titled list is a section of the chapter. (A list at the end of the book's last chapter
+    // closes the book and is the book's list, a rule kept until the book's part of design-list-title-2.md.)
+    const h = html('<meta type=book title=B />\n\n<chapter | One>\n\nOtters fish <cite @otter2020>.\n\n<bibliography | Cited Works>\n\n<chapter | Two>\n\nHerons fish.');
     const o = outline(h);
     assert.ok(o.includes('  LIST "Cited Works" h3 otter2020'), `in a chapter, a titled list is a section of the chapter: ${JSON.stringify(o)}`);
     console.log('PASS: a titled list in a chapter\'s own text is a section of the chapter');
@@ -135,7 +136,9 @@ export function run() {
     assert.equal(said('bibliography:in-a-cell').length, 1, 'the run says once that a list cannot stand in a cell');
     assert.match(said('bibliography:in-a-cell')[0], /^bibliography: A list of references cannot stand in a table's cell, so the cell shows none\. To show the list, write <bibliography \/> outside the table\.$/);
     assert.equal(said('bibliography:no-list').length, 0, 'the warning for a document with no list is not given');
-    assert.ok(!/csl-entry/.test(h), 'the cell shows no entry');
+    const body = h.slice(h.indexOf('<article-body'));
+    const table = body.slice(body.indexOf('<table'), body.indexOf('</table>'));
+    assert.ok(table.includes('<bibliography') && !/csl-entry/.test(table), `the cell shows no entry: ${table.slice(0, 400)}`);
     console.log('PASS: #1090 — a list in a table cell is named once, and the no-list warning is not given');
   }
   {

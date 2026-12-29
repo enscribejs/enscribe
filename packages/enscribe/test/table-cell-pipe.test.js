@@ -117,5 +117,29 @@ export async function run() {
     console.log('PASS: #478 — a tag with an escaped pipe in a cell is a clean node, in both spellings (the table\'s backslash is removed)');
   }
 
+  // A Markdown table's cell is read as a data table's cell is (#1077, #898; design-table-form-1.md, accepted in reply 71):
+  // its words, the table's escape taken off, go to the one cell reader, so a tag in a cell reads as the same words read in
+  // a paragraph, and a message about them keeps its line and column.
+  {
+    const asInParagraph = {
+      'words holding an apostrophe (#1077)': ["<b \\| it's bold>", '<b>it’s bold</b>'],
+      'a link whose words hold an apostrophe': ["<a https://e.org \\| the site's page>", '<a href="https://e.org">the site’s page</a>'],
+      'a tag inside a tag': ['<b \\| x <i \\| y>>', '<b>x <i>y</i></b>'],
+    };
+    for (const [spelling, write] of Object.entries(SPELLINGS)) {
+      for (const [what, [cell, shown]] of Object.entries(asInParagraph)) {
+        const cells = tds(R(write(`| ${cell} | x |`)));
+        assert.ok(cells.some((td) => td.includes(shown)), `${spelling}, ${what}: ${JSON.stringify(cells)}`);
+      }
+      const note = R(write('| Yes<note \\| An Rmd file. <a https://x.org/ \\| source>, read then.> | x |'));
+      assert.ok(!note.includes('tag-error') && /<li id="note-1"[\s\S]*?<a href="https:\/\/x\.org\/">source<\/a>/.test(note),
+        `${spelling}, #898: a note that holds a link reads, and holds its link`);
+      const said = process(write('| see <xref @nope> | x |')).messages.find((m) => m.ruleId === 'target-not-found');
+      const line = spelling === 'bare' ? 3 : 4;
+      assert.deepEqual([said?.line, said?.column], [line, 7], `${spelling}: a message about a cell's words names their line and column: ${said}`);
+    }
+    console.log(`PASS: a Markdown table's cell reads as a paragraph's words do (${Object.keys(asInParagraph).length + 1} cases), and a message about it keeps its place, in both spellings (#1077, #898)`);
+  }
+
   console.log('All table-cell tag-pipe (#283) checks passed.');
 }

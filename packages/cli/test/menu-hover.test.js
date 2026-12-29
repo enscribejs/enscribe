@@ -197,6 +197,8 @@ export async function run_tests() {
     const q = await browser.page(false, { phone: true });
     await q.goto(url);
     await expect(q, [], 'on a phone, before a tap');
+    // The bar folds on a phone (#1065): a tap on the menu button shows the group's name.
+    if (await q.eval(() => !!document.querySelector('.enscribe-site-menu-toggle')?.getClientRects().length)) await q.tap('.enscribe-site-menu-toggle');
     // A finger that comes onto a name without tapping (as when it scrolls across the bar) is not a hover.
     // The state is asked, not the drawing: an event made by the test opens the list in the same moment, before the
     // browser has drawn it.

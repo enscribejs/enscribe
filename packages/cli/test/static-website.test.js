@@ -699,9 +699,9 @@ export async function run_tests() {
 
 // ── #460 — the website surface applies document-wide strict to a multi-file ARTICLE page ─
 // A website page that is itself a multi-file article (a master with <config strict-mode> + an
-// <include>) assembles INSIDE the emitter (static-website.js, so its interstitial can splice into
-// one tree) and renders the assembled tree via renderArticleTreeFile — a different path than the
-// standalone renderArticleFile. The document-wide register must still reach the included child.
+// <include>) is read through readPage (website.md, "One reading of a page"), which puts it together and
+// adds the menu's text in one tree — a different path than the standalone renderArticleFile. The
+// document-wide register must still reach the included child.
 {
   const d = mkdtempSync(join(tmpdir(), 'enscribe-460-web-'));
   writeFileSync(join(d, 'index.emd'), '<meta type=website>\n<title|S>\n</meta>\n\n<nav>\n<item src="home" +homepage | Home>\n<item src="art" | Art>\n</nav>\n');
@@ -715,6 +715,26 @@ export async function run_tests() {
     '#460: website — the include child *…* passes through literal (register reached the include on the website surface)');
   assert.ok(artHtml.includes('md-flag'), '#460: website — the strict lint fires in the assembled article page');
   console.log('PASS: #460 — the website surface applies document-wide strict to a multi-file article page');
+}
+
+// ── A page's strict mode is its own: text after its item in the menu does not turn it off ──
+// (website.md, "One reading of a page": every page's strict mode is settled as it is read.) Before readPage, a
+// one-file page with text after its menu item was rendered as a tree with no source of its own, and its strict mode
+// was not applied: `*…*` became emphasis on that page alone. The menu's text is read as the site's main file reads it.
+{
+  const d = mkdtempSync(join(tmpdir(), 'enscribe-strict-menu-'));
+  const nav = (after) => `<meta type=website>\n<title|S>\n</meta>\n\n<nav>\n<item src="strict" | Strict>\n${after}<item src="plain" | Plain>\n</nav>\n`;
+  writeFileSync(join(d, 'strict.emd'), '<meta type=article>\n<title|Strict>\n</meta>\n\n<config strict-mode=sigil />\n\nPage words, *page stars*.\n');
+  writeFileSync(join(d, 'plain.emd'), '<meta type=article>\n<title|Plain>\n</meta>\n\nPlain words.\n');
+  const pageOf = (master) => buildStaticWebsite({ masterSource: master, masterDir: d, defaultCss: '' }).pages.get('index.html');
+  const alone = pageOf(nav(''));
+  const withMenuText = pageOf(nav('\nMenu words, *menu stars*.\n\n'));
+  for (const [what, html] of [['with no menu text', alone], ['with menu text after its item', withMenuText]]) {
+    assert.ok(html.includes('*page stars*') && !/<(em|i)>page stars/.test(html), `a strict page ${what}: its *…* stays as written`);
+    assert.ok(html.includes('md-flag'), `a strict page ${what}: the strict lint fires`);
+  }
+  assert.ok(/<(em|i)>menu stars/.test(withMenuText), "the menu's text is read as the site's main file reads it (not strict)");
+  console.log("PASS: a page's strict mode is its own: text after its item in the menu does not turn it off");
 }
 
 }

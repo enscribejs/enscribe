@@ -136,8 +136,8 @@ export const WEBSITE_NAV_CSS = `${SHELL_ACTIONS_CSS}
    website resets the body it lives in. Scoped to a <body> that CONTAINS a mounted site, so it only
    fires for the website: book/article never inject this stylesheet, so their <body> is byte-identical. */
 body:has(.enscribe-site) { max-width: none; margin: 0; padding: 0; }
-/* Positioned, so that in a window narrower than 56.25em it is the frame a group's list stands in (below); from 56.25em
-   up it is sticky, which positions it too. */
+/* Positioned, so that in a window narrower than 56.25em, where the bar does not fold (scripts do not run), it is the
+   frame a group's list stands in (below); from 56.25em up it is sticky, which positions it too. */
 .enscribe-site-header {
   position: relative; display: flex; align-items: center; gap: var(--enscribe-space-6, 1.5rem); flex-wrap: wrap;
   padding: var(--enscribe-space-3, 0.6rem) var(--enscribe-space-5, 1.25rem);
@@ -157,17 +157,50 @@ body:has(.enscribe-site) { max-width: none; margin: 0; padding: 0; }
 }
 .enscribe-site-nav-link:hover, .enscribe-site-dropdown-toggle:hover { color: var(--enscribe-text-primary, #1f2328); }
 .enscribe-site-nav-link[aria-current="page"] { color: var(--enscribe-text-primary, #1f2328); font-weight: 600; }
+/* The folded bar's menu button (#1065): drawn only where the bar folds, below. */
+.enscribe-site-menu-toggle { display: none; }
+/* The bar folds in a narrow window (master-document.md, "The bar folds in a narrow window"; #1065): one bar, shown two
+   ways. Below 56.25em, on a page the bar's script has marked (data-enscribe-bar-folds; without the script the bar
+   wraps as it always did), the bar is one row, the menu button, the site's name and the corner, and its own <nav> is
+   a column under that row, across the bar, in the page's flow, drawn only while the button has opened it
+   (data-menu-open). A group's list opens in place in that column, under its name, as in Quarto's folded bar. The
+   site's name takes the room the button and the corner leave, its words wrapping, so the three keep one row with a
+   long name and with the editor's controls in the corner. On screens only: a printed page shows the bar's items. */
+@media screen and (not (min-width: 56.25em)) {
+  :root[data-enscribe-bar-folds] .enscribe-site-header { column-gap: var(--enscribe-space-3, 0.6rem); row-gap: 0; }
+  :root[data-enscribe-bar-folds] .enscribe-site-menu-toggle {
+    display: inline-flex; flex: none; align-items: center; justify-content: center; width: 2.25rem; height: 2.25rem;
+    padding: 0; border: 1px solid var(--enscribe-border, #d8dee4); border-radius: 6px; background: none;
+    color: var(--enscribe-text-primary, #1f2328); cursor: pointer;
+  }
+  :root[data-enscribe-bar-folds] .enscribe-site-menu-toggle svg { width: 1.25rem; height: 1.25rem; }
+  :root[data-enscribe-bar-folds] .enscribe-site-brand { flex: 1 1 0; min-width: 0; }
+  /* nowrap: a column that wraps is as wide as its widest item, and a long word in a group's list would widen it. */
+  :root[data-enscribe-bar-folds] .enscribe-site-nav {
+    order: 1; flex-basis: 100%; min-width: 0; flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 0;
+    padding: var(--enscribe-space-2, 0.5rem) 0 0;
+  }
+  :root[data-enscribe-bar-folds] .enscribe-site-header:not([data-menu-open]) > .enscribe-site-nav { display: none; }
+  :root[data-enscribe-bar-folds] .enscribe-site-nav > * { padding: 0.45rem 0; border-top: 1px solid var(--enscribe-border, #d8dee4); }
+  /* A group's name is a full row, as a page's link is, so a tap anywhere on the row opens it. */
+  :root[data-enscribe-bar-folds] .enscribe-site-nav .enscribe-site-dropdown-toggle { display: block; }
+  :root[data-enscribe-bar-folds] .enscribe-site-dropdown-panel {
+    position: static; margin: 0.3rem 0 0; padding: 0 0 0 1rem; border: 0; border-radius: 0; box-shadow: none;
+  }
+  :root[data-enscribe-bar-folds] .enscribe-site-dropdown-panel::before { display: none; }
+}
 /* The dropdown (a <nav-group> in the top bar) — a native <details> disclosure; bindWebsiteDropdowns adds the hover
    and the closing (master-document.md, "A group's menu"). */
 /* <summary> is the toggle: drop the default disclosure marker (both engines) and keep the nav-link look. */
 .enscribe-site-dropdown-toggle { display: inline-block; list-style: none; cursor: pointer; }
 .enscribe-site-dropdown-toggle::-webkit-details-marker { display: none; }
 .enscribe-site-dropdown[open] > .enscribe-site-dropdown-toggle { color: var(--enscribe-text-primary, #1f2328); }
-/* The panel: hidden by default, revealed when the <details> is open. It lies over the page. Where it stands
-   (master-document.md, "Where the list stands"; #1058): in a window narrower than 56.25em, where the bar's items wrap
-   and a group may stand anywhere in it, just under the bar, across the bar's width within its padding (the bar's own
-   --enscribe-space-5), its titles wrapping, so it stays inside a phone's window at any text size; from 56.25em up it
-   hangs from the group's name (the wide block below). */
+/* The panel: hidden by default, revealed when the <details> is open. Where it stands (master-document.md, "Where the
+   list stands"): in a window narrower than 56.25em the bar folds, and the list opens in place in the menu's column (the
+   folded block below, #1065); where it does not fold (scripts do not run) the bar's items wrap and a group may stand
+   anywhere in it, so the list lies over the page just under the bar, across the bar's width within its padding (the
+   bar's own --enscribe-space-5), its titles wrapping (#1058); from 56.25em up it hangs from the group's name (the wide
+   block below). */
 .enscribe-site-dropdown-panel {
   display: none;
   position: absolute; top: 100%; left: var(--enscribe-space-5, 1.25rem); right: var(--enscribe-space-5, 1.25rem);
@@ -178,8 +211,8 @@ body:has(.enscribe-site) { max-width: none; margin: 0; padding: 0; }
 .enscribe-site-dropdown[open] > .enscribe-site-dropdown-panel { display: block; }
 /* From 56.25em up the list stands a little below the name, and this strip fills the gap, so a pointer moving down
    from the name into the list never leaves the menu on the way (master-document.md, "On hover"). In a narrower
-   window the list stands under the whole bar, and a pointer does not open it (bindWebsiteDropdowns), so there is no
-   way down to fill. The strip exists only while the list is open. */
+   window a pointer does not open a list (bindWebsiteDropdowns), so there is no way down to fill; where the bar folds,
+   the strip is not drawn (the folded block). The strip exists only while the list is open. */
 .enscribe-site-dropdown-panel::before {
   content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: calc(0.4rem + 1px);
 }
@@ -301,8 +334,17 @@ export function buildWebsiteTopBar({ title, icon, firstSlug, classes = [] }, ent
   const brandClass = ['enscribe-site-brand', ...classes].map(esc).join(' ');
   const brand = `<a class="${brandClass}" href="?page=${esc(firstSlug || '')}">${iconHtml}${esc(title || '')}</a>`;
   const nav = (entries || []).map(topItemHtml).join('');
-  return `<header class="enscribe-site-header">${brand}<nav class="enscribe-site-nav">${nav}</nav>${actions}</header>`;
+  return `<header class="enscribe-site-header">${MENU_TOGGLE}${brand}<nav class="enscribe-site-nav" id="enscribe-site-menu">${nav}</nav>${actions}</header>`;
 }
+
+// The folded bar's menu button (master-document.md, "The bar folds in a narrow window"; #1065): the usual sign of a
+// menu, three lines, drawn from its geometry like the gear (currentColor, so every theme and dark mode draw it). One
+// bar, shown two ways: the wide bar does not show it, and it opens the bar's own <nav>, which it names
+// (aria-controls). bindWebsiteDropdowns opens and folds it; the stylesheet shows it only below 56.25em, on a page that
+// script has marked.
+const MENU_SVG = '<svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true">' +
+  '<path d="M1.5 3.25h13v1.5h-13zM1.5 7.25h13v1.5h-13zM1.5 11.25h13v1.5h-13z"/></svg>';
+const MENU_TOGGLE = `<button type="button" class="enscribe-site-menu-toggle" aria-label="Menu" aria-expanded="false" aria-controls="enscribe-site-menu">${MENU_SVG}</button>`;
 
 // Map the nav tree → buildList's {id, clean, children} shape: a page carries its slug as `id`
 // (→ an `<a href="?page=slug">`); a group has NO id (→ a non-link `<span>` label, the S2b affordance).
@@ -414,6 +456,37 @@ export function bindWebsiteDropdowns() {
       var summary = open[i].querySelector('summary');
       if (had && summary && typeof summary.focus === 'function') summary.focus();
     }
+    // One press, one layer (the overlay convention, settings-panel.js): a list closed by this press, or the corner's own
+    // layers (the settings panel, the editor's notes, which their script closes), come before the folded menu. Else
+    // an open menu folds, and the focus goes back to its button if it was in the menu.
+    if (open.length) return;
+    var menus = document.querySelectorAll('.enscribe-site-header[data-menu-open]');
+    for (var m = 0; m < menus.length; m++) {
+      var corner = menus[m].querySelector('.enscribe-shell-actions');
+      if (corner && corner.contains(document.activeElement)) continue;
+      var nav = menus[m].querySelector('.enscribe-site-nav');
+      var toggle = menus[m].querySelector('.enscribe-site-menu-toggle');
+      var inMenu = (nav && nav.contains(document.activeElement)) || document.activeElement === toggle;
+      setMenu(menus[m], false);
+      if (inMenu && toggle && typeof toggle.focus === 'function') toggle.focus();
+    }
+  });
+  // The folded bar (master-document.md, "The bar folds in a narrow window"; #1065). The page is marked as one whose bar
+  // folds where this script runs (a built page is marked already, just after its bar, BAR_FOLDS_JS, so that it does not
+  // first show the bar unfolded): without the script the bar wraps, its links in reach. The button opens and folds the
+  // bar's own <nav> (the header's data-menu-open, and the button's aria-expanded). A built page that changes is a new
+  // page, folded; the live copy folds it on every page change by pressing the button (closeOpenDropdowns, browser.js).
+  document.documentElement.setAttribute('data-enscribe-bar-folds', '');
+  function setMenu(header, open) {
+    if (open) header.setAttribute('data-menu-open', '');
+    else header.removeAttribute('data-menu-open');
+    var toggle = header.querySelector('.enscribe-site-menu-toggle');
+    if (toggle) toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  document.addEventListener('click', function (ev) {
+    var toggle = ev.target && ev.target.closest ? ev.target.closest('.enscribe-site-menu-toggle') : null;
+    var header = toggle ? toggle.closest('.enscribe-site-header') : null;
+    if (header) setMenu(header, !header.hasAttribute('data-menu-open'));
   });
   // A mouse coming onto a group opens its list, as a click would, and closes any other. Moves within the menu are
   // not comings (relatedTarget inside), so after Escape the list opens again only when the pointer comes back.
@@ -460,6 +533,11 @@ export function bindWebsiteDropdowns() {
 // book-nav-asset.js derives BACK_TO_TOP_JS from bindBackToTop. The live path cannot use this string (its
 // chrome is innerHTML-set, where a <script> stays inert) and calls bindWebsiteDropdowns() directly instead.
 export const WEBSITE_DROPDOWN_JS = `(${bindWebsiteDropdowns.toString()})();`;
+
+// The folded bar's mark, set just after the bar on a built page (website-shell.js, with BAR_HEIGHT_JS), so the page is
+// drawn folded from its first paint: the bar's script, at the page's end, would otherwise fold it only once the whole
+// page has come, and the page would jump up. It is the same mark bindWebsiteDropdowns sets (#1065).
+export const BAR_FOLDS_JS = "document.documentElement.setAttribute('data-enscribe-bar-folds', '');";
 
 // #782: the top bar's height, measured and said once. The bar stays at the top of the window and takes as many rows
 // as its name, menu and corner need, so its height is read from the bar itself and written on the page's root,

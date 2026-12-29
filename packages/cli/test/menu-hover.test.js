@@ -179,7 +179,10 @@ export async function run_tests() {
       await n.goto(url);
       const where = `${width} px at ${size} px text`;
       if (await n.eval(() => parseFloat(getComputedStyle(document.documentElement).fontSize)) !== size) faults.push(`${where}: the page's text is not ${size} px`);
+      // The bar folds there (#1065): the menu is opened first, so the group's name stands in its column.
+      await n.eval(() => { const t = document.querySelector('.enscribe-site-menu-toggle'); if (t && t.getClientRects().length && t.getAttribute('aria-expanded') !== 'true') t.click(); });
       const name = await n.eval(() => { const b = document.querySelector('details.enscribe-site-dropdown > summary').getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; });
+      if (!(name.x > 0 && name.y > 0)) faults.push(`${where}: the group's name is not drawn`);
       await n.mouseMove(name.x, name.y, 4);
       await wait(100);
       await expect(n, [], `${where}, with the pointer on the group's name`);
@@ -194,6 +197,8 @@ export async function run_tests() {
     const q = await browser.page(false, { phone: true });
     await q.goto(url);
     await expect(q, [], 'on a phone, before a tap');
+    // The bar folds on a phone (#1065): a tap on the menu button shows the group's name.
+    if (await q.eval(() => !!document.querySelector('.enscribe-site-menu-toggle')?.getClientRects().length)) await q.tap('.enscribe-site-menu-toggle');
     // A finger that comes onto a name without tapping (as when it scrolls across the bar) is not a hover.
     // The state is asked, not the drawing: an event made by the test opens the list in the same moment, before the
     // browser has drawn it.

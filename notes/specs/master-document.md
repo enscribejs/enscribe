@@ -605,8 +605,8 @@ Site chrome is minimal and mostly metadata:
   (from a contents list, a `#` link or another page) stands below it with a little room, because the page, the
   element that scrolls, keeps that much clear at its top (`scroll-padding-top`). The bar can grow after the page
   went to a heading's address: its corner's controls appear once the page's editor is ready, a font arrives. Then
-  the element the address names, if it now stands under the bar, is brought below it again. The bar itself is as
-  it always was: it takes as many rows as its name, menu and corner need. The measuring is one function, `bindBarHeight`
+  the element the address names, if it now stands under the bar, is brought below it again. In a wide window the bar
+  takes as many rows as its name, menu and corner need; in a narrow one it folds (below). The measuring is one function, `bindBarHeight`
   in `website-nav-asset.js`, delivered as the dropdown's dismissal is: the live site calls it once its chrome
   stands, and a static page runs it as an inline script (`BAR_HEIGHT_JS`). In a narrower window, below 56.25em, the
   bar does not stay in place: it scrolls away with the page (ruled 2026-12-18, #782), so nothing covers a heading
@@ -619,30 +619,50 @@ Site chrome is minimal and mostly metadata:
   stands before every rule that colours a link, so any link with a colour of its own keeps it once visited, in the
   chrome and in a page alike (a book's chapter arrows, a note's way back to its mark). A pointer over a visited link
   shows the hover colour, as over any link. It is not written `a:where(:visited)`, which Safari never matches.
+- **The bar folds in a narrow window (#1065).** Below 56.25em the bar is one row: a menu button, the site's name and
+  its corner (the gear, the repository's mark and, in the editor, its controls). The name takes the room the button
+  and the corner leave, its words wrapping, so the three keep one row with a long name. The button is the usual sign
+  of a menu, three lines, and stands left of the name, as Quarto's does (Ariel, 26 December: "Middle one with
+  hamburger menu. People are used to that.").
+  - **One bar, shown two ways.** The folded bar is the same bar: the same header, the same `<nav>` with the same
+    pages and the same groups in the same order, the same corner with the same gear. The wide bar does not show the
+    button, and the folded bar does not show the `<nav>` until the button is pressed. Nothing is written twice.
+  - **The menu.** Pressing the button shows the bar's pages and groups in a column under the bar, across its width,
+    in the page's flow, so the page moves down. Pressing it again folds them, and so does Escape, one layer at a time:
+    an open group's list closes first, and the corner's settings panel or note; then the menu folds, and the focus
+    goes back to the button if it was in the menu. Going to another page folds the menu: a built page that changes
+    is a new page, and the live copy, where the page changes without a new page loading, folds it on every page
+    change (from the menu, the site's name, the sidebar, a link in the page, Back). The button says whether the menu
+    is open (`aria-expanded`), and names it ("Menu"). A printed page does not fold the bar.
+  - **Where scripts do not run, the bar does not fold.** The bar's script (`bindWebsiteDropdowns`) marks the page as
+    one whose bar folds, and the stylesheet folds only such a page's bar; a built page carries the mark in a script
+    just after the bar, so it is drawn folded from its first paint. Without scripts, the bar wraps onto as many rows
+    as its items need, as it did before, so no reader is left without the menu.
+  - **What other projects do** (`question-phone-bar-1.md`): Quarto, Docusaurus and Material for MkDocs all fold
+    their bar behind a three-line button on a phone. Quarto shows its items in a column under the bar, where a
+    group's list opens in place; Docusaurus and Material slide a panel in from the side. Enscribe follows Quarto.
 - **A group's menu.** A group (`<nav-group>`) stands in the top bar as its name, and its pages are a list
   below it: a native disclosure (`<details>`, its name the `<summary>`). The list opens by a click or a tap on
   the name, and by Enter or Space while the name has the keyboard's focus. A click elsewhere closes it, and so does
   Escape, which gives the focus back to the name. One list is open at a time.
   - **Where the list stands.** In a window 56.25em wide and up it hangs from the group's name, as wide as its
-    longest title and at least 12rem. In a narrower window, where the bar scrolls away with the page and a group may
-    stand on any of the bar's rows, the list stands just under the bar, across the bar's width within its padding,
-    and its titles wrap, a word too long for a line breaking where it must: so it stays inside a phone's window at
-    any text size the browser gives, wherever the group stands in the bar (#1058). The list lies over the page, as
-    it does in a wide window. Quarto's bar does more on a narrow screen: it folds all its items behind a button, and
-    once they are shown they stand one under another in a column, where a group's list opens in place, across the
-    column's width, pushing the items below it down (Bootstrap's `_navbar.scss`, which Quarto ships:
-    `.navbar-nav .dropdown-menu { position: static; }` until the bar is wide). Enscribe's bar does not fold; it
-    wraps. So only the list's place is taken from Quarto: across the bar's width, not hanging from the name.
+    longest title and at least 12rem. In a narrower window the bar folds, and the list opens in place in the menu's
+    column, under the group's name, across the column's width, pushing the items below it down, as in Quarto's
+    folded bar (Bootstrap's `_navbar.scss`, which Quarto ships: `.navbar-nav .dropdown-menu { position: static; }`
+    until the bar is wide). Its titles wrap, a word too long for a line breaking where it must, so it stays inside a
+    phone's window at any text size the browser gives. Where the bar does not fold (scripts do not run), the list
+    stands just under the bar, across the bar's width within its padding, over the page, its titles wrapping as
+    well, wherever the group stands in the bar (#1058).
   - **On hover.** In a window 56.25em wide and up, when a mouse pointer comes onto a group, its list opens, as a
     click would open it: the `<details>` is open, so the page's own state says so and everything above holds for it.
     When the pointer leaves the menu, the list closes after a short wait (300 ms), so that a pointer that leaves for
     a moment, moving down or across to the list, finds it still there. The W3C's tutorial on fly-out menus asks for
     such a wait (its example waits a second); a short one keeps the list from lingering over the page. The list
     stands a little below the name, and a strip fills the gap, so the pointer can move down without leaving. In a
-    narrower window a pointer does not open a list; a click does, as a tap does on a phone. There the list stands
-    under the whole bar, away from the name: the way down to it crosses the bar's padding and, in a bar of several
-    rows, perhaps another group's name, which would open that group's list in the same place, so that the reader
-    would not see the change. Quarto's lists open on a click at any width: Bootstrap's dropdowns are "toggled by
+    narrower window a pointer does not open a list; a click does, as a tap does on a phone: there a group stands in
+    the folded menu's column, and where the bar does not fold its list stands under the whole bar, away from the
+    name, so that the way down to it would cross the bar's padding and perhaps another group's name, which would
+    open that group's list in the same place without the reader seeing the change. Quarto's lists open on a click at any width: Bootstrap's dropdowns are "toggled by
     clicking, not by hovering" (its page on dropdowns, https://getbootstrap.com/docs/5.3/components/dropdowns/).
   - A click on the name of a list the hover opened keeps it open, and the pointer leaving no longer closes it.
     Escape closes it while the pointer is still on it, and the pointer opens it again only after leaving and
@@ -653,8 +673,9 @@ Site chrome is minimal and mostly metadata:
     a list as a click does, also on a laptop with a touch screen. Tab does not open a list, so a keyboard reader
     moves past a closed group to the next item.
   - A page that stands in the bar by itself, not in a group, is a link, as before.
-  - The rules are the dropdown's one script, `bindWebsiteDropdowns` (`website-nav-asset.js`), which a static
-    page runs as an inline script and the live website calls, and the website's stylesheet (`WEBSITE_NAV_CSS`).
+  - The rules are the bar's one script, `bindWebsiteDropdowns` (`website-nav-asset.js`), which a static page runs as
+    an inline script and the live website calls, and the website's stylesheet (`WEBSITE_NAV_CSS`): the groups, and
+    the folded bar's menu button.
     Where scripts do not run, the list opens on a click only, as the native disclosure does.
 
 A page's content — inline body or referenced `.emd` — is an ordinary document body, the same vocabulary an

@@ -222,8 +222,12 @@ files of its folder travel with it (#1088).
 first return, because the loop check compares the paths the names give from the project's top
 (§Recursion and cycles; #1060). The rest goes by name. Assembly reads the file once for each name, as
 it reads a file named at two places. The run's record holds both names, because a surface that copies
-or carries a file looks it up by the name the document writes. An editor keeps a text for each name
-(#1067). A message about a place in a file read from `/` is listed in the terminal under the file's
+or carries a file looks it up by the name the document writes. The book editor keeps the text an author
+edits under the name the book writes for that chapter. When it draws the book, it reads a file by any of
+its names: two names that give one path from the project's top are one file, as the include chain
+compares them, so an edit of `one.emd` shows where the book includes `/one.emd` (#1067). A reader given
+no `here` finds the text by the name as written. The editor's own pane opens a chapter's text by the
+chapter's name. On a live website each page keeps its own edits (#1095). A message about a place in a file read from `/` is listed in the terminal under the file's
 path from the project's top (`paper/parts/intro.emd`), and the browser's console names the file as the
 document writes it (#1061; `delivery-modes.md`, "A message names its own file").
 

@@ -374,6 +374,8 @@ and the date. The commit log is the record of every change.
   exports keep the PDF. A live page whose SVG no build has made shows the picture's words and says what makes it shown.
 
 ### Changed
+- In the book editor, an edit of a file that the book names two ways (`one.emd` in one place, `/one.emd` in another)
+  shows in both places. Before, the place that used the other name showed the old words until the page was loaded again.
 - An export to Quarto writes a list of references that the page shows with more of the article after it where the page
   shows it, with its heading at the page's level and its `::: {#refs}` block. Before, it wrote the list after the last
   section. An export to LaTeX still prints it at the end, where Pandoc's template puts it.

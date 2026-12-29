@@ -197,29 +197,48 @@ export function enscribeToJats(tree, opts = {}) {
   marginNotesById = collectMarginNotes(tree);
   assetPackage = opts.assetPackage ?? null;   // #313: null for library callers → hrefs unchanged
 
+  // A page that shows no list of references (no list written outside a box; interpreter.md, "JATS"; reply 39-91): JATS
+  // links each citation to its entry, and its DTD refuses a link to no entry, so the back matter holds a list of the
+  // works the tree's root keeps, and the caller is told, once.
+  const unlisted = noListOnThePage(tree);
+  if (unlisted) opts.onListAdded?.();
+
   // Phase 5 slice 5c: dispatch on the root tag. Book documents take
   // the BITS path; article documents take the JATS Archiving path.
   const bookNode = findTagInChildren(tree.children, 'book');
   if (bookNode) {
-    return BITS_BOOK_DOCTYPE_DECL + emitBook(bookNode, bookType, lang);
+    return BITS_BOOK_DOCTYPE_DECL + emitBook(bookNode, bookType, lang, unlisted);
   }
 
   const articleNode = findTagInChildren(tree.children, 'article');
   if (articleNode) {
-    return JATS_ARTICLE_DOCTYPE_DECL + emitArticle(articleNode, articleType, lang);
+    return JATS_ARTICLE_DOCTYPE_DECL + emitArticle(articleNode, articleType, lang, unlisted);
   }
 
   // #496: a chapter kept as its own file. jatsRefusal leaves no other root.
-  return BITS_BOOK_PART_DOCTYPE_DECL + emitBookPartWrapper(tree, lang);
+  return BITS_BOOK_PART_DOCTYPE_DECL + emitBookPartWrapper(tree, lang, unlisted);
 }
+
+/**
+ * The list JATS writes for a page that shows none (interpreter.md, "JATS"): a `__bibliography` node holding the works
+ * the list step keeps on the tree's root (`tree.data.worksInNoList`), or null where the page shows a list or cites
+ * nothing.
+ */
+function noListOnThePage(tree) {
+  const works = tree.data?.worksInNoList;
+  return Array.isArray(works) && works.length > 0 ? { type: 'enscribeTag', tagname: '__bibliography', kwargs: { cslEntries: works }, content: [] } : null;
+}
+
+/** A back-matter region with `list` added at its end, made where the document has none. */
+const withList = (region, tagname, list) => (list ? { ...(region ?? { type: 'enscribeTag', tagname }), content: [...(region?.content ?? []), list] } : region);
 
 // ─── Element emission ─────────────────────────────────────────────────────
 
-function emitArticle(article, articleType, lang) {
+function emitArticle(article, articleType, lang, unlisted = null) {
   const attrs = ` article-type="${articleType}" xml:lang="${lang}" dtd-version="1.3"${ROOT_NAMESPACES}`;
   const front = findInArticleContent(article, 'article-front');
   const body  = findInArticleContent(article, 'article-body');
-  const back  = findInArticleContent(article, 'article-back');
+  const back  = withList(findInArticleContent(article, 'article-back'), 'article-back', unlisted);
 
   let out = `<article${attrs}>\n`;
   // #136: <front> is REQUIRED by the JATS article content model
@@ -490,11 +509,11 @@ function emitApp(appendixPart, indent) {
  *                       (optional <back> for per-book-part footnotes
  *                        when note-scope=chapter)
  */
-function emitBook(bookNode, bookType, lang) {
+function emitBook(bookNode, bookType, lang, unlisted = null) {
   const attrs = ` book-type="${bookType}" xml:lang="${lang}" dtd-version="2.0"${ROOT_NAMESPACES}`;
   const bookFront = findInArticleContent(bookNode, 'book-front');
   const bookBody  = findInArticleContent(bookNode, 'book-body');
-  const bookBack  = findInArticleContent(bookNode, 'book-back');
+  const bookBack  = withList(findInArticleContent(bookNode, 'book-back'), 'book-back', unlisted);
 
   let out = `<book${attrs}>\n`;
   // <book-meta> from the <meta> tag inside <book-front>, then
@@ -670,12 +689,12 @@ function emitBookPart(bookPart, indent) {
  * <book-part> (emitBookPart) — both admitted directly in the wrapper's %book-parts-mix;. The part's
  * <back> holds the document's end notes (BITS-book-part2.ent:504, back-model admits fn-group).
  */
-function emitBookPartWrapper(tree, lang) {
+function emitBookPartWrapper(tree, lang, unlisted = null) {
   // Note placement puts the notes of a document with no back region at the document's end, beside the
   // part (#406); for a part exchanged alone that end is the part's own <back>, where emitBookPart and
-  // emitNamedFrontPart write a __note-list.
+  // emitNamedFrontPart write a __note-list. The list JATS writes for a page that shows none stands there too.
   const found = findTagInChildren(tree.children, 'book-part');
-  const endNotes = tree.children.filter((c) => isEnscribeTag(c, '__note-list'));
+  const endNotes = [...tree.children.filter((c) => isEnscribeTag(c, '__note-list')), ...(unlisted ? [unlisted] : [])];
   const part = endNotes.length > 0 ? { ...found, content: [...(found.content ?? []), ...endNotes] } : found;
   let out = `<book-part-wrapper xml:lang="${lang}" dtd-version="2.0"${ROOT_NAMESPACES}>\n`;
   out += `  <book-meta/>\n`;
@@ -1990,10 +2009,8 @@ const CSL_TYPE_TO_JATS_PUB_TYPE = {
 function emitRefListJats(node, indent) {
   const pad = ' '.repeat(indent);
   const entries = Array.isArray(node.kwargs?.cslEntries) ? node.kwargs.cslEntries : [];
+  // No <title>: a list has no heading of its own on the page (reply 39-85; interpreter.md, "JATS").
   let out = `${pad}<ref-list>\n`;
-  // A list with no heading of its own, in the part that holds a book's list, whose title is its heading, has no title
-  // either (#994; interpreter.md, "Book placement").
-  if (node.kwargs?.headingHtml !== '') out += `${pad}  <title>References</title>\n`;
   for (const entry of entries) {
     out += emitRefJats(entry, indent + 2);
   }

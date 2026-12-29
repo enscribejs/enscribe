@@ -244,6 +244,19 @@ says the same, once. The rule for every file a document names by a web address i
 by a web address (measured, `design-web-address-files-1.md`); Enscribe shows the box and goes on, as
 for any part it cannot load.
 
+**A part's name names a file (#1072).** A part's `src` that names no file is not read either, on any
+surface. A name names no file when nothing is left of it, or only `/`, once its `#…` or `?…` tail is
+taken off ("A name is a web address" in `delivery-modes.md`: such a tail is no part of a file's name)
+and it is read in the one spelling, its `./` and `..` read (`joinPath`): `#x`, `?q`, `./#x`, `.`,
+`a/../?q`, `/`, `/#x`, or nothing. Read as an address, such a name asks for the folder or the page
+itself, which a live page would read as the part. The box and the run say: `could not load <include
+src=#x>: the name names no file: write the part's file name`. A name that begins with `@` names a file
+here: `@` means a stored item only where a figure, a table or a code block names one, and no part reads
+one. A name with a file before its tail (`ch.emd#sec`) is read as that file, as before. One function
+says why a part's name is not read (`partNotRead`, `core/paths.js`): a web address, or a name that names
+no file. Assembly and the website's menu for a page ask it, and so does the website's footer, through its own
+gate (`notAFooterFile`, `site-footer.js`), which the built site, the live folder's build and the live page ask (#1052).
+
 **An address in the author's own HTML is left as written.** A document written in HTML keeps every
 tag the author wrote, with its attributes, as its built file does (`ehtml-spelling.md`, "A built
 file"); a browser reads a name from `/` in one of them from the top of its server. Enscribe writes
@@ -324,7 +337,9 @@ only to compare: reading, fetching, placing and writing a name stay with the fou
 - It reads a name as the first place reads it (`fileAt`), and a test holds the two together over many
   names: a `?…` or `#…` tail is no part of the file, a `%XX` is the letter it stands for, a `\` is a `/`.
   A name the first place reads no file from (`a%2Fb.emd`, a bad escape, a scheme with no `//` such as
-  `fig:data.emd`) gets a key no path gives. A
+  `fig:data.emd`) gets a key no path gives. So does a name that names no file (`#x`, `./#x`, `/`): the
+  answer is the part's own (`partNotRead`, "A part's name names a file"), so there is one such answer,
+  and a part the assembler does not read is not compared either (#1072). A
   web address stays as written, its `?…` included, since its server may answer each differently; a
   part named by a web address is not read at all, and never reaches the chain (§Path resolution, "A
   part is a file of the project").

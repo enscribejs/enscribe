@@ -21,7 +21,7 @@ import assert from 'node:assert/strict';
 import { JSDOM, VirtualConsole } from 'jsdom';
 import { buildEnscribePipeline, composeRel } from '../src/interpreter/index.js';
 import { relative } from 'node:path';
-import { pageAddressOf, pathFromTheTop, namesAFile } from '../src/core/paths.js';
+import { pageAddressOf, pathFromTheTop, namesAFile, partNotRead } from '../src/core/paths.js';
 import { fileAt } from '../src/interpreter/lib/file-at.js';
 import { writePageAddresses } from '../src/interpreter/lib/page-addresses.js';
 import { assembleMasterDocument } from '../src/master-document/assemble.js';
@@ -240,7 +240,9 @@ export async function run() {
       for (const name of names) {
         const key = pathFromTheTop(name, here);
         const at = fileAt(here ? `${project}/${here}` : project, name, project);
-        if (at === null) {
+        // A name that names no file is the part's own answer (partNotRead, #1072): the assembler reads none, so it is not
+        // compared either, though the first place reads `/` as the folder itself.
+        if (at === null || partNotRead(name) !== null) {
           assert.ok(key.startsWith('\0'), `pathFromTheTop(${JSON.stringify(name)}, ${JSON.stringify(here)}): the first place reads no file, so the key is one no path gives (${JSON.stringify(key)})`);
         } else {
           assert.equal(key, relative(project, at), `pathFromTheTop(${JSON.stringify(name)}, ${JSON.stringify(here)}) is the path the first place reads`);
@@ -251,6 +253,9 @@ export async function run() {
     assert.ok(compared > 40, 'most names are read as files');
     assert.equal(pathFromTheTop('https://data.example.org/get?f=a.emd', ''), 'https://data.example.org/get?f=a.emd', 'a web address stays as written, its `?…` included');
     assert.ok(!namesAFile('https://data.example.org/get?f=a.emd'));
+    // One "names no file" answer (#1072): a name with `@` is a part's file, and a spelling of nothing is none.
+    assert.equal(pathFromTheTop('@intro.emd', ''), '@intro.emd', 'a name that begins with @ is a file of the project');
+    assert.ok(pathFromTheTop('./#x', '').startsWith('\0') && pathFromTheTop('a/../?q', '').startsWith('\0'), 'a spelling of nothing has a key no path gives');
     console.log('PASS: #1060 — the path a name gives from the project\'s top is the path the first place reads; a name it reads no file from has a key no path gives');
     passed++;
   }

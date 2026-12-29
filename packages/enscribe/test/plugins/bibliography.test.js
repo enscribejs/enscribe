@@ -1,12 +1,11 @@
 // Tests for the bibliography plugin.
 //
 // Covers:
-//   - Auto-placement: __bibliography appended to article-back when no author-placed tag
-//   - Author-placed: <bibliography> in article-back replaced with __bibliography
+//   - No list written: none is added, the works stay on the tree's root, and the run warns once (reply 39-87)
+//   - Author-placed: <bibliography> in article-back replaced with __bibliography, with no heading (reply 39-85)
 //   - Empty order: no citations resolved → no bibliography generated
-//   - Author-placed removed when order is empty
+//   - Author-placed with no citations: a placeholder where it stands, and a warning
 //   - id="ref-KEY" injected into bibliography entries (regex transform)
-//   - article-back created if it doesn't exist (auto-placement)
 
 import assert from 'node:assert/strict';
 import { Cite } from '../../src/interpreter/lib/citation-js.js';
@@ -70,61 +69,20 @@ const TEST_BIBTEX = `
 
 export function run() {
 
-  // --- Auto-placement: __bibliography appended to article-back ---
+  // --- No list written: none is added, the works stay on the tree's root, and the run warns once (reply 39-87) ---
   {
     const cite = new Cite(TEST_BIBTEX);
     const file = makeFile(cite, ['Smith2020']);
     const tree = makeArticleTree({ backChildren: [] });
     enscribeBibliography()(tree, file);
-
-    const back = getArticleBack(tree);
-    assert.ok(back, 'article-back present');
-    assert.equal(back.content.length, 1, 'one node in article-back');
-    assert.equal(back.content[0].tagname, '__bibliography', '__bibliography appended');
-    assert.ok(back.content[0].kwargs.headingHtml.includes('References'), 'heading HTML present');
-    assert.ok(back.content[0].kwargs.bibBodyHtml.includes('Smith'), 'bibliography body HTML present');
-    console.log('PASS: bibliography: auto-placement in article-back');
-  }
-
-  // --- #23: bibliography-heading config override (default + override + escaping) ---
-  {
-    // Default (no config) → "References".
-    const file = makeFile(new Cite(TEST_BIBTEX), ['Smith2020']);
-    const tree = makeArticleTree({ backChildren: [] });
-    enscribeBibliography()(tree, file);
-    assert.equal(getArticleBack(tree).content[0].kwargs.headingHtml,
-      '<h2>References</h2>', 'default heading is References');
-
-    // <config bibliography-heading="Works Cited"> → that text.
-    const file2 = makeFile(new Cite(TEST_BIBTEX), ['Smith2020']);
-    file2.data.enscribeConfig = new Map([['bibliography-heading', 'Works Cited']]);
-    const tree2 = makeArticleTree({ backChildren: [] });
-    enscribeBibliography()(tree2, file2);
-    assert.equal(getArticleBack(tree2).content[0].kwargs.headingHtml,
-      '<h2>Works Cited</h2>', 'config overrides the heading text');
-
-    // HTML in the override is escaped (the heading is emitted raw).
-    const file3 = makeFile(new Cite(TEST_BIBTEX), ['Smith2020']);
-    file3.data.enscribeConfig = new Map([['bibliography-heading', 'Refs <b>&</b>']]);
-    const tree3 = makeArticleTree({ backChildren: [] });
-    enscribeBibliography()(tree3, file3);
-    assert.equal(getArticleBack(tree3).content[0].kwargs.headingHtml,
-      '<h2>Refs &lt;b&gt;&amp;&lt;/b&gt;</h2>', 'override text is HTML-escaped');
-
-    console.log('PASS: bibliography: bibliography-heading config override (default / override / escaped)');
-  }
-
-  // --- article-back created if absent ---
-  {
-    const cite = new Cite(TEST_BIBTEX);
-    const file = makeFile(cite, ['Jones2019']);
-    const tree = makeArticleTree({ backChildren: null }); // no article-back
-    enscribeBibliography()(tree, file);
-
-    const back = getArticleBack(tree);
-    assert.ok(back, 'article-back created');
-    assert.equal(back.content[0].tagname, '__bibliography', '__bibliography created and placed');
-    console.log('PASS: bibliography: article-back created when absent');
+    assert.equal(getArticleBack(tree).content.length, 0, 'no list is added to article-back');
+    assert.deepEqual(tree.data?.worksInNoList?.map((e) => e.id), ['Smith2020'], 'the works cited stay on the tree\'s root, for JATS');
+    assert.equal(file._messages.filter((m) => /cites works but has no list of references/.test(m)).length, 1, 'one warning');
+    // A document with no back matter gets none.
+    const bare = makeArticleTree({ backChildren: null });
+    enscribeBibliography()(bare, makeFile(new Cite(TEST_BIBTEX), ['Jones2019']));
+    assert.equal(getArticleBack(bare), undefined, 'no article-back is made');
+    console.log('PASS: bibliography: no list written — none added, the works kept on the tree\'s root, one warning');
   }
 
   // --- Author-placed <bibliography> in article-back is replaced ---
@@ -139,6 +97,7 @@ export function run() {
     const back = getArticleBack(tree);
     assert.equal(back.content.length, 1, 'still one node after replacement');
     assert.equal(back.content[0].tagname, '__bibliography', 'author-placed tag replaced');
+    assert.equal(back.content[0].kwargs.headingHtml, undefined, 'with no heading: a list has none of its own');
     // Original makeTag object should be gone.
     assert.notEqual(back.content[0], explicitBibTag, 'original placeholder node replaced');
     console.log('PASS: bibliography: author-placed <bibliography> replaced');
@@ -155,11 +114,11 @@ export function run() {
     // An authored marker with no citations: the placeholder takes its id too.
     const empty = makeArticleTree({ backChildren: [makeTag('bibliography', [], { id: 'references' })] });
     enscribeBibliography()(empty, makeFile(new Cite(TEST_BIBTEX), []));
-    assert.equal(getArticleBack(empty).content[0].id, 'references', 'the empty-References placeholder takes the marker\'s id');
-    // A list with no marker, or a marker with no id, has none.
-    const auto = makeArticleTree({ backChildren: [] });
-    enscribeBibliography()(auto, makeFile(new Cite(TEST_BIBTEX), ['Smith2020']));
-    assert.deepEqual(bibliographyHandler(null, getArticleBack(auto).content[0]).properties, {}, 'a list placed by the page has no id');
+    assert.equal(getArticleBack(empty).content[0].id, 'references', 'the empty list\'s placeholder takes the marker\'s id');
+    // A marker with no id has none.
+    const plain = makeArticleTree({ backChildren: [makeTag('bibliography')] });
+    enscribeBibliography()(plain, makeFile(new Cite(TEST_BIBTEX), ['Smith2020']));
+    assert.deepEqual(bibliographyHandler(null, getArticleBack(plain).content[0]).properties, {}, 'a marker with no id gives a list with none');
     console.log('PASS: bibliography: the rendered list takes its marker\'s id, and the page writes it');
   }
 
@@ -192,7 +151,7 @@ export function run() {
     console.log('PASS: bibliography: no-op when order is empty');
   }
 
-  // --- #413 L7: author-placed <bibliography> with no citations → empty-References PLACEHOLDER + warn ---
+  // --- #413 L7: author-placed <bibliography> with no citations → a PLACEHOLDER where it stands + warn ---
   // (was: silently removed — assert content.length === 0. The doctrine: a produces-nothing AUTHORED
   //  placement element leaves a visible placeholder + a warning, never a silent splice-out.)
   {
@@ -203,14 +162,14 @@ export function run() {
     enscribeBibliography()(tree, file);
 
     const back = getArticleBack(tree);
-    // Channel 1: the placeholder is present (not removed) — a __bibliography node keeping the heading.
+    // Channel 1: the placeholder is present (not removed) — a __bibliography node where the marker stood.
     assert.equal(back.content.length, 1, 'L7: an authored empty <bibliography> leaves a visible placeholder (not removed)');
-    assert.equal(back.content[0].tagname, '__bibliography', 'L7: the placeholder is a __bibliography node (keeps the References heading)');
+    assert.equal(back.content[0].tagname, '__bibliography', 'L7: the placeholder is a __bibliography node');
     assert.match(back.content[0].kwargs.bibBodyHtml, /No citations resolved/, 'L7: the placeholder body names the empty state');
     // Channel 2: the CLI/console warning fired.
     assert.ok(file._messages.some((m) => /authored <bibliography> resolved no citations/.test(m)),
       'L7: a warning names the empty authored bibliography (second channel)');
-    console.log('PASS: #413 L7 — an authored empty <bibliography> renders an empty-References placeholder + warns (both channels)');
+    console.log('PASS: #413 L7 — an authored empty <bibliography> renders a placeholder + warns (both channels)');
   }
 
   // --- #413 L7: the DEFAULT no-cites path (no <bibliography> authored) still renders NOTHING ---
@@ -240,7 +199,7 @@ export function run() {
   {
     const cite = new Cite(TEST_BIBTEX);
     const file = makeFile(cite, ['Smith2020', 'Jones2019']);
-    const tree = makeArticleTree({ backChildren: [] });
+    const tree = makeArticleTree({ backChildren: [makeTag('bibliography')] });
     enscribeBibliography()(tree, file);
 
     const back = getArticleBack(tree);

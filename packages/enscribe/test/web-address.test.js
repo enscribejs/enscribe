@@ -13,7 +13,7 @@ import { JSDOM, VirtualConsole } from 'jsdom';
 import { buildEnscribePipeline } from '../src/interpreter/index.js';
 import { assembleMasterDocument } from '../src/master-document/assemble.js';
 import { mountLiveDocument, mountLiveWebsite, mountLiveShell } from '../src/interpreter/browser.js';
-import { ENSCRIBE_PAGE_NAMES } from '../src/core/file-data-keys.js';
+import { ENSCRIBE_PAGE_NAMES, ENSCRIBE_NAV_MODEL } from '../src/core/file-data-keys.js';
 import { pageAddressOf } from '../src/core/paths.js';
 import { writePageAddresses } from '../src/interpreter/lib/page-addresses.js';
 import { emitLiveShell } from '../src/shell/emit-shell.js';
@@ -153,6 +153,61 @@ export async function run() {
     console.log('PASS: #1050 — the assembler reads no part named by a web address, and says the rule, not "file not found"');
   });
 
+  kase('the assembler does not read a part whose name names no file (#1072)', () => {
+    const files = { 'main.emd': 'Opening words.\n\n<include src="#x" />\n\n<include src="?q" />\n\nClosing words.\n' };
+    const reads = [];
+    const warnings = [];
+    const proc = buildEnscribePipeline({});
+    const tree = assembleMasterDocument({
+      source: files['main.emd'],
+      readFile: (p) => { reads.push(p); throw Object.assign(new Error(`EISDIR: ${p}`), { code: 'EISDIR' }); },
+      resolve: (rel) => rel,
+      parse: (s) => proc.parse(s),
+      warn: (m) => warnings.push(m),
+      selfSrc: 'main.emd',
+    });
+    const file = { data: {} };
+    const html = String(proc.stringify(proc.runSync(tree, file), file));
+    assert.deepEqual(reads, [], `neither part is read: ${JSON.stringify(reads)}`);
+    assert.equal(warnings.length, 2, `one line for each part: ${JSON.stringify(warnings)}`);
+    assert.ok(warnings[0].includes('could not load <include src=#x>: the name names no file') && warnings[1].includes('<include src=?q>: the name names no file'),
+      `each says the name names no file: ${JSON.stringify(warnings)}`);
+    assert.match(html, /Opening words\.[\s\S]*Closing words\./, 'the rest of the document is there');
+    assert.ok(html.includes('the name names no file'), 'the page shows the box with the sentence');
+    console.log('PASS: #1072 — the assembler reads no part whose name names no file, and says so');
+  });
+
+  kase('a part\'s name is judged as it is read: its spellings of nothing are refused, a name with @ or a tail is read (#1072, review)', () => {
+    const nothing = ['./#x', '.', './', 'a/../?q', '/', '/#x', ' #x'];
+    const files = { 'main.emd': `Opening words.\n\n${nothing.map((n) => `<include src="${n}" />`).join('\n\n')}\n\n<include src="@intro.emd" />\n\n<include src="ch.emd#sec" />\n\nClosing words.\n`,
+      '@intro.emd': 'The intro.\n', 'ch.emd': 'The chapter.\n' };
+    const reads = [];
+    const warnings = [];
+    const proc = buildEnscribePipeline({});
+    const tree = assembleMasterDocument({
+      source: files['main.emd'],
+      readFile: (p) => { reads.push(p); const at = p.replace(/[?#].*$/, ''); if (!(at in files)) throw Object.assign(new Error(`EISDIR: ${p}`), { code: 'EISDIR' }); return files[at]; },
+      resolve: (rel) => rel,
+      parse: (s) => proc.parse(s),
+      warn: (m) => warnings.push(m),
+      selfSrc: 'main.emd',
+    });
+    const file = { data: {} };
+    const html = String(proc.stringify(proc.runSync(tree, file), file));
+    assert.deepEqual(reads, ['@intro.emd', 'ch.emd#sec'], `only the two names of files are read: ${JSON.stringify(reads)}`);
+    assert.equal(warnings.filter((w) => w.includes('the name names no file')).length, nothing.length, `each spelling of nothing says so: ${JSON.stringify(warnings)}`);
+    assert.match(html, /The intro\.[\s\S]*The chapter\./, 'a name that begins with @, and one with a file before its tail, are read');
+    // A website's page named so is refused too, and a page named by a file is not.
+    const site = '<meta type=website>\n<title | S>\n</meta>\n\n<nav>\n<item src="home.emd" +homepage | Home>\n<item src="./#x" | Nothing>\n<item src="/" | Top>\n</nav>\n';
+    const run = { data: {} };
+    proc.runSync(proc.parse(site), run);
+    const pages = run.data[ENSCRIBE_NAV_MODEL].entries.flatMap(function flat(e) { return [e, ...(e.children ?? []).flatMap(flat)]; }).filter((e) => e.src !== undefined);
+    const refused = Object.fromEntries(pages.map((e) => [e.src, e.refused ?? null]));
+    assert.equal(refused['home.emd'], null, 'the page named by a file is read');
+    assert.ok(/the name names no file/.test(refused['./#x'] ?? '') && /the name names no file/.test(refused['/'] ?? ''), `the pages named by nothing are refused: ${JSON.stringify(refused)}`);
+    console.log('PASS: #1072 — a part\'s name is judged as it is read: ./#x, ., /, a/../?q are refused; @intro.emd and ch.emd#sec are read');
+  });
+
   kase('the reader of the files a document uses fetches a web address only for such a file', () => {
     assert.deepEqual(readNamedFile(`${WEB}refs.bib`, { file: { data: {} }, role: 'used' }), { missing: true, url: true }, 'a library is fetched by the run');
     assert.throws(() => readNamedFile(`${WEB}part.emd`, { file: { data: {} }, role: 'part' }), /reads a file the document uses/, "a part given to it is the caller's mistake");
@@ -234,6 +289,20 @@ export async function run() {
       assert.ok(requests.includes(`${BASE}paper.emd`), 'a file of the folder is still fetched from the folder');
     } finally { restore(); }
     console.log("PASS: #1050 — a live folder's page reads a held file before it fetches it, and fetches the folder's own");
+  });
+
+  kase('a live page fetches no part whose name names no file (#1072)', async () => {
+    const source = 'The words before.\n\n<include src="#x" />\n\nThe words after.\n';
+    const { dom, requests, restore } = installDom({ [`${BASE}paper.emd`]: { type: 'text/plain', text: source } });
+    try {
+      const root = dom.window.document.getElementById('root');
+      await mountLiveDocument(root, source, { masterName: 'paper.emd' });
+      await tick(50);
+      assert.deepEqual(requests.filter((r) => r.startsWith(BASE)), [], `the page asks for nothing, not itself: ${JSON.stringify(requests)}`);
+      assert.equal((text(root).match(/The words before\./g) ?? []).length, 1, `the page is not read as the part:\n${text(root).slice(0, 400)}`);
+      assert.match(text(root), /the name names no file/, `the page says why:\n${text(root).slice(0, 400)}`);
+    } finally { restore(); }
+    console.log('PASS: #1072 — a live page fetches no part whose name names no file, and says so');
   });
 
   kase('a live page fetches no part named by a web address', async () => {

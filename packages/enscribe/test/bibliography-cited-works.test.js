@@ -42,6 +42,8 @@ Text <cite @birch>.<note | Note <cite @cedar>.>
 
 <minipage | Box <cite @ivy>.>
 
+<bibliography />
+
 ${library('ash', 'birch', 'cedar', 'elm', 'fir', 'gorse', 'ivy', 'yew')}`));
     assert.deepEqual(lists, [['ash', 'birch', 'cedar', 'elm', 'fir', 'gorse', 'ivy']], 'every cited work, and `yew`, cited nowhere, in no list');
     assert.deepEqual(messages, [], 'nothing is said of a work no one cites');
@@ -58,7 +60,8 @@ ${library('ash', 'birch', 'cedar', 'elm', 'fir', 'gorse', 'ivy', 'yew')}`));
 
   // ── 3. A book: its list holds what the book cites, a chapter's what the chapter cites ──
   {
-    const { lists } = render(`<meta type=book>\n<title | B>\n</meta>\n\n<chapter | One>\n\nText <cite @ash>.\n\n<chapter | Two>\n\nText <cite @birch>.\n\n${library('ash', 'birch', 'yew')}`);
+    // The author writes the book's list: Enscribe adds none (reply 39-87).
+    const { lists } = render(`<meta type=book>\n<title | B>\n</meta>\n\n<chapter | One>\n\nText <cite @ash>.\n\n<chapter | Two>\n\nText <cite @birch>.\n\n<bibliography />\n\n${library('ash', 'birch', 'yew')}`);
     assert.deepEqual(lists, [['ash', 'birch']]);
     console.log("PASS: #155 — a book's list holds the works the book cites");
   }
@@ -91,13 +94,14 @@ ${library('ash', 'birch', 'cedar', 'elm', 'fir', 'gorse', 'ivy', 'yew')}`));
     console.log('PASS: #155 — a list that holds no work is the placeholder it was');
   }
 
-  // ── 7. A marker the page does not fill (a second one; one inside a box): the page's one list answers for it ──
+  // ── 7. A marker the page does not fill (one inside a box): an example, and no list is added (reply 39-87) ──
   {
     const second = render(article(`Text <cite @birch>.\n\n<bibliography />\n\n<bibliography type=full />\n\n${library('ash', 'birch')}`));
     assert.deepEqual(second.lists[0], ['birch'], 'the first marker is the list');
     const boxed = render(article(`Text <cite @birch>.\n\n<aside>\n<bibliography type=full />\n</aside>\n\n${library('ash', 'birch')}`));
-    assert.deepEqual([...boxed.lists.at(-1)].sort(), ['ash', 'birch'], 'the list the page adds holds the works its author asked for');
-    console.log('PASS: #155 — a request for every work in a marker the page does not fill is kept by the list it adds');
+    assert.deepEqual(boxed.lists, [[]], 'the box\'s list is an example, empty, and no list is added');
+    assert.ok(boxed.messages.some((m) => /A list of references in a box is shown as an example/.test(m)), 'and the run says so');
+    console.log('PASS: #155 — a marker in a box is an example, and no list is added for it');
   }
 
   // ── 8. A type there is none of yet: the cited works, and a message ──

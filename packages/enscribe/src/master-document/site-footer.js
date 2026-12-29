@@ -6,7 +6,7 @@
 // it in is `composeWebsiteShell`'s (website-nav-asset.js).
 
 import { DEFAULT_PREFIXES } from '../core/xref-prefixes.js';
-import { isWebAddress, webAddressAnswer, PART_NOT_READ } from '../core/web-address.js';
+import { partNotRead } from '../core/paths.js';
 
 /** What a footer whose file could not be read shows in its place, on both shells (website.md; #405). */
 export const FOOTER_ERROR_HTML = '<div class="enscribe-footer-error" role="alert">⚠ footer failed to load</div>';
@@ -57,15 +57,15 @@ function articleInner(html) {
 }
 
 /**
- * Why the main file's footer is not read, or null. The footer is a part of the site, and a part named by a web address
- * is not read from the web: the one answer every reader asks (webAddressAnswer; master-document.md, "A part is a file of
- * the project"; #1050), and the rule's own sentence. The built site, the live copy and the live folder's build then
- * show the footer's marker and say it.
+ * Why the main file's footer is not read, or null. The footer is a part of the site, so it asks what every part asks
+ * (partNotRead, core/paths.js; master-document.md, "A part is a file of the project", "A part's name names a file";
+ * #1050, #1072): a web address is not read, and neither is a name that names no file. The built site, the live copy
+ * and the live folder's build then show the footer's marker and say why.
  * @param {string} src
  * @returns {string|null}
  */
 export function notAFooterFile(src) {
-  return isWebAddress(src) && webAddressAnswer('part') === 'refused' ? PART_NOT_READ : null;
+  return partNotRead(src);
 }
 
 /**

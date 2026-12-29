@@ -379,19 +379,16 @@ paper.emd
   (`listStandsInBody`, lib/back-matter.js; #521): a list with more of the body after it
   stays in the body where it stands (#983); then the back matter (each list after the
   body, each list of notes, and each appendix, in the order the author wrote them), so a
-  list written before an appendix stands before it. Its heading stands at the level the
-  page gives it, the level of the section it is written in, read from the page's own
-  heading (`<hN>`, level N−1), so a list among subsections heads like a subsection. It is the block Pandoc fills (`refs`), known by what made it, not by
-  its id, which an author's element may carry too,
-  holding the heading the page gives it (none in the part of a book's list, whose title
-  is its heading, "A book"); the importer keeps no such block, so the
-  heading comes back as a section (a gap of the import, #637). The list the page adds
-  to a document that cites and places none is left to the format's tool, which adds it
-  at the end under the heading the metadata names (`reference-section-title`), so it
-  comes back as the page's own. In LaTeX, biblatex prints the list at the end under the
-  page's heading (`biblio-title`: the list's own, or the title of the part that holds a
-  book's list), where Pandoc's template puts `\printbibliography`,
-  after the appendices: a list that stands before an appendix on the page is printed
+  list written before an appendix stands before it. It is the block Pandoc fills (`refs`), known by what made it,
+  not by its id, which an author's element may carry too. The page gives a list no heading of its own (interpreter.md,
+  "A list has no heading of its own"), and neither does the export: an author's heading over the list is the
+  author's section, written as any heading. A document whose page shows no list (no list written outside a box)
+  carries `suppress-bibliography: true` in its metadata, Pandoc's own field, so that the format's tool adds no list
+  the page does not show. In LaTeX, biblatex prints the list where Pandoc's template puts `\printbibliography`, under
+  the heading the metadata names (`biblio-title`: the title of the part that holds a book's list), and under its own
+  heading where none is named: the template has no way to say `heading=none`, a known problem marked `pandoc`; and the
+  template prints it whenever the export uses biblatex, also for a document whose page shows no list. It stands
+  at the end, after the appendices: a list that stands before an appendix on the page is printed
   after it, and the run says so in one line. A list that stands between two sections is
   printed at the end too, where the template puts it: Pandoc's, a known problem marked
   `pandoc` (#983; replies 29-114 and 29-116). Pandoc's LaTeX reader reads no list back. A list
@@ -573,12 +570,9 @@ paper.emd
     target, the reference is its words linked to the renamed id, as in Pandoc's table,
     which the run says. A reference the page shows with no link (`-link`) is its words
     alone, as there (`xref-unlinked`), since Quarto's citation is a link.
-  - **The list of references** under a heading is that heading, `.unnumbered`, with the
-    list's id, then the empty block Quarto fills, `::: {#refs}`, where the marker stands
-    (`# Works cited {#references .unnumbered}`); an id `refs` is the block's alone, and
-    the heading has none, so the file holds it once. The list the page adds at the end, with
-    no marker, is the front matter's `reference-section-title`. The heading is never
-    written inside the block, which reads back as two headings.
+  - **The list of references** is the empty block Quarto fills, `::: {#refs}`, where the
+    marker stands, with no heading, as the page shows it; an id `refs` is the block's
+    alone. A heading the author wrote over it is a heading of the author's, as any is.
 - **What Enscribe could not read** is written as the page shows it, as the author
   typed it, and its row says so: a tag the vocabulary does not hold (its opener, what
   it holds, its closer: the page's echo), what the parser could not read in a tag
@@ -1668,58 +1662,34 @@ are kept.
   (`::: {#refs}`), a convention of Pandoc's own that Quarto and R Markdown inherit.
   `div-refs` maps the block to Enscribe's marker, `<bibliography />`, where it stands; what
   the block holds (a note of the author's) stands before the marker, and its classes and
-  attributes are not kept (`div-refs-attributes`). Enscribe's list brings its own heading
-  (`bibliography-heading`, "References" by default), and a marker in the body stands where
-  it is written, a section of its own (#521), except after the back matter has begun. So where the author wrote the list's heading, the import
-  carries it to the list. Once the whole document is mapped, where `labels: target` runs,
-  one step takes in **the heading of the section that holds only the list**: the block is
-  one of the document's own blocks (not inside a fenced block, a quotation, a list or a
-  note), it holds nothing, the heading stands right before it, its title is words (with
-  or without emphasis, strong, small capitals and the like; not a note, a citation, a
-  link, mathematics, code or raw content), and after the block comes a heading of its
-  level or above, `\appendix`, or the end. That is read from the structure, never from
-  the heading's words. The heading's words, read as the front matter's are, become the
-  list's heading (`bibliography-heading`, in the document's `<config>`), its id the
-  list's id, and no section is written for it. A heading with formatting keeps its words,
-  and the run says once that its markup is not kept. The same step takes in **the last
-  heading of a document that cites a work** (a citation of a work, not of a label, or
-  `nocite`) **and names a bibliography**, with nothing under it and a title of words,
-  where the document has no `refs` block (nor a list's mark, "The LaTeX table") and no `reference-section-title`: Pandoc puts
-  the list under it. Whether a block heads the list is read once, while the blocks are
-  walked, from the blocks beside it (the walk gives a block the blocks beside it,
-  `at.siblings`, as it gives an inline its inlines, and says whether they are the
-  document's own, `at.outermost`): by the cases of the rows below, and by `div-refs`'s
-  builder, which marks the marker whose heading the step takes in. A second `refs`
-  block's heading stays a section, and the page shows the list again there, which the
-  run says in words that name no format (measured: the page shows the whole list at each
-  place).
-  - **The front matter's `reference-section-title`** heads the list too
-    (`meta-reference-section-title`, to `bibliography-heading`; given as several
-    paragraphs, other blocks or a map, `meta-reference-section-title-blocks` says so).
-    As Quarto shows (measured with Quarto 1.11.9): a heading the step takes in before a
-    `refs` block wins, the field is not used, and the run says so; a document that ends
-    with a heading and has the field keeps that heading as a section, and the field
-    heads the list.
-  - **What the step does not cover is reported**, by rows of `div-refs` with cases, each
-    saying what the author will see: `div-refs-moved`, a block after `\appendix` with
-    anything after it (a paragraph that builds nothing, as `[]{#x}` or a `\label` alone, is
-    not anything), whose list is placed at the end of the document: the page places a list
-    where it is written, except after the back matter has begun (#521; the LaTeX rows
-    `latex-printbibliography-moved` and `latex-bibliography-moved` read the same rule); and
-    `div-refs-own-heading`, a block that is not the
-    whole of a section of its own (a block of the author's between it and the heading
-    before it, in it or after it, no heading before it, a heading whose title is more
-    than words, or a block inside another block), whose heading stays a section, while
-    the list has a heading of its own. They add to `div-refs`, which decides, so a block
-    can take both.
-  - **The list carries one id on the page**: the render gives the rendered list the id of
-    the marker it replaces, so a link to it reaches it. Where the step takes in a
-    heading, the heading's id is the list's, and `refs` is not kept: a link to `#refs`
-    then finds no target, and the run says so, once. A reference (`@…`) to the list
-    shows Enscribe's missing-target mark, as Quarto prints `?@…` (measured): the page's
+  attributes are not kept (`div-refs-attributes`). The page gives a list no heading of its
+  own (interpreter.md, "A list has no heading of its own"), so a heading the author wrote
+  over the block stays a section, as the author wrote it, and it is the list's only heading
+  (#1073). A marker in the body stands where it is written, except after the back matter
+  has begun (`div-refs-moved`, below).
+  - **Where Pandoc places the list itself.** A document with no `refs` block (nor a list's
+    mark, "The LaTeX table") that cites a work (a citation of a work, not of a label, or
+    `nocite`) and names a bibliography gets its list from Pandoc at the end. The page adds no
+    list (interpreter.md, "No list written"), so the import writes the marker where Pandoc
+    puts the list: `<bibliography />` after the document's last block. Where the front
+    matter names `reference-section-title`, Pandoc writes a heading with those words, with
+    no number, over the list; the import writes the same heading before the marker, as a
+    section with no number (`meta-reference-section-title`; given as several paragraphs,
+    other blocks or a map, `meta-reference-section-title-blocks` says so). A document whose
+    metadata says `suppress-bibliography: true` gets no list from Pandoc, and no marker.
+  - **With a `refs` block, the field is not used**: Pandoc 3.10 writes no heading from it
+    there (measured), and the run says so.
+  - **What is reported**, by rows of `div-refs` with cases: `div-refs-moved`, a block after
+    `\appendix` with anything after it (a paragraph that builds nothing, as `[]{#x}` or a
+    `\label` alone, is not anything), whose list is placed at the end of the document: the
+    page places a list where it is written, except after the back matter has begun (#521;
+    the LaTeX rows `latex-printbibliography-moved` and `latex-bibliography-moved` read the
+    same rule). It adds to `div-refs`, which decides.
+  - **The list's id**: the render gives the rendered list the id of the marker it replaces,
+    so a link to it reaches it. The block's id `refs` is Pandoc's mark and is not kept: a
+    link to `#refs` finds no target, and the run says so, once. A reference (`@…`) to the
+    list shows Enscribe's missing-target mark, as Quarto prints `?@…` (measured): the page's
     references do not reach a list.
-  - **A heading that is not `.unnumbered`**, in a document whose sections are numbered,
-    is numbered by Quarto; the list's heading has no number. The row's note says so.
   - **What the list holds.** The page lists the works the document cites, as Pandoc,
     Quarto and LaTeX do, so the import says nothing of it. **A request for every work**
     (`nocite: "@*"`, LaTeX's `\nocite{*}`) is Enscribe's own setting, `<bibliography

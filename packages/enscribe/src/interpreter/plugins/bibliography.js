@@ -34,9 +34,8 @@
 import { makeTag, makeInternalMarker } from '../../core/tag.js';
 import { ENSCRIBE_CITATIONS, ENSCRIBE_CITING, ENSCRIBE_CONFIG, ENSCRIBE_MINIPAGE_SUBRUN, ENSCRIBE_PLACES } from '../../core/file-data-keys.js';
 import { plugins } from '../lib/citation-js.js';
-import { DEFAULT_CITATION_STYLE, printsAuthorsAlone } from '../lib/citation-styles.js';
+import { DEFAULT_CITATION_STYLE, citationFormOf, printsAuthorsAlone } from '../lib/citation-styles.js';
 import { findTag, isEnscribeTag } from '../lib/ast-helpers.js';
-import { escapeHtmlAttr } from '../../core/escape-html.js';
 import { eachList, findOrCreateBackMatter, isReferencesPart, listHeadingWords } from '../lib/back-matter.js'; // #264: shared home
 import { bookPartUnits, isHeldPart, ownContentEnd } from '../lib/book-regions.js';
 import { referencesPart, restructureBookPart } from './book-structuring.js';
@@ -46,34 +45,39 @@ import { descendCarried } from '../../core/walkers/cell-descent.js';
 import { markMadeFrom } from '../../core/emd-from.js';
 import { addressOf } from '../lib/section-kinds.js';
 
-// The bibliography heading override (#23) is emitted as a raw hast node
-// (cite.js bibliographyHandler), so author-supplied text is HTML-escaped to avoid
-// injecting markup. Uses the shared quote-escaping escaper (escapeHtmlAttr, #254) —
-// the 4-entity superset, preserving this site's pre-consolidation `"`-escaping.
+// ─── Lists that stand in boxes, and the words for no list ────────────────────
 
-// ─── Deep-search helpers (same pattern as notes.js) ──────────────────────────
-
-function findDeep(nodes, tagname) {
-  for (const node of nodes) {
-    if (isEnscribeTag(node, tagname)) return node;
-    if (isEnscribeTag(node) && Array.isArray(node.content)) {
-      const found = findDeep(node.content, tagname);
-      if (found) return found;
-    }
-    if (node.children && Array.isArray(node.children)) {
-      const found = findDeep(node.children, tagname);
-      if (found) return found;
-    }
+/** Every list of references in `nodes`, in document order, boxes included: eachList's, and those in boxes it skips. */
+function allLists(nodes, out = []) {
+  for (const node of nodes ?? []) {
+    if (!node || typeof node !== 'object') continue;
+    if (isEnscribeTag(node, 'bibliography')) { out.push(node); continue; }
+    for (const held of [node.content, node.children]) if (Array.isArray(held)) allLists(held, out);
   }
-  return null;
+  return out;
 }
 
+/** What a citation shows of its work, by the style's form, where it names only a place in the list (interpreter.md,
+ *  "Placement", "No"): a number, or a label. Null for a style whose citations name the work. */
+const POINTING_FORMS = new Map([['numeric', 'number'], ['label', 'label']]);
+
+/**
+ * The words of the warning for a document that cites works and has no list (reply 39-87): where to write the list,
+ * and, for a style whose citations show only a number or a label, what a reader cannot tell without it. The style is
+ * named as the author set it (a CSL file's path, not the name the register gives its words).
+ */
+function noListWords(file, style) {
+  const words = 'bibliography: This document cites works but has no list of references, so the page shows none. To show the list, write <bibliography /> where it should stand: at the end, or between two sections.';
+  const shows = POINTING_FORMS.get(citationFormOf(style ?? DEFAULT_CITATION_STYLE));
+  if (!shows) return words;
+  const named = file?.data?.[ENSCRIBE_CONFIG]?.get?.('citation-style') ?? style;
+  return `${words} With the citation style ${named}, a citation shows only a ${shows}. The ${shows} names an entry of the list, so without the list a reader cannot tell which work a citation means.`;
+}
 
 // ─── Internal node factory ────────────────────────────────────────────────────
 
-// #413 L7: the body of an empty-References placeholder — an AUTHORED <bibliography> that resolved no
-// citations keeps its "References" heading and shows this visible note, rather than being silently
-// spliced out. Intuitive (reads as a placeholder under the heading the author wrote); no new CSS.
+// #413 L7: the body of an empty list's placeholder — an AUTHORED <bibliography> that resolved no
+// citations shows this visible note where it stands, rather than being silently spliced out. No new CSS.
 const EMPTY_BIB_BODY = '<p><em>No citations resolved.</em></p>';
 
 /**
@@ -82,10 +86,10 @@ const EMPTY_BIB_BODY = '<p><em>No citations resolved.</em></p>';
  * (`bibBodyHtml`, a placeholder where there are none), and the JATS path reads their fields (`cslEntries`), so
  * both list the same works. `full` says on the page that the list holds every work (`data-bibliography-type`).
  */
-function makeBibliographyNode(headingHtml, { cite, style, cslById }, works, { chapterScoped = false, full = false, copy = false, idOf } = {}) {
+function makeBibliographyNode({ cite, style, cslById }, works, { chapterScoped = false, full = false, copy = false, idOf } = {}) {
   return makeInternalMarker('__bibliography', {
     kwargs: {
-      headingHtml, // "References" heading HTML (may be overridden later); empty in the part of a book's list (#994)
+      // No heading: a list has a heading only when its author writes one (reply 39-85; interpreter.md, "Placement").
       bibBodyHtml: works.length ? formatBibliography(cite, style, works, idOf) : EMPTY_BIB_BODY,
       cslEntries: works.map((key) => cslById.get(key)), // structured CSL-JSON entries (JATS path)
       ...(full ? { type: 'full' } : {}),
@@ -153,23 +157,17 @@ function formatBibliography(cite, style, entry, idOf) {
  * of its document (#617), its notes standing beside it. The part of a book's list (of the type references, #994) is that
  * list's own, so it counts as no part.
  * @param {object[]} treeChildren
- * @returns {{ parent: object[], index: number, unit: object|null, chapter: object|null, depth: number, headless: boolean }[]}
+ * @returns {{ parent: object[], index: number, unit: object|null, chapter: object|null }[]}
  */
 function findListMarkers(treeChildren) {
   const markers = [];
-  const titled = new Set();   // the parts of a book's list whose first list is met
   // `chapter`: the innermost book part around the list, which keeps its places, as a heading's (#764): the part of a
-  // book's list too. `depth`: how many book parts stand around it, so its heading is of its part's level (#684).
-  // `headless`: the list is the first that stands directly in the part of a book's list, whose title is its heading; a
-  // later one there keeps its own.
+  // book's list too.
   eachList(treeChildren, (parent, index, path) => {
     const book = path.findIndex((n) => isEnscribeTag(n, 'book'));
     const parts = book < 0 ? [] : path.slice(book + 1).filter((n) => isEnscribeTag(n, 'book-part'));
     const unit = parts.filter((n) => !isReferencesPart(n)).at(-1) ?? null;
-    const holder = path.at(-1);
-    const headless = isReferencesPart(holder) && !titled.has(holder);
-    if (headless) titled.add(holder);
-    markers.push({ parent, index, unit, chapter: parts.at(-1) ?? null, depth: parts.length, headless });
+    markers.push({ parent, index, unit, chapter: parts.at(-1) ?? null });
   });
   return markers;
 }
@@ -270,7 +268,8 @@ function formatGroup(file, { cite, style }, group, takes, uncited = []) {
  * group holds: every record, since that list holds every work cited, or, where only the chapters' lists are written,
  * the records outside every chapter, which the list added at the book's end holds (reply 29-112). Each group is worded
  * against the works its lists hold (#982): `held` maps each part that keeps lists, and null for the lists outside every
- * part, to those works, so a list of every work gives its other works to the wording.
+ * part, to those works, so a list of every work gives its other works to the wording. A document that writes no list
+ * (reply 39-87) has none there: its citations are worded all the same, against no other work.
  */
 function wordCitations(file, citations, documentGroup, groups, held) {
   if (!citations) return;
@@ -278,7 +277,7 @@ function wordCitations(file, citations, documentGroup, groups, held) {
   // The works a group's lists hold that none of the group's citations names: a full list's other works (#982).
   const notCited = (unit, group) => {
     const named = new Set(worksOf(group));
-    return [...held.get(unit)].filter((key) => !named.has(key));
+    return [...(held.get(unit) ?? [])].filter((key) => !named.has(key));
   };
   if (documentGroup.some((r) => !inChapter.has(r))) formatGroup(file, citations, documentGroup, (r) => !inChapter.has(r), notCited(null, documentGroup));
   for (const [unit, group] of groups) if (group.length) formatGroup(file, citations, group, () => true, notCited(unit, group));
@@ -307,7 +306,7 @@ export function enscribeBibliography() {
     if (file?.data?.[ENSCRIBE_MINIPAGE_SUBRUN]) {
       for (const { parent, index } of findListMarkers(tree.children).reverse()) {
         parent.splice(index, 1);
-        file?.message?.('bibliography: a <bibliography> inside a minipage is removed — one document, one References');
+        file?.message?.('bibliography: a <bibliography> inside a minipage is removed: the document\'s lists stand outside the box');
       }
       return;
     }
@@ -315,14 +314,11 @@ export function enscribeBibliography() {
     // Every list the author wrote, where it stands, with the part it stands in, and the book's parts (interpreter.md,
     // "Placement"; #989).
     const markers = findListMarkers(tree.children);
+    // The lists the walk fills, as written: a list not among them stands in a box (below).
+    const found = new Set(markers.map(({ parent, index }) => parent[index]));
 
-    // #23: the bibliography heading text is a config override (the
-    // `bibliography-heading` key); the default stays "References". headingHtml is
-    // emitted raw, so the author-supplied text is HTML-escaped before the wrapper.
-    const headingText = listHeadingWords(file?.data?.[ENSCRIBE_CONFIG]);
-    // The list's heading is a heading of the level it stands at: a section of level L heads with h(L+1), so a list at the
-    // end or between two sections has an h2, and one among subsections an h3 (#521).
-    const headingAt = (level = 1) => `<h${level + 1}>${escapeHtmlAttr(headingText)}</h${level + 1}>`;
+    // A list has no heading of its own (reply 39-85). The words of the part around a list Enscribe adds to a book.
+    const partWords = listHeadingWords(file?.data?.[ENSCRIBE_CONFIG]);
 
     const { cite, style } = citations ?? {};
     const registry = { cite, style, cslById: new Map((cite?.data ?? []).map((e) => [e.id, e])) };
@@ -364,7 +360,7 @@ export function enscribeBibliography() {
 
     // A list of the works it holds (#155, worksOfList): those cited in its part; where its author asks for every work
     // (`type=full`), the rest of the registry after them.
-    const listFor = (marker, citedHere, { chapterScoped = false, authored = true, level, copy = false, headless = false } = {}) => {
+    const listFor = (marker, citedHere, { chapterScoped = false, authored = true, copy = false } = {}) => {
       const type = marker?.kwargs?.type ?? 'cited-only';
       const full = isFullList(marker);
       if (!full && type !== 'cited-only') {
@@ -372,14 +368,13 @@ export function enscribeBibliography() {
       }
       const works = worksOfList(marker, citedHere, registry);
       // #413 L7: an authored list that holds no work is a "produces-nothing" placement element: a visible
-      // empty-References placeholder and a message (BOTH channels), never a silent splice-out.
+      // placeholder and a message (BOTH channels), never a silent splice-out.
       if (authored && works.length === 0) {
-        file?.message?.(`bibliography: ${chapterScoped ? 'a chapter' : 'an authored'} <bibliography> resolved no citations — rendering an empty-References placeholder`);
+        file?.message?.(`bibliography: ${chapterScoped ? 'a chapter' : 'an authored'} <bibliography> resolved no citations — it shows a placeholder where it stands`);
       }
       const ids = new Map();   // this list's entries: key → id
       const idOf = (key) => { const id = entryId(key); ids.set(key, id); return id; };
-      // In the part of a book's list, the part's title is its first list's heading (#994).
-      return { node: makeBibliographyNode(headless ? '' : headingAt(level), registry, works, { chapterScoped, full, copy, idOf }), works, ids };
+      return { node: makeBibliographyNode(registry, works, { chapterScoped, full, copy, idOf }), works, ids };
     };
     // Each list's entries are places (#764; spec-internal-links.md, "Where the places come from"), learned here as the
     // list is made, of the kind a heading's address is (Enscribe made them), under the chapter around the list, as a
@@ -415,7 +410,7 @@ export function enscribeBibliography() {
     const writeAtBookLevel = (works, asks = null) => {
       const back = findOrCreateBackMatter(tree.children);
       if (!book || !back) { write(back?.content ?? tree.children, works, asks); return; }
-      const part = referencesPart(write([], works, asks), headingText);
+      const part = referencesPart(write([], works, asks), partWords);
       restructureBookPart(part);
       back.content.push(part);
       stampHeadingLevels([part], 0, file);   // a book's region is no outline container
@@ -431,12 +426,20 @@ export function enscribeBibliography() {
       writeAtBookLevel(worksOf(outside));
       file?.message?.('bibliography: the book cites works outside its parts, and no list of references stands at the book\'s level. Some of its parts hold lists of their own, so Enscribe adds a list of those works at the end of the book.', outside[0].marker, 'bibliography:list-added');
     }
-    // Q1 (reply 29-109): where no part holds a list, every list written holds every work cited, so a cited work stands
-    // in no list only where none is written. The list holds what a marker the page does not fill (one inside a box)
-    // asks for. A document with no article or book (a chapter file built alone, #617) has no back matter: the list
-    // ends the document, as its notes do.
+    // A list in a box is an example (#521): it stays empty, and the run says so for each, with where to write the list
+    // when none stands outside a box.
+    const boxed = allLists(tree.children).filter((list) => !found.has(list));
+    for (const list of boxed) {
+      const where = markers.length ? '' : ' To show the list, write <bibliography /> outside the box.';
+      file?.message?.(`bibliography: A list of references in a box is shown as an example, empty.${where}`, list, 'bibliography:in-a-box');
+    }
+    // No list written (interpreter.md, "Placement", "No"; reply 39-87): where no part holds a list, every list written
+    // holds every work cited (Q1, reply 29-109), so a cited work stands in no list only where no list is written outside
+    // a box. Enscribe adds none. The run warns once, at the first citation, unless a box's words said it already; the
+    // works stay on the tree's root for a format that needs an entry for each citation (JATS).
     if (!partsKeepLists && markers.length === 0 && cited.length > 0) {
-      writeAtBookLevel(cited, findDeep(tree.children, 'bibliography'));
+      if (boxed.length === 0) file?.message?.(noListWords(file, style), record[0]?.marker, 'bibliography:no-list');
+      tree.data = { ...(tree.data ?? {}), worksInNoList: cited.map((key) => registry.cslById.get(key)).filter(Boolean) };
     }
 
     // Every list in its place (#989): a part's list holds the part's works (#628, #190 split_bib: drawn from the one
@@ -458,12 +461,8 @@ export function enscribeBibliography() {
     wordCitations(file, citations, outside ?? record, groups, held);
 
     let documentLists = 0;
-    for (const { parent, index, unit, chapter, depth, headless, marker, written, asks, citedHere } of lists) {
-      // A list outside every part is headed at the level it stands at (#521), but the first in the part of a book's
-      // list, whose title is its heading (#994); a part's list at its part's level: h2, and h3 in a chapter a part
-      // holds, as the chapter's title (#684).
-      const { node, ids } = listFor(asks, citedHere,
-        { chapterScoped: unit != null, authored: !written, level: unit == null ? marker.listHeadingLevel : depth, copy: unit == null && documentLists > 0, headless });
+    for (const { parent, index, unit, chapter, written, asks, citedHere } of lists) {
+      const { node, ids } = listFor(asks, citedHere, { chapterScoped: unit != null, authored: !written, copy: unit == null && documentLists > 0 });
       if (unit == null) documentLists += 1;
       keep(unit, ids);
       replaceMarker(parent, index, node);

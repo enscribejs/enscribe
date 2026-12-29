@@ -1,7 +1,7 @@
 {
   "tags": {
     "<emd-article>": {
-      "compartment": "<article>\n      <article-front>\n        <slot name=\"slot-1\"></slot>\n      </article-front>\n      <article-body>\n        <slot name=\"slot-2\"></slot>\n      </article-body>\n      <article-back>\n        <slot name=\"slot-3\"></slot>\n      </article-back>\n    </article>",
+      "compartment": "<article>\n      <article-front>\n        <slot name=\"slot-1\"></slot>\n      </article-front>\n      <article-body>\n        <slot name=\"slot-2\"></slot>\n      </article-body>\n      <article-back>\n        <slot name=\"slot-3\"></slot>\n        <bibliography>\n          <div class=\"csl-bib-body\">\n            <div id=\"ref-lee2020\" data-csl-entry-id=\"lee2020\" class=\"csl-entry\">Lee, A. (2020). Steeping and heat. <i>Journal of Tea</i>.</div>\n          </div>\n        </bibliography>\n      </article-back>\n    </article>",
       "slots": {
         "slot-1": [
           "<emd-meta>"
@@ -10,8 +10,7 @@
           "<emd-section id=\"sec:method\">"
         ],
         "slot-3": [
-          "<emd-endnotes data-emd-added>",
-          "<emd-bibliography data-emd-added>"
+          "<emd-endnotes data-emd-added>"
         ]
       }
     },
@@ -32,9 +31,9 @@
       }
     },
     "<emd-section id=\"sec:method\">": {
-      "compartment": "<section id=\"sec:method\">\n          <slot></slot>\n        </section>",
+      "compartment": "<section id=\"sec:method\">\n          <slot name=\"slot-1\"></slot>\n        </section>",
       "slots": {
-        "(no name)": [
+        "slot-1": [
           "<emd-title> 2",
           "<p>",
           "<emd-fig id=\"fig:cup\" src=\"cup.png\">",
@@ -142,15 +141,13 @@
       "slots": {}
     }
   },
-  "lists": {},
+  "lists": {
+    "<emd-bibliography>": "<bibliography data-emd-added=\"\">\n          <div class=\"csl-bib-body\">\n            <div id=\"ref-lee2020\" data-csl-entry-id=\"lee2020\" class=\"csl-entry\">Lee, A. (2020). Steeping and heat. <i>Journal of Tea</i>.</div>\n          </div>\n        </bibliography>"
+  },
   "added": [
     {
       "into": "<emd-article>",
       "added": "<emd-endnotes data-emd-added=\"\"><note-list class=\"endnotes\" data-emd-added=\"\">\n          <ol>\n            <li id=\"note-1\">\n              <p><sup>1</sup> Measured with a probe thermometer. <a href=\"#noteref-1\" class=\"note-backref\" aria-label=\"back to text\">↩</a></p>\n            </li>\n          </ol>\n        </note-list></emd-endnotes>"
-    },
-    {
-      "into": "<emd-article>",
-      "added": "<emd-bibliography data-emd-added=\"\"><bibliography data-emd-added=\"\"><h2>References</h2><div class=\"csl-bib-body\">\n  <div id=\"ref-lee2020\" data-csl-entry-id=\"lee2020\" class=\"csl-entry\">Lee, A. (2020). Steeping and heat. <i>Journal of Tea</i>.</div>\n</div></bibliography></emd-bibliography>"
     },
     {
       "into": "<emd-note>",

@@ -177,10 +177,9 @@ The rule is for words that have a child of their own name. These have none,
 and stay plain words: an image's `alt=` (what a screen reader says), a link's
 and an abbreviation's `title=` (a tooltip, which HTML holds as text), a site
 menu's `<nav-group title=…>`, an author's or an editor's `name=` (a field of a
-person's record), and the settings that name a heading, `toc-title` and
-`bibliography-heading`: a setting is a flat attribute of `<config>`, which has
-no child form (#123), and its word is a label of the document's apparatus, set
-once.
+person's record), and the setting that names a heading, `toc-title`: a setting
+is a flat attribute of `<config>`, which has no child form (#123), and its word
+is a label of the document's apparatus, set once.
 
 ## Members
 

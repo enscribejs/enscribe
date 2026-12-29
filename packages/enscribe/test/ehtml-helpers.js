@@ -48,7 +48,8 @@ export function enscribeNames() {
 
 /** A tree with what records the shorthand's spelling or a place in a file left out (see ehtml-same-tree.test.js). */
 export function withoutSpellingAndPlaces(tree) {
-  const drop = new Set(['position', 'contentPlaces', 'valuePlaces', 'constructs', 'form', 'rawArgs', 'paragraphUnwrapped']);
+  // `selfClosing` too: `<x />` and `<x></x>` are two spellings of one empty tag, and HTML writes only the second.
+  const drop = new Set(['position', 'contentPlaces', 'valuePlaces', 'constructs', 'form', 'rawArgs', 'paragraphUnwrapped', 'selfClosing']);
   return JSON.parse(JSON.stringify(tree, (key, value) => {
     if (drop.has(key)) return undefined;
     if (key === 'data' && value && typeof value === 'object') {

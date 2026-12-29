@@ -147,7 +147,7 @@ These are the fields a citation style draws on when rendering the entry. They ar
 
 ## Placement
 
-Generated `<bib-entry>` elements live inside the assembled `<bibliography>` (auto-placed in `<article-back>` / `<book-back>`, or where an explicit empty `<bibliography>` marks). Authors place the *source* data — `<library>` blocks — inside `<data>`:
+Generated `<bib-entry>` elements live inside the assembled `<bibliography>`, where the author writes an empty `<bibliography>`. Authors place the *source* data — `<library>` blocks — inside `<data>`:
 
 ```
 <data>

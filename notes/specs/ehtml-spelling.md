@@ -41,8 +41,8 @@ the shorthand. HTML outside the root is the page's own, and Enscribe does not re
 that a page of ordinary HTML with some Enscribe tags in it is a document Enscribe reads: Enscribe reads each of its
 Enscribe tags, and keeps the rest of the page as written, as in any loose document (see "Strict and loose"). Such a
 page has no root to carry the strict flag, so it is always loose. Its `<body>` is HTML's own element, so it has no
-compartment, but the lists Enscribe adds to a document's root (the list of notes, the list of references) are added
-to the `<body>`, as marked children, at its end. A page with no `<body>` either, a frameset, is read whole.
+compartment, but the list of notes Enscribe adds to a document's root is added to the `<body>`, as a marked child, at
+its end. (Enscribe adds no list of references: one stands only where its author writes it, reply 39-87.) A page with no `<body>` either, a frameset, is read whole.
 
 A book part's short name, such as `<emd-chapter>`, stands only where the shorthand's name expands: in a book, for
 every kind but an appendix, which an article may hold too (#100). Anywhere else Enscribe says so and keeps the tag as
@@ -313,8 +313,8 @@ Enscribe adds that a link leads to stand in the page, as ordinary children of a 
 (`data-emd-added`) so that reading the document again skips them:
 
 - the list of notes and the list of references, in `<emd-endnotes>` and `<emd-bibliography>`. The author may
-  place either tag; where the author places neither, Enscribe adds it, near the end of the root (see "The two
-  lists", below);
+  place either tag; where the author places no `<emd-endnotes>`, Enscribe adds it, near the end of the root (see "The
+  two lists", below). A list of references stands only where its author places it: Enscribe adds none (reply 39-87);
 - a note's marker, the "1" that the note's "↩" in the list of notes leads back to. It is a child of the note's
   tag, and a named slot in the note's compartment shows it in its place (see "What a link leads to", below):
 
@@ -465,7 +465,8 @@ stands only in those copies, and is shown there, because a note's compartment sh
 **The two lists.** `endnotes.md` and `bibliography.md` each name, in `list_element`, the element of today's
 page that holds the list Enscribe makes for the tag. When the author placed the tag, that list carries the
 tag's link, and the library puts the list's content into the tag as ordinary children, each marked
-`data-emd-added`. When the author did not place it, the library adds the tag itself, marked
+`data-emd-added`. When the author did not place it (a list of notes; a list of references is never added), the library
+adds the tag itself, marked
 `data-emd-added`, as the last child of the nearest tag around the list that carries a link: the root of an
 article, or a section whose notes are collected at its end. That tag's compartment shows it with a slot,
 where the list stands on today's page.

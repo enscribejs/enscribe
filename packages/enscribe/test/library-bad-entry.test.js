@@ -48,7 +48,8 @@ const BAD_KINDS = {
 const CLEAN_DOC = "<meta type=article>\n  <title | A library with no bad entry>\n</meta>\n\nKnuth wrote <cite @knuth1984>. A workshop paper <cite @child2001, p. 12>, an old\nresult <cite @goedel1931>, an entry in parentheses <cite @paren2010>, and one\ninline entry <cite @inline1999> and one CSL-JSON entry <cite @csl2005>.\n\n<bibliography />\n\n<data>\n<library src=clean.bib />\n<library bibtex |\n@article{inline1999,\n  author = {Inline, Ina},\n  title = {An Inline Entry},\n  journal = {A Journal},\n  year = {1999}\n}\n>\n<library csl-json |\n[{\"id\": \"csl2005\", \"type\": \"book\", \"title\": \"A CSL-JSON Book\", \"author\": [{\"family\": \"Json\", \"given\": \"Cee\"}], \"issued\": {\"date-parts\": [[2005]]}}]\n>\n</data>\n";
 
 const CITES = 'A <cite @knuth1984> and <cite @lamport1986>.';
-const docWith = (libraryTag) => `${CITES}\n\n<data>\n${libraryTag}\n</data>\n`;
+// The author writes the list: Enscribe adds none (reply 39-87), and a citation names its entry only where a list holds it.
+const docWith = (libraryTag) => `${CITES}\n\n<bibliography />\n\n<data>\n${libraryTag}\n</data>\n`;
 
 // ─── helpers ─────────────────────────────────────────────────────────────────
 
@@ -84,7 +85,9 @@ export async function run() {
   // nothing else — of the page the code BEFORE #539 (main 07a26fff) rendered from CLEAN_DOC: cut
   // from that render, never re-rendered, but for one entry taken out of its list: `proc2001`, which
   // nothing cites, since a list holds the works cited (#155), and each citation's `data-refs`, the entry it goes to
-  // (#989; only that attribute differs). Only the <article> is pinned: the page's other bytes
+  // (#989; only that attribute differs). Cut again once, on 2026-12-28, for the list of references alone: a list has no
+  // heading of its own (reply 39-85), and the page writes the list's body as elements (#464), so the formatter lays it out
+  // on lines of its own and writes an ampersand in it as `&#x26;`. Only the <article> is pinned: the page's other bytes
   // (the tooltip library, its stylesheet, the hover script) have nothing to do with a library.
   // The fixture covers what the localizer must never disturb: @string, @comment, @preamble,
   // crossref, non-ASCII, parenthesised entries, an inline BibTeX library and a CSL-JSON one.
@@ -151,7 +154,7 @@ export async function run() {
   //       line inside a field, in a file that already holds a bad entry. Both pieces are
   //       withheld and BOTH are named; the other good entry is kept. Nothing is lost silently.
   withDir({ 'refs.bib': readFileSync(join(FIX, 'false-split.bib'), 'utf8') }, (dir) => {
-    const { html, stream } = render('<cite @knuth1984> <cite @lamport1986>\n\n<data>\n<library src=refs.bib />\n</data>\n', { assetsDir: dir });
+    const { html, stream } = render('<cite @knuth1984> <cite @lamport1986>\n\n<bibliography />\n\n<data>\n<library src=refs.bib />\n</data>\n', { assetsDir: dir });
     resolves(html, 'lamport1986', '(Lamport, 1986)');
     assert.ok(html.includes('??cite: knuth1984??'), 'the split entry does not resolve, and its citation says so');
     for (const line of [1, 5, 9]) {
@@ -382,7 +385,7 @@ export async function run() {
     const INCOMPLETE = ' (the library did not load completely — see the library-load warnings)';
     withDir({ 'refs.bib': between(BAD_KINDS['a field line ending in a backslash']), 'good.bib': GOOD_A + '\n' + GOOD_B, 'empty.bib': '', 'prose.bib': 'Just prose.\n', 'refs-only-bad.bib': BAD_KINDS['an entry with no key'] }, (dir) => {
       // a library that loaded in part: a key in the lost entry, and a key nowhere
-      const partial = render('<cite @broken> <cite @knuth1984> <cite @nosuch>\n\n<data>\n<library src=refs.bib />\n</data>\n', { assetsDir: dir });
+      const partial = render('<cite @broken> <cite @knuth1984> <cite @nosuch>\n\n<bibliography />\n\n<data>\n<library src=refs.bib />\n</data>\n', { assetsDir: dir });
       assert.ok(partial.stream.includes(`cite-resolution: key not found in library: "broken"${INCOMPLETE}`), `the lost key points to the library — got ${JSON.stringify(partial.stream)}`);
       assert.ok(partial.stream.includes(`cite-resolution: key not found in library: "nosuch"${INCOMPLETE}`), 'so does any missing key');
       assert.ok(partial.html.includes('??cite: broken??') && partial.html.includes('data-keys="knuth1984" data-refs="ref-knuth1984">(Knuth, 1984)'), 'the page markers are unchanged');

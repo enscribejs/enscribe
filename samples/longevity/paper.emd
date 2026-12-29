@@ -795,6 +795,8 @@ The package has features that are interesting in their own right, including adap
 
 The author thanks four anonymous reviewers for valuable feedback. This research was supported financially by the Natural Sciences and Engineering Research Council of Canada (NSERC) via Discovery Grant RGPIN-2022-05001.
 
+<bibliography />
+
 <data>
 <library src=source/longevity.bib />
 </data>

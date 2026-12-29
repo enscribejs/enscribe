@@ -23,6 +23,7 @@ import { tmpdir } from 'node:os';
 import { createServer } from 'node:http';
 import { run } from '../src/cli.js';
 import { PART_NOT_READ } from '@enscribejs/enscribe/core/web-address';
+import { PART_NAMES_NO_FILE } from '@enscribejs/enscribe/core/paths';
 import { browserToUse, openBrowser } from './delivery-browser.mjs';
 
 /** Run the command; its error stream and its warnings (a website's build says them with console.warn, cli.js). */
@@ -234,6 +235,17 @@ export async function run_tests() {
     const remoteLive = invoke(['build', join(remote, 'site.emd'), '--live', '-o', join(remote, 'live')]);
     assert.equal(remoteLive.code, 0, remoteLive.err);
     if (!remoteLive.err.includes(PART_NOT_READ)) faults.push(`a footer named by a web address: the live folder's build does not say the rule:\n${remoteLive.err}`);
+    // A footer whose name names no file (#1072): not read either, on the built site and in the live folder's build.
+    const nameless = join(dir, 'nameless');
+    writeSite(nameless, { sidebar: false, footer: false });
+    writeFileSync(join(nameless, 'site.emd'), readFileSync(join(nameless, 'site.emd'), 'utf8') + '\n<footer src="#x" />\n');
+    const namelessRun = invoke(['build', join(nameless, 'site.emd'), '-o', join(nameless, 'out')]);
+    assert.equal(namelessRun.code, 0, namelessRun.err);
+    if (!namelessRun.err.includes(PART_NAMES_NO_FILE)) faults.push(`a footer named #x: the build does not say the name names no file:\n${namelessRun.err}`);
+    if (!readFileSync(join(nameless, 'out', 'index.html'), 'utf8').includes('enscribe-footer-error')) faults.push('a footer named #x: the home page does not show the marker');
+    const namelessLive = invoke(['build', join(nameless, 'site.emd'), '--live', '-o', join(nameless, 'live')]);
+    assert.equal(namelessLive.code, 0, namelessLive.err);
+    if (!namelessLive.err.includes(PART_NAMES_NO_FILE)) faults.push(`a footer named #x: the live folder's build does not say the name names no file:\n${namelessLive.err}`);
 
     // The live copy shows the same footer, in a real browser.
     const use = await browserToUse();

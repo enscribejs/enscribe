@@ -4,7 +4,7 @@
 // Quarto 1.11.9 shows the licence named in a document's metadata at the end of the page, after its footnotes and its
 // references, in a section headed "Reuse": <a rel="license" href="…">CC BY 4.0</a>. So does Enscribe: the licence
 // leaves the title block and is the last child of the document's back region, its name a link to its `href` marked
-// `rel="license"`; the stylesheet writes "Reuse" above the first licence, in the look of the references' heading. A
+// `rel="license"`; the stylesheet writes "Reuse" above the first licence, in the look of a heading of the back matter. A
 // licence with no `href` shows its name alone. A book's licence ends the book's back matter.
 //
 // Measured in Chrome at 1200 pixels and on a phone (390). Every input below was written for this test.
@@ -24,7 +24,8 @@ const LIBRARY = '<data>\n<library>\n@article{farrow2024, author = {Farrow, Imoge
 const HEAD = (meta) => `<meta type=article>\n<title | Moths and lights>\n<author | Imogen Farrow>\n${meta}\n</meta>\n\n${LIBRARY}\n`;
 const CASES = {
   // A licence with its address, after a note and a citation: it follows the list of notes and the references.
-  'a licence with its address': HEAD(`<license href="${CC}" | CC BY 4.0>`) + 'Words of the paper<note | A note.> and a citation <cite @farrow2024>.\n',
+  // The author writes the list: Enscribe adds none (reply 39-87).
+  'a licence with its address': HEAD(`<license href="${CC}" | CC BY 4.0>`) + 'Words of the paper<note | A note.> and a citation <cite @farrow2024>.\n\n<bibliography />\n',
   'a licence with no address': HEAD('<license | All rights reserved>') + 'Words of the paper.\n',
   'a licence written as an attribute': '<meta type=article title="Moths and lights" license="MIT License" />\n\nWords of the paper.\n',
   // The review: a note in the licence's name, and two licences.
@@ -118,15 +119,22 @@ export async function run_tests() {
         const shown = all.filter((e) => e.tagName.toLowerCase() === 'license' && e.getBoundingClientRect().height > 0);
         const lic = shown.find((e) => /^(article|book)-back$/.test(e.parentElement?.tagName.toLowerCase() ?? ''));
         const before = lic && getComputedStyle(lic, '::before');
-        const refs = document.querySelector('bibliography > h2');
         const body = document.querySelector('article-body, book-body');
+        // A list has no heading of its own (reply 39-85): "Reuse" looks as a heading of the back matter, a heading's font at
+        // an h3's size (RQ-META-S3), which is a subsection's heading's look. A heading made for the measure, then taken away.
+        const probe = document.createElement('sub-section-title');
+        probe.textContent = 'Heading';
+        (body ?? document.body).append(probe);
         const box = (el) => { const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right }; };
+        const look = getComputedStyle(probe);
+        const heading = { size: look.fontSize, weight: look.fontWeight, family: look.fontFamily };
+        probe.remove();
         return {
           count: shown.length,
           shown: Boolean(lic) && lic.getBoundingClientRect().height > 0,
           word: before?.content, display: before?.display,
           size: before?.fontSize, weight: before?.fontWeight, family: before?.fontFamily,
-          refs: refs ? { size: getComputedStyle(refs).fontSize, weight: getComputedStyle(refs).fontWeight, family: getComputedStyle(refs).fontFamily } : null,
+          heading,
           lic: lic ? box(lic) : null, body: body ? box(body) : null,
           link: lic?.querySelector('a[rel="license"]') ? box(lic.querySelector('a[rel="license"]')) : null,
           overflow: document.documentElement.scrollWidth - window.innerWidth,
@@ -142,7 +150,7 @@ export async function run_tests() {
         assert.ok(m.shown, `${width} px: the licence shows`);
         assert.equal(m.word, '"Reuse"', `${width} px: the word "Reuse" stands before the licence (${m.word})`);
         assert.equal(m.display, 'block', `${width} px: "Reuse" is a line of its own`);
-        assert.deepEqual({ size: m.size, weight: m.weight, family: m.family }, m.refs, `${width} px: "Reuse" looks as the references' heading does`);
+        assert.deepEqual({ size: m.size, weight: m.weight, family: m.family }, m.heading, `${width} px: "Reuse" looks as a heading of the back matter does, a subsection's heading's look`);
         assert.ok(m.lic.top >= m.body.bottom, `${width} px: the licence stands after the text, at the end of the page`);
         assert.ok(m.link && m.link.right <= width, `${width} px: the licence's link shows inside the window`);
         assert.ok(m.overflow <= 0, `${width} px: nothing is wider than the window (${m.overflow} px over)`);
@@ -159,7 +167,7 @@ export async function run_tests() {
         const h = await at(htmlDoc);
         assert.ok(h.shown && h.count === 1 && h.word === '"Reuse"' && h.link, `${width} px: a document written in HTML shows its licence once, at its end, under "Reuse", as a link`);
       }
-      console.log('PASS: license-reuse — at 1200 px and on a phone, "Reuse" stands above the licence at the end of the page, in the look of the references\' heading, the link inside the window; the same at the end of a book, and in a document written in HTML, once; "Reuse" once before two licences (Tier 2)');
+      console.log('PASS: license-reuse — at 1200 px and on a phone, "Reuse" stands above the licence at the end of the page, in the look of a heading of the back matter, the link inside the window; the same at the end of a book, and in a document written in HTML, once; "Reuse" once before two licences (Tier 2)');
     } finally {
       await browser.close();
     }

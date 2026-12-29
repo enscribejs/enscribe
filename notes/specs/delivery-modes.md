@@ -307,7 +307,8 @@ messages of those runs print then. A page's messages print the first time the pa
 article page's run, and a book page's reading of its whole text. A page drawn again prints nothing more, and
 neither do the editor's draws. The pass that numbers every page to collect the site's ids prints nothing: it
 reads each page without the other pages' ids, so a reference to another page is not found there. Each run is
-named for the file it reads, and a page given as a folder is read from its `index.emd`. So each line names the
+named for the file it reads, at its path in the site's folder (a page given as a folder is read from its
+`index.emd`, one given by a bare name from the file the site holds, `sub/page.emd`; #1069). So each line names the
 file it is about. The menu's run also reads a page written in the site's main file, and text written after
 an item, without the other pages' ids. So it can warn of a reference that the page finds; the build prints
 the same line (#974).

@@ -611,9 +611,10 @@ export async function run_tests() {
     const live = enscribe(site, ['build', 'index.emd', '--live', '--assets', 'cdn', '-o', join(root, 'live')]);
     assert.equal(live.code, 0, live.said);
     assert.doesNotMatch(live.said, /not found|outside/, `the live website finds every file:\n${live.said}`);
-    for (const f of ['home.emd/inc.emd', 'birds/my file.emd']) assert.ok(existsSync(join(root, 'live', f)), `the live website holds ${f}`);
-    // A page written as one file beside the main file has the picture it shows in its folder of the live site (#1022).
-    assert.ok(existsSync(join(root, 'live', 'home.emd', 'my pic.png')), 'the live website holds home.emd\'s picture where its page asks for it');
+    // Each file at its own path (#1069): the home page's included file and its picture beside it, at the site's top.
+    for (const f of ['inc.emd', 'birds/my file.emd']) assert.ok(existsSync(join(root, 'live', f)), `the live website holds ${f}`);
+    // A page written as one file beside the main file has the picture it shows beside it in the live site (#1022).
+    assert.ok(existsSync(join(root, 'live', 'my pic.png')), 'the live website holds home.emd\'s picture where its page asks for it');
   });
 
   for (const [name, fn] of cases) {

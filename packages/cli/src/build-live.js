@@ -360,10 +360,9 @@ export function buildLiveFolder({ master, outDir, title, edit = false, delivery 
     // #286: a website nav `<item src>` may resolve to a PAGE-DIRECTORY (src="home" → its body
     // home/index.emd, the #278 page-body model). Map it to its entry FILE via the SAME resolver the
     // static build uses (resolvePageSource — one shared resolver, not a fork) so copyFileSync gets a
-    // file, not a directory (the EISDIR crash, #286). The dest stays `src`: the live shell fetches each
-    // page by its raw src (fetchSourceText(p.src) — no /index.emd fallback), so the body must be served
-    // at exactly that path. Book/article children are always flat `.emd` files, so they skip the resolver
-    // and copy as before (byte-identical). An unresolvable website page is skipped (warn), not a crash.
+    // file, not a directory (the EISDIR crash, #286). The file is held at its own path (#1069, below), which the
+    // live page fetches from the page list. Book/article children are always flat `.emd` files, so they skip the
+    // resolver and copy as before (byte-identical). An unresolvable website page is skipped (warn), not a crash.
     const resolved = isWebsite ? resolvePageSource(masterDir, src) : null;
     if (isWebsite && !resolved) {
       console.warn(`enscribe build (--live): could not load "${src}": ${FILE_NOT_FOUND} — skipped`);

@@ -1877,7 +1877,9 @@ export async function mountLiveWebsite(target, source, options = {}) {
   // site's top. A live folder built without them gives what the page's `src` names (pageFileName).
   const pageMasterName = (src) => pages?.[src]?.main ?? pageFileName(src).split('/').pop();
   const pageFolder = (src) => pages?.[src]?.folder ?? dirOf(pageFileName(src));
-  // Where the live copy holds a page's file (#1069): its folder and its name, from the live folder's top.
+  // Where the live copy holds a page's file (#1069): its folder and its name, from the live folder's top. With no page
+  // list (a website mounted by a page the live build did not write), the file the page's `src` names: a `.emd` file as
+  // named, any other name a folder's `index.emd`; a page a site holds as `<src>.emd` is then not found.
   const pagePath = (src) => (pages?.[src] ? [pageFolder(src), pageMasterName(src)].filter(Boolean).join('/') : pageFileName(src));
   const editable = !!editor || typeof editorFactory === 'function';
   const debounceMs = editDebounceMs ?? 250;
@@ -2069,9 +2071,9 @@ export async function mountLiveWebsite(target, source, options = {}) {
   const firstSlug = pageData[0]?.slug ?? null;
   const pageBySlug = new Map(pageData.map((pd) => [pd.slug, pd]));
 
-  // Each page is drawn at the live folder's top, and its files stand in its own folder there, `<src>/` (build-live.js):
-  // its page writer writes a name behind that folder, and a name from `/` from the top (#352, #625). A page written in
-  // the main file names its files from the site's top.
+  // Each page is drawn at the live folder's top, and its files stand at their own paths there, its own beside its file
+  // (build-live.js, #1069): its page writer writes a name behind the page's folder, and a name from `/` from the top
+  // (#352, #625). A page written in the main file names its files from the site's top.
   const links = siteLinks({ seedRegistry, idToOwner, places, linkedPlaces, pageOf: (slug) => pageBySlug.get(slug), look,
     placeOf: (slug) => { const pd = pageBySlug.get(slug); return { here: pd && !pd.inline ? pageFolder(pd.resolved.sourcePath) : '' }; } });
   // Resolve `?page=` → a page (empty → the first page; unknown → not-found).
@@ -2173,7 +2175,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
     // A page written inside the main file is its tree; it has no source.
     // A page written in the main file reads that file. `said` is given by a reading draw only: the editor's draws print
     // nothing (delivery-modes.md, "Live surfaces").
-    const path = pd.inline ? siteMasterName : pageFileName(src);
+    const path = pd.inline ? siteMasterName : pagePath(src);
     // Each draw shows the page's look in the head (showRunLook) and keeps it with the page, for a draw from the cache.
     const draw = (source, reader, said) => {
       let tokens = siteTokens;
@@ -2228,7 +2230,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
     const loaded = loadedBySrc.get(src) || {};
     const fileData = () => links.data(pd.slug);
     const { tree, data } = assembleLoaded(proc, pd.source, loaded, pageMasterName(src), pageFolder(src));
-    const file = new VFile({ path: pageFileName(src), data: { ...data, [ENSCRIBE_LOADED_SOURCES]: loaded, ...fileData() } });   // #973
+    const file = new VFile({ path: pagePath(src), data: { ...data, [ENSCRIBE_LOADED_SOURCES]: loaded, ...fileData() } });   // #973
     tree.children = spliceBookInterstitial(tree.children, pd.bookTrailing);   // the same splice Phase 1 harvested
     const numbered = proc.runSync(tree, file);
     showRunLook(file);   // the book's look in the head (pageLook), as on the built site

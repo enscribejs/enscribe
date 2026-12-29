@@ -209,6 +209,7 @@ const WORD_RULE_LIST = {
   'pandoc export cite-suppress-author': { to: 'W1', back: 'W1' },
   'pandoc export bibliography': { to: 'W1', back: 'W1' },
   'pandoc export bibliography-full': { to: 'W1', back: 'W1' },
+  'pandoc export bibliography-id': { to: 'W1', back: 'W1' },
   // The part that holds a book's list (#994): it comes back as the list, whose heading's words the setting holds.
   'pandoc export book-part-references': { back: 'W6' },
   'pandoc export data': { to: 'W7', back: 'W7' },

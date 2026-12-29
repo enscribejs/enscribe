@@ -16550,7 +16550,7 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "cite",
           "from": "cite",
-          "example": "Supported by data <cite @goodall2024>.\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
+          "example": "Supported by data <cite @goodall2024>.\n\n<bibliography />\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
           "disposition": "choice",
           "choice": "citation-style",
           "to": "Cite",
@@ -16580,11 +16580,13 @@ export const INTERCHANGE = deepFreeze({
           "id": "bibliography",
           "from": "bibliography",
           "example": "Supported by data <cite @goodall2024>.\n\n<bibliography />\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
-          "disposition": "maps",
-          "to": "Meta[key=biblio-title]",
+          "disposition": "degrades",
+          "to": "Meta[key=bibliography]",
+          "message": "biblatex prints the list of references under a heading of its own, \"References\", where the page shows the list with none.",
+          "limit": "reader",
           "back": "bibliography",
           "round-trip": "maps",
-          "note": "biblatex prints the list at the end of the document (`\\printbibliography`), under the heading the page gives it. It comes back as the list where `\\printbibliography` stands (the macro file's mark, \"The LaTeX table\"); its `title=` option, the heading the page gave it, is named in the run as not read, and the list has Enscribe's heading.",
+          "note": "biblatex prints the list where Pandoc's template puts `\\printbibliography`, at the end of the document, under its own heading: the template has no way to say `heading=none` (a known problem marked `pandoc`). The export writes nothing of its own for the list; the metadata names its library. It comes back as the list where `\\printbibliography` stands (the macro file's mark, \"The LaTeX table\").",
           "frame": "body",
           "selectors": {
             "from": {
@@ -16599,7 +16601,7 @@ export const INTERCHANGE = deepFreeze({
                 {
                   "name": "key",
                   "op": "=",
-                  "value": "biblio-title",
+                  "value": "bibliography",
                 },
               ],
             },
@@ -16616,7 +16618,7 @@ export const INTERCHANGE = deepFreeze({
           "example": "Read on.\n\n<bibliography type=full />\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
           "disposition": "choice",
           "choice": "citation-style",
-          "to": "Meta[key=biblio-title]",
+          "to": "Meta[key=bibliography]",
           "back": "bibliography[type=full]",
           "round-trip": "maps",
           "note": "A list that asks for every work: `\\nocite{*}` before `\\printbibliography`, which Pandoc's writer writes from the metadata's entry `nocite`.",
@@ -16640,7 +16642,7 @@ export const INTERCHANGE = deepFreeze({
                 {
                   "name": "key",
                   "op": "=",
-                  "value": "biblio-title",
+                  "value": "bibliography",
                 },
               ],
             },
@@ -16663,7 +16665,7 @@ export const INTERCHANGE = deepFreeze({
           "variant": "standing before an appendix, as the page sets it",
           "example": "Supported by data <cite @goodall2024>.\n\n<bibliography />\n\n<appendix | Data>\n\nThe tables.\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
           "disposition": "degrades",
-          "to": "Meta[key=biblio-title]",
+          "to": "Meta[key=bibliography]",
           "message": "biblatex prints the list of references at the end of the document, after the appendices, where the page shows it before them.",
           "limit": "format",
           "back": "bibliography",
@@ -16683,7 +16685,7 @@ export const INTERCHANGE = deepFreeze({
                 {
                   "name": "key",
                   "op": "=",
-                  "value": "biblio-title",
+                  "value": "bibliography",
                 },
               ],
             },
@@ -16699,7 +16701,7 @@ export const INTERCHANGE = deepFreeze({
           "from": "bibliography[id]",
           "example": "Supported by data <cite @goodall2024>.\n\n<bibliography #mylist />\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
           "disposition": "degrades",
-          "to": "Meta[key=biblio-title]",
+          "to": "Meta[key=bibliography]",
           "message": "The id of a list of references is not written: biblatex's list has none.",
           "limit": "format",
           "back": "bibliography",
@@ -16723,7 +16725,7 @@ export const INTERCHANGE = deepFreeze({
                 {
                   "name": "key",
                   "op": "=",
-                  "value": "biblio-title",
+                  "value": "bibliography",
                 },
               ],
             },
@@ -28522,8 +28524,8 @@ export const INTERCHANGE = deepFreeze({
           "disposition": "maps",
           "to": "Div[id=refs]",
           "back": "bibliography[type=full]",
-          "round-trip": "degrades",
-          "note": "A list that asks for every work: the list's block, and the metadata's entry `nocite: \"@*\"`, the format's own request. It comes back as the same setting; the heading, as the row `bibliography` says.",
+          "round-trip": "maps",
+          "note": "A list that asks for every work: the list's block, and the metadata's entry `nocite: \"@*\"`, the format's own request. It comes back as the same setting.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -28558,6 +28560,47 @@ export const INTERCHANGE = deepFreeze({
                   "value": "full",
                 },
               ],
+            },
+          },
+        },
+        {
+          "id": "bibliography-id",
+          "from": "bibliography[id]",
+          "example": "Supported by data <cite @goodall2024>.\n\n<bibliography #mylist />\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
+          "disposition": "degrades",
+          "to": "Div[id=refs]",
+          "message": "The id of a list of references is not written: the list's block takes the id `refs`, which Pandoc needs.",
+          "limit": "format",
+          "back": "bibliography",
+          "round-trip": "degrades",
+          "note": "A heading over the list carried its id before a list had no heading of its own (reply 39-85).",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "=",
+                  "value": "refs",
+                },
+              ],
+            },
+            "back": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [],
             },
           },
         },
@@ -38409,6 +38452,48 @@ export const INTERCHANGE = deepFreeze({
           "inherited": "pandoc",
         },
         {
+          "id": "bibliography-id",
+          "from": "bibliography[id]",
+          "example": "Supported by data <cite @goodall2024>.\n\n<bibliography #mylist />\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
+          "disposition": "degrades",
+          "to": "Div[id=refs]",
+          "message": "The id of a list of references is not written: the list's block takes the id `refs`, which Pandoc needs.",
+          "limit": "format",
+          "back": "bibliography",
+          "round-trip": "degrades",
+          "note": "A heading over the list carried its id before a list had no heading of its own (reply 39-85).",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "=",
+                  "value": "refs",
+                },
+              ],
+            },
+            "back": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
           "id": "bib-entry",
           "from": "bib-entry",
           "example": "Supported by data <cite @goodall2024>.\n\n<bibliography />\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
@@ -41786,12 +41871,12 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "bibliography-full",
           "from": "bibliography[type=full]",
-          "example": "Read on.\n\n<bibliography #references type=full />\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
+          "example": "Read on.\n\n<bibliography type=full />\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
           "disposition": "maps",
-          "to": "Header.unnumbered",
+          "to": "Div[id=refs]",
           "back": "bibliography[type=full]",
           "round-trip": "maps",
-          "note": "A list that asks for every work: the list's heading and block, and the metadata's entry `nocite: \"@*\"`, Quarto's own request.",
+          "note": "A list that asks for every work: the block Quarto fills, with no heading, and the metadata's entry `nocite: \"@*\"`, Quarto's own request.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -41806,11 +41891,15 @@ export const INTERCHANGE = deepFreeze({
               ],
             },
             "to": {
-              "name": "Header",
-              "classes": [
-                "unnumbered",
+              "name": "Div",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "=",
+                  "value": "refs",
+                },
               ],
-              "attrs": [],
             },
             "back": {
               "name": "bibliography",

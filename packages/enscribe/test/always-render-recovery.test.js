@@ -12,6 +12,7 @@
 // and it is output-neutral for well-formed documents.
 
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { unified } from 'unified';
 import remarkParse from 'remark-parse';
 import { visit } from 'unist-util-visit';
@@ -193,5 +194,27 @@ export function run() {
     assert.ok(unknown[0].line != null, 'carries the authored position');
     assert.ok(String(file).includes('wibble'), 'the unknown tag still renders visibly (always-renders)');
     console.log('PASS: #412 — unknown-tag warning joins the message stream with position');
+  }
+
+  // ── #1083: a `$$` left open in the words of a tag left open: the run ends ──
+  // The reading by place (#1049) was built by copying a reader that had already read. Such a copy keeps the extensions its
+  // plugins registered, so it registered Enscribe's syntax twice, and the two copies of the paragraph that holds a tag's
+  // lines then asked each other without end, until memory ran out. Each input runs in a process of its own, with a time
+  // and a memory limit, so that a run that never ends fails this test instead of hanging it.
+  {
+    const engine = new URL('../src/interpreter/index.js', import.meta.url).href;
+    for (const src of ['<i | $$ x\n\n<em | y\nz\n', '> A <b |  $$ <aside | \n> ? <i | y z <<i | < \n']) {
+      const script = `const { buildEnscribePipeline } = await import(${JSON.stringify(engine)});\n` +
+        `const html = String(buildEnscribePipeline({ embedResources: false }).processSync(${JSON.stringify(src)}));\n` +
+        "process.stdout.write(html.includes('<tag-error>') ? 'flagged' : 'no flag');\n";
+      let out;
+      try {
+        out = execFileSync(process.execPath, ['--max-old-space-size=256', '--input-type=module', '-e', script], { timeout: 60000, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+      } catch (err) {
+        assert.fail(`#1083: ${JSON.stringify(src)} did not finish (${err.signal ?? `exit ${err.status}`}): ${String(err.stderr ?? '').split('\n').find((line) => /heap|Error/.test(line)) ?? ''}`);
+      }
+      assert.equal(out, 'flagged', `#1083: ${JSON.stringify(src)} renders, its tags left open flagged`);
+    }
+    console.log('PASS: #1083 — a $$ left open in the words of a tag left open: the run ends, and the tags left open are flagged');
   }
 }

@@ -4,7 +4,7 @@
 <author | The Enscribe Project>
 </meta>
 
-What the home page names, what <a compare | the comparison with other tools> asks about, and what is planned that a reader may ask about, and where each stands today. Something that is planned links the issue that plans it. For each format's detail, see <a interchange | What translates>; for the rest, <a https://github.com/enscribejs/enscribe/blob/main/STATUS.md | the project's status>.
+What the home page names, what <a compare | the comparison with other tools> asks about, and what is planned that a reader may ask about, and where each stands today. Something that is planned links the issue that plans it. For each format's detail, see <a interchange | What translates>; for the rest, <a https://github.com/enscribejs/enscribe/blob/main/STATUS.md | the project's status>. A few unusual combinations do not work well yet: <a known-rough-edges | Known rough edges> lists each one and how to avoid it.
 
 <table md -numbered>
 | What | Today |

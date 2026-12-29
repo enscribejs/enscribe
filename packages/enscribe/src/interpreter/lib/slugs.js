@@ -1,16 +1,36 @@
-// Names made from words: a page's file or route, and a heading's address. One rule makes both.
+// Names made from words: a page's file or route, and a heading's address. One rule makes both. The letters every name
+// keeps, a box's slug made from its id among them, are one function's (keptLetters).
+
+/** The letters a name keeps, as a character class's inside: a letter, a mark (a vowel sign, an accent) or a digit of any
+ *  script. The one statement of them (reply 127): keptLetters folds by it, and places.js reads a page's name by it. It
+ *  holds only in a pattern with the `u` flag (without it, `\p{L}` is the letters `p`, `{`, `L`, `}`). */
+export const NAME_LETTERS = '\\p{L}\\p{M}\\p{N}';
+const NOT_NAME_LETTERS = new RegExp(`[^${NAME_LETTERS}]+`, 'gu');
+
+/**
+ * The letters a name keeps (reply 127; #1053 came from two copies of this rule): the letters, marks and digits of every
+ * script (a vowel sign or an accent belongs to its letter), a run of anything else one `-`, none at the ends; '' when
+ * nothing is left. A page's name and a heading's address (slugifyPage) and a box's slug (minipageScopeSlug) ask it; what
+ * each does besides is its own: a name from words leaves out what shows nothing, lower-cases and normalizes, and a box's
+ * slug keeps its id as written.
+ * @param {string} s
+ * @returns {string}
+ */
+export function keptLetters(s) {
+  return String(s ?? '').replace(NOT_NAME_LETTERS, '-').replace(/^-+|-+$/g, '');
+}
 
 /** A name from words (website.md, "What a slug keeps"; #588, #643): the words in lower case, the letters and digits of
  *  every script kept (a vowel sign or an accent belongs to its letter), what shows nothing left out (SHOWS_NOTHING), a run
- *  of anything else one `-`, none at the ends, in NFC; '' when nothing is left. A page's file or route, a group's folder, and a page's own `<meta slug>`. */
+ *  of anything else one `-`, none at the ends, in NFC; '' when nothing is left. A page's file or route and a page's own
+ *  `<meta slug>`; a name made from a title is then cut to its length (titleName). */
 export function slugifyPage(s) {
-  return String(s ?? '').replace(SHOWS_NOTHING, '').normalize('NFC')
+  return keptLetters(String(s ?? '').replace(SHOWS_NOTHING, '').normalize('NFC')
     // The Turkish İ's one lower-case letter is i, as a Turkish author types it (reply 39-80); JavaScript's lower case gives
     // i with a dot above (its full mapping). Pandoc's default rule gives i too, by dropping every mark, which this rule
     // does not: a vowel sign or an accent belongs to its letter.
     .replace(/\u0130/g, 'i')
-    .toLowerCase().normalize('NFC')
-    .replace(/[^\p{L}\p{M}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '');
+    .toLowerCase().normalize('NFC'));
 }
 
 /** What shows nothing in a name, and is left out of it, so it splits no word (reply 39-80, as Pandoc leaves it out):
@@ -36,8 +56,9 @@ const bytesOf = (text) => new TextEncoder().encode(text).length;
  * A page's name made from its title (#1054): its name by the one rule (slugifyPage), keeping at most its first 80
  * characters (a letter with its marks is one), cut back to the end of a whole word, and never more than 200 bytes; a
  * name with no word break in what it keeps, and one cut beside a letter of a script written without spaces, is cut at a
- * whole character. A book's chapter page, a website's page named
- * from its title, and a group's folder take it; a name the author gives (`<meta slug>`, an id) and a heading's address
+ * whole character. A book's chapter page, a website's page named from its title, a group's folder and the file Save
+ * suggests for a page kept as one file (save-single-file.js) take it;
+ * a name the author gives (`<meta slug>`, an id) and a heading's address
  * take slugifyPage whole. `whole` is the uncut name when it cut, so the run can say what it did, else null.
  * @param {string} title
  * @returns {{ name: string, whole: string|null }}

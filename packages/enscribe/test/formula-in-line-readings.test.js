@@ -9,7 +9,8 @@
 //   - "changed by #967": a formula tag opened in a line holds its paragraph to its closer (shorthand-syntax.md, "A tag
 //     that sits in a line of text", the exception for formula tags);
 //   - "flagged by (d)": the tag held lines and met no closer, so it is flagged and the lines it held read again;
-//   - "#1049": an open formula tag hides what follows past the blank line, which #1049 holds.
+//   - "read again by #1049": a tag that a blank line ends, left open, is read again from its top-level block;
+//   - "#1049": what #1049 still holds (an open formula tag that holds no lines hides a later footnote).
 // When a later change moves a reading, this test names the input. Accepting the move means editing its entry: the page
 // and warnings, and what it reads, with the reason.
 //
@@ -48,4 +49,4 @@ if (moved.length) {
   console.error(`FAIL: ${moved.length} of ${count} stored formula readings (#967) moved:\n  ${moved.join('\n  ')}`);
   process.exit(1);
 }
-console.log(`PASS: formula-in-line-readings (#967) — ${count} stored readings hold: each reads as on main, or as the spec says #967 or (d) changes it`);
+console.log(`PASS: formula-in-line-readings (#967) — ${count} stored readings hold: each reads as on main, or as the spec says #967, (d) or #1049 changes it`);

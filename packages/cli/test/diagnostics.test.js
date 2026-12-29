@@ -319,6 +319,100 @@ export async function run_tests() {
     }
   }
 
+  // ── #1064: the terminal lists a message under the file the command read: an escape in the name is its letter, and a
+  //    `?…` tail is no part of it, from a folder and from `/`. The page's record keeps the name as the document writes
+  //    it, which is its address. ──
+  {
+    const dir = mkdtempSync(join(tmpdir(), 'enscribe-1064-'));
+    const cwd = process.cwd();
+    try {
+      mkdirSync(join(dir, 'paper', 'parts'), { recursive: true });
+      writeFileSync(join(dir, 'paper', 'main.emd'), 'The paper begins.\n\n<include src=parts/my%20intro.emd />\n\n<include src=/parts/caf%C3%A9.emd />\n\n<include src=parts/tail.emd?v=2 />\n\n<include src=parts/hash.emd#part />\n');
+      writeFileSync(join(dir, 'paper', 'parts', 'my intro.emd'), 'Spaced.\n\nA tag Enscribe does not know: <owlwatch | at night>.\n');
+      writeFileSync(join(dir, 'paper', 'parts', 'café.emd'), 'Accented.\n\nA tag Enscribe does not know: <wrenwatch | at noon>.\n');
+      writeFileSync(join(dir, 'paper', 'parts', 'tail.emd'), 'Tailed.\n\nA tag Enscribe does not know: <kitewatch | at dawn>.\n');
+      writeFileSync(join(dir, 'paper', 'parts', 'hash.emd'), 'Hashed.\n\nA tag Enscribe does not know: <ternwatch | at dusk>.\n');
+      process.chdir(dir);
+      const typed = invoke(['render', 'paper/main.emd', '-o', 'paper.html']);
+      assert.equal(typed.code, 0, typed.err);
+      const lines = typed.err.split('\n');
+      for (const name of ['paper/parts/my intro.emd', 'paper/parts/café.emd', 'paper/parts/tail.emd', 'paper/parts/hash.emd']) {
+        assert.ok(lines.includes(name) && lines.includes(`  ${name}: 1`), `#1064: the terminal and the summary list ${name}, the file the command read:\n${typed.err}`);
+      }
+      assert.ok(!typed.err.includes('%20') && !typed.err.includes('%C3') && !typed.err.includes('?v=2') && !typed.err.includes('#part'), `#1064: no heading keeps the escape or the tail:\n${typed.err}`);
+      const page = readFileSync(join(dir, 'paper.html'), 'utf8');
+      assert.ok(page.includes('"file":"parts/my%20intro.emd"') && page.includes('"file":"/parts/caf%C3%A9.emd"') && page.includes('"file":"parts/tail.emd?v=2"'),
+        `#1064: the page's record names each file as the document writes it, its address`);
+      // Given a path on the computer, the full path of the file read, from a folder and from `/`.
+      const full = invoke(['render', join(dir, 'paper', 'main.emd'), '-o', join(dir, 'paper-full.html')]);
+      assert.equal(full.code, 0, full.err);
+      for (const name of [join(dir, 'paper', 'parts', 'my intro.emd'), join(dir, 'paper', 'parts', 'café.emd')]) {
+        assert.ok(full.err.split('\n').includes(name) && full.err.split('\n').includes(`  ${name}: 1`), `#1064: a full path given, the full path read, in the terminal and the summary:\n${full.err}`);
+      }
+      // Given a path through the folder above the main file's, from inside that folder: the run's folder as the command
+      // spelled it, joined to the file's path from it, as the main file's own messages are named (review, finding 2).
+      process.chdir(join(dir, 'paper'));
+      const around = invoke(['render', '../paper/main.emd', '-o', '../paper-around.html']);
+      assert.equal(around.code, 0, around.err);
+      assert.ok(around.err.split('\n').includes('../paper/parts/my intro.emd') && around.err.split('\n').includes('../paper/parts/café.emd'),
+        `#1064: ../paper/main.emd names ../paper/parts/my intro.emd, as the command spelled the run's folder:\n${around.err}`);
+      console.log('PASS: #1064 — the terminal lists a message under the file the command read: an escape is its letter, a tail no part of it');
+    } finally {
+      process.chdir(cwd);
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
+
+  // ── #1074 (way B, reply 42-65): no channel that reaches a published page writes a path the author did not write. A
+  //    duplicate id whose first declaration stands in another file, named from a folder (a book's chapter) and from `/`
+  //    (an article's part): the page's record names that file by the document's name, whatever path the command was
+  //    given; the terminal names the file the command read. ──
+  {
+    const dir = mkdtempSync(join(tmpdir(), 'enscribe-1074-'));
+    const cwd = process.cwd();
+    try {
+      mkdirSync(join(dir, 'book', 'parts'), { recursive: true });
+      mkdirSync(join(dir, 'paper', 'parts'), { recursive: true });
+      writeFileSync(join(dir, 'book', 'main.emd'), 'The book begins.\n\n<include src=parts/ch1.emd />\n\n<section #sec:again | Second>\n');
+      writeFileSync(join(dir, 'book', 'parts', 'ch1.emd'), '<section #sec:again | First>\n\nA chapter.\n');
+      writeFileSync(join(dir, 'paper', 'main.emd'), 'The paper begins.\n\n<include src=/parts/intro.emd />\n\n<section #sec:twice | Second>\n');
+      writeFileSync(join(dir, 'paper', 'parts', 'intro.emd'), '<section #sec:twice | First>\n\nThe introduction.\n');
+      const recordOf = (html) => html.match(/<script data-enscribe-diagnostics>([\s\S]*?)<\/script>/)?.[1] ?? '';
+      // The first declaration in the main file's own text, the second in a chapter (review): its place names no file, so
+      // the record names the main file by its own name, and the terminal by the path the command read.
+      mkdirSync(join(dir, 'essay', 'parts'), { recursive: true });
+      writeFileSync(join(dir, 'essay', 'main.emd'), '<section #sec:once | First>\n\nWords.\n\n<include src=parts/ch2.emd />\n');
+      writeFileSync(join(dir, 'essay', 'parts', 'ch2.emd'), '<section #sec:once | Second>\n\nMore words.\n');
+      const essay = invoke(['render', join(dir, 'essay', 'main.emd'), '-o', join(dir, 'essay-full.html')]);
+      assert.equal(essay.code, 0, essay.err);
+      const essayPage = readFileSync(join(dir, 'essay-full.html'), 'utf8');
+      assert.ok(!essayPage.includes(dir), `#1074: a first declaration in the main file's own text: the page holds no folder of the computer:\n${recordOf(essayPage)}`);
+      assert.ok(recordOf(essayPage).includes('first declared at main.emd:1:1'), `#1074: the record names the main file by its own name:\n${recordOf(essayPage)}`);
+      assert.ok(essay.err.includes(`first declared at ${join(dir, 'essay', 'main.emd')}:1:1`), `#1074: the terminal names it by the path the command read:\n${essay.err}`);
+      for (const [doc, inRecord] of [['book', 'first declared at parts/ch1.emd:1:1'], ['paper', 'first declared at /parts/intro.emd:1:1']]) {
+        // Given a full path: the page holds no folder of the computer, and its record names the file as the document does.
+        const full = invoke(['render', join(dir, doc, 'main.emd'), '-o', join(dir, `${doc}-full.html`)]);
+        assert.equal(full.code, 0, full.err);
+        const page = readFileSync(join(dir, `${doc}-full.html`), 'utf8');
+        assert.ok(!page.includes(dir), `#1074: the ${doc}'s page holds no folder of the computer:\n${recordOf(page)}`);
+        assert.ok(recordOf(page).includes(inRecord), `#1074: the ${doc}'s record says "${inRecord}":\n${recordOf(page)}`);
+        const read = join(dir, doc, 'parts', doc === 'book' ? 'ch1.emd' : 'intro.emd');
+        assert.ok(full.err.includes(`first declared at ${read}:1:1`), `#1074: the terminal names the file the command read, in full:\n${full.err}`);
+        // Given a path from the folder above: the terminal names it so, and the record is the same.
+        process.chdir(dir);
+        const typed = invoke(['render', `${doc}/main.emd`, '-o', `${doc}-typed.html`]);
+        assert.ok(typed.err.includes(`first declared at ${doc}/parts/${doc === 'book' ? 'ch1.emd' : 'intro.emd'}:1:1`),
+          `#1074: the terminal names the file from the folder above, as the command was given it:\n${typed.err}`);
+        assert.equal(recordOf(readFileSync(join(dir, `${doc}-typed.html`), 'utf8')), recordOf(page), `#1074: the ${doc}'s record does not depend on how the command was given`);
+        process.chdir(cwd);
+      }
+      console.log('PASS: #1074 — no channel that reaches a published page writes a path the author did not write; the terminal names the file the command read');
+    } finally {
+      process.chdir(cwd);
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
+
   // ── #619: a message about a chapter's file names that file, on every channel. The terminal lists each file's
   //    messages under its name, the summary counts each file on its own line, and each page's record names the file.
   //    The name is the chapter's path joined to the folder of the main file, as the command was given it. ──

@@ -21,7 +21,7 @@
 import { readFileSync, writeFileSync, copyFileSync, statSync } from 'node:fs';
 import { dirname, basename, join, resolve, extname, relative, sep } from 'node:path';
 import { createRequire } from 'node:module';
-import { buildEnscribePipeline, assembleRecordingReads, namesFilesOfTheProject, emitLiveShell, emitSingleFileShell, extractDocumentTitle, getInlineDisplayHead, collectDslNames, SINGLE_FILE_ASSETS } from '@enscribejs/enscribe';
+import { buildEnscribePipeline, assembleRecordingReads, namesFilesOfTheProject, emitLiveShell, emitSingleFileShell, extractDocumentTitle, getInlineDisplayHead, collectDslNames, SINGLE_FILE_ASSETS, siteFooterSource, notAFooterFile, footerFolderOf } from '@enscribejs/enscribe';
 import { ENSCRIBE_NAV_MODEL, ENSCRIBE_FILES_READ, ENSCRIBE_LOADED_SOURCES, ENSCRIBE_PAGE_NAMES } from '@enscribejs/enscribe/core/file-data-keys';
 import { classifyDocType } from '@enscribejs/enscribe/interpreter/lib/classify-doc-type';
 import { FILE_NOT_FOUND } from '@enscribejs/enscribe/core/read-failure';
@@ -277,10 +277,48 @@ export function buildLiveFolder({ master, outDir, title, edit = false, delivery 
   const held = {};      // the texts the command fetched, by address, which the page holds (#1050)
   const fromTheWeb = [];  // what the page fetches from the web when it is opened (#1050)
   if (isWebsite) {
+    // The site's footer (master-document.md, the footer's line; #1052): its file, held where the live page fetches it, at
+    // its name from the live folder's top, as the main file names it. Read off the main file before its run changes it.
+    // One that is not there, or stands outside the site's folder, is said; the live page then shows the footer's marker.
+    const footerSrc = siteFooterSource(tree.children);
     const file = { data: {} };
     proc.runSync(tree, file);
     // A page named by a web address is not held, and the live page shows its failed page with the rule (#1050).
     children = collectWebsitePageSrcs(file.data[ENSCRIBE_NAV_MODEL], (why) => console.warn(`enscribe build (--live): ${why} — skipped`));
+    const footerNotAFile = footerSrc ? notAFooterFile(footerSrc) : null;
+    if (footerNotAFile) console.warn(`${masterName}: <footer src="${footerSrc}">: ${footerNotAFile} — every page shows the footer's marker`);
+    else if (footerSrc) {
+      const from = fileAt(masterDir, footerSrc, masterDir);
+      const to = from === null ? null : placeOf(footerSrc);
+      if (from === null || to === null) console.warn(`${masterName} names the footer ${footerSrc}, which is not a file in its folder: the live folder does not hold it`);
+      else if (!isFileOn(from)) console.warn(`${masterName} names the footer ${footerSrc}: ${FILE_NOT_FOUND}; the live folder does not hold it`);
+      else {
+        copyInto(from, to);
+        // The files the footer reads, shows and links to, held where the live page asks for them, as a page's are (#1062):
+        // read in the footer's folder, held in its folder in the live folder.
+        const folder = footerFolderOf(footerSrc);
+        let footerDoc = null;
+        try { footerDoc = documentFiles(from, null, masterDir); } catch (err) {
+          console.warn(`${masterName}: the footer ${footerSrc} could not be read for the files it names (${err.message}): the live folder holds only the footer`);
+        }
+        for (const name of footerDoc ? [...footerDoc.read, ...footerDoc.shown, ...footerDoc.linked] : []) {
+          if (isWebAddress(name) || footerDoc.pdfs.has(name)) continue;
+          const at = fileAt(dirname(from), name, masterDir);
+          const there = at === null ? null : placeOf(name, folder);
+          if (at === null || !isFileOn(at)) continue;
+          if (there === null) console.warn(`${masterName}: the footer names ${name}, which is outside the site's folder: the live folder does not hold it`);
+          else copyInto(at, there);
+        }
+        // A picture in PDF the footer shows: its SVG made in the footer's folder, as a page's is in the page's (#907).
+        for (const [name, pdf] of footerDoc?.pdfs ?? []) {
+          const at = fileAt(dirname(from), pdf, masterDir);
+          const there = placeOf(name, folder);
+          if (at !== null && there !== null && isFileOn(at) && !landsOutside(relative(masterDir, at))) {
+            makePdfPicture(at, join(out, there), relative(masterDir, at).split(sep).join('/'), said);
+          }
+        }
+      }
+    }
   } else {
     // #626: a book or an article: every file it reads, shows or links to (documentFiles) is copied to its
     // one name; one it names that is not there is said, once — the page shows it missing.

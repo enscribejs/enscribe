@@ -240,13 +240,12 @@ at one seam (`packages/cli/src/diagnostics.js`); no pipeline plugin knows channe
 
 **A message names its own file (#619).** A book or an article may be written over several files, and
 each place in the tree says the file it stands in (`recursive-content-spec.md`, "Where a node stands").
-One function (`core/message-file.js`) says which file a message is about, and every channel asks it:
-the terminal, the summary, the page's record and the browser's console. The terminal and the summary
-name the file by the path the command was given, as below; the page's record names it by the place's
-one name alone (#574, above). A message whose place says a
-file names that file, by its one name joined to the folder of the file the run was given, as the
-command spelled it: for `enscribe build book/master.emd`, a warning about a place in `ch1.emd` names
-`book/ch1.emd`. A file named from `/` is named from the project's top (#1061; `master-document.md`, "A name from
+One function (`core/message-file.js`) says which file a message is about, by the name the document gives it. The
+page's record and the browser's console name the file by it: the record by the place's one name alone (#574, above).
+The terminal and the summary ask the one reader of a name which file that name addresses (#1064, below), and name it
+by the path the command was given. A message whose place says a file names that file there by the folder of the file
+the run was given, as the command spelled it, joined to the file's path from that folder: for `enscribe build
+book/master.emd`, a warning about a place in `ch1.emd` names `book/ch1.emd`. A file named from `/` is named from the project's top (#1061; `master-document.md`, "A name from
 `/`"): the rest of its name joined to the project's folder (a website's, its main file's), spelled as the run's own
 file is spelled. So for `enscribe render paper/main.emd`, a warning in `/parts/intro.emd` is listed under
 `paper/parts/intro.emd`, which a terminal opens. It is never listed under `/parts/intro.emd`, which a terminal opens
@@ -255,10 +254,24 @@ at the computer's root. A website's build gives each page's run the page's path 
 computer too. A file that one page reads from `/` and another page reads from its own folder then has one name, and
 the summary counts it on one line. The command gives the terminal's channel that folder; the browser's console,
 which has no folder of the computer, names such a file as the document writes it, its address from the live folder's
-top. The words of a message are the engine's, and the engine is not given the command's folder: a duplicate id's
-"first declared at" names a file read from `/` as the document writes it (`/parts/intro.emd:1:1`), in the terminal
-too. A website's page runs on a file of its own, given the page's file, whether the page is
-read straight from its file or put together from it and the files it names. Text of the website's
+top. A message whose words name another place, as a duplicate id's "first declared at", keeps that place beside its
+words (#1074; reply 42-65). Each channel writes those words with the namer it names the message's own file with,
+through one function (`messageWords`, `core/message-file.js`). The terminal names the file the command read: `first
+declared at paper/parts/intro.emd:1:1` for `enscribe render paper/main.emd`. The page's record names it by the
+document's name: `first declared at /parts/intro.emd:1:1`, or `parts/ch1.emd:1:1` for a file named from a folder. The
+browser's console names it as it names the message's own file. The message's own words hold the document's name, for
+any reader of the message that is not a channel. So no channel that reaches a published page writes a path the author
+did not write: not the folder of the path the command was given, and no folder of the computer. The terminal and the
+summary list a message under the file the command read (#1064): the reporter asks the one reader of a name (`fileAt`, "A
+name is a web address", below) which file the place's name addresses, and writes that
+file's path from the folder of the run's file, joined to that folder as the command spelled it. So `enscribe render
+../x/paper/main.emd` lists `../x/paper/parts/intro.emd`, and a full path given stays full. So an escape in a
+name is its letter, and a `?…` or `#…` tail is no part of it: `parts/my%20intro.emd` is listed under
+`paper/parts/my intro.emd`, and `parts/tail.emd?v=2` under `paper/parts/tail.emd`. A name that addresses no file on
+the computer is listed as the name joined above. The page's record and the browser's console name the file as the
+document writes it, which is its address, and so do their words for another place a message names. A website's page
+runs on a file of its own, given the page's file, whether the page is read straight from its file or put together from
+it and the files it names. Text of the website's
 main file that a page shows (written after its `<item src>`) says no file of its own yet, so a message
 about it names the page's file (#974). A message whose place says no file, a place in the master's own
 text, names the file the run was given. So does a message with no place, and a message about a piece the engine makes
@@ -528,9 +541,10 @@ instead of fetch) and forecloses the server.
   its run's lines are said once. A picture is carried only when it is one a browser shows: its type, as the server
   says it, or by the address's ending when the server says another kind (a raw file on GitHub comes as text), is a
   picture's (`image/…`); a picture in PDF named by a web address is not. A picture whose address does not answer,
-  answers with a web page (the one check, "What comes back must be the file"), or is no picture a browser shows, is
-  not carried: the build says why, once, the page loads it from its address when it is opened, and the build's line
-  with Enscribe inside (`--assets inlined`) says the page needs the network for it. Each address the command fetched
+  answers with a web page (the one check, "What comes back must be the file"), is named by `//` and a host (which a
+  command does not fetch, "A file named by a web address"), or is no picture a browser shows, is not carried: the
+  build says why, once, the page loads it from its address when it is opened, and the build's line with Enscribe
+  inside (`--assets inlined`) says the page needs the network for it. Each address the command fetched
   is noted as a text's is ("The run says it reached out"), on the run's file of the page that shows it, and follows
   its `<config quiet>`.
 - **A page of a website, as one file (#824).** A website's build can make a one-file copy of one of its pages, from the
@@ -570,7 +584,8 @@ instead of fetch) and forecloses the server.
   (there is no file to write back into) — and only when the page is editable. Save suggests the page's own
   file name (the last part of its address), so the reader replaces the file they opened; the document's
   title is the fallback when the page has no file name, named by the one rule of a page's name
-  (`website.md`, "What a slug keeps"; reply 39-80): "How fast tea cools" gives
+  (`website.md`, "What a slug keeps"; reply 39-80) and cut as every name made from a title is (`website.md`,
+  "How long a name made from a title may be"; reply 127): "How fast tea cools" gives
   `how-fast-tea-cools.html`, "Αρχή του ποταμού" `αρχή-του-ποταμού.html`, and a title that gives no
   name `enscribe-document.html`. The write path (`writeSavedFile`) lives beside
   `serializeSavedFile` in `master-document/save-single-file.js`; the vessel structure is unchanged (no
@@ -667,7 +682,8 @@ folder of the article, of the book's main file or of the website's main file (`m
 computer (`/home/me/zotero.bib`) is read the same way, so it is not found: the run says that a name from `/` is looked
 for in the project's folder, and that the file can be copied into the project or named by climbing out of the folder
 (`../../zotero.bib`). A `%` that starts no escape is a `%`. One function reads every name so, for every read and every
-copy (`fileAt`, `interpreter/lib/file-at.js`), given the folder the name is read in and the project's folder, and a
+copy (`fileAt`, `interpreter/lib/file-at.js`), given the folder the name is read in and the project's folder; the
+terminal names the file a message is about by it too ("A message names its own file", above; #1064); and a
 file's place in a folder a build writes is its name read the same way in that folder (`placeOf`,
 `packages/cli/src/lib/folder-names.js`): a live folder holds `my%20plot.png` as `my plot.png`, where a server finds it,
 and `/img/plot.png` at `img/plot.png` from its top. A file outside the document's folder (one that climbs above the folder) is read where it is:
@@ -748,7 +764,10 @@ December: "I accept the rules about web content"; `design-web-address-files-1.md
   (`master-document.md`, "A part is a file of the project").
 - **A file the document uses** (a library, a citation style's file, a table's or a dataset's data) is fetched by every
   command that reads a document and by every page, and a command says so (below, "Every command reads a file named by
-  a web address", which lists the commands; `import` and `import-jats` fetch nothing yet).
+  a web address", which lists the commands; `import` and `import-jats` fetch nothing yet). A page reads `//` and a host
+  on its own scheme; a command has no page, so it does not fetch such a name. It says, in the reader's words, that the
+  address cannot be fetched without its scheme, and that the author can write it with one (`https://…`). Enscribe does
+  not guess the scheme (reply 42-64).
 - **A file the page shows or links to** (a picture, a website's icon, a link) keeps its address: the reader's browser
   loads it.
 
@@ -759,16 +778,22 @@ or `kind: address` (`source-constructs.md`). The setting `citation-style` says i
 part's `src`) and the website's `<footer src>` are not attributes of the vocabulary: `master-document.md` defines them,
 and each is a part. One function answers, for the command line and the browser alike: `webAddressAnswer(role)`
 (`core/web-address.js`) gives `fetched`, `refused` or `kept`. Each reader asks it with the role of what it reads: the
-assembler and the live website's footer as parts; the website's step that reads the menu with the vocabulary's role
+assembler as a part; the website's footer as a part, through one check (`notAFooterFile`, `master-document/
+site-footer.js`) that the built site, the live folder's build and the live copy all ask; the website's step that reads
+the menu with the vocabulary's role
 of `<item src>`; and the engine's one reader of the files a document uses (`readNamedFile`) with the role its caller's
 attribute has in the vocabulary. That reader reads only files a document uses: any other role named with a web
 address is its caller's mistake, and throws.
 
 **What comes back must be the file.** A web address can answer with a web page about the file, not the file: the
 address of a file's page on GitHub (`https://github.com/…/blob/…`) answers with GitHub's page. When the server says it
-sent a web page (`text/html`) and what came back begins as one (after any white space, `<!doctype html` or `<html`, in
-any case), the answer is not read as the file: no reader of a file a document uses reads HTML. The reader says it
-could not read the file, for the reason `the address gave a web page, not the file: name the file's own address`. A
+sent a web page (`text/html`) and what came back begins as one, the answer is not read as the file: no reader of a file
+a document uses reads HTML. It begins as one when, after any white space, byte-order mark and HTML comments
+(`<!-- … -->`), it begins `<!doctype html` or `<html`, in any case (reply 42-64). A comment ends where HTML's parser
+ends it: at its first `-->` or `--!>`, and `<!-->` and `<!--->` are whole comments. HTML's parser reads `<?…>` as a
+comment too, ended at its first `>`, so an XML declaration (`<?xml version="1.0"?>`) before an XHTML page is skipped
+(reply 42-66). A CSL style begins with one and then `<style`, so it is still read. The check reads the whole answer.
+The reader says it could not read the file, for the reason `the address gave a web page, not the file: name the file's own address`. A
 server that sends a data file and calls it a web page, as a server program does by default (`…/export.php`), has it
 read, since what came back does not begin as a web page; no list of endings is kept (reply 42-63). A name that is not a
 web address is a file of the page's own folder, and is not judged. Both fetches ask one check, the command line's and

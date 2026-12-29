@@ -12,9 +12,10 @@
 // Options are the caller's to set. The pipeline options object is passed STRAIGHT THROUGH to
 // buildEnscribePipeline — no whitelisting, no defaults injected here — so a caller gets exactly what
 // an inline `buildEnscribePipeline(pipeOpts)` gave it. A standalone build passes the full set
-// (embedResources / dslMode / toc / theme / chapterNav / assetsDir); a website page passes only
-// `assetsDir` and `projectDir` (the site's folder, #625) and its other options stay at the library defaults — by design (a 45-page site does not
-// inline ~260 KB of KaTeX CSS into every page). The construction is identical either way.
+// (embedResources / dslMode / toc / theme / chapterNav / assetsDir); a website page passes
+// `assetsDir`, `projectDir` (the site's folder, #625) and, for an article page, the head's fonts and KaTeX skipped
+// (`documentFontsCss`, `katexCss`: the page's head links each once, #296); its other options stay at the library
+// defaults — by design (a 45-page site does not inline ~260 KB of KaTeX CSS into every page).
 
 import { dirname, basename, relative, sep } from 'node:path';
 import { VFile } from 'vfile';
@@ -22,9 +23,10 @@ import { readFileAt } from '@enscribejs/enscribe/interpreter/lib/file-at';
 import { buildEnscribePipeline, buildRenderingPipeline, readHtmlDocument, extractTitleFromTree, readPage } from '@enscribejs/enscribe';
 
 /**
- * Construct the document render pipeline. The one place `buildEnscribePipeline` is called for a
- * document render, and for the JATS export, which reads its source by runArticleFile (#576). (The
- * importers' tree renders are a separate, tree-not-source path.)
+ * Construct the document render pipeline: the pipeline every command reads a document in through readPage, the
+ * JATS export too (#576). (The importers' tree renders are a separate, tree-not-source path. Other places still
+ * build their own pipeline only to tell a document's kind or the files it names: build-live.js, pandoc-export.js,
+ * cli.js.)
  * @param {object} [pipeOpts] - buildEnscribePipeline options, verbatim (assetsDir, embedResources, …).
  */
 export function buildDocumentPipeline(pipeOpts = {}) {
@@ -104,19 +106,16 @@ export function renderArticleDocument(source, pipeOpts = {}) {
 
 /**
  * Render a PRE-PARSED article tree (mdast root) and return the processed VFile — the source-less
- * counterpart of renderArticleFile, for an inline website `<item | Title>` page whose content is
- * authored body nodes, not a child file (#417: the zero-length-splice case of §Transclusion).
- * Skips the parse step (the nodes are already parsed) and runs the same runSync → stringify the
- * source path runs, so an inline page renders byte-identically to the same body written as its own
- * article — AND, like renderArticleFile, carries its run's diagnostics in `file.messages` so an
- * inline page reaches the reporting seam like every other page (#402/#415). `data` seeds the VFile
- * BEFORE the run (the site read-through registry), exactly as the `{ value, data }` source form does.
+ * counterpart of renderArticleFile, for a tree an importer made (a document read from Pandoc's tree
+ * or from JATS): it has no source of its own to read. (A website's page written in its menu is read
+ * through readPage, as every page is.) Skips the parse step and runs the same runSync → stringify the
+ * source path runs, and carries its run's diagnostics in `file.messages` (#402). `data` seeds the VFile
+ * BEFORE the run, exactly as the `{ value, data }` source form does.
  * @param {object} tree     - an mdast root `{ type: 'root', children: [...] }`.
  * @param {object} [pipeOpts] - pipeline options (assetsDir, …), verbatim.
- * @param {object} [data]    - VFile data seeded before runSync (e.g. the site registry read-through).
- * @param {string} [path]    - the source file the tree was read from, when it has one (a website page assembled from
- *   its file and the files it names): the run's file takes it, as renderArticleFile's does, so each message names its
- *   file (#619). An inline page has none.
+ * @param {object} [data]    - VFile data seeded before runSync.
+ * @param {string} [path]    - the source file the tree was read from, when it has one: the run's file takes it, as
+ *   renderArticleFile's does, so each message names its file (#619).
  * @returns {import('vfile').VFile}
  */
 export function renderArticleTreeFile(tree, pipeOpts = {}, data = {}, path) {
@@ -132,19 +131,17 @@ export function renderArticleTreeFile(tree, pipeOpts = {}, data = {}, path) {
  * written in Enscribe — through the engine's one reading of a document (readPage), with a reader of this computer's
  * files. Returns `{ numbered, file, proc }` so the caller can detect the doc-type off `file.data`, publish per-chapter
  * pages (`publishBookPages({ numbered, file, proc, defaultCss })`), or stringify the single-page form
- * (`proc.stringify(numbered, file)`).
+ * (`proc.stringify(numbered, file)`). Assembly's diagnostics join the document's message stream (`file.message`,
+ * #402), so the reporting seam surfaces them with the master's filename.
  *
  * @param {object}   o
  * @param {string}   o.source     - the master .emd source.
  * @param {string}   o.sourcePath - the master's path (→ the VFile path; reachable for the registry harvest).
  * @param {string}   o.masterDir  - directory the children's `src` paths resolve against.
- * @param {Function} [o.warn]     - (message) => void, for assembler diagnostics. Default (#402): `file.message` —
- *   assembler diagnostics join the document's message stream, so the reporting seam surfaces them with the master's
- *   filename.
  * @param {object}   [o.pipeOpts] - pipeline options, passed through to buildDocumentPipeline.
  * @param {object}   [o.fileData] - seed values for the VFile's `data` BEFORE the run (the files the command fetched).
  */
-export function assembleAndNumber({ source, sourcePath, masterDir, warn, pipeOpts = {}, fileData }) {
+export function assembleAndNumber({ source, sourcePath, masterDir, pipeOpts = {}, fileData }) {
   const top = pipeOpts.projectDir ?? masterDir;
   const { tree, file, proc } = readPage(source, {
     name: sourcePath ? basename(sourcePath) : '',   // #424: the include chain begins with the master's own name
@@ -153,7 +150,6 @@ export function assembleAndNumber({ source, sourcePath, masterDir, warn, pipeOpt
     reader: diskReader(masterDir, top),
     pipelineFor: () => buildDocumentPipeline(pipeOpts),
     data: fileData,
-    ...(warn ? { warn: (m) => warn(m) } : {}),
     strictMode: pipeOpts.strictMode,
   });
   return { numbered: tree, file, proc };

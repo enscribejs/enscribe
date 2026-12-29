@@ -638,7 +638,9 @@ export function run_tests() {
     const bookHtml = String(read.proc.stringify(read.numbered, read.file));
     assert.ok(bookHtml.includes('The heron chapter words') && bookHtml.includes('The egret chapter words'),
       '#1094: a book with a stray $$ before its chapters keeps both chapters');
-    assert.ok(bookHtml.includes('enscribe-unclosed') || /\$\$/.test(bookHtml), '#1094: the stray $$ is still shown');
+    const flagAt = bookHtml.indexOf('Use <tag-error>');
+    assert.ok(flagAt >= 0 && /opens a formula with no closing/.test(bookHtml.slice(flagAt, flagAt + 200)), '#1094: the stray $$ is flagged where it stands');
+    assert.ok(flagAt < bookHtml.indexOf('The heron chapter words'), '#1094: the flag stands before the chapters, which follow it');
     // An article with an include, as `enscribe render` reads it (renderArticleFile).
     const article = '<meta type=article>\n<title | Plovers>\n</meta>\n\nBefore the stray sign.\n\nUse $$ alone.\n\n<include src=part.emd />\n\nAfter the part.\n';
     const articleHtml = String(renderArticleFile({ value: article, path: join(dir, 'plovers.emd') }));
@@ -651,5 +653,21 @@ export function run_tests() {
     assert.match(oneHtml, /<code[^>]*>first line\n\nsecond line\n?<\/code>/, '#1049: a one-file document is still read again, its fence whole');
     rmSync(dir, { recursive: true, force: true });
     console.log('PASS: #1094 — a stray $$ in a main file loses no chapter or part put together after it; a one-file document is still read again (#1049)');
+  }
+
+  // ── A strict mode given to the pipeline reaches the parts put together (readPage's strictMode) ───────────────
+  // A library caller can give the pipeline a strict mode (`pipeOpts.strictMode`), which wins over the document's own
+  // (strict-mode.md). The one reading settles it as it reads the document, so an included part is read in it too.
+  {
+    const dir = mkdtempSync(join(tmpdir(), 'enscribe-strict-option-'));
+    writeFileSync(join(dir, 'part.emd'), 'The part says *kept as written*.\n');
+    const article = '<meta type=article>\n<title | Terns>\n</meta>\n\nThe main file says *also as written*.\n\n<include src=part.emd />\n';
+    const strictHtml = String(renderArticleFile({ value: article, path: join(dir, 'terns.emd') }, { strictMode: 'sigil' }));
+    assert.ok(strictHtml.includes('*kept as written*') && strictHtml.includes('*also as written*'), 'a strict mode given to the pipeline reads the main file and the part in it');
+    assert.ok(!/<(em|i)>kept as written/.test(strictHtml), 'the part is not read as Markdown');
+    const plainHtml = String(renderArticleFile({ value: article, path: join(dir, 'terns.emd') }));
+    assert.ok(/<(em|i)>kept as written/.test(plainHtml), 'with no strict mode the part reads its Markdown, as before');
+    rmSync(dir, { recursive: true, force: true });
+    console.log("PASS: a strict mode given to the pipeline reaches the parts put together (readPage's strictMode)");
   }
 }

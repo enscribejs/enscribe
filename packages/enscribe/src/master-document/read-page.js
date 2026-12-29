@@ -36,7 +36,8 @@ import { preloadSources } from '../interpreter/lib/preload-library-sources.js';
  * @param {(isBook: boolean) => import('unified').Processor} o.pipelineFor - the pipeline a page of that kind runs in
  * @param {object} [o.data] - the run's data, given before the run (none in a site's Phase 1): the run's file holds this
  *   object, as a file made with it does
- * @param {string} [o.strictMode] - the command's strict mode, which wins over the document's (`--strict-mode`)
+ * @param {string} [o.strictMode] - a strict mode given to the pipeline (`pipeOpts.strictMode`, a library caller's), which
+ *   wins over the document's own
  * @param {object[]} [o.trailing] - the menu's text after the page's item: copied into the read, at an article's end
  *   or in a book's last chapter
  * @param {object[]} [o.body] - the text of a page written in the menu, which is the whole page

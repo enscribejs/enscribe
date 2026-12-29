@@ -70,8 +70,9 @@ between ways of building: the built site's reads from the disk. The one loop tha
 missed and reads again is `readFetching`, beside `readPage` in the engine: it wraps a read. The built
 site's build wraps the whole site's read in it, so a page that names a file on the web is read again with
 the site once that file is fetched (`delivery-modes.md`, "Every command reads a file named by a web
-address"). The footer is read as a page with no menu text, in its own folder. Every command that reads
-one document reads it through `readPage` too, with a reader of the disk: `render`, `build`, `export` and
+address"). The footer is read as a page with no menu text, in its own folder. Every command that makes a
+page or an export from one document written in Enscribe reads it through `readPage` too, with a reader of
+the disk: `render`, `build`, `export` and
 `export-jats` (`master-document.md`, "The files assembly reads"). The live page and a one-file copy do not
 read through `readPage` yet; they will, each with its own reader (the design's branches 2 and 3).
 

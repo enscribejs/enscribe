@@ -170,8 +170,8 @@ file's own folder is read there already and is kept as written. So a name in a c
 Markdown table's rows or a cell of a table written in HTML is read from its file's folder like any
 other, and a message or a tip quotes the name as written, in the file the message names (#972). A
 name the data store holds is read from the file of its declaration: a `<fig src="@id" />` takes the
-stored name and the place it stands in. A name with no place (a cell of a data table, CSV, TSV or
-JSON: `recursive-content-spec.md`, "What is not placed") is read from the main file's folder
+stored name and the place it stands in. A name with no place (a cell of a data table, CSV, TSV,
+JSON or YAML: `recursive-content-spec.md`, "What is not placed") is read from the main file's folder
 (#1087). A link's `href` is written as it stands, so a link to a file is read from the main file's
 folder too (#1086).
 

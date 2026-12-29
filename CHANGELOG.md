@@ -12,6 +12,9 @@ and the date. The commit log is the record of every change.
 
 ### Breaking changes
 
+- A box (`<minipage>`) with no id of its own in a cell of a table written in HTML is named by where it stands, as a
+  box in a paragraph is, so the ids of its notes change (`mp-l4c9-note-1`). Before, such boxes were named by their
+  order (`mp-note-1`, `mp-2-note-1`).
 - A website's page that the main file names in a folder without its ending (`<item src="sub/page">` for the file
   `sub/page.emd`) reads the files it names from its own folder, `sub/`, built and live, as it does when named with its
   ending. Before, it read them from the site's folder: `<include src=part.emd />` in it read the site's `part.emd`, and
@@ -658,7 +661,8 @@ and the date. The commit log is the record of every change.
   Markdown in a cell, and a tag left open in a cell is flagged, with the words after it shown. Before, a note in a cell
   had no paragraph, a figure showed its words as its caption and lost its caption, a strict mode still read `**bold**`
   in a cell, and a tag left open took the rest of the cell into its flag. What the run says about something in such a
-  cell is printed too, naming no line; before, some of it was lost. `enscribe export` reads these cells as the page does.
+  cell is printed too: in a data table naming no line, in a table written in HTML naming the cell's line in its file;
+  before, some of it was lost. `enscribe export` reads these cells as the page does.
 - A table written in HTML says what it does not show, and a table with `src=` and words after the bar says that the
   words are not shown and how to write a caption.
 - Every warning about a missing picture, dataset or file is printed in the terminal too. Before, some were marked on

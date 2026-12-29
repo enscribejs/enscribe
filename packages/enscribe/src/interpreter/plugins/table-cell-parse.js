@@ -60,8 +60,9 @@ const GLOBAL_CONFIG_KEY = 'parse-data-tables';
  * @param {object} [options]
  * @param {string|null} [options.assetsDir] the folder a `src=` path is read from (Node only)
  * @param {string|null} [options.projectDir] the project's folder, where a name from `/` is read (#625; Node only)
- * @param {(text: string, file?: object) => Array<object>} [options.readCell] the reader of a cell's words, the one the
- *   rendering makes (makeCellReader, lib/parse-inline.js), which reads them as every tag's words are read (#531)
+ * @param {(text: string, file?: object, places?: Array<object>|null) => Array<object>} [options.readCell] the reader
+ *   of a cell's words, the one the rendering makes (makeCellReader, lib/parse-inline.js), which reads them as every
+ *   tag's words are read (#531), and places them where it is given their record (cellPlaces; a table written in HTML)
  * @returns {(tree: object, file: object) => void}
  */
 export function enscribeTableCellParse(options = {}) {

@@ -1237,8 +1237,9 @@ its cells (§3.1.5). A table with no format word and no file is the HTML escape 
    read by the cell's reader (`cellReaderOf`, `lib/parse-inline.js`). The rendering stage makes it from
    the one statement of the step that reads a tag's words (`tagWordsOptions`, `lib/tag-words.js`), the statement
    the reading runs over the document (#531, #1047, #1078). The reader's one rule of its own: a cell
-   begins no block (#990). What is read from a cell has no place in the file, so a message about it
-   names no line (#524).
+   begins no block (#990). What is read from a data table's cell has no place in the file, so a message
+   about it names no line (#524). A cell of a table written in HTML is given where its words stand
+   (`cellPlaces`, §3.5.6).
 4. **The checks**, each said twice by one function (`reportTableProblem`): a flag in
    `_parsedCells.flags`, which the handler draws as a row across the table, and a `file.message` at
    the table's tag. A row whose length differs from the first row's is the rule a Markdown table
@@ -1284,7 +1285,10 @@ branch would emit literal source. This plugin re-parses the grid, decodes each
 cell's source, parses it to canonical inline mdast (the same
 cell's reader as §3.5.5, which reads a cell as the words of one
 line, so a cell that begins like a heading, a list item or a quotation shows
-as typed, #990), and stamps `_htmlTable` — so the shared
+as typed, #990), giving the reader where each cell's words stand in the
+table's words (`cellPlaces`, `core/content-places.js`; #968), so that what is
+read from a cell stands where the file has it and a message about it names
+that line, and stamps `_htmlTable` — so the shared
 walkers descend it and both render channels emit it, with no handler changes. It
 also makes a hand-authored raw-HTML `<table>` whose cells carry Enscribe inline
 first-class (`<td>see <cite @k></td>` resolves).

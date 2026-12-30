@@ -345,8 +345,8 @@ means does not depend on the spelling:
   is `|`), and a record of where they stand in the file (`contentPlaces`, made by
   `placesOfWords`, the one function for where a cell's words stand;
   `recursive-content-spec.md`, "What is not placed"). The
-  one cell reader (§3.5.5) reads them, and what it reads takes the place of what
-  the library read in place (`lib/markdown-cells.js`). For a bare table the
+  one cell reader (§3.5.5) reads them, and what it reads takes the place of the
+  words the library kept there (`lib/markdown-cells.js`). For a bare table the
   reading does this right after every tag's words are read (step 1.1,
   `enscribeMarkdownCells`), so each step after it (the rebase of a `src`, the
   gate, its checks) sees a cell as it sees a paragraph. For a `<table md>`, whose

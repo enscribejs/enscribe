@@ -493,7 +493,7 @@ nothing else, and says nothing:
 
 **Its readers.** CSV and TSV are read by `csv-parse` (the delegation principle,
 `notes/specs/idioms.md`; ruled 2026-12-22, reply 7): a value in double quotes may hold the delimiter, a
-line break, or a doubled quote. JSON is read by the platform's JSON reader and YAML by js-yaml: a list
+line break, or a doubled quote. JSON is read by the platform's JSON reader and YAML by js-yaml, with its core schema: a list
 with one record or one list for each row. A byte-order mark at the start of the data is removed before
 any format is read.
 
@@ -512,6 +512,11 @@ such choices). So:
   empty cell (the Pandoc importer writes it so).
 - **Every line end ends a row:** CRLF, LF and CR, in any mix in one file (`record_delimiter`).
 - **A row of another length is kept as written** (`relax_column_count`; the rule below).
+- **A date in YAML is shown as written** (#980): `2024-01-01`, and a date with a time such as
+  `2024-01-01T10:30:00Z`, is the text the author wrote, not a moment shown in the reader's time zone. js-yaml's core
+  schema reads it so; its default schema turns it into a JavaScript date. The core schema reads every other value as
+  the default one does: a number, `true` and `false`, and `null` as YAML reads them, so `5.0` shows as 5, as a number
+  in JSON does (the Authoring Guide, "Tables").
 
 `csv-parse` stops at a quote it cannot read: a quote that is never closed, or text after a closing
 quote (`"x" y,2`). The rows before it are shown, and the message says that the rest is not:

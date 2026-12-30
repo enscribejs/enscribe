@@ -45,9 +45,9 @@ function cellWords() {
  * A reader of a cell's words into a root: the step that reads a tag's words, given `words` (its one statement,
  * tagWordsOptions). The cell's own top-level reader, with no construct that begins a block, is made for each strict mode
  * the first time a cell of that mode is read. Where the reading says where the words stand (a Markdown table's cell:
- * `places`, the record it made of them, interpreter.md §3.1.5), what is read from them stands there, before their tags'
- * words are read (#524). A data table's reader does not say where a cell stands (and its rows may be another file's):
- * then what is read has no place.
+ * `places`, the record it made of them, interpreter.md §3.1.5; a cell of a table written in HTML, the record its reader
+ * made, #968), what is read from them stands there, before their tags' words are read (#524). A data table's reader
+ * does not say where a cell stands (and its rows may be another file's): then what is read has no place.
  *
  * @param {object} words - remarkRecursiveContent's options (tagWordsOptions)
  * @returns {(text: string, file?: object, places?: Array<object>) => object} the root read from `text`

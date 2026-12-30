@@ -81,15 +81,15 @@
     border-radius: 50%;
     font-size: calc(var(--enscribe-book-arrow-size) * 0.7);   /* 1.4rem in a 2rem chevron: the glyph follows its size */
     line-height: 1;
-    opacity: 0.5;
+    /* Quiet at rest by its colour, not by an opacity: the muted text colour, which the dark check holds to 3:1
+       against the page, as WCAG asks of what shows a control (book-navigation.md, "The columns"; #1106). Pointed
+       at or focused, it takes the link colour (above). */
+    color: var(--enscribe-text-muted);
     box-shadow: var(--enscribe-shadow);
-    transition: opacity 0.15s ease, color 0.15s ease, border-color 0.15s ease;
   }
   .enscribe-chapter-arrow--next { margin-left: 0; }
   .enscribe-chapter-arrow-label { display: none; }   /* bare chevron in the gutter */
   .enscribe-chapter-arrow-glyph { font-size: inherit; }   /* the chevron's own size, above */
-  .enscribe-chapter-arrow:hover,
-  .enscribe-chapter-arrow:focus-visible { opacity: 1; }
   /* A chevron takes a click anywhere in a square 24 px across around its middle, whatever its size, as WCAG 2.2 asks
      of a target (2.5.8: a square 24 by 24 CSS pixels fits inside it), and never wider than the gap it stands in less
      a pixel on each side, so that rounding never puts it over the text or into the margin (a gap narrower than

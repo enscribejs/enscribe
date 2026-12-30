@@ -572,6 +572,8 @@ and the date. The commit log is the record of every change.
   covered the text and its notes.
 - In dark mode and in every theme, a book's arrows to the next and the previous chapter and its button back to the top
   have the page's background. Before, they stood white on a dark page, and on the cream page of the `tufte` theme.
+  Beside a book's text, an arrow at rest shows its chevron in the theme's muted text colour, easy to see in light and
+  dark mode. Before, the whole arrow was half faded, and its chevron hard to see against the page.
   Everything Enscribe draws around a page takes the theme's colours the same way: the focus ring of an arrow follows
   the link colour, the editor's message of an error is in the theme's error colour (lighter on a dark page, where the
   old red was hard to read), and the hover preview of a reference has the page's background, words and border in

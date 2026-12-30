@@ -20,7 +20,7 @@ const KINDS = {
   'a declaration': ['Pages begin with <!DOCTYPE html', '&#x3C;!DOCTYPE html', '<!DOCTYPE — opens a declaration with no closing `>` on its line'],
   'an instruction': ['Text <? php', '&#x3C;? php', '<? — opens a processing instruction with no closing `?>` on its line'],
   'a CDATA section': ['Text <![CDATA[ data', '&#x3C;![CDATA[ data', '<![CDATA[ — opens a CDATA section with no closing `]]>` on its line'],
-  'a quoted value': ['Text <a title="x words', '&#x3C;a title=”x words', '<a title=" — opens an HTML tag whose quoted value has no closing quote on its line'],
+  'a quoted value': ['Text <a title="x words', '&#x3C;a title=”x words', '<a title=" — opens a tag whose quoted value has no closing quote on its line'],
 };
 
 const rules = [];
@@ -102,6 +102,28 @@ export function run() {
     assert.ok(!body.includes('Draft') && body.includes('After.') && warnings.length === 0, `a comment closed over paragraphs hides them, silently — ${body}`);
   }
   console.log('PASS: unclosed-html — an HTML block left open is words with one warning, and the rest of its container reads; a closed one is as before');
+
+  // The second review: a cell that holds only words is warned too, bare and in a <table md>; a refused block's line
+  // starts a paragraph of its own in a list item and a quotation; `<!-->` closes on its line.
+  {
+    assert.deepEqual(render('| a | b |\n|---|---|\n| x <!-- y | z |\n').warnings, ['3:5 <!-- — opens an HTML comment with no closing `-->` in its paragraph'], 'a cell that holds only words');
+    assert.deepEqual(render('<table md>\n| a |\n|---|\n| x <!DOCTYPE y |\n</table>\n').warnings, ['4:5 <!DOCTYPE — opens a declaration with no closing `>` on its line'], "a <table md>'s cell");
+    assert.match(render('- item text\n  <!-- x\n- next\n').body, /<p>item text<\/p>\s*<p>&#x3C;!– x<\/p>/, "in a list item, the refused line starts a paragraph of its own");
+    assert.match(render('> quote\n> <!-- x\n').body, /<p>quote<\/p>\s*<p>&#x3C;!– x<\/p>/, 'in a quotation too');
+    assert.ok(!render('<!-->\n\nAfter.\n').warnings.some((w) => /opens an HTML/.test(w)), '`<!-->` closes on its line');
+  }
+  // A strict document of one file, read as the browser reads it: parsed, recovered, then run with its own text. The
+  // run reads the text again in its strict mode, and recovers that reading.
+  {
+    const source = '<config strict-mode=sigil />\n\nText <b | left open\n\n<aside>\nbox\n</aside>\n\nAfter.\n';
+    const proc = buildEnscribePipeline({ embedResources: false });
+    const tree = proc.parse(source);
+    proc.data('enscribeRecoverText')(tree, source);
+    const file = new VFile({ path: '/tmp/unclosed-html.emd', value: source });
+    const page = String(proc.stringify(proc.runSync(tree, file), file)).replace(/\s+/g, ' ');
+    assert.match(page, /<\/p> <aside class="frameable-border"> <p>box<\/p> <\/aside> <p>After\.<\/p>/, `the box and the words after it read on their own — ${page.slice(0, 400)}`);
+  }
+  console.log("PASS: unclosed-html — cells that hold only words are warned; a refused block's line starts its own paragraph in a container; a strict file read as the browser reads it is recovered");
 
   assert.ok(rules.includes('html-left-open') && !rules.includes('tag-error'), `the warnings are said by their own rule, not as a tag error: ${[...new Set(rules)]}`);
   console.log("PASS: unclosed-html — the opener is words for every step: a heading's address keeps them; its warning has its own rule");

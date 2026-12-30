@@ -1738,7 +1738,7 @@
                               "katex-error"
                             ],
                             "title": "ParseError: KaTeX parse error: Expected '}', got 'EOF' at end of input: \\invalid{syntax",
-                            "style": "color:#cc0000"
+                            "style": "color:var(--enscribe-error)"
                           },
                           "children": [
                             {

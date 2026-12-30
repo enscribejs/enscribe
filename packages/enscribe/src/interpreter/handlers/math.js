@@ -51,7 +51,9 @@ function renderToHast(latex, isDisplay) {
   const html = katex.renderToString(latex, {
     displayMode: isDisplay,
     throwOnError: false,
-    errorColor: '#cc0000',
+    // What KaTeX cannot read is drawn in the theme's error colour: KaTeX writes this string as it is into the error's
+    // style, so the page's stylesheet gives the colour in each theme and mode (render-quality.md, RQ-MATH-M4; #1113).
+    errorColor: 'var(--enscribe-error)',
     output: 'html',
   });
 

@@ -2488,9 +2488,11 @@ gate has rewritten the sigils `$` / `$$` and the `<math>` alias);
    renders, in place of KaTeX's output, the `enscribe-math-error` block
    (`format-words.md`, "The math environments"); the display keeps its id and
    number.
-2. Call `katex.renderToString(latex, { displayMode, throwOnError: false, output: 'html' })`.
+2. Call `katex.renderToString(latex, { displayMode, throwOnError: false, errorColor: 'var(--enscribe-error)', output: 'html' })`.
    `throwOnError: false` makes KaTeX produce a visible error span rather than
-   throwing — documents always render to something.
+   throwing — documents always render to something. KaTeX writes `errorColor` as it is
+   into the `style` of what it could not read, so the error takes the theme's error
+   colour, in light and in dark mode (#1113).
 3. Parse the KaTeX HTML string into hast fragments via `fromHtml(html, { fragment: true })`.
 4. Strip position data (positions refer to KaTeX's internal string, not the source document).
 

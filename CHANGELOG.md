@@ -530,6 +530,8 @@ and the date. The commit log is the record of every change.
   the formula's TeX as words.
 - An inline formula opened alone on its line with a setting and never closed, `<inline-math .k>`, is flagged where it
   opens. Before, it showed an empty formula, with no message.
+- A formula with a mistake, or a command the formula does not know, is drawn in the theme's error colour, so it is easy
+  to read in dark mode and follows the theme. Before, it was always the same dark red, hard to read on a dark page.
 - A note's number sits against the word before it when one space or a line break stands between them: "every
   prime.¹". Before, the page showed a space before the number ("every prime. ¹"), as did the JATS export. Two spaces
   still show one. Citations and cross-references keep their space.

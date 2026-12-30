@@ -1,6 +1,6 @@
 // An opener with no closer (#1096; shorthand-syntax.md, "An opener with no closer"): left open when its tag holds words
-// and the opener gives it nothing else to show; whole when it has an address, a file or a reference, when its tag holds
-// no words, and when it is written with its bar or its slash. Every input here is written for this test.
+// and the opener gives it nothing else to show; whole when it has an address or a file, when its tag shows what it
+// refers to, when its tag holds no words, and when it is written with its bar or its slash. Every input here is written for this test.
 
 import assert from 'node:assert/strict';
 import { VFile } from 'vfile';
@@ -19,7 +19,7 @@ export function run() {
     assert.match(body, /This is <tag-error>\?\?tag: b — long-form tag has no closing tag\?\?<\/tag-error> ?bold text/, `the flag, then the words — ${body}`);
     assert.ok(!body.includes('<b>'), `no empty bold — ${body}`);
     assert.deepEqual(warnings, ['1:9 b — long-form tag has no closing tag'], 'one warning, at its line and column');
-    for (const [what, source, column] of [['an emphasis', 'Text <em> and more.\n', 6], ['a note', 'Text <note> more.\n', 6], ['a bold with only a class', 'This is <b .warn>bold\n', 9]]) {
+    for (const [what, source, column] of [['an emphasis', 'Text <em> and more.\n', 6], ['a note', 'Text <note> more.\n', 6], ['a bold with only a class', 'This is <b .warn>bold\n', 9], ['a bold with a reference, which a bold does not show', 'Text <b @k> more.\n', 6]]) {
       const got = render(source);
       assert.equal(got.warnings.length, 1, `${what}: one warning — ${got.warnings}`);
       assert.match(got.warnings[0], new RegExp(`^1:${column} `), `${what}: at its opener — ${got.warnings}`);
@@ -33,6 +33,8 @@ export function run() {
     'a reference': ['See <xref @fig:a> for the plot.\n', /class="xref-error">\?\?xref: fig:a\?\?<\/a> for the plot\./],
     'a file': ['Here <fig src=cup.png> stands.\n', /<img src="cup\.png"/],
     'a tag that holds no words': ['A line <hr> here.\n', /<hr>/],
+    'a citation by its key': ['See <cite goodall2024> here.\n', /goodall2024/],
+    'a tag that refers to what it shows, with no reference': ['See <xref #nope> here.\n', /xref-error/],
     'a bar': ['This is <b | > bold.\n', /<b><\/b> ?bold\./],
     'a slash': ['This is <b/> bold.\n', /<b><\/b> ?bold\./],
   };

@@ -128,7 +128,7 @@ export async function run() {
       assert.strictEqual(taken, false, `a click with ${what} on a route link is the browser's`);
       assert.strictEqual(dom.window.location.search, '?chapter=estimating-browse-pressure', `a click with ${what} changes no route`);
     }
-    console.log('PASS: #1110 — a click on a route link with Ctrl, Cmd, Shift or Alt held, is left to the browser');
+    console.log('PASS: #1110 — a click on a route link with Ctrl, Cmd, Shift or Alt held is left to the browser');
 
     // ── page-owns-convergence: the live book chapter SHIPS its rail animators ──────────
     assert.ok([...root.querySelectorAll('script')].some((s) => /IntersectionObserver/.test(s.textContent)),

@@ -60,9 +60,8 @@ import { placeAt, placeIn } from '../../core/content-places.js';
 export default function remarkRecoverUnclosedTags(readers = {}) {
   const recover = recoveryOf(readers);
   return function transform(tree, file) {
-    // A tree its reader has recovered (the page reader, assembly, a box, the colours) is not recovered again: the run
-    // is handed it placed, or put together, and its file's text is not the text it was read from.
-    if (tree?.data?.enscribeRecovered) return;
+    // A tree its reader has recovered (the page reader, assembly, a box, the colours) is left as it is (recoveryOf): the
+    // run is handed it placed, or put together, and its file's text is not the text it was read from.
     recover(tree, file?.value === undefined ? undefined : String(file.value), file?.data?.[ENSCRIBE_STRICT_MODE]);
   };
 }
@@ -82,6 +81,8 @@ export function recoveryOf({ processor, processorSigil, processorCanonical } = {
     throw new Error('remarkRecoverUnclosedTags: a `processor` is required to re-parse recovered content.');
   }
   return (tree, text, mode) => {
+    // A tree is recovered once, by the reader that read it: one handed on to another reader is left as it is.
+    if (tree?.data?.enscribeRecovered) return;
     const active =
       mode === 'canonical' && processorCanonical ? processorCanonical :
       mode === 'sigil' && processorSigil ? processorSigil :

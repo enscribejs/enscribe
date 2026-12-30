@@ -1005,7 +1005,11 @@ environments").
   of their own. The word changes only how the content is set.
 - **`RQ-MATH-M4`** — rendered output contains KaTeX HTML (a `.katex` /
   `.katex-display` span), not raw TeX source. (`throwOnError: false` means even
-  invalid TeX renders to a visible KaTeX error node, never raw source.)
+  invalid TeX renders to a visible KaTeX error node, never raw source.) A formula
+  KaTeX cannot read, and a command it does not know inside one, are drawn in the
+  theme's error colour: the engine gives KaTeX the token's name, `var(--enscribe-error)`,
+  as its error colour, so the page's stylesheet gives the colour in each theme and in
+  dark mode, and the engine writes no colour of its own (#1113).
 
 **Stylesheet predicates:**
 

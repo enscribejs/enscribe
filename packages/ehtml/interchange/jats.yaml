@@ -2525,11 +2525,11 @@ export:
     round-trip: degrades
     note: 'The `<ref-list>` holds what the page lists: the works the document cites. It comes back with a library holding those alone, under new keys.'
   - id: bibliography-full
-    from: bibliography[type=full]
+    from: bibliography[references-from=library]
     example: |-
       Read on.
 
-      <bibliography type=full />
+      <bibliography references-from=library />
 
       <data>
       <library format=bibtex>
@@ -2544,9 +2544,34 @@ export:
     disposition: choice
     choice: citation-form
     to: ref-list
-    back: bibliography[type=full]
+    back: bibliography[references-from=library]
     round-trip: degrades
     note: 'A list that asks for every work: a `<ref>` for each, the cited ones first. It comes back as the same setting, since the list holds a work no citation names; the works have new keys.'
+  - id: bibliography-place
+    from: bibliography[references-from^=@]
+    example: |-
+      <# #sec:field | Field work #>
+
+      Supported by data <cite @goodall2024>.
+
+      <bibliography references-from=@sec:field />
+
+      <data>
+      <library format=bibtex>
+      @article{goodall2024,
+        author = {Goodall, Jane},
+        title = {Chimpanzees},
+        journal = {Primates},
+        year = {2024}
+      }
+      </library>
+      </data>
+    disposition: degrades
+    to: ref-list
+    back: bibliography
+    round-trip: degrades
+    message: A list of one place's works (`references-from=@…`) is the page's alone; the JATS file holds one list of every work cited.
+    note: "A list narrowed to a place is the page's alone: JATS writes its one document-wide `<ref-list>` of every work cited in `<back>` (interpreter.md, \"JATS\"). It comes back as a list of every work."
   - id: bibliography-title
     from: bibliography-title
     example: |-
@@ -2621,7 +2646,7 @@ export:
       </data>
     disposition: none
     message: A library entry that the document's list of references does not hold is not written.
-    note: "The list holds the works the document cites, unless it asks for every work (`type=full`)."
+    note: "The list holds the works the document cites, unless it asks for every work (`references-from=library`)."
     round-trip: none
   - id: data
     from: data
@@ -3861,8 +3886,8 @@ import:
     frame: back
     example: "    <ref-list><title>References</title><ref id=\"r1\"><label>1</label><element-citation publication-type=\"journal\"><person-group person-group-type=\"author\"><name><surname>Goodall</surname><given-names>Jane</given-names></name></person-group><article-title>The Effect of Elephants</article-title><source>Nature</source><year>2024</year><volume>12</volume><fpage>1</fpage><lpage>9</lpage><pub-id pub-id-type=\"doi\">10.1234/x</pub-id></element-citation></ref></ref-list>"
     disposition: maps
-    to: bibliography[type=full]
-    note: "An article lists what it lists, cited by name or not, so the list asks for every work of its library (`type=full`)."
+    to: bibliography[references-from=library]
+    note: "An article lists what it lists, cited by name or not, so the list asks for every work of its library (`references-from=library`)."
   - id: ref
     from: ref
     frame: back

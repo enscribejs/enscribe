@@ -6125,12 +6125,12 @@ export const INTERCHANGE = deepFreeze({
         },
         {
           "id": "bibliography-full",
-          "from": "bibliography[type=full]",
-          "example": "Read on.\n\n<bibliography type=full />\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
+          "from": "bibliography[references-from=library]",
+          "example": "Read on.\n\n<bibliography references-from=library />\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
           "disposition": "choice",
           "choice": "citation-form",
           "to": "ref-list",
-          "back": "bibliography[type=full]",
+          "back": "bibliography[references-from=library]",
           "round-trip": "degrades",
           "note": "A list that asks for every work: a `<ref>` for each, the cited ones first. It comes back as the same setting, since the list holds a work no citation names; the works have new keys.",
           "frame": "body",
@@ -6140,9 +6140,9 @@ export const INTERCHANGE = deepFreeze({
               "classes": [],
               "attrs": [
                 {
-                  "name": "type",
+                  "name": "references-from",
                   "op": "=",
-                  "value": "full",
+                  "value": "library",
                 },
               ],
             },
@@ -6156,11 +6156,46 @@ export const INTERCHANGE = deepFreeze({
               "classes": [],
               "attrs": [
                 {
-                  "name": "type",
+                  "name": "references-from",
                   "op": "=",
-                  "value": "full",
+                  "value": "library",
                 },
               ],
+            },
+          },
+        },
+        {
+          "id": "bibliography-place",
+          "from": "bibliography[references-from^=@]",
+          "example": "<# #sec:field | Field work #>\n\nSupported by data <cite @goodall2024>.\n\n<bibliography references-from=@sec:field />\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
+          "disposition": "degrades",
+          "to": "ref-list",
+          "back": "bibliography",
+          "round-trip": "degrades",
+          "message": "A list of one place's works (`references-from=@…`) is the page's alone; the JATS file holds one list of every work cited.",
+          "note": "A list narrowed to a place is the page's alone: JATS writes its one document-wide `<ref-list>` of every work cited in `<back>` (interpreter.md, \"JATS\"). It comes back as a list of every work.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "references-from",
+                  "op": "^=",
+                  "value": "@",
+                },
+              ],
+            },
+            "to": {
+              "name": "ref-list",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [],
             },
           },
         },
@@ -6227,7 +6262,7 @@ export const INTERCHANGE = deepFreeze({
           "example": "Alpha bravo.\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {The Effect of Elephants on Climate},\n  journal = {Nature},\n  year = {2024}\n}\n@book{darwin1859,\n  author = {Darwin, Charles},\n  title = {On the Origin of Species},\n  publisher = {John Murray},\n  year = {1859}\n}\n</library>\n</data>",
           "disposition": "none",
           "message": "A library entry that the document's list of references does not hold is not written.",
-          "note": "The list holds the works the document cites, unless it asks for every work (`type=full`).",
+          "note": "The list holds the works the document cites, unless it asks for every work (`references-from=library`).",
           "round-trip": "none",
           "frame": "body",
           "selectors": {
@@ -9776,8 +9811,8 @@ export const INTERCHANGE = deepFreeze({
           "frame": "back",
           "example": "    <ref-list><title>References</title><ref id=\"r1\"><label>1</label><element-citation publication-type=\"journal\"><person-group person-group-type=\"author\"><name><surname>Goodall</surname><given-names>Jane</given-names></name></person-group><article-title>The Effect of Elephants</article-title><source>Nature</source><year>2024</year><volume>12</volume><fpage>1</fpage><lpage>9</lpage><pub-id pub-id-type=\"doi\">10.1234/x</pub-id></element-citation></ref></ref-list>",
           "disposition": "maps",
-          "to": "bibliography[type=full]",
-          "note": "An article lists what it lists, cited by name or not, so the list asks for every work of its library (`type=full`).",
+          "to": "bibliography[references-from=library]",
+          "note": "An article lists what it lists, cited by name or not, so the list asks for every work of its library (`references-from=library`).",
           "selectors": {
             "from": {
               "name": "ref-list",
@@ -9789,9 +9824,9 @@ export const INTERCHANGE = deepFreeze({
               "classes": [],
               "attrs": [
                 {
-                  "name": "type",
+                  "name": "references-from",
                   "op": "=",
-                  "value": "full",
+                  "value": "library",
                 },
               ],
             },
@@ -16746,12 +16781,12 @@ export const INTERCHANGE = deepFreeze({
         },
         {
           "id": "bibliography-full",
-          "from": "bibliography[type=full]",
-          "example": "Read on.\n\n<bibliography type=full />\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
+          "from": "bibliography[references-from=library]",
+          "example": "Read on.\n\n<bibliography references-from=library />\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
           "disposition": "choice",
           "choice": "citation-style",
           "to": "Meta[key=bibliography]",
-          "back": "bibliography[type=full]",
+          "back": "bibliography[references-from=library]",
           "round-trip": "maps",
           "note": "A list that asks for every work: `\\nocite{*}` before `\\printbibliography`, which Pandoc's writer writes from the metadata's entry `nocite`.",
           "frame": "body",
@@ -16761,9 +16796,9 @@ export const INTERCHANGE = deepFreeze({
               "classes": [],
               "attrs": [
                 {
-                  "name": "type",
+                  "name": "references-from",
                   "op": "=",
-                  "value": "full",
+                  "value": "library",
                 },
               ],
             },
@@ -16783,11 +16818,53 @@ export const INTERCHANGE = deepFreeze({
               "classes": [],
               "attrs": [
                 {
-                  "name": "type",
+                  "name": "references-from",
                   "op": "=",
-                  "value": "full",
+                  "value": "library",
                 },
               ],
+            },
+          },
+        },
+        {
+          "id": "bibliography-place",
+          "from": "bibliography[references-from^=@]",
+          "example": "<# #sec:field | Field work #>\n\nSupported by data <cite @goodall2024>.\n\n<bibliography references-from=@sec:field />\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
+          "disposition": "degrades",
+          "to": "Meta[key=bibliography]",
+          "back": "bibliography",
+          "round-trip": "degrades",
+          "message": "A list of one place's works (`references-from=@…`) is written as the format's list of every work cited.",
+          "limit": "language",
+          "note": "A list narrowed to a place: Pandoc's template prints one list of every work cited (biblatex's `refsection` and `refsegment` would print a place's, which the template does not write), and the run says so. It comes back as a list of every work.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "references-from",
+                  "op": "^=",
+                  "value": "@",
+                },
+              ],
+            },
+            "to": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "bibliography",
+                },
+              ],
+            },
+            "back": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [],
             },
           },
         },
@@ -18761,7 +18838,7 @@ export const INTERCHANGE = deepFreeze({
           "frame": "meta",
           "example": "nocite: \"@probe2024\"",
           "disposition": "none",
-          "message": "`nocite` is not imported where it names works: Enscribe has no way to list one work that is not cited, only every work (`type=full`).",
+          "message": "`nocite` is not imported where it names works: Enscribe has no way to list one work that is not cited, only every work (`references-from=library`).",
           "report": "summary",
           "limit": "language",
           "selectors": {
@@ -18786,7 +18863,7 @@ export const INTERCHANGE = deepFreeze({
           "frame": "meta",
           "example": "nocite: \"@*\"\nbibliography: probe.bib",
           "disposition": "maps",
-          "to": "bibliography[type=full]",
+          "to": "bibliography[references-from=library]",
           "note": "Every list the document places carries the setting; where it places none, a list is written at the end, where the page would add one (\"The list of references\"). A request that holds works by name as well asks for every work.",
           "selectors": {
             "from": {
@@ -18805,9 +18882,9 @@ export const INTERCHANGE = deepFreeze({
               "classes": [],
               "attrs": [
                 {
-                  "name": "type",
+                  "name": "references-from",
                   "op": "=",
-                  "value": "full",
+                  "value": "library",
                 },
               ],
             },
@@ -28702,11 +28779,11 @@ export const INTERCHANGE = deepFreeze({
         },
         {
           "id": "bibliography-full",
-          "from": "bibliography[type=full]",
-          "example": "Read on.\n\n<bibliography type=full />\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
+          "from": "bibliography[references-from=library]",
+          "example": "Read on.\n\n<bibliography references-from=library />\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
           "disposition": "maps",
           "to": "Div[id=refs]",
-          "back": "bibliography[type=full]",
+          "back": "bibliography[references-from=library]",
           "round-trip": "maps",
           "note": "A list that asks for every work: the list's block, and the metadata's entry `nocite: \"@*\"`, the format's own request. It comes back as the same setting.",
           "frame": "body",
@@ -28716,9 +28793,9 @@ export const INTERCHANGE = deepFreeze({
               "classes": [],
               "attrs": [
                 {
-                  "name": "type",
+                  "name": "references-from",
                   "op": "=",
-                  "value": "full",
+                  "value": "library",
                 },
               ],
             },
@@ -28738,11 +28815,53 @@ export const INTERCHANGE = deepFreeze({
               "classes": [],
               "attrs": [
                 {
-                  "name": "type",
+                  "name": "references-from",
                   "op": "=",
-                  "value": "full",
+                  "value": "library",
                 },
               ],
+            },
+          },
+        },
+        {
+          "id": "bibliography-place",
+          "from": "bibliography[references-from^=@]",
+          "example": "<# #sec:field | Field work #>\n\nSupported by data <cite @goodall2024>.\n\n<bibliography references-from=@sec:field />\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
+          "disposition": "degrades",
+          "to": "Div[id=refs]",
+          "back": "bibliography",
+          "round-trip": "degrades",
+          "message": "A list of one place's works (`references-from=@…`) is written as the format's list of every work cited.",
+          "limit": "language",
+          "note": "A list narrowed to a place (interpreter.md, \"What a list holds\"): Pandoc has no list of one place's works, so it fills the block with every work cited, and the run says so. Pandoc's extension `section-bibliographies` makes lists by heading level, not by name. It comes back as a list of every work.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "references-from",
+                  "op": "^=",
+                  "value": "@",
+                },
+              ],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "=",
+                  "value": "refs",
+                },
+              ],
+            },
+            "back": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [],
             },
           },
         },
@@ -31298,7 +31417,7 @@ export const INTERCHANGE = deepFreeze({
           "frame": "meta",
           "example": "nocite: \"@probe2024\"",
           "disposition": "none",
-          "message": "`nocite` is not imported where it names works: Enscribe has no way to list one work that is not cited, only every work (`type=full`).",
+          "message": "`nocite` is not imported where it names works: Enscribe has no way to list one work that is not cited, only every work (`references-from=library`).",
           "report": "summary",
           "limit": "language",
           "selectors": {
@@ -31322,7 +31441,7 @@ export const INTERCHANGE = deepFreeze({
           "frame": "meta",
           "example": "nocite: \"@*\"\nbibliography: probe.bib",
           "disposition": "maps",
-          "to": "bibliography[type=full]",
+          "to": "bibliography[references-from=library]",
           "note": "Every list the document places carries the setting; where it places none, a list is written at the end, where the page would add one (\"The list of references\"). A request that holds works by name as well asks for every work.",
           "selectors": {
             "from": {
@@ -31341,9 +31460,9 @@ export const INTERCHANGE = deepFreeze({
               "classes": [],
               "attrs": [
                 {
-                  "name": "type",
+                  "name": "references-from",
                   "op": "=",
-                  "value": "full",
+                  "value": "library",
                 },
               ],
             },
@@ -42176,11 +42295,11 @@ export const INTERCHANGE = deepFreeze({
         },
         {
           "id": "bibliography-full",
-          "from": "bibliography[type=full]",
-          "example": "Read on.\n\n<bibliography type=full />\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
+          "from": "bibliography[references-from=library]",
+          "example": "Read on.\n\n<bibliography references-from=library />\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
           "disposition": "maps",
           "to": "Div[id=refs]",
-          "back": "bibliography[type=full]",
+          "back": "bibliography[references-from=library]",
           "round-trip": "maps",
           "note": "A list that asks for every work: the block Quarto fills, with no heading, and the metadata's entry `nocite: \"@*\"`, Quarto's own request.",
           "frame": "body",
@@ -42190,9 +42309,9 @@ export const INTERCHANGE = deepFreeze({
               "classes": [],
               "attrs": [
                 {
-                  "name": "type",
+                  "name": "references-from",
                   "op": "=",
-                  "value": "full",
+                  "value": "library",
                 },
               ],
             },
@@ -42212,11 +42331,53 @@ export const INTERCHANGE = deepFreeze({
               "classes": [],
               "attrs": [
                 {
-                  "name": "type",
+                  "name": "references-from",
                   "op": "=",
-                  "value": "full",
+                  "value": "library",
                 },
               ],
+            },
+          },
+        },
+        {
+          "id": "bibliography-place",
+          "from": "bibliography[references-from^=@]",
+          "example": "<# #sec:field | Field work #>\n\nSupported by data <cite @goodall2024>.\n\n<bibliography references-from=@sec:field />\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
+          "disposition": "degrades",
+          "to": "Div[id=refs]",
+          "back": "bibliography",
+          "round-trip": "degrades",
+          "message": "A list of one place's works (`references-from=@…`) is written as the format's list of every work cited.",
+          "limit": "language",
+          "note": "A list narrowed to a place: Quarto has no list of one place's works, so it fills the block with every work cited, and the run says so. It comes back as a list of every work.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "references-from",
+                  "op": "^=",
+                  "value": "@",
+                },
+              ],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "=",
+                  "value": "refs",
+                },
+              ],
+            },
+            "back": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [],
             },
           },
         },
@@ -42910,7 +43071,7 @@ export const INTERCHANGE = deepFreeze({
           "frame": "meta",
           "example": "nocite: \"@probe2024\"",
           "disposition": "none",
-          "message": "`nocite` is not imported where it names works: Enscribe has no way to list one work that is not cited, only every work (`type=full`).",
+          "message": "`nocite` is not imported where it names works: Enscribe has no way to list one work that is not cited, only every work (`references-from=library`).",
           "report": "summary",
           "limit": "language",
           "selectors": {
@@ -42935,7 +43096,7 @@ export const INTERCHANGE = deepFreeze({
           "frame": "meta",
           "example": "nocite: \"@*\"\nbibliography: probe.bib",
           "disposition": "maps",
-          "to": "bibliography[type=full]",
+          "to": "bibliography[references-from=library]",
           "note": "Every list the document places carries the setting; where it places none, a list is written at the end, where the page would add one (\"The list of references\"). A request that holds works by name as well asks for every work.",
           "selectors": {
             "from": {
@@ -42954,9 +43115,9 @@ export const INTERCHANGE = deepFreeze({
               "classes": [],
               "attrs": [
                 {
-                  "name": "type",
+                  "name": "references-from",
                   "op": "=",
-                  "value": "full",
+                  "value": "library",
                 },
               ],
             },
@@ -48160,7 +48321,7 @@ export const INTERCHANGE = deepFreeze({
           "frame": "meta",
           "example": "nocite: \"@probe2024\"",
           "disposition": "none",
-          "message": "`nocite` is not imported where it names works: Enscribe has no way to list one work that is not cited, only every work (`type=full`).",
+          "message": "`nocite` is not imported where it names works: Enscribe has no way to list one work that is not cited, only every work (`references-from=library`).",
           "report": "summary",
           "limit": "language",
           "selectors": {
@@ -48185,7 +48346,7 @@ export const INTERCHANGE = deepFreeze({
           "frame": "meta",
           "example": "nocite: \"@*\"\nbibliography: probe.bib",
           "disposition": "maps",
-          "to": "bibliography[type=full]",
+          "to": "bibliography[references-from=library]",
           "note": "Every list the document places carries the setting; where it places none, a list is written at the end, where the page would add one (\"The list of references\"). A request that holds works by name as well asks for every work.",
           "selectors": {
             "from": {
@@ -48204,9 +48365,9 @@ export const INTERCHANGE = deepFreeze({
               "classes": [],
               "attrs": [
                 {
-                  "name": "type",
+                  "name": "references-from",
                   "op": "=",
-                  "value": "full",
+                  "value": "library",
                 },
               ],
             },
@@ -53958,7 +54119,7 @@ export const INTERCHANGE = deepFreeze({
           "frame": "meta",
           "example": "nocite: \"@probe2024\"",
           "disposition": "none",
-          "message": "`nocite` is not imported where it names works: Enscribe has no way to list one work that is not cited, only every work (`type=full`).",
+          "message": "`nocite` is not imported where it names works: Enscribe has no way to list one work that is not cited, only every work (`references-from=library`).",
           "report": "summary",
           "limit": "language",
           "selectors": {
@@ -53983,7 +54144,7 @@ export const INTERCHANGE = deepFreeze({
           "frame": "meta",
           "example": "nocite: \"@*\"\nbibliography: probe.bib",
           "disposition": "maps",
-          "to": "bibliography[type=full]",
+          "to": "bibliography[references-from=library]",
           "note": "Every list the document places carries the setting; where it places none, a list is written at the end, where the page would add one (\"The list of references\"). A request that holds works by name as well asks for every work.",
           "selectors": {
             "from": {
@@ -54002,9 +54163,9 @@ export const INTERCHANGE = deepFreeze({
               "classes": [],
               "attrs": [
                 {
-                  "name": "type",
+                  "name": "references-from",
                   "op": "=",
-                  "value": "full",
+                  "value": "library",
                 },
               ],
             },

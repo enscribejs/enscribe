@@ -29,7 +29,7 @@ import { parse as peggyParse } from './generated/parser.js'
 import { getContentHandler } from '../core/dsl-registry.js'
 import { defaultEnscribeTagAttrs } from '../interpreter/lib/default-tag-attrs.js'
 import { textAfterOpener } from '../core/code-block-text.js'
-import { placeAt, endAt, placesFrom } from '../core/content-places.js'
+import { placeAt, endAt, placesFrom, placesOfWords } from '../core/content-places.js'
 
 /**
  * The tag the `<^ …>` footnote sigil means (#416): the one statement of that mapping. The desugar
@@ -88,6 +88,8 @@ export function enscribeFromMarkdown() {
       lineEnding: exitLineEnding,
       // An ordered list's number, a mark with the `.` or `)` after it (#815). The tree builder reads it on its opening.
       listItemValue: exitListItemValue,
+      // A Markdown table's cell keeps its own words, for the one cell reader (design-table-form-1.md).
+      tableContent: exitTableContent,
     },
   }
 }
@@ -117,6 +119,49 @@ function enterPipeTableHead() {
   if (tableToken?.type === 'table' && table?.type === 'table') {
     table.source = this.sliceSerialize(tableToken)
   }
+}
+
+// ─── A Markdown table's cell keeps its words (#1077, #898) ──────────────────
+
+/**
+ * Keep a Markdown table's cell's own words on its mdast `tableCell` node, as `words`: as typed, with the table's escape
+ * taken off (tableCellSource), and with the record of where they stand in the file (`contentPlaces`, recordOf), which
+ * `placeIn` moves where the rows of a `<table md>` are read. The gate reads them with the one cell reader, as a data
+ * table's cells are read (normalize-to-canonical.js, markdownTableCells; interpreter.md §3.1.5,
+ * `design-table-form-1.md`). `tableContent` is a token remark-gfm's own from-markdown extension does not handle, as
+ * `tableHead` is (above), and it closes inside the cell, so the cell is the node on top of the stack.
+ */
+function exitTableContent(token) {
+  const cell = this.stack[this.stack.length - 1]
+  if (cell?.type !== 'tableCell') return
+  const piece = { text: this.sliceSerialize(token), start: token.start, end: token.end }
+  cell._wordPieces = [...(cell._wordPieces ?? []), piece]
+  // The cell's own text, as written, and its record. The words take the table's escape off as tableCellSource does (a
+  // bar written `\|` is read as `|`; `\\` stays as written), keeping the index in the text of each character they hold,
+  // and where in them each bar written `\|` stands (`escapedBars`), so that a tag's bar there keeps its backslash as its
+  // own part (lib/markdown-cells.js). Where the words stand is the one function every table's cells use (placesOfWords).
+  const text = cell._wordPieces.map((each) => each.text).join('')
+  let words = ''
+  const indexes = []
+  const escapedBars = []
+  for (let i = 0; i < text.length; i++) {
+    if (text[i] === '\\' && text[i + 1] === '|') {
+      escapedBars.push(words.length)
+      indexes.push(i + 1)
+      words += '|'
+      i += 1
+    } else if (text[i] === '\\' && text[i + 1] === '\\') {
+      indexes.push(i, i + 1)
+      words += '\\\\'
+      i += 1
+    } else {
+      indexes.push(i)
+      words += text[i]
+    }
+  }
+  cell.words = words
+  cell.escapedBars = escapedBars
+  cell.contentPlaces = placesOfWords(recordOf(cell._wordPieces, false), indexes)
 }
 
 // ─── A tag inside a table cell: the table's escaped pipes (#478) ───────────

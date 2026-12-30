@@ -147,6 +147,8 @@ import { enscribeSrcRebase } from './plugins/src-rebase.js';
 // mdast phase so cell <xref>/<cite> become tree-resident before resolution.
 import { enscribeTableCellParse } from './plugins/table-cell-parse.js';
 import { innerReader, tagWordsOptions } from './lib/tag-words.js';
+import { makeCellWordsReader } from './lib/parse-inline.js';
+import { readMarkdownCells } from './lib/markdown-cells.js';
 import { enscribeNotes } from './plugins/notes.js';
 // Phase 5 slice 5c (2026-05-28): re-export enscribeNotePlacement so the
 // JATS test pipeline can include it (it produces __note-list /
@@ -707,6 +709,14 @@ export function enscribeReading(options = {}) {
   //    Each content it parses is recovered as the document was (step 0.5): an unclosed tag inside
   //    a tag's content flags at its opener and the rest of that content renders (#562).
   this.use(remarkRecursiveContent, words);
+
+  // 1.1 A Markdown table's cells are read by the one cell reader, as a data table's are (#1077, #898; interpreter.md
+  //     §3.1.5): each cell's words, kept by the parse, take the place of what the Markdown library read of them in
+  //     place. Here, right after every tag's words, so that each step after it sees a cell as it sees a paragraph.
+  const readCellWords = makeCellWordsReader();
+  this.use(function enscribeMarkdownCells() {
+    return (tree, file) => readMarkdownCells(tree, readCellWords, file);
+  });
 }
 
 /**
@@ -769,7 +779,7 @@ export function enscribeRendering(options = {}) {
   this.use(enscribeDocTypeResolve);
   // The gate is handed the inner parser (#478): it reads the rows of a tagged Markdown table,
   // `<table md>…</table>`, with the same parser that reads a bare pipe table in tag content.
-  this.use(enscribeNormalizeToCanonical, { processor: innerProcessor, contentAttributesOf });
+  this.use(enscribeNormalizeToCanonical, { processor: innerProcessor, contentAttributesOf, readCellWords: makeCellWordsReader() });
 
   // 2–4. Structural transformation.
   this.use(enscribeConfigDiscovery);
@@ -1606,6 +1616,8 @@ export function liftToCanonicalMdast(source, { recover = false, file } = {}) {
   unified()
     .use(remarkRecursiveContent, { processor: inner, flowTagnames: FLOW_TAGNAMES, inlineTags: INLINE_TAGNAMES, contentAttributesOf, leadingChildOf, ...(recover ? { recover: recoverUnclosed } : {}) })
     .runSync(outerTree);
+  // A Markdown table's cells, read as the render's reading reads them (step 1.1, enscribeMarkdownCells; #1077, #898).
+  readMarkdownCells(outerTree, makeCellWordsReader(), file);
   // Recursive content reads nothing from its file but a strict mode this path never flags, so the
   // gate's steps run as a run of their own (#187: they are stated once, in canonicalizeTree). What the
   // gate says goes on `file`, the caller's, when one is given: `lift` and `lower` report it (#480).
@@ -1632,7 +1644,7 @@ export function canonicalizeTree(tree, file) {
     .use(enscribeDocTypeResolve)
     // The gate reads a tagged Markdown table's rows with the inner reader, as the render's gate does: no code by
     // indentation, so the rows of a `<table md>` in an indented container are its rows (#478, #991).
-    .use(enscribeNormalizeToCanonical, { processor: innerReader(), contentAttributesOf })
+    .use(enscribeNormalizeToCanonical, { processor: innerReader(), contentAttributesOf, readCellWords: makeCellWordsReader() })
     .runSync(tree, file);
   return tree;
 }

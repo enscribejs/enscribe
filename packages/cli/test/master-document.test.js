@@ -373,7 +373,7 @@ export function run_tests() {
     writeFileSync(join(d, 'master.emd'),
       '<meta type=book>\n  <title | B>\n</meta>\n\n<chapter src="chapters/one.emd" | One>\n\n<section | Master section>\n\n<figure #fig:root src=root.png | Master-level figure>\n');
     writeFileSync(join(d, 'chapters', 'one.emd'),
-      'Body text.\n\n<figure #fig:one src=img.png | Top-level child figure>\n\n<section | S>\n\nNested <figure #fig:two src=deep.png | Nested child figure>.\n\n<table #tab:one csv src=data/rows.csv caption="T" | >\n');
+      'Body text.\n\n| Pic |\n|---|\n| <fig src=cell.png> |\n\n<figure #fig:one src=img.png | Top-level child figure>\n\n<section | S>\n\nNested <figure #fig:two src=deep.png | Nested child figure>.\n\n<table #tab:one csv src=data/rows.csv caption="T" | >\n');
     const proc2 = buildEnscribePipeline({ assetsDir: d });
     const tree = assembleMasterDocument({
       source: readFileSync(join(d, 'master.emd'), 'utf8'),
@@ -385,6 +385,7 @@ export function run_tests() {
     const html = proc2.stringify(proc2.runSync(tree));
     assert.ok(html.includes('src="chapters/img.png"'), 'a child TOP-LEVEL figure src rebases child-relative');
     assert.ok(html.includes('src="chapters/deep.png"'), 'a child NESTED (inside a section) figure src rebases too — no tag/topology alternation');
+    assert.ok(html.includes('src="chapters/cell.png"'), "a figure in a child's Markdown table cell rebases too: the cell's words are read before the rebase (#1077, #898)");
     assert.ok(/Table: could not load chapters\/data\/rows\.csv: file not found\./.test(html),
       "a child table src rebases (the visible error names the CHILD-relative path — the file is deliberately absent)");
     assert.ok(html.includes('src="root.png"'), 'master-authored content stays master-relative (no boundary bleed)');

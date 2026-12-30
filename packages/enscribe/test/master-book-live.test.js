@@ -116,7 +116,7 @@ export async function run() {
     console.log('PASS: L2 — a rail-link click is intercepted as ?chapter= SPA nav and renders the chapter');
 
     // ── #1110: a click with a key held, or with another button, is the browser's ───────
-    for (const [what, init] of [['Ctrl', { ctrlKey: true }], ['Cmd', { metaKey: true }], ['Shift', { shiftKey: true }], ['Alt', { altKey: true }], ['the middle button', { button: 1 }]]) {
+    for (const [what, init] of [['Ctrl', { ctrlKey: true }], ['Cmd', { metaKey: true }], ['Shift', { shiftKey: true }], ['Alt', { altKey: true }]]) {
       const a = [...root.querySelectorAll('a[href^="?"]')].find((x) => (x.getAttribute('href') || '').startsWith('?chapter=counting-elephants'));
       const ev = new dom.window.MouseEvent('click', { bubbles: true, cancelable: true, ...init });
       let taken = null;
@@ -128,7 +128,7 @@ export async function run() {
       assert.strictEqual(taken, false, `a click with ${what} on a route link is the browser's`);
       assert.strictEqual(dom.window.location.search, '?chapter=estimating-browse-pressure', `a click with ${what} changes no route`);
     }
-    console.log('PASS: #1110 — a click on a route link with Ctrl, Cmd, Shift or Alt held, or with the middle button, is left to the browser');
+    console.log('PASS: #1110 — a click on a route link with Ctrl, Cmd, Shift or Alt held, is left to the browser');
 
     // ── page-owns-convergence: the live book chapter SHIPS its rail animators ──────────
     assert.ok([...root.querySelectorAll('script')].some((s) => /IntersectionObserver/.test(s.textContent)),

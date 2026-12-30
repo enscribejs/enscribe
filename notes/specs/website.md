@@ -223,8 +223,8 @@ cross-page href resolver:
   chapter (`?page=slug&chapter=<stem>#<id>`), so a section is deep-linkable. `&edit` is just another
   query param, so chapter + edit are order-independent.
   The router takes a plain click on a route link only: the main button, with no key held. A click with
-  Ctrl, Cmd, Shift or Alt, or with another button, is the browser's, as on any link: it opens the page in a
-  new tab or window, or saves it (#1110). One function says what a plain click is (`isPlainClick`), and the
+  Ctrl, Cmd, Shift or Alt held is the browser's, as on any link: it opens the page in a new tab or window,
+  or saves it (#1110). One function says what a plain click is (`isPlainClick`), and the
   paging script of a book (`book-navigation.md`) asks it too.
 
 > **One engine, two adapters, two scheme hooks (the realized form, #324).** Both surfaces run the

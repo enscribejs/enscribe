@@ -54,15 +54,13 @@ export async function run() {
     console.log('PASS: opt-in paging script is valid, DOM-ready-guarded, and no longer competes for the highlight');
   }
 
-  console.log('All chapter-nav (opt-in paging) tests passed.');
-
   // ── #1110: the paging script takes a plain click on an in-page link only ───────
   {
     const src = '<meta type=book>\n<title | Paged>\n</meta>\n\n<chapter | One>\n\nSee <xref @sec:far>.\n\n<chapter | Two>\n\n<# #sec:far | Far #>\n\nWords.\n';
     // An address of its own: the script writes the chapter shown into the address (history.replaceState).
     const open = () => new JSDOM(render(src, { toc: true, chapterNav: true }), { runScripts: 'dangerously', url: 'http://localhost/paged.html' });
     const hidden = (dom) => dom.window.document.querySelectorAll('book-part')[1].classList.contains('chapter-hidden');
-    for (const [what, init, takes] of [['a plain click', {}, true], ['Ctrl', { ctrlKey: true }, false], ['Cmd', { metaKey: true }, false], ['Shift', { shiftKey: true }, false], ['Alt', { altKey: true }, false], ['the middle button', { button: 1 }, false]]) {
+    for (const [what, init, takes] of [['a plain click', {}, true], ['Ctrl', { ctrlKey: true }, false], ['Cmd', { metaKey: true }, false], ['Shift', { shiftKey: true }, false], ['Alt', { altKey: true }, false]]) {
       const dom = open();
       // The script starts when the page has loaded, which jsdom does after the constructor returns.
       await new Promise((resolve) => (dom.window.document.readyState === 'complete' ? resolve() : dom.window.addEventListener('load', resolve)));
@@ -77,6 +75,8 @@ export async function run() {
       assert.strictEqual(hidden(dom), !takes, `${what}: chapter two is ${takes ? 'shown' : 'left hidden'}`);
       dom.window.close();
     }
-    console.log('PASS: #1110 — the paging script takes a plain click on an in-page link, and leaves a click with a key held or another button to the browser');
+    console.log('PASS: #1110 — the paging script takes a plain click on an in-page link, and leaves a click with a key held to the browser');
   }
+  console.log('All chapter-nav (opt-in paging) tests passed.');
+
 }

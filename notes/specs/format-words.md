@@ -293,14 +293,15 @@ The display has one number, Enscribe's, on the equation counter, decided by
 `number-equations` and the flag on the element; the word plays no part in it. So
 each word is handed to KaTeX, and written into JATS's `<tex-math>`, in the
 math-mode form that prints no number of its own: `align` as `aligned`, `gather` as
-`gathered`, `alignat` as `alignedat`, and every other word under its own name.
+`gathered`, `alignat` as `alignedat`, `eqnarray` as an `array` of three columns (below), and every other word under
+its own name.
 Enscribe does not number the rows of a display as LaTeX does: a known problem of the LaTeX import (#541, closed as not planned; reply 29-113). An environment's arguments
 open the body, as they follow `\begin{…}` in LaTeX: `<math alignat>{2} … </math>`.
 
 **The words, stated once.** One table states every word and what it means:
 `packages/enscribe/src/core/math-environments.js`. Each row holds the word, the
-environment KaTeX is given, and whether LaTeX numbers that environment (which
-decides the star, below). Every reader derives from it: the gate, the host's
+math-mode form KaTeX is given and JATS's `<tex-math>` and Pandoc's display math hold, the form KaTeX is given
+instead where it lacks that one, and whether LaTeX numbers the environment (which decides the star, below). Every reader derives from it: the gate, the host's
 accept-set, the math handler, the JATS exporter, and (once the four tags fold in)
 the parse-time rows of the shorthand tags. The element page `display-math.md`
 lists the words for the documentation, as the `environment` positional, and a
@@ -309,9 +310,12 @@ environments that KaTeX sets (`equation`, `align`, …), `eqnarray`, and the mat
 and cases families (`matrix`, `pmatrix`, …, `cases`, `dcases`, …). It leaves out:
 a second spelling of a word already in (`aligned`, `gathered`, `alignedat`,
 `split`); a mathtools starred form, whose star is not "unnumbered"; `array`,
-`darray`, `subarray`, `CD`; and what KaTeX lacks (`multline`, `flalign`). KaTeX has
-no `eqnarray` either; that word keeps the substitute the `<eqnarray>` tag has
-always had, `aligned` (#549). A new word is one row of the table and its test.
+`darray`, `subarray`, `CD`; and what KaTeX lacks (`multline`, `flalign`). `eqnarray`
+is set as LaTeX sets it (#549; Ariel: "just do what quarto and latex do"): three columns, right, centre and
+left, the outer two in display style, so that a fraction there keeps its size. Its math-mode form is `array` with
+the columns `{rcl}`. KaTeX, which has no `eqnarray`, is given `darray` with `{rcl}`, KaTeX's array in display
+style; `darray` is no LaTeX, so it never reaches a format that reads TeX. Before, `eqnarray` was handed over as
+`aligned`, whose columns go in pairs, right then left. A new word is one row of the table and its test.
 
 **The default.** No word means `equation`. The gate drops an explicit `equation`,
 so `<math equation>` … `</math>` and `<$$ … $$>` are one node, and `lift` writes the second

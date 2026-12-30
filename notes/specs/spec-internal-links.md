@@ -90,7 +90,7 @@ on another.
   The entries of a list of references are places too (#764): the pass that makes the lists (`bibliography.js`) learns
   each entry's id (`ref-KEY`, `ref-KEY-2`: `interpreter.md`, "Placement") as it makes it, a place of the part that
   holds the list, of the kind a heading's address is (Enscribe made it; no author wrote it). In a book, a list outside
-  every chapter stands in a part of its own, of the type `references` (`interpreter.md`, "Book placement"), so in a
+  every chapter stands in a part of its own, of the type `bibliography` (`interpreter.md`, "Book placement"), so in a
   book cut into pages a link to one of its entries goes to that part's page; the list's own id, where its author wrote
   one, is that page's place too.
   The page being rendered knows its own places from its own run; the other pages', from the website's Phase 1. (The

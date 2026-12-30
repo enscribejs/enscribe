@@ -290,7 +290,9 @@ name it is asked for, in the one spelling, before the read: a file that cannot b
 too, and a file that would close a cycle is not read and not listed. Every surface takes its list
 from there; none keeps a list of its own, and nothing parses a file only to find the files it names.
 
-- **The command line** reads from the master's folder. A build that moves a document takes the record
+- **The command line** reads from the master's folder, through the one reading of a document (`readPage`,
+  `website.md`, "One reading of a page"), which `render`, `build`, `export` and `export-jats` call
+  (`runArticleFile`, `assembleAndNumber`). A build that moves a document takes the record
   of the run that rendered it, assembly's reads among them (`delivery-modes.md` §What travels with a
   document). A live website copies each page's own files from one assembly of that page, whose chain
   begins with the page's own name and whose `here` is the page's folder, as the live page's are (#1060).
@@ -442,7 +444,7 @@ part's page — **no "loose content" exists to assign**, and no anchor can be re
 This is realized today: an interlude between chapters renders on the preceding chapter's page (it is
 inside that chapter), and content before the first part renders on the book's front region (below).
 A list of references the main file writes at the book's level opens a part of its own, of the type
-`references`, which holds the list and the words written after it up to the next part (#994;
+`bibliography`, which holds the list and the words written after it up to the next part (#994;
 interpreter.md, "Book placement"). So the words after a list are inside a part too, and render on
 its page.
 

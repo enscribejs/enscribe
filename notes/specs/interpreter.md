@@ -306,8 +306,9 @@ enscribeTag { tagname: 'table', positional: ['md'], isOpaqueContent: true, conte
 - `content` is the rows as the author typed them. It is what the serializer
   behind `enscribe lift` / `lower` writes back (`<table md>` + rows +
   `</table>`); nothing after the gate parses it again.
-- `_parsedCells` is the cells, read **once** by the Markdown library
-  (`remark-gfm`). It is the carrier the data-format opt-in already uses
+- `_parsedCells` is the cells: the Markdown library (`remark-gfm`) cuts them,
+  and each cell's words are read **once**, by the one cell reader (below). It
+  is the carrier the data-format opt-in already uses
   (§3.5.5): the shared walkers descend it, and the HTML handler and the JATS
   emitter render from it. `headers` is the header row (`null` when the table
   has none) and `rows` the body rows. Both are rows of cells of one shape,
@@ -317,7 +318,7 @@ enscribeTag { tagname: 'table', positional: ['md'], isOpaqueContent: true, conte
 
 How each spelling gets there:
 
-- **Bare.** `remark-gfm` read the cells at parse. It does not keep the table's
+- **Bare.** `remark-gfm` cut the cells at parse. It does not keep the table's
   text, so the Enscribe from-markdown extension keeps it on the mdast `table`
   node as `source` (`parser/from-markdown.js`), the way `remark-math` keeps
   `value`. The gate's rule copies it into `content`. A `table` node that
@@ -326,20 +327,40 @@ How each spelling gets there:
 - **Tagged.** The gate hands the content string to the document's inner parser
   (the `processor` that `remarkRecursiveContent` re-parses tag content with; the
   gate takes it as its `processor` option, and it always reads the Markdown
-  register), lets `remarkRecursiveContent` parse the content of any tags in
-  the cells, and stamps the cells through the same function as the bare
-  table's. The gate does not run itself again on the cells: it normalizes them
-  with its own in-module walk.
+  register, as the rows are Markdown's), has each cell's words read by the one
+  cell reader (its `readCellWords` option), and stamps the cells through the
+  same function as the bare table's. The gate does not run itself again on the
+  cells: it normalizes them with its own in-module walk.
 
-So pipe rows have **one reader**, the Markdown library, and what a row means
-does not depend on the spelling:
+So pipe rows are cut by **one library**, the Markdown library, and what a row
+means does not depend on the spelling:
 
 - In a row every `|` is a column boundary unless it is escaped (`\|`). That
   includes a tag's own pipe: in a cell a tag is written `<b>x</b>`, as its
-  idiom (`**x**`), or with the pipe escaped (`<b \| x>`). The from-markdown
-  extension un-escapes a tag's source inside a table cell before the grammar
-  reads it, as `mdast-util-gfm-table` does for a code span, so the escaped
-  spelling is the same node as the tag written outside a table.
+  idiom (`**x**`), or with the pipe escaped (`<b \| x>`).
+- **A cell's words are read as a data table's are** (`design-table-form-1.md`,
+  accepted in reply 71 to session 41; #1077, #898). The Markdown library still
+  finds the table and cuts its rows and cells. The reading keeps each cell's own
+  words, as typed (its `tableContent`), with the table's escape taken off (`\|`
+  is `|`), and a record of where they stand in the file (`contentPlaces`, made by
+  `placesOfWords`, the one function for where a cell's words stand;
+  `recursive-content-spec.md`, "What is not placed"). The
+  one cell reader (§3.5.5) reads them, and what it reads takes the place of the
+  words the library kept there (`lib/markdown-cells.js`). For a bare table the
+  reading does this right after every tag's words are read (step 1.1,
+  `enscribeMarkdownCells`), so each step after it (the rebase of a `src`, the
+  gate, its checks) sees a cell as it sees a paragraph. For a `<table md>`, whose
+  rows the gate reads, the gate does it with the reader the pipeline hands it
+  (`readCellWords`). A tag in a cell reads as the same words read in a paragraph,
+  in the document's strict mode, and a message about them names their line.
+- **The library does not read a cell's words in place** (`markdown-cell-in-place`,
+  the second branch of `design-table-form-1.md`). Enscribe registers GFM's table
+  with one change (`parser/index.js`, `tableKeepingWords`): where the table marks
+  a cell's words as text to read, it marks them as words kept as typed, the kind
+  Markdown gives a link's address. So no tag stands in a cell before step 1.1,
+  and the one cell reader is the only reading of a cell's words. Nothing in the
+  parse takes the table's escape off a tag's words, and no step before step 1.1
+  meets a tag in a cell.
 - A tagged table must be a GFM table: a header row and a delimiter row.
 - Cells always read inline markup, header cells included. `+parse-text`, `-parse-text`,
   `parse-columns` and `<config parse-data-tables>` are accepted on
@@ -525,8 +546,9 @@ differs, so no `<config>` value silently becomes a wrong default.
 **A setting that is gone** (`GONE_CONFIG_KEYS`, `lib/apparatus-allowlists.js`) gets a message of its own at the
 normalize gate, in place of the message for an unknown key: what became of it, and what to write instead. The page
 reads nothing from it. Today one setting is gone: `bibliography-heading` (reply 39-86, which takes question 4 of
-design-list-title-1.md): "The setting bibliography-heading is gone: a list of references has no heading of its own. To
-head the list, write a heading above it, such as <# References #>." (`normalize-to-canonical:gone-config-kwarg`).
+design-list-title-1.md): "The setting bibliography-heading is gone: a list of references has a heading only when you
+write its title on the list, such as <bibliography | References>." (`normalize-to-canonical:gone-config-kwarg`; the
+words of list-title-titled, design-list-title-2.md, point 2).
 
 **Keys consumed by downstream plugins:**
 
@@ -699,12 +721,12 @@ does."). The same pass keeps a part (`book-part-type="part"`) open: each
 part of the body after it (a chapter, an introduction, a conclusion, a part
 of kind `other`) goes inside it, with its own body, until the next part, a
 part of the front or the back (a preface, an appendix), a back-matter
-tag, or a part of the type `references`: a list at the book's level opens
+tag, or a part of the type `bibliography`: a list at the book's level opens
 one, and it stands beside the part, not in it (#994, "Book placement").
 What stands between the part's tag and its first chapter is the part's
 own text; what stands before the first part belongs to no part. A single-
 file `<meta type=book-part>` document keeps a list its own: it opens no
-part of the type `references` (#617). A
+part of the type `bibliography` (#617). A
 part written in its own file (`<part src>`) is its tag followed by the
 file's content (`master-document.md`), so the chapters in that file, and
 those the master names after it, are inside it by the same pass. A
@@ -870,8 +892,12 @@ inside `<article-body>`.
 - If the node is not a section: attach it to the innermost open section's
   content, or to the top-level result if no section is open.
 
-**The title rule (sections and book parts).** Every section and every
-book part has a title element. It is made from the tag's **own
+**The title rule (sections, book parts and titled lists).** Every section and every
+book part has a title element, and so does a list of references written with a title (`<bibliography | Cited Works>`,
+`<bibliography-title>`; §3.12, "A titled list"). A list written with no title has none: it is not a heading, so it is
+the one tag of the three whose title element is made only from content its author wrote. One test says whether a node
+is a headed container, for every step that reads headings (`isHeadedContainer`, lib/section-kinds.js): a section, a
+book part, or a titled list. It is made from the tag's **own
 content** — what follows the pipe, or a phrase the long form encloses
 (below); for a phrase the two forms are equivalent, so `<section>Methods</section>` is
 `<section | Methods>`. The body is what follows the tag. The step that
@@ -899,7 +925,7 @@ several to a line, and its comments with it (`ownContentParts`; a section's
 written `<title>` is its title only between closed tags, below).
 
 **When the own content is a title, and when it is text.** One rule for the
-three section depths and every book part (`ownContentIsTitle`): what follows
+three section depths, every book part and a list of references (`ownContentIsTitle`; a titled list, §3.12): what follows
 the pipe is the title, and so is what the long form encloses when, its
 metadata and comments set aside, it is a phrase or nothing
 (`<chapter>Frogs</chapter>` is `<chapter | Frogs>`; `<chapter>`, "Origins",
@@ -1239,7 +1265,7 @@ its cells (§3.1.5). A table with no format word and no file is the HTML escape 
    the reading runs over the document (#531, #1047, #1078). The reader's one rule of its own: a cell
    begins no block (#990). What is read from a data table's cell has no place in the file, so a message
    about it names no line (#524). A cell of a table written in HTML is given where its words stand
-   (`cellPlaces`, §3.5.6).
+   (`placesOfWords`, §3.5.6).
 4. **The checks**, each said twice by one function (`reportTableProblem`): a flag in
    `_parsedCells.flags`, which the handler draws as a row across the table, and a `file.message` at
    the table's tag. A row whose length differs from the first row's is the rule a Markdown table
@@ -1286,7 +1312,7 @@ cell's source, parses it to canonical inline mdast (the same
 cell's reader as §3.5.5, which reads a cell as the words of one
 line, so a cell that begins like a heading, a list item or a quotation shows
 as typed, #990), giving the reader where each cell's words stand in the
-table's words (`cellPlaces`, `core/content-places.js`; #968), so that what is
+table's words (`placesOfWords`, `core/content-places.js`; #968), so that what is
 read from a cell stands where the file has it and a message about it names
 that line, and stamps `_htmlTable` — so the shared
 walkers descend it and both render channels emit it, with no handler changes. It
@@ -1971,9 +1997,38 @@ when the libraries are: it needs no citation in the text.
   stands between the two halves. One written after the body (the usual place, after the last section, or among the
   back matter) is back matter, as before, and JATS keeps its `<ref-list>` in `<back>`. Either is found where it stands
   and replaced in place with a `__bibliography` internal node.
-- **A list has no heading of its own** (Ariel, 2026-12-26, reply 39-85: "A list has a heading only when the author
-  writes one"). The list shows its works and nothing else. An author who wants a heading writes one above the list,
-  and it is the list's only heading (#1073).
+- **A list has a heading only when its author writes one** (Ariel, 2026-12-26, reply 39-85: "A list has a heading only
+  when the author writes one"). A list written with no title (`<bibliography />`, a *bare* list) shows its works and
+  nothing else. An author who wants a heading writes one above it, and it is the list's only heading (#1073).
+- **A titled list** (design-list-title-2.md, points 2, 3 and 5; reply 39-96). The list's own content is its title, as a
+  section's is: what follows the bar, `<bibliography | Cited Works>`, or a phrase the long form encloses,
+  `<bibliography>Cited Works</bibliography>` (`titleFromOwnContent`, `ownContentIsTitle`, the title rule, §3.4). Its
+  title element is `<bibliography-title>`, as a section has `<section-title>`; a bare list has none. A titled list is
+  a section of its own, by its own tag:
+  - **Where it stands.** Section nesting opens it at the depth of the innermost open section, or at the first depth
+    when none is open, so it ends that section and stands beside it. It holds its works, then what follows, up to the
+    next heading of its depth or above. A subsection written after it is its subsection.
+  - **Its heading** has the level a section of that depth has, and an address made from its words, as any heading's is
+    (`heading-levels.js`, `heading-addresses.js`; the one test of a headed container, `isHeadedContainer`,
+    `lib/section-kinds.js`).
+  - **Its number and the contents.** It is not numbered unless its author writes `+numbered`, and it is listed in the
+    contents unless its author writes `-listed`: the flags any heading has (#230; Ariel, reply 39-88: "Whatever is
+    standard for the default. … Then add options around it."). Nothing under a heading without a number has one
+    (`toc-and-numbering.md`, #218), so a subsection written after an unnumbered titled list has none either. With
+    `+numbered`, the title takes the next number of its depth, and what it holds is numbered under it ("2.1").
+  - **At the end of an article** a titled list is back matter, as a bare one is ("Where the author wrote it", above),
+    and what follows it there is back matter with it. With `+numbered` it takes the next number after the body's
+    sections, on the same counter.
+  - **In a line of text or a note** a titled list cannot open a section: it shows its title over its works, holds
+    nothing after them, and the run says so once (`bibliography:title-in-line`): "A list of references with a title
+    stands in a line of text or a note, so it is not a section of its own: it shows its title over its works, and what
+    follows it is not part of it." This is the rule on rare combinations (Ariel, 2026-12-28): a warning, not support.
+  - **In a minipage**, where every list is removed (below), what a titled list holds after its works stays in the box.
+  - **A cross-reference to a titled list** is not made: no registry entry stands for it. Whether `<xref>` should reach
+    one is a question for the book's part of design-list-title-2.md.
+  - **In a chapter's own text** it is a section of that chapter. **At a book's own level** (before the first part, or
+    in the main file between chapter files, or after the last) it is a part of its own, of the type `bibliography`,
+    titled by the list's title, not numbered unless `+numbered`, on a page of its own ("Book placement").
 - **Every list the author writes is filled** (#989; Ariel, 2026-12-24: "Whatever the author asks for unless it would
   cause an error"). One walk finds every marker in document order, not inside a box (a marker in a box is an example,
   #521), and replaces each where it stands. A list written twice shows twice. A marker in a box stays empty, and the
@@ -1981,13 +2036,21 @@ when the libraries are: it needs no citation in the text.
   example, empty.", and, where no list stands outside a box, "To show the list, write `<bibliography />` outside the
   box." A minipage removes its marker, with its own
   message (below).
+- **A list written in a table's cell** (#1090) is not filled either: a cell begins no block (#990), and a list is one.
+  The run says so once for each such list (`bibliography:in-a-cell`): "A list of references cannot stand in a table's
+  cell, so the cell shows none.", with the same second sentence where no list stands elsewhere. The step's walk for
+  lists goes into a table's read cells (`_parsedCells`) by the one descent every walk shares (`descendCarried`,
+  `core/walkers/cell-descent.js`), so a list in a cell is counted as written there, and the warning for a document with
+  no list is not given for it. This is the
+  rule on rare combinations (Ariel, 2026-12-28): an author would not plausibly write a list in a cell, so the answer is
+  a warning, not support.
 - **What a list holds: the works cited in the part it stands in.** The part is the innermost book part that holds the
   list (a chapter, a preface, an appendix). A chapter a part holds is a part of its own: its works are not the part's,
   and a list in the part's own text holds the works that text cites (#684, "A part holds the chapters after it").
   Outside every part, the whole document: an article, a book's own list, and a chapter file built alone, which is one
   part and the whole of its document (#617). A part's file built alone is the whole of its document too: a list in one
   of its chapters holds every work the file cites, as its notes are the file's. `type=full` adds every other work of the
-  registry after them. A part of the type `references` is the book's list's own ("Book placement"), so here and below it
+  registry after them. A part of the type `bibliography` is the book's list's own ("Book placement"), so here and below it
   counts as no part: its list is outside every part, and holds the book's works.
 - **A list Enscribe adds** (reply 29-112, which follows what LaTeX and Quarto do, measured in
   design-reference-lists-book-end-1.md). One question decides it: does a book part hold a list its author wrote?
@@ -2012,7 +2075,7 @@ when the libraries are: it needs no citation in the text.
     a list of its own, at the end of the part's own content (before the chapters a `<part>` holds, where its notes
     stand), holding the part's works, and the run says so once
     for that part (`bibliography:list-added`, at the part's tag). The works cited outside every part (on the cover, or in
-    a note the page collects at the book's end) go in a list, in a part of the type `references` appended to
+    a note the page collects at the book's end) go in a list, in a part of the type `bibliography` appended to
     `<book-back>`, holding those works only, with one message too, unless a list the author wrote stands at the book's
     level: that list holds every work. Enscribe
     adds no list of every work here: the whole book's list is the author's extra step, a list the master writes after
@@ -2040,18 +2103,21 @@ when the libraries are: it needs no citation in the text.
 - **Places** (#764). Each list's entries are places, and the step that fills the lists records them as it makes them
   (`spec-internal-links.md`, "Where the places come from"), under the chapter around the list, the innermost book part,
   as a heading's address is: a chapter's list, the chapter's; the book's list at the book's level, the part of the type
-  `references` that holds it (`book-navigation.md`, "Pagination"), so a link to one of its entries goes to that part's
+  `bibliography` that holds it (`book-navigation.md`, "Pagination"), so a link to one of its entries goes to that part's
   page; a list of an article or of a chapter file built alone, the document's. The list's own id, where its author wrote
   one, is that part's place too: the address step found it there. A list elsewhere outside every part (in a `<div>`
   before the first chapter, which the cover shows) is the book's, as any content there is.
 - **JATS** writes one `<ref-list>` (reply 29-109, Q4): the first list outside every part. A part's list and a second
   list of the whole document are not written (`chapterScoped`, `copy`), a known problem: a work that only a part's list
-  holds is not in the export, though its citations point to it. A part of the type `references` is BITS's
-  `<book-part book-part-type="references">`, with its title; its `<ref-list>` stands in the part's `<back>`, after the
+  holds is not in the export, though its citations point to it. A part of the type `bibliography` is BITS's
+  `<book-part book-part-type="bibliography">`, with its title; its `<ref-list>` stands in the part's `<back>`, after the
   words written after the list, since BITS lets a part's `<back>` hold a `<ref-list>` and not its `<body>`. In
-  `<book-front>` it is BITS's `<front-matter-part book-part-type="references">`, as every part there but a preface, a
+  `<book-front>` it is BITS's `<front-matter-part book-part-type="bibliography">`, as every part there but a preface, a
   foreword and a dedication, which have elements of their own: BITS's `<front-matter>` holds no `<book-part>`.
-  A `<ref-list>` has no `<title>`, as the list on the page has no heading (reply 39-85). **A document whose page shows
+  A `<ref-list>` has a `<title>` only where the list has a title of its own (its `<bibliography-title>`), as the list on
+  the page has a heading only then (reply 39-85). What a titled list holds after its works stands after the `<ref-list>`,
+  and where JATS writes no `<ref-list>` for the list (a chapter's, a second list of the whole document), where the list
+  stands, so that no word is lost (LIFESPAN: until list-title-jats writes a titled list as a `<sec>`). **A document whose page shows
   no list** (no list written outside a box, "No" above): JATS writes a `<ref-list>` in `<back>` all the same, holding
   the works the tree's root keeps (`tree.data.worksInNoList`), and the command says so once
   (`jats-export:list-added`): "The page shows no list of references, so the JATS file holds one in <back>: JATS links
@@ -2073,23 +2139,25 @@ list stands in a part of its own ("The part that holds a book's list"). A list i
 in the `<div>`, which the cover shows ("Places").
 
 **The part that holds a book's list** (#994; reply 29-119). A list at the book's level opens a part of the book of its
-own, of the type `references`: LaTeX prints biblatex's list of a book as an unnumbered chapter, and Quarto's book keeps
+own, of the type `bibliography`: LaTeX prints biblatex's list of a book as an unnumbered chapter, and Quarto's book keeps
 its list in a chapter file of its own, `references.qmd` (design-book-list-part-1.md). Book structuring makes the part
-around the list (`referencesPart`, the one maker): its title is "References" (`listHeadingWords`, lib/back-matter.js;
-a list has no heading of its own, and no setting names these words; until the list's own title, design-list-title-2.md,
-point 5), and
-it carries `-numbered`, so it has no number and is listed. The part holds the list, then what the main file writes
+around the list (`referencesPart`, the one maker): its title is the list's own title (`<bibliography | Cited Works>`,
+"A titled list", §3.12; design-list-title-2.md, point 3), and it carries `-numbered` unless the list carries `+numbered`,
+so by default it has no number and is listed, and `-listed` on the list takes it out of the contents. A bare list at the
+book's level is still given such a part, titled "References" (`listHeadingWords`, lib/back-matter.js): where a bare list
+stands in a book, and which works it holds, wait for the book's part of design-list-title-2.md (reply 39-95, reply
+39-96). The part holds the list, then what the main file writes
 after it, up to the next part or the document's `<meta>`, as every part holds what follows its tag: words, headings,
 notes, other lists. So the steps that go by the tree treat those words as any part's: a heading there is a section of
 the part, a note stands with the part, a place there is the part's, and a book cut into pages shows them on the part's
 page. The part goes where its list is written, by the rule above, asked of the part (`listStandsInBody`): before the
 first part of the body or the back it stands in `<book-front>`, between two body parts in `<book-body>`, and otherwise
 in `<book-back>`, with the words it holds. A part an author writes
-with this type (`<book-part type=references | …>`) goes by the same rule. It has a number unless its author writes
+with this type (`<book-part type=bibliography | …>`) goes by the same rule. It has a number unless its author writes
 `-numbered`, as every part: the flag says that a part has no number, not the type (reply 29-120, question 1 (a)). A
-list Enscribe adds at the book's level stands in such a part too ("A list Enscribe adds"). The first list that stands
-directly in the part has no heading of its own: the part's title is its heading. A later list there keeps its heading,
-of the level it stands at.
+list Enscribe adds at the book's level stands in such a part too ("A list Enscribe adds"). The list that opens the part
+shows no title of its own: the part's title is its heading. A later titled list there is a section of the part, as in a
+chapter's own text.
 
 **The list that closes a book** (reply 29-112, (b)). A list written at a part's own level in the book's own file,
 typed there or pulled in by an `<include>`, closes the book when the book shows nothing after it but its back parts
@@ -2100,7 +2168,7 @@ a chapter that no part holds stands after the chapter (#684). What shows nothing
 comment, an apparatus tag (a store, a library, settings) and back matter. LaTeX and Quarto both list every work there,
 on the last line (design-reference-lists-book-end-1.md, case 1) and before the appendices
 (slice-report-reference-lists-stack-1.md). The closing lists leave their part: the first opens a part of the type
-`references` after it, and the others stand in that part. Where a part holds any other list, by any route and at any
+`bibliography` after it, and the others stand in that part. Where a part holds any other list, by any route and at any
 depth, not in a box, the closing lists stay in the parts they are written in, as every list does, and hold their
 parts' works (LaTeX with `refsection`). A list a chapter file holds (`<chapter src=… />`) never closes the book, whatever follows it
 (reply 29-110, (d)): the master writes the book's list. A list nested in another tag (a quotation, a `<div>`) stands in
@@ -2109,7 +2177,7 @@ that tag, in its part, as an article's does (#521). Book structuring decides it 
 with the walk enscribeBibliography finds every list with (`eachList`, lib/back-matter.js), on the same parts, so the
 two steps give one answer.
 
-A list Enscribe adds at the book's level goes to `<book-back>`, in a part of the type `references`; book-structuring
+A list Enscribe adds at the book's level goes to `<book-back>`, in a part of the type `bibliography`; book-structuring
 creates `<book-back>` only when there is back-matter (appendix/glossary); if none exists, bibliography creates one and
 appends it to the `<book>`. A list Enscribe adds to a part stands at the end of the part's own content: in a `<part>`
 that holds chapters, before them (#684).

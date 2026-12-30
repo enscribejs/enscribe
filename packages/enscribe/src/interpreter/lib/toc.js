@@ -36,6 +36,11 @@ import { pageLayout, textElement } from './page-layout.js';   // the page's layo
 // a top-level entry whose nested `section`s become its children — NAV_ITEM_TAGNAMES
 // is the three section depths plus `book-part`, from the single source of truth.
 const NAV_SECTIONS = new Set(NAV_ITEM_TAGNAMES);
+/** Whether a page element is a listed heading's container: a section, a book part, or a list of references holding its
+ *  title element (a titled list, interpreter.md §3.12; isHeadedContainer reads the same on the tree). A list with no
+ *  title is not a heading. */
+const isNavSection = (el) => NAV_SECTIONS.has(el.tagName)
+  || (el.tagName === 'bibliography' && (el.children ?? []).some((c) => c.type === 'element' && c.tagName === 'bibliography-title'));
 
 // The hast tagnames whose nested `<section>`s no list names (toc-and-numbering.md, "Scope and links": "A heading
 // inside a box or an abstract is not listed"). collectEntries does not descend into them, so no list it feeds — the
@@ -81,7 +86,7 @@ function findTitleEl(node) {
     if (c.type === 'element' && /-title$/.test(c.tagName)) return c;
   }
   for (const c of node.children ?? []) {
-    if (c.type !== 'element' || NAV_SECTIONS.has(c.tagName)) continue;
+    if (c.type !== 'element' || isNavSection(c)) continue;
     for (const g of c.children ?? []) {
       if (g.type === 'element' && /-title$/.test(g.tagName)) return g;
     }
@@ -126,7 +131,7 @@ function collectEntries(container) {
   const out = [];
   for (const child of container.children ?? []) {
     if (child.type !== 'element') continue;
-    if (NAV_SECTIONS.has(child.tagName)) {
+    if (isNavSection(child)) {
       const { number, clean: cleanTitle } = titleParts(child);
       out.push({ el: child, number, clean: cleanTitle, id: child.properties?.id ?? null, children: collectEntries(child) });
     } else if (!UNLISTED_SECTION_HOLDERS.has(child.tagName)) {

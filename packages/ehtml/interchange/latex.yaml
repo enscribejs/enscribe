@@ -468,8 +468,8 @@ export:
     limit: format
     back: section
     round-trip: degrades
-  - id: book-part-references
-    from: book-part[type=references]
+  - id: book-part-bibliography
+    from: book-part[type=bibliography]
     frame: book
     example: |-
       <chapter | Origins>
@@ -562,6 +562,28 @@ export:
     back: bibliography[type=full]
     round-trip: maps
     note: "A list that asks for every work: `\\nocite{*}` before `\\printbibliography`, which Pandoc's writer writes from the metadata's entry `nocite`."
+  - id: bibliography-title
+    from: bibliography-title
+    example: |-
+      Supported by data <cite @goodall2024>.
+
+      <bibliography | Cited Works>
+
+      <data>
+      <library format=bibtex>
+      @article{goodall2024,
+        author = {Goodall, Jane},
+        title = {Chimpanzees},
+        journal = {Primates},
+        year = {2024}
+      }
+      </library>
+      </data>
+    disposition: maps
+    to: Meta[key=biblio-title]
+    back: bibliography
+    round-trip: degrades
+    note: "A titled list: the metadata's entry `biblio-title`, from which Pandoc's template writes `\\printbibliography[title=Cited Works]`, so biblatex prints the list under the list's title. It comes back as a bare list: Pandoc's LaTeX reader keeps no option of `\\printbibliography`."
   - id: bibliography-before-appendix
     from: bibliography
     variant: "standing before an appendix, as the page sets it"

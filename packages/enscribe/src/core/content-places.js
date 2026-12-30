@@ -43,6 +43,29 @@ export function nameAsRead(node, setting = 'src') {
 import { descendCarried } from './walkers/cell-descent.js';
 
 /**
+ * Where a table cell's words stand (#1077, #898; recursive-content-spec.md, "What is not placed"): the record of words a
+ * reader cut from a longer text and changed as it read them. `record` is the record of that text; `indexes[w]` is the
+ * index in it of the character the words hold at `w`, for each character the reader kept, in order (the table's `\|` is
+ * read as its `|`, a quote around a value as nothing, an entity as the one character it stands for). The record made
+ * has an entry where the words begin, where they skip a character of the text, and where the text's record has one (a
+ * line's start, or a piece of the text's), so
+ * each character between entries stands one column after the one before, as every record says. One function for every
+ * kind of table whose cells stand in the document's file; each reader gives the indexes its own reading kept.
+ *
+ * @param {Array<{at: number, line: number, column: number, offset: number, file?: string}>} record
+ * @param {Array<number>} indexes
+ * @returns {Array<{at: number, line: number, column: number, offset: number, file?: string}>}
+ */
+export function placesOfWords(record, indexes) {
+  const entries = new Set(record.map((entry) => entry.at));
+  const places = [];
+  indexes.forEach((index, at) => {
+    if (at === 0 || index !== indexes[at - 1] + 1 || entries.has(index)) places.push({ ...placeAt(record, index), at });
+  });
+  return places;
+}
+
+/**
  * Where the character at index `at` of the words stands, by their record. An index before the first entry stands
  * before it on its line (what the recovery reads ahead of the words: their escaped opener). The point keeps the rest
  * of the entry it is counted from: its file.
@@ -108,22 +131,6 @@ export function placesWithin(inner, outer, from = 0, until = Infinity) {
     }
   }
   return result;
-}
-
-/**
- * Where a cell's words stand in the file (#968; recursive-content-spec.md, "What is not placed"): the record of the
- * `length` characters that begin at index `from` of the table's words, whose record is `places`. The one statement of
- * where a cell's words stand: a reader of a table's cells that knows where a cell's words begin in its table's words
- * gives the cell's reader this record (interpreter/lib/parse-inline.js, `cellReaderOf`), and what is read from the cell
- * stands in the file, its file, line and column. A reader whose words differ from the file's characters (an entity read
- * as the character it stands for) moves the record with them (`placesSpliced`).
- * @param {Array<{at: number, line: number, column: number, offset: number, file?: string}>} places - the table's record
- * @param {number} from - where the cell's words begin, an index of the table's words
- * @param {number} length - how many characters the cell's words are
- * @returns {Array<{at: number, line: number, column: number, offset: number, file?: string}>}
- */
-export function cellPlaces(places, from, length) {
-  return placesWithin([{ at: 0, offset: 0 }], places, from, length);
 }
 
 /**
@@ -212,25 +219,6 @@ export function withoutPlaces(nodes) {
   };
   nodes.forEach(visit);
   return nodes;
-}
-
-/**
- * The record of words in which a step put `inserted` characters in place of the `removed` characters at index
- * `start` (an entity in a cell of a table written in HTML, read as the character it stands for). The characters the
- * step put in are not in the file: they stand where the ones they replace stood, from the first. Every character after
- * them stands where it stood before.
- *
- * @param {Array<{at: number, line: number, column: number, offset: number}>} places
- * @param {number} start
- * @param {number} removed
- * @param {number} inserted
- * @returns {Array<{at: number, line: number, column: number, offset: number}>}
- */
-export function placesSpliced(places, start, removed, inserted) {
-  const before = places.filter((entry) => entry.at < start);
-  const after = places.filter((entry) => entry.at > start + removed)
-    .map((entry) => ({ ...entry, at: entry.at + inserted - removed }));
-  return [...before, { at: start, ...placeAt(places, start) }, { at: start + inserted, ...placeAt(places, start + removed) }, ...after];
 }
 
 /**

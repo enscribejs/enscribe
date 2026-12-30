@@ -27,7 +27,7 @@
 // Recurses, so an unclosed tag inside the recovered content is recovered too.
 //
 // The split is made only where blocks may stand: in the document, a block quote, a list item or a
-// footnote definition. Elsewhere (a heading, a table cell) the tag could only run to the end of its
+// footnote definition. Elsewhere (a heading, for one) the tag could only run to the end of its
 // line, and the flag stands alone with its whole source, as for any other parse error; a long form
 // opened in a line (a formula tag, #967), whose error keeps only its opener, is followed there by the
 // words it took, as typed.
@@ -127,9 +127,9 @@ export function recoverUnclosed(tree, processor, source) {
       tree.children.splice(i, 1, head, ...blocks);
       i += blocks.length;
     } else if (!flow && isUnclosed(child) && child.form === 'long' && typeof child.opener === 'string') {
-      // Where no block may stand (a heading, a table's cell), a long form opened in a line (a formula tag, #967) is
-      // not split; its flag stands at its opener, and the words it took follow it as words, as typed, so the heading
-      // or the cell keeps them.
+      // Where no block may stand (a heading, for one), a long form opened in a line (a formula tag, #967) is not split;
+      // its flag stands at its opener, and the words it took follow it as words, as typed, so the heading keeps them.
+      // A Markdown table's cell is not such a place: the one cell reader reads its words as a paragraph's.
       const words = { type: 'text', value: child.content };
       if (child.contentPlaces?.length && child.position) words.position = { start: placeAt(child.contentPlaces, 0), end: child.position.end };
       tree.children.splice(i, 1, marker(child), words);
@@ -304,7 +304,7 @@ function marker(error) {
  * read as it is: nothing in it is replaced, no place moves, and the opener reads as a word whose characters mean nothing,
  * so the rest reads as it reads with the opener escaped (shorthand-syntax.md, "A tag that a blank line ends"). Starting
  * at a top-level block, the parser takes a quotation's or a list item's marks off as always. Only a flag that stands in a
- * paragraph is read again: in a heading or a table's cell, which are one line, it held nothing, and its flag keeps its
+ * paragraph is read again: in a heading, which is one line, it held nothing, and its flag keeps its
  * whole source. Where the text does not hold the opener where the flag says, the flag is left to the walk, which reads
  * again what the opener took.
  *

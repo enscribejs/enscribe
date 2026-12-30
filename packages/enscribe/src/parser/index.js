@@ -59,10 +59,11 @@ export const MARKDOWN_DISPLAY_CONSTRUCTS = Object.freeze(['mathFlow'])
 
 /**
  * GFM (pipe tables, strikethrough, footnotes, addresses), registered as remark-gfm registers it,
- * from the same parts, with two changes. An address is read once, as the text is read
- * (notes/specs/idioms.md, "An address in text is a link"). And a task list's box is not read: GFM's
+ * from the same parts, with three changes. An address is read once, as the text is read
+ * (notes/specs/idioms.md, "An address in text is a link"). A task list's box is not read: GFM's
  * task-list part is left out, so `- [ ] alpha` is an item whose words are `[ ] alpha`, printed as
- * typed (ruled 2026-12-08, #481; notes/specs/lists.md).
+ * typed (ruled 2026-12-08, #481; notes/specs/lists.md). And a table keeps its cells' words and does
+ * not read them (tableKeepingWords, below).
  *
  * remark-gfm reads an address twice, as GitHub does: once as the text is read, where a backslash
  * escape is seen and stops it, and again in a pass over the text already read, after the escape is
@@ -75,9 +76,33 @@ export const MARKDOWN_DISPLAY_CONSTRUCTS = Object.freeze(['mathFlow'])
  */
 export function remarkGfmReadOnce() {
   const data = this.data()
-  ;(data.micromarkExtensions ??= []).push(gfmAutolinkLiteral(), gfmFootnote(), gfmStrikethrough(), gfmTable())
+  ;(data.micromarkExtensions ??= []).push(gfmAutolinkLiteral(), gfmFootnote(), gfmStrikethrough(), tableKeepingWords())
   ;(data.fromMarkdownExtensions ??= []).push(gfmFromMarkdown().map(readOnce))
   ;(data.toMarkdownExtensions ??= []).push(gfmToMarkdown())
+}
+
+/**
+ * GFM's table, which keeps each cell's words and does not read them (interpreter.md §3.1.5, "The library does not
+ * read a cell's words in place"; design-table-form-1.md). The table still finds its rows and cuts them into cells. Where
+ * its resolve step marks a cell's words as text to read, they are marked as words kept as typed, the kind a link's
+ * address is (micromark's `string`). The one cell reader reads them, once (interpreter/lib/markdown-cells.js).
+ */
+function tableKeepingWords() {
+  const table = gfmTable().flow.null
+  return { flow: { null: { ...table, resolveAll: (events, context) => wordsKept(table.resolveAll(events, context)) } } }
+}
+
+/** Each cell's words (inside a `tableContent`), which GFM's table marks as text to read, marked as words kept. */
+function wordsKept(events) {
+  let inCell = 0
+  for (const [kind, token] of events) {
+    if (token.type === 'tableContent') inCell += kind === 'enter' ? 1 : -1
+    else if (inCell && kind === 'enter' && token.type === 'chunkText' && token.contentType === 'text') {
+      token.type = 'chunkString'
+      token.contentType = 'string'
+    }
+  }
+  return events
 }
 
 /** The address extension (the one that builds a link from GFM's `literalAutolink` token), without its pass over text already read. */

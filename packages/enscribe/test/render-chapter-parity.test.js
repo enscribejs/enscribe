@@ -110,7 +110,7 @@ export async function run() {
     console.log('PASS: L1 — harvested registry number == the baked cross-reference text (consistent)');
   }
 
-  // ── (4) a list of references at the book's level stands in a part of its own, of the type references (#764, #994):
+  // ── (4) a list of references at the book's level stands in a part of its own, of the type bibliography (#764, #994):
   //    the part's fragment, the list and the words after it, is its slice of the full render, in <book-back> (the
   //    book's list at the end) and in <book-body> (between two chapter files).
   {
@@ -128,9 +128,9 @@ export async function run() {
       const f = new VFile({ path: 'book.emd' });
       const n = p.runSync(make(p), f);
       // The part, by its type.
-      const lists = collectBookParts(n).filter((part) => part.kwargs?.type === 'references');
-      const full = String(p.stringify(n, f)).match(/<book-part book-part-type="references"[\s\S]*?<\/book-part>/g) ?? [];
-      assert.strictEqual(lists.length, 1, `${label}: one part of the type references`);
+      const lists = collectBookParts(n).filter((part) => part.kwargs?.type === 'bibliography');
+      const full = String(p.stringify(n, f)).match(/<book-part book-part-type="bibliography"[\s\S]*?<\/book-part>/g) ?? [];
+      assert.strictEqual(lists.length, 1, `${label}: one part of the type bibliography`);
       assert.strictEqual(renderChapter(lists[0], harvestXrefRegistry(n, f), { proc: p, file: f, numbered: n }), full[0], `${label}: the part's fragment is its slice of the full render`);
     }
     console.log('PASS: L1 — the part that holds a book\'s list, with the words after it, renders byte-identically to its in-context fragment (#764, #994)');

@@ -53,11 +53,11 @@ export async function run() {
   //    `book-part` `type.values` (book-structuring.js, mirroring doc-type's META_TYPE).
   //    Pin the expected 13 so a future vocab `type.values` edit is a deliberate, caught
   //    change — not a silent validator drift — and confirm the derived validator accepts
-  //    every one (no diagnostic). The 13th, `references`, is the part of a book's list (#994). ──
+  //    every one (no diagnostic). The 13th, `bibliography`, is the part of a book's list (#994). ──
   {
     const expected = [
-      'afterword', 'appendix', 'chapter', 'colophon', 'conclusion', 'dedication',
-      'foreword', 'glossary', 'introduction', 'other', 'part', 'preface', 'references',
+      'afterword', 'appendix', 'bibliography', 'chapter', 'colophon', 'conclusion', 'dedication',
+      'foreword', 'glossary', 'introduction', 'other', 'part', 'preface',
     ];
     const actual = [...(VOCABULARY['book-part']?.enscribe_attributes?.kwargs?.type?.values ?? [])].sort();
     assert.deepEqual(actual, expected,

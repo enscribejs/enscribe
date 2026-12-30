@@ -30,7 +30,7 @@ import { fromHtml } from 'hast-util-from-html';
 import { discover } from '../../core/walkers/discover.js';
 import { makeCellReader } from '../lib/parse-inline.js';
 import { isHtmlGridTable } from '../handlers/table.js';
-import { cellPlaces, placesSpliced } from '../../core/content-places.js';
+import { placesOfWords } from '../../core/content-places.js';
 
 /**
  * mdast-transform plugin. Stamps `node._htmlTable` on a no-format raw-HTML
@@ -62,7 +62,7 @@ export function enscribeHtmlTableCells() {
  * @param {object} node
  * @param {object} [file] - the run's file, whose messages the problems are written to
  * @param {(text: string, file?: object, places?: Array<object>|null) => Array<object>} [readCell] - the reader of a
- *   cell's words (makeCellReader), given where they stand (cellPlaces)
+ *   cell's words (makeCellReader), given where they stand (placesOfWords)
  */
 export function stampHtmlTable(node, file = null, readCell = makeCellReader()) {
   if (!isHtmlGridTable(node)) return;
@@ -71,12 +71,14 @@ export function stampHtmlTable(node, file = null, readCell = makeCellReader()) {
   // The <caption> that opened the body was taken out of it by the reading (its caption, or set aside and the gate's to
   // flag); a <caption> still in it is one the reading could not take, which this reader says it does not show.
   // A cell's words stand where the file has them (#968; recursive-content-spec.md, "What is not placed"): its reader
-  // says where each cell begins in the table's words, so the cell's reader is given that record (cellPlaces), with each
-  // entity read as the one character it stands for, standing where its letters stood.
+  // says where each cell begins in the table's words, and the decoding keeps where each character it keeps stands (an
+  // entity's character at its `&`), so the cell's reader is given the record of its words (placesOfWords, the one
+  // statement of where a cell's words stand).
   const places = node.contentPlaces ?? null;
   const read = (raw, from) => {
-    const words = decodeEntities(raw, places && from != null ? cellPlaces(places, from, raw.length) : null);
-    return readCell(words.text, file, words.places);
+    const words = decodeEntities(raw);
+    const record = places && from != null ? placesOfWords(places, words.indexes.map((at) => from + at)) : null;
+    return readCell(words.text, file, record);
   };
   const grid = parseHtmlGrid(node.content, read);
   if (!grid.rows.length) return;
@@ -192,26 +194,27 @@ const ENTITIES = [
 ];
 
 /**
- * Decode the entities of a cell's words, and move the record of where they stand with them: an entity read as the
- * character it stands for stands where its letters stood (placesSpliced).
+ * Decode the entities of a cell's words, keeping where each character it keeps stood in them: `indexes[w]` is the index
+ * in `s` of the character the decoded words hold at `w`, an entity's character at its `&` (placesOfWords).
  * @param {string} s
- * @param {Array<object>|null} places - the words' record, or none
- * @returns {{ text: string, places: Array<object>|null }}
+ * @returns {{ text: string, indexes: Array<number> }}
  */
-function decodeEntities(s, places = null) {
+function decodeEntities(s) {
   let text = String(s);
-  let record = places;
+  let indexes = Array.from({ length: text.length }, (_, at) => at);
   for (const [pattern, decode] of ENTITIES) {
-    let shift = 0;
+    const kept = [];
+    let last = 0;
     text = text.replace(pattern, (entity, ...rest) => {
       const at = rest[rest.length - 2];   // where the entity stands in the words before this step
       const character = decode(entity, ...rest);
-      if (record) record = placesSpliced(record, at + shift, entity.length, character.length);
-      shift += character.length - entity.length;
+      kept.push(...indexes.slice(last, at), ...Array(character.length).fill(indexes[at]));
+      last = at + entity.length;
       return character;
     });
+    if (last > 0 || kept.length > 0) indexes = [...kept, ...indexes.slice(last)];
   }
-  return { text, places: record };
+  return { text, indexes };
 }
 function safeCodePoint(n) {
   try { return String.fromCodePoint(n); } catch { return ''; }

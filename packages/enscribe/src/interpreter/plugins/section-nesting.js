@@ -24,7 +24,19 @@
 // built by section-kinds.js titleFromOwnContent.
 
 import { isEnscribeTag, sectionDepth } from '../lib/ast-helpers.js';
-import { titleFromOwnContent } from '../lib/section-kinds.js';
+import { titleFromOwnContent, isTitledList } from '../lib/section-kinds.js';
+
+/**
+ * The depth a node opens a section at: a section's own; a titled list's, the depth of the innermost open section, or
+ * the first depth when none is open, so it ends that section and stands beside it (interpreter.md §3.12, "A titled
+ * list"; design-list-title-2.md, point 3); 0 for anything else.
+ */
+function opensAt(child, stack) {
+  const depth = sectionDepth(child);
+  if (depth > 0) return depth;
+  if (isTitledList(child)) return stack.length > 0 ? stack[stack.length - 1].depth : 1;
+  return 0;
+}
 
 /**
  * Restructure a flat array of siblings into a nested section tree.
@@ -38,7 +50,7 @@ function nestSectionArray(siblings) {
   const stack = [];
 
   for (const child of siblings) {
-    const depth = sectionDepth(child);
+    const depth = opensAt(child, stack);
 
     if (depth > 0) {
       // The title rule (#506, section-kinds.js): the section's own content becomes its title
@@ -67,8 +79,8 @@ function nestSectionArray(siblings) {
       stack.length = 0;
       result.push(child);
     } else {
-      // Non-section content, a list of references among it (a block where it is written, #1046): goes into the
-      // innermost open section's body.
+      // Non-section content, a list of references with no title among it (a block where it is written, #1046): goes
+      // into the innermost open section's body.
       if (stack.length > 0) {
         stack[stack.length - 1].node.content.push(child);
       } else {
@@ -104,12 +116,33 @@ function walkAndNest(nodes) {
     // pipe title — walkAndNest finds nothing to nest inside it.
     walkAndNest(content);
 
-    // Then nest THIS array's direct sections. The stack algorithm handles all
+    // Then nest THIS array's direct sections, a titled list among them. The stack algorithm handles all
     // depths of the flat run in one pass; the members it absorbs into section
     // bodies keep the inner nesting the recursion above just applied.
-    if (content.some(n => sectionDepth(n) > 0)) {
+    if (content.some(n => sectionDepth(n) > 0 || isTitledList(n))) {
       node.content = nestSectionArray(content);
     }
+  }
+}
+
+/**
+ * A titled list written in a line of text or in a note (inside a paragraph) cannot open a section there: it gets its
+ * title element, and holds nothing after its works (interpreter.md §3.12, "A titled list"; the rule on rare combinations,
+ * and the list step says so, `bibliography:title-in-line`).
+ *
+ * @param {Array} nodes
+ * @param {boolean} inLine - whether `nodes` stand inside a paragraph
+ */
+function titleListsInLines(nodes, inLine) {
+  for (const node of Array.isArray(nodes) ? nodes : []) {
+    if (!node || typeof node !== 'object') continue;
+    const here = inLine || node.type === 'paragraph';
+    if (here && isTitledList(node) && node.content[0]?.tagname !== 'bibliography-title') {
+      node.content = [titleFromOwnContent(node)];
+      node.titleInLine = true;
+    }
+    titleListsInLines(node.content, here);
+    titleListsInLines(node.children, here);
   }
 }
 
@@ -123,5 +156,6 @@ export function enscribeSectionNesting() {
     // section / sub-section / sub-sub-section name, so the nesting
     // algorithm matches purely on canonical tagnames via sectionDepth().
     walkAndNest(tree.children ?? []);
+    titleListsInLines(tree.children ?? [], false);
   };
 }

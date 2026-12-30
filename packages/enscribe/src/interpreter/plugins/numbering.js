@@ -47,7 +47,7 @@ import { descendCarried } from '../../core/walkers/cell-descent.js';
 import { ENSCRIBE_CONFIG, ENSCRIBE_NUMBERING_PENDING, ENSCRIBE_COUNTER_RESET_SCOPE } from '../../core/file-data-keys.js';
 import { readBoolKwarg } from '../lib/bool-kwarg.js';
 import { isEnscribeTag } from '../lib/ast-helpers.js';
-import { SECTION_TAGNAMES, findTitleNode } from '../lib/section-kinds.js';   // #506: the title rule's reader
+import { SECTION_TAGNAMES, findTitleNode, isTitledList } from '../lib/section-kinds.js';   // #506: the title rule's reader
 import { isBodyBookPart, PART_DIVISION_TYPE } from '../lib/book-regions.js';
 import { DEFAULT_PREFIXES } from '../../core/xref-prefixes.js';
 import { resolveConfigEnum } from '../lib/config-helpers.js';
@@ -574,11 +574,14 @@ function numberSectionLevel(nodes, prefix, registry, maxDepth = Infinity, level 
   if (level > maxDepth) return; // #218 number-depth: this level (and deeper) is past the cutoff.
   let i = 0;
   for (const n of nodes) {
-    if (isEnscribeTag(n) && SECTION_TAG_SET.has(n.tagname)) {
+    // A titled list is a heading of this level too (interpreter.md §3.12, "A titled list"), with the default turned:
+    // numbered only where its author writes +numbered (toc-and-numbering.md, "A titled list of references").
+    const titledList = isTitledList(n);
+    if (titledList || (isEnscribeTag(n) && SECTION_TAG_SET.has(n.tagname))) {
       // #218 -numbered: outside the numbered sequence — no number, the counter does NOT advance
       // (the next numbered sibling continues unbroken), and the subtree is unnumbered (not recursed).
       // Default (numbered) is absent from node.booleans; only an explicit -numbered opts out (#230).
-      if (n.booleans?.numbered === false) continue;
+      if (titledList ? n.booleans?.numbered !== true : n.booleans?.numbered === false) continue;
       i += 1;
       const num = prefix ? `${prefix}.${i}` : String(i);
       stampSection(n, num, registry);
@@ -623,12 +626,15 @@ export function numberSections(tree, file) {
 
   if (isEnscribeTag(docRoot, 'article')) {
     const body = findRegionChild(docRoot, 'article-body');
-    if (body) numberSectionLevel(structuralChildren(body), '', registry, maxDepth, 1);
+    const articleBack = findRegionChild(docRoot, 'article-back');
+    // A titled list written at the end is back matter (interpreter.md §3.12, "A titled list"): with +numbered it takes
+    // the next number after the body's sections, on the same counter, as it would standing among them.
+    const backLists = articleBack ? structuralChildren(articleBack).filter(isTitledList) : [];
+    if (body || backLists.length) numberSectionLevel([...(body ? structuralChildren(body) : []), ...backLists], '', registry, maxDepth, 1);
     // #100: article appendices (book-part-type="appendix" in <article-back>, the
     // article projection of <appendix>) join #57's appendix letter scheme — `A`,
     // `A.1` — exactly as book-back appendices do below. Same stamp + section
     // prefix, so "Appendix A" cross-references resolve identically.
-    const articleBack = findRegionChild(docRoot, 'article-back');
     if (articleBack) {
       let appendixIdx = 0;
       for (const part of structuralChildren(articleBack)) {

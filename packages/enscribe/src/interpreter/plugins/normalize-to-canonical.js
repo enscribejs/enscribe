@@ -75,16 +75,16 @@ import {
   CONFIG_KWARGS, GONE_CONFIG_KEYS, isConfigKwarg, isBooleanConfigKwarg,
 } from '../lib/apparatus-allowlists.js';
 import { createShorthandRegistry } from '../lib/shorthand-expansions.js';
-import { FLOW_TAGNAMES, INLINE_TAGNAMES, CONTENT_ATTRIBUTES } from '../lib/content-model.js';
+import { CONTENT_ATTRIBUTES } from '../lib/content-model.js';
 import { isComment } from '../lib/back-matter.js';
 import { hostAcceptsLanguage, HOST_ACCEPT_SETS } from '../lib/host-accept-sets.js';
 import { DEFAULT_MATH_ENVIRONMENT, MATH_ENVIRONMENT_TAGS, starredMathEnvironment } from '../../core/math-environments.js';
 import { isMarkdownTableFormat, MARKDOWN_TABLE_FORMAT, MARKDOWN_TABLE_SRC } from '../handlers/table.js';
+import { readMarkdownCells } from '../lib/markdown-cells.js';
 import { readBoolKwarg } from '../lib/bool-kwarg.js';
 import { tipText, sayTipOnce } from '../../core/markdown-forms.js';
 import { sayMarkdownTips } from '../lib/markdown-finder.js';
 import { defaultEnscribeTagAttrs } from '../lib/default-tag-attrs.js';
-import remarkRecursiveContent from '../../parser/recursive-content.js';
 import { SECTION_TAGNAMES, TITLE_TAGNAME_MAP, ownContentIsTitle, ownContentParts, isMetadataLine, enclosesItsBody } from '../lib/section-kinds.js';
 import { tagnamesInCategory } from '../lib/vocab-categories.js';
 import { rowLengthFlags } from '../lib/table-rows.js';
@@ -601,18 +601,20 @@ export function gfmTableToParsedCellsTag(node, file, run) {
  * The parser is the document's own inner parser — the processor `remarkRecursiveContent`
  * re-parses every tag's content with — handed to the gate as its `processor` option. No
  * parser chain is assembled here: one of the gate's own would be one more to keep in step.
- * The tags inside the cells get their content parsed by `remarkRecursiveContent` itself (the
- * gate holds an instance of that plugin on the handed-in parser), as a bare table's did at
- * step 1. The gate is NOT run on the result (it is not re-entrant: it keeps per-run state);
- * `markdownTableCells` normalizes the cells with the in-module sub-walk.
+ * The library keeps each cell's words, and the one cell reader the pipeline hands the gate
+ * (`readCellWords`) reads them and the tags in them, as the reading does a bare table's at
+ * step 1.1 (lib/markdown-cells.js). Nothing else in the rows is read: words beside the table
+ * are flagged and not shown. The gate is NOT run on the result (it is not re-entrant: it keeps
+ * per-run state); `markdownTableCells` normalizes the cells with the in-module sub-walk.
  *
  * Known limits of reading here and not at parse. Passes that run before the gate reach a
- * bare table's cells (they are nodes from parse on) and not these. A name in a cell is not one
- * of them: the rows stand where the file has them, so a name in a cell is read from its file's
- * folder in both spellings (#968). And the parser handed in always reads the Markdown register,
- * so in a strict-mode document these cells read Markdown.
+ * bare table's cells (they are nodes from step 1.1 on) and not these. A name in a cell is not
+ * one of them: the rows stand where the file has them, so a name in a cell is read from its
+ * file's folder in both spellings (#968). The parser handed in always reads the Markdown
+ * register, as the rows are Markdown's; each cell's words are read by the one cell reader, in
+ * the document's strict mode (#1077, #898).
  */
-function readMarkdownRows(rows, run, places) {
+function readMarkdownRows(rows, run, places, file) {
   if (!run?.processor) {
     throw new Error(
       'normalize-to-canonical: a <table md> reached the gate, and the gate was given no parser ' +
@@ -620,10 +622,17 @@ function readMarkdownRows(rows, run, places) {
       '.use(enscribeNormalizeToCanonical, { processor }).',
     );
   }
+  if (!run.readCellWords) {
+    throw new Error(
+      'normalize-to-canonical: a <table md> reached the gate, and the gate was given no reader of its cells\' words. ' +
+      'Pass the one: .use(enscribeNormalizeToCanonical, { processor, readCellWords: makeCellWordsReader() }).',
+    );
+  }
   const tree = run.processor.parse(rows);
   // The rows stand where the tag's words stand in the file (#524), before the tags in them are read.
   if (places) placeIn(tree.children, places);
-  run.parseTagContent(tree);
+  // Each cell's words are read by the one cell reader, as the reading reads a bare table's (#1077, #898).
+  readMarkdownCells(tree, run.readCellWords, file);
   return tree.children ?? [];
 }
 
@@ -664,7 +673,7 @@ function taggedMarkdownTableCells(node, file, run) {
   // document; they are not loaded from a file or a store.
   if (node.kwargs?.src != null) return unread(MARKDOWN_TABLE_SRC, 'table:markdown-src');
 
-  const blocks = typeof node.content === 'string' ? readMarkdownRows(node.content, run, node.contentPlaces) : [];
+  const blocks = typeof node.content === 'string' ? readMarkdownRows(node.content, run, node.contentPlaces, file) : [];
   const table = blocks.find((block) => block.type === 'table');
   if (!table) return unread(NO_MARKDOWN_TABLE, 'table:no-markdown-table');
 
@@ -2034,11 +2043,12 @@ function promoteThenNormalize(node, file, run) {
  */
 export function enscribeNormalizeToCanonical(options = {}) {
   const processor = options.processor ?? null;
-  // What the rules are handed besides the node and the file. `parseTagContent` is
-  // remarkRecursiveContent itself, on the same parser and with the document's content model.
+  // What the rules are handed besides the node and the file.
   const run = {
     processor,
-    parseTagContent: processor ? remarkRecursiveContent({ processor, flowTagnames: FLOW_TAGNAMES, inlineTags: INLINE_TAGNAMES, contentAttributesOf: options.contentAttributesOf ?? null }) : null,
+    // The reader of a Markdown table's cell's words (lib/parse-inline.js, makeCellWordsReader), for a `<table md>`'s
+    // rows, which the gate reads (#1077, #898; interpreter.md §3.1.5). The pipeline hands it; the gate builds none.
+    readCellWords: options.readCellWords ?? null,
   };
   return function normalizeToCanonical(tree, file) {
     // Phase 4 slice 4a (2026-05-29): set per-document book-context flag

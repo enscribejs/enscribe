@@ -30,9 +30,8 @@ export function innerReader() {
 
 /**
  * What the step that reads a tag's words is given (remarkRecursiveContent's options), stated once for the reading and a
- * table's cell. Two callers still build their own: lift (liftToCanonicalMdast, #486) and the gate's reading of a
- * `<table md>`'s rows (normalize-to-canonical.js, parseTagContent), which have no strict-mode readers. Each call builds
- * its own readers, so a pipeline that uses them keeps them to itself.
+ * table's cell. One caller still builds its own: lift (liftToCanonicalMdast, #486), which has no strict-mode readers.
+ * Each call builds its own readers, so a pipeline that uses them keeps them to itself.
  */
 export function tagWordsOptions() {
   return {

@@ -21,8 +21,9 @@
 //   No hover preview is attached to cite-error elements.
 //
 // __bibliography kwargs: { bibBodyHtml }
-//   Renders: <bibliography>{bibBodyHtml}</bibliography>, with no heading: a list has a heading only when its author
-//   writes one (reply 39-85). bibBodyHtml is citation-js output with id="ref-KEY" injected on each entry, read into
+//   Renders: <bibliography>{bibBodyHtml}</bibliography>; a titled list, <bibliography><bibliography-title>…, its works,
+//   then what follows them (interpreter.md §3.12, "A titled list"). A list has a heading only when its author writes
+//   one (reply 39-85). bibBodyHtml is citation-js output with id="ref-KEY" injected on each entry, read into
 //   elements.
 
 import { fromHtml } from 'hast-util-from-html';
@@ -120,21 +121,36 @@ export function libraryErrorHandler(_state, node) {
 /**
  * Handler for __bibliography nodes (the rendered bibliography block).
  *
- * @param {object} _state - mdast-util-to-hast state (unused)
+ * @param {object} state - mdast-util-to-hast state (renders a titled list's title and what follows its works)
  * @param {object} node   - enscribeTag with tagname '__bibliography'
  * @returns {import('hast').Element}
  */
-export function bibliographyHandler(_state, node) {
+export function bibliographyHandler(state, node) {
+  // Its body as elements, read from the HTML citation-js writes (or the empty list's placeholder): so the list is a
+  // block to the step that splits a paragraph around one, which reads elements only (lib/split-block-paragraphs.js,
+  // #464), and a list written in a line stands between the paragraph's two halves (interpreter.md, "Placement").
+  // Positions point into citation-js's string, not the document: stripped, as the math handler strips KaTeX's.
+  const works = stripPositions(fromHtml(node.kwargs.bibBodyHtml, { fragment: true }).children);
+  // A titled list (interpreter.md §3.12, "A titled list") holds its title element first, as a section does, then its
+  // works, then what follows them up to the next heading of its depth; a list with no title holds its works alone.
+  const content = Array.isArray(node.content) ? node.content : [];
+  const [title, rest] = content[0]?.tagname === 'bibliography-title' ? [[content[0]], content.slice(1)] : [[], content];
+  const flags = {
+    // Its flags, where they differ from the default (#230): +numbered, its presence; -listed, `listed="false"`.
+    ...(node.booleans?.numbered === true ? { numbered: true } : {}),
+    ...(node.booleans?.listed === false ? { listed: 'false' } : {}),
+  };
   return {
     type: 'element',
     tagName: 'bibliography',
     // The id of the marker it replaced (plugins/bibliography.js, replaceMarker), so a link reaches it.
     // `type=full`: the list says that it holds every work of the libraries (#155).
-    properties: { ...(node.id ? { id: node.id } : {}), ...(node.kwargs.type ? { dataBibliographyType: node.kwargs.type } : {}) },
-    // Its body as elements, read from the HTML citation-js writes (or the empty list's placeholder): so the list is a
-    // block to the step that splits a paragraph around one, which reads elements only (lib/split-block-paragraphs.js,
-    // #464), and a list written in a line stands between the paragraph's two halves (interpreter.md, "Placement").
-    // Positions point into citation-js's string, not the document: stripped, as the math handler strips KaTeX's.
-    children: stripPositions(fromHtml(node.kwargs.bibBodyHtml, { fragment: true }).children),
+    // A titled list's address is its heading's, made from its words where its author wrote no id (heading-addresses.js).
+    properties: { ...((node.id ?? node.computedAddress) ? { id: node.id ?? node.computedAddress } : {}), ...(node.kwargs.type ? { dataBibliographyType: node.kwargs.type } : {}), ...flags },
+    children: [
+      ...(title.length ? state.all({ type: 'root', children: title }) : []),
+      ...works,
+      ...(rest.length ? state.all({ type: 'root', children: rest }) : []),
+    ],
   };
 }

@@ -414,8 +414,13 @@ function bibliographyBlocks(back) {
   if (!works.length) return [];
   const everyWork = works.some((w) => !_cited.has(w.key));
   const library = makeOpaqueTag('library', '\n' + works.map((w) => w.entry).join('\n\n') + '\n', { contentHandler: 'library' });
+  // The first <ref-list>'s <title> is the list's own title (ref-list-titled): a titled list, written with its title after
+  // the bar as a section's is (interpreter.md §3.12, "A titled list"); with none, the list is bare.
+  const titleEl = childEl(collectEls(back, 'ref-list')[0] ?? back, 'title');
+  const title = titleEl && titleEl.children.length ? convertInline(titleEl.children) : [];
+  const settings = everyWork ? { kwargs: { type: 'full' } } : {};
   return [
-    { ...makeTag('bibliography', [], everyWork ? { kwargs: { type: 'full' } } : {}), form: 'long' },
+    title.length ? makeTag('bibliography', [{ type: 'paragraph', children: title }], settings) : { ...makeTag('bibliography', [], settings), form: 'long' },
     { ...makeTag('data', [library]), form: 'long' },
   ];
 }

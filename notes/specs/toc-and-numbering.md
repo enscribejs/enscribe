@@ -108,10 +108,17 @@ These let prefatory or appendix material (a preface, an unnumbered index chapter
 moving the document-wide depths. `-listed` drops the heading **and its subtree** from the listing —
 a prefatory part opts out wholesale, not leaving orphaned subsections behind.
 
-Book structuring writes `-numbered` itself on one part: the part of the type `references` that holds
-a book's list of references at the book's level (`interpreter.md`, "Book placement"; #994). So that
-part has no number, and the contents list it, as Quarto's sidebar lists its `references.qmd` and
-LaTeX's contents list biblatex's list with `heading=bibintoc`.
+Book structuring writes `-numbered` itself on one part: the part of the type `bibliography` that holds
+a book's list of references at the book's level (`interpreter.md`, "Book placement"; #994), unless the
+list carries `+numbered`. So that part has no number, and the contents list it, as Quarto's sidebar
+lists its `references.qmd` and LaTeX's contents list biblatex's list with `heading=bibintoc`.
+
+**A titled list of references** (`<bibliography | Cited Works>`; `interpreter.md` §3.12, "A titled
+list") is a heading as a section is, with the same two flags and one default turned the other way:
+`numbered` is **off** unless its author writes `+numbered`, and `listed` is on unless its author writes
+`-listed` (design-list-title-2.md, point 5; reply 39-88). Off, its title has no number and does not
+advance the counter, as a `-numbered` section's does, and what it holds has no number either. A list
+written with no title is not a heading: it is neither listed nor numbered.
 
 The overrides are boolean attributes on the heading. `listed` and `numbered` default **on**, so the
 meaningful authored form is the opt-out — `<section -listed | …>`,

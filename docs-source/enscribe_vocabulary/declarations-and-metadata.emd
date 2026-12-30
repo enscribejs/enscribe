@@ -251,6 +251,18 @@ as \<contrib-group\>.>
 | `corresponding` | kwarg | `true` `false` | Marks this author as the corresponding author (JATS contrib corresp="yes"). |
 </table>
 
+<# #sec:sh-bibliography-title | <`<bibliography-title>`> #>
+
+<## General Usage ##>
+
+Semantic role: <i | bibliography-title>. Compiles to eHTML <`<bibliography-title>`>.
+
+Registers:
+
+<list>
+<li> Canonical: <`<bibliography-title>`>
+</list>
+
 <# #sec:sh-book-part-subtitle | <`<book-part-subtitle>`> #>
 
 <## General Usage ##>

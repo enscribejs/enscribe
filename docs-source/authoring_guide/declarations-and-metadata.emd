@@ -70,6 +70,10 @@ gives the same \<author\> as the child-tag form below. <`enscribe
 lower`> writes an author that holds only its name back in this
 form.>
 
+<# #ag-bibliography-title | <`<bibliography-title>`> #>
+
+Compiles to eHTML <`<bibliography-title>`>.
+
 <# #ag-book-part-subtitle | <`<book-part-subtitle>`> #>
 
 Compiles to eHTML <`<book-part-subtitle>`>.

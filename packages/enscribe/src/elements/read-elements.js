@@ -237,8 +237,14 @@ const asTreeNode = (kid) => (kid.type === 'element' ? { type: 'enscribeTag', tag
 /** Whether a tag stands apart from the sections: the apparatus and the back matter, which structuring sets aside. */
 const standsApart = (el) => el.type === 'element' && (APPARATUS_TAGS.has(NAMES.get(el.tagName)?.key) || BACK_MATTER_TAGS.has(NAMES.get(el.tagName)?.key));
 
-/** Whether an element is a section or a book part: a tag whose content is its title. */
-const isOutline = (el) => el.type === 'element' && TITLE_TAGNAME_MAP.has(NAMES.get(el.tagName)?.key);
+/** Whether an element is a section, a book part, or a list of references holding its own `<emd-title>` (a titled list,
+ *  ehtml-spelling.md; isHeadedContainer reads the same on the tree): a tag whose content is its title. A list with no
+ *  title is a block. */
+const isOutline = (el) => {
+  const key = el.type === 'element' ? NAMES.get(el.tagName)?.key : undefined;
+  if (!TITLE_TAGNAME_MAP.has(key)) return false;
+  return key !== 'bibliography' || (el.children ?? []).some((kid) => kid.type === 'element' && !isLeftOut(kid) && NAMES.get(kid.tagName)?.key === 'title');
+};
 
 /** Children in a line of text: words and the tags that sit in a line, as they stand. */
 function readWords(kids, reader) {
@@ -300,8 +306,8 @@ function readElement(el, reader) {
   if (named.whole) sayWholeName(el, named, reader);
   // A paragraph is the tree's own paragraph, as the shorthand's are.
   if (key === 'p') return [made({ type: 'paragraph', children: trimEdges(readWords(el.children, reader)) }, el, reader)];
-  // A section or a book part: its title, then its body after it, as the shorthand's short form writes it.
-  if (TITLE_TAGNAME_MAP.has(key)) return readOutline(el, named, reader);
+  // A section, a book part or a titled list: its title, then its body after it, as the shorthand's short form writes it.
+  if (isOutline(el)) return readOutline(el, named, reader);
   const settings = settingsOf(el, named, reader);
   const handler = getContentHandler(key);
   if (handler !== 'default') return [readKept(el, key, settings, handler, reader)];

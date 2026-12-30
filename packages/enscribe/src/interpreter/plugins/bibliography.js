@@ -14,7 +14,7 @@
 //     __bibliography internal node (findListMarkers, one walk in document order).
 //   - Where no book part holds a list and a cited work would stand in no list (none written): find/create the
 //     back-matter region (article-back or book-back) and push the document's list to its end (after the
-//     note-list, which uses unshift), in a book in a part of the type references (#994); a document with no article
+//     note-list, which uses unshift), in a book in a part of the type bibliography (#994); a document with no article
 //     or book ends with it.
 //   - Where a book part holds a list (reply 29-112, rule 2): every other part that cites gets its own list at its end,
 //     and the works cited outside every part a list at the end of the book, unless a list stands at the book's level;
@@ -43,16 +43,21 @@ import { addressAddedPart } from './heading-addresses.js';
 import { stampHeadingLevels } from './heading-levels.js';
 import { descendCarried } from '../../core/walkers/cell-descent.js';
 import { markMadeFrom } from '../../core/emd-from.js';
-import { addressOf } from '../lib/section-kinds.js';
+import { addressOf, isTitledList } from '../lib/section-kinds.js';
 
 // ─── Lists that stand in boxes, and the words for no list ────────────────────
 
-/** Every list of references in `nodes`, in document order, boxes included: eachList's, and those in boxes it skips. */
-function allLists(nodes, out = []) {
+/**
+ * Every list of references in `nodes`, in document order: eachList's, those in boxes it skips, and those in a table's
+ * cells, which the one descent every walk shares reaches (descendCarried; #1090). Each with whether it stands in a cell.
+ * A titled list's body is walked too, as eachList walks it.
+ */
+function allLists(nodes, out = [], inCell = false) {
   for (const node of nodes ?? []) {
     if (!node || typeof node !== 'object') continue;
-    if (isEnscribeTag(node, 'bibliography')) { out.push(node); continue; }
-    for (const held of [node.content, node.children]) if (Array.isArray(held)) allLists(held, out);
+    if (isEnscribeTag(node, 'bibliography')) out.push({ list: node, inCell });
+    for (const held of [node.content, node.children]) if (Array.isArray(held)) allLists(held, out, inCell);
+    descendCarried(node, (cell) => allLists(cell, out, true));
   }
   return out;
 }
@@ -105,11 +110,17 @@ function makeBibliographyNode({ cite, style, cslById }, works, { chapterScoped =
 
 /**
  * An authored <bibliography> marker replaced, in its place, by the rendered list: the one place the list
- * takes its marker's id, so that a link or a reference to the list reaches it (#187, part 5b).
+ * takes its marker's id, so that a link or a reference to the list reaches it (#187, part 5b). A titled list keeps what
+ * section nesting gave it, its title element and what follows its works, and its flags (`+numbered`, `-listed`), which
+ * the page reads (interpreter.md §3.12, "A titled list").
  */
 function replaceMarker(list, index, node) {
-  const id = list[index]?.id;
-  list.splice(index, 1, ...markMadeFrom([id ? { ...node, id } : node], list[index]));   // the list carries its tag's link
+  const marker = list[index];
+  const id = marker?.id;
+  const titled = isTitledList(marker)
+    ? { content: marker.content, booleans: { ...(marker.booleans ?? {}) }, ...(marker.computedAddress ? { computedAddress: marker.computedAddress } : {}) }
+    : {};
+  list.splice(index, 1, ...markMadeFrom([{ ...node, ...(id ? { id } : {}), ...titled }], marker));   // the list carries its tag's link
 }
 
 // ─── Bibliography HTML generation ────────────────────────────────────────────
@@ -154,7 +165,7 @@ function formatBibliography(cite, style, entry, idOf) {
  * inside a box (eachList, the one walk that finds lists). Each comes with the part it stands in (`unit`): the innermost
  * book part of a book that holds it (a chapter, a preface, an appendix; a chapter a part holds is a unit of its own,
  * #684), or null outside every part: an article, a book's own list, and a chapter file built alone, which is the whole
- * of its document (#617), its notes standing beside it. The part of a book's list (of the type references, #994) is that
+ * of its document (#617), its notes standing beside it. The part of a book's list (of the type bibliography, #994) is that
  * list's own, so it counts as no part.
  * @param {object[]} treeChildren
  * @returns {{ parent: object[], index: number, unit: object|null, chapter: object|null }[]}
@@ -305,7 +316,10 @@ export function enscribeBibliography() {
     // seeding comment — the contract lives there).
     if (file?.data?.[ENSCRIBE_MINIPAGE_SUBRUN]) {
       for (const { parent, index } of findListMarkers(tree.children).reverse()) {
-        parent.splice(index, 1);
+        // A titled list holds what follows its works (interpreter.md §3.12, "A titled list"): that stays in the box.
+        const marker = parent[index];
+        const held = isTitledList(marker) && marker.content[0]?.tagname === 'bibliography-title' ? marker.content.slice(1) : [];
+        parent.splice(index, 1, ...held);
         file?.message?.('bibliography: a <bibliography> inside a minipage is removed: the document\'s lists stand outside the box');
       }
       return;
@@ -314,6 +328,10 @@ export function enscribeBibliography() {
     // Every list the author wrote, where it stands, with the part it stands in, and the book's parts (interpreter.md,
     // "Placement"; #989).
     const markers = findListMarkers(tree.children);
+    // A titled list in a line of text or a note is no section (section-nesting.js, titleListsInLines): said once each.
+    for (const { parent, index } of markers) {
+      if (parent[index]?.titleInLine) file?.message?.('bibliography: A list of references with a title stands in a line of text or a note, so it is not a section of its own: it shows its title over its works, and what follows it is not part of it.', parent[index], 'bibliography:title-in-line');
+    }
     // The lists the walk fills, as written: a list not among them stands in a box (below).
     const found = new Set(markers.map(({ parent, index }) => parent[index]));
 
@@ -378,7 +396,7 @@ export function enscribeBibliography() {
     };
     // Each list's entries are places (#764; spec-internal-links.md, "Where the places come from"), learned here as the
     // list is made, of the kind a heading's address is (Enscribe made them), under the chapter around the list, as a
-    // heading's are: a chapter's list, the chapter's; the book's list, the part of the type references that holds it
+    // heading's are: a chapter's list, the chapter's; the book's list, the part of the type bibliography that holds it
     // (#994); a list of an article, or of a chapter file built alone, the document's (null).
     const places = file?.data?.[ENSCRIBE_PLACES];
     const learnPlaces = (list, chapter, ids) => {
@@ -403,7 +421,7 @@ export function enscribeBibliography() {
     // first list that holds a work gives its entry the first id (Q2), whoever wrote the list.
     const addedWorks = new Map(); // a list Enscribe writes → the works it holds, and the marker whose kind it takes
     const write = (home, works, asks = null, at = home.length) => { const list = makeTag('bibliography'); addedWorks.set(list, { works, asks }); home.splice(at, 0, list); return list; };
-    // At a book's level, the list stands in a part of the type references, made by book structuring's maker, the one
+    // At a book's level, the list stands in a part of the type bibliography, made by book structuring's maker, the one
     // place such a part is made (#994). This step runs after the headings' levels and addresses are given, so it gives
     // the part its own by those steps' rules. A document with no book has no such part.
     const book = findTag(tree.children, 'book');
@@ -428,10 +446,13 @@ export function enscribeBibliography() {
     }
     // A list in a box is an example (#521): it stays empty, and the run says so for each, with where to write the list
     // when none stands outside a box.
-    const boxed = allLists(tree.children).filter((list) => !found.has(list));
-    for (const list of boxed) {
-      const where = markers.length ? '' : ' To show the list, write <bibliography /> outside the box.';
-      file?.message?.(`bibliography: A list of references in a box is shown as an example, empty.${where}`, list, 'bibliography:in-a-box');
+    // A list in a table's cell is not filled either: a cell begins no block (#990), and a list is one (#1090; the rule on
+    // rare combinations: a warning, not support).
+    const boxed = allLists(tree.children).filter(({ list }) => !found.has(list));
+    for (const { list, inCell } of boxed) {
+      const where = markers.length ? '' : ` To show the list, write <bibliography /> outside the ${inCell ? 'table' : 'box'}.`;
+      if (inCell) file?.message?.(`bibliography: A list of references cannot stand in a table's cell, so the cell shows none.${where}`, list, 'bibliography:in-a-cell');
+      else file?.message?.(`bibliography: A list of references in a box is shown as an example, empty.${where}`, list, 'bibliography:in-a-box');
     }
     // No list written (interpreter.md, "Placement", "No"; reply 39-87): where no part holds a list, every list written
     // holds every work cited (Q1, reply 29-109), so a cited work stands in no list only where no list is written outside

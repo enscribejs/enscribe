@@ -132,7 +132,7 @@ export function run() {
     assert.ok(!/Works cited/.test(h.slice(h.lastIndexOf('<article>'))), 'the page reads nothing from the setting');
     const words = said('normalize-to-canonical:gone-config-kwarg');
     assert.equal(words.length, 1, `one message: ${JSON.stringify(words)}`);
-    assert.match(words[0], /The setting bibliography-heading is gone: a list of references has no heading of its own\. To head the list, write a heading above it, such as <# References #>\./);
+    assert.match(words[0], /The setting bibliography-heading is gone: a list of references has a heading only when you write its title on the list, such as <bibliography \| References>\./);
     console.log('PASS: the setting bibliography-heading is gone — one message that says what to write instead');
   }
   {

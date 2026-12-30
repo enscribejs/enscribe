@@ -18,7 +18,7 @@ import { isFrameable } from '../../core/frameable-elements.js';
 import { ENSCRIBE_CONFIG, ENSCRIBE_LINKED_PLACES, ENSCRIBE_MINIPAGE_SUBRUN, ENSCRIBE_PLACES } from '../../core/file-data-keys.js';
 import { pagePlaceOf, placeOfHref, spellingsOf } from '../lib/places.js';
 import { isEnscribeTag } from '../../core/tag.js';
-import { TITLE_TAGNAME_MAP, addressOf, findTitleNode, isSectionTagname, titleTextOf } from '../lib/section-kinds.js';
+import { isHeadedContainer, addressOf, findTitleNode, isSectionTagname, titleTextOf } from '../lib/section-kinds.js';
 import { headingAddress, uniqueId } from '../lib/slugs.js';
 import { readConfigBool } from '../lib/config-helpers.js';
 import { bookPartType } from './book-structuring.js';
@@ -56,7 +56,8 @@ function gather(tree) {
       }
       const id = node.id ?? node.data?.hProperties?.id;
       if (id != null) { ids.add(id); placed.push({ id, chapter: within }); }
-      if (!boxed && TITLE_TAGNAME_MAP.has(node.tagname)) {
+      // A heading: a section, a book part, or a titled list (isHeadedContainer); a list with no title is none.
+      if (!boxed && isHeadedContainer(node)) {
         headings.push(node);
         if (id == null) placed.push({ heading: node, chapter: within });
       }
@@ -112,7 +113,7 @@ export function enscribeHeadingAddresses() {
 const wordsAddress = (heading) => headingAddress(titleTextOf(heading));
 
 /** The address of a heading named by what it is (`sec:section`, `sec:chapter`). */
-const kindAddress = (heading) => `sec:${isSectionTagname(heading.tagname) ? 'section' : bookPartType(heading)}`;
+const kindAddress = (heading) => `sec:${isSectionTagname(heading.tagname) ? 'section' : heading.tagname === 'bibliography' ? 'bibliography' : bookPartType(heading)}`;
 
 /** The sign that shows a heading's address, on its title. */
 function giveSign(heading) {

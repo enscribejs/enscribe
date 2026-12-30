@@ -32,7 +32,7 @@ import { textOfLines } from '@enscribejs/enscribe/core/code-block-text';
 import { cellLineOptions, optionName } from './cell-options.js';
 import { VOCABULARY, idPrefixOf } from '@enscribejs/ehtml';
 import { INTERCHANGE, loadRows, ENSCRIBE_SIDE, isMainRow, meetsSelector, namedRows, labelRules } from '@enscribejs/ehtml/interchange';
-import { NAV_ITEM_TAGNAMES } from '@enscribejs/enscribe/interpreter/lib/section-kinds';
+import { NAV_ITEM_TAGNAMES, isSectionTagname } from '@enscribejs/enscribe/interpreter/lib/section-kinds';
 import { INLINE_TAGNAMES } from '@enscribejs/enscribe/interpreter/lib/content-model';
 import { NUMBERED_TAGNAMES } from '@enscribejs/enscribe/interpreter/plugins/numbering';
 import { STATEMENTS } from '@enscribejs/enscribe/interpreter/handlers/theorem';
@@ -1209,6 +1209,18 @@ function listPlace(n, at) {
  * A paragraph that builds nothing: spaces and breaks, and spans that hold nothing and are no mark (a `\label`
  * on a line of its own, `[]{#x}`). It is not "anything after" a list (`listPlace`): the page has nothing there.
  */
+/**
+ * Whether a `refs` block stands right under a heading and holds nothing (div-refs-titled): the heading's section begins
+ * with the list, so its words are the list's own title (interpreter.md §3.12, "A titled list"; titleTheLists gives them
+ * to the list once the tree is mapped). Not where the list moves, nor where Pandoc is asked for no list.
+ */
+function headsRefs(n, at) {
+  if (blocksOf(n).some((b) => !buildsNothing(b)) || listPlace(n, at).moved || suppressed()) return false;
+  const sib = at.siblings ?? [];
+  let i = sib.indexOf(n) - 1;
+  while (i >= 0 && buildsNothing(sib[i])) i -= 1;
+  return sib[i]?.t === 'Header';
+}
 const buildsNothing = (b) => (b?.t === 'Para' || b?.t === 'Plain')
   && b.c.every((x) => x.t === 'Space' || x.t === 'SoftBreak' || x.t === 'LineBreak' || (x.t === 'Span' && !isMark(x) && x.c[1].length === 0));
 /**
@@ -1790,6 +1802,8 @@ const CASES = {
   'header-attributes': (n, at) => classesOf(n).some((c) => c !== 'unnumbered' && c !== 'unlisted' && !(c === 'appendix' && !nestedHeading(n, at))) || kvs(n).length > 0,
   // The list of references (div-refs): where it will not stand where the block does, after the appendices begin.
   'div-refs-moved': (n, at) => listPlace(n, at).moved,
+  // A `refs` block right under a heading, holding nothing: the heading's words are the list's title (div-refs-titled).
+  'div-refs-titled': (n, at) => headsRefs(n, at),
   'div-refs-attributes': (n) => classesOf(n).length > 0 || kvs(n).length > 0,
   'code-language': (n) => Boolean(attrOf(n)[0]) || classesOf(n).length > 0,
   'code-attributes': (n) => classesOf(n).length > 1 || kvs(n).length > 0,
@@ -2561,6 +2575,8 @@ function standingInlines(inlines, at) {
 /** The rows that take in the paragraph their node stands alone in: the node stands in its place. */
 const TAKES_IN_PARAGRAPH = new Set(['math-display-alone', 'image-alone']);
 const STANDS_ALONE = Symbol('stands alone in its paragraph');
+/** A list built from a `refs` block right under a heading (div-refs-titled), whose title the heading gives (titleTheLists). */
+const TITLED_BY_HEADING = Symbol('titled by the heading before it');
 const TAKEN_IN = Symbol('a paragraph taken in by the node standing alone in it');
 /** Where a table's cell stands: a line of its own, in which nothing stands alone. */
 const IN_CELL = Object.freeze({ container: 'cell', wrappers: 0, paragraph: null });
@@ -2757,8 +2773,15 @@ const BUILDERS = {
       const atMark = { ...makeTag('bibliography', [], placed('bibliography', attrs)), selfClosing: true, content: null };
       return Object.assign(atMark, { [STANDS_ALONE]: true });
     }
+    // Right under a heading (div-refs-titled), the list is titled by it once the tree is mapped (titleTheLists).
+    if (n.t === 'Div' && headsRefs(n, at)) marker[TITLED_BY_HEADING] = true;
     return [...mapBlocks(blocksOf(n), at), marker];
   },
+  // A titled list (interpreter.md §3.12, "A titled list"): its own content is its title. From the front matter's field
+  // (`reference-section-title`), the field's words, with no number, as a titled list has none by default; the list
+  // stands where Pandoc places it (placeTheList). A `refs` block right under a heading is the list the block makes
+  // (div-refs-titled adds to div-refs), titled by the heading once the tree is mapped (titleTheLists).
+  'bibliography-title': (n, at) => ({ ...makeTag('bibliography', mapInlines(metaLine(n.value), { ...FLOW, container: at.container }), {}), paragraphUnwrapped: true }),
   // A paragraph: built from the node's inlines (a line block's lines, a heading's title). When every
   // node it holds stands alone in it by its row, it is taken in, and they stand in its place.
   // It holds an id as the `<p>` tag, which a Markdown paragraph cannot (a heading inside a quotation
@@ -3641,8 +3664,52 @@ function placeTheList(root, ast, fieldHeading) {
   // With no heading from the field, Pandoc places the list under the last heading where that heading holds nothing,
   // and marks it unnumbered (measured, Pandoc 3.10): the section has no number on the page either.
   const last = root.children[at - 1];
-  if (!fieldHeading.length && last?.type === 'enscribeTag' && NAV_ITEM_TAGNAMES.includes(last.tagname)) last.booleans = { ...last.booleans, numbered: false };
-  root.children.splice(at, 0, ...fieldHeading, list);
+  if (!fieldHeading.length && last?.type === 'enscribeTag' && NAV_ITEM_TAGNAMES.includes(last.tagname)) {
+    last.booleans = { ...last.booleans, numbered: false };
+    // That heading is the list's own, by Pandoc's rule: the list is titled by it, as a `refs` block right under a
+    // heading is (titleTheLists; interpreter.md §3.12, "A titled list").
+    list[TITLED_BY_HEADING] = true;
+  }
+  // The field's words title the list (meta-reference-section-title): the titled list stands in the bare list's place.
+  root.children.splice(at, 0, ...(fieldHeading.length ? fieldHeading : [list]));
+}
+
+/**
+ * A list built from a `refs` block right under a heading (div-refs-titled) takes the heading's words as its own title,
+ * where the heading stands at the depth the list would open at (the innermost open section's, or the first),
+ * and its flags: `+numbered` unless the heading is unnumbered (`.unnumbered`), `-listed` where it is unlisted. The
+ * heading goes: the list is the section it began (interpreter.md §3.12, "A titled list"), and what followed the block
+ * in that section follows the list, which holds it. The heading's id is the list's, where the block gave it none.
+ *
+ * @param {object} root - the mapped tree
+ */
+function titleTheLists(root) {
+  const isSection = (x) => x?.type === 'enscribeTag' && isSectionTagname(x.tagname);
+  const depthOf = (x) => NAV_ITEM_TAGNAMES.indexOf(x.tagname) + 1;
+  // The depth a titled list opens at, where it stands at `at` (interpreter.md §3.12, "A titled list"): the innermost
+  // open section's, the last section before it, up to a part; the first where none is open.
+  const opensAt = (kids, at) => {
+    for (let i = at - 1; i >= 0; i--) {
+      if (kids[i]?.type === 'enscribeTag' && kids[i].tagname === 'book-part') break;
+      if (isSection(kids[i])) return depthOf(kids[i]);
+    }
+    return 1;
+  };
+  for (const holder of [root, ...tagsOf(root)]) {
+    const kids = Array.isArray(holder.children) ? holder.children : (Array.isArray(holder.content) ? holder.content : null);
+    if (!kids) continue;
+    for (const list of kids.filter((x) => x?.[TITLED_BY_HEADING])) {
+      const at = kids.indexOf(list) - 1;
+      const heading = kids[at];
+      // Only a heading at the depth the list opens at is the list's: a first-level heading after a subsection would
+      // become a subsection's heading, so it stays a section over the list, as written.
+      if (!isSection(heading) || depthOf(heading) !== opensAt(kids, at)) continue;
+      Object.assign(list, { content: heading.content, selfClosing: false, paragraphUnwrapped: true });
+      list.booleans = { ...list.booleans, ...(heading.booleans?.numbered === false ? {} : { numbered: true }), ...(heading.booleans?.listed === false ? { listed: false } : {}) };
+      if (heading.id && !list.id) list.id = heading.id;
+      kids.splice(kids.indexOf(heading), 1);
+    }
+  }
 }
 
 /** Whether the document asks Pandoc for no list (`suppress-bibliography: true`): the import writes none. */
@@ -4015,6 +4082,7 @@ export function convertPandoc(ast, opts = {}) {
     const root = { type: 'root', children: [...front.slice(0, at), ...config, ...front.slice(at), ...body, ...tail.filter((el) => !isConfig(el))] };
     // The list Pandoc places itself, where it places it, once the whole tree is mapped ("The list of references").
     placeTheList(root, ast, fieldHeading);
+    titleTheLists(root);
     // A heading taken in as a statement's title keeps no id ("The Quarto table"): a link or a reference to it is said.
     const titles = pointedAt(root, _titleIds);
     if (titles.length) say('title-id', noTarget('The id of a heading taken in as a statement\'s title', titles));

@@ -1217,9 +1217,10 @@ references is rendered where it is written (in the back matter when written afte
 - **`RQ-BIB-M1`** — the bibliography renders a `<bibliography>` element where the
   author wrote it, containing a `<div class="csl-bib-body">` of
   `<div class="csl-entry">` entries.
-- **`RQ-BIB-M2`** — the list has no heading of its own (reply 39-85): a heading
-  over it is one the author wrote, an element of the document (in contrast to
-  the note-list heading, which is a CSS pseudo-element).
+- **`RQ-BIB-M2`** — the list has a heading only when its author gives it a title
+  (reply 39-85): a titled list holds `<bibliography-title>` with the heading of its
+  level, an element of the document (in contrast to the note-list heading, which is
+  a CSS pseudo-element); a list with no title holds none.
 - **`RQ-BIB-M3`** — each entry div carries both `data-csl-entry-id="KEY"` and an
   injected `id="ref-KEY"` (the hover-preview lookup target).
 - **`RQ-BIB-M4`** — when no citations resolve, no bibliography is emitted, and an

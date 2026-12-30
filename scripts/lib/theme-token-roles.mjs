@@ -29,6 +29,9 @@
 //           their referent through the cascade.
 // fixed   — non-color tokens (fonts, weights, sizes, leading, spacing, layout): dark
 //           never changes typography or geometry; they pass through untouched.
+// shadow  — shadows (#1106). Not derived from a color: a shadow keeps its light value in
+//           dark, as Bootstrap's shadows do, unless a stylesheet gives it a dark value with
+//           the per-token override.
 
 export const ROLES = {
   'bg': 'surface',

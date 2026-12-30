@@ -97,7 +97,8 @@
       const { start, end } = a.loc
       if (a.t === 'id') parts.push(part('id', start, end))
       else if (a.t === 'class') parts.push(part('class', start, end))
-      else if (a.t === 'bool') parts.push(part('flag', start, end))
+      // A flag carries its name, as a setting's value does, so that a step that changes the source finds it (#1099).
+      else if (a.t === 'bool') parts.push(part('flag', start, end, { name: a.k }))
       else if (a.t === 'atref') parts.push(part('reference-key', start, end))
       else if (a.t === 'pos') parts.push(part('positional', start, end, { n: n++ }))
       else if (a.t === 'kwarg') {

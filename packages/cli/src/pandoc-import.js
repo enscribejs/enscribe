@@ -38,7 +38,8 @@ import { NUMBERED_TAGNAMES } from '@enscribejs/enscribe/interpreter/plugins/numb
 import { STATEMENTS } from '@enscribejs/enscribe/interpreter/handlers/theorem';
 import { getStructuredSpec } from '@enscribejs/enscribe/core/structured-elements';
 import { LOCATOR_TERMS } from '@enscribejs/enscribe/interpreter/lib/cite-items';
-import { inlineToCanonicalSource, kwargValue } from './serialize-canonical.js';
+import { inlineToCanonicalSource } from './serialize-canonical.js';
+import { kwargValue } from '@enscribejs/enscribe/core/setting-value';
 import { escapeHtml } from '@enscribejs/enscribe/core/escape-html'; // #263: shared 3-entity element-text escaper
 import { starredMathEnvironment, MATH_ENVIRONMENTS as ENVIRONMENT_TABLE } from '@enscribejs/enscribe/core/math-environments';
 import { definesBold, definitionsOf, latexSourceFacts, readInFiles, restateLatex, restatedFiles, theoremLines, usesOf, usesOfFile, writeCopies } from './latex-source.js';

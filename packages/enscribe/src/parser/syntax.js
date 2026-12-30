@@ -1491,6 +1491,9 @@ function makeLongFormTokenizer({ multiLine, inlineTags = NO_TAGS }) {
     let depth = 0
     // The opener's name, for the decline of a same-line tag that sits in a line of text (#483).
     let openName = ''
+    // Whether a long form opened in a line has held words: a formula tag whose opener only ends its text (spaces at most
+    // after it) holds nothing, and is a tag with no content, as any long form's opener that ends its text is (#1096).
+    let heldWords = false
 
     /** A formula tag opened in a line is open from its opener, and a blank line ends it, as it ends a `$$` (#967). */
     function holdsItsParagraph() {
@@ -1744,6 +1747,7 @@ function makeLongFormTokenizer({ multiLine, inlineTags = NO_TAGS }) {
 
     /** @param {Code} code — a char of same-line content */
     function sameLineContent(code) {
+      if (code !== null && !markdownLineEnding(code) && !markdownSpace(code)) heldWords = true
       if (code === null || markdownLineEnding(code)) {
         // No matching `</tagname>` on this line. At block position the content goes on to a closer at
         // the start of a later line, as the multi-line form's does; with none, the tag is unclosed (#596).
@@ -1760,7 +1764,7 @@ function makeLongFormTokenizer({ multiLine, inlineTags = NO_TAGS }) {
         // (shorthand-syntax.md, "A tag that sits in a line of text").
         const formula = holdsMathematics(openName)
         if (formula) holdsItsParagraph()
-        if (code === null && formula) {
+        if (code === null && formula && heldWords) {
           effects.exit('enscribeLongFormContent')
           effects.exit('enscribeLongFormTag')
           return ok(code)

@@ -151,12 +151,16 @@ export function recoverUnclosed(tree, processor, source) {
       i += blocks.length;
     } else if (!flow && isUnclosed(child) && child.form === 'long' && typeof child.opener === 'string') {
       // Where no block may stand (a heading, for one), a long form opened in a line (a formula tag, #967) is not split;
-      // its flag stands at its opener, and the words it took follow it as words, as typed, so the heading keeps them.
-      // A Markdown table's cell is not such a place: the one cell reader reads its words as a paragraph's.
-      const words = { type: 'text', value: child.content };
-      if (child.contentPlaces?.length && child.position) words.position = { start: placeAt(child.contentPlaces, 0), end: child.position.end };
-      tree.children.splice(i, 1, marker(child), words);
-      i += 1;
+      // its flag stands at its opener, and the words it took are read as the words of that line, behind the opener, as
+      // in a paragraph (reparse), so the heading keeps them read. A Markdown table's cell is not such a place: the one
+      // cell reader reads its words as a paragraph's.
+      const { blocks } = reparse(child, processor, true);
+      const line = blocks.length === 1 && blocks[0].type === 'paragraph' ? blocks[0].children : null;
+      const typed = { type: 'text', value: child.content };
+      if (child.contentPlaces?.length && child.position) typed.position = { start: placeAt(child.contentPlaces, 0), end: child.position.end };
+      const words = line ?? [typed];
+      tree.children.splice(i, 1, marker(child), ...words);
+      i += words.length;
     } else {
       recoverUnclosed(child, processor); // descend: a list holds list items, a list item blocks
     }

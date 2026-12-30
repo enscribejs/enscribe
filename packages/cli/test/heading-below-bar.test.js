@@ -9,7 +9,8 @@
 //
 // Tier 1 (always): the styles a website page loads state the height once (a one-row bar's, for before the measuring),
 //   in a rule for the page's root in the wide window, which also keeps the page's top clear; no other rule types a
-//   number for it; and the page carries the script that measures the bar.
+//   number for it, but for the one that says 0, no bar, where the bar scrolls away (#1106: said, not a fallback where
+//   the height is read); and the page carries the script that measures the bar.
 // Tier 2 (opportunistic, a real browser): on a website of the test's own, with a menu long enough to wrap, a heading
 //   opened by its address on a page without a contents rail and on one with it, and a heading opened from the rail,
 //   stands below the bar from 1600 to 900 px; the bar is the height the page states; with a long site name or a long
@@ -94,7 +95,9 @@ export async function run_tests() {
     {
       const html = readFileSync(pages.rail, 'utf8');
       const css = [...html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n').replace(/\/\*[\s\S]*?\*\//g, '');
-      assert.equal((css.match(/--enscribe-site-nav-height\s*:/g) ?? []).length, 1, 'the bar\'s height is declared once');
+      const declared = [...css.matchAll(/--enscribe-site-nav-height\s*:\s*([^;}]*)/g)].map((m) => m[1].trim());
+      assert.equal(declared.filter((v) => v !== '0px').length, 1, `the bar's height is declared once: ${declared.join(', ')}`);
+      assert.equal(declared.filter((v) => v === '0px').length, 1, 'and once as none, where the bar scrolls away with the page');
       const typed = css.match(/var\(--enscribe-site-nav-height\s*,(?!\s*0px\s*\))[^)]*\)/g) ?? [];
       assert.deepEqual(typed, [], 'no rule types a number for the bar\'s height (a `0px` fallback, "no bar", is not one)');
       const root = mediaBlocks(css, /min-width:\s*56\.25em/)

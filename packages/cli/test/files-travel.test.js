@@ -570,6 +570,31 @@ export async function run_tests() {
     assert.ok(shown.root.querySelector('img').getAttribute('src').startsWith('data:image/png;base64,'), 'and shows it from its bytes');
   });
 
+  kase("a one-file copy of a page built from its own file, and of a home page kept in a folder, links each file it names where the published site holds it (#939, review)", async () => {
+    const root = mkdtempSync(join(tmpdir(), 'enscribe-travel-'));
+    const SITE = 'https://example.org/s/';
+    writeTree(root, {
+      'site/index.emd': '<meta type=website>\n<title | S>\n</meta>\n\n<nav>\n<item src="home" +homepage | Home>\n<item src="field/intro.emd" | Intro>\n</nav>\n',
+      'site/home/index.emd': '<meta type=article>\n<title | Home>\n</meta>\n\nSee <a notes.pdf | the home notes>.\n',
+      'site/home/notes.pdf': '%PDF-1.4\n',
+      'site/field/intro.emd': '<meta type=article>\n<title | Intro>\n</meta>\n\nSee <a notes.txt | the notes>.\n',
+      'site/field/notes.txt': 'notes\n',
+    });
+    const built = enscribe(join(root, 'site'), ['build', 'index.emd', '-o', join(root, 'out'), '--site-url', SITE, '--one-file', 'intro', '--one-file', 'home']);
+    assert.equal(built.code, 0, built.said);
+    // The link with these words in a copy, as the copy draws it.
+    const linkIn = async (path, words) => {
+      const html = readFileSync(join(root, 'out', path), 'utf8');
+      const { source, files } = readOneFilePage(html);
+      const site = JSON.parse(new JSDOM(html).window.document.getElementById('enscribe-site').textContent);
+      const masterName = JSON.parse(html.match(/opts\.masterName = ("[^"]*");/)[1]);
+      const drawn = await withPage(() => null, (el) => mountLiveDocument(el, source, { masterName, files, site }));
+      return [...drawn.root.querySelectorAll('a')].find((a) => a.textContent.trim() === words)?.getAttribute('href');
+    };
+    assert.equal(await linkIn('field/intro.one-file.html', 'the notes'), `${SITE}field/notes.txt`, 'the copy of a page built from its own file');
+    assert.equal(await linkIn('home.html', 'the home notes'), `${SITE}home/notes.pdf`, 'the copy of the home page kept in a folder');
+  });
+
   kase('a name that addresses no file on this computer is not found; a link to the folder itself is a folder (#625)', async () => {
     const root = mkdtempSync(join(tmpdir(), 'enscribe-travel-'));
     writeTree(root, {

@@ -14,6 +14,9 @@
 //   - a book page's chapter pages stand in the book's folder
 //   - a page built from its own file: its editor's source and its one-file copy are named after it
 //   - two pages the build would write at one place stop it, naming both, and nothing is written
+//   - the review's cases: a page that fails while it is written; a page outside the site's folder; an old built page
+//     beside its source; a reference to a page whose slug another shares; a page that is not there; a book whose
+//     chapter has its file's name; a file named twice in the menu; two books' chapters of one name; a space in a name
 //
 // Every input is written here.
 
@@ -55,6 +58,8 @@ function listing(dir) {
 const pagesOf = (dir) => listing(dir).filter((f) => f.endsWith('.html'));
 // The values of every `href` on a page.
 const hrefs = (html) => [...html.matchAll(/href="([^"]*)"/g)].map((m) => m[1]);
+// The `href` of the link with these words.
+const hrefOf = (html, words) => html.match(new RegExp(`<a [^>]*href="([^"]*)"[^>]*>${words}</a>`))?.[1];
 
 // A site whose menu puts two pages in a group, and whose files stand in folders of their own.
 const SITE = {
@@ -70,8 +75,8 @@ const SITE = {
     '</nav>', '',
   ].join('\n'),
   'home.emd': '<section | Home>\n\nThe home page. <fig #fig:h src=/logo.png | The logo.>\n',
-  'guide/index.emd': '<section | Guide>\n\nThe guide. See <a {intro} | the intro>.\n',
-  'field/intro.emd': '<section | Intro>\n\nBack to <a {guide} | the guide>. <fig #fig:i src=../logo.png | The logo again.>\n',
+  'guide/index.emd': '<section | Guide>\n\nThe guide. See <a intro | the intro>.\n',
+  'field/intro.emd': '<section | Intro>\n\nBack to <a guide | the guide>. <fig #fig:i src=../logo.png | The logo again.>\n',
   'logo.png': 'a logo',
 };
 
@@ -95,9 +100,9 @@ kase('a link between pages, and the menu, lead to the pages where their files st
     const r = enscribe('build', join(dir, 'site.emd'), '-o', join(dir, 'out'));
     assert.equal(r.code, 0, r.err);
     const intro = readFileSync(join(dir, 'out', 'field/intro.html'), 'utf8');
-    assert.ok(hrefs(intro).includes('../guide/'), `the intro's link to the guide: ${hrefs(intro).join(' ')}`);
+    assert.equal(hrefOf(intro, 'the guide'), '../guide/', "the intro's link to the guide, by its slug");
     const guide = readFileSync(join(dir, 'out', 'guide/index.html'), 'utf8');
-    assert.ok(hrefs(guide).includes('../field/intro.html'), `the guide's link to the intro: ${hrefs(guide).join(' ')}`);
+    assert.equal(hrefOf(guide, 'the intro'), '../field/intro.html', "the guide's link to the intro, by its slug");
     const home = readFileSync(join(dir, 'out', 'index.html'), 'utf8');
     for (const to of ['guide/', 'field/intro.html', 'contact.html']) assert.ok(hrefs(home).includes(to), `the home page's menu leads to ${to}: ${hrefs(home).join(' ')}`);
   } finally { rmSync(dir, { recursive: true, force: true }); }
@@ -132,7 +137,7 @@ kase('`../logo.png` from a page in a folder and `/logo.png` from the home page a
 kase("a home page whose file stands in a folder of its own is the site's top, and its files stay in its folder", () => {
   const dir = siteOf({
     'site.emd': '<meta type=website>\n<title | Shore>\n</meta>\n\n<nav>\n<item src="home" | Home>\n<item src="about.emd" | About>\n</nav>\n',
-    'home/index.emd': '<section | Home>\n\nThe home page. <fig #fig:h src=heron.png | A heron.>\n',
+    'home/index.emd': '<section | Home>\n\nThe home page. <fig #fig:h src=heron.png | A heron.> See <a about | the about page>.\n',
     'home/heron.png': 'a heron',
     'about.emd': '<section | About>\n\nAbout. <fig #fig:a src=home/heron.png | The same heron.>\n',
   });
@@ -145,6 +150,7 @@ kase("a home page whose file stands in a folder of its own is the site's top, an
     const held = listing(join(dir, 'out'));
     assert.deepEqual(held.filter((f) => f.endsWith('heron.png')), ['home/heron.png'], `one heron, in the home page's folder:\n${held.join('\n')}`);
     assert.ok(!held.includes('home/index.html'), 'the home page is built once');
+    assert.equal(hrefOf(top, 'the about page'), 'about.html', 'its link to another page is written from the top, not from its folder');
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
@@ -193,6 +199,140 @@ kase('two pages the build would write at one place stop it, naming both, and not
     assert.equal(r.code, 1, `the build stops:\n${r.out}\n${r.err}`);
     assert.match(r.err, /would both be written at about\.html/, r.err);
     assert.deepEqual(listing(join(dir, 'out')), [], 'nothing is written');
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+// ── The review of page-address: each case below failed on its first fix ──
+
+kase("a page that fails while it is written ships its failed page at its own place, and the build goes on (#405)", () => {
+  // A picture named by a folder: an editable page's mark reads it, and that fails.
+  const dir = siteOf({
+    'site.emd': '<meta type=website>\n<title | Shore>\n</meta>\n\n<config editable />\n\n<nav>\n<item src="home.emd" | Home>\n<item src="about.emd" | About>\n</nav>\n',
+    'home.emd': 'Home.\n',
+    'about.emd': '<section | About>\n\n<fig #fig:x src=img.png | A picture.>\n',
+    'img.png/keep.txt': 'a folder, not a picture',
+  });
+  try {
+    const r = enscribe('build', join(dir, 'site.emd'), '-o', join(dir, 'out'));
+    assert.equal(r.code, 0, r.err);
+    assert.match(readFileSync(join(dir, 'out', 'about.html'), 'utf8'), /enscribe-website-pageerror/, 'the page that failed is shown as failed, at its place');
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+kase("a page whose file stands outside the site's folder is not written outside the built site", () => {
+  const dir = siteOf({
+    'site/site.emd': '<meta type=website>\n<title | Shore>\n</meta>\n\n<nav>\n<item src="home.emd" | Home>\n<item src="../outside/escape.emd" | Escape>\n</nav>\n',
+    'site/home.emd': 'Home.\n',
+    'outside/escape.emd': 'Words from outside.\n',
+  });
+  try {
+    const r = enscribe('build', join(dir, 'site', 'site.emd'), '-o', join(dir, 'out', 'built'));
+    assert.equal(r.code, 0, r.err);
+    assert.deepEqual(readdirSync(join(dir, 'out')), ['built'], 'nothing is written beside the built site');
+    assert.match(r.err, /escape\.emd[^\n]*outside the site's folder/, `the build says why the page is not there: ${r.err}`);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+kase("a file beside a page that has the page's built name stops the build, naming both, and nothing is written", () => {
+  // An old built page, left beside its source.
+  const dir = siteOf({
+    'site.emd': '<meta type=website>\n<title | Shore>\n</meta>\n\n<nav>\n<item src="home.emd" | Home>\n<item src="guide/intro.emd" | Intro>\n</nav>\n',
+    'home.emd': 'Home.\n',
+    'guide/intro.emd': 'The intro.\n',
+    'guide/intro.html': '<p>STALE</p>\n',
+  });
+  try {
+    const r = enscribe('build', join(dir, 'site.emd'), '-o', join(dir, 'out'));
+    assert.equal(r.code, 1, `the build stops:\n${r.out}\n${r.err}`);
+    assert.match(r.err, /guide\/intro\.html[^\n]*would both be written at guide\/intro\.html/, r.err);
+    assert.deepEqual(listing(join(dir, 'out')), [], 'nothing is written');
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+kase('a reference to a place on a page whose slug another page shares leads to the page that holds it', () => {
+  const dir = siteOf({
+    'site.emd': '<meta type=website>\n<title | Shore>\n</meta>\n\n<nav>\n<item src="home.emd" | Home>\n<item src="a" | A>\n<item src="b" | B>\n</nav>\n',
+    'home.emd': 'See <xref @sec:a1>.\n',
+    'a/index.emd': '<meta type=book slug=dup>\n<title | A>\n</meta>\n\n<chapter | One>\n\n<section #sec:a1 | Here>\n\nIn A.\n',
+    'b/index.emd': '<meta slug=dup>\n<title | B>\n</meta>\n\nB.\n',
+  });
+  try {
+    const r = enscribe('build', join(dir, 'site.emd'), '-o', join(dir, 'out'));
+    assert.equal(r.code, 0, r.err);
+    const home = readFileSync(join(dir, 'out', 'index.html'), 'utf8');
+    assert.ok(hrefs(home).includes('a/one.html#sec:a1'), `the reference leads to A's chapter: ${hrefs(home).filter((h) => h.includes('sec:a1')).join(' ')}`);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+kase('a page whose file is not there stands where its name points, so it meets no other page', () => {
+  const dir = siteOf({
+    'site.emd': '<meta type=website>\n<title | Shore>\n</meta>\n\n<nav>\n<item src="home.emd" | Home>\n<item src="drafts/missing.emd" | Notes>\n<item src="notes.emd" | Notes>\n</nav>\n',
+    'home.emd': 'Home.\n',
+    'notes.emd': 'The notes.\n',
+  });
+  try {
+    const r = enscribe('build', join(dir, 'site.emd'), '-o', join(dir, 'out'));
+    assert.equal(r.code, 0, r.err);
+    assert.match(readFileSync(join(dir, 'out', 'drafts/missing.html'), 'utf8'), /enscribe-website-pageerror/, 'the missing page is shown failed where its name points');
+    assert.match(readFileSync(join(dir, 'out', 'notes.html'), 'utf8'), /The notes\./, 'the page of the same title stands at its file');
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+kase("a book written in one file keeps its cover's name: a chapter of the same name takes another", () => {
+  const dir = siteOf({
+    'site.emd': '<meta type=website>\n<title | Shore>\n</meta>\n\n<nav>\n<item src="home.emd" | Home>\n<item src="methods.emd" | Methods>\n</nav>\n',
+    'home.emd': 'Home.\n',
+    'methods.emd': '<meta type=book>\n<title | Methods>\n</meta>\n\n<chapter | Methods>\n\nHow it was done.\n',
+  });
+  try {
+    const r = enscribe('build', join(dir, 'site.emd'), '-o', join(dir, 'out'));
+    assert.equal(r.code, 0, r.err);
+    const pages = pagesOf(join(dir, 'out'));
+    assert.ok(pages.includes('methods.html') && pages.includes('methods-2.html'), `the cover and its chapter: ${pages.join(' ')}`);
+    assert.match(readFileSync(join(dir, 'out', 'methods-2.html'), 'utf8'), /How it was done\./, 'the chapter keeps its words');
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+kase('a file the menu names twice stops the build, naming the file, and nothing is written', () => {
+  const dir = siteOf({
+    'site.emd': '<meta type=website>\n<title | Shore>\n</meta>\n\n<nav>\n<item src="home.emd" | Home>\n<item src="guide/intro.emd" | Intro>\n<nav-group title="Again">\n<item src="guide/intro.emd" | Intro again>\n</nav-group>\n</nav>\n',
+    'home.emd': 'Home.\n',
+    'guide/intro.emd': 'The intro.\n',
+  });
+  try {
+    const r = enscribe('build', join(dir, 'site.emd'), '-o', join(dir, 'out'));
+    assert.equal(r.code, 1, `the build stops:\n${r.out}\n${r.err}`);
+    assert.match(r.err, /names guide\/intro\.emd twice/, r.err);
+    assert.deepEqual(listing(join(dir, 'out')), [], 'nothing is written');
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+kase("two books written in files beside each other, whose chapters share a name, stop the build, and it says what can be done", () => {
+  const dir = siteOf({
+    'site.emd': '<meta type=website>\n<title | Shore>\n</meta>\n\n<nav>\n<item src="home.emd" | Home>\n<item src="tides.emd" | Tides>\n<item src="birds.emd" | Birds>\n</nav>\n',
+    'home.emd': 'Home.\n',
+    'tides.emd': '<meta type=book>\n<title | Tides>\n</meta>\n\n<chapter | Introduction>\n\nTides.\n',
+    'birds.emd': '<meta type=book>\n<title | Birds>\n</meta>\n\n<chapter | Introduction>\n\nBirds.\n',
+  });
+  try {
+    const r = enscribe('build', join(dir, 'site.emd'), '-o', join(dir, 'out'));
+    assert.equal(r.code, 1, `the build stops:\n${r.out}\n${r.err}`);
+    assert.match(r.err, /would both be written at introduction\.html/, r.err);
+    assert.match(r.err, /folder of its own/, `it says a book can be kept in a folder of its own: ${r.err}`);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+kase("a page's address is written as a web address: a space in its file's name", () => {
+  const dir = siteOf({
+    'site.emd': '<meta type=website>\n<title | Shore>\n</meta>\n\n<nav>\n<item src="home.emd" | Home>\n<item src="field notes.emd" | Notes>\n</nav>\n',
+    'home.emd': 'Home.\n',
+    'field notes.emd': 'The notes.\n',
+  });
+  try {
+    const r = enscribe('build', join(dir, 'site.emd'), '-o', join(dir, 'out'));
+    assert.equal(r.code, 0, r.err);
+    assert.ok(pagesOf(join(dir, 'out')).includes('field notes.html'), 'the page stands at its file');
+    assert.ok(hrefs(readFileSync(join(dir, 'out', 'index.html'), 'utf8')).includes('field%20notes.html'), 'the menu links it by its web address');
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 

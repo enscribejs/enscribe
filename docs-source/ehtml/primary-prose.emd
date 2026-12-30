@@ -48,7 +48,7 @@ In HTML: <`<li>`>.
 
 Produced by: canonical <`<list>`>; markdown <`- one`>, <`* one`> or <`+ one`>, an item on each line.
 
-In HTML: <`<ul>`>. Its flags and settings are attributes of the same names. A flag that is off has the value false: <`reversed="false"`>. The shorthand's bare word is the attribute <`type`>.
+In HTML: <`<ul>`>. With its word <`ordered`>, it is written <`<ol>`>. Its flags and settings are attributes of the same names. A flag that is off has the value false: <`reversed="false"`>.
 
 <## Examples ##>
 

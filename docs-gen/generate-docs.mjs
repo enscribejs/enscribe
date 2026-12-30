@@ -808,29 +808,30 @@ function ehtmlSection(name) {
 function inHtmlLine(el) {
   if (!el.html_name) return 'In HTML: an author does not write it. Enscribe makes it.';
   const attrs = el.enscribe_attributes ?? {};
-  const words = (attrs.positional ?? []).map((p) => p.name);
+  // A bare word whose values declare names of their own is written as that name, not as an attribute (SPEC.md,
+  // `html_names`): a list's kind `ordered` is `<ol>`. Any other bare word is an attribute of its entry's name.
+  const items = attrs.positional ?? [];
+  const namedWords = items.filter((p) => p.html_names);
+  const words = items.filter((p) => !p.html_names).map((p) => p.name);
   // A caption, a title or a name is always a child tag in HTML (ehtml-spelling.md, "What a tag carries"): the
   // settings the engine calls content (CONTENT_ATTRIBUTES' rule, `role: content` with `lifts_to_child`).
   const children = Object.entries(attrs.kwargs ?? {}).filter(([, d]) => d.role === 'content' && d.lifts_to_child);
   // The document's root tag says what `type=` on `<meta>` says in the shorthand (ehtml-spelling.md, "A document").
   const rootSays = el === VOCABULARY.meta ? 'type' : null;
-  const settings = Object.keys(attrs.kwargs ?? {}).filter((k) => !words.includes(k) && k !== el.html_key
+  const settings = Object.keys(attrs.kwargs ?? {}).filter((k) => !items.some((p) => p.name === k) && k !== el.html_key
     && k !== rootSays && !children.some(([c]) => c === k));
-  // A flag that declares its own name is written as that name, not as an attribute (SPEC.md, `html_name`): a list's
-  // `ordered` is `<ol>`.
-  const allFlags = Object.keys(attrs.booleans ?? {});
-  const namedFlags = allFlags.filter((f) => attrs.booleans[f].html_name);
-  const flags = allFlags.filter((f) => !attrs.booleans[f].html_name);
+  const flags = Object.keys(attrs.booleans ?? {});
   const said = [`In HTML: ${code('<' + el.html_name + '>')}.`];
   if (el.html_name_whole) {
     said.push(`Where HTML would end it before its closing tag, it is written ${code('<' + el.html_name_whole + '>')}.`);
   }
   if (el.authoring === 'generated') said.push('Enscribe makes what it holds.');
-  for (const f of namedFlags) {
-    said.push(`With its flag ${code(f)} on, it is written ${code('<' + attrs.booleans[f].html_name + '>')}.`);
+  for (const p of namedWords) {
+    for (const [value, name] of Object.entries(p.html_names)) {
+      said.push(`With its word ${code(value)}, it is written ${code('<' + name + '>')}.`);
+    }
   }
-  const nouns = [flags.length && (namedFlags.length ? 'other flags' : 'flags'), settings.length && 'settings']
-    .filter(Boolean);
+  const nouns = [flags.length && 'flags', settings.length && 'settings'].filter(Boolean);
   if (nouns.length) said.push(`Its ${nouns.join(' and ')} are attributes of the same names.`);
   if (flags.length) said.push(`A flag that is off has the value false: ${code(flags[0] + '="false"')}.`);
   if (rootSays) {

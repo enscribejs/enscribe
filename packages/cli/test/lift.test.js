@@ -253,7 +253,7 @@ export function run_tests() {
   {
     const source = '<meta type=article>\n<title | T>\n</meta>\n\n<config +number-sections />\n\n<section | One>\n\nx.\n\n<appendix numbered=false | Extra>\n\ny.\n';
     const lifted = lift(source);
-    assert.equal(render(lifted), render(source), `the lifted file shows the page its source shows: ${JSON.stringify(lifted)}`);
+    assert.equal(render(lifted, 'appendix.emd'), render(source, 'appendix.emd'), `the lifted file shows the page its source shows: ${JSON.stringify(lifted)}`);
     assert.ok(/-numbered/.test(lifted) && !/numbered=false/.test(lifted), `the flag is written with its sign: ${JSON.stringify(lifted)}`);
     console.log('PASS: lift of <appendix numbered=false> shows the same page, and writes -numbered');
   }

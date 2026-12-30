@@ -14,7 +14,7 @@
 import assert from 'node:assert';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join, resolve } from 'node:path';
-import { writeFileSync, readFileSync, readdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { writeFileSync, readFileSync, readdirSync, mkdtempSync, mkdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { run } from '../src/cli.js';
 import { buildStaticWebsite } from '../src/static-website.js';
@@ -404,6 +404,31 @@ export async function run_tests() {
         }
         assert.deepEqual(faults, [], `#775: the editor's own parts on a light and a dark page:\n  ${faults.join('\n  ')}`);
         console.log("PASS: #775 — on a light and a dark page the editor's own parts take the page's colours (its strip, current line, selection and its copies, cursor, outline, list of completions, search panel and matches): none stands out, every word and edge can be seen (Tier 2)");
+      }
+      // ── #1106: the chrome in dark takes the page's tokens: a book's chapter arrows and its back-to-top button ──
+      {
+        const faults = [];
+        for (const theme of ['default', 'modern', 'compact', 'tufte']) {
+          const book = join(dir, `book-${theme}`);
+          mkdirSync(book, { recursive: true });
+          writeFileSync(join(book, 'index.emd'), `<meta type=book>\n<title | A dark book>\n</meta>\n\n<config theme-variant=dark${theme === 'default' ? '' : ` theme=${theme}`} />\n\n<chapter src=one.emd | One>\n<chapter src=two.emd | Two>\n`, 'utf8');
+          writeFileSync(join(book, 'one.emd'), '<# Wells #>\n\nThe wells of the first chapter.\n', 'utf8');
+          writeFileSync(join(book, 'two.emd'), '<# Rivers #>\n\nThe rivers of the second chapter.\n', 'utf8');
+          const { code } = invoke(['build', join(book, 'index.emd'), '-o', join(book, 'out')]);
+          assert.equal(code, 0, `${theme}: the dark book builds`);
+          const pg = await browser.page(false);
+          await pg.setViewport({ width: 1400, height: 900 });
+          await pg.goto(pathToFileURL(join(book, 'out', 'one.html')).href);
+          const seen = await pg.eval(() => ({
+            page: getComputedStyle(document.body).backgroundColor,
+            parts: [...document.querySelectorAll('.enscribe-chapter-arrow, .enscribe-back-to-top')]
+              .map((el) => ({ what: el.className.split(' ')[0], bg: getComputedStyle(el).backgroundColor })),
+          }));
+          if (!seen.parts.some((x) => x.what === 'enscribe-chapter-arrow')) faults.push(`${theme}: the chapter page has no arrows to look at`);
+          for (const x of seen.parts) if (x.bg !== seen.page) faults.push(`${theme}: ${x.what} has the background ${x.bg} on a page of ${seen.page}`);
+        }
+        assert.deepEqual(faults, [], `#1106: in dark mode the chrome takes the page's background:\n  ${faults.join('\n  ')}`);
+        console.log("PASS: #1106 — in dark mode, in each of the four themes, a book's chapter arrows and its back-to-top button take the page's background");
       }
     } finally {
       if (browser) await browser.close();

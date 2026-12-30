@@ -194,6 +194,12 @@ check('a formula tag opened in a line holds its paragraph to its closer, as $$ d
     const page = body(L(`Words <display-math> ${rest}`, '', 'Next.'));
     ok(page.startsWith('<p>Words <tag-error>') && new RegExp(`</tag-error> ?${rest}</p>`).test(page) && page.endsWith('<p>Next.</p>') && !page.includes('<display-math>'), `the words after the opener stay on its line: ${page}`);
   }
+  // The review of the fallback's first removal: a heading's words after the flag are read, not shown as typed; and an
+  // opener followed only by spaces ends its text, so it is a tag with no content, as any long form's is (#1096).
+  const readHeading = squash(body(L('# The <math> x *term* <b | bold> `c`', '', 'Words.')));
+  ok(/<\/tag-error> ?x <i>term<\/i> ?<b>bold<\/b> ?<code>c<\/code>/.test(readHeading), `a heading's words after the flag are read: ${readHeading.slice(0, 300)}`);
+  const spaces = body(L('Words <math> ', '', 'Next.'));
+  ok(!spaces.includes('<tag-error>') && spaces.includes('<display-math>'), `an opener followed only by spaces ends its text: ${spaces}`);
   const heading = body(L('# The <math> x term in context', '', 'Words.'));
   ok(heading.includes('id="sec:the-x-term-in-context"') && /<\/tag-error> ?x term in context ?<\/h2>/.test(squash(heading)) && !heading.includes('<display-math>'), `a heading keeps its words and its address: ${squash(heading).slice(0, 300)}`);
   // Other tags in a line keep their rule: code across lines, code whose words come from a dataset, a bold.

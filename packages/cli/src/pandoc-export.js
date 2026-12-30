@@ -18,7 +18,7 @@ import { THEOREM_PREFIXES } from '@enscribejs/enscribe/interpreter/handlers/theo
 import { NUMBERED_TAGNAMES } from '@enscribejs/enscribe/interpreter/plugins/numbering';
 import { isMetaBearing, bookLayout, referencesPartTag } from '@enscribejs/enscribe/interpreter/plugins/book-structuring';
 import { SECTION_TAGNAMES, findTitleNode, isTitledList } from '@enscribejs/enscribe/interpreter/lib/section-kinds';
-import { BACK_MATTER_TAGS, isReferencesPart, listHeadingWords, listStandsInBody } from '@enscribejs/enscribe/interpreter/lib/back-matter';
+import { BACK_MATTER_TAGS, isReferencesPart, listStandsInBody } from '@enscribejs/enscribe/interpreter/lib/back-matter';
 import { PART_DIVISION_TYPE } from '@enscribejs/enscribe/interpreter/lib/book-regions';
 import { readConfigBool } from '@enscribejs/enscribe/interpreter/lib/config-helpers';
 import { isCitationStyle, DEFAULT_CITATION_STYLE, CITATION_FORMATS } from '@enscribejs/enscribe/interpreter/lib/citation-styles';
@@ -716,12 +716,11 @@ function inBookOrder(children, config) {
   const metaNode = (children ?? []).find((node) => tagOf(node) === 'meta');
   const apart = (node) => node === metaNode || tagOf(node) === 'config' || tagOf(node) === 'data';
   const layout = bookLayout((children ?? []).filter((node) => tagOf(node) !== 'config'), metaNode, { cover: readConfigBool(config, 'cover', true) });
-  const words = listHeadingWords(config);
   // A part's chapters (#684) follow its own text, each with what it holds, as the export writes a book flat.
   const written = (group) => {
     // A titled list gives the part its title, and shows none of its own there (titleTheList).
     if (group.list && isTitledList(group.list)) OPENS_A_PART.add(group.list);
-    const head = group.part ?? (group.list ? referencesPartTag(words, group.list) : group.node);
+    const head = group.part ?? (group.list ? referencesPartTag(group.list) : group.node);
     return [head, ...(group.lead ?? []), ...(group.list ? [group.list] : []), ...(group.held ?? []), ...(group.parts ?? []).flatMap(written)];
   };
   const region = (tagname, content) => ({ type: 'enscribeTag', tagname, positional: [], kwargs: {}, booleans: {}, classes: [], id: null, content });
@@ -1992,14 +1991,18 @@ export function exportPandocTree(source, path, { table = 'pandoc', outDir, name,
     const here = inside || (x.type === 'enscribeTag' && x.tagname === 'data');
     for (const k of ['children', 'content']) if (Array.isArray(x[k])) x[k].forEach((c) => walk(c, here));
   })(canonical, false);
-  // The lists of references the page shows (the render's run): the first's request for every work.
+  // The lists of references the page shows (the render's run), and the request for every work of the first list of the
+  // whole document, the list JATS writes (interpreter.md, "JATS"): not a narrowed list nor a second list of it.
   let shown = 0;
-  let everyWork = false; // whether the list the export writes asks for every work of the libraries (`type=full`)
+  let whole = null;
+  let everyWork = false; // whether that list asks for every work of the libraries (`references-from=library`)
   (function walk(x) {
     if (!x || typeof x !== 'object') return;
     if (x.type === 'enscribeTag' && x.tagname === '__bibliography') {
-      // The export writes one list, the first the page shows (below): the request for every work is that list's.
-      if (shown === 0) everyWork = x.kwargs?.type === 'full';
+      if (!whole && !x.kwargs?.narrowed && !x.kwargs?.copy) {
+        whole = x;
+        everyWork = x.kwargs?.type === 'full';
+      }
       shown += 1;
     }
     for (const k of ['children', 'content']) if (Array.isArray(x[k])) x[k].forEach(walk);
@@ -2141,8 +2144,9 @@ export function exportPandocTree(source, path, { table = 'pandoc', outDir, name,
   }
   const tree = { 'pandoc-api-version': [...PANDOC_API_VERSION], meta: doc.meta, blocks };
   // A document that cites works and places no list: the page shows none (reply 39-87), so the format's tool is asked to
-  // add none, with Pandoc's own field (interchange.md, "The list of references").
-  if (rendered.data?.worksInNoList?.length) tree.meta['suppress-bibliography'] = { t: 'MetaBool', c: true };
+  // add none, with Pandoc's own field (interchange.md, "The list of references"). A list narrowed to a place is a list
+  // the page shows (`shown`), though no list of the whole document is written (`worksInNoList`, which JATS reads).
+  if (shown === 0 && rendered.data?.worksInNoList?.length) tree.meta['suppress-bibliography'] = { t: 'MetaBool', c: true };
   if (renamed) renameLabels(tree, renamed);
   // The document as the rule's root: its metadata's values and its blocks, each a block of its own.
   educateTree({ t: 'Pandoc', meta: tree.meta, blocks: tree.blocks }, pandocTypography(doc.literal));

@@ -122,20 +122,3 @@ function giveSign(heading) {
   const words = titleTextOf(heading);
   title.computedSign = { href: `#${addressOf(heading)}`, label: words ? `Link to this heading: ${words}` : 'Link to this heading' };
 }
-
-/**
- * A part a later step adds (the part around a list of references Enscribe adds at a book's end, bibliography.js;
- * interpreter.md, "A list Enscribe adds"): its address and its sign by this step's rules, and its address among the
- * run's places, kept under the part itself, as every part's is. The part comes last in the book, so its address is
- * still given in the order of the document; no address or id the run has given is given again.
- *
- * @param {object} part - the `<book-part>`, with its title
- * @param {import('vfile').VFile} file - the run's file, which holds its places and settings
- */
-export function addressAddedPart(part, file) {
-  const places = file?.data?.[ENSCRIBE_PLACES];
-  const used = new Set([...(places?.values() ?? [])].flatMap((held) => [...held.keys()]));
-  part.computedAddress = uniqueId(wordsAddress(part) || kindAddress(part), used);
-  places?.set(part.computedAddress, new Map([[part.computedAddress, 'address']]));
-  if (readConfigBool(file?.data?.[ENSCRIBE_CONFIG], 'heading-links', true)) giveSign(part);
-}

@@ -113,6 +113,7 @@ import { run as runLibraryBadEntry } from './library-bad-entry.test.js';
 import { run as runBibliographyCitedWorks } from './bibliography-cited-works.test.js';
 import { run as runBibliographyInPlace } from './bibliography-in-place.test.js';
 import { run as runBibliographyTitled } from './bibliography-titled.test.js';
+import { run as runBibliographyScope } from './bibliography-scope.test.js';
 import { run as runReferenceLists } from './reference-lists.test.js';
 import { run as runChapterNav } from './lib/chapter-nav.test.js';
 import { run as runCoverReadingOrder } from './cover-reading-order.test.js';
@@ -335,6 +336,7 @@ const suites = [
   ['bibliography-cited-works',     runBibliographyCitedWorks],
   ['bibliography-in-place',        runBibliographyInPlace],
   ['bibliography-titled',          runBibliographyTitled],
+  ['bibliography-scope',           runBibliographyScope],
   ['reference-lists',              runReferenceLists],
   ['strict-mode',                  runStrictMode],
   ['caret-footnote-sigil',         runCaretFootnoteSigil],

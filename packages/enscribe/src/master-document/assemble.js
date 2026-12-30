@@ -34,7 +34,7 @@ import { composeRel, lookedForFromTheTop, partNotRead, pathFromTheTop } from '..
 import { placesInFile } from '../core/content-places.js';
 import { readFailureReason, FILE_NOT_FOUND } from '../core/read-failure.js';
 import { BOOK_PART_SHORTHANDS } from '../interpreter/plugins/normalize-to-canonical.js';
-import { BACK_MATTER_TAGS } from '../interpreter/lib/back-matter.js';
+import { endsABookPart } from '../interpreter/lib/back-matter.js';
 import { SECTION_TAGNAMES } from '../interpreter/lib/section-kinds.js';
 
 // The tagnames that, carrying a `src`, name a file (master-document.md §Structure entries): exactly the
@@ -150,9 +150,9 @@ export function assembleRecordingReads({ source, readFile, parse, warn, selfSrc 
 }
 
 // Placement markers the spec defines but no slice assembles yet: <toc>.
-// #190: <bibliography> is no longer deferred — a master top-level <bibliography> survives
-// assembly and routes to back-matter (the book-level bib), and a child's <bibliography> is
-// kept in its chapter (split_bib). Nor is <endnotes> (#998): placing it needs nothing of
+// #190: <bibliography> is no longer deferred — a <bibliography> survives assembly and stands where
+// it is written, the master's and a child's alike; what it holds is named on it (references-from).
+// Nor is <endnotes> (#998): placing it needs nothing of
 // assembly, so one in the main file passes through where it stands, a one-file book's and a
 // master's own alike, and is placed after the chapters are formed, as `enscribe render` places
 // it (note-placement.js; master-document.md, "Notes and endnotes").
@@ -262,14 +262,6 @@ function loadFileBody(src, chain, ctx) {
       continue;
     }
     let node = c;
-    if (isEnscribeTag(c, 'bibliography')) {
-      // #190 split_bib, #620 (Ariel's ruling (a)): a <bibliography> in any file the master names — by
-      // any route, at any depth — stands where that file is spliced, so inside a chapter it is that
-      // chapter's list (master-document.md §Citations). Mark it so book-structuring keeps it in place,
-      // INSIDE the book-part — a flat sibling is otherwise routed to back-matter (a BACK_MATTER_TAGS
-      // boundary). Only the master's own text holds the book-level marker (#628).
-      node = { ...c, kwargs: { ...c.kwargs, 'chapter-scoped': true } };
-    }
     // #408: a name the file writes (a picture's, a table's data, a library's, in its <data> too) is kept as written:
     // each place of the file says its file (placesInFile, above), and each reader of a name reads it from that file's
     // folder (master-document.md §Path resolution, "A name is read where it stands"; core/content-places.js
@@ -347,7 +339,13 @@ function spliceSource(node, baseSrc, chain, ctx) {
   // Title precedence (spec): inline pipe override > the file's own title > "Title Missing".
   const title = pipeTitle || metaTitle || 'Title Missing';
   const marker = { ...node, kwargs: stripSrc(node.kwargs), content: title };
-  return [isBookPartEntry(node) ? { ...marker, _srcFile: composed } : marker, ...body];
+  if (!isBookPartEntry(node)) return [marker, ...body];
+  // A part says the file it is written in (`_srcFile`), and so does each list of references its file writes, by any
+  // route (an <include> in it too): such a list stands in its part's own text, so a titled one is a section of the part
+  // and opens no part of its own (back-matter.js, endsABookPart). A list an <include> of the main file pulls in says
+  // none: it is the main file's, as if typed there (master-document.md §Citations).
+  const own = body.map((n) => (isEnscribeTag(n, 'bibliography') ? { ...n, _srcFile: composed } : n));
+  return [{ ...marker, _srcFile: composed }, ...own];
 }
 
 // A `src` value spelled as an author writes it in a tag: bare when it can be (`src=ch/one.emd`), quoted
@@ -409,11 +407,10 @@ function stripSrc(kwargs) {
  * interstitial therefore numbers in that chapter's scope and its ids are owned by that chapter's page — the
  * numbering/ownership fall out of the existing structural passes, no provenance threading needed.
  *
- * Insertion goes BEFORE any trailing document-level back-matter run (config / bibliography / note-list — a
- * `BACK_MATTER_TAGS` boundary, matching book-structuring's grouping, `groupParts`), which ends the last chapter:
- * inserting after it would put the interstitial in the part a book's list opens (#994), or leave it outside every
- * part after a list of notes. A chapter-scoped `<bibliography>` is NOT a boundary (it lives inside its chapter),
- * mirroring `isBackMatter`.
+ * Insertion goes BEFORE any trailing run of what ends a part at the book's level (a list of notes, a titled list of
+ * references the master writes: back-matter.js, endsABookPart, the test book-structuring's grouping asks), which ends
+ * the last chapter: inserting after it would put the interstitial in the part a titled list opens (#994), or leave it
+ * outside every part after a list of notes. A list with no title is no boundary: it stands where it is written.
  *
  * The body is DEEP-CLONED per call (#428): a website book is assembled + `runSync`'d TWICE (Phase 1 harvest,
  * Phase 2 render), and `runSync` mutates nodes in place and is not idempotent — so each phase must splice a
@@ -426,9 +423,7 @@ function stripSrc(kwargs) {
 export function spliceBookInterstitial(children, trailingBody) {
   if (!Array.isArray(trailingBody) || trailingBody.length === 0) return children;
   const body = structuredClone(trailingBody);
-  const isDocBackMatter = (n) =>
-    isEnscribeTag(n) && BACK_MATTER_TAGS.has(n.tagname) && !n.kwargs?.['chapter-scoped'];
   let i = children.length;
-  while (i > 0 && isDocBackMatter(children[i - 1])) i--;
+  while (i > 0 && endsABookPart(children[i - 1])) i--;
   return [...children.slice(0, i), ...body, ...children.slice(i)];
 }

@@ -398,9 +398,12 @@ paper.emd
   after the first is not written: the export writes one list, a known problem (#989); in
   LaTeX a second list stops the export with one line, since Pandoc's metadata holds one
   `biblio-title`. **A list that
-  asks for every work** (`type=full`) is written with the format's own request for that:
-  the entry `nocite: "@*"` of the metadata, which Quarto reads, and from which Pandoc's
-  LaTeX writer writes `\nocite{*}`. It comes back as the same setting.
+  asks for every work** (`references-from=library`; `type=full`, its older spelling) is written with the format's own
+  request for that: the entry `nocite: "@*"` of the metadata, which Quarto reads, and from which Pandoc's
+  LaTeX writer writes `\nocite{*}`. It comes back as the same setting. The request is the one of the first list of the
+  whole document, the list JATS writes (interpreter.md, "JATS"). **A list narrowed to a place or a library**
+  (`references-from=@label`) has no form in Pandoc, Quarto or LaTeX's template: the format fills its block with every
+  work cited, so the export writes it as the list's block and the run says so (`bibliography-place`).
 - **LaTeX's own forms** (step 2b). Where LaTeX has a form for what a construct is and
   Pandoc's tree has no node for it, LaTeX's table writes the form as raw LaTeX, which
   Pandoc's writer writes as it stands: the row names the raw node (`RawInline[format=latex]`),
@@ -1705,7 +1708,7 @@ are kept.
   - **What the list holds.** The page lists the works the document cites, as Pandoc,
     Quarto and LaTeX do, so the import says nothing of it. **A request for every work**
     (`nocite: "@*"`, LaTeX's `\nocite{*}`) is Enscribe's own setting, `<bibliography
-    type=full>` (ruled 2026-12-16; `meta-nocite-all`): every list the document places
+    references-from=library>` (ruled 2026-12-16, its spelling of reply 39-100; `meta-nocite-all`): every list the document places
     carries it, and where it places none, a list is written where the page would add
     one, at the end (none in a document with no library). A request that names works (`nocite: "@a, @b"`) has no form in
     Enscribe: the run says so, and such a work is in the list only when the text cites

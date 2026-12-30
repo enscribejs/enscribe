@@ -47,12 +47,13 @@ beside it shows them, under the part's entry.
   (`?chapter=<stem>`, or `?page=<slug>&chapter=<stem>` inside a website) — analogous forms of the same
   unit. A section WITHIN a chapter is the URL **hash** (`…#<id>`), so a section is independently
   deep-linkable; the chapter (the page) and the section (the hash) never compete for one slot.
-  A list of references that stands outside every chapter (the book's list at the end, after the last chapter and any
-  appendix, one a master writes between two chapter files, or one written before the first chapter, a page before it:
-  interpreter.md, "Book placement") stands in a part of
+  A titled list of references the main file writes outside every chapter (after a chapter file, between two chapter
+  files, or before the first chapter, a page before it: interpreter.md, "Book placement"), and a list in a part written
+  with the type `bibliography`, stand in a part of
   its own, of the type `bibliography` (#994), so it is a page of its own at its place in the reading order (#764; reply
-  29-109, Q3), as every part is. The part's title is the list's heading, and its page is named from it. The words the
-  main file writes after the list, up to the next part, are in that part, so they are on its page, after the list,
+  29-109, Q3), as every part is. The part's title is the list's title, and its page is named from it. A list with no
+  title stands where it is written, on the page of the chapter or the cover that holds it. The words the
+  main file writes after a titled list, up to the next part, are in that part, so they are on its page, after the list,
   with their notes, and a link to a place among them goes to that page. A part of the type `bibliography` is named after
   every chapter, so it never takes a chapter's address (a chapter titled "References" keeps `references.html`; the
   list's page is `references-2.html`). The rail and the cover's contents list it as they list a chapter

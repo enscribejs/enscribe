@@ -1232,6 +1232,18 @@ function quartoForms() {
     assert.equal(none.meta['reference-section-title'], undefined);
     assert.equal(nodesNamed(none, 'Div').filter((d) => d.c[0][0] === 'refs').length, 0, 'no block');
   });
+  check('a page whose only list is narrowed to a place shows a list: the format is not asked to add none', () => {
+    // The list names its section (references-from=@…, reply 39-100): the page shows it, so the export writes its block
+    // and Pandoc fills it (interchange.md, "The list of references"), though no list of the whole document is written.
+    const { tree } = quarto(`<# #sec:field | Field #>\n\nCite <cite @g24>.\n\n<bibliography references-from=@sec:field />\n\n${LIBRARY}`);
+    assert.equal(tree.meta['suppress-bibliography'], undefined, 'the page shows a list');
+    assert.equal(nodesNamed(tree, 'Div').filter((d) => d.c[0][0] === 'refs').length, 1, 'its block');
+  });
+  check('the request for every work comes from the first list of the whole document, as JATS takes it', () => {
+    // A narrowed list first, then a list of every work of the libraries: the format's one list asks for every work.
+    const { tree } = quarto(`<# #sec:field | Field #>\n\nCite <cite @g24>.\n\n<bibliography references-from=@sec:field />\n\n<bibliography references-from=library />\n\n${LIBRARY}`);
+    assert.ok(tree.meta.nocite, 'nocite asks for every work');
+  });
   check('the list of references written before an appendix stands before it, as on the page; one written after it stands where it is', () => {
     const shape = (tree) => tree.blocks.map((b) => (b.t === 'Header' ? `H:${textOf(b.c[2]).trim()}` : b.t === 'RawBlock' ? b.c[1] : b.t === 'Div' ? `Div:${b.c[0][0]}` : b.t));
     const before = quarto(`Cite <cite @g24>.\n\n<bibliography />\n\nAfter the list.\n\n<appendix | Data>\n\nThe tables.\n\n${LIBRARY}`).tree;
@@ -1471,10 +1483,12 @@ function booksInOneFile() {
     const appendix = shapeOf(exportOf(BOOK('<config cover=false />\n\nBefore.\n\n<appendix | Data>\n\nA.'), 'probe.emd', 'latex').tree);
     assert.deepEqual(appendix, ['R:latex:\\backmatter', 'R:latex:\\appendix', 'H1:::Data', 'Para', 'Para'], `the appendix leads: ${JSON.stringify(appendix)}`);
   });
-  // #994: a list at the book's level opens a part of its own, as on the page (book structuring's layout; reply 29-120).
+  // #994: a list at the book's level opens a part of its own, as on the page (book structuring's layout; reply 29-120). In
+  // a book in one file, a list after a chapter's words is that chapter's (reply 39-100), so the part is written.
+  const BOOK_LIST = '<book-part type=bibliography -numbered | References>\n\n<bibliography />';
   const OTTERS = '<data>\n<library bibtex>\n@book{rivera2020, author = {Rivera, Ana}, title = {Otters at Night}, publisher = {River Press}, year = {2020}}\n</library>\n</data>\n';
   check('#994: a book\'s list is a part of its own: in Quarto an unnumbered chapter titled by its heading, its block with no heading of its own; in LaTeX its title is the heading biblatex prints, with no chapter of its own where the list stands', () => {
-    const body = `<config number-sections=true />\n\n<chapter | One>\n\nOtters fish <cite @rivera2020>.\n\n<bibliography />\n\n<appendix | Data>\n\nA.\n\n${OTTERS}`;
+    const body = `<config number-sections=true />\n\n<chapter | One>\n\nOtters fish <cite @rivera2020>.\n\n${BOOK_LIST}\n\n<appendix | Data>\n\nA.\n\n${OTTERS}`;
     const quarto = exportOf(BOOK(body), 'probe.emd', 'quarto').tree;
     assert.deepEqual(shapeOf(quarto), ['H1:::One', 'Para', 'H1::unnumbered:References', 'Div', 'R:latex:\\appendix', 'H1:::Data', 'Para'], JSON.stringify(shapeOf(quarto)));
     assert.deepEqual(quarto.blocks.find((b) => b.t === 'Div').c, [['refs', [], []], []], 'the list\'s block holds no heading of its own');
@@ -1488,7 +1502,7 @@ function booksInOneFile() {
     assert.equal(textOf(latex.meta['biblio-title'].c).trim(), 'Sources');
   });
   check('#994, review: where the export leaves out a later list, its part\'s heading goes with it', () => {
-    const body = `<chapter | One>\n\nOtters fish <cite @rivera2020>.\n\n<bibliography />\n\n<appendix | Data>\n\nThe tables.\n\n<bibliography />\n\n${OTTERS}`;
+    const body = `<chapter | One>\n\nOtters fish <cite @rivera2020>.\n\n${BOOK_LIST}\n\n<appendix | Data>\n\nThe tables.\n\n${BOOK_LIST}\n\n${OTTERS}`;
     const shape = shapeOf(exportOf(BOOK(body), 'probe.emd', 'quarto').tree);
     assert.deepEqual(shape.filter((x) => x.endsWith(':References')), ['H1::unnumbered:References'], JSON.stringify(shape));
     assert.ok(!shape.at(-1).startsWith('H'), `the export ends with no bare heading: ${JSON.stringify(shape)}`);
@@ -1502,8 +1516,8 @@ function booksInOneFile() {
     const two = exportOf(`<# A #>\n\nOtters fish <cite @rivera2020>.\n\n<bibliography | First>\n\n<# B #>\n\nMore.\n\n<bibliography | Second>\n\n${OTTERS}`, 'probe.emd', 'latex').tree;
     assert.equal(textOf(two.meta['biblio-title'].c).trim(), 'First', 'the export writes the first list, and its title');
   });
-  check('#994, (b) of reply 29-121: a list written before the first chapter is written there, with the words after it', () => {
-    const body = `Cover words.\n\n<bibliography />\n\nWords after the list.\n\n<chapter | One>\n\nOtters fish <cite @rivera2020>.\n\n${OTTERS}`;
+  check('#994, (b) of reply 29-121: a titled list written before the first chapter is written there, with the words after it', () => {
+    const body = `Cover words.\n\n<bibliography | References>\n\nWords after the list.\n\n<chapter | One>\n\nOtters fish <cite @rivera2020>.\n\n${OTTERS}`;
     const shape = shapeOf(exportOf(BOOK(body), 'probe.emd', 'quarto').tree);
     assert.deepEqual(shape, ['Para', 'H1::unnumbered:References', 'Div', 'Para', 'H1:::One', 'Para'], JSON.stringify(shape));
   });
@@ -1645,10 +1659,9 @@ function thePagesOrder() {
   };
   // The orderings where the export, on hold, does not follow the page yet: registered here, each still failing, so that
   // whoever resumes the export finds them. Two lists: the export writes the first only (#989's known problem of the
-  // export). A book's list stands in the part it is written in (#628): in the afterword it follows, here, while the book's
-  // order (inBookOrder) puts every list in the back. A list on a book's last line, where no part holds another, is the
-  // book's, at the end, as the export writes it (reply 29-112, (b)).
-  const BEHIND_THE_PAGE = new Set(['two lists', 'a book: a list, then a chapter after it, and an afterword']);
+  // export). (A book's list in its afterword follows the page's order of headings since a list has no heading of its own
+  // and Enscribe adds none, reply 39-100.)
+  const BEHIND_THE_PAGE = new Set(['two lists']);
   for (const [what, body] of [...Object.entries(ORDERINGS), ...Object.entries(BOOK_ORDERINGS).map(([w, b]) => [w, `<meta type=book>\n<title | Echo>\n</meta>\n\n${b}`])]) {
     check(what, () => {
       const source = `${body}\n\n${LIB}`;

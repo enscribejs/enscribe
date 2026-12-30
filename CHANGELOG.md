@@ -15,6 +15,16 @@ and the date. The commit log is the record of every change.
 - `enscribe build --live --assets inlined` of a website says whether its pages draw a diagram: "(it needs no
   network)" or "(it needs no network, except to draw its diagrams)". Before, it said "(it needs no network, except to
   draw a diagram if a page has one)", as it read no page.
+- A list of references holds every work the document cites, wherever you write it. Before, a list written in a chapter,
+  or in a chapter's own file, held only that chapter's works. To keep a chapter's list to its own works, label the
+  chapter and name it on the list: `<chapter #ch:one | Otters>` … `<bibliography references-from=@ch:one />`.
+- In a book, a list of references with no title stands where you write it. A list after the last chapter's words in a
+  book in one file is that chapter's, and one the main file writes after a chapter file stands at the end of that
+  chapter. Before, such a list was the book's list, at the end of the book. To keep it there, give it a title in the
+  main file, `<bibliography | References>`, or, in a book in one file, write `<book-part type=bibliography -numbered |
+  References>` before it.
+- `<bibliography type=hybrid>`, which did nothing, is gone: a list that carries it holds every work cited, and the run
+  says so. Write two lists instead: `<bibliography />` and `<bibliography references-from=library />`.
 - A box (`<minipage>`) with no id of its own in a cell of a table written in HTML is named by where it stands, as a
   box in a paragraph is, so the ids of its notes change (`mp-l4c9-note-1`). Before, such boxes were named by their
   order (`mp-note-1`, `mp-2-note-1`).
@@ -52,7 +62,8 @@ and the date. The commit log is the record of every change.
   writes `bibliography-heading`.
 - A work that stands in two lists of references has an address in each: `ref-KEY` in the first, `ref-KEY-2` in the
   next. Before, only the first list was filled, and every entry was `ref-KEY`. Each citation names the entry it goes
-  to in a new attribute, `data-refs`: the one in its own chapter's list, where the chapter has one. The preview shown
+  to in a new attribute, `data-refs`: the one in the list named to its chapter or section (`references-from=@…`), where
+  there is one, else the one in the first list of every work cited. The preview shown
   when the reader points at a citation is that entry; before, it was the work's first entry on the page.
 - `<$ … $>` and `<$$ … $$>` take no settings: everything between the two signs is the formula, a `|` included, so
   `<$ |x| $>` shows |x|. A label, a class, a flag or an environment word is written in the tag:
@@ -139,8 +150,9 @@ and the date. The commit log is the record of every change.
   no word. The exports follow the same rule: an unnumbered statement goes to LaTeX as `theorem*`, and to JATS with no
   `<label>`.
 - The list of references holds only the works the document cites. Before, it listed every work in the bibliography
-  file. `<bibliography type=full>` lists them all; before, that setting did nothing.
-- With a list of every work (`<bibliography type=full>`), a citation tells works apart as the list does: "(Smith,
+  file. `<bibliography references-from=library />` lists them all; `<bibliography type=full>`, which did nothing
+  before, now does the same, and `lift` and `lower` write it as `references-from=library`.
+- With a list of every work (`<bibliography references-from=library />`), a citation tells works apart as the list does: "(Smith,
   2020a)" where the list holds "Smith, J. (2020a)" and "(2020b)", and "(J. Smith, 2019)" where it holds two authors
   named Smith. Before, the citation read "(Smith, 2020)" and "(Smith, 2019)", since only the list saw the works no one
   cites.
@@ -305,10 +317,17 @@ and the date. The commit log is the record of every change.
 
 ### New
 
+- A list of references names which works it holds with `references-from`: `anywhere`, the default, for every work the
+  document cites; `@` and the label of a section, a chapter, a part or a titled list, for the works cited inside it,
+  numbered from 1 there; `@` and the label of a library, `<library #mine>`, for every work of that library, each with
+  the number it has in the document; `library` for every work of every library, cited or not. A label that names
+  nothing, or something else, gives a warning, and the list shows no work. The page writes the value on the list,
+  `data-references-from`. An export to Quarto, Pandoc or LaTeX writes a list named to a place or a library as its
+  format's one list of every work cited, and says so; the JATS file holds one list of every work cited.
 - A list of references can carry a title of its own: `<bibliography | Cited Works>`, or
   `<bibliography>Cited Works</bibliography>`. The title is a heading, listed in the contents unless the list carries
-  `-listed`, with no number unless it carries `+numbered`; in eHTML it is the list's `<emd-title>`. A book's own list
-  stands in a chapter titled by the list's title, or "References" for a list with none.
+  `-listed`, with no number unless it carries `+numbered`; in eHTML it is the list's `<emd-title>`. A titled list a
+  book's main file writes outside a chapter stands in a chapter of its own, titled by the list's title.
 - A list of references written in a table's cell is not shown, and the run says so (#1090). Before, the cell showed
   an empty list and the run warned that the document had no list.
 - A page you can edit has three buttons: View, Edit and Side by side, on an article and on a book's chapter. Switching
@@ -425,24 +444,19 @@ and the date. The commit log is the record of every change.
   author's `<name>`: see "Breaking changes").
 - Every list of references the author writes is filled (`<bibliography />` twice shows twice). Before, a second list
   showed nothing. A chapter file built alone shows its list, with the works it cites, notes included; before, its list
-  stayed empty. In a book whose chapters have lists of their own, a chapter that cites works and has no list gets a list
-  at its end, and a warning says so; the works cited outside every chapter get a list at the end of the book, unless
-  the main file writes the book's list. Before, such a work was in no list.
-- A list of references written in a chapter of a book in one file stands in that chapter and holds the chapter's works,
-  and the chapter goes on after it. Before, the list went to the end of the book, and the chapter's words after it left
-  the chapter. A list after which the book shows nothing more, or only its appendices, is still the book's list, with
-  every work, when no chapter has a list of its own. A list a book's master writes between two chapter files stands
-  between them.
-- A book built with one page for each chapter, a website's books included, gives the book's list of references a page
-  of its own, named from its heading (`references.html` by default): at the end of the book, or between the two
-  chapter files its master writes it between. The list of chapters and the "previous" and "next" links show it.
-  Before, that list was on no page. A book with no chapter yet whose words cite a work has that page too, and its
-  warning says "its pages are its cover and its list of references".
-- A book's own list of references stands in a chapter of its own, titled by the list's heading and with no number, as
-  in LaTeX and Quarto: the list written in the main file, and the one Enscribe adds at the end of the book. The words
+  stayed empty.
+- A list of references written in a chapter of a book in one file stands in that chapter, and the chapter goes on
+  after it. Before, the list went to the end of the book, and the chapter's words after it left the chapter.
+- A book built with one page for each chapter, a website's books included, gives a titled list its main file writes
+  outside a chapter a page of its own, named from its title (`references.html` for "References"): at the end of the
+  book, or between the two chapter files its main file writes it between. The list of chapters and the "previous" and
+  "next" links show it. Before, that list was on no page. A book with no chapter yet that writes such a list has that
+  page too, and its warning says "its pages are its cover and its list of references".
+- A titled list a book's main file writes outside a chapter stands in a chapter of its own, titled by the list's title
+  and with no number, as in LaTeX and Quarto. The words
   the main file writes after the list, up to the next chapter, are in that chapter, with their notes and headings. In
-  a book with one page for each chapter they are on the list's page; before, they were on no page. A list written before
-  the first chapter stands there, a page before chapter one; before, it went to the end of the book. The contents of a
+  a book with one page for each chapter they are on the list's page; before, they were on no page. A titled list written
+  before the first chapter stands there, a page before chapter one; before, it went to the end of the book. The contents of a
   book on one page list that chapter; before, they left the book's list out. The JATS export writes the chapter as a
   `<book-part book-part-type="bibliography">`. The Quarto export writes a list a chapter of a book in one file holds in
   that chapter, as the page shows it; before, it wrote the list at the end of the book.
@@ -876,7 +890,7 @@ and the date. The commit log is the record of every change.
   (`eval=FALSE`, `include: false`, `fig-show: hide` and their kin) stays a listing, so later figures keep their
   numbers.
 - Importing a file that asks for every work (`nocite: "@*"`, `\nocite{*}`), or a JATS article whose list holds works
-  its text does not cite, gives `<bibliography type=full>`, and exporting gives the same request back.
+  its text does not cite, gives `<bibliography references-from=library />`, and exporting gives the same request back.
 - Importing a JATS file numbers an item only where its `<label>` gives a number ("Figure 1", "(A.1)"). Before, every
   figure, table and equation was numbered, also one the file showed with no number.
 - An import says more about what it leaves out: what a left-out LaTeX command held (up to 80 characters), a

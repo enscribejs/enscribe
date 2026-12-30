@@ -13,12 +13,14 @@ and the date. The commit log is the record of every change.
 ### Breaking changes
 
 - A website's build publishes only the files its pages name, and the site's own: a file in a page's folder that no
-  page shows or links to is no longer published. A file to publish that no page names goes in the site's `assets/`
-  folder, which the build publishes whole. Before, a page kept in a folder of its own took every file of that folder
-  with it, in the built site and in the live folder.
-- A website's build stops, before it writes anything, when two different files would be written at one place, and
-  names both: a file a page names and a page, two files of one name that two pages name, or, in a live folder, a file a
-  page names and one of Enscribe's own (`default.css`). Before, one was written over the other, with no word.
+  page shows or links to is no longer published, and the built site does not publish a file a page only reads, such as
+  a table's data, whose rows are written into the page. A file to publish that no page names goes in the site's
+  `assets/` folder, which the build publishes whole. Before, a page kept in a folder of its own took every file of that
+  folder with it, in the built site and in the live folder: on Enscribe's own site, a picture that no page showed any
+  more (`revenue-2025.png`) and a table's data (`yields.csv`) were published so.
+- A website's build stops, before it writes anything, when a file a page names would be written at the place of one
+  the build writes itself, and names both: a page's `index.html` that the page links to beside its own file, or, in a
+  live folder, one of Enscribe's own (`default.css`). Before, one was written over the other, with no word.
 - A website's page is built where its file stands in the site's folder, as in Quarto: `guide/intro.emd` at
   `guide/intro.html`, a folder's `index.emd` at the folder (`guide/`), and a page written in the menu at `<name>.html`
   beside the main file; the home page stays at the site's top. Moving a page in the menu no longer changes its address.
@@ -29,8 +31,7 @@ and the date. The commit log is the record of every change.
   keep their names (`enscribe-source.json`, `<slug>.html`).
 - A website's build stops, before it writes anything, when two of its pages would be written at one place, and names
   both and what can be done: a page written in the menu named `about` and a page's file `about.emd`; two books written in
-  files beside each other whose chapters share a title; an old built page left beside its source (`guide/intro.html`
-  beside `guide/intro.emd`). It also stops when the menu names one file twice. Before, each page stood in a folder named
+  files beside each other whose chapters share a title. It also stops when the menu names one file twice. Before, each page stood in a folder named
   after it, and a page named twice was built twice.
 - In a website, a page whose file is not there is shown failed where its name points (`drafts/missing.html`), and a
   page whose file stands outside the site's folder is not built: it is shown failed beside the main file, and the build

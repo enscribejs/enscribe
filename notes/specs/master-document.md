@@ -241,7 +241,10 @@ edits under the name the book writes for that chapter. When it draws the book, i
 its names: two names that give one path from the project's top are one file, as the include chain
 compares them, so an edit of `one.emd` shows where the book includes `/one.emd` (#1067). A reader given
 no `here` finds the text by the name as written. The editor's own pane opens a chapter's text by the
-chapter's name. On a live website each page keeps its own edits (#1095). A message about a place in a file read from `/` is listed in the terminal under the file's
+chapter's name. On a live website an edit is the site's, by the same rule (#1095): the site keeps one store of
+edited texts, and every page's reader reads a text from it, by any of the file's names, before the files it
+fetched. So an edit of `home.emd` on its page shows on a page that includes it, and in a book whose chapter
+it is. A message about a place in a file read from `/` is listed in the terminal under the file's
 path from the project's top (`paper/parts/intro.emd`), and the browser's console names the file as the
 document writes it (#1061; `delivery-modes.md`, "A message names its own file").
 
@@ -322,8 +325,9 @@ from there; none keeps a list of its own, and nothing parses a file only to find
   has no file of its own to open.
 - **A book written in one file opens live** as one of several files does (#783): every chapter is
   written in the main file, so none has a file of its own to edit. A document of one file is read as
-  it is, not through assembly, live and built alike (`renderLoaded`, `loadAndAssembleMaster`,
-  `assembleAndNumber`), so a placement marker it holds (`<endnotes />`) stands where the author put it
+  it is, not through assembly, live and built alike (`readPage`, which every command and a live website's
+  pages read through; `renderLoaded` and `loadAndAssembleMaster` on a live article or book), so a placement
+  marker it holds (`<endnotes />`) stands where the author put it
   and is not replaced by the placeholder assembly leaves for one in a master. Its one-file page opens
   read-only, and the run says so (`delivery-modes.md`, "Editable when the document is one file").
 

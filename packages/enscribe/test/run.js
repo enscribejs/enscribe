@@ -135,6 +135,7 @@ import { run as runAssemblyReads } from './assembly-reads.test.js';
 import { run as runReadPage } from './read-page.test.js';
 import { run as runMessageFile } from './message-file.test.js';
 import { run as runLiveReads } from './live-reads.test.js';
+import { run as runLivePageReads } from './live-page-reads.test.js';
 import { run as runWebAddress } from './web-address.test.js';
 import { run as runRenderParity } from './render-parity.test.js';
 import { run as runCrossPageLinks } from './cross-page-links.test.js';
@@ -350,6 +351,7 @@ const suites = [
   ['read-page',                runReadPage],      // one reading of a page, one loop (website.md, "One reading of a page")
   ['message-file',             runMessageFile],
   ['live-reads',               runLiveReads],
+  ['live-page-reads',          runLivePageReads],   // a live website reads each page by the one reading, when shown
   ['web-address',              runWebAddress],     // #1050: a file named by a web address, by what it is to the document
   ['render-parity',                runRenderParity],
   ['cross-page-links',             runCrossPageLinks],

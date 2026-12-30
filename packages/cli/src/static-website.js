@@ -69,7 +69,7 @@ import {
   EXHIBIT_WRAPPERS,
 } from '@enscribejs/enscribe';
 import { TAGS } from '@enscribejs/enscribe/core/html-tag';
-import { ENSCRIBE_NAV_MODEL, ENSCRIBE_PAGE_LINK_RESOLVER, ENSCRIBE_SITE_PLACES, ENSCRIBE_PLACES, ENSCRIBE_CONFIG, ENSCRIBE_FILES_READ, ENSCRIBE_LOADED_SOURCES, ENSCRIBE_LISTED_ADDRESSES, ENSCRIBE_SITE_LOOK, ENSCRIBE_PAGE_PLACE, ENSCRIBE_PAGE_NAMES } from '@enscribejs/enscribe/core/file-data-keys';
+import { ENSCRIBE_NAV_MODEL, ENSCRIBE_SITE_MENU, ENSCRIBE_PAGE_LINK_RESOLVER, ENSCRIBE_SITE_PLACES, ENSCRIBE_PLACES, ENSCRIBE_CONFIG, ENSCRIBE_FILES_READ, ENSCRIBE_LOADED_SOURCES, ENSCRIBE_LISTED_ADDRESSES, ENSCRIBE_SITE_LOOK, ENSCRIBE_PAGE_PLACE, ENSCRIBE_PAGE_NAMES } from '@enscribejs/enscribe/core/file-data-keys';
 import { pageAddressOf, fromTheTop, lookedForFromTheTop } from '@enscribejs/enscribe/core/paths';
 import { readFailureReason, FILE_NOT_FOUND } from '@enscribejs/enscribe/core/read-failure';
 import { readConfigBool } from '@enscribejs/enscribe/interpreter/lib/config-helpers';
@@ -159,9 +159,10 @@ function settlePageSlug(page, source, usedSlugs, warnings) {
  * build's first step, shared with pageAddresses (#829). `given`: the files the command fetched (#761).
  * @returns {{ proc: object, file: VFile, entries: Array }}
  */
-function readSiteMenu(masterSource, masterDir, given = null) {
+function readSiteMenu(masterSource, masterDir, given = null, masterName = 'index.emd') {
   const proc = buildDocumentPipeline({ assetsDir: masterDir });
-  const file = new VFile({ path: 'index.emd', value: masterSource, ...(given ? { data: { [ENSCRIBE_LOADED_SOURCES]: given } } : {}) });
+  // Named for the site's main file, which the menu's text given to a page names in its places (#974).
+  const file = new VFile({ path: join(masterDir, masterName), value: masterSource, data: { [ENSCRIBE_SITE_MENU]: true, ...(given ? { [ENSCRIBE_LOADED_SOURCES]: given } : {}) } });
   proc.runSync(proc.parse(masterSource), file);
   return { proc, file, entries: file.data?.[ENSCRIBE_NAV_MODEL]?.entries ?? [] };
 }
@@ -494,7 +495,7 @@ function buildHeadMeta({ up, description, ogTitle, siteName, icons, picture }) {
   return lines.join('\n');
 }
 
-export function buildStaticWebsite({ masterSource, masterDir, defaultCss, siteBaseUrl = null, diagnostics = null, given = null, onRun = null, reader = { ran: () => {} } }) {
+export function buildStaticWebsite({ masterSource, masterDir, masterName = 'index.emd', defaultCss, siteBaseUrl = null, diagnostics = null, given = null, onRun = null, reader = { ran: () => {} } }) {
   // The files the command fetched for the site, by address (#944, #761): every page's run reads with them, and the
   // menu's run. `onRun(file)` is called on each run's file once it has run, before its messages are said and before a
   // page lists them: the command adds its note of what it fetched there (cli.js, readFetching).
@@ -509,7 +510,7 @@ export function buildStaticWebsite({ masterSource, masterDir, defaultCss, siteBa
 
   // 1. Parse the master → the S1 nav model on file.data. (Nav-model extraction, not a page render —
   //    it just needs the structuring pass; it shares the one pipeline constructor all the same.)
-  const { proc: navProc, file: navFile, entries } = readSiteMenu(masterSource, masterDir, given);
+  const { proc: navProc, file: navFile, entries } = readSiteMenu(masterSource, masterDir, given, masterName);
   onRun?.(navFile);
   // Surface the nav-parse diagnostics — website-structuring raises real ones (a duplicate page slug,
   // a pipe-label nav-group, a zero-entry nav). They live on navFile.messages. Through the

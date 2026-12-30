@@ -806,6 +806,14 @@ and the date. The commit log is the record of every change.
   asks for it, as a live copy of an article does: a page written as one `.emd` file beside the main file shows its
   pictures, and a page shows a picture, and leads to a file, that stands outside its own folder in the site. Before,
   such a page showed each of those pictures broken, and each such link led nowhere, with no warning.
+- A page of a live website shows its library and its tables' data when it is first shown, whether or not it includes
+  another file. Before, a page that included none showed its citations as `??cite` and its tables as not loaded.
+- The footer of a live website follows an `<include>`, as the built site does. Before, it showed the tag as text.
+- On a live website, an edit made on one page shows on every page that reads the edited file. Before, another page
+  that included it showed the old words until the site was loaded again.
+- A warning about text written in a website's menu (a page written there, or text after a page's item) names the
+  website's main file at its line, and is said once, but for a few warnings the earliest steps make. Before, the live
+  site said each twice, and the warning named the page's file, or no file.
 - `enscribe import --from` reads a file as a file with that ending is read, for `docx`, `latex`, `quarto` and
   `rmarkdown` in any case. Before, `--from latex` lost the references, the numbers and the list of works, `--from
   docx` lost the citations, and `--from quarto` or `rmarkdown` stopped.

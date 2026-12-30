@@ -168,9 +168,9 @@ differs in other ways too, which stay as #643 has them for a heading (`Q&A` give
 leading number stays, a second name takes `-2`). It is the rule of a heading's address
 (`toc-and-numbering.md`, "A heading's address") without its `sec:`: `Résumé and Café` gives `résumé-and-café`,
 `Αρχή του ποταμού` gives `αρχή-του-ποταμού`, and `河口` gives `河口`. An explicit `<meta slug>` goes through the
-same rule, so `slug=Foo_Bar` is `foo-bar`. The same rule names a group's folder, a book's chapter page
-(`render-quality.md`, `RQ-BOOK-M8`), and the file Save suggests for a page kept as one file whose address holds no
-file name (`delivery-modes.md`, "Mode: Single-file").
+same rule, so `slug=Foo_Bar` is `foo-bar`. The same rule names a book's chapter page
+(`render-quality.md`, `RQ-BOOK-M8`), a page written in the menu (`<slug>.html`), and the file Save suggests for a
+page kept as one file whose address holds no file name (`delivery-modes.md`, "Mode: Single-file").
 
 **How long a name made from a title may be** (`titleName`, `lib/slugs.js`; #1054; ruled in reply 39-81, from
 `question-long-page-name-1.md`): a page's name made from its title keeps at most its first 80 characters (a letter with
@@ -178,11 +178,9 @@ its marks is one), cut back to the end of a whole word, and never more than 200 
 and its page keeps a name an author can read. In a script written without spaces between words (Chinese, Japanese,
 Thai), every letter ends a word, so such a name, and a name with no word break in what it keeps, is cut at a whole
 character: "第一章", an ideographic space and a long Chinese title keep their first 67 characters, 199 bytes. This is a
-book's chapter page, a website's page named from its `<meta>` title or its menu title, a group's folder, and the file
-Save suggests for a page kept as one file whose address holds no file name (reply 127). Save says nothing of the cut:
+book's chapter page, a website's page named from its `<meta>` title or its menu title, and the file Save suggests for a page kept as one file whose address holds no file name (reply 127). Save says nothing of the cut:
 the reader sees the name, in the save picker or on the downloaded file, and can rename it.
-Two pages' names alike once cut take `-2`, `-3`, as two pages of one title do; two groups alike share
-a folder, as two groups of one title do. The run says each name it cut, once, with the name it wrote (a live view, in
+Two pages' names alike once cut take `-2`, `-3`, as two pages of one title do. The run says each name it cut, once, with the name it wrote (a live view, in
 the browser's console), and how to choose another: a shorter title, a `<meta slug>` for a page's own file, or a
 shorter label for a page written in the menu. A name the author gives, a `<meta slug>`, an id or a file's own name, is not cut:
 if it is too long for a file, the run says so and stops. A heading's address stays whole, as Pandoc's and Quarto's do,
@@ -194,29 +192,25 @@ Slug **collisions are governed by always-render, never a build error**:
 - two **derived** slugs that collide are **uniquified** (a suffix appended) so both pages get working
   URLs, with a warning;
 - a **pinned** duplicate (two pages with the same explicit `<meta slug>`) is **not** renamed — the
-  engine never silently renames a pinned identity — so it warns, and because the two pages then share
-  one slug they share one output URL: both are *processed*, but only one is *addressable* (the later
-  page in nav order overwrites the earlier at the shared path). The build completes; the accepted cost
-  of never renaming a pinned identity is that one of the colliding pages is unreachable.
+  engine never silently renames a pinned identity — so it warns. Each page is still built where its file
+  stands (`spec-internal-links.md`, "Output URLs"), but a link by that slug reaches only one of them. The
+  build completes.
 
 The full identity model and its collision rules are owned by `spec-internal-links.md`; this section
 states how the website build applies them.
 
 ## URL schemes and the parity contract
 
-A slug maps to a **nav-path** (the slugified group titles it nests under, then its own slug) and
-thence to a URL. A group whose title gives no slug adds no folder to it (#1010): a title with no letter and no
-digit of any script, such as `—`, gives none, and neither does a group with no title, while `Ελληνικά` gives
-`ελληνικά/` ("What a slug keeps", above). Its pages stand where they would stand outside it, and every
-link to them and from them counts the folders they stand in. **The first nav page is the home page** — by position, the first page entry in the
-nav tree, *not* a flag — and it maps to the **empty** nav-path: the dist root statically, the default
-route live. Every other page maps to its own nav-path. The two render surfaces realize a nav-path
-into a URL through **different schemes, by design**, selected by a scheme hook injected into the one
-cross-page href resolver:
+A page's static address is its file's place in the site's folder, not its place in the menu
+(`spec-internal-links.md`, "Output URLs — a page stands where its file stands"; #939): a group of the menu makes no
+folder. **The first nav page is the home page** — by position, the first page entry in the nav tree, *not* a flag:
+no code reads `+homepage` on an item — and it is the dist root statically, the default route live. The two render
+surfaces realize a page's place into a URL through **different schemes, by design**, selected by a scheme hook
+injected into the one cross-page href resolver:
 
-- **static** — a dir-per-page tree: each page is written at its nav-path location and addressed by a
-  pretty trailing-slash path URL relative to the current page's depth (`../references/export/`); the
-  home page (empty nav-path) is the dist root (`index.html`).
+- **static** — each page is written where its file stands and addressed by that place, relative to the current
+  page's depth: a folder's page by a trailing-slash URL (`../guide/`), a page's file by its name
+  (`../guide/intro.html`); the home page is the dist root (`index.html`).
 - **live** — the single-page app keeps client-side `?page=slug` routing. A book page's CHAPTER is a
   sub-route on the same query: `?page=slug&chapter=<stem>` (the chapter-as-page scheme — analogous to
   the static `<book-dir>/<stem>.html`), and the URL **hash** is purely a section anchor within a

@@ -39,7 +39,7 @@ export function run_tests() {
   const { pages, warnings } = buildStaticWebsite({ masterSource: readFileSync(join(dir, 'index.emd'), 'utf8'), masterDir: dir, defaultCss: '/* css */' });
   assert.ok(!warnings.some((m) => /failed/i.test(m)), `no build failures (warnings: ${warnings.join(' | ')})`);
 
-  const paper = pages.get('paper/index.html');
+  const paper = pages.get('paper.html');
   assert.ok(paper, 'the paper article page was emitted');
   const headEnd = paper.indexOf('</head>');
   assert.ok(headEnd > 0, 'the article page has a <head>');

@@ -52,11 +52,11 @@ const isParagraph = (node) => node.type === 'paragraph';
 
 // The three surfaces. The two vocabularies have a section for every element; the Authoring Guide has the common ones.
 const SURFACES = [
-  { name: 'the Registers lists', surface: 'enscribe_vocabulary', prefix: 'sec:sh-', starts: 'Markdown:', isLine: isItem,
+  { name: 'the Registers lists', surface: 'enscribe-vocabulary', prefix: 'sec:sh-', starts: 'Markdown:', isLine: isItem,
     every: true, line: (shown) => `Markdown: ${shown}`, names: () => true },
   { name: '"Produced by"', surface: 'ehtml', prefix: 'eh-', starts: 'Produced by:', isLine: isParagraph,
     every: true, line: (shown, tag) => `Produced by: canonical <${tag}>; markdown ${shown}.`, names: (l) => /; markdown /.test(l) },
-  { name: '"Compiles to"', surface: 'authoring_guide', prefix: 'ag-', starts: 'Compiles to eHTML', isLine: isParagraph,
+  { name: '"Compiles to"', surface: 'authoring-guide', prefix: 'ag-', starts: 'Compiles to eHTML', isLine: isParagraph,
     every: false, line: (shown) => `; markdown ${shown}.`, names: (l) => /; markdown /.test(l), endsWith: true },
 ];
 

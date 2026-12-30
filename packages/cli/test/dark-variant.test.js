@@ -90,7 +90,7 @@ export async function run_tests() {
       assert.ok(chapter, `${label}: the embedded book emits a chapter page`);
       return [
         ['home', pages.get('index.html')],
-        ['about', pages.get('about/index.html')],
+        ['about', pages.get('about.html')],
         ['book-cover', pages.get('guide/index.html')],
         [`book-chapter (${chapter})`, pages.get(chapter)],
       ];

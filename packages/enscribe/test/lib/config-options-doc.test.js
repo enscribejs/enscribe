@@ -98,7 +98,7 @@ export function run() {
 
   // The generated config-options page (committed; docs:check keeps it equal to the generator's output).
   {
-    const page = readFileSync(join(__dirname, '../../../../docs-source/authoring_guide/config-options.emd'), 'utf8');
+    const page = readFileSync(join(__dirname, '../../../../docs-source/authoring-guide/config-options.emd'), 'utf8');
     const cellOf = (key) => (page.match(new RegExp(`^\\| \`${key}\` \\| ([^|]*(?:\\\\\\|[^|]*)*) \\|`, 'm')) ?? [])[1];
     for (const e of booleanDocs) {
       assert.equal(cellOf(e.key), 'true \\| false', `config-options page: the values cell of '${e.key}' is true | false`);

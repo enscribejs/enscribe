@@ -73,8 +73,10 @@ export async function run_tests() {
   const dir = mkdtempSync(join(tmpdir(), 'enscribe-heading-address-website-'));
   for (const [name, body] of Object.entries(FILES)) writeFileSync(join(dir, name), body);
   const { pages } = buildStaticWebsite({ masterSource: readFileSync(join(dir, 'index.emd'), 'utf8'), masterDir: dir, defaultCss: '' });
-  const methodsPath = [...pages.keys()].find((p) => /(^|\/)methods\/index\.html$/.test(p));
-  const chapterPath = [...pages.keys()].find((p) => /guide\/boiling\.html$/.test(p));
+  // Each page stands where its file stands (#939): methods.emd at methods.html, and the book written in guide.emd at
+  // guide.html, its chapter's page beside it.
+  const methodsPath = [...pages.keys()].find((p) => p === 'methods.html');
+  const chapterPath = [...pages.keys()].find((p) => p === 'boiling.html');
   const homePath = [...pages.keys()].find((p) => p === 'index.html');
   assert.ok(methodsPath && chapterPath && homePath, `the site has the home page, the methods page and the guide's chapter: ${[...pages.keys()].join(', ')}`);
   const methodsIds = headingIds(String(pages.get(methodsPath)));
@@ -104,10 +106,10 @@ export async function run_tests() {
   await check('static: each kept address is where the home page\'s link goes', () => {
     const dom = new JSDOM(String(pages.get(homePath)));
     const hrefOf = (words) => [...dom.window.document.querySelectorAll('a')].find((a) => a.textContent.trim() === words)?.getAttribute('href');
-    assert.match(hrefOf('the results') ?? '', /^methods\/(index\.html)?#sec:results$/, 'the results');
-    assert.match(hrefOf('the water') ?? '', /^methods\/(index\.html)?#sec:water$/, 'the water');
-    assert.match(hrefOf('the steam') ?? '', /^guide\/boiling\.html#sec:steam$/, 'the steam');
-    assert.match(hrefOf('the vapour') ?? '', /^guide\/boiling\.html#sec:vapour$/, 'the vapour');
+    assert.match(hrefOf('the results') ?? '', /^methods\.html#sec:results$/, 'the results');
+    assert.match(hrefOf('the water') ?? '', /^methods\.html#sec:water$/, 'the water');
+    assert.match(hrefOf('the steam') ?? '', /^boiling\.html#sec:steam$/, 'the steam');
+    assert.match(hrefOf('the vapour') ?? '', /^boiling\.html#sec:vapour$/, 'the vapour');
     assert.equal(hrefOf('the shared part'), '#sec:shared', 'the shared part stays on the home page');
   });
 

@@ -30,9 +30,11 @@ function invoke(argv) {
 /** A two-page site (home, and about inside a menu group), with the given files in its assets/ folder. */
 function site(dir, assets) {
   mkdirSync(dir, { recursive: true });
-  writeFileSync(join(dir, 'index.emd'), '<meta type=website>\n<title | A Site>\n</meta>\n\n<nav>\n<item src="home" | Home>\n<nav-group title="More">\n<item src="about" | About>\n</nav-group>\n</nav>\n');
+  writeFileSync(join(dir, 'index.emd'), '<meta type=website>\n<title | A Site>\n</meta>\n\n<nav>\n<item src="home" | Home>\n<nav-group title="More">\n<item src="more/about" | About>\n</nav-group>\n</nav>\n');
   writeFileSync(join(dir, 'home.emd'), '<meta slug=home>\n<title | Home>\n</meta>\n\nThe home page.\n');
-  writeFileSync(join(dir, 'about.emd'), '<meta slug=about>\n<title | About>\n</meta>\n\nAbout the site.\n');
+  // The page stands where its file stands (#939): two folders down, so its links count two.
+  mkdirSync(join(dir, 'more', 'about'), { recursive: true });
+  writeFileSync(join(dir, 'more', 'about', 'index.emd'), '<meta slug=about>\n<title | About>\n</meta>\n\nAbout the site.\n');
   if (assets.length) mkdirSync(join(dir, 'assets'));
   for (const name of assets) writeFileSync(join(dir, 'assets', name), name.endsWith('.svg') ? '<svg xmlns="http://www.w3.org/2000/svg"/>' : Buffer.from(PNG, 'base64'));
   return join(dir, 'index.emd');

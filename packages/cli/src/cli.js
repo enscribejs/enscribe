@@ -1173,7 +1173,9 @@ function oneFileCopies(opts, { references, sourceOf, look, trailingOf, footer },
     if (!page) throw new CliError(`--one-file ${slug}: the site has no page of that name`);
     const source = sourceOf.get(slug);
     if (!source) throw new CliError(`--one-file ${slug}: that page is written in the site's main file, so it has no source of its own`);
-    const path = `${page.address}${slug}.html`;
+    // Beside the page, named after it (delivery-modes.md, "A page of a website, as one file"): `<slug>.html` beside a
+    // folder's page, `<name>.one-file.html` beside a page built from its own file at `<name>.html` (reply 80).
+    const path = page.file === 'index.html' ? `${page.folder}${slug}.html` : `${page.folder}${page.file.replace(/\.html$/, '')}.one-file.html`;
     if (pages.has(path)) throw new CliError(`--one-file ${slug}: the site has a page at ${path} already`);
     const res = buildSingleFile({
       // A name from `/` in the page is read in the site's folder (#625).
@@ -1258,13 +1260,13 @@ function doBuild(opts, diag) {
         return { ...built, held, given };
       });
       return thenOrNow(readFetching(readSite, { filesOf: (r) => r.held.files }), (built) => withQuiet(opts.quiet, () => {
-        const { pages, files, editable, assets, siteAssets, warnings, site, held, given } = built;
+        const { pages, files, editable, assets, own, siteAssets, warnings, site, held, given } = built;
         // The builder gives each page's run the page's path on the computer (joined to masterDir), so a file a page
         // reads from `/` is named from the site's folder spelled the same way (#1061; delivery-modes.md, "A message
         // names its own file"): one file a page reads from `/` and another from its folder has one name.
         held.replay(diag, masterDir);
         for (const w of warnings) console.warn(`enscribe build (website): ${w}`);
-        const result = (copies) => ({ mode: 'website', pages, files, editable, assets, siteAssets, copies });
+        const result = (copies) => ({ mode: 'website', pages, files, editable, assets, own, siteAssets, copies });
         // A copy carries each picture it shows by a web address (#1050): fetched once for every copy; each copy's shell
         // is written again with its own (withPictures), and no copy is made again. Each address is noted once, on the
         // first copy whose page shows it; each picture not carried is said once.
@@ -1761,6 +1763,14 @@ export function run(argv, io = {}) {
           if (result.mode === 'website') {
             if (!opts.output) {
               throw new CliError('a website build writes many pages — give an output directory with -o <dir>');
+            }
+            // A file the build copies beside a page, at a place where it writes a page, a copy or a file for the editors (an
+            // old built page left beside its source: guide/intro.html beside guide/intro.emd), stops the build before it
+            // writes anything, naming both (spec-internal-links.md, "Output URLs").
+            const own = new Map(result.own);
+            for (const path of result.copies.keys()) own.set(path, `the one-file copy ${path}`);
+            for (const a of result.assets) {
+              if (own.has(a.to)) throw new CliError(`${relative(dirname(resolve(opts.input)), a.from).split(sep).join('/')} (a file in the site's folder) and ${own.get(a.to)} would both be written at ${a.to}: remove the file, or rename it`);
             }
             for (const [rel, text] of [...result.pages, ...result.files, ...[...result.copies].map(([path, copy]) => [path, copy.html])]) {
               const dest = join(opts.output, rel);

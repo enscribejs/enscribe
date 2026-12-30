@@ -49,6 +49,8 @@ and the date. The commit log is the record of every change.
   each page stood in a folder named after its menu entry (`home.emd/index.emd`), with its files inside that folder, and
   a page that included another page's file from `/` stopped the live build ("that path is a directory"). A page given
   as a folder (`guide/index.emd`) stands where it stood; the reader's addresses (`?page=home`) do not change.
+- Importing a Quarto or R Markdown figure now keeps the picture's `fig-alt` text for screen readers,
+  even without a caption. Before, the import dropped that text and used the caption when present.
 - A website's page that the main file names in a folder without its ending (`<item src="sub/page">` for the file
   `sub/page.emd`) reads the files it names from its own folder, `sub/`, built and live, as it does when named with its
   ending. Before, it read them from the site's folder: `<include src=part.emd />` in it read the site's `part.emd`, and

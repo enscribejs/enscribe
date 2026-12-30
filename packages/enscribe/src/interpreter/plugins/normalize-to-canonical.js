@@ -86,6 +86,7 @@ import { tipText, sayTipOnce } from '../../core/markdown-forms.js';
 import { sayMarkdownTips } from '../lib/markdown-finder.js';
 import { sayLeftOpen } from './recover-unclosed-tags.js';
 import { wholeWithoutCloser } from '../../core/opener-shows.js';
+import { NO_CLOSING_TAG } from '../../parser/from-markdown.js';
 import { defaultEnscribeTagAttrs } from '../lib/default-tag-attrs.js';
 import { SECTION_TAGNAMES, TITLE_TAGNAME_MAP, ownContentIsTitle, ownContentParts, isMetadataLine, enclosesItsBody } from '../lib/section-kinds.js';
 import { tagnamesInCategory } from '../lib/vocab-categories.js';
@@ -2065,7 +2066,7 @@ function endsInSlash(node) {
 
 /** Such an opener as every opener left open is: its flag, with the one warning its handler says. */
 function asLeftOpen(node) {
-  return { ...node, type: 'enscribeTagError', form: 'long', content: '', error: 'long-form tag has no closing tag', opener: `<${node.tagname}${node.rawArgs ?? ''}>` };
+  return { ...node, type: 'enscribeTagError', form: 'long', content: '', error: NO_CLOSING_TAG, opener: `<${node.tagname}${node.rawArgs ?? ''}>` };
 }
 
 /** Merged per-node process: values on one line, promote (pre-alias, rule 1 above), then

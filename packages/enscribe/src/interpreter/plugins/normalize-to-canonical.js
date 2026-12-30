@@ -85,6 +85,7 @@ import { readBoolKwarg } from '../lib/bool-kwarg.js';
 import { tipText, sayTipOnce } from '../../core/markdown-forms.js';
 import { sayMarkdownTips } from '../lib/markdown-finder.js';
 import { sayLeftOpen } from './recover-unclosed-tags.js';
+import { wholeWithoutCloser } from '../../core/opener-shows.js';
 import { defaultEnscribeTagAttrs } from '../lib/default-tag-attrs.js';
 import { SECTION_TAGNAMES, TITLE_TAGNAME_MAP, ownContentIsTitle, ownContentParts, isMetadataLine, enclosesItsBody } from '../lib/section-kinds.js';
 import { tagnamesInCategory } from '../lib/vocab-categories.js';
@@ -2035,15 +2036,32 @@ function valuesOnOneLine(node, file) {
 // A `<config>` that holds only signed flags carries no positionals; it is visited because the gate has a rule for it
 // (isNormalizable: the configuration rule, liftConfigKwargs), and the visit moves its flags first (#977).
 function needsGateVisit(node) {
-  return (isEnscribeTag(node) && (node.positional?.length ?? 0) > 0)
+  return leftWithoutCloser(node)
+    || (isEnscribeTag(node) && (node.positional?.length ?? 0) > 0)
     || (isAuthoredTag(node) && hasLineBreakInValue(node))
     || isNormalizable(node);
+}
+
+/**
+ * An opener with no closer whose tag holds words and that gives it nothing else to show (#1096; shorthand-syntax.md,
+ * "An opener with no closer"): the grammar read it as a whole tag with no words (`<b>`), but its words never came. One
+ * written with its bar or its slash (`<b | >`, `<b/>`) is whole as written. Asked of the tag's canonical name.
+ */
+function leftWithoutCloser(node) {
+  if (!isEnscribeTag(node) || node.form !== 'short' || node.content != null || node.selfClosing) return false;
+  return !wholeWithoutCloser(canonicalTagname(node.tagname), node);
+}
+
+/** Such an opener as every opener left open is: its flag, with the one warning its handler says. */
+function asLeftOpen(node) {
+  return { ...node, type: 'enscribeTagError', form: 'long', content: '', error: 'long-form tag has no closing tag', opener: `<${node.tagname}${node.rawArgs ?? ''}>` };
 }
 
 /** Merged per-node process: values on one line, promote (pre-alias, rule 1 above), then
  *  dispatch. A node with no rule returns itself — walkNormalize's identity-splice path,
  *  whose descent is identical to the non-match branch. */
 function promoteThenNormalize(node, file, run) {
+  if (leftWithoutCloser(node)) return asLeftOpen(node);
   if (isAuthoredTag(node)) valuesOnOneLine(node, file);
   if (isEnscribeTag(node)) promoteNodeBareBooleans(node);
   return isNormalizable(node) ? normalizeNode(node, file, run) : node;

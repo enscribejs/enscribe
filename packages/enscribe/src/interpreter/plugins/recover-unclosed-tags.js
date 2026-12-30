@@ -46,6 +46,7 @@ import { INLINE_TAGNAMES } from '../lib/content-model.js';
 import { getContentHandler } from '../../core/dsl-registry.js';
 import { defaultEnscribeTagAttrs } from '../lib/default-tag-attrs.js';
 import { placeAt, placeIn } from '../../core/content-places.js';
+import { wholeWithoutCloser } from '../../core/opener-shows.js';
 
 /**
  * @param {object} opts
@@ -279,17 +280,17 @@ function takeOffOpener(tree, opener, length, inParagraph) {
 }
 
 /**
- * The long form of a tag that sits in a line of text, opened alone on its line with no closer, and with
- * something written after its name (#596, reply 35-2): its arguments say what it means, so it is not a
- * mistake to flag but the tag with no content, as it is in a line of text, where `<cite @key>` and
- * `<a https://…>` are written with no closer on purpose (shorthand-syntax.md, "A long form whose closer
- * starts a later line"). Its arguments are kept as written. With nothing after its name (`<note>`,
- * `<b>`) it is unfinished, and flagged like any unclosed tag. So is a tag whose content is a language of its own (a
- * formula, code: its content handler is not the default one), whatever follows its name: its words are its content,
- * and no argument stands for them (#482).
+ * The long form of a tag that sits in a line of text, opened alone on its line with no closer, that is whole with no
+ * closer (#596, reply 35-2; #1096; shorthand-syntax.md, "An opener with no closer"): its opener gives it an address or
+ * a file, or it shows what it refers to, as `<a https://…>` and `<cite @key>` are written with no closer on purpose.
+ * It is not a mistake to flag but the tag with no content, as it is in a line of text; its arguments are kept as
+ * written. With nothing else to show (`<note>`, `<b>`, `<b .warn>`) it is unfinished, and flagged like any unclosed
+ * tag. So is a tag whose content is a language of its own (a formula, code: its content handler is not the default
+ * one), whatever follows its name: its words are its content, and no argument stands for them (#482). A tag that
+ * stands as a block is not asked (#1112).
  */
 function isTagWithNoContent(error) {
-  return error.form === 'long' && INLINE_TAGNAMES.has(error.tagname) && String(error.rawArgs ?? '').trim() !== ''
+  return error.form === 'long' && INLINE_TAGNAMES.has(error.tagname) && wholeWithoutCloser(error.tagname, error)
     && getContentHandler(error.tagname) === 'default';
 }
 

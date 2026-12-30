@@ -643,6 +643,10 @@ and the date. The commit log is the record of every change.
   box or a list written in the lines after it, in any file of a document: the page shows the flag where it stands, and
   the rest as it reads with the `$$` written `\$\$`, a footnote after it on its line included, and emphasis written
   around it. Before, such a block was cut at its first blank line, and what followed was misread.
+- An opening tag of words with no closing tag, such as `This is <b>bold text`, is flagged with a warning that names it
+  and its line, and the words after it show. So is one alone on its line that gives only a class, such as `<b .warn>`.
+  Before, each became an empty tag and nothing said so. An opening tag that names something else to show, a link's
+  address, a picture's file or a citation's key, stays whole, as before.
 - An HTML opener left open in a line of text, `<!--` with no `-->` in its paragraph, or `<!DOCTYPE`, `<?`,
   `<![CDATA[` or a tag's quoted value with no closer on its line, gets a warning that names it and its line; the page
   shows its characters, as before. A tag written over lines after it, such as a footnote that holds a list, now reads

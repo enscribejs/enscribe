@@ -1887,8 +1887,9 @@ export async function mountLiveWebsite(target, source, options = {}) {
   showTokens(siteTokens);
   const allPages = flattenNavPages(navModel.entries);
   // A file is one page (pagesNamedAgain; spec-internal-links.md, "A file is one page"): an item that names a page's file
-  // again, by the path the page is fetched at, is not fetched; it takes the page's slug below, so its link in the menu
-  // leads there. The menu's text after it is not shown, and the console says so, as the site's build does.
+  // again, by the file the live page fetches (pagePath: from the live build's page list, else the name as written), is
+  // not fetched; it takes the page's slug below, so its link in the menu leads there. The menu's text after it is not
+  // shown, and the console says so, as the site's build does.
   const again = pagesNamedAgain(allPages, (p) => (p.src == null || p.refused ? null : pagePath(p.src)));
   for (const { said } of again.values()) if (said) console.warn(`enscribe website: ${said}`);
   // #419: an inline `<item | Title>` page is the zero-length-splice case (master-document.md §"Scope note:

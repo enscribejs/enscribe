@@ -38,6 +38,10 @@ and the date. The commit log is the record of every change.
 - A file a website's menu names twice is one page, at its file's address, which both items lead to, built and live;
   the menu's text written after the second item is not shown, and the build (or, live, the browser's console) says so.
   Before, the page was built twice, once for each item, and the live site showed it twice.
+- Two pages of a website whose names collide are said once: by the build, in the line that names the page's file
+  (`duplicate page slug "notes" — "b/notes.emd" disambiguated; …`), and in the live page's console. The menu's line
+  `website: duplicate page slug "…" — disambiguated, but two pages share a ?page= id; …` is gone: it was said as well,
+  and it was said too when one file stands twice in the menu, which is one page.
 - In a website, a page whose file is not there is shown failed where its name points (`drafts/missing.html`), and a
   page whose file stands outside the site's folder is not built: it is shown failed beside the main file, and the build
   says why. Before, both stood in folders named after their titles, and the second was read from outside the site.

@@ -19,7 +19,7 @@ import { readFileSync, writeFileSync, copyFileSync, statSync } from 'node:fs';
 import { VFile } from 'vfile';
 import { dirname, basename, join, resolve, extname, relative, sep } from 'node:path';
 import { createRequire } from 'node:module';
-import { buildEnscribePipeline, namesFilesOfTheProject, emitLiveShell, emitSingleFileShell, extractDocumentTitle, getInlineDisplayHead, collectDslNames, SINGLE_FILE_ASSETS, siteFooterSource, notAFooterFile, footerFolderOf, flattenNavPages, pagesNamedAgain } from '@enscribejs/enscribe';
+import { buildEnscribePipeline, namesFilesOfTheProject, emitLiveShell, emitSingleFileShell, extractDocumentTitle, getInlineDisplayHead, collectDslNames, SINGLE_FILE_ASSETS, siteFooterSource, notAFooterFile, footerFolderOf } from '@enscribejs/enscribe';
 import { ENSCRIBE_NAV_MODEL, ENSCRIBE_SITE_MENU, ENSCRIBE_FILES_READ, ENSCRIBE_LOADED_SOURCES, ENSCRIBE_PAGE_NAMES } from '@enscribejs/enscribe/core/file-data-keys';
 import { classifyDocType } from '@enscribejs/enscribe/interpreter/lib/classify-doc-type';
 import { FILE_NOT_FOUND } from '@enscribejs/enscribe/core/read-failure';
@@ -27,7 +27,7 @@ import { pathFromTheTop, namesAFile } from '@enscribejs/enscribe/core/paths';
 import { CliError } from './lib/cli-error.js';
 import { writeFileGuarded, copyFileGuarded, mkdirGuarded } from './lib/safe-write.js';
 import { pdfSayings, pdfSvg, makePdfPicture, pdfLines } from './pdf-pictures.js';
-import { resolvePageSource, pageReading } from './static-website.js';
+import { resolvePageSource, pageReading, menuItems } from './static-website.js';
 import { filesOfReading, fileOfTheSite, checkPlaces, ENSCRIBE_FILE_WORDS } from './lib/output-files.js';
 import { renderArticleFile, fromTheProjectTop } from './render-document.js';
 import { landsOutside, placeOf } from './lib/folder-names.js';
@@ -462,20 +462,19 @@ export function readLiveDocument(master, given = null) {
   // folder, named by a web address) it says, and this read leaves. One that cannot be read is read by the folder's
   // build again, which says why (as it always has): this read only learns what to hold.
   const tryRead = (...args) => { try { const doc = documentFiles(...args); docs.push(doc); return doc; } catch { return null; } };
-  const items = flattenNavPages(menu.data[ENSCRIBE_NAV_MODEL]?.entries ?? []);
-  // Each item's file, found once; a file is one page, read with the menu's text after the first item that names it
-  // (pagesNamedAgain; spec-internal-links.md, "A file is one page"): the text after a later item is not shown, so the
-  // folder holds nothing it names. The live page says so.
-  const resolvedOf = new Map(items.filter((page) => page.src != null && !page.refused && !landsOutside(page.src)).map((page) => [page, resolvePageSource(masterDir, page.src)]));
-  const again = pagesNamedAgain(items, (page) => resolvedOf.get(page)?.sourcePath ?? null);
+  // Each item's file, as the site's build finds it (menuItems). A file is one page, read with the menu's text after the
+  // first item that names it (spec-internal-links.md, "A file is one page"): the text after a later item is not shown,
+  // so the folder holds nothing it names. The live page says so.
+  const { items, resolvedOf, again } = menuItems(menu.data[ENSCRIBE_NAV_MODEL]?.entries ?? [], masterDir);
   for (const page of items) {
     if (page.src == null) {   // written in the menu
       const doc = tryRead(masterPath, given, masterDir, page.body, '');
       if (doc) inline.push(doc);
       continue;
     }
+    if (page.refused || landsOutside(page.src) || again.has(page)) continue;
     const resolved = resolvedOf.get(page);
-    if (!resolved || again.has(page)) continue;
+    if (!resolved) continue;
     const doc = tryRead(resolved.sourcePath, given, masterDir, page.body?.length ? page.body : undefined);
     if (doc) pages.set(resolved.sourcePath, doc);
   }

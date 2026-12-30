@@ -201,14 +201,8 @@ function readSitePages(entries, masterDir) {
     page.slug = settled.slug;                      // remap the nav model → the unified slug is the page's identity
     return { page, resolved, source, failed: false, ...settled, slugWarnings };
   };
-  const items = flattenNavPages(entries);
-  // Each item's file, found once (resolvePageSource): none for a page written in the menu (#417) or named by a web
-  // address (#1050), null for a file that is not there.
-  const resolvedOf = new Map(items.filter((page) => page.src != null && !page.refused).map((page) => [page, resolvePageSource(masterDir, page.src)]));
-  // A file is one page (pagesNamedAgain; spec-internal-links.md, "A file is one page"): an item that names a page's file
-  // again, or writes the same name for one that is not there, makes no page; it takes the page's slug, below.
-  const again = pagesNamedAgain(items, (page) => (resolvedOf.has(page)
-    ? fromTheProjectTop(masterDir, resolvedOf.get(page)?.sourcePath ?? join(masterDir, page.src)) : null));
+  // An item that names a page's file again makes no page; it takes the page's slug, below (menuItems).
+  const { items, resolvedOf, again } = menuItems(entries, masterDir);
   const pages = items.filter((page) => !again.has(page)).map((page) => {
     // #417: an inline `<item | Title>` page has no file: its body is in the main file; its slug derives from the nav title.
     if (page.src == null) return named(page, { sourcePath: join(masterDir, `${page.slug || 'index'}.emd`), pageDir: masterDir }, '');
@@ -230,6 +224,25 @@ function readSitePages(entries, masterDir) {
   // What the menu's items named again say: the text after each is not shown.
   const said = [...again.values()].map((a) => a.said).filter(Boolean);
   return { pages: placed, homeSlug, placeOfPage: new Map(placed.map((p) => [p.page.slug, p.at])), said };
+}
+
+/**
+ * A website's menu items, in its order, each with its file, found once (resolvePageSource), and the items that name a
+ * page's file again (pagesNamedAgain; spec-internal-links.md, "A file is one page"). An item's file is the file of the
+ * site's folder it leads to, or, for one that is not there, the name it writes, from the site's top; a page written in
+ * the menu (#417) and one named by a web address (#1050) name none. The site's build reads its pages through it
+ * (readSitePages), and so does the live folder's reading (build-live.js, readLiveDocument), so the two hold the same
+ * pages.
+ * @param {Array} entries - the menu's nav model (its entries)
+ * @param {string} masterDir - the site's folder
+ * @returns {{ items: Array<object>, resolvedOf: Map<object, { sourcePath: string, pageDir: string }|null>, again: Map<object, { first: object, said: string|null }> }}
+ */
+export function menuItems(entries, masterDir) {
+  const items = flattenNavPages(entries);
+  const resolvedOf = new Map(items.filter((page) => page.src != null && !page.refused).map((page) => [page, resolvePageSource(masterDir, page.src)]));
+  const again = pagesNamedAgain(items, (page) => (resolvedOf.has(page)
+    ? fromTheProjectTop(masterDir, resolvedOf.get(page)?.sourcePath ?? join(masterDir, page.src)) : null));
+  return { items, resolvedOf, again };
 }
 
 /**
@@ -532,8 +545,8 @@ export function buildStaticWebsite({ masterSource, masterDir, masterName = 'inde
   //    it just needs the structuring pass; it shares the one pipeline constructor all the same.)
   const { proc: navProc, file: navFile, entries } = readSiteMenu(masterSource, masterDir, given, masterName);
   onRun?.(navFile);
-  // Surface the nav-parse diagnostics — website-structuring raises real ones (a duplicate page slug,
-  // a pipe-label nav-group, a zero-entry nav). They live on navFile.messages. Through the
+  // Surface the nav-parse diagnostics — website-structuring raises real ones (a pipe-label nav-group,
+  // a zero-entry nav; a duplicate page slug is said below, where each page's slug is settled). They live on navFile.messages. Through the
   // diagnostics seam when the caller passed one (#402 — this loop was the seam's one pre-existing
   // ancestor, the audit's "one exception"); the legacy warnings[] account otherwise (callers and
   // tests without a collector).

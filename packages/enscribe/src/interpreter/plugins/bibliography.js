@@ -204,7 +204,12 @@ function sourcesOf(tree, sources) {
   })(tree.children);
   return (marker) => {
     const written = marker?.kwargs?.['references-from'];
-    const value = written != null ? String(written).trim() : (marker?.kwargs?.type === 'full' ? 'library' : 'anywhere');
+    const type = marker?.kwargs?.type != null ? String(marker.kwargs.type) : null;
+    // The older spelling's other words (`type=hybrid`, gone): the list holds every work cited, and the run says so.
+    if (written == null && type != null && type !== 'full' && type !== 'cited-only') {
+      return { anywhere: true, rule: 'bibliography:unknown-type', words: `type=${type} is not a kind of list Enscribe has, so the list holds every work cited. To list every work of the libraries, write references-from=library.` };
+    }
+    const value = written != null ? String(written).trim() : (type === 'full' ? 'library' : 'anywhere');
     if (value === 'anywhere') return { anywhere: true };
     if (value === 'library') return { every: true };
     if (!value.startsWith('@')) return { none: true, words: `references-from=${value} is not a place: write anywhere, library, or @ and a label. The list shows no work.` };
@@ -371,7 +376,7 @@ export function enscribeBibliography() {
     const lists = markers.map((found) => {
       const marker = found.parent[found.index];
       const source = sourceOf(marker);
-      if (source.words) file?.message?.(`bibliography: ${source.words}`, marker, 'bibliography:unknown-place');
+      if (source.words) file?.message?.(`bibliography: ${source.words}`, marker, source.rule ?? 'bibliography:unknown-place');
       return { ...found, marker, source };
     });
     // Each named place is a group (#763), taken widest first, so that a citation in two takes its words from the
@@ -404,7 +409,7 @@ export function enscribeBibliography() {
     // L7): a visible placeholder and a message (BOTH channels), never a silent splice-out; a list whose place is wrong
     // has said so already.
     const listFor = ({ marker, citedHere, source }, copy) => {
-      if (citedHere.length === 0 && !source.words) {
+      if (citedHere.length === 0 && !source.none) {
         file?.message?.(`bibliography: ${source.place ? 'a list of a place' : 'an authored'} <bibliography> resolved no citations — it shows a placeholder where it stands`);
       }
       const ids = new Map();   // this list's entries: key → id

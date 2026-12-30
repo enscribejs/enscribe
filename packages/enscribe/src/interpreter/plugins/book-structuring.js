@@ -261,7 +261,9 @@ export function bookLayout(children, metaNode, { cover = true } = {}) {
     } else if (group.part || group.list) {
       // The part of a book's list stands where the list is written (reply 29-109, Q3; #994; reply 29-121, (b)).
       (!pastFront ? regions.front : listStandsInBody(heads, index, isBackPart) ? regions.body : regions.back).push(group);
-    } else if (isBackMatter(group.node)) {
+    } else if (endsABookPart(group.node)) {
+      // A list of notes is back matter; a list of references with no title stands where it is written, as the book's
+      // other words there (interpreter.md, "Book placement"), below.
       regions.back.push(group);
     } else if (!seenBookPart) {
       // #404/#406: content BEFORE the first structural part has no preceding part to join, so it belongs to the book's

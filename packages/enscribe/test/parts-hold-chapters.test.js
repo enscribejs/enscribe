@@ -242,17 +242,19 @@ export async function run() {
     assert.deepEqual(arrows(typeof view === 'string' ? view : view?.html), ['?chapter=rivers#noteref-1', '?chapter=one#noteref-2', '?chapter=two#noteref-3'], 'the live book');
   });
 
-  check('each chapter of a part keeps its own list of references', () => {
+  // A chapter's list of its own works names the chapter (references-from=@label; interpreter.md §3.12, "What a list
+  // holds"; reply 39-100), labelled on its tag in the main file.
+  check('each chapter of a part keeps its own list of references, naming the chapter', () => {
     const library = '<data>\n<library bibtex>\n'
       + '@book{ash2001, author={Ash, Ana}, title={Rivers}, publisher={P}, year={2001}}\n'
       + '@book{birch2002, author={Birch, Bo}, title={Deltas}, publisher={P}, year={2002}}\n'
       + '@book{cedar2003, author={Cedar, Cy}, title={Springs}, publisher={P}, year={2003}}\n'
       + '</library>\n</data>\n';
     const files = {
-      'c1.emd': '<meta type=book-part title="One" />\n\nCites <cite @ash2001> and <cite @cedar2003>.\n\n<bibliography />\n',
-      'c2.emd': '<meta type=book-part title="Two" />\n\nCites <cite @birch2002>.\n\n<bibliography />\n',
+      'c1.emd': '<meta type=book-part title="One" />\n\nCites <cite @ash2001> and <cite @cedar2003>.\n\n<bibliography references-from=@ch:one />\n',
+      'c2.emd': '<meta type=book-part title="Two" />\n\nCites <cite @birch2002>.\n\n<bibliography references-from=@ch:two />\n',
     };
-    const master = `<meta type=book title="Waters" />\n\n<config citation-style=vancouver />\n\n<part | Rivers>\n\n<chapter src=c1.emd />\n<chapter src=c2.emd />\n\n${library}`;
+    const master = `<meta type=book title="Waters" />\n\n<config citation-style=vancouver />\n\n<part | Rivers>\n\n<chapter #ch:one src=c1.emd />\n<chapter #ch:two src=c2.emd />\n\n${library}`;
     const proc = buildEnscribePipeline({});
     const file = new VFile({ path: 'master.emd' });
     const tree = assembleMasterDocument({ source: master, readFile: (p) => files[p], resolve: (r) => r, parse: (src) => proc.parse(src) });
@@ -273,18 +275,16 @@ export async function run() {
     + '</library>\n</data>\n';
   const worksIn = (h) => [...h.matchAll(/<bibliography[\s\S]*?<\/bibliography>/g)].map((m) => words(m[0]).match(/\b(Ash|Birch|Cedar)\b/g) ?? []);
 
-  check('beside a chapter\'s own list, a part that cites in its own text gets a list of those works, before its chapters', () => {
-    const html = pageOf('<meta type=book title="Waters" />\n\n<config citation-style=apa />\n\n<part | Rivers>\n\nThe part cites <cite @ash2001>.\n\n'
-      + '<chapter | One>\n\nOne cites <cite @birch2002>.\n\n<bibliography />\n\n<chapter | Two>\n\nTwo cites <cite @cedar2003>.\n\n' + LIBRARY);
+  check('a list naming a part holds the works its own text and its chapters cite; a chapter with no list gets none', () => {
+    const book = '<meta type=book title="Waters" />\n\n<config citation-style=apa />\n\n<part #part:rivers | Rivers>\n\nThe part cites <cite @ash2001>.\n\n'
+      + '<bibliography references-from=@part:rivers />\n\n<chapter #ch:one | One>\n\nOne cites <cite @birch2002>.\n\n<bibliography references-from=@ch:one />\n\n<chapter | Two>\n\nTwo cites <cite @cedar2003>.\n\n' + LIBRARY;
+    const html = pageOf(book);
     const [, part, one, two] = html.split(/<book-part[ >]/);
-    assert.deepEqual(worksIn(part), [['Ash']], 'the part\'s list, at the end of its own text');
+    assert.deepEqual(worksIn(part), [['Ash', 'Birch', 'Cedar']], 'the part\'s list: its own text and its chapters');
     assert.deepEqual(worksIn(one), [['Birch']], 'One\'s own list');
-    assert.deepEqual(worksIn(two), [['Cedar']], 'the list Enscribe adds to Two');
-    const { file } = run1('<meta type=book title="Waters" />\n\n<config citation-style=apa />\n\n<part | Rivers>\n\nThe part cites <cite @ash2001>.\n\n'
-      + '<chapter | One>\n\nOne cites <cite @birch2002>.\n\n<bibliography />\n\n<chapter | Two>\n\nTwo cites <cite @cedar2003>.\n\n' + LIBRARY);
-    assert.deepEqual(file.messages.filter((m) => /this part cites/.test(m.reason)).map((m) => m.reason),
-      ['bibliography: this part cites works but holds no list of references of its own. Other parts of the book hold their own lists, so Enscribe adds a list of this part\'s works at the end of its own text.'],
-      'the run says what it added, and where');
+    assert.deepEqual(worksIn(two), [], 'Two writes no list, and none is added');
+    const { file } = run1(book);
+    assert.deepEqual(file.messages.filter((m) => /Enscribe adds a list/.test(String(m.reason))), [], 'nothing is said of an added list');
   });
 
   check('a chapter\'s list has no heading, in a part or outside every part (reply 39-85); the chapters keep their levels', () => {
@@ -294,7 +294,7 @@ export async function run() {
     const listLevel = (h) => Number(/<bibliography[^>]*>\s*<h(\d)/.exec(h)?.[1] ?? 0);
     assert.deepEqual([levelOf(opening, 'Opening'), listLevel(opening)], [2, 0], 'a chapter outside every part, and its list, with no heading');
     assert.deepEqual([levelOf(one, 'One'), listLevel(one)], [3, 0], 'a chapter in a part, and its own list, with no heading');
-    assert.deepEqual([levelOf(two, 'Two'), listLevel(two)], [3, 0], 'a chapter in a part, and the list Enscribe adds to it, with no heading');
+    assert.deepEqual([levelOf(two, 'Two'), listLevel(two)], [3, 0], 'a chapter in a part, which writes no list and gets none');
   });
 
   // With the lists of every work (#982): a part's own text and a chapter it holds are each worded against their own lists.
@@ -304,7 +304,7 @@ export async function run() {
       + '@book{quill2020b, author={Quill, John}, title={Rains}, publisher={P}, year={2020}}\n'
       + '</library>\n</data>\n';
     const html = pageOf('<meta type=book title="Waters" />\n\n<config citation-style=apa />\n\n<part | Rivers>\n\nThe part cites <cite @quill2020a>.\n\n'
-      + '<bibliography type=full />\n\n<chapter | One>\n\nOne cites <cite @quill2020a>.\n\n<bibliography />\n\n' + library);
+      + '<bibliography references-from=library />\n\n<chapter #ch:one | One>\n\nOne cites <cite @quill2020a>.\n\n<bibliography references-from=@ch:one />\n\n' + library);
     const [, part, one] = html.split(/<book-part[ >]/);
     const citesOf = (h) => [...h.matchAll(/<cite class="cite"[^>]*>([\s\S]*?)<\/cite>/g)].map((m) => words(m[1]));
     const yearsIn = (h) => words(/<bibliography[\s\S]*?<\/bibliography>/.exec(h)?.[0] ?? '').match(/\(2020[a-z]?\)/g) ?? [];
@@ -312,12 +312,12 @@ export async function run() {
     assert.deepEqual([citesOf(one), yearsIn(one)], [['(Quill, 2020)'], ['(2020)']], 'One: its list holds the one work it cites');
   });
 
-  check('a list that ends the book, written in a part\'s last chapter, is the book\'s: it stands after the part and holds every work', () => {
+  check('a list on the last line of a part\'s last chapter stands in that chapter and holds every work the book cites', () => {
     const html = pageOf('<meta type=book title="Waters" />\n\n<config citation-style=apa />\n\n<chapter | Opening>\n\nIt cites <cite @ash2001>.\n\n'
       + '<part | Rivers>\n\n<chapter | One>\n\nOne cites <cite @birch2002>.\n\n<bibliography />\n\n' + LIBRARY);
-    const back = /<book-back>([\s\S]*?)<\/book-back>/.exec(html)?.[1] ?? '';
-    assert.deepEqual(worksIn(back), [['Ash', 'Birch']], 'the book\'s list, in its back');
-    assert.deepEqual(worksIn(html.slice(0, html.indexOf('<book-back>'))), [], 'no list in a chapter or the part');
+    const one = html.slice(html.lastIndexOf('<book-part '));
+    assert.deepEqual(worksIn(one), [['Ash', 'Birch']], 'the list, in chapter One, holds every work');
+    assert.ok(!/<book-back>[\s\S]*<bibliography/.test(html), 'nothing moves it to the back');
   });
 
   check('in a part\'s file built alone, a chapter keeps the list written in it, and the text after the list', () => {

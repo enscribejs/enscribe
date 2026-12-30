@@ -115,5 +115,5 @@ ${library('ash', 'birch', 'cedar', 'elm', 'fir', 'gorse', 'ivy', 'yew')}`));
     const { lists, messages } = render(article(`Text <cite @birch>.\n\n<bibliography type=cited-only />\n\n${library('ash', 'birch')}`));
     assert.deepEqual([lists, messages], [[['birch']], []]);
   }
-  console.log('PASS: #155 — `type=hybrid`, which is planned, and a type that is none list the cited works and say so; `cited-only` is the default by name');
+  console.log('PASS: #155 — `type=hybrid`, which is gone, and a type that is none list the cited works and say so; `cited-only` is the default by name');
 }

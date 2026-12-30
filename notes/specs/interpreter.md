@@ -1905,7 +1905,9 @@ the list names where its works come from, and no position decides it:
 - **`library`**: every work of every library, the cited ones first, as Pandoc's `nocite: "@*"` and LaTeX's
   `\nocite{*}`; the list carries `data-bibliography-type="full"` on the page. `type=full` is its older spelling, which
   the gate writes as `references-from=library` ("Accept standard spellings"); `type=cited-only` is written as the
-  default; `type=hybrid` is gone.
+  default; `type=hybrid` is gone. Any other word of the older spelling (`type=hybrid`) gives every work cited, and
+  the run says so (`bibliography:unknown-type`): "type=hybrid is not a kind of list Enscribe has, so the list holds
+  every work cited. To list every work of the libraries, write references-from=library."
 - **A label that names nothing, or names something else** (a figure, a table): the run says so once, naming it
   (`bibliography:unknown-place`): "references-from=@fig:map names a figure, not a section, a chapter, a part or a
   library, so the list shows no work.", or "references-from=@sec:nowhere names nothing in this document, so the list

@@ -146,23 +146,25 @@ function settlePageSlug(page, source, usedSlugs, warnings) {
       `author internal links to it as <a ${baseSlug}> (slugs are lowercase letters, digits, hyphens).`,
     );
   }
+  // A page named by its label in the menu has no file to give a <meta slug> or a title: one written in the menu, and one
+  // that is not read (`source` null; readSitePages). Another label renames it.
+  const byLabel = page.src == null || source == null;
+  const letters = [...String(page.title ?? '')];
+  const who = page.src ? `"${page.src}"` : `the menu's page "${letters.slice(0, 40).join('')}${letters.length > 40 ? '…' : ''}"`;
   // #300: a duplicate slug is said, and the build completes.
   const slug = allocatePageSlug(baseSlug, pinned, usedSlugs, (kind, s) => {
     warnings.push(
       kind === 'pinned'
         ? `duplicate pinned slug "${s}" (<meta slug>) on "${page.src}" — not renamed; links to it are ` +
           `ambiguous and won't resolve, but the build completes`
-        : `duplicate page slug "${s}" — "${page.src}" disambiguated; give it a distinct ` +
-          `<meta slug=…> or title so the public URL is stable`,
+        : `duplicate page slug "${s}" — ${who} disambiguated; ` +
+          `${byLabel ? 'give it another label in the menu' : 'give it a distinct <meta slug=…> or title'} so the public URL is stable`,
     );
   });
   // #1054: a name made from a long title is cut (titleName); the run says so, once, with the name it wrote.
   if (cutFrom) {
-    // A page written in the menu has no file and no <meta slug>: it is named by its label, and a shorter one renames it.
-    const letters = [...String(page.title ?? '')];
-    const who = page.src ? `page "${page.src}"` : `the menu's page "${letters.slice(0, 40).join('')}…"`;
-    const choose = page.src ? 'give it a <meta slug>' : 'give it a shorter label in the menu';
-    warnings.push(`${who}: its title is too long for a name: the page is named "${slug}". To choose the name, ${choose}.`);
+    const choose = byLabel ? 'give it a shorter label in the menu' : 'give it a <meta slug>';
+    warnings.push(`${page.src ? `page ${who}` : who}: its title is too long for a name: the page is named "${slug}". To choose the name, ${choose}.`);
   }
   return { slug, pinned, pageTitle };
 }
@@ -203,7 +205,7 @@ function readSitePages(entries, masterDir) {
   };
   // A page that is not read is named as the others are, from the menu's title (it has no source), so that no other page
   // takes its name, as the live page names it (website.md, "Page identity").
-  const unread = (page, more = {}) => ({ ...named(page, null, ''), source: null, failed: true, ...more });
+  const unread = (page, more = {}) => ({ ...named(page, null, null), failed: true, ...more });
   // An item that names a page's file again makes no page; it takes the page's slug, below (menuItems).
   const { items, resolvedOf, again } = menuItems(entries, masterDir);
   const pages = items.filter((page) => !again.has(page)).map((page) => {

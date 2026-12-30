@@ -1965,14 +1965,22 @@ export async function mountLiveWebsite(target, source, options = {}) {
   const dirOfSrc = (s) => { const i = String(s).lastIndexOf('/'); return i < 0 ? '' : String(s).slice(0, i); };
   const loadedBySrc = new Map();               // a page's src → the files it read, and those its editor fetched since (#629)
   const usedSlugs = new Set();
+  // A page named by its label in the menu, in the menu's order, as the site's build names it (static-website.js,
+  // settlePageSlug): one written in the menu, and one that could not be loaded, which has no source to name it. So no
+  // other page takes its name, and a collision is said (website.md, "Page identity").
+  const nameByLabel = (p) => {
+    const { slug: baseSlug, title, cutFrom } = resolvePageSlug({ source: null, navTitle: p.title || p.slug, src: p.src ?? null });
+    const slug = allocatePageSlug(baseSlug, false, usedSlugs, (kind, s) => console.warn(`enscribe website: page slug collision (${kind}: "${s}")`));
+    if (cutFrom) console.warn(`enscribe website: a page's title is too long for a name: the page is named "${slug}"`);
+    p.slug = slug;
+    return { slug, title };
+  };
   const pageData = fetched.map(({ p, src, isBook, loaded, error, inline }) => {
     // #405: a page that failed to fetch/parse becomes an ERROR PAGE in the model — its nav
     // entry stays (the universal shell keeps routing), the router renders the shared
     // failed-page view for its slug, and it is excluded from Phase-1 composition.
     if (error != null) {
-      const slug = allocatePageSlug(p.slug || 'page', false, usedSlugs,
-        (kind, s) => console.warn(`enscribe website: page slug collision (${kind}: "${s}")`));
-      p.slug = slug;
+      const { slug } = nameByLabel(p);
       return { slug, isError: true, errorReason: error, title: p.title || slug };
     }
     // #419: an inline `<item | Title>` page — the zero-length-splice case. Its authored body IS its
@@ -1980,15 +1988,11 @@ export async function mountLiveWebsite(target, source, options = {}) {
     // isBook is false. Each read of it is readPage's of its body (website.md, "One reading of a page"). Its files
     // are read from the site's top, where its name (`<slug>.emd`, which no file has) stands.
     if (inline) {
-      const { slug: baseSlug, pinned, title, cutFrom } = resolvePageSlug({ source: '', navTitle: p.title || p.slug, src: null });
-      const slug = allocatePageSlug(baseSlug, pinned, usedSlugs,
-        (kind, s) => console.warn(`enscribe website: page slug collision (${kind}: "${s}"${kind === 'pinned' ? ' — pinned slugs are not renamed; the pages collide on ?page=' : ''})`));
-      if (cutFrom) console.warn(`enscribe website: a page's title is too long for a name: the page is named "${slug}"`);
-      p.slug = slug;
+      const { slug, title } = nameByLabel(p);
       return {
         resolved: { sourcePath: `${slug}.emd`, pageDir: '' }, source: '',
         body: p.body ?? [], slug, isBook: false, inline: true,
-        title: title || p.title || slug, isDerived: !pinned,
+        title: title || p.title || slug, isDerived: true,
       };
     }
     const { slug: baseSlug, pinned, title, cutFrom } = resolvePageSlug({ source: src, navTitle: p.title || p.slug, src: p.src });

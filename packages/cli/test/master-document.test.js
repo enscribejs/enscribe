@@ -372,9 +372,9 @@ export function run_tests() {
     const d = mkdtempSync(join(tmpdir(), 'enscribe-408-'));
     mkdirSync(join(d, 'chapters'));
     writeFileSync(join(d, 'master.emd'),
-      '<meta type=book>\n  <title | B>\n</meta>\n\n<chapter src="chapters/one.emd" | One>\n\n<section | Master section>\n\n<figure #fig:root src=root.png | Master-level figure>\n');
+      '<meta type=book>\n  <title | B>\n</meta>\n\n<chapter src="chapters/one.emd" | One>\n\n<section | Master section>\n\n<figure #fig:root src=root.png | Master-level figure>\n\nSee <a root.pdf | the root notes>.\n');
     writeFileSync(join(d, 'chapters', 'one.emd'),
-      'Body text.\n\n| Pic |\n|---|\n| <fig src=cell.png> |\n\n<figure #fig:one src=img.png | Top-level child figure>\n\n<section | S>\n\nNested <figure #fig:two src=deep.png | Nested child figure>.\n\n<table #tab:one csv src=data/rows.csv caption="T" | >\n');
+      'Body text. See <a notes.pdf | the notes>.\n\n| Pic |\n|---|\n| <fig src=cell.png> |\n\n<figure #fig:one src=img.png | Top-level child figure>\n\n<section | S>\n\nNested <figure #fig:two src=deep.png | Nested child figure>.\n\n<table #tab:one csv src=data/rows.csv caption="T" | >\n');
     const proc2 = buildEnscribePipeline({ assetsDir: d });
     const tree = assembleMasterDocument({
       source: readFileSync(join(d, 'master.emd'), 'utf8'),
@@ -397,6 +397,9 @@ export function run_tests() {
     const jats = enscribeToJats(ran);
     assert.ok(jats.includes('<graphic xlink:href="chapters/img.png"/>'), 'the JATS export reads a child figure child-relative');
     assert.ok(jats.includes('<graphic xlink:href="root.png"/>'), 'the JATS export reads a master figure master-relative');
+    // A link to a file is read from the folder of its file too, by the page and by the JATS export (#1086).
+    assert.ok(html.includes('href="chapters/notes.pdf"') && html.includes('href="root.pdf"'), 'the page reads a child\'s link to a file child-relative, a master\'s master-relative');
+    assert.ok(jats.includes('xlink:href="chapters/notes.pdf"') && jats.includes('xlink:href="root.pdf"'), 'the JATS export reads a link to a file as the page does');
     console.log('PASS: #408 — a name is read from the folder of its file (body-level, nested, master unaffected; the page and JATS)');
   }
 

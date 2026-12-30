@@ -12,6 +12,9 @@ and the date. The commit log is the record of every change.
 
 ### Breaking changes
 
+- `enscribe build --live --assets inlined` of a website says whether its pages draw a diagram: "(it needs no
+  network)" or "(it needs no network, except to draw its diagrams)". Before, it said "(it needs no network, except to
+  draw a diagram if a page has one)", as it read no page.
 - A box (`<minipage>`) with no id of its own in a cell of a table written in HTML is named by where it stands, as a
   box in a paragraph is, so the ids of its notes change (`mp-l4c9-note-1`). Before, such boxes were named by their
   order (`mp-note-1`, `mp-2-note-1`).
